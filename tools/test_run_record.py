@@ -371,8 +371,9 @@ def test_audit_report_counts_come_from_disk():
         assert rc["page_checks"] == {"WARN": 2, "FAIL": 1}, rc
         assert rc["subagent_tokens"] == {"G1": 1234}, rc
         assert rc["resweep_novelty"] == {"G1": {"new": 1, "update-of": 1}}, rc
-        assert rc["main_analysis_words"] == {"2026-11-01/x": [5, 550]}, rc
+        assert rc["main_analysis_words"] == {"2026-11-01/x": [5, 220]}, rc  # word_budget.main_count
         lines = rr.report_count_lines(rc)
+        assert lines[-1].endswith("x 5/220 words"), lines  # the form check_run.py reads in a report
         assert lines[0] == "# page-checks.txt: 2 WARN, 1 FAIL", lines
         args = type("A", (), {"run_id": RUN, "name": "G1", "model_line": None, "timestamps_line": "",
                               "telemetry": None, "tokens": None, "tool_uses": None, "items": 2})

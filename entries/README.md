@@ -20,8 +20,8 @@ Ground rules (see the spec for the rest):
   record (`type: update | correction | improvement`, `at`, `run_id`,
   `summary`) paired with a `## <Type> — <at>` body section; the frontmatter
   is brought to the current state and `updated_at` mirrors the last
-  non-internal `type: update` record (a material development floats the
-  entry back to the top of the live brief; corrections and improvements
+  non-internal `type: update` record (an update with a change line
+  returns the entry to the live brief, corrections and improvements
   do not). A correction
   fixes the wrong statement where it stands *and* records what changed.
   Never a second entry, never a silent edit — `discovered_at`, `run_id` and

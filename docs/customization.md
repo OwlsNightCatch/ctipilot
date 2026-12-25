@@ -117,6 +117,8 @@ Everything lives in `config/org-profile.yaml`:
 - `watchlist:` — your estate products, suppliers, standing interests.
 - `attack_surface:` and `scope_exclusions:`: what you run and what you do
   not run. Optional, both ship empty. See the next recipe.
+- `vulnerability_layer:`: settings of the computed vulnerability layer
+  ([guide](vulnerability-layer.md)). Optional, ships empty.
 - `vulnerability_triage:` — your patch-priority scheme; every vulnerability
   entry then carries a structured `org_triage: {category, rationale}`
   frontmatter block in your scheme.

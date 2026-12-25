@@ -981,6 +981,15 @@ def test_internal_improvement_may_cut_an_over_length_analysis():
         entry.write_text(text(para(300, "k"), "improvement"), encoding="utf-8")
         cr.check_changelog_declares_diff(None, run_id, root, enforce=True)
         assert cr.FAILS and "only record is `internal: true`" in cr.FAILS[0], cr.FAILS
+        # v4.159: the bound is the budget (220 without a priority), and only
+        # an entry above 1.5 times a bound is shortened silently: 400 words may shrink, 320 not.
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        cr.check_changelog_declares_diff({"prompt_version": "4.159"}, run_id, root, enforce=True)
+        assert not cr.FAILS, cr.FAILS
+        entry.write_text(text(para(320, "k")), encoding="utf-8"); git("add", "-A"); git("commit", "-qm", "near")
+        entry.write_text(text(para(250, "k"), "improvement"), encoding="utf-8")
+        cr.check_changelog_declares_diff({"prompt_version": "4.159"}, run_id, root, enforce=True)
+        assert cr.FAILS and "only record is `internal: true`" in cr.FAILS[0], cr.FAILS
     finally:
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
         _sh.rmtree(root, ignore_errors=True)
@@ -1685,13 +1694,14 @@ def test_audit_report_word_figures_match_current_counts():
             "---\ntitle: \"A\"\n---\n" + "word " * 12 + "\n", encoding="utf-8")
         (root / "docs" / "audits").mkdir(parents=True)
         report = root / "docs" / "audits" / "2026-12-13-quality-audit.md"
-        report.write_text("Trimmed A (analysis 12/550). Still over: B 1,021/550.\n", encoding="utf-8")
+        report.write_text("Trimmed A (analysis 12/550). Still over: B 1,021/550.\n"
+                          "Trimmed to 12/220 words and 13/280 words, 3/100 pages.\n", encoding="utf-8")
         cr.ROOT = root
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
         try:
             cr._check_report_word_figures(report)
             joined = " | ".join(cr.WARNS)
-            assert "word figure(s) 1,021/550 match no entry's current" in joined and "12/550" not in joined, joined
+            assert "word figure(s) 1,021/550, 13/280 match no entry's current" in joined, joined
         finally:
             cr.ROOT = old_root
             cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
@@ -1749,6 +1759,142 @@ def test_a_vulnerability_text_naming_a_cve_batch_lists_it():
         assert len(cr.WARNS) == 1 and "m: its section 2026-12-13T15:29:53Z names 3 CVEs" in joined, joined
     finally:
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
+def _judge(fn, *args, **kw):
+    """(FAILs, WARNs) one check reports."""
+    cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    try:
+        fn(*args, **kw)
+        return list(cr.FAILS), list(cr.WARNS)
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
+def test_word_budget_judges_only_entries_of_new_fires_and_the_parts_a_fire_wrote():
+    run = "2026-12-26T0355Z-intel"
+    long = " ".join(["Word goes here."] * 80)
+    base = {"kind": "threat", "priority": "routine", "headline": "H", "summary": long, "updates": [],
+            "body": f"{long}\n\n**Defender takeaway:** Decide.\n\n## Update — 2026-12-26T05:00:00Z\n\n{long}\n"}
+    new = dict(base, id="2026-12-26/new", run_id=run)
+    old = dict(base, id="2026-12-20/old", run_id="2026-12-20T0355Z-intel")
+    runs = {"2026-12-20T0355Z-intel": {"prompt_version": "4.158"}, "2026-12-27T0355Z-intel": {"prompt_version": "v4.160"}}
+    assert cr._short_entry_ids([new, old], runs, {"run_id": run, "prompt_version": "4.159"}) == {"2026-12-26/new"}
+    fails, warns = _judge(cr.check_word_budget, [new, old], run, {"2026-12-26/new"})
+    joined = " | ".join(warns)
+    assert not fails and "/old" not in joined, joined
+    assert "summary is 240 words (bound 45)" in joined and "main analysis is 243 words (bound 100)" in joined, joined
+    assert "section 2026-12-26T05:00:00Z is 240 words (bound 80)" in joined, joined
+    # above the bound and inside the margin: a note, no warning and no failure
+    import contextlib
+    import io
+    near = dict(new, summary="S.", body=" ".join(["Word goes here."] * 40))
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        assert _judge(cr.check_word_budget, [near], run, {near["id"]}) == ([], [])
+    assert "NOTE word-budget: 2026-12-26/new: main analysis is 120 words (bound 100), inside the margin." in out.getvalue()
+    assert "PASS word-budget" in out.getvalue(), out.getvalue()
+    # a later fire answers for the part it touched, never for the rest
+    later = dict(new, updates=[{"at": "2026-12-27T05:00:00Z", "run_id": "2026-12-27T0355Z-intel",
+                                "type": "update", "fields": ["summary"]}])
+    _, warns = _judge(cr.check_word_budget, [later], "2026-12-27T0355Z-intel", {later["id"]})
+    assert len(warns) == 1 and "summary is" in warns[0], warns
+
+
+def test_the_budget_replaces_the_older_length_checks():
+    run = "2026-12-26T0355Z-intel"
+    e = {"id": "2026-12-26/n", "run_id": run, "title": "T", "headline": "H", "summary": "w " * 110, "updates": [],
+         "sources": [], "body": "word " * 560 + "([V, 2026-12-26](https://v.example/a))"}
+    for ids, n in ((set(), 2), ({"2026-12-26/n"}, 0)):
+        _, warns = _judge(cr.check_entry_shape_v417, [e], [e], run, True, slug_rule=False, budgeted=ids)
+        assert sum("limit" in w for w in warns) == n, warns
+
+
+def test_headline_and_summary_state_no_number_the_body_and_fields_lack():
+    e = {"headline": "Acme Vigor2962, 3910: 26 of 32 flaws unfixed in 10.1", "body":
+         "Vigor3910 has thirty-two flaws, 32 in all, seen by over a thousand sensors on 2026-12-23 "
+         "([V, 2026-12-24](https://v.example/2026/26/7000)).",
+         "summary": "As of 25 December, 1,000 sensors saw CVE-2026-1111 (CVSS 3.1 9.8) and CVE-2026-2222 on "
+                    "23 December and 2026-12-22. Vigor2962 is one of three.",
+         "cves": [{"id": "CVE-2026-1111", "cvss": 9.8, "fixed": "10.1"}], "actions": ["Do three things."]}
+    assert cr._facts_only_in_the_lead(e) == ["CVE-2026-2222", "2026-12-22", "26"], cr._facts_only_in_the_lead(e)
+
+
+def test_change_lines_are_judged_from_v4159_on():
+    import entry_record as er
+    run = "2026-12-26T0355Z-intel"
+    rec = {"at": "2026-12-26T05:00:00Z", "run_id": run, "type": "update", "fields": ["body"]}
+    e = {"id": "2026-12-20/x", "run_id": "2026-12-20T0355Z-intel", "updates": [rec]}
+    saved = er.record_problems
+    try:
+        er.record_problems = lambda *a, **k: ["the record moves fix and carries no change line",
+                                              "the change line is 30 words (bound 25)",
+                                              er.Soft("a correction moves fix")]
+        fails, warns = _judge(cr.check_change_lines, {"prompt_version": "4.159"}, [e], run)
+        assert len(fails) == 1 and "carries no change line" in fails[0], (fails, warns)
+        assert len(warns) == 1 and "30 words" in warns[0], "the correction is a NOTE and counts as nothing"
+        assert _judge(cr.check_change_lines, {"prompt_version": "4.158"}, [e], run) == ([], [])
+    finally:
+        er.record_problems = saved
+
+
+def test_a_change_line_is_scanned_like_any_reader_text():
+    run = "2026-12-26T0355Z-intel"
+    e = {"id": "2026-12-20/x", "run_id": "r0", "headline": "H", "summary": "S", "body": "B", "updates": [
+        {"at": "2026-12-26T05:00:00Z", "run_id": run, "type": "update", "summary": "S",
+         "change": {"kind": "check", "line": "As of this run, block 45.77.12.9 \u2014 now."}}]}
+    fails, _ = _judge(cr.check_no_iocs, [e])
+    assert fails and "45.77.12.9" in fails[0], fails
+    _, warns = _judge(cr.check_reader_text_internals, [e], run, True)
+    assert any("change line" in w and "em dash" in w for w in warns), warns
+
+
+def test_a_takeaway_is_optional_beside_actions_from_v4159_on():
+    e = {"id": "n", "body": "Text.\n\n**Exposure:** All. Of. Them. Are. Hit.", "actions": ["Install 2.0."]}
+    assert _judge(cr.check_labelled_lines, [e], {"n"}, {"prompt_version": "4.159"}) == ([], [])
+    fails, _ = _judge(cr.check_labelled_lines, [dict(e, actions=[])], {"n"}, {"prompt_version": "4.159"})
+    assert len(fails) == 1 and "no `actions[]`" in fails[0], fails
+    fails, warns = _judge(cr.check_labelled_lines, [e], {"n"}, {"prompt_version": "4.158"})
+    assert len(fails) == 1 and any("5 sentences" in w for w in warns), (fails, warns)
+
+
+def test_page_checks_read_a_covered_sentence_on_the_page_that_covers_it():
+    # R4 M1: one unreadable page among the sources switched the check off, and a
+    # value on another page of the entry passed as if its citation carried it
+    import hashlib
+    saved = (cr.WORK_DIR, cr._CACHE_ONLY)
+    a, b, c = "https://a.example/advisory-1", "https://b.example/advisory-2", "https://c.example/unread-3"
+    pages = {a: "CVE-2026-1111 is fixed in 4.1.7. ", b: "CVE-2026-3333 is fixed in 5.5.5. "}
+
+    def judge(body: str) -> tuple[list[str], list[str]]:
+        e = {"id": "2026-12-26/x", "run_id": "r1", "body": body, "updates": [], "sources": [{"url": u} for u in (a, b, c)]}
+        out = []
+        for check, kw in ((cr.check_citation_tokens, {"updated_ids": set()}), (cr.check_citation_cves, {})):
+            fails, warns = _judge(check, [e], "r1", skip=False, **kw)
+            out.append(fails + warns)
+        return tuple(out)
+
+    with tempfile.TemporaryDirectory() as d:
+        cr.WORK_DIR, cr._CACHE_ONLY = Path(d), True
+        try:
+            (Path(d) / "r1" / "quote-bodies").mkdir(parents=True)
+            for u, t in pages.items():
+                key = hashlib.sha1(u.encode()).hexdigest()[:16]
+                (Path(d) / "r1" / "quote-bodies" / f"{key}.extract.txt").write_text(f"<!-- {u} -->\n" + t * 40)
+            end_a, end_c = f"It is severe ([A, 2026-12-01]({a})).", f"It is severe ([C, 2026-12-01]({c}))."
+            assert judge(f"CVE-2026-1111 is fixed in 4.1.7. {end_a}") == ([], []), "on the covering page"
+            tokens, cves = judge(f"CVE-2026-3333 is fixed in 5.5.5. {end_a}")
+            assert len(tokens) == len(cves) == 1 and all(f"cite that page: {b}" in x for x in tokens + cves), (tokens, cves)
+            tokens, cves = judge(f"CVE-2026-2222 is fixed in 9.9.9. {end_a}")
+            assert len(tokens) == len(cves) == 1 and "9.9.9" in tokens[0] and "CVE-2026-2222" in cves[0], (tokens, cves)
+            assert "cite that page" not in tokens[0] + cves[0]
+            assert judge(f"CVE-2026-2222 is fixed in 9.9.9. {end_c}") == ([], []), "the covering page is unread"
+            assert judge(f"**Exposure:** CVE-2026-3333 below 5.5.5. {end_a}") == ([], []), "a labelled line restates"
+            assert len(judge(f"**Exposure:** All below 9.9.9. {end_a}")[0]) == 1
+            assert judge("No citation covers 6.6.6 here.") == ([], [])
+        finally:
+            cr.WORK_DIR, cr._CACHE_ONLY = saved
+
 
 if __name__ == "__main__":
     sys.exit(main())

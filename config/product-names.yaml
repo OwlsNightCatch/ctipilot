@@ -1,0 +1,573 @@
+# Product names: how each product is written in CVE records, and how its versions are read.
+#
+# Read by the computed vulnerability layer (tools/vuln.py, docs/vulnerability-layer.md).
+# An organization names a product here by its `key` in `attack_surface.components[].product`
+# of config/org-profile.yaml. Nothing in this file says what an organization runs.
+#
+# ADDING A NAME. Every `cve` line ends with a CVE whose record holds exactly this vendor
+# and product string. Open the record first:
+#   https://github.com/CVEProject/cvelistV5/tree/main/cves (or cve.org)
+# A name nobody saw in a record does not go in. A `*` at the end matches any ending.
+#
+# WHO MAY ADD ONE. A person, or a session of the platform with the record at hand. A fire
+# may only propose a name. `scheme`, `branch`, `overlap`, `default_affected` and `tested`
+# change only together with a case in tools/fixtures/vuln/, taken from a real record and
+# compared with the vendor's own page. OpenCVE's knowledge base may suggest a name, it
+# never proves one and never changes an answer.
+#
+# An organization's own product that is missing here goes into the `names` block of its
+# component in the profile. Nobody tested its rule, so a version that looks fixed is a question
+# (cannot-tell). Only a record that calls every version unaffected clears such a product.
+#
+#   cve         "Vendor | Product | CVE that shows it", exactly as the record writes it
+#   parts       shipped with the product and patched with it, named in the record's `platforms`
+#   other       similar names that are known to be another product and are not reported
+#   like        a pattern for similar names (lower case). They are shown, never matched
+#   assigners   whose records may clear a version of this product (assignerShortName of the record)
+#   by_vendor   "no": the records are written by somebody else than the vendor. An exploited flaw is
+#               then to be confirmed at any age, and "every version unaffected" clears nothing
+#   scheme      how versions are ordered: dotted, panos, netscaler, vsphere, esx, milestone, plus,
+#               or without an order: list, words, rpm (packages, Red Hat's statement decides)
+#   branch      how many leading numbers make a branch: 2 for 7.4.12, 0 for no branches
+#   overlap     own-branch: the vendor writes ranges that overlap and the own branch counts
+#   default_affected  ok: the vendor sets defaultStatus to affected and still states fixes
+#   redhat      the product name in Red Hat's security data
+#   corrected   "CVE | fixed version | advisory": somebody read the fix of this branch in the vendor's
+#               advisory. It counts when the vendor moved the fix later and left the CVE record as it
+#               was, and it settles an exploited CVE that `show` asks to confirm. One line per branch
+#   more_than_update   "CVE | what the vendor asks for besides the update | advisory". No CVE record
+#               has a field for it, so the list is as complete as somebody made it. The fixed
+#               version is then cannot-tell until a person answers in the profile
+#   example     a version the way the profile has to write it
+#   note        what an answer "affected" cannot know
+#   tested      the day somebody last compared the rule with the vendor's own advisories, as cases
+#               under `vendor` in tools/fixtures/vuln/cases.json, at the fix and just below it.
+#               Empty: no version of this product comes out as fixed-installed
+#   opencve, cpe, purl   optional names in other tools, for links and exports. Never matched
+#
+# Same YAML subset as config/org-profile.yaml.
+
+schema: 1
+
+products:
+  - key: "microsoft-windows-server-2019"
+    name: "Windows Server 2019"
+    registry: "product:microsoft-windows-server"
+    cve:
+      - "Microsoft | Windows Server 2019 | CVE-2026-97844"
+      - "Microsoft | Windows Server 2019 (Server Core installation) | CVE-2026-97844"
+    parts:
+      - "Microsoft | Microsoft .NET Framework* | CVE-2026-142748"
+    like: "^windows server 2019"
+    assigners:
+      - "microsoft"
+    scheme: "dotted"
+    branch: "3"
+    example: "10.0.17763.1"
+    more_than_update:
+      - "CVE-2024-21302 | After the update the policy that blocks a rollback of system files is opt-in (KB5042562) | https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-21302"
+      - "CVE-2024-38202 | After the update the Windows Recovery Environment may need steps of its own, depending on the Windows version | https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-38202"
+      - "CVE-2026-0386 | Windows Deployment Services: hands-free deployment stays open until a registry setting closes it | https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-0386"
+    tested: "2026-12-25"
+    opencve:
+      - "microsoft$PRODUCT$windows_server_2019"
+    cpe:
+      - "cpe:2.3:o:microsoft:windows_server_2019"
+
+  - key: "microsoft-windows-server-2022"
+    name: "Windows Server 2022"
+    registry: "product:microsoft-windows-server"
+    cve:
+      - "Microsoft | Windows Server 2022 | CVE-2026-97844"
+    parts:
+      - "Microsoft | Microsoft .NET Framework* | CVE-2026-142748"
+    other:
+      - "Microsoft | Windows Server 2022, 23H2 Edition* | CVE-2026-42825"
+    like: "^windows server 2022"
+    assigners:
+      - "microsoft"
+    scheme: "dotted"
+    branch: "3"
+    example: "10.0.20348.5870"
+    note: 'Unless the machine gets hotpatches: their builds are lower. Then write the version as "10.0.26100.1 hotpatch"'
+    more_than_update:
+      - "CVE-2024-21302 | After the update the policy that blocks a rollback of system files is opt-in (KB5042562) | https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-21302"
+      - "CVE-2024-38202 | After the update the Windows Recovery Environment may need steps of its own, depending on the Windows version | https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-38202"
+      - "CVE-2026-0386 | Windows Deployment Services: hands-free deployment stays open until a registry setting closes it | https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-0386"
+    tested: "2026-12-25"
+    opencve:
+      - "microsoft$PRODUCT$windows_server_2022"
+    cpe:
+      - "cpe:2.3:o:microsoft:windows_server_2022"
+
+  - key: "microsoft-windows-server-2025"
+    name: "Windows Server 2025"
+    registry: "product:microsoft-windows-server"
+    cve:
+      - "Microsoft | Windows Server 2025 | CVE-2026-97844"
+      - "Microsoft | Windows Server 2025 (Server Core installation) | CVE-2026-97844"
+    parts:
+      - "Microsoft | Microsoft .NET Framework* | CVE-2026-142748"
+    like: "^windows server 2025"
+    assigners:
+      - "microsoft"
+    scheme: "dotted"
+    branch: "3"
+    example: "10.0.26100.1"
+    note: 'Unless the machine gets hotpatches: their builds are lower. Then write the version as "10.0.26100.1 hotpatch"'
+    more_than_update:
+      - "CVE-2024-21302 | After the update the policy that blocks a rollback of system files is opt-in (KB5042562) | https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-21302"
+      - "CVE-2026-0386 | Windows Deployment Services: hands-free deployment stays open until a registry setting closes it | https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-0386"
+    tested: "2026-12-25"
+    opencve:
+      - "microsoft$PRODUCT$windows_server_2025"
+    cpe:
+      - "cpe:2.3:o:microsoft:windows_server_2025"
+
+  - key: "microsoft-windows-11-24h2"
+    name: "Windows 11 24H2"
+    registry: "product:windows-11"
+    cve:
+      - "Microsoft | Windows 11 Version 24H2 | CVE-2026-97844"
+    parts:
+      - "Microsoft | Microsoft .NET Framework* | CVE-2026-142748"
+    other:
+      - "Microsoft | Windows 11 HLK 24H2 | CVE-2025-27488"
+    like: "^windows 11.*\b24h2\b"
+    assigners:
+      - "microsoft"
+    scheme: "dotted"
+    branch: "3"
+    example: "10.0.26100.10248"
+    note: 'Unless the machine gets hotpatches: their builds are lower. Then write the version as "10.0.26100.1 hotpatch"'
+    more_than_update:
+      - "CVE-2024-21302 | After the update the policy that blocks a rollback of system files is opt-in (KB5042562) | https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-21302"
+    tested: "2026-12-25"
+    opencve:
+      - "microsoft$PRODUCT$windows_11_24h2"
+    cpe:
+      - "cpe:2.3:o:microsoft:windows_11_24h2"
+
+  - key: "microsoft-exchange-server-se"
+    name: "Exchange Server Subscription Edition RTM"
+    registry: "product:microsoft-exchange-server"
+    cve:
+      - "Microsoft | Microsoft Exchange Server Subscription Edition RTM | CVE-2026-96940"
+    other:
+      - "Microsoft | Microsoft Exchange Server Subscription Edition CU1 | CVE-2026-139921"
+    like: "exchange server (se\b|subscription)"
+    assigners:
+      - "microsoft"
+    scheme: "dotted"
+    branch: "3"
+    example: "15.02.2562.058"
+    tested: "2026-12-25"
+    opencve:
+      - "microsoft$PRODUCT$exchange_server_se"
+      - "microsoft$PRODUCT$exchange_server_subscription_edition"
+      - "microsoft$PRODUCT$microsoft_exchange_server_subscription_edition_rtm"
+    cpe:
+      - "cpe:2.3:a:microsoft:exchange_server_se"
+      - "cpe:2.3:a:microsoft:exchange_server_subscription_edition"
+
+  - key: "microsoft-sharepoint-server-se"
+    name: "SharePoint Server Subscription Edition"
+    registry: "product:microsoft-sharepoint"
+    cve:
+      - "Microsoft | Microsoft SharePoint Server Subscription Edition | CVE-2026-97783"
+    like: "sharepoint server subscription"
+    assigners:
+      - "microsoft"
+    scheme: "dotted"
+    branch: "2"
+    example: "16.0.20326.20278"
+    tested: "2026-12-25"
+    opencve:
+      - "microsoft$PRODUCT$sharepoint_server"
+    cpe:
+      - "cpe:2.3:a:microsoft:sharepoint_server"
+
+  - key: "microsoft-365-apps"
+    name: "Microsoft 365 Apps"
+    registry: "product:microsoft-365"
+    cve:
+      - "Microsoft | Microsoft 365 Apps for Enterprise | CVE-2026-97781"
+    like: "365 apps for"
+    assigners:
+      - "microsoft"
+    scheme: "words"
+    branch: "2"
+    example: "automatic"
+    tested: ""
+    opencve:
+      - "microsoft$PRODUCT$365_apps"
+    cpe:
+      - "cpe:2.3:a:microsoft:365_apps"
+
+  - key: "google-chrome"
+    name: "Chrome"
+    registry: "product:google-chrome"
+    cve:
+      - "Google | Chrome | CVE-2026-9999"
+    like: "^google chrome"
+    assigners:
+      - "Chrome"
+    scheme: "dotted"
+    branch: "0"
+    example: "automatic"
+    tested: ""
+    opencve:
+      - "google$PRODUCT$chrome"
+    cpe:
+      - "cpe:2.3:a:google:chrome"
+
+  - key: "fortinet-fortios"
+    name: "FortiOS (FortiGate)"
+    registry: "product:fortinet-fortios"
+    cve:
+      - "Fortinet | FortiOS | CVE-2026-84393"
+      - "Fortinet | Fortinet FortiOS | CVE-2022-30307"
+    like: "fortios|fortigate"
+    assigners:
+      - "fortinet"
+    scheme: "dotted"
+    branch: "2"
+    example: "7.4.12"
+    tested: ""
+    opencve:
+      - "fortinet$PRODUCT$fortios"
+    cpe:
+      - "cpe:2.3:o:fortinet:fortios"
+
+  - key: "palo-alto-networks-pan-os"
+    name: "PAN-OS"
+    registry: "product:palo-alto-networks-pan-os"
+    cve:
+      - "Palo Alto Networks | PAN-OS | CVE-2026-0343"
+      - "Palo Alto Networks | Palo Alto Networks PAN-OS | CVE-2019-1565"
+    other:
+      - "Palo Alto Networks | PAN-OS OpenConfig Plugin | CVE-2025-0110"
+    like: "\bpan-?os\b"
+    assigners:
+      - "palo_alto"
+    scheme: "panos"
+    branch: "2"
+    example: "11.1.13-h5"
+    tested: "2026-12-25"
+    opencve:
+      - "palo_alto_networks$PRODUCT$pan-os"
+      - "paloaltonetworks$PRODUCT$pan-os"
+    cpe:
+      - "cpe:2.3:o:paloaltonetworks:pan-os"
+
+  - key: "citrix-netscaler"
+    name: "NetScaler ADC and Gateway"
+    registry: "product:citrix-netscaler"
+    cve:
+      - "Citrix | NetScaler ADC | CVE-2026-141121"
+      - "Citrix | NetScaler Gateway | CVE-2026-141121"
+      - "NetScaler | ADC | CVE-2026-107406"
+      - "NetScaler | Gateway | CVE-2026-107406"
+      - "Citrix NetScaler | ADC | CVE-2026-107407"
+      - "Citrix NetScaler | Gateway | CVE-2026-107407"
+      - "NetScaler | NetScaler ADC | CVE-2024-8535"
+      - "NetScaler | NetScaler Gateway | CVE-2024-8534"
+      - "Cloud Software Group | NetScaler ADC | CVE-2023-6548"
+      - "Cloud Software Group | NetScaler Gateway | CVE-2023-6548"
+    like: "netscaler (adc|gateway)|citrix (adc|gateway)"
+    assigners:
+      - "NetScaler"
+    scheme: "netscaler"
+    branch: "2"
+    overlap: "own-branch"
+    default_affected: "ok"
+    example: "13.1-64.43"
+    note: "FIPS and NDcPP builds are another product with fixes of their own"
+    tested: "2026-12-25"
+    opencve:
+      - "citrix$PRODUCT$netscaler_adc"
+      - "citrix$PRODUCT$netscaler_gateway"
+
+  - key: "vmware-vcenter-server"
+    name: "vCenter Server"
+    registry: "product:vmware-vcenter-server"
+    cve:
+      - "VMware | VMware vCenter Server | CVE-2026-123909"
+      - "VMware | VMware vCenter | CVE-2026-149567"
+      - "VMware | vCenter Server | CVE-2025-41228"
+      - "VMware | vCenter | CVE-2026-59310"
+      - "VMware | VMware vCenter Server (vCenter Server) | CVE-2023-20892"
+      - "n/a | VMware vCenter Server | CVE-2024-38812"
+      - "n/a | vCenter Server | CVE-2024-37087"
+    like: "^vmware (vmware )?vcenter"
+    assigners:
+      - "vmware"
+    scheme: "vsphere"
+    branch: "2"
+    corrected:
+      - "CVE-2024-38812 | 8.0 U3d | https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/24968"
+      - "CVE-2024-38812 | 7.0 U3t | https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/24968"
+      - "CVE-2024-38813 | 8.0 U3d | https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/24968"
+      - "CVE-2024-38813 | 7.0 U3t | https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/24968"
+    example: "8.0 U3m"
+    tested: "2026-12-25"
+    opencve:
+      - "vmware$PRODUCT$vcenter"
+      - "vmware$PRODUCT$vcenter_server"
+    cpe:
+      - "cpe:2.3:a:vmware:vcenter_server"
+
+  - key: "vmware-esxi"
+    name: "ESX and ESXi"
+    registry: "product:vmware-esxi"
+    cve:
+      - "VMware | VMware ESX | CVE-2026-149556"
+      - "VMware | ESX | CVE-2026-47876"
+      - "VMware | ESXi | CVE-2025-41239"
+      - "n/a | VMware ESXi | CVE-2025-22225"
+      - "n/a | ESXi | CVE-2025-22226"
+      - "VMware | VMware ESXi | CVE-2020-3963"
+    like: "^vmware (vmware )?esxi?\b"
+    assigners:
+      - "vmware"
+    scheme: "esx"
+    branch: "2"
+    example: "ESXi80U3k-25595708"
+    note: "An ESXi 8.0 U2 build can be higher than the U3 build with the fix, so the build number alone proves no fix"
+    tested: ""
+    opencve:
+      - "vmware$PRODUCT$esx"
+      - "vmware$PRODUCT$esxi"
+      - "vmware$PRODUCT$vmware_esx"
+    cpe:
+      - "cpe:2.3:o:vmware:esxi"
+
+  - key: "red-hat-enterprise-linux-9"
+    name: "Red Hat Enterprise Linux 9"
+    registry: "product:red-hat-enterprise-linux"
+    cve:
+      - "Red Hat | Red Hat Enterprise Linux 9 | CVE-2026-9150"
+    like: "^red hat enterprise linux 9$"
+    assigners:
+      - "redhat"
+    scheme: "rpm"
+    branch: "1"
+    redhat: "Red Hat Enterprise Linux 9"
+    example: "9.8"
+    tested: "2026-12-25"
+    opencve:
+      - "redhat$PRODUCT$enterprise_linux"
+    cpe:
+      - "cpe:/o:redhat:enterprise_linux:9"
+
+  - key: "red-hat-build-of-keycloak-26-4"
+    name: "Red Hat build of Keycloak 26.4"
+    registry: "product:red-hat-build-of-keycloak"
+    cve:
+      - "Red Hat | Red Hat build of Keycloak 26.4 | CVE-2026-9803"
+      - "Red Hat | Red Hat Build of Keycloak | CVE-2026-9797"
+      - "Red Hat | Red Hat build of Keycloak 26.4.* | CVE-2026-9803"
+    like: "^red hat build of keycloak$"
+    assigners:
+      - "redhat"
+    scheme: "rpm"
+    branch: "2"
+    example: "26.4.16"
+    tested: ""
+    opencve:
+      - "redhat$PRODUCT$build_keycloak"
+      - "redhat$PRODUCT$build_of_keycloak"
+      - "red_hat$PRODUCT$red_hat_build_of_keycloak_26.4"
+    cpe:
+      - "cpe:/a:redhat:build_keycloak:26.4"
+
+  - key: "cisco-secure-firewall-adaptive-security-appliance-asa"
+    name: "Cisco Secure Firewall ASA Software"
+    registry: "product:cisco-secure-firewall-adaptive-security-appliance-asa"
+    cve:
+      - "Cisco | Cisco Secure Firewall Adaptive Security Appliance (ASA) Software | CVE-2026-76418"
+      - "Cisco | Cisco Adaptive Security Appliance (ASA) Software | CVE-2025-20363"
+      - "n/a | Cisco Adaptive Security Appliance | CVE-2018-0227"
+    like: "^cisco .*adaptive security"
+    assigners:
+      - "cisco"
+    scheme: "list"
+    branch: "2"
+    example: "9.20.4.10"
+    tested: ""
+    opencve:
+      - "cisco$PRODUCT$adaptive_security_appliance_software"
+    cpe:
+      - "cpe:2.3:o:cisco:adaptive_security_appliance_software"
+
+  - key: "f5-big-ip"
+    name: "BIG-IP"
+    registry: "product:f5-big-ip"
+    cve:
+      - "F5 | BIG-IP | CVE-2026-94127"
+      - "n/a | BIG-IP | CVE-2022-23010"
+    other:
+      - "F5 | BIG-IP Next* | CVE-2026-59762"
+      - "F5 | BIG-IP Edge Client | CVE-2026-20730"
+      - "F5 | F5 BIG-IP Container Ingress Services | CVE-2026-22549"
+    like: "^(f5 )?big-ip\b"
+    assigners:
+      - "f5"
+    scheme: "dotted"
+    branch: "2"
+    example: "17.5.1.3"
+    note: "Unless an engineering hotfix for it is installed. A flaw concerns only the modules the record names"
+    tested: ""
+    opencve:
+      - "f5$PRODUCT$big-ip"
+      - "f5$PRODUCT$big-ip_access_policy_manager"
+    cpe:
+      - "cpe:2.3:a:f5:big-ip_access_policy_manager"
+
+  - key: "apache-tomcat"
+    name: "Apache Tomcat"
+    registry: "product:apache-tomcat"
+    cve:
+      - "Apache Software Foundation | Apache Tomcat | CVE-2026-95517"
+      - "Apache | Apache Tomcat | CVE-2020-11996"
+      - "n/a | Apache Tomcat | CVE-2020-13943"
+    like: "^apache tomcat$"
+    assigners:
+      - "apache"
+    scheme: "milestone"
+    branch: "2"
+    example: "10.1.62"
+    more_than_update:
+      - "CVE-2024-56337 | Depending on the Java version, sun.io.useCanonCaches must be set to false | https://tomcat.apache.org/security-10.html"
+    tested: "2026-12-25"
+    opencve:
+      - "apache$PRODUCT$tomcat"
+      - "apache$PRODUCT$apache_tomcat"
+      - "apache_software_foundation$PRODUCT$tomcat"
+
+  - key: "typo3-cms"
+    name: "TYPO3 CMS"
+    registry: "product:typo3-cms"
+    cve:
+      - "TYPO3 | TYPO3 CMS | CVE-2026-85400"
+      - "TYPO3 | typo3 | CVE-2025-47941"
+    like: "^typo3( cms)?$"
+    assigners:
+      - "TYPO3"
+    scheme: "dotted"
+    branch: "1"
+    example: "13.4.42"
+    more_than_update:
+      - "CVE-2026-125165 | The allowed hosts for RSS feeds of the dashboard must be configured, the update alone does not mitigate it | https://typo3.org/security/advisory/typo3-core-sa-2026-034"
+    tested: "2026-12-25"
+    opencve:
+      - "typo3$PRODUCT$typo3"
+    cpe:
+      - "cpe:2.3:a:typo3:typo3"
+
+  - key: "grafana-oss"
+    name: "Grafana OSS"
+    registry: "product:grafana-oss"
+    cve:
+      - "Grafana | Grafana OSS | CVE-2026-9703"
+      - "Grafana | Grafana | CVE-2026-28375"
+      - "Grafana | grafana/grafana | CVE-2026-21721"
+    like: "^grafana( oss| enterprise|/grafana.*)?$"
+    assigners:
+      - "GRAFANA"
+    scheme: "plus"
+    branch: "2"
+    example: "12.2.1"
+    tested: ""
+    opencve:
+      - "grafana$PRODUCT$grafana"
+    cpe:
+      - "cpe:2.3:a:grafana:grafana"
+
+  - key: "papercut-mf"
+    name: "PaperCut NG and MF"
+    registry: "product:papercut-mf"
+    cve:
+      - "PaperCut | PaperCut NG/MF | CVE-2026-94182"
+      - "PaperCut | PaperCut MF/NG | CVE-2026-82078"
+      - "PaperCut | PaperCut NG, PaperCut MF | CVE-2024-8404"
+      - "PaperCut | PaperCut MF | CVE-2024-9672"
+      - "PaperCut | PaperCut NG | CVE-2023-4568"
+      - "PaperCut | NG | CVE-2023-39470"
+    like: "^papercut (ng|mf)\b"
+    assigners:
+      - "PaperCut"
+    scheme: "dotted"
+    branch: "1"
+    example: "25.0.13"
+    more_than_update:
+      - "CVE-2026-94182 | Two settings for Release Stations are also required, an upgraded installation keeps the old login | https://www.papercut.com/kb/Main/security-bulletin-dec-2026/"
+    tested: "2026-12-25"
+    opencve:
+      - "papercut$PRODUCT$papercut_mf"
+      - "papercut$PRODUCT$papercut_ng"
+    cpe:
+      - "cpe:2.3:a:papercut:papercut_mf"
+      - "cpe:2.3:a:papercut:papercut_ng"
+
+  - key: "atlassian-jira-software-data-center"
+    name: "Jira Software Data Center"
+    registry: "product:atlassian-jira-software-data-center"
+    cve:
+      - "Atlassian | Jira Software Data Center | CVE-2026-21608"
+      - "Atlassian | Jira Core Data Center | CVE-2026-21603"
+    like: "^jira (software|core)"
+    assigners:
+      - "atlassian"
+    scheme: "words"
+    branch: "2"
+    example: "10.3.26"
+    tested: ""
+    opencve:
+      - "atlassian$PRODUCT$jira_software_data_center"
+      - "atlassian$PRODUCT$jira_data_center"
+
+  - key: "seppmail-secure-e-mail-gateway"
+    name: "SEPPmail Secure Email Gateway"
+    registry: "product:seppmail-secure-e-mail-gateway"
+    cve:
+      - "SEPPmail | Secure Email Gateway | CVE-2026-2748"
+      - "SEPPmail AG | Secure Email Gateway | CVE-2026-8811"
+      - "SEPPmail AG | SEPPmail Secure Email Gateway (SEG) | CVE-2026-84832"
+      - "SEPPMAIL | Secure E-Mail Gateway | CVE-2026-130637"
+      - "SEPPmail | SEPPmail Secure Email Gateway & SEPPmail Cloud | CVE-2026-9592"
+      - "SeppMail | SeppMail | CVE-2026-2743"
+    like: "^seppmail"
+    assigners:
+      - "NCSC.ch"
+    by_vendor: "no"
+    scheme: "dotted"
+    branch: "0"
+    example: "15.1.1"
+    tested: "2026-12-25"
+    opencve:
+      - "seppmail$PRODUCT$secure_email_gateway"
+      - "seppmail$PRODUCT$seppmail"
+      - "seppmail$PRODUCT$seppmail_secure_email_gateway"
+    cpe:
+      - "cpe:2.3:a:seppmail:seppmail"
+      - "cpe:2.3:a:seppmail:seppmail_secure_email_gateway"
+
+  - key: "veeam-backup-replication"
+    name: "Veeam Backup & Replication"
+    registry: "product:veeam-backup-replication"
+    cve:
+      - "Veeam | Backup and Replication | CVE-2026-93027"
+      - "Veeam | Backup & Replication | CVE-2024-40717"
+      - "Veeam | Backup and Recovery | CVE-2025-59468"
+    like: "^veeam.*backup (and|&) (replication|recovery)"
+    assigners:
+      - "hackerone"
+    note: "The records (HackerOne writes them) name a release such as 12.3.2 and Veeam's advisory the build 12.3.2.4465, so a record proves no fix"
+    by_vendor: "no"
+    scheme: "dotted"
+    branch: "1"
+    example: "12.3.2.4165"
+    tested: ""
+    opencve:
+      - "veeam$PRODUCT$backup_and_replication"

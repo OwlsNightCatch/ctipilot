@@ -67,8 +67,8 @@ parts and defers to that spec for every field-level question.
                               GitHub Pages reader
                               / (landing) renders the entry store
                               over a reader-chosen time window,
-                              ordered by activity (an updated
-                              entry floats back to the top)
+                              grouped by priority (an update with
+                              a change line returns the entry)
                               (real HTML pages — no SPA)
 ```
 
@@ -177,8 +177,8 @@ follows a strict relevance/actionability gate rather than a count — no
 per-run, per-day, or rolling-24 h target or ceiling; the window carries
 exactly the entries that earn their place, and more runs mean lower
 latency, never more content (dedup). Everything the site renders — the
-dynamic brief (ordered by activity, so an update floats an entry back to
-the top), day archives, feeds (one item per entry and per update), entity
+dynamic brief (grouped by priority, where an update returns an entry only
+with a change line), day archives, feeds (one item per entry and per update), entity
 pages, trends, `data/alerts.json` — is derived from these files. Contract pointer:
 [`entries/README.md`](../entries/README.md); spec: [`docs/pipeline.md`](pipeline.md).
 
@@ -749,6 +749,10 @@ every edit is recorded in the run record's `sources_changed[]`.
 - [`tools/lookup.py`](../tools/lookup.py): one question to the store from a
   shell (CVE, product, actor, technique, words), for an analyst or a triage
   agent. Read-only.
+- [`tools/vuln.py`](../tools/vuln.py): the computed vulnerability layer, which
+  checks every public CVE against the products in the profile without a model
+  or a review and stays apart from the entries
+  ([vulnerability-layer.md](vulnerability-layer.md)).
 - [`tools/prompt_section.py`](../tools/prompt_section.py): prints one section
   of a prompt by its heading, for the re-read after a compaction.
 - [`tools/publish_run.py`](../tools/publish_run.py) — Phases 6 and 7 in
@@ -948,28 +952,34 @@ pipeline's output and never writes back.
 A stdlib-only Python static-site generator (`site/build.py`, on top of
 `site/content_model.py`) emits a real HTML page for every URL. **The brief
 is a query, and the landing page IS the brief**: `/` renders the live
-rolling brief — a run-grouped, reverse-chronological timeline of the last
-24 h in which **every run appears, including quiet (0-finding) ones**
+rolling brief, the findings that are new or changed in the last 24 h, grouped
+by priority. `site/reader_view.py` decides which update returns a finding and
+what an entry page shows first
 (`/live/` survives only as a noindex redirect stub for legacy inbound
 links). The default window ships
-server-rendered and fully no-JS-readable; `assets/js/brief.js` re-renders
-the timeline client-side from `data/timeline.json` (the last ~35 days of
-entries, `data/briefbook.json` without the card HTML and the `guidance` lines) when the reader changes the window selector (6 / 12 / 24 / 48 /
-72 h) or loads older findings. Page inventory:
+server-rendered and fully no-JS-readable; `assets/js/brief.js` picks the rows
+client-side from `data/timeline.json` (the last ~35 days of entries,
+`data/briefbook.json` without the card HTML and the `guidance` lines, plus
+each entry's rows and tasks as HTML in the key `feed`) when the reader
+changes the window (6 / 12 / 24 / 48 / 72 h or 7 days), loads one more day or
+orders the feed by run, where a run without a finding still has its line.
+Page inventory:
 
-- `/` the landing page = the live rolling brief, ordered by each entry's
-  activity moment (`max(discovered_at, updated_at)`) so an updated finding
-  reappears at the top under the run that changed it, flagged `UPD` — with
-  the knowledge-base pivot band and the machine-endpoint links below the
-  feed · `/daily/YYYY-MM-DD/` one settled page per **completed** UTC day
+- `/` the landing page = the live rolling brief. Each entry stands at its
+  feed moment: its first publication, or its last update with a change line,
+  which then leads the row. Other updates wait in a closed list under the
+  feed, the do-now tasks on their own tab, and the machine-endpoint links
+  below · `/daily/YYYY-MM-DD/` one settled page per **completed** UTC day
   in the classic editorial section order, with § Updates to Prior Coverage
   rendered from that day's changelog records (the still-rolling day lives
   only on the landing page) · `/daily/` the newest-first completed-day
   archive · `/changes/` the store-wide changelog: every visible
-  changelog record, newest first, deep-linked to its entry section.
-- `/entries/YYYY-MM-DD/<slug>/` per-entry permalinks (metadata badges,
-  "first published · updated" meta, each `## <Type> — <at>` section as a
-  timestamped block, a revision-history panel, producing-run link); the
+  changelog record, newest first, deep-linked to its entry section, with
+  the updates that returned a finding open and the rest folded.
+- `/entries/YYYY-MM-DD/<slug>/` per-entry permalinks (title, last change,
+  the facts, "Do now", what happened, the labelled lines, § History with one
+  fold per `## <Type> — <at>` section, then quotes and numbered sources in
+  folds, and Details with the other metadata and the producing run); the
   old URLs of the v3 update entries folded on 2026-08-27 are meta-refresh
   redirect stubs to the living entry (`merged_from`). Every permalink also
   publishes the entry's raw Markdown source at `<permalink>index.md`
@@ -977,8 +987,8 @@ entries, `data/briefbook.json` without the card HTML and the `guidance` lines) w
   `markdown_url` in `data/briefbook.json`) — the machine-readable twin
   for AI agents.
 - `/entities/<key>/` unified entity pages from the registry + CVE
-  universe, led by the action items and defender insights of the entries
-  about the entity, with the derived ATT&CK-technique section (collapsed)
+  universe, led by the facts and by the tasks and guidance of the finding
+  that changed last, then every finding as a feed row, with the derived ATT&CK-technique section (collapsed)
   and a per-entity Navigator layer (`attack-layer.json`, and one per
   mapped entry beside its permalink, plus 7-day, 30-day and store-wide
   layers under `/attack/`); `/cves/` and
@@ -996,7 +1006,7 @@ entries, `data/briefbook.json` without the card HTML and the `guidance` lines) w
   telemetry from `runs/**`, measured cost per fire from `retros/**`),
   `/runs/<run-id>/` (per-run detail pages:
   the full telemetry panel + the record's verification & coverage notes,
-  linked from the live timeline's run dividers and the ops run log),
+  linked from the brief's order by run and the ops run log),
   `/feeds/`, `/about/**` (README, docs, prompts rendered as pages).
 - RSS feeds: `feed.xml` (one item per day page), `feed-items.xml` (one
   item per entry — `<pubDate>` is the entry's `discovered_at`, true
@@ -1010,10 +1020,12 @@ entries, `data/briefbook.json` without the card HTML and the `guidance` lines) w
 - Data islands: `data/briefbook.json` (the full window with each entry's
   `guidance` object, the labelled Exposure, Detection, Triage and Defender
   takeaway lines, and its card HTML — Phase 7 polls it for the run id), `data/timeline.json` (the
-  same without the card HTML and the `guidance` lines, the landing page's client payload), `data/alerts.json` (last 7 days by
+  same without the card HTML and the `guidance` lines, plus the key `feed`, the landing page's client payload),
+  `data/changes.json` (every visible changelog record of the last 35 days,
+  with whether it returned its entry and the change line), `data/alerts.json` (last 7 days by
   activity moment of `critical`/`high` entries with headline, summary,
   `immediate_action`, entities, CVEs, `updated_at` + compact changelog —
-  the notification-hook surface), `data/hunts.json` (the `/hunt/`
+  the notification-hook surface, with the last change line as `latest_change`), `data/hunts.json` (the `/hunt/`
   backlog: the Detection and Triage lines of every entry changed in the
   last 30 days, by priority), `data/threat-model.json` (the `/threat-model/`
   payload), `data/search.json`,

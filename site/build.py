@@ -35,7 +35,7 @@ Outputs (written under site/_site/):
     /ops/                          run telemetry dashboard (from runs/**)
     /runs/<run-id>/                per-run detail pages: full telemetry panel +
                                    verification & coverage notes (linked from the
-                                   live timeline's run dividers and the ops run log)
+                                   live brief ordered by run and the ops run log)
     /feeds/ + feed*.xml            daily / per-entry (+ one item per changelog record)
                                    + 8 sector slices
     /stix/ + /stix/*.json          STIX 2.1 bundle endpoints (full / recent /
@@ -48,8 +48,9 @@ Outputs (written under site/_site/):
     /data/briefbook.json           last-35-days entries+runs with pre-rendered card HTML
                                    (+ each entry's markdown_url · the raw-source endpoint,
                                    absolute permalink / markdown_permalink, last_changed_at)
-    /data/timeline.json            briefbook.json without the card HTML: the landing
-                                   page's own payload (about a third of the bytes)
+    /data/changes.json             every changelog record of the last 35 days, one line each,
+                                   and whether it returned its finding to the live brief
+    /data/timeline.json            briefbook.json without the card HTML, plus each entry's feed rows
     /data/alerts.json              critical|high entries changed in the last 7 days
                                    (notification hooks; keyed on last_changed_at)
     /data/search.json              search index (day / entry / entity / technique / source)
@@ -130,6 +131,7 @@ import branding_config  # noqa: E402  (sibling module; sys.path[0] is site/)
 import stix_model  # noqa: E402  (sibling module; the STIX 2.1 derived layer)
 import misp_model  # noqa: E402  (sibling module, the MISP feed derived layer)
 import threat_landscape  # noqa: E402  (sibling module, the threat model's rankings)
+import reader_view  # noqa: E402  (sibling module: feed state, entry parts, word cuts)
 # The threat model's records, state reader, measures and profile reader live
 # with its command line tool. Appended, so no module of tools/ shadows one here.
 sys.path.append(str(ROOT / "tools"))
@@ -2549,7 +2551,7 @@ def classification_meta(cls: Any) -> dict[str, str] | None:
 
 def render_classification_badge(cls: Any) -> str:
     """The intelligence-classification badge (`NATO B2`) rendered in every
-    finding's `.badges` strip — live timeline, day-page cards and the
+    finding's `.badges` strip — feed cards and the
     entry detail all carry it, tinted by the source-reliability tier so how
     much to trust the item reads at a glance; the configured scheme's full
     meaning sits on hover."""
@@ -2722,7 +2724,7 @@ def _entry_region_lens_hit(entry: dict[str, Any]) -> bool:
 
 def entry_sort_key(entry: dict[str, Any]) -> tuple:
     """Section-body ordering: org-lens regions first, then priority,
-    then discovered_at descending (mirrored in brief.js)."""
+    then discovered_at descending."""
     ts = entry.get("discovered_at") or ""
     return (
         0 if _entry_region_lens_hit(entry) else 1,
@@ -2737,7 +2739,7 @@ def entry_sort_key(entry: dict[str, Any]) -> tuple:
 
 def action_sort_key(entry: dict[str, Any]) -> tuple:
     """Action Items ordering: priority first, then org-lens regions, then
-    latest activity descending (mirrored in brief.js `actionSortKey`). An
+    latest activity descending. An
     on-shift team works the list from the top, so a critical task never sits
     below a home-region routine one (platform review 2026-12-25)."""
     return (
@@ -2787,12 +2789,9 @@ def daily_run_dates(runs: list[dict[str, Any]]) -> set[str]:
     }
 
 
-def visible_updates(entry: dict[str, Any]) -> list[dict[str, Any]]:
-    """The entry's reader-facing changelog records: `internal: true` records
-    (pipeline-internal metadata fixes, v4.2) are changelog-only and never
-    rendered anywhere on the site."""
-    return [r for r in (entry.get("updates") or [])
-            if isinstance(r, dict) and not r.get("internal")]
+# The entry's reader-facing changelog records: `internal: true` records
+# (pipeline-internal metadata fixes) are never rendered anywhere.
+visible_updates = reader_view.visible_updates
 
 
 def latest_update_record(entry: dict[str, Any]) -> dict[str, Any] | None:
@@ -2872,7 +2871,7 @@ def entry_activity(entry: dict[str, Any]) -> dict[str, Any]:
 
     `at` is `max(discovered_at, updated_at)` (content_model.entry_activity_ts);
     when that moment is an update, `run_id` is the updating fire's id and
-    `record` the changelog record — the live timeline groups the entry under
+    `record` the changelog record — the live brief, ordered by run, groups the entry under
     THAT run and flags it UPD (docs/pipeline.md § Entry lifecycle)."""
     at = content_model.entry_activity_ts(entry) or ""
     rec = next((r for r in visible_updates(entry) if str(r.get("at") or "") == at), None)
@@ -2964,7 +2963,7 @@ def reference_ts(entries: list[dict[str, Any]], runs: list[dict[str, Any]]) -> d
 def select_tldr_entries(window_entries: list[dict[str, Any]], cap: int = 6) -> list[dict[str, Any]]:
     """TL;DR bullet selection: every critical first, then every high;
     if that yields fewer than 3 bullets, pad with the newest notable
-    entries. Hard cap 6. (Mirrored in brief.js.)"""
+    entries. Hard cap 6."""
     by_recency = sorted(
         window_entries,
         key=lambda e: (str(e.get("discovered_at") or ""), e.get("id") or ""),
@@ -3007,18 +3006,6 @@ def _fmt_utc_stamp(ts_str: str | None) -> str:
     a labelled metadata row (the label supplies the word, not the value)."""
     ts = parse_ts(ts_str)
     return ts.strftime("%Y-%m-%d %H:%M") + " UTC" if ts else ""
-
-
-def _fmt_discovered(ts_str: str | None) -> str:
-    """`2026-07-03T04:21:09Z` → `first published 2026-07-03 04:21 UTC`."""
-    stamp = _fmt_utc_stamp(ts_str)
-    return ("first published " + stamp) if stamp else ""
-
-
-def _fmt_updated(ts_str: str | None) -> str:
-    """`2026-08-24T09:50:00Z` → `updated 2026-08-24 09:50 UTC`."""
-    stamp = _fmt_utc_stamp(ts_str)
-    return ("updated " + stamp) if stamp else ""
 
 
 def _fmt_long_stamp(ts_str: str | None) -> str:
@@ -3064,25 +3051,22 @@ def _cite_attribution_html(pub: str, src_by_pub: dict[str, dict[str, Any]]) -> s
     return f'<figcaption class="entry-cite__attr">{inner}</figcaption>'
 
 
-def _fold(summary_html: str, inner_html: str, cls: str = "") -> str:
-    """A collapsed `<details class="fold">` for the long reference parts of
-    an entry permalink (older changelog sections, quotes, sources, the
-    revision list). app.js opens it on a jump to an anchor inside and
-    before printing."""
+def _fold(summary_html: str, inner_html: str, cls: str = "", *, anchor: str = "") -> str:
+    """A collapsed `<details class="fold">` for what a reader opens on
+    demand. app.js opens it on a jump to an anchor inside and before
+    printing."""
     c = f"fold {cls}".strip()
-    return (f'<details class="{c}"><summary class="mono">{summary_html}</summary>'
-            f"{inner_html}</details>")
+    ident = f' id="{_escape(anchor)}"' if anchor else ""
+    return f'<details class="{c}"{ident}><summary>{summary_html}</summary>{inner_html}</details>'
 
 
-def render_entry_evidence(entry: dict[str, Any], *, keep_quotes: int = 0) -> str:
+def render_entry_evidence(entry: dict[str, Any]) -> str:
     """Verbatim source quotes rendered as a distinct "cited from the
     reporting" block · deliberately neutral so it never reads as the
     pipeline's own voice (that is the accent Defender-takeaway callout).
     Consecutive quotes from the same publisher are grouped under a single
     attribution, so a source is cited once no matter how many lines it
-    backs (no citation-in-citation repetition). `keep_quotes` (the
-    permalink passes it) shows the groups that reach that many quotes and
-    folds the rest when at least three more remain."""
+    backs (no citation-in-citation repetition)."""
     evs = [
         ev for ev in (entry.get("evidence") or [])
         if isinstance(ev, dict) and ev.get("quote")
@@ -3110,52 +3094,10 @@ def render_entry_evidence(entry: dict[str, Any], *, keep_quotes: int = 0) -> str
             f"{quote_html}{_cite_attribution_html(pub, src_by_pub)}"
             "</figure>"
         )
-    fold = ""
-    if keep_quotes > 0:
-        shown = cut = 0
-        while cut < len(groups) and shown < keep_quotes:
-            shown += len(groups[cut][1])
-            cut += 1
-        rest = groups[cut:]
-        n_rest = sum(len(q) for _p, q in rest)
-        if n_rest >= 3:
-            pubs = len({p for p, _q in rest})
-            fold = _fold(
-                f'{n_rest} more quotes <span class="muted">from {pubs} '
-                f'{"publisher" if pubs == 1 else "publishers"}</span>',
-                '<div class="entry-cites">' + "".join(figures[cut:]) + "</div>")
-            figures = figures[:cut]
     return (
         '<div class="entry-cites" role="group" aria-label="Quoted from the reporting">'
-        + "".join(figures) + fold
+        + "".join(figures)
         + "</div>"
-    )
-
-
-def render_immediate_action_callout(entry: dict[str, Any], *, prefix: str = "") -> str:
-    """The Immediate-action block at the top of a `priority: critical`
-    entry permalink: the one task the reader starts before reading a word
-    of the analysis. Entry-detail only (the live brief and day pages carry
-    the one-line critical alarm instead), so it neither links to the page it is already on nor
-    repeats the first evidence quote that the Cited-evidence section
-    renders in full further down. `prefix` is the page's site-root prefix,
-    which repo-relative links in the action text are routed through."""
-    ia = entry.get("immediate_action")
-    if not isinstance(ia, dict):
-        return ""
-    title = str(ia.get("title") or "").strip()
-    action = str(ia.get("action") or "").strip()
-    if not (title or action):
-        return ""
-    return (
-        '<aside class="callout callout--action immediate-action" role="note" '
-        f'data-entry-id="{_escape(entry["id"])}">'
-        '<span class="callout__label">Immediate action</span>'
-        '<div class="callout__body">'
-        + (f'<p class="immediate-action__t"><strong>{_inline_text(title)}</strong></p>' if title else "")
-        + (f"<p>{render_inline(action, repo_links=_entry_repo_links(entry, prefix))}</p>"
-           if action else "")
-        + "</div></aside>"
     )
 
 
@@ -3171,16 +3113,12 @@ def render_update_block(entry: dict[str, Any], record: dict[str, Any],
                         section: dict[str, Any] | None, *, prefix: str = "",
                         base_url: str | None = None, with_summary: bool = False,
                         entry_link: bool = False,
-                        anchor: bool = True,
-                        with_provenance: bool = True) -> str:
+                        anchor: bool = True) -> str:
     """One changelog record as a styled, timestamped block:
     `<section class="entry-update entry-update--<type>">` with a header row
     (type badge · long stamp · run link · changed fields) and the section
     body as HTML. `with_summary` prepends the record's summary (day pages /
-    feeds); `entry_link` appends an "open finding" link (day pages).
-    `with_provenance` carries the run link and the raw changed-field names;
-    the entry permalink turns it OFF, because those are pipeline internals
-    and its own Revision-history panel is where the audit trail belongs.
+    feeds); `entry_link` appends an "open finding" link.
     Callers pass only visible (non-internal) records."""
     rtype = str(record.get("type") or "update")
     at = str(record.get("at") or "")
@@ -3191,7 +3129,7 @@ def render_update_block(entry: dict[str, Any], record: dict[str, Any],
     run_html = (
         (f'<a class="mono entry-update__run" href="{_escape(prefix)}runs/{_escape(rid)}/">run {_escape(rid)}</a>'
          if _has_run_page(rid) else f'<span class="mono entry-update__run">run {_escape(rid)}</span>')
-        if rid and with_provenance else ""
+        if rid else ""
     )
     summary_html = (
         f'<p class="entry-update__summary">{_inline_text(str(record.get("summary") or ""))}</p>'
@@ -3207,13 +3145,11 @@ def render_update_block(entry: dict[str, Any], record: dict[str, Any],
         '<span class="entry-update__fields">'
         + "".join(f'<span class="echip echip--muted">{_escape(f)}</span>' for f in fields)
         + "</span>"
-    ) if (fields and with_provenance) else ""
+    ) if fields else ""
     return (
         f'<section class="entry-update entry-update--{_escape(rtype)}" '
-        # `#update-<at>` belongs to the entry permalink: /changes/, the
-        # feeds and the revision-history jumps all point there. A day page
-        # that shows the same record in its kind section AND in § Updates
-        # would otherwise claim the id twice.
+        # `#update-<at>` belongs to the entry permalink. A card that shows
+        # the same record elsewhere must not claim the id again.
         + (f'id="update-{_escape(at)}" ' if anchor else "")
         + f'data-update-at="{_escape(at)}">'
         '<header class="entry-update__head">'
@@ -3227,43 +3163,14 @@ def render_update_block(entry: dict[str, Any], record: dict[str, Any],
 
 
 def render_update_sections(entry: dict[str, Any], *, prefix: str = "",
-                           base_url: str | None = None,
-                           anchor: bool = True,
-                           with_provenance: bool = True,
-                           keep_open: int = 0) -> str:
+                           base_url: str | None = None) -> str:
     """Every changelog record of the entry as a styled block, in order,
-    paired with its body section by `at`. Internal records never render.
-
-    `keep_open` (the entry permalink passes it) folds every record but the
-    newest `keep_open` into one collapsed `<details class="upd-older">`
-    when that hides at least two: a long-lived finding carries up to 20
-    sections, the main analysis already states the current picture, and a
-    returning reader wants the newest change, not 20,000 px of history.
-    The folded blocks keep their `#update-<at>` ids, and app.js opens the
-    fold when a link or the revision history jumps into it."""
-    recs = visible_updates(entry)
-    if not recs:
-        return ""
+    paired with its body section by `at`: the full form for the feeds and
+    briefbook.json. Internal records never render."""
     by_at = update_sections_by_at(entry)
-
-    def block(r: dict[str, Any]) -> str:
-        return render_update_block(entry, r, by_at.get(str(r.get("at") or "")),
-                                   prefix=prefix, base_url=base_url, anchor=anchor,
-                                   with_provenance=with_provenance)
-
-    older: list[dict[str, Any]] = []
-    if keep_open > 0 and len(recs) - keep_open >= 2:
-        older, recs = recs[:-keep_open], recs[-keep_open:]
-    fold = ""
-    if older:
-        first = _fmt_long_stamp(str(older[0].get("at") or ""))[:11].strip()
-        last = _fmt_long_stamp(str(older[-1].get("at") or ""))[:11].strip()
-        fold = _fold(
-            f'{len(older)} earlier changelog sections'
-            f' <span class="muted">{_escape(first)} to {_escape(last)}</span>',
-            '<div class="entry-updates">' + "".join(block(r) for r in older) + "</div>",
-            "upd-older")
-    return '<div class="entry-updates">' + fold + "".join(block(r) for r in recs) + "</div>"
+    blocks = "".join(render_update_block(entry, r, by_at.get(str(r.get("at") or "")), prefix=prefix, base_url=base_url, anchor=False)
+                     for r in visible_updates(entry))
+    return f'<div class="entry-updates">{blocks}</div>' if blocks else ""
 
 
 def render_update_card(entry: dict[str, Any], record: dict[str, Any], *,
@@ -3356,15 +3263,12 @@ def _short_entry_label(entry: dict[str, Any], *, max_len: int = 52) -> str:
     return text[:max_len].rsplit(" ", 1)[0].rstrip(",;:—- ") + "…"
 
 
-# ── new-design finding / timeline primitives ─────────────────────────
-# The design system renders one intelligence finding three ways: as an
-# editorial `.finding` (day pages, entity embeds, feeds), as a
-# `.tl-item` timeline row (the live rolling brief), and as the full entry
-# detail. These small helpers keep the priority / verification / badge
-# vocabulary consistent across all three.
+# ── finding primitives ───────────────────────────────────────────────
+# A finding renders three ways: the feed row (landing, day, entity and
+# changes pages), the full card (feeds, briefbook.json) and its own page.
+# These helpers keep priority, verification and badge words the same.
 _PRI_LABEL = {"critical": "CRITICAL", "high": "HIGH", "notable": "NOTABLE", "routine": "ROUTINE"}
 _PRI_CLASS = {"critical": "crit", "high": "pri"}
-_PRI_DOT = {"critical": "var(--crit)", "high": "var(--accent)"}
 
 
 def _pri_of(entry: dict[str, Any]) -> str:
@@ -3378,10 +3282,6 @@ def _pri_label(entry: dict[str, Any]) -> str:
 
 def _pri_badge_class(entry: dict[str, Any]) -> str:
     return _PRI_CLASS.get(_pri_of(entry), "")
-
-
-def _pri_dot(entry: dict[str, Any]) -> str:
-    return _PRI_DOT.get(_pri_of(entry), "var(--text-muted)")
 
 
 def _verif_meta(entry: dict[str, Any]) -> tuple[str, str]:
@@ -3422,26 +3322,9 @@ def _source_count(entry: dict[str, Any]) -> int:
 
 
 def _fmt_stamp(ts_str: str | None) -> str:
-    """`2026-07-03T04:21:09Z` → `03 Jul 04:21Z` (compact timeline stamp)."""
+    """`2026-07-03T04:21:09Z` → `03 Jul 04:21Z` (compact row stamp)."""
     ts = parse_ts(ts_str)
     return ts.strftime("%d %b %H:%MZ") if ts else ""
-
-
-def _rail_stamp_html(stamp: str) -> str:
-    """The timeline rail's stamp as an explicit date-over-time block.
-    `03 Jul 04:21Z` needs ~105px and the rail gutter offers ~80, so it wraps
-    at every desktop width; splitting it in the markup makes the break
-    deliberate and identical everywhere instead of a function of the font.
-    Mirrored client-side by brief.js `railStamp` — keep the two in sync."""
-    if not stamp:
-        return ""
-    day, _, clock = stamp.rpartition(" ")
-    if not day:
-        return _escape(stamp)
-    return (
-        f'<span class="d">{_escape(day)}</span>'
-        f'<span class="t">{_escape(clock)}</span>'
-    )
 
 
 def render_prov_row(entry: dict[str, Any], *, prefix: str = "",
@@ -3477,7 +3360,7 @@ def render_legacy_callout(entry: dict[str, Any]) -> str:
 
 
 def render_badges(entry: dict[str, Any], *, prefix: str = "", full: bool = False) -> str:
-    """The `.badges` strip at the top of a finding / timeline row / entry
+    """The `.badges` strip at the top of a finding / entry
     detail. Priority, CVE (linked to its page), exploited, updated, and the
     reliability rating — the Admiralty classification (or the org-triage
     rating on triage-kind entries) rides on EVERY card so how much to trust
@@ -3517,7 +3400,7 @@ def render_badges(entry: dict[str, Any], *, prefix: str = "", full: bool = False
 
 def render_source_line(entry: dict[str, Any], *, prefix: str = "") -> str:
     """A compact, clickable 'Sources: a · b · c' row rendered at the foot
-    of every finding / timeline row. Closed sources are cited, not linked."""
+    of every card. Closed sources are cited, not linked."""
     bits: list[str] = []
     seen_pubs: set[str] = set()
     for s in entry.get("sources") or []:
@@ -3538,6 +3421,223 @@ def render_source_line(entry: dict[str, Any], *, prefix: str = "") -> str:
     if not bits:
         return ""
     return '<div class="f-sources"><span class="f-sources__l">Sources:</span> ' + " · ".join(bits) + "</div>"
+
+
+def _entry_attrs(entry: dict[str, Any], updated: str | None = None) -> str:
+    """The data attributes every card and row of a finding carries: the day
+    page's chips, the reader's watch list (`entry_watch_keys`) and the
+    entity index filter on them. `updated` is the moment the row stands for,
+    the entry's own `updated_at` by default."""
+    return (
+        f'data-entry-id="{_escape(entry["id"])}" '
+        f'data-tags="{_escape(" ".join(entry.get("tags") or []))}" '
+        f'data-regions="{_escape(" ".join(entry.get("regions") or []))}" '
+        f'data-entities="{_escape(" ".join(entry_watch_keys(entry)))}" '
+        f'data-kind="{_escape(entry.get("kind") or "")}" '
+        f'data-priority="{_escape(_pri_of(entry))}" '
+        f'data-discovered="{_escape(entry.get("discovered_at") or "")}" '
+        f'data-updated="{_escape(entry.get("updated_at") or "" if updated is None else updated)}"'
+    )
+
+
+def _entry_name(entry: dict[str, Any]) -> str:
+    return _strip_md_emphasis(str(entry.get("headline") or entry.get("title") or entry["id"]))
+
+
+def entry_tasks(entry: dict[str, Any]) -> list[str]:
+    """The do-now tasks of an entry as Markdown: its `actions[]`, else the
+    text of its immediate action."""
+    acts = [a.strip() for a in entry.get("actions") or [] if isinstance(a, str) and a.strip()]
+    ia = entry.get("immediate_action")
+    if not acts and isinstance(ia, dict):
+        acts = [t for t in [str(ia.get("action") or ia.get("title") or "").strip()] if t]
+    return acts
+
+
+def _change_html(change: dict[str, Any]) -> str:
+    """The change line: what kind of change in words, then the line."""
+    kind = _escape(change["kind"] or "update")
+    return (f'<p class="row-c"><span class="ck ck--{kind}">{_escape(change["label"])}</span> '
+            f'{_escape(change["line"])}</p>')
+
+
+def render_facts_line(entry: dict[str, Any], *, prefix: str = "") -> str:
+    """What a responder checks first, on one line: CVE, exploited, fix,
+    rating, tasks. An entry without a CVE names its kind instead."""
+    bits: list[str] = []
+    ids = entry_cve_ids(entry)
+    if ids:
+        more = f" +{len(ids) - 1}" if len(ids) > 1 else ""
+        bits.append(f'<span><a class="fx--cve" href="{prefix}entities/{_escape(ids[0])}/">{_escape(ids[0])}</a>{more}</span>')
+    elif entry.get("kind"):
+        bits.append(f'<span>{_escape(str(entry["kind"]))}</span>')
+    if _entry_exploited(entry):
+        bits.append('<span class="fx--bad">exploited</span>')
+    fix, cls = reader_view.fix_state(entry)
+    if fix:
+        bits.append(f'<span class="fx--{cls}">{fix}</span>')
+    lens = [r for r in entry.get("regions") or [] if r in ORG_LENS_REGIONS]
+    if lens:
+        bits.append(f'<span>{_escape(_region_name(lens[0]))}</span>')
+    bits.append(f'<span>{_rating_words(entry)}</span>')
+    n = len(entry_tasks(entry))
+    if n:
+        bits.append(f'<span class="fx--do">{_plural(n, "task")}</span>')
+    return '<p class="fx-line">' + "".join(bits) + "</p>"
+
+
+def _region_name(region: str) -> str:
+    """`dach` is DACH and `uk` is UK, other regions read as names."""
+    words = str(region).replace("-", " ")
+    return words.upper() if words in ("dach", "us", "uk", "apac", "latam") else words.title()
+
+
+def _facet_name(facet: str, value: Any) -> str:
+    """A region or sector slug as the words of a fact."""
+    return _region_name(value) if facet == "regions" else str(value).replace("-", " ").capitalize()
+
+
+def _rating_words(entry: dict[str, Any]) -> str:
+    """The rating (Admiralty code or the organization's triage category) and
+    the verification state."""
+    code = content_model.classification_code(entry)
+    tri = entry.get("org_triage")
+    if not code and isinstance(tri, dict):
+        code = str(tri.get("code") or tri.get("category") or "")
+    return " ".join(_escape(x) for x in (code, _verif_meta(entry)[1]) if x)
+
+
+def render_feed_row(entry: dict[str, Any], state: str, *, prefix: str = "",
+                    rec: dict[str, Any] | None = None, change: dict[str, Any] | None = None,
+                    imperative: bool = False, filterable: bool = False,
+                    to_update: bool = False) -> str:
+    """One finding as a compact row, the same everywhere on the site.
+
+    `new`      headline, one sentence, the facts (plus the change line when
+               the entry already changed after it was published)
+    `changed`  the change first, then which finding it is
+    `quiet`    one line in the closed list of smaller updates
+
+    `imperative` (the landing) titles a critical row with its immediate
+    action. `filterable` (day and entity pages) adds the `finding` class and
+    the attributes the chips and the watch list read. `to_update`
+    (/changes/) links the record instead of the finding."""
+    url = f"{prefix}{entry_url_path(entry)}"
+    title = _alarm_text(entry) if imperative and _pri_of(entry) == "critical" else _entry_name(entry)
+    attrs = (_entry_attrs(entry, str(rec.get("at") or "") if rec else None) if filterable
+             else f'data-entry-id="{_escape(entry["id"])}"')
+    fcls = "finding " if filterable else ""
+    at = str(rec.get("at") or "") if rec else ""
+
+    def when(ts: Any) -> str:
+        return f'<time class="row-w" datetime="{_escape(str(ts or ""))}">{_escape(_fmt_stamp(ts))}</time>'
+
+    if state != "new" and (state == "quiet" or to_update):
+        url += f"#update-{at}"
+    if state == "quiet":
+        line = (change or {}).get("line") or ""
+        if (change or {}).get("label", "Detail") != "Detail":
+            line = f'{change["label"]}: {line}'
+        return (f'<li class="{fcls}qrow" data-card {attrs}>'
+                f'<a class="row-t" href="{_escape(url)}">{_escape(title)}</a>'
+                f'<span class="q-l">{_escape(line)}</span>{when(at)}</li>')
+    if state == "changed":
+        return (f'<article class="{fcls}row row--changed" data-card {attrs}>{_change_html(change or {})}'
+                f'<h3 class="row-t row-t--sub"><a href="{_escape(url)}">{_escape(title)}</a></h3>'
+                f"{when(at)}</article>")
+    lead = ("" if _pri_of(entry) == "routine" else
+            f'<p class="row-s">{_escape(reader_view.first_sentence(entry.get("summary") or ""))}</p>')
+    # Day and entity pages address a finding as `#<day>-<slug>`.
+    anchor = f' id="{_escape(str(entry["id"]).replace("/", "-"))}"' if filterable else ""
+    return (f'<article class="{fcls}row row--new"{anchor} data-card {attrs}>'
+            f'<h3 class="row-t"><a href="{_escape(url)}">{_escape(title)}</a></h3>'
+            f'{_change_html(change) if change else ""}{lead}{render_facts_line(entry, prefix=prefix)}'
+            f'{when(entry.get("discovered_at"))}</article>')
+
+
+def feed_window(entries: list[dict[str, Any]], since: datetime, until: datetime
+                ) -> tuple[list[tuple], list[tuple]]:
+    """(rows, smaller updates) of one reading window, each `(entry, state,
+    record, change)`. Rows: priority, new before changed, then latest, the new
+    ones of the home region first. brief.js `feedWindow` orders the same way."""
+    rows: list[tuple] = []
+    quiet: list[tuple] = []
+    for e in entries:
+        st = reader_view.feed_state(e, since, until)
+        if st:
+            (quiet if st[0] == "quiet" else rows).append((e, *st))
+    rows.sort(key=lambda x: x[0]["id"])
+    rows.sort(key=lambda x: str(x[0].get("discovered_at") if x[1] == "new" else x[2].get("at")), reverse=True)
+    rows.sort(key=lambda x: (PRIORITY_RANK.get(_pri_of(x[0]), 2), x[1] != "new",
+                             x[1] == "new" and not _entry_region_lens_hit(x[0])))
+    quiet.sort(key=lambda x: (PRIORITY_RANK.get(_pri_of(x[0]), 2), x[0]["id"]))
+    return rows, quiet
+
+
+def _tier_html(priority: str, rows_html: list[str]) -> str:
+    return (f'<section class="tier tier--{priority}"><h2 class="tier-h">{priority.capitalize()} '
+            f'<span class="tier-n">{len(rows_html)}</span></h2>{"".join(rows_html)}</section>')
+
+
+def _quiet_html(rows_html: list[str], prefix: str) -> str:
+    """The closed list under the feed. Mirrored in brief.js."""
+    if not rows_html:
+        return ""
+    return (f'<details class="quiet" data-quiet><summary>{_plural(len(rows_html), "smaller update")} '
+            '<span class="muted">added detail</span></summary>'
+            f'<ul>{"".join(rows_html)}</ul><p class="quiet-all"><a href="{prefix}changes/">All changes</a></p></details>')
+
+
+def render_feed(rows: list[tuple], quiet: list[tuple], *, prefix: str = "") -> str:
+    """The landing feed: one group per priority, then the smaller updates."""
+    out = []
+    for p in content_model.PRIORITIES:
+        tier = [render_feed_row(e, st, prefix=prefix, rec=r, change=c, imperative=True)
+                for e, st, r, c in rows if _pri_of(e) == p]
+        if tier:
+            out.append(_tier_html(p, tier))
+    out.append(_quiet_html([render_feed_row(e, st, prefix=prefix, rec=r, change=c)
+                            for e, st, r, c in quiet], prefix))
+    return "".join(out) or '<p class="feed-empty">Nothing in this window met the bar. Widen the window to look further back.</p>'
+
+
+def feed_payload(entry: dict[str, Any], *, prefix: str, since: str = "") -> dict[str, Any]:
+    """The entry's feed rows, rendered once, for data/timeline.json: brief.js
+    picks a row by window and never builds one. `updates` holds the records of
+    `reader_view.feed_updates` from `since` on, oldest first, and `returns` says whether the
+    record brings the entry back to the feed."""
+    ups = []
+    for r in reader_view.feed_updates(entry):
+        if str(r.get("at") or "") < since:
+            continue
+        c = reader_view.change_of(r)
+        ups.append({"at": str(r.get("at") or ""), "run_id": str(r.get("run_id") or ""),
+                    "returns": c["returns"],
+                    "html": render_feed_row(entry, "changed" if c["returns"] else "quiet",
+                                            prefix=prefix, rec=r, change=c, imperative=c["returns"])})
+    return {"new": render_feed_row(entry, "new", prefix=prefix, imperative=True), "updates": ups,
+            "tasks": render_task_group(entry, prefix=prefix)}
+
+
+def render_task_group(entry: dict[str, Any], *, prefix: str, base_url: str | None = None,
+                      stamp: str = "") -> str:
+    """The do-now tasks of one finding under its name, "" when it has none.
+    brief.js adds the tick to each task."""
+    tasks = entry_tasks(entry)
+    if not tasks:
+        return ""
+    url = f"{prefix}{entry_url_path(entry)}"
+    pri = _pri_of(entry)
+    name = _alarm_text(entry) if pri == "critical" else _entry_name(entry)
+    items = "".join(
+        f'<li class="action-list__item"><div class="action-list__body">'
+        f'{render_inline(t, base_url=base_url, repo_links=_entry_repo_links(entry, prefix))}</div></li>'
+        for t in tasks)
+    return (f'<li class="task-group" data-entry-id="{_escape(entry["id"])}"><p class="task-ref">'
+            f'<span class="pri pri--{pri}">{pri.capitalize()}</span> '
+            f'<a href="{_escape(url)}">{_escape(name)}</a>'
+            + (f' <span class="muted">{_escape(stamp)}</span>' if stamp else "")
+            + f'</p><ul class="task-list">{items}</ul></li>')
 
 
 def render_entry_card(
@@ -3570,8 +3670,7 @@ def render_entry_card(
                         anchor_prefix=f'{str(entry["id"]).replace("/", "-")}-',
                         repo_links=_entry_repo_links(entry, prefix))
     )
-    updates_html = render_update_sections(entry, prefix=prefix, base_url=base_url,
-                                          anchor=False)
+    updates_html = render_update_sections(entry, prefix=prefix, base_url=base_url)
     refs = [str(r) for r in (entry.get("references") or [])]
     refs_html = ""
     if refs:
@@ -3602,90 +3701,6 @@ def render_entry_card(
         f"{render_prov_row(entry, prefix=prefix)}"
         f"{render_source_line(entry, prefix=prefix)}"
         f"</article>"
-    )
-
-
-def render_timeline_item(entry: dict[str, Any], *, prefix: str = "", is_new: bool = False,
-                         record: dict[str, Any] | None = None) -> str:
-    """One `.tl-item` row for the live rolling brief: rail (time + flag) +
-    a body of badges (priority/CVE-link/exploited/updated), a linked
-    headline, the summary, a meta row ending in the "Full analysis" call
-    to action, and a clickable source row. With `record` (the changelog
-    record that is this entry's latest activity) the row is flagged UPD,
-    stamped with the record's time, and carries the record's type +
-    summary in a `.tl-update` line instead of the entry summary, while the
-    meta row names when the finding was first published (docs/pipeline.md
-    § Entry lifecycle).
-
-    The whole row opens the permalink (`data-card`, wired by brief.js so
-    text stays selectable), but the CVE badge, the title and the source
-    links remain independent links. Mirrored client-side by brief.js
-    `runItem`: keep the two in sync."""
-    url = f"{prefix}{entry_url_path(entry)}"
-    is_update = record is not None
-    stamp = _fmt_stamp(str(record.get("at")) if is_update else entry.get("discovered_at"))
-    flag = "UPD" if is_update else ("NEW" if is_new else "")
-    flag_cls = " flag--upd" if is_update else (" flag--new" if is_new else "")
-    if is_update:
-        rtype = str(record.get("type") or "update")
-        line = (
-            f'<p class="tl-sum tl-update tl-update--{_escape(rtype)}">'
-            f'<b>{_escape(_update_type_label(rtype))}</b> · '
-            f'{_inline_text(str(record.get("summary") or ""))}</p>'
-        )
-    else:
-        line = f'<p class="tl-sum">{_inline_text(entry.get("summary") or entry.get("headline") or "")}</p>'
-    v_class, v_label = _verif_meta(entry)
-    meta: list[str] = []
-    if entry.get("kind"):
-        meta.append(f'<span>{_escape(str(entry["kind"]))}</span>')
-    meta.append(f'<span class="{v_class}">{_escape(v_label)}</span>')
-    if is_update:
-        first = _fmt_stamp(entry.get("discovered_at"))
-        if first:
-            meta.append(f"<span>first published {_escape(first)}</span>")
-    meta.append(
-        f'<a class="refs tl-go" href="{_escape(url)}" tabindex="-1" aria-hidden="true">'
-        'Full analysis <span class="arw">→</span></a>'
-    )
-    return (
-        f'<div class="tl-item{" tl-item--updated" if is_update else ""}" data-card '
-        f'data-entry-id="{_escape(entry["id"])}">'
-        f'<div class="tl-rail"><span class="tl-node" style="background:{_pri_dot(entry)}"></span>'
-        f'<span class="time">{_rail_stamp_html(stamp)}</span>'
-        f'<span class="flag{flag_cls}">{_escape(flag)}</span></div>'
-        '<div class="tl-body">'
-        f"{render_badges(entry, prefix=prefix)}"
-        f'<h3 class="tl-title"><a href="{_escape(url)}" title="{_escape(entry.get("title") or "")}">'
-        f'{_escape(_strip_md_emphasis(str(entry.get("headline") or entry.get("title") or entry["id"])))}</a></h3>'
-        f"{line}"
-        f'<div class="prov tl-meta">{"".join(meta)}</div>'
-        f"{render_source_line(entry, prefix=prefix)}"
-        "</div></div>"
-    )
-
-
-def render_run_divider(run_label: str, gap_note: str, count: int, *,
-                       url: str | None = None) -> str:
-    """The `.tl-run` divider between run groups in the live timeline.
-    A 0-finding run is a first-class outcome: it still gets a divider,
-    labelled 'quiet window'. With `url` the timestamp label becomes a
-    link to the run's detail page (/runs/<run-id>/ — verification
-    iterations + coverage notes incl. borderline drops) — same markup
-    and classes otherwise, so the timeline's look does not change.
-    Mirrored client-side by brief.js runDivider — keep the two in sync."""
-    n_txt = "quiet window" if count == 0 else f"{count} finding" + ("" if count == 1 else "s")
-    gap_txt = (gap_note + " · " if gap_note else "") + n_txt
-    cls = "tl-run tl-run--quiet" if count == 0 else "tl-run"
-    label_html = (
-        f'<a class="rl" href="{_escape(url)}" '
-        f'title="Open run details · verification &amp; coverage notes">{_escape(run_label)}</a>'
-        if url else f'<span class="rl">{_escape(run_label)}</span>'
-    )
-    return (
-        f'<div class="{cls}"><div class="tl-rail rail-e"><span class="runnode"></span></div>'
-        f'<div class="run-h">{label_html}'
-        f'<span class="rg">· run · {_escape(gap_txt)}</span></div></div>'
     )
 
 
@@ -3857,15 +3872,21 @@ def _keep_arrow_attached(html: str, link_html: str) -> str:
 
 def render_tldr_list(
     picked: list[dict[str, Any]], *, prefix: str = "",
-    eyebrow: str = "TL;DR · the day in one read",
+    eyebrow: str = "TL;DR · the day in one read", summaries: bool = True,
 ) -> str:
-    """The numbered TL;DR list at the top of a day brief."""
+    """The numbered TL;DR list at the top of a day brief: the headlines,
+    with their summaries when the findings below do not carry them."""
     if not picked:
         return ""
     lis: list[str] = []
     for i, e in enumerate(picked, 1):
         url = f"{prefix}{entry_url_path(e)}"
         headline = _strip_md_emphasis(e.get("headline") or e.get("title") or e["id"]).rstrip(".")
+        if not summaries:
+            lis.append(
+                f'<li data-entry-id="{_escape(e["id"])}"><span class="num">{i:02d}</span>'
+                f'<a href="{_escape(url)}">{_inline_text(headline)}</a></li>')
+            continue
         summ = _inline_text(e.get("summary") or "")
         tail = _keep_arrow_attached(summ, f'<a href="{_escape(url)}">→</a>')
         lis.append(
@@ -3880,33 +3901,15 @@ def render_tldr_list(
 
 
 def render_action_items(entries: list[dict[str, Any]], *, prefix: str,
-                        base_url: str | None = None) -> tuple[str, int]:
-    """The Action Items list: every `actions[]` task of `entries`, highest
-    priority first (`action_sort_key`), each followed by a pill linking the finding it
-    came from. Returns `(html, count)`; the html is "" when no entry carries
-    a task, which is the normal case. Shared by the day pages (§ Action
-    Items) and the landing (brief.js `actionItemsHtml` mirrors it from
-    briefbook.json's `actions_html` / `action_label`)."""
-    rows: list[str] = []
-    for e in sorted(entries, key=action_sort_key):
-        url = f"{prefix}{entry_url_path(e)}"
-        label = _short_entry_label(e)
-        for a in e.get("actions") or []:
-            if not isinstance(a, str) or not a.strip():
-                continue
-            rows.append(
-                '<li class="action-list__item" '
-                f'data-entry-id="{_escape(e["id"])}">'
-                f'<div class="action-list__body">{render_inline(a.strip(), base_url=base_url, repo_links=_entry_repo_links(e, prefix))}</div>'
-                f'<a class="action-ref" href="{_escape(url)}" '
-                f'aria-label="Open finding: {_escape(label)}">'
-                '<span class="action-ref__tag">Finding</span>'
-                f'<span class="action-ref__label">{_escape(label)}</span>'
-                '<span class="action-ref__go" aria-hidden="true">→</span></a>'
-                "</li>"
-            )
-    html = f'<ul class="action-list" data-action-list>{"".join(rows)}</ul>' if rows else ""
-    return html, len(rows)
+                        base_url: str | None = None, in_order: bool = False) -> tuple[str, int]:
+    """Every do-now task of `entries`, grouped under its finding, highest
+    priority first (`action_sort_key`, or the caller's order with
+    `in_order`). Returns `(html, count)`, "" when no entry carries a task,
+    the normal case."""
+    ordered = entries if in_order else sorted(entries, key=action_sort_key)
+    groups = [render_task_group(e, prefix=prefix, base_url=base_url) for e in ordered]
+    n = sum(len(entry_tasks(e)) for e in ordered)
+    return (f'<ul class="action-list" data-action-list>{"".join(groups)}</ul>' if n else ""), n
 
 
 def _verif_block(runs: list[dict[str, Any]], *, base_url: str | None = None,
@@ -3940,17 +3943,19 @@ def render_brief_sections(
     prefix: str = "",
     base_url: str | None = None,
     entries_by_id: dict[str, dict[str, Any]] | None = None,
-    card_html_by_id: dict[str, str] | None = None,
     updated_entries: list[dict[str, Any]] | None = None,
     updates_day: str | None = None,
     updates_window: tuple[datetime | None, datetime | None] | None = None,
     action_entries: list[dict[str, Any]] | None = None,
     run_notes: bool = True,
+    rows: bool = False,
 ) -> str:
     """THE shared server-side assembler for the canonical daily brief
     structure · used by every day page and the daily RSS bodies (the live
-    view is the run-grouped timeline, not these sections). `entries` must
-    already be scoped to the day (by discovered_at).
+    view groups by priority instead). `entries` must already be scoped to
+    the day (by discovered_at). `rows` (the day page) shows each finding as
+    its feed row. A feed body has no other page to open, so it carries the
+    whole card.
     `runs` are the day's run records (their bodies become § Verification,
     or with `run_notes=False`, the feed's case, one provenance line that
     links `base_url`).
@@ -3963,9 +3968,6 @@ def render_brief_sections(
     such record renders as an update card (type · time · summary · section
     body · link). An entry first published AND updated in scope appears in
     both its kind section and § Updates.
-
-    `card_html_by_id` lets a caller inject pre-rendered card HTML (the
-    briefbook path renders each card exactly once and reuses it here).
 
     `action_entries` (default: `entries`) are the entries whose tasks fill
     § Action Items: a day page adds the earlier entries whose changelog
@@ -3990,7 +3992,7 @@ def render_brief_sections(
             update_hits.append((e, rec))
     update_hits.sort(key=lambda er: (str(er[1].get("at") or ""), er[0]["id"]), reverse=True)
 
-    out: list[str] = [render_tldr_list(select_tldr_entries(ops), prefix=prefix)]
+    out: list[str] = [render_tldr_list(select_tldr_entries(ops), prefix=prefix, summaries=not rows)]
     secnav_items: list[tuple[str, int]] = []
 
     num = 0
@@ -4011,6 +4013,21 @@ def render_brief_sections(
             if not update_hits:
                 continue
             num += 1
+            if rows:
+                hits = [(e, rec, reader_view.change_of(rec)) for e, rec in update_hits]
+                hits.sort(key=lambda h: not h[2]["returns"])
+
+                def row(h: tuple) -> str:
+                    return render_feed_row(h[0], "changed" if h[2]["returns"] else "quiet", prefix=prefix,
+                                           rec=h[1], change=h[2], filterable=True, to_update=True)
+                small = [row(h) for h in hits if not h[2]["returns"]]
+                out.append(
+                    _sect_header(num, _sect_title(key, title), len(update_hits))
+                    + "".join(row(h) for h in hits if h[2]["returns"])
+                    + (f'<h3 class="fix-group__h">Smaller changes <span class="esec-n">{len(small)}</span></h3>'
+                       f'<ul class="qlist">{"".join(small)}</ul>' if small else ""))
+                secnav_items.append((_sect_title(key, title), len(update_hits)))
+                continue
             # New developments as full cards first; corrections and
             # improvements (they never re-float an entry either) as one
             # compact list after them.
@@ -4036,7 +4053,7 @@ def render_brief_sections(
             continue
         num += 1
         findings = "".join(
-            render_entry_card(
+            render_feed_row(e, "new", prefix=prefix, filterable=True) if rows else render_entry_card(
                 e, prefix=prefix, section_key=key, base_url=base_url,
                 entries_by_id=by_id, lead=(e.get("priority") == "critical"),
             )
@@ -4068,7 +4085,7 @@ def render_brief_sections(
 # === LIVE BRIEF + DAY PAGES (v3) =======================================
 
 DEFAULT_WINDOW_HOURS = 24
-BRIEF_WINDOW_CHOICES = (6, 12, 24, 48, 72)
+BRIEF_WINDOW_CHOICES = (6, 12, 24, 48, 72, 168)
 BRIEFBOOK_WINDOW_DAYS = 35
 ALERTS_WINDOW_DAYS = 7
 
@@ -4076,7 +4093,7 @@ ALERTS_WINDOW_DAYS = 7
 def _alarm_text(entry: dict[str, Any]) -> str:
     """The one line a critical alarm row says: the entry's own do-this-now
     title (`immediate_action.title`, a short imperative), falling back to
-    the headline. Plain text; brief.js `alarmText` mirrors it."""
+    the headline. Plain text."""
     ia = entry.get("immediate_action")
     if isinstance(ia, dict) and str(ia.get("title") or "").strip():
         return _strip_md_emphasis(str(ia["title"]).strip())
@@ -4095,25 +4112,19 @@ def open_criticals(entries: list[dict[str, Any]], ref_ts: datetime,
             and since <= entry_last_changed_at(e) <= until]
 
 
-# How an alarm row names the change behind its stamp (brief.js CHANGE_WORD).
+# How an alarm row names the change behind its stamp.
 _ALARM_CHANGE_WORD = {"update": "updated ", "correction": "corrected ", "improvement": "improved "}
 
 
 def render_alarm(entries: list[dict[str, Any]], *, prefix: str = "") -> str:
-    """The critical alarm header at the top of the live brief (and a day
-    page): ONE compact row per critical entry in the window, each the
-    entry's own imperative plus a mono meta line, the whole row a link to
-    the permalink. It is a pointer, not a summary: the analysis, actions
-    and evidence live one click away, and the same entry still appears in
-    the timeline below. No critical entry in the window means no alarm at
-    all (a hidden, empty container brief.js can refill when the reader
-    widens the window). Mirrored client-side by brief.js `alarmHtml`.
-    The caller picks the entries: the landing passes its reading window
-    (operator directive 2026-09-29: a very short alarm), a day page its own
-    day; `open_criticals` feeds data/alerts.json."""
+    """The critical alarm at the top of a day page: one compact row per
+    critical entry, its own imperative plus a mono meta line, the whole row
+    a link to the permalink. "" when the day has none. (The landing shows
+    the same entries as its first feed group, `open_criticals` feeds
+    data/alerts.json.)"""
     crit = [e for e in sorted(entries, key=entry_sort_key) if _pri_of(e) == "critical"]
     if not crit:
-        return '<section class="alarm" data-alarm hidden aria-label="Critical alerts"></section>'
+        return ""
     rows: list[str] = []
     for e in crit:
         url = f"{prefix}{entry_url_path(e)}"
@@ -4137,10 +4148,13 @@ def render_alarm(entries: list[dict[str, Any]], *, prefix: str = "") -> str:
             '<span class="alarm-go" aria-hidden="true">→</span></a>'
         )
     return (
-        '<section class="alarm" data-alarm aria-label="Critical alerts">'
+        '<section class="alarm" aria-label="Critical alerts">'
         + "".join(rows)
         + "</section>"
     )
+
+
+FILTER_TOPICS = 24      # chips for the most frequent topics
 
 
 def _filter_defs(entries: list[dict[str, Any]]) -> tuple[list[str], list[str], list[str]]:
@@ -4151,7 +4165,8 @@ def _filter_defs(entries: list[dict[str, Any]]) -> tuple[list[str], list[str], l
         if k and k not in seen:
             seen.add(k)
             kinds.append(k)
-    tags = sorted({t for e in entries for t in (e.get("tags") or [])})
+    tags = [t for t, _n in sorted(Counter(t for e in entries for t in e.get("tags") or []).items(),
+                                  key=lambda x: (-x[1], x[0]))]
     regions = sorted({r for e in entries for r in (e.get("regions") or [])})
     return kinds, tags, regions
 
@@ -4176,10 +4191,11 @@ def render_filter_toggle() -> str:
 LIVE_STALE_HOURS = 36
 
 
-def render_filter_bar(entries: list[dict[str, Any]]) -> str:
+def render_filter_bar(entries: list[dict[str, Any]], extra: str = "") -> str:
     """The collapsible chip filter bar (Criticality / Kind / Topic /
-    Region). Chips carry data-fk / data-fv; brief.js matches them against
-    each finding's data-priority / data-kind / data-tags / data-regions."""
+    Region), after the page's own controls in `extra`. Chips carry
+    data-fk / data-fv. app.js and brief.js match them against each finding's
+    data-priority / data-kind / data-tags / data-regions."""
     kinds, tags, regions = _filter_defs(entries)
     # Every priority and every kind gets a chip, not only those of the
     # default window: the reader widens the window client-side, and a
@@ -4192,16 +4208,16 @@ def render_filter_bar(entries: list[dict[str, Any]]) -> str:
             return ""
         chips = "".join(
             f'<button class="fchip" type="button" data-fk="{_escape(fk)}" '
-            f'data-fv="{_escape(str(v))}">{_escape(str(v).capitalize() if cap else str(v))}</button>'
+            f'data-fv="{_escape(str(v))}">{_escape(_facet_name(fk + "s", v) if cap else str(v))}</button>'
             for v in items
         )
         return f'<div class="fgroup"><span class="fg-l">{_escape(label)}</span>{chips}</div>'
 
     return (
-        '<div class="filterbar inline" data-filterbar><div class="filterbar-in">'
+        '<div class="filterbar inline" data-filterbar><div class="filterbar-in">' + extra
         + grp("Criticality", "priority", list(content_model.PRIORITIES), cap=True)
         + grp("Kind", "kind", kinds, cap=True)
-        + grp("Topic", "tag", tags[:12])
+        + grp("Topic", "tag", sorted(tags[:FILTER_TOPICS]))
         + grp("Region", "region", regions, cap=True)
         # The reader's own watch list (localStorage, app.js): shown only once
         # the browser watches something, from a product, actor or CVE page.
@@ -4212,209 +4228,95 @@ def render_filter_bar(entries: list[dict[str, Any]]) -> str:
     )
 
 
-def _live_timeline_html(ops: list[dict[str, Any]], runs: list[dict[str, Any]],
-                        *, prefix: str) -> str:
-    """Run-grouped, reverse-chronological timeline for the live brief,
-    keyed on each entry's ACTIVITY (docs/pipeline.md § Entry lifecycle): a
-    new finding sits under the run that published it; an entry whose latest
-    activity is a changelog record sits under the run that made that record,
-    flagged UPD with the record's type + summary. Each entry appears once,
-    at its latest activity. Fires run newest first. Inside one fire the
-    highest priority leads, then the latest activity: the composer writes the
-    most important entries first, so the stamp minute alone put them last
-    (platform review 2026-12-25; mirrored in brief.js). EVERY run in the window gets a divider,
-    including 0-finding runs (shown as 'quiet window'); no run is hidden
-    just because it published nothing."""
-    entries_by_run: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = defaultdict(list)
-    for e in ops:
-        act = entry_activity(e)
-        entries_by_run[act["run_id"]].append((e, act))
-    for k in entries_by_run:
-        entries_by_run[k].sort(key=lambda ea: (ea[1]["at"], ea[0]["id"]), reverse=True)
-    runs_by_id = {str(r.get("run_id")): r for r in runs if r.get("run_id")}
-
-    _floor = datetime(2000, 1, 1, tzinfo=timezone.utc)
-
-    def run_ts(rid: str) -> datetime:
-        r = runs_by_id.get(rid)
-        t = parse_ts((r or {}).get("completed") or (r or {}).get("started"))
-        if t:
-            return t
-        es = entries_by_run.get(rid) or []
-        return parse_ts(es[0][1]["at"]) or _floor if es else _floor
-
-    # Union of runs in the window AND runs referenced by an in-window activity.
-    keys = [k for k in (set(runs_by_id) | set(entries_by_run)) if k]
-    if not keys:
-        return (
-            '<div class="section-empty" style="padding:40px 0 0;">'
-            "No runs in this window. A quiet window is a healthy outcome; "
-            "load older findings to reach further back.</div>"
-        )
-    keys.sort(key=run_ts, reverse=True)
-    first_nonempty = next((k for k in keys if entries_by_run.get(k)), None)
-
-    rows: list[str] = []
-    prev_ts: datetime | None = None
-    for rid in keys:
-        ts = run_ts(rid)
-        label = ts.strftime("%d %b %H:%MZ") if ts != _floor else (rid or "run")
-        gap = ""
-        if prev_ts and ts != _floor:
-            dh = (prev_ts - ts).total_seconds() / 3600.0
-            if dh >= 1:
-                gap = f"gap {round(dh)}h"
-        prev_ts = ts if ts != _floor else prev_ts
-        es = entries_by_run.get(rid, [])
-        rows.append(render_run_divider(
-            label, gap, len(es),
-            url=f"{prefix}runs/{rid}/" if _has_run_page(rid) else None,
-        ))
-        # Stable sort over the activity order. `es` itself stays in that
-        # order, because run_ts reads its first row.
-        for e, act in sorted(es, key=lambda ea: PRIORITY_RANK.get(ea[0].get("priority") or "notable", 2)):
-            rows.append(render_timeline_item(
-                e, prefix=prefix,
-                is_new=(rid == first_nonempty and not act["is_update"]),
-                record=act["record"],
-            ))
-    return "".join(rows)
+def _window_label(hours: int) -> str:
+    return f"{hours // 24} days" if hours % 24 == 0 and hours > 24 else f"{hours} hours"
 
 
 def render_live_brief_page(
-    window_entries: list[dict[str, Any]],
-    window_runs: list[dict[str, Any]],
+    entries: list[dict[str, Any]],
     *,
-    all_entries: list[dict[str, Any]] | None = None,
-    all_runs: list[dict[str, Any]] | None = None,
     ref_ts: datetime,
-    entries_by_id: dict[str, dict[str, Any]],
-    card_html_by_id: dict[str, str],
     site_url: str,
     cachebust: str,
     prefix: str,
     canonical: str,
-    counts: dict[str, int] | None = None,
 ) -> str:
-    """/ · the landing page IS the live rolling brief. `window_entries`
-    are the entries whose ACTIVITY moment (max(discovered_at, updated_at))
-    falls in the default 24 h window; they are server-rendered as a
-    run-grouped timeline and brief.js re-renders it client-side from
-    data/briefbook.json when the reader changes the window (the range
-    <select> or the "load older findings" button). Below the feed: the
-    knowledge-base pivot band (`counts` carries the store-wide totals) and
-    the machine-endpoint line for AI agents / feed readers."""
-    ops = list(window_entries)
-    n = len(ops)
-    n_crit = sum(1 for e in ops if e.get("priority") == "critical")
-    n_high = sum(1 for e in ops if e.get("priority") == "high")
-    n_upd = sum(1 for e in ops if entry_activity(e)["is_update"])
-    n_exp = sum(1 for e in ops if _entry_exploited(e))
-    n_act_total = sum(1 for e in ops for a in (e.get("actions") or [])
-                      if isinstance(a, str) and a.strip())
-    critical = next(
-        (e for e in sorted(ops, key=entry_sort_key) if e.get("priority") == "critical"),
-        None,
-    )
-    updated = ref_ts.strftime("%d %b %H:%M")
+    """/ · the landing page IS the live brief: what is new or changed in the
+    default window, grouped by priority, with the do-now tasks one click
+    away. An earlier finding returns only when an update changes what to do
+    (`reader_view.change_of`). The smaller updates wait in a closed list.
+    brief.js picks the rows of any other window from data/timeline.json, so
+    client and server never render the same row twice in two ways."""
+    since = ref_ts - timedelta(hours=DEFAULT_WINDOW_HOURS)
+    rows, quiet = feed_window(entries, since, ref_ts)
+    shown = [x[0] for x in rows]
+    # The chips serve every window the reader can choose.
+    widest = [x[0] for x in feed_window(entries, ref_ts - timedelta(hours=max(BRIEF_WINDOW_CHOICES)), ref_ts)[0]]
+    n_new = sum(1 for x in rows if x[1] == "new")
     options = "".join(
-        f'<option value="{h}"{" selected" if h == DEFAULT_WINDOW_HOURS else ""}>last {h} h</option>'
+        f'<option value="{h}"{" selected" if h == DEFAULT_WINDOW_HOURS else ""}>{_window_label(h)}</option>'
         for h in BRIEF_WINDOW_CHOICES
     )
-
-    # Data island: the constants brief.js needs to re-group + re-render the
-    # timeline from data/timeline.json, briefbook.json minus the card HTML
-    # it never reads (CSP-safe application/json — never runs).
+    # Data island: the constants brief.js needs (CSP-safe application/json,
+    # it never runs).
     config = {
         "briefbook_url": "data/timeline.json",
         "default_hours": DEFAULT_WINDOW_HOURS,
-        "window_choices": list(BRIEF_WINDOW_CHOICES),
         "lens_regions": list(ORG_LENS_REGIONS),
         "priority_rank": PRIORITY_RANK,
-        "empty_stub": SECTION_EMPTY_STUB,
-        "generated_at": ref_ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "reference_ts": ref_ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "alarm_days": ALERTS_WINDOW_DAYS,
         "stale_hours": LIVE_STALE_HOURS,
     }
     data_island = (
         '<script type="application/json" id="brief-config">'
-        + _escape_json_island(json.dumps(config, sort_keys=True))
-        + "</script>"
+        + _escape_json_island(json.dumps(config, sort_keys=True)) + "</script>"
     )
-
-    # The alarm follows the reading window (operator directive 2026-09-29:
-    # nothing between the head and the findings but a very short critical
-    # alarm). A reader back after a weekend widens the window; notification
-    # hooks get every critical of the last ALERTS_WINDOW_DAYS days from
-    # data/alerts.json instead.
-    alarm = render_alarm([e for e in ops if _pri_of(e) == "critical"], prefix=prefix)
-    timeline = _live_timeline_html(ops, window_runs, prefix=prefix)
-    # § Action items: every do-now task of the window's findings, below the
-    # feed (nothing but the alarm sits between the head and the findings);
-    # the feed's count line links down to it. brief.js re-renders it from
-    # briefbook.json with the window and the chip filters.
-    actions_list, n_act = render_action_items(ops, prefix=prefix)
-    empty_actions = '<ul class="action-list" data-action-list></ul>'
-    actions_block = (
-        f'<section class="action-panel landing-actions" id="action-items" data-action-items '
-        f'aria-labelledby="action-items-h"{"" if n_act else " hidden"}>'
-        '<h2 class="section-head" id="action-items-h">Action items '
-        f'<span class="verif-count" data-action-count>({n_act})</span></h2>'
-        '<p class="muted action-panel__note">Do-now tasks recorded on the findings in this '
-        "window. Each one links the finding it comes from, and a tick marks it done in "
-        "this browser. Detection work for the last "
-        f'30 days is on the <a href="{prefix}hunt/">hunt backlog</a>.</p>'
-        '<button class="action-panel__copy" type="button" data-copy-actions hidden>'
-        "Copy as checklist</button>"
-        f'{actions_list or empty_actions}'
-        "</section>"
+    tasks_html, n_tasks = render_action_items(shown, prefix=prefix, in_order=True)
+    view_controls = (
+        '<div class="fgroup"><span class="fg-l">Order</span>'
+        '<span class="viewseg" role="group" aria-label="Order" data-order-toggle>'
+        '<button type="button" data-order="priority" aria-pressed="true">Priority</button>'
+        '<button type="button" data-order="run" aria-pressed="false">By run</button></span></div>'
+        '<div class="fgroup"><span class="fg-l">Show</span>'
+        '<span class="viewseg" role="group" aria-label="List density" data-view-toggle>'
+        '<button type="button" data-view="full" aria-pressed="true">Summaries</button>'
+        '<button type="button" data-view="compact" aria-pressed="false">Headlines</button></span></div>'
     )
-
-    # --- knowledge-base pivot band + machine endpoints (below the feed) --
-    c = counts or {}
-
-    def _fmt_n(key: str) -> int | None:
-        v = c.get(key)
-        return int(v) if isinstance(v, int) and v > 0 else None
-
-    pivots: list[tuple[str, str, int | None, str]] = [
-        ("daily/", "Daily briefs", _fmt_n("days"),
-         "The settled record of each UTC day · the archive of every published brief."),
-        ("changes/", "Changes", _fmt_n("updates"),
-         "Every development, correction and improvement to prior findings, newest first."),
-        ("entities/", "Entities", _fmt_n("entities"),
-         "Actors, campaigns, malware, incidents · every key is a pivot."),
-        ("cves/", "CVEs", _fmt_n("cves"),
-         "Every vulnerability on file with its full appearance trail."),
-        ("attack/", "ATT&CK", _fmt_n("attack_techniques_covered"),
-         "Technique coverage matrix mapped from every entry, Navigator-ready."),
-        ("threat-model/", "Threat model", None,
-         "What threatens this organization, what it wants to know, and what is coming up."),
-        ("hunt/", "Hunt backlog", _fmt_n("hunt_items"),
-         "The Detection and Triage lines of the last 30 days, by priority."),
-        ("graph/", "Graph", None,
-         "The interactive threat graph · typed, sourced entity relationships."),
-        ("sources/", "Sources", _fmt_n("sources"),
-         "The curated source list, reliability-rated and health-probed."),
-        ("trends/", "Trends", None,
-         "Week-by-week cohort movement: ransomware, KEV, sector targeting."),
-    ]
-    pivot_tiles = "".join(
-        f'<a class="pivot" href="{prefix}{href}"><span class="pivot-h">{_escape(t)}'
-        + (f'<span class="pivot-n">{n:,}</span>' if n else "")
-        + f'</span><span class="pivot-p">{_escape(desc)}</span></a>'
-        for href, t, n, desc in pivots
-    )
-    explore_band = f"""
-<section class="explore" aria-label="Knowledge base">
-  <h2 class="section-head">Explore the knowledge base</h2>
-  <div class="pivotband">
-{pivot_tiles}
+    body = f"""
+<header class="lh">
+  <h1 class="lh-t">{_escape(LIVE_TITLE)}</h1>
+  <p class="lh-s"><b data-window-new>{n_new}</b> new, <b data-window-chg>{len(rows) - n_new}</b> changed in the last
+    <select data-window-select aria-label="Reading window">{options}</select></p>
+  <p class="lh-u briefstat"><span class="livedot" aria-hidden="true"><i></i></span><span class="streaming">Live</span>
+    <span class="live-updated">last run {ref_ts.strftime("%d %b %H:%M")} UTC</span></p>
+</header>
+<div class="tabs" data-tabs>
+  <div class="tabs-l" role="tablist" aria-label="Brief">
+    <button role="tab" type="button" id="tab-findings" aria-controls="brief-timeline" aria-selected="true" data-tab="findings">Findings <span data-window-total>{len(rows)}</span></button>
+    <button role="tab" type="button" id="tab-tasks" aria-controls="action-items" aria-selected="false" data-tab="tasks">Tasks <span data-window-act>{n_tasks}</span></button>
   </div>
+  {render_filter_toggle()}
+</div>
+{render_filter_bar(widest, extra=view_controls)}
+{data_island}
+<div id="brief-timeline" class="feed" aria-labelledby="tab-findings" data-brief-timeline>{render_feed(rows, quiet, prefix=prefix)}</div>
+<button class="loadbtn" type="button" data-window-more>Show one more day</button>
+<p class="loadmore end" data-window-end hidden>This is the start of the retained window. <a href="{prefix}daily/">Open the day archive</a></p>
+<section class="landing-actions" id="action-items" aria-labelledby="action-items-h" data-action-items>
+  <h2 class="tier-h" id="action-items-h">Tasks <span class="tier-n" data-action-count>{n_tasks}</span></h2>
+  <button class="action-panel__copy" type="button" data-copy-actions hidden>Copy as checklist</button>
+  {tasks_html or '<ul class="action-list" data-action-list></ul>'}
+  <p class="muted" data-action-empty{" hidden" if n_tasks else ""}>No finding in this window carries a task.</p>
+  <p class="muted">A tick stays in this browser. Detection work is on the <a href="{prefix}hunt/">hunt backlog</a>.</p>
+</section>
+<footer class="lfoot">
+  <p class="eyebrow eyebrow--muted">{_escape(HERO_EYEBROW)}</p>
+  <p><b>{_escape(HERO_TITLE)}</b> {_escape(HERO_SUBTITLE)} An earlier finding returns to this page only when an update changes what you do. Every update is under <a href="{prefix}changes/">Changes</a>. <a href="{prefix}about/">How this works</a></p>
+  <p class="lkeys">Keys: <kbd>j</kbd> and <kbd>k</kbd> move between findings, <kbd>o</kbd> opens one, <kbd>/</kbd> searches.</p>
   <p class="machine-line">Machine-readable:
     <a class="mono" href="{prefix}data/actions.json">actions.json</a> ·
     <a class="mono" href="{prefix}data/alerts.json">alerts.json</a> ·
+    <a class="mono" href="{prefix}data/changes.json">changes.json</a> ·
     <a class="mono" href="{prefix}data/hunts.json">hunts.json</a> ·
     <a class="mono" href="{prefix}data/threat-model.json">threat-model.json</a> ·
     <a class="mono" href="{prefix}data/cves.csv">cves.csv</a> ·
@@ -4424,74 +4326,25 @@ def render_live_brief_page(
     <a class="mono" href="{prefix}llms.txt">llms.txt</a> ·
     <a href="{prefix}feeds/#data">every endpoint</a>
   </p>
-</section>
-<section class="sitenote" aria-label="About this brief">
-  <span class="eyebrow eyebrow--muted">{_escape(HERO_EYEBROW)}</span>
-  <h2 class="sitenote-h">{_escape(HERO_TITLE)}</h2>
-  <p class="sitenote-p">{_escape(HERO_SUBTITLE)}</p>
-  <p class="sitenote-p sitenote-p--how">Everything verified or updated in the last {DEFAULT_WINDOW_HOURS} hours, held to a constant relevance bar. A material update to an earlier finding floats it back to the top under the run that made it. Corrections and improvements change the entry in place and are listed under <a href="{prefix}changes/">Changes</a>. <a href="{prefix}about/">How this works →</a></p>
-</section>"""
-
-    def _stat(key: str, v: int, label: str, href: str = "") -> str:
-        tag = "a" if href else "span"
-        attr = f' href="{href}"' if href else ""
-        return (f'<{tag} class="fs fs--{key}{" fs--zero" if not v else ""}"{attr}>'
-                f'<b data-window-{key}>{v}</b> {label}</{tag}>')
-
-    body = f"""
-<header class="livehead">
-  <h1 class="livehead-h">{_escape(LIVE_TITLE)}</h1>
-  <div class="briefstat">
-    <span class="livedot" aria-hidden="true"><em></em><i></i></span>
-    <span class="streaming">LIVE</span>
-    <span class="live-updated">updated {updated} UTC</span>
-    <label class="rf rf--select"><select data-window-select aria-label="Reading window">{options}</select></label>
-  </div>
-</header>
-{alarm}
-<div class="feedhead feedhead--section">
-  <h2 class="feedhead-title">Latest findings</h2>
-  <p class="feedstats" data-window-stats>{_stat("total", n, "findings")}{_stat("crit", n_crit, "critical")}{_stat("high", n_high, "high")}{_stat("exp", n_exp, "exploited")}{_stat("upd", n_upd, "updated")}{_stat("act", n_act_total, "action items", href="#action-items")}</p>
-  <div class="feedhead-tools">
-    <div class="viewseg" role="group" aria-label="List density" data-view-toggle hidden>
-      <button type="button" data-view="full" aria-pressed="true">Summaries</button>
-      <button type="button" data-view="compact" aria-pressed="false">Headlines</button>
-    </div>
-    {render_filter_toggle()}
-  </div>
-</div>
-<p class="feedhint"><span class="feedhint-click">Click</span><span class="feedhint-tap">Tap</span> any finding to open its full analysis<span class="feedhint-more">: detection and triage guidance, ATT&amp;CK mapping, changelog and every source</span>.<span class="feedhint-keys"> Keys: <kbd>j</kbd> <kbd>k</kbd> move, <kbd>o</kbd> opens, <kbd>/</kbd> searches.</span></p>
-{render_filter_bar(ops)}
-{data_island}
-<div id="brief-timeline" data-brief-timeline data-default-hours="{DEFAULT_WINDOW_HOURS}">
-{timeline}
-</div>
-<button class="loadbtn" type="button" data-window-more><span class="plus" aria-hidden="true">+</span>Load older findings · extend the window by 24 h</button>
-<div class="loadmore end" data-window-end hidden>Reached the start of the retained window · <a href="{prefix}daily/">open the day archive →</a></div>
-{actions_block}
-{explore_band}
+</footer>
 <script src="{prefix}assets/js/spa-redirect.js?v={cachebust}"></script>
 """
-    top = critical or (sorted(ops, key=entry_sort_key)[0] if ops else None)
+    n = len(rows)
     description = (
-        f"{HOME_META_DESCRIPTION} Live now: {n} findings in the last {DEFAULT_WINDOW_HOURS} h."
-        + (f" Top: {top.get('headline') or ''}" if top else "")
+        f"{HOME_META_DESCRIPTION} Live now: {_plural(n, 'finding')} in the last {DEFAULT_WINDOW_HOURS} h."
+        + (f" Top: {shown[0].get('headline') or ''}" if shown else "")
     )[:300]
     # The landing page carries the WebSite/Organization identity nodes plus
     # a CollectionPage enumerating the current window, so search engines and
     # answer engines get both the site identity and today's content in one
     # fetch of the canonical root URL.
-    window_items = [
-        (site_url + entry_url_path(e), str(e.get("title") or e["id"]))
-        for e in sorted(ops, key=entry_sort_key)
-    ]
     json_ld = _ld_home(site_url) + [
         _ld_collection(
             name=f"{SITE_NAME} · live brief",
-            description=f"{n} findings in the current {DEFAULT_WINDOW_HOURS} h window.",
+            description=f"{_plural(n, 'finding')} in the current {DEFAULT_WINDOW_HOURS} h window.",
             canonical=canonical,
             site_url=site_url,
-            items=window_items,
+            items=[(site_url + entry_url_path(e), str(e.get("title") or e["id"])) for e in shown],
         )
     ]
     return base_template(
@@ -4577,7 +4430,7 @@ def render_day_page(
     sections_html = render_brief_sections(
         ops, day_runs, prefix=prefix, base_url=canonical, entries_by_id=entries_by_id,
         updated_entries=updated_entries or [], updates_day=day,
-        action_entries=task_entries,
+        action_entries=task_entries, rows=True,
     )
     findings_word = "finding" if n == 1 else "findings"
     runs_word = "run" if n_runs == 1 else "runs"
@@ -4746,57 +4599,6 @@ def render_days_index_page(
 # How many sources the entry page shows before its fold, and the ticket
 # text lists before it points at the page.
 ENTRY_SOURCES_OPEN = 12
-
-
-def render_detail_sources(entry: dict[str, Any], *, keep: int = 0) -> str:
-    """The `.srclist` on an entry-detail page · open-web sources with
-    roles + closed-source citations (referenced, never linked). `keep`
-    shows that many and folds the rest when at least three more remain
-    (a long-lived finding cites up to 65); a folding list shows its
-    primary sources first, each group in cited order."""
-    rows: list[str] = []
-    primary: list[bool] = []
-    for i, s in enumerate(entry.get("sources") or []):
-        if not isinstance(s, dict):
-            continue
-        url = _escape(_safe_url(str(s.get("url") or "")))
-        label = _escape(str(s.get("publisher") or s.get("url") or "source"))
-        role = _escape(str(s.get("role") or ("primary" if i == 0 else "corroborating")))
-        s_date = str(s.get("date") or "").strip()
-        if s_date:
-            role += f" · {_escape(s_date)}"
-        rows.append(
-            f'<a class="src" href="{url}" target="_blank" rel="noopener noreferrer">'
-            f'{label}<span class="role">{role}</span><span class="arw" aria-hidden="true">↗</span></a>'
-        )
-        primary.append(role.startswith("primary"))
-    for c in entry.get("closed_sources") or []:
-        if not isinstance(c, dict):
-            continue
-        extras = [str(b) for b in (c.get("provider"), c.get("date")) if b]
-        if c.get("ref"):
-            extras.append(f"ref: {c['ref']}")
-        label = _escape("“" + str(c.get("title", "")) + "”" + (f" ({', '.join(extras)})" if extras else ""))
-        rows.append(f'<span class="src">{label}<span class="role">closed source</span></span>')
-        primary.append(False)
-    if not rows:
-        return ""
-    fold = ""
-    if keep > 0 and len(rows) - keep >= 3:
-        order = sorted(range(len(rows)), key=lambda i: not primary[i])
-        n_prim = sum(1 for i in order[keep:] if primary[i])
-        fold = _fold(f"{len(rows) - keep} more sources"
-                     + (f' <span class="muted">{n_prim} primary</span>' if n_prim else
-                        ' <span class="muted">none primary</span>'),
-                     '<div class="srclist">' + "".join(rows[i] for i in order[keep:]) + "</div>")
-        shown = [rows[i] for i in order[:keep]]
-    else:
-        shown = rows
-    return (
-        '<section class="esec" id="sources"><h2 class="esec-h">Sources'
-        f'<span class="esec-n">{len(rows)}</span></h2>'
-        '<div class="srclist">' + "".join(shown) + "</div>" + fold + "</section>"
-    )
 
 
 # The CVE rail's "Interaction" row: taxonomy `cve_vectors` in reader words.
@@ -5132,9 +4934,230 @@ def render_entry_rail(
 
     return (
         '<aside class="erail" aria-labelledby="entry-facts-h">'
-        '<h2 class="erail-h" id="entry-facts-h">Key facts</h2>'
-        + "".join(groups) + "</aside>"
+        '<details class="fold erail-fold" open data-fold-on-phone>'
+        '<summary><h2 class="erail-h" id="entry-facts-h">Details</h2></summary>'
+        + "".join(groups) + "</details></aside>"
     )
+
+
+FACT_BOLD_CHARS = 60
+
+
+def render_fact_strip(rows: list[tuple[str, str, str]]) -> str:
+    """The `.fstrip` under a page title: `(label, value html, state)` cells
+    in reading order, empty values left out. `state` is "", "bad" or "ok".
+    A value past `FACT_BOLD_CHARS` reads as text, not as a bold fact."""
+    return '<dl class="fstrip">' + "".join(
+        f'<div class="fs{f" fs--{state}" if state else ""}'
+        f'{" fs--text" if len(re.sub(r"<[^>]+>", "", value)) > FACT_BOLD_CHARS else ""}"><dt>{_escape(label)}</dt><dd>{value}</dd></div>'
+        for label, value, state in rows if value) + "</dl>"
+
+
+def entry_facts(entry: dict[str, Any], *, prefix: str, registry: dict[str, dict[str, Any]],
+                prod_aliases: dict[str, str] | None = None) -> list[tuple[str, str, str]]:
+    """The facts a responder checks first, for `render_fact_strip`. An entry
+    without a CVE shows where, whom and when instead."""
+    def more(n: int) -> str:
+        return f' <a class="muted" href="#entry-facts-h">+{n}</a>' if n > 0 else ""
+
+    def link(kind: str, values: list[Any]) -> str:
+        return ", ".join(f'<a href="{prefix}{kind}/{_escape(str(v))}/">'
+                         f'{_escape(_facet_name(kind, v))}</a>'
+                         for v in values[:3]) + more(len(values) - 3)
+
+    prods = entry_product_links(entry, registry, prod_aliases)
+    rows = [("Product", ", ".join(
+        f'<a href="{prefix}entities/{urllib.parse.quote(k, safe="")}/">{_escape(p)}</a>' if k else _escape(p)
+        for p, k in prods[:2]) + more(len(prods) - 2), "")]
+    cves = [c for c in entry.get("cves") or [] if isinstance(c, dict) and c.get("id")]
+    exploited = _entry_exploited(entry)
+    if cves:
+        lead = next((c for c in cves if _cve_record_exploited(c)), cves[0])
+        score = _cvss_score(lead.get("cvss"))
+        cid = _escape(str(lead["id"]))
+        rows.append(("CVE", f'<a href="{prefix}entities/{cid}/">{cid}</a>'
+                     + (f' <span class="muted">CVSS {_escape(score)}</span>' if score else "") + more(len(cves) - 1), ""))
+        rows.append(("Exploited", ("Yes, CISA KEV" if _entry_kev(entry) else "Yes") if exploited
+                     else "Not reported", "bad" if exploited else ""))
+        fix, state = reader_view.fix_state(entry)
+        # A version stands here only when it fixes every CVE of the entry and
+        # no task names one: a task may ask for a later version than `fixed`.
+        versions = {str(c.get("fixed") or "").strip() for c in cves}
+        fixed = versions.pop() if len(versions) == 1 else ""
+        ia = entry.get("immediate_action")
+        tasks = [*(entry.get("actions") or []), *(ia.values() if isinstance(ia, dict) else [])]
+        value = _escape(fix[:1].upper() + fix[1:])
+        if state == "ok" and len(fixed) <= 40 and re.search(r"\d", fixed) and not any(reader_view.names_version(str(t)) for t in tasks):
+            value += f' <span class="muted">{_inline_text(fixed)}</span>'
+        elif value:
+            value = f'<a href="#entry-facts-h">{value}</a>'
+        rows.append(("Fix", value, state))
+        rows.append(("Attacker needs", _escape(reader_view.attacker_needs(lead)), ""))
+    else:
+        rows.append(("Exploited", "Yes" if exploited else "", "bad"))
+        fix, state = reader_view.fix_state(entry)
+        rows.append(("Fix", _escape(fix[:1].upper() + fix[1:]), state))
+        rows.append(("Region", link("regions", list(entry.get("regions") or [])), ""))
+        rows.append(("Sector", link("sectors", list(entry.get("sectors") or [])), ""))
+        rows.append(("Event date", _escape(str(entry.get("event_date") or "")), ""))
+    rows.append(("Confidence", f'<a href="#entry-facts-h">{_rating_words(entry)}</a>', ""))
+    return rows
+
+
+def _prose_html(entry: dict[str, Any], md: str, *, prefix: str, base_url: str | None) -> str:
+    """Entry Markdown for the entry page and the pages that lift its lines:
+    citations as small numbers, labelled lines as callouts."""
+    return reader_view.cite_numbers(enhance_brief_item_html(render_markdown(
+        md, base_url=base_url, heading_base=3, repo_links=_entry_repo_links(entry, prefix))), entry)
+
+
+def render_do_now(entry: dict[str, Any], *, prefix: str, base_url: str | None = None) -> str:
+    """The "Do now" box: the immediate action's title, every task whole, and
+    why it cannot wait behind a fold. "" when the entry asks for nothing."""
+    tasks = entry_tasks(entry)
+    ia = entry.get("immediate_action")
+    ia = ia if isinstance(ia, dict) else {}
+    title, why = str(ia.get("title") or "").strip(), str(ia.get("action") or "").strip()
+    if not tasks:
+        return ""
+    has_actions = tasks != [why]
+
+    def inline(t: str) -> str:
+        return reader_view.cite_numbers(
+            render_inline(t, base_url=base_url, repo_links=_entry_repo_links(entry, prefix)), entry)
+    return (
+        f'<section class="edo" data-entry-id="{_escape(entry["id"])}"><h2>Do now</h2>'
+        + (f'<p class="edo-t">{_inline_text(title)}</p>' if title else "")
+        + '<ul class="action-list">'
+        + "".join(f'<li class="action-list__item"><div class="action-list__body">{inline(t)}</div></li>' for t in tasks)
+        + "</ul>" + (_fold("Why now", f"<p>{inline(why)}</p>") if why and has_actions else "") + "</section>")
+
+
+# The labelled lines of an entry: reader label and the words that stay open.
+_LINE_LABELS = (("exposure", "Affected", "Exposure"), ("detection", "Detect", "Detection"),
+                ("triage", "Rule out", "Triage"), ("takeaway", "Decide", "Defender takeaway"))
+
+
+def render_labelled_lines(entry: dict[str, Any], lines: dict[str, str], *, prefix: str,
+                          base_url: str | None = None) -> str:
+    """Affected, Detect, Rule out, Decide: each line up to its word budget,
+    the rest of a longer one behind a fold. Detection and Exposure turn a
+    semicolon list into bullets."""
+    out = []
+    for kind, label, name in _LINE_LABELS:
+        md = lines.get(kind) or ""
+        if not md:
+            continue
+        if kind in ("exposure", "detection"):
+            md = reader_view.as_bullets(md)
+        head, rest = reader_view.cut(md, reader_view.wb.LABELS[name])
+        body = _prose_html(entry, head, prefix=prefix, base_url=base_url)
+        if rest:
+            body += _fold(f"{reader_view.words(rest)} more words",
+                          _prose_html(entry, rest, prefix=prefix, base_url=base_url))
+        out.append(f'<div class="ln ln--{kind}"><h2>{label}</h2><div class="ln-b">{body}</div></div>')
+    return f'<section class="lns" aria-label="Guidance">{"".join(out)}</section>' if out else ""
+
+
+# A narrative up to this many words shows whole, in place of the summary.
+NARRATIVE_OPEN_WORDS = 120
+
+
+def render_what_happened(entry: dict[str, Any], parts: dict[str, Any], *, prefix: str,
+                         base_url: str | None = None) -> str:
+    """"What happened": a short analysis as it stands, a long one as the
+    summary with the full text behind a fold. `## Depth` always folds."""
+    md, depth = parts["narrative"], parts["depth"]
+    n = reader_view.words(md)
+    summary = str(entry.get("summary") or "").strip()
+
+    def prose(t: str) -> str:
+        return f'<div class="ebody">{_prose_html(entry, t, prefix=prefix, base_url=base_url)}</div>'
+    if md and (n <= NARRATIVE_OPEN_WORDS or not summary):
+        inner = prose(md)
+    else:
+        inner = f'<p class="esum">{_inline_text(summary)}</p>'
+        if md:
+            inner += _fold(f'Read the full analysis <span class="muted">{n} words</span>', prose(md))
+    if depth:
+        inner += _fold(f'Technical depth <span class="muted">{reader_view.words(depth)} words</span>', prose(depth))
+    return f'<section class="esec esec--what"><h2 class="esec-h">What happened</h2>{inner}</section>'
+
+
+HISTORY_OPEN = 4
+
+
+_FIGURE_RE = re.compile(r"CVE-\d{4}-\d+|\d+(?:[.,]\d+)*")
+
+
+def render_history(entry: dict[str, Any], *, prefix: str, base_url: str | None = None,
+                   run_ids: set[str] | None = None) -> str:
+    """The changelog as one list, newest first: date, kind, one line. Each
+    record opens to its section and names the run and the fields it moved.
+    A record that returned the entry to the feed stands out in words and
+    weight. The anchors `#updates`, `#revision-history` and `#update-<at>`
+    are linked from /changes/, the feeds and other sites."""
+    recs = visible_updates(entry)
+    if not recs:
+        return ""
+    by_at = update_sections_by_at(entry)
+
+    def run_link(rid: str) -> str:
+        if not rid:
+            return ""
+        known = rid in run_ids if run_ids is not None else _has_run_page(rid)
+        return (f'<a class="mono" href="{prefix}runs/{_escape(rid)}/">{_escape(rid)}</a>' if known
+                else f'<span class="mono">{_escape(rid)}</span>')
+
+    rows = []
+    for r in reversed(recs):
+        at, ch = str(r.get("at") or ""), reader_view.change_of(r)
+        summary = str(r.get("summary") or "")
+        body = (by_at.get(at) or {}).get("body") or summary
+        # A number or CVE id that only the summary holds must not get lost.
+        if set(_FIGURE_RE.findall(summary)) - set(_FIGURE_RE.findall(body)):
+            body = f"{summary}\n\n{body}"
+        fields = [str(f) for f in r.get("fields") or [] if isinstance(f, str)]
+        rows.append(
+            f'<details class="fold hist{" hist--hot" if ch["returns"] else ""}" id="update-{_escape(at)}"><summary>'
+            f'<time class="mono" datetime="{_escape(at)}" title="{_escape(_fmt_long_stamp(at))}">{_escape(at[:10])}</time>'
+            f'<span class="hist-k">{_escape(ch["label"])}</span><span class="hist-l">{_escape(ch["line"])}</span></summary>'
+            f'<div class="ebody">{_prose_html(entry, body, prefix=prefix, base_url=base_url)}'
+            f'<p class="hist-r muted">{run_link(str(r.get("run_id") or ""))}'
+            + (f' changed {_escape(", ".join(fields))}' if fields else "") + "</p></div></details>")
+    first = str(entry.get("discovered_at") or "")
+    rows.append(f'<p class="hist hist--pub"><time class="mono" datetime="{_escape(first)}" '
+                f'title="{_escape(_fmt_long_stamp(first))}">{_escape(first[:10])}</time>'
+                f'<span class="hist-k">Published</span><span class="hist-l hist-r">{run_link(str(entry.get("run_id") or ""))}</span></p>')
+    head, rest = rows, []
+    if len(rows) - HISTORY_OPEN >= 3:
+        head, rest = rows[:HISTORY_OPEN], rows[HISTORY_OPEN:]
+    return ('<section class="esec esec--history" id="updates">'
+            f'<h2 class="esec-h" id="revision-history">History <span class="esec-n">{len(recs)}</span></h2>'
+            + "".join(head) + (_fold(f"{len(rest)} earlier", "".join(rest)) if rest else "") + "</section>")
+
+
+def render_source_list(entry: dict[str, Any]) -> str:
+    """The numbered source list. The numbers are the ones `cite_numbers`
+    puts in the text: the source's place in `sources[]`. Closed sources
+    follow, cited and never linked."""
+    rows = []
+    for i, s in enumerate(entry.get("sources") or []):
+        if not isinstance(s, dict):
+            continue
+        role = str(s.get("role") or ("primary" if i == 0 else "corroborating"))
+        meta = ", ".join(x for x in (role, str(s.get("date") or "").strip()) if x)
+        rows.append(f'<li value="{i + 1}"><a href="{_escape(_safe_url(str(s.get("url") or "")))}" target="_blank" '
+                    f'rel="noopener noreferrer">{_escape(str(s.get("publisher") or s.get("url") or "source"))}</a> '
+                    f'<span class="muted">{_escape(meta)}</span></li>')
+    for c in entry.get("closed_sources") or []:
+        if isinstance(c, dict):
+            extras = [str(b) for b in (c.get("provider"), c.get("date")) if b]
+            if c.get("ref"):
+                extras.append(f"ref: {c['ref']}")
+            rows.append(f'<li>“{_escape(str(c.get("title") or ""))}” '
+                        f'<span class="muted">{_escape(", ".join(["closed source", *extras]))}</span></li>')
+    return f'<ol class="srcs">{"".join(rows)}</ol>' if rows else ""
 
 
 def render_entry_page(
@@ -5151,187 +5174,64 @@ def render_entry_page(
     prod_aliases: dict[str, str] | None = None,
     requirements: list[dict[str, Any]] | None = None,
 ) -> str:
-    """/entries/YYYY-MM-DD/<slug>/ · a header (status badges, title,
-    headline lede, dateline), a rail holding every piece of metadata the
-    entry carries, and a body that runs actionable-first: immediate
-    action, defender actions, the analysis, the cited evidence, each
-    changelog record as a timestamped block, the ATT&CK mapping, the
-    sources, the revision history and the provenance note. `runs_by_id`
-    decides which run ids get a run-page link; `prod_aliases` is the
-    build's one product alias index (see `entry_product_links`).
-    `requirements` are the threat model requirements it answers, a bare id for
-    one without a record."""
-    # The permalink is a sequence of h2 sections (Analysis, Cited evidence,
-    # Updates, ATT&CK mapping, Sources, Revision history), so the body's own
-    # headings — authored at `##` in most entries, `####` in some older ones
-    # — are pinned one level below the Analysis heading that introduces them.
-    body_html = enhance_brief_item_html(
-        render_markdown(_entry_body_markdown(entry), base_url=canonical,
-                        heading_base=3, repo_links=_entry_repo_links(entry, prefix))
-    )
-    analysis_html = (
-        '<section class="esec esec--analysis"><h2 class="esec-h">Analysis</h2>'
-        f'<div class="ebody">{body_html}</div></section>'
-    )
-    upd_records = visible_updates(entry)
-    updates_html = render_update_sections(entry, prefix=prefix, base_url=canonical,
-                                          with_provenance=False, keep_open=3)
-    if updates_html:
-        updates_html = (
-            '<section class="esec esec--updates" id="updates">'
-            f'<h2 class="esec-h">Updates<span class="esec-n">{len(upd_records)}</span></h2>'
-            + updates_html + "</section>"
-        )
+    """/entries/YYYY-MM-DD/<slug>/ · decision first: title, the last change
+    that matters, the facts, what to do now, what happened, the labelled
+    lines, the changelog. The full analysis, quotes and sources wait behind
+    folds, every other piece of metadata stands in the rail.
+
+    Everything is decided at render time, so an entry without tasks, labelled
+    lines or updates, and one written before the word budget, gets the same
+    page with fewer parts. `runs_by_id` decides which run ids link a page,
+    `prod_aliases` is the build's product alias index and `requirements` the
+    threat model requirements the entry answers."""
     day = entry["date"]
     # An entry from a completed day links back to that day page; one from
     # the still-rolling day (no day page yet) links to Live.
-    if day in day_pages:
-        parent_url = f"{prefix}daily/{day}/"
-        parent_label = f"Daily brief {day}"
-    else:
-        parent_url = prefix or "./"
-        parent_label = "the live brief"
-
-    # --- revision history (the changelog, as a list) -------------------
-    rev_bits: list[str] = []
-    for rec in visible_updates(entry):
-        rtype = str(rec.get("type") or "update")
+    parent_url, parent_label = ((f"{prefix}daily/{day}/", f"Daily brief {day}") if day in day_pages
+                                else (prefix or "./", "the live brief"))
+    pri = _pri_of(entry)
+    status = [f'<span class="pri pri--{pri}">{pri.capitalize()}</span>']
+    if entry.get("kind"):
+        status.append(f'<span>{_escape(str(entry["kind"]).replace("-", " "))}</span>')
+    if entry.get("deep_dive"):
+        cat = str(entry.get("deep_dive_category") or "").strip()
+        status.append(f'<span>deep dive{", " + _escape(cat) if cat else ""}</span>')
+    if entry.get("watchlist_hit"):
+        status.append('<span title="Included via an org-profile watchlist match">watchlist</span>')
+    disc = str(entry.get("discovered_at") or "")
+    status.append(f'<time datetime="{_escape(disc)}" title="{_escape(_fmt_long_stamp(disc))}">published {_escape(disc[:10])}</time>')
+    upd = str(entry.get("updated_at") or "")
+    if upd:
+        status.append(f'<a href="#updates"><time datetime="{_escape(upd)}" title="{_escape(_fmt_long_stamp(upd))}">'
+                      f'updated {_escape(upd[:10])}</time></a>')
+    change_html = ""
+    hit = reader_view.latest_change(entry)
+    for rec, ch in filter(None, (hit, reader_view.later_correction(entry))):
         at = str(rec.get("at") or "")
-        rid_u = str(rec.get("run_id") or "")
-        fields = [str(f) for f in (rec.get("fields") or []) if isinstance(f, str)]
-        rev_bits.append(
-            f'<li class="revision revision--{_escape(rtype)}">'
-            f'<a class="revision__jump" href="#update-{_escape(at)}">'
-            f'<span class="b upd upd--{_escape(rtype)}">{_escape(_update_type_label(rtype))}</span></a>'
-            f'<time class="mono revision__time" datetime="{_escape(at)}">{_escape(_fmt_long_stamp(at))}</time>'
-            + (f' <a class="mono revision__run" href="{prefix}runs/{_escape(rid_u)}/">{_escape(rid_u)}</a>'
-               if rid_u in runs_by_id else
-               (f' <span class="mono revision__run">{_escape(rid_u)}</span>' if rid_u else ""))
-            + f'<p class="revision__summary">{_inline_text(str(rec.get("summary") or ""))}</p>'
-            + (
-                '<p class="revision__fields muted">Changed: '
-                + " ".join(f'<span class="echip echip--muted">{_escape(f)}</span>' for f in fields)
-                + "</p>" if fields else ""
-            )
-            + "</li>"
-        )
-    first_pub = str(entry.get("discovered_at") or "")
-    rid0 = str(entry.get("run_id") or "")
-    first_li = (
-        '<li class="revision revision--published">'
-        '<span class="b">Published</span>'
-        f'<time class="mono revision__time" datetime="{_escape(first_pub)}">{_escape(_fmt_long_stamp(first_pub))}</time>'
-        + (f' <a class="mono revision__run" href="{prefix}runs/{_escape(rid0)}/">{_escape(rid0)}</a>'
-           if rid0 in runs_by_id else
-           (f' <span class="mono revision__run">{_escape(rid0)}</span>' if rid0 else ""))
-        + "</li>"
-    )
-    rev_list = f'<ol class="revision-list">{first_li}{"".join(rev_bits)}</ol>'
-    if len(rev_bits) > 6:
-        # A long audit trail folds whole: the changelog sections above
-        # already carry each record's time and type.
-        rev_list = _fold(
-            f"{len(rev_bits)} changelog records"
-            f' <span class="muted">last {_escape(_fmt_long_stamp(str(visible_updates(entry)[-1].get("at") or ""))[:11].strip())}</span>',
-            rev_list)
-    revision_html = (
-        '<section class="esec revision-history" id="revision-history">'
-        '<h2 class="esec-h">Revision history</h2>'
-        f'{rev_list}</section>'
-    ) if rev_bits else ""
-
-    # --- header ---------------------------------------------------------
-    # Under the title sits ONE dateline and nothing else: the stamps a
-    # reader dates the finding by, plus the share control. Every other
-    # scrap of metadata (run id, raw source, source count, event date)
-    # lives in the rail, where it is labelled instead of dot-separated.
-    meta_bits: list[str] = []
-    disc = _fmt_discovered(entry.get("discovered_at"))
-    if disc:
-        meta_bits.append(
-            f'<time datetime="{_escape(first_pub)}">{_escape(disc)}</time>'
-        )
-    if entry.get("updated_at"):
-        upd_stamp = _fmt_updated(entry.get("updated_at"))
-        # Jump straight to the newest changelog section when the entry has
-        # one; fall back to the revision list for metadata-only records.
-        sections = update_sections_by_at(entry)
-        latest_sec = ""
-        for rec in visible_updates(entry):
-            at = str(rec.get("at") or "")
-            if at in sections:
-                latest_sec = at
-        target = f"#update-{latest_sec}" if latest_sec else "#revision-history"
-        meta_bits.append(
-            f'<a class="emeta-updated" href="{target}">'
-            f'<time datetime="{_escape(str(entry.get("updated_at")))}">{_escape(upd_stamp)}</time></a>'
-        )
-    emeta = (
-        '<div class="emeta">'
-        + '<div class="emeta__stamps">' + "".join(meta_bits) + "</div>"
-        + '<button class="share" type="button" data-copy-link aria-label="Copy link to this finding">'
-        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
-        '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"></path></svg>Copy link</button>'
-        + '<button class="share" type="button" data-copy-ticket aria-label="Copy this finding as Markdown for a ticket or case">'
-        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
-        '<rect x="8" y="8" width="12" height="12" rx="1"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg>Copy for ticket</button>'
-        + f'<textarea hidden readonly aria-hidden="true" data-nosnippet data-ticket>{_escape(entry_ticket_md(entry, site_url))}</textarea>'
-        + "</div>"
-    )
-
-    # The headline is the entry's own one-line lede. The `summary` is NOT
-    # repeated here: the reader just read it on the page that linked here.
-    # On most imported entries the headline IS the title, word for word —
-    # printing it twice is noise, so it renders only when it says something
-    # the h1 above it does not.
-    headline = str(entry.get("headline") or "").strip()
-    lede_html = ""
-    if headline and _text_key(headline) != _text_key(str(entry.get("title") or "")):
-        lede_html = f'<p class="elede">{_inline_text(headline)}</p>' 
-
-    head_html = (
-        '<header class="ehead">'
-        + render_badges(entry, prefix=prefix, full=True)
-        + f'<h1 class="etitle">{_escape(entry.get("title") or entry["id"])}</h1>'
-        + lede_html + emeta
-        + "</header>"
-    )
-
-    # --- body -----------------------------------------------------------
-    actions = [a for a in (entry.get("actions") or []) if isinstance(a, str) and a.strip()]
-    actions_html = (
-        '<section class="esec esec--actions"><h2 class="esec-h">Defender actions</h2>'
-        '<ul class="action-list">'
-        + "".join(
-            '<li class="action-list__item"><div class="action-list__body">'
-            f"{render_inline(a.strip(), base_url=canonical, repo_links=_entry_repo_links(entry, prefix))}</div></li>"
-            for a in actions
-        )
-        + "</ul></section>"
-    ) if actions else ""
-
-    evidence_html = render_entry_evidence(entry, keep_quotes=8)
-    if evidence_html:
-        evidence_html = (
-            '<section class="esec esec--cites"><h2 class="esec-h">Cited evidence</h2>'
-            + evidence_html + "</section>"
-        )
-
-    sources_html = render_detail_sources(entry, keep=ENTRY_SOURCES_OPEN)
-
+        change_html += (f'<div class="echg{" echg--corr" if ch["label"] == "Correction" else ""}">{_change_html(ch)}'
+                        f'<a class="mono" href="#update-{_escape(at)}">{_escape(at[:10])}</a></div>')
+    parts = reader_view.split_analysis(entry)
+    kw: dict[str, Any] = {"prefix": prefix, "base_url": canonical}
+    evidence = render_entry_evidence(entry)
+    n_quotes = sum(1 for q in entry.get("evidence") or [] if isinstance(q, dict) and q.get("quote"))
+    sources = render_source_list(entry)
     body = f"""
 <a class="back" href="{_escape(parent_url)}" data-back-link>← Back to {_escape(parent_label)}</a>
 <div class="entry-layout entry-layout--rail">
-{head_html}
+<header class="ehead"><p class="est">{"".join(status)}</p>
+<h1 class="etitle">{_escape(entry.get("title") or entry["id"])}</h1>
+{change_html}{render_fact_strip(entry_facts(entry, prefix=prefix, registry=registry, prod_aliases=prod_aliases))}</header>
 <div class="entry-main">
-{render_legacy_callout(entry)}{render_immediate_action_callout(entry, prefix=prefix)}
-{actions_html}
-{analysis_html}
-{evidence_html}
-{updates_html}
-{sources_html}
-{revision_html}
-<div class="verif"><div class="vh">PROVENANCE</div><p>AI-generated · no human review · this permalink is the shareable record for the finding · verify operationally critical claims against the linked primary source.</p></div>
+{render_legacy_callout(entry)}{render_do_now(entry, **kw)}
+{render_what_happened(entry, parts, **kw)}
+{render_labelled_lines(entry, parts, **kw)}
+<div class="eshare"><button class="share" type="button" data-copy-link aria-label="Copy link to this finding">Copy link</button>
+<button class="share" type="button" data-copy-ticket aria-label="Copy this finding as Markdown for a ticket or case">Copy for ticket</button>
+<textarea hidden readonly aria-hidden="true" data-nosnippet data-ticket>{_escape(entry_ticket_md(entry, site_url))}</textarea></div>
+{render_history(entry, run_ids=set(runs_by_id), **kw)}
+{_fold(f'Quoted evidence <span class="muted">{n_quotes}</span>', evidence, "fold--sec") if evidence else ""}
+{_fold(f'Sources <span class="muted">{sources.count("<li")}</span>', sources, "fold--sec", anchor="sources") if sources else ""}
+<p class="eprov muted">AI-generated, no human review. Check operationally critical claims against the linked primary source.</p>
 </div>
 {render_entry_rail(entry, prefix=prefix, registry=registry, entries_by_id=entries_by_id,
                    prod_aliases=prod_aliases, run_ids=set(runs_by_id), requirements=requirements)}
@@ -5383,68 +5283,50 @@ def render_entry_page(
     )
 
 
-def render_embedded_entries_section(
-    entries: list[dict[str, Any]],
-    *,
-    heading: str,
-    empty_text: str,
-    prefix: str,
-    entries_by_id: dict[str, dict[str, Any]] | None = None,
-    limit: int = 3,
-) -> str:
-    """Entries embedded on an entity page (newest first). The newest
-    `limit` entries carry their full analysis inline (a reader landing on
-    a CVE/actor page sees the latest state without a hop); everything
-    older renders as a compact pivot card — title, badges, summary,
-    permalink — so entity pages stay scannable instead of re-publishing
-    the whole store."""
-    if not entries:
-        return (
-            f'<h2 class="section-head" style="margin-top:1.5rem">{_escape(heading)}</h2>'
-            f'<p class="muted">{_escape(empty_text)}</p>'
-        )
-    ordered = sorted(
-        entries,
-        key=lambda e: (content_model.entry_activity_ts(e) or "", e.get("id") or ""),
-        reverse=True,
-    )
-    shown, rest = ordered[:limit], ordered[limit:]
-    cards = "".join(
-        '<article class="embedded-item">'
-        '<header class="embedded-item__head">'
-        '<p class="embedded-item__lineage muted">'
-        f'{_escape(e["date"])} · <a class="embedded-item__permalink" href="{prefix}{entry_url_path(e)}">view entry permalink &rarr;</a>'
-        "</p></header>"
-        f'<div class="embedded-item__body brief-prose">'
-        + render_entry_card(e, prefix=prefix, entries_by_id=entries_by_id)
-        + "</div></article>"
-        for e in shown
-    )
-    minis = ""
-    if rest:
-        mini_cards = "".join(
-            '<a class="mini-card" href="' + f"{prefix}{entry_url_path(e)}" + '">'
-            '<span class="mini-card__meta">'
-            f'<span class="mono">{_escape(e["date"])}</span>'
-            f'<span class="b {_pri_badge_class(e)}">{_escape(_pri_label(e))}</span>'
-            + ('<span class="b exp">exploited</span>' if _entry_exploited(e) else "")
-            + ('<span class="b upd">updated</span>' if visible_updates(e) else "")
-            + render_classification_badge(e.get("classification"))
-            + render_org_triage_badge(e.get("org_triage"))
-            + "</span>"
-            f'<span class="mini-card__t">{_escape(e.get("title") or e["id"])}</span>'
-            f'<span class="mini-card__s">{_inline_text((e.get("summary") or e.get("headline") or "").strip())}</span>'
-            "</a>"
-            for e in rest
-        )
-        minis = (
-            f'<h3 class="section-head mini-head">Earlier coverage ({len(rest)})</h3>'
-            f'<div class="mini-grid">{mini_cards}</div>'
-        )
-    return (
-        f'<h2 class="section-head" style="margin-top:1.5rem">{_escape(heading)} ({len(ordered)})</h2>'
-        f'<div class="embedded-items">{cards}</div>{minis}'
-    )
+def change_records(entries: list[dict[str, Any]], since: str = "") -> list[dict[str, Any]]:
+    """Every reader-facing changelog record from `since` on, newest first,
+    as `{at, entry, record, change}`: the one list behind /changes/ and
+    data/changes.json."""
+    out = [{"at": str(r.get("at") or ""), "entry": e, "record": r, "change": reader_view.change_of(r)}
+           for e in entries for r in visible_updates(e) if str(r.get("at") or "") >= (since or "0")]
+    out.sort(key=lambda x: (x["at"], x["entry"]["id"]), reverse=True)
+    return out
+
+
+CHANGES_COMMENT = (
+    "Every reader-facing changelog record of the last 35 days, newest first. "
+    "returns = the update brought its finding back to the live brief, because "
+    "it changes what a team does. A record with returns false added detail, or "
+    "corrected or improved the entry. kind is what moved (exploited | priority "
+    "| fix | action | affected | check), null when the record does not say. "
+    "line is the change in one sentence. derived = the pipeline did not write "
+    "kind and line: the build read them from the record's fields and summary "
+    "(every record from before pipeline v4.159). Schema: {at, id, permalink, "
+    "markdown_url, headline, priority, entry_kind, type, returns, kind, line, "
+    "derived, summary, fields[], cve_ids[], entities[]}. permalink opens the "
+    "record on the finding's page. See docs/pipeline.md."
+)
+
+
+def build_changes(entries: list[dict[str, Any]], *, ref_ts: datetime, site_url: str) -> dict[str, Any]:
+    """data/changes.json · what changed in published findings, for a poller
+    that wants the change and not the whole entry again."""
+    since = (ref_ts - timedelta(days=BRIEFBOOK_WINDOW_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    items = []
+    for x in change_records(entries, since):
+        e, r, c = x["entry"], x["record"], x["change"]
+        url = site_url + entry_url_path(e)
+        items.append({
+            "at": x["at"], "id": e["id"], "permalink": f'{url}#update-{x["at"]}', "markdown_url": url + "index.md",
+            "headline": _entry_name(e), "priority": _pri_of(e), "entry_kind": e.get("kind"),
+            "type": str(r.get("type") or "update"), "returns": c["returns"], "kind": c["kind"],
+            "line": c["line"], "derived": c["derived"],
+            "summary": " ".join(str(r.get("summary") or "").split()),
+            "fields": [str(f) for f in r.get("fields") or []],
+            "cve_ids": entry_cve_ids(e), "entities": list(e.get("entities") or []),
+        })
+    return {"_comment": CHANGES_COMMENT, "generated_at": ref_ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "window_days": BRIEFBOOK_WINDOW_DAYS, "items": items}
 
 
 # === CHANGES (store-wide changelog) ====================================
@@ -5463,91 +5345,50 @@ def render_changes_page(
     canonical: str,
     max_records: int = 400,
 ) -> str:
-    """/changes/ · the store-wide changelog: every visible (non-internal)
-    changelog record across all entries, newest first, grouped by UTC day.
-    One living entry per finding (docs/pipeline.md § Entry lifecycle) means
-    this page IS the site-wide "what changed" surface; each row links to
-    the exact `## <Type> — <at>` section on the entry permalink. New
-    findings are not repeated here — they land on the live brief and the
-    day pages."""
-    rows: list[tuple[str, dict[str, Any], dict[str, Any]]] = []
-    for e in entries:
-        for rec in visible_updates(e):
-            at = str(rec.get("at") or "")
-            if at:
-                rows.append((at, rec, e))
-    rows.sort(key=lambda r: (r[0], r[2]["id"]), reverse=True)
-    total = len(rows)
-    n_entries = len({e["id"] for _, _, e in rows})
-    rows = rows[:max_records]
+    """/changes/ · every reader-facing changelog record, newest day first.
+    The updates that returned a finding to the live brief stand open, the
+    added detail, corrections and improvements of each day behind one fold.
+    Every row opens its record on the finding's page."""
+    recs = change_records(entries)
+    total, n_entries = len(recs), len({x["entry"]["id"] for x in recs})
+    recs = recs[:max_records]
+    by_day: dict[str, list[dict[str, Any]]] = {}
+    for x in recs:
+        by_day.setdefault(x["at"][:10], []).append(x)
 
-    by_day: dict[str, list[tuple[str, dict[str, Any], dict[str, Any]]]] = {}
-    for at, rec, e in rows:
-        by_day.setdefault(at[:10], []).append((at, rec, e))
-
-    day_blocks: list[str] = []
-    for day_i, day in enumerate(sorted(by_day, reverse=True)):
-        lis: list[str] = []
-        for at, rec, e in by_day[day]:
-            rtype = str(rec.get("type") or "update")
-            rid = str(rec.get("run_id") or "")
-            eurl = f"{prefix}{entry_url_path(e)}"
-            lis.append(
-                f'<li class="chg chg--{_escape(rtype)}">'
-                f'<a class="chg-badge" href="{_escape(eurl)}#update-{_escape(at)}">'
-                f'<span class="b upd upd--{_escape(rtype)}">{_escape(_update_type_label(rtype))}</span></a>'
-                f'<time class="mono chg-t" datetime="{_escape(at)}">{_escape(_fmt_stamp(at))}</time>'
-                '<div class="chg-b">'
-                f'<a class="chg-e" href="{_escape(eurl)}">{_escape(str(e.get("title") or e["id"]))}</a>'
-                f'<p class="chg-s">{_inline_text(str(rec.get("summary") or ""))}</p>'
-                + ((f'<p class="chg-meta"><a class="mono chg-run" href="{prefix}runs/{_escape(rid)}/">run {_escape(rid)}</a></p>'
-                    if _has_run_page(rid) else f'<p class="chg-meta"><span class="mono chg-run">run {_escape(rid)}</span></p>')
-                   if rid else "")
-                + "</div></li>"
-            )
-        n_day = len(lis)
-        if day_i < CHANGES_OPEN_DAYS:
-            day_blocks.append(
-                f'<section class="chg-day"><h2 class="section-head mono">{_escape(day)}'
-                f'<span class="chg-n">{n_day} record{"" if n_day == 1 else "s"}</span></h2>'
-                f'<ol class="chg-list">{"".join(lis)}</ol></section>'
-            )
+    blocks: list[str] = []
+    for i, (day, xs) in enumerate(by_day.items()):
+        def row(x: dict[str, Any]) -> str:
+            return render_feed_row(x["entry"], "changed" if x["change"]["returns"] else "quiet", prefix=prefix,
+                                   rec=x["record"], change=x["change"], to_update=True)
+        hot = [row(x) for x in xs if x["change"]["returns"]]
+        rest = [row(x) for x in xs if not x["change"]["returns"]]
+        inner = "".join(hot) + (
+            f'<details class="quiet"><summary>{_plural(len(rest), "smaller change")} '
+            '<span class="muted">detail, corrections, improvements</span></summary>'
+            f'<ul>{"".join(rest)}</ul></details>' if rest else "")
+        if i < CHANGES_OPEN_DAYS:
+            blocks.append(f'<section class="chg-day" id="d-{_escape(day)}"><h2 class="tier-h">{_escape(day)} '
+                          f'<span class="tier-n">{_plural(len(xs), "change")}</span></h2>{inner}</section>')
         else:
-            # Older days fold to one line each: the page stays a page, and
-            # the folded summaries double as a jump list by date.
-            day_blocks.append(
-                f'<details class="chg-day chg-day--older" id="d-{_escape(day)}"><summary class="mono">{_escape(day)}'
-                f'<span class="chg-n">{n_day} record{"" if n_day == 1 else "s"}</span></summary>'
-                f'<ol class="chg-list">{"".join(lis)}</ol></details>'
-            )
-    n_open = min(len(by_day), CHANGES_OPEN_DAYS)
+            blocks.append(f'<details class="fold chg-day" id="d-{_escape(day)}"><summary>{_escape(day)} '
+                          f'<span class="muted">{_plural(len(xs), "change")}, {len(hot)} back in the brief</span></summary>{inner}</details>')
     if len(by_day) > CHANGES_OPEN_DAYS:
-        day_blocks.insert(n_open, '<h2 class="section-head chg-older-h">Earlier days</h2>')
-    listing = "".join(day_blocks) or (
-        '<div class="section-empty">No changelog records yet · every future '
-        "development, correction or improvement to a published finding lands here.</div>"
-    )
-    capped_note = (
-        f" Showing the latest {len(rows)} of {total} records; older ones stay on each entry's revision history."
-        if total > len(rows) else ""
-    )
-
+        blocks.insert(CHANGES_OPEN_DAYS, '<h2 class="esec-h">Earlier days</h2>')
+    listing = "".join(blocks) or '<p class="feed-empty">No finding has changed yet.</p>'
+    capped = (f" This page shows the latest {len(recs)}, older ones stay in the history of each finding."
+              if total > len(recs) else "")
     body = f"""
-<span class="eyebrow">Changelog · all entries</span>
 <h1 class="vtitle">Recent changes</h1>
-<p class="vsub">One living entry per finding: developments, corrections and improvements are appended to the original entry as dated changelog records, never published as duplicates. This is the store-wide record: {total} record{"" if total == 1 else "s"} across {n_entries} entr{"y" if n_entries == 1 else "ies"}, newest first.{_escape(capped_note)} Every record is also an item in the <a href="{prefix}feeds/">per-entry RSS feed</a>. New findings appear on the <a href="{prefix}">live brief</a> and the <a href="{prefix}daily/">day pages</a>.</p>
-{listing}
+<p class="vsub">{_plural(total, "change")} to {_plural(n_entries, "finding")}, newest first. An open row brought its finding back to the <a href="{prefix}">live brief</a>, because it changes what you do.{capped} Also as <a class="mono" href="{prefix}data/changes.json">changes.json</a> and in the <a href="{prefix}feeds/">RSS feed</a>.</p>
+<div class="feed">{listing}</div>
 """
     description = (
         f"Store-wide changelog: {total} dated developments, corrections and "
         f"improvements across {n_entries} published findings, newest first."
     )
-    seen: set[str] = set()
-    items: list[tuple[str, str]] = []
-    for _, _, e in rows:
-        if e["id"] not in seen:
-            seen.add(e["id"])
-            items.append((site_url + entry_url_path(e), str(e.get("title") or e["id"])))
+    items = list({x["entry"]["id"]: (site_url + entry_url_path(x["entry"]),
+                                     str(x["entry"].get("title") or x["entry"]["id"])) for x in recs}.values())
     return base_template(
         title=f"Recent changes · {SITE_NAME}",
         description=description,
@@ -5576,16 +5417,30 @@ def render_changes_page(
 # === BRIEFBOOK + ALERTS JSON (v3) ======================================
 
 
-def briefbook_timeline(book: dict[str, Any]) -> dict[str, Any]:
+def _change_field(rec: dict[str, Any]) -> dict[str, Any] | None:
+    """`{kind|null, line, derived}` of a changelog record that returned its
+    finding to the live brief, null for every other record."""
+    c = reader_view.change_of(rec)
+    return {"kind": c["kind"], "line": c["line"], "derived": c["derived"]} if c["returns"] else None
+
+
+def _latest_change_field(entry: dict[str, Any]) -> dict[str, Any] | None:
+    hit = reader_view.latest_change(entry)
+    return {"at": str(hit[0].get("at") or ""), **(_change_field(hit[0]) or {})} if hit else None
+
+
+def briefbook_timeline(book: dict[str, Any], entries_by_id: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """data/timeline.json · briefbook.json without each entry's `html` card
-    and `guidance` lines, the landing page's own payload. brief.js renders
-    its rows from the other fields and never reads the card, which is two thirds of briefbook's
-    bytes (2026-12-06: 3.2 of 4.8 MB). briefbook.json keeps the card for the
-    machine consumers llms.txt documents it to. The runs drop their `html`
-    too: the client reads only their ids and times."""
+    and `guidance` lines and without the runs' `html`, plus `feed` on every
+    entry: its rows and tasks as HTML (`feed_payload`), which is what
+    brief.js shows. The other fields stay for outside readers."""
+    since = (parse_ts(book["generated_at"]) - timedelta(days=BRIEFBOOK_WINDOW_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
     def bare(rows: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
         return [{k: v for k, v in r.items() if k not in ("html", "guidance")} for r in rows or []]
-    return dict(book, entries=bare(book.get("entries")), runs=bare(book.get("runs")))
+    return dict(book, runs=bare(book.get("runs")), entries=[
+        {**r, "feed": feed_payload(entries_by_id[r["id"]], prefix="../", since=since)}
+        for r in bare(book.get("entries"))])
 
 
 def build_briefbook(
@@ -5594,19 +5449,15 @@ def build_briefbook(
     *,
     ref_ts: datetime,
     prefix: str = "../",
-    card_html_by_id: dict[str, str] | None = None,
     site_url: str = "",
 ) -> dict[str, Any]:
     """data/briefbook.json · the last BRIEFBOOK_WINDOW_DAYS days of
     entries BY ACTIVITY (max(discovered_at, updated_at)) and runs, each
-    entry carrying the SAME
-    server-rendered card HTML the day pages use plus its changelog
-    (`updates`, `updated_at`, `activity_at`, `activity_run_id`,
-    `activity_is_update`) so the client timeline can group an updated
-    entry under the run that updated it. `prefix` is the path from
-    data/briefbook.json back to the site root ("../"), so the embedded
-    URLs also resolve for consumers reading the file in place; brief.js
-    strips it and re-applies the reading page's own prefix. With `site_url`
+    entry carrying its full card HTML plus its changelog (`updates` with
+    the `change` that returned it to the live brief, `updated_at`,
+    `activity_at`, `activity_run_id`, `activity_is_update`). `prefix` is the
+    path from data/briefbook.json back to the site root ("../"), so the
+    embedded URLs resolve for consumers reading the file in place. With `site_url`
     each entry also carries absolute `permalink` / `markdown_permalink`
     (for an agent that fetched the file out of context) and
     `last_changed_at` (`entry_last_changed_at`: moves on every reader-facing
@@ -5639,15 +5490,9 @@ def build_briefbook(
                     ia_out["evidence_quote"] = str(ev["quote"])
                     ia_out["evidence_publisher"] = str(ev.get("publisher") or "")
                     break
-        if card_html_by_id is not None and e["id"] in card_html_by_id:
-            html = card_html_by_id[e["id"]]
-        else:
-            html = render_entry_card(e, prefix=prefix, entries_by_id=by_id)
-            if card_html_by_id is not None:
-                card_html_by_id[e["id"]] = html
-        # Sources deduped by publisher (first occurrence wins) — the client
-        # timeline's source row is a compact footer, mirroring
-        # render_source_line's dedup.
+        html = render_entry_card(e, prefix=prefix, entries_by_id=by_id)
+        # Sources deduped by publisher (first occurrence wins), as in
+        # render_source_line.
         sources_min: list[dict[str, str]] = []
         _seen_pubs: set[str] = set()
         for s in e.get("sources") or []:
@@ -5697,14 +5542,15 @@ def build_briefbook(
             "updates": [
                 {"at": str(r.get("at") or ""), "run_id": str(r.get("run_id") or ""),
                  "type": str(r.get("type") or "update"),
-                 "summary": " ".join(str(r.get("summary") or "").split())}
+                 "summary": " ".join(str(r.get("summary") or "").split()),
+                 "change": _change_field(r)}
                 for r in visible_updates(e)
             ],
             "update_count": len(visible_updates(e)),
             "deep_dive": bool(e.get("deep_dive")),
             "actions": [a for a in (e.get("actions") or []) if isinstance(a, str)],
-            # The Action Items rows as the server renders them (inline
-            # Markdown, links routed), so brief.js only concatenates.
+            # The tasks as the server renders them (inline Markdown, links
+            # routed).
             "actions_html": [
                 render_inline(a.strip(), repo_links=_entry_repo_links(e, prefix))
                 for a in (e.get("actions") or []) if isinstance(a, str) and a.strip()
@@ -5714,9 +5560,6 @@ def build_briefbook(
             "verification": e.get("verification"),
             "legacy_unverified": bool(e.get("legacy_unverified")),
             "classification": content_model.classification_code(e) or None,
-            # Server-rendered rating badges so the client timeline shows the
-            # exact same Admiralty / org-triage pill as the server markup
-            # (single badge implementation; brief.js only concatenates).
             "classification_html": render_classification_badge(e.get("classification")) or None,
             "org_triage": (
                 {"category": str(e["org_triage"].get("category") or ""),
@@ -5768,13 +5611,16 @@ ALERTS_COMMENT = (
     "critical. URLs are absolute (`url` == `permalink`; `markdown_url` is the "
     "entry's raw Markdown source). Schema: {id, url, permalink, markdown_url, "
     "priority, kind, headline, summary, discovered_at, updated_at|null, "
-    "last_changed_at, updates[{at,type,summary}], "
+    "last_changed_at, latest_change:{at,kind|null,line,derived}|null, "
+    "updates[{at,type,summary}], "
     "immediate_action:{title,action}|null, actions[], exploited, kev, "
     "cve_ids[], cves[{id,cvss|null,cvss_note|null,status[],affected|null,"
     "fixed|null}], "
     "affected_products[], entities[], techniques[], tags[], sectors[], "
     "regions[], verification, classification|null, "
-    "org_triage:{category,rationale}|null, guidance:{exposure,detection,"
+    "org_triage:{category,rationale}|null, latest_change = the newest update "
+    "that changed what to do, in one line (fields as in data/changes.json), "
+    "guidance:{exposure,detection,"
     "triage,takeaway,latest_update_takeaway:{at,md}|null}}. guidance holds the "
     "entry's labelled lines from its main analysis as Markdown, each null where "
     "the entry has none: exposure = who is affected and how to tell, detection "
@@ -5821,6 +5667,7 @@ def build_alerts(
             "discovered_at": e.get("discovered_at"),
             "updated_at": e.get("updated_at"),
             "last_changed_at": lc,
+            "latest_change": _latest_change_field(e),
             "updates": [
                 {"at": str(r.get("at") or ""), "type": str(r.get("type") or "update"),
                  "summary": " ".join(str(r.get("summary") or "").split())}
@@ -5955,7 +5802,9 @@ ACTIONS_COMMENT = (
     "`change` names what moved it (new | update | correction | improvement). "
     "Poll and act on a new `id` or a changed `last_changed_at`. Schema: {id, "
     "permalink, markdown_url, priority, kind, headline, summary, "
-    "last_changed_at, change, immediate_action:{title,action}|null, "
+    "last_changed_at, change, latest_change:{at,kind|null,line,derived}|null "
+    "(the newest update that changed what to do, in one line), "
+    "immediate_action:{title,action}|null, "
     "actions[], exploited, kev, cves[{id,cvss|null,cvss_note|null,status[],"
     "affected|null,fixed|null}], affected_products[], product_keys[], techniques[], "
     "classification|null, verification}. product_keys[] are the registry "
@@ -6026,6 +5875,7 @@ def build_actions(
             "summary": (e.get("summary") or "").strip(),
             "last_changed_at": lc,
             "change": latest_change_type(e),
+            "latest_change": _latest_change_field(e),
             "immediate_action": ia_out,
             "actions": actions,
             "exploited": _entry_exploited(e),
@@ -7768,6 +7618,9 @@ def render_feeds_page(*, site_url: str, cachebust: str,
          f"Critical and high entries changed in the last {ALERTS_WINDOW_DAYS} days, each with its Exposure, "
          "Detection, Triage and takeaway lines as separate fields. Alert on a new id or a changed "
          "<code>last_changed_at</code>."),
+        ("data/changes.json", "Changes",
+         f"Every change to a published finding in the last {BRIEFBOOK_WINDOW_DAYS} days, one line each. "
+         "<code>returns</code> marks an update that changes what to do. Page: <a href=\"{p}changes/\">changes</a>."),
         ("data/hunts.json", "Hunt backlog",
          f"Every entry with a Detection line changed in the last {HUNT_WINDOW_DAYS} days: priority, techniques, "
          "products, its Navigator layer, and the Detection and Triage lines as Markdown."),
@@ -9319,7 +9172,7 @@ def render_run_detail_page(
     sources changed, coverage gaps, bridge invocations) PLUS the run
     record's narrative body — the verification & coverage notes, where
     borderline drops and judged-not-relevant items are recorded. Linked
-    from the live timeline's run dividers and the ops run log, so a reader
+    from the live brief ordered by run and the ops run log, so a reader
     can check any day what a run dropped and why."""
     rid = str(run.get("run_id") or run.get("date") or "?")
     date = str(run.get("date") or "")
@@ -10918,13 +10771,13 @@ def _update_feed_item(entry: dict[str, Any], record: dict[str, Any], *,
     ts = parse_ts(at) or datetime(2000, 1, 1, tzinfo=timezone.utc)
     rtype = str(record.get("type") or "update")
     section = update_sections_by_at(entry).get(at)
-    body_html = (
-        render_update_block(entry, record, section, prefix=site_url, base_url=url,
-                            with_summary=True, entry_link=True)
-    )
+    ch = reader_view.change_of(record)
+    opening = f"<p><strong>{_escape(ch['label'])}:</strong> {_escape(ch['line'])}</p>" if ch["returns"] else ""
+    body_html = opening + render_update_block(entry, record, section, prefix=site_url, base_url=url,
+                                              with_summary=True, entry_link=True)
     cat_parts = _unique(["update", rtype] + list(entry.get("tags") or []) + entry_cve_ids(entry))
     cats = "".join(f"<category>{_escape(c)}</category>" for c in cat_parts[:16])
-    desc_html = f"<p>{_inline_text(str(record.get('summary') or ''))}</p>"
+    desc_html = opening + f"<p>{_inline_text(str(record.get('summary') or ''))}</p>"
     headline = entry.get("headline") or entry.get("title") or entry["id"]
     return (
         "<item>"
@@ -12382,56 +12235,9 @@ def compute_related_entities(
 
 # === ENTITY DETAIL PAGE (v3) ===========================================
 
-# The labelled guidance runs an entry body closes on ("**Defender
-# takeaway:**", "**Triage:**", "**Detection concepts (no IOCs).**", …). The
-# entity page lifts them out of every entry ABOUT the entity so an analyst
-# pivoting onto an actor, CVE or product reads what to do before any
-# metadata. Label, then text to the end of its paragraph (plus the list the
-# paragraph introduces, when it ends on a colon).
-_INSIGHT_LABEL_RE = re.compile(
-    r"\*\*\s*(?P<label>(?:Defender\s+(?:takeaway|note|action)|Exposure|Triage|Detection|Hunt(?:ing)?)"
-    r"\b[^*\n]{0,90}?)\s*[:.]?\s*\*\*\s*[:.]?\s*",
-    re.IGNORECASE,
-)
-_INSIGHT_LIST_RE = re.compile(r"^\s*(?:[-*]|\d+\.)\s+\S")
-
-
-def _insight_kind(label: str) -> str:
-    low = label.strip().lower()
-    if low.startswith("defender"):
-        return "takeaway"
-    if low.startswith("exposure"):
-        return "exposure"
-    if low.startswith("triage"):
-        return "triage"
-    return "detection"
-
-
-def _labelled_insights(md: str) -> list[dict[str, str]]:
-    """`[{kind, md}]` for every labelled guidance run in one Markdown text,
-    in document order. `kind` ∈ takeaway | exposure | triage | detection."""
-    blocks = re.split(r"\n\s*\n", md or "")
-    out: list[dict[str, str]] = []
-    for i, block in enumerate(blocks):
-        hits = list(_INSIGHT_LABEL_RE.finditer(block))
-        for j, m in enumerate(hits):
-            end = hits[j + 1].start() if j + 1 < len(hits) else len(block)
-            text = block[m.end():end].strip()
-            if j + 1 == len(hits) and (not text or text.endswith(":")):
-                if i + 1 < len(blocks) and _INSIGHT_LIST_RE.match(blocks[i + 1]):
-                    text = (text + "\n\n" + blocks[i + 1].strip()).strip()
-            if text:
-                # The run was written to follow its label mid-sentence
-                # ("**Defender takeaway:** the gap is …"); standing alone
-                # it opens a callout, so it opens with a capital.
-                if text[:1].islower():
-                    text = text[:1].upper() + text[1:]
-                out.append({"kind": _insight_kind(m.group("label")), "md": text})
-    return out
-
-
 def entry_insights(entry: dict[str, Any]) -> dict[str, Any]:
-    """The operational guidance of one entry, for the entity page.
+    """The operational guidance of one entry as fields, for the feeds, the
+    hunt backlog, the ticket text and data/alerts.json.
 
     `takeaway` / `exposure` / `triage` / `detection` come from the MAIN
     analysis (first
@@ -12443,11 +12249,11 @@ def entry_insights(entry: dict[str, Any]) -> dict[str, Any]:
     main, sections = content_model.split_update_sections(entry.get("body") or "")
     found: dict[str, Any] = {"takeaway": "", "exposure": "", "triage": "",
                              "detection": "", "update_takeaway": None}
-    for ins in _labelled_insights(main):
+    for ins in reader_view.labelled_runs(main)[1]:
         if not found[ins["kind"]]:
             found[ins["kind"]] = ins["md"]
     for sec in reversed(sections):
-        hit = next((i for i in _labelled_insights(sec.get("body") or "")
+        hit = next((i for i in reader_view.labelled_runs(sec.get("body") or "")[1]
                     if i["kind"] == "takeaway"), None)
         if hit:
             found["update_takeaway"] = {"at": sec.get("at") or "", "md": hit["md"]}
@@ -12561,136 +12367,117 @@ def _entity_subject_entries(entity: dict[str, Any],
                   reverse=True)
 
 
-def render_entity_intel(entity: dict[str, Any], subject_entries: list[dict[str, Any]],
-                        *, prefix: str, limit: int = 6, action_limit: int = 5) -> str:
-    """The top of an entity page: § Action items (every do-now task and
-    immediate action from the entries about the entity, newest first) and
-    § Defender insights (each entry's defender takeaway, with its triage and
-    detection guidance one click away). Empty when no entry about the
-    entity carries either, which is a normal state for a thin record."""
-    # A CVE's title is a sentence; the id reads better inside a note.
-    title = str((entity.get("key") if entity.get("type") == "cve" else entity.get("title"))
-                or entity.get("key") or "")
-    action_rows: list[str] = []
-    # Ordered and dated by the entry's last reader-facing change: a
-    # correction can rewrite actions[] without floating the entry, and the
-    # discovery date beside a list sorted by activity read as out of order
-    # (site review 2026-12-06: Zimbra's 2026-08-20 above 2026-11-19).
-    by_change = sorted(subject_entries, key=lambda x: (entry_last_changed_at(x) or "", x["id"]),
-                       reverse=True)
-    for e in by_change:
-        url = f"{prefix}{entry_url_path(e)}"
-        label = _short_entry_label(e)
-        changed = (entry_last_changed_at(e) or "")[:10] or str(e["date"])
-        stamp_title = (f"first published {e['date']}, last changed {changed}"
-                       if changed != str(e["date"]) else f"published {e['date']}")
-        tasks: list[tuple[str, str]] = []
-        ia = e.get("immediate_action")
-        if isinstance(ia, dict) and (ia.get("action") or ia.get("title")):
-            tasks.append(("Immediate action",
-                          str(ia.get("action") or ia.get("title") or "").strip()))
-        for a in e.get("actions") or []:
-            if isinstance(a, str) and a.strip():
-                tasks.append(("", a.strip()))
-        for tag, text in tasks:
-            action_rows.append(
-                '<li class="action-list__item">'
-                '<div class="action-list__body">'
-                + (f'<strong>{_escape(tag)}:</strong> ' if tag else "")
-                + f"{render_inline(text, repo_links=_entry_repo_links(e, prefix))}</div>"
-                f'<a class="action-ref" href="{_escape(url)}" '
-                f'aria-label="Open finding: {_escape(label)}">'
-                f'<span class="action-ref__tag" title="{_escape(stamp_title)}">{_escape(changed)}</span>'
-                f'<span class="action-ref__label">{_escape(label)}</span>'
-                '<span class="action-ref__go" aria-hidden="true">→</span></a>'
-                "</li>"
-            )
-    older = action_rows[action_limit:]
-    actions_html = (
-        '<section class="entity-intel__actions" aria-label="Action items">'
-        '<h2 class="section-head">Action items '
-        f'<span class="verif-count">({len(action_rows)})</span></h2>'
-        '<p class="muted entity-intel__note">Do-now tasks recorded on the entries about '
-        f"{_escape(title)}, most recently changed first. Each date is the entry's last change: check it before acting on an older one.</p>"
-        f'<ul class="action-list">{"".join(action_rows[:action_limit])}</ul>'
-        + ('<details class="insight__more">'
-           f"<summary>{len(older)} older action item{'s' if len(older) != 1 else ''}</summary>"
-           f'<ul class="action-list">{"".join(older)}</ul></details>' if older else "")
-        + "</section>"
-    ) if action_rows else ""
+def entity_facts(entity: dict[str, Any], subjects: list[dict[str, Any]], *,
+                 prefix: str) -> list[tuple[str, str, str]]:
+    """The fact strip of an entity page: exposure first on a CVE page, then
+    how much is on file, how hot it is, whom it hits and when it last
+    changed. Only entries ABOUT the entity count."""
+    rows: list[tuple[str, str, str]] = []
+    apps = entity.get("appearances") or []
+    n_mentions = sum(1 for a in apps if a.get("mention"))
+    if (entity.get("type") or "").lower() == "cve" and subjects:
+        cid = str(entity.get("key") or "")
+        f = cve_facts(cid, sorted(subjects, key=lambda e: str(e.get("discovered_at") or "")))
+        recs = [c for e in subjects for c in e.get("cves") or []
+                if isinstance(c, dict) and str(c.get("id")) == cid]
+        fix, state = reader_view.fix_state({"cves": [{"status": f["status_union"]}]})
+        rows += [
+            ("Exploited", ("Yes, CISA KEV" if f["kev"] else "Yes") if f["exploited"] else "Not reported",
+             "bad" if f["exploited"] else ""),
+            ("Fix", _inline_text(f["fixed"]) if f["fixed"] else _escape(fix[:1].upper() + fix[1:]),
+             "" if len(f["fixed"] or "") > FACT_BOLD_CHARS else state),
+            ("Affected", _inline_text(f["affected"] or ""), ""),
+            ("CVSS", _escape(f["cvss"] or f["cvss_note"] or ""), ""),
+            ("Attacker needs", _escape(next((n for n in map(reader_view.attacker_needs, recs) if n), "")), ""),
+        ]
+    pri = Counter(_pri_of(e) for e in subjects)
+    rows.append(("Findings", str(len(apps) - n_mentions)
+                 + (f' <span class="muted">and {_plural(n_mentions, "mention")}</span>' if n_mentions else ""), ""))
+    rows.append(("Priority", _escape(", ".join(f"{pri[p]} {p}" for p in content_model.PRIORITIES if pri.get(p))),
+                 "bad" if pri.get("critical") else ""))
+    for label, field in (("Sectors", "sectors"), ("Regions", "regions")):
+        top = Counter(str(x) for e in subjects for x in e.get(field) or [] if x and x != "global")
+        rows.append((label, ", ".join(f'<a href="{prefix}{field}/{_escape(k)}/">{_escape(_facet_name(field, k))}</a>'
+                                      for k, _n in top.most_common(3)), ""))
+    if subjects:
+        rows.append(("Last change", _escape(max(entry_last_changed_at(e) for e in subjects)[:10]), ""))
+    return rows
 
-    cards: list[str] = []
-    with_guidance = 0
-    for e in subject_entries:
-        ins = entry_insights(e)
-        if not (ins["takeaway"] or ins["exposure"] or ins["triage"] or ins["detection"]):
-            continue
-        with_guidance += 1
-        if len(cards) >= limit:
-            continue
-        url = f"{prefix}{entry_url_path(e)}"
-        rl = _entry_repo_links(e, prefix)
-        more: list[str] = []
-        if ins["update_takeaway"]:
-            more.append(
-                '<aside class="callout callout--takeaway" role="note">'
-                '<span class="callout__label">Latest update · '
-                f'{_escape(str(ins["update_takeaway"]["at"])[:10])}</span>'
-                f'<div class="callout__body">{render_markdown(ins["update_takeaway"]["md"], repo_links=rl)}</div>'
-                "</aside>"
-            )
-        for kind, label in (("exposure", "Exposure"), ("triage", "Triage"),
-                            ("detection", "Detection")):
-            if ins[kind]:
-                cls = {"detection": "callout--detection",
-                       "exposure": "callout--exposure"}.get(kind, "callout--action")
-                more.append(
-                    f'<aside class="callout {cls}" role="note">'
-                    f'<span class="callout__label">{label}</span>'
-                    f'<div class="callout__body">{render_markdown(ins[kind], repo_links=rl)}</div>'
-                    "</aside>"
-                )
-        more_labels = [lbl for k, lbl in (("update_takeaway", "latest update"),
-                                          ("exposure", "exposure"), ("triage", "triage"),
-                                          ("detection", "detection"))
-                       if ins[k]]
-        main_html = (
-            '<aside class="callout callout--takeaway" role="note">'
-            '<span class="callout__label">Defender takeaway</span>'
-            f'<div class="callout__body">{render_markdown(ins["takeaway"], repo_links=rl)}</div></aside>'
-        ) if ins["takeaway"] else ""
-        more_html = (
-            '<details class="insight__more">'
-            f'<summary>{_escape(" · ".join(more_labels).capitalize())}</summary>'
-            f'{"".join(more)}</details>'
-        ) if more else ""
-        cards.append(
-            '<article class="insight">'
-            '<p class="insight__meta">'
-            f'<span class="mono">{_escape(e["date"])}</span>'
-            f'<span class="b {_pri_badge_class(e)}">{_escape(_pri_label(e))}</span>'
-            + ('<span class="b exp">exploited</span>' if _entry_exploited(e) else "")
-            + f'<a class="insight__t" href="{_escape(url)}">'
-            + _inline_text(e.get("headline") or e.get("title") or e["id"]) + "</a>"
-            "</p>"
-            f"{main_html}{more_html}</article>"
-        )
-    insights_html = ""
-    if cards:
-        rest = with_guidance - len(cards)
-        insights_html = (
-            '<section class="entity-intel__insights" aria-label="Defender insights">'
-            '<h2 class="section-head">Defender insights</h2>'
-            '<p class="muted entity-intel__note">What each entry about '
-            f"{_escape(title)} tells a defender to do, newest first.</p>"
-            + "".join(cards)
-            + (f'<p class="muted">{rest} earlier entr{"ies" if rest != 1 else "y"} '
-               "carry guidance too, listed under the story timeline below.</p>" if rest > 0 else "")
-            + "</section>"
-        )
-    if not (actions_html or insights_html):
-        return ""
-    return f'<div class="entity-intel">{actions_html}{insights_html}</div>'
+
+ENTITY_ROWS_OPEN = 6
+
+
+def render_entity_intel(entity: dict[str, Any], subject_entries: list[dict[str, Any]],
+                        *, prefix: str) -> str:
+    """What to do about the entity, from the entries ABOUT it: the tasks and
+    the guidance lines of the finding that changed last, every other
+    finding's behind one fold each. "" when no entry carries either."""
+    by_change = sorted(subject_entries, key=lambda x: (entry_last_changed_at(x), x["id"]), reverse=True)
+
+    def dated(e: dict[str, Any]) -> str:
+        return f"last changed {entry_last_changed_at(e)[:10]}"
+    with_tasks = [e for e in by_change if entry_tasks(e)]
+    out = ""
+    if with_tasks:
+        lead, older = with_tasks[0], with_tasks[1:]
+        n_old = sum(len(entry_tasks(e)) for e in older)
+        out += (
+            '<section class="edo" aria-label="Action items"><h2>Do now</h2>'
+            f'<ul class="action-list">{render_task_group(lead, prefix=prefix, stamp=dated(lead))}</ul>'
+            + (_fold(f'{_plural(n_old, "older task")} <span class="muted">check the date before you act</span>',
+                     '<ul class="action-list">'
+                     + "".join(render_task_group(e, prefix=prefix, stamp=dated(e)) for e in older) + "</ul>")
+               if older else "") + "</section>")
+    guided = []
+    for e in by_change:
+        parts = reader_view.split_analysis(e)
+        # An entry without a takeaway still tells a defender what changes:
+        # its first task. The lead's tasks already stand in the box above.
+        if not parts["takeaway"] and entry_tasks(e) and (not with_tasks or e is not with_tasks[0]):
+            parts["takeaway"] = entry_tasks(e)[0]
+        lines = render_labelled_lines(e, parts, prefix=prefix)
+        if lines:
+            guided.append((e, lines))
+    if guided:
+        lead, lines = guided[0]
+        out += (
+            f'<section class="esec" aria-label="Guidance"><p class="from muted">From '
+            f'<a href="{prefix}{entry_url_path(lead)}">{_escape(_entry_name(lead))}</a>, {dated(lead)}</p>{lines}'
+            + (_fold(f'Guidance from {_plural(len(guided) - 1, "other finding")}', "".join(
+                f'<section class="esec"><p class="from"><a href="{prefix}{entry_url_path(e)}">{_escape(_entry_name(e))}</a> '
+                f'<span class="muted">{dated(e)}</span></p>{ln}</section>' for e, ln in guided[1:]))
+               if guided[1:] else "") + "</section>")
+    return f'<div class="entity-intel">{out}</div>' if out else ""
+
+
+def render_entity_findings(entity: dict[str, Any], subject_entries: list[dict[str, Any]], *,
+                           prefix: str, empty_text: str) -> str:
+    """Every entry on file for the entity as feed rows, last changed first:
+    the newest few open, the older ones and the entries that only mention
+    the entity behind folds."""
+    title = str((entity.get("key") if entity.get("type") == "cve" else entity.get("title")) or "")
+
+    def row(e: dict[str, Any]) -> str:
+        hit = reader_view.latest_change(e)
+        return render_feed_row(e, "new", prefix=prefix, filterable=True, rec=hit[0] if hit else None,
+                               change=hit[1] if hit else None)
+    ordered = sorted(subject_entries, key=lambda e: (reader_view.feed_at(e), e["id"]), reverse=True)
+    head, rest = ordered, []
+    if len(ordered) - ENTITY_ROWS_OPEN >= 2:
+        head, rest = ordered[:ENTITY_ROWS_OPEN], ordered[ENTITY_ROWS_OPEN:]
+    mentions = "".join(
+        f'<li class="qrow"><a class="row-t" href="{prefix}entries/{_escape(str(a.get("entry_id") or ""))}/">'
+        f'{_escape(str(a.get("entry_title") or a.get("entry_id") or ""))}</a>'
+        f'<span class="row-w">{_escape(str(a.get("date") or ""))}</span></li>'
+        for a in sorted(entity.get("appearances") or [], key=lambda a: str(a.get("entry_id") or ""), reverse=True)
+        if a.get("mention"))
+    n_m = mentions.count("<li")
+    return (
+        f'<section class="esec" id="findings"><h2 class="esec-h">Findings <span class="esec-n">{len(ordered)}</span></h2>'
+        + ("".join(row(e) for e in head) if ordered else f'<p class="muted">{_escape(empty_text)}</p>')
+        + (_fold(f"{len(rest)} older findings", "".join(row(e) for e in rest)) if rest else "")
+        + (_fold(f'{_plural(n_m, "mention")} <span class="muted">entries that name {_escape(title)} in passing</span>',
+                 f'<ul class="qlist">{mentions}</ul>') if mentions else "") + "</section>")
 
 
 def render_entity_page(
@@ -12708,11 +12495,10 @@ def render_entity_page(
     """Single renderer for every entity type · CVE + every registry type
     (actor, campaign, malware, tool, incident, report, trend, policy,
     product). Laid out for the analyst who pivots here to decide what to
-    do: header → at-a-glance tiles → coverage strip → § Action items +
-    § Defender insights (from the entries ABOUT the entity) → typed
-    relationships → story timeline (passing mentions tagged as such) →
-    hunting pivots → ATT&CK profile (collapsed) → embedded entries →
-    co-occurrence, charts and cited sources. `prod_aliases` is the build's
+    do: header, fact strip, "Do now" and guidance of the finding that changed
+    last, every finding as a feed row, then relationships, hunting pivots,
+    the ATT&CK profile, co-occurrence, coverage statistics and the cited
+    sources, the last four folded. `prod_aliases` is the build's
     one product alias index (built here when omitted)."""
     etype = (entity.get("type") or "").lower()
     title = entity.get("title") or entity.get("key") or "Untitled"
@@ -12722,130 +12508,19 @@ def render_entity_page(
                   reverse=True)
     citations = entity.get("citations", []) or []
     # Entries that key the entity drive every aggregate on this page; a
-    # passing prose mention only earns a tagged timeline row.
+    # passing prose mention only earns a line in the closed mentions list.
     subject_entries = _entity_subject_entries(entity, matching_entries or [])
     n_mentions = sum(1 for a in apps if a.get("mention"))
 
-    # --- Story timeline (entry permalinks) ----------------------------
-    timeline_lis: list[str] = []
-    for a in apps:
-        eid = a.get("entry_id") or ""
-        e_title = a.get("entry_title") or eid or "?"
-        section = a.get("section") or ""
-        delta = (a.get("delta_summary") or "").strip()
-        # A delta that just repeats the title is noise — show it only when
-        # it actually adds information.
-        if delta and delta.rstrip(".") == str(e_title).strip().rstrip("."):
-            delta = ""
-        link = f'{prefix}entries/{_escape(eid)}/' if eid else "#"
-        mention_tag = (
-            '<span class="e-tag e-tag--mention" title="The entry names this entity in '
-            'passing; it is not about it and adds nothing to the aggregates on this page">'
-            "mention</span>"
-        ) if a.get("mention") else ""
-        timeline_lis.append(
-            ('<li class="is-mention"><span>' if a.get("mention") else "<li><span>")
-            + f'<span class="mono" style="margin-right:0.6rem">{_escape(a.get("date", "") or "")}</span>'
-            f'<a href="{link}">{_escape(e_title)}</a>'
-            '<div class="e-meta" style="margin-top:0.2rem">'
-            + mention_tag
-            + (f'<span class="e-tag">{_escape(section)}</span>' if section else "")
-            + (f'<span class="muted">{_escape(delta)}</span>' if delta else "")
-            + "</div></span></li>"
-        )
-    timeline_block = (
-        f'<ol class="entity-list" style="list-style:none">{"".join(timeline_lis)}</ol>'
-    ) if timeline_lis else '<p class="muted">No published entries reference this entity yet.</p>'
-
-    # --- KPI tiles + sparkline ----------------------------------------
-    sparkline_buckets = _fill_weekly_timeline(entity.get("weekly_buckets", []) or [])
-    spark_values = [float(c) for _, c in sparkline_buckets]
+    # --- Coverage over time -------------------------------------------
+    spark_values = [float(c) for _, c in _fill_weekly_timeline(entity.get("weekly_buckets", []) or [])]
     spark_html = _ops_svg_sparkline(
         spark_values, label=f"Weekly mention count for {title}", width=240, height=42,
-    ) if spark_values else '<div class="ops-spark ops-spark--empty">no data</div>'
+    ) if len(spark_values) > 1 else ""
     sd = entity.get("section_distribution", {}) or {}
     src_dist = entity.get("source_distribution", {}) or {}
-    hosts = {c.get("host") for c in citations if c.get("host")}
-
-    # Priority mix across the entries about the entity (the KPI a triage
-    # reader actually wants: how hot is this entity's coverage).
-    pri_counts: dict[str, int] = {}
-    for me in subject_entries:
-        p = str(me.get("priority") or "routine")
-        pri_counts[p] = pri_counts.get(p, 0) + 1
-    pri_order = ["critical", "high", "notable", "routine"]
-    pri_top = next((p for p in pri_order if pri_counts.get(p)), "·")
-    pri_sub = " · ".join(
-        f"{pri_counts[p]} {p}" for p in pri_order if pri_counts.get(p)
-    ) or "no entry about it yet"
-    pri_kind = "crit" if pri_counts.get("critical") else ("warn" if pri_counts.get("high") else "neutral")
-
-    # Who and where it hits, from the entries about it.
-    sector_counts: Counter[str] = Counter()
-    region_counts: Counter[str] = Counter()
-    for me in subject_entries:
-        sector_counts.update(str(x) for x in (me.get("sectors") or []) if x)
-        region_counts.update(str(x) for x in (me.get("regions") or []) if x and x != "global")
-    top_sectors = [k for k, _ in sector_counts.most_common(3)]
-    top_regions = [k for k, _ in region_counts.most_common(3)]
-    latest = subject_entries[0] if subject_entries else None
-    latest_ts = (content_model.entry_activity_ts(latest) or latest["date"])[:10] if latest else "–"
-    latest_sub = (_strip_md_emphasis(latest.get("headline") or latest.get("title") or "")
-                  if latest else "no entry about it yet")
-    if len(latest_sub) > 110:
-        latest_sub = latest_sub[:110].rsplit(" ", 1)[0].rstrip(",;:- ") + "…"
-
-    cov_sub = f"first {entity.get('first_covered', '–') or '–'} → last {entity.get('last_covered', '–') or '–'}"
-    if n_mentions:
-        cov_sub = (f"{len(apps) - n_mentions} about it · {n_mentions} "
-                   f"mention{'s' if n_mentions != 1 else ''} · " + cov_sub)
-    kpi_html = (
-        '<div class="ops-kpi-grid">'
-        + _ops_kpi_tile(
-            "Coverage",
-            str(len(apps)),
-            sub=cov_sub,
-            kind="accent",
-            chart=spark_html,
-        )
-        + _ops_kpi_tile(
-            "Latest activity",
-            _escape(latest_ts),
-            sub=latest_sub,
-            kind="neutral",
-        )
-        + _ops_kpi_tile(
-            "Peak priority",
-            _escape(pri_top),
-            sub=pri_sub,
-            kind=pri_kind,
-        )
-        + _ops_kpi_tile(
-            "Targets",
-            _escape(top_sectors[0] if top_sectors else (top_regions[0] if top_regions else "none stated")),
-            sub=" · ".join(filter(None, [
-                ("sectors: " + ", ".join(top_sectors)) if top_sectors else "",
-                ("regions: " + ", ".join(top_regions)) if top_regions else "",
-            ])) or "no sector or region stated",
-            kind="neutral",
-        )
-        + _ops_kpi_tile(
-            "Sources cited",
-            str(len(citations)),
-            sub=f"{len(hosts)} hosts",
-            kind="neutral",
-        )
-        + "</div>"
-    )
 
     intel_html = render_entity_intel(entity, subject_entries, prefix=prefix)
-    timeline_note = (
-        '<p class="muted" style="margin-top:0.2rem">Every entry that names '
-        f"{_escape(title)}, newest first. Rows tagged <em>mention</em> only name it in "
-        "passing: they are listed for completeness and add nothing to the "
-        "action items, pivots or ATT&amp;CK profile on this page.</p>"
-    ) if n_mentions else ""
-
     # --- Section distribution (labelled rank bars) ---------------------
     section_block = ""
     if sd:
@@ -13040,7 +12715,10 @@ def render_entity_page(
             "coverage continues there.</p>"
         )
 
-    actor_timeline_html = _actor_timeline_strip(entity)
+    stats_html = "".join([
+        f'<div class="ops-chart-card">{spark_html}</div>' if spark_html else "",
+        _actor_timeline_strip(entity), section_block, donut_block])
+    stats_block = _fold("Coverage statistics", stats_html, "fold--sec") if stats_html else ""
 
     # --- Pivot chips: CVEs + affected products + tags --------------------
     # Aggregated across the entries ABOUT the entity so the page carries
@@ -13188,47 +12866,31 @@ def render_entity_page(
 {summary_html}
 {alias_html}
 
-{kpi_html}
-
-{actor_timeline_html}
+{render_fact_strip(entity_facts(entity, subject_entries, prefix=prefix))}
 
 {intel_html}
 
-{relations_block}
+{render_entity_findings(
+    entity, subject_entries, prefix=prefix,
+    empty_text=(
+        "No published entry is about this entity yet"
+        + (". The entries that mention it are below." if n_mentions else
+           (". An entry is about a CVE when it lists the CVE in its CVE table."
+            if etype == "cve" else
+            ". An entry attaches by registry key, or by the entity's name or a "
+            "public alias in its title or body."))
+    ))}
 
-<h2 class="section-head" style="margin-top:1.5rem">Story timeline</h2>
-{timeline_note}
-{timeline_block}
+{relations_block}
 
 {pivot_block}
 
 {render_entity_attack_section(entity, prefix=prefix)}
 
-{render_embedded_entries_section(
-    subject_entries,
-    heading=f"Entries about {title}",
-    empty_text=(
-        "No published entry is about this entity yet"
-        + (" · the story timeline above lists the entries that mention it."
-           if n_mentions else
-           (" · an entry is about a CVE when it lists the CVE in its CVE table, "
-            "and an entry that only names it appears above as a mention."
-            if etype == "cve" else
-            " · an entry attaches by registry key, or by the entity's name or a "
-            "public alias in its title or body."))
-    ),
-    prefix=prefix,
-    entries_by_id=entries_by_id,
-)}
-
 {related_block}
-{section_block}
-{donut_block}
-
-<div class="panel" style="margin-top:1.5rem">
-  {ext_block}
-  {citations_block}
-</div>
+{stats_block}
+{ext_block}
+{citations_block}
 """
     ent_items = [
         (site_url + entry_url_path(e), e.get("title") or e["id"])
@@ -14368,9 +14030,9 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 
 ## Reading surfaces
 
-- [Live brief]({site_url}): the landing page, everything verified or updated in the last 24 h, newest fire first and highest priority first within a fire
+- [Live brief]({site_url}): the landing page, what is new in the last 24 h plus the earlier findings an update changed the tasks or facts of, highest priority first
 - [Daily briefs]({site_url}daily/): the settled record of each UTC day{f" (latest: {site_url}daily/{latest_day}/)" if latest_day else ""}
-- [Recent changes]({site_url}changes/): every dated development, correction and improvement, store-wide
+- [Recent changes]({site_url}changes/): every change to a published finding, newest day first, the ones that change what to do on top
 - [Entries]({site_url}entries/YYYY-MM-DD/slug/): one permalink per finding with full changelog and revision history
 - [Entities]({site_url}entities/): actors, campaigns, malware, incidents, with typed, sourced relationships
 - [CVEs]({site_url}cves/): every vulnerability on file with its appearance trail
@@ -14387,6 +14049,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 - [cves.csv]({site_url}data/cves.csv): the same CVE records as one CSV row each (cve, cvss, exploited, kev, max_priority, status, products, affected, fixed, entry_count, last_changed_at, latest_entry_url), lists joined with "|", for a SIEM lookup table
 - [hunts.json]({site_url}data/hunts.json): the hunt backlog as JSON, every entry with a Detection line changed in the last 30 days: priority, techniques[], product_keys[], layer_url, detection and triage as Markdown
 - [alerts.json]({site_url}data/alerts.json): critical/high entries changed in the last 7 days (alert on a new id or a changed last_changed_at), with actions, CVEs, affected products, exploitation flags and each entry's exposure, detection, triage and takeaway lines as separate fields
+- [changes.json]({site_url}data/changes.json): every changelog record of the last 35 days, newest first: at, id, permalink (opens the record), priority, type (update|correction|improvement), returns (true: the update changes what a team does and brought the finding back to the live brief), kind (exploited|priority|fix|action|affected|check, or null), line (the change in one sentence), derived (true: kind and line were read from the record's fields and summary), summary, fields[]. The newest such change of an entry is `latest_change` in actions.json and alerts.json
 - [threat-model.json]({site_url}data/threat-model.json): the organization's threat model, "what matters most to us and why". organization (surface: components, suppliers and services in use, exclusions: what is not in use), requirements[] (pir and rfi: question, state, entries[] that answer it, answer: the one that stands or null, replaced_answers[]: history, never current), events[] (starts, ends, why, hypotheses[], actions[]), scenarios[] (actors[], vectors[], techniques[], product_classes[], impact, evidence[]), each with state and live. landscape.rows{{exposure,sector_technique,incident,vector,product_class,technique,actor}}[] with rank, weight, confidence, entries, here (home region), here_sector, trend and evidence[] entry ids, plus patterns, hit_rate, off_map, new_names and pins. It ranks and never filters: absence or a low rank is no reason to drop an alert
 - [briefbook.json]({site_url}data/briefbook.json): last 35 days of entries + runs; each entry carries `permalink` and `markdown_permalink` (absolute), `last_changed_at`, the labelled lines of every priority as `guidance` {{exposure, detection, triage, takeaway, latest_update_takeaway:{{at,md}}}} (Markdown, null where the entry has none, same fields as alerts.json), and the card HTML
 - Raw entry Markdown: append `index.md` to any entry permalink ({site_url}entries/YYYY-MM-DD/slug/index.md) for the exact source file, frontmatter + body
@@ -14738,6 +14401,7 @@ def main() -> int:
     # untouched. See the EM-DASH NORMALISATION note above.
     entries = [normalise_entry_text(e) for e in entries]
     runs = [normalise_entry_text(r) for r in runs]
+    reader_view.set_run_versions(runs)
     registry = {k: normalise_entry_text(v) if isinstance(v, dict) else v
                 for k, v in registry.items()}
 
@@ -14914,19 +14578,9 @@ def main() -> int:
             sitemap.append((site_url + rel_url, lastmod))
 
     # ---- the live window + briefbook -----------------------------------
-    # Window membership is by ACTIVITY (max(discovered_at, updated_at)): an
-    # updated entry floats back into the live window. The rolling brief
-    # itself renders at the site ROOT (emitted below, once the store-wide
-    # counts for its knowledge-base band are known); /live/ stays alive as
-    # a redirect stub for legacy inbound links.
-    card_html_by_id: dict[str, str] = {}
-    briefbook = build_briefbook(
-        entries, runs, ref_ts=ref, prefix="../", card_html_by_id=card_html_by_id,
-        site_url=site_url,
-    )
-    window_since = ref - timedelta(hours=DEFAULT_WINDOW_HOURS)
-    window_entries = content_model.entries_in_window(entries, window_since, None, activity=True)
-    window_runs = runs_in_window(runs, window_since, None)
+    # The live brief itself renders at the site ROOT (emitted below), /live/
+    # stays alive as a redirect stub for legacy inbound links.
+    briefbook = build_briefbook(entries, runs, ref_ts=ref, prefix="../", site_url=site_url)
     emit_html(
         "live/",
         render_redirect_page(
@@ -15246,16 +14900,12 @@ def main() -> int:
     emit_html(
         "",
         render_live_brief_page(
-            window_entries, window_runs,
-            all_entries=entries, all_runs=runs,
+            entries,
             ref_ts=ref,
-            entries_by_id=entries_by_id,
-            card_html_by_id=card_html_by_id,
             site_url=site_url,
             cachebust=cachebust,
             prefix="",
             canonical=site_url,
-            counts=counts,
         ),
         lastmod=ref.strftime("%Y-%m-%d"),
     )
@@ -15586,7 +15236,7 @@ def main() -> int:
     </ul>
   </div>
 
-  <div class="row" style="gap:0.8rem;flex-wrap:wrap;margin-top:1.4rem">
+  <div style="display:flex;align-items:center;gap:0.8rem;flex-wrap:wrap;margin-top:1.4rem">
     <a class="cta" href="{site_base_path}">Live brief</a>
     <a class="cta cta--secondary" href="{site_base_path}daily/">Day archive</a>
     <a class="cta cta--secondary" href="{site_base_path}changes/">Recent changes</a>
@@ -15651,7 +15301,11 @@ def main() -> int:
         OUT / "data" / "briefbook.json", json.dumps(briefbook, sort_keys=True)
     )
     atomic_write_text(
-        OUT / "data" / "timeline.json", json.dumps(briefbook_timeline(briefbook), sort_keys=True)
+        OUT / "data" / "timeline.json", json.dumps(briefbook_timeline(briefbook, entries_by_id), sort_keys=True)
+    )
+    atomic_write_text(
+        OUT / "data" / "changes.json",
+        json.dumps(build_changes(entries, ref_ts=ref, site_url=site_url), indent=2, sort_keys=True)
     )
     atomic_write_text(
         OUT / "data" / "hunts.json", json.dumps(hunts, indent=2, sort_keys=True)

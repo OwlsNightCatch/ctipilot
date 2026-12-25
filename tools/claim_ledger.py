@@ -80,27 +80,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "site"))
 sys.path.insert(0, str(ROOT / "tools"))
 
+import check_run  # noqa: E402 (one definition of clause, uncited sentence and covering citation)
 import content_model as cm  # noqa: E402
 import entry_record  # noqa: E402
 import threat_records  # noqa: E402
 
 _LINK_RE = re.compile(r"\[[^\]\n]+\]\((https?://[^)\s]+)\)")
 _SENT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z(*`\"'\[])")
-_LABEL_RE = re.compile(r"^\*\*\s*(Exposure|Detection|Triage|Defender takeaway|Hunt(?:ing)?)\s*:?\s*\*\*",
-                       re.IGNORECASE)
-
-
-def _citation_clauses(text: str) -> list[tuple[str, list[str]]]:
-    try:
-        import check_run  # type: ignore
-        return check_run._citation_clauses(text)  # noqa: SLF001 — one definition of "clause"
-    except Exception:  # noqa: BLE001 — fallback: whole sentences with their links
-        out = []
-        for sent in _SENT_RE.split(text):
-            urls = _LINK_RE.findall(sent)
-            if urls:
-                out.append((sent, urls))
-        return out
+_LABEL_RE = check_run._LABELLED_RE  # noqa: SLF001
 
 
 def _cid(entry_id: str, surface: str, text: str) -> str:
@@ -112,33 +99,37 @@ def _plain(text: str) -> str:
     return re.sub(r"\s+", " ", _LINK_RE.sub(lambda m: "", text)).strip()
 
 
+_FULL_SENTENCE_RE = re.compile(r"^[^\w]*[A-Z0-9].*\s.*[.!?][)\"'\u201d*\]\s]*(?:\(\s*\)\W*)?$", re.S)
+
+
+def _is_row(text: str, least: int) -> bool:
+    """A whole sentence of two words or more is a claim at any length ("No fix is
+    planned." is the kind the budget never cuts), a fragment from `least`
+    characters on."""
+    return bool(_FULL_SENTENCE_RE.match(text)) or len(text) >= least
+
+
 def _prose_claims(entry_id: str, surface: str, text: str) -> list[dict]:
     claims = []
-    for clause, urls in _citation_clauses(text):
+    for clause, urls in check_run._citation_clauses(text):  # noqa: SLF001
         t = _plain(clause)
-        if len(t) < 12:
+        if not _is_row(t.strip(" (),;:"), 5):  # "No fix ([V](url))"
             continue
         claims.append({"claim_id": _cid(entry_id, surface, t), "entry": entry_id,
                        "surface": surface, "kind": "cited", "text": t, "urls": urls})
-    # Sentences with no citation: F5 candidates, or derived analysis (the
-    # labelled lines), which the verifier checks follows from cited facts.
-    for para in re.split(r"\n\s*\n", text):
-        derived = bool(_LABEL_RE.match(para.strip()))
-        for sent in _SENT_RE.split(para):
-            links = list(_LINK_RE.finditer(sent))
-            if links:
-                # 2026-12-17 retro R1: the clause after a sentence's last
-                # citation ("...([CISA](...)); Onapsis calls the notes the only
-                # complete fix.") is claimed by no citation and was in no row.
-                sent = sent[links[-1].end():].lstrip(" )]")
-                if not re.search(r"[A-Za-z]{3}", sent):
-                    continue
-            t = _plain(sent).strip(" ;,:")
-            if len(t) < 25 or t.startswith("#"):
-                continue
-            claims.append({"claim_id": _cid(entry_id, surface, t), "entry": entry_id,
-                           "surface": surface, "kind": "derived" if derived else "uncited",
-                           "text": t, "urls": []})
+    # A sentence with no citation of its own is a row too. The next citation of
+    # its paragraph covers it (v4.159, kind `covered`): the row names that page.
+    # With none after it, it is an F5 candidate (`uncited`). In a labelled line
+    # it is `derived` analysis, which the verifier checks follows from cited facts.
+    for sent, labelled, urls in check_run._uncited_sentences(text):  # noqa: SLF001
+        t = _plain(sent).strip(" ;,:")
+        # the words after a sentence's last citation open in lower case or behind a mark
+        tail = bool(re.match(r"[\s;,:)\]]*[a-z]|[\s)\]]*[;,:]", sent))
+        if not _is_row(t, 12 if urls or tail else 25):
+            continue
+        claims.append({"claim_id": _cid(entry_id, surface, t), "entry": entry_id, "surface": surface,
+                       "kind": "derived" if labelled else "covered" if urls else "uncited",
+                       "text": t, "urls": urls, **({"covered": True} if urls else {})})
     return claims
 
 
@@ -214,6 +205,19 @@ def _base_keys(e: dict, base: str, root: Path = ROOT) -> set[tuple] | None:
 
 
 def _record_claim(eid: str, rec: dict, sections: list[dict]) -> list[dict]:
+    """The claim rows of a changelog record: its change line, the most read
+    sentence of the feed (v4.159, always a row), and its summary."""
+    change = rec.get("change")
+    line = " ".join(str(change.get("line") or "").split()) if isinstance(change, dict) else ""
+    out = []
+    if line:
+        surface = f"record {rec.get('at')}"
+        out.append({"claim_id": _cid(eid, surface, line), "entry": eid, "surface": surface,
+                    "kind": "change-line", "text": line, "urls": []})
+    return out + _summary_claim(eid, rec, sections)
+
+
+def _summary_claim(eid: str, rec: dict, sections: list[dict]) -> list[dict]:
     """The claim row of a changelog record's summary, none when the summary is
     a sentence of the record's own section (v4.157: `entry_record.py` takes it
     from there, and the section's sentences are claims already)."""
@@ -376,6 +380,15 @@ def _labelled_texts(e: dict) -> str:
                      if _LABEL_RE.match(p.strip()))
 
 
+def _same_citation(c: dict, reading: dict) -> bool:
+    """Whether an earlier reading read the claim against the pages it names now.
+    Ledgers before v4.159 listed a covered sentence without a page: such a
+    reading counts when the page it was read on is the one that covers it."""
+    if reading["urls"] == tuple(c["urls"]):
+        return True
+    return bool(c.get("covered")) and not reading["urls"] and reading["url"] in c["urls"]
+
+
 def settled_reason(c: dict, entry: dict, seen: list[tuple[str, list[dict]]], pages, now) -> tuple[bool, str]:
     """(left out?, why) for one claim of a truth ledger. It is settled when an
     audit and another fire read it ok, every reading since the older of the two
@@ -383,7 +396,7 @@ def settled_reason(c: dict, entry: dict, seen: list[tuple[str, list[dict]]], pag
     the text one of them read. `pages(run)` and `now` map urls to manifest rows."""
     if entry.get("priority") == "critical":
         return False, "critical entry"
-    if c["surface"].startswith(ALWAYS_READ):
+    if c["surface"].startswith(ALWAYS_READ) or c["kind"] == "change-line":
         return False, "always read"
     if c["kind"] == "derived" or c["text"] in entry["_labelled"]:
         return False, "labelled line"
@@ -397,7 +410,7 @@ def settled_reason(c: dict, entry: dict, seen: list[tuple[str, list[dict]]], pag
     if len(ok_runs) < 2 or not any(r.endswith("-audit") for r, _ in ok_runs):
         return False, "not read ok twice"
     last = ok_runs[0][1]
-    if c["urls"] and last["urls"] != tuple(c["urls"]):
+    if c["urls"] and not _same_citation(c, last):
         return False, "citation changed"
     cited = c["urls"] or [last["url"]]
     if c.get("fetch") != "cache" or any(LIVING_RE.search(u) or u not in now for u in cited):
@@ -424,7 +437,7 @@ def unread_changes(e: dict, run: str, seen: dict[str, list[tuple[str, list[dict]
     old = _base_keys(e, base, root) or set()
 
     def read(c: dict) -> bool:
-        return any(r["urls"] is None or r["urls"] == tuple(c["urls"])
+        return any(r["urls"] is None or _same_citation(c, r)
                    for at, rows in seen.get(c["claim_id"], []) if at >= run for r in rows)
 
     return [c for c in entry_claims(e) if (c["claim_id"], tuple(c["urls"])) not in old and not read(c)]
@@ -1436,7 +1449,7 @@ def unplaced_numbers(claims: list[dict], run_id: str, root: Path = ROOT) -> list
     entry). Advisory: a page may write the number another way."""
     out: list[str] = []
     for c in claims:
-        if c.get("kind") != "cited" or not c.get("urls"):
+        if not c.get("urls") or not (c.get("kind") == "cited" or c.get("covered")):
             continue
         nums = _numbers(c.get("text") or "")
         if not nums:
@@ -1492,7 +1505,9 @@ def _sheet_fields(claims: list[dict]) -> dict[int, str]:
         if s != "body" or c.get("entry") != entry:
             label = None
         entry = c.get("entry")
-        if s in _RESTATING or s.startswith(("actions[", "registry ")):
+        if c.get("kind") == "change-line":
+            out[i] = "change line"
+        elif s in _RESTATING or s.startswith(("actions[", "registry ")):
             out[i] = s
         elif s == "body":
             m = _LABEL_RE.match(str(c.get("text") or ""))
@@ -1825,7 +1840,8 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
             # a fix-check reads the fix and what restates it, not the whole
             # surface (a body is one surface: 15 of 19 claims of the 23:29Z fire)
             # a threat model claim restates the entries it rests on
-            restates = c["entry"] in touched_entries and c["surface"] in restating or any(
+            restates = c["entry"] in touched_entries and (
+                c["surface"] in restating or c.get("kind") == "change-line") or any(
                 u.startswith("entries/") and u[8:-3] in touched_entries for u in c["urls"])
             same_surface = (c["entry"], c["surface"]) in touched and role != "fix-check"
             swept = role != "fix-check" and any(_in_class(c, cls) for cls in defect_classes)
@@ -1884,7 +1900,7 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
         for u in c["urls"]:
             if u not in entry_urls.setdefault(c["entry"], []):
                 entry_urls[c["entry"]].append(u)
-    for eid in {c["entry"] for c in scope if not c["urls"]}:
+    for eid in {c["entry"] for c in scope if not c["urls"] or c.get("covered")}:
         for u in _entry_pages(eid, root):
             if u not in entry_urls.setdefault(eid, []):
                 entry_urls[eid].append(u)
@@ -1915,15 +1931,18 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
             found += [f"{u} :: {p}" for p in got]
             notes += [f"{u} :: {n}" for n in revision_notes(c["text"], page_cache[u] or "", got,
                                                             k=3 if bound else 1)]
-        if not c["urls"]:
+        if not c["urls"] or c.get("covered"):
             # a summary, headline or record sentence restates the body: point
-            # at the best window across the pages its entry cites (v4.48)
+            # at the best window across the pages its entry cites (v4.48). A
+            # covered sentence keeps that window beside its citation's page: the
+            # page that covers it may not be the one that supports it (v4.159)
             ranked = []
             for u in entry_urls.get(c["entry"], [])[:16]:
                 if u not in page_cache:
                     page_cache[u] = _cache_text(u, run_id, root)
                 ranked += [(sc, f"{u} :: {p}") for sc, p in scored_passages(c["text"], page_cache[u] or "")]
-            found = [p for _, p in sorted(ranked, key=lambda x: -x[0])[:2]]
+            best = [p for _, p in sorted(ranked, key=lambda x: -x[0])[:2]]
+            found = list(dict.fromkeys(found[:1] + best))[:2]
         m = _CVE_SURFACE_RE.match(c["surface"])
         if m:
             # v4.97: a cves[] row is pointed at the windows that hold its id
@@ -1951,12 +1970,13 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
             # whose body names a term, the best passage page first (v4.122:
             # uncited limit clauses of the 2026-12-10 fire got no mentions
             # where no passage scored, and verifiers read pages whole)
-            pool = c["urls"][:1] or list(dict.fromkeys(
-                [str(p).split(" :: ", 1)[0] for p in found[:1]] + entry_urls.get(c["entry"], [])[:8]))
+            wide = [] if c["urls"] and not c.get("covered") else (
+                [str(p).split(" :: ", 1)[0] for p in found[:1]] + entry_urls.get(c["entry"], [])[:8])
+            pool = list(dict.fromkeys(c["urls"][:1] + wide))
             got = []
             for u in pool:
                 lines = mentions(c["text"], u, list(_cache_texts(u, run_id, root)))
-                got += lines if c["urls"] else [ln for ln in lines if " ×0:" not in ln]
+                got += lines if u in c["urls"] else [ln for ln in lines if " ×0:" not in ln]
             if not got and pool and not c["urls"]:
                 got = mentions(c["text"], pool[0], list(_cache_texts(pool[0], run_id, root)))
             if got:

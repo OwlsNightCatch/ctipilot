@@ -1309,6 +1309,119 @@ def test_a_new_registry_record_and_relation_note_are_claims_of_the_entry_naming_
         st.close()
 
 
+def test_a_citation_covers_the_uncited_sentences_before_it():
+    # v4.159: one citation after three sentences names the page for all three,
+    # and each sentence stays a claim row of its own
+    a, b = "https://a.example/1", "https://b.example/2"
+    txt = (f"The flaw sits in the login form of the portal. It needs no account at all. The vendor fixed it in 2.0 "
+           f"([A, 2026-12-01]({a}); [B, 2026-12-01]({b})). The last sentence stands alone here.\n\n"
+           "A paragraph without any citation has no page.\n\n"
+           f"**Detection:** Look in two places for this one:\n\n- Web server logs with a POST to the form.\n"
+           f"- New administrator accounts after the first login ([A, 2026-12-01]({a})).\n\n"
+           "**Triage:** The backup job signs in the same way.")
+    rows = {c["text"]: (c["kind"], c["urls"]) for c in cl._prose_claims("e", "body", txt)}
+    assert rows["The flaw sits in the login form of the portal."] == ("covered", [a, b]), rows
+    assert rows["It needs no account at all."] == ("covered", [a, b])
+    assert next(v for k, v in rows.items() if k.startswith("The vendor fixed")) == ("cited", [a, b]), rows
+    assert rows["The last sentence stands alone here."] == ("uncited", [])
+    assert rows["A paragraph without any citation has no page."] == ("uncited", []), "another paragraph covers nothing"
+    assert rows["**Detection:** Look in two places for this one"] == ("derived", [a]), rows
+    assert rows["Web server logs with a POST to the form."] == ("derived", [a]), "a list below the label belongs to it"
+    assert next(v for k, v in rows.items() if k.startswith("New administrator")) == ("cited", [a])
+    assert not any("Web server" in k and "New admin" in k for k in rows), "one row per list item"
+    assert rows["**Triage:** The backup job signs in the same way."] == ("derived", [])
+
+
+def test_short_and_bold_sentences_are_rows():
+    # R4 B1 (v4.159): the shortest facts are the never-cut ones
+    a = "https://a.example/1"
+    txt = (f"There is no workaround. All data was leaked. **Blocking access alone is not enough.** The vendor says "
+           f"\"no fix is planned.\" (Four are critical.) The attacks chain several flaws in NG and MF ([A, 2026-12-01]({a})). "
+           "No fix.\n\n## Depth\nNo workaround exists. The parser copies the header without a length check.\n\n"
+           "**Exposure:** All versions. Only 2.0.")
+    rows = [c["text"] for c in cl._prose_claims("e", "body", txt)]
+    for want in ("There is no workaround.", "All data was leaked.", "**Blocking access alone is not enough.**",
+                 "The vendor says \"no fix is planned.\"", "(Four are critical.)", "No fix.", "No workaround exists.",
+                 "The parser copies the header without a length check.", "**Exposure:** All versions.", "Only 2.0."):
+        assert want in rows, (want, rows)
+    assert not [t for t in rows if "Depth" in t], "a heading is no claim"
+
+
+def test_a_short_tail_and_a_short_cited_clause_are_rows():
+    # R6: the last two places where a never-cut fact had no row
+    v = "([V, 2026-12-01](https://v.example/a))"
+    rows = {c["text"].rstrip(" ();"): c["kind"] for t in (f"Four are critical {v}; none is patched.", f"No fix {v}.",
+            f"No CVE id {v}; no login needed.", f"The flaw is old {v} and {v}.") for c in cl._prose_claims("e", "body", t)}
+    assert rows == {"Four are critical": "cited", "none is patched.": "uncited", "No fix": "cited", "No CVE id": "cited",
+                    "no login needed.": "uncited", "The flaw is old": "cited"}, rows
+
+
+def test_every_sentence_the_budget_counts_stands_in_a_row():
+    import re
+    import word_budget as wb
+    tok = lambda t: " " + " ".join(re.findall(r"\w+", t.lower())) + " "  # noqa: E731
+    cite = "([V, 2026-12-01](https://v.example/a))"
+    texts = [f"It works. No fix. Vendor Inc. ships 2.0 {cite}. It is \"over.\" Four are hit {cite}. Done now.",
+             f"**Detection:** Two places.\n- New admins {cite}.\n- Odd logins.\n\n**Triage:** Backups do it too.",
+             "## Depth\nFirst one. **Second one.** 26 of 32 are open. *Third.*"]
+    for text in texts:
+        rows = [tok(c["text"]) for c in cl._prose_claims("e", "body", text)]
+        for s in wb.sentences(text):
+            assert any(tok(s) in r for r in rows) or len(s.split()) < 2, (s, rows)
+
+
+def test_the_words_after_a_citation_name_both_neighbouring_pages():
+    a, b = "https://a.example/1", "https://b.example/2"
+    txt = (f"The vendor fixed it ([A, 2026-12-01]({a})) and set the default to deny on every node. "
+           f"Two teams confirmed that ([B, 2026-12-01]({b})).")
+    rows = {c["text"]: (c["kind"], c["urls"]) for c in cl._prose_claims("e", "body", txt)}
+    assert rows["and set the default to deny on every node."] == ("covered", [a, b]), rows
+
+
+def test_a_covered_sentence_keeps_the_passage_that_supports_it():
+    # the page that covers a sentence may not be the one that supports it: the
+    # best window over the entry's pages stays on the row beside it
+    import hashlib
+    a, b = "https://a.example/1", "https://b.example/2"
+    run = "2026-12-26T0355Z-intel"
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        work = root / "work" / run
+        (work / "quote-bodies").mkdir(parents=True)
+        for url, text in ((a, "The vendor ships release 2.0 for the gateway. "),
+                          (b, "Attackers planted a scheduled task named after the backup agent. ")):
+            key = hashlib.sha1(url.encode()).hexdigest()[:16]
+            (work / "quote-bodies" / f"{key}.extract.txt").write_text(
+                f"<!-- {url} -->\n" + "Unrelated filler about routers. " * 60 + text + "More filler follows. " * 60,
+                encoding="utf-8")
+        txt = (f"Attackers planted a scheduled task on the gateway. The vendor ships release 2.0 ([A, 2026-12-01]({a})).\n\n"
+               f"Another paragraph cites the second page ([B, 2026-12-01]({b})).")
+        claims = cl._prose_claims("2026-12-26/x", "body", txt)
+        scope, _ = cl.build_scope(claims, run_id=run, iteration=1, role="first", work=work, root=root)
+        row = next(c for c in scope if c["text"].startswith("Attackers planted"))
+        assert row["urls"] == [a] and row["kind"] == "covered", row
+        assert any(p.startswith(b) and "scheduled task" in p for p in row["passages"]), row["passages"]
+
+
+def test_an_older_reading_of_a_covered_sentence_counts_on_its_page_only():
+    c = {"urls": ["https://a.example/1"], "covered": True}
+    assert cl._same_citation(c, {"urls": (), "url": "https://a.example/1"})
+    assert not cl._same_citation(c, {"urls": (), "url": "https://b.example/2"})
+    assert cl._same_citation(c, {"urls": ("https://a.example/1",), "url": ""})
+    assert not cl._same_citation({"urls": ["https://a.example/1"]}, {"urls": (), "url": "https://a.example/1"})
+
+
+def test_a_change_line_is_always_a_claim_row():
+    rec = {"at": "2026-12-26T05:00:00Z", "summary": "Fixed in 2.0.",
+           "change": {"kind": "fix", "line": "Fixed in 2.0."}}
+    secs = [{"at": rec["at"], "body": "Fixed in 2.0. More."}]
+    got = cl._record_claim("e", rec, secs)
+    assert [(c["kind"], c["surface"], c["text"]) for c in got] == \
+        [("change-line", "record 2026-12-26T05:00:00Z", "Fixed in 2.0.")], got
+    assert "change line: Fixed in 2.0." in cl.sheet_text(got, {}), "the restating sheet shows it"
+    assert cl._record_claim("e", {**rec, "change": None}, secs) == []
+
+
 def test_the_clause_after_a_sentences_last_citation_is_a_row():
     # 2026-12-17 retro R1: "... ([CISA](...)) and set the ACL; Onapsis calls the
     # notes the only complete fix." left its tail in no row until iteration 7.

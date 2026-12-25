@@ -71,6 +71,73 @@ def test_mark_names_the_rule_and_every_safeguard():
         assert word in line, word
 
 
+def test_a_mistake_in_one_block_does_not_silence_another():
+    """`deadline: "tomorrow"` once made the threat model page say that no attack surface is configured."""
+    import threat_model as tm
+    import vuln
+    text = (Path(sr.__file__).resolve().parent / "fixtures" / "filled-profile.yaml").read_text(encoding="utf-8")
+    good = cp.parse_yaml_subset(text)
+    names = [c["name"] for c in sr.load_attack_surface(good)["components"]]
+    rules = [r["id"] for r in sr._all_rules(good)]
+    assert names and rules
+    broken = {"'tomorrow'": (text.replace('  deadline: "none"', '  deadline: "tomorrow"'), 2),
+              "version_as_of": (text.replace('      version_as_of: "2026-12-20"', '      version_as_of: "soon"'), 2),
+              "deployment.confirm": (text.replace('  confirm: "main"', '  confirm: "never"'), 0)}
+    parse = cp._parse_config
+    try:
+        for needle, (bad, code) in broken.items():
+            assert bad != text, needle
+            cp._parse_config = lambda path, bad=bad: cp.parse_yaml_subset(bad)
+            assert [c["name"] for c in sr.load_attack_surface()["components"]] == names, needle
+            assert [c["name"] for c in tm.attack_surface()["components"]] == names, needle
+            assert [r["id"] for r in sr._all_rules()] == rules, needle
+            for strict in (cp.load_profile, cp.load_warnings):  # what `compose_prompts.py --check` calls
+                try:
+                    strict()
+                except cp.ProfileError as exc:
+                    assert needle in str(exc), (needle, exc)
+                else:
+                    raise AssertionError(f"{needle} passed")
+            out = io.StringIO()
+            with contextlib.redirect_stderr(out), contextlib.redirect_stdout(out):
+                got = vuln.main(["check"])
+            assert (got == 2 and needle in out.getvalue()) if code else got != 2, (needle, got, out.getvalue())
+    finally:
+        cp._parse_config = parse
+
+
+def test_a_mistake_elsewhere_keeps_the_deployment_values():
+    """With the defaults instead, an instance would publish to another branch than its own."""
+    text = (Path(sr.__file__).resolve().parent / "fixtures" / "filled-profile.yaml").read_text(encoding="utf-8")
+    text = text.replace('  confirm: "main"', '  confirm: "none"')
+    parse = cp._parse_config
+    try:
+        for old, new, branch in (("", "", "trunk"), ('  deadline: "none"', '  deadline: "tomorrow"', "trunk"),
+                                 ('  confirm: "none"', '  confirm: "never"', "main")):
+            bad = text.replace(old, new) if old else text
+            assert (bad != text) == bool(old), old
+            cp._parse_config = lambda path, bad=bad: cp.parse_yaml_subset(bad)
+            got = cp.deployment()
+            assert (got["main_branch"], got["confirm"]) == (branch, "none" if branch == "trunk" else "main"), (new, got)
+    finally:
+        cp._parse_config = parse
+
+
+def test_a_rule_that_excludes_what_runs_here_never_loads():
+    parse = cp._parse_config
+    raw = {"scope_exclusions": [_rule(terms=("Example Gateway",))], "attack_surface": {"reviewed": "2026-01-05", "components": [
+        {"class": "network-edge", "name": "Example Gateway", "vendor": "Example", "exposure": "internal", "criticality": "high"}]}}
+    try:
+        cp._parse_config = lambda path: raw
+        sr._all_rules()
+    except cp.ProfileError as exc:
+        assert "as in use" in str(exc), exc
+    else:
+        raise AssertionError("the rule loaded")
+    finally:
+        cp._parse_config = parse
+
+
 def test_attack_surface_reads_both_forms_and_ignores_a_legacy_publish_key():
     assert sr.load_attack_surface({}) == {"reviewed": "", "components": [],
                                           "suppliers": [], "services": []}

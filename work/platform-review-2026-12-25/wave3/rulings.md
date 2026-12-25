@@ -13,3 +13,9 @@ Sources: `wave3/U1.md` (feed, updates, UI, with a prototype under `scratch/U1/`)
 9. **Existing entries.** The weekly audit shortens the critical and high entries of the trailing week that exceed 1.5 times their bound, by cut-only records through their changelogs. Nothing else is rewritten.
 10. **Never published:** the change lines and rewrites the design lanes wrote by hand (`scratch/U1/changes.json`, `scratch/U2/`). They did not pass the verifier.
 11. **Kept:** every URL, every file under `data/`, search, filters, entity and product pages, the graph, the ATT&CK views, the threat model page, exports, the branding from `config/branding.yaml`, no framework, no external request.
+
+## Added after the owners' questions
+
+12. **A dropped condition** is F3 when the text then claims more than its page supports, else F8. (Refines ruling 6: a claim row has no F8 verdict.)
+13. **The margin for never-cut facts.** The stated bounds stay the numbers the writer aims at. The gate reports an entry between the bound and 1.25 times the bound as a note that counts as no warning, and WARNs above 1.25 times. The margin exists only for the never-cut facts of ruling 6, and the prompt says so. `fire_review.py` reports the share of new entries above their bound and in the margin, so the audit sees a drift toward the margin, which is the failure the old 550-word bound showed.
+14. **The audit's trim has a cap:** at most 10 entries an audit, critical before high, longest first relative to the bound, only from the trailing week. Entries written before v4.159 otherwise stay as they are: the site's folding carries them.

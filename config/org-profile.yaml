@@ -156,6 +156,40 @@ watchlist:
 #       exposure: "internal"
 #       criticality: "high"
 #       notes: "two data centres"
+#     - class: "network-edge"
+#       name: "Example Gateway"
+#       vendor: "Example Vendor"
+#       exposure: "internet-facing"
+#       criticality: "high"
+#       product: "example-gateway"
+#       version: "9.0.5"
+#       version_as_of: "2026-12-20"
+#     - class: "server-os"
+#       name: "Example Linux servers"
+#       vendor: "Example Vendor"
+#       exposure: "internal"
+#       criticality: "medium"
+#       product: "example-linux-9"
+#       version: "9.8"
+#       version_as_of: "2026-12-10"
+#       patched_through: "2026-12-10"
+#       packages:
+#         - "samba"
+#         - "openssl"
+#     - class: "web-cms"
+#       name: "Example Portal Software"
+#       vendor: "Example Vendor"
+#       exposure: "internet-facing"
+#       criticality: "high"
+#       version:
+#         - "3.1.4"
+#         - "3.2.0"
+#       version_as_of: "2026-12-20"
+#       names:
+#         scheme: "dotted"
+#         branch: "2"
+#         cve:
+#           - "Example Vendor | Example Portal"
 #   suppliers:
 #     - name: "Example Hosting AG"
 #       relationship: "managed service provider"
@@ -166,6 +200,15 @@ watchlist:
 #       depends_on: "web-cms, identity"
 #   `class` and `depends_on` take class ids of site/product_classes.yaml,
 #   `exposure` and `criticality` the watchlist values above.
+#
+#   Read only by the computed vulnerability layer (tools/vuln.py), never put into
+#   a prompt, all optional. docs/vulnerability-layer.md explains them.
+#   `product`          a `key` of config/product-names.yaml
+#   `version`          one, a list, "automatic" (updates itself) or "hosted" (a cloud service)
+#   `version_as_of`    the day somebody last checked the version
+#   `patched_through`  Linux distributions: the day of the last full update
+#   `packages`         Linux distributions: installed packages that matter
+#   `names`            instead of `product`, for one the platform does not know
 
 attack_surface:
   reviewed: ""
@@ -240,6 +283,42 @@ vulnerability_triage:
   intro: ""
   default_category: ""
   categories: []
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Computed vulnerability layer (tools/vuln.py): which public CVEs concern the
+# products and versions of `attack_surface`. Optional, computed without a model
+# and not reviewed. Without a product above it does nothing.
+#
+# urgent:      what a person must see at once. Each line joins facts with ` + `,
+#              one matching line is enough. Facts: exploited, kev, exposed,
+#              automatable, total, high-criticality. Empty means the default:
+#              "exploited" and "exposed + automatable + total".
+# deadline:    "cisa" or empty shows the deadline of CISA BOD 26-04 (binding for
+#              US agencies only), "none" shows none.
+# opencve_url: the address of your own OpenCVE instance, for links. Never a key,
+#              and never the public service: it would hold your product list.
+# answers:     a question a person settled. After `review_by`, at most 12 months
+#              later, it is inactive and warns.
+#
+# vulnerability_layer:
+#   urgent:
+#     - "exploited"
+#     - "exposed + automatable + total"
+#   deadline: "cisa"
+#   opencve_url: "https://opencve.example.internal"
+#   answers:
+#     - cve: "CVE-2099-10001"
+#       component: "Example Gateway"
+#       answer: "not-affected"
+#       reason: "The portal is switched off on all devices"
+#       date: "2026-12-21"
+#       review_by: "2027-03-21"
+
+vulnerability_layer:
+  urgent: []
+  deadline: ""
+  opencve_url: ""
+  answers: []
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Classification — how every published item is classified. Two schemes ship,

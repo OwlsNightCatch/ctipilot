@@ -470,12 +470,12 @@ def test_new_entry_path_adds_a_clash_suffix():
         s.close()
 
 
-def test_outline_maps_paragraphs_and_headroom():
+def test_outline_maps_paragraphs_and_bounds():
     s = Store(UPDATED)
     try:
         out = er.outline(s.dir, s.id)
-        assert "main analysis 2/550 words (0 in citation anchors), headroom 548" in out \
-            and "4w (2 cite)" in out, out
+        assert "summary 2/45 · summary, first sentence 2/30 · main analysis 2/220 · section 2026-05-12T04:00:00Z 2/80" \
+            in out and "headroom" not in out and "OVER" not in out and "    2w  Exploited now" in out, out
         assert "changelog: 2 record(s), last improvement" in out, out
         assert "## Update — 2026-05-12T04:00:00Z" in out and "Exploited now" in out, out
         line = next(ln for ln in out.splitlines() if "Exploited now" in ln)
@@ -602,9 +602,13 @@ Priority raised.
         assert orec.get("internal") is True and orec["fields"] == ["priority"] and o["priority"] == "high", orec
         assert o["updated_at"] == "2026-05-12T04:00:00Z", "an internal record never moves updated_at"
         assert "fields [body]" in out[0] and "fields [priority]" in out[1], out
-        assert all("main analysis " in ln and "/550 words, headroom " in ln for ln in plan + out), \
-            "every planned and written entry prints its words against the bound"
-        assert er.bound_line("---\nkind: threat\n---\n" + "word " * 560).endswith("OVER by 10")
+        # v4.159: words before and after the edit, against the bound of the priority
+        assert all("; words main analysis 2 to 3/220" in ln for ln in (plan[0], out[0])), (plan, out)
+        assert "words main analysis 2/280, section 2026-05-12T04:00:00Z 2/80" in out[1], out
+        assert "headroom" not in "".join(plan + out)
+        long = "---\nkind: threat\npriority: notable\nsourcing_note: \"" + "word " * 36 + "\"\n---\n" + "word " * 230
+        assert er.bound_line(long) == "words main analysis 230/220 OVER by 10, inside the margin to 275, sourcing_note 36/35 OVER by 1, inside the margin to 43", \
+            er.bound_line(long)
     finally:
         s.close()
 
@@ -724,6 +728,278 @@ def test_apply_batch_format_errors():
                                        check_published=False), "needs `type:`")
         _raises(lambda: er.apply_batch(s.dir, RUN, f"=== entry {s.id}\ntype: update\n--- replace\nExample flaw\n--- with\nB\n"
                                        "--- summary\nx\n--- section\ny\n", check_published=False), "occurs")
+    finally:
+        s.close()
+
+
+VULN = FRESH.replace("priority: notable\n", "priority: high\n").replace("tags: [vulnerability]\n", """tags: [vulnerability]
+regions: [europe]
+affected_products: ["Vendor One"]
+cves:
+  - id: CVE-2026-1111
+    status: [no-patch]
+    affected: "before 2.0"
+    fixed: null
+actions:
+  - "Block the port."
+""").replace("\nThe analysis", "\n**Exposure:** servers with the feature on.\n\n**Detection:** web server logs.\n\nThe analysis")
+
+
+def _moves(old: str, *swaps, home: str = "switzerland"):
+    new = old
+    for a, b in swaps:
+        assert a in new, a
+        new = new.replace(a, b)
+    return er.change_moves(er._entry_of(old), er._entry_of(new), home)
+
+
+def test_the_diff_decides_which_change_lines_are_due_and_allowed():
+    st = "status: [no-patch]"
+    cases = [
+        ([(st, "status: [no-patch, exploited]")], ["exploited"], ["exploited"]),
+        ([("priority: high", "priority: critical")], ["priority"], ["priority"]),
+        ([("priority: high", "priority: notable")], [], []),
+        ([(st, "status: [patch-available]"), ("fixed: null", "fixed: \"2.0\"")], ["fix"], ["fix"]),
+        ([("  - \"Block the port.\"", "  - \"Block the port.\"\n  - \"Rotate the key.\"")], ["action"], ["action"]),
+        ([("Block the port.", "Block the port on every node.")], [], ["action"]),
+        ([("before 2.0", "before 2.1")], [], ["affected"]),
+        ([("web server logs.", "web server logs, then new accounts created after the first login.")], [], ["check"]),
+        ([("web server logs.", "the web server logs.")], [], []),
+        ([("The analysis", "The longer analysis")], [], []),
+        ([("tags: [vulnerability]", "tags: [vulnerability, actively-exploited]")], ["exploited"], ["exploited"]),
+    ]
+    for swaps, need, may in cases:
+        assert _moves(VULN, *swaps) == (need, may), (swaps, _moves(VULN, *swaps))
+    # a KEV listing on a flaw the entry already calls exploited is no news
+    known = VULN.replace(st, "status: [no-patch, exploited]")
+    assert _moves(known, ("no-patch, exploited", "no-patch, exploited, cisa-kev"),
+                  ("tags: [vulnerability]", "tags: [vulnerability, actively-exploited]")) == ([], [])
+    # a notable entry returns only on the four moves, or when it touches the home region
+    quiet = VULN.replace("priority: high", "priority: notable")
+    assert _moves(quiet, ("before 2.0", "before 2.1")) == ([], [])
+    assert _moves(quiet, (st, "status: [exploited]"))[0] == ["exploited"], "a dropped no-patch alone is no fix"
+    assert _moves(quiet.replace("[europe]", "[switzerland]"), ("before 2.0", "before 2.1")) == ([], ["affected"])
+    assert _moves(quiet, ("[europe]", "[europe, switzerland]")) == ([], ["affected"])
+
+
+def test_a_replaced_action_counts_by_the_words_it_shares():
+    # R4 M2: ClickDimensions, Vite and Redis swapped their one action, and the tool refused the line
+    old = VULN.replace("Block the port.", "Update the server to 2.0 and restart the service on every node.")
+    quiet = old.replace("priority: high", "priority: notable")
+    old_action = "Update the server to 2.0 and restart the service on every node."
+    new = "Revoke every connector credential, then change the password of its account."
+    partly = "Update the server to 2.0 and revoke credentials, tokens, keys of its connectors."
+    reworded = "Update the server to 2.0 and restart the service on all nodes."
+    for text in (old, quiet):
+        assert _moves(text, (old_action, new)) == (["action"], ["action"])
+        assert _moves(text, (old_action, partly)) == ([], ["action"])
+    assert _moves(old, (old_action, reworded)) == ([], ["action"])
+    assert _moves(quiet, (old_action, reworded)) == ([], [])
+    # one action split in two says nothing new
+    assert _moves(old, (f'  - "{old_action}"', '  - "Update the server to 2.0."\n  - "Restart the service on every node."')) \
+        == ([], ["action"])
+
+
+def test_a_first_fixed_version_is_a_fix_whatever_the_status_says():
+    # R4 M3: PingAM and Webmin
+    for none in ("null", '"No fixed version named in the CNA text"', '"no fixed release as of 2026-12-21"', '"pending"'):
+        for text in (VULN, VULN.replace("priority: high", "priority: notable")):
+            text = text.replace("fixed: null", f"fixed: {none}")
+            assert _moves(text, (f"fixed: {none}", 'fixed: "8.1.2"')) == (["fix"], ["fix"]), none
+    assert _moves(VULN.replace("fixed: null", 'fixed: "2.0"'), ('fixed: "2.0"', 'fixed: "2.1"')) == ([], ["fix"])
+    assert _moves(VULN, ("fixed: null", 'fixed: "no fix as of 2026-12-22"')) == ([], ["fix"])
+    assert _moves(VULN.replace("fixed: null", 'fixed: "2.0, no fix for 1.x"'), ("2.0, no fix for 1.x", "2.0")) \
+        == ([], ["fix"]), "a value that names a version first did name one"
+    s = _git_store(VULN)
+    try:
+        s.path.write_text(VULN.replace("fixed: null", 'fixed: "2.690"'), encoding="utf-8")
+        _raises(lambda: er.add(s.dir, s.id, "update", RUN, ["cves", "body"], None, SEC, False),
+                "CVE-2026-1111 still says `no-patch`: correct its status")
+    finally:
+        s.close()
+
+
+def test_no_confirmed_fix_is_no_fix():
+    # R6: "no" and "fix" stood apart, so 36 values of the store counted as a named release
+    for none in ("No confirmed fix (Rapid7 tracker); ZCS 10.1.22 leaves it unchanged",
+                 "No complete confirmed fix as of 2026-12-17 (Rapid7); the record lists 10.1.16 through 10.1.21 as affected",
+                 "No permanent fix yet, and the December 2026 security updates do not carry it",
+                 "No public fix as of 10.1.23 (Rapid7)", "no tagged release; commits 3e5e7bda and 66c654b9",
+                 "No vendor patch is offered for the design weakness; IPMI 2.0", "9.x: no fix yet",
+                 "not obtainable at publication; same limitation as CVE-2026-77645"):
+        assert not er._names_fix(none), none
+        assert _moves(VULN.replace("fixed: null", f'fixed: "{none}"'), (none, "Exchange SE CU1 build 15.2.2562.20")) \
+            == (["fix"], ["fix"]), none
+    for named in ("2024.0.7 and 2025.0.4; no patch for unsupported versions", "3.3.17 (no fixed 4.x release)",
+                  "KB5072033", "Hotfix 12.4.3-03670", "ZCS 10.1.24"):
+        assert er._names_fix(named), named
+
+
+def test_no_value_of_the_store_that_opens_with_no_names_a_fix():
+    """The "no confirmed fix" part of the pattern moved 36 of the 1,688 values
+    of 2026-12-25. The count moves with the store, so the test holds what made
+    them right: each opens with "no" or "not", and none that opens so names a fix."""
+    import re
+    part = r"|\b(?:no|not)\b(?:\W+[\w-]+){0,4}?\W+(?:fix\w*|patch\w*|update|version|release\w*)|\bnot obtainable\b"
+    new = er._NO_FIX_RE
+    assert part in new.pattern
+    # fixed values first: an instance or the filled profile runs this on a small store
+    vals = ["No confirmed fix (Rapid7 tracker); ZCS 10.1.22 leaves it unchanged", "No public fix as of 10.1.23 (Rapid7)",
+            "no tagged release; commits 3e5e7bda and 66c654b9", "none for 8.1", "8.0.3; no fix for 7.x"]
+    vals += [str(c.get("fixed")) for e in cm.collect_entries() for c in e.get("cves") or [] if c.get("fixed")]
+    wrong = sorted({v for v in vals if re.match(r"\W*(?:no|not|none)\b", v, re.I) and er._names_fix(v)})
+    assert not wrong, wrong
+    er._NO_FIX_RE = re.compile(new.pattern.replace(part, ""), re.I)
+    try:
+        moved = [v for v in vals if er._names_fix(v)]
+    finally:
+        er._NO_FIX_RE = new
+    moved = [v for v in moved if not er._names_fix(v)]
+    assert set(vals[:3]) <= set(moved) and all(re.match(r"not?\b", v, re.I) for v in moved), moved
+
+
+def test_a_moved_target_version_may_return_the_entry():
+    # R6 N1: Acronis 1.9.3.1031 to 1.9.3.1036 shared every other word and was refused
+    old = VULN.replace("priority: high", "priority: notable").replace("Block the port.", "Install 8.0.3 on every node.")
+    assert _moves(old, ("Install 8.0.3", "Install 8.0.4")) == ([], ["action"])
+    assert _moves(old, ("Install 8.0.3 on every node.", "Install 8.0.3 on each node.")) == ([], [])
+    # a fix withdrawn, or replaced by another build
+    fixed = old.replace("fixed: null", 'fixed: "8.0.3"').replace("[no-patch]", "[patch-available]")
+    for new in ('"8.0.4"', '"none, 8.0.3 withdrawn"', "null"):
+        assert _moves(fixed, ('fixed: "8.0.3"', f"fixed: {new}")) == ([], ["fix"]), new
+    assert _moves(fixed, ('fixed: "8.0.3"', 'fixed: "8.0.3 and 7.4.2"')) == ([], [])
+    assert _moves(fixed, ("[patch-available]", "[no-patch]")) == ([], ["fix"])
+    import contextlib
+    import io
+    s = _git_store(fixed)
+    try:
+        s.path.write_text(fixed.replace("Install 8.0.3", "Install 8.0.4").replace('fixed: "8.0.3"', 'fixed: "8.0.4"'),
+                          encoding="utf-8")
+        before, err = s.text(), io.StringIO()
+        with contextlib.redirect_stderr(err):
+            er.add(s.dir, s.id, "update", RUN, ["actions", "cves", "body"], None, SEC, False)
+        assert "NOTE" in err.getvalue() and "a version a task or `fixed` names has moved" in err.getvalue(), err.getvalue()
+        s.path.write_text(before, encoding="utf-8")
+        # the example line of prompts/cti-run.md step 3a
+        line = "Fixed builds of 8.0 were withdrawn on 23 December. Install 8.0.4 instead."
+        for kind in ("fix", "action"):
+            s.path.write_text(before, encoding="utf-8")
+            er.add(s.dir, s.id, "update", RUN, ["actions", "cves", "body"], None, SEC, False,
+                   change={"kind": kind, "line": line})
+        assert er.record_problems(s.dir, s.id, RUN) == []
+    finally:
+        s.close()
+
+
+def test_a_cve_id_for_a_flaw_already_called_exploited_is_no_news():
+    # R4 minor 1: PaperCut and SEPPmail carry the tag and no CVE id yet
+    known = VULN.replace("tags: [vulnerability]", "tags: [vulnerability, actively-exploited]")
+    row = "cves:\n  - id: CVE-2026-1111\n    status: [no-patch]\n    affected: \"before 2.0\"\n    fixed: null\n"
+    assert row in known
+    first = ("cves: []\n", row.replace("no-patch", "exploited"))
+    assert "exploited" not in _moves(known.replace(row, "cves: []\n"), first)[0]
+    assert "exploited" in _moves(VULN.replace(row, "cves: []\n"), first)[0]
+    # Drupal, Danfoss and PAN-OS in November: a second flaw beside the ids the entry has is news
+    second = "  - id: CVE-2026-2222\n    status: [exploited]\nactions:"
+    assert _moves(known, ("actions:", second))[0] == ["exploited"]
+    assert _moves(known, ("status: [no-patch]", "status: [no-patch, exploited]"))[0] == ["exploited"], \
+        "a CVE the entry named and did not call exploited is news"
+
+
+def test_a_required_line_is_not_skipped_by_the_records_type():
+    # R4 M4
+    import contextlib
+    import io
+    s = _git_store(VULN)
+    try:
+        s.path.write_text(VULN.replace("status: [no-patch]", "status: [no-patch, exploited]"), encoding="utf-8")
+        _raises(lambda: er.add(s.dir, s.id, "update", RUN, ["cves"], "S.", None, True), "an internal record moves exploited")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            er.add(s.dir, s.id, "correction", RUN, ["cves", "body"], None, SEC, False)
+        assert "NOTE" in err.getvalue() and "if the world changed and not the entry, this is an update" in err.getvalue(), err.getvalue()
+        got = er.record_problems(s.dir, s.id, RUN)
+        assert len(got) == 1 and isinstance(got[0], er.Soft), got
+    finally:
+        s.close()
+
+
+def _git_store(text: str) -> "Store":
+    s = Store(text)
+    g = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *a],  # noqa: E731
+                                  cwd=s.dir, capture_output=True, text=True, check=True)
+    g("init", "-q")
+    g("add", "-A")
+    g("commit", "-qm", "base")
+    return s
+
+
+SEC = "Fixed in 2.0 ([Vendor, 2026-05-11](https://example.org/advisory))."
+
+
+def test_add_requires_and_refuses_a_change_line():
+    s = _git_store(VULN)
+    try:
+        s.path.write_text(VULN.replace("status: [no-patch]", "status: [patch-available]"), encoding="utf-8")
+        before = s.text()
+
+        def add(rtype="update", internal=False, change=None):
+            return er.add(s.dir, s.id, rtype, RUN, ["cves", "body"], "S." if internal else None,
+                          None if internal else SEC, internal, change=change)
+
+        _raises(add, "moves fix and carries no change line")
+        _raises(lambda: add(change={"kind": "check", "line": "Look again."}), "`check` is not in this record's diff")
+        _raises(lambda: add("correction", change={"kind": "fix", "line": "Fixed."}), "only on a reader-facing `update`")
+        _raises(lambda: add(internal=True, change={"kind": "fix", "line": "Fixed."}), "only on a reader-facing")
+        _raises(lambda: add(change={"kind": "fix", "line": "w " * 26}), "26 words (bound 25)")
+        _raises(lambda: add(change={"kind": "fix", "line": "See [V](https://x.example)."}), "plain text")
+        assert s.text() == before, "a refused record leaves the file as it was"
+        add("correction")   # a correction never returns an entry, so it needs no line
+        s.path.write_text(before, encoding="utf-8")
+        line = "2.0 fixes it: install it, \"today\"."
+        at = add(change={"kind": "fix", "line": line})
+        rec = s.entry()["updates"][-1]
+        assert rec["change"] == {"kind": "fix", "line": line} and s.entry()["updated_at"] == at, rec
+        # amend: one key alone, a quiet record refused while the diff needs a line
+        er.amend(s.dir, s.id, RUN, None, None, None, check_published=False, change={"line": "Install 2.0."})
+        assert s.entry()["updates"][-1]["change"] == {"kind": "fix", "line": "Install 2.0."}
+        assert s.text().count("    change:") == 1
+        _raises(lambda: er.amend(s.dir, s.id, RUN, None, None, None, check_published=False, change={"kind": "none"}),
+                "carries no change line")
+        # the fix is reverted: the line has nothing to stand on
+        s.path.write_text(s.text().replace("status: [patch-available]", "status: [no-patch]"), encoding="utf-8")
+        _raises(lambda: er.amend(s.dir, s.id, RUN, "New.", None, None, check_published=False), "not in this record's diff")
+        er.amend(s.dir, s.id, RUN, None, None, None, check_published=False, change={"kind": "none"})
+        assert "change" not in s.entry()["updates"][-1]
+    finally:
+        s.close()
+
+
+def test_apply_takes_a_change_line_and_judges_the_plan():
+    s = _git_store(VULN)
+    try:
+        batch = f"""=== entry {s.id}
+type: update
+{{change}}--- replace
+status: [no-patch]
+--- with
+status: [exploited]
+--- section
+{SEC}
+"""
+        _raises(lambda: er.apply_batch(s.dir, RUN, batch.replace("{change}", ""), check_only=True,
+                                       check_published=False), "moves exploited and carries no change line")
+        good = batch.replace("{change}", "change-kind: exploited\nchange-line: Exploited since 11 May: patch today.\n")
+        er.apply_batch(s.dir, RUN, good, check_only=True, check_published=False)
+        er.apply_batch(s.dir, RUN, good, check_published=False)
+        rec = s.entry()["updates"][-1]
+        assert rec["change"] == {"kind": "exploited", "line": "Exploited since 11 May: patch today."}, rec
+        assert rec["fields"] == ["cves", "body"], rec
+        er.apply_batch(s.dir, RUN, f"=== entry {s.id}\nchange-line: Exploited since 11 May. Patch now.\n",
+                       check_published=False)
+        assert s.entry()["updates"][-1]["change"]["line"].endswith("Patch now.")
+        _raises(lambda: er.apply_batch(s.dir, RUN, f"=== entry {s.id}\nchange-kind: none\n", check_published=False),
+                "carries no change line")
     finally:
         s.close()
 

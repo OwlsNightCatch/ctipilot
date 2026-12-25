@@ -4,6 +4,75 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.159 — 2026-12-25 (updates return only with a change line, a word budget, a site that shows the decision first, a computed vulnerability layer)
+
+### Why
+
+The operator read the live site: an update gets as much attention as a new finding, not every update belongs on the feed, and entries are walls of text.
+
+1. **Updates filled the feed.** In 30 days there were 201 update positions against 131 new entries. By one reader's labels 110 of them changed what a defender does.
+2. **The prompts asked for text.** The one bound of 550 words became the target: 3 to 16 percent of entries a month stood at 500 to 550 words before October, 49 percent in October. "Three to six sentences", "one to three sentences each", "a takeaway on every entry" and "never a selection" asked for more. Update sections and actions had no bound.
+3. **The verifier only pushed text in.** 67 of 82 new entries grew between the first and the last pass. F8 flagged every supported field that was missing.
+4. **Repeats carry the errors.** Title, headline, summary, actions and record summaries held 26 percent of the first-pass claims and 39 percent of the defects.
+5. **Operators spend much time on the question whether they are affected.** The operator asked for a deterministic vulnerability part beside the agents, and for a critical look at OpenCVE.
+
+### What changed
+
+- **A word budget per part** (record 0043). Main analysis 100 words for `routine`, 220 for `notable`, 280 for `high` and `critical`, citations not counted. Summary 45 with a first sentence of 30, Detection 110, Exposure and Triage 80, takeaway 40, changelog section 80, action 60, `immediate_action` 45, `sourcing_note` 35, a sentence 40. An attack in several stages gets 80 more. The gate notes a part above its bound, WARNs above 1.25 times the bound (a margin only for the never-cut facts) and never FAILs.
+- **One test for a sentence:** it changes what a responder does, checks or concludes. A list of facts is never cut, and a condition that limits who is affected stays.
+- **A change line returns an update to the feed** (record 0042). Without one it is quiet. The tool and the gate (`change-line`, FAIL) require it on four moves and refuse a kind the diff does not support. A replaced action is measured by the words it shares with the old ones: below 60% the line is allowed at every priority, below 40% it is required. A first version in `cves[].fixed` counts as a fix. A moved target (a task names another version, a fix is withdrawn or replaced) allows a line at every priority, and a quiet update that moves one gets a NOTE. The first CVE id of an entry that already calls its flaw exploited asks for no line, a second exploited flaw does. On the 201 updates of the last 30 days the tool requires 46 lines, all on useful updates, and allows 127, 95 of them on useful ones. An `internal` record that makes one of the moves FAILs, a `correction` or `improvement` gets a NOTE, which is no warning.
+- **F8 asks for a missing fact only when it changes a decision or a detection**, and names a dropped condition. The verifier checks the change line like any claim. A citation has one rule in every file: it covers the clause it ends and the uncited sentences before it, never another citation's clause.
+- **The headline and summary state no number, date or CVE id that body and fields lack** (`lead-facts`, WARN). A missing takeaway FAILs only when `actions[]` is empty too. A change line is a claim row of the ledger and in the indicator scan. Every whole sentence is a claim row, however short, and `citation-cve` and `citation-tokens` read the covered sentences too.
+- **The audit trims by cuts alone** the critical and high entries of its week over 1.5 times a bound: at most 10 an audit, critical before high, longest first relative to the bound (`run_summary.py --over-budget-since <date> --limit 10`). The gate accepts such an internal cut of the body only above 1.5 times a bound. It watches the margin share in `fire_review.py`, because a share that grows, or one within 10% below the bound of the main analysis, means the number became the target. It also judges the returned and quiet updates (record 0042).
+- **Stories of past fires left the prompts.** The rules stay. The dates, for whoever needs the case: 2026-07-11 (a verifier called a revoked ATT&CK id active, an audit report claimed a repair that was not there), 09-29 and 09-30 (partial audits moved the window anchor), 10-04 to 10-19 (three audits at once), 10-18 (115 entries set aside), 11-29 (three truth findings applied unread, a backlog row lost to a grep), 12-02 (Veeam KB counts, release lists, date labels, dropped-file names, verifier call counts), 12-04 (updates cut to fit the bound, notes and record shapes), 12-05 (Confluence exploitation, derived counts), 12-06 (GL.iNet revision notes, the FBI notice dropped for the bound, no critical entry since 10-21), 12-07 (a limit clause with an uncited fact, the whole-file read), 12-10 (a limit clause on SpyCloud's report, a compromise check taken for a repeat), 12-11 (version tables, 26 of 50 non-ok verdicts), 12-13 (925 audit calls, 1,007 claims for 43.61 USD, the Abacus watch item), 12-18 (the KEV feed as a source), 12-20 (the Samba release at 549 of 550 words, earlier sections rewritten, 33 fixes unread, shared scratch files), 12-21 (a note with a fact the entry lacked), 12-22 (Apple's exploitation wording, registry summaries), 12-24 (STARFACE required steps), 12-25 (two forced references), 12-07 to 12-25 (the daily review session whose checks the audit's item 16 took over).
+
+**The site** (`site/README.md`)
+
+- The landing page is grouped by priority, one row per finding, tasks on their own tab, windows up to 7 days. A returned finding leads with its change line, and quiet updates wait in a closed list. The run timeline with its `UPD` rows and the separate alarm are gone. Order by run is a choice under Filter.
+- An entry page shows the last change, the facts and "Do now" first, then the analysis, History and folded sources. CVE, product and entity pages use the same rows. The words on the landing page fall from 2,617 to 772 (24 hours). The fact strip names a fixed version only when all CVEs of the entry share it and no task names a version.
+- `site/reader_view.py` decides this at render time, so no entry file changed. For updates written before this version it derives kind and line from the moved fields and the summary: precision 0.80 and recall 0.855 against one reader's labels.
+- `data/changes.json` is new, `data/timeline.json` gains the key `feed`, `actions.json` and `alerts.json` gain `latest_change`. No address is gone (the file lists of both builds were compared) and no field, which a test holds (`site/data_keys.json`).
+
+**The computed vulnerability layer, step one** (records 0044 and 0045, `docs/vulnerability-layer.md`)
+
+- `tools/vuln.py` compares public CVE records with the products and versions of the profile, without a model. It answers affected, fixed version installed (by the record), not affected or cannot tell, each with a reason. "Not affected" comes only from a statement of the vendor or a person. A comparison says "fixed version installed" and that the record does not say whether the vendor asks for more than the update.
+- Tools only. No prompt names it, no fire runs it, the site does not show it, and the new profile keys ship empty. OpenCVE is not imported: its knowledge base merges records this layer reads at their source.
+- A mistake in one block of the profile no longer empties another. `scope_rules.py` and `compose_prompts.deployment()` read their own blocks, so a wrong value elsewhere no longer hides the attack surface or sends a publication to the default branch.
+- `CLAUDE.md` (28,458 to 28,971 bytes) says that an update returns to the feed only with a change line, that entries stay within the word budget and that the computed layer is separate and unreviewed. It gains one command row for `tools/vuln.py`. `entries/README.md` loses the sentence that every update floats to the top.
+
+**What each new rule replaced**
+
+| New text | Replaced |
+|---|---|
+| The budget table and the test for a sentence (`cti-run.md`) | "Three to six sentence narrative", "one to three sentences each", the bounds 550, 1,100, 100, 90, 60 and 50 in six places, "Say what the reader needs, then stop" |
+| Never cut, and what usually goes | "Carries every telemetry class, never a selection", the 30 words reserved for a large release |
+| Takeaway optional beside `actions[]` | "On every entry" |
+| `## Depth` | "Deep dives longer" and the bound of 1,100 |
+| Citation after the last sentence of a run | "A trailing citation claims the whole sentence" |
+| Step 3a, the change line | Nothing in the prompt decided this. The sentences on accretion in step 3 went, which are longer |
+| Check 16 of the verifier | "Technical depth and triage-readiness", the depth standard field by field |
+| Check 10 (i), the change line | "It re-floats the entry as news". New behavior |
+| "Over the budget" (`quality-audit.md`) | "Over-length analyses" |
+
+**Bytes against v4.158**
+
+| File | Before | After |
+|---|---|---|
+| `prompts/cti-run.md` | 168,644 | 164,313 |
+| `prompts/quality-audit.md` | 79,547 | 77,512 |
+| `prompts/entry-template.md` | 18,435 | 15,873 |
+| `prompts/check-run-fixes.md` | 20,771 | 22,884 |
+| `.claude/agents/cti-verification.md` | 59,472 | 59,587 |
+| `.claude/agents/cti-research.md` | 69,077 | 69,077 |
+
+### What stays
+
+- Every hard invariant. No verifier pass reads fewer pages, and each uncited sentence stays its own claim row. The citation span ships only together with the claim ledger's side of it.
+- The labels, their order in the file, and ATT&CK in `techniques[]`. The heading "The actionability contract" keeps its name.
+- `updated_at` and the types `update`, `correction` and `improvement`. Corrections still never lift an entry.
+- No published entry was edited. The rewrites and change lines of the design lanes were not published: they did not pass the verifier.
+- No fire has run on this version. Whether entries get short without losing conditions is open. The next review decides about a FAIL.
+
 ## 4.158 — 2026-12-25 (a threat model, fires free of the cadence, instances that pull the platform and never the intel, decision records)
 
 ### Why

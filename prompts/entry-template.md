@@ -13,39 +13,25 @@ file only shows the rendered shape.
 
 ## Worked-good body fragment (illustrative, not topic guidance)
 
-This is the technical specificity every entry body must carry where the
-source supports it — exact vulnerable component path, technique class
-described as behavior (the MITRE ATT&CK ids live in `techniques[]`
-frontmatter, inline in prose only where essential), exploitation
-prerequisites, affected and patched versions to vendor-stated precision,
-named campaign clusters, behavioural detection and hardening tied to the
-specificity (no IOCs, no rule code). The labelled lines are the
-actionability contract (`prompts/cti-run.md` Phase 4 § The actionability
-contract): a reader who reads only them knows whether they are exposed,
-how the activity shows up in telemetry, how to tell it from benign
-activity, and what decision changes. The site lifts them onto entity and
-product pages, and a triage agent can read them field by field.
+The shape and the bounds: `prompts/cti-run.md` Phase 4 § The actionability
+contract. The npm package is fictitious. Two actions stand in frontmatter:
+update `@org/x-cli` to 4.3.2, and revoke every browser session on a machine
+that ran the script.
 
-> A supply-chain compromise injected a malicious post-install script into the fictitious npm `@org/x-cli` package across versions 4.2.7 → 4.3.1; the script invokes `osascript` on macOS / `powershell.exe -enc` on Windows to harvest browser cookie jars from each browser's per-profile cookie store on disk and exfiltrates them via DNS-over-HTTPS to an attacker-operated edge-serverless resolver: TLS-encrypted, it blends with normal browser DoH traffic and evades classic egress proxies that don't terminate DoH ([Vendor primary, YYYY-MM-DD](url)). Affected versions: 4.2.7 through 4.3.1; fixed in 4.3.2.
+> A post-install script in `@org/x-cli` starts `osascript` on macOS or `powershell.exe -enc` on Windows and sends each browser's cookies out over DNS-over-HTTPS ([Vendor, YYYY-MM-DD](url)).
 >
-> **Exposure:** any developer endpoint or CI runner that installed `@org/x-cli` 4.2.7 to 4.3.1 without `--ignore-scripts` ([Vendor primary, YYYY-MM-DD](url)); `npm ls @org/x-cli` or the lockfile shows the installed version.
+> **Exposure:** developer machines and CI runners that installed 4.2.7 to 4.3.1 without `--ignore-scripts`. `npm ls @org/x-cli` shows the version ([Vendor, YYYY-MM-DD](url)).
 >
-> **Detection:** in process-creation telemetry with parent lineage (e.g. Sysmon EID 1, auditd `execve`, EDR process events), alert on script interpreters (`osascript`, `powershell.exe -enc`) spawning from `node` / `npm` / `npx` parent trees; inventory installed `@org/*` package versions across developer endpoints; in egress telemetry, surface DoH resolvers other than the corporate ones.
+> **Detection:** process creation with parent lineage (Sysmon EID 1, auditd `execve`): `osascript` or `powershell.exe -enc` under `node` or `npm`. Egress: DNS-over-HTTPS to a resolver that is not the corporate one.
 >
-> **Triage:** developer machines legitimately spawn interpreters from `node` trees during builds; the discriminators are the DoH egress to a non-corporate resolver in the same process tree and reads of browser cookie stores by a non-browser process; either alone is weak, the sequence is the signal.
+> **Triage:** builds start interpreters under `node` too. The signal is the interpreter and the foreign resolver in one process tree.
 >
-> **Defender takeaway:** remove 4.2.7 to 4.3.1 from every endpoint and runner now and treat every browser session on an affected machine as stolen (revoke and re-authenticate); install hooks are the durable lever: pin dependencies via lockfile and install with `--ignore-scripts`.
+> **Defender takeaway:** the update is not enough, because stolen sessions stay valid. The machine counts as compromised until they are revoked.
 
-The example is purely illustrative — actual depth is whatever the linked
-primary source supports. **Better to write less than to fabricate
-plausible-sounding specifics** (PD-1). Note the shape: telemetry class
-leads and platform-native names (Sysmon EID 1) are *examples*, so any
-stack — and an automated triage agent — can map the behavior; ATT&CK ids
-live in `techniques[]` frontmatter (the canonical mapping surface,
-validated against the pinned `attack/enterprise-attack.json`) and appear
-inline only where essential, never as a bare list; the `**Triage:**`
-discriminator derives mechanically from the cited mechanism and is
-omitted entirely when the sources give no honest basis for one.
+About 115 words. The condition (`--ignore-scripts`) and the insufficient fix
+stay. The fixed version stands in `cves[]` and the action. Detection and
+Triage follow from the cited mechanism, so they carry no citation of their
+own.
 
 ---
 
@@ -62,9 +48,9 @@ kind: vulnerability
 title: "CVE-YYYY-NNNNN, {Vendor} {Product}: {weakness class, e.g. OS command injection} (CVSS N.N)"   # ≤160 chars, no em dash anywhere a reader sees
 headline: "{Vendor} patches {an actively-exploited pre-auth RCE} in {Product}"
 summary: >
-  1–3 self-contained sentences naming the product, versions, exploitation
-  status, and who must act. This is the TL;DR bullet, the RSS description,
-  and the notification text.
+  First sentence alone: what happens, and to whom (it is the row on the live
+  brief). Then who is exposed and what to do. Also the feed description and
+  the notification text.
 discovered_at: "YYYY-MM-DDTHH:MM:SSZ"   # first publication — never changes
 updated_at: null                         # == at of the last non-internal `type: update` record; null otherwise
 event_date: "YYYY-MM-DD"
@@ -134,16 +120,9 @@ updates: []                      # the changelog — empty on a new entry; see �
 migrated_from: null
 ---
 
-{3–6 sentence narrative: the mechanism, prerequisites, exploitation status
-and affected/fixed versions, inline links at point of claim, worked-good
-depth. Then the labelled lines the sources support, each its own
-paragraph: **Exposure:** (who is affected and how to tell: component,
-default-on vs opt-in, internet-facing or not, how to read the running
-version), **Detection:** (telemetry class first, then the platform anchor;
-plus the post-patch compromise check when patching does not evict the
-attacker), **Triage:** only when the mechanism gives an honest
-discriminator, and **Defender takeaway:** (the decision that changes).
-No metadata footer line: frontmatter carries all metadata.}
+{How the attack works and where it stands, one or two short paragraphs, cited.
+Then the labelled lines the sources support: **Exposure:**, **Detection:**,
+**Triage:**, **Defender takeaway:**. No metadata footer line.}
 ````
 
 **Classification — every entry carries exactly one rating, never zero.**
@@ -175,26 +154,21 @@ Variants:
 
 - **threat / incident** — same skeleton with `kind: threat` (campaign /
   actor activity) or `kind: incident` (breach / disclosure), usually
-  `cves: []`, `org_triage: null` + a `classification` block (above), body
-  closes with the same labelled lines: `**Exposure:**` (the targeted
-  technology, sector or configuration, and what in the reader's estate
-  shows it), `**Detection:**`, a `**Triage:**` line where the cited
-  mechanism supports a benign-lookalike discriminator (omit rather than
-  invent), and `**Defender takeaway:**` (see `prompts/cti-run.md` Phase 4
-  § The actionability contract and § Triage-ready behavioral description).
+  `cves: []`, `org_triage: null` + a `classification` block (above), and the
+  same labelled lines.
 - **critical entry** — `priority: critical` plus:
 
   ```yaml
   immediate_action:
     title: "{short imperative title}"
     action: >
-      2–4 sentences: what is happening, why it is critical right now, and
-      the specific time-critical defender action.
+      At most two sentences: the situation, and the first step with its
+      fixed version or update name.
   ```
 
 - **deep dive** — `deep_dive: true` + `deep_dive_category: <rotation slug>`;
-  body is the full deep-dive narrative (Background paragraph when PD-10
-  applies, kill chain with ATT&CK links, hunt concepts, hardening).
+  the same short entry plus a closing `## Depth` part (`prompts/cti-run.md`
+  Phase 3).
 - **policy** — `kind: policy` for a regulatory action, deadline or authority
   guidance that changes what the constituency is obliged or advised to do;
   same skeleton, usually `cves: []`, `techniques: []` allowed, Admiralty
@@ -245,7 +219,8 @@ cves:
     affected: "≤ 4.2.1"
     fixed: "4.2.2"                                   # corrected by the 07-11 record (was "4.3.0")
 actions:                                   # the CURRENT do-now set — replaced, never accumulated
-  - "Patch {Product} to ≥ 4.2.2 now; hunt for {the artifact the exploitation reporting names}."
+  - "Patch {Product} to ≥ 4.2.2 now."
+  - "On every {Product} instance that was reachable from the internet, look for {the artifact the exploitation reporting names}."
 updates:
   - at: "2026-07-05T04:40:12Z"
     run_id: 2026-07-05T0410Z-intel
@@ -253,6 +228,9 @@ updates:
     summary: >
       CISA added CVE-YYYY-NNNNN to the Known Exploited Vulnerabilities catalog on 2026-07-04, and
       {Lab} reports exploitation of internet-exposed {Product} instances since 2026-07-02.
+    change:                                # this update returns the entry to the feed; absent on a quiet one
+      kind: exploited                      # exploited | priority | fix | action | affected | check
+      line: "Exploited since 2 July. Patch today, then look for {the artifact} on every exposed instance."
     fields: [cves, priority, tags, actions, summary]
   - at: "2026-07-11T14:40:12Z"
     run_id: 2026-07-11T1435Z-audit

@@ -1,0 +1,628 @@
+#!/usr/bin/env python3
+"""The rules of the computed vulnerability layer. Pure functions, no network, no clock, no model.
+
+    matches(record, rule)                       which rows of a CVE record name the product
+    evaluate(fact, component, rule, today, ...) affected | fixed-installed | not-affected | cannot-tell,
+                                                with the reason, the evidence, the fix and the class
+
+`tools/vuln.py` is the command. Design and limits: docs/vulnerability-layer.md. The naming
+table with the version scheme of each product: config/product-names.yaml.
+
+A comparison of versions never says "not affected". It says `fixed-installed`: the version is at
+or above the fix the record names, under a rule marked tested for the product, in a record of the
+author the naming table trusts for it. Whether the vendor asks for more than the update stands in
+no record (`FIXED_NOTE`). `not-affected` needs the vendor's statement or a person's answer. Any
+doubt ends in `cannot-tell` with the reason, and a second reader that shares no code with this
+one (tools/vuln_readback.py) has to agree.
+"""
+from __future__ import annotations
+
+import re
+from datetime import date
+
+import vuln_readback as rb
+
+ANSWERS = ("affected", "cannot-tell", "fixed-installed", "not-affected")  # the worst first: several rows, the worst counts
+WORDS = {"affected": "affected", "cannot-tell": "cannot tell", "fixed-installed": "fixed version installed, by the record", "not-affected": "not affected"}
+FIXED_NOTE = "The record does not say whether the vendor asks for more than the update"
+
+# reason -> (the answer it belongs to, what it means and what settles it)
+REASONS = {
+    "version-listed": ("affected", "the record lists this version"),
+    "in-range": ("affected", "the version lies below the fix of its own branch"),
+    "no-fix-in-branch": ("affected", "the version is in the range and its own branch has no fix"),
+    "open-range": ("affected", "the record names no fixed version for this branch"),
+    "erratum-after-patch-date": ("affected", "if the package is installed: its erratum is not older than the last full update"),
+    "no-fix-if-installed": ("affected", "if the package is installed: the vendor has no fix yet"),
+    "fixed-in-branch": ("fixed-installed", "at or above the fix the record names for its own branch"),
+    "vendor-range": ("fixed-installed", "inside a range the record calls unaffected"),
+    "vendor-says-so": ("not-affected", "the vendor states this product as not affected"),
+    "errata-installed": ("fixed-installed", "every erratum is older than the last full update"),
+    "answered-by-person": (None, "a person of the organization answered this"),
+    "version-missing": ("cannot-tell", "the profile states no version: add it"),
+    "more-than-update": ("cannot-tell", "the vendor asks for more than the update: check that it is done"),
+    "record-outdated": ("cannot-tell", "the vendor corrected the fix in its advisory and not in the CVE record: update to the corrected version"),
+    "version-old": ("cannot-tell", "the version in the profile is too old to rely on: check it and renew its date"),
+    "updates-itself": ("cannot-tell", "the product updates itself: check that the update arrived"),
+    "hosted-service": ("cannot-tell", "a cloud service without a version: the provider's notice settles it"),
+    "patch-date-missing": ("cannot-tell", "the profile states no `patched_through` date: add it"),
+    "package-needed": ("cannot-tell", "it depends on an installed package: check whether it is there"),
+    "package-not-listed": ("cannot-tell", "the package is not in the profile's `packages`: check whether it is installed"),
+    "bundled-part": ("cannot-tell", "the flaw is in a part shipped with the product: check the part's own version"),
+    "branch-not-listed": ("cannot-tell", "the record does not name this branch: the vendor's advisory settles it"),
+    "single-versions": ("cannot-tell", "the record names single versions without an end: the vendor's advisory settles it"),
+    "list-without-ranges": ("cannot-tell", "the record is a list of versions and ours is not in it: the vendor's advisory or checker settles it"),
+    "version-form": ("cannot-tell", "a version is written in a form the rule cannot read: the vendor's advisory settles it"),
+    "bound-short": ("cannot-tell", "the record names the release and not the build we run: the vendor's advisory names the fixed build"),
+    "fix-later": ("cannot-tell", "the record names a later fix in our branch, or calls a fixed version affected again: the vendor's advisory settles it"),
+    "readers-disagree": ("cannot-tell", "it looks fixed, but a second reading of the record contradicts it: the vendor's advisory settles it"),
+    "scheme-changed": ("cannot-tell", "the vendor changed its version numbers (26.4 and 2026.4): compare by hand"),
+    "range-broken": ("cannot-tell", "the record states a range that ends before it starts"),
+    "ranges-overlap": ("cannot-tell", "one range says fixed and another still covers this version: the vendor's advisory settles it"),
+    "below-range": ("cannot-tell", "older than every version the record names: the vendor's advisory settles it"),
+    "hotpatch-build": ("cannot-tell", "a hotpatched build is lower than the build of the same update: check the update history"),
+    "hotfix-build": ("cannot-tell", "a hotfix build has no place in the version order: the vendor's advisory settles it"),
+    "default-affected": ("cannot-tell", "the record calls every version it does not name affected"),
+    "not-vendor-record": ("cannot-tell", "it looks fixed, but this record has another author than the naming table trusts: the vendor's advisory settles it"),
+    "rule-untested": ("cannot-tell", "it looks fixed, but no test covers this product's version rule yet: the vendor's advisory settles it"),
+    "name-unconfirmed": ("cannot-tell", "the record names something similar: is it this product?"),
+    "vendor-investigates": ("cannot-tell", "the vendor is still looking into it"),
+    "no-statement": ("cannot-tell", "the vendor has no statement for this product"),
+    "source-unread": ("cannot-tell", "a source could not be read or its answer is too old: run the update again"),
+}
+SCHEMES = ("dotted", "panos", "netscaler", "vsphere", "esx", "milestone", "plus", "list", "words", "rpm")
+SELF_MANAGED = {"automatic": "updates-itself", "hosted": "hosted-service"}
+CLEARED = ("fixed-installed", "not-affected")  # both have to pass `_guard`
+STATEMENT_DAYS = 7    # an older vendor statement supports neither
+COMPARED = ("fixed-in-branch", "vendor-range")  # `fixed-installed` by comparing versions with a record
+NOTE_DAYS, OLD_DAYS = 60, 180  # an older version is named, then no longer supports `fixed-installed`
+
+BRANCH_END = 10**9
+_OPEN = {"", "*", "0", "0.0", "0.0.0", "unspecified", "n/a"}
+_ALL = {"all", "all versions", "*"}
+_HOTPATCH = re.compile(r"hot-?patch", re.I)
+_HOTFIX = re.compile(r"hot-?fix|\bE?HF\d*\b|\bENG\b", re.I)
+_EDITION = re.compile(r"\bFIPS\b|\bNDcPP\b", re.I)
+
+
+# --- names -------------------------------------------------------------------
+
+def fold(text) -> str:
+    return re.sub(r"\s+", " ", str(text or "").strip().lower())
+
+
+def pair(line: str) -> tuple[str, str]:
+    """'Vendor | Product' or 'Vendor | Product | CVE-…' -> the two folded names."""
+    parts = [fold(p) for p in line.split(" | ")]
+    return parts[0], parts[1]
+
+
+def _is(name: tuple[str, str], pattern: tuple[str, str]) -> bool:
+    if name[0] != pattern[0]:
+        return False
+    return name[1].startswith(pattern[1][:-1]) if pattern[1].endswith("*") else name[1] == pattern[1]
+
+
+def _similar(rule: dict, text: str) -> bool:
+    if rule.get("like"):
+        return re.search(rule["like"], text) is not None
+    names = {pair(n)[1].rstrip("*").strip() for n in rule["cve"]}
+    return any(n and re.search(r"(?<!\w)" + re.escape(n) + r"(?!\w)", text) for n in names)
+
+
+def matches(record: dict, rule: dict) -> tuple[str, list[dict], list[dict]] | None:
+    """(kind, rows, beside) or None. Kinds: `name` the vendor's exact strings, `part` something the
+    product ships, `like` only a similar name, `text` a record without a product name whose
+    text mentions the product. The last two never decide, they are shown. `beside`: parts and
+    similar names in the same record. They keep a named row from being cleared."""
+    ok, part, other = ([pair(n) for n in rule.get(k) or []] for k in ("cve", "parts", "other"))
+    own = {p for _, p in ok}
+    hit, parts, like, nameless = [], [], [], True
+    for i, row in enumerate(record["affected"]):
+        name = (fold(row.get("vendor")), fold(row.get("product")))
+        nameless &= name[1] in ("", "n/a", "unknown", "unspecified")
+        row = {**row, "at": f"affected[{i}]"}
+        if any(_is(name, p) for p in ok):
+            hit.append(row)
+        elif any(_is(name, p) for p in part) and any(fold(x) in own for x in row.get("platforms") or []):
+            parts.append(row)
+        elif not any(_is(name, p) for p in other) and (_similar(rule, name[1]) or _similar(rule, " ".join(name))):
+            like.append(row)
+    for kind, rows in (("name", hit), ("part", parts), ("like", like)):
+        if rows:
+            seen = [("part", r) for r in parts if kind != "part"] + [("like", r) for r in like if kind != "like"]
+            return kind, rows, [{"kind": k, "vendor": r.get("vendor"), "product": r.get("product")} for k, r in seen]
+    if nameless and _similar(rule, fold(record.get("title")) + " " + fold(record.get("text"))):
+        return "text", [], []
+    return None
+
+
+# --- versions ----------------------------------------------------------------
+
+def _numbers(s: str) -> tuple | None:
+    return tuple(int(x) for x in s.split(".")) if re.fullmatch(r"\d+(\.\d+)*", s) else None
+
+
+def parse(scheme: str, text: str) -> tuple | None:
+    """A version as a comparable tuple, None in a form this scheme does not cover."""
+    s = (text or "").strip()
+    m = re.fullmatch(r"(\d+(?:\.\d+)*)\.\*", s)
+    if m:  # "7.4.*" as an upper bound: the whole branch
+        return _numbers(m[1]) + (BRANCH_END,)
+    if scheme == "panos":
+        m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-h(\d+))?", s)
+        return m and (int(m[1]), int(m[2]), int(m[3]), int(m[4] or 0))
+    if scheme == "netscaler":
+        m = re.fullmatch(r"(\d+)\.(\d+)-(\d+)\.(\d+)", s)
+        return m and tuple(int(x) for x in m.groups())
+    if scheme == "vsphere":  # the update letter counts: 8.0 U3m comes before 8.0 U3n
+        m = re.fullmatch(r"(\d+)\.(\d+)(?: ?U(\d+)([a-z]?))?", s)
+        if m and int(m[1]) <= 8:
+            return (int(m[1]), int(m[2]), int(m[3] or 0), ord(m[4]) - 96 if m[4] else 0)
+        m = re.fullmatch(r"(\d+)\.(\d+)(?:\.(\d+))?(?:\.(\d+))?", s)
+        return m and int(m[1]) > 8 and tuple(int(x or 0) for x in m.groups()) or None
+    if scheme == "esx":  # one build number per branch decides, whatever the update is called
+        m = re.fullmatch(r"ESXi(\d)(\d)U\d+[a-z]*-(\d+)", s) or re.fullmatch(r"ESXi-?(\d+)\.(\d+)[\d.]*-(\d+)", s)
+        if m:
+            return tuple(int(x) for x in m.groups())
+        m = re.fullmatch(r"(\d+)\.(\d+)", s)
+        return m and (int(m[1]), int(m[2]), 0)
+    if scheme == "milestone":  # 10.1.0-M1 and 10.1.0-RC1 come before 10.1.0
+        m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:[-.]?(M|RC)(\d+))?", s)
+        return m and (int(m[1]), int(m[2]), int(m[3]), {None: 9, "RC": 1, "M": 0}[m[4]], int(m[5] or 0))
+    if scheme == "plus":  # 12.2.8+security-04 comes after 12.2.8
+        m = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)(?:\+security-(\d+))?", s)
+        return m and (int(m[1]), int(m[2]), int(m[3]), int(m[4] or 0))
+    return _numbers(s)
+
+
+def _pad(a: tuple, b: tuple) -> tuple[tuple, tuple]:
+    n = max(len(a), len(b))
+    return a + (0,) * (n - len(a)), b + (0,) * (n - len(b))
+
+
+def lt(a: tuple, b: tuple) -> bool:
+    a, b = _pad(a, b)
+    return a < b
+
+
+def le(a: tuple, b: tuple) -> bool:
+    a, b = _pad(a, b)
+    return a <= b
+
+
+def _upper(scheme: str, text: str) -> tuple | None:
+    """A bound. PAN-OS records sometimes give all fixes of a branch in one field."""
+    if scheme == "panos" and "," in text:
+        all_ = [parse(scheme, p) for p in text.split(",")]
+        return None if None in all_ else max(all_)
+    return parse(scheme, text)
+
+
+def _years(a: tuple, b: tuple | None) -> bool:
+    """One is counted in years (2026.4) and the other is not (26.4)."""
+    return bool(a and b and a[0] and b[0]) and (a[0] > 1900) != (b[0] > 1900)
+
+
+def _short(text: str, ours: str) -> bool:
+    """`text` is only the beginning of our version: "through 10.1" may mean all of 10.1, and
+    "before 12.3.2" does not say which build of 12.3.2 has the fix. "12.3.2.0" says no more."""
+    text, ours = ("".join(t.lower().split()) for t in (text, ours))
+    if text.count(".") > 2:
+        text = re.sub(r"(\.0+)+$", "", text)
+    return ours.startswith(text) and len(ours) > len(text) and not ours[len(text)].isdigit()
+
+
+class _Range:
+    """One affected or unaffected range of a record, both bounds readable."""
+
+    def __init__(self, lo, hi, closed, entry):
+        self.lo, self.hi, self.closed = lo, hi, closed
+        self.status, self.changes = entry.get("status"), entry.get("changes") or []
+        self.lo_text = entry.get("version") or "0"
+        self.hi_text = entry.get("lessThan") or entry.get("lessThanOrEqual") or "*"
+
+    def holds(self, v) -> bool:
+        return le(self.lo, v) and (self.hi is None or (le(v, self.hi) if self.closed else lt(v, self.hi)))
+
+    def ended(self, v) -> bool:
+        return self.hi is not None and not (le(v, self.hi) if self.closed else lt(v, self.hi))
+
+    @property
+    def fix(self) -> str | None:
+        return None if self.hi is None or self.hi[-1] == BRANCH_END else ("after " if self.closed else "") + self.hi_text
+
+    def __str__(self) -> str:
+        return f"{self.lo_text} {'through' if self.closed else 'to before'} {self.hi_text}"
+
+
+def _by_version(row: dict, ours: str, rule: dict) -> tuple:
+    """(answer, reason, detail, fix) of one row for one installed version. What clears it
+    here still has to pass `evaluate`."""
+    scheme, depth, entries = rule["scheme"], int(rule["branch"]), row.get("versions") or []
+    branch = lambda t: _pad(t, (0,) * depth)[0][:depth]  # noqa: E731
+    exact = [e for e in entries if fold(e.get("version")) == fold(ours) and not e.get("lessThan") and not e.get("lessThanOrEqual")]
+    if any(e.get("status") == "affected" for e in exact):
+        return "affected", "version-listed", ours, None
+    if entries and all(e.get("status") == "unaffected" and fold(e.get("version")) in _ALL and not any(e.get(k) for k in ("changes", "lessThan", "lessThanOrEqual")) for e in entries):
+        return "not-affected", "vendor-says-so", "all versions unaffected", None
+    if scheme in ("list", "words"):
+        return "cannot-tell", "list-without-ranges", f"{len(entries)} versions listed", None
+    if scheme != "panos" and _HOTFIX.search(ours):
+        return "cannot-tell", "hotfix-build", ours, None
+    v = parse(scheme, ours)
+    if v is None or v[-1] == BRANCH_END:
+        return "cannot-tell", "version-form", f"our version {ours!r}", None
+
+    # What cannot be read stays as a doubt: (reason, detail, whether it concerns our branch or may).
+    ranges, doubts = [], []
+    for e in entries:
+        lo_text, closed = str(e.get("version") or ""), "lessThanOrEqual" in e
+        hi_text = e.get("lessThan") or e.get("lessThanOrEqual")
+        if _EDITION.search(f"{lo_text} {hi_text or ''}"):
+            continue  # another edition, stated as such
+        x = re.fullmatch(r"(\d+(?:\.\d+)*)((?:\.x)+)", lo_text)
+        lo = (0,) if fold(lo_text) in _OPEN else parse(scheme, x[1] if x else lo_text) or (_numbers(x[1]) if x else None)
+        if not hi_text and x and lo is not None:  # "9.0.x.x" alone is that whole branch
+            ranges.append(_Range(_numbers(x[1]), _numbers(x[1]) + (BRANCH_END,), True, {**e, "lessThanOrEqual": lo_text}))
+            continue
+        ours_or_open = lo is None or lo == (0,) or not depth or branch(lo) == branch(v)
+        if not hi_text:
+            doubts.append(("single-versions", lo_text[:40] or "no version stated", ours_or_open))
+            continue
+        hi = None if hi_text == "*" else _upper(scheme, hi_text)
+        if hi_text != "*" and hi is None:
+            if lo is None or le(lo, v):  # a range that starts above us cannot concern us
+                doubts.append(("hotfix-build" if _HOTFIX.search(hi_text) else "version-form", hi_text[:40], ours_or_open))
+            continue
+        if lo is None:
+            if hi and (lt(hi, v) if closed else le(hi, v)) and not _years(v, hi):
+                continue  # the start is unreadable, but the range ends below our version
+            doubts.append(("version-form", lo_text[:40], True))
+        elif _years(v, hi) or _years(lo, hi) or _years(v, lo):
+            doubts.append(("scheme-changed", f"{lo_text} to {hi_text}", True))
+        elif hi and not lt(lo, hi) and not (closed and le(lo, hi)):
+            doubts.append(("range-broken", f"{lo_text} to {hi_text}", True))
+        elif scheme != "panos" and _short(hi_text, ours) or closed and (_short(hi_text, ours) or scheme == "esx" and hi and hi[-1] == 0):
+            doubts.append(("bound-short", f"{lo_text} through {hi_text}, ours is {ours}", True))
+        else:
+            ranges.append(_Range(lo, hi, closed, e))
+
+    affected = [r for r in ranges if r.status == "affected"]
+    own = [r for r in affected if r.hi and branch(r.hi) == branch(v)]
+    # Only an unreadable statement about our own branch, or one that may be, stands in the way.
+    blocking = next((d for d in doubts if d[2]), None) if own and depth else next(iter(doubts), None)
+    inside = [r for r in affected if r.holds(v)]
+
+    if own and scheme == "panos" and not any(r.closed or r.hi[-1] == BRANCH_END for r in own):
+        return _by_hotfix(own, v, ours, blocking, [r for r in inside if r not in own])
+    if own:  # the vendor states an end for our branch: that range decides
+        covering = [r for r in own if r.holds(v)]
+        if covering:
+            ended = [r for r in own if r.ended(v)]
+            if ended:
+                return "cannot-tell", "ranges-overlap", f"{ended[0]} and {covering[0]}", None
+            r = max(covering, key=lambda r: _pad(r.hi, (0,) * 6)[0])
+            if r.fix is None:
+                return "affected", "no-fix-in-branch", f"all of {r.hi_text}", None
+            return "affected", "in-range", str(r), r.fix
+        if blocking:
+            return "cannot-tell", *blocking[:2], None
+        if all(lt(v, r.lo) for r in own):
+            return "cannot-tell", "below-range", f"{ours} lies below {own[0].lo_text}", None
+        if inside and rule.get("overlap") != "own-branch":
+            return "cannot-tell", "ranges-overlap", f"{own[0]} and {inside[0]}", None
+        for r in own:
+            for c in r.changes:
+                at = parse(scheme, c.get("at"))
+                if at is None or branch(at) == branch(v) and (lt(v, at) or c.get("status") != "unaffected"):
+                    return "cannot-tell", "fix-later", f"{c.get('at')} is {c.get('status')}"[:60], r.fix
+        if depth == 2 and all(min(len(r.lo), len(r.hi), len(v)) > 2 and 0 < r.lo[2] == r.hi[2] < v[2] for r in own):
+            # "8.0 U2 to before 8.0 U2e" is about one release line and says nothing about 8.0 U3
+            return "cannot-tell", "branch-not-listed", f"named: {own[0]}, nothing for our release", None
+        r = max((r for r in own if r.ended(v)), key=lambda r: _pad(r.hi, (0,) * 6)[0])
+        return "fixed-installed", "fixed-in-branch", f"{ours} {'>' if r.closed else '>='} {r.hi_text}", r.fix
+
+    if inside:
+        ends = [r for r in affected if not depth and r.ended(v)]
+        if ends:
+            return "cannot-tell", "ranges-overlap", f"{ends[0]} and {inside[0]}", None
+        r = min(inside, key=lambda r: (r.hi is None, r.hi or ()))
+        if r.changes and scheme != "panos":  # an open range whose fixes are hotfix builds (F5)
+            at = [_numbers(re.sub(r"^[A-Za-z-]+|-[A-Za-z]+$", "", str(c.get("at") or ""))) for c in r.changes]
+            if None in at or not all(lt(v, a) for a in at) or any(c.get("status") != "unaffected" for c in r.changes):
+                return "cannot-tell", "hotfix-build", ", ".join(str(c.get("at")) for c in r.changes)[:80], None
+            return "affected", "open-range", str(r), "hotfix " + min(zip(at, r.changes), key=lambda p: p[0])[1]["at"]
+        if r.fix is None:
+            return "affected", "open-range" if r.hi is None else "no-fix-in-branch", str(r), None
+        return "affected", "no-fix-in-branch", str(r), r.fix
+    if blocking:
+        return "cannot-tell", *blocking[:2], None
+    # An open range that starts in an older branch ("13.4.42 to *") was written before ours existed.
+    good = next((r for r in ranges if r.status == "unaffected" and not r.changes and r.holds(v)
+                 and (r.lo == (0,) or not depth or branch(r.lo) == branch(v))), None)
+    if good:
+        return "fixed-installed", "vendor-range", str(good), None
+    named = ", ".join(r.hi_text for r in affected)[:80]
+    return "cannot-tell", "branch-not-listed", f"named: {named or 'nothing for our branch'}", None
+
+
+def _by_hotfix(own: list[_Range], v: tuple, ours: str, blocking, elsewhere: list[_Range]) -> tuple:
+    """PAN-OS: every maintenance release has a fix of its own, 11.1.13-h7 and 11.1.10-h27 for one
+    flaw. `lessThan` is only one of them, often the lowest, the others stand in `changes`."""
+    fixes, again = {}, []  # fix -> (text, where its range starts)
+    for r in own:
+        for text, status in [(t.strip(), "unaffected") for t in r.hi_text.split(",")] + [(str(c.get("at")), c.get("status")) for c in r.changes]:
+            at = parse("panos", text)
+            if at is None:
+                return "cannot-tell", "version-form", text[:40], None
+            if at[:2] == v[:2] and status == "unaffected":
+                fixes[at] = (text, min(r.lo, fixes[at][1]) if at in fixes else r.lo)
+            elif at[:2] == v[:2]:
+                again.append(at)
+    start = min(r.lo for r in own)
+    if lt(v, start):
+        return "cannot-tell", "below-range", f"{ours} lies below {own[0].lo_text}", None
+    same, above, top = sorted(f for f in fixes if f[:3] == v[:3]), sorted(f for f in fixes if f > v), max(fixes)
+    if any(a <= v and not any(a < f <= v for f in fixes) for a in again):
+        return "affected", "in-range", "affected again after an earlier fix", fixes[above[0]][0] if above else None
+    if same and v < same[0] or not same and above:
+        fix, lo = fixes[same[-1] if same else above[0]]
+        if lt(v, lo):
+            return "cannot-tell", "below-range", f"the record begins at another release than {ours}, its next fix is {fix}", fix
+        return "affected", "in-range", f"fixed in {fix}", fix
+    text = fixes[same[-1] if same else top][0]
+    if not same and all(0 < r.lo[2] == top[2] for r in own):
+        return "cannot-tell", "branch-not-listed", f"named: {own[0]}, nothing for our release", None
+    if blocking:
+        return "cannot-tell", *blocking[:2], None
+    if same and v < same[-1] or again and max(again) > v:
+        return "cannot-tell", "fix-later", f"{ours} has one fix, the record names another change after it", text
+    repaired = lambda r: any(at and at[:3] == v[:3] and at <= v for at in (parse("panos", c.get("at")) for c in r.changes if c.get("status") == "unaffected"))  # noqa: E731
+    over = elsewhere + [r for r in own if r.holds(v) and not repaired(r)]
+    if over:
+        return "cannot-tell", "ranges-overlap", f"fixed in {text} and {over[0]}", None
+    if _short(text, ours):
+        return "cannot-tell", "bound-short", f"to before {text}, ours is {ours}", text
+    return "fixed-installed", "fixed-in-branch", f"{ours} >= {text}", text
+
+
+# --- distributions -----------------------------------------------------------
+
+def _by_package(fact: dict, component: dict, rule: dict, today: date) -> tuple:
+    """A Linux distribution or a build made of packages: the vendor's statement and dates decide."""
+    rows, statement = fact["affected"], fact.get("statement")
+    package = ", ".join(sorted({r.get("packageName") or "?" for r in rows}))[:80]
+    if statement and statement.get("state") == "unread":
+        return "cannot-tell", "source-unread", statement.get("error") or "the vendor's statement", None
+    if not statement or statement["state"] == "none":
+        # A row such as "… Keycloak 26.4.17: unaffected" says where the fix is, not that 26.4.16 is safe.
+        releases = [pair(n) for n in rule["cve"] if pair(n)[1].endswith("*")]
+        fixed = {fold(r["product"]).split()[-1] for r in rows if any(_is((fold(r.get("vendor")), fold(r.get("product"))), p) for p in releases)}
+        if not fixed and all(r.get("defaultStatus") == "unaffected" and not r.get("versions") for r in rows):
+            return "not-affected", "vendor-says-so", f"package {package}", None
+        if statement and not any(r.get("defaultStatus") == "affected" for r in rows):
+            return "cannot-tell", "no-statement", package, None
+        return "cannot-tell", "package-needed", package, ", ".join(sorted(fixed)) or None
+    package = ", ".join(statement["packages"])[:80] or package
+    listed = component.get("packages") or []
+    if listed and not {fold(p) for p in listed} & {fold(p) for p in statement["packages"]} and statement["state"] in ("open", "fixed"):
+        return "cannot-tell", "package-not-listed", package, None
+    if statement["state"] == "investigating":
+        return "cannot-tell", "vendor-investigates", package, None
+    if statement["state"] == "open":
+        return "affected", "no-fix-if-installed", package, None
+    read = _day(statement.get("read"))
+    fresh = read is not None and 0 <= (today - read).days <= STATEMENT_DAYS
+    stale = ("cannot-tell", "source-unread", f"the vendor's statement, last read {statement.get('read') or 'before the record changed'}", None)
+    if statement["state"] == "not-affected":
+        return ("not-affected", "vendor-says-so", package, None) if fresh else stale
+    through, last = component.get("patched_through") or "", statement["last"]
+    if not through:
+        return "cannot-tell", "patch-date-missing", f"{package}: erratum of {last}", None
+    if last < through:  # an erratum of the same day may have come after the update
+        return ("fixed-installed", "errata-installed", f"{package}: last erratum {last}", None) if fresh else stale
+    return "affected", "erratum-after-patch-date", f"{package}: {statement.get('advisory') or 'erratum'} of {last}", f"errata of {last}"
+
+
+# --- the answer --------------------------------------------------------------
+
+def _day(text) -> date | None:
+    try:
+        return date.fromisoformat(str(text or "")[:10])
+    except ValueError:
+        return None
+
+
+def _guard(got: tuple, fact: dict, component: dict, rule: dict, today: date, sources_ok: bool) -> tuple:
+    """Everything a cleared row must pass before anybody sees it."""
+    if got[0] not in CLEARED:
+        return got
+    looks = f"{got[2]} ({got[1]})"
+    if not sources_ok:
+        return "cannot-tell", "source-unread", "the CVE list, so a change to this record may be missing", None
+    if got[1] == "errata-installed" or rule["scheme"] == "rpm" and (fact.get("statement") or {}).get("state") == "not-affected":
+        return got  # the vendor's own security data, whoever wrote the CVE record
+    if fact.get("assigner") not in rule["assigners"] or got[1] == "vendor-says-so" and rule.get("by_vendor") == "no":
+        return "cannot-tell", "not-vendor-record", f"{looks}, written by {fact.get('assigner')}", got[3]
+    if got[1] in COMPARED:
+        if not rule.get("tested"):
+            return "cannot-tell", "rule-untested", looks, got[3]
+        if rule.get("default_affected") != "ok" and any(r.get("defaultStatus") == "affected" for r in fact["affected"]):
+            return "cannot-tell", "default-affected", looks, got[3]
+    if got[1] != "vendor-says-so":  # the vendor's word for the whole product needs no version
+        stated = _day(component.get("version_as_of"))
+        if stated is None or not 0 <= (today - stated).days <= OLD_DAYS:
+            return "cannot-tell", "version-old", f"stated on {component.get('version_as_of') or 'no date'}, {looks}", got[3]
+    return got
+
+
+def _advised(cve: str, ours: str, rule: dict) -> str:
+    """The fix of our branch that somebody read in the vendor's advisory (`corrected` in the naming table), or ""."""
+    fixes = [line.split(" | ")[1] for line in rule.get("corrected") or () if line.startswith(cve + " | ")]
+    v = parse(rule["scheme"], ours) if fixes else None
+    own = [f for f in fixes if v and parse(rule["scheme"], f)[:int(rule["branch"])] == v[:int(rule["branch"])]]
+    return max(own, key=lambda f: parse(rule["scheme"], f)) if own else ""
+
+
+def _corrected(fact: dict, ours: str, rule: dict, got: tuple) -> tuple:
+    """The naming table knows records whose fix the vendor moved later without changing the record."""
+    fix = _advised(fact["cve"], ours, rule)
+    if not fix:
+        return got
+    v = parse(rule["scheme"], ours)
+    if got[0] in CLEARED and lt(v, parse(rule["scheme"], fix)):
+        return "cannot-tell", "record-outdated", f"the record says {got[3]}, the vendor {fix}", fix
+    return (*got[:3], fix) if got[3] else got
+
+
+def _beside(fact: dict, got: tuple) -> tuple:
+    """A record that also names a part of the product, or something with a similar name, clears nothing."""
+    if got[0] not in CLEARED or not fact.get("beside"):
+        return got
+    kind = "part" if any(b["kind"] == "part" for b in fact["beside"]) else "like"
+    names = sorted({str(b["product"]) if kind == "part" else f"{b['vendor']} | {b['product']}" for b in fact["beside"] if b["kind"] == kind})
+    return "cannot-tell", "bundled-part" if kind == "part" else "name-unconfirmed", "; ".join(names)[:120], got[3]
+
+
+def _worst(results: list[tuple]) -> tuple:
+    return min(results, key=lambda r: ANSWERS.index(r[0]))
+
+
+def more_than_update(cve: str, rule: dict) -> tuple[str, str]:
+    """(what the vendor asks for besides the update, its advisory), from the naming table. It is as complete as somebody made it."""
+    line = next((x for x in rule.get("more_than_update") or () if x.startswith(cve + " | ")), "")
+    return tuple(line.split(" | ")[1:3]) if line else ("", "")
+
+
+def compute_each(fact: dict, component: dict, rule: dict, today: date, sources_ok: bool = True) -> list[tuple]:
+    """[(version, answer, reason, detail, fix)], one for each configured version, without a person's answer."""
+    versions = component.get("versions") or []
+    one = lambda *got: [(versions[0] if len(versions) == 1 else "", *got)]  # noqa: E731
+    if fact.get("unread"):
+        return one("cannot-tell", "source-unread", "the changed CVE record", None)
+    if fact["match"] in ("like", "text"):
+        named = sorted({f"{r.get('vendor')} | {r.get('product')}" for r in fact["affected"]})
+        return one("cannot-tell", "name-unconfirmed", "; ".join(named)[:120] or "no product name, the text mentions it", None)
+    if versions and versions[0] in SELF_MANAGED:
+        return one("cannot-tell", SELF_MANAGED[versions[0]], "", None)
+    if fact["match"] == "part":
+        return one("cannot-tell", "bundled-part", ", ".join(sorted({r["product"] for r in fact["affected"]}))[:120], None)
+    asks, page = more_than_update(fact["cve"], rule)
+    more = lambda got: ("cannot-tell", "more-than-update", f"{asks} {page}", got[3]) if asks and got[0] == "fixed-installed" else got  # noqa: E731
+    if rule["scheme"] == "rpm":
+        return one(*more(_beside(fact, _guard(_by_package(fact, component, rule, today), fact, component, rule, today, sources_ok))))
+    if not versions:
+        return one("cannot-tell", "version-missing", "", None)
+    out = []
+    for ours in versions:
+        if _HOTPATCH.search(ours):
+            out.append((ours, "cannot-tell", "hotpatch-build", ours, None))
+            continue
+        got = _beside(fact, _corrected(fact, ours, rule, _worst([
+            _guard(_by_version(row, ours, rule), {**fact, "affected": [row]}, component, rule, today, sources_ok) for row in fact["affected"]])))
+        out.append((ours, *more(got)))
+    return out
+
+
+def compute(fact: dict, component: dict, rule: dict, today: date, sources_ok: bool = True) -> tuple:
+    """(answer, reason, detail, fix) of the worst configured version, without a person's answer."""
+    return _worst([r[1:] for r in compute_each(fact, component, rule, today, sources_ok)])
+
+
+def second_reader(fact: dict, version: str, rule: dict) -> str:
+    """What speaks against clearing one version, read by code of its own."""
+    return rb.contradiction(fact["affected"], fact.get("beside") or [], version, int(rule["branch"]),
+                            own_only=rule.get("overlap") == "own-branch", hotfixes=rule["scheme"] == "panos")
+
+
+def _reread(fact: dict, each: list[tuple], rule: dict) -> list[tuple]:
+    """Every version a CVE record clears, by its range or by its word for all versions, is read a second time."""
+    out = []
+    for version, *got in each:
+        read = got[1] in COMPARED or got[1] == "vendor-says-so" and rule["scheme"] != "rpm"
+        against = second_reader(fact, version, rule) if read else ""
+        out.append((version, "cannot-tell", "readers-disagree", f"{got[2]}, but {against}", got[3]) if against else (version, *got))
+    return out
+
+
+# CISA BOD 26-04, table 1: (faces the internet, exploited, automatable, total impact) -> deadline
+CISA_TABLE = {
+    "YYYT": "3 days, with a check for traces", "YYYP": "3 days", "YYNT": "3 days, with a check for traces", "YYNP": "14 days",
+    "YNYT": "3 days", "YNYP": "14 days", "YNNT": "14 days", "YNNP": "60 days",
+    "NYYT": "3 days, with a check for traces", "NYYP": "14 days", "NYNT": "14 days", "NYNP": "14 days",
+    "NNYT": "60 days", "NNYP": "60 days", "NNNT": "next upgrade", "NNNP": "next upgrade"}
+DEADLINES = ("3 days, with a check for traces", "3 days", "14 days", "60 days", "next upgrade", "")
+URGENT_WORDS = ("exploited", "kev", "exposed", "automatable", "total", "high-criticality")
+URGENT_DEFAULT = ("exploited", "exposed + automatable + total")
+
+
+def severity(fact: dict, entry_exploited: bool = False) -> dict:
+    """What public records say about the flaw itself. `basis`: `cisa`, or `vector` when CISA has
+    not assessed it yet. A missing flag never means no: `exploited` is None when nothing says yes
+    and the KEV catalogue could not be read."""
+    ssvc, vectors = fact.get("ssvc") or {}, " ".join(v for _, v in fact.get("cvss") or [] if v)
+    says = [w for w, yes in (("KEV " + str(fact.get("kev")), fact.get("kev")),
+                             ("CISA: active", ssvc.get("exploitation") == "active"), ("entry", entry_exploited)) if yes]
+    out = {"exploited": True if says else None if fact.get("kev") is None else False, "exploited_by": says, "kev": bool(fact.get("kev"))}
+    if ssvc.get("automatable") and ssvc.get("impact"):
+        return {**out, "automatable": ssvc["automatable"] == "yes", "total": ssvc["impact"] == "total", "basis": "cisa"}
+    if vectors:
+        return {**out, "automatable": re.search(r"AV:N/AC:L/(AT:N/)?PR:N/UI:N", vectors) is not None,
+                "total": re.search(r"/C:H/I:H/A:H|VC:H/VI:H/VA:H", vectors) is not None, "basis": "vector"}
+    return {**out, "automatable": False, "total": False, "basis": "none"}
+
+
+def priority(answer: str, sev: dict, component: dict, urgent=URGENT_DEFAULT, deadline: str = "cisa") -> tuple[str, str]:
+    """(class, deadline). Classes: urgent, update (affected), question (cannot-tell), none."""
+    if answer in CLEARED:
+        return "none", ""
+    exposed = component.get("exposure") == "internet-facing"
+    facts = {"exploited": sev["exploited"] is True, "kev": sev["kev"], "exposed": exposed, "automatable": sev["automatable"],
+             "total": sev["total"], "high-criticality": component.get("criticality") == "high"}
+    due = "" if deadline == "none" else CISA_TABLE["".join((
+        "Y" if exposed else "N", "Y" if facts["exploited"] else "N", "Y" if facts["automatable"] else "N", "T" if facts["total"] else "P"))]
+    if any(all(facts[w.strip()] for w in line.split("+")) for line in urgent or URGENT_DEFAULT):
+        return "urgent", due
+    return ("update" if answer == "affected" else "question"), due
+
+
+def evaluate(fact: dict, component: dict, rule: dict, today: date, *, answers=(), sources_ok: bool = True,
+             policy: dict | None = None, entry_exploited: bool = False) -> dict:
+    """One row of the layer: one CVE for one product of the profile."""
+    policy = policy or {}
+    each = _reread(fact, compute_each(fact, component, rule, today, sources_ok), rule)
+    answer, reason, detail, fix = _worst([r[1:] for r in each])
+    out = {"cve": fact["cve"], "component": component["name"], "product": component["key"]}
+    person = next((a for a in answers if a["cve"] == fact["cve"] and a["component"] == component["name"]
+                   and (_day(a["review_by"]) or date.min) >= today), None)
+    if person:
+        out["computed"] = f"{answer} ({reason})"
+        each, answer, reason, detail = [], person["answer"], "answered-by-person", f"{person['date']}, until {person['review_by']}: {person['reason']}"
+    sev = severity(fact, entry_exploited)
+    cls, due = priority(answer, sev, component, policy.get("urgent"), policy.get("deadline") or "cisa")
+    notes = []
+    stated = _day(component.get("version_as_of"))
+    if component.get("versions") and component["versions"][0] not in SELF_MANAGED and stated and (today - stated).days > NOTE_DAYS:
+        notes.append(f"version stated {(today - stated).days} days ago")
+    if answer == "affected" and rule.get("note"):
+        notes.append(rule["note"])
+    if answer == "fixed-installed":
+        notes.append(FIXED_NOTE)
+    asks, page = more_than_update(fact["cve"], rule)
+    if asks and reason != "more-than-update":
+        notes.append(f"the vendor asks for more than the update: {asks} {page}")
+    if sev["basis"] == "vector" and cls != "none":
+        notes.append("automatable and impact read from the vendor's vector, CISA has not assessed it")
+    if fact["match"] == "text":
+        source = "title and description"
+    elif reason in ("no-fix-if-installed", "errata-installed", "erratum-after-patch-date", "vendor-investigates") or \
+            reason == "vendor-says-so" and (fact.get("statement") or {}).get("state") == "not-affected":
+        source = f"Red Hat security data, read {fact['statement'].get('read', '')}"
+    else:
+        source = ", ".join(sorted({r["at"] for r in fact["affected"]})) + f", written by {fact.get('assigner')}"
+    return {**out, "answer": answer, "reason": reason, "detail": detail, "fix": fix, "class": cls, "deadline": due,
+            "evidence": f"CVE record {fact['cve']}, {source}" if not source.startswith("Red Hat") else source, "severity": sev, "notes": notes,
+            "versions": [dict(zip(("version", "answer", "reason", "detail", "fix"), r)) for r in each],
+            # Somebody exploits it, and only a comparison cleared it: a person reads the advisory once.
+            "confirm": answer == "fixed-installed" and sev["exploited"] is True and not all(_advised(fact["cve"], r[0], rule) for r in each)}

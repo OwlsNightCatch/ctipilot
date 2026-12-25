@@ -56,8 +56,7 @@ def _day(now) -> date:
 
 
 def _all_rules(profile: dict | None = None) -> list[dict]:
-    profile = cp.load_profile() if profile is None else profile
-    return cp.validate_scope_exclusions(profile.get("scope_exclusions"))
+    return cp.load_scope_exclusions() if profile is None else cp.validate_scope_exclusions(profile.get("scope_exclusions"))
 
 
 def load_rules(profile: dict | None = None, now=None) -> list[dict]:
@@ -71,7 +70,7 @@ def load_attack_surface(profile: dict | None = None) -> dict:
     """`{reviewed, components, suppliers, services}`. A profile that
     still fills watchlist.products or watchlist.suppliers yields those rows, a
     component then without a class. The site shows all of it."""
-    profile = cp.load_profile() if profile is None else profile
+    profile = cp.load_surface() if profile is None else profile
     surface = cp.validate_attack_surface(profile.get("attack_surface"), cp.load_product_classes())
     if not any(surface[k] for k in ("components", "suppliers", "services")):
         wl = profile.get("watchlist") or {}

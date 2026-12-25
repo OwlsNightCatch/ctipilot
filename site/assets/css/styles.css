@@ -46,11 +46,6 @@
      however their borders differ. */
   --card-radius:  12px;
   --card-pad:     18px;
-  /* Live-timeline rail: the stamp gutter and the gap to the finding text.
-     The dividers, the rows and the feed's footer controls all derive from
-     these two, so nothing can drift off the rail. */
-  --rail-w:       96px;
-  --rail-gap:     22px;
   --topbar-h:     56px;
   /* RGB triples for translucent accent/info fills (badges, focus rings,
      callouts, chart SVGs). Kept in sync with --accent / --info above. */
@@ -127,14 +122,10 @@
 }
 :root[data-font="dyslexic"] body { letter-spacing: 0.008em; word-spacing: 0.05em; }
 :root[data-font="dyslexic"] p,
-:root[data-font="dyslexic"] .tl-body p,
 :root[data-font="dyslexic"] .ebody p,
-:root[data-font="dyslexic"] .vsub,
-:root[data-font="dyslexic"] .chg-s { line-height: 1.9; }
-:root[data-density="comfortable"] .tl-body p,
+:root[data-font="dyslexic"] .vsub { line-height: 1.9; }
 :root[data-density="comfortable"] .ebody p,
-:root[data-density="comfortable"] .vsub,
-:root[data-density="comfortable"] .chg-s { line-height: 1.95; }
+:root[data-density="comfortable"] .vsub { line-height: 1.95; }
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.001ms !important;
@@ -705,27 +696,11 @@ body.reading .main { padding-top: 2.2rem; }
 }
 .vsub { font-size: 16px; line-height: 1.6; color: var(--text-soft); margin: 12px 0 0; max-width: 620px; }
 
-/* ── live brief head ────────────────────────────────────────────────
-   The landing page leads with the findings, so the head is one quiet
-   line: what this is, whether it is live, and the reading window. */
-/* NOT `.briefhead` — that class is the day page's date-nav row, and reusing
-   the name silently handed this block that row's flex rules. */
-.livehead {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 8px 14px; flex-wrap: wrap; margin: 0 0 18px;
-}
-/* `.view h1` sets a display-sized clamp for editorial pages; the landing
-   h1 is a label, so it opts out explicitly. */
-.view h1.livehead-h {
-  margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.015em;
-  color: var(--text); line-height: 1.25;
-}
 .briefstat {
   display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap;
   margin-top: 8px;
 }
-.briefstat .rf { padding: 4px 9px; }
-.briefstat .rf select { font-size: 11.5px; }
+
 .livedot { position: relative; display: inline-grid; place-items: center; width: 9px; height: 9px; }
 .livedot i { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); display: block; }
 .livedot em { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); animation: ctiPing 1.9s ease-out infinite; }
@@ -735,11 +710,6 @@ body.reading .main { padding-top: 2.2rem; }
 .livedot.is-stale em { display: none; }
 .live-updated { font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
 .briefstat .live-updated { margin-right: auto; }
-
-/* ── feed head + filters ────────────────────────────────────────── */
-.feedhead { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 2px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-.feedhead h2 { margin: 0; font-size: 14px; font-family: var(--mono); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-soft); border: 0; }
-.feedhead-tools { display: flex; align-items: center; gap: 12px; }
 
 .ftoolrow { display: flex; justify-content: flex-end; margin-top: 20px; }
 .ftoggle { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; padding: 5px 11px; border-radius: 8px; cursor: pointer; transition: all 0.12s; }
@@ -762,43 +732,6 @@ body.reading .main { padding-top: 2.2rem; }
 .filterbar.inline { max-height: 0; opacity: 0; margin: 0; border: 1px solid transparent; border-radius: 12px; background: var(--bg-elev); transition: max-height 0.22s ease, opacity 0.18s ease, margin 0.22s ease, border-color 0.18s ease; }
 .filterbar.inline.open { max-height: 360px; opacity: 1; margin: 10px 0 14px; border-color: var(--border); }
 .filterbar.inline .filterbar-in { padding: 12px 15px; gap: 14px; }
-
-/* ── window control (the reading-window <select>) ───────────────── */
-.rf { display: inline-flex; align-items: center; gap: 7px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 8px; padding: 6px 11px; font-family: var(--mono); font-size: 12px; color: var(--text); cursor: pointer; }
-.rf svg { color: var(--text-muted); }
-
-.rf select { background: transparent; border: 0; color: var(--text); font: inherit; font-family: var(--mono); font-size: 12px; cursor: pointer; outline: none; }
-/* The select draws no outline of its own, so its pill shows keyboard focus. */
-.rf:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-.rf:has(select:focus:not(:focus-visible)) { outline: none; }
-
-/* ── timeline (live rolling brief) ──────────────────────────────── */
-.tl-item, .tl-run { display: grid; grid-template-columns: var(--rail-w) 1fr; }
-.tl-rail { position: relative; border-right: 2px solid var(--border); padding: 0 16px 30px 0; text-align: right; }
-.tl-rail .time { font-family: var(--mono); font-size: 11px; color: var(--text); display: block; }
-.tl-rail .time .d, .tl-rail .time .t { display: block; }
-.tl-rail .time .t { color: var(--text-soft); }
-.tl-rail .flag { font-family: var(--mono); font-size: 9px; font-weight: 600; display: block; margin-top: 3px; }
-.tl-node { position: absolute; right: -7px; top: 4px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--bg); background: var(--text-muted); }
-.tl-body { padding: 0 0 30px var(--rail-gap); min-width: 0; cursor: pointer; text-decoration: none; display: block; }
-.tl-body:hover { text-decoration: none; }
-.tl-body h3 { margin: 0 0 7px; font-size: 19px; line-height: 1.3; font-weight: 700; letter-spacing: -0.015em; color: var(--text); transition: color 0.12s; border: 0; }
-.tl-body:hover h3 { color: var(--accent-soft); }
-.tl-body p { margin: 0; font-size: 15px; line-height: 1.62; color: var(--text-soft); }
-.tl-run .rail-e { border-right: 2px solid var(--border); }
-.tl-run .run-h { padding: 0 0 16px var(--rail-gap); display: flex; align-items: center; gap: 10px; }
-.tl-run .run-h .rl { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--text); }
-/* linked run label (→ /runs/<run-id>/): identical rendering to the plain
-   span; affordance only on hover/focus so the timeline's look is unchanged */
-.tl-run .run-h a.rl { text-decoration: none; }
-.tl-run .run-h a.rl:hover, .tl-run .run-h a.rl:focus-visible { color: var(--accent-soft); text-decoration: underline; }
-.tl-run .run-h .rg { font-family: var(--mono); font-size: 10.5px; color: var(--text-muted); }
-.runnode { position: absolute; right: -6px; top: 3px; width: 10px; height: 10px; border-radius: 2px; background: var(--text-muted); border: 2px solid var(--bg); }
-/* The rail ends with the feed, so let it fade rather than stop mid-air. */
-#brief-timeline > :last-child .tl-rail {
-  border-right-color: transparent;
-  background: linear-gradient(to bottom, var(--border), transparent) right top / 2px 100% no-repeat;
-}
 
 .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; align-items: center; }
 .b { font-family: var(--mono); font-size: 10.5px; padding: 2px 8px; border-radius: 5px; border: 1px solid var(--border); color: var(--text-soft); background: var(--bg-elev-2); text-decoration: none; }
@@ -831,12 +764,11 @@ a.b:hover { border-color: var(--accent-soft); color: var(--text); text-decoratio
 .prov .refs { margin-left: auto; color: var(--link); text-decoration: none; cursor: pointer; }
 .prov .refs:hover { text-decoration: underline; }
 
-.loadmore { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 26px 0 0; margin-left: calc(var(--rail-w) + var(--rail-gap)); font-family: var(--mono); font-size: 12px; color: var(--text-muted); }
+.loadmore { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 26px 0 0; font-family: var(--mono); font-size: 12px; color: var(--text-muted); }
 .loadmore .sp { width: 13px; height: 13px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: ctiSpin 0.8s linear infinite; }
 .loadmore.end a { color: var(--link); text-decoration: none; cursor: pointer; }
-.loadbtn { display: inline-flex; align-items: center; gap: 9px; margin: 26px 0 0 calc(var(--rail-w) + var(--rail-gap)); padding: 12px 20px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; color: var(--text-soft); font-family: var(--mono); font-size: 12.5px; font-weight: 600; cursor: pointer; transition: border-color 0.12s, color 0.12s; user-select: none; }
+.loadbtn { display: inline-flex; align-items: center; gap: 9px; margin: 26px 0 0; padding: 12px 20px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; color: var(--text-soft); font-family: var(--mono); font-size: 12.5px; font-weight: 600; cursor: pointer; transition: border-color 0.12s, color 0.12s; user-select: none; }
 .loadbtn:hover { border-color: var(--accent); color: var(--text); }
-.loadbtn .plus { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--bg-elev-2); color: var(--accent-soft); font-size: 13px; }
 
 /* ── editorial section + finding (daily brief) ─────────────────── */
 .view h2.sect, .sect { display: flex; align-items: center; gap: 13px; margin: 58px 0 8px; padding-bottom: 13px; border-bottom: 2px solid var(--border); font-weight: 400; }
@@ -845,10 +777,6 @@ a.b:hover { border-color: var(--accent-soft); color: var(--text); text-decoratio
 .sect .c { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
 
 .finding { padding: 26px 0; border-bottom: 1px solid var(--border-soft); }
-.finding.lead { border-left: 2px solid var(--accent); padding-left: 20px; margin-left: -22px; }
-/* The hanging accent rule needs a gutter to hang into; below ~900px the
-   page padding is narrower than the hang and the rule fell off-screen. */
-@media (max-width: 900px) { .finding.lead { margin-left: 0; padding-left: 14px; } }
 
 .f-h { font-size: 23px; line-height: 1.26; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 12px; color: var(--text); border: 0; }
 .f-h a { color: inherit; text-decoration: none; transition: color 0.12s; }
@@ -889,41 +817,9 @@ a.b:hover { border-color: var(--accent-soft); color: var(--text); text-decoratio
 .back { display: inline-flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 12px; color: var(--text-muted); text-decoration: none; cursor: pointer; margin-bottom: 22px; }
 .back:hover { color: var(--text); text-decoration: none; }
 .view h1.etitle { font-size: clamp(1.5rem, 1.15rem + 1.5vw, 2rem); line-height: 1.14; font-weight: 700; letter-spacing: -0.03em; margin: 12px 0 0; color: var(--text); }
-/* The ONE line under the title: the stamps a reader dates the finding by,
-   and the share control. Every other fact is labelled in the rail, so this
-   row can never grow back into the mono soup it used to be. */
-.emeta {
-  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  margin: 18px 0 0; max-width: var(--entry-col, 100%);
-  font-family: var(--mono); font-size: 12px;
-  color: var(--text-muted);
-}
-.emeta__stamps { display: flex; align-items: center; gap: 13px; flex-wrap: wrap; }
-/* Separators trail their own item (::after, never ::before): a wrapped row
-   must never open with a lone dot masquerading as a bullet. */
-.emeta__stamps > :not(:last-child)::after {
-  content: "·"; color: var(--border); margin-left: 13px;
-}
-.emeta .share { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; background: var(--bg-elev-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; color: var(--text); font-family: var(--mono); font-size: 12px; cursor: pointer; }
-.emeta .share:hover { border-color: var(--accent); color: var(--accent-soft); }
-/* "Copy for ticket" sits right after "Copy link": only the first button
-   takes the free space, the gap keeps them a pair. */
-.emeta .share + .share { margin-left: 0; }
-/* The entry's own one-line lede (its headline). The stored `summary` is
-   deliberately NOT repeated here: the reader just read it on the page that
-   linked to this one. */
-.elede {
-  /* Same measure as the reading column below it, so the lede and the
-     analysis share one left AND right edge instead of ragging apart. */
-  margin: 15px 0 0; max-width: var(--entry-col, 100%);
-  font-size: 16.5px; line-height: 1.6; font-weight: 600;
-  color: var(--text-soft);
-}
+
 .ebody { margin-top: 26px; }
-/* Inside the Analysis section the heading already provides the gap. */
-.esec--analysis .ebody { margin-top: 0; }
-.esec--analysis .ebody h3 { font-size: 18px; font-weight: 700; margin: 26px 0 10px; color: var(--text); }
-.esec--analysis .ebody h4 { font-size: 15.5px; font-weight: 700; margin: 20px 0 8px; color: var(--text-soft); }
+
 .ebody > p { font-size: 17px; line-height: 1.78; color: var(--text-soft); margin: 0 0 16px; }
 a.cite-rep { font-style: italic; }
 .ebody .cve:not(.b) { font-family: var(--mono); font-size: 15px; color: var(--info); }
@@ -944,16 +840,7 @@ a.cite-rep { font-style: italic; }
   margin: 0 0 12px; padding-bottom: 8px;
   border: 0; border-bottom: 1px solid var(--border-soft);
 }
-.esec-n {
-  font-size: 10px; font-weight: 600; letter-spacing: 0.04em;
-  color: var(--text-muted); background: var(--bg-elev-2);
-  border: 1px solid var(--border); border-radius: 999px; padding: 1px 7px;
-}
-.srclist { display: flex; flex-direction: column; gap: 8px; }
-.src { display: flex; align-items: center; gap: 10px; text-decoration: none; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 9px; padding: 11px 14px; color: var(--text); font-size: 14px; }
-.src:hover { border-color: var(--accent); text-decoration: none; }
-.src .role { margin-left: auto; font-family: var(--mono); font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
-.src .arw { color: var(--link); }
+
 .echips { display: flex; gap: 7px; flex-wrap: wrap; }
 /* A chip never exceeds its container and always breaks inside a long name
    rather than spilling out of its own border. */
@@ -976,7 +863,7 @@ a.cite-rep { font-style: italic; }
 /* Entry bodies are generated Markdown (bare <p>/<ul>/<h*>/<blockquote>/
    <pre>/<table>). Scope typography to the reading containers + a generic
    .prose (static docs). */
-.prose, .finding, .ebody, .tl-body { min-width: 0; }
+.prose, .finding, .ebody { min-width: 0; }
 .prose > :first-child, .ebody > :first-child, .finding > *:first-child { margin-top: 0; }
 .prose p { font-size: 16px; line-height: 1.72; color: var(--text-soft); margin: 0 0 14px; max-width: 640px; }
 .prose h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 34px 0 12px; color: var(--text); border: 0; }
@@ -987,7 +874,7 @@ a.cite-rep { font-style: italic; }
 }
 .prose li, .ebody li, .finding li { margin: 6px 0; }
 .prose li::marker, .ebody li::marker, .finding li::marker { color: var(--text-muted); }
-.prose a, .ebody a, .finding a, .tl-body a { color: var(--link); }
+.prose a, .ebody a, .finding a { color: var(--link); }
 .prose strong, .ebody strong, .finding strong { color: var(--text); font-weight: 600; }
 .prose blockquote, .ebody blockquote, .finding blockquote {
   margin: 16px 0; padding: 2px 0 2px 16px; border-left: 3px solid var(--border);
@@ -1039,17 +926,9 @@ a.cite-rep { font-style: italic; }
   .ebody > p { font-size: 16px; }
   .sect { margin: 40px 0 6px; }
   .sect .t { font-size: 19px; }
-  .tl-item, .tl-run { grid-template-columns: 16px 1fr; }
-  .tl-rail { padding: 0; }
-  .tl-rail .time, .tl-rail .flag { display: none; }
-  .tl-node { right: -7px; top: 3px; width: 11px; height: 11px; }
-  .runnode { right: -6px; }
-  .tl-body { padding: 0 0 26px 16px; }
-  .tl-run .run-h { padding: 0 0 14px 16px; }
-  .tl-body h3 { font-size: 18px; }
-  .tl-body p { font-size: 14.5px; }
+
   .loadmore, .loadbtn { margin-left: 16px; }
-  .feedhead h2 { font-size: 12px; }
+
   .arc { flex-wrap: wrap; }
   .arc .arc-d { flex-basis: 100%; margin-bottom: 2px; }
   .arc .arc-c { margin-left: 0; }
@@ -1083,7 +962,6 @@ a.cite-rep { font-style: italic; }
 
 /* ── small utilities ────────────────────────────────────────────── */
 
-.row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
 
 .muted { color: var(--text-muted); }
 .mono { font-family: var(--mono); }
@@ -1429,54 +1307,6 @@ button.chip[aria-pressed="true"] {
 .action-list__body > :last-child { margin-bottom: 0; }
 .action-list__item .item-footer { margin-top: 0.5rem; }
 
-/* Action → finding link: a compact pill on its OWN line under each action,
-   so the reader sees at a glance which finding the action came from and can
-   jump to it. Short label (CVE id, else truncated title) keeps it tidy. */
-.action-ref {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  max-width: 100%;
-  margin-top: 0.45rem;
-  padding: 0.22rem 0.6rem 0.22rem 0.5rem;
-  border: 1px solid var(--border-soft);
-  border-radius: 999px;
-  background: var(--bg-elev-2);
-  font-size: 0.76rem;
-  line-height: 1.3;
-  color: var(--text-soft);
-  text-decoration: none;
-  transition: background 0.12s linear, color 0.12s linear, border-color 0.12s linear;
-}
-.action-ref:hover {
-  background: var(--bg-elev);
-  border-color: var(--accent-soft);
-  color: var(--text);
-  text-decoration: none;
-}
-.action-ref__tag {
-  flex: 0 0 auto;
-  font-family: var(--mono);
-  font-size: 0.6rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-  padding: 0.05rem 0.4rem;
-  border-radius: 999px;
-  background: var(--bg);
-  border: 1px solid var(--border-soft);
-}
-.action-ref__label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 500;
-}
-.action-ref__go { flex: 0 0 auto; color: var(--accent-soft); font-weight: 700; }
-@media (hover: none) { .action-ref { padding-top: 0.35rem; padding-bottom: 0.35rem; } }
-
 /* Mobile narrowing: tighten the topbar so search + brand + actions fit. */
 @media (max-width: 639px) {
 
@@ -1484,57 +1314,13 @@ button.chip[aria-pressed="true"] {
 
 }
 
-/* ── site note (what this is) ───────────────────────────────────────
-   The positioning copy. It sits at the FOOT of the landing page: a
-   reader who came for the threat picture gets the threat picture, and
-   a reader who wants to know what they are reading finds it below. */
-.sitenote {
-  margin-top: 44px; padding-top: 26px;
-  border-top: 1px solid var(--border-soft);
-}
-.view h2.sitenote-h {
-  margin: 8px 0 0; font-size: 24px; line-height: 1.2; font-weight: 700;
-  letter-spacing: -0.025em; color: var(--text); border: 0; padding: 0;
-}
-.sitenote-p {
-  font-size: 15px; line-height: 1.65; color: var(--text-soft);
-  margin: 12px 0 0; max-width: 62ch;
-}
-.sitenote-p--how { font-size: 14px; color: var(--text-muted); }
-.sitenote-p a { color: var(--link); text-decoration: none; white-space: nowrap; }
-.sitenote-p a:hover { text-decoration: underline; }
-
-/* ── landing: knowledge-base explore band + machine endpoints ───── */
-.explore { margin-top: 56px; border-top: 1px solid var(--border-soft); padding-top: 30px; }
-.explore .section-head { margin-top: 0; }
 .machine-line { margin-top: 18px; font-size: 12.5px; color: var(--text-muted); line-height: 1.9; }
 .machine-line a { color: var(--link); text-decoration: none; }
 .machine-line a:hover { text-decoration: underline; }
 .machine-line .mono { font-size: 11.5px; }
 
-
 /* ── /changes/ — the store-wide changelog ───────────────────────── */
 .chg-day { margin-top: 34px; }
-.chg-list { list-style: none; margin: 6px 0 0; padding: 0; }
-.chg {
-  display: grid; grid-template-columns: auto auto 1fr;
-  column-gap: 12px; row-gap: 2px; align-items: baseline;
-  padding: 13px 0; border-top: 1px solid var(--border-soft);
-  font-size: 13.5px;
-}
-.chg-badge { text-decoration: none; }
-.chg-t { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
-.chg-b { min-width: 0; }
-.chg-e { display: block; font-size: 14.5px; font-weight: 600; color: var(--text); text-decoration: none; }
-.chg-e:hover { color: var(--accent-soft); }
-.chg-s { margin: 3px 0 0; color: var(--text-soft); line-height: 1.55; }
-.chg-meta { margin: 6px 0 0; }
-.chg-run { font-size: 11px; color: var(--text-muted); text-decoration: none; white-space: nowrap; }
-.chg-run:hover { color: var(--link); }
-@media (max-width: 640px) {
-  .chg { grid-template-columns: auto 1fr; }
-  .chg-b { grid-column: 1 / -1; }
-}
 
 /* ─────────────────────────────────────────────────────────────────
    Ops dashboard
@@ -2088,53 +1874,6 @@ button.chip[aria-pressed="true"] {
 }
 .ops-runs-table td .mono { font-size: 0.78rem; }
 .ops-runs-table .ops-pill { font-size: 0.7rem; }
-
-/* ─────────────────────────────────────────────────────────────────
-   Embedded items inside CVE / Topic detail pages
-   The CVE and Topic pages used to show only a list of brief
-   appearances (date + brief title). Now we embed the full body of
-   every item whose footer matches the CVE id or whose heading/body
-   matches the topic phrase, so a reader hitting `/cves/CVE-…/`
-   sees the actual analysis without an extra hop.
-   ───────────────────────────────────────────────────────────────── */
-
-.embedded-items {
-  display: flex;
-  flex-direction: column;
-  gap: 1.1rem;
-  margin-top: 0.4rem;
-}
-.embedded-item {
-  background: var(--bg-elev);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius);
-  padding: 1rem 1.1rem 1.1rem;
-}
-.embedded-item__head {
-  margin-bottom: 0.5rem;
-}
-
-.embedded-item__lineage {
-  margin: 0;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-}
-.embedded-item__lineage a { color: var(--text-soft); }
-.embedded-item__lineage a:hover { color: var(--accent-soft); text-decoration: none; }
-.embedded-item__permalink { white-space: nowrap; }
-.embedded-item__body {
-  margin-top: 0.45rem;
-  font-size: 0.93rem;
-}
-/* Slight body-text dedensification — the parent CVE / Topic page sets a
-   smaller content width, so the standard brief-prose paragraph spacing
-   would feel airy here. */
-.embedded-item__body > p { margin: 0.55rem 0; }
-.embedded-item__body > p:first-child { margin-top: 0; }
-.embedded-item__body > p:last-child { margin-bottom: 0.4rem; }
-/* Per-item footer rendered through render_footer_html — same DOM as
-   inside a brief, but tighter top margin so it hugs the body. */
-.embedded-item .item-footer { margin-top: 0.6rem; }
 
 /* ─────────────────────────────────────────────────────────────────
    Entity-page chart cards (CVE / actor / campaign / incident / …).
@@ -2987,17 +2726,7 @@ body::after {
 .callout--caveat .callout__label { color: var(--text-muted); }
 .callout--detection .callout__label { color: var(--ok); }
 .callout--exposure .callout__label { color: var(--info); }
-/* The immediate-action block leads the entry permalink: the task on its
-   own line above the reasoning, so a reader who stops there still knows
-   what to do. It carries no quote and no self-link — the Cited-evidence
-   section owns the quotes, and the page cannot link to itself. Its top
-   margin is the header's to give (see `.ehead`), so the gap under the
-   dateline is identical whether this block is there or not. */
-.immediate-action__t {
-  margin: 0; font-size: 1rem; line-height: 1.5; color: var(--text);
-}
-.immediate-action .callout__body > p { margin: 0; }
-.immediate-action .callout__body > p + p { margin-top: 0.5rem; color: var(--text-soft); }
+
 .callout__body { color: var(--text); }
 .callout__body code,
 .callout__body strong {
@@ -3528,14 +3257,8 @@ a.runs-row__run:hover .runs-row__kind {
 
 /* Headings are text-coloured links (not link-blue), accent on hover — so the
    link highlighting never fights the design. */
-.f-h a, .tl-title a { color: var(--text); text-decoration: none; transition: color 0.12s linear; }
-.f-h a:hover, .tl-title a:hover { color: var(--accent-soft); text-decoration: none; }
-
-/* Timeline body is a <div> now (headline + CVE badge + sources are each
-   independently clickable); the title carries the link. */
-.tl-title { margin: 0 0 7px; font-size: 19px; line-height: 1.3; font-weight: 700; letter-spacing: -0.015em; border: 0; }
-.tl-item .tl-body { cursor: default; }
-.tl-item .tl-body p { margin: 0; font-size: 15px; line-height: 1.62; color: var(--text-soft); }
+.f-h a { color: var(--text); text-decoration: none; transition: color 0.12s linear; }
+.f-h a:hover { color: var(--accent-soft); text-decoration: none; }
 
 /* CVE badge is a link. */
 a.b.cve:hover { border-color: var(--info); color: var(--info); text-decoration: none; }
@@ -3547,19 +3270,10 @@ a.b.cve:hover { border-color: var(--info); color: var(--info); text-decoration: 
 .f-sources a:hover { text-decoration: underline; }
 .f-sources .src-closed { color: var(--text-soft); }
 
-/* Live: "Latest findings" as a clear, well-separated section heading. */
-.feedhead--section { margin-top: 34px; }
-.feedhead-title { margin: 0; }
-
-/* Quiet (0-finding) run divider reads muted. Needs the same specificity as
-   `.tl-run .run-h .rl` above, which sets the loud default. */
-.tl-run--quiet .run-h .rl { color: var(--text-muted); font-weight: 500; }
-
 @media (max-width: 860px) {
-  .feedhead { gap: 10px; align-items: center; }
-  .feedhead--section { flex-wrap: nowrap; }
+
   .f-sources { font-size: 11px; }
-  .tl-title { font-size: 18px; }
+
 }
 
 /* ── collapsible verification block (day-page foot) ─────────────── */
@@ -3697,7 +3411,7 @@ a.atk-cell:hover { border-color: var(--accent); text-decoration: none; }
   font-weight: 700;
   font-feature-settings: "kern", "liga";
 }
-.etitle, .vtitle, .f-h, .tl-title, .alarm-t { font-family: var(--sans); }
+.etitle, .vtitle, .f-h, .alarm-t { font-family: var(--sans); }
 
 /* ---------- knowledge-base subnav (second topbar row) ---------- */
 .subnav {
@@ -3727,28 +3441,6 @@ a.atk-cell:hover { border-color: var(--accent); text-decoration: none; }
 }
 .subnav-link--aux { color: var(--text-muted); font-weight: 500; }
 .subnav-link--aux:hover { color: var(--text); }
-
-/* ---------- home: knowledge-base pivot band ---------- */
-.pivotband {
-  display: grid; gap: 12px; margin-top: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-}
-.pivot {
-  display: flex; flex-direction: column; gap: 6px;
-  background: var(--bg-elev); border: 1px solid var(--border-soft);
-  border-radius: 11px; padding: 14px 16px; text-decoration: none;
-  transition: border-color 0.14s, background 0.14s;
-}
-.pivot:hover { border-color: var(--accent); text-decoration: none; }
-.pivot-h {
-  display: flex; align-items: baseline; gap: 8px;
-  font-size: 14.5px; font-weight: 600; color: var(--text);
-}
-.pivot-n {
-  font-family: var(--mono); font-size: 11px; font-weight: 600;
-  color: var(--accent-soft); font-feature-settings: var(--num-feat);
-}
-.pivot-p { font-size: 12px; line-height: 1.5; color: var(--text-muted); }
 
 /* ---------- day-page section jump chips ---------- */
 .secnav {
@@ -3898,21 +3590,7 @@ a.atk-cell:hover { border-color: var(--accent); text-decoration: none; }
    the page speaks the same visual language as the entry it came from. */
 .entity-intel { margin-top: 1.4rem; display: grid; gap: 1.2rem; }
 .entity-intel .section-head { margin-top: 0; }
-.entity-intel__note { margin: 0.2rem 0 0.7rem; font-size: 0.86rem; }
-.entity-intel__actions, .action-panel {
-  background: var(--bg-elev); border: 1px solid var(--border-soft);
-  border-left: 3px solid var(--warn); border-radius: 11px; padding: 12px 18px 14px;
-}
-.entity-intel__actions .action-list, .action-panel .action-list { list-style: none; padding-left: 0; }
-.entity-intel__actions .action-list__item, .action-panel .action-list__item { position: relative; padding-left: 15px; }
-.entity-intel__actions .action-list__item::before, .action-panel .action-list__item::before {
-  content: ""; position: absolute; left: 0; top: 0.62em;
-  width: 5px; height: 5px; border-radius: 50%; background: var(--warn);
-}
-/* The landing's done mark (brief.js): a checkbox in place of the bullet,
-   kept in the reader's browser only. */
-.action-panel .action-list__item[data-task-key] { padding-left: 1.75rem; }
-.action-panel .action-list__item[data-task-key]::before { content: none; }
+
 .action-done {
   position: absolute; left: 0; top: 0.12em; width: 1.05rem; height: 1.05rem; padding: 0;
   border: 1.5px solid var(--warn); border-radius: 4px; background: transparent; cursor: pointer;
@@ -3924,7 +3602,7 @@ a.atk-cell:hover { border-color: var(--accent); text-decoration: none; }
   border: solid var(--bg-elev); border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
 .action-list__item--done > .action-list__body { opacity: 0.55; text-decoration: line-through; }
-.action-list__item--done > .action-ref { opacity: 0.55; }
+
 .insight {
   border-top: 1px solid var(--border-soft); padding: 0.8rem 0 0.2rem;
 }
@@ -3937,20 +3615,6 @@ a.atk-cell:hover { border-color: var(--accent); text-decoration: none; }
 .insight .callout { margin: 0.55rem 0 0.2rem; }
 .insight .callout__body > :first-child { margin-top: 0; }
 .insight .callout__body > :last-child { margin-bottom: 0; }
-.insight__more { margin-top: 0.35rem; }
-.insight__more > summary {
-  cursor: pointer; list-style: none; user-select: none;
-  font-family: var(--mono); font-size: 0.72rem; font-weight: 600;
-  letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted);
-}
-.insight__more > summary::-webkit-details-marker { display: none; }
-.insight__more > summary::before { content: "▸ "; }
-.insight__more[open] > summary::before { content: "▾ "; }
-.insight__more > summary:hover { color: var(--text-soft); }
-
-/* Story-timeline rows that only name the entity in passing. */
-.entity-list > li.is-mention a { color: var(--text-soft); }
-.e-tag--mention { color: var(--text-muted); border-style: dashed; }
 
 /* ATT&CK profile: collapsed by default, a one-line summary until opened. */
 details.atk-details { margin-top: 1.5rem; }
@@ -4003,26 +3667,6 @@ details.atk-details[open] > summary::after { content: "−"; }
 .echip--exp { color: var(--crit); border-color: rgba(var(--accent-rgb), 0.35); }
 .echip--exp:hover { border-color: var(--crit); color: var(--crit); }
 .echip-n { font-size: 9.5px; color: var(--text-muted); }
-
-.mini-head { margin-top: 1.6rem; }
-.mini-grid {
-  display: grid; gap: 10px; margin-top: 0.8rem;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-}
-.mini-card {
-  display: flex; flex-direction: column; gap: 6px;
-  background: var(--bg-elev); border: 1px solid var(--border-soft);
-  border-radius: 10px; padding: 12px 14px; text-decoration: none;
-  transition: border-color 0.14s;
-}
-.mini-card:hover { border-color: var(--accent); text-decoration: none; }
-.mini-card__meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11px; color: var(--text-muted); }
-.mini-card__t { font-size: 13.5px; font-weight: 600; line-height: 1.4; color: var(--text); }
-.mini-card__s {
-  font-size: 12px; line-height: 1.55; color: var(--text-soft);
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
-  overflow: hidden;
-}
 
 /* ---------- ranked labelled bar list (sources, reusable) ---------- */
 .rankbar-list { list-style: none; margin: 0.5rem 0 0; padding: 0; }
@@ -4278,9 +3922,9 @@ a.trends-card:hover .trends-card__go { text-decoration: underline; }
 .fold > summary { cursor: pointer; font-size: 12.5px; color: var(--text-soft); padding: 10px 14px; border: 1px dashed var(--border); border-radius: var(--radius); }
 .fold > summary:hover { color: var(--link); border-color: var(--link); }
 .fold > summary .muted { margin-left: 8px; }
-.upd-older > .entry-updates { margin-top: 14px; }
+
 .fold > .entry-cites { margin-top: 0.5rem; }
-.fold > .srclist, .fold > .revision-list { margin-top: 8px; }
+
 #sources > .fold { margin-top: 8px; }
 .entry-update { border-left: 3px solid var(--accent); background: var(--bg-elev); border-radius: 0 var(--radius) var(--radius) 0; padding: 14px 18px 14px 18px; }
 .entry-update--correction { border-left-color: var(--warn); }
@@ -4291,51 +3935,23 @@ a.trends-card:hover .trends-card__go { text-decoration: underline; }
 .entry-update__run:hover { color: var(--link); }
 .entry-update__fields { display: inline-flex; gap: 5px; flex-wrap: wrap; margin-left: auto; }
 .entry-update__fields .echip { font-size: 10.5px; padding: 2px 7px; }
-.entry-update__summary { font-weight: 600; color: var(--text); margin: 0 0 10px; font-size: 15px; line-height: 1.5; }
+
 .entry-update p { margin: 0 0 10px; }
 .entry-update p:last-child { margin-bottom: 0; }
 .entry-update__link { font-family: var(--mono); font-size: 12.5px; }
 .entry-update__link a { color: var(--link); text-decoration: none; }
 .entry-update__link a:hover { color: var(--link-hover); }
-.tl-item--updated .tl-rail .time { color: var(--warn); }
-.tl-update { margin: 0; font-size: 15px; line-height: 1.62; color: var(--text-soft); }
-.tl-update b { color: var(--text); font-weight: 600; }
+
 .tl-update--correction b { color: var(--warn); }
 .tl-update--improvement b { color: var(--ok); }
-.tl-update .muted { font-family: var(--mono); font-size: 11.5px; }
-.emeta-updated { color: var(--warn); text-decoration: none; }
-.emeta-updated:hover { color: var(--warn); text-decoration: underline; }
-.revision-list { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--border); }
-.revision { position: relative; padding: 4px 0 14px 18px; display: grid; grid-template-columns: auto auto 1fr; column-gap: 10px; row-gap: 4px; align-items: center; font-size: 13.5px; }
-.revision::before { content: ""; position: absolute; left: -6px; top: 10px; width: 10px; height: 10px; border-radius: 50%; background: var(--border); border: 2px solid var(--bg); }
-.revision--update::before { background: var(--accent); }
-.revision--correction::before { background: var(--warn); }
-.revision--improvement::before { background: var(--ok); }
-.revision__time { font-size: 12px; color: var(--text-soft); }
-.revision__run { font-size: 11.5px; color: var(--text-muted); text-decoration: none; }
-.revision__run:hover { color: var(--link); }
-.revision__summary { grid-column: 1 / -1; margin: 0; color: var(--text-soft); line-height: 1.5; }
-.revision__fields { grid-column: 1 / -1; margin: 0; font-size: 12px; display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
-.revision__fields .echip { font-size: 10.5px; padding: 2px 7px; }
-.revision__jump { text-decoration: none; }
-.update-card .update-card__origin { font-family: var(--mono); font-size: 12px; margin: -4px 0 12px; }
-.update-card .update-card__origin a { color: var(--link); text-decoration: none; }
-.update-card .entry-update { margin-top: 0; }
-/* Corrections and improvements on a day page: one compact row each. */
-.fix-group { margin-top: 26px; }
+
 .fix-group__h { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
-.fix-list { list-style: none; margin: 0; padding: 0; }
-.finding.fix-row { padding: 12px 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 4px; }
-.fix-row__time, .fix-row__run { font-size: 12px; color: var(--text-muted); text-decoration: none; }
-.fix-row__run:hover { color: var(--link); }
-.fix-row__title { font-weight: 600; color: var(--text); text-decoration: none; flex: 1 1 320px; }
-.fix-row__title:hover { color: var(--link); }
-.finding.fix-row > .fix-row__summary { flex-basis: 100%; font-size: 14.5px; line-height: 1.55; max-width: none; }
+
 .ops-entry--updated a { color: var(--text-soft); }
 @media (max-width: 640px) {
   .entry-update { padding: 12px 14px; }
   .entry-update__fields { margin-left: 0; }
-  .revision { grid-template-columns: 1fr; }
+
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -4360,53 +3976,12 @@ a.trends-card:hover .trends-card__go { text-decoration: underline; }
 }
 
 @media (max-width: 639px) {
-  /* ── the timeline drops its rail ──────────────────────────────────
-     96px of the 375px viewport went to a timestamp column. On phone the
-     stamp rides above the badges as one meta line and the finding gets
-     the full width; a hairline between rows carries the rhythm the rail
-     used to. */
-  .tl-item, .tl-run { grid-template-columns: 1fr; }
-  .tl-item { border-top: 1px solid var(--border-soft); padding-top: 14px; }
-  .tl-item:first-child { border-top: 0; padding-top: 0; }
-  .tl-rail {
-    display: flex; align-items: center; gap: 8px;
-    border-right: 0; padding: 0 0 7px; text-align: left;
-  }
-  .tl-rail .time, .tl-rail .flag { display: inline-block; margin: 0; }
-  /* One line again on phone: the rail is gone, so the stamp has room. */
-  .tl-rail .time .d, .tl-rail .time .t { display: inline; }
-  .tl-rail .time .t::before { content: " "; }
-  .tl-rail .flag { letter-spacing: 0.08em; }
-  .tl-node {
-    position: static; width: 8px; height: 8px; border-width: 0;
-    flex: 0 0 auto;
-  }
-  .tl-body { padding: 0 0 22px; }
-  /* The run divider reads as one line: marker, timestamp, what the run
-     did. Without the rail its node would otherwise stack above the label. */
-  .tl-run {
-    display: flex; align-items: center; gap: 9px;
-    margin-top: 22px; padding-top: 16px;
-    border-top: 1px solid var(--border);
-  }
-  .tl-run:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
-  .tl-run .rail-e { border-right: 0; padding: 0; flex: 0 0 auto; }
-  .tl-run .run-h { padding: 0 0 12px; flex-wrap: wrap; gap: 4px 8px; }
-  .runnode { position: static; width: 8px; height: 8px; border-width: 0; display: block; }
-  .tl-title { font-size: 17.5px; line-height: 1.28; overflow-wrap: anywhere; }
-  .tl-item .tl-body p { font-size: 15px; line-height: 1.6; }
+
   /* The no-runs stub was indented to clear the (now absent) rail. */
   #brief-timeline .section-empty { margin-left: 0 !important; }
 
-  /* ── head + status ── */
-  .livehead { margin-bottom: 14px; }
-  .view h1.livehead-h { font-size: 17px; }
   .briefstat { gap: 7px 8px; }
   .briefstat .live-updated { margin-right: 0; }
-  /* The window control wraps to its own line at this width; keep it on the
-     left edge with the rest of the head rather than floating off to the
-     right, and keep it inside a thumb's reach. */
-  .briefstat .rf--select { margin-left: 0; flex: 0 0 auto; }
 
   /* ── controls sized for a thumb ──
      Real controls get a real hit box. Inline links inside meta rows keep
@@ -4418,28 +3993,12 @@ a.trends-card:hover .trends-card__go { text-decoration: underline; }
   .seg-btn { min-height: 42px; }
   .drawer a { min-height: 44px; }
   .brand { padding: 7px 0; }
-  /* The dateline is now two stamps, so it stays a row; the share button
-     drops below it as a full-width control instead of floating alone on a
-     right-aligned last line. */
-  .emeta { flex-direction: column; align-items: stretch; gap: 10px; }
-  .emeta .share { margin-left: 0; width: 100%; justify-content: center; min-height: 42px; }
+
   .aiclose { min-width: 40px; min-height: 40px; }
-  /* The <select> itself is the tap target, so it fills its chrome rather
-     than sitting 15px tall inside a 36px box. */
-  .rf--select { padding: 0; min-height: 40px; }
-  .rf--select select { width: 100%; padding: 11px 12px; }
-  .action-ref { min-height: 36px; }
+
   .badges .b { min-height: 24px; display: inline-flex; align-items: center; }
   .prov .refs { padding: 6px 0; }
 
-  /* ── the site note reads as a footer, not a headline ── */
-  .sitenote { margin-top: 34px; padding-top: 22px; }
-  .view h2.sitenote-h { font-size: 20px; }
-  .sitenote-p { font-size: 14.5px; }
-
-  .explore { margin-top: 34px; padding-top: 22px; }
-  .pivotband { gap: 9px; grid-template-columns: 1fr; }
-  .pivot { padding: 12px 14px; }
   .machine-line { line-height: 2.1; }
 
   /* Long identifiers (CVE lists, product strings, registry keys) must
@@ -4453,10 +4012,6 @@ a.trends-card:hover .trends-card__go { text-decoration: underline; }
 @media (max-width: 639px) {
   .aibar-in { padding: 6px 14px; font-size: 10px; }
 }
-
-/* A trailing arrow link stays bound to the word before it: a lone "→" on
-   its own line reads as a broken list item. */
-.nowrap-tail { white-space: nowrap; }
 
 /* ════════════════════════════════════════════════════════════════════
    LIVE BRIEF: ALARM HEADER, FEED HEAD, CLICKABLE ROWS
@@ -4504,32 +4059,11 @@ a.trends-card:hover .trends-card__go { text-decoration: underline; }
 .alarm-go { grid-area: go; color: var(--crit); font-size: 17px; transition: transform 0.12s ease; }
 .alarm-row:hover .alarm-go { transform: translateX(3px); }
 
-/* ── feed head: title, the window's counts, density + filter tools ── */
-/* Row one: the heading and its tools; row two: what the window holds. */
-.feedhead, .feedhead--section { align-items: center; flex-wrap: wrap; gap: 8px 16px; padding-bottom: 11px; }
-.feedhead--section { margin-top: 0; }
-.feedstats {
-  margin: 0; order: 3; flex: 1 1 100%;
-  display: flex; flex-wrap: wrap; gap: 2px 12px;
-  font-family: var(--mono); font-size: 11.5px; color: var(--text-muted);
-}
-.feedstats .fs { white-space: nowrap; }
-.feedstats .fs b { color: var(--text); font-weight: 700; font-feature-settings: var(--num-feat); }
-.feedstats .fs--crit b, .feedstats .fs--exp b { color: var(--crit); }
-.feedstats .fs--high b { color: var(--accent-soft); }
-.feedstats .fs--upd b { color: var(--warn); }
-.feedstats .fs--zero b { color: var(--text-muted); }
-/* The action-items count links down to the list under the feed. */
-.feedstats a.fs { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--border); }
-.feedstats a.fs:hover, .feedstats a.fs:focus-visible { color: var(--text); border-bottom-color: currentColor; }
-
-/* ── landing: § Action items under the feed ─────────────────────────
-   The do-now tasks of the window's findings, in the same warn-edged panel
-   as an entity page's action items. It sits BELOW the timeline: nothing
-   but the critical alarm goes between the head and the findings. */
+/* ── landing: the Tasks tab ─────────────────────────────────────────
+   The do-now tasks of the window's findings. Without JS it stands under
+   the feed. */
 .landing-actions { margin-top: 44px; }
-.action-panel .section-head { margin-top: 0; }
-.action-panel__note { margin: 0.2rem 0 0.7rem; font-size: 0.86rem; }
+
 /* Shift handover: copies the shown action items as a Markdown checklist
    (brief.js, shown only when the script runs). */
 .action-panel__copy { display: inline-flex; align-items: center; margin: 0 0 0.7rem; background: var(--bg-elev-2); border: 1px solid var(--border); border-radius: 8px; padding: 5px 12px; color: var(--text); font-family: var(--mono); font-size: 12px; cursor: pointer; }
@@ -4549,7 +4083,7 @@ a.trends-card:hover .trends-card__go { text-decoration: underline; }
 .watch-import__btn:hover { border-color: var(--accent); color: var(--accent-soft); }
 .watch-panel__share { margin-top: 0.7rem; }
 .watch-import { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 1rem 0 0; padding: 0.6rem 1rem; border: 1px solid var(--accent); border-radius: 10px; background: var(--bg-elev); font-size: 13.5px; }
-.feedhead-tools { margin-left: auto; gap: 8px; }
+
 .viewseg {
   display: inline-flex; gap: 2px; padding: 2px;
   background: var(--bg-elev); border: 1px solid var(--border); border-radius: 8px;
@@ -4561,51 +4095,6 @@ a.trends-card:hover .trends-card__go { text-decoration: underline; }
 }
 .viewseg button:hover { color: var(--text); }
 .viewseg button[aria-pressed="true"] { background: var(--bg-elev-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); font-weight: 600; }
-.feedhint { margin: 10px 0 20px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
-.feedhint-tap { display: none; }
-.feedhint-keys kbd { font-family: var(--mono); font-size: 11px; padding: 0 5px; border: 1px solid var(--border); border-radius: 4px; background: var(--kbd-bg); }
-@media (hover: none) {
-  .feedhint-click { display: none; }
-  .feedhint-tap { display: inline; }
-  .feedhint-keys { display: none; }
-}
-
-/* ── timeline rows: the whole row opens the finding ──────────────── */
-.tl-rail .flag--new { color: var(--ok); }
-.tl-rail .flag--upd { color: var(--warn); }
-/* New since the reader's last visit (brief.js, localStorage only). */
-.tl-rail .tl-unseen { display: block; margin-top: 3px; font-size: 11px; line-height: 1; color: var(--link); }
-.tl-item[data-card] .tl-body { position: relative; isolation: isolate; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-/* The hover plate sits behind the row's content and reaches a little past
-   it, so the text never touches its edge; it is decoration only. */
-.tl-item[data-card] .tl-body::before {
-  content: ""; position: absolute; z-index: -1; pointer-events: none;
-  inset: -12px -14px 14px 8px; border-radius: 12px;
-  border: 1px solid transparent; background: transparent;
-  transition: background 0.12s linear, border-color 0.12s linear;
-}
-.tl-item[data-card]:hover .tl-body::before,
-.tl-item[data-card]:focus-within .tl-body::before,
-.tl-item[data-card] .tl-body:active::before { background: var(--bg-elev); border-color: var(--border-soft); }
-.tl-item[data-card]:hover .tl-title a { color: var(--accent-soft); }
-.tl-item .tl-title { font-size: 18px; line-height: 1.3; margin-bottom: 6px; }
-.tl-item .tl-body p.tl-sum {
-  display: -webkit-box; -webkit-box-orient: vertical;
-  -webkit-line-clamp: 6; line-clamp: 6; overflow: hidden;
-}
-.tl-meta { margin-top: 11px; gap: 6px 13px; }
-.tl-meta .tl-go { margin-left: auto; font-weight: 600; white-space: nowrap; }
-.tl-meta .tl-go .arw { display: inline-block; transition: transform 0.12s ease; }
-.tl-item[data-card]:hover .tl-go .arw { transform: translateX(3px); }
-.tl-item[data-card] .badges a, .tl-item[data-card] .f-sources a { position: relative; }
-
-/* Headlines view: title, badges and one meta line per finding. */
-.tl--compact .tl-item .tl-body p.tl-sum, .tl--compact .tl-item .f-sources { display: none; }
-.tl--compact .tl-body, .tl--compact .tl-rail { padding-bottom: 16px; }
-.tl--compact .tl-title { font-size: 16.5px; line-height: 1.32; margin-bottom: 2px; }
-.tl--compact .badges { margin-bottom: 6px; }
-.tl--compact .tl-meta { margin-top: 6px; }
-.tl--compact .tl-item[data-card] .tl-body::before { inset: -8px -14px 8px 8px; }
 
 @media (max-width: 639px) {
   .alarm { margin: 0 0 22px; border-radius: 11px; }
@@ -4618,27 +4107,9 @@ a.trends-card:hover .trends-card__go { text-decoration: underline; }
   .alarm-t { font-size: 15px; }
   .alarm-m { font-size: 10.5px; line-height: 1.5; }
 
-  /* Phone: heading + Filter, then the counts, then the density switch
-     as a full-width two-way control (the tools box dissolves so its two
-     controls can take separate rows). */
-  .feedhead, .feedhead--section { gap: 9px 10px; }
-  .feedhead-tools { display: contents; }
-  .feedhead .ftoggle { order: 2; margin-left: auto; }
-  .feedstats { font-size: 11px; gap: 2px 10px; }
   .viewseg { order: 4; flex: 1 1 100%; }
   .viewseg button { flex: 1 1 0; min-height: 34px; padding: 0 10px; }
-  .feedhint { margin: 9px 0 16px; font-size: 12.5px; }
-  .feedhint-more { display: none; }
 
-  /* No rail on phone: the plate spans the row edge to edge, a hair past
-     the text on both sides. */
-  .tl-item[data-card] .tl-body::before { inset: -8px -8px 14px -8px; }
-  .tl-item .tl-title { font-size: 17px; line-height: 1.3; }
-  .tl-item .tl-body p.tl-sum { -webkit-line-clamp: 7; line-clamp: 7; }
-  .tl-meta .tl-go { padding: 6px 0; }
-  .tl--compact .tl-item { padding-top: 10px; }
-  .tl--compact .tl-body { padding-bottom: 12px; }
-  .tl--compact .tl-title { font-size: 16px; }
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -4727,8 +4198,6 @@ body.modal-open { overflow: hidden; }
 .filterbar.inline.open { visibility: visible; transition-delay: 0s; }
 .filter-empty { margin: 26px 0 0; padding: 18px; border: 1px dashed var(--border); border-radius: 10px; color: var(--text-muted); font-size: 14px; text-align: center; }
 
-/* ── entry permalink ─────────────────────────────────────────────── */
-.src .role { white-space: nowrap; flex: none; }
 .erail-cve-more > summary { cursor: pointer; list-style: none; font-family: var(--mono); font-size: 11.5px; color: var(--link); padding: 8px 0 2px; }
 .erail-cve-more > summary::-webkit-details-marker { display: none; }
 .erail-cve-more > summary::before { content: "+ "; }
@@ -4791,24 +4260,10 @@ body.modal-open { overflow: hidden; }
 /* ── phone: text floor and tap targets ───────────────────────────── */
 @media (max-width: 639px) {
   .aibar-in { font-size: 11px; }
-  .emeta__stamps { flex-direction: column; align-items: flex-start; gap: 4px; }
-  .emeta__stamps > :not(:last-child)::after { content: none; }
-  .chg-run, .erail-cve__id, .foot a { display: inline-block; padding: 6px 0; }
+
+  .erail-cve__id, .foot a { display: inline-block; padding: 6px 0; }
   .f-sources a { display: inline-block; padding: 4px 0; }
 }
-
-/* ── /changes/: recent days open, older days folded to one line ─── */
-.chg-n { margin-left: 10px; font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--text-muted); letter-spacing: 0; }
-.chg-day--older { border-bottom: 1px solid var(--border-soft); }
-.chg-day--older > summary {
-  list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px;
-  padding: 11px 0; font-size: 13px; color: var(--text); font-weight: 600;
-}
-.chg-day--older > summary::-webkit-details-marker { display: none; }
-.chg-day--older > summary::before { content: "▸"; color: var(--text-muted); font-size: 11px; transition: transform 0.12s ease; }
-.chg-day--older[open] > summary::before { transform: rotate(90deg); }
-.chg-day--older > summary:hover { color: var(--accent-soft); }
-.view h2.chg-older-h { margin-top: 2.2rem; }
 
 /* An active chip keeps its on-accent text colour under the pointer. */
 button.chip.active:hover, button.chip[aria-pressed="true"]:hover { color: var(--accent-fg); }
@@ -5059,7 +4514,7 @@ table.data[data-filter-table="cves"] td.cve-t { overflow-wrap: anywhere; }
   .tm-fact, .tm-event { grid-template-columns: minmax(0, 1fr); }
   .tm-event__d { padding-top: 16px; }
 }
-.tm-glance .pivot-h { margin: 0; }
+
 .tm-glance ol { margin: 0; padding-left: 1.3em; font-size: 13.5px; line-height: 1.5; }
 .tm-glance li + li { margin-top: 4px; }
 .tm-glance .muted { font-size: 12px; white-space: nowrap; }
@@ -5069,3 +4524,176 @@ table.data[data-filter-table="cves"] td.cve-t { overflow-wrap: anywhere; }
 .tm-table .tm-name { min-width: 13rem; font-weight: 600; }
 .tm-table .tm-access, .tm-table .tm-ev { min-width: 15rem; font-size: 0.92em; }
 .tm-table .tm-ev .mono a { white-space: nowrap; margin-left: 4px; }
+
+/* ════════════════════════════════════════════════════════════════════
+   The finding, wherever it shows: feed row, fact strip, entry page.
+   Two voices only, the sans for what a person reads and the mono for
+   identifiers and times. Colour carries meaning (crit = act, warn =
+   changed, ok = a fix exists) and never stands alone: the word says it.
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── landing head, tabs ─────────────────────────────────────────── */
+.home-live .main { padding-top: 26px; }
+.home-live .view { max-width: 860px; padding-top: 0; }
+.lh { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 18px; margin: 0 0 16px; }
+.view h1.lh-t { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.lh-s { margin: 0; color: var(--text-soft); font-size: 15px; }
+.lh-s b { color: var(--text); font-weight: 650; font-feature-settings: "tnum"; }
+.lh-s select { font: inherit; font-weight: 650; color: var(--link); background: var(--bg); border: 0; border-bottom: 1px dotted currentColor; padding: 2px 0; cursor: pointer; max-width: 100%; }
+.lh-u.briefstat { grid-column: 2; grid-row: 1; margin: 0; flex-wrap: nowrap; }
+.briefstat .streaming { letter-spacing: .02em; font-weight: 600; }
+.briefstat .live-updated { margin: 0; }
+.tabs { display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid var(--border); }
+.tabs-l { display: none; gap: 22px; }
+.has-tabs .tabs-l { display: flex; }
+.tabs [role=tab] { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 8px 0 9px; font: 600 15px/1.2 var(--sans); color: var(--text-muted); cursor: pointer; }
+.tabs [role=tab] span { font-weight: 500; margin-left: 4px; font-feature-settings: "tnum"; }
+.tabs [role=tab]:hover { color: var(--text); }
+.tabs [role=tab][aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); }
+.tabs .ftoggle { margin: 0 0 7px auto; width: auto; font-family: var(--sans); font-size: 13px; }
+.has-tabs #action-items, .has-tabs.show-tasks :is(#brief-timeline, .loadbtn, .loadmore) { display: none; }
+.has-tabs.show-tasks #action-items { display: block; margin-top: 16px; }
+.has-tabs #action-items-h { display: none; }
+.home-live .loadbtn { margin: 20px 0 0; }
+.lfoot { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--border-soft); font-size: 14px; color: var(--text-muted); }
+.lfoot p { margin: 0 0 10px; max-width: 78ch; }
+.lkeys kbd { font: 11px var(--mono); padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; }
+@media (hover: none) { .lkeys { display: none; } }
+
+/* ── groups and rows ────────────────────────────────────────────── */
+.view h2.tier-h { font: 650 13px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: var(--text-muted); margin: 24px 0 2px; padding: 0; border: 0; }
+.tier-n { margin-left: 6px; font-weight: 500; color: var(--text-muted); }
+.tier--critical { margin-top: 18px; padding: 0 18px; border: 1px solid rgba(var(--crit-rgb), .42); border-left: 3px solid var(--crit); border-radius: var(--card-radius); background: rgba(var(--crit-rgb), .06); }
+.view .tier--critical .tier-h { color: var(--crit); margin-top: 13px; }
+.view .tier--high .tier-h { color: var(--accent-soft); }
+.tier--critical .row { border-bottom-color: rgba(var(--crit-rgb), .2); }
+.row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 22px; padding: 13px 0; border-bottom: 1px solid var(--border-soft); }
+.row > * { grid-column: 1; }
+.row:last-child { border-bottom: 0; }
+[data-brief-timeline] :is(.row, .qrow) { cursor: pointer; }
+:is(.row, .qrow):hover .row-t, .row:hover .row-t a { color: var(--accent-soft); }
+.row-w { grid-column: 2; grid-row: 1; font: 11.5px/1.9 var(--mono); color: var(--text-muted); white-space: nowrap; }
+.view h3.row-t { margin: 0; font-size: 17px; line-height: 1.35; font-weight: 650; letter-spacing: -.01em; border: 0; padding: 0; text-wrap: pretty; overflow-wrap: anywhere; }
+.row-t a, a.row-t { color: var(--text); text-decoration: none; }
+:is(.tier--notable, .tier--routine, .tier--run, .esec) h3.row-t { font-size: 15.5px; font-weight: 600; }
+.view .row-s { margin: 4px 0 0; font-size: 14.5px; line-height: 1.5; color: var(--text-soft); max-width: 70ch; }
+.view .fx-line { display: flex; flex-wrap: wrap; margin: 6px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--text-muted); }
+.fx-line > span:has(+ span)::after { content: "·"; margin: 0 7px; color: var(--text-muted); opacity: .6; }
+.fx--cve { font-family: var(--mono); font-size: 12px; }
+.fx--bad { color: var(--crit); } .fx--ok { color: var(--ok); } .fx--do { color: var(--text); }
+/* A changed finding leads with the change and names the finding second. */
+.row--changed { padding-left: 13px; border-left: 2px solid var(--warn); }
+.tier--critical .row--changed { border-left: 0; padding-left: 0; }
+.view .row-c { margin: 0; font-size: 15px; line-height: 1.5; color: var(--text); max-width: 72ch; }
+.view .row--new .row-c { margin-top: 5px; }
+.ck { font-weight: 650; color: var(--warn); margin-right: 4px; }
+.ck--exploited { color: var(--crit); } .ck--fix { color: var(--ok); }
+.view h3.row-t--sub { font-size: 13.5px; font-weight: 500; margin-top: 3px; line-height: 1.45; }
+.row-t--sub a { color: var(--text-muted); }
+.mks { font-size: 12px; margin-top: 4px; } .mk { color: var(--link); margin-right: 8px; }
+.fx-line .b.watch { margin-left: 10px; }
+.crit-hidden { margin: 16px 0 0; color: var(--crit); font-size: 14px; }
+.feed-empty { padding: 34px 0; color: var(--text-soft); }
+.feed--compact :is(.row-s, .fx-line) { display: none; }
+.feed--compact .row { padding-top: 8px; padding-bottom: 8px; }
+.quiet { margin-top: 22px; border-top: 1px solid var(--border); }
+.quiet > summary { padding: 13px 0; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text-soft); }
+.quiet > summary .muted { font-weight: 400; margin-left: 6px; }
+.quiet ul, .qlist { list-style: none; margin: 0; padding: 0; }
+.qrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 20px; margin: 0; padding: 9px 0; border-top: 1px solid var(--border-soft); }
+.qrow .row-t { font-size: 13.5px; font-weight: 600; line-height: 1.45; }
+.q-l { grid-column: 1; font-size: 13.5px; line-height: 1.5; color: var(--text-muted); }
+.quiet-all { margin: 6px 0 0; font-size: 13px; }
+.chg-day .quiet { margin-top: 0; border-top-color: var(--border-soft); }
+.view .fix-group__h { margin: 22px 0 6px; font-size: 14px; }
+
+/* ── tasks, grouped under their finding ─────────────────────────── */
+.view :is(.action-list, .task-list) { list-style: none; margin: 0; padding: 0; background: none; border: 0; }
+.task-group { margin: 0; padding: 14px 0 8px; border-top: 1px solid var(--border-soft); }
+.task-group:first-child { border-top: 0; }
+.view .task-ref { margin: 0 0 4px; font-size: 14px; line-height: 1.45; }
+.task-ref a { color: var(--text-soft); font-weight: 650; text-decoration: none; } .task-ref a:hover { text-decoration: underline; }
+.task-ref .pri { margin-right: 4px; }
+.view .action-list__item { position: relative; display: block; margin: 0; padding: 6px 0 6px 20px; max-width: 76ch; font-size: 15px; line-height: 1.5; border: 0; background: none; }
+.view .action-list__item::before { content: "•"; position: absolute; left: 4px; color: var(--text-muted); background: none; width: auto; height: auto; }
+.view .action-list__item:has(.action-done) { padding-left: 32px; }
+.view .action-list__item:has(.action-done)::before { content: none; }
+.view .action-done { position: absolute; left: 0; top: 9px; }
+
+/* ── entry page ─────────────────────────────────────────────────── */
+@media (min-width: 1100px) { body.entry-detail { --entry-col: 720px; --entry-rail: 264px; } }
+.ehead { margin-bottom: 20px; }
+.est { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 8px; font-size: 13.5px; color: var(--text-muted); }
+.est a { color: inherit; }
+.pri { font-weight: 700; color: var(--text); } .pri--critical { color: var(--crit); } .pri--high { color: var(--accent-soft); }
+.view h1.etitle { font-size: clamp(1.4rem, 1.15rem + 1vw, 1.8rem); line-height: 1.22; letter-spacing: -.02em; margin: 0; max-width: 780px; text-wrap: balance; overflow-wrap: anywhere; }
+.view .echg { margin: 14px 0 0; padding-left: 13px; border-left: 2px solid var(--warn); max-width: 720px; }
+.view .echg--corr { margin-top: 6px; border-left-color: var(--border); }
+.view .echg .row-c { display: inline; } .echg > a { font-size: 12px; margin-left: 6px; white-space: nowrap; }
+.fstrip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 26px; margin: 16px 0 0; padding: 11px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.fstrip .fs { display: block; min-width: 0; }
+.fstrip dt { font-size: 12px; color: var(--text-muted); }
+.fstrip dd { margin: 1px 0 0; font-size: 14.5px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.fstrip dd a { color: var(--text); text-decoration-color: var(--border); text-underline-offset: 3px; }
+.view .fs--text dd { font-size: 13.5px; font-weight: 400; }
+.fstrip .muted, .fstrip dd a.muted { font-weight: 400; color: var(--text-muted); }
+.fs--bad dd { color: var(--crit); } .fs--ok dd { color: var(--ok); }
+.fstrip .fs--bad dd a, .fstrip .fs--ok dd a { color: inherit; }
+.edo { max-width: 900px; margin: 0 0 26px; padding: 14px 18px 10px; background: var(--bg-elev); border-left: 3px solid var(--crit); border-radius: 0 var(--radius) var(--radius) 0; }
+.view .edo h2 { margin: 0 0 6px; padding: 0; border: 0; font: 650 13px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: var(--crit); }
+.edo-t { margin: 0 0 6px; font-size: 17px; font-weight: 650; line-height: 1.35; }
+.edo .task-group { padding: 2px 0 6px; } .edo .fold .task-group { padding-top: 10px; }
+.view .esec { margin: 26px 0 0; } .view .edo + .esec, .view .esec--what { margin-top: 0; }
+.view .esec-h { display: block; margin: 0 0 6px; padding: 0; border: 0; font: 650 15px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--text); }
+.view .esec-h::after, .view .esec-h::before { content: none; }
+.esec-n { margin-left: 4px; font-weight: 500; color: var(--text-muted); }
+.view .esum { margin: 0; font-size: 16px; line-height: 1.55; color: var(--text); max-width: 720px; }
+.view .esec .ebody { margin: 0; } .view .esec .ebody p, .view .esec .ebody li { font-size: 15px; line-height: 1.6; }
+.lns { margin-top: 22px; border-top: 1px solid var(--border); padding-top: 14px; }
+.ln { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 0 16px; padding: 12px 0; border-top: 1px solid var(--border-soft); }
+.ln:first-child { border-top: 0; padding-top: 0; }
+.view .ln h2 { margin: 0; padding: 0; border: 0; font: 650 14px/1.6 var(--sans); letter-spacing: 0; text-transform: none; color: var(--text); }
+.ln-b :is(p, li) { margin: 0 0 6px; font-size: 15px; line-height: 1.55; color: var(--text-soft); max-width: 72ch; }
+.ln-b ul, .ln-b ol { margin: 0 0 6px; padding-left: 18px; } .ln-b > :last-child { margin-bottom: 0; }
+.cites { white-space: nowrap; }
+a.cite { font: 600 10px/1 var(--mono); vertical-align: super; padding: 2px 3px; margin-left: 1px; color: var(--link); text-decoration: none; border-radius: 3px; }
+a.cite:hover, a.cite:focus-visible { background: var(--bg-elev-2); text-decoration: underline; }
+.eshare { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; }
+.eshare .share { flex: 0 0 auto; width: auto; margin: 0; padding: 6px 12px; font: 13px var(--sans); color: var(--text-soft); background: none; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.eshare .share:hover { color: var(--text); border-color: var(--text-muted); }
+.view .eprov { margin: 22px 0 0; font-size: 13px; }
+
+/* Folds: a plain line that opens. */
+.view details.fold { margin: 0; border: 0; padding: 0; background: none; }
+.view details.fold > summary { padding: 8px 0; border: 0; background: none; font: 600 14px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--link); cursor: pointer; }
+.view details.fold > summary .muted { font-weight: 400; }
+.view details.fold--sec { border-top: 1px solid var(--border); }
+.view :is(.esec--history, .eshare) + details.fold--sec { margin-top: 22px; }
+.view details.fold--sec > summary { padding: 13px 0; font-size: 15px; font-weight: 650; color: var(--text); }
+.hist { border-top: 1px solid var(--border-soft); }
+.view details.hist.fold > summary, .view p.hist { display: grid; grid-template-columns: 84px 112px minmax(0, 1fr); gap: 0 12px; margin: 0; padding: 9px 0; list-style: none; font: 400 14px/1.5 var(--sans); color: var(--text-muted); }
+.view .hist.fold { border-top: 1px solid var(--border-soft); }
+.hist > summary::-webkit-details-marker { display: none; }
+.hist time { font: 12px/1.75 var(--mono); }
+.view details.hist--hot.fold > summary { color: var(--text); } .hist--hot .hist-k { font-weight: 650; color: var(--warn); }
+.hist > summary:hover .hist-l { text-decoration: underline; }
+.hist > .ebody { padding: 2px 0 14px; } .view .hist .hist-r { margin: 8px 0 0; font-size: 12px; }
+.hist:target > summary { background: var(--bg-elev-2); }
+.srcs { margin: 0 0 12px; padding-left: 28px; font-size: 14px; } .srcs li { margin: 0 0 5px; }
+.view .erail-fold > summary { padding: 0; list-style: none; cursor: pointer; } .erail-fold > summary::-webkit-details-marker { display: none; }
+.view .from { margin: 0 0 8px; font-size: 13.5px; }
+.entity-intel { margin: 24px 0 0; } .entity-intel .lns { margin-top: 0; border-top: 0; padding-top: 0; }
+
+@media (max-width: 720px) {
+  .home-live .main { padding-top: 18px; }
+  .tier--critical { padding: 0 14px; margin-left: -4px; margin-right: -4px; }
+  .lh { grid-template-columns: 1fr; } .lh-u.briefstat { grid-column: 1; grid-row: auto; margin-top: 2px; }
+  .row { column-gap: 10px; } .row-w, .qrow .row-w { grid-column: 1; grid-row: auto; margin-top: 3px; line-height: 1.4; }
+  .tabs [role=tab] { padding: 12px 0 13px; }
+  .fstrip { grid-template-columns: 1fr 1fr; gap: 7px 18px; margin-top: 12px; }
+  .view h1.etitle { font-size: 1.25rem; } .entry-detail .back { margin-bottom: 8px; } .view .echg { margin-top: 10px; }
+  .edo { padding: 12px 14px 8px; }
+  .ln { grid-template-columns: 1fr; }
+  .view details.hist.fold > summary, .view p.hist { grid-template-columns: 84px 1fr; } .hist-l { grid-column: 1 / -1; }
+}
+@media print { .has-tabs #action-items { display: block; } .tabs, .eshare { display: none; } }

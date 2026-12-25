@@ -22,3 +22,8 @@ Your exclusive files: everything under `site/` (`build.py`, `assets/**`, `test_b
 - Measure and report: visible words and screens above and in total for the landing page and three entry pages, before and after, desktop and phone. Build time and `briefbook.json` size before and after.
 
 Return at most 25 lines: what shipped, the measurements, the kept-functions checklist result, tests, and anything you need from the tools or prompts owners.
+
+## Added by the commander
+
+- v4.158 is committed, the tree is clean. A fourth owner builds new files `tools/vuln*.py` and edits `config/org-profile.yaml` and `tools/compose_prompts.py`: not yours.
+- Run every command that starts git under `timeout 120`, and never more than one full `site/build.py` or `check_run.py --all` at a time (the container has 16 GB for all agents).

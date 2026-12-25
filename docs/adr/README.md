@@ -101,4 +101,8 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0039](0039-packages-are-pinned.md) | Container packages are pinned and refreshed only at a review | accepted | 2026-12-25 |
 | [0040](0040-read-interfaces-only-read.md) | Consumers query the store directly, and an outside yardstick checks for misses | accepted | 2026-12-25 |
 | [0041](0041-the-threat-model-shows-everything.md) | The threat model shows everything, there is no visibility switch | accepted | 2026-12-25 |
+| [0042](0042-an-update-returns-to-the-feed-only-with-a-change-line.md) | An update returns to the feed only with a change line | accepted | 2026-12-25 |
+| [0043](0043-every-part-of-an-entry-has-a-word-bound.md) | Every part of an entry has a word bound | accepted | 2026-12-25 |
+| [0044](0044-a-computed-vulnerability-layer-beside-the-entries.md) | A computed vulnerability layer stands beside the entries | accepted | 2026-12-25 |
+| [0045](0045-not-affected-needs-a-tested-rule-or-the-vendors-word.md) | Only a statement of the vendor or a person says "not affected", a comparison says "fixed version installed" | accepted | 2026-12-25 |
 <!-- adr-index:end -->

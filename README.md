@@ -12,7 +12,7 @@ The repository is the single source of truth for the workflow: prompts, source l
 
 ## Where to read
 
-- **The brief:** [https://ctipilot.ch/](https://ctipilot.ch/) — the landing page is the current intelligence window, assembled from the per-finding entries. Pick a wider window (6 / 12 / 24 / 48 / 72 h chips) or a start date; the default 24 h window is server-rendered and fully readable without JavaScript. The live timeline orders findings by **activity** — a finding that received an update or correction floats back to the top under the run that changed it, flagged `UPD`, so a reader notices developments on stories they already read. Day pages use the classic brief structure: TL;DR (+ Immediate-Action callout when one exists) → Active Threats → Trending Vulnerabilities → Research, Reports & Policy → Updates to Prior Coverage → Deep Dive → Action Items → Verification Notes.
+- **The brief:** [https://ctipilot.ch/](https://ctipilot.ch/) — the landing page is the current intelligence window, assembled from the per-finding entries. Pick another window (6 / 12 / 24 / 48 / 72 h or 7 days) or load one more day; the default 24 h window is server-rendered and fully readable without JavaScript. The feed is grouped by **priority**, and the do-now tasks stand on their own tab. An earlier finding returns only when an update changes what a team does, and its row leads with that change. Smaller updates wait in a closed list under the feed. Day pages use the classic brief structure: TL;DR (+ Immediate-Action callout when one exists) → Active Threats → Trending Vulnerabilities → Research, Reports & Policy → Updates to Prior Coverage → Deep Dive → Action Items → Verification Notes.
 - **Day archives:** `https://ctipilot.ch/daily/YYYY-MM-DD/` — one static page per completed UTC day, the browsable historical record.
 - **Everything else:** per-entry permalinks (`/entries/<date>/<slug>/`), entity pages (`/entities/<key>/` — actors, campaigns, malware, tools, incidents, reports, plus every CVE), source catalogue (`/sources/`), tag/region indexes, the `/trends/` dashboard and the `/ops/` run-telemetry dashboard.
 - **GitHub:** the entries are Markdown files under [`entries/`](entries/) — frontmatter metadata + analysis body, each readable natively on GitHub. Run records live under [`runs/`](runs/).
@@ -34,11 +34,11 @@ The site deploys automatically on every push to `main` that touches the content 
 
 ## Reader features
 
-- **The dynamic brief.** The landing page (`/`) is a rendering over the entry store: default last-24 h window server-rendered (view source and you can read it), client-side re-windowing from `data/timeline.json` (`briefbook.json` without the card HTML, the last ~35 days of entries) when you pick a different window or a since-date.
-- **Per-entry permalinks.** Every finding is a first-class page at `/entries/<date>/<slug>/` with its full metadata badges, its revision history, and a link to the run record that produced it.
+- **The dynamic brief.** The landing page (`/`) is a rendering over the entry store: default last-24 h window server-rendered (view source and you can read it), client-side re-windowing from `data/timeline.json` (`briefbook.json` without the card HTML, the last ~35 days of entries) when you pick a different window or load one more day.
+- **Per-entry permalinks.** Every finding is a first-class page at `/entries/<date>/<slug>/`: the last change, the facts and what to do first, then the analysis, its history, its sources, and a link to the run record that produced it.
 - **Notification surface.** `data/alerts.json` carries the last 7 days (by activity moment) of `critical`/`high` entries with headline, summary, immediate-action block, entities, CVEs, `updated_at` and a compact changelog — machine-readable input for paging hooks and chat integrations, including on an update to an already-alerted entry. A `priority: critical` entry always carries a structured `immediate_action` block; the bar for `critical` is deliberately extreme — reserved for genuine stop-and-act items, so criticals stay rare by construction, not by a count cap.
-- **Entity registry pages.** Every actor, campaign, malware family, tool, incident and report the pipeline tracks is canonical in [`entities/registry.yaml`](entities/registry.yaml) and rendered at `/entities/<key>/` with coverage timeline, KPI tiles and co-occurrence links; aliases resolve to one page ("UNC6240" and "ShinyHunters" are the same entity, mechanically).
-- **One living entry per finding, with a changelog.** Developments, corrections and improvements are appended to the finding's own entry as timestamped `updates[]` records with matching `## Update / Correction / Improvement — <timestamp>` sections; the frontmatter always reflects the current state, the changelog shows how it got there, and `discovered_at` / `updated_at` carry first publication and the latest material development (corrections and improvements are recorded but do not re-float the entry). The permalink of the original *is* the story's whole evolution.
+- **Entity registry pages.** Every actor, campaign, malware family, tool, incident and report the pipeline tracks is canonical in [`entities/registry.yaml`](entities/registry.yaml) and rendered at `/entities/<key>/` with its facts, the tasks and guidance of the finding that changed last, every finding about it and co-occurrence links; aliases resolve to one page ("UNC6240" and "ShinyHunters" are the same entity, mechanically).
+- **One living entry per finding, with a changelog.** Developments, corrections and improvements are appended to the finding's own entry as timestamped `updates[]` records with matching `## Update / Correction / Improvement — <timestamp>` sections; the frontmatter always reflects the current state, the changelog shows how it got there, and `discovered_at` / `updated_at` carry first publication and the latest material development (only an update with a change line returns the entry to the brief). The permalink of the original *is* the story's whole evolution.
 - **Static HTML.** Every page contains its full content on first paint. JavaScript only enhances: window re-rendering on the landing page, search autocomplete, filter chips, theme cycle, copy-link.
 - **Topbar search** across day pages, entries, entities (every type) and sources — press `/` anywhere. CVE ids match as a single token.
 - **Verification badges.** Single-source entries carry their `verification` value (`single-source`, `single-source-national-cert`, `single-source-victim`, `contradicted`) as reader-visible badges, auditable across the site.
@@ -75,6 +75,7 @@ The site deploys automatically on every push to `main` that touches the content 
 ├── config/
 │   ├── org-profile.yaml       # Organization profile: org/sector/region, watchlists, triage scheme, deployment
 │   ├── branding.yaml          # Site branding: identity, theme, logos, feeds, analytics
+│   ├── product-names.yaml     # How CVE records name a product, and which version rules are tested
 │   └── fork-manifest.yaml     # Which paths are platform and which belong to an instance
 ├── threat-model/              # What the organization wants to know and expects: requirements, events, scenarios
 ├── intel/
@@ -98,6 +99,8 @@ The site deploys automatically on every push to `main` that touches the content 
 │   ├── threat_model.py        # The threat model's command line
 │   ├── threat_records.py      # Reads and writes the records under threat-model/
 │   ├── scope_rules.py         # Scope exclusions of the organization profile
+│   ├── vuln.py                # The computed vulnerability layer: public CVEs against the configured products, not reviewed
+│   ├── word_budget.py         # The word bounds of an entry and the one counting function
 │   ├── lookup.py              # Ask the entry store one question from a shell
 │   ├── revision_watch.py      # Changed advisories and victim pages behind recent entries
 │   ├── claim.py               # Research agents claim a story before drilling it
@@ -132,6 +135,7 @@ The site deploys automatically on every push to `main` that touches the content 
 ├── site/                      # GitHub Pages reader (static-site generator, stdlib-only)
 │   ├── build.py               # SSG entrypoint: the live brief at /, day pages, entry pages, feeds, ops
 │   ├── content_model.py       # THE shared parser/validator for entries, registry, runs
+│   ├── reader_view.py         # What a reader sees first, and which update returns a finding
 │   ├── threat_landscape.py    # Ranks the threat model's landscape from the entries
 │   ├── stix_model.py          # STIX 2.1 export of the whole store (/stix/)
 │   ├── branding_config.py     # Loader for config/branding.yaml (site identity)
@@ -148,6 +152,7 @@ The site deploys automatically on every push to `main` that touches the content 
 │   ├── audits/                # Quality-audit reports (one per audit fire)
 │   ├── cleanup/               # Store cleanup program tracker (STATUS.md)
 │   ├── customization.md       # Downstream fork / rebrand guide
+│   ├── vulnerability-layer.md # Guide to the computed vulnerability layer
 │   ├── private-deployment.md  # Run your own instance and keep taking upstream's improvements
 │   ├── deploy-examples/       # Deploy files for hosts other than GitHub Pages
 │   ├── measurements/          # Dated cost and quality measurements

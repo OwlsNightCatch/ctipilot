@@ -178,6 +178,51 @@ def test_no_fire_in_the_window():
         assert fr.fires("2026-12-26", Path(d)) == [] if (Path(d) / "work").mkdir() is None else False
 
 
+def test_budget_counts_new_entries_in_and_past_the_margin():
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        runs = {"2026-12-26T0355Z-intel": "4.159", "2026-12-25T0355Z-intel": "4.158"}
+        for rid, v in runs.items():
+            (root / "runs" / rid[:10]).mkdir(parents=True)
+            (root / "runs" / rid[:10] / f"{rid}.md").write_text(f"---\nrun_id: {rid}\nprompt_version: \"{v}\"\n---\n")
+        for name, n, rid in (("fits", 100, RUN), ("near", 120, RUN), ("past", 130, RUN),
+                             ("older", 500, "2026-12-25T0355Z-intel")):
+            p = root / "entries" / rid[:10] / f"{name}.md"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(f"---\nrun_id: {rid}\npriority: routine\nsummary: \"S.\"\n---\n\n"
+                         + "Two words. " * (n // 2) + "\n", encoding="utf-8")
+        b = fr.budget("2026-12-25", root)
+        assert b["entries"] == 3 and [x.split("/")[-1] for x in b["margin"] + b["past"]] == ["near", "past"], b
+        text = fr.render_budget(b)
+        assert "inside the margin of 1.25: 1 of 3 (33%), past the margin: 1 of 3 (33%)" in text, text
+        assert "No new entry" in fr.render_budget(fr.budget("2026-12-27", root))
+        # R4 minor 11: a new target would show first just below the bound (90 to 100 words)
+        assert b["main_near"] == 1 and "within 10% below it: 1 of 3 (33%)" in text, text
+        assert b["staged"] == 0 and "stage allowance" in text, text
+
+
+def test_updates_print_with_their_change_lines():
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        p = root / "entries" / "2026-12-20" / "e.md"
+        p.parent.mkdir(parents=True)
+        rec = ("  - at: \"2026-12-2{0}T05:00:00Z\"\n    run_id: 2026-12-2{0}T0355Z-intel\n    type: {1}\n"
+               "    summary: \"Summary {0}.\"\n    fields: [body]\n")
+        p.write_text("---\nrun_id: 2026-12-20T0355Z-intel\npriority: high\nupdates:\n" + rec.format(5, "update")
+                     + rec.format(6, "update") + "    change:\n      kind: fix\n      line: \"Install 2.0.\"\n"
+                     + rec.format(7, "update") + rec.format(8, "correction")
+                     + rec.format(9, "update") + "    internal: true\n---\n\nText.\n", encoding="utf-8")
+        for n, v in ((5, "4.158"), (6, "4.159"), (7, "4.159"), (8, "4.159"), (9, "4.159")):
+            r = root / "runs" / f"2026-12-2{n}" / f"2026-12-2{n}T0355Z-intel.md"
+            r.parent.mkdir(parents=True)
+            r.write_text(f"---\nprompt_version: \"{v}\"\n---\n")
+        text = fr.render_updates(fr.updates("2026-12-25", root))
+        assert "1 returned to the feed, 1 quiet" in text, text
+        assert "- returned [fix] 2026-12-20/e (high): Install 2.0." in text, text
+        assert "- quiet 2026-12-20/e (high): Summary 7." in text and "Summary 5" not in text, text
+        assert "No update" in fr.render_updates(fr.updates("2027-01-01", root))
+
+
 def main() -> int:
     tests = [(n, f) for n, f in globals().items() if n.startswith("test_") and callable(f)]
     failed = 0

@@ -18,3 +18,9 @@ Your exclusive files: `prompts/**` except `prompts/CHANGELOG.md` (an integration
 Every rule you write must be checkable by the gate or the verifier, or it is a guide and says so. Wording for the prompts: plain, short sentences, no em dashes, no semicolons, positive form where possible, the reason next to the rule in a few words.
 
 Run `python3 tools/test_prompt_commands.py`, `python3 tools/compose_prompts.py --check` (never hand-edit an ORG-PROFILE block), `python3 tools/adr.py check`. Blank the reader keys for every command. No commit, no banner bump (integration does it). Return at most 20 lines.
+
+## Added by the commander
+
+- Your decision records take the numbers 0042 and 0043. Another owner writes 0044 and 0045 at the same time. Do not run `python3 tools/adr.py index` (integration does), only `check`.
+- v4.158 is committed. `prompts/cti-run.md` stands 2,405 bytes above its v4.157 size, so the net cut of this wave matters: report both master prompts against their v4.158 sizes.
+- Run every command that starts git under `timeout 120`.

@@ -16,7 +16,7 @@ wins and the code is the bug.
 and the `synthesis`/`outlook` kinds). A finding has exactly **one** entry for its
 whole life: developments, corrections and improvements are appended to that
 entry as timestamped `updates[]` changelog records with matching body
-sections, `updated_at` floats the entry back to the top of the live brief,
+sections, an update with a change line returns the entry to the live brief,
 and the old `update_of` second-entry mechanism is retired (the historical
 update entries were folded into their roots by the one-shot
 `tools/migrate_updates.py`, since removed and kept in git history).
@@ -145,15 +145,14 @@ kind: vulnerability            # see § Kinds
 title: "CVE-2026-34038, Coolify: authenticated command injection to RCE (CVSS 9.9)"
 headline: "Coolify ships an emergency fix for a CVSS 9.9 authenticated command-injection RCE"
 summary: >
-  Self-contained 1–3 sentence summary naming products, regions and CVEs.
-  This is the TL;DR bullet body, the RSS description, and the notification
-  text — a reader who sees ONLY this must know what is affected and why it
-  matters.
+  At most 45 words. The first sentence stands alone (at most 30): what
+  happens, and to whom. It is the entry's row on the live brief. Then who is
+  exposed and what to do. Also the feed description and the notification text.
 discovered_at: "2026-07-03T04:21:09Z"   # UTC moment the finding was FIRST published — never changes
 updated_at: null               # == `at` of the last NON-INTERNAL `type: update` record; null while there is
                                # none (corrections, improvements and internal records never move it).
-                               # max(discovered_at, updated_at) is the entry's activity moment, the live
-                               # brief's sort key
+                               # max(discovered_at, updated_at) is the entry's activity moment. The live
+                               # brief sorts by the feed moment (§ Entry lifecycle)
 event_date: "2026-07-02"                # date of the underlying event / primary publication
 run_id: 2026-07-03T0412Z-intel          # the ORIGINATING fire — never changes; updating runs appear in updates[]
 priority: high                 # critical | high | notable | routine — see § Priority
@@ -161,8 +160,8 @@ immediate_action: null         # or the block below — presence ⇔ priority: c
 # immediate_action:
 #   title: "Patch Coolify to ≥ v4.0.0-beta.469 now"
 #   action: >
-#     One-to-three sentences: the specific time-critical defender action
-#     (emergency patch, isolation, credential rotation, emergency rule).
+#     At most two sentences and 45 words: the situation, and the first step
+#     with its fixed version or update name.
 tags: [vulnerabilities, rce, patch-available]   # taxonomy themes ∪ nexus
 regions: [global]              # taxonomy regions
 sectors: [technology]          # taxonomy sectors (may be empty)
@@ -232,7 +231,10 @@ updates: []                    # the changelog — append-only, oldest first (§
 #     run_id: 2026-07-05T0410Z-intel      # the fire that made the change
 #     type: update                        # update | correction | improvement
 #     summary: >                          # 1–3 self-contained sentences: what changed and why —
-#       CISA added CVE-2026-34038 to KEV on 2026-07-04; status moved to exploited.   # the timeline row
+#       CISA added CVE-2026-34038 to KEV on 2026-07-04; status moved to exploited.   # the history row
+#     change:                             # optional, `update` only: returns the entry to the feed
+#       kind: exploited                   # exploited | priority | fix | action | affected | check
+#       line: "Exploited since 2 July. Patch today."   # at most 25 words, no citation
 #     fields: [cves, priority, summary]   # optional: frontmatter fields changed in place ("body" for
 #                                         # an edit to the main analysis)
 #     merged_from: null                   # the entry id(s) folded into this one: a v3 update_of entry
@@ -240,24 +242,20 @@ updates: []                    # the changelog — append-only, oldest first (§
 migrated_from: null            # v2 provenance (briefs/YYYY-MM-DD.md) — migration tool only
 ---
 
-Body: the full analysis in Markdown, followed — when the entry has been
-updated — by one `## <Type> — <at>` section per `updates[]` record, in the
-same order (§ Entry lifecycle). Inline source links at the point of
-claim (`([Publisher, YYYY-MM-DD](URL))`), defender takeaway, detection and
-hardening concepts — ATT&CK mappings live in `techniques[]`, and an inline
-T-id appears in prose only where essential (deep-dive kill chains, a
-mapping that is itself the finding) — the same technical register and
-depth as a v2 brief item, described as
-observable behavior (telemetry classes in vendor-neutral terms; platform
-artifacts as examples) so a human analyst or an automated triage agent
-can match an alert against it. Every entry closes with the labelled lines
-its sources support, in this order: `**Exposure:**`, `**Detection:**`,
+Body: the main analysis in Markdown, followed, when the entry has been
+updated, by one `## <Type> — <at>` section per non-internal `updates[]`
+record, in the same order (§ Entry lifecycle). Inline source links at the
+point of claim (`([Publisher, YYYY-MM-DD](URL))`). A citation also vouches
+for the uncited sentences before it in its paragraph or labelled line.
+A short narrative says how the attack works and where it stands, as
+observable behavior in vendor-neutral terms with platform artifacts as
+examples, so that an analyst or a triage agent can match an alert against
+it. ATT&CK mappings live in `techniques[]`. Then the labelled lines the
+sources support, in this order: `**Exposure:**`, `**Detection:**`,
 `**Triage:**` (only with an honest benign-lookalike discriminator) and
-`**Defender takeaway:**`, which every entry carries (`labelled-lines` FAILs
-a new entry without it). Deep-dive entries
-carry the complete deep-dive narrative (Background paragraph, kill chain,
-hunt concepts, mitigation). No IOCs, no rule code, no vanity metrics,
-English only.
+`**Defender takeaway:**` (optional beside `actions[]`). A deep dive adds a
+closing `## Depth` part. No IOCs, no rule code, no vanity metrics, English
+only. Every part has a word bound (§ The word budget).
 ```
 
 ### Field semantics and hard rules
@@ -274,8 +272,9 @@ English only.
   there is none: corrections, improvements and internal records never move
   it). The entry's
   **activity moment** is `max(discovered_at, updated_at)`
-  (`content_model.entry_activity_ts`): it orders the live brief, the
-  briefbook and the feeds, so an update floats the entry back to the top.
+  (`content_model.entry_activity_ts`). It orders the briefbook, the feeds
+  and the coverage index. The live brief uses the **feed moment**
+  (§ Entry lifecycle), which a quiet update does not move.
 - **`event_date`** — recency anchor of the underlying event: the publication
   date of an advisory or report, the incident's date where the primary gives
   one, never a later article's date (PD-6, PD-7). Drives staleness checks,
@@ -422,8 +421,8 @@ correction and every improvement, each as a dated, attributed changelog
 record. This replaces the v3 "immutable entry + `update_of` second entry"
 model (retired 2026-08-27, operator decision): a reader — human or triage
 agent — opens one URL and sees the current state of the finding *and* how
-it got there, and an update surfaces on the live brief exactly like a new
-finding would.
+it got there. An update that changes what a defender does returns the entry to
+the live brief with one line that says so. Every other update is quiet.
 
 ### The changelog record
 
@@ -432,15 +431,19 @@ updates:
   - at: "2026-07-05T04:40:12Z"      # UTC; strictly later than discovered_at and than the previous record
     run_id: 2026-07-05T0410Z-intel  # the fire that made the change — resolves to a run record
     type: update                    # update | correction | improvement (vocabulary below)
-    summary: >                      # 1–3 self-contained sentences: what changed and why. This is the
-      …                             # text the live timeline row, the day page's § Updates and the feed
-                                    # item show — a reader who sees ONLY this knows what moved
+    summary: >                      # what changed, self-contained, taken from the section's first
+      …                             # sentence: the text the entry's history, the day page's § Updates
+                                    # and the feed item show
+    change:                         # optional, only on a non-internal `update`: the change line that
+      kind: fix                     # returns the entry to the feed (§ The change line)
+      line: "…"                     # at most 25 words, plain text, no citation
     fields: [cves, priority]        # optional: the frontmatter fields this record changed in place;
                                     # "body" when the main analysis itself was edited (corrections)
     internal: false                 # optional (v4.2): true = a pipeline-internal fix (metadata /
                                     # frontmatter hygiene, structured-field corrections with no
                                     # reader-facing delta, and from v4.101 an `improvement` that
-                                    # only cuts sentences from an analysis over its bound).
+                                    # only cuts sentences from an analysis above 1.5 times its
+                                    # bound).
                                     # Internal records have NO body section,
                                     # are never rendered anywhere on the site, and never move
                                     # updated_at — the changelog documents them for the operator only
@@ -463,13 +466,82 @@ everything above the first such heading and must remain a complete,
 readable entry on its own.
 
 **Only `type: update` moves `updated_at` (v4.2, operator directive
-2026-08-28).** A material new development re-floats the entry to the top of
-the live brief; a `correction` or `improvement` does not — it changes the
-entry in place, its section (when reader-facing) renders on the entry page
-and in the day page's § Updates by its record `at`, but the finding's
-position in the live timeline stays where the story last moved.
-`updated_at` therefore mirrors the last non-internal `type: update` record
-and is `null` when the entry has none.
+2026-08-28).** It mirrors the last non-internal `type: update` record and is
+`null` when the entry has none. A `correction` or `improvement` changes the
+entry in place, and its section renders on the entry page and in the day
+page's § Updates.
+
+#### The change line
+
+`updated_at` says when the finding last moved. The **feed moment** says when
+it last changed what a defender does: the later of `discovered_at` and the
+last record that carries `change`
+([0042](adr/0042-an-update-returns-to-the-feed-only-with-a-change-line.md)).
+The live brief sorts and windows by it. An `update` without `change` is
+**quiet**: it shows in the entry's history, in the closed list under the feed
+and on `/changes/`.
+
+| `change.kind` | The record's own diff must show |
+|---|---|
+| `exploited` | a CVE not marked exploited before gained `exploited` or `cisa-kev`, or an entry without one gained the tag `actively-exploited` |
+| `priority` | the priority went up |
+| `fix` | `cves[].fixed` or the patch status moved |
+| `action` | `actions[]` or `immediate_action` moved |
+| `affected` | `cves[].affected`, `affected_products` or the home region moved, or five words of the Exposure line |
+| `check` | five words of the Detection or Triage line moved |
+
+- **Required** on four moves: a CVE newly exploited, the priority raised, a
+  fix where there was none (a first version in `cves[].fixed` counts), a new
+  action. Neither a `cisa-kev` flag on a CVE the entry already calls
+  exploited nor the first CVE id of an entry tagged `actively-exploited` is
+  one of them. A second exploited flaw is. An action that replaces an old one
+  counts as new when no old action shares 60% of its words: then the line is
+  allowed at every priority, and required when the list also grew or the
+  share is below the lower one `tools/entry_record.py` sets.
+- A **moved target** allows a line at every priority and requires none: a task
+  names another version than the old task closest to it (kind `action`), or a
+  fix the entry named is withdrawn or replaced (kind `fix`). A quiet `update`
+  that moves one gets a NOTE.
+- An `internal` record that makes one of the four moves FAILs. A `correction`
+  or `improvement` that makes one gets a NOTE, which is no warning.
+- **Allowed** for the six kinds when the diff supports the kind. The composer
+  then decides whether a team that already worked the entry has to do, check
+  or conclude something else.
+- A `notable` or `routine` entry returns only on one of the four moves or a
+  moved target, unless its `regions` hold the home region.
+- The tool refuses a record that breaks these rules (`entry_record.py`).
+- The section states and cites the same fact, and the verifier checks the
+  line like any claim.
+- Records written before v4.159 carry no `change`. The site derives their
+  state from the fields they moved: the priority, a task, or `cves` when the
+  summary also reports exploitation, a released fix or a proof of concept. No
+  entry file is changed for it.
+
+### The word budget
+
+Bounds in reader words, citations not counted. The rules around them are in
+`prompts/cti-run.md` Phase 4 § The actionability contract, the reasons in
+[0043](adr/0043-every-part-of-an-entry-has-a-word-bound.md), and the one
+table and counting function in `tools/word_budget.py`. On entries first
+published by a fire of v4.159 or later the gate notes a part above its bound,
+WARNs above 1.25 times the bound and never FAILs. The margin exists only for
+the facts that are never cut.
+
+| Part | Bound |
+|---|---|
+| `summary` | 45, its first sentence 30 |
+| Main analysis, labelled lines included | `routine` 100, `notable` 220, `high` and `critical` 280 |
+| Exposure, Triage | 80 each |
+| Detection | 110, a list above 40 |
+| Defender takeaway | 40 |
+| Changelog section | 80 |
+| One action · `immediate_action` · `sourcing_note` | 60 · 45 · 35 |
+| Sentence or list item | 40 |
+| Change line | 25 |
+| `## Depth` of a deep dive | 600, outside the main analysis |
+
+A `threat` or `incident` entry with at least four Detection list items gets
+80 words more for the main analysis and for Detection.
 
 | `type` | when | what changes |
 |---|---|---|
@@ -524,31 +596,25 @@ Rules, all enforced by `tools/check_run.py` (`entry-updates`, `silent-edit`, and
 
 ### How the pipeline reacts to an update
 
-- **Live brief** (the landing page `/`, `data/briefbook.json`, brief.js): the entry is
-  in the window iff its **activity moment** is. Inside one fire's block the
-  highest priority leads, then the latest activity. It renders in the run group
-  of the fire that made the latest record, flagged `UPD` with the record's
-  type and `summary` shown under the headline; the feed head's "updated"
-  count includes it. An entry appears once, at its latest activity.
+- **Live brief** (the landing page `/`, `data/briefbook.json`, brief.js):
+  the entry is in the window iff its **feed moment** is. A returned entry
+  shows its change line and the finding's name, never its whole card again.
+  Quiet updates of the window stand in one closed list under the feed. An
+  entry appears once.
 - **Day pages** (`/daily/<date>/`): § Updates to Prior Coverage lists every
-  entry with a record dated that UTC day. An `update` record renders as a
-  card (type, time, summary, the section body, link to the entry);
-  corrections and improvements follow as one compact row each (type, time,
-  the entry's title linked to its `#update-<at>` section, run, summary),
-  because an audit day carries dozens of them. The entry's kind section
-  still shows it only on its `discovered_at` day.
-- **Entry permalink**: "First published <discovered_at> · Updated
-  <updated_at>" in the meta line; each `## <Type> — <at>` section renders
-  as a timestamped, type-badged block; a *Revision history* panel lists the
-  records (type · time · run link · summary · changed fields). When five or
-  more sections render, all but the newest three fold into one collapsed
-  block that names their count and date span (each keeps its
-  `#update-<at>` anchor, and a jump to one opens the fold). Quotes past the
-  first eight, sources past the first twelve (primary sources shown first)
-  and a revision history of more than six records fold the same way, never
-  to hide fewer than three items. Day pages, feeds and the briefbook never
-  fold. The page's *Copy for ticket* Markdown lists the same open sources
-  and closes with a link to `#sources` for the rest.
+  entry with a record dated that UTC day. An update that returned its entry
+  to the feed renders as a row that leads with the change. Quiet updates,
+  corrections and improvements follow under "Smaller changes", one line
+  each. Every row links the record on the entry page. The entry's kind
+  section still shows it only on its `discovered_at` day.
+- **Entry permalink**: "published" and "updated" dates in the status line,
+  then the last change that returned the entry and a correction newer than
+  it, each with a link to its record.
+  § History is the changelog as one list, newest first: date, what moved,
+  one line. Each record opens to its section, the run and the changed
+  fields. A long history keeps its newest four rows open. The anchors
+  `#updates`, `#revision-history` and `#update-<at>` stay, and a jump to a
+  folded record opens it. Quotes and the numbered sources stand in folds.
 - **Feeds**: `feed-items.xml` and the sector feeds emit one item per entry
   (`pubDate` = `discovered_at`) **and one item per changelog record**
   (`guid` = `<entry url>#update-<at>`, `pubDate` = `at`, title prefixed by
@@ -740,8 +806,8 @@ a responder needs: "Microsoft SharePoint Server 2019", "Microsoft SharePoint
 Server Subscription Edition". That is exactly the wrong granularity for a
 pivot — nobody wants one page per release — so every string ALSO resolves to
 a **product entity**, and a product then sits beside actors, malware and
-campaigns: its own permalink under `/entities/product:<slug>/`, a coverage
-timeline of every vulnerability, incident and campaign that touched it, an
+campaigns: its own permalink under `/entities/product:<slug>/`, a list of
+every vulnerability, incident and campaign that touched it, an
 aggregated ATT&CK profile, and a node in `/graph/`.
 
 **The entry is never rewritten.** Resolution happens at render time, in two
@@ -960,8 +1026,8 @@ three parts:
    **Only entries ABOUT the entity contribute** (an `entities[]` key, an
    `affected_products[]` string for a product, a `cves[]` id for a CVE).
    An entry that names the entity in passing ("sells footholds to Qilin,
-   Akira and Rhysida") still appears on the entity page's story timeline,
-   tagged *mention*, but it lends the entity none of its techniques, and
+   Akira and Rhysida") still stands in the entity page's fold of mentions,
+   but it lends the entity none of its techniques, and
    none of its products, CVEs, sectors or action items either: it
    documents someone else's behavior.
 
@@ -1301,26 +1367,31 @@ is built entirely from `runs/**` frontmatter.
 
 ## Rendering — the brief is a query
 
-- **`/` (the landing page)** — the live rolling brief, rendered as a run-grouped,
-  reverse-chronological **timeline** keyed on each entry's **activity
-  moment** (`max(discovered_at, updated_at)`): a new finding appears under
-  the run that published it, an updated finding under the run that updated
-  it (flag `UPD`, the record's type + summary shown), each entry once at
-  its latest activity. Reader picks *last N hours* (6 / 12 / 24 / 48 / 72)
-  via the window selector or loads older findings; default **24 h**.
-  **Every run in the window appears, including quiet (0-finding) ones.**
-  The default window ships server-rendered (full content, no-JS readable);
-  JS re-renders the timeline client-side from `data/timeline.json` (last
-  ~35 days of entries by activity + run records, `data/briefbook.json`
-  without the card HTML and the `guidance` lines). Each timeline row carries
-  priority / CVE / exploited / updated badges, a linked headline,
-  provenance, and a clickable source list. Below the feed, § Action items
-  lists the window's do-now tasks, highest priority first, then home region,
-  then latest activity. Each has a done mark kept in the
-  reader's browser only (`localStorage` `cti-actions-done`, keyed by the
-  entry id and a hash of the task text, so a rewritten task reopens,
-  pruned after 45 days), the heading counts open and done tasks, and
-  *Copy as checklist* writes done tasks as `- [x]`.
+- **`/` (the landing page)**: the live rolling brief, grouped by
+  **priority**. A finding stands in it when it was first published in the
+  window (new), or when an update with a change line falls in it (changed,
+  § The change line). Inside a group new comes before changed, then the home
+  region, then the latest. A new row carries the headline, the first sentence
+  of the summary and the facts. A changed row leads with the change line and
+  then names the finding. Quiet updates wait in a closed list under the feed,
+  with corrections that moved a task or the priority.
+  The reader picks 6, 12, 24, 48 or 72 hours or 7 days, or loads one more
+  day. The default is **24 h**, server-rendered and readable without
+  JavaScript. For any other window JS picks the rows from
+  `data/timeline.json` (last ~35 days of entries by activity + run records,
+  `data/briefbook.json` without the card HTML and the `guidance` lines, plus
+  each entry's rows and tasks as `feed`). The filter bar also orders the feed
+  by run.
+  The tab **Tasks** lists the do-now tasks of the findings shown, in feed
+  order. Each has a done mark kept in the reader's browser only
+  (`localStorage` `cti-actions-done`, keyed by the entry id and a hash of the
+  task text, so a rewritten task reopens, pruned after 45 days), the tab
+  counts them, and *Copy as checklist* writes done tasks as `- [x]`.
+- **`/changes/` + `data/changes.json`**: every reader-facing changelog record,
+  newest day first. Updates that returned a finding stand open, the rest of
+  each day folds. The JSON holds the last 35 days, each record with
+  `returns`, `kind`, `line` and `derived` (true when the build read kind and
+  line from an older record's fields and summary).
 - **`/daily/YYYY-MM-DD/`** — one settled page per **completed** UTC day
   (the still-rolling day lives only in the landing-page brief), in the classic editorial
   section order: TL;DR → Active Threats → Trending Vulnerabilities →
@@ -1328,10 +1399,15 @@ is built entirely from `runs/**` frontmatter.
   changelog record dated that day, rendered from the record) → Deep Dive →
   Action Items, with a collapsible Verification block. `/daily/` is the
   newest-first archive; daily RSS keys on these.
-- **`/entries/YYYY-MM-DD/<slug>/`** — per-entry permalink: current state
-  first, the changelog sections as timestamped blocks, a Revision history
-  panel; "First published … · Updated …" meta. Folded v3 update entries'
-  old URLs redirect here (`merged_from`).
+- **`/entries/YYYY-MM-DD/<slug>/`**: the entry permalink, decision first.
+  Title and last change, the facts a responder checks first (product, CVE,
+  exploitation, fix), "Do now", what happened, the labelled lines as
+  Affected, Detect, Rule out and Decide, then History. A long analysis shows
+  its summary with the full text behind a fold, and `## Depth`, quotes and
+  sources fold too. All other metadata stands in Details. Order and folds are
+  decided at render time (`site/reader_view.py`), so an entry of any age gets
+  the same page and no file changes. Folded v3 update entries' old URLs
+  redirect here (`merged_from`).
 - **Feeds** — `feed-items.xml` (one item per entry, `<pubDate>` =
   `discovered_at` — true discovery latency, not commit time — **plus one
   item per changelog record**, `<pubDate>` = its `at`) + the sector
@@ -1406,16 +1482,15 @@ is built entirely from `runs/**` frontmatter.
   entities and the legacy label. The event timestamp follows the latest
   changelog record of any type, like the STIX report's `modified`.
 - **Entity pages, trends, ops, search** — all derived from entries +
-  registry + runs, same URLs as v2. An entity page is laid out for the
-  analyst who pivots onto it to decide what to do: at-a-glance tiles
-  (coverage, latest activity, peak priority, targeted sectors and regions,
-  sources), then § Action items (the `actions[]` and `immediate_action` of
-  every entry about the entity, newest first) and § Defender insights
-  (each entry's `**Defender takeaway:**`, with its `**Triage:**` and
-  detection guidance one click away), then the typed relationships, the
-  story timeline with passing mentions tagged, the hunting pivots (CVEs
-  exploited first, affected products, tags), the collapsed ATT&CK
-  profile, and the embedded entries. Covered techniques are searchable.
+  registry + runs, same URLs as v2. An entity, CVE or product page is laid
+  out for the analyst who pivots onto it to decide what to do: the fact
+  strip, "Do now" and the guidance lines of the finding that changed last
+  (older tasks and other findings' guidance fold), then § Findings, every
+  entry about the entity as the same row the landing page uses, the newest
+  open, older ones and passing mentions in folds. The typed relationships,
+  the hunting pivots (CVEs exploited first, affected products, tags), the
+  collapsed ATT&CK profile, coverage statistics and the cited sources
+  follow. Covered techniques are searchable.
 
 ## The mechanical gate — `tools/check_run.py`
 
@@ -1458,15 +1533,15 @@ v4.17 additions (run scope, gated on the run's prompt version):
 `changelog-fields` (a record's `fields` must name every frontmatter field
 its fire changed, plus `body` for an analysis edit; an analysis edit of more
 than 12 words carried only by `internal: true` records FAILs, since an
-internal record may only re-point a citation or re-word a few words, or from v4.101 cut sentences from an analysis over its bound as an `improvement`); `dedup-extended` (two new entries
+internal record may only re-point a citation or re-word a few words, or from v4.101 cut sentences from an analysis over its bound as an `improvement`, from v4.159 only where the analysis, the Depth part or a labelled line is above 1.5 times its bound); `dedup-extended` (two new entries
 of one fire sharing a CVE, or a new entry sharing another entry's primary
 source URL plus an entity or most of its title, FAIL unless declared in
 `references[]`); `run-integrity` (iteration counter vs iterations listed,
 `duration_seconds` vs the stamps, a NEEDS_FIXES final pass with no truth or
 editorial finding); `entry-shape` (a new body with no inline citation FAILs;
-headline over 120 characters, main analysis over 550 words or 1,100 for a
-deep dive (on an existing entry: when this fire's record grew the analysis
-past the bound or lengthened the headline past 120, v4.24), a title over 160 characters on a new entry or lengthened by this fire (v4.27), a new entry's slug cut inside a word or ending on a stopword (v4.29), an uncited `sources[]` URL, an inline citation date differing from
+headline over 120 characters, a part over its bound of § The word budget
+(entries of earlier versions keep 550 words, 1,100 for a deep dive, judged
+when a fire grows the analysis past it, v4.24), a title over 160 characters on a new entry or lengthened by this fire (v4.27), a new entry's slug cut inside a word or ending on a stopword (v4.29), an uncited `sources[]` URL, an inline citation date differing from
 its `sources[]` record, an inline citation whose URL has no `sources[]`
 record (v4.19), `no-patch` beside a fixed version, a critical
 `immediate_action` naming no fixed version — WARN); `exploitation-consistency`
@@ -1518,6 +1593,23 @@ v4.64 addition: `labelled-lines` (FAIL on a new entry without a
 one; WARN when a new entry with an exploited or KEV-listed CVE has no
 `**Detection:**` paragraph, and when the labelled lines are out of the
 Exposure, Detection, Triage, Defender takeaway order or repeated).
+
+v4.159 additions: `word-budget` (WARN when a part of an entry first published
+by a fire of v4.159 or later runs past 1.25 times its bound, § The word
+budget, when a labelled line stands below `## Depth`, or when a citation label
+runs past 12 words before its date),
+`lead-facts` (WARN when its headline or summary states a number, date,
+version or CVE id that neither the body nor a field holds),
+`change-line` (FAIL when a reader-facing `update` makes one of the four moves
+without a change line or an `internal` record makes one, or a line breaks the
+rules of § The change line, WARN above 25 words, NOTE on a `correction` or
+`improvement` that makes one of the moves and on a quiet `update` that moves
+a target). The takeaway is optional beside
+`actions[]`. `citation-cve` and `citation-tokens` also read the uncited
+sentences a citation covers: first against the covering page, then against the
+entry's other pages (WARN "cite that page"). A labelled line passes when any
+page of the entry states the value, and an unread covering page leaves the
+value to the verifier.
 
 v4.79 addition: `incident-floor` (WARN when a `routine` constituency
 incident kept with an empty `techniques[]` runs more than 120 words before

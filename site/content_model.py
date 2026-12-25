@@ -106,6 +106,9 @@ def cvss_note(value: Any) -> str | None:
 
 UPDATE_TYPES = ("update", "correction", "improvement")
 UPDATE_TYPE_HEADINGS = {"update": "Update", "correction": "Correction", "improvement": "Improvement"}
+# An update returns to the live feed only with a change block:
+# `updates[].change: {kind, line}` (docs/pipeline.md § Entry lifecycle).
+CHANGE_KINDS = ("exploited", "priority", "fix", "action", "affected", "check")
 UPDATE_HEADING_RE = re.compile(
     r"^## (Update|Correction|Improvement) — (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\s*$",
     re.MULTILINE,
@@ -1422,7 +1425,7 @@ def validate_entry(entry: dict, taxonomy: dict, registry_keys=None) -> list:
             err(f"{where} is not a mapping")
             continue
         unknown = set(rec) - {"at", "run_id", "type", "summary", "fields", "merged_from",
-                              "internal"}
+                              "internal", "change"}
         if unknown:
             err(f"{where}: unknown field(s) {sorted(unknown)}")
         if "internal" in rec and not isinstance(rec.get("internal"), bool):
@@ -1446,6 +1449,11 @@ def validate_entry(entry: dict, taxonomy: dict, registry_keys=None) -> list:
             err(f"{where}.type {rec.get('type')!r} not in {UPDATE_TYPES}")
         if not _is_str(rec.get("summary")):
             err(f"{where}.summary missing — every changelog record states what changed")
+        change = rec.get("change")
+        if change is not None and not (
+                isinstance(change, dict) and set(change) == {"kind", "line"}
+                and change["kind"] in CHANGE_KINDS and _is_str(change["line"])):
+            err(f"{where}.change must be {{kind, line}} with a kind in {CHANGE_KINDS} and a text line")
         fields = rec.get("fields")
         if fields is not None and not _is_str_list(fields):
             err(f"{where}.fields must be a list of frontmatter field names (or \"body\")")

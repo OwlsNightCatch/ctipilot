@@ -6,29 +6,28 @@ records (`runs/`), and the global **entity registry**
 (`entities/registry.yaml`), cross-linked with the source list. The
 signature page is **the landing page itself** — the live rolling brief
 renders at `/` (the retired `/live/` URL is a redirect stub), and the
-brief is a *query*: the reader picks a time window (default last 24 h)
-and the page renders a run-grouped timeline of every run in that window
-(quiet 0-finding runs included). Above the timeline sits only a one-line
-live head, a compact **critical alarm** (one row per `priority: critical`
-entry in the window, hidden when there is none) and the feed head with
-the window's counts; each timeline row opens its permalink from anywhere
-on the row, and a Summaries / Headlines switch trades the summaries for
-a headline-only skim list. The browser remembers the brief it last
+brief is a *query*: the reader picks a time window (default last 24 h, up to
+7 days) and the page shows what is new or changed in it, grouped by priority.
+An earlier finding returns only when an update changes what a team does (see
+"How an update reaches the reader"). It then leads with that change. Smaller
+updates wait in a closed list under the feed. The do-now tasks of the window
+stand on their own tab, one click from the top. Under Filter the reader finds
+the chips, the order (priority or by run, where a run that published nothing
+still has its line) and a Summaries / Headlines switch. Every row opens its
+finding from anywhere on it. The browser remembers the brief it last
 showed (localStorage only): when newer content has arrived since, the
 window control offers "since your last visit" and each row newer than
-that visit carries a dot in its rail. A reader can also **watch** any
+that visit says so. A reader can also **watch** any
 product, actor, CVE or other entity from its page (localStorage only, the
 list shows on `/entities/` with a remove button per item and a share link that offers the same list
 to a colleague, never applying it silently): every finding on
-a watched key carries a "watched" badge in the brief and on day pages, matched
+a watched key carries a "watched" mark in the brief and on day pages, matched
 on the entry's `entities[]`, the product entities its `affected_products[]`
 resolve to and its CVE ids, and the filter's "Watched only" chip shows those
 alone. `/daily/` archives each **completed**
-UTC day; `/changes/` is the store-wide changelog, every dated record
-newest-first. A finding has ONE entry for
-its whole life (v4.0): developments, corrections and improvements are
-appended to it as a dated changelog (`updates[]`), and an update floats
-the entry back into the live window under the run that made it. Read-only: the agentic
+UTC day. `/changes/` is the store-wide changelog, newest day first. A finding
+has ONE entry for its whole life (v4.0): developments, corrections and
+improvements are appended to it as a dated changelog (`updates[]`). Read-only: the agentic
 workflow (`prompts/`, `entries/`, `runs/`, `entities/`, `state/`,
 `sources/`) is the source of truth; this folder only **publishes** what
 the pipeline produces.
@@ -52,11 +51,29 @@ theme / accessibility toggles, AI-bar dismiss, copy-link, the watch list, an ent
 hidden textarea: priority, title, permalink, rating, CVEs, products, ATT&CK
 ids, actions, the four guidance lines, sources), and the landing page's
 window selector + load-older, the j / k / o keys (move between findings,
-open one), "since your last visit" marks and the Action
-items' "Copy as checklist", a Markdown checklist of the items shown with
-each one's finding link, for shift handover). With JS disabled the site is fully
-readable: the landing page serves its server-rendered default 24 h
-timeline; only re-windowing and the chip filters need JS.
+open one), the Findings and Tasks tabs, "since your last visit" marks, the done
+marks on tasks and "Copy as checklist", a Markdown checklist of the tasks shown
+with each one's finding link, for shift handover). With JS disabled the site is
+fully readable: the landing page serves its default 24 h feed with the tasks
+under it. Only other windows, the order and the chip filters need JS.
+
+### How an update reaches the reader
+
+`site/reader_view.py` decides it once, for every page and data file:
+
+| The record | On the live brief |
+|---|---|
+| `type: update` with `change: {kind, line}` | the finding returns, `line` leads its row |
+| `type: update` without `change` | one line in the closed list |
+| `correction` that moved `actions` or `priority` | one line in the closed list |
+| other `correction`, `improvement` | not on the brief, on `/changes/` and in the entry's history |
+| an `update` of a run before v4.159 | derived: it returns when its `fields` moved `priority`, `actions` or `immediate_action`, or moved `cves` and its summary reports exploitation, a released fix or a public proof of concept (a clause that negates it does not count). The line is the first sentence of its summary, or the one that gives that reason, without an opening such as "X revised its advisory on D:", cut at the end of a clause at 25 words at most (`reader_view.clip`) |
+
+The same module splits an entry's text for its page: a short analysis shows
+whole, a longer one shows the summary with the full text behind a fold. Each
+labelled line shows up to its word budget (`tools/word_budget.py`), the rest
+folds. Nothing in an entry file changes, and an entry without tasks, labelled
+lines or updates gets the same page with fewer parts.
 
 ```
 site/
@@ -65,6 +82,9 @@ site/
 │                          # registry and run records (also imported by
 │                          # tools/check_run.py and the other store tools).
 │                          # Schema-invalid content aborts the build.
+├── reader_view.py         # What a reader sees first: does an update return the
+│                          # finding, the parts of an analysis, what folds, the
+│                          # citation numbers. Pure functions, no HTML page.
 ├── branding_config.py     # Loader for config/branding.yaml — site identity,
 │                          # theme overrides, logos, chart palettes, feeds,
 │                          # analytics. Fail-loud on unknown keys; the shipped
@@ -75,6 +95,8 @@ site/
 ├── taxonomy.yaml          # Controlled vocabulary (themes, regions, sectors,
 │                          # CVE record fields, render-section keys). The
 │                          # build refuses any entry using a value not in here.
+├── data_keys.json         # The keys every record of a data/*.json file had at v4.158. A key may be
+│                          # added to the files, none removed: the tests compare
 ├── test_build.py          # Stdlib-only smoke tests (Markdown render, content-
 │                          # model round-trip, section assembly, briefbook/
 │                          # alerts shape, feeds, branding contract).
@@ -88,10 +110,9 @@ site/
     │   ├── search.js      # Token-prefix scoring across data/search.json
     │   ├── app.js         # Topbar menus/drawer/display popover, search modal,
     │   │                  # AI-bar dismiss, copy-link, copy-for-ticket, finding chip filters
-    │   └── brief.js       # landing-page window selector + load-older: re-renders
-    │                      # the run-grouped timeline, the critical alarm and the
-    │                      # count line from data/briefbook.json; whole-row click
-    │                      # to the permalink; Summaries / Headlines switch
+    │   └── brief.js       # landing page: picks the rows of any window from
+    │                      # data/timeline.json, tabs, order, done marks, keys,
+    │                      # whole-row click, Summaries / Headlines switch
     └── vendor/
         ├── HASHES         # SHA-256 + SHA-384 known-good hashes; build aborts on mismatch
         └── filter.min.js  # First-party in-page filter UI for day pages (under 4 KB)
@@ -103,33 +124,33 @@ site/
 
 ```
 _site/
-├── index.html                            # THE landing page IS the dynamic brief (default: last 24 h
-│                                         #   server-rendered as a run-grouped timeline BY ACTIVITY;
-│                                         #   brief.js re-windows from data/briefbook.json) + the
-│                                         #   knowledge-base pivot band and machine-endpoint links
+├── index.html                            # THE landing page IS the dynamic brief (default: last 24 h,
+│                                         #   grouped by priority, tasks on their own tab) +
+│                                         #   the machine-endpoint links
 ├── live/index.html                       # noindex redirect stub → / (legacy inbound links)
-├── changes/index.html                    # store-wide changelog — every visible updates[] record,
-│                                         #   newest first, grouped by UTC day, deep-linked to the
-│                                         #   entry's ## <Type> — <at> section
+├── changes/index.html                    # store-wide changelog, grouped by UTC day: the updates that
+│                                         #   returned a finding open, the smaller changes folded,
+│                                         #   each row deep-linked to its record
 ├── llms.txt                              # AI-agent site map: what this is + the machine endpoints
 ├── daily/
 │   ├── index.html                        # day archive, grouped by month
 │   └── YYYY-MM-DD/index.html             # static day page — that UTC day's operational entries in
 │                                         #   the canonical structure + § Updates to Prior Coverage
 │                                         #   (every changelog record dated that day) + run notes
-├── entries/YYYY-MM-DD/<slug>/index.html  # per-entry permalink: badge strip, main analysis, evidence,
-│                                         #   changelog sections (styled .entry-update blocks),
-│                                         #   Revision history, sources with roles, entity links,
-│                                         #   run link. Folded v3 update entries' old URLs are
-│                                         #   noindex redirect stubs to the living entry (#update-<at>)
+├── entries/YYYY-MM-DD/<slug>/index.html  # per-entry permalink: title, last change, facts, Do now, what
+│                                         #   happened, Affected / Detect / Rule out / Decide, the
+│                                         #   History (one fold per record, #update-<at>), then quotes
+│                                         #   and numbered sources folded, and a Details rail. Folded v3
+│                                         #   update entries' old URLs are noindex redirect stubs to
+│                                         #   the living entry (#update-<at>)
 ├── entries/YYYY-MM-DD/<slug>/index.md    # the entry's raw Markdown source (frontmatter + body) —
 │                                         #   advertised via <link rel="alternate" type="text/markdown">,
-│                                         #   the entry meta line, and markdown_url in briefbook.json
+│                                         #   the Details rail, and markdown_url in briefbook.json
 ├── entries/YYYY-MM-DD/<slug>/attack-layer.json  # the entry's ATT&CK Navigator layer (score 1 per
 │                                         #   mapped technique), linked from the rail's ATT&CK group
-├── entities/{index.html,<key>/…}         # unified entity pages (registry + CVEs): action items +
-│                                         #   defender insights first, then typed relationships,
-│                                         #   timeline (mentions tagged), pivots, ATT&CK (collapsed),
+├── entities/{index.html,<key>/…}         # unified entity pages (registry + CVEs): facts, the tasks and
+│                                         #   guidance of the finding that changed last, every finding as
+│                                         #   a feed row (mentions folded), pivots, ATT&CK (collapsed),
 │                                         #   attack-layer.json (Navigator layer, score = entry count)
 ├── attack/{index.html,layer-*.json}     # ATT&CK coverage matrix + entity overlap picker, and the
 │                                         #   brief's coverage as Navigator layers (7d, 30d, all)
@@ -178,21 +199,24 @@ _site/
     │                                     #   + mentions: CVEs entries only name in their text → entry ids
     ├── cves.csv                          # the same records as one CSV row per CVE (lists joined with "|"),
     │                                     #   for a SIEM lookup table (Splunk lookup, Elastic enrich upload)
-    ├── timeline.json                     # briefbook.json without the entries' and runs' `html` and the entries'
-    │                                     #   `guidance`: what the landing page fetches (1.2 of 5.2 MB, 0.26 of
-    │                                     #   0.93 MB gzipped on 2026-12-25). The feed runs newest fire first, and
-    │                                     #   inside a fire by priority, then latest activity. Action items run by
-    │                                     #   priority, then home region, then latest activity
+    ├── changes.json                      # every visible updates[] record of the last ~35 days, newest first:
+    │                                     #   at, permalink, type, returns, kind, line, derived, summary, fields
+    ├── timeline.json                     # briefbook.json without the card HTML and `guidance`, plus `feed`:
+    │                                     #   each entry's rows and tasks as HTML, which the landing shows.
+    │                                     #   The feed runs by priority, new before changed, then latest,
+    │                                     #   new ones of the home region first. The tasks follow the feed
     ├── briefbook.json                    # last ~35 days of entries BY ACTIVITY (or last change) + runs with
     │                                     #   pre-rendered HTML cards, the labelled lines as `guidance` (same
     │                                     #   fields as alerts.json), actions_html, absolute permalink /
     │                                     #   markdown_permalink, last_changed_at and the changelog (updates,
     │                                     #   updated_at, activity_at, activity_run_id, activity_is_update);
+    │                                     #   updates[].change is what returned the finding, or null.
     │                                     #   runs[].url is the run page (the landing reads timeline.json)
     ├── alerts.json                       # critical/high entries whose last_changed_at (max of discovered_at
     │                                     #   and every non-internal updates[].at) is in the last 7 days, with
     │                                     #   immediate_action, actions, CVEs, products and guidance (exposure,
-    │                                     #   detection, triage, takeaway lines): the notification-hook surface
+    │                                     #   detection, triage, takeaway lines) and `latest_change`
+    │                                     #   (also in actions.json): the notification-hook surface
     ├── threat-model.json                 # the /threat-model/ payload: organization, requirements (with the
     │                                     #   entries that answer them), events, scenarios, and landscape (rows
     │                                     #   per ranking with confidence and evidence entry ids, patterns,
@@ -311,7 +335,7 @@ scraping and no state-file joining:
 | CVE → entries | `cves[].id` frontmatter records (+ `state/cves_seen.json` for historical context) |
 | Source → entries | longest-prefix URL match between `sources.json#url` and `sources[]` records |
 | Tag / Region | `tags:` / `regions:` frontmatter (taxonomy-validated) |
-| Changelog | `updates[]` records paired with `## <Type> — <at>` body sections (`content_model.split_update_sections`); rendered as blocks on cards and entry pages, as update cards in a day's § Updates, as `.tl-update` rows in the live timeline, as extra feed items, and as the Revision history panel |
+| Changelog | `updates[]` records paired with `## <Type> — <at>` body sections (`content_model.split_update_sections`); as blocks on cards, as the History of an entry page, as rows on `/changes/`, on day pages and (when it returns the finding) on the live brief, as extra feed items |
 | Run → entries | `run_id` frontmatter (published) + `updates[].run_id` (updated); the run detail page lists both |
 
 ## Determinism

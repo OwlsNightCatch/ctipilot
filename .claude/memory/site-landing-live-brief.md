@@ -5,6 +5,8 @@ metadata:
   type: project
 ---
 
+**From v4.159 on the feed is grouped by priority, returned findings lead with their change line, and the tasks have their own tab.** What stands below on the run timeline, `UPD` rows, the critical alarm, the pivot band and § Action items under the feed is history ([[operator-directive-2026-12-25-feed-and-vulnerabilities]], `site/README.md`).
+
 Operator directive 2026-08-29: minimize clicks-to-content, maximize landing-page
 content, first-class AI-agent readability, mobile-friendly.
 

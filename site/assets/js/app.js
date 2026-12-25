@@ -303,13 +303,13 @@
   // that carries a watched key (the live timeline is brief.js's).
   function markWatched() {
     var keys = watchKeySet();
-    // Brief cards and /hunt/ items: a hunt item has no badge strip, so the
-    // badge joins its meta line.
+    // A card has a badge strip. A feed row and a /hunt/ item have none, so
+    // the badge joins their facts, change or meta line.
     document.querySelectorAll('.finding[data-entities], .hunt-item[data-entities]').forEach(function (el) {
       var old = el.querySelector('.b.watch');
       if (old) old.remove();
       var labels = watchedLabels(el, keys);
-      var badges = el.querySelector('.badges') || el.querySelector('.insight__meta');
+      var badges = el.querySelector('.badges, .insight__meta, .fx-line') || el.querySelector('.row-c, .q-l');
       if (!labels.length || !badges) return;
       var b = document.createElement('span');
       b.className = 'b watch';
@@ -552,7 +552,12 @@
       var linked = 0, visible = 0, n = sect.nextElementSibling;
       while (n && !n.classList.contains('sect')) {
         var ids = n.matches('[data-entry-id]') ? [n] : Array.prototype.slice.call(n.querySelectorAll('[data-entry-id]'));
-        ids.forEach(function (x) { linked++; if (x.style.display !== 'none') visible++; });
+        ids.forEach(function (x) {
+          // A task group counts its tasks, as the section's own number does.
+          var k = x.querySelectorAll('.action-list__item').length || 1;
+          linked += k;
+          if (x.style.display !== 'none') visible += k;
+        });
         n = n.nextElementSibling;
       }
       sect.style.display = (!linked || visible) ? '' : 'none';
@@ -869,9 +874,8 @@
   }
 
   // ── folded reference parts of a long-lived entry ───────────────────
-  // The build folds an entry's older changelog sections, its quotes and
-  // sources past the first few, and a long revision list into
-  // <details class="fold">. A jump to an anchor inside one (the revision
+  // The build folds an entry's full analysis, its changelog records, its
+  // quotes and its sources into <details class="fold">. A jump to an anchor inside one (the revision
   // history, /changes/, a feed link to #update-<at>) opens it first, and
   // a printout carries everything.
   function wireFoldedUpdates() {
@@ -882,7 +886,12 @@
       var el = id && document.getElementById(id);
       if (!el) return;
       var fold = el.closest && el.closest('details.fold');
-      if (fold && !fold.open) { fold.open = true; el.scrollIntoView(); }
+      var opened = false;
+      while (fold) {  // a record can sit in a fold inside a fold
+        if (!fold.open) { fold.open = true; opened = true; }
+        fold = fold.parentElement && fold.parentElement.closest('details.fold');
+      }
+      if (opened) el.scrollIntoView();
     }
     window.addEventListener('hashchange', openHash);
     window.addEventListener('beforeprint', function () {

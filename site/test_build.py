@@ -33,7 +33,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -65,6 +65,7 @@ trends:
 sys.path.insert(0, str(SITE))
 import build  # noqa: E402
 import content_model  # noqa: E402
+import reader_view  # noqa: E402
 from build import (  # noqa: E402
     SECTION_EMPTY_STUB,
     _cdata_safe,
@@ -102,8 +103,6 @@ from build import (  # noqa: E402
     render_markdown,
     render_ops_page,
     render_run_detail_page,
-    render_run_divider,
-    render_timeline_item,
     render_update_card,
     run_url_path,
     scan_for_secrets,
@@ -111,7 +110,6 @@ from build import (  # noqa: E402
     slugify,
     update_records_in,
 )
-from build import _live_timeline_html  # noqa: E402
 
 build.MAIN_BRANCH = "main"  # an organization's profile may name another
 
@@ -592,6 +590,19 @@ assert_true("updated_at must mirror the last record",
             any("updated_at" in x for x in content_model.validate_entry(_bad_upd, TAXONOMY)))
 _legacy = dict(E_HIGH)
 _legacy["update_of"] = "2026-07-01/old-item"
+_chg_ok = copy.deepcopy(E_CRIT)
+_chg_ok["updates"][0]["change"] = {"kind": "exploited", "line": "CISA lists the flaw as exploited."}
+assert_eq("a change line on an update record validates",
+          content_model.validate_entry(_chg_ok, TAXONOMY), content_model.validate_entry(E_CRIT, TAXONOMY))
+for _bad_chg in ("text", {"kind": "exploited"}, {"kind": "news", "line": "x"},
+                 {"kind": "fix", "line": " "}, {"kind": "fix", "line": "x", "extra": 1}):
+    _cb = copy.deepcopy(E_CRIT)
+    _cb["updates"][0]["change"] = _bad_chg
+    assert_true(f"a malformed change block fails: {_bad_chg!r}",
+                any(".change" in x for x in content_model.validate_entry(_cb, TAXONOMY)))
+_chg_fm = {"updates": [dict(_chg_ok["updates"][0])]}
+assert_eq("the change block survives a frontmatter round trip",
+          content_model.parse_yaml_subset(content_model.dump_yaml_subset(_chg_fm)), _chg_fm)
 assert_true("update_of is retired", any("retired" in x for x in content_model.validate_entry(_legacy, TAXONOMY)))
 assert_eq("run record accepts updated_entry_ids",
           [e for e in content_model.validate_run_record(RUN2) if "updated_entry_ids" in e], [])
@@ -620,8 +631,7 @@ assert_in("alarm row says the immediate-action title", "Patch Coolify now", alar
 assert_not_in("alarm stays short: no action paragraph", "Upgrade to v4.0.0-beta.469 immediately.", alarm)
 assert_eq("alarm lists only critical entries", alarm.count('class="alarm-row"'), 1)
 assert_in("alarm row links the permalink", 'href="' + build.entry_url_path(E_CRIT) + '"', alarm)
-assert_in("no critical entry: alarm container is hidden",
-          'data-alarm hidden', render_alarm([E_HIGH], prefix=""))
+assert_eq("no critical entry, no alarm", render_alarm([E_HIGH], prefix=""), "")
 assert_in("finding quotes evidence", "actively exploited in the wild", html)
 assert_in("updated badge on the finding", 'class="b upd"', html)
 assert_in("updated badge reads 'updated'", ">updated</span>", html)
@@ -648,8 +658,8 @@ assert_in("research section renamed", "Research, reports &amp; policy", render_b
     [E_DEEP, mk_entry("pol", kind="policy", ts="2026-07-03T06:00:00Z")], [RUN], prefix=""))
 assert_in("deep-dive section renders", ">Deep dive<", html)
 assert_in("action item present", "Patch Coolify to ≥ v4.0.0-beta.469.", html)
-assert_in("action finding-ref link", 'class="action-ref"', html)
-assert_in("action finding-ref carries a short label", 'class="action-ref__label"', html)
+assert_match("a task links the finding it belongs to",
+             r'class="task-ref">.*?<a href="entries/2026-07-03/coolify-rce/">Patch Coolify now</a>', html)
 assert_in("verification notes carry the run body", "Watchlist: no hits this run.", html)
 assert_in("run note names the run id", "2026-07-03T0412Z-intel", html)
 assert_in("verification badge absent for multi-source", 'data-priority="critical"', html)
@@ -692,27 +702,299 @@ assert_in("card changelog block lists changed fields", '<span class="echip echip
 assert_true("card main analysis precedes the changelog block",
             card.find("Analysis body of coolify-rce") < card.find("entry-update--update"))
 
-print("== live timeline (activity-grouped) ==")
-tl = _live_timeline_html([E_CRIT, E_HIGH], [RUN, RUN2], prefix="")
-pos_run2 = tl.find('href="runs/' + RUN2_ID + '/"')
-pos_run1 = tl.find('href="runs/2026-07-03T0412Z-intel/"')
-pos_crit = tl.find('data-entry-id="' + E_CRIT["id"] + '"')
-pos_high = tl.find('data-entry-id="' + E_HIGH["id"] + '"')
-assert_true("updating run divider comes first", 0 <= pos_run2 < pos_run1)
-assert_true("updated entry sits under the updating run", pos_run2 < pos_crit < pos_run1)
-assert_true("new entry sits under its publishing run", pos_high > pos_run1)
-assert_in("updated row flagged UPD", '<span class="flag flag--upd">UPD</span>', tl)
-assert_in("updated row carries the record line", 'class="tl-sum tl-update tl-update--update"', tl)
-assert_in("updated row shows the record summary", "A public PoC has now surfaced and CISA added", tl)
-assert_in("updated row stamped with the record time", '<span class="d">03 Jul</span><span class="t">08:00Z</span>', tl)
-assert_in("updated row marks the item", 'class="tl-item tl-item--updated"', tl)
-row = render_timeline_item(E_HIGH, prefix="", is_new=True)
-assert_in("new row flagged NEW", '<span class="flag flag--new">NEW</span>', row)
-assert_not_in("new row has no update line", "tl-update", row)
-assert_in("row opens its permalink from anywhere (data-card)", 'class="tl-item" data-card', row)
-assert_in("row carries an explicit Full analysis call to action", "Full analysis", row)
-assert_in("updated row names when it was first published", "first published 03 Jul", tl)
-assert_eq("timeline appears once per entry", tl.count('data-entry-id="' + E_CRIT["id"] + '"'), 1)
+print("== reader view: update state ==")
+reader_view.set_run_versions([mk_run(run_id="old", prompt_version="v4.158"), mk_run(run_id="new", prompt_version="v4.159"),
+                              RUN, RUN2])
+
+
+def _rec(at="2026-07-03T08:00:00Z", *, rid="old", typ="update", summary="First fact. Second fact.", **kw):
+    return {"at": at, "run_id": rid, "type": typ, "summary": summary, "fields": ["body"], **kw}
+
+
+_c = reader_view.change_of(_rec(rid="new", change={"kind": "fix", "line": "Version 9.2 fixes both flaws."}))
+assert_eq("a change block returns the entry with its own words",
+          (_c["kind"], _c["label"], _c["line"], _c["returns"], _c["derived"]),
+          ("fix", "Fix changed", "Version 9.2 fixes both flaws.", True, False))
+assert_eq("a record from v4.159 without a change block is quiet, whatever fields it moved",
+          reader_view.change_of(_rec(rid="new", fields=["actions", "priority"]))["returns"], False)
+_c = reader_view.change_of(_rec(fields=["actions[0]", "body"]))
+assert_eq("an older record that moved the tasks returns the entry, its line is the first sentence",
+          (_c["kind"], _c["label"], _c["line"], _c["returns"], _c["derived"]),
+          ("action", "Tasks changed", "First fact.", True, True))
+assert_eq("an older record that moved the priority says so before the tasks",
+          reader_view.change_of(_rec(fields=["actions", "priority"]))["kind"], "priority")
+_c = reader_view.change_of(_rec(fields=["cves"], summary="CISA added the flaw to KEV."))
+assert_eq("reported exploitation returns the entry without claiming a kind",
+          (_c["kind"], _c["label"], _c["returns"]), (None, "Update", True))
+assert_eq("an older record that only added text is quiet",
+          (reader_view.change_of(_rec())["returns"], reader_view.change_of(_rec())["label"]), (False, "Detail"))
+assert_eq("a correction never returns an entry, even one that moved the tasks",
+          (reader_view.change_of(_rec(typ="correction", fields=["actions"]))["returns"],
+           reader_view.change_of(_rec(typ="correction"))["label"]), (False, "Correction"))
+# A derived line: at most 25 words, cut at the end of a clause.
+for _name, _in, _out in (
+    ("a short sentence stays whole", "CISA added the flaw to KEV on 2026-12-16.", "CISA added the flaw to KEV on 2026-12-16."),
+    ("what follows from the change goes first",
+     "CISA added FortiWeb CVE-2026-142383 to its Known Exploited Vulnerabilities catalogue on 2026-12-16, so the earlier "
+     "statements that the flaw was not in KEV and that exploitation was unconfirmed no longer hold.",
+     "CISA added FortiWeb CVE-2026-142383 to its Known Exploited Vulnerabilities catalogue on 2026-12-16…"),
+    ("the news of a revision stands, not that there was one",
+     "Mitel revised MISA-2026-0015 to revision 3.0 on 2026-12-17: the advisory now lists 15 CVEs, confirms active exploitation "
+     "of eight of them and releases fixes (MiCollab 10.3 HF1 and MiVB SVI 2).",
+     "Mitel: the advisory now lists 15 CVEs, confirms active exploitation of eight of them and releases fixes (MiCollab 10.3 HF1 and MiVB SVI 2)."),
+    ("nor after the first half of a name with a number",
+     "heise reports that no iOS 26 build for iPhone carries the MobileBackup fix and that every device able to run iOS 26 can run iOS 27, "
+     "so an upgrade is open to all.", "heise reports that no iOS 26 build for iPhone carries the MobileBackup fix…"),
+    ("a version range stays whole and an outdated statement is not half quoted",
+     "The vendor's page now marks every release up to and including 7.17.3 and later ones as affected by the flaw in question, so the earlier "
+     "statements that no fix exists no longer hold.",
+     "The vendor's page now marks every release up to and including 7.17.3 and later ones as affected by the flaw in question…"),
+    ("a side clause does not stand for the main verb",
+     "Attacks on CVE-2026-139968, through which an unauthenticated attacker may execute Perl code, were reported on 24 December, so "
+     "attacks are now reported on three of the Movable Type flaws.",
+     "Attacks on CVE-2026-139968, through which an unauthenticated attacker may execute Perl code, were reported on 24 December…"),
+    ("a list is not cut before its last item",
+     "Ubuntu now lists fixed kernels for the 20.04 HWE 5.15 line (with Ubuntu Pro), linux-gke and linux-azure-fde on 22.04 and the "
+     "generic 16.04 kernel (with Ubuntu Pro and Legacy Support), so those NFS servers can be patched.",
+     "Ubuntu now lists fixed kernels for the 20.04 HWE 5.15 line (with Ubuntu Pro)…"),
+    ("a comma in brackets makes no list",
+     "Debian fixed bookworm's default kernel in 6.1.192-3 (DLA-4942-1, 2026-11-27) and Red Hat released fixed kernels for RHEL 9.6 "
+     "Extended Update Support, RHEL 8 and several older extended streams.",
+     "Debian fixed bookworm's default kernel in 6.1.192-3 (DLA-4942-1, 2026-11-27) and Red Hat released fixed kernels for RHEL 9.6 Extended Update Support…"),
+    ("a workaround keeps its condition",
+     "SonicWall revised advisory SNWLID-2026-0014 on 2026-11-09 to add an interim workaround for SAML deployments that cannot upgrade: "
+     "disable or delete every active LDAP, RADIUS and TACACS+ authentication server.",
+     "SonicWall revised advisory SNWLID-2026-0014 on 2026-11-09 to add an interim workaround for SAML deployments that cannot upgrade…"),
+    ("a list is not cut inside a name or a bracket",
+     "Schneider Electric's advisory SEVD-2026-341-01, at version 4.0.0 of 2026-12-18, lists Easy Modicon M310, HMISCU, BESS, "
+     "EMO-M and HMI tools with a Codesys driver as affected (the earlier one named none of them) and asks owners to update.",
+     "Schneider Electric's advisory SEVD-2026-341-01, at version 4.0.0 of 2026-12-18, lists Easy Modicon M310, HMISCU, BESS…"),
+):
+    assert_eq(_name, reader_view.change_of(_rec(fields=["actions"], summary=_in))["line"], _out)
+_real = [reader_view.change_of(r) for p in sorted((ROOT / "entries").glob("2026-1[12]-*/*.md"))
+         for r in (content_model.load_entry(p).get("updates") or []) if not r.get("internal")]
+assert_eq("no derived line of the store is over 25 words, ends in a bracket or on a joining word",
+          [c["line"] for c in _real if c["derived"] and (
+              len(c["line"].split()) > 25 or c["line"].count("(") != c["line"].count(")")
+              or re.search(r"\b(and|or|of|the|a|an|to|in|on|with|for|from|by|that|its)…$", c["line"]))], [])
+assert_eq("a long line is cut at a clause and says so",
+          reader_view.clip("one two three four five six seven, eight nine ten eleven", 9), "one two three four five six seven…")
+
+_since, _until = datetime(2026, 7, 2, 12, tzinfo=timezone.utc), datetime(2026, 7, 3, 12, tzinfo=timezone.utc)
+
+
+def _state(e):
+    st = reader_view.feed_state(e, _since, _until)
+    return st and st[0]
+
+
+F_NEW = mk_entry("f-new")
+F_NEWUP = mk_entry("f-newup", updates=[_rec(fields=["actions"], summary="The vendor withdrew the patch.")])
+F_CHG = mk_entry("f-chg", day="2026-06-20", ts="2026-06-20T04:00:00Z",
+                 updates=[_rec("2026-07-03T07:00:00Z", fields=["actions"], summary="A fix is out. Install it."),
+                          _rec("2026-07-03T09:00:00Z", summary="A researcher added detail.")])
+F_QUIET = mk_entry("f-quiet", day="2026-06-20", ts="2026-06-20T04:00:00Z",
+                   updates=[_rec(summary="A researcher added detail.")])
+F_CORR = mk_entry("f-corr", day="2026-06-20", ts="2026-06-20T04:00:00Z", updates=[_rec(typ="correction")])
+F_INT = mk_entry("f-int", day="2026-06-20", ts="2026-06-20T04:00:00Z",
+                 updates=[_rec(internal=True, fields=["actions"])])
+F_OLD = mk_entry("f-old", day="2026-06-20", ts="2026-06-20T04:00:00Z",
+                 updates=[_rec("2026-06-22T04:00:00Z", fields=["actions"])])
+assert_eq("feed states: new, new with a change, changed, quiet, and three that stay out",
+          [_state(e) for e in (F_NEW, F_NEWUP, F_CHG, F_QUIET, F_CORR, F_INT, F_OLD)],
+          ["new", "new", "changed", "quiet", None, None, None])
+# Review R5, S5: a correction that moved the tasks or the priority waits in the closed list, never as a row.
+F_CORR_T = mk_entry("f-corr-t", day="2026-06-20", ts="2026-06-20T04:00:00Z",
+                    updates=[_rec("2026-07-01T08:00:00Z", fields=["actions"], summary="A fix is out."),
+                             _rec(typ="correction", fields=["actions"], summary="The fix is no safe endpoint.")])
+assert_eq("a correction that moved the tasks is a smaller update", _state(F_CORR_T), "quiet")
+assert_eq("one that moved the priority too", _state(dict(F_CORR_T, updates=[_rec(typ="correction", fields=["priority"])])), "quiet")
+assert_eq("the payload carries it", [u["returns"] for u in build.feed_payload(F_CORR_T, prefix="../")["updates"]], [True, False])
+assert_eq("and no other correction", build.feed_payload(F_CORR, prefix="../")["updates"], [])
+
+# Review R5, S3 and S6: the reasons an older record returns its entry, read from `cves` and the summary.
+for _name, _sum, _want in (
+    ("a released fix", "Debian 12's fixed kernel 6.1.195-1 is now released (Debian 13's fix was already out).", (True, "fix")),
+    ("fixed builds", "HPE Networking's bulletin reached Revision 2 on 2026-12-15 with fixed builds for ClearPass and AirWave.", (True, "fix")),
+    ("new dates for fixed releases", "Cisco's advisory version 1.16 re-dates the NX-OS fixed releases for Nexus 3000 switches.", (False, None)),
+    ("a fix that is only planned", "Cisco lists the switches as affected, with no fixed release and a patch planned.", (False, None)),
+    ("a public proof of concept", "CSIRT Italia reported on 2026-12-23 that a public proof of concept for CVE-2026-125632 is available.", (True, None)),
+    ("no exploitation (CODESYS)", "Ostorlab's revision of 2026-12-05 reports two public proof-of-concept repositories for CVE-2026-127148 "
+     "(2026-12-01 and 2026-12-04), one of them claiming network-only code execution against Linux and Windows runtimes, and still "
+     "no in-the-wild exploitation or CISA KEV listing.", (False, None)),
+    ("exploitation not observed", "The vendor says exploitation has not been observed.", (False, None)),
+    ("a KEV listing beside a negation", "CISA added CVE-2026-1 to KEV on evidence of active exploitation it does not describe.", (True, None)),
+):
+    _c = reader_view.change_of(_rec(fields=["cves"], summary=_sum))
+    assert_eq(f"derived from the text: {_name}", (_c["returns"], _c["kind"]), _want)
+assert_eq("a fix in the text without a moved CVE record stays detail",
+          reader_view.change_of(_rec(fields=["body"], summary="A fixed kernel is now released."))["returns"], False)
+assert_eq("the line says why the entry returned, not what the summary opens with",
+          reader_view.change_of(_rec(fields=["cves"], summary=(
+              "Palo Alto Networks clarified on 2026-12-10 that SSL decryption is needed for its Threat IDs only for SAML traffic to a "
+              "management interface, and CISA added CVE-2026-0342 to its Known Exploited Vulnerabilities catalogue on 2026-12-10.")))["line"],
+          "CISA added CVE-2026-0342 to its Known Exploited Vulnerabilities catalogue on 2026-12-10.")
+assert_eq("a clause without its own verb does not stand alone",
+          reader_view.change_of(_rec(fields=["cves"], summary=(
+              "CISA added the 2024 command injection CVE-2026-0001 in the controllers of the same vendor and in two of its older "
+              "product lines on 2026-11-24, and the 2025 authentication bypass CVE-2026-0002 to its Known Exploited Vulnerabilities "
+              "catalogue on 2026-11-25.")))["line"],
+          "CISA… the 2025 authentication bypass CVE-2026-0002 to its Known Exploited Vulnerabilities catalogue on 2026-11-25.")
+assert_eq("a reason inside a long list follows the subject",
+          reader_view.change_of(_rec(fields=["cves"], summary=(
+              "HPE Networking's bulletin HPESBNW05193 lists Central On-Premises, New Central On-Premises, NetEdit, Analytics and Location "
+              "Engine, AirWave, ClearPass 6.14.x and SD-WAN Orchestrator 9.7.x as affected, with fixes for AirWave and Orchestrator, a "
+              "ClearPass fix expected on 2026-12-01, a hypervisor-level workaround and a flag check.")))["line"],
+          "HPE Networking's bulletin HPESBNW05193… with fixes for AirWave and Orchestrator, a ClearPass fix expected on 2026-12-01, a hypervisor-level workaround and a flag check.")
+assert_eq("also when a later sentence says it",
+          reader_view.change_of(_rec(fields=["cves"], summary="The advisory has a new layout. Attackers exploited the flaw in May."))["line"],
+          "Attackers exploited the flaw in May.")
+assert_eq("a later quiet update does not hide the one that returned the entry",
+          reader_view.feed_state(F_CHG, _since, _until)[1]["at"], "2026-07-03T07:00:00Z")
+assert_eq("a new entry carries the change that followed it",
+          reader_view.feed_state(F_NEWUP, _since, _until)[2]["line"], "The vendor withdrew the patch.")
+assert_eq("feed_at ignores a quiet update", reader_view.feed_at(F_CHG), "2026-07-03T07:00:00Z")
+
+print("== reader view: the analysis in parts ==")
+_LAB = ("The story ([Example PSIRT, 2026-07-03](https://example.com/advisory-lab)). More of it.\n\n"
+        "**Exposure:** hosts with X on. **Triage:** a login from Y is benign.\n\n"
+        "**Detection:** Watch the logs.\n\n- one\n- two\n\n"
+        "**Defender takeaway:** Patch today.\n\n## Depth\n\nThe long part.\n\n"
+        "## Update — 2026-07-03T08:00:00Z\n\nDelta.")
+E_LAB = mk_entry("lab", body=_LAB, updated_at=UPD_AT, updates=[_rec()])
+_p = reader_view.split_analysis(E_LAB)
+assert_eq("two labels in one paragraph are two lines", (_p["exposure"], _p["triage"]),
+          ("Hosts with X on.", "A login from Y is benign."))
+assert_eq("a list under a label belongs to it", _p["detection"], "Watch the logs.\n\n- one\n- two")
+assert_eq("depth is its own part, changelog sections stay out", _p["depth"], "The long part.")
+assert_true("the narrative keeps the story only", _p["narrative"].startswith("The story") and "Patch" not in _p["narrative"])
+_p = reader_view.split_analysis(E_HIGH)
+assert_eq("an entry without labels is all narrative", [_p[k] for k in ("exposure", "detection", "triage", "takeaway", "depth")], [""] * 5)
+assert_in("a label that says more than its name keeps its words",
+          "**Detection for cloud tenants:** Look.", reader_view.split_analysis(
+              mk_entry("x", body="**Detection for cloud tenants:** Look."))["detection"])
+assert_eq("a semicolon list becomes bullets, its lead stays",
+          reader_view.as_bullets("Check three things: a in logs; b on disk; and c in memory. Then stop."),
+          "Check three things:\n\n- a in logs\n- b on disk\n- c in memory.\n\nThen stop.")
+assert_eq("one semicolon is prose", reader_view.as_bullets("One thing; another."), "One thing; another.")
+_long = " ".join(f"Sentence number {i} has six words." for i in range(20))
+_h, _r = reader_view.cut(_long, 40)
+assert_true("a cut falls between sentences and loses nothing",
+            _h.endswith("words.") and _r.startswith("Sentence") and (_h + " " + _r).split() == _long.split())
+assert_eq("a text just over its bound stays whole", reader_view.cut(_long, 110)[1], "")
+assert_eq("fix state over all CVEs: ok, some, none, unknown",
+          [reader_view.fix_state({"cves": [{"status": s} for s in st]})[0] for st in
+           ([["patch-available"]], [["patch-available"], ["no-patch"]], [["no-patch"]], [["exploited"]])],
+          ["fix available", "fix for some", "no fix yet", ""])
+assert_eq("an exploited CVE without a known fix is never green",
+          [reader_view.fix_state({"cves": [{"status": s} for s in st]}) for st in
+           ([["patch-available"], ["exploited"]], [["patch-available"], ["cisa-kev", "poc-public"]], [["patch-available"], ["poc-public"]])],
+          [("fix for some", "bad"), ("fix for some", "bad"), ("fix available", "ok")])
+
+
+def _fix_fact(*cves, **kw):
+    e = mk_entry("fix-fact", cves=[{"id": f"CVE-2026-{i:05}", "status": s, "fixed": f} for i, (s, f) in enumerate(cves, 1)], **kw)
+    return next(((v, c) for k, v, c in build.entry_facts(e, prefix="", registry={}) if k == "Fix"), None)
+
+
+# Reviews R5 and R6, S1: one version stands in the strip only when it fixes every CVE of the entry
+# and no task names a version. Else the state stands alone and links to the details.
+_PA, _EX = ["patch-available"], ["exploited", "patch-available"]
+_DIFF = ('<a href="#entry-facts-h">Fix available</a>', "ok")
+assert_eq("Movable Type: the exploited CVE's older fix is not named",
+          _fix_fact((_EX, "9.3.2, 9.0.12, 8.8.8"), (_EX, "9.3.3, 9.0.13, 8.8.9"), (_PA, "9.3.3, 9.0.13, 8.8.9")), _DIFF)
+assert_eq("Drupal: nor the first of two installer fixes",
+          _fix_fact((_EX, "11.4.13, 11.3.22"), (_PA, "11.4.13, 11.3.22"), (_EX, "11.4.14, 11.3.23")), _DIFF)
+assert_eq("Danfoss: nor one of two firmware lines",
+          _fix_fact((_EX, "Firmware build 4.2"), (_PA, "Firmware R4.3.1"), (_PA, "Firmware R4.3.1")), _DIFF)
+assert_eq("a CVE whose fixed version is not on file differs too", _fix_fact((_EX, "1.2"), (_PA, None)), _DIFF)
+assert_eq("one version for all CVEs is named", _fix_fact((_EX, "1.2"), (_PA, "1.2 ")),
+          ('Fix available <span class="muted">1.2</span>', "ok"))
+assert_eq("an exploited CVE without a fix", _fix_fact((_PA, "1.2"), (["exploited"], None)),
+          ('<a href="#entry-facts-h">Fix for some</a>', "bad"))
+assert_eq("no fix links to the details as well", _fix_fact((["exploited", "no-patch"], None)), ('<a href="#entry-facts-h">No fix yet</a>', "bad"))
+_SMA = "Hotfix 12.4.3-03526 / 12.5.0-02952"
+assert_eq("SonicWall SMA1000: a fix the task calls affected is not named",
+          _fix_fact((_EX, _SMA), (_EX, _SMA), actions=[
+              "Bring every SMA1000 6210/7210/8200v appliance to 12.4.3-03670 or 12.5.0-03082 or higher now: the earlier hotfixes "
+              "12.4.3-03526 and 12.5.0-02952 are themselves affected by CVE-2026-102255."]), _DIFF)
+assert_eq("MONAI Label: nor a fix the task goes past, with one CVE",
+          _fix_fact((_EX, "0.8.6"), actions=["Upgrade every MONAI Label server to 0.8.10, because 0.8.7 to 0.8.9 fix further critical flaws."]), _DIFF)
+assert_eq("a version in the immediate action counts, in its title too",
+          [_fix_fact((_EX, "1.2"), actions=["Upgrade now."], immediate_action=ia) for ia in
+           ({"title": "Upgrade to 1.3", "action": "Attacks run."}, {"title": "Upgrade now", "action": "Only 1.3 closes it."})], [_DIFF] * 2)
+assert_eq("tasks that name no version leave it",
+          _fix_fact((_EX, "1.2"), actions=["Upgrade every SMA1000 server within 24 hours, because CVE-2026-00001 is exploited since 2026-12-20."],
+                    immediate_action={"title": "Upgrade now", "action": "Attacks run."}), ('Fix available <span class="muted">1.2</span>', "ok"))
+assert_eq("words without a number are no version", _fix_fact((_EX, "not stated in advisory")), _DIFF)
+assert_eq("what names a version",
+          [t for t in ("Install 8.0.4", "Install R4.3.1", "Install V13.0.1.R", "Install KB5061234", "Move to version 12", "Install HF1",
+                       "Install CU15", "Install SP 2", "Update Chrome to 140", "Install Update 5", "Install build 2562", "Move to Exchange 2019",
+                       "Push the 2026-09-05 Pixel security patch level", "Apply the May SharePoint update", "Install the updates of 2026-05-21",
+                       "Apply the July 2026 Critical Patch Update")
+           if not reader_view.names_version(t)], [])
+assert_eq("what does not",
+          [t for t in ("Read advisory SNWLID-2026-0017 for CVE-2026-102255", "Look at logs since 2026-12-20", "Rotate keys within 24 hours",
+                       "Block TCP port 8443", "Search for event ID 4688", "Since 24 December", "Patch every server that was reachable on 2026-12-20", "You may update later", "See [the note](https://example.org/v1.2/a)",
+                       "Patch all 3 servers", "") if reader_view.names_version(t)], [])
+assert_eq("S4: an entry without a CVE id shows the state its row shows",
+          [next((v for k, v, _c in build.entry_facts(mk_entry("nc", tags=t), prefix="", registry={}) if k == "Fix"), "")
+           for t in (["no-patch"], ["patch-available"], [])], ["No fix yet", "Fix available", ""])
+assert_eq("attacker needs in words", reader_view.attacker_needs({"auth": "pre-auth", "vector": "zero-click"}),
+          "No login, no user action")
+_cn = reader_view.cite_numbers(render_inline("Fact ([Example News, 2026-07-03](https://example.org/news-lab))."), E_LAB)
+assert_in("a citation is its source's number", ">2</a>", _cn)
+assert_in("the number names its source to a screen reader", 'aria-label="Source 2: Example News, 2026-07-03"', _cn)
+assert_not_in("no space is left before the number", "Fact <span", _cn)
+_cn = render_inline("Fact ([Elsewhere](https://other.example/x)).")
+assert_eq("a link outside the source list stays a link", reader_view.cite_numbers(_cn, E_LAB), _cn)
+
+print("== live brief: the feed ==")
+_rows, _quiet = build.feed_window([F_OLD, F_QUIET, F_CHG, F_NEW, F_NEWUP, F_CORR, E_CRIT, E_HIGH], _since, _until)
+assert_eq("order: priority, new before changed, latest first",
+          [(x[0]["slug"], x[1]) for x in _rows],
+          [("coolify-rce", "new"), ("fortibleed-campaign", "new"), ("f-new", "new"), ("f-newup", "new"), ("f-chg", "changed")])
+_t = lambda s, at, reg: mk_entry(s, day="2026-06-20", ts="2026-06-20T04:00:00Z", regions=reg,  # noqa: E731
+                                 updates=[_rec(at, fields=["actions"])])
+assert_eq("S7: changed rows run by time only, new ones by home region first",
+          [x[0]["slug"] for x in build.feed_window(
+              [_t("home-old", "2026-07-03T01:00:00Z", ["switzerland"]), _t("away-new", "2026-07-03T05:00:00Z", ["global"]),
+               mk_entry("n-away", ts="2026-07-03T06:00:00Z", regions=["global"]), mk_entry("n-home", ts="2026-07-03T02:00:00Z", regions=["switzerland"])],
+              _since, _until)[0]], ["n-home", "n-away", "away-new", "home-old"])
+assert_eq("smaller updates stand apart", [x[0]["slug"] for x in _quiet], ["f-quiet"])
+_feed = build.render_feed(_rows, _quiet)
+assert_match("one group per priority with its count",
+             r'tier--critical"><h2 class="tier-h">Critical <span class="tier-n">1</span></h2>', _feed)
+assert_in("a critical row leads with its immediate action", '">Patch Coolify now</a></h3>', _feed)
+assert_match("a changed row says the change first, then the finding",
+             r'row--changed"[^>]*><p class="row-c"><span class="ck ck--action">Tasks changed</span> A fix is out\.</p><h3 class="row-t row-t--sub">', _feed)
+assert_match("a new row with a change shows it", r'Headline f-newup</a></h3><p class="row-c">', _feed)
+assert_in("smaller updates wait in a closed list", '<details class="quiet" data-quiet><summary>1 smaller update ', _feed)
+assert_match("a smaller update links its record", r'f-quiet/#update-2026-07-03T08:00:00Z">Headline f-quiet</a><span class="q-l">A researcher', _feed)
+assert_not_in("S3: the list does not promise that nothing is to do", "nothing new to do", _feed)
+assert_in("it says what it holds", '<span class="muted">added detail</span>', _feed)
+assert_not_in("the list needs no script to open", "data-quiet hidden", _feed)
+assert_not_in("a routine row has no summary", "row-s", build.render_feed_row(mk_entry("r", priority="routine"), "new"))
+_fl = build.render_facts_line(E_CRIT)
+assert_match("facts in reading order", r"CVE-2026-34038.*exploited.*fix available.*multi-source.*1 task", _fl)
+assert_in("an entry without a CVE names its kind", "<span>threat</span>", build.render_facts_line(E_HIGH))
+assert_in("dach reads DACH", "<span>DACH</span>", build.render_facts_line(mk_entry("d", regions=["dach"])))
+assert_in("nothing in the window says so", "Nothing in this window met the bar", build.render_feed([], []))
+assert_in("a finding's anchor on a day or entity page stays", ' id="2026-07-03-f-new"',
+          build.render_feed_row(F_NEW, "new", filterable=True))
+assert_not_in("a changed row leaves that anchor to the finding's own row", " id=",
+              build.render_feed_row(F_CHG, "changed", rec=F_CHG["updates"][0],
+                                    change=reader_view.change_of(F_CHG["updates"][0]), filterable=True))
+_pl = build.feed_payload(F_CHG, prefix="../", since="2026-07-03T08:00:00Z")
+assert_eq("the payload starts at its window", [(u["at"], u["returns"]) for u in _pl["updates"]], [("2026-07-03T09:00:00Z", False)])
+_pl = build.feed_payload(F_CHG, prefix="../")
+assert_true("client and server show the same row: the payload is the server's own markup",
+            build.render_feed_row(F_CHG, "changed", prefix="../", rec=F_CHG["updates"][0],
+                                  change=reader_view.change_of(F_CHG["updates"][0]), imperative=True) == _pl["updates"][0]["html"])
+assert_in("brief.js finds the change line it lifts into a new row", '<p class="row-c">', _pl["updates"][0]["html"])
+assert_in("brief.js finds the place it puts it", "</h3>", _pl["new"])
+assert_eq("an entry without tasks has no task group", _pl["tasks"], "")
+assert_in("a task stands under its finding", '<p class="task-ref">', build.feed_payload(E_CRIT, prefix="../")["tasks"])
 
 print("== products as entities ==")
 # `affected_products[]` is authored release-precise; the product entity is
@@ -763,206 +1045,171 @@ assert_eq("affects points at a product",
           content_model.RELATION_TYPES["affects"]["objects"], ("product",))
 
 print("== entry page ==")
-epage = render_entry_page(
-    E_CRIT, entries_by_id=by_id, registry={}, runs_by_id={RUN["run_id"]: RUN, RUN2_ID: RUN2},
-    day_pages={"2026-07-03"}, site_url="https://x.example/", cachebust="t",
-    prefix="../../../", canonical="https://x.example/entries/2026-07-03/coolify-rce/",
-)
-assert_in("meta: first published", "first published 2026-07-03 04:21 UTC", epage)
-assert_in("meta: updated", ">updated 2026-07-03 08:00 UTC</time></a>", epage)
-assert_in("updated stamp jumps to the newest changelog section",
-          'class="emeta-updated" href="#update-' + UPD_AT + '"', epage)
-assert_in("revision history panel", 'id="revision-history"', epage)
-assert_in("revision history lists the publish event", '<span class="b">Published</span>', epage)
-assert_in("revision history lists the record", 'class="revision revision--update"', epage)
-assert_in("revision links the updating run", 'href="../../../runs/' + RUN2_ID + '/"', epage)
-assert_in("changelog section anchored", 'id="update-' + UPD_AT + '"', epage)
+
+
+def _page(e, runs=None, **kw):
+    return render_entry_page(e, **{**dict(
+        entries_by_id=by_id, registry={}, runs_by_id=runs or {}, day_pages=set(), site_url="https://x.example/",
+        cachebust="t", prefix="../../../", canonical=f'https://x.example/entries/{e["id"]}/'), **kw})
+
+
+epage = _page(E_CRIT, {RUN["run_id"]: RUN, RUN2_ID: RUN2}, day_pages={"2026-07-03"})
+assert_match("status line: priority, kind, published, updated",
+             r'class="est">.*Critical</span><span>vulnerability</span>.*>published 2026-07-03</time><a href="#updates">.*updated 2026-07-03', epage)
+assert_in("the last change that matters stands under the title", f'<a class="mono" href="#update-{UPD_AT}">2026-07-03</a>', epage)
+_order = [epage.find(x) for x in ('class="etitle"', 'class="echg"', 'class="fstrip"', 'class="edo"', 'class="esec esec--what"',
+                                  'data-copy-ticket', 'id="updates"', 'Quoted evidence', 'id="sources"')]
+assert_true("order: title, change, facts, do now, what happened, history, quotes, sources",
+            -1 not in _order and _order == sorted(_order))
+_strip = epage[epage.find('class="fstrip"'):epage.find("</dl>")]
+for _l, _v in (("CVE", "CVE-2026-34038</a>"), ("Exploited", "Yes, CISA KEV"), ("Fix", "Fix available"), ("Attacker needs", "A login, no user action")):
+    assert_match(f"fact strip: {_l}", rf"<dt>{_l}</dt><dd>.*?{_v}", _strip)
+assert_in("the box names the immediate action", '<h2>Do now</h2><p class="edo-t">Patch Coolify now</p>', epage)
+assert_in("every task stands whole in the box", "Patch Coolify to ≥ v4.0.0-beta.469.</div></li>", epage)
+assert_match("why now waits behind a fold", r"<summary>Why now</summary><p>Upgrade to v4", epage)
+assert_in("history is one list under both old anchors", 'id="updates"><h2 class="esec-h" id="revision-history">History', epage)
+assert_match("a record is a fold with its own anchor", rf'<details class="fold hist hist--hot" id="update-{UPD_AT}"><summary>', epage)
+assert_in("a record names its run and the fields it moved", f'{RUN2_ID}/">{RUN2_ID}</a> changed cves, body', epage)
+assert_in("history ends with the publish event", '<span class="hist-k">Published</span>', epage)
 assert_in("JSON-LD dateModified = updated_at", '"dateModified":"' + UPD_AT + '"', epage)
 assert_in("JSON-LD datePublished = discovered_at", '"datePublished":"2026-07-03T04:21:09Z"', epage)
-assert_not_in("no update-chain block", "Update chain", epage)
-plain_page = render_entry_page(
-    E_HIGH, entries_by_id=by_id, registry={}, runs_by_id={}, day_pages=set(),
-    site_url="https://x.example/", cachebust="t", prefix="../../../",
-    canonical="https://x.example/entries/2026-07-03/fortibleed-campaign/",
-)
-assert_not_in("never-updated entry has no revision history", 'id="revision-history"', plain_page)
-assert_not_in("never-updated entry has no updated meta", "emeta-updated", plain_page)
-assert_not_in("never-updated entry has no Updates section", 'class="esec esec--updates"', plain_page)
-policy_page = render_entry_page(
-    E_POLICY, entries_by_id=by_id, registry={}, runs_by_id={}, day_pages=set(),
-    site_url="https://x.example/", cachebust="t", prefix="../../../",
-    canonical="https://x.example/entries/2026-06-28/policy-item/",
-)
-assert_in("entry with no day page yet links the live brief",
-          "Back to the live brief", policy_page)
-# Metadata completeness on the permalink. Everything except the two stamps
-# and the share control now lives in the labelled rail; the dateline under
-# the title carries nothing else (the run link in particular is Record, at
-# the foot of the rail).
-assert_in("rail: event date", ">Event date</span>", epage)
-assert_in("rail: event date value", '<time datetime="2026-07-03">2026-07-03</time>', epage)
-assert_in("lede is the headline", '<p class="elede">Headline coolify-rce</p>', epage)
-_same = copy.deepcopy(E_HIGH)
-_same["headline"] = _same["title"]
-_same_page = render_entry_page(
-    _same, entries_by_id=by_id, registry={}, runs_by_id={}, day_pages=set(),
-    site_url="https://x.example/", cachebust="t", prefix="../../../",
-    canonical="https://x.example/entries/2026-07-03/fortibleed-campaign/",
-)
-assert_not_in("a headline that restates the title is not printed twice",
-              'class="elede"', _same_page)
-_visible = re.sub(r"<textarea[^>]*data-ticket>.*?</textarea>", "", epage.split("</head>")[-1], flags=re.S)
-assert_not_in("summary is not repeated on the permalink", "Summary coolify-rce.", _visible)
 assert_match("the permalink carries the hidden ticket text", r"<textarea hidden[^>]*data-ticket>\*\*\[", epage)
-assert_in("body renders inside a titled Analysis section",
-          '<section class="esec esec--analysis"><h2 class="esec-h">Analysis</h2>', epage)
-assert_in("rail CVE type", '<span class="frow__l">Type</span><span class="frow__v">rce</span>', epage)
-assert_in("rail CVE interaction", '<span class="frow__l">Interaction</span><span class="frow__v">none (attacker-initiated)</span>', epage)
-assert_in("rail CVE auth", '<span class="frow__l">Auth</span><span class="frow__v">post-auth</span>', epage)
-assert_in("rail CVE fixed version",
-          '<span class="frow__l">Fixed</span><span class="frow__v">v4.0.0-beta.469</span>', epage)
-assert_in("rail CVE affected versions",
-          '<span class="frow__l">Affected</span><span class="frow__v">≤ v4.0.0-beta.420</span>', epage)
-assert_in("source date rides the role label", "primary · 2026-07-03", epage)
-assert_in("entry advertises its raw markdown twin in the head",
-          'rel="alternate" type="text/markdown"', epage)
-assert_in("rail Record links the raw source", '>index.md</a>', epage)
-assert_in("rail Record carries the producing run",
-          '<span class="frow__l">Produced by</span>', epage)
-assert_not_in("no run-dashboard link under the title",
-              'ops/#run=', epage.split('<div class="ebody">')[0].split('class="emeta"')[-1])
-assert_in("key-facts rail is labelled", '<h2 class="erail-h" id="entry-facts-h">Key facts</h2>', epage)
-assert_not_in("rail never scrolls on its own", "erail-scroll", epage)
-# The immediate-action block leads the permalink and carries neither a link
-# to the page it is already on nor a copy of the first evidence quote (the
-# Cited-evidence section owns every quote, once).
-assert_in("critical entry leads with the immediate action",
-          '<span class="callout__label">Immediate action</span>', epage)
-assert_not_in("immediate action does not repeat an evidence quote",
-              "entry-cite--inline", epage)
-assert_eq("evidence quote appears exactly once",
-          epage.count('class="entry-cite__quote"'),
-          len([e for e in (E_CRIT.get("evidence") or []) if e.get("quote")]))
-assert_not_in("immediate action never links to its own permalink",
-              '<a href="../../../entries/2026-07-03/coolify-rce/"', epage)
-# Changelog records read as content on the permalink: the raw changed-field
-# names and the run link are pipeline internals and stay in Revision history.
-assert_in("permalink groups the changelog under one heading",
-          '<h2 class="esec-h">Updates<span class="esec-n">1</span></h2>', epage)
-assert_not_in("no changed-field chips in the reading flow",
-              'class="entry-update__fields"', epage)
-assert_not_in("no run link on the in-flow changelog block",
-              'class="mono entry-update__run"', epage)
-assert_in("revision history keeps the changed-field audit trail",
-          'class="revision__fields muted">Changed: ', epage)
-assert_in("entry JSON-LD points at the markdown encoding",
-          '"encodingFormat":"text/markdown"', epage)
-# A long-lived finding folds every changelog section but the newest three
-# into one collapsed <details>, keeping each block's #update-<at> anchor;
-# two or fewer older sections never fold, and day pages never fold.
-_many = {"id": "fold-x", "body": "Main analysis.\n\n" + "".join(
-             f"## Update — 2026-10-1{i}T03:00:00Z\n\nDelta {i}.\n\n" for i in range(6)),
-         "updates": [{"at": f"2026-10-1{i}T03:00:00Z", "run_id": "r", "type": "update",
-                      "summary": f"s{i}", "fields": ["body"]} for i in range(6)]}
-_folded = build.render_update_sections(_many, keep_open=3)
-assert_eq("three older sections fold", _folded.count('<details class="fold upd-older">'), 1)
-assert_in("fold names its count and date span",
-          "3 earlier changelog sections <span class=\"muted\">10 Oct 2026 to 12 Oct 2026</span>", _folded)
-assert_true("folded blocks keep their anchors",
-            _folded.index('id="update-2026-10-10T03:00:00Z"') < _folded.index("</details>")
-            < _folded.index('id="update-2026-10-13T03:00:00Z"'))
-assert_eq("every section still renders once", _folded.count('class="entry-update '), 6)
-_few = dict(_many, updates=_many["updates"][:4])
-assert_not_in("one older section never folds", "upd-older",
-              build.render_update_sections(_few, keep_open=3))
-assert_not_in("unfolded by default (day pages, feeds)", "upd-older",
-              build.render_update_sections(_many))
-# Quotes past the first eight and sources past the first twelve fold the
-# same way on the permalink only, and never to hide fewer than three.
-_ev = {"id": "ev-x", "sources": [{"publisher": f"P{i}", "url": f"https://e.test/{i}",
-                                  "role": "primary" if i in (0, 14) else "corroborating"}
-                                 for i in range(16)],
-       "evidence": [{"publisher": f"P{i // 2}", "quote": f"q{i}"} for i in range(13)]}
-_evh = build.render_entry_evidence(_ev, keep_quotes=8)
-assert_in("five quotes fold from three publishers",
-          '5 more quotes <span class="muted">from 3 publishers</span>', _evh)
-assert_eq("every quote still renders once", _evh.count('class="entry-cite__quote"'), 13)
-assert_not_in("briefbook evidence never folds", "<details", build.render_entry_evidence(_ev))
-assert_not_in("two extra quotes never fold", "<details",
-              build.render_entry_evidence(dict(_ev, evidence=_ev["evidence"][:10]), keep_quotes=8))
-_srch = build.render_detail_sources(_ev, keep=12)
-assert_in("four sources fold", '<summary class="mono">4 more sources <span class="muted">none primary</span></summary>', _srch)
-assert_true("a late primary source is shown before the fold",
-            _srch.index(">P14<") < _srch.index("<details"))
-assert_eq("every source still renders once", _srch.count('class="src"'), 16)
-assert_not_in("two extra sources never fold", "<details",
-              build.render_detail_sources(dict(_ev, sources=_ev["sources"][:14]), keep=12))
+for _f in ('<span class="frow__l">Type</span><span class="frow__v">rce</span>',
+           '<span class="frow__l">Interaction</span><span class="frow__v">none (attacker-initiated)</span>',
+           '<span class="frow__l">Auth</span><span class="frow__v">post-auth</span>',
+           '<span class="frow__l">Fixed</span><span class="frow__v">v4.0.0-beta.469</span>',
+           '<span class="frow__l">Affected</span><span class="frow__v">≤ v4.0.0-beta.420</span>',
+           '<span class="frow__l">Produced by</span>', ">Event date</span>", ">index.md</a>",
+           '<time datetime="2026-07-03">2026-07-03</time>'):
+    assert_in("rail keeps " + re.sub("<[^>]+>", " ", _f).strip(), _f, epage)
+assert_match("the rail is one open fold with a heading", r'<details class="fold erail-fold" open[^>]*><summary><h2[^>]* id="entry-facts-h">Details</h2>', epage)
+assert_in("a source keeps its role and date", '<span class="muted">primary, 2026-07-03</span>', epage)
+assert_in("entry advertises its raw markdown twin in the head", 'rel="alternate" type="text/markdown"', epage)
+assert_in("entry JSON-LD points at the markdown encoding", '"encodingFormat":"text/markdown"', epage)
+assert_eq("evidence quote appears exactly once", epage.count('class="entry-cite__quote"'), 1)
+assert_eq("one h1", epage.count("<h1"), 1)
+
+# Fallbacks: every part is optional, and an entry from before the word
+# budget gets the same page.
+_hp = _page(E_HIGH)
+for _name, _m in (("history", 'id="revision-history"'), ("change line", 'class="echg"'), ("do now box", 'class="edo"'),
+                  ("labelled lines", 'class="lns"')):
+    assert_not_in(f"an entry without a {_name} shows no empty one", _m, _hp)
+assert_in("a short analysis stands whole", "Analysis body of fortibleed-campaign", _hp)
+assert_not_in("and is not repeated as a summary", '<p class="esum">', _hp)
+assert_match("without a CVE the strip says where and when", r"<dt>Region</dt>.*>Europe</a>.*<dt>Event date</dt>", _hp)
+assert_not_in("without a CVE the strip has no fix cell", "<dt>Fix</dt>", _hp)
+_lp = _page(mk_entry("legacy", migrated_from="briefs/2026-07-03.md", body="## What\n\n" + "Old prose without labels goes on. " * 40))
+assert_match("a long legacy analysis: the summary, then the full text behind a fold",
+             r'<p class="esum">Summary legacy\.</p><details class="fold"><summary>Read the full analysis <span class="muted">\d+ words', _lp)
+assert_in("a long analysis without a summary stays open", "Old prose without labels",
+          _page(mk_entry("nosum", summary="", body="Old prose without labels goes on. " * 40)).split("<details")[0].split('esec--what')[-1])
+assert_in("only an immediate action still fills the box", "<h2>Do now</h2>", _page(mk_entry("ia", immediate_action={"title": "Act", "action": "Pull the plug."})))
+_lab = _page(E_LAB)
+assert_eq("labelled lines in reading order", re.findall(r'class="ln ln--\w+"><h2>([^<]+)', _lab), ["Affected", "Detect", "Rule out", "Decide"])
+assert_match("depth folds", r"Technical depth <span[^>]*>\d+ words</span></summary>", _lab)
+_big = _page(mk_entry("big", body="Story.\n\n**Defender takeaway:** " + _long))
+assert_match("a line past its budget folds the rest and says how much", r"ln--takeaway.*<summary>\d+ more words</summary>", _big)
+_many = mk_entry("fold-x", body="Main.\n\n" + "".join(f"## Update — 2026-10-1{i}T03:00:00Z\n\nDelta {i}.\n\n" for i in range(7)),
+                 updated_at="2026-10-16T03:00:00Z",
+                 updates=[_rec(f"2026-10-1{i}T03:00:00Z", summary=f"s{i}.") for i in range(7)])
+_hist = build.render_history(_many, prefix="")
+assert_eq("every record renders once", _hist.count('id="update-'), 7)
+assert_true("newest first, the older ones in a fold, anchors kept",
+            _hist.index("update-2026-10-16") < _hist.index("4 earlier") < _hist.index("update-2026-10-10"))
+assert_not_in("two older rows never fold", "earlier</summary>", build.render_history(dict(_many, updates=_many["updates"][:4]), prefix=""))
+_head = lambda e: _page(e).split('class="echg"', 1)[-1].split('class="fstrip"')[0]  # noqa: E731
+assert_match("S5: a correction newer than the shown change stands next to it in the header",
+             r"A fix is out\..*Correction</span> The fix is no safe endpoint\..*#update-2026-07-03T08:00:00Z", _head(F_CORR_T))
+_older = dict(F_CORR_T, updates=[_rec("2026-07-01T08:00:00Z", typ="correction", summary="Old slip."),
+                                 _rec(fields=["actions"], summary="A fix is out.")])
+assert_not_in("an older one stays in the history", "Old slip", _head(_older))
+_ups9 = "## Update — 2026-07-03T08:00:00Z\n\nThe hosts were counted again.\n"
+_h9 = lambda s, sec=_ups9: build.render_history(mk_entry("s9", body="Body.\n\n" + sec, updated_at=UPD_AT, updates=[_rec(summary=s)]), prefix="")  # noqa: E731
+_body9 = lambda h: h.split('class="ebody"', 1)[1]  # noqa: E731
+assert_in("S9: a number only the summary holds stands above the section", "3,374 impacted servers",
+          _body9(_h9("Censys counts 3,374 impacted servers.")))
+assert_in("a CVE id too", "CVE-2026-55555", _body9(_h9("The flaw is CVE-2026-55555.")))
+assert_not_in("a summary the section covers is not printed twice", "Hosts recounted", _body9(_h9("Hosts recounted.")))
+assert_not_in("a quiet update leaves the header alone", 'class="echg"', _page(F_QUIET))
+_closed = build.render_source_list({"sources": [{"url": "https://e.test/a", "publisher": "A"}],
+                                    "closed_sources": [{"title": "Report", "provider": "P", "date": "2026-07-01"}]})
+assert_in("a closed source is cited", "“Report” <span class=\"muted\">closed source, P, 2026-07-01</span>", _closed)
+assert_eq("and never linked", _closed.count("<a "), 1)
+assert_in("entry with no day page yet links the live brief", "Back to the live brief", _page(E_POLICY))
 assert_in("deep-dive badge carries the category",
           "deep dive · edge-infrastructure", build.render_badges(E_DEEP, full=True))
-builds_on_page = render_entry_page(
-    E_BUILDS_ON, entries_by_id=by_id, registry={}, runs_by_id={}, day_pages=set(),
-    site_url="https://x.example/", cachebust="t", prefix="../../../",
-    canonical="https://x.example/entries/2026-06-28/builds-on-item/",
-)
+builds_on_page = _page(E_BUILDS_ON)
 assert_in("references render as a Builds on rail group", ">Builds on</h3>", builds_on_page)
 assert_in("builds-on links the referenced entry",
           'href="../../../entries/2026-07-01/old-item/"', builds_on_page)
 assert_in("migration provenance sits in the rail Record group",
           '<span class="frow__l">Imported from</span>', builds_on_page)
 assert_in("migration provenance names the source", "briefs/2026-06-28.md", builds_on_page)
+assert_match("a long fact reads as text", r'class="fs fs--text"', build.render_fact_strip([("Affected", "x" * 61, "")]))
 
 print("== landing page (live brief at the site root) ==")
-by_id_all = {e["id"]: e for e in ALL_ENTRIES}
-landing = render_live_brief_page(
-    [E_CRIT, E_HIGH, E_OLD], [RUN, RUN2],
-    all_entries=ALL_ENTRIES, all_runs=[RUN, RUN2],
-    ref_ts=datetime(2026, 7, 3, 12, 0, tzinfo=timezone.utc),
-    entries_by_id=by_id_all, card_html_by_id={},
-    site_url="https://x.example/", cachebust="t",
-    prefix="", canonical="https://x.example/",
-    counts={"entries": 7, "days": 3, "updates": 1, "entities": 4,
-            "cves": 2, "sources": 5, "attack_techniques_covered": 6},
-)
+
+
+def _landing(entries, **kw):
+    return render_live_brief_page(entries, **{**dict(ref_ts=REF_TS, site_url="https://x.example/", cachebust="t",
+                                                     prefix="", canonical="https://x.example/"), **kw})
+
+
+assert_in("S8: a topic of the last seven days has its chip on the 24 hour page", 'data-fv="week-only"',
+          _landing([E_CRIT, mk_entry("w7", day="2026-06-29", ts="2026-06-29T04:00:00Z", tags=["week-only"])]))
+landing = _landing([E_CRIT, E_HIGH, E_OLD, F_CHG, F_QUIET, F_OLD])
 assert_in("landing is canonical at the root", '<link rel="canonical" href="https://x.example/" />', landing)
-assert_in("landing's Action Items point at the hunt backlog", 'on the <a href="hunt/">hunt backlog</a>', landing)
-assert_in("landing carries the server-rendered timeline", "data-brief-timeline", landing)
-assert_in("landing h1 is the functional brief title", '<h1 class="livehead-h">', landing)
-assert_not_in("feed heading stays a h2", '<h1 class="feedhead-title">', landing)
-assert_in("positioning copy renders at the foot, not the top", 'class="sitenote"', landing)
-assert_not_in("no marketing hero above the findings", 'class="hero hero--live"', landing)
-assert_not_in("no § Do now panel on the landing page", 'data-donow', landing)
-assert_not_in("no pulse panel on the landing page", 'class="pulsepanel"', landing)
-assert_in("critical alarm header on the landing page", 'class="alarm-row"', landing)
-assert_in("feed head carries the window counts", 'data-window-total', landing)
-assert_in("hint tells the reader rows open the full analysis", 'class="feedhint"', landing)
-assert_in("density toggle ships hidden until brief.js wires it", 'data-view-toggle hidden', landing)
-assert_in("knowledge-base pivot band below the feed", 'class="pivotband"', landing)
-assert_in("pivot band's Daily tile opens the archive its count describes", '<a class="pivot" href="daily/">', landing)
-assert_in("pivot band links the changelog", 'href="changes/"', landing)
-assert_in("machine-endpoint line names the alert hook", 'href="data/alerts.json"', landing)
-assert_in("machine-endpoint line names the SIEM lookup table", 'href="data/cves.csv"', landing)
-assert_in("machine-endpoint line links every endpoint", 'href="feeds/#data"', landing)
-assert_in("machine-endpoint line advertises llms.txt", "llms.txt", landing)
+assert_match("the head counts new and changed", r"data-window-new>2</b> new, <b data-window-chg>1</b> changed", landing)
+for _h, _w in ((12, "12 hours"), (24, "24 hours"), (168, "7 days")):
+    assert_match(f"window choice {_w}", rf'<option value="{_h}"[^>]*>{_w}</option>', landing)
+assert_eq("two tabs", re.findall(r'role="tab"[^>]*data-tab="(\w+)"', landing), ["findings", "tasks"])
+assert_in("without a script the tasks stand under the feed",
+          'id="action-items"', landing[landing.find('id="brief-timeline"'):])
+assert_not_in("and nothing hides them", 'id="action-items" hidden', landing)
+assert_eq("one h1", landing.count("<h1"), 1)
+assert_in("order control", 'data-order="run"', landing)
+assert_in("density control", 'data-view="compact"', landing)
+assert_in("tasks point at the hunt backlog", 'on the <a href="hunt/">hunt backlog</a>', landing)
+assert_in("site identity comes from the branding", build._escape(build.HERO_SUBTITLE), landing)
+for _u in ("daily/", "changes/", "entities/", "graph/", "cves/", "attack/", "sources/", "trends/", "data/actions.json", "data/alerts.json",
+           "data/changes.json", "data/cves.csv", "feeds/#data", "stix/", "llms.txt"):
+    assert_in(f"landing links {_u}", f'href="{_u}"', landing)
 assert_in("landing declares the WebSite identity node", '"@type":"WebSite"', landing)
 assert_in("landing enumerates the window as a CollectionPage", '"@type":"CollectionPage"', landing)
 assert_not_in("landing never links the retired /live/ page", 'href="live/"', landing)
+_bf = _landing([F_OLD])
+assert_in("an empty window says so", "Nothing in this window met the bar", _bf)
+assert_not_in("and shows the no-task note", "data-action-empty hidden", _bf)
 
-print("== /changes/ — store-wide changelog ==")
-changes = render_changes_page(
-    ALL_ENTRIES, site_url="https://x.example/", cachebust="t",
-    prefix="../", canonical="https://x.example/changes/",
-)
-assert_in("changes page lists the correction", "Victim count corrected", changes)
-assert_in("changes page type badge", 'class="b upd upd--correction"', changes)
-assert_in("changes row deep-links the entry section",
-          'href="../entries/2026-07-01/old-item/#update-' + CORR_AT + '"', changes)
-assert_in("changes row links the run record", 'href="../runs/' + RUN2_ID + '/"', changes)
-assert_in("changes are grouped by UTC day", ">2026-07-03<", changes)
-changes_empty = render_changes_page(
-    [E_POLICY], site_url="https://x.example/", cachebust="t",
-    prefix="../", canonical="https://x.example/changes/",
-)
-assert_in("changes page explains itself when empty", "No changelog records yet", changes_empty)
+print("== /changes/ and data/changes.json ==")
+
+
+def _changes(entries):
+    return render_changes_page(entries, site_url="https://x.example/", cachebust="t",
+                               prefix="../", canonical="https://x.example/changes/")
+
+
+changes = _changes(ALL_ENTRIES + [F_CHG, F_INT])
+assert_in("changes page lists the correction", "Correction: Victim count corrected", changes)
+assert_in("changes row deep-links the record", 'href="../entries/2026-07-01/old-item/#update-' + CORR_AT + '"', changes)
+assert_match("changes are grouped by UTC day", r'id="d-2026-07-03"><h2 class="tier-h">2026-07-03 <span class="tier-n">4 changes', changes)
+assert_true("what returned a finding stands open, the rest behind a fold",
+            changes.index("A fix is out.") < changes.index("2 smaller changes") < changes.index("Victim count corrected"))
+assert_not_in("an internal record never shows", "f-int", changes)
+_old_days = [mk_entry(f"d{i}", updates=[_rec(f"2026-06-0{i}T01:00:00Z")]) for i in range(1, 10)]
+assert_eq("days past the first seven fold, their anchor stays",
+          len(re.findall(r'<details class="fold chg-day" id="d-', _changes(_old_days))), 2)
+assert_in("changes page explains itself when empty", "No finding has changed yet", _changes([E_POLICY]))
+_cj = build.build_changes(ALL_ENTRIES + [F_CHG, F_INT], ref_ts=REF_TS, site_url="https://x.example/")
+assert_eq("changes.json: newest first, one item per visible record",
+          [(i["at"], i["type"], i["returns"], i["kind"]) for i in _cj["items"]],
+          [(CORR_AT, "correction", False, None), ("2026-07-03T09:00:00Z", "update", False, None),
+           (UPD_AT, "update", True, None), ("2026-07-03T07:00:00Z", "update", True, "action")])
+assert_eq("changes.json permalink opens the record", _cj["items"][0]["permalink"],
+          "https://x.example/entries/2026-07-01/old-item/#update-" + CORR_AT)
+assert_eq("changes.json keeps to its window",
+          build.build_changes(ALL_ENTRIES, ref_ts=datetime(2026, 9, 1, tzinfo=timezone.utc), site_url="")["items"], [])
 
 print("== update card ==")
 ucard = render_update_card(E_OLD, E_OLD["updates"][0], prefix="")
@@ -1040,21 +1287,11 @@ assert_in("day page counts the day's updates", "2 updates to prior coverage", up
 assert_in("day page renders § Updates", ">Updates to prior coverage<", upd_day_page)
 
 # ---------------------------------------------------------------------
-# per-run detail pages + live-timeline run links + ops run selector
+# per-run detail pages + ops run selector
 # ---------------------------------------------------------------------
 print("== run detail pages ==")
 assert_eq("run_url_path builds the permalink", run_url_path(RUN),
           "runs/2026-07-03T0412Z-intel/")
-
-div_linked = render_run_divider("03 Jul 04:31Z", "gap 7h", 2,
-                                url="../runs/2026-07-03T0412Z-intel/")
-assert_in("linked divider carries the anchor",
-          '<a class="rl" href="../runs/2026-07-03T0412Z-intel/"', div_linked)
-assert_in("linked divider keeps the run-h markup", 'class="run-h"', div_linked)
-div_plain = render_run_divider("03 Jul 04:31Z", "", 0)
-assert_in("plain divider stays a span", '<span class="rl">', div_plain)
-assert_true("plain divider has no anchor", "<a" not in div_plain)
-assert_in("quiet divider keeps the quiet class", "tl-run--quiet", div_plain)
 
 run_page = render_run_detail_page(
     RUN, {}, run_entries=[E_CRIT], day_pages={"2026-07-03"},
@@ -1191,6 +1428,28 @@ assert_true("audit run page has no synthetic S1 slot",
 assert_eq("audit kind validates in the content model",
           [e for e in content_model.validate_run_record(AUDIT_RUN) if "kind" in e], [])
 
+# {id: record} objects of the data files: their keys are data, not fields.
+_DATA_MAPS = re.compile(r"(^|\.)(cves|techniques|relation_types|mentions|by)$")
+
+
+def data_shapes(v, path="", out=None):
+    """{path of a record type: [key set of each record]} of one parsed file.
+    site/data_keys.json lists the keys every record of a type had at v4.158:
+    outside readers use them, so a key may be added there and none removed."""
+    out = {} if out is None else out
+    if isinstance(v, dict) and _DATA_MAPS.search(path):
+        for x in v.values():
+            data_shapes(x, path + "{}", out)
+    elif isinstance(v, dict):
+        out.setdefault(path, []).append(set(v))
+        for k, x in v.items():
+            data_shapes(x, f"{path}.{k}".lstrip("."), out)
+    elif isinstance(v, list):
+        for x in v:
+            data_shapes(x, path + "[]", out)
+    return out
+
+
 # ---------------------------------------------------------------------
 # briefbook.json / alerts.json shapes
 # ---------------------------------------------------------------------
@@ -1201,17 +1460,15 @@ assert_eq("briefbook generated_at", book["generated_at"], "2026-07-03T12:00:00Z"
 assert_eq("briefbook carries all fixture entries", len(book["entries"]), len(ALL_ENTRIES))
 be = {x["id"]: x for x in book["entries"]}[E_CRIT["id"]]
 assert_true("briefbook entries carry product_keys for the watch list", isinstance(be.get("product_keys"), list))
-_tl = build.briefbook_timeline(book)
-assert_true("timeline.json drops the card html the landing never reads",
-            all("html" not in x for x in _tl["entries"]) and len(_tl["entries"]) == len(book["entries"]))
-assert_true("timeline.json keeps the fields brief.js renders from",
-            all(k in {x["id"]: x for x in _tl["entries"]}[E_CRIT["id"]] for k in
-                ("activity_at", "summary", "actions_html", "classification_html", "entities", "cve_ids", "product_keys")))
+_tl = build.briefbook_timeline(book, {e["id"]: e for e in ALL_ENTRIES})
+assert_eq("timeline.json carries every entry of the briefbook", [x["id"] for x in _tl["entries"]], [x["id"] for x in book["entries"]])
+assert_eq("timeline.json entries are the briefbook's without the card, plus the feed rows", sorted(_tl["entries"][0]),
+          sorted((set(book["entries"][0]) - {"html", "guidance"}) | {"feed"}))
 assert_true("briefbook.json itself keeps the card html", "html" in be)
-assert_true("timeline.json leaves the labelled lines out too", all("guidance" not in x for x in _tl["entries"]))
-assert_eq("timeline.json carries every run", [r.get("run_id") for r in _tl["runs"]], [r.get("run_id") for r in book["runs"]])
-assert_true("timeline.json runs drop their html and keep id and times",
-            all("html" not in r for r in _tl["runs"]) and all(set(r) - {"html"} == set(r0) - {"html"} for r, r0 in zip(_tl["runs"], book["runs"])))
+assert_eq("timeline.json carries every run, id and times",
+          [(r["run_id"], r["completed"]) for r in _tl["runs"]], [(r["run_id"], r["completed"]) for r in book["runs"]])
+assert_eq("a briefbook update says what returned its entry", be["updates"][0]["change"],
+          {"kind": None, "line": "A public PoC has now surfaced and CISA added the CVE to KEV.", "derived": True})
 for field in ("id", "url", "date", "discovered_at", "kind", "priority",
               "headline", "summary", "title", "tags", "regions", "sectors",
               "entities", "cve_ids", "cve_status", "updated_at", "activity_at",
@@ -1545,7 +1802,7 @@ assert_true("triage lifted from the main analysis",
 assert_eq("newest update section's takeaway kept separately",
           (_ins["update_takeaway"] or {}).get("at"), "2026-07-04T05:00:00Z")
 assert_eq("labelled list block is carried with its intro",
-          build._labelled_insights("**Detection concepts.** Hunt for:\n\n- one\n- two")[0]["md"],
+          reader_view.labelled_runs("**Detection concepts.** Hunt for:\n\n- one\n- two")[1][0]["md"],
           "Hunt for:\n\n- one\n- two")
 
 _unc_page = build.render_entity_page(
@@ -1570,14 +1827,25 @@ assert_in("a record no entry is about or names stays out of search indexes",
           build.render_entity_page(_cm["CVE-2017-11882"] | {"appearances": []}, matching_entries=[],
                                    registry={}, site_url="https://x.example/", cachebust="t",
                                    prefix="../../", canonical="https://x.example/entities/CVE-2017-11882/"))
-assert_in("the mention row is tagged", "e-tag--mention", _unc_main)
-assert_true("insights render before the story timeline",
-            _unc_main.find("Defender insights") < _unc_main.find("Story timeline"))
+assert_match("an entry that only names the entity waits in the mentions list",
+             r"<summary>1 mention <span[^>]*>entries that name .*?</summary><ul class=\"qlist\"><li class=\"qrow\">", _unc_main)
+_eo = [_unc_main.find(x) for x in ('class="fstrip"', 'class="edo"', 'class="ln ln--takeaway"', 'id="findings"')]
+assert_true("entity page order: facts, do now, guidance, findings", -1 not in _eo and _eo == sorted(_eo))
+assert_in("a guidance line names the finding it comes from", '<p class="from muted">From <a href="../../entries/', _unc_main)
+_many_e = [mk_entry(f"m{i}", ts=f"2026-07-0{i}T04:00:00Z", entities=["actor:many"]) for i in range(1, 10)]
+_mh = build.render_entity_findings({"key": "actor:many", "type": "actor", "title": "Many", "appearances": []},
+                                   _many_e, prefix="../../", empty_text="None.")
+assert_eq("every finding renders once, the last changed first, the older ones folded",
+          (_mh.count("<article"), _mh.index("Headline m9") < _mh.index("3 older findings") < _mh.index("Headline m3")), (9, True))
+assert_match("rows on an entity page carry the watch and chip attributes",
+             r'class="finding row row--new"[^>]* data-entities="actor:many"', _mh)
+assert_in("an entity without a finding says so", "None.", build.render_entity_findings(
+    {"key": "actor:x", "type": "actor", "title": "X", "appearances": []}, [], prefix="", empty_text="None."))
 if build.ATTACK_TECHNIQUES:
     assert_in("ATT&CK profile is a collapsed details block",
               '<details class="ops-section atk-details" id="attack">', _unc_main)
-    assert_true("ATT&CK profile renders after the story timeline",
-                _unc_main.find("Story timeline") < _unc_main.find('id="attack"'))
+    assert_true("ATT&CK profile renders after the findings",
+                _unc_main.find('id="findings"') < _unc_main.find('id="attack"'))
 assert_not_in("mention entry's technique stays off the page",
               "T1566", _unc_main.split('id="attack"')[0])
 
@@ -1942,8 +2210,8 @@ assert_in("classification badge carries the scheme kicker",
           f'<span class="k">{build.CLASSIFICATION_KICKER}</span>', _badges)
 assert_in("classification badge on the finding card",
           'class="b cls cls-high"', render_entry_card(E_CLS, prefix=""))
-assert_in("classification badge on the live timeline row",
-          'class="b cls cls-high"', build.render_timeline_item(E_CLS, prefix=""))
+assert_in("the rating stands on the feed row",
+          "<span>B2 ", build.render_facts_line(E_CLS))
 assert_not_in("no classification badge without a rating",
               "b cls", build.render_badges(mk_entry("unrated"), prefix=""))
 
@@ -2700,40 +2968,32 @@ E_CRIT_STALE = mk_entry("stale-critical", day="2026-06-20", ts="2026-06-20T09:00
 assert_eq("open_criticals: the 7-day alerts window",
           sorted(e["id"] for e in build.open_criticals([E_CRIT, E_CRIT_OLD, E_CRIT_STALE, E_HIGH], REF_TS)),
           sorted([E_CRIT["id"], E_CRIT_OLD["id"]]))
-_land = render_live_brief_page(
-    [E_CRIT, E_HIGH], [RUN, RUN2],
-    all_entries=[E_CRIT, E_HIGH, E_CRIT_OLD, E_CRIT_STALE], all_runs=[RUN, RUN2],
-    ref_ts=REF_TS, entries_by_id={}, card_html_by_id={},
-    site_url="https://x.example/", cachebust="t", prefix="", canonical="https://x.example/",
-)
-assert_not_in("landing alarm follows the reading window (a 4-day-old critical stays out)", "Isolate the weekend appliance", _land)
-assert_not_in("landing alarm drops a critical older than 7 days", "entries/2026-06-20/stale-critical/", _land)
-assert_in("landing § Action items renders the window's tasks",
-          'id="action-items" data-action-items', _land)
-assert_in("landing action item text", "Patch Coolify to", _land)
-assert_in("landing action item links its finding", 'class="action-ref" href="entries/2026-07-03/coolify-rce/"', _land)
-assert_true("landing action items sit below the timeline",
-            _land.index("data-action-items") > _land.index("data-brief-timeline"))
-assert_in("feed counts link down to the action items", 'href="#action-items"><b data-window-act>1</b>', _land)
+_land = _landing([E_CRIT, E_HIGH, E_CRIT_OLD, E_CRIT_STALE])
+assert_not_in("the feed follows the reading window (a 4-day-old critical stays out)", "Isolate the weekend appliance", _land)
+assert_not_in("a critical older than 7 days stays out", "entries/2026-06-20/stale-critical/", _land)
+assert_in("the Tasks tab has its panel", 'id="action-items"', _land)
+assert_match("the tab counts the tasks", r"Tasks <span data-window-act>1</span>", _land)
+assert_in("landing task text", "Patch Coolify to", _land)
+assert_true("the tasks sit below the feed",
+            _land.index('data-action-items') > _land.index("data-brief-timeline>"))
 assert_in("the checklist copy button waits for the script", 'data-copy-actions hidden>Copy as checklist</button>', _land)
 _brief_js = (ROOT / "site" / "assets" / "js" / "brief.js").read_text(encoding="utf-8")
-assert_in("action items keep done marks in this browser", "var DONE_KEY = 'cti-actions-done';", _brief_js)
+assert_in("tasks keep done marks in this browser", "var DONE_KEY = 'cti-actions-done';", _brief_js)
 assert_in("a done task copies as a ticked checklist item", "'- [x] ' : '- [ ] '", _brief_js)
-assert_in("brief config carries the alarm window", '"alarm_days": 7', _land)
 assert_in("the landing reads the slim timeline payload", '"briefbook_url": "data/timeline.json"', _land)
-assert_in("the landing names its keyboard shortcuts", '<span class="feedhint-keys"> Keys: <kbd>j</kbd>', _land)
-_land_none = render_live_brief_page(
-    [E_HIGH], [RUN], all_entries=[E_HIGH], all_runs=[RUN], ref_ts=REF_TS,
-    entries_by_id={}, card_html_by_id={}, site_url="https://x.example/", cachebust="t",
-    prefix="", canonical="https://x.example/")
-assert_in("no task in the window: the section ships hidden and empty",
-          'data-action-items aria-labelledby="action-items-h" hidden>', _land_none)
+assert_in("the landing names its keyboard shortcuts", 'Keys: <kbd>j</kbd>', _land)
+for _hook in re.findall(r"data-(?:window|action|order|view|brief|copy|tab)[a-z-]*", _land):
+    if _hook not in ("data-action-empty",):
+        assert_true(f"brief.js knows the hook {_hook}", _hook in _brief_js or _hook.startswith("data-window-"))
+_land_none = _landing([E_HIGH])
+assert_not_in("no task in the window: the note shows", "data-action-empty hidden", _land_none)
+assert_in("and the empty list is there for a wider window", '<ul class="action-list" data-action-list></ul>', _land_none)
 _ai_html, _ai_n = build.render_action_items([E_HIGH, E_CRIT], prefix="../../")
 assert_eq("render_action_items counts tasks", _ai_n, 1)
 assert_in("render_action_items list", '<ul class="action-list" data-action-list>', _ai_html)
 assert_eq("render_action_items: nothing to do renders nothing", build.render_action_items([E_HIGH], prefix=""), ("", 0))
 
-print("== live page order: priority first inside a fire and in the task list ==")
+print("== live page order: server and brief.js choose and order the same rows ==")
 _ORD_OLD_RUN = "2026-07-02T0412Z-intel"
 _ORD_RUNS = [RUN, dict(RUN, run_id=_ORD_OLD_RUN, date="2026-07-02",
                        started="2026-07-02T04:12:00Z", completed="2026-07-02T05:10:00Z")]
@@ -2751,7 +3011,7 @@ O_HIGH = _ord("ord-high", "high", "2026-07-03T04:25:00Z", ["global"])
 O_NOTE = _ord("ord-note", "notable", "2026-07-03T04:30:00Z", ["switzerland"])
 O_ROUT = _ord("ord-rout", "routine", "2026-07-03T04:35:00Z", ["switzerland"])
 O_NOTE2 = _ord("ord-note2", "notable", "2026-07-03T04:40:00Z", ["global"])
-# The fire before: its critical stays under its own, older divider.
+# The fire before.
 O_PREV = _ord("ord-prev", "critical", "2026-07-02T04:20:00Z", ["switzerland"], run_id=_ORD_OLD_RUN,
               immediate_action={"title": "Patch it", "action": "Patch it now."})
 _ORD_ALL = [O_NOTE, O_PREV, O_ROUT, O_CRIT, O_NOTE2, O_HIGH]
@@ -2761,32 +3021,32 @@ def _ids_in(html):
     return [i.rsplit("/", 1)[1] for i in re.findall(r'data-entry-id="([^"]+)"', html)]
 
 
-_ORD_FEED = ["ord-crit", "ord-high", "ord-note2", "ord-note", "ord-rout", "ord-prev"]
 _ORD_ACTIONS = ["ord-prev", "ord-crit", "ord-high", "ord-note", "ord-note2", "ord-rout"]
-assert_eq("feed: newest fire first, priority then latest activity inside a fire",
-          _ids_in(_live_timeline_html(_ORD_ALL, _ORD_RUNS, prefix="")), _ORD_FEED)
-# With no run record the block's time is its latest activity, not its first row's.
-assert_in("a run without a record keeps its latest activity as its time", "03 Jul 04:40Z",
-          _live_timeline_html([O_CRIT, O_NOTE2], [], prefix=""))
 assert_eq("action items: priority, then home region, then latest activity",
           _ids_in(build.render_action_items(_ORD_ALL, prefix="")[0]), _ORD_ACTIONS)
 assert_eq("section order on the day pages still leads with the home region",
           [e["slug"] for e in sorted([O_CRIT, O_NOTE], key=build.entry_sort_key)], ["ord-note", "ord-crit"])
 _node = shutil.which("node")
 if _node:
-    # brief.js renders the same page client-side: run its own comparators.
-    _cmp_src = _brief_js[_brief_js.index("var lens = cfg.lens_regions"):_brief_js.index("function activityDate(")]
-    _rows = build.briefbook_timeline(build_briefbook(_ORD_ALL, _ORD_RUNS, ref_ts=REF_TS, prefix="../"))["entries"]
-    _js = ("var cfg=" + json.dumps({"lens_regions": list(build.ORG_LENS_REGIONS), "priority_rank": build.PRIORITY_RANK})
-           + ";" + _cmp_src + "var rows=" + json.dumps(_rows) + ";"
-           "var id=function(e){return e.id.split('/')[1];};"
-           "var fire=rows.filter(function(e){return e.activity_run_id===" + json.dumps(RUN["run_id"]) + ";});"
-           "console.log(JSON.stringify([fire.sort(byPriority).map(id), rows.slice().sort(actionSortKey).map(id)]));")
-    _out = subprocess.run([_node, "-e", _js], capture_output=True, text=True)
-    assert_eq("brief.js orders a fire's rows and the task list as the server does",
-              json.loads(_out.stdout or "null") or _out.stderr, [_ORD_FEED[:-1], _ORD_ACTIONS])
+    # brief.js chooses the rows of every other window: run its own functions
+    # on the payload and compare them with the server's.
+    _win_src = _brief_js[_brief_js.index("var lens = cfg.lens_regions"):_brief_js.index("// The reader's own marks go")]
+    _par = _ORD_ALL + [F_NEW, F_NEWUP, F_CHG, F_QUIET, F_CORR, F_CORR_T, F_INT, F_OLD, E_CRIT, E_OLD,
+                       _t("home-old", "2026-07-03T01:00:00Z", ["switzerland"]), _t("away-new", "2026-07-03T05:00:00Z", ["global"])]
+    _tl = build.briefbook_timeline(build_briefbook(_par, _ORD_RUNS, ref_ts=REF_TS, prefix="../"), {e["id"]: e for e in _par})
+    for _hrs in (12, 24, 168, 720):
+        _js = ("var cfg=" + json.dumps({"lens_regions": list(build.ORG_LENS_REGIONS), "priority_rank": build.PRIORITY_RANK})
+               + ",data=" + json.dumps(_tl) + f",refTs=new Date('2026-07-03T12:00:00Z'),passesFilter=function(){{return true;}};"
+               + _win_src + f"var w=feedWindow(new Date(refTs-{_hrs}*36e5)),o=function(x){{return [x.e.id,x.st.state,x.st.html];}};"
+               "console.log(JSON.stringify([w.rows.map(o),w.quiet.map(o)]));")
+        _out = subprocess.run([_node, "-e", _js], capture_output=True, text=True)
+        _want = [[[e["id"], st, build.render_feed_row(e, st, prefix="../", rec=r, change=c, imperative=st != "quiet")]
+                  for e, st, r, c in part]
+                 for part in build.feed_window(_par, REF_TS - timedelta(hours=_hrs), REF_TS)]
+        _got = json.loads(_out.stdout or "null") or _out.stderr
+        assert_eq(f"brief.js shows the server's rows, {_hrs} h", _got == _want or _got, True)
 else:
-    print("  skip  brief.js order check (no node here)")
+    print("  skip  brief.js window check (no node here)")
 
 _bb3 = {x["id"]: x for x in build_briefbook([E_CRIT], [], ref_ts=REF_TS, prefix="../")["entries"]}
 assert_eq("briefbook action_label", _bb3[E_CRIT["id"]]["action_label"], "CVE-2026-34038")
@@ -2868,7 +3128,6 @@ _exp_entry = mk_entry("exposure-fixture", entities=["actor:unc9999"], body=(
 _exp_ins = build.entry_insights(_exp_entry)
 assert_eq("entry_insights lifts the Exposure line",
           _exp_ins["exposure"], "Every tenant on the legacy connector; check the connector log.")
-assert_eq("_insight_kind exposure", build._insight_kind("Exposure"), "exposure")
 
 # Hunt backlog: entries with a Detection line changed in the window, by priority.
 print("== ops cost table ==")
@@ -2947,10 +3206,9 @@ assert_not_in("hunt page carries no semicolon in its own copy",
               "; ", _h_page[_h_page.index("<h1>Hunt backlog"):_h_page.index('id="critical"')])
 _exp_intel = build.render_entity_intel({"key": "actor:unc9999", "type": "actor", "title": "UNC9999"},
                                        [_exp_entry], prefix="../../")
-assert_in("entity insights surface Exposure", '<span class="callout__label">Exposure</span>', _exp_intel)
-assert_in("entity insights name Exposure in the fold", "Exposure · detection", _exp_intel)
+assert_match("the entity page says who is affected first", r'ln--exposure"><h2>Affected</h2>.*ln--detection"><h2>Detect</h2>', _exp_intel)
 _exp_only = mk_entry("exposure-only", body="Body.\n\n**Exposure:** only the exposure line here.")
-assert_in("an entry with only an Exposure line still earns an insight card",
+assert_in("an entry with only an Exposure line still guides on the entity page",
           "Only the exposure line here.",
           build.render_entity_intel({"key": "x", "type": "actor", "title": "X"}, [_exp_only], prefix=""))
 
@@ -3384,7 +3642,8 @@ with tempfile.TemporaryDirectory() as _td:
     (_r / "README.md").write_text("# About\n\nSee [the state](state/x.json).\n", encoding="utf-8")
     (_r / "entities").mkdir()
     (_r / "entities" / "registry.yaml").write_text(
-        'schema: 1\nentities:\n  - key: "actor:testfox"\n    name: "TestFox"\n    type: actor\n    summary: "An actor."\n    aliases: []\n', encoding="utf-8")
+        'schema: 1\nentities:\n  - key: "actor:testfox"\n    name: "TestFox"\n    type: actor\n    summary: "An actor."\n    aliases: []\n'
+        '  - key: "actor:newfox"\n    name: "NewFox"\n    type: actor\n    summary: "An actor."\n    aliases: []\n', encoding="utf-8")
     for _e, _more in ((_TM_ENTRIES[0], ["RFI-2026-002", "PIR-001"]), (_TM_ENTRIES[1], ["RFI-2026-002"])):
         _fm = {k: v for k, v in _e.items() if k not in ("id", "date", "slug", "path", "body", "entities")}
         _fm |= {"requirements": _more, "actions": ["Answer for RFI-2026-002."]}
@@ -3392,6 +3651,23 @@ with tempfile.TemporaryDirectory() as _td:
         _p.parent.mkdir(parents=True, exist_ok=True)
         _p.write_text(content_model.compose_frontmatter_doc(_fm, "Asked in RFI-2026-002, seen for EVT-2026-numbat-move."),
                       encoding="utf-8")
+    # One entry with every field filled, so that each record type of data/ has a record to compare.
+    _full = {k: v for k, v in E_CRIT.items() if k not in ("id", "date", "slug", "path", "body")}
+    _full |= {"title": "Fixture gateway flaw", "headline": "Fixture gateway flaw exploited", "discovered_at": "2026-06-30T04:00:00Z",
+              "updated_at": "2026-07-01T04:30:00Z", "run_id": "2026-07-01T0400Z-intel", "entities": ["actor:testfox", "actor:newfox"],
+              "techniques": ["T1190"], "updates": [{"at": "2026-07-01T04:30:00Z", "run_id": "2026-07-01T0400Z-intel", "type": "update",
+                           "summary": "The vendor released a fix.", "fields": ["cves", "body"]}]}
+    (_r / "entries" / "2026-06-30").mkdir(parents=True, exist_ok=True)
+    (_r / "entries" / "2026-06-30" / "full-gateway.md").write_text(content_model.compose_frontmatter_doc(
+        _full, "The flaw is used.\n\n**Detection:** a new service account.\n\n**Triage:** an admin change has a ticket.\n\n"
+               "**Defender takeaway:** close the port.\n\n"
+               "## Update — 2026-07-01T04:30:00Z\n\nA fix is out.\n\n**Defender takeaway:** install it.\n"), encoding="utf-8")
+    _home = build.threat_landscape.org_lens(_r / "tools" / "fixtures" / "filled-profile.yaml")
+    _near = {k: v for k, v in _TM_ENTRIES[1].items() if k not in ("id", "date", "slug", "path", "body")}
+    _near |= {"title": "Fixture incident at home", "headline": "Fixture incident at home", "discovered_at": "2026-06-30T05:00:00Z",
+              "regions": [_home["home_region"]], "sectors": _home["sectors"][:1]}
+    (_r / "entries" / "2026-06-30" / "full-incident.md").write_text(
+        content_model.compose_frontmatter_doc(_near, "Files were encrypted."), encoding="utf-8")
     _p = _r / "runs" / "2026-07-01" / "2026-07-01T0400Z-intel.md"
     _p.parent.mkdir(parents=True)
     _p.write_text(content_model.compose_frontmatter_doc(
@@ -3432,7 +3708,14 @@ scope_exclusions:
     reason: "No mainframe in the estate"
     added: "2026-06-25"
     review_by: "2027-06-01"
-""" + _prof[_prof.index("\nvulnerability_triage:\n"):]
+""" + _prof[_prof.index("\nvulnerability_triage:\n"):] + """
+zebra_block_nobody_knows:
+  depth: "1"
+  rows:
+    - name: "one"
+"""
+    assert_in("the profile keeps its vulnerability layer, whose answer names no component here",
+              "\nvulnerability_layer:\n", _prof)
     (_r / "config" / "org-profile.yaml").write_text(_prof, encoding="utf-8")
     _by = Path(os.environ.get("BRANDING_YAML") or ROOT / "config" / "branding.yaml").read_text(encoding="utf-8")
     _by = re.sub(r"^  github_repo: .*$", '  github_repo: ""', _by, flags=re.M)
@@ -3447,6 +3730,15 @@ scope_exclusions:
               for p in _site.rglob("*") if p.is_file()} if _site.is_dir() else {}
     assert_true("it wrote the page and its JSON",
                 {"threat-model/index.html", "data/threat-model.json", "threat-map/index.html"} <= set(_files))
+    assert_not_in("neither the layer nor an unknown block costs the build its attack surface",
+                  "attack surface not read", _res.stderr)
+    _shapes = {f"{n[5:-5]}:{p}": rows for n, t in _files.items() if re.fullmatch(r"data/[\w-]+\.json", n)
+               for p, rows in data_shapes(json.loads(t)).items()}
+    _want = json.loads((ROOT / "site" / "data_keys.json").read_text(encoding="utf-8"))
+    assert_eq("no record of a data/*.json file lost a key of site/data_keys.json",
+              [(p, k) for p, keys in _want.items() for k in keys.split()
+               if p != "site:github" and any(k not in r for r in _shapes.get(p, []))], [])  # no GitHub here
+    assert_eq("and the small repository has a record of every type", sorted(set(_want) - set(_shapes)), [])
     # The surface and three records carry a legacy `publish: false`.
     _shown = ("Zebragate", "Zebravendor", "zebranotes", "Quokka Hosting", "quokkarelation", "llamaportal",
               "No mainframe in the estate", *(Path(n).stem for n in _TR_FILES if "broken" not in n))
@@ -3527,7 +3819,7 @@ with tempfile.TemporaryDirectory() as _td:
     assert_eq("valid source_health.json loads", build.load_source_health(_good), {"latest": {}})
     assert_eq("absent source_health.json is silent None", build.load_source_health(Path(_td) / "none.json"), None)
 
-print("== briefbook carries corrected entries for the client alarm ==")
+print("== briefbook and the 7-day alerts carry corrected entries ==")
 E_CORR_OLD = mk_entry(
     "old-critical-corrected", day="2026-05-01", ts="2026-05-01T09:00:00Z", priority="critical",
     updates=[{"at": "2026-07-02T09:00:00Z", "run_id": RUN2_ID, "type": "correction",

@@ -549,17 +549,15 @@ def report_counts(run_id: str, f: dict) -> dict:
         out["resweep_novelty"] = nov
     words: dict = {}
     try:
-        import entry_record as er
+        import word_budget as wb
     except ImportError:  # pragma: no cover
-        er = None
+        wb = None
     for eid in f.get("updated_entry_ids") or []:
         path = ROOT / "entries" / f"{eid}.md"
-        if er is None or not path.is_file():
+        if wb is None or not path.is_file():
             continue
         fm_text, body = cm.split_frontmatter(path.read_text(encoding="utf-8"))
-        fm = cm.parse_yaml_subset(fm_text)
-        main, _ = cm.split_update_sections(body)
-        words[eid] = [er._words(main), er.DEEP_DIVE_WORDS if fm.get("deep_dive") else er.MAIN_WORDS]
+        words[eid] = wb.main_count({**cm.parse_yaml_subset(fm_text), "body": body})
     if words:
         out["main_analysis_words"] = words
     return out
@@ -580,7 +578,7 @@ def report_count_lines(rc: dict) -> list[str]:
             for g, c in rc["resweep_novelty"].items()))
     if rc.get("main_analysis_words"):
         lines.append("# main analysis words of the updated entries: " + ", ".join(
-            f"{eid.split('/', 1)[-1][:48]} {w}/{lim}" for eid, (w, lim) in rc["main_analysis_words"].items()))
+            f"{eid.split('/', 1)[-1][:48]} {w}/{lim} words" for eid, (w, lim) in rc["main_analysis_words"].items()))
     return lines
 
 

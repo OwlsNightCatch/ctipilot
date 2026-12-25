@@ -457,4 +457,83 @@ These replace wave 1 actions 1 to 4. Run the commands from the repo root on a fr
 4. **Decide what the ideas lane left to you** (read `work/platform-review-2026-12-25/wave2/I.md`): how long `work/` keeps its bulk, a feedback path for readers, and whether to retire the cleanup program (on hold). Also confirm that verifier passes stay outside the cap of 20 spawns, which you did not answer.
 5. **Know this before you fill an attack surface.** Product, vendor and supplier names then go into outside searches, supplier names to Google News. A private host does not change that.
 
-Two further waves are in work: the feed, UI and entry length (v4.159), and the vulnerability layer with OpenCVE.
+Two further waves followed the same day, see the next section.
+
+## Wave 3 and wave 4 step one (v4.159)
+
+### 1. What the operator ordered
+
+You ordered a feed where updates do not compete with new findings, a simpler site, and entries cut to the essentials. You also ordered a critical look at OpenCVE and a deterministic vulnerability part beside the agents, so that analysts spend less time on the question whether they are affected.
+
+### 2. What shipped
+
+- **Quiet updates** (record 0042). An update returns its finding to the feed only with a change line of at most 25 words. The tool requires the line when a flaw becomes exploited, the priority rises, a first fix appears or an action is new.
+- **Word budget** (record 0043). Each part of an entry has a bound, for example 220 words for a `notable` analysis and 280 for `high` and `critical`. Facts that are never cut may use a margin of a quarter. The gate warns and never fails on length.
+- **Site.** The landing page is grouped by priority with the tasks on their own tab. An entry page shows the last change, the facts and what to do now before the analysis. No entry file changed.
+- **Verification.** A citation now covers the uncited sentences before it, and each of these stays a claim of its own.
+- **Computed vulnerability layer, step one** (records 0044 and 0045). `tools/vuln.py` compares public CVE records with the products and versions in the profile. It answers affected, fixed version installed (by the record), not affected (only by a statement of the vendor or a person) or cannot tell, with a reason. It ships empty, no fire runs it and the site does not show it.
+- **OpenCVE stays optional.** It matches names and never versions, so it does not answer the question either. Its knowledge base merges records that this layer reads at their source. An own instance can be linked.
+
+### 3. Measured, with the limits
+
+| What | Result | Limit |
+|---|---|---|
+| Landing page, 24 hours | 2,617 to 772 words, 8.9 to 3.1 screens on a desktop, 16.0 to 5.2 on a phone | One day's window, before the review fixes |
+| Change lines, last 30 days | Required on 46 of 201 updates, all 46 useful. Allowed on 127, 95 of them useful | Labels of one reader |
+| Derived lines for older updates | 117 of 201 return, precision 0.80, recall 0.855 | One returned row in five should have stayed quiet. Ends as new records replace old ones |
+| Fixed version in the fact strip | On 20 pages only, where all CVEs share it and no task names a version | The other pages show the state and link to the details |
+| Entries over the new bounds | 371 of 373 since October would warn | Old entries stay as they are. The site folds them |
+| Three entries rewritten by the reviewer | 391 to 201, 439 to 198 and 398 to 170 words, no decision lost | No large advisory and no real campaign in several stages was tried |
+| Layer, 22 made-up products, full CVE list | 1,745 rows affected, 12,014 fixed version installed, 276 not affected by a statement, 2,347 cannot tell | Not a real estate. One later table line moves one row from the second group to the last |
+| Exploited and read as fixed, to confirm once | 192 rows: 49 in full, 143 as counts per product | 131 of the 143 are Windows. In full when the CVE or its KEV listing is younger than 365 days |
+| Second reader (`readback`) | 159,970 versions tried, 0 contradictions | It reads the same records, so it cannot see a moved fix or a required setting |
+| Versions read as fixed, against the vendors | Microsoft 19,294 pairs of CVE and product, Tomcat 26,521 answers, 59 PAN-OS advisories, no wrong bound | It shows that the version is right, not that the update is enough |
+| First update over the whole CVE list | 300 s and 385 MB, later about 6 s | Again when a product is added |
+
+- **Five classes of false all-clear were found, one by the author and four by cold reviews** (record 0045). The last one no comparison can see: the version is fixed and the vendor asks for more than the update, for example PaperCut CVE-2026-94182. So a comparison no longer says "not affected", and six known cases are open questions. Others can exist unnoticed.
+- **Nothing here says that no vulnerability was missed.** The layer lists what it cannot see.
+
+### 4. What the cold reviews found
+
+**Review A** (gate, prompts, verification): 1 blocker, 5 major, 12 minor. All fixed, one narrower than asked.
+
+- **Blocker.** Short sentences such as "There is no workaround." lost their claim row. Now every whole sentence is a claim.
+- **Major.** A citation moved to the end weakened the page checks: the covering page is now checked first. A replaced action and a first fixed version did not count as a change: both do. An internal record could hide one: the gate fails it. The verifier had two rules for what a citation covers: one is left.
+- **Narrower.** A CVE id forces no change line only when the entry held no id before, because a second exploited flaw is news.
+
+**Review B** (site and layer): 4 blockers, 8 major, 11 minor. All fixed.
+
+- **Blockers.** The fact strip showed one CVE's fix for an entry with several, on 55 entries. The layer cleared open versions in three ways: PAN-OS hotfixes (two of the flaws exploited), .NET rows beside Windows, and Veeam releases without a build number. Any doubt is now "cannot tell", and Veeam lost its tested rule.
+- **Major, site.** "Back" lost the chosen window. The closed list said "nothing new to do" over real fixes. Entries without a CVE id showed no fix state.
+- **Major, layer.** An old Red Hat statement counted for ever, a slow server could hold the update, several updates stood where one is enough, `explain` left out the deciding lines, and Grafana names were missing.
+
+**Fix-check** (fresh reviewer): three fixes on the first parts, then three on the layer.
+
+- The strip still named superseded fixes on five pages. A task whose target version moved could not return an entry. "No confirmed fix" counted as a fix. All three are fixed and checked again.
+- **Blocker on the layer (N2).** The fifth class above. Fix: a comparison answers "fixed version installed", and known cases stand in a table.
+- **Major on the layer.** "All versions unaffected" ignored a bound (N3), and a product with two versions got the update of one (N4). Both are fixed with tests. The changes after N2 to N4 got no further cold review.
+
+### 5. Open
+
+- No fire has run on v4.159. Whether entries get short without losing conditions is not known yet. The next review decides about a hard limit.
+- The page checks on covered sentences are shown by tests only. No cached page of a past fire is on disk, so the rate of false warnings is unknown.
+- 6 of 20 quiet December updates hide a check or a step. They are old records, and no rule on fields can see them.
+- The browser test for "back" is not in the repository, whose tests use no browser.
+- "Fix planned for 26.1" still counts as a named fix. No entry has such a text today.
+- Ten of the 24 products in the naming table have no tested rule, among them FortiOS, BIG-IP, ESX and Cisco ASA. A patched FortiGate still shows questions.
+- `more_than_update` is as complete as someone made it. The layer sees no flaw without a CVE.
+- **For the weekly audit, not fixed here:** the Danfoss entry of 2026-08-28 names CVE-2026-129713 as unfixed in its tasks, but `cves[]` lacks it. The Ivanti EPMM entry of 2026-05-08 carries `fixed` builds that its own text says a later update covers. No entry exists on PaperCut CVE-2026-94182 (CVSS 9.3).
+
+### 6. Decisions that step two waits for
+
+Step two would let the fires and the verifier use the layer, show it on the site and run it on a schedule.
+
+1. **Versions.** May a private instance keep product versions in its profile? Without them the layer lists CVEs and decides nothing.
+2. **Terms.** The OpenCVE knowledge base states no license, and nobody has read the terms of the Microsoft, Cisco, Fortinet, Broadcom and Citrix advisories. Nothing of them goes on the public site before that is settled.
+3. **OpenCVE.** Do you want to run an own instance? Advice: only when somebody works on lists in it.
+4. **Deadlines.** The CISA table as the default, or your own classes?
+5. **Schedule.** A workflow of its own, or the speed of the fires?
+6. **Phone message** for a row that is affected, exposed and exploited and has no entry. Advice: only in a private instance, after four weeks of clean numbers.
+7. **The list to confirm.** Most of it is Windows. May the build numbers of Microsoft's update guide settle these rows, or does a person read each advisory? Advice: the guide for the version, a person only for flaws on record that need a setting.
+
+Before step two goes live in an instance, one person should compare four weeks of step one with today's way of working.

@@ -15,9 +15,17 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
     python3 tools/entry_record.py add <entry-id> <type> \\
         --run-id <run-id> --fields tags --summary-file s.txt --internal     # a metadata-only record
 
-    # replace the summary / fields of THIS fire's own record before it is published
+    # an update that changes what a reader does returns the entry to the feed with
+    # a change line (v4.159). Edit the entry first: the tool reads its diff against
+    # HEAD, requires a line when a flaw is newly exploited, the priority rises, a
+    # fix appears or an action is new, and refuses a kind the diff does not show
+    python3 tools/entry_record.py add <entry-id> update --run-id <run-id> \\
+        --fields cves,body --section-file sec.md --change-kind fix --change-line "<at most 25 words>"
+
+    # replace the summary / fields / change line of THIS fire's own record before it is published
     python3 tools/entry_record.py amend <entry-id> --run-id <run-id> \\
-        [--summary-file s.txt] [--fields cves,body | --add-fields tags]     # none given: re-derive the summary
+        [--summary-file s.txt] [--fields cves,body | --add-fields tags] \\
+        [--change-kind K|none] [--change-line L]                            # none given: re-derive the summary
 
     # several entries in one call (v4.127): exact replacements and this fire's record on
     # each, all validated before any write and all restored when one fails; `fields`
@@ -30,8 +38,8 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
     # the path of a NEW entry: slug cut at a word boundary, `-2` on a same-day clash
     python3 tools/entry_record.py path "<title>" --date <YYYY-MM-DD> [--current <its present path>]
 
-    # the entry's map before an update: line-numbered paragraphs, word count and
-    # headroom against the main-analysis bound, lengths of title and headline
+    # the entry's map before an update: every part as words/bound (citations not
+    # counted, only what is OVER is marked) and the line-numbered paragraphs
     python3 tools/entry_record.py outline <entry-id> [<entry-id>...]
 
     # record a CISA KEV listing on CVEs the entry already calls exploited (v4.88):
@@ -71,8 +79,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "site"))
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "site")]
 import content_model as cm  # noqa: E402
+import word_budget as wb  # noqa: E402
+from word_budget import plain_prose  # noqa: E402,F401 (the claim ledger reads it here)
 
 TYPES = ("update", "correction", "improvement")
 AT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
@@ -126,20 +136,11 @@ def read_summary(args) -> str | None:
     return text
 
 
-_ANY_LINK_RE = re.compile(r"\[([^\]\n]*)\]\((?:[^()\s]|\([^()\s]*\))+\)")
-_CITE_LABEL_RE = re.compile(r",\s*\d{4}(?:-\d{2}){0,2}\s*$")
-_SENT_END_RE = re.compile(r"[.!?][\"')\]\u201d]?\s+(?=[A-Z0-9\"'(\u201c])")
-_ABBREV_RE = re.compile(r"(?:\b(?:e\.g|i\.e|etc|vs|cf|approx|incl|Inc|Ltd|Corp|Co|No|Nr|Dr|Mr|Ms|St|Jan|Feb|Mar|Apr|"
-                        r"Jun|Jul|Aug|Sept?|Oct|Nov|Dec|U\.S|U\.K)|\b[A-Z])\.$")
-
-
-def plain_prose(text: str) -> str:
-    """Section Markdown as one line of plain text: citations dropped, other
-    links reduced to their label, bold and code marks removed."""
-    t = _ANY_LINK_RE.sub(lambda m: "" if _CITE_LABEL_RE.search(m.group(1)) else m.group(1), text or "")
-    t = re.sub(r"\(\s*(?:(?:[;,]|and\b)\s*)*\)", "", t)
-    t = " ".join(t.replace("**", "").replace("`", "").split())
-    return re.sub(r"\s+([.,;:])(?=\s|$)", r"\1", t)
+def read_change(args, partial: bool = False) -> dict | None:
+    got = {k: v for k, v in (("kind", args.change_kind), ("line", args.change_line)) if v}
+    if got and not partial and len(got) < 2:
+        raise RecordError("a change line needs both --change-kind and --change-line")
+    return got or None
 
 
 def section_summary(section: str) -> str:
@@ -147,12 +148,9 @@ def section_summary(section: str) -> str:
     for para in re.split(r"\n\s*\n", (section or "").strip()):
         if para.lstrip().startswith(("#", "|", "```")):
             continue
-        t = plain_prose(re.sub(r"^\s*(?:[-*]|\d+\.)\s+", "", para))
-        for m in _SENT_END_RE.finditer(t):
-            if not _ABBREV_RE.search(t[:m.start() + 1]):
-                return t[:m.end()].strip()
-        if t:
-            return t
+        got = wb.split_sentences(plain_prose(re.sub(r"^\s*(?:[-*]|\d+\.)\s+", "", para)))
+        if got:
+            return got[0]
     raise RecordError("the section has no sentence to take the summary from: give --summary-file")
 
 
@@ -228,8 +226,59 @@ def _next_at(entry: dict, at: str | None) -> str:
     return now
 
 
+def _change_lines(change: dict) -> list[str]:
+    return ["    change:", f"      kind: {change['kind']}",
+            f"      line: {cm._dump_scalar(' '.join(str(change['line']).split()))}"]
+
+
+def record_problems(root: Path, entry_id: str, run_id: str, text: str | None = None,
+                    rec: dict | None = None) -> list[str]:
+    """`change_problems` of this fire's record on an entry, its diff taken
+    against HEAD. Form only where HEAD has no copy to compare with, or already
+    holds this fire's record (its diff is part of a commit). `text` and
+    `rec` judge a planned state that is not written yet."""
+    path = entry_path(root, entry_id)
+    now = _entry_of(path.read_text(encoding="utf-8") if text is None else text)
+    if rec is None:
+        rec = next((u for u in reversed(now.get("updates") or []) if str(u.get("run_id")) == run_id), None)
+    if rec is None:
+        return []
+    show = subprocess.run(["git", "show", f"HEAD:{path.relative_to(root).as_posix()}"], capture_output=True,
+                          text=True, cwd=root, timeout=15)
+    before = _entry_of(show.stdout) if show.returncode == 0 else None
+    if before is None or any(str(u.get("run_id")) == run_id for u in before.get("updates") or []):
+        return change_form(rec["change"]) if rec.get("change") is not None else []
+    out = change_problems(rec, *change_moves(before, now, home_region(root)))
+    stale = [str(c.get("id")) for c in now.get("cves") or [] if isinstance(c, dict)
+             and str(c.get("id")) in first_fixes(before, now)
+             and "no-patch" in (c.get("status") or []) and "patch-available" not in (c.get("status") or [])]
+    if out and stale and not isinstance(out[0], Soft):
+        out[0] += (f". {', '.join(stale)} still says `no-patch`: correct its status, `fixed` names a version")
+    moved = target_moves(before, now)
+    if not out and moved and str(rec.get("type")) == "update" and rec.get("change") is None:
+        out = [Soft(f"a version a task or `fixed` names has moved and the update is quiet: if a reader who already "
+                    f"acted must act again, give --change-kind {moved[0]} and a --change-line")]
+    return out
+
+
+def _refusals(entry_id: str, problems: list[str]) -> list[str]:
+    """The problems a record is refused for. The others are printed."""
+    for p in problems:
+        if isinstance(p, Soft):
+            print(f"NOTE {entry_id}: {p}", file=sys.stderr)
+    return [p for p in problems if not isinstance(p, Soft)]
+
+
+def _refuse_bad_change(root: Path, path: Path, original: str, entry_id: str, run_id: str) -> None:
+    problems = _refusals(entry_id, record_problems(root, entry_id, run_id))
+    if problems:
+        path.write_text(original, encoding="utf-8")
+        raise RecordError(f"{entry_id}: " + "; ".join(problems))
+
+
 def add(root: Path, entry_id: str, rtype: str, run_id: str, fields: list[str], summary: str | None,
-        section: str | None, internal: bool, at: str | None = None) -> str:
+        section: str | None, internal: bool, at: str | None = None, change: dict | None = None,
+        check_change: bool = True) -> str:
     if rtype not in TYPES:
         raise RecordError(f"type must be one of {TYPES}")
     if not run_id:
@@ -250,11 +299,14 @@ def add(root: Path, entry_id: str, rtype: str, run_id: str, fields: list[str], s
         raise RecordError(f"{entry['id']} already carries a record from {run_id}: one record per "
                           "fire per entry, use `amend`")
     at = _next_at(entry, at)
-    lines, body = _split(path.read_text(encoding="utf-8"))
+    original = path.read_text(encoding="utf-8")
+    lines, body = _split(original)
     lines = _migrate_legacy(lines)
     rec = [f'  - at: "{at}"', f"    run_id: {run_id}", f"    type: {rtype}"]
     if internal:
         rec.append("    internal: true")
+    if change:
+        rec += _change_lines(change)
     rec.append("    summary: >")
     rec += fold(summary, "      ")
     rec.append(f"    fields: [{', '.join(fields)}]")
@@ -277,13 +329,18 @@ def add(root: Path, entry_id: str, rtype: str, run_id: str, fields: list[str], s
         heading = cm.update_section_heading(rtype, at)
         body = body.rstrip("\n") + f"\n\n{heading}\n\n{section.strip()}\n"
     _write(path, root, "\n".join(lines), body, at)
+    if check_change:
+        _refuse_bad_change(root, path, original, entry_id, run_id)
     return at
 
 
 def amend(root: Path, entry_id: str, run_id: str, summary: str | None,
-          fields: list[str] | None, add_fields: list[str] | None, check_published: bool = True) -> str:
+          fields: list[str] | None, add_fields: list[str] | None, check_published: bool = True,
+          change: dict | None = None, check_change: bool = True) -> str:
+    """`change` replaces the record's change line. One of its keys may stand
+    alone (the other stays), and `{"kind": "none"}` removes the block."""
     path = entry_path(root, entry_id)
-    derive = summary is None and fields is None and not add_fields
+    derive = summary is None and fields is None and not add_fields and not change
     if check_published and _published(root, path, run_id):
         raise RecordError(f"the {run_id} record on {entry_id} is already on origin/main: published "
                           "records are append-only, write a record for a new fire instead")
@@ -298,7 +355,8 @@ def amend(root: Path, entry_id: str, run_id: str, summary: str | None,
             raise RecordError("nothing to amend: the record has no section to take its summary from, give "
                               "--summary(-file), --fields or --add-fields")
         summary = section_summary(section)
-    lines, body = _split(path.read_text(encoding="utf-8"))
+    original = path.read_text(encoding="utf-8")
+    lines, body = _split(original)
     _, spans = _record_spans(lines)
     span = next(((s, e) for s, e in spans if lines[s].strip() == f'- at: "{at}"'), None)
     if span is None:
@@ -328,8 +386,23 @@ def amend(root: Path, entry_id: str, run_id: str, summary: str | None,
             block[i:j] = [f"    fields: [{', '.join(new)}]"]
         else:
             block.append(f"    fields: [{', '.join(new)}]")
+    if change:
+        i = next((k for k, ln in enumerate(block) if re.match(r"^    change:", ln)), None)
+        if i is not None:
+            j = i + 1
+            while j < len(block) and block[j].startswith("      "):
+                j += 1
+            del block[i:j]
+        if change.get("kind") != "none":
+            new = {**(recs[-1].get("change") or {}), **change}
+            if set(new) != {"kind", "line"}:
+                raise RecordError("a change line needs both --change-kind and --change-line")
+            i = next(k for k, ln in enumerate(block) if re.match(r"^    summary:", ln))
+            block[i:i] = _change_lines(new)
     lines[s:e] = block + tail
     _write(path, root, "\n".join(lines), body, at)
+    if check_change:
+        _refuse_bad_change(root, path, original, entry_id, run_id)
     return at
 
 
@@ -406,6 +479,222 @@ def _cite_kev(lines: list[str], tagged: list[str], listing: dict) -> bool:
     return True
 
 
+# --- the change line (v4.159, docs/adr/0042) --------------------------------
+# Updates took 61% of the live feed (201 positions in 30 days) and 45% of them
+# changed nothing a defender does. An update returns its entry to the feed only
+# with a change line. The entry's own diff decides which records must carry one
+# (`required`) and which kinds a record may claim (`allowed`).
+CHANGE_KINDS = ("exploited", "priority", "fix", "action", "affected", "check")
+_EXPLOITED = {"exploited", "cisa-kev"}
+_PRIORITY_RANK = {"critical": 0, "high": 1, "notable": 2, "routine": 3}
+CHANGE_WORDS_MOVED = 5   # words of a labelled line that must differ for `affected` and `check`
+
+
+def home_region(root: Path = ROOT) -> str:
+    """The profile's home region, "" when the profile cannot be read."""
+    try:
+        doc = cm.parse_yaml_subset((root / "config" / "org-profile.yaml").read_text(encoding="utf-8")) or {}
+        return str((doc.get("organization") or {}).get("home_region") or "")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _entry_of(text: str) -> dict:
+    fm, body = cm.split_frontmatter(text)
+    return {**(cm.parse_yaml_subset(fm) or {}), "body": body}
+
+
+# An action whose words no old action shares to this part is another action. Below
+# ACTION_SWAPPED the update must say so. Over the 201 labelled updates of the
+# 2026-12-25 review every action below 0.5 was worth a return, and from 0.45 on
+# they are old actions with a wider scope, so 0.4 asks only for new tasks.
+ACTION_NEW, ACTION_SWAPPED = 0.6, 0.4
+_NO_FIX_RE = re.compile(r"\bno (?:fix|fixed|patch|update|version|release)\w*|\bnot (?:yet )?(?:named|available|fixed|released|stated)"
+                        r"|\b(?:no|not)\b(?:\W+[\w-]+){0,4}?\W+(?:fix\w*|patch\w*|update|version|release\w*)|\bnot obtainable\b"
+                        r"|\bpending\b|\bunfixed\b|\bnone\b|\bn/a\b", re.I)
+_VERSION_RE = re.compile(r"\bv?(\d+(?:\.\d+)+(?:[-_]?\w+)*)|\b(KB\d{6,})", re.I)
+
+
+class Soft(str):
+    """A line to think about: tool and gate print it as a NOTE. It counts as no
+    warning and refuses nothing, since a rightful correction cannot remove it."""
+
+
+def _shared(new: str, olds: list[str]) -> float:
+    """The largest part of a new action's words that one old action holds."""
+    def words(t: str) -> set[str]:
+        return {w.strip(".-") for w in re.findall(r"[a-z0-9.\-]{2,}", str(t).lower())} - {""}
+    mine = words(new)
+    return max((len(mine & words(o)) / max(1, len(mine)) for o in olds), default=0.0)
+
+
+def _names_fix(value: object) -> bool:
+    """Whether `cves[].fixed` names a release: a number that is no date and no
+    "no confirmed fix", "none yet" or "pending" before it. A branch that stands
+    before its own "no fix" ("9.x: no fix yet") is no release."""
+    text = re.sub(r"\d{4}-\d\d-\d\d", "", str(value or ""))
+    text = re.sub(r"^\W*v?\d[\w.]*\s*:\s*(?=no\b|not\b|none\b)", "", text, flags=re.I)
+    m = re.search(r"\d", text)
+    return bool(m) and not _NO_FIX_RE.search(text[:m.start()])
+
+
+def _versions(text: object) -> set[str]:
+    """The version numbers and KB ids a text names."""
+    return {(a or b).lower() for a, b in _VERSION_RE.findall(str(text or ""))}
+
+
+def target_moves(before: dict, after: dict) -> list[str]:
+    """Kinds whose target moved (R6 N1): a task names another version than the
+    old task closest to it, or a fix the entry named is withdrawn or replaced.
+    Whoever patched to the old one must act again, so the diff supports a
+    change line at every priority. A few are no news, so it is not required."""
+    def said(e: dict) -> list[str]:
+        ia = e.get("immediate_action") or {}
+        return [str(a) for a in e.get("actions") or []] + ([f"{ia.get('title') or ''} {ia.get('action') or ''}"] if ia else [])
+
+    out, olds = [], said(before)
+    for new in (a for a in said(after) if a not in olds) if olds else ():
+        old = max(olds, key=lambda o: _shared(new, [o]))
+        if _versions(new) - _versions(old) and _versions(old) - _versions(new):
+            out = ["action"]
+    now = {str(c.get("id")): c for c in after.get("cves") or [] if isinstance(c, dict)}
+    for c in before.get("cves") or []:
+        new = now.get(str(c.get("id"))) if isinstance(c, dict) else None
+        if new and (_names_fix(c.get("fixed")) and (not _names_fix(new.get("fixed"))
+                                                    or _versions(c["fixed"]) - _versions(new["fixed"]))
+                    or "patch-available" in (c.get("status") or []) and "no-patch" in (new.get("status") or [])
+                    and "no-patch" not in (c.get("status") or [])):
+            return ["fix", *out]
+    tags_b, tags_a = before.get("tags") or [], after.get("tags") or []
+    if "patch-available" in tags_b and "patch-available" not in tags_a and "no-patch" in tags_a:
+        return ["fix", *out]
+    return out
+
+
+def first_fixes(before: dict, after: dict) -> list[str]:
+    """CVEs of the entry whose `fixed` named no version and does now."""
+    old = {str(c.get("id")): c for c in before.get("cves") or [] if isinstance(c, dict)}
+    return [cid for c in after.get("cves") or [] if isinstance(c, dict)
+            for cid in [str(c.get("id"))] if cid in old
+            and _names_fix(c.get("fixed")) and not _names_fix(old[cid].get("fixed"))]
+
+
+def change_moves(before: dict, after: dict, home: str = "") -> tuple[list[str], list[str]]:
+    """(kinds a reader-facing update needs a change line for, kinds its diff
+    supports), strongest first. Needed on four moves: a CVE newly exploited, the
+    priority raised, a fix where none was, a new action or immediate action. A
+    KEV listing on a CVE the entry already calls exploited is none of them, nor
+    is the first id of a flaw its tag already calls exploited. A notable or routine
+    entry supports only those four and a moved target (`target_moves`), or every
+    kind its diff shows when it touches the home region."""
+    def status(e: dict) -> dict[str, set]:
+        return {str(c.get("id")): set(c.get("status") if isinstance(c.get("status"), list) else [c.get("status")])
+                for c in e.get("cves") or [] if isinstance(c, dict)}
+
+    def col(e: dict, key: str) -> dict:
+        return {str(c.get("id")): c.get(key) or None for c in e.get("cves") or [] if isinstance(c, dict)}
+
+    def label(e: dict, name: str) -> set[str]:
+        main, _ = cm.split_update_sections(e.get("body") or "")
+        text = " ".join(t for n, t in wb.labelled(main) if n == name)
+        return set(re.findall(r"[a-z0-9.\-]{2,}", plain_prose(text).lower()))
+
+    sb, sa = status(before), status(after)
+    gained = set(after.get("tags") or []) - set(before.get("tags") or [])
+    lost = set(before.get("tags") or []) - set(after.get("tags") or [])
+    was_fixed = any("patch-available" in st for st in sb.values())
+    ia_b, ia_a = before.get("immediate_action") or {}, after.get("immediate_action") or {}
+    acts_b, acts_a = before.get("actions") or [], after.get("actions") or []
+    need, may, always = set(), set(), set()
+    # PaperCut and SEPPmail: the tag stood for a flaw without an id. Beside ids the
+    # entry has, a new exploited id is a second flaw (Drupal, 2026-11-26) and news.
+    unnamed = "actively-exploited" in (before.get("tags") or []) and not sb
+    if any(st & _EXPLOITED and not sb.get(c, set()) & _EXPLOITED and not unnamed
+           for c, st in sa.items()) or (
+            "actively-exploited" in gained and not any(st & _EXPLOITED for st in sb.values())):
+        need.add("exploited")
+    if _PRIORITY_RANK.get(str(after.get("priority")), 9) < _PRIORITY_RANK.get(str(before.get("priority")), 9):
+        need.add("priority")
+    if any(c in sb and "patch-available" in st and (
+            "patch-available" not in sb[c] or (sb[c] - st) & {"no-patch", "mitigation-only"})
+           for c, st in sa.items()) or (not was_fixed and "patch-available" in (after.get("tags") or [])
+                                        and ("patch-available" in gained or "no-patch" in lost)) \
+            or first_fixes(before, after):
+        need.add("fix")
+    said = lambda ia: f"{ia.get('title') or ''} {ia.get('action') or ''}"  # noqa: E731
+    shares = [_shared(a, acts_b) for a in acts_a if a not in acts_b]
+    shares += [_shared(said(ia_a), [said(ia_b)] if ia_b else [])] if ia_a and ia_a != ia_b else []
+    if min(shares, default=1) < ACTION_NEW:
+        always.add("action")
+        if min(shares) < ACTION_SWAPPED or len(acts_a) > len(acts_b):
+            need.add("action")
+    if col(before, "fixed") != col(after, "fixed") or "patch-available" in gained or "no-patch" in lost:
+        may.add("fix")
+    if acts_a != acts_b or ia_a != ia_b:
+        may.add("action")
+    touched_home = bool(home) and home in (after.get("regions") or [])
+    if col(before, "affected") != col(after, "affected") or (
+            set(before.get("affected_products") or []) != set(after.get("affected_products") or [])) or (
+            touched_home and home not in (before.get("regions") or [])) or (
+            len(label(before, "Exposure") ^ label(after, "Exposure")) >= CHANGE_WORDS_MOVED):
+        may.add("affected")
+    if any(len(label(before, n) ^ label(after, n)) >= CHANGE_WORDS_MOVED for n in ("Detection", "Triage")):
+        may.add("check")
+    if str(after.get("priority")) not in ("critical", "high") and not touched_home:
+        may = set()
+    may |= always | set(target_moves(before, after))
+    order = CHANGE_KINDS.index
+    return sorted(need, key=order), sorted(need | may, key=order)
+
+
+def change_problems(rec: dict, required: list[str], allowed: list[str]) -> list[str]:
+    """What is wrong with one record's `change` block, given what its entry's
+    diff requires and supports. The tool refuses on any, the gate FAILs."""
+    change = rec.get("change")
+    facing = str(rec.get("type")) == "update" and not rec.get("internal")
+    if change is None:
+        if facing and required:
+            return [f"the record moves {', '.join(required)} and carries no change line: a reader who already "
+                    f"worked this entry must see it. Give --change-kind {required[0]} --change-line \"what changed "
+                    f"and what to do differently\" (at most {wb.CHANGE_LINE} words)"]
+        if required and rec.get("internal"):
+            return [f"an internal record moves {', '.join(required)}, and no reader would learn of it: write it as an "
+                    "`update` with its section and a change line"]
+        if required:
+            return [Soft(f"a {rec.get('type')} moves {', '.join(required)} and stays off the feed: if the world "
+                         "changed and not the entry, this is an update")]
+        return []
+    if not facing:
+        return ["a change line stands only on a reader-facing `update` record: corrections, improvements and "
+                "internal records do not return an entry to the feed"]
+    out = change_form(change)
+    kind = change.get("kind") if isinstance(change, dict) else None
+    if kind in CHANGE_KINDS and kind not in allowed:
+        out.append(f"change kind `{kind}` is not in this record's diff, which supports "
+                   + (", ".join(allowed) if allowed else "none: the update is quiet") +
+                   ". Edit the entry first (the decision stands in the actions, a labelled line or cves[]), "
+                   "or leave the line out")
+    return out
+
+
+def change_form(change: object) -> list[str]:
+    """What is wrong with the form of a `change` block."""
+    if not isinstance(change, dict) or set(change) != {"kind", "line"}:
+        return ["`change` holds exactly `kind` and `line`"]
+    out = []
+    if change["kind"] not in CHANGE_KINDS:
+        out.append(f"change kind {change['kind']!r} is not one of {', '.join(CHANGE_KINDS)}")
+    line = str(change["line"] or "").strip()
+    if not line:
+        out.append("the change line is empty")
+    if re.search(r"\]\(|https?://|\*\*|`", line):
+        out.append("the change line is plain text: no link, citation or Markdown")
+    n = wb.reader_words(line)
+    if n > wb.CHANGE_LINE:
+        out.append(f"the change line is {n} words (bound {wb.CHANGE_LINE})")
+    return out
+
+
 # 2026-12-13: text a KEV listing makes stale. On 2026-12-11 two kev-tagged
 # entries kept a sourcing_note saying Fortinet was "the only source" for
 # the exploitation and that the catalogue did not list the flaw, and each
@@ -468,7 +757,8 @@ def kev_tag(root: Path, entry_id: str, run_id: str, cves: list[str], at: str | N
             cm.load_entry(path, root=root)
             return f"{entry['id']}: cisa-kev added to {', '.join(tagged)} (this fire's own entry, no record){note}"
         if any(str(u.get("run_id")) == run_id for u in entry.get("updates") or []):
-            got = amend(root, entry_id, run_id, None, None, fields)
+            got = amend(root, entry_id, run_id, None, None, fields, check_change=False)
+            note += "".join(f"\n  {p}" for p in record_problems(root, entry_id, run_id))
             return (f"{entry['id']}: cisa-kev added to {', '.join(tagged)}, "
                     f"`{', '.join(fields)}` in this fire's record at {got}{note}")
         summary = (f"CISA lists {', '.join(tagged)} in its Known Exploited Vulnerabilities catalog, "
@@ -576,56 +866,60 @@ def new_entry_path(root: Path, title: str, date: str, current: str | None = None
     return f"entries/{date}/{slug}.md"
 
 
-MAIN_WORDS, DEEP_DIVE_WORDS, HEADLINE_MAX, TITLE_MAX = 550, 1100, 120, 160
+HEADLINE_MAX, TITLE_MAX = 120, 160
+# the gate count of v4.17 to v4.158 (citation anchors included), kept for the
+# entries of those fires and the audit figures written in it
+MAIN_WORDS, DEEP_DIVE_WORDS = 550, 1100
 _LINK_TEXT_RE = re.compile(r"\[([^\]\n]*)\]\((?:https?://)[^)\s]*\)")
 
 
 def _words(text: str) -> int:
-    """Words as the gate counts them (link targets stripped), check_run.py `_main_words`."""
+    """Words with the citation anchors, check_run.py `_main_words`."""
     return len(re.sub(r"\s+", " ", _LINK_TEXT_RE.sub(r"\1", text)).split())
 
 
-def _cite_words(text: str) -> int:
-    """Words the gate counts inside link texts (the citation anchors, v4.62:
-    the 2026-12-03 03:56Z fire rewrote one update four times against the
-    bound without seeing that its anchors were a sixth of it)."""
-    return sum(len(m.group(1).split()) for m in _LINK_TEXT_RE.finditer(text))
+def _part(p: wb.Part) -> str:
+    top = wb.margin(p.bound)
+    mark = "" if p.words <= p.bound else f" OVER by {p.words - p.bound}" + (
+        f", inside the margin to {top}" if p.words <= top else f", past the margin to {top}: the gate WARNs")
+    return f"{p.name} {p.words}/{p.bound}{mark}"
 
 
-def bound_line(text: str) -> str:
-    """The main analysis against its bound in an entry's text, printed after
-    every write so a cut is made in the same call (2026-12-15 retro R4: three
-    trim rounds on two entries at the 550-word bound)."""
-    fm_text, body = cm.split_frontmatter(text)
-    fm = cm.parse_yaml_subset(fm_text)
-    main, _ = cm.split_update_sections(body)
-    limit = DEEP_DIVE_WORDS if fm.get("deep_dive") else MAIN_WORDS
-    words = _words(main)
-    return f"main analysis {words}/{limit} words, " + (
-        f"OVER by {words - limit}" if words > limit else f"headroom {limit - words}")
+def bound_line(text: str, before: str | None = None) -> str:
+    """The main analysis and the newest section against their bounds, and every
+    other part that is over, printed after every write so a cut is made in the
+    same call. `before` adds the main analysis's words before the edit."""
+    parts = wb.parts(_entry_of(text))
+    main = next(p for p in parts if p.name == "main analysis")
+    was = wb.main_count(_entry_of(before))[0] if before is not None else main.words
+    out = [_part(main) if was == main.words else f"main analysis {was} to {_part(main).removeprefix('main analysis ')}"]
+    out += [_part(p) for p in [p for p in parts if p.cls == "section"][-1:]]
+    out += [_part(p) for p in parts if p.words > p.bound and p.cls not in ("main", "section")]
+    return "words " + ", ".join(out)
 
 
 def outline(root: Path, entry_id: str) -> str:
     """A map of the entry for an update: read only the paragraph you change
-    (`Read` with offset and limit), write the delta against the headroom."""
+    (`Read` with offset and limit). Every part stands against its bound, in
+    words without citations."""
     path = entry_path(root, entry_id)
     text = path.read_text(encoding="utf-8")
     fm_text, body = cm.split_frontmatter(text)
     fm = cm.parse_yaml_subset(fm_text)
     lines = text.splitlines()
     body_start = next(i for i, ln in enumerate(lines) if i > 0 and ln == "---") + 1
-    main, sections = cm.split_update_sections(body)
-    limit = DEEP_DIVE_WORDS if fm.get("deep_dive") else MAIN_WORDS
-    words = _words(main)
+    entry = {**fm, "body": body}
+    parts = wb.parts(entry)
+    old = [p for p in parts if p.cls == "section"][:-1]
+    marks = [m for c, m, _ in wb.over(entry, lambda n: not n.startswith("section")) 
+             if c in ("sentence", "detection-list", "label-after-depth", "citation-label")]
     title, head = str(fm.get("title") or ""), str(fm.get("headline") or "")
     ups = [u for u in fm.get("updates") or [] if isinstance(u, dict)]
     out = [f"{path.relative_to(root).as_posix()}  {fm.get('kind')}/{fm.get('priority')}"
            + ("  deep dive" if fm.get("deep_dive") else ""),
            f"title {len(title)}/{TITLE_MAX} chars · headline {len(head)}/{HEADLINE_MAX} chars",
-           f"main analysis {words}/{limit} words ({_cite_words(main)} in citation anchors), "
-           f"headroom {limit - words}"
-           + (("  OVER: an update supersedes sentences in place, it does not add to them, "
-              "and a fire with nothing else to change cuts sentences through one internal improvement (v4.101)") if words > limit else ""),
+           f"words/bound, citations not counted (margin {wb.MARGIN} times the bound, for never-cut facts only): " + " · ".join(_part(p) for p in parts if p not in old),
+           *[f"  {m}" for m in marks],
            f"changelog: {len(ups)} record(s)" + (f", last {ups[-1].get('type')} {ups[-1].get('at')} "
                                                  f"by {ups[-1].get('run_id')}" if ups else ""),
            "frontmatter: " + ", ".join(k for k in fm if k != "updates"),
@@ -635,9 +929,7 @@ def outline(root: Path, entry_id: str) -> str:
     def flush():
         if buf:
             joined = " ".join(buf)
-            cites = _cite_words(joined)
-            out.append(f"  L{para_start:<4} {_words(joined):>4}w" + (f" ({cites} cite)" if cites else "")
-                       + f"  {joined[:90]}")
+            out.append(f"  L{para_start:<4} {wb.reader_words(joined):>4}w  {joined[:90]}")
 
     for i in range(body_start, len(lines)):
         ln = lines[i].strip()
@@ -828,7 +1120,7 @@ def review(root: Path, entry_id: str, run_id: str, base: str = "HEAD") -> str:
         text = "\n".join(lines[a:b]).strip()
         if k < len(secs) - 1 and bsecs.get(head) == text:
             folded += 1
-            words = _words("\n".join(lines[a + 1:b]))
+            words = wb.reader_words("\n".join(lines[a + 1:b]))
             out.append(f"{a + 1:>5}  {head}   … unchanged since {base}, {words} words, lines {a + 1}-{b}")
             continue
         out += _numbered(lines, a, b)
@@ -844,7 +1136,7 @@ def review(root: Path, entry_id: str, run_id: str, base: str = "HEAD") -> str:
 
 _BATCH_ENTRY_RE = re.compile(r"^=== entry (\S+)\s*$")
 _BATCH_PART_RE = re.compile(r"^--- (replace|with|summary|section)\s*$")
-_BATCH_KEYS = ("type", "fields", "internal", "summary")
+_BATCH_KEYS = ("type", "fields", "internal", "summary", "change-kind", "change-line")
 
 
 def parse_batch(text: str) -> list[dict]:
@@ -854,6 +1146,8 @@ def parse_batch(text: str) -> list[dict]:
         type: correction            (add: the record type, amend: optional)
         internal: true              (optional)
         fields: cves, body          (optional: the tool writes what the diff says)
+        change-kind: fix            (an update that returns the entry to the feed)
+        change-line: <what changed and what to do differently, at most 25 words>
         --- replace
         <exact text in the entry, any number of lines>
         --- with
@@ -896,7 +1190,7 @@ def parse_batch(text: str) -> list[dict]:
             close_part()
         if m:
             cur = {"entry": m.group(1), "type": None, "fields": None, "internal": False,
-                   "summary": None, "section": None, "edits": [], "_line": n}
+                   "summary": None, "section": None, "change": {}, "edits": [], "_line": n}
             blocks.append(cur)
             continue
         if p:
@@ -923,6 +1217,8 @@ def parse_batch(text: str) -> list[dict]:
             cur["fields"] = parse_fields(v.strip("[]"))
         elif k == "internal":
             cur["internal"] = v.lower() in ("true", "yes", "1")
+        elif k.startswith("change-"):
+            cur["change"][k.removeprefix("change-")] = v
         else:
             cur["summary"] = v
     close_part()
@@ -1044,7 +1340,8 @@ def _plan_block(root: Path, b: dict, run_id: str, check_published: bool) -> dict
         if check_published and _published(root, path, run_id):
             raise RecordError(f"{eid}: the {run_id} record is already on origin/main: published records "
                               "are append-only")
-        if not b["edits"] and b["summary"] is None and b["fields"] is None and not b["section"]:
+        if not b["edits"] and b["summary"] is None and b["fields"] is None and not b["section"] \
+                and not b["change"]:
             raise RecordError(f"{eid}: nothing to change")
     else:
         mode = "add"
@@ -1053,12 +1350,22 @@ def _plan_block(root: Path, b: dict, run_id: str, check_published: bool) -> dict
         if not b["summary"] and (b["internal"] or not b["section"]):
             raise RecordError(f"{eid}: a new record needs its `--- section`, or `internal: true` with a "
                               "`--- summary`")
+        if b["change"] and set(b["change"]) != {"kind", "line"}:
+            raise RecordError(f"{eid}: a change line needs both `change-kind:` and `change-line:`")
         if b["internal"] and b["section"]:
             raise RecordError(f"{eid}: an internal record carries no section")
         if not b["internal"] and not b["section"]:
             raise RecordError(f"{eid}: a reader-facing record needs its `--- section` (or `internal: true`)")
     if text != original:
         cm.parse_yaml_subset(cm.split_frontmatter(text)[0])  # a broken frontmatter fails here, before any write
+    if mode != "own":
+        rec = recs[-1] if mode == "amend" else {"type": b["type"], "internal": b["internal"]}
+        change = {**(rec.get("change") or {}), **b["change"]}
+        if change.get("kind") == "none":
+            change = {}
+        problems = _refusals(eid, record_problems(root, eid, run_id, text, {**rec, "change": change or None}))
+        if problems:
+            raise RecordError(f"{eid}: " + "; ".join(problems))
     return {"id": eid, "path": path, "original": original, "text": text, "mode": mode,
             "block": b, "notes": notes, "internal": bool(b["internal"]) or bool(recs and recs[-1].get("internal"))}
 
@@ -1096,7 +1403,7 @@ def apply_batch(root: Path, run_id: str, text: str, check_only: bool = False,
                     "add": f"add {'an internal' if p['internal'] else 'an' if str(p['block']['type'])[:1] in 'aeiou' else 'a'} "
                            f"{p['block']['type']} record"}[p["mode"]]
             out.append(f"{p['id']}: {what}, {len(p['block']['edits'])} replacement(s)"
-                       + "".join(f"; {n}" for n in p["notes"]) + f"; {bound_line(p['text'])}")
+                       + "".join(f"; {n}" for n in p["notes"]) + f"; {bound_line(p['text'], p['original'])}")
         return out
     done: list[dict] = []
     try:
@@ -1108,27 +1415,28 @@ def apply_batch(root: Path, run_id: str, text: str, check_only: bool = False,
             if p["mode"] == "own":
                 cm.load_entry(p["path"], root=root)
                 out.append(f"{p['id']}: own entry, {len(b['edits'])} replacement(s), no record"
-                           + "".join(f"; {n}" for n in p["notes"]) + f"; {bound_line(p['text'])}")
+                           + "".join(f"; {n}" for n in p["notes"]) + f"; {bound_line(p['text'], p['original'])}")
                 continue
             if p["mode"] == "add":
                 provisional = b["fields"] or _fields_between(p["original"], p["text"], run_id) or ["body"]
                 at = add(root, p["id"], b["type"], run_id, provisional, b["summary"], b["section"],
-                         p["internal"])
+                         p["internal"], change=b["change"] or None, check_change=False)
                 verb = f"{b['type']}{' (internal)' if p['internal'] else ''} at {at}"
             else:
-                at = amend(root, p["id"], run_id, b["summary"], None, None, check_published=False) \
-                    if b["summary"] is not None else None
+                at = amend(root, p["id"], run_id, b["summary"], None, None, check_published=False,
+                           change=b["change"] or None, check_change=False) \
+                    if b["summary"] is not None or b["change"] else None
                 verb = "this fire's record amended"
             fields, note = _final_fields(root, p, run_id, b["fields"])
             cur = [u for u in cm.load_entry(p["path"], root=root).get("updates") or []
                    if str(u.get("run_id")) == run_id][-1]
             if [str(f) for f in cur.get("fields") or []] != fields:
-                amend(root, p["id"], run_id, None, fields, None, check_published=False)
+                amend(root, p["id"], run_id, None, fields, None, check_published=False, check_change=False)
             if note:
                 p["notes"].append(note)
             out.append(f"{p['id']}: {verb}, {len(b['edits'])} replacement(s), fields [{', '.join(fields)}]"
                        + "".join(f"; {n}" for n in p["notes"])
-                       + f"; {bound_line(p['path'].read_text(encoding='utf-8'))}")
+                       + f"; {bound_line(p['path'].read_text(encoding='utf-8'), p['original'])}")
     except Exception as exc:
         for p in done:
             p["path"].write_text(p["original"], encoding="utf-8")
@@ -1152,6 +1460,8 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--section-file")
     a.add_argument("--internal", action="store_true")
     a.add_argument("--at")
+    a.add_argument("--change-kind", choices=CHANGE_KINDS, help="what returns the entry to the feed (v4.159)")
+    a.add_argument("--change-line", help="what changed and what the reader does differently, at most 25 words")
     m = sub.add_parser("amend", help="replace this fire's own unpublished record's summary/fields")
     m.add_argument("entry")
     m.add_argument("--run-id", required=True)
@@ -1160,11 +1470,13 @@ def main(argv: list[str] | None = None) -> int:
     g = m.add_mutually_exclusive_group()
     g.add_argument("--fields")
     g.add_argument("--add-fields")
+    m.add_argument("--change-kind", choices=CHANGE_KINDS + ("none",), help="`none` removes the change line")
+    m.add_argument("--change-line")
     d = sub.add_parser("diff", help="the fields this fire changed against a base")
     d.add_argument("entry")
     d.add_argument("--run-id", required=True)
     d.add_argument("--base", default="HEAD")
-    o = sub.add_parser("outline", help="line-numbered paragraph map with word headroom (several entries "
+    o = sub.add_parser("outline", help="every part against its word bound and a line-numbered paragraph map (several entries "
                                        "in one call, v4.127)")
     o.add_argument("entry", nargs="+")
     rv = sub.add_parser("review", help="an updated entry's current state and changes, history collapsed")
@@ -1226,13 +1538,14 @@ def main(argv: list[str] | None = None) -> int:
             section = (Path(args.section_file).read_text(encoding="utf-8")
                        if args.section_file else None)
             at = add(root, args.entry, args.type, args.run_id, parse_fields(args.fields),
-                     summary, section, args.internal, args.at)
+                     summary, section, args.internal, args.at, change=read_change(args))
             print(f"{args.entry}: {args.type}{' (internal)' if args.internal else ''} at {at}; "
                   f"{bound_line(entry_path(root, args.entry).read_text(encoding='utf-8'))}")
         elif args.cmd == "amend":
             at = amend(root, args.entry, args.run_id, read_summary(args),
                        parse_fields(args.fields) if args.fields else None,
-                       parse_fields(args.add_fields) if args.add_fields else None)
+                       parse_fields(args.add_fields) if args.add_fields else None,
+                       change=read_change(args, partial=True))
             print(f"{args.entry}: record at {at} amended; "
                   f"{bound_line(entry_path(root, args.entry).read_text(encoding='utf-8'))}")
         else:

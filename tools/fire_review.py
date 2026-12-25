@@ -23,7 +23,15 @@ fire, and its fixes (most of v4.87 to v4.154) came from three of them:
 - two outcome numbers over the new critical and high entries of the window:
   the hours from `event_date` to `discovered_at`, and the entries an earlier
   fire had dropped first (`borderline-drop:` lines naming one of their CVEs).
-  `event_date` is mostly a day and counts from its start, so read the trend.
+  `event_date` is mostly a day and counts from its start, so read the trend,
+- the word budget: how many new entries (first published by a fire of v4.159 or
+  later) stand above a bound inside the margin of 1.25, and how many past it.
+  The margin is for facts that are never cut. A share that grows from audit to
+  audit means the margin became the target, as the old 550 words did. So does a
+  growing share within 10% below the bound of the main analysis,
+- the updates of the window that returned an entry to the feed, with their
+  change lines, and the quiet ones with their summaries (docs/adr/0042): was a
+  returned one worth the reader's second look, should a quiet one have returned?
 
     python3 tools/fire_review.py --since 2026-12-20 [--out work/<run-id>/fire-review.md]
 
@@ -48,6 +56,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import claim_ledger as cl  # noqa: E402
+import word_budget as wb  # noqa: E402
 
 TRUTH = {"F1", "F2", "F3", "F4", "F13", "F14", "F15"}
 CID = re.compile(r"\b[0-9a-f]{10}\b")
@@ -271,6 +280,87 @@ def outcomes(since: str, root: Path = ROOT) -> dict:
             "slowest": sorted(hours, reverse=True)[:3], "dropped": dropped}
 
 
+def _versions(since: str, root: Path) -> dict[str, tuple[int, int]]:
+    """The prompt version of every run recorded since a date."""
+    out: dict[str, tuple[int, int]] = {}
+    for p in (root / "runs").glob("*/*.md"):
+        m = re.search(r"^prompt_version:\s*[\"']?v?(\d+)\.(\d+)", p.read_text(encoding="utf-8", errors="replace"), re.M) \
+            if p.parent.name >= since else None
+        if m:
+            out[p.stem] = (int(m[1]), int(m[2]))
+    return out
+
+
+def updates(since: str, root: Path = ROOT) -> list[tuple]:
+    """[(kind or "", entry, priority, change line or summary)] of the reader-facing
+    updates by fires under the change line rule since a date, returned ones first."""
+    versions, out = _versions(since, root), []
+    if not any(v >= wb.SINCE for v in versions.values()):
+        return out
+    for p in sorted((root / "entries").glob("*/*.md")):
+        e = cl.cm.load_entry(p, root)
+        for u in e.get("updates") or []:
+            if versions.get(str(u.get("run_id")), (0, 0)) < wb.SINCE or u.get("type") != "update" or u.get("internal"):
+                continue
+            c = u.get("change") or {}
+            out.append((str(c.get("kind") or ""), e["id"], str(e.get("priority")),
+                        " ".join(str(c.get("line") or u.get("summary") or "").split())[:220]))
+    return sorted(out, key=lambda r: (not r[0], r[1]))
+
+
+def render_updates(rows: list[tuple]) -> str:
+    out = ["", "## Updates and the feed", ""]
+    if not rows:
+        return "\n".join(out + ["No update of a fire under the change line rule (v4.159) in the window"]) + "\n"
+    back = sum(bool(r[0]) for r in rows)
+    out.append(f"{back} returned to the feed, {len(rows) - back} quiet")
+    out += [f"- {f'returned [{kind}]' if kind else 'quiet'} {eid} ({prio}): {text}" for kind, eid, prio, text in rows]
+    return "\n".join(out) + "\n"
+
+
+def budget(since: str, root: Path = ROOT) -> dict:
+    """Where the entries first published since a date by fires under the word
+    budget stand now: within, inside the margin, past it. An entry counts by its
+    worst part, and its main analysis on its own too."""
+    versions = _versions(since, root)
+    out = {"entries": 0, "margin": [], "past": [], "main_margin": 0, "main_past": 0, "main_near": 0, "staged": 0,
+           "parts": Counter()}
+    for day in sorted((root / "entries").glob("*-*-*")):
+        for p in sorted(day.glob("*.md")) if day.name >= since else []:
+            e = cl.cm.load_entry(p, root)
+            if versions.get(str(e.get("run_id")), (0, 0)) < wb.SINCE:
+                continue
+            over = wb.over(e)
+            out["entries"] += 1
+            if over:
+                out["margin" if all(inside for *_, inside in over) else "past"].append(e["id"])
+            words, bound = wb.main_count(e)
+            out["main_near"] += 0.9 * bound <= words <= bound
+            out["staged"] += wb.staged(e, wb.split_depth(e, cl.cm.split_update_sections(e.get("body") or "")[0])[0])
+            out["main_margin"] += any(c == "main" and inside for c, _, inside in over)
+            out["main_past"] += any(c == "main" and not inside for c, _, inside in over)
+            out["parts"].update({c for c, _, inside in over if inside})
+    return out
+
+
+def render_budget(b: dict) -> str:
+    n = b["entries"]
+    out = ["", "## Word budget", ""]
+    if not n:
+        return "\n".join(out + ["No new entry of a fire under the budget (v4.159) in the window"]) + "\n"
+
+    def share(k: int) -> str:
+        return f"{k} of {n} ({100 * k / n:.0f}%)"
+    out.append(f"New entries above a bound and inside the margin of {wb.MARGIN}: {share(len(b['margin']))}, past the "
+               f"margin: {share(len(b['past']))}. Main analysis alone: {share(b['main_margin'])} inside the margin, "
+               f"{share(b['main_past'])} past it, within 10% below it: {share(b['main_near'])}")
+    out.append(f"The stage allowance ({wb.STAGES_EXTRA} words for {wb.STAGES_FROM} Detection items or more): "
+               f"{share(b['staged'])}")
+    if b["parts"]:
+        out.append("Parts inside the margin, by entries: " + ", ".join(f"{c} {k}" for c, k in b["parts"].most_common()))
+    return "\n".join(out) + "\n"
+
+
 def render_outcomes(o: dict) -> str:
     out = ["", "## Outcomes", ""]
     if not o["entries"]:
@@ -360,7 +450,7 @@ def main(argv: list[str] | None = None) -> int:
     rows, left_out = [review(r) for r in fires(a.since)], omitted(a.since)
     text = render(rows, left_out) if rows or left_out else \
         f"fire_review: no intel fire since {a.since}\n"
-    text += render_outcomes(outcomes(a.since))
+    text += render_outcomes(outcomes(a.since)) + render_updates(updates(a.since)) + render_budget(budget(a.since))
     if a.out:
         Path(a.out).write_text(text, encoding="utf-8")
     print(text, end="")

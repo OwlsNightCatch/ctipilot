@@ -778,6 +778,35 @@ def render_sweep_gaps(doc: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def over_budget(since: str, entries: list | None = None) -> list:
+    """[(entry id, priority, parts, main analysis)] of the critical and high entries
+    published or updated since then with a part over 1.5 times its bound of
+    `word_budget.py`, critical before high, then the longest analysis relative to
+    its bound first. Changelog sections stay as
+    written, so they are not listed (v4.159, docs/adr/0043)."""
+    import word_budget as wb
+    out = []
+    for e in cm.collect_entries() if entries is None else entries:
+        stamps = [e.get("discovered_at")] + [u.get("at") for u in e.get("updates") or [] if isinstance(u, dict)]
+        if e.get("priority") not in ("critical", "high") or all(_before(t, since) for t in stamps):
+            continue
+        parts = [p for p in wb.parts(e) if p.cls != "section" and p.words > wb.TRIM_FACTOR * p.bound]
+        if parts:
+            out.append((e["id"], e["priority"], parts, wb.main_count(e)))
+    return sorted(out, key=lambda row: (row[1] != "critical", -row[3][0] / row[3][1]))
+
+
+def render_over_budget(rows: list, since: str, limit: int = 0) -> str:
+    import word_budget as wb
+    shown = rows[:limit] if limit else rows
+    lines = [f"# critical and high entries active since {since} with a part over {wb.TRIM_FACTOR} times its bound: "
+             f"{len(rows)}, showing {len(shown)} (words without citations/bound, tools/word_budget.py)"]
+    for eid, priority, parts, main in shown:
+        lines.append(f"{eid} [{priority}] main analysis {main[0]}/{main[1]}. Over: "
+                     + ", ".join(f"{p.name} {p.words}/{p.bound}" for p in parts))
+    return "\n".join(lines) + "\n"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", help="write JSON here instead of stdout")
@@ -805,6 +834,12 @@ def main() -> int:
                          "without a confirmed CLEAN (early exit, cap, waiver, budget cut), "
                          "with their entries and final-iteration findings, and exit (v4.32, "
                          "the quality audit's truth-pass leads)")
+    ap.add_argument("--over-budget-since", metavar="YYYY-MM-DD[THH:MMZ]",
+                    help="print the critical and high entries published or updated since then with a "
+                         "part over 1.5 times its word bound, with the numbers, and exit (v4.159, "
+                         "what the audit trims), critical first, then the longest relative to its bound")
+    ap.add_argument("--limit", type=int, default=10,
+                    help="how many entries --over-budget-since prints (default 10, the audit's cap; 0 = all)")
     ap.add_argument("--sweep-gaps", metavar="YYYY-MM-DDTHH:MMZ",
                     help="print the intel fires since then and every stretch to --now that no "
                          "fire's window swept, LONG past 30 h, and exit (v4.120, the audit's "
@@ -821,6 +856,13 @@ def main() -> int:
                                                                              fix_checked=True)),
                                             args.unconfirmed_since,
                                             loop_outcomes(args.unconfirmed_since, runs=runs)))
+        return 0
+
+    if args.over_budget_since:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}(T\d\d:\d\d(:\d\d)?Z?)?", args.over_budget_since):
+            ap.error("--over-budget-since takes YYYY-MM-DD or YYYY-MM-DDTHH:MMZ (the audit window's start)")
+        sys.stdout.write(render_over_budget(over_budget(args.over_budget_since), args.over_budget_since,
+                                            args.limit))
         return 0
 
     if args.sweep_gaps:

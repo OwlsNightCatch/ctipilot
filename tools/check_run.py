@@ -154,6 +154,11 @@ def warn(label: str, detail: str = "") -> None:
     _print("WARN", label, detail)
 
 
+def note(label: str, detail: str = "") -> None:
+    """A line the fire reads and nothing counts: no warning, no acknowledgment."""
+    _print("NOTE", label, detail)
+
+
 def ok(label: str, detail: str = "") -> None:
     PASSES.append(label)
     _print("PASS", label, detail)
@@ -2118,6 +2123,8 @@ def check_no_iocs(run_entries: list[dict]) -> None:
         if isinstance(ia, dict):
             parts += [str(ia.get("title") or ""), str(ia.get("action") or "")]
         parts += [str(r.get("summary") or "") for r in (e.get("updates") or []) if isinstance(r, dict)]
+        parts += [str(r["change"].get("line") or "") for r in (e.get("updates") or [])
+                  if isinstance(r, dict) and isinstance(r.get("change"), dict)]
         blob = "\n".join(parts)
         versions = set()
         for c in e.get("cves") or []:
@@ -3055,32 +3062,123 @@ _CITE_JOIN_RE = re.compile(r"^[\s;,()]*(?:and|&)?[\s;,()]*$", re.I)
 _SENTENCE_END_RE = re.compile(r"[.!?][)\"'*]*\s+(?=[A-Z(*`\"'\[])")
 
 
-def _citation_clauses(text: str) -> list[tuple[str, list[str]]]:
-    """[(clause, [urls])] for every inline citation group in `text`. A group is
-    a run of links separated only by punctuation or "and" (`([A](u1); [B](u2))`
-    vouches jointly). Its clause is the text since the previous group or the
-    start of the sentence, whichever is later: a citation vouches for the
-    clause it terminates, and a trailing one claims the whole sentence."""
-    out: list[tuple[str, list[str]]] = []
-    for para in re.split(r"\n\s*\n", text):
-        prev_end = 0
-        group_urls: list[str] = []
-        group_clause = ""
-        for m in _CITE_LINK_RE.finditer(para):
-            between = para[prev_end:m.start()]
-            if group_urls and _CITE_JOIN_RE.match(between):
-                group_urls.append(m.group(1))
-                prev_end = m.end()
-                continue
-            if group_urls:
-                out.append((group_clause, group_urls))
-            ends = list(_SENTENCE_END_RE.finditer(between))
-            group_clause = between[ends[-1].end():] if ends else between
-            group_urls = [m.group(1)]
-            prev_end = m.end()
-        if group_urls:
-            out.append((group_clause, group_urls))
+# where the claim ledger cuts a paragraph into sentences: a list item starts one,
+# and closing marks after the full stop (`.**`, `."`, `.)`) belong to the sentence
+_CLAIM_SENT_RE = re.compile(r"(?<=[.!?])([)\"'\u201d*]*)\s+(?=[A-Z(*`\"'\u201c\[])|\n[ \t]*(?:[-*]|\d{1,2}[.)])[ \t]+")
+_HEADING_LINE_RE = re.compile(r"^#{1,6}[ \t].*$\n?", re.M)
+_LIST_START_RE = re.compile(r"(?:^|\n)[ \t]*(?:[-*]|\d{1,2}[.)])[ \t]+")
+_LABELLED_RE = re.compile(r"^\*\*\s*(Exposure|Detection|Triage|Defender takeaway|Hunt(?:ing)?)\s*:?\s*\*\*",
+                          re.IGNORECASE)
+
+
+def _prose_blocks(text: str) -> list[tuple[str, bool]]:
+    """(block, is it a labelled line) for each paragraph of a text. List
+    paragraphs directly below a labelled line are part of it. A heading line is
+    no prose, also with its text directly below it."""
+    out: list[tuple[str, bool]] = []
+    for para in re.split(r"\n\s*\n", _HEADING_LINE_RE.sub("", text)):
+        if out and out[-1][1] and _LIST_START_RE.match(para):
+            out[-1] = (out[-1][0] + "\n" + para, True)
+        else:
+            out.append((para, bool(_LABELLED_RE.match(para.strip()))))
     return out
+
+
+def _citation_groups(block: str) -> list[tuple[int, int, list[str]]]:
+    """(start, end, urls) of every run of links separated only by punctuation
+    or "and": `([A](u1); [B](u2))` vouches jointly."""
+    out: list[tuple[int, int, list[str]]] = []
+    for m in _CITE_LINK_RE.finditer(block):
+        if out and _CITE_JOIN_RE.match(block[out[-1][1]:m.start()]):
+            out[-1] = (out[-1][0], m.end(), out[-1][2] + [m.group(1)])
+        else:
+            out.append((m.start(), m.end(), [m.group(1)]))
+    return out
+
+
+def _citation_clauses(text: str) -> list[tuple[str, list[str]]]:
+    """[(clause, [urls])] for every inline citation group in `text`. Its clause
+    is the text since the previous group or the start of the sentence or list
+    item, whichever is later: a citation vouches for the clause it terminates,
+    and a trailing one claims the whole sentence. The uncited sentences it also
+    covers are rows of their own (`_uncited_sentences`)."""
+    out: list[tuple[str, list[str]]] = []
+    for block, _ in _prose_blocks(text):
+        prev_end = 0
+        for start, end, urls in _citation_groups(block):
+            between = block[prev_end:start]
+            cuts = [m.end() for rx in (_SENTENCE_END_RE, _LIST_START_RE) for m in rx.finditer(between)]
+            out.append((between[max(cuts, default=0):], urls))
+            prev_end = end
+    return out
+
+
+def _uncited_sentences(text: str) -> list[tuple[str, bool, list[str]]]:
+    """[(sentence, in a labelled line, [urls])] for every sentence that carries
+    no citation of its own, and for the words after a sentence's last citation
+    (2026-12-17 retro R1). `urls` is the next citation of the same paragraph or
+    labelled line: it covers the uncited sentences before it (v4.159), so one
+    citation after three sentences names the page for all three. The words
+    after a citation get that citation's pages too. Empty when none follows."""
+    out: list[tuple[str, bool, list[str]]] = []
+    for block, labelled in _prose_blocks(text):
+        groups = _citation_groups(block)
+        cuts = [(0, 0)] + [(m.end(1) if m[1] is not None else m.start(), m.end())
+                           for m in _CLAIM_SENT_RE.finditer(block)] + [(len(block), len(block))]
+        for (_, start), (end, _) in zip(cuts, cuts[1:]):
+            own = [g for g in groups if start <= g[0] < end]
+            cited: list[str] = []
+            if own:
+                start, cited = min(own[-1][1], end), own[-1][2]
+                sentence = block[start:end].lstrip(" )]")
+                if not re.search(r"[A-Za-z]{3}", sentence):
+                    continue
+            else:
+                sentence = block[start:end]
+            cover = next((g[2] for g in groups if g[0] >= start), [])
+            out.append((sentence, labelled, list(dict.fromkeys(cited + cover)) if cover else []))
+    return out
+
+
+def _covered_checks(entry: dict, texts: list[str], prior: str) -> list[tuple[str, bool, list[str], list[str]]]:
+    """[(sentence, in a labelled line, covering pages, every other page the entry
+    cites)] for the uncited sentences a citation covers (v4.159), so the page
+    checks read their numbers and CVE ids too (`_covered_verdict`). `prior` is
+    the text the entry already carried: its sentences are not this fire's."""
+    pages = list(dict.fromkeys(u for u in
+        [str(x.get("url")) for x in entry.get("sources") or [] if isinstance(x, dict)]
+        + _BODY_LINK_RE.findall(entry.get("body") or "") if u.startswith("https://")))
+    return [(sent.strip(), labelled, https, [p for p in pages if p not in https])
+            for text in texts for sent, labelled, urls in _uncited_sentences(text)
+            for https in [[u for u in urls if u.startswith("https://")]] if https and sent.strip() not in prior]
+
+
+def _covered_verdict(labelled: bool, cover: list[str], others: list[str], readable, names) -> tuple[str, str]:
+    """(verdict, page) for one value of a covered sentence. `ok`: on a covering
+    page, or for a labelled line on any page, since it may restate a fact its
+    narrative cites elsewhere. `unread`: a covering page no transport read.
+    `elsewhere`: only on that other page. `missing`: on no readable page. An
+    unread page beside the covering one is no excuse."""
+    if any(readable(u) and names(u) for u in cover):
+        return "ok", ""
+    other = next((u for u in others if readable(u) and names(u)), "")
+    if other and labelled:
+        return "ok", ""
+    if not all(readable(u) for u in cover):
+        return "unread", ""
+    return ("elsewhere", other) if other else ("missing", "")
+
+
+def _prior_body(entry: dict, updated_ids: set[str] | None, content_root: Path = ROOT) -> str:
+    """The body HEAD holds of an entry this fire updated, "" for a new one."""
+    if not updated_ids or entry["id"] not in updated_ids:
+        return ""
+    try:
+        proc = subprocess.run(["git", "show", f"HEAD:entries/{entry['id']}.md"], capture_output=True,
+                              text=True, cwd=content_root, timeout=15)
+    except Exception:  # noqa: BLE001
+        return ""
+    return proc.stdout if proc.returncode == 0 else ""
 
 
 def _cached_text_names_cve(url: str, run_id: str, cve: str) -> bool:
@@ -3137,6 +3235,7 @@ def check_citation_cves(run_entries: list[dict], run_id: str, *, skip: bool,
     if skip:
         return
     todo: list[tuple[str, str, list[str], str]] = []  # (entry, cve, urls, clause)
+    covered: list[tuple] = []  # (entry, cve, sentence, labelled, covering pages, other pages)
     for e in run_entries:
         if e.get("migrated_from"):
             continue
@@ -3154,13 +3253,15 @@ def check_citation_cves(run_entries: list[dict], run_id: str, *, skip: bool,
                     continue
                 for cve in sorted({c.upper() for c in _CVE_ID_RE.findall(clause)}):
                     todo.append((e["id"], cve, https, clause.strip()))
-    if not todo:
+        covered += [(e["id"], cve, *row) for row in _covered_checks(e, texts, _prior_body(e, updated_ids))
+                    for cve in sorted({c.upper() for c in _CVE_ID_RE.findall(row[0])})]
+    if not todo and not covered:
         ok("citation-cve", "no cited clause names a CVE id")
         return
-    urls = sorted({u for _, _, us, _ in todo for u in us})
+    urls = sorted({u for _, _, us, _ in todo for u in us} | {u for row in covered for u in row[4] + row[5]})
     print(f"  ... fetching {len(urls)} cited page(s) for the CVE-citation check ...")
     bodies = _page_skeletons(urls, run_id)
-    flagged, unreadable, matched = [], 0, 0
+    flagged, elsewhere, unreadable, matched = [], [], 0, 0
     for eid, cve, us, clause in todo:
         readable = [b for u in us for b in bodies.get(u) or []]
         if not readable or any(not bodies.get(u) for u in us):
@@ -3176,6 +3277,20 @@ def check_citation_cves(run_entries: list[dict], run_id: str, *, skip: bool,
             matched += 1
         else:
             flagged.append((eid, cve, us, clause))
+    for eid, cve, sent, labelled, cover, others in covered:
+        pat = re.compile(re.escape(_quote_skeleton(cve)) + r"(?!\d)")
+        verdict, page = _covered_verdict(
+            labelled, cover, others, lambda u: bool(bodies.get(u)),
+            lambda u: any(pat.search(b) for b in bodies[u]) or _cached_text_names_cve(u, run_id, cve))
+        matched += verdict == "ok"
+        unreadable += verdict == "unread"
+        if verdict == "missing":
+            flagged.append((eid, cve, cover, sent))
+        elif verdict == "elsewhere":
+            elsewhere.append((eid, cve, cover, sent, page))
+    for eid, cve, us, clause, page in elsewhere:
+        warn("citation-cve", f"{eid}: the citation that covers {clause[-110:]!r} is {', '.join(us)}, which does not "
+                             f"mention {cve}. Another source does, cite that page: {page}")
     for eid, cve, us, clause in flagged:
         warn("citation-cve",
              f"{eid}: a clause naming {cve} cites {', '.join(us)}, which does not mention "
@@ -3411,6 +3526,7 @@ def check_citation_tokens(run_entries: list[dict], run_id: str, *, skip: bool,
     if skip:
         return
     todo: list[tuple[str, str, list[str]]] = []
+    covered: list[tuple] = []  # (entry, sentence, labelled, covering pages, other pages)
     for e in run_entries:
         if e.get("migrated_from"):
             continue
@@ -3427,15 +3543,17 @@ def check_citation_tokens(run_entries: list[dict], run_id: str, *, skip: bool,
                 https = [u for u in urls if u.startswith("https://")]
                 if https and _clause_tokens(clause):
                     todo.append((e["id"], clause.strip(), https))
-    if not todo:
+        covered += [(e["id"], *row) for row in _covered_checks(e, texts, _prior_body(e, updated_ids, content_root))
+                    if _clause_tokens(row[0])]
+    if not todo and not covered:
         ok("citation-tokens", "no cited clause of this run states a date, version or CVSS score")
         return
-    urls = sorted({u for _, _, us in todo for u in us})
+    urls = sorted({u for _, _, us in todo for u in us} | {u for row in covered for u in row[3] + row[4]})
     if not _CACHE_ONLY:
         print(f"  ... reading {len(urls)} cited page(s) for the citation-token check ...")
         _page_skeletons(urls, run_id)  # fills the cache; the check reads the cached text
     page_texts = {u: _cached_page_texts(u, run_id) for u in urls}
-    missing, revision, checked, unreadable = [], [], 0, 0
+    missing, elsewhere, revision, checked, unreadable = [], [], [], 0, 0
     for eid, clause, us in todo:
         if any(not page_texts.get(u) for u in us):
             unreadable += 1
@@ -3450,6 +3568,25 @@ def check_citation_tokens(run_entries: list[dict], run_id: str, *, skip: bool,
             elif kind == "date" and _RELEASE_VERB_RE.search(clause) and \
                     _date_only_in_revision_context(payload, texts):
                 revision.append((eid, shown, us, clause))
+    for eid, sent, labelled, cover, others in covered:
+        if _TOK_ABSENCE_RE.search(sent):
+            continue
+        for kind, shown, payload in _clause_tokens(sent):
+            verdict, page = _covered_verdict(labelled, cover, others, lambda u: bool(page_texts.get(u)),
+                                             lambda u: _token_on_pages(kind, payload, page_texts[u]))
+            checked += verdict != "unread"
+            unreadable += verdict == "unread"
+            on_cover = [t for u in cover for t in page_texts.get(u) or []]
+            if verdict == "missing":
+                missing.append((eid, kind, shown, cover, sent))
+            elif verdict == "elsewhere":
+                elsewhere.append((eid, kind, shown, cover, sent, page))
+            elif verdict == "ok" and kind == "date" and _RELEASE_VERB_RE.search(sent) \
+                    and _token_on_pages(kind, payload, on_cover) and _date_only_in_revision_context(payload, on_cover):
+                revision.append((eid, shown, cover, sent))
+    for eid, kind, shown, us, clause, page in elsewhere:
+        warn("citation-tokens", f"{eid}: the citation that covers {clause[-140:]!r} is {', '.join(us)}, which does not "
+                                f"carry the {kind} {shown!r}. Another source does, cite that page: {page}")
     for eid, kind, shown, us, clause in missing:
         warn("citation-tokens",
              f"{eid}: the {kind} {shown!r} is not on the page its clause cites "
@@ -3461,7 +3598,7 @@ def check_citation_tokens(run_entries: list[dict], run_id: str, *, skip: bool,
              f"{eid}: {shown!r} dates a release/fix, but on {', '.join(us)} it appears only as a "
              f"revision or update date — {clause[-140:]!r}. Write \"the advisory, revised on "
              f"{shown}, lists …\" unless a page dates the release itself")
-    if checked and not missing and not revision:
+    if checked and not missing and not elsewhere and not revision:
         ok("citation-tokens", f"{checked} date/version/CVSS token(s) found on the page their clause cites")
     if unreadable:
         ok("citation-tokens", f"{unreadable} clause(s) cite a page the cache does not hold "
@@ -3935,6 +4072,8 @@ _LABEL_LINE_RE = re.compile(r"^\*\*(Exposure|Detection|Triage|Defender takeaway)
 LABEL_SENTENCES_FROM = (4, 122)
 # Runs composed before v4.157 are never re-judged by the rules below.
 REVIEW_2026_12_25_FROM = (4, 157)
+# the word budget and the change line (docs/adr/0042, 0043)
+SHORT_ENTRY_FROM = (4, 159)
 # a Detection line whose first clause says what no source gives ("the advisory
 # states no ...", "no source publishes ..."), 12 of 111 lines 2026-11-27 to 12-25
 _NEGATIVE_OPENING_RE = re.compile(
@@ -3955,10 +4094,11 @@ def _labelled_paragraphs(main: str) -> list[tuple[str, str]]:
 
 def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
                          run: dict[str, Any] | None) -> None:
-    """The actionability contract (cti-run.md Phase 4): every entry closes
-    with `**Defender takeaway:**`, and the labelled lines it carries stand in
+    """The actionability contract (cti-run.md Phase 4): every entry says what
+    to decide or do (`**Defender takeaway:**`, or `actions[]` from v4.159 on,
+    where a takeaway beside them repeats them), and the labelled lines it carries stand in
     the fixed order Exposure, Detection, Triage, Defender takeaway, each once.
-    A new entry without the takeaway FAILs. An entry this fire updated WARNs,
+    A new entry without it FAILs. An entry this fire updated WARNs,
     since the supersession sweep brings an older entry to the contract. A new
     entry with an exploited or KEV-listed CVE and no Detection line WARNs (68
     of 70 such entries from October to December carried one, and an exploited
@@ -3973,10 +4113,11 @@ def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
     for e in run_entries:
         main, _ = cm.split_update_sections(e.get("body") or "")
         seq = _LABEL_LINE_RE.findall(main)
-        if "Defender takeaway" not in seq:
+        if "Defender takeaway" not in seq and not (v >= SHORT_ENTRY_FROM and e.get("actions")):
             bad += 1
             msg = (f"{e['id']}: no `**Defender takeaway:**` paragraph in the main analysis, "
-                   "the decision that changes is required on every entry "
+                   + ("and no `actions[]`: one of the two says what the reader decides or does "
+                      if v >= SHORT_ENTRY_FROM else "the decision that changes is required on every entry ") +
                    "(cti-run.md Phase 4 § The actionability contract)")
             (fail if e["id"] in new_ids else warn)("labelled-lines", msg)
         exploited = any(st in ("exploited", "cisa-kev")
@@ -3993,7 +4134,8 @@ def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
         # v4.122: one to three sentences each (cti-run.md Phase 4 § The
         # actionability contract). 9 of 147 December labelled lines ran to four
         # to six, and the 2026-12-10 NemesIIS Detection line drew a finding.
-        if e["id"] in new_ids and v >= LABEL_SENTENCES_FROM:
+        # From v4.159 on `word-budget` bounds the words instead.
+        if e["id"] in new_ids and LABEL_SENTENCES_FROM <= v < SHORT_ENTRY_FROM:
             for label, para in _labelled_paragraphs(main):
                 n = len([x for x in _STATUS_SENT_RE.split(para) if x.strip()])
                 if n > 3:
@@ -4794,13 +4936,15 @@ def _check_report_facts(day: str, run_id: str, expect: str, prefix: str) -> None
     _check_report_word_figures(report)
 
 
-_WORD_FIGURE_RE = re.compile(r"(?<![\d,.])(\d{1,2},\d{3}|\d{1,4})\s*/\s*(550|1,?100)\b")
+_WORD_FIGURE_RE = re.compile(r"(?<![\d,.])(\d{1,2},\d{3}|\d{1,4})\s*/\s*"
+                             r"(550\b|1,?100\b|(?:100|180|220|280|300|360)(?=\s+words?\b))")
 
 
 def _check_report_word_figures(report: Path) -> None:
     """v4.122 (2026-12-13 audit retro R1): an audit report's "N/550" and
     "N/1,100" figures are main-analysis word counts, typed while the fixes
-    still moved them (three closing-loop findings were such stale numbers).
+    still moved them (three closing-loop findings were such stale numbers). So
+    is "N/280 words", a count against the budget of v4.159.
     A figure that is no entry's current count WARNs: quote it from the
     `# main analysis words` line `run_record.py facts` prints."""
     text = report.read_text(encoding="utf-8")
@@ -4810,6 +4954,7 @@ def _check_report_word_figures(report: Path) -> None:
         return
     try:
         import entry_record as er
+        import word_budget as wb
     except ImportError:  # pragma: no cover
         return
     current: set[tuple[int, int]] = set()
@@ -4821,6 +4966,7 @@ def _check_report_word_figures(report: Path) -> None:
             continue
         main, _ = cm.split_update_sections(body)
         current.add((er._words(main), er.DEEP_DIVE_WORDS if fm.get("deep_dive") else er.MAIN_WORDS))
+        current.add(tuple(wb.main_count({**fm, "body": body})))
     stale = sorted({shown for shown, n, bound in figures if (n, bound) not in current})
     rel = report.relative_to(ROOT)
     if stale:
@@ -5297,7 +5443,7 @@ def _echoes_source_word(phrase: str, text: str) -> bool:
 
 
 def check_reader_text_internals(run_entries: list[dict], run_id: str | None = None,
-                                enforce_v417: bool = False) -> None:
+                                enforce_v417: bool = False, budgeted: set[str] = frozenset()) -> None:
     """Reader-facing entry text must describe the threat, never the fire.
 
     `prompts/cti-run.md` § Style and output discipline scopes this to the title, headline,
@@ -5339,6 +5485,8 @@ def check_reader_text_internals(run_entries: list[dict], run_id: str | None = No
         for sec in sections:
             if str(sec.get("at")) in own_ats:
                 surfaces.append((f"body section {sec.get('at')}", sec.get("body")))
+        surfaces += [(f"body section {r.get('at')} change line", r["change"].get("line")) for r in e.get("updates") or []
+                     if str(r.get("at")) in own_ats and isinstance(r.get("change"), dict)]
         is_new = run_id is not None and str(e.get("run_id") or "") == str(run_id)
         for a in (e.get("actions") or []):
             surfaces.append(("actions", a))
@@ -5354,7 +5502,7 @@ def check_reader_text_internals(run_entries: list[dict], run_id: str | None = No
             words = len(re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", note).split())
             size = (f"{n} sentences" if n > _SOURCING_NOTE_MAX_SENTENCES
                     else f"{words} words" if words > _SOURCING_NOTE_MAX_WORDS else "")
-            if size:
+            if size and e["id"] not in budgeted:  # `word-budget` holds these to 35 words
                 flagged.append(f"{e['id']}: sourcing_note runs {size}: it is at most two "
                                "plain sentences of provenance (who reports it, which record owns "
                                "the id or score, the carve-out in plain words or the disagreement), never the "
@@ -6113,8 +6261,17 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
             # nothing new, and without this path an over-length entry had no
             # record that could shorten it (2026-12-06 audit, recommendation 3).
             bound = 1100 if after.get("deep_dive") else 550
+            # From v4.159 on only what the audit's list holds is shortened without
+            # a word to the reader: the analysis or a labelled line above 1.5 times
+            # its bound. Any smaller excess stands.
+            long = _main_words(body_before) > bound
+            if (_prompt_version_tuple((run or {}).get("prompt_version")) or (0, 0)) >= SHORT_ENTRY_FROM:
+                import word_budget
+                long = any(p.cls not in ("summary", "summary-first", "immediate_action", "action", "section",
+                                         "sourcing_note") and p.words > word_budget.TRIM_FACTOR * p.bound
+                           for p in word_budget.parts({**before, "body": body_before}))
             trim = (any(str(r.get("type")) == "improvement" for r in recs)
-                    and _main_words(body_before) > bound
+                    and long
                     and kept[1:] == prior[1:])
             def _words(parts):
                 # Removing inline ATT&CK ids (techniques[] carries the mapping) or
@@ -6147,13 +6304,13 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
                 return "\n\n".join(out)
             prior_cmp = [_unshared(pa)] + prior[1:]
             kept_cmp = [_unshared(pb)] + kept[1:]
-            wa, wb = _words(prior_cmp), _words(kept_cmp)
-            sm = difflib.SequenceMatcher(a=wa, b=wb, autojunk=False)
+            old_words, new_words = _words(prior_cmp), _words(kept_cmp)
+            sm = difflib.SequenceMatcher(a=old_words, b=new_words, autojunk=False)
             changed_words = 0
             for tag, i1, i2, j1, j2 in sm.get_opcodes():
                 if tag == "equal":
                     continue
-                gone = " ".join(wa[i1:i2])
+                gone = " ".join(old_words[i1:i2])
                 # Deleting pipeline narration ("this entry does not restate…",
                 # an Admiralty letter, a registry key) tells the reader nothing;
                 # when the cut also re-punctuates the neighbouring word the
@@ -6396,7 +6553,8 @@ def _slug_defect(entry_id: str, title: str) -> str | None:
 
 def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run_id: str,
                            enforce: bool, title_limit: bool = True, slug_rule: bool = True,
-                           summary_rule: bool = True, immediate_rule: bool = False) -> None:
+                           summary_rule: bool = True, immediate_rule: bool = False,
+                           budgeted: set[str] = frozenset()) -> None:
     """Composition-shape checks the 2026-09-29 entry audit found missing
     (v4.17). New entries: the body carries at least one inline citation
     (FAIL); the headline stays within 120 characters, the main analysis within
@@ -6418,7 +6576,8 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
     new entry or one whose summary this fire changed (WARN, v4.122). An
     `immediate_action` over 60 words or two sentences, on a new entry or one
     this fire changed (WARN, v4.157: the 12 blocks of December had a median of
-    87 words and a maximum of 163, and 29% of their first-pass claims failed)."""
+    87 words and a maximum of 163, and 29% of their first-pass claims failed).
+    The length rules skip `budgeted` entries: `word-budget` replaces them there."""
     if not enforce:
         return
     fails: list[str] = []
@@ -6438,7 +6597,7 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
         fm_before, body_before = before
         limit = 1100 if e.get("deep_dive") else 550
         words, words_before = _main_words(e.get("body") or ""), _main_words(body_before)
-        if words > limit and words > words_before:
+        if words > limit and words > words_before and e["id"] not in budgeted:
             warns.append(f"{e['id']}: this fire's record grew the main analysis from "
                          f"{words_before} to {words} words (limit {limit}) — supersede in place: "
                          "replace the sentences the delta disproves instead of adding to them, "
@@ -6505,7 +6664,7 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
                          "--date <date>` prints")
         words = len(re.sub(r"\s+", " ", _MD_LINK_TEXT_RE.sub(r"\1", main)).split())
         limit = 1100 if e.get("deep_dive") else 550
-        if words > limit:
+        if words > limit and e["id"] not in budgeted:
             warns.append(f"{e['id']}: main analysis is {words} words (limit {limit}) — cut "
                          "background, recaps and repetition; the labelled lines carry the "
                          "actionable part")
@@ -6579,7 +6738,7 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
                 isinstance(r, dict) and str(r.get("run_id") or "") == str(run_id)
                 and "summary" in (r.get("fields") or []) for r in (e.get("updates") or []))
             words = len(str(e.get("summary") or "").split())
-            if touched and words > SUMMARY_MAX_WORDS:
+            if touched and words > SUMMARY_MAX_WORDS and e["id"] not in budgeted:
                 warns.append(f"{e['id']}: summary is {words} words (limit {SUMMARY_MAX_WORDS}): it is "
                              "the TL;DR bullet, feed description and notification text, so keep 1 to 3 "
                              "sentences of the current state and cut what an update outdated or what "
@@ -6591,7 +6750,7 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
                 isinstance(r, dict) and str(r.get("run_id") or "") == str(run_id)
                 and any(str(f).split(".")[0] == "immediate_action" for f in (r.get("fields") or []))
                 for r in (e.get("updates") or []))
-            if not touched or not isinstance(ia, dict):
+            if not touched or not isinstance(ia, dict) or e["id"] in budgeted:
                 continue
             words, n = len(str(ia.get("action") or "").split()), _sentence_count(str(ia.get("action") or ""))
             if words > IMMEDIATE_MAX_WORDS or n > 2:
@@ -6905,6 +7064,142 @@ def run_all_checks(entries: list[dict], runs: list[dict], taxonomy: dict,
     check_tool_tests(skip_build_tests)
 
 
+# --- the short entry and the quiet update (v4.159) ----------------------------
+
+_NUM_RE = re.compile(r"(?<![\w.,'\u2019/-])\d+(?:[.,'\u2019]\d+)*(?![\w])")
+# in the body a number may close a product name ("Vigor3910"), never an id or a date
+_HELD_NUM_RE = re.compile(r"(?<![\d.,'\u2019])(?<!\d-)\d+(?:[.,'\u2019]\d+)*")
+_THOUSANDS_RE = re.compile(r"(?<=\d)[,'\u2019\u202f\u00a0 ](?=\d{3}(?!\d))")
+_NUM_WORDS = {**{w: str(i) for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+    "seventeen eighteen nineteen twenty".split())}, "hundred": "100", "thousand": "1000", "million": "1000000"}
+# "as of 25 December" is the reading's own date, "CVSS 3.1 9.8" names a scale, and
+# "19 and 20 November" is two dates
+_LEAD_NOISE_RE = re.compile(r"\b[Aa]s (?:of|at) (?:\d{4}-\d\d-\d\d|\d{1,2} [A-Z][a-z]+(?: \d{4})?|[A-Z][a-z]+ \d{1,2}(?:, \d{4})?)"
+                            r"|\bCVSS(?::| )v?[234]\.[01](?= \d)"
+                            r"|\b\d{1,2} (?:and|to|or) (?=\d{1,2} (?:%s)\b)" % "|".join(
+                                m for m in ("January February March April May June July August September "
+                                            "October November December").split()))
+
+
+def _short_entry_ids(entries: list[dict], runs_by_id: dict[str, dict], run: dict[str, Any] | None = None) -> set[str]:
+    """The entries first published by a fire of prompt v4.159 or later."""
+    def new_rules(e: dict) -> bool:
+        rid = str(e.get("run_id") or "")
+        rec = run if run is not None and str(run.get("run_id")) == rid else runs_by_id.get(rid)
+        v = _prompt_version_tuple((rec or {}).get("prompt_version"))
+        return v is not None and v >= SHORT_ENTRY_FROM
+    return {e["id"] for e in entries if new_rules(e)}
+
+
+def _touched_parts(entry: dict, run_id: str):
+    """`touched(part)` for `word_budget.over`: every part of an entry this fire
+    published, else the fields its record declares and its own section."""
+    if str(entry.get("run_id") or "") == str(run_id):
+        return lambda part: True
+    recs = _entry_update_records(entry, run_id)
+    fields = {str(f).split(".")[0] for rec in recs for f in rec.get("fields") or []}
+    ats = {str(rec.get("at")) for rec in recs}
+
+    def touched(part: str) -> bool:
+        if part.startswith("section "):
+            return part[8:] in ats
+        return {"main analysis": "body"}.get(part, part.split("[")[0]) in fields
+    return touched
+
+
+def _facts_only_in_the_lead(entry: dict) -> list[str]:
+    """Numbers and CVE ids of the headline and summary that neither the body
+    nor a field holds. Written-out numbers in the body count, dates count in
+    any spelling. What a sentence means is the verifier's, not the gate's."""
+    lead = _LEAD_NOISE_RE.sub(" ", f"{entry.get('headline') or ''}\n{' '.join(str(entry.get('summary') or '').split())}")
+    fields = {k: entry.get(k) for k in ("cves", "actions", "immediate_action", "affected_products", "evidence",
+                                        "sourcing_note", "event_date")}
+    held = f"{entry.get('body') or ''}\n{json.dumps(fields, ensure_ascii=False, default=str)}"
+    held = re.sub(r"\]\([^)]*\)", "]", held).lower()
+    nums = set(_HELD_NUM_RE.findall(_THOUSANDS_RE.sub("", held))) \
+        | {_NUM_WORDS[w] for w in re.findall(r"[a-z]+", held) if w in _NUM_WORDS}
+    out = [c.upper() for c in _CVE_ID_RE.findall(lead) if c.lower() not in held]
+    for kind, shown, payload in _clause_tokens(lead):
+        if kind == "date":
+            before, _, rest = lead.partition(shown)
+            lead = f"{before} {rest}"
+            if not (shown.lower() in held or _token_on_pages(kind, payload, [held])
+                    or f"-{payload[1]:02d}-{payload[2]:02d}" in held):
+                out.append(shown)
+    for n in _NUM_RE.findall(_THOUSANDS_RE.sub("", _CVE_ID_RE.sub(" ", lead))):
+        if n not in nums and n.removesuffix(".0") not in nums and not any(x.startswith(n + ".") for x in nums):
+            out.append(n)
+    return list(dict.fromkeys(out))
+
+
+def check_word_budget(run_entries: list[dict], run_id: str, short_ids: set[str]) -> None:
+    """The word budget of an entry first published from v4.159 on
+    (docs/adr/0043): each part a fire wrote stays within its bound of
+    `tools/word_budget.py`, counted in reader words without citations. Up to
+    1.25 times the bound is a note and no warning, room for the facts that are
+    never cut, and above it a WARN. Also a WARN (`lead-facts`): the
+    headline and summary state no number or CVE id that body and fields lack.
+    Entries of earlier fires keep the checks they were written under."""
+    import word_budget as wb
+    n = bad = near = 0
+    for e in run_entries:
+        if e["id"] not in short_ids:
+            continue
+        n += 1
+        touched = _touched_parts(e, run_id)
+        for _, msg, inside in wb.over(e, touched):
+            if inside:
+                near += 1
+                note("word-budget", f"{e['id']}: {msg}, inside the margin. The margin is for facts that are never cut: "
+                     "without one of them here, cut to the bound")
+                continue
+            bad += 1
+            warn("word-budget", f"{e['id']}: {msg}. Cut what changes no decision, or let a field hold it whole")
+        if touched("headline") or touched("summary") or touched("main analysis"):
+            alone = _facts_only_in_the_lead(e)
+            if alone:
+                bad += 1
+                warn("lead-facts", f"{e['id']}: headline or summary states {', '.join(alone[:6])}, which neither the body "
+                     "nor a field holds: state it in the body with its citation, or take it out of the lead")
+    if not n:
+        ok("word-budget", "no entry in scope first published from v4.159 on")
+    elif not bad:
+        ok("word-budget", f"{n} entr{'y' if n == 1 else 'ies'} within the budget"
+           + (f" ({near} part(s) inside the margin)" if near else "") + ", headline and summary carried by the body")
+
+
+def check_change_lines(run: dict[str, Any] | None, run_entries: list[dict], run_id: str,
+                       content_root: Path = ROOT) -> None:
+    """A fire's changelog records and the live feed (v4.159, docs/adr/0042). An
+    update returns its entry to the feed only with a `change` block. FAIL: one
+    of the four moves without it (newly exploited, priority raised, a fix, a new
+    action), a kind the entry's diff against HEAD does not show, a block on a
+    correction, improvement or internal record, an internal record that makes one
+    of the four moves, a malformed line. WARN: a line over its bound. NOTE,
+    which counts as nothing: a correction or improvement that makes one of the
+    four moves. The same rules `entry_record.py` refuses on. Records of earlier versions are not judged."""
+    v = _prompt_version_tuple((run or {}).get("prompt_version"))
+    if v is None or v < SHORT_ENTRY_FROM:
+        ok("change-line", "pre-v4.159 run, change lines not yet in force (informational)")
+        return
+    import entry_record as er
+    returned = quiet = bad = 0
+    for e in run_entries:
+        for rec in _entry_update_records(e, run_id):
+            for msg in er.record_problems(content_root, e["id"], run_id, rec=rec):
+                if isinstance(msg, er.Soft):
+                    note("change-line", f"{e['id']}: {msg}")
+                    continue
+                bad += 1
+                # a length never stops a publish
+                (warn if "(bound " in msg else fail)("change-line", f"{e['id']}: {msg}")
+            returned += rec.get("change") is not None
+            quiet += rec.get("change") is None
+    if not bad:
+        ok("change-line", f"{returned} update(s) return to the feed with a change line, {quiet} quiet record(s)")
+
+
 # --- Driver ------------------------------------------------------------------
 
 
@@ -7006,9 +7301,10 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
         print("\n== run counters vs disk ==")
         check_run_counters(run, new_entries, updated_entries)
 
+    short_ids = _short_entry_ids(run_entries, runs_by_id, run)
     print("\n== reader-facing text: no production-process self-reference ==")
     check_reader_text_internals(run_entries, run_id,
-                                enforce_v417=_setup_review_enforced(run))
+                                enforce_v417=_setup_review_enforced(run), budgeted=short_ids)
 
     print("\n== open vendor status carries its date ==")
     check_status_as_of(run_entries, run_id)
@@ -7080,7 +7376,13 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
                            title_limit=pv is not None and pv >= TITLE_LIMIT_FROM,
                            slug_rule=pv is not None and pv >= SLUG_RULE_FROM,
                            summary_rule=pv is not None and pv >= SUMMARY_RULE_FROM,
-                           immediate_rule=pv is not None and pv >= REVIEW_2026_12_25_FROM)
+                           immediate_rule=pv is not None and pv >= REVIEW_2026_12_25_FROM, budgeted=short_ids)
+
+    print("\n== word budget of entries first published from v4.159 on ==")
+    check_word_budget(run_entries, run_id, short_ids)
+
+    print("\n== updates that return to the live feed say what changed ==")
+    check_change_lines(run, updated_entries, run_id, content_root)
 
     print("\n== v4 shape (retired weekly fields / run kind) ==")
     check_legacy_shape(run, new_entries)

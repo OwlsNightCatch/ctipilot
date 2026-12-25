@@ -15,3 +15,8 @@ Your exclusive files: `tools/check_run.py`, `tools/entry_record.py`, `tools/clai
 7. **Measure:** run the gate over the whole store and report how many entries would WARN by class if the cut-over did not exist, and that with the cut-over `python3 tools/check_run.py --all --no-link-check` stays at 0 warn and 0 fail.
 
 Run every suite you touched plus `python3 tools/test_prompt_commands.py`. Blank the reader keys for every command (`JINA_API_KEYS= JINA_API_KEY=`). No commit. Return at most 20 lines: what shipped, what you declined and why, the measurements, and the exact text the prompts owner and the site owner need from you.
+
+## Added by the commander
+
+- v4.158 is committed, the tree is clean. A fourth owner builds new files `tools/vuln*.py` and edits `config/org-profile.yaml` and `tools/compose_prompts.py`: not yours.
+- Run every command that starts git under `timeout 120`, and never more than one full `site/build.py` or `check_run.py --all` at a time (the container has 16 GB for all agents).

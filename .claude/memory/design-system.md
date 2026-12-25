@@ -18,7 +18,7 @@ Invariants learned the hard way:
 - Trends statistical honesty: the running ISO week is partial and never compared; deltas = latest complete week vs prior.
 - Verification flags render neutral — red is reserved for priority/exploited.
 - Classification badges/scheme text are config-driven (`_load_classification_scheme()`); never re-hardcode doctrine. `_chrome_text()` sanitizes config strings for chrome (em dash → `·`, per [[ui-writing-style]]).
-- Routes: `/live/` (rolling, ordered by activity; only non-internal `type: update` records re-float) and `/daily/` (completed days). `/weekly/` was removed 2026-08-27 with the weekly routine; entry pages carry timestamped `## <Type> — <at>` blocks + a revision-history panel.
+- Routes: `/` (rolling, grouped by priority; only an update with a change line returns a finding) and `/daily/` (completed days). `/weekly/` was removed 2026-08-27 with the weekly routine; entry pages carry timestamped `## <Type> — <at>` blocks + § History.
 
 ## Document contract (2026-08-29 design pass)
 

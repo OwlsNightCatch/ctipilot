@@ -46,6 +46,7 @@ import argparse
 import json
 import re
 import sys
+import urllib.parse
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -87,14 +88,24 @@ SCOPE_EFFECTS = {"drop", "brief"}
 SCOPE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
 SURFACE_REVIEW_DAYS = 180
 KNOWN_TOP_KEYS = {"profile_version", "organization", "watchlist", "scope_exclusions",
-                  "attack_surface", "vulnerability_triage", "classification",
+                  "attack_surface", "vulnerability_triage", "vulnerability_layer", "classification",
                   "national_certs", "policy_watch", "deployment"}
 SCOPE_RULE_KEYS = {"id", "name", "match", "effect", "reason", "added", "review_by"}
 SURFACE_KEYS = {
     "": {"reviewed", "components", "suppliers", "services"},
-    "components": {"name", "vendor", "class", "exposure", "criticality", "notes"},
+    "components": {"name", "vendor", "class", "exposure", "criticality", "notes",
+                   "product", "version", "version_as_of", "patched_through", "packages", "names"},
     "suppliers": {"name", "relationship", "criticality", "notes"},
     "services": {"name", "criticality", "depends_on", "notes"},
+}
+# The words of the computed vulnerability layer (tools/vuln_engine.py). Repeated here because
+# fork_sync.py runs this file from a folder of its own. tools/test_vuln.py compares the two.
+LAYER_SELF_MANAGED = {"automatic", "hosted"}
+LAYER_URGENT_WORDS = {"exploited", "kev", "exposed", "automatable", "total", "high-criticality"}
+LAYER_KEYS = {
+    "": {"urgent", "deadline", "opencve_url", "answers"},
+    "names": {"cve", "scheme", "branch"},
+    "answers": {"cve", "component", "answer", "reason", "date", "review_by"},
 }
 SURFACE_LEGACY_KEYS = {"publish"}  # ignored like the legacy `tlp` key: nothing configured is withheld
 
@@ -420,6 +431,104 @@ def validate_scope_exclusions(raw: Any) -> list[dict[str, Any]]:
     return out
 
 
+def _str_list(value: Any, ctx: str) -> list[str]:
+    if not isinstance(value, list) or any(not isinstance(x, str) or not x.strip() for x in value):
+        raise ProfileError(f"{ctx}: must be a list of non-empty strings (use `[]` for none)")
+    return [x.strip() for x in value]
+
+
+def _layer_component(c: dict[str, Any], ctx: str) -> dict[str, Any]:
+    """The keys of one component that only the computed vulnerability layer reads
+    (tools/vuln.py), as far as they are filled."""
+    out: dict[str, Any] = {}
+    for key in ("product", "version_as_of", "patched_through"):
+        if c.get(key) not in (None, "", []):
+            out[key] = (_req_str(c, key, ctx) if key == "product" else _iso_date(c, key, ctx).isoformat())
+    if out.get("product") and not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,79}", out["product"]):
+        raise ProfileError(f"{ctx}.product {out['product']!r}: a `key` of config/product-names.yaml, "
+                           "without `product:` in front")
+    if c.get("version") not in (None, "", []):
+        raw = c["version"]
+        out["versions"] = _str_list([raw] if isinstance(raw, str) else raw, f"{ctx}.version")
+        managed = [v for v in out["versions"] if v in LAYER_SELF_MANAGED]
+        if managed and len(out["versions"]) > 1:
+            raise ProfileError(f"{ctx}.version: {managed[0]!r} stands alone, give the others a component of their own")
+        if not managed and "version_as_of" not in out:
+            raise ProfileError(f"{ctx}.version_as_of: give the date (YYYY-MM-DD) somebody last checked the version")
+    if c.get("packages"):
+        out["packages"] = _str_list(c["packages"], f"{ctx}.packages")
+    if c.get("names"):
+        names = c["names"]
+        if not isinstance(names, dict):
+            raise ProfileError(f"{ctx}.names: must be a mapping with cve/scheme/branch")
+        scheme, branch = str(names.get("scheme") or "dotted"), str(names.get("branch") or "2")
+        cve = _str_list(names.get("cve"), f"{ctx}.names.cve")
+        if not cve or any(len(n.split(" | ")) not in (2, 3) for n in cve):
+            raise ProfileError(f'{ctx}.names.cve: a list of "Vendor | Product", as the CVE records write them')
+        if scheme not in ("dotted", "list", "words"):
+            raise ProfileError(f"{ctx}.names.scheme {scheme!r} not in ['dotted', 'list', 'words']")
+        if not re.fullmatch(r"[0-4]", branch):
+            raise ProfileError(f"{ctx}.names.branch {branch!r}: how many leading numbers make a branch, 0 to 4")
+        if out.get("product"):
+            raise ProfileError(f"{ctx}: `product` and `names` exclude each other")
+        out["names"] = {"cve": cve, "scheme": scheme, "branch": branch}
+    if out and not str(c.get("name") or "").strip():
+        raise ProfileError(f"{ctx}: a component with a product, a version or names needs a `name`")
+    return out
+
+
+def validate_vulnerability_layer(raw: Any, surface: dict[str, Any], raw_surface: Any = None) -> dict[str, Any]:
+    """Normalized `vulnerability_layer`: the settings of tools/vuln.py, and under `components`
+    the products with their versions. Absent or empty means the defaults. The versions stand
+    here and not in `attack_surface`, because the prompts, the threat model and the site read
+    that one. No renderer reads this one."""
+    raw = {} if raw is None else raw
+    ctx = "vulnerability_layer"
+    if not isinstance(raw, dict):
+        raise ProfileError(f"{ctx}: must be a mapping")
+    urgent = _str_list(raw.get("urgent") or [], f"{ctx}.urgent")
+    for line in urgent:
+        for word in line.split("+"):
+            if word.strip() not in LAYER_URGENT_WORDS:
+                raise ProfileError(f"{ctx}.urgent {line!r}: {word.strip()!r} not in {sorted(LAYER_URGENT_WORDS)}. "
+                                   "Join words with ` + `")
+    deadline = str(raw.get("deadline") or "").strip()
+    if deadline not in ("", "cisa", "none"):
+        raise ProfileError(f"{ctx}.deadline {deadline!r} not in ['cisa', 'none']")
+    url = str(raw.get("opencve_url") or "").strip().rstrip("/")
+    if url:
+        parts = urllib.parse.urlsplit(url)
+        if parts.scheme not in ("http", "https") or not parts.hostname or parts.query or parts.fragment or "@" in parts.netloc:
+            raise ProfileError(f"{ctx}.opencve_url: the plain http(s) address of your own instance, without a user, "
+                               "a key or parameters. Keys live in the environment")
+        if re.search(r"(^|\.)opencve\.io$", parts.hostname):
+            raise ProfileError(f"{ctx}.opencve_url: the address of your own instance, not of the public service. "
+                               "A subscription there would hold your product list")
+    rows = raw.get("answers") or []
+    if not isinstance(rows, list) or any(not isinstance(r, dict) for r in rows):
+        raise ProfileError(f"{ctx}.answers: must be a list of mappings (use `[]` for none)")
+    given = (raw_surface or {}).get("components") or []
+    components = [{**c, **_layer_component(given[i], f"attack_surface.components[{i}]")} for i, c in enumerate(surface["components"])]
+    layered = [c["name"] for c in components if c.get("product") or c.get("names")]
+    twice = sorted({n for n in layered if layered.count(n) > 1})
+    if twice:
+        raise ProfileError(f"attack_surface.components: {twice[0]!r} stands twice. The vulnerability layer names its "
+                           "answers after the component, so give each one a name of its own")
+    answers = []
+    for i, r in enumerate(rows):
+        at = f"{ctx}.answers[{i}]"
+        cve = _req_str(r, "cve", at)
+        if not re.fullmatch(r"CVE-\d{4}-\d{4,}", cve):
+            raise ProfileError(f"{at}.cve {cve!r}: a CVE id")
+        day, review_by = _iso_date(r, "date", at), _iso_date(r, "review_by", at)
+        if not 0 < (review_by - day).days <= 366:
+            raise ProfileError(f"{at}.review_by {review_by} must lie after `date` ({day}) and at most 12 months later")
+        answers.append({"cve": cve, "component": _req_str(r, "component", at), "answer": _one_of(r, "answer", {"affected", "not-affected"}, at),
+                        "reason": _req_str(r, "reason", at), "date": day.isoformat(), "review_by": review_by.isoformat()})
+    return {"urgent": urgent, "deadline": deadline, "opencve_url": url, "answers": answers,
+            "components": components if layered or any("versions" in c for c in components) else []}
+
+
 def validate_attack_surface(raw: Any, classes: set[str] | None = None) -> dict[str, Any]:
     """Normalized `attack_surface`. An absent key means empty. `classes` are
     the known product class ids, None while site/product_classes.yaml does not
@@ -513,17 +622,108 @@ def profile_warnings(parsed: dict[str, Any], today: date | None = None) -> list[
     for key in ("components", "suppliers", "services"):
         rows += [(f"attack_surface.{key}[{i}]", r, SURFACE_KEYS[key])
                  for i, r in enumerate(surface.get(key) or [])]
+    layer = parsed.get("vulnerability_layer") or {}
+    rows.append(("vulnerability_layer", layer, LAYER_KEYS[""]))
+    rows += [(f"vulnerability_layer.answers[{i}]", r, LAYER_KEYS["answers"]) for i, r in enumerate(layer.get("answers") or [])]
+    rows += [(f"attack_surface.components[{i}].names", r["names"], LAYER_KEYS["names"])
+             for i, r in enumerate(surface.get("components") or []) if isinstance(r.get("names"), dict)]
     for ctx, row, known in rows:
         out += [f"{ctx}: unknown key {k!r} is ignored (typo?)" for k in row if k not in known]
     for r in validate_scope_exclusions(parsed.get("scope_exclusions")):
         if date.fromisoformat(r["review_by"]) < today:
             out.append(f"scope rule {r['id']!r} expired on {r['review_by']} and is inactive: "
                        "renew or remove it")
+    known = {str(c.get("name") or "") for c in surface.get("components") or []}
+    out += [f"the answer to {r.get('cve')} names {r.get('component')!r}, which is no component of attack_surface"
+            for r in layer.get("answers") or [] if r.get("component") not in known]
+    out += [f"the answer to {r['cve']} on {r['component']!r} expired on {r['review_by']} and is inactive: renew or remove it"
+            for r in layer.get("answers") or [] if str(r.get("review_by") or "9999") < today.isoformat()]
     reviewed = str(surface.get("reviewed") or "").strip()
     if reviewed and date.fromisoformat(reviewed) < today - timedelta(days=SURFACE_REVIEW_DAYS):
         out.append(f"attack_surface was last reviewed on {reviewed}, more than "
                    f"{SURFACE_REVIEW_DAYS} days ago")
     return out
+
+
+def validate_deployment(dep: Any) -> dict[str, str]:
+    """`deployment` with its defaults filled in."""
+    # deployment — required section; only the publish-polling site URL now
+    # (no in-code default: `""` is the explicit way to disable site polling).
+    # There is no visibility / TLP gate: this pipeline never filters on TLP or
+    # a public/private flag (everything readable, including intel/, is fair
+    # game to process into entries and reports).
+    if dep is None:
+        raise ProfileError(
+            "deployment: section is required (set deployment.site_url; \"\" disables site polling)")
+    if not isinstance(dep, dict):
+        raise ProfileError("deployment: must be a mapping")
+    if "visibility" in dep:
+        raise ProfileError(
+            "deployment.visibility is no longer supported — this pipeline does not filter on "
+            "TLP or a public/private flag; remove the key from config/org-profile.yaml")
+    if "site_url" not in dep:
+        raise ProfileError(
+            "deployment.site_url is required (\"\" disables site polling — there is no default)")
+    site_url = str(dep.get("site_url") or "").strip()
+    if site_url and not re.match(r"^https?://\S+$", site_url):
+        raise ProfileError(f"deployment.site_url {site_url!r} must be an http(s) URL or empty")
+    main_branch = str(dep.get("main_branch") or "main").strip()
+    if not re.match(r"^(?!claude/)[A-Za-z0-9][A-Za-z0-9._/-]*$", main_branch):
+        raise ProfileError(f"deployment.main_branch {main_branch!r} is no branch name, or a claude/ branch")
+    confirm = str(dep.get("confirm") or ("site" if site_url else "main")).strip()
+    if confirm not in CONFIRM_MODES:
+        raise ProfileError(f"deployment.confirm {confirm!r} is none of {', '.join(CONFIRM_MODES)}")
+    if confirm == "site" and not site_url:
+        raise ProfileError("deployment.confirm \"site\" needs deployment.site_url")
+    return {"site_url": site_url, "main_branch": main_branch, "confirm": confirm}
+
+
+def validate_watchlist(wl: Any) -> tuple[list[dict[str, str]], list[dict[str, str]], list[str]]:
+    """(products, suppliers, interests) of `watchlist`, normalized."""
+    if not isinstance(wl, dict):
+        raise ProfileError("watchlist: must be a mapping (use `[]` for empty lists)")
+    products = wl.get("products", [])
+    suppliers = wl.get("suppliers", [])
+    interests = wl.get("interests", [])
+    if not isinstance(products, list) or not isinstance(suppliers, list) \
+            or not isinstance(interests, list):
+        raise ProfileError("watchlist.products/suppliers/interests: must be lists")
+    norm_products = []
+    for i, p in enumerate(products):
+        ctx = f"watchlist.products[{i}]"
+        if not isinstance(p, dict):
+            raise ProfileError(f"{ctx}: must be a mapping with name/vendor/exposure/criticality")
+        exposure = _req_str(p, "exposure", ctx)
+        criticality = _req_str(p, "criticality", ctx)
+        if exposure not in ALLOWED_EXPOSURE:
+            raise ProfileError(f"{ctx}.exposure {exposure!r} not in {sorted(ALLOWED_EXPOSURE)}")
+        if criticality not in ALLOWED_CRITICALITY:
+            raise ProfileError(f"{ctx}.criticality {criticality!r} not in {sorted(ALLOWED_CRITICALITY)}")
+        norm_products.append({
+            "name": _req_str(p, "name", ctx),
+            "vendor": _req_str(p, "vendor", ctx),
+            "exposure": exposure,
+            "criticality": criticality,
+            "notes": str(p.get("notes", "")).strip(),
+        })
+    norm_suppliers = []
+    for i, s in enumerate(suppliers):
+        ctx = f"watchlist.suppliers[{i}]"
+        if not isinstance(s, dict):
+            raise ProfileError(f"{ctx}: must be a mapping with name/relationship/criticality")
+        criticality = _req_str(s, "criticality", ctx)
+        if criticality not in ALLOWED_CRITICALITY:
+            raise ProfileError(f"{ctx}.criticality {criticality!r} not in {sorted(ALLOWED_CRITICALITY)}")
+        norm_suppliers.append({
+            "name": _req_str(s, "name", ctx),
+            "relationship": _req_str(s, "relationship", ctx),
+            "criticality": criticality,
+            "notes": str(s.get("notes", "")).strip(),
+        })
+    for i, topic in enumerate(interests):
+        if not isinstance(topic, str) or not topic.strip():
+            raise ProfileError(f"watchlist.interests[{i}]: must be a non-empty string")
+    return norm_products, norm_suppliers, [t.strip() for t in interests]
 
 
 def validate_profile(profile: dict[str, Any],
@@ -586,50 +786,7 @@ def validate_profile(profile: dict[str, Any],
                            "one line each (- \"de\"), or []")
     norm_org["press"] = {"country": country.strip().upper(), "languages": [x.strip().lower() for x in languages]}
 
-    wl = profile.get("watchlist")
-    if not isinstance(wl, dict):
-        raise ProfileError("watchlist: must be a mapping (use `[]` for empty lists)")
-    products = wl.get("products", [])
-    suppliers = wl.get("suppliers", [])
-    interests = wl.get("interests", [])
-    if not isinstance(products, list) or not isinstance(suppliers, list) \
-            or not isinstance(interests, list):
-        raise ProfileError("watchlist.products/suppliers/interests: must be lists")
-    norm_products = []
-    for i, p in enumerate(products):
-        ctx = f"watchlist.products[{i}]"
-        if not isinstance(p, dict):
-            raise ProfileError(f"{ctx}: must be a mapping with name/vendor/exposure/criticality")
-        exposure = _req_str(p, "exposure", ctx)
-        criticality = _req_str(p, "criticality", ctx)
-        if exposure not in ALLOWED_EXPOSURE:
-            raise ProfileError(f"{ctx}.exposure {exposure!r} not in {sorted(ALLOWED_EXPOSURE)}")
-        if criticality not in ALLOWED_CRITICALITY:
-            raise ProfileError(f"{ctx}.criticality {criticality!r} not in {sorted(ALLOWED_CRITICALITY)}")
-        norm_products.append({
-            "name": _req_str(p, "name", ctx),
-            "vendor": _req_str(p, "vendor", ctx),
-            "exposure": exposure,
-            "criticality": criticality,
-            "notes": str(p.get("notes", "")).strip(),
-        })
-    norm_suppliers = []
-    for i, s in enumerate(suppliers):
-        ctx = f"watchlist.suppliers[{i}]"
-        if not isinstance(s, dict):
-            raise ProfileError(f"{ctx}: must be a mapping with name/relationship/criticality")
-        criticality = _req_str(s, "criticality", ctx)
-        if criticality not in ALLOWED_CRITICALITY:
-            raise ProfileError(f"{ctx}.criticality {criticality!r} not in {sorted(ALLOWED_CRITICALITY)}")
-        norm_suppliers.append({
-            "name": _req_str(s, "name", ctx),
-            "relationship": _req_str(s, "relationship", ctx),
-            "criticality": criticality,
-            "notes": str(s.get("notes", "")).strip(),
-        })
-    for i, topic in enumerate(interests):
-        if not isinstance(topic, str) or not topic.strip():
-            raise ProfileError(f"watchlist.interests[{i}]: must be a non-empty string")
+    norm_products, norm_suppliers, interests = validate_watchlist(profile.get("watchlist"))
 
     # attack_surface is the newer form of the two watchlists. Its named
     # components and its suppliers fill them, so every renderer keeps working.
@@ -643,6 +800,7 @@ def validate_profile(profile: dict[str, Any],
         norm_products = [{k: c[k] for k in ("name", "vendor", "exposure", "criticality", "notes")}
                          for c in surface["components"] if c["name"]]
         norm_suppliers = [dict(r) for r in surface["suppliers"]]
+    layer = validate_vulnerability_layer(profile.get("vulnerability_layer"), surface, profile.get("attack_surface"))
     scope = validate_scope_exclusions(profile.get("scope_exclusions"))
     conflicts = scope_conflicts(scope, norm_products, norm_suppliers)
     if conflicts:
@@ -733,35 +891,7 @@ def validate_profile(profile: dict[str, Any],
                 f"classification.intel_classification.default {ic_default!r} is not a defined "
                 "<reliability><credibility> code pair")
 
-    # deployment — required section; only the publish-polling site URL now
-    # (no in-code default: `""` is the explicit way to disable site polling).
-    # There is no visibility / TLP gate: this pipeline never filters on TLP or
-    # a public/private flag (everything readable, including intel/, is fair
-    # game to process into entries and reports).
-    dep = profile.get("deployment")
-    if dep is None:
-        raise ProfileError(
-            "deployment: section is required (set deployment.site_url; \"\" disables site polling)")
-    if not isinstance(dep, dict):
-        raise ProfileError("deployment: must be a mapping")
-    if "visibility" in dep:
-        raise ProfileError(
-            "deployment.visibility is no longer supported — this pipeline does not filter on "
-            "TLP or a public/private flag; remove the key from config/org-profile.yaml")
-    if "site_url" not in dep:
-        raise ProfileError(
-            "deployment.site_url is required (\"\" disables site polling — there is no default)")
-    site_url = str(dep.get("site_url") or "").strip()
-    if site_url and not re.match(r"^https?://\S+$", site_url):
-        raise ProfileError(f"deployment.site_url {site_url!r} must be an http(s) URL or empty")
-    main_branch = str(dep.get("main_branch") or "main").strip()
-    if not re.match(r"^(?!claude/)[A-Za-z0-9][A-Za-z0-9._/-]*$", main_branch):
-        raise ProfileError(f"deployment.main_branch {main_branch!r} is no branch name, or a claude/ branch")
-    confirm = str(dep.get("confirm") or ("site" if site_url else "main")).strip()
-    if confirm not in CONFIRM_MODES:
-        raise ProfileError(f"deployment.confirm {confirm!r} is none of {', '.join(CONFIRM_MODES)}")
-    if confirm == "site" and not site_url:
-        raise ProfileError("deployment.confirm \"site\" needs deployment.site_url")
+    deploy = validate_deployment(profile.get("deployment"))
 
     # national_certs / policy_watch — REQUIRED lists of strings; there is no
     # in-code default. An explicit [] disables the feature.
@@ -785,10 +915,11 @@ def validate_profile(profile: dict[str, Any],
         "watchlist": {
             "products": norm_products,
             "suppliers": norm_suppliers,
-            "interests": [t.strip() for t in interests],
+            "interests": interests,
         },
         "scope_exclusions": scope,
         "attack_surface": surface,
+        "vulnerability_layer": layer,
         "vulnerability_triage": {
             "intro": str(vt.get("intro", "")).strip(),
             "default_category": default_category,
@@ -803,11 +934,7 @@ def validate_profile(profile: dict[str, Any],
                 "credibility": cred_codes,
             },
         },
-        "deployment": {
-            "site_url": site_url,
-            "main_branch": main_branch,
-            "confirm": confirm,
-        },
+        "deployment": deploy,
         "national_certs": national_certs,
         "policy_watch": policy_watch,
     }
@@ -817,12 +944,41 @@ def load_profile(path: Path = CONFIG_PATH) -> dict[str, Any]:
     return validate_profile(_parse_config(path))
 
 
+def load_surface(path: Path = CONFIG_PATH, layer: bool = False) -> dict[str, Any]:
+    """`attack_surface` and `watchlist` as `load_profile` gives them, with `layer` also
+    `vulnerability_layer`. The other blocks are not looked at: a mistake in one of them
+    is an error of `--check` and must not make this one look empty."""
+    raw = _parse_config(path)
+    surface = validate_attack_surface(raw.get("attack_surface"), load_product_classes())
+    out: dict[str, Any] = {"attack_surface": surface, "watchlist": {"products": [], "suppliers": []}}
+    if not any(surface[k] for k in ("components", "suppliers", "services")):
+        products, suppliers, _ = validate_watchlist(raw.get("watchlist"))
+        out["watchlist"] = {"products": products, "suppliers": suppliers}
+    if layer:
+        out["vulnerability_layer"] = validate_vulnerability_layer(raw.get("vulnerability_layer"), surface, raw.get("attack_surface"))
+    return out
+
+
+def load_scope_exclusions(path: Path = CONFIG_PATH) -> list[dict[str, Any]]:
+    """The scope rules, checked against what runs here, without the blocks that do not matter to them."""
+    scope = validate_scope_exclusions(_parse_config(path).get("scope_exclusions"))
+    if scope:  # a rule that hides a product of the organization must not load
+        own = load_surface(path)
+        rows = own["attack_surface"]
+        conflicts = scope_conflicts(scope, [c for c in rows["components"] if c["name"]] or own["watchlist"]["products"],
+                                    rows["suppliers"] or own["watchlist"]["suppliers"])
+        if conflicts:
+            raise ProfileError("; ".join(conflicts))
+    return scope
+
+
 def deployment(path: Path = CONFIG_PATH) -> dict[str, str]:
-    """site_url, main_branch and confirm for the publishing tools. A profile
-    that cannot be read gives the defaults: `--check` reports it, and it must
-    not stop a fire from publishing its run record."""
+    """site_url, main_branch and confirm for the publishing tools. The other
+    blocks are not looked at. A block that cannot be read gives the defaults:
+    `--check` reports it, and it must not stop a fire from publishing its run
+    record."""
     try:
-        return load_profile(path)["deployment"]
+        return validate_deployment(_parse_config(path).get("deployment"))
     except (ProfileError, OSError):
         return {"site_url": "", "main_branch": "main", "confirm": "main"}
 
@@ -1470,7 +1626,7 @@ def commented_examples(text: str) -> dict[str, object]:
     """The example blocks in the profile's comments, parsed as an operator
     would uncomment them: block name -> parsed value."""
     out: dict[str, object] = {}
-    for m in re.finditer(r"^( *)# (press|attack_surface|scope_exclusions|vulnerability_triage):\n"
+    for m in re.finditer(r"^( *)# (press|attack_surface|scope_exclusions|vulnerability_triage|vulnerability_layer):\n"
                          r"((?:\1#   [^`\n].*\n)+)", text, re.M):
         body = "".join(ln[len(m[1]) + 2:] for ln in m[3].splitlines(keepends=True))
         out[m[2]] = parse_yaml_subset(f"{m[2]}:\n{body}", source=f"<example {m[2]}>")[m[2]]
@@ -1533,7 +1689,7 @@ def selftest() -> int:
     examples = commented_examples(CONFIG_PATH.read_text(encoding="utf-8"))
     if not (ROOT / "config" / "instance.yaml").is_file():
         check(sorted(examples) == ["attack_surface", "interests", "press", "products", "scope_exclusions",
-                                   "suppliers", "vulnerability_triage"], f"profile examples found: {sorted(examples)}")
+                                   "suppliers", "vulnerability_layer", "vulnerability_triage"], f"profile examples found: {sorted(examples)}")
     else:
         print("  skip: every profile example is there (config/instance.yaml exists, a fork may have deleted its comments)")
     for name, value in examples.items():
@@ -1788,6 +1944,53 @@ def selftest() -> int:
         old = surface_doc(publish=legacy)
         check(validate_profile(old, tax, CLASSES) == sp and not profile_warnings(old, date(2026, 7, 1)),
               f"a legacy publish key ({legacy!r}) is ignored without an error or a warning")
+    # 4d. The computed vulnerability layer: its keys ship empty, and none of them
+    # ever reaches a prompt.
+    PRODUCT = {**SURFACE["components"][1], "product": "example-gateway", "version": "9.0.5",
+               "version_as_of": "2026-01-05", "patched_through": "2026-01-04", "packages": ["samba"]}
+    ANSWER = {"cve": "CVE-2099-10001", "component": "Example Hypervisor", "answer": "not-affected",
+              "reason": "portal is off", "date": "2026-01-05", "review_by": "2026-04-05"}
+
+    def layer_doc(component: dict[str, Any] | None = None, **layer) -> dict[str, Any]:
+        doc = surface_doc(components=[SURFACE["components"][0], component or PRODUCT])
+        doc["vulnerability_layer"] = layer
+        return doc
+
+    check(profile["vulnerability_layer"] == {"urgent": [], "deadline": "", "opencve_url": "", "answers": [], "components": []},
+          "an absent vulnerability layer means the defaults")
+    lp = validate_profile(layer_doc(urgent=["exploited", "exposed + automatable"], deadline="none", answers=[ANSWER],
+                                    opencve_url="https://opencve.example.internal/"), tax, CLASSES)
+    check(render_blocks(lp) == sb and lp["attack_surface"] == sp["attack_surface"]
+          and lp["vulnerability_layer"]["components"][1]["versions"] == ["9.0.5"],
+          "a product key, a version, a patch date and an answer reach no prompt, no threat model and no page")
+    check(not validate_profile(surface_doc(components=[
+        {**c, "product": "", "version": "", "version_as_of": "", "patched_through": "", "packages": []}
+        for c in SURFACE["components"]]), tax, CLASSES)["vulnerability_layer"]["components"],
+        "empty layer keys configure nothing")
+    own = {k: v for k, v in PRODUCT.items() if k != "product"}
+    check(validate_profile(layer_doc({**own, "names": {"cve": ["Example Vendor | Gateway"]}}), tax, CLASSES)
+          ["vulnerability_layer"]["components"][1]["names"] == {"cve": ["Example Vendor | Gateway"], "scheme": "dotted", "branch": "2"},
+          "an own product brings its own names")
+    for component, layer, needle in (
+            ({**PRODUCT, "version_as_of": ""}, {}, "version_as_of"),
+            ({**PRODUCT, "version_as_of": "5.1.2026"}, {}, "must be a date"),
+            ({**PRODUCT, "version": ["9.0.5", "automatic"]}, {}, "stands alone"),
+            ({**PRODUCT, "product": "product:example"}, {}, "config/product-names.yaml"),
+            ({**PRODUCT, "names": {"cve": ["A | B"]}}, {}, "exclude each other"),
+            ({**own, "names": {"cve": ["only one name"]}}, {}, "Vendor | Product"),
+            ({**own, "names": {"cve": ["A | B"], "scheme": "panos"}}, {}, "scheme"),
+            ({"class": "identity", "exposure": "internal", "criticality": "high", "product": "x-y"}, {}, "needs a `name`"),
+            (None, {"urgent": ["exposed + scary"]}, "'scary'"),
+            (None, {"deadline": "soon"}, "deadline"),
+            (None, {"opencve_url": "https://key@opencve.example.internal"}, "without a user"),
+            (None, {"opencve_url": "https://app.opencve.io"}, "your own instance"),
+            (None, {"answers": [{**ANSWER, "answer": "maybe"}]}, "answer"),
+            (None, {"answers": [{**ANSWER, "review_by": "2027-02-01"}]}, "12 months")):
+        rejected(lambda d, c=component, l=layer: d.update(layer_doc(c, **l)), needle, f"layer: {needle!r} is explained")
+    check(any("no component" in w for w in profile_warnings(layer_doc(answers=[{**ANSWER, "component": "Other"}]), date(2026, 2, 1))),
+          "an answer for a component that is gone warns and stops nothing")
+    check(any("CVE-2099-10001" in w and "expired" in w for w in profile_warnings(layer_doc(answers=[ANSWER]), date(2026, 5, 1))),
+          "an expired answer warns")
     rejected(lambda d: d.update(attack_surface=SURFACE), "both filled",
              "watchlist and attack_surface both filled rejected")
     rejected(lambda d: d.update(surface_doc()), "product_classes.yaml",

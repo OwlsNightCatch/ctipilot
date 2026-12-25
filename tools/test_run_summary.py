@@ -300,6 +300,21 @@ def test_sweep_gaps_names_the_tail_and_a_stretch_no_fire_swept():
     assert covered["unswept"][0]["hours"] == 0.1 and covered["unswept"][0]["tail"], covered
 
 
+def test_over_budget_lists_critical_and_high_entries_of_the_window():
+    def e(eid, priority, words, at="2026-12-20T05:00:00Z", updates=()):
+        return {"id": eid, "priority": priority, "discovered_at": at, "updates": list(updates), "summary": "S.",
+                "body": "w " * words + "\n\n## Update — 2026-12-21T05:00:00Z\n\n" + "w " * 500}
+    old = "2026-12-01T05:00:00Z"
+    rows = rs.over_budget("2026-12-18", [
+        e("a", "high", 430), e("b", "critical", 500), e("fits", "high", 420), e("n", "notable", 900),
+        e("old", "high", 900, old), e("moved", "high", 600, old, [{"at": "2026-12-19T05:00:00Z"}])])
+    assert [r[0] for r in rows] == ["b", "moved", "a"], rows
+    text = rs.render_over_budget(rows, "2026-12-18")
+    assert "active since 2026-12-18 with a part over 1.5 times its bound: 3, showing 3" in text, text
+    assert "a [high] main analysis 430/280. Over: main analysis 430/280" in text and "section" not in text, text
+    assert "a [high]" not in rs.render_over_budget(rows, "2026-12-18", 2)
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

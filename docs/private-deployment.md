@@ -99,6 +99,8 @@ The [threat model](../threat-model/README.md) ranks what matters to your organiz
 
 **Outside search services see some of these names.** The planner of each fire sends supplier names and the watch terms of due events to Google News, and the agents can put product, vendor, supplier and service names into their own web and news searches. Nothing scans or probes your own systems. If you must not reveal a supplier relationship, leave that supplier out.
 
+With a `product` and a `version` on a component, `python3 tools/vuln.py update` also computes which public CVEs concern it ([the computed vulnerability layer](vulnerability-layer.md)).
+
 ## 4. Choose how a fire confirms its publication
 
 Every fire pushes a `claude/**` branch and something else merges it. That stays the same everywhere. What differs is how the fire learns that it worked:
