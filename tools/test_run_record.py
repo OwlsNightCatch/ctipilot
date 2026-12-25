@@ -230,6 +230,16 @@ def test_ingest_and_render():
         assert run["verification"]["confirmation_waived"] is None
 
 
+def test_identical_remediation_notes_are_named():
+    same = {i: ("applied", "Fixed as proposed") for i in range(1, 5)}
+    msg = rr.repeated_notes({**same, 5: ("applied", "moved to 1.5")})
+    assert msg and "4 of 5 remediation notes are identical" in msg, msg
+    # three alike, or a third of a long log, is no pattern
+    assert rr.repeated_notes({i: same[1] for i in range(1, 4)}) is None
+    assert rr.repeated_notes({**same, **{i: ("applied", f"note {i}") for i in range(5, 13)}}) is None
+    assert rr.repeated_notes({}) is None
+
+
 def test_next_step_counts_entry_findings_and_never_lets_a_note_hold_the_loop():
     run = "2026-12-12T0356Z-intel"
     rec = "runs/2026-12-12/2026-12-12T0356Z-intel"

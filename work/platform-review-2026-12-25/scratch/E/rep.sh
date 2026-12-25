@@ -1,0 +1,1 @@
+for f in prompts/{cti-run,quality-audit,verification,check-run-fixes,research-missions,entry-template}.md .claude/agents/cti-research.md .claude/agents/cti-verification.md .claude/rules/prompt-editing.md .claude/memory/MEMORY.md docs/routines.md docs/operating.md README.md; do echo "| $f | $(git show HEAD:$f | wc -c) | $(wc -c <$f) |"; done

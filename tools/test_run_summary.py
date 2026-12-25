@@ -163,6 +163,40 @@ def test_the_state_brief_lists_the_last_intel_fires_drop_subjects():
     assert "  - Nokia Threat Intelligence Report 2026 (S3)" in text, text
 
 
+def test_the_scope_line_prints_only_when_the_profile_uses_a_block():
+    import types
+    from datetime import datetime, timedelta, timezone
+    saved = sys.modules.get("scope_rules")
+    today = datetime.now(timezone.utc).date()
+
+    def day(n):
+        return (today + timedelta(days=n)).isoformat()
+
+    def line(active, every, surface):
+        sys.modules["scope_rules"] = types.SimpleNamespace(
+            load_rules=lambda profile=None: active, _all_rules=lambda profile=None: every,
+            load_attack_surface=lambda profile=None: surface)
+        return rs.scope_line()
+    try:
+        empty = {"reviewed": None, "publish": False, "components": [], "suppliers": [], "services": []}
+        assert line([], [], empty) == []
+        a, b, c = ({"id": "a", "review_by": day(90)}, {"id": "b", "review_by": day(10)},
+                   {"id": "c", "review_by": day(-1)})
+        got = line([a, b], [a, b, c], empty)
+        assert got == [f"- organization scope: 2 active exclusion rule(s), 1 due for review (b by {day(10)}), "
+                       "1 expired (excludes nothing until the organization renews it), "
+                       "attack_surface not configured"], got
+        used = {**empty, "suppliers": [{"name": "x"}], "reviewed": day(-10)}
+        assert line([a], [a], used)[0].endswith("1 active exclusion rule(s), 0 expired, attack_surface configured")
+        assert line([], [], {**used, "reviewed": day(-400)})[0].endswith("configured, due for review")
+        sys.modules["scope_rules"] = None  # the module cannot be imported
+        assert rs.scope_line() == []
+    finally:
+        sys.modules.pop("scope_rules", None)
+        if saved is not None:
+            sys.modules["scope_rules"] = saved
+
+
 def test_sweep_gaps_names_the_tail_and_a_stretch_no_fire_swept():
     from datetime import datetime, timezone
     since = datetime(2026, 12, 6, 14, 6, tzinfo=timezone.utc)

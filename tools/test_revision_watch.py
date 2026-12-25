@@ -63,6 +63,27 @@ def test_only_living_pages_of_active_entries_are_watched():
     assert pages[ADV] == ["2026-11-28/widget-server-rce"]
 
 
+def test_a_vendors_own_pages_behind_a_critical_or_high_entry_are_watched():
+    # 2026-12-25: the critical SEPPmail entry's status incident, notice and
+    # revision history matched no pattern, and the hotfix note was missed
+    root = _store()
+    now = datetime(2026, 12, 2, 4, 0, tzinfo=timezone.utc)
+    own = ["https://widgetco.statuspal.example/incidents/260837",
+           "https://www.widgetco.example/de/sicherheitsinformation-gina/",
+           "https://docs.widgetco.example/en/20_revision-history.html"]
+    other = ["https://news.example/widgetco-story", "https://www.widgetco.example/brochure.pdf"]
+    _entry(root, "2026-12-01", "widgetco-gina", "2026-12-01T04:00:00Z", own + other)
+    path = root / "entries" / "2026-12-01" / "widgetco-gina.md"
+    text = path.read_text().replace("sources:\n", "entities: [product:widgetco-mail-gateway]\nsources:\n")
+    path.write_text(text)
+    pages, victim = rw.watched_pages(now, 14)
+    assert set(own) <= set(pages) and not set(other) & set(pages) and not victim, pages
+    path.write_text(text.replace("priority: high", "priority: notable"))
+    assert list(rw.active_pages(now, 14)) == [ADV]
+    path.write_text(text)
+    assert not set(own) & set(rw.active_pages(datetime(2026, 12, 20, tzinfo=timezone.utc), 14)), "the window still bounds it"
+
+
 def test_first_read_seeds_and_a_quiet_reread_reports_nothing():
     root = _store()
     doc = _check("2026-12-01T0400Z-intel", BASE)
@@ -261,6 +282,15 @@ def test_distribution_cve_pages_are_living():
               "https://www.suse.com/security/cve/CVE-2026-99362.html"):
         assert rw.LIVING_RE.search(u), u
     assert not rw.LIVING_RE.search("https://ubuntu.com/blog/kernel-news")
+
+
+def test_the_section_asks_for_the_condition_of_a_fix():
+    # 2026-12-25: S1 dropped Ubuntu's Java4Shell fix as already in the entry,
+    # which never said that it needs a paid subscription
+    _store()
+    _check("2026-12-01T0400Z-intel", BASE)
+    text = rw.render(_check("2026-12-02T0400Z-intel", BASE + "\nFixed in 5.3.9 with a paid subscription."))
+    assert "only when the entry carries its condition too" in text and "not only the fixed version" in text, text
 
 
 def test_an_unreadable_read_keeps_the_old_snapshot():

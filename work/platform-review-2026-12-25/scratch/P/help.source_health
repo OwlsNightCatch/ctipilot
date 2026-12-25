@@ -1,0 +1,31 @@
+usage: source_health.py [-h] [--dry-run] [--timeout TIMEOUT]
+                        [--history-cap HISTORY_CAP] [--workers WORKERS]
+                        [--budget BUDGET] [--only ID[,ID]]
+                        [--if-older-than HOURS]
+
+tools/source_health.py — health check of every source: reachable AND returning
+relevant, current content.
+
+options:
+  -h, --help            show this help message and exit
+  --dry-run             print results, do not write state/source_health.json
+  --timeout TIMEOUT     per-request timeout in seconds (default 12)
+  --history-cap HISTORY_CAP
+                        how many runs to retain per source (default 12)
+  --workers WORKERS     parallel probe workers (default 10)
+  --budget BUDGET       optional overall wall-clock budget in seconds (default
+                        0 = unlimited: every probe is bounded by its own
+                        subprocess timeouts, so the sweep always ends). With a
+                        budget, un-probed sources carry the previous
+                        snapshot's result forward and the snapshot still
+                        writes complete.
+  --only ID[,ID]        probe only these source ids (repeatable or comma-
+                        separated) and merge their results into `latest`; the
+                        history and the full-sweep stamp are left alone. A
+                        one-source repair verifies in seconds.
+  --if-older-than HOURS
+                        skip the sweep when the last FULL sweep is younger
+                        than HOURS and print the standing UNSOLVED list from
+                        it instead (intel fires pass 20: one full sweep a day
+                        is enough, several fires a day re-probed 350 sources
+                        each)

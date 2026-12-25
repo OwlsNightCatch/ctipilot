@@ -98,6 +98,65 @@ def test_gate_failure_commits_nothing():
         r.close()
 
 
+def test_the_site_build_runs_beside_the_gate_and_a_broken_one_needs_accept_warnings():
+    r = Repo()
+    try:
+        site = r.root / "site"
+        site.mkdir()
+        (site / "build.py").write_text("raise KeyError('slug')\n", encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 4
+        assert "site build FAILED: python3 site/build.py exit 1" in buf.getvalue() and "KeyError" in buf.getvalue(), buf.getvalue()
+        assert git(r.root, "log", "--oneline").count("\n") == 1, "a commit was made"
+        (site / "build.py").write_text(
+            "import sys\nprint('SELF-CHECK WARNINGS (non-blocking):', file=sys.stderr)\n"
+            "print('  \u00b7 raw markdown in feed.xml', file=sys.stderr)\nsys.stderr.flush()\n"
+            "print('built x \u00b7 writes=1')\n", encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 4
+        assert "site build: raw markdown in feed.xml" in buf.getvalue() and "writes=1" not in buf.getvalue()
+        (site / "build.py").write_text("print('built x')\n", encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 0
+        assert "full gate and site build pass" in buf.getvalue(), buf.getvalue()
+    finally:
+        r.close()
+    r = Repo()
+    saved = pr.BUILD_MAX
+    try:  # a hung build is a failed build, and an accepted failure still commits the run
+        (r.root / "site").mkdir()
+        (r.root / "site" / "build.py").write_text("import time\ntime.sleep(60)\n", encoding="utf-8")
+        pr.BUILD_MAX = 1
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 4
+        assert "ran past 1 s and was stopped" in buf.getvalue(), buf.getvalue()
+        assert git(r.root, "log", "--oneline").count("\n") == 1, "a commit was made"
+        (r.root / "site" / "build.py").write_text("raise KeyError('slug')\n", encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert pr.cmd_push(r.root, RUN, None, accept_warnings=True) == 0
+        text = buf.getvalue()
+        assert "the site build failed" in text and "the commit goes ahead" in text and "KeyError" in text, text
+        assert "full gate and site build pass" not in text
+        assert git(r.root, "log", "--oneline").count("\n") == 2, "the run was not committed"
+    finally:
+        pr.BUILD_MAX = saved
+        r.close()
+    assert pr.BUILD_MAX <= 450, "the build must report before the 600 s call that waits for it ends"
+    r = Repo(gate=1)
+    try:  # a failed gate does not wait for the build
+        (r.root / "site").mkdir()
+        (r.root / "site" / "build.py").write_text("import time\ntime.sleep(60)\n", encoding="utf-8")
+        t0 = pr.time.monotonic()
+        assert r.push() == 1 and pr.time.monotonic() - t0 < 30
+    finally:
+        r.close()
+
+
 def test_warnings_stop_the_commit_until_accepted():
     r = Repo(gate_out=GATE_WARN)
     try:

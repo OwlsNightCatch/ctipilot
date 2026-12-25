@@ -4,6 +4,113 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.157 — 2026-12-25 (platform review: drop reasons that hold, a threat map, scope rules, responder facts, a priority-first site)
+
+### Why
+
+The first platform review under `prompts/platform-review.md` ran ten analysis lanes over the fires since 2026-11-27. Evidence and decisions are in `work/platform-review-2026-12-25/ledger.md`.
+
+1. **The top finding: one fire drops what a later fire publishes.** Nine of 39 critical or high entries since 11-27 were seen and dropped by an earlier fire. Their median delay from first public report was 76 h, against 28.6 h for the other 30. The drop lines lean on "patch cycle", "no exploitation" or "not in KEV". A tenth case, MongoDB Ops Manager, was still missing when the review ran.
+2. **Facts a responder needs never reach the composer.** 56 of 74 "missing responder fact" findings since 12-10 quote a passage that no findings file carried. The Triage line fell from 35 to 41 percent of entries in August to November to 12 percent in December.
+3. **Fields that restate the entry break truth most.** First-pass defect rates were 18 percent for the summary, 15 for the title, 14 for the headline and 21 for the Detection line, against 10 for the body. The hedge list of v4.153 and v4.154 had 1 hit in 40 flags outside the fires it was tuned on.
+4. **The S3 headline watch searched the same names.** Eight of its ten names were the same in six fires, and 48 of 65 headlines named one actor.
+5. **The live page did not lead with the most urgent entry.** The two criticals of 12-25 stood in rows 13 and 14 of 14.
+6. **The prompts had grown and contradicted each other.** One correction rule stood in five places with different wording.
+
+The operator also asked for a threat map of the organization that agents keep current and use for relevance, with the attack surface taken only from the organization's own configuration and no scanning.
+
+### What changed
+
+**Discovery**
+
+- **Drop reasons** (`cti-run.md` Phase 2 item 8): the rule covers a flaw that gives an unauthenticated network attacker control (code execution, admin access, an authentication bypass, credential disclosure) of an edge, mail, identity or management product. The drop line names the precondition that stops the attack. Where none can be named, the composer judges the flaw against the own-mechanics test of PD-11 (b) and names the part that fails, or publishes when none fails. Nothing passes automatically. "Patch cycle", "no exploitation reported" and "not in KEV" are not enough on their own. Replaces "no count to hit, none to cut to", which PD-11 already says.
+- **The same rule for the research agents** (`cti-research.md` § Your slice, S1 mission): they return such a flaw as an item with its precondition facts. Replaces the 2026-12-04 example, which listed remote-management and identity products as correct drops. S1 will return more items. The cost is not measured.
+- **Gate warning `drop-reasons`**: it flags a drop of a 9.0+ unauthenticated flaw that gives control when the line rests only on patch cycle, no exploitation or not in KEV. Over the fires of 12-11 to 12-25 it flags 9 of 232 drop lines. Five are known wrong drops (NetScaler, Ivanti ITSM, Keycloak, ServiceNow, MongoDB). The other four are not shown to be wrong. The patterns were fitted to these lines, so new fires will show the real precision.
+- **Prior drops at claim time**: `claim.py` now matches the words of the story's title, not only its key and CVE ids.
+- **Revision watch**: it reads every page on the vendor's own host that an active critical or high entry cites. The three SEPPmail pages of the 12-25 critical had matched no pattern. This adds 20 to 28 pages a fire (352 to 380 on 12-25). A fix counts as already in the entry only when the entry also carries its condition, such as Ubuntu Pro.
+- **Sources**: four records move to `webfetch` (ahnlab-asec, forescout-research, f6-press-releases, kaspersky-securelist). `censys-blog` and `binarly-blog` get a working health command, `schneier` is demoted and `cert-pl` becomes standard. `watchtowr-intelligence` takes the essential tier from `watchtowr`. `hn-incident-notices` is a new candidate, a discovery lead that is never cited.
+- **Parliament fallback**: `fetch_source.py parlament` reads `api.openparldata.ch` when `ws.parlament.ch` fails, and says so. The live test returned nine affairs where the old command exited 1 with HTTP 403.
+- **S2 mission**: one line asks for Swiss high-profile events of the next seven days. The authority's advisory is the item, never the event alone. Nothing is replaced, because no text covered it.
+- **Backlog**: six open rows for the next fire: MongoDB Ops Manager, ZeroTier, the SEPPmail hotfix, the Censys WordPress campaign, amendes.gouv.fr and the Ubuntu Pro condition on Java4Shell.
+
+**Relevance**
+
+- **Scope rules**: `config/org-profile.yaml` gets `scope_exclusions`, technology the organization does not run, each rule with a reason and a review date. It ships empty, and the composed prompt blocks are unchanged while it is. `tools/scope_rules.py` (new) checks, matches and replays rules. The planner and `coverage_lookup.py check` mark a match, the agent decides. A rule never covers a critical item, a high item with confirmed or suspected exploitation, a supply-chain path into something the organization runs, or a campaign that also targets the constituency. A drop is logged with `scope:<rule-id>`, and the gate warns on a misuse. Six sample rules over 15 fires match 24 of 435 findings items and 8 of 76 new entries.
+- **Attack surface**: `attack_surface` names what the organization runs, its suppliers and its services. It ships empty and private (`publish: false`). The old watchlist form stays valid.
+- **Threat map**: `tools/threat_map.py`, `site/threat_map_model.py` and `site/product_classes.yaml` (all new) rank actors, techniques, access vectors and product classes from the entry store. Each fire reads a digest of about 235 tokens (`work/<run-id>/threat-map.md`). A match with a row is an argument the composer may cite, and the item must still clear PD-11 (a) to (d) on its own facts, because most vulnerabilities match a row. The map never admits an item by itself and never lowers one. It is forbidden in a drop reason, because 73 percent of the entries that name an actor name none of the top 15. No gain in recall is shown.
+- **Headline watch**: S3 now searches names from the map: five from the top, three new or rising, two home-region actors by rotation. Over six fires that is 28 distinct names instead of 13. A name that rotates in is searched back to its last search, at most seven days, and PD-7 accepts that lookback. A name whose search failed keeps its lookback and is listed for S3 to search. Replaces "the names the brief carries most" in the S3 mission. The old selection yielded 5 items and 1 entry record from 180 headlines over 17 fires. The new one has not run yet.
+- **Suppliers** (PD-11 (c)): an incident at a supplier of home-region public bodies touches the constituency even when no customer is named. It extends the clause and replaces nothing. Four fires had dropped such a case.
+
+PD-11's scope and map paragraphs are new behavior, so no older text could go.
+
+**Composition**
+
+- **Triage**: a Detection line that says unexpected, unfamiliar or unusual names its baseline or drops the word. A missing Triage line is F8 when the entry's own cited facts hold the discriminator. Replaces "never a defect" in the verifier's check 16.
+- **`immediate_action`**: at most two sentences and 60 words, with the fixed version. The takeaway adds only what `actions[]` lacks. The twelve blocks since 11-27 had a median of 87 words.
+- **Actions**: an authority's general advice goes to the takeaway, never to `actions[]`.
+- **Routine incidents**: a summary of at most 50 words, no repeat in the body, a takeaway for peer defenders. 11 of 16 had run past the old floor, which stays.
+- **Titles**: a vulnerability title names the weakness class, never an effect. Replaces the 2026-12-10 anecdote in the impact-statement rule.
+- **`sourcing_note`**: null on a multi-source entry unless the sources disagree or the owner of an id or score needs naming. Replaces the request for a note on every entry. 42 of 47 multi-source entries carried one.
+- **Record summary**: `entry_record.py add`, `apply` and `amend` take it from the first sentence of the section. Replaces the separately typed summary. Internal records still need one.
+
+**Research return and verification**
+
+- **Four claim kinds** in a research return: `detection`, `exposure`, `post-compromise-check` and `interim-mitigation`. `findings_close.py` warns when a cited page holds such a fact and no row does. By reading, 21 of 25 warnings were right.
+- **Restating sheet, on trial**: `claim_ledger.py --sheet` prints every title, headline, summary, action, labelled line, registry summary and relation note over the source words closest to it. The fire reads it once before the first scope. It replaces the hedge list, which is removed from the tool and the prompt. In the replay it shows the needed source words for 57 percent of modality and scope defects on the last three fires, and for 48 percent over twelve. It costs 13 to 20K tokens. After five fires it stays only if the restating fields' defect rate is at or below the other claims' rate (13.5 against 8.5 percent without it). A fire with a clean first pass counts in the trial.
+- **Relevance check**: the verifier names the inclusion clause an entry rests on and tests it. Check 12 now also names the own-mechanics test of PD-11 (b). A high CVSS alone stays F7.
+- **Smaller scope files** (13.5 to 15.9 percent): an entry id stands on its first claim only and a repeated passage is a pointer. One new sentence in the verifier definition explains both.
+
+**The audit** (`quality-audit.md` Phase 3)
+
+- **Item 14**: it decides every deferral older than 14 days, which `retro.py digest` marks `DECISION DUE`. A repeated suggestion is judged on defect counts since the last decision, never on "the rule already says so". Under this rule the review decided 19 of the 25 deferred suggestions: 8 adopted, 11 rejected. Six stay deferred.
+- **Item 16**: `fire_review.py` leaves out advisory findings (12-24 now reads 43 truth and 18 editorial, as its run record does), reviews fires without a remediation file too and prints later-pass yield by scope reason. The item watches three numbers: first-pass modality findings, the Triage share and the restating fields' defect rate.
+- **Item 17** (new): the threat map review. It asks which assumption was wrong and what was missed, pins a threat only with a citation, and freezes a snapshot. After four audits without a better off-map share or watch yield, it proposes to take the digest out.
+- **Item 18** (new): a sample of the drops made under a scope rule. Idle while no rule exists.
+- **Truth-pass contract**: it moves from the verifier definition into a block that Phase 1 pastes into each batch's brief, so intel verifiers no longer load it.
+
+**The site**
+
+- Inside a fire's block the highest priority leads. Action items sort by priority, then home region. Fires with rows out of priority order fall from 26 of 39 to 0.
+- `briefbook.json` carries the labelled lines as `guidance` fields (4.80 to 5.20 MB). `timeline.json` is unchanged.
+- `/threat-map/` and `data/threat-map.json` are new. An attack surface that is not published is left out of the ranking, the JSON and the `/about/` copy of the prompt.
+
+**Tools and gate**
+
+- **New run-scope gate warnings** apply from this version on: `immediate_action` over its length, a Detection line that opens with what no source gives, and a drop line that rests only on a generic reason, a misused scope rule or the threat map. `check-run-fixes.md` has a fix row for each.
+- `publish_run.py push` builds the site beside the gate (about 105 s, no tokens). A failed build, one stopped at the 420 s limit or a build warning is exit 4 with nothing committed. `--accept-warnings` commits all the same and prints a note for the run record, so a site defect outside the fire never costs its run record. Phase 6 gives the call `timeout: 600000`.
+- `run_record.py verification ingest` warns when over a third of the remediation notes are identical (80 of 84 on 12-24). `retro.py digest` prints cost per first-pass claim.
+- `test_prompt_commands.py` fails on a bare version tag in `cti-run.md`, `quality-audit.md`, `verification.md` and both agent definitions. The tags are stripped from all six prompts and both definitions.
+
+**Prompt size**
+
+| File | Bytes before | Bytes after |
+|---|---|---|
+| `prompts/cti-run.md` | 175,488 | 165,983 |
+| `prompts/quality-audit.md` | 73,662 | 77,242 |
+| `prompts/verification.md` | 15,436 | 6,777 |
+| `prompts/check-run-fixes.md` | 17,836 | 19,369 |
+| `prompts/research-missions.md` | 6,889 | 7,259 |
+| `prompts/entry-template.md` | 18,482 | 18,435 |
+| `.claude/agents/cti-research.md` | 66,882 | 68,061 |
+| `.claude/agents/cti-verification.md` | 59,879 | 58,150 |
+| `.claude/memory/MEMORY.md` | 10,702 | 5,806 |
+
+- The correction-wording rule stands once, in § Updating an existing entry step 4. The style bullet, the audit and `check-run-fixes.md` point to it. The verifier keeps a short copy.
+- Deleted as duplicates: the "Quality gates" checklist of `cti-run.md`, and the checklist and Phase 5.7 text in `verification.md`.
+- `.claude/rules/prompt-editing.md`: an edit that adds a rule names the text it replaces, or says why nothing could go.
+- Memory: the unexploited-bundles note is deleted because PD-11 (b) carries the rule. The class-sweep section that v4.113 made wrong is gone.
+
+### What stays
+
+- **Hard invariants**: AI-content transparency, no IOCs, two-source verification, English output, feature-branch publishing, the gate, the verifier loop, the entry lifecycle, the entity registry, relevance discipline, run records, retros and memory commits.
+- **The inclusion gate PD-11.** Its tests (a) to (d) are unchanged, and a high CVSS alone still does not clear it. The supplier sentence only spells out (c). The drop rule, the scope marks and the threat map decide how a judgement is reasoned and logged, never what clears the gate.
+- **The double-CLEAN gate, whole.** Five confirmation passes ran since 12-04 and all five found real truth defects.
+- **Operator decisions in force**: `xhigh` effort, `sonnet` sub-agents, one entry per finding, the empty demo profile, the 12-04 watchlist and legacy-entry decisions, and the audit's spawn budget and scope. The review's audit-scope proposal waits for the operator.
+- **Deliberately not changed**: the medium-risk cuts in `cti-run.md` (reopen after four fires without a rise in first-pass findings), the wider trim of the verifier definition (needs a replayed first pass), the later-pass sweeps, and the recipe catalogue in the research definition. The workflow files, `CLAUDE.md` and `.claude/settings.json` are the operator's, so their fixes are proposals.
+- No published entry, run record or retrospective was edited. No fire has run on this version yet, so every effect above is a replay or a count, not a result.
+
+---
+
 ## 4.156 — 2026-12-25 (the daily platform review moves into the weekly audit, and a commander prompt for a from-scratch review)
 
 ### Why

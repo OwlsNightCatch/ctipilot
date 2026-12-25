@@ -59,7 +59,7 @@ omitted entirely when the sources give no honest basis for one.
 ---
 schema: 1
 kind: vulnerability
-title: "CVE-YYYY-NNNNN, {Vendor} {Product}: {one-line description} (CVSS N.N)"   # ≤160 chars, no em dash anywhere a reader sees
+title: "CVE-YYYY-NNNNN, {Vendor} {Product}: {weakness class, e.g. OS command injection} (CVSS N.N)"   # ≤160 chars, no em dash anywhere a reader sees
 headline: "{Vendor} patches {an actively-exploited pre-auth RCE} in {Product}"
 summary: >
   1–3 self-contained sentences naming the product, versions, exploitation
@@ -82,7 +82,7 @@ techniques: [T1190, T1505.003]   # every source-supported ATT&CK id (T####[.###]
                                  # access/exploitation vector is almost always mappable — check_run
                                  # FAILs an empty mapping); [] only on kinds with no TTP content
                                  # and on a routine constituency incident whose sources state
-                                 # no behavior (v4.79)
+                                 # no behavior
 affected_products: ["{Vendor} {Product}"]   # official product names; [] when not product-specific
 cves:
   - id: CVE-YYYY-NNNNN
@@ -216,10 +216,11 @@ improvement on covered ground is appended to that entry — never a second
 file (`prompts/cti-run.md` Phase 4 § Updating an existing entry; normative:
 `docs/pipeline.md` § Entry lifecycle). `Read` the entry, bring its
 frontmatter and analysis to the current state, then write the record with
-`python3 tools/entry_record.py add <entry-id> <type> --run-id "$RUN_ID" --fields <from diff> --summary-file F`
+`python3 tools/entry_record.py add <entry-id> <type> --run-id "$RUN_ID" --fields <from diff> --section-file F`
 (`cti-run.md` Phase 4 § Updating an
 existing entry, step 4): it stamps `at`, writes the `## <Type> — <at>`
-section and moves `updated_at`, never by hand.
+section, takes the record's `summary` from the section's first sentence
+and moves `updated_at`, never by hand.
 
 The frontmatter after three changes: a KEV listing (an `update`), a later
 audit correction of the fixed version, and a metadata-only fix with nothing
@@ -258,7 +259,7 @@ updates:
     type: correction
     summary: >
       The first fixed release is 4.2.2, as the vendor advisory's fix table names it, not 4.3.0
-      as stated earlier. Readers who patched to 4.2.2 were already fixed.
+      as first published.
     fields: [cves, actions, body]
   - at: "2026-07-12T04:31:02Z"
     run_id: 2026-07-12T0409Z-intel
@@ -283,16 +284,16 @@ into a timestamped block). The internal record has no section:
 ## Update — 2026-07-05T04:40:12Z
 
 CISA added CVE-YYYY-NNNNN to the Known Exploited Vulnerabilities catalog on 2026-07-04
-([CISA, 2026-07-04](https://…)). {Lab} observed exploitation against internet-exposed
-{Product} instances beginning 2026-07-02, with {the observable behaviour the source
-describes, telemetry class first} ([{Lab}, 2026-07-04](https://…)). The delta only:
-no recap of the original analysis.
+([CISA, 2026-07-04](https://…)), and {Lab} reports exploitation of internet-exposed {Product}
+instances since 2026-07-02 ([{Lab}, 2026-07-04](https://…)). {The observable behaviour the
+source describes, telemetry class first, cited.} The delta only: no recap of the original
+analysis.
 
 ## Correction — 2026-07-11T14:40:12Z
 
-The entry stated the first fixed release as 4.3.0. The vendor advisory's fix table names
-4.2.2 ([Vendor PSIRT, YYYY-MM-DD](https://…)). Readers who patched to 4.2.2 on the original
-guidance were already fixed. The misstatement affected only the version boundary.
+The first fixed release is 4.2.2, as the vendor advisory's fix table names it, not 4.3.0
+as first published ([Vendor PSIRT, YYYY-MM-DD](https://…)). Systems already on 4.2.2 need
+no further update.
 ````
 
 Rules the gate enforces: every non-internal record ⇔ one section, in order,
@@ -309,7 +310,7 @@ record's `updated_entry_ids[]` and counts it in `entries_updated`.
 ## Run-record skeleton
 
 `runs/<YYYY-MM-DD>/<run-id>.md`, written by `run_record.py init` (the command is in `cti-run.md` Phase 1)
-(v4.45: every key in its place). Frontmatter telemetry per
+(every key in its place). Frontmatter telemetry per
 [`docs/pipeline.md`](../docs/pipeline.md) § Run records (schema, run_id,
 kind, timing, models, window/gap hours, entry counters — `entries_published`
 for new files, `entries_updated` + `updated_entry_ids[]` for the entries this

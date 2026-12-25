@@ -11,11 +11,13 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
 
     # append this fire's record (and, unless internal, its body section)
     python3 tools/entry_record.py add <entry-id> <update|correction|improvement> \\
-        --run-id <run-id> --fields cves,body --summary-file s.txt [--section-file sec.md | --internal]
+        --run-id <run-id> --fields cves,body --section-file sec.md          # a reader-facing record
+    python3 tools/entry_record.py add <entry-id> <type> \\
+        --run-id <run-id> --fields tags --summary-file s.txt --internal     # a metadata-only record
 
     # replace the summary / fields of THIS fire's own record before it is published
     python3 tools/entry_record.py amend <entry-id> --run-id <run-id> \\
-        [--summary-file s.txt] [--fields cves,body | --add-fields tags]
+        [--summary-file s.txt] [--fields cves,body | --add-fields tags]     # none given: re-derive the summary
 
     # several entries in one call (v4.127): exact replacements and this fire's record on
     # each, all validated before any write and all restored when one fails; `fields`
@@ -41,6 +43,13 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
     # an updated entry for review: current state and this fire's changes whole,
     # untouched history (earlier records, evidence, sections) folded to a line
     python3 tools/entry_record.py review <entry-id> --run-id <run-id> [--base <ref>]   # base: the fire's base.sha
+
+The summary of a reader-facing record is its section's first sentence (v4.157),
+so it is written once, and the claim ledger lists it once: record summaries
+were 4% of first-pass claims and 19% of them failed. `add` and `apply` derive it
+when none is given, `apply` keeps a derived one in step with the section it
+rewrites, and `amend` with no option derives it again. A summary you give wins,
+and an internal record, which has no section, needs one.
 
 `--summary TEXT` may replace `--summary-file`. The record's `at` is the current
 UTC second, waiting out a clash with the previous record (`--at` overrides it,
@@ -117,6 +126,42 @@ def read_summary(args) -> str | None:
     return text
 
 
+_ANY_LINK_RE = re.compile(r"\[([^\]\n]*)\]\((?:[^()\s]|\([^()\s]*\))+\)")
+_CITE_LABEL_RE = re.compile(r",\s*\d{4}(?:-\d{2}){0,2}\s*$")
+_SENT_END_RE = re.compile(r"[.!?][\"')\]\u201d]?\s+(?=[A-Z0-9\"'(\u201c])")
+_ABBREV_RE = re.compile(r"(?:\b(?:e\.g|i\.e|etc|vs|cf|approx|incl|Inc|Ltd|Corp|Co|No|Nr|Dr|Mr|Ms|St|Jan|Feb|Mar|Apr|"
+                        r"Jun|Jul|Aug|Sept?|Oct|Nov|Dec|U\.S|U\.K)|\b[A-Z])\.$")
+
+
+def plain_prose(text: str) -> str:
+    """Section Markdown as one line of plain text: citations dropped, other
+    links reduced to their label, bold and code marks removed."""
+    t = _ANY_LINK_RE.sub(lambda m: "" if _CITE_LABEL_RE.search(m.group(1)) else m.group(1), text or "")
+    t = re.sub(r"\(\s*(?:(?:[;,]|and\b)\s*)*\)", "", t)
+    t = " ".join(t.replace("**", "").replace("`", "").split())
+    return re.sub(r"\s+([.,;:])(?=\s|$)", r"\1", t)
+
+
+def section_summary(section: str) -> str:
+    """The first sentence of a section's first prose paragraph, as plain text."""
+    for para in re.split(r"\n\s*\n", (section or "").strip()):
+        if para.lstrip().startswith(("#", "|", "```")):
+            continue
+        t = plain_prose(re.sub(r"^\s*(?:[-*]|\d+\.)\s+", "", para))
+        for m in _SENT_END_RE.finditer(t):
+            if not _ABBREV_RE.search(t[:m.start() + 1]):
+                return t[:m.end()].strip()
+        if t:
+            return t
+    raise RecordError("the section has no sentence to take the summary from: give --summary-file")
+
+
+def _own_section(text: str, at: str) -> str:
+    """The body of the section headed with a record's timestamp, or ''."""
+    _, sections = cm.split_update_sections(cm.split_frontmatter(text)[1])
+    return next((s["body"] for s in sections if str(s["at"]) == at), "")
+
+
 def _split(text: str) -> tuple[list[str], str]:
     m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
     if not m:
@@ -183,7 +228,7 @@ def _next_at(entry: dict, at: str | None) -> str:
     return now
 
 
-def add(root: Path, entry_id: str, rtype: str, run_id: str, fields: list[str], summary: str,
+def add(root: Path, entry_id: str, rtype: str, run_id: str, fields: list[str], summary: str | None,
         section: str | None, internal: bool, at: str | None = None) -> str:
     if rtype not in TYPES:
         raise RecordError(f"type must be one of {TYPES}")
@@ -193,6 +238,10 @@ def add(root: Path, entry_id: str, rtype: str, run_id: str, fields: list[str], s
         raise RecordError("an internal record carries no section")
     if not internal and not (section or "").strip():
         raise RecordError("a non-internal record needs its section (--section-file)")
+    if summary is None:
+        if internal:
+            raise RecordError("an internal record has no section to take its summary from: give --summary-file")
+        summary = section_summary(section)
     path = entry_path(root, entry_id)
     entry = cm.load_entry(path, root=root)
     if str(entry.get("run_id")) == run_id:
@@ -233,9 +282,8 @@ def add(root: Path, entry_id: str, rtype: str, run_id: str, fields: list[str], s
 
 def amend(root: Path, entry_id: str, run_id: str, summary: str | None,
           fields: list[str] | None, add_fields: list[str] | None, check_published: bool = True) -> str:
-    if summary is None and fields is None and not add_fields:
-        raise RecordError("nothing to amend: give --summary(-file), --fields or --add-fields")
     path = entry_path(root, entry_id)
+    derive = summary is None and fields is None and not add_fields
     if check_published and _published(root, path, run_id):
         raise RecordError(f"the {run_id} record on {entry_id} is already on origin/main: published "
                           "records are append-only, write a record for a new fire instead")
@@ -244,6 +292,12 @@ def amend(root: Path, entry_id: str, run_id: str, summary: str | None,
     if not recs:
         raise RecordError(f"{entry['id']} carries no record from {run_id}")
     at = str(recs[-1].get("at"))
+    if derive:
+        section = _own_section(path.read_text(encoding="utf-8"), at)
+        if not section:
+            raise RecordError("nothing to amend: the record has no section to take its summary from, give "
+                              "--summary(-file), --fields or --add-fields")
+        summary = section_summary(section)
     lines, body = _split(path.read_text(encoding="utf-8"))
     _, spans = _record_spans(lines)
     span = next(((s, e) for s, e in spans if lines[s].strip() == f'- at: "{at}"'), None)
@@ -803,7 +857,8 @@ def parse_batch(text: str) -> list[dict]:
         --- with
         <its replacement, empty to delete>
         --- summary
-        <the record summary>
+        <the record summary, an internal record only: a reader-facing one takes
+         its section's first sentence when this part is left out>
         --- section
         <the section body, for a reader-facing record: on an entry this
          fire already recorded, it replaces that record's section whole>
@@ -975,6 +1030,15 @@ def _plan_block(root: Path, b: dict, run_id: str, check_published: bool) -> dict
             end = len(text) if nxt < 0 else nxt + 1
             text = text[:start] + "\n" + b["section"].strip() + "\n" + ("\n" if nxt >= 0 else "") + text[end:]
             notes.append("this fire's section replaced whole")
+        if b["summary"] is None and not rec.get("internal"):
+            # a summary taken from the section follows it, a hand-written one
+            # stays unless the section is given whole
+            was, now = _own_section(original, str(rec.get("at"))), _own_section(text, str(rec.get("at")))
+            old = " ".join(str(rec.get("summary") or "").split())
+            if now and now != was and (b["section"] or (was and old == section_summary(was))) \
+                    and section_summary(now) != old:
+                b["summary"] = section_summary(now)
+                notes.append("summary taken from the section")
         if check_published and _published(root, path, run_id):
             raise RecordError(f"{eid}: the {run_id} record is already on origin/main: published records "
                               "are append-only")
@@ -984,8 +1048,9 @@ def _plan_block(root: Path, b: dict, run_id: str, check_published: bool) -> dict
         mode = "add"
         if b["type"] not in TYPES:
             raise RecordError(f"{eid}: a new record needs `type:` one of {', '.join(TYPES)}")
-        if not b["summary"]:
-            raise RecordError(f"{eid}: a new record needs its `--- summary`")
+        if not b["summary"] and (b["internal"] or not b["section"]):
+            raise RecordError(f"{eid}: a new record needs its `--- section`, or `internal: true` with a "
+                              "`--- summary`")
         if b["internal"] and b["section"]:
             raise RecordError(f"{eid}: an internal record carries no section")
         if not b["internal"] and not b["section"]:
@@ -1155,9 +1220,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(text)
             return 0
         if args.cmd == "add":
-            summary = read_summary(args)
-            if summary is None:
-                raise RecordError("give --summary or --summary-file")
+            summary = read_summary(args)  # None: taken from the section
             section = (Path(args.section_file).read_text(encoding="utf-8")
                        if args.section_file else None)
             at = add(root, args.entry, args.type, args.run_id, parse_fields(args.fields),

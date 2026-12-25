@@ -28,6 +28,7 @@ Outputs (written under site/_site/):
     /cves/ /topics/                type-filtered entity list views (+ legacy redirects)
     /sources/ /sources/<id>/       source catalogue + per-source pages
     /tags/<t>/ /regions/<r>/ /sectors/<s>/  per-tag / region / sector entry indexes
+    /threat-map/                   what presses on this constituency (site/threat_map_model.py)
     /trends/                       entries-per-ISO-week cohort dashboard
     /ops/                          run telemetry dashboard (from runs/**)
     /runs/<run-id>/                per-run detail pages: full telemetry panel +
@@ -89,6 +90,7 @@ import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -125,6 +127,11 @@ from content_model import (  # noqa: E402
 import branding_config  # noqa: E402  (sibling module; sys.path[0] is site/)
 import stix_model  # noqa: E402  (sibling module; the STIX 2.1 derived layer)
 import misp_model  # noqa: E402  (sibling module, the MISP feed derived layer)
+import threat_map_model  # noqa: E402  (sibling module, the threat map rankings)
+# The threat map's state reader, off-map count and profile reader live with
+# its command line tool. Appended, so no module of tools/ shadows one here.
+sys.path.append(str(ROOT / "tools"))
+import threat_map as threat_map_tool  # noqa: E402
 
 BRANDING = branding_config.load_branding()
 
@@ -1916,12 +1923,13 @@ def _subnav_html(pfx: str, active_page: str) -> str:
     about) right-aligned. Desktop-only — the mobile drawer carries the
     same links via `_more_menu_links(drawer=True)`. `active_page` marks
     the current surface ("entities" / "cves" / "attack" / "sources" /
-    "hunt" / "trends" / "ops" / "feeds" / "about" / "")."""
+    "threat-map" / "hunt" / "trends" / "ops" / "feeds" / "about" / "")."""
     items = [
         ("entities", "entities/", "Entities"),
         ("graph", "graph/", "Graph"),
         ("cves", "cves/", "CVEs"),
         ("attack", "attack/", "ATT&amp;CK"),
+        ("threat-map", "threat-map/", "Threat map"),
         ("hunt", "hunt/", "Hunt"),
         ("sources", "sources/", "Sources"),
         ("trends", "trends/", "Trends"),
@@ -1965,6 +1973,7 @@ def _more_menu_links(pfx: str, *, drawer: bool = False) -> str:
         (f"{pfx}graph/", "Graph", "threat graph"),
         (f"{pfx}cves/", "CVEs", "tracked"),
         (f"{pfx}attack/", "ATT&CK", "matrix"),
+        (f"{pfx}threat-map/", "Threat map", "what matters here"),
         (f"{pfx}hunt/", "Hunt", "detections"),
         (f"{pfx}sources/", "Sources", "curated"),
         (f"{pfx}trends/", "Trends", "analysis"),
@@ -2677,6 +2686,19 @@ def entry_sort_key(entry: dict[str, Any]) -> tuple:
         # ascending tuple sort (fixed-width ISO-8601 Z strings compare
         # lexically, so a codepoint-wise complement inverts the order).
         "".join(chr(0x10FFFF - ord(ch)) for ch in ts),
+        entry.get("id") or "",
+    )
+
+
+def action_sort_key(entry: dict[str, Any]) -> tuple:
+    """Action Items ordering: priority first, then org-lens regions, then
+    latest activity descending (mirrored in brief.js `actionSortKey`). An
+    on-shift team works the list from the top, so a critical task never sits
+    below a home-region routine one (platform review 2026-12-25)."""
+    return (
+        PRIORITY_RANK.get(entry.get("priority") or "notable", 2),
+        0 if _entry_region_lens_hit(entry) else 1,
+        "".join(chr(0x10FFFF - ord(ch)) for ch in entry_activity(entry)["at"] or ""),
         entry.get("id") or "",
     )
 
@@ -3814,14 +3836,14 @@ def render_tldr_list(
 
 def render_action_items(entries: list[dict[str, Any]], *, prefix: str,
                         base_url: str | None = None) -> tuple[str, int]:
-    """The Action Items list: every `actions[]` task of `entries`, in brief
-    order (`entry_sort_key`), each followed by a pill linking the finding it
+    """The Action Items list: every `actions[]` task of `entries`, highest
+    priority first (`action_sort_key`), each followed by a pill linking the finding it
     came from. Returns `(html, count)`; the html is "" when no entry carries
     a task, which is the normal case. Shared by the day pages (§ Action
     Items) and the landing (brief.js `actionItemsHtml` mirrors it from
     briefbook.json's `actions_html` / `action_label`)."""
     rows: list[str] = []
-    for e in sorted(entries, key=entry_sort_key):
+    for e in sorted(entries, key=action_sort_key):
         url = f"{prefix}{entry_url_path(e)}"
         label = _short_entry_label(e)
         for a in e.get("actions") or []:
@@ -4152,7 +4174,10 @@ def _live_timeline_html(ops: list[dict[str, Any]], runs: list[dict[str, Any]],
     new finding sits under the run that published it; an entry whose latest
     activity is a changelog record sits under the run that made that record,
     flagged UPD with the record's type + summary. Each entry appears once,
-    at its latest activity. EVERY run in the window gets a divider,
+    at its latest activity. Fires run newest first. Inside one fire the
+    highest priority leads, then the latest activity: the composer writes the
+    most important entries first, so the stamp minute alone put them last
+    (platform review 2026-12-25; mirrored in brief.js). EVERY run in the window gets a divider,
     including 0-finding runs (shown as 'quiet window'); no run is hidden
     just because it published nothing."""
     entries_by_run: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = defaultdict(list)
@@ -4200,7 +4225,9 @@ def _live_timeline_html(ops: list[dict[str, Any]], runs: list[dict[str, Any]],
             label, gap, len(es),
             url=f"{prefix}runs/{rid}/" if _has_run_page(rid) else None,
         ))
-        for e, act in es:
+        # Stable sort over the activity order. `es` itself stays in that
+        # order, because run_ts reads its first row.
+        for e, act in sorted(es, key=lambda ea: PRIORITY_RANK.get(ea[0].get("priority") or "notable", 2)):
             rows.append(render_timeline_item(
                 e, prefix=prefix,
                 is_new=(rid == first_nonempty and not act["is_update"]),
@@ -4317,6 +4344,8 @@ def render_live_brief_page(
          "Every vulnerability on file with its full appearance trail."),
         ("attack/", "ATT&CK", _fmt_n("attack_techniques_covered"),
          "Technique coverage matrix mapped from every entry, Navigator-ready."),
+        ("threat-map/", "Threat map", None,
+         "Which access vectors, actors and products weigh most for this constituency, and why."),
         ("hunt/", "Hunt backlog", _fmt_n("hunt_items"),
          "The Detection and Triage lines of the last 30 days, by priority."),
         ("graph/", "Graph", None,
@@ -4342,6 +4371,7 @@ def render_live_brief_page(
     <a class="mono" href="{prefix}data/actions.json">actions.json</a> ·
     <a class="mono" href="{prefix}data/alerts.json">alerts.json</a> ·
     <a class="mono" href="{prefix}data/hunts.json">hunts.json</a> ·
+    <a class="mono" href="{prefix}data/threat-map.json">threat-map.json</a> ·
     <a class="mono" href="{prefix}data/cves.csv">cves.csv</a> ·
     <a class="mono" href="{prefix}feeds/">RSS</a> ·
     <a class="mono" href="{prefix}stix/">STIX 2.1</a> ·
@@ -5490,14 +5520,14 @@ def render_changes_page(
 
 
 def briefbook_timeline(book: dict[str, Any]) -> dict[str, Any]:
-    """data/timeline.json · briefbook.json without each entry's `html` card,
-    the landing page's own payload. brief.js renders its rows from the
-    fields and never reads the card, which is two thirds of briefbook's
+    """data/timeline.json · briefbook.json without each entry's `html` card
+    and `guidance` lines, the landing page's own payload. brief.js renders
+    its rows from the other fields and never reads the card, which is two thirds of briefbook's
     bytes (2026-12-06: 3.2 of 4.8 MB). briefbook.json keeps the card for the
     machine consumers llms.txt documents it to. The runs drop their `html`
     too: the client reads only their ids and times."""
     def bare(rows: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
-        return [{k: v for k, v in r.items() if k != "html"} for r in rows or []]
+        return [{k: v for k, v in r.items() if k not in ("html", "guidance")} for r in rows or []]
     return dict(book, entries=bare(book.get("entries")), runs=bare(book.get("runs")))
 
 
@@ -5639,6 +5669,9 @@ def build_briefbook(
             ),
             "org_triage_html": render_org_triage_badge(e.get("org_triage")) or None,
             "immediate_action": ia_out,
+            # The labelled lines as fields, as in alerts.json, so an agent
+            # never parses the card to learn who is exposed.
+            "guidance": _alert_guidance(e),
             "html": html,
         })
 
@@ -6867,6 +6900,335 @@ def render_hunt_page(hunts: dict[str, Any], entries_by_id: dict[str, dict[str, A
     )
 
 
+# === THREAT MAP ========================================================
+# site/threat_map_model.py ranks, this section only presents. The page and
+# data/threat-map.json render the same payload, so they cannot disagree.
+
+THREAT_MAP_DAYS = threat_map_model.TREND_DAYS
+THREAT_MAP_OPEN = 10     # rows shown before the fold, and no fold for two rows more
+
+THREAT_MAP_COMMENT = (
+    "The organization threat map: which access vectors, actors and tools, "
+    "techniques and product classes weigh most for this constituency, derived "
+    "from the entry store alone. It ranks and never filters: absence or a low "
+    "rank is no reason to drop or lower anything. rows{vector, actor, "
+    "technique, product_class}[] each carry key, name, rank, weight (relative "
+    "to the first row), entries, here (entries of the home region), "
+    "here_sector (those also in the organization's sector), first_seen, "
+    "last_seen, trend (new, rising, steady, falling: three ranks or more "
+    f"against {THREAT_MAP_DAYS} days before as_of), rank_before (null when not "
+    "ranked then), rank_snapshot (its rank in the last audit's snapshot, "
+    "present only when `snapshot` is not null, null when not listed there), "
+    "vectors[] and no_vector (access vectors its entries map, and how many "
+    "entries map none), surface[] and evidence[] (entry ids, heaviest first: "
+    "the page is entries/<id>/). ranked holds the full length of each list. "
+    "patterns: the home region's and sector's public incidents, no_vector of "
+    "them stating no access vector. off_map: per ranking, how many of the "
+    "`entries` first published since `since` name something there, and how many "
+    "name nothing from its top list as it stood before (`off`). pins[]: threats "
+    "an audit expects, a judgment with a reason and an end, moving no rank. "
+    "surface.configured with published false means the organization's own "
+    "attack surface exists and is withheld: ranks here are built without it."
+)
+
+
+def _threat_map_private_words(surface: dict[str, Any]) -> list[str]:
+    """Every free-text value of a withheld attack surface, slugified."""
+    rows = [r for k in ("components", "suppliers", "services") for r in surface.get(k) or []]
+    values = (r.get(f) for r in rows for f in ("name", "vendor", "notes", "relationship"))
+    return sorted({s for s in (content_model.slugify(str(v or "")) for v in values) if s})
+
+
+def build_threat_map(
+    entries: list[dict[str, Any]],
+    registry: dict[str, Any],
+    *,
+    surface: dict[str, Any],
+    state: dict[str, Any],
+    lens: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """data/threat-map.json and the /threat-map/ page. `surface` is the
+    profile's attack surface. Unless it says `publish: true` the map is built
+    without it, so no value and no rank gives it away, and the comparison with
+    an audit's snapshot (ranked with it) is left out too. `state` is
+    state/threat_map.json, {} while no audit has written one."""
+    tm = threat_map_model
+    shown = tm.published_surface(surface)
+    configured = bool(tm.surface_index(surface)["count"])
+    withheld = configured and not shown
+    lens = tm.org_lens() if lens is None else lens
+    classes = tm.load_classes()
+
+    def at(as_of: datetime | None) -> dict[str, Any]:
+        return tm.build(entries, registry, as_of=as_of, classes=classes, techniques=ATTACK_TECHNIQUES,
+                        surface=shown, lens=lens, pins=state.get("pins") or [])
+
+    doc = at(None)
+    payload = {"_comment": THREAT_MAP_COMMENT, **tm.export(doc)}
+    payload["surface"] = {"configured": configured, "published": bool(configured and shown)}
+    if payload["surface"]["published"]:
+        payload["surface"].update(items=doc["surface"]["items"], reviewed=doc["surface"]["reviewed"])
+
+    until = parse_ts(doc["as_of"]) or datetime(1970, 1, 1, tzinfo=timezone.utc)
+    since = until - timedelta(days=THREAT_MAP_DAYS)
+    tops = {k: [r["key"] for r in rows[: tm.TOP[k]]] for k, rows in at(since)["rows"].items()}
+    store = SimpleNamespace(entries=entries, registry=registry, classes=classes,
+                            techniques=ATTACK_TECHNIQUES, lens=lens)
+    off = threat_map_tool.period(store, tops, since, until)["off"]
+    payload["off_map"] = {"days": THREAT_MAP_DAYS, "since": since.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                          **{k: {"off": n, "entries": total} for k, (n, total) in off.items()}}
+
+    snaps = sorted(state.get("snapshots") or [], key=lambda s: (s["as_of"], s["run_id"]))
+    last = snaps[-1] if snaps and not withheld else None
+    payload["snapshot"] = {"run_id": last["run_id"], "as_of": last["as_of"]} if last else None
+    if last:
+        for kind, rows in payload["rows"].items():
+            ranks = {k: i for i, k in enumerate((last.get("top") or {}).get(kind) or [], 1)}
+            for r in rows:
+                r["rank_snapshot"] = ranks.get(r["key"])
+    if withheld:
+        words = _threat_map_private_words(surface)
+        for pin in payload["pins"]:
+            text = f"-{content_model.slugify(str(pin.get('reason') or ''))}-"
+            if any(f"-{w}-" in text for w in words):
+                pin["reason"] = None
+    return payload
+
+
+_THREAT_MAP_TABLES: list[tuple[str, str, str]] = [
+    ("vector", "Access vectors", "How attackers got in, as the entries' sources state it."),
+    ("actor", "Actors and tools",
+     "Actors, campaigns, malware and tools. A name needs two entries to be ranked."),
+    ("technique", "Techniques", "Every mapped ATT&amp;CK technique, the access vectors included."),
+    ("product_class", "Product classes", "The kind of technology the affected products belong to."),
+]
+
+
+def _plural(n: int, one: str, many: str = "") -> str:
+    return f"{n:,} {one if n == 1 else many or one + 's'}"
+
+
+def render_threat_map_page(payload: dict[str, Any], entries_by_id: dict[str, dict[str, Any]], *,
+                           site_url: str, cachebust: str, prefix: str, canonical: str) -> str:
+    """/threat-map/ · four rankings at a glance, what moves, what the map does
+    not know, then one table per ranking with its evidence (build_threat_map)."""
+    rows_by_kind = payload["rows"]
+    home = str(payload.get("home_region") or "the home region").replace("-", " ").title()
+    sector = " and ".join(str(s).replace("-", " ") for s in payload.get("sectors") or []) or "sector"
+    snap = payload.get("snapshot")
+    surface = payload["surface"]
+
+    def entry_link(eid: str, text: str = "", title: str = "") -> str:
+        e = entries_by_id.get(eid)
+        if not e:
+            return _escape(text or eid)
+        label = title or _short_entry_label(e)
+        attrs = f' title="{_escape(label)}" aria-label="{_escape(eid[:10] + ", " + label)}"' if text else ""
+        return f'<a href="{prefix}{_escape(entry_url_path(e))}"{attrs}>{_escape(text or label)}</a>'
+
+    def name_link(kind: str, r: dict[str, Any]) -> str:
+        if kind == "actor":
+            return f'<a href="{_entity_url({"key": r["key"]}, prefix=prefix)}">{_escape(r["name"])}</a>'
+        if kind == "product_class":
+            return _escape(r["name"])
+        return f'<a href="{prefix}attack/#{_escape(r["key"])}">{_escape(r["name"])}</a>'
+
+    def trend(r: dict[str, Any]) -> str:
+        t = r["trend"]
+        move = f' {r["rank_before"]} → {r["rank"]}' if t in ("rising", "falling") else ""
+        return f'<span class="tm-trend tm-trend--{_escape(t)}">{_escape(t)}{move}</span>'
+
+    def since_audit(r: dict[str, Any]) -> str:
+        was = r.get("rank_snapshot")
+        if was is None:
+            return "not listed then"
+        d = was - r["rank"]
+        return "same" if not d else f'{"up" if d > 0 else "down"} {abs(d)}'
+
+    # --- at a glance ------------------------------------------------------
+    cards = "".join(
+        f'<section class="pivot tm-glance" aria-label="{label}"><h2 class="pivot-h">'
+        f'<a href="#{kind.replace("_", "-")}">{label}</a></h2><ol>'
+        + "".join(
+            f'<li>{name_link(kind, r)} <span class="muted">{r["here"]} here'
+            + (f', {_escape(r["trend"])}' if r["trend"] != "steady" else "") + "</span></li>"
+            for r in rows_by_kind[kind][:5])
+        + "</ol></section>"
+        for kind, label, _ in _THREAT_MAP_TABLES
+    )
+
+    def movers(direction: str) -> str:
+        bits = [f'{name_link(kind, r)} ({r["rank_before"]} → {r["rank"]})'
+                for kind, _, _ in _THREAT_MAP_TABLES
+                for r in [x for x in rows_by_kind[kind] if x["trend"] == direction][:3]]
+        return ", ".join(bits) or "nothing"
+
+    fresh = ", ".join(
+        f'{name_link("actor", n)} ({entry_link(n["evidence"][0], n["first_seen"][5:])})'
+        for n in payload.get("new_names") or []) or "none"
+    moving = (
+        '<h2 class="section-head" id="moving">What is moving</h2>'
+        f'<ul class="tm-list"><li><b>Rising</b> against {THREAT_MAP_DAYS} days ago: {movers("rising")}.</li>'
+        f'<li><b>Falling</b>: {movers("falling")}.</li>'
+        f"<li><b>New names</b> with one entry so far, not ranked yet: {fresh}.</li></ul>"
+    )
+
+    # --- pins -------------------------------------------------------------
+    def reason_html(pin: dict[str, Any]) -> str:
+        if not pin.get("reason"):
+            return '<span class="muted">reason withheld, it names the private attack surface</span>'
+        out: list[str] = []
+        for part in re.split(r"(https?://[^\s,)]+|\b\d{4}-\d{2}-\d{2}/[a-z0-9][a-z0-9-]+)", str(pin["reason"])):
+            if part.startswith("http") and _safe_url(part):
+                out.append(f'<a href="{_escape(_safe_url(part))}" rel="noopener noreferrer">{_escape(part)}</a>')
+            elif part in entries_by_id:
+                out.append(f'<a href="{prefix}{_escape(entry_url_path(entries_by_id[part]))}">{_escape(part)}</a>')
+            else:
+                out.append(_escape(part))
+        return "".join(out)
+
+    pins = payload.get("pins") or []
+    pins_html = (
+        '<h2 class="section-head" id="pins">Expected by the weekly audit</h2>'
+        '<p class="muted">A judgment with a cited reason and an end date. It moves no rank.</p><ul class="tm-list">'
+        + "".join(f'<li><b>{name_link(p["kind"], p)}</b>, until {_escape(p["until"])}: {reason_html(p)}</li>'
+                  for p in pins) + "</ul>"
+    ) if pins else ""
+
+    # --- what the map does not know ----------------------------------------
+    pat = payload["patterns"]
+    off = payload["off_map"]
+    top = threat_map_model.TOP
+
+    def off_line(kind: str, what: str) -> str:
+        o = off[kind]
+        if not o["entries"]:
+            return ""
+        return (f'<li>{o["off"]} of {o["entries"]} new entries that name {what} '
+                f'({round(100 * o["off"] / o["entries"])} %) name nothing from the top {top[kind]} of the map '
+                "as it stood before them.</li>")
+
+    flags = (("supplier", "through a supplier"), ("extortion", "extortion"), ("no_vector", "no access vector stated"))
+    incidents = "".join(
+        f"<li>{entry_link(eid)}"
+        + "".join(f' <span class="badge">{label}</span>' for key, label in flags if eid in pat["evidence"][key])
+        + "</li>" for eid in sorted(pat["evidence"]["incidents"], reverse=True))
+    unknown = (
+        '<h2 class="section-head" id="unknown">What this map does not know</h2><ul class="tm-list">'
+        f'<li>{pat["no_vector"]} of {_plural(pat["incidents"], "public incident")} in {_escape(home)} '
+        f'({_escape(sector)}, last {pat["window_days"]} days) state{"s" if pat["incidents"] == 1 else ""} no access '
+        f'vector. At least {pat["supplier"]} came through a supplier and {pat["extortion"]} involved extortion. '
+        "The access table shows only what sources state.</li>"
+        + off_line("actor", "an actor or tool") + off_line("vector", "an access vector")
+        + off_line("product_class", "a product")
+        + "<li>It describes what this brief covered and what victims publish, not the world. Most actors that hit "
+        "next were not on it, so a missing name or a low rank means nothing.</li></ul>"
+        + (_fold(f'The {_plural(pat["incidents"], "incident")} behind the first line', f'<ul class="tm-list">{incidents}</ul>')
+           if incidents else "")
+    )
+
+    # --- the tables ---------------------------------------------------------
+    def table(kind: str, rows: list[dict[str, Any]]) -> str:
+        ours = surface["published"] and any(r["surface"] for r in rows_by_kind[kind])
+        access = kind in ("actor", "product_class")
+        head = ["#", "Name", "Weight", "Entries", "Here", f"Trend, {THREAT_MAP_DAYS} days"]
+        if snap:
+            head.append(f'Since audit {snap["as_of"][:10]}')
+        if access:
+            head.append("Access vectors")
+        if ours:
+            head.append("Our surface")
+        head += ["Last fact", "Evidence, heaviest first"]
+        trs: list[str] = []
+        for r in rows:
+            weight = f'{r["weight"]:.2f}' if r["weight"] >= 0.005 else "&lt;0.01"
+            here = str(r["here"]) + (f' ({r["here_sector"]} in sector)' if r["here_sector"] else "")
+            tds = [f'<td class="num">{r["rank"]}</td>', f'<td class="tm-name">{name_link(kind, r)}</td>',
+                   f'<td class="num">{weight}</td>', f'<td class="num">{r["entries"]}</td>',
+                   f'<td class="nowrap">{here}</td>', f'<td class="nowrap">{trend(r)}</td>']
+            if snap:
+                tds.append(f'<td class="nowrap">{since_audit(r)}</td>')
+            if access:
+                named = ", ".join(_escape(attack_technique_label(t)) for t in r["vectors"])
+                none = f'{r["no_vector"]} of {r["entries"]} state none' if r["no_vector"] else ""
+                tds.append(f'<td class="tm-access">{named}'
+                           + (f' <span class="muted">{none}</span>' if none else "") + "</td>")
+            if ours:
+                tds.append(f'<td>{_escape(", ".join(r["surface"]))}</td>')
+            lead, *rest = r["evidence"]
+            more = " ".join(entry_link(i, i[5:10]) for i in rest)
+            tds += [f'<td class="mono nowrap">{_escape(r["last_seen"])}</td>',
+                    f'<td class="tm-ev">{entry_link(lead)}' + (f' <span class="mono">{more}</span>' if more else "")
+                    + "</td>"]
+            trs.append(f'<tr>{"".join(tds)}</tr>')
+        return ('<div class="data-wrap"><table class="data tm-table"><thead><tr>'
+                + "".join(f'<th scope="col">{h}</th>' for h in head)
+                + f'</tr></thead><tbody>{"".join(trs)}</tbody></table></div>')
+
+    tables: list[str] = []
+    for kind, label, note in _THREAT_MAP_TABLES:
+        rows, ranked = rows_by_kind[kind], payload["ranked"][kind]
+        cut = THREAT_MAP_OPEN if len(rows) > THREAT_MAP_OPEN + 2 else len(rows)
+        first, rest = rows[:cut], rows[cut:]
+        tables.append(
+            f'<section id="{kind.replace("_", "-")}"><h2 class="section-head">{label} '
+            f'<span class="verif-count">({ranked} ranked)</span></h2><p class="muted">{note}</p>'
+            + (table(kind, first) if rows else '<p class="muted">Nothing ranked yet.</p>')
+            + (_fold(f"Ranks {len(first) + 1} to {len(rows)}", table(kind, rest)) if rest else "")
+            + "</section>")
+
+    if surface["published"]:
+        own = (f'The ranks are raised by the organization\'s own attack surface ({_plural(surface["items"], "item")}'
+               + (f', reviewed {_escape(surface["reviewed"])}' if surface["reviewed"] else "") + ").")
+    elif surface["configured"]:
+        own = ("An attack surface is configured and kept private. This public map is built without it and "
+               "leaves out the comparison with audit snapshots, so nothing here tells what it contains.")
+    else:
+        own = "No attack surface is configured, so the map rests on the constituency alone."
+    body = f"""
+<header>
+  <h1>Threat map</h1>
+  <p class="subtitle" style="max-width:64rem">What the entries of this brief say presses on this constituency. Every rank is derived from the store and links the entries behind it. It ranks and never filters: nothing is dropped or lowered because it is missing here.</p>
+</header>
+<p class="muted">As of {_escape(payload["as_of"][:16].replace("T", " "))} UTC · {_plural(payload["entries"], "entry", "entries")} of the last year ·
+  "here" counts the entries that touch {_escape(home)}, apart from the rank ·
+  JSON: <a class="mono" href="{prefix}data/threat-map.json">data/threat-map.json</a></p>
+<div class="pivotband">{cards}</div>
+{moving}
+{pins_html}
+{unknown}
+{"".join(tables)}
+<h2 class="section-head" id="method">How it is made</h2>
+<ul class="tm-list">
+  <li>Each entry votes once, with its priority. The vote halves every {threat_map_model.HALF_LIFE_DAYS["product_class"]} to {threat_map_model.HALF_LIFE_DAYS["technique"]} days, and only a new fact renews it. Weight is relative to the first row.</li>
+  <li>A move is three ranks or more against {THREAT_MAP_DAYS} days ago. "New" means not ranked then.</li>
+  <li>{own} An attack surface comes only from the organization's own configuration. Nothing is scanned.</li>
+</ul>
+"""
+    return base_template(
+        title=f"Threat map · {SITE_NAME}",
+        active_page="threat-map",
+        description=("The access vectors, actors, techniques and product classes that weigh most for this "
+                     f"constituency, derived from the {SITE_NAME} entry store."),
+        body=body,
+        canonical=canonical, site_url=site_url, cachebust=cachebust,
+        home_relative_prefix=prefix,
+        seo={"breadcrumb": [(SITE_NAME, site_url), ("Threat map", canonical)]},
+    )
+
+
+def load_threat_map_state() -> dict[str, Any]:
+    """state/threat_map.json, written by the weekly audit alone. Absent is
+    normal. An unreadable file costs the page its trend and pins, not the
+    build."""
+    try:
+        return threat_map_tool.load_state()
+    except (OSError, ValueError) as exc:
+        print(f"warning: state/threat_map.json not loaded ({exc}); /threat-map/ shows no snapshot and no pins",
+              file=sys.stderr)
+        return {}
+
+
 def render_feeds_page(*, site_url: str, cachebust: str,
                        prefix: str, canonical: str) -> str:
     """Single discovery page for every RSS feed: the two main feeds plus
@@ -6936,12 +7298,17 @@ def render_feeds_page(*, site_url: str, cachebust: str,
         ("data/hunts.json", "Hunt backlog",
          f"Every entry with a Detection line changed in the last {HUNT_WINDOW_DAYS} days: priority, techniques, "
          "products, its Navigator layer, and the Detection and Triage lines as Markdown."),
+        ("data/threat-map.json", "Threat map",
+         "The access vectors, actors and tools, techniques and product classes that weigh most for this "
+         "constituency, each row with its trend, its home-region count and its evidence entries. It ranks and "
+         "never filters. Page: <a href=\"{p}threat-map/\">threat map</a>."),
         ("data/cves.csv", "SIEM lookup table",
          "One row per CVE the store analyses: CVSS, exploited, KEV, highest priority, status, products, "
          "affected and fixed releases, entry count, last change and the latest entry's URL. "
          "<a href=\"{p}data/cves.json\">cves.json</a> carries the same records keyed by id."),
         ("data/briefbook.json", "The brief's data",
-         f"The last {BRIEFBOOK_WINDOW_DAYS} days of entries and runs with permalinks, last change and card HTML."),
+         f"The last {BRIEFBOOK_WINDOW_DAYS} days of entries and runs with permalinks, last change, "
+         "the Exposure, Detection, Triage and takeaway lines as separate fields, and card HTML."),
         ("attack/layer-7d.json", "ATT&CK Navigator layers",
          "Technique layers for the last 7 days, the last 30 days (<a href=\"{p}attack/layer-30d.json\">layer-30d.json</a>) "
          "and the whole store (<a href=\"{p}attack/layer-all.json\">layer-all.json</a>). Every entry and entity "
@@ -7096,6 +7463,19 @@ def _rewrite_about_links(html: str, *, prefix: str, src_dir: str = "") -> str:
     return _ABOUT_LINK_RE.sub(sub, html)
 
 
+# The composer wraps a withheld attack surface in the prompts in these
+# markers (tools/compose_prompts.py). They stand alone on their line, so a
+# document that only names them keeps its text. A lost end marker drops the
+# rest of the page: a short page beats a published estate.
+_PRIVATE_SURFACE_RE = re.compile(
+    r"^[ \t]*<!-- ATTACK-SURFACE:PRIVATE:BEGIN -->[ \t]*$.*?"
+    r"(?:^[ \t]*<!-- ATTACK-SURFACE:PRIVATE:END -->[ \t]*$\n?|\Z)", re.M | re.S)
+
+
+def _strip_private_surface(md_text: str) -> str:
+    return _PRIVATE_SURFACE_RE.sub("", md_text)
+
+
 def render_static_doc(
     *, md_text: str, title: str, description: str, prefix: str, canonical: str,
     site_url: str, cachebust: str, subtitle: str | None = None,
@@ -7107,7 +7487,9 @@ def render_static_doc(
     # resolve them against the canonical URL (which would 404). `src_dir` is
     # the repo directory the Markdown came from, which relative links are
     # authored against.
-    rendered = render_markdown(md_text)
+    # Every /about/ page passes here, so the attack surface an organization
+    # keeps private is cut for prompts, docs and the README alike.
+    rendered = render_markdown(_strip_private_surface(md_text))
     rendered = _rewrite_about_links(rendered, prefix=prefix, src_dir=src_dir)
     body = f"""
 <article class="static-doc">
@@ -13523,7 +13905,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 
 ## Reading surfaces
 
-- [Live brief]({site_url}): the landing page, everything verified or updated in the last 24 h, newest first
+- [Live brief]({site_url}): the landing page, everything verified or updated in the last 24 h, newest fire first and highest priority first within a fire
 - [Daily briefs]({site_url}daily/): the settled record of each UTC day{f" (latest: {site_url}daily/{latest_day}/)" if latest_day else ""}
 - [Recent changes]({site_url}changes/): every dated development, correction and improvement, store-wide
 - [Entries]({site_url}entries/YYYY-MM-DD/slug/): one permalink per finding with full changelog and revision history
@@ -13531,6 +13913,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 - [CVEs]({site_url}cves/): every vulnerability on file with its appearance trail
 - [ATT&CK]({site_url}attack/): technique coverage matrix, Navigator-layer exports
 - [Hunt backlog]({site_url}hunt/): the Detection and Triage lines of every entry changed in the last 30 days, by priority
+- [Threat map]({site_url}threat-map/): which access vectors, actors, techniques and product classes weigh most for this constituency, with the evidence and what the map does not know
 - [Sources]({site_url}sources/): the curated source catalogue, reliability-rated
 - [About]({site_url}about/): how the pipeline works, docs and the runtime prompts
 
@@ -13541,7 +13924,8 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 - [cves.csv]({site_url}data/cves.csv): the same CVE records as one CSV row each (cve, cvss, exploited, kev, max_priority, status, products, affected, fixed, entry_count, last_changed_at, latest_entry_url), lists joined with "|", for a SIEM lookup table
 - [hunts.json]({site_url}data/hunts.json): the hunt backlog as JSON, every entry with a Detection line changed in the last 30 days: priority, techniques[], product_keys[], layer_url, detection and triage as Markdown
 - [alerts.json]({site_url}data/alerts.json): critical/high entries changed in the last 7 days (alert on a new id or a changed last_changed_at), with actions, CVEs, affected products, exploitation flags and each entry's exposure, detection, triage and takeaway lines as separate fields
-- [briefbook.json]({site_url}data/briefbook.json): last 35 days of entries + runs; each entry carries `permalink` and `markdown_permalink` (absolute), `last_changed_at`, and the card HTML
+- [threat-map.json]({site_url}data/threat-map.json): the organization threat map, "what matters most to us and why". rows{{vector,actor,technique,product_class}}[] with rank, weight, entries, here (home region), here_sector, trend, vectors[], no_vector and evidence[] entry ids, plus patterns, off_map, new_names and pins. It ranks and never filters: absence or a low rank is no reason to drop an alert
+- [briefbook.json]({site_url}data/briefbook.json): last 35 days of entries + runs; each entry carries `permalink` and `markdown_permalink` (absolute), `last_changed_at`, the labelled lines of every priority as `guidance` {{exposure, detection, triage, takeaway, latest_update_takeaway:{{at,md}}}} (Markdown, null where the entry has none, same fields as alerts.json), and the card HTML
 - Raw entry Markdown: append `index.md` to any entry permalink ({site_url}entries/YYYY-MM-DD/slug/index.md) for the exact source file, frontmatter + body
 - One entry as STIX 2.1: append `stix.json` to any entry permalink for a bundle of its report and every object the report references
 - [MISP feed]({site_url}misp/manifest.json): add {site_url}misp/ as a feed of format "MISP Feed". One event per entry ({site_url}misp/<uuid>.json, the uuid of its STIX report id) with CVE, link and guidance-text attributes, all to_ids false, Admiralty and ATT&CK galaxy tags, plus hashes.csv
@@ -14380,6 +14764,8 @@ def main() -> int:
     }
     hunts = build_hunts(entries, ref_ts=ref, site_url=site_url)
     counts["hunt_items"] = len(hunts["items"])
+    threat_map = build_threat_map(entries, registry, surface=threat_map_tool.attack_surface(),
+                                  state=load_threat_map_state())
     emit_html(
         "",
         render_live_brief_page(
@@ -14623,6 +15009,12 @@ def main() -> int:
                          prefix="../", canonical=site_url + "hunt/"),
         lastmod=ref.strftime("%Y-%m-%d"),
     )
+    emit_html(
+        "threat-map/",
+        render_threat_map_page(threat_map, entries_by_id, site_url=site_url, cachebust=cachebust,
+                               prefix="../", canonical=site_url + "threat-map/"),
+        lastmod=threat_map["as_of"][:10],
+    )
     graph_payload = build_graph_payload(
         entities_list, entries_by_entity_key, cooccurrence,
         generated_at=ref.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -14747,6 +15139,9 @@ def main() -> int:
     )
     atomic_write_text(
         OUT / "data" / "hunts.json", json.dumps(hunts, indent=2, sort_keys=True)
+    )
+    atomic_write_text(
+        OUT / "data" / "threat-map.json", json.dumps(threat_map, sort_keys=True)
     )
     alerts = build_alerts(entries, ref_ts=ref, site_url=site_url)
     atomic_write_text(

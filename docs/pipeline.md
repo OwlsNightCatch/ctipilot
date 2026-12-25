@@ -65,10 +65,13 @@ state/cves_seen.json           # flat fast-lookup CVE index (kept from v2)
 state/source_health.json       # source accessibility snapshots (kept from v2)
 state/warning_acknowledgments.json  # audit-reviewed ledger of settled-history check_run.py WARNs (v3.28)
 state/coverage_backlog.md      # verified-but-unpublished items every fire re-gates (v3.31)
+state/threat_map.json          # the audits' threat map snapshots and expiring pins (§ Threat map)
 state/legacy_review.json       # legacy re-verification queue (v4.19; retired with the cleanup program)
 sources/sources.json           # curated source list (kept from v2)
 work/<run-id>/                 # per-run forensic artefacts (kept from v2)
 site/content_model.py          # THE shared parser/loader/validator for entries, registry, runs
+site/threat_map_model.py       # derives the threat map from the entries (§ Threat map)
+site/product_classes.yaml      # product class vocabulary: what kind of technology a product is
 ```
 
 Retired from v2 (no backwards compatibility): `briefs/` (migrated into
@@ -516,7 +519,8 @@ Rules, all enforced by `tools/check_run.py` (`entry-updates`, `silent-edit`, and
 ### How the pipeline reacts to an update
 
 - **Live brief** (the landing page `/`, `data/briefbook.json`, brief.js): the entry is
-  in the window iff its **activity moment** is; it renders in the run group
+  in the window iff its **activity moment** is. Inside one fire's block the
+  highest priority leads, then the latest activity. It renders in the run group
   of the fire that made the latest record, flagged `UPD` with the record's
   type and `summary` shown under the headline; the feed head's "updated"
   count includes it. An entry appears once, at its latest activity.
@@ -955,6 +959,85 @@ three parts:
    none of its products, CVEs, sectors or action items either: it
    documents someone else's behavior.
 
+## Threat map: what presses on this organization
+
+The threat map ranks what the store's entries say matters to the constituency.
+`site/threat_map_model.py` derives it on demand and the same store always gives
+the same map. No fire commits it. `python3 tools/threat_map.py build` prints it,
+`--as-of YYYY-MM-DD` rebuilds a past one.
+
+**The rule above all others: the map raises, it never excludes.** A match may
+settle a doubt about relevance toward inclusion. No tool, prompt or agent may
+drop, shorten, reorder downward or lower an item because of its rank or its
+absence. In a backtest over four fortnights, 73 % of the entries that named an
+actor or a tool named none of the map's top 15. A map used as a filter would
+blind the pipeline.
+
+| Ranking | Keys | Entry field |
+|---|---|---|
+| `vector` | techniques of ATT&CK's initial-access tactic, plus T1204, at parent level | `techniques[]` |
+| `technique` | every technique | `techniques[]` |
+| `actor` | `actor:`, `campaign:`, `malware:` and `tool:` keys, tombstones resolved | `entities[]` |
+| `product_class` | the class ids of `site/product_classes.yaml` | `affected_products[]` |
+
+- **One vote per entry.** An entry counts once, at its latest dated fact: its
+  discovery or its last reader-facing `update`. A correction, an improvement or
+  an internal record renews nothing. The weight is the priority (4, 3, 2, 1),
+  halved every half-life (60 days for actors, 90 for techniques and vectors, 45
+  for product classes) and divided by the square root of the number of keys the
+  entry names in that ranking. An entry falls out after a year. `policy` and
+  `annual-report` entries do not vote.
+- **Two entries to rank an actor.** A name with one entry is listed as new.
+- **`here` is a count, not a multiplier.** `here` counts the entries of the home
+  region, `here_sector` those also in the organization's sector. Readers see both
+  beside the rank, and neither moves it.
+- **Evidence.** Each row names up to five entry ids, its trend against 28 days
+  before, and the access vectors its entries map. A row whose entries map none
+  says so. The home incidents of the last 90 days are summarized separately, with
+  the number that state no access vector.
+- **The organization's side.** The `attack_surface` block of
+  `config/org-profile.yaml`, written by the organization itself, raises matching
+  entries by a factor of 1.5 (a class it runs) or 2 (a named product or supplier,
+  or an internet-facing class). The factor is never below 1. The block ships
+  empty, and the map then says it is built from the constituency alone. Nothing
+  scans or probes an organization. While `publish` is false, a published map is
+  built without the block (`threat_map_model.published_surface`), because ranks
+  alone would give it away.
+- **No IOCs**, as everywhere: keys, names, counts, dates and entry ids only.
+
+**The loop.** Every entry a fire publishes changes the next map.
+
+| When | Who | What |
+|---|---|---|
+| Phase 0 of every fire | `plan_sweep.py` | writes the digest `work/<run-id>/threat-map.md` (about 250 tokens) and picks the headline watch's names |
+| the weekly audit | the audit agent | `threat_map.py review`, then judgment, pins and `snapshot` |
+
+The headline watch searches ten names a fire: five from the top of the map, three
+new or rising (the two heaviest new names, and one by rotation), and two actors
+with a home-region entry by rotation, the longest unsearched first. One entry
+gives at most one name, and a name prints at most three headlines. A name the last
+fire did not search is searched back to its last search, at most seven days.
+
+`review` prints the off-map share and the watch's yield per fire: names searched,
+headlines printed, findings items that came from the watch, and entry records
+that cite their pages. An item counts when its `discovery_trace` opens with the
+watch ("first seen at: Active-threat press watch, …"), so the number is only as
+good as that line. A fire whose files cannot be read is reported as unknown, never
+as zero.
+
+`state/threat_map.json` is the only stored part and only an audit writes it: the
+last 26 weekly snapshots (`run_id`, `as_of`, `entries`, the top keys of each
+ranking) and at most five active pins. A pin (`kind`, `key`, `reason`, `since`,
+`until`, `run_id`) is the audit's judgment that a threat is coming which the store
+does not show yet. Its reason cites a URL or an entry id, and it ends after at most
+90 days. A pinned name leads the headline watch, and the digest names it. A pin
+moves no rank, and there is no opposite of a pin.
+
+**What the map does not show.** It describes this pipeline's coverage, not the
+world. Its `here` counts follow what victims publish. It shows no gain in recall,
+and it does not predict which actor comes next. The review's outside check, KEV
+additions by product class, exists because the store cannot see its own blind spots.
+
 ## Run records — `runs/YYYY-MM-DD/<run-id>.md`
 
 One file per fire: `run_record.py init` writes its skeleton before Phase 1, and the tools complete it through Phase 6. Frontmatter is the
@@ -1229,10 +1312,11 @@ is built entirely from `runs/**` frontmatter.
   The default window ships server-rendered (full content, no-JS readable);
   JS re-renders the timeline client-side from `data/timeline.json` (last
   ~35 days of entries by activity + run records, `data/briefbook.json`
-  without the card HTML). Each timeline row carries
+  without the card HTML and the `guidance` lines). Each timeline row carries
   priority / CVE / exploited / updated badges, a linked headline,
   provenance, and a clickable source list. Below the feed, § Action items
-  lists the window's do-now tasks. Each has a done mark kept in the
+  lists the window's do-now tasks, highest priority first, then home region,
+  then latest activity. Each has a done mark kept in the
   reader's browser only (`localStorage` `cti-actions-done`, keyed by the
   entry id and a hash of the task text, so a rewritten task reopens,
   pruned after 45 days), the heading counts open and done tasks, and
@@ -1271,6 +1355,15 @@ is built entirely from `runs/**` frontmatter.
   The detection engineer's queue, beside the responder's Action Items.
   An incident that maps no technique is left out, since its sources state
   no behaviour (v4.79) and its Detection line could only say so.
+- **`/threat-map/` + `data/threat-map.json`**: the organization threat map,
+  one payload for the page and the JSON (§ Threat map). It shows the four
+  rankings with their evidence, what is moving, the audit's active pins, the
+  off-map share of the last 28 days and what the map does not know. **Privacy
+  rule:** unless `attack_surface.publish` is true, the site builds the map
+  without the surface, shows no value of it and leaves out the trend against
+  the audit's snapshot, because that snapshot is ranked with the surface. The
+  JSON then says only that a surface is configured and not published, and a
+  pin whose reason names a value of the surface loses its reason.
 - **The legacy flag**: an entry `state/legacy_review.json` lists as
   `pending` (v2-migrated, no audit has re-verified it) renders the
   verification label "not re-verified" on every card and a caveat on its

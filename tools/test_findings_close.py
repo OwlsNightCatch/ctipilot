@@ -156,6 +156,23 @@ def test_check_mode_writes_nothing():
     assert not (work / "S2.ended_at").exists() and "ended_at" not in (work / "findings.S2.yaml").read_text()
 
 
+def test_a_responder_passage_without_a_row_of_its_kind_is_a_warning_not_a_gap():
+    work = _work("Attackers forged tokens on 2 December")
+    url = "https://x.example/advisory"
+    page = ("Review the web server access logs for requests to the login page. "
+            "Until a patch ships, turn the portal off. There are no workarounds. Indicators of compromise follow.")
+    path = work / "quote-bodies" / fetch_source.body_cache_path(url, "html", RUN).name
+    path.write_text(f"<!-- x -->\n<p>{page}</p>\n" + "<p>Filler prose. </p>" * 60, encoding="utf-8")
+    item = {"title": "Portal flaw", "sources": [{"url": url}],
+            "claims": [{"kind": "fact", "source_url": url, "passage": "turn the portal off"}]}
+    lines = fc.missing_kinds(work, [item])
+    assert len(lines) == 1 and "detection:" in lines[0] and "interim-mitigation:" in lines[0], lines
+    assert "post-compromise-check" not in lines[0], "an indicator list is no check to run"
+    assert fc.missing_kinds(work, [{**item, "borderline": True}]) == []
+    row = {"kind": "detection", "source_url": url, "passage": "Review the web server access logs"}
+    assert fc.missing_kinds(work, [{**item, "claims": [row]}]) == []
+
+
 def test_broken_yaml_and_bad_names_are_reported():
     _work("", findings="items: [\n  - title: x\n")
     rc, out = _run()

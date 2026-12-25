@@ -444,6 +444,30 @@ def test_unkeyed_lists_designations_two_entries_name_that_no_record_carries():
     assert dict(cl.unkeyed_designations(idx, 1)).get("Storm-2561") == ["c"]
 
 
+def test_a_scope_rule_marks_a_name_and_never_hides_the_record():
+    import contextlib
+    import io
+    rule = {"id": "no-acme", "name": "Acme gateways", "match": ["Acme Gateway"], "effect": "drop",
+            "reason": "test", "added": "2026-06-01", "review_by": "2026-12-31"}
+    module, shipped = cl.scope_rules_for("2026-12-02T0355Z-intel")
+    assert module is not None and isinstance(shipped, list)
+    assert cl.scope_line(module, [], "Acme Gateway") == [], "silent without a rule"
+    assert cl.scope_line(module, [rule], "Widget") == []
+    got = cl.scope_line(module, [rule], "Acme Gateway pre-auth RCE")
+    assert len(got) == 1 and got[0].startswith("  SCOPE no-acme: "), got
+    idx, saved = _index(), (cl.Index, cl.recent_drops, cl.scope_rules_for)
+    cl.Index, cl.recent_drops = (lambda run_id: idx), (lambda today, days: [])
+    cl.scope_rules_for = lambda run_id: (module, [rule])
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            cl.main(["check", "2026-12-02T0355Z-intel", "Acme Gateway", "CVE-2026-11111"])
+    finally:
+        cl.Index, cl.recent_drops, cl.scope_rules_for = saved
+    out = buf.getvalue()
+    assert out.count("SCOPE no-acme") == 1 and "2026-11-28/acme-gateway-rce" in out, out
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

@@ -1,0 +1,65 @@
+usage: claim_ledger.py [-h] [--iteration ITERATION]
+                       [--role {first,post-fix,confirmation,fix-check}]
+                       [--shards SHARDS] [--claim-budget CLAIM_BUDGET]
+                       [--sample SAMPLE] [--classes CLASSES] [--coverage N]
+                       [--no-brief] [--notes-file F] [--findings N]
+                       [--truth BATCH [ENTRY ...]] [--truth-coverage BATCH]
+                       [--base REF]
+                       run_id
+
+Claim ledger: the exhaustive checklist a verifier pass walks (v4.17).
+
+positional arguments:
+  run_id
+
+options:
+  -h, --help            show this help message and exit
+  --iteration ITERATION
+                        snapshot the ledger for verifier iteration N
+  --role {first,post-fix,confirmation,fix-check}
+                        with --iteration: write work/<run-
+                        id>/scope.iterN.yaml, the exact claim set that pass
+                        answers for (v4.26)
+  --shards SHARDS       split the scope by entry into K parallel verifier
+                        shards (scope.iterN.sK.yaml). Default auto (v4.48):
+                        one shard per about 40 claims, at most 8 and at most
+                        one per entry. Pass an integer to fix the count (1:
+                        one verifier)
+  --claim-budget CLAIM_BUDGET
+                        the audit's closing-loop budget in claim checks
+                        (v4.129, replaces v4.122's spawn budget): sums the
+                        in_scope of every iteration already spawned and
+                        refuses a pass (exit 3, no scope) once that reaches N;
+                        shards stay automatic
+  --sample SAMPLE       post-fix: seeded random share of the claims outside
+                        the changed / remediated-entry / class-sweep set
+                        (default 0.25)
+  --classes CLASSES     post-fix: defect classes to sweep (comma list of date,
+                        version, cvss, count, scope, modality, exploitation,
+                        attribution, revision, fix, uncited, actions); the
+                        previous pass's F13/F14/F5/F18 findings and the
+                        `class` column of work/<run-
+                        id>/remediation.iter<N-1>.txt add theirs automatically
+                        (v4.113: a class an earlier sweep read clean is not
+                        swept again)
+  --coverage N          report how many in-scope claims the iteration-N
+                        verifier rows answered (scope.iterN[.sK].yaml when
+                        written, else the full ledger)
+  --no-brief            with --role: do not write the
+                        spawn.verify.iterN[.sK].md brief (v4.45 writes it
+                        unless the file exists)
+  --notes-file F        put F under `## Notes from the main agent` in every
+                        brief of the pass (v4.50)
+  --findings N          print iteration N's verdict and model lines, claim
+                        coverage and every finding (numbered as ingest numbers
+                        them), then exit (v4.50)
+  --truth BATCH [ENTRY ...]
+                        v4.94: write the whole-entry ledger of audit truth
+                        pass BATCH (TA, TB, ...) over the ENTRY files that
+                        follow it
+  --truth-coverage BATCH
+                        v4.94: check truth-BATCH.claims.yaml answers every
+                        claim of truth-BATCH.ledger.yaml
+  --base REF            on updated entries keep only claims changed since git
+                        REF (default: work/<run-id>/base.sha, written in Phase
+                        0)

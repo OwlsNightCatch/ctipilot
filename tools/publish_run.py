@@ -24,12 +24,15 @@ fails. `--message-file F` replaces the generated commit message, and each
 `--trailer LINE` is appended after it (the attribution lines a harness asks
 for).
 
+`push` builds the whole site beside the gate (v4.157), and a build that
+fails commits nothing.
+
 The gate's warnings stop `push` too (exit 4, nothing committed): the
 zero-warning discipline has a fire fix every warning it caused before it
 commits. A warning the fire cannot fix (its own telemetry facts, which the
 audit settles) is accepted with `--accept-warnings`, after reading it.
 
-Exit codes: 0 done, 1 the gate or retro check failed (nothing committed:
+Exit codes: 0 done, 1 the gate, the site build or the retro check failed (nothing committed:
 fix and re-run), 2 usage or repository state, 3 committed but not pushed
 (re-run `push`, which skips the commit when nothing is staged), 4 the gate
 passes with warnings (nothing committed: fix them, or re-run with
@@ -41,13 +44,15 @@ import argparse
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
 FIXED_PATHS = ["entities/registry.yaml", "state/cves_seen.json", "state/source_health.json",
-               "state/coverage_backlog.md", "sources/sources.json", ".claude/memory"]
+               "state/coverage_backlog.md", "state/threat_map.json", "sources/sources.json",
+               ".claude/memory"]  # a path that does not exist yet is left out
 
 
 def sh(cmd: list[str], root: Path, capture: bool = True, timeout: int | None = None):
@@ -304,6 +309,49 @@ def gate_warnings(out: str) -> list[str]:
     return lines
 
 
+BUILD_MAX = 420   # seconds before a site build counts as hung, below the 600 s of the call that waits for it
+
+
+def start_build(root: Path):
+    """The site build over the whole store, started beside the gate (v4.157).
+    The gate runs site/test_build.py, which builds synthetic entries only, so
+    an entry that crashes the real build used to show first as a site that
+    stopped updating. One build takes about 110 s on one core, so it runs
+    side by side with the gate. None without a site/."""
+    if not (root / "site" / "build.py").is_file():
+        return None
+    log = tempfile.TemporaryFile(mode="w+", encoding="utf-8")
+    return subprocess.Popen([PY, "site/build.py"], cwd=root, stdout=log, stderr=subprocess.STDOUT,
+                            text=True), log, time.monotonic()
+
+
+def stop_build(build) -> None:
+    if build and build[0].poll() is None:
+        build[0].kill()
+        build[0].wait()
+
+
+def finish_build(build) -> tuple[int, str, list[str]]:
+    """(exit code, output, warning lines) of a started build."""
+    proc, log, t0 = build
+    try:
+        rc = proc.wait(timeout=max(1.0, BUILD_MAX - (time.monotonic() - t0)))
+    except subprocess.TimeoutExpired:
+        stop_build(build)
+        rc = 124
+    log.seek(0)
+    out = log.read()
+    warns, on = [], False
+    for ln in out.splitlines():  # site/build.py prints them as `  · ...` under one heading
+        if ln.startswith("SELF-CHECK WARNINGS"):
+            on = True
+        elif on and ln.startswith("  \u00b7 "):
+            warns.append(ln[4:].strip())
+        else:
+            on = False
+    return rc, out, warns
+
+
 def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: bool = False,
              trailers: list[str] | None = None, accept_warnings: bool = False) -> int:
     branch = _branch(root)
@@ -315,17 +363,36 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
         if rc.returncode != 0:
             print(f"push: retrospective check failed, nothing committed\n{_tail(rc.stdout + rc.stderr)}")
             return 1
-        gate = tool(root, "check_run.py", run_id)
+        build = start_build(root)
+        try:
+            gate = tool(root, "check_run.py", run_id)
+        except BaseException:
+            stop_build(build)
+            raise
         if gate.returncode != 0:
+            stop_build(build)
             print(f"push: gate exit {gate.returncode}, nothing committed\n{_tail(gate.stdout, 25)}")
             return 1
-        warns = gate_warnings(gate.stdout)
+        warns, broken = gate_warnings(gate.stdout), ""
+        if build:
+            rc_build, out, build_warns = finish_build(build)
+            if rc_build != 0:
+                # a warning, not a stop: a site defect the fire did not cause
+                # must never cost it its run record
+                broken = (f"python3 site/build.py ran past {BUILD_MAX} s and was stopped" if rc_build == 124
+                          else f"python3 site/build.py exit {rc_build}")
+                print(f"push: {broken}\n{_tail(out, 15)}")
+                warns.append(f"site build FAILED: {broken}. The site stops updating until it builds")
+            warns += [f"site build: {w[:300]}" for w in build_warns]
         if warns and not accept_warnings:
             print(f"push: the gate passes with {len(warns)} warning(s), nothing committed: fix what this "
                   "fire caused and re-run, or re-run with --accept-warnings for one it cannot fix")
             print("\n".join(f"  - {w}" for w in warns))
             return 4
-        print("push: retrospective and full gate pass"
+        if broken:
+            print(f"push: the site build failed ({broken}) and the commit goes ahead (--accept-warnings): "
+                  "say so in the notes, the site shows this run only once the build is fixed")
+        print("push: retrospective" + (", full gate and site build" if build and not broken else " and full gate") + " pass"
               + (f" ({len(warns)} warning(s) accepted: name them in the notes)" if warns else ""))
     try:
         _stage(root, run_id)

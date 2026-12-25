@@ -441,6 +441,21 @@ def open_since(rows: list[dict], older_than_days: int, today: datetime | None = 
     return [r for r in rows if r["decision"] is None and r["date"] < cutoff]
 
 
+DEFERRED_MAX_DAYS = 14
+
+
+def deferral(d: dict, today: datetime | None = None) -> str:
+    """How long ago a suggestion was deferred, and whether a decision is due.
+    18 of the 25 deferrals open on 2026-12-25 had outlived a whole audit
+    window, and six were already settled by a release."""
+    try:
+        at = datetime.fromisoformat(str(d.get("at"))[:10]).replace(tzinfo=timezone.utc)
+    except ValueError:
+        return "deferred, date unknown: DECISION DUE"
+    age = ((today or datetime.now(timezone.utc)) - at).days
+    return f"deferred {age} day(s) ago" + (": DECISION DUE" if age > DEFERRED_MAX_DAYS else "")
+
+
 def _line(r: dict) -> str:
     eff = r.get("effect")
     eff = ", ".join(eff) if isinstance(eff, list) else eff
@@ -511,6 +526,16 @@ def verifier_load(run_id: str, root: Path | None = None) -> dict | None:
     return {"iterations": max(iters), **counts}
 
 
+def first_pass_claims(run_id: str, root: Path | None = None) -> int:
+    """How many claims the fire's first verifier pass had in scope (its
+    scope.iter1*.yaml shards), 0 when none is on disk."""
+    ids: set[str] = set()
+    for path in ((root or ROOT) / "work" / run_id).glob("scope.iter1*.yaml"):
+        ids |= set(re.findall(r"""^\s*-\s*claim_id:\s*["']?([0-9a-f]{10})""",
+                              path.read_text(encoding="utf-8"), re.M))
+    return len(ids)
+
+
 # an agent whose context passed this without a compaction ran outside the
 # 400K autoCompactWindow of .claude/settings.json (agents peak near 300K under it)
 COMPACT_WINDOW_ALERT = 450_000
@@ -551,6 +576,9 @@ def cost_lines(since: str | None = None, root: Path | None = None) -> list[str]:
         if isinstance(cost, (int, float)) and n_new + n_upd:
             line += (f", {n_new} new + {n_upd} updated entries, "
                      f"${cost / (n_new + n_upd):.2f} an entry")
+            # an entry carries 10 to 21 claims, so the claim is the steadier unit
+            if n_claims := first_pass_claims(path.stem, root):
+                line += f", ${cost / n_claims:.2f} a first-pass claim ({n_claims})"
         elif isinstance(cost, (int, float)):
             line += ", no entry written or updated"
         vl = verifier_load(path.stem, root)
@@ -587,6 +615,10 @@ def cmd_digest(args) -> int:
         print(PROMPT_HEAD)
     print(f"## Suggestions ({args.status}, {len(rows)} across {len({r['retro'] for r in rows})} retro(s)"
           + (f", since {args.since}" if args.since else "") + ")\n")
+    ages = [deferral(r["decision"]) for r in rows if (r["decision"] or {}).get("status") == "deferred"]
+    if args.status == "deferred" and ages:
+        print(f"{sum('DUE' in a for a in ages)} of {len(ages)} deferred more than {DEFERRED_MAX_DAYS} days ago: "
+              "decide each again (adopted, rejected, duplicate, or deferred with a new condition).\n")
     for target, group in sorted(by_target.items(), key=lambda kv: (-len({r['retro'] for r in kv[1]}), kv[0])):
         n = len({r["retro"] for r in group})
         print(f"### {target}" + (f" (named by {n} retros)" if n > 1 else ""))
@@ -596,6 +628,8 @@ def cmd_digest(args) -> int:
             if d:
                 print(f"  decision: {d.get('status')} by {d.get('by')} {d.get('at')}"
                       + (f" ref {d['ref']}" if d.get("ref") else "") + f": {d.get('note')}")
+                if d.get("status") == "deferred":
+                    print(f"  {deferral(d)}")
         print()
     costs = cost_lines(args.since)
     if costs:

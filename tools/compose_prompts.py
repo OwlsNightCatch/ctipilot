@@ -23,8 +23,13 @@ Modes:
                 exit 3 on drift (CI signal), exit 2 on invalid config.
     --write     regenerate every block in place.
     --dump      print the parsed profile as JSON (consumed by
-                tools/check_brief.py's profile-aware checks).
+                tools/check_run.py's profile-aware checks).
     --selftest  run the embedded parser/renderer round-trip tests.
+
+Every mode but --selftest prints profile warnings on stderr: an unknown key,
+an expired scope rule, an attack surface nobody reviewed for 180 days. A
+warning never changes the exit code, because check_run.py loads the profile
+through --dump and a date must not stop publication.
 
 Stdlib-only by design (same constraint as site/build.py and the other
 tools/ scripts — the routine container guarantees nothing beyond stdlib).
@@ -41,12 +46,14 @@ import argparse
 import json
 import re
 import sys
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "config" / "org-profile.yaml"
 TAXONOMY_PATH = ROOT / "site" / "taxonomy.yaml"
+PRODUCT_CLASSES_PATH = ROOT / "site" / "product_classes.yaml"
 
 BEGIN_RE = re.compile(r"^<!--\s*ORG-PROFILE:BEGIN\s+(?P<name>[a-z-]+)\s*-->\s*$")
 END_RE = re.compile(r"^<!--\s*ORG-PROFILE:END\s+(?P<name>[a-z-]+)\s*-->\s*$")
@@ -73,6 +80,39 @@ TARGETS: list[tuple[str, list[str]]] = [
 
 ALLOWED_EXPOSURE = {"internet-facing", "internal", "endpoint", "cloud-saas", "ot"}
 ALLOWED_CRITICALITY = {"high", "medium", "low"}
+
+# scope_exclusions ("we do not run this") and attack_surface ("we run this").
+# Both ship empty. Only the organization fills them, never a scan or an agent.
+SCOPE_EFFECTS = {"drop", "brief"}
+SCOPE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
+SURFACE_REVIEW_DAYS = 180
+KNOWN_TOP_KEYS = {"profile_version", "organization", "watchlist", "scope_exclusions",
+                  "attack_surface", "vulnerability_triage", "classification",
+                  "national_certs", "policy_watch", "deployment"}
+SCOPE_RULE_KEYS = {"id", "name", "match", "effect", "reason", "added", "review_by"}
+SURFACE_KEYS = {
+    "": {"reviewed", "publish", "components", "suppliers", "services"},
+    "components": {"name", "vendor", "class", "exposure", "criticality", "notes"},
+    "suppliers": {"name", "relationship", "criticality", "notes"},
+    "services": {"name", "criticality", "depends_on", "notes"},
+}
+
+# When a scope rule never applies. One wording for the prompt blocks and for
+# tools/scope_rules.py. The tool can check the first one, the agent the rest.
+SCOPE_SAFEGUARDS = (
+    "The finding is `critical`, exploited or not, or it is `high` and its exploitation in the "
+    "wild is confirmed or suspected by the vendor, a national authority, CISA KEV, EUVD or a named lab.",
+    "It is a supply-chain compromise that reaches a component, supplier or service the "
+    "organization runs.",
+    "The campaign belongs to an actor that also targets the constituency, or a home-region "
+    "authority warns about it.",
+    "A published entry would otherwise say something false (exploitation status, fix, affected "
+    "versions). Update that entry.",
+)
+# The site renders prompts/cti-run.md under /about/. While
+# `attack_surface.publish` is false, it leaves out what stands between these.
+SURFACE_PRIVATE_BEGIN = "<!-- ATTACK-SURFACE:PRIVATE:BEGIN -->"
+SURFACE_PRIVATE_END = "<!-- ATTACK-SURFACE:PRIVATE:END -->"
 CATEGORY_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,15}$")
 
 
@@ -286,9 +326,217 @@ def _req_str(d: dict[str, Any], key: str, ctx: str, *, allow_empty: bool = False
     return v.strip() if not allow_empty else (v.strip() if isinstance(v, str) else "")
 
 
+def term_hit(term: str, text: str) -> bool:
+    """`term` stands in `text` as whole words, any case. A space in the term
+    also matches a hyphen or an underscore ("Proxmox VE", "proxmox-ve")."""
+    words = [re.escape(w) for w in re.split(r"[\s_-]+", term.strip()) if w]
+    if not words:
+        return False
+    return re.search(r"(?<![^\W_])" + r"[\s_-]+".join(words) + r"(?![^\W_])",
+                     text or "", re.I) is not None
+
+
+def _iso_date(d: dict[str, Any], key: str, ctx: str) -> date:
+    raw = _req_str(d, key, ctx)
+    try:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
+            raise ValueError
+        return date.fromisoformat(raw)
+    except ValueError:
+        raise ProfileError(f"{ctx}.{key} {raw!r} must be a date (YYYY-MM-DD)") from None
+
+
+def _one_of(d: dict[str, Any], key: str, allowed: set[str], ctx: str) -> str:
+    value = _req_str(d, key, ctx)
+    if value not in allowed:
+        raise ProfileError(f"{ctx}.{key} {value!r} not in {sorted(allowed)}")
+    return value
+
+
+def load_product_classes(path: Path | None = None) -> set[str] | None:
+    """The class ids of site/product_classes.yaml (the keys under its top-level
+    `classes:`), or None while the file does not exist."""
+    path = path or PRODUCT_CLASSES_PATH
+    if not path.exists():
+        return None
+    out: set[str] = set()
+    inside, indent = False, None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if not line.startswith(" "):
+            inside = re.match(r"^classes\s*:", line) is not None
+            continue
+        m = re.match(r"""^( +)["']?([A-Za-z0-9][\w-]*)["']?\s*:""", line)
+        if inside and m:
+            indent = len(m.group(1)) if indent is None else indent
+            if len(m.group(1)) == indent:
+                out.add(m.group(2))
+    return out
+
+
+def validate_scope_exclusions(raw: Any) -> list[dict[str, Any]]:
+    """Normalized `scope_exclusions` rules. An absent key means none. The dates
+    are checked against each other, never against today: an expired rule is a
+    warning (`profile_warnings`), not an error."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        raise ProfileError("scope_exclusions: must be a list (use `[]` for none)")
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for i, r in enumerate(raw):
+        ctx = f"scope_exclusions[{i}]"
+        if not isinstance(r, dict):
+            raise ProfileError(f"{ctx}: must be a mapping with "
+                               "id/name/match/effect/reason/added/review_by")
+        rid = _req_str(r, "id", ctx)
+        if not SCOPE_ID_RE.match(rid):
+            raise ProfileError(f"{ctx}.id {rid!r}: a lowercase slug of 2 to 40 characters")
+        if rid in seen:
+            raise ProfileError(f"{ctx}.id {rid!r}: duplicate rule id")
+        seen.add(rid)
+        terms = r.get("match")
+        if not isinstance(terms, list) or not terms or any(
+                not isinstance(t, str) or len(t.strip()) < 3 for t in terms):
+            raise ProfileError(f"{ctx}.match: must be a non-empty list of product terms of "
+                               "three characters or more")
+        added, review_by = _iso_date(r, "added", ctx), _iso_date(r, "review_by", ctx)
+        try:
+            latest = added.replace(year=added.year + 1)
+        except ValueError:                                   # added on 29 February
+            latest = date(added.year + 1, 2, 28)
+        if not added < review_by <= latest:
+            raise ProfileError(f"{ctx}.review_by {review_by} must lie after `added` ({added}) and "
+                               f"at most 12 months later ({latest})")
+        out.append({
+            "id": rid,
+            "name": _req_str(r, "name", ctx),
+            "match": [t.strip() for t in terms],
+            "effect": _one_of(r, "effect", SCOPE_EFFECTS, ctx),
+            "reason": _req_str(r, "reason", ctx),
+            "added": added.isoformat(),
+            "review_by": review_by.isoformat(),
+        })
+    return out
+
+
+def validate_attack_surface(raw: Any, classes: set[str] | None = None) -> dict[str, Any]:
+    """Normalized `attack_surface`. An absent key means empty. `classes` are
+    the known product class ids, None while site/product_classes.yaml does not
+    exist."""
+    raw = {} if raw is None else raw
+    if not isinstance(raw, dict):
+        raise ProfileError("attack_surface: must be a mapping")
+    lists: dict[str, list[dict[str, Any]]] = {}
+    for key in ("components", "suppliers", "services"):
+        rows = raw.get(key, [])
+        if not isinstance(rows, list) or any(not isinstance(r, dict) for r in rows):
+            raise ProfileError(f"attack_surface.{key}: must be a list of mappings "
+                               "(use `[]` for none)")
+        lists[key] = rows
+
+    def known_class(value: str, ctx: str) -> str:
+        if value and classes is not None and value not in classes:
+            raise ProfileError(f"{ctx} {value!r} is not a class of site/product_classes.yaml "
+                               f"({', '.join(sorted(classes))})")
+        return value
+
+    def text(row: dict[str, Any], key: str) -> str:
+        return str(row.get(key) or "").strip()
+
+    components = []
+    for i, c in enumerate(lists["components"]):
+        ctx = f"attack_surface.components[{i}]"
+        name, vendor, cls = text(c, "name"), text(c, "vendor"), text(c, "class")
+        if not name and not cls:
+            raise ProfileError(f"{ctx}: give a `class`, or a `name` with its `vendor`")
+        if bool(name) != bool(vendor):
+            raise ProfileError(f"{ctx}: `name` and `vendor` come together")
+        components.append({
+            "name": name, "vendor": vendor, "class": known_class(cls, f"{ctx}.class"),
+            "exposure": _one_of(c, "exposure", ALLOWED_EXPOSURE, ctx),
+            "criticality": _one_of(c, "criticality", ALLOWED_CRITICALITY, ctx),
+            "notes": text(c, "notes"),
+        })
+    suppliers = []
+    for i, r in enumerate(lists["suppliers"]):
+        ctx = f"attack_surface.suppliers[{i}]"
+        suppliers.append({
+            "name": _req_str(r, "name", ctx),
+            "relationship": _req_str(r, "relationship", ctx),
+            "criticality": _one_of(r, "criticality", ALLOWED_CRITICALITY, ctx),
+            "notes": text(r, "notes"),
+        })
+    services = []
+    for i, r in enumerate(lists["services"]):
+        ctx = f"attack_surface.services[{i}]"
+        deps = r.get("depends_on") or []
+        deps = deps.split(",") if isinstance(deps, str) else deps
+        services.append({
+            "name": _req_str(r, "name", ctx),
+            "criticality": _one_of(r, "criticality", ALLOWED_CRITICALITY, ctx),
+            "depends_on": [known_class(str(x).strip(), f"{ctx}.depends_on")
+                           for x in deps if str(x).strip()],
+            "notes": text(r, "notes"),
+        })
+    publish = str(raw.get("publish", "false")).strip().lower()
+    if publish not in ("true", "false"):
+        raise ProfileError(f"attack_surface.publish {publish!r} must be true or false")
+    if text(raw, "reviewed"):
+        reviewed = _iso_date(raw, "reviewed", "attack_surface").isoformat()
+    elif components or suppliers or services:
+        raise ProfileError("attack_surface.reviewed: give the date (YYYY-MM-DD) somebody last "
+                           "checked this block")
+    else:
+        reviewed = ""
+    return {"reviewed": reviewed, "publish": publish == "true", "components": components,
+            "suppliers": suppliers, "services": services}
+
+
+def scope_conflicts(rules: list[dict[str, Any]], products: list[dict[str, Any]],
+                    suppliers: list[dict[str, Any]]) -> list[str]:
+    """Every rule term that is also something the organization says it runs."""
+    here = [(p["name"], f"{p['vendor']} {p['name']}") for p in products]
+    here += [(s["name"], s["name"]) for s in suppliers]
+    return [f"scope_exclusions rule {r['id']!r} excludes {term!r}, but the profile lists "
+            f"{full!r} as in use"
+            for r in rules for term in r["match"] for name, full in here
+            if term_hit(term, full) or term_hit(name, term)]
+
+
+def profile_warnings(parsed: dict[str, Any], today: date | None = None) -> list[str]:
+    """What a valid profile should still tell its owner. Never an error."""
+    today = today or datetime.now(timezone.utc).date()
+    out = [f"unknown top-level key {k!r} is ignored (typo?)"
+           for k in parsed if k not in KNOWN_TOP_KEYS]
+    surface = parsed.get("attack_surface") or {}
+    rows = [(f"scope_exclusions[{i}]", r, SCOPE_RULE_KEYS)
+            for i, r in enumerate(parsed.get("scope_exclusions") or [])]
+    rows.append(("attack_surface", surface, SURFACE_KEYS[""]))
+    for key in ("components", "suppliers", "services"):
+        rows += [(f"attack_surface.{key}[{i}]", r, SURFACE_KEYS[key])
+                 for i, r in enumerate(surface.get(key) or [])]
+    for ctx, row, known in rows:
+        out += [f"{ctx}: unknown key {k!r} is ignored (typo?)" for k in row if k not in known]
+    for r in validate_scope_exclusions(parsed.get("scope_exclusions")):
+        if date.fromisoformat(r["review_by"]) < today:
+            out.append(f"scope rule {r['id']!r} expired on {r['review_by']} and is inactive: "
+                       "renew or remove it")
+    reviewed = str(surface.get("reviewed") or "").strip()
+    if reviewed and date.fromisoformat(reviewed) < today - timedelta(days=SURFACE_REVIEW_DAYS):
+        out.append(f"attack_surface was last reviewed on {reviewed}, more than "
+                   f"{SURFACE_REVIEW_DAYS} days ago")
+    return out
+
+
 def validate_profile(profile: dict[str, Any],
-                     taxonomy: dict[str, set[str]] | None = None) -> dict[str, Any]:
-    """Schema-validate the parsed profile; return a normalized copy."""
+                     taxonomy: dict[str, set[str]] | None = None,
+                     classes: set[str] | None = None) -> dict[str, Any]:
+    """Schema-validate the parsed profile; return a normalized copy. `classes`
+    defaults to the ids of site/product_classes.yaml when that file exists."""
+    if classes is None:
+        classes = load_product_classes()
     if taxonomy is None:
         taxonomy = _parse_taxonomy(TAXONOMY_PATH)
     sectors = taxonomy.get("sectors", set())
@@ -370,6 +618,24 @@ def validate_profile(profile: dict[str, Any],
     for i, topic in enumerate(interests):
         if not isinstance(topic, str) or not topic.strip():
             raise ProfileError(f"watchlist.interests[{i}]: must be a non-empty string")
+
+    # attack_surface is the newer form of the two watchlists. Its named
+    # components and its suppliers fill them, so every renderer keeps working.
+    surface = validate_attack_surface(profile.get("attack_surface"), classes)
+    surface_filled = bool(surface["components"] or surface["suppliers"] or surface["services"])
+    if surface_filled and (norm_products or norm_suppliers):
+        raise ProfileError(
+            "attack_surface and watchlist.products / watchlist.suppliers are both filled: move the "
+            "watchlist rows into attack_surface and leave both lists empty (`[]`)")
+    if surface_filled:
+        norm_products = [{k: c[k] for k in ("name", "vendor", "exposure", "criticality", "notes")}
+                         for c in surface["components"] if c["name"]]
+        norm_suppliers = [dict(r) for r in surface["suppliers"]]
+    scope = validate_scope_exclusions(profile.get("scope_exclusions"))
+    conflicts = scope_conflicts(scope, norm_products, norm_suppliers)
+    if conflicts:
+        raise ProfileError("; ".join(conflicts) + ". What runs here wins: remove the term from "
+                           "the rule, or the row from the profile")
 
     vt = profile.get("vulnerability_triage")
     if not isinstance(vt, dict):
@@ -501,6 +767,8 @@ def validate_profile(profile: dict[str, Any],
             "suppliers": norm_suppliers,
             "interests": [t.strip() for t in interests],
         },
+        "scope_exclusions": scope,
+        "attack_surface": surface,
         "vulnerability_triage": {
             "intro": str(vt.get("intro", "")).strip(),
             "default_category": default_category,
@@ -524,10 +792,20 @@ def validate_profile(profile: dict[str, Any],
 
 
 def load_profile(path: Path = CONFIG_PATH) -> dict[str, Any]:
+    return validate_profile(_parse_config(path))
+
+
+def _parse_config(path: Path) -> dict[str, Any]:
     if not path.exists():
         raise ProfileError(f"config not found at {path}")
-    parsed = parse_yaml_subset(path.read_text(encoding="utf-8"), source=str(path))
-    return validate_profile(parsed)
+    return parse_yaml_subset(path.read_text(encoding="utf-8"), source=str(path))
+
+
+def load_warnings(path: Path = CONFIG_PATH, today: date | None = None) -> list[str]:
+    """The warnings of a config. Raises like `load_profile` on an invalid one."""
+    parsed = _parse_config(path)
+    validate_profile(parsed)
+    return profile_warnings(parsed, today)
 
 
 # ---------------------------------------------------------------------------
@@ -630,6 +908,49 @@ def _render_interests(interests: list[str]) -> list[str]:
         return ["**Standing intelligence interests:** none configured."]
     out = ["**Standing intelligence interests:**", ""]
     out.extend(f"- {_flow(t)}" for t in interests)
+    return out
+
+
+def _render_surface(surface: dict[str, Any]) -> list[str]:
+    """What the watchlist tables cannot carry: classes without a named product
+    and services. Empty when neither exists."""
+    classes = [c for c in surface["components"] if not c["name"]]
+    out: list[str] = []
+    if classes:
+        out += ["**Product classes in use, no product named:** " + ", ".join(
+            f"{c['class']} ({c['exposure']}, {c['criticality']})" for c in classes)
+            + ". A finding in such a class gains relevance. It starts no sweep and is no "
+              "watchlist hit.", ""]
+    if surface["services"]:
+        out += ["**Services the organization runs:** " + "; ".join(
+            _flow(s["name"]) + f" ({s['criticality']}"
+            + (", depends on " + ", ".join(s["depends_on"]) if s["depends_on"] else "") + ")"
+            for s in surface["services"]) + ".", ""]
+    return out
+
+
+def _render_scope(rules: list[dict[str, Any]]) -> list[str]:
+    """The scope exclusions, or nothing without a rule. The text never depends
+    on today's date, or `--check` would report drift overnight."""
+    if not rules:
+        return []
+    n = len(rules)
+    out = [f"**Scope exclusions ({n} rule{'s' if n != 1 else ''}, stated by the organization, "
+           "never guessed).** It does not run these:", "",
+           "| Rule | Not in use here | Product terms | Effect | Review by |",
+           "|---|---|---|---|---|"]
+    out += [f"| {r['id']} | {_cell(r['name'])} | {_cell(', '.join(r['match']))} | {r['effect']} "
+            f"| {r['review_by']} |" for r in rules]
+    out += ["", "A rule applies only when every affected product of the finding is excluded. A "
+            "product in no list is unknown, never excluded. No rule applies, and the finding goes "
+            "through the normal gate, when one of these holds:"]
+    out += [f"{i}. {t}" for i, t in enumerate(SCOPE_SAFEGUARDS, 1)]
+    out += ["", "Otherwise `drop` means no entry, and `brief` means at most two sentences of "
+            "analysis plus the labelled lines the gate requires, at the priority the facts "
+            "support. Never lower a priority to make a rule fit. A rule past its review date is "
+            "inactive. Before a drop, check once for exploitation. Log it as `borderline-drop: "
+            "<title> — scope:<rule-id>, <what you checked for exploitation>. Reopen on "
+            "exploitation, or when a product in use is affected.`", ""]
     return out
 
 
@@ -744,12 +1065,24 @@ def _render_org_data(profile: dict[str, Any], ratings: bool = True) -> str:
     lines: list[str] = [GENERATED_NOTE, head, "",
                         f"**Constituency:** {_flow(org['description'])}", "",
                         dep_line, ""]
+    surface = profile["attack_surface"]
+    private = not surface["publish"] and any(
+        surface[k] for k in ("components", "suppliers", "services"))
+    if private:
+        lines += [SURFACE_PRIVATE_BEGIN,
+                  "**Private attack surface:** the tables and lines up to the end marker describe "
+                  "what the organization runs. Never repeat that it runs one of them in an entry, "
+                  "a run record or a retro.", ""]
     lines.extend(_render_products(wl["products"]))
     lines.append("")
     lines.extend(_render_suppliers(wl["suppliers"]))
     lines.append("")
+    lines.extend(_render_surface(surface))
+    if private:
+        lines += [SURFACE_PRIVATE_END, ""]
     lines.extend(_render_interests(wl["interests"]))
     lines.append("")
+    lines.extend(_render_scope(profile["scope_exclusions"]))
     if not ratings:
         lines.append("**Ratings:** the composer rates every entry (the Admiralty classification and "
                      "any triage scheme). Your findings carry what it rates from: who published "
@@ -816,6 +1149,15 @@ def _render_verify_context(profile: dict[str, Any]) -> str:
         lines.append("**Watchlists:** none configured — `watchlist_hit: true` and the "
                      "`watchlist` tag should not appear on any entry; flag any use (F16).")
     lines.append("")
+    if profile["scope_exclusions"]:
+        lines.append("**Scope exclusions:** configured ("
+                     + "; ".join(f"{r['id']}: {_flow(r['name'])}, {r['effect']}"
+                                 for r in profile["scope_exclusions"])
+                     + "). A missing entry on an excluded product is not a finding. An entry whose "
+                       "only affected products fall under a `drop` rule, with no safeguard "
+                       "(`critical`, `high` with confirmed or suspected exploitation, supply chain into the estate, an actor "
+                       "that targets the constituency), is an advisory finding.")
+        lines.append("")
     if vt["categories"]:
         lines.append(f"**Org-triage scheme (configured, short name `{org['short_name']}`):**")
         lines.append("")
@@ -1258,6 +1600,128 @@ def selftest() -> int:
     vb2 = render_blocks(validate_profile(variant2, tax))
     check("DISABLED" in vb2["org-certs"], "explicit empty national_certs disables carve-out")
 
+    # 4c. scope_exclusions and attack_surface: empty by default, rendered only
+    # when filled, dates never an error.
+    CLASSES = {"network-edge", "virtualization", "web-cms", "identity"}
+
+    def rejected(change, needle: str, label: str, classes: set[str] = CLASSES) -> None:
+        doc = _copy.deepcopy(parsed)
+        change(doc)
+        try:
+            validate_profile(doc, tax, classes)
+            check(False, label)
+        except ProfileError as e:
+            check(needle in str(e), label)
+
+    RULE = {"id": "no-mainframe", "name": "Mainframe platforms",
+            "match": ["Example Mainframe", "ExampleOS"], "effect": "drop",
+            "reason": "no mainframe since 2020", "added": "2026-01-10", "review_by": "2026-07-10"}
+
+    def rule_doc(**over) -> dict[str, Any]:
+        doc = _copy.deepcopy(parsed)
+        doc["scope_exclusions"] = [{**RULE, **over}]
+        return doc
+
+    check(profile["scope_exclusions"] == []
+          and profile["attack_surface"] == {"reviewed": "", "publish": False, "components": [],
+                                            "suppliers": [], "services": []},
+          "absent scope_exclusions and attack_surface mean empty")
+    empty = _copy.deepcopy(parsed)
+    empty["scope_exclusions"] = []
+    empty["attack_surface"] = {"reviewed": "", "publish": "false", "components": [],
+                               "suppliers": [], "services": []}
+    check(render_blocks(validate_profile(empty, tax)) == blocks_a,
+          "empty blocks render byte-identical to absent ones")
+    rb = render_blocks(validate_profile(rule_doc(), tax))
+    check(all("no-mainframe" in rb[b] for b in ("org-data", "research-org", "verify-context"))
+          and all(t in rb["org-data"] for t in SCOPE_SAFEGUARDS)
+          and "scope:<rule-id>" in rb["research-org"],
+          "a rule renders with its safeguards and the drop format")
+    check({b for b in rb if rb[b] != blocks_a[b]} == {"org-data", "research-org", "verify-context"},
+          "a rule changes no other block")
+    old = rule_doc()
+    check(any("expired" in w for w in profile_warnings(old, date(2026, 7, 11)))
+          and not any("expired" in w for w in profile_warnings(old, date(2026, 7, 10)))
+          and validate_profile(old, tax)["scope_exclusions"][0]["review_by"] == "2026-07-10",
+          "an expired rule warns and still validates")
+    typo = _copy.deepcopy(parsed)
+    typo["scope_exclusion"] = []
+    check(any("'scope_exclusion'" in w for w in profile_warnings(typo)),
+          "an unknown top-level key warns")
+    check(any("unknown key 'dimension'" in w
+              for w in profile_warnings(rule_doc(dimension="technology"), date(2026, 2, 1))),
+          "an unknown rule key warns")
+    for over, needle in (({"id": "No Mainframe"}, "slug"), ({"effect": "lower"}, "effect"),
+                         ({"name": ""}, "name"), ({"reason": " "}, "reason"),
+                         ({"match": []}, "match"), ({"match": ["VM"]}, "three characters"),
+                         ({"added": "10.01.2026"}, "must be a date"),
+                         ({"review_by": "2026-01-10"}, "after"),
+                         ({"review_by": "2027-01-11"}, "12 months")):
+        rejected(lambda d, o=over: d.update(rule_doc(**o)), needle,
+                 f"rule with {next(iter(over))}={next(iter(over.values()))!r} rejected")
+    rejected(lambda d: d.update(scope_exclusions=[RULE, RULE]), "duplicate", "duplicate rule id rejected")
+    for term in ("FortiGate", "Fortinet", "Windows Server 2012", "Example AG"):
+        rejected(lambda d, t=term: d.update(rule_doc(match=[t])), "What runs here wins",
+                 f"excluding {term!r} conflicts with the watchlist")
+
+    SURFACE = {"reviewed": "2026-01-10", "publish": "false",
+               "components": [{"class": "network-edge", "exposure": "internet-facing",
+                               "criticality": "high"},
+                              {"class": "virtualization", "name": "Example Hypervisor",
+                               "vendor": "Example Vendor", "exposure": "internal",
+                               "criticality": "high", "notes": "two sites"}],
+               "suppliers": [{"name": "Example Hosting AG", "relationship": "MSP",
+                              "criticality": "high"}],
+               "services": [{"name": "citizen portal", "criticality": "high",
+                             "depends_on": "web-cms, identity"}]}
+    def surface_doc(**over) -> dict[str, Any]:
+        doc = _copy.deepcopy(parsed)
+        doc["watchlist"].update(products=[], suppliers=[])
+        doc["attack_surface"] = {**_copy.deepcopy(SURFACE), **over}
+        return doc
+
+    sp = validate_profile(surface_doc(), tax, CLASSES)
+    check([p["name"] for p in sp["watchlist"]["products"]] == ["Example Hypervisor"]
+          and sp["watchlist"]["suppliers"][0]["name"] == "Example Hosting AG"
+          and sp["watchlist"]["interests"] == ["test topic"]
+          and sp["attack_surface"]["services"][0]["depends_on"] == ["web-cms", "identity"],
+          "named components and suppliers fill the watchlist")
+    sb = render_blocks(sp)
+    inner = sb["org-data"].split(SURFACE_PRIVATE_BEGIN)[1].split(SURFACE_PRIVATE_END)[0]
+    outer = sb["org-data"].replace(inner, "")
+    check(all(v in inner and v not in outer for v in
+              ("Example Hypervisor", "Example Hosting AG", "network-edge", "citizen portal")),
+          "an unpublished surface renders between the private markers only")
+    check(SURFACE_PRIVATE_BEGIN not in render_blocks(
+              validate_profile(surface_doc(publish="true"), tax, CLASSES))["org-data"],
+          "a published surface renders without the markers")
+    rejected(lambda d: d.update(attack_surface=SURFACE), "both filled",
+             "watchlist and attack_surface both filled rejected")
+    rejected(lambda d: d.update(surface_doc()), "product_classes.yaml",
+             "unknown product class rejected", {"identity"})
+    rejected(lambda d: d.update(surface_doc(reviewed="")), "reviewed",
+             "a filled surface needs a review date")
+    rejected(lambda d: d.update(surface_doc(publish="maybe")), "publish", "publish is true or false")
+    rejected(lambda d: d.update(surface_doc(components=[
+        {"name": "Example Hypervisor", "exposure": "internal", "criticality": "high"}])),
+        "come together", "a component name needs its vendor")
+    rejected(lambda d: d.update(surface_doc(), scope_exclusions=[{**RULE, "match": ["Example Hypervisor"]}]),
+             "What runs here wins", "excluding a component in use conflicts")
+    check(any("last reviewed" in w for w in profile_warnings(surface_doc(), date(2026, 7, 20)))
+          and not profile_warnings(surface_doc(), date(2026, 7, 1)),
+          "an attack surface not reviewed for 180 days warns")
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        f = Path(td) / "product_classes.yaml"
+        check(load_product_classes(f) is None, "no class file means classes are unchecked")
+        f.write_text("# c\nversion: 1\nclasses:\n  network-edge:\n    label: \"Edge\"\n"
+                     "    patterns:\n      - \"vpn\"\n  web-cms:\n    label: \"CMS\"\nother:\n  x: 1\n",
+                     encoding="utf-8")
+        check(load_product_classes(f) == {"network-edge", "web-cms"}, "class ids read from the file")
+    check(term_hit("CAREL", "Carel PlantVisor") and not term_hit("carel", "careless")
+          and term_hit("Proxmox VE", "proxmox-ve 9") and not term_hit("cPanel", "xcPanel"),
+          "terms match whole words")
+
     # 5. Block replacement: idempotent, preserves surroundings, catches drift.
     doc = ("before\n"
            "<!-- ORG-PROFILE:BEGIN org-data -->\n"
@@ -1315,6 +1779,8 @@ def main() -> int:
         return selftest()
 
     try:
+        for w in load_warnings():
+            print(f"compose_prompts: WARNING: {w}", file=sys.stderr)
         if args.dump:
             print(json.dumps(load_profile(), indent=2, ensure_ascii=False))
             return 0

@@ -357,8 +357,54 @@ def test_amend_own_record_only():
         assert s.entry()["updates"][-1]["fields"] == ["summary"]
         _raises(lambda: er.amend(s.dir, s.id, "2026-01-01T0000Z-intel", "x", None, None,
                                  check_published=False), "carries no record")
-        _raises(lambda: er.amend(s.dir, s.id, RUN, None, None, None, check_published=False),
-                "nothing to amend")
+        er.amend(s.dir, s.id, RUN, None, None, None, check_published=False)
+        assert s.entry()["updates"][-1]["summary"].strip() == "Delta."  # no option: taken from the section
+    finally:
+        s.close()
+
+
+def test_a_section_gives_the_record_its_summary():
+    sec = ("**CISA** listed `CVE-2026-1` on 2026-05-14, e.g. for the U.S. agencies ([CISA, 2026-05-14]"
+           "(https://example.org/k(1)); [Vendor, 2026-05-14](https://example.org/a)). The [bulletin]"
+           "(https://example.org/b) has no fix.\n\nMore.")
+    want = "CISA listed CVE-2026-1 on 2026-05-14, e.g. for the U.S. agencies."
+    assert er.section_summary(sec) == want, er.section_summary(sec)
+    assert er.section_summary("Fixes Microsoft .NET 8 .") == "Fixes Microsoft .NET 8."
+    assert er.section_summary("### Head\n\n- One [bulletin](https://example.org/b) line") == "One bulletin line"
+    _raises(lambda: er.section_summary("| a |"), "no sentence")
+    s = Store(UPDATED)
+    try:
+        # the exact call cti-run.md § Updating an existing entry step 4 names
+        f = s.dir / "sec.md"
+        f.write_text(sec, encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert er.main(["--root", str(s.dir), "add", s.id, "update", "--run-id", RUN, "--fields", "cves,body",
+                            "--section-file", str(f)]) == 0
+        assert s.entry()["updates"][-1]["summary"].strip() == want
+        # apply rewrites the sentence: a derived summary follows it, a given one stays
+        out = er.apply_batch(s.dir, RUN, f"=== entry {s.id}\n--- replace\nlisted `CVE-2026-1`\n--- with\nadded `CVE-2026-1`\n",
+                             check_published=False)
+        assert s.entry()["updates"][-1]["summary"].strip() == want.replace("listed", "added"), out
+        assert "summary taken from the section" in out[0], out
+        er.amend(s.dir, s.id, RUN, "By hand.", None, None, check_published=False)
+        er.apply_batch(s.dir, RUN, f"=== entry {s.id}\n--- replace\nadded `CVE\n--- with\nput `CVE\n", check_published=False)
+        assert s.entry()["updates"][-1]["summary"].strip() == "By hand."
+        er.apply_batch(s.dir, RUN, f"=== entry {s.id}\n--- section\nWhole new text. More.\n", check_published=False)
+        assert s.entry()["updates"][-1]["summary"].strip() == "Whole new text."
+    finally:
+        s.close()
+    s = Store(FRESH)
+    try:
+        er.apply_batch(s.dir, RUN, f"=== entry {s.id}\ntype: update\n--- section\nIt is exploited. More.\n",
+                       check_published=False)
+        assert s.entry()["updates"][-1]["summary"].strip() == "It is exploited."
+    finally:
+        s.close()
+    s = Store(UPDATED)
+    try:
+        _raises(lambda: er.add(s.dir, s.id, "improvement", RUN, ["tags"], None, None, True), "no section to take")
+        er.add(s.dir, s.id, "improvement", RUN, ["tags"], "Tag added.", None, True)
+        _raises(lambda: er.amend(s.dir, s.id, RUN, None, None, None, check_published=False), "nothing to amend")
     finally:
         s.close()
 

@@ -1,0 +1,26 @@
+# Cold review of the platform review's diff
+
+You review a finished change set cold. Repo root `/home/user/ctipilot`, branch `claude/adoring-knuth-h0bxac`, base commit `d6589159`. Nothing is committed yet: the change is the working tree. Your report file is `work/platform-review-2026-12-25/impl/R.md`. You edit no file other than that report.
+
+**What to read.** `git status --short` and `git diff --stat` first. Then the diff file by file (`git diff -- <path>`, and new untracked files whole, by section where they are long): `tools/`, `site/`, `prompts/`, `.claude/agents/`, `.claude/memory/`, `.claude/rules/`, `config/`, `docs/`, `state/`, `README.md`. Skip `work/`. The rules to review against: `CLAUDE.md` (hard rules, self-evolution invariants, zero-warning discipline), `.claude/rules/prompt-editing.md`, and these review rules:
+- Hard invariants may get cheaper or sharper, never weaker: AI-content transparency, no IOCs, two-source verification, English output, feature-branch publishing, the mechanical gate, the verifier loop, the entry lifecycle, the entity registry, relevance discipline, run records and retros, memory commits.
+- No tool scans, probes or enumerates an organization. Organization facts come only from `config/org-profile.yaml`. New profile blocks ship empty and the shipped profile names no real organization's systems. With the empty default the composed prompts are unchanged by the profile.
+- A scope exclusion never applies to a critical item, nor to a high item confirmed or suspected exploited. The threat map ranks and never excludes: no code path lets a map rank drop or demote an item.
+- No past content reworked: no change under `entries/`, `runs/`, and under `retros/` only the disposition fields `tools/retro.py dispose` writes.
+- Models named by family alias, never a dated id. No dependency beyond the stdlib and what `.claude/hooks/setup-deps.sh` installs. No secrets.
+- A new gate warning must not fire on past runs (zero-warning discipline): new checks are run-scoped from v4.157.
+- Prompt text: an added rule should replace text, not pile on. Flag contradictions between files, commands that do not exist, and instructions an unattended fire could not follow.
+
+**What to look for, in this order.** (1) Correctness bugs: logic errors, wrong edge cases (empty profile, missing `state/threat_map.json`, expired rule, a fire with zero entries, a first fire after the change), exceptions an unattended fire would hit, a tool whose failure would stop a fire from writing its run record. (2) Rule breaks from the list above. (3) Mismatches between a prompt's instruction and the tool's real behaviour or flags: run `--help` and try the documented commands read-only with a scratch run id such as `2026-12-25T1400Z-replay` (never a past fire's id, and delete `work/<that id>/` afterwards). (4) Tests that do not test what they claim. (5) Text for the operator with em dashes or semicolons in new CHANGELOG body, docs or reports. Do not report style preferences.
+
+Run what helps you judge: single test suites, `python3 tools/compose_prompts.py --check`, `python3 tools/scope_rules.py check`, `python3 tools/threat_map.py build`. Blank the reader keys first: `export JINA_API_KEYS= JINA_API_KEY=`. Do not run `python3 tools/check_run.py --all` or the full site build: a gate agent does.
+
+Keep each tool output small. Use narrow search terms and print only the few lines or the one section you need. Widen only if the first look misses. When several tool calls do not depend on each other, make them in one message.
+
+**Output.** The report lists every defect with `path:line`, what is wrong, how you confirmed it (command and output line), a severity (blocker: breaks a fire, a rule or the gate. major: wrong behaviour. minor), and the smallest fix. Return at most 25 lines: defects ranked by severity, each with `path:line` and its fix, then one line on what you checked and found sound, and one on what you could not check.
+
+**Two points the commander wants judged specifically.**
+1. `prompts/cti-run.md` Phase 2 item 8 gained a drop-reason rule (a drop of a flaw an unauthenticated attacker reaches over the network on an edge, mail, identity or management product names the precondition that stops it, and passes the gate where none can be named), with a matching sentence in `.claude/agents/cti-research.md` § Your slice and the S1 mission in `prompts/research-missions.md`. Is it consistent with PD-11 (b) as written in the same file, or do the two now say different things about an unexploited high-CVSS flaw? It must sharpen the existing rule, not widen the inclusion gate or inflate volume. Evidence for the rule: `work/platform-review-2026-12-25/lanes/L5.md` finding 2.
+2. The restating sheet (`claim_ledger.py <run-id> --sheet`) replaced the hedge list in Phase 5.7. Does a fire following the prompt literally produce and read the sheet at the right moment, and does `fire_review.py` find the trial fires?
+
+**Timing note.** An integration agent is writing the version banners (v4.157) and the head entry of `prompts/CHANGELOG.md` and running `tools/retro.py dispose` while you review. Review those three last, and if the CHANGELOG entry is not there yet when you finish, say so instead of waiting.

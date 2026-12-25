@@ -476,8 +476,12 @@ def watched_pages(now: datetime, days: int) -> tuple[dict, set]:
     place (`watched`) cited by an entry whose latest activity (updated_at,
     else discovered_at) is within DAYS or that still marks a CVE `no-patch`
     (any age, v4.88), plus every first-party page an active `incident` entry
-    cites."""
-    from content_model import load_entry  # site/content_model.py
+    cites, plus every page on the vendor's own site an active critical or high
+    entry cites. The last group follows the host and no path shape: on
+    2026-12-25 the critical SEPPmail entry cited the vendor's status incident,
+    its GINA notice and its revision history, no pattern knew one of the three,
+    and the note that only hotfix 15.1.2.2 closes the flaw reached no fire."""
+    from content_model import entry_product_keys, load_entry  # site/content_model.py
     cutoff = now - timedelta(days=days)
     pages: dict = {}
     victim: set = set()
@@ -495,6 +499,8 @@ def watched_pages(now: datetime, days: int) -> tuple[dict, set]:
         eid = fm.get("id") or path.stem
         toks = (victim_tokens(fm.get("entities"))
                 if active and fm.get("kind") == "incident" else set())
+        vendor = (victim_tokens(list(fm.get("entities") or []) + entry_product_keys(fm))
+                  if active and fm.get("priority") in ("critical", "high") else set())
         for s in fm.get("sources") or []:
             url = s.get("url") if isinstance(s, dict) else s
             if not (isinstance(url, str) and url.startswith("http")):
@@ -503,6 +509,8 @@ def watched_pages(now: datetime, days: int) -> tuple[dict, set]:
                 pass
             elif toks and first_party(url, toks) and not url.lower().split("?")[0].endswith(".pdf"):
                 victim.add(url)
+            elif vendor and first_party(url, vendor) and not url.lower().split("?")[0].endswith(".pdf"):
+                pass
             else:
                 continue
             ids = pages.setdefault(url, [])
@@ -754,12 +762,12 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
             unchanged += 1
             unchanged_victim += url in victim
             continue
-        if url in victim and all(nav_line(x) for x in d["added"]) and d["removed"] <= len(d["added"]):
-            # v4.87: a victim's own page (a vendor download page, a newsroom)
+        if not watched(url) and all(nav_line(x) for x in d["added"]) and d["removed"] <= len(d["added"]):
+            # v4.87: a victim's or vendor's own page (a vendor download page, a newsroom)
             # whose link grid or footer moved: no statement changed (2026-12-06
             # dry run: softwareok.com +3/-3, a rotating program list).
             unchanged += 1
-            unchanged_victim += 1
+            unchanged_victim += url in victim
             continue
         if transport_switched(old, text) or (
                 d["overlap"] < RERENDER_OVERLAP and len((old.get("lines") or "").split()) >= RERENDER_MIN_LINES):
@@ -902,6 +910,8 @@ def render(doc: dict, victim: bool = False) -> str:
         "its own reason (v4.148: the 2026-12-18 and 12-19 fires dropped Cisco ASA v1.1, Siemens SSA-810379 "
         "V1.2 and a Barracuda revision in a lumped list, and each had added a product, a configuration or a "
         "changed fix the entries lacked): name the line you checked and where the entry already says it. "
+        "A fix counts as already in the entry only when the entry carries its condition too (a paid subscription, "
+        "an edition, a branch, a configuration), not only the fixed version. "
         "Navigation, styling and re-dated boilerplate are dropped. Removed lines are counted, never "
         "stored (a snapshot keeps line hashes only, so no file holds the old text): compare the added "
         "lines with the entry's own wording, and `--grep` the cached page for the rest "

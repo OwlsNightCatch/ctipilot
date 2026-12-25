@@ -12,7 +12,7 @@ improvements, build/site upgrades — without touching its customizations.
 
 | Config | Owns | Consumed by |
 |---|---|---|
-| [`config/org-profile.yaml`](../config/org-profile.yaml) | The **intelligence lens**: org name, sector, home region, constituency, audience register, product/supplier watchlists, org-triage scheme, the NATO Admiralty classification scheme + triage-kind split, national-CERT carve-out list, policy/regulatory watch, deployment site URL | `tools/compose_prompts.py` → rendered into the `ORG-PROFILE` managed blocks of the intel-run master prompt (`prompts/cti-run.md` — mission, org data, and the `org-policy-watch` block that tasks the S2 worker), `prompts/verification.md`, and both agent definitions (`cti-research`, `cti-verification`). `site/build.py` additionally reads the `classification:` block at build time so the rating badges, tooltips and the entry-detail assessment panel always describe the same scheme the agents were instructed to assess (NATO doctrine fallback when the profile is absent) |
+| [`config/org-profile.yaml`](../config/org-profile.yaml) | The **intelligence lens**: org name, sector, home region, constituency, audience register, product/supplier watchlists, `attack_surface` ("we run this") and `scope_exclusions` ("we do not run this"), org-triage scheme, the NATO Admiralty classification scheme + triage-kind split, national-CERT carve-out list, policy/regulatory watch, deployment site URL | `tools/compose_prompts.py` → rendered into the `ORG-PROFILE` managed blocks of the intel-run master prompt (`prompts/cti-run.md` — mission, org data, and the `org-policy-watch` block that tasks the S2 worker), `prompts/verification.md`, and both agent definitions (`cti-research`, `cti-verification`). `site/build.py` additionally reads the `classification:` block at build time so the rating badges, tooltips and the entry-detail assessment panel always describe the same scheme the agents were instructed to assess (NATO doctrine fallback when the profile is absent) |
 | [`config/branding.yaml`](../config/branding.yaml) | The **published site**: name, wordmark, taglines, footer copy, logos, favicon, theme colors, fonts, chart palettes, RSS feed identity, sector feed slices, trend cohorts, analytics | `site/build.py` (via `site/branding_config.py`) at build time |
 
 Plus one asset directory:
@@ -39,8 +39,8 @@ touches only these config files — never code, never the prompts.
 
 A fork edits ONLY these (the "downstream-owned" set):
 
-- `config/org-profile.yaml` — your org, sector, region, watchlists, triage,
-  trusted CERTs, policy watch.
+- `config/org-profile.yaml` — your org, sector, region, watchlists, attack
+  surface, scope exclusions, triage, trusted CERTs, policy watch.
 - `config/branding.yaml` — your name, colors, fonts, logos, feeds, analytics.
 - `site/branding/*` — your logo/favicon/font files and `custom.css`.
 - `CNAME` — your custom domain (or delete it for `<org>.github.io/<repo>`).
@@ -119,6 +119,8 @@ Everything lives in `config/org-profile.yaml`:
   from `site/taxonomy.yaml`), home region, region focus, constituency
   description, audience register.
 - `watchlist:` — your estate products, suppliers, standing interests.
+- `attack_surface:` and `scope_exclusions:`: what you run and what you do
+  not run. Optional, both ship empty. See the next recipe.
 - `vulnerability_triage:` — your patch-priority scheme; every vulnerability
   entry then carries a structured `org_triage: {category, rationale}`
   frontmatter block in your scheme.
@@ -146,6 +148,117 @@ uuid5 namespace behind every exported STIX id; empty derives it from
 then survive a later domain move, whereas changing the namespace (or the
 derived URL) re-mints every object id for downstream consumers.
 `publisher_name` names the STIX identity SDO (empty → `site.name`).
+
+### Say what you run and what you do not run
+
+Two optional blocks in `config/org-profile.yaml`. Only you fill them. **No tool
+in this repository scans, probes or enumerates an organization, and no agent
+adds a row.** Both ship empty, and while they are empty the prompts do not
+change by a byte.
+
+- A product in neither block is **unknown, never excluded**. It goes through
+  the normal relevance gate.
+- A term in both blocks is an error. What you run wins: remove the exclusion.
+- An unknown key prints a warning, so a typo cannot switch a block off unseen.
+
+`attack_surface` says "we run this":
+
+```yaml
+attack_surface:
+  reviewed: "2026-12-25"
+  publish: false
+  components:
+    - class: "network-edge"
+      exposure: "internet-facing"
+      criticality: "high"
+    - class: "virtualization"
+      name: "Example Hypervisor"
+      vendor: "Example Vendor"
+      exposure: "internal"
+      criticality: "high"
+      notes: "two data centres"
+  suppliers:
+    - name: "Example Hosting AG"
+      relationship: "managed service provider"
+      criticality: "high"
+  services:
+    - name: "citizen portal"
+      criticality: "high"
+      depends_on: "web-cms, identity"
+```
+
+- A component with a class alone starts no sweep. It only gains weight on the
+  threat map. A named component is also swept every fire.
+- A component needs a `class`, or a `name` with its `vendor`. `class` and
+  `depends_on` take class ids of `site/product_classes.yaml`. `exposure` and
+  `criticality` take the watchlist values.
+- Named components and suppliers feed the two watchlist sweeps. The older
+  `watchlist.products` and `watchlist.suppliers` still work. Fill one form,
+  not both. `watchlist.interests` stays where it is.
+- `reviewed` is required once the block has a row. After 180 days the composer
+  prints a warning.
+- `publish: false` is the default and keeps the values off the site. The
+  config and the composed prompts in the repository still carry them, so a
+  real estate belongs in a **private** repository
+  ([docs/private-deployment.md](private-deployment.md)).
+
+`scope_exclusions` says "we do not run this", for technologies only. There are
+no theme, region or sector rules, because the relevance gate covers those:
+
+```yaml
+scope_exclusions:
+  - id: "no-mainframe"
+    name: "Mainframe platforms and their middleware"
+    match:
+      - "Example Mainframe OS"
+      - "Example Transaction Server"
+    effect: "drop"
+    reason: "No mainframe in the estate, confirmed by the platform team"
+    added: "2026-12-25"
+    review_by: "2027-06-25"
+  - id: "no-shop-software"
+    name: "Web shop platforms"
+    match:
+      - "Example Shop"
+    effect: "brief"
+    reason: "No web shop, but partner sites run them"
+    added: "2026-12-25"
+    review_by: "2027-06-25"
+```
+
+- `drop` means no entry and one logged line,
+  `borderline-drop: <title> — scope:<rule-id>, …`. `brief` means at most two
+  sentences of analysis plus the labelled lines. No rule lowers a priority.
+- `match` terms match whole words in any case, three characters or more.
+  A rule covers a finding only when **every** affected product is excluded.
+  A flaw in the excluded product and in one other product stays in.
+- The tools mark, the agent decides. No rule applies to:
+  1. a `critical` finding, exploited or not, and a `high` finding with
+     confirmed or suspected exploitation in the wild,
+  2. a supply-chain compromise that reaches something you run,
+  3. a campaign by an actor that also targets your constituency,
+  4. a published entry that would otherwise say something false.
+- `review_by` lies at most 12 months after `added`. The rule is active through
+  that day. After it the rule is inactive and the composer warns. An expired
+  rule never fails validation, so a date cannot stop publication.
+- The rules stand in the composed prompts, the site renders
+  `prompts/cti-run.md` under `/about/`, and a logged drop names its rule in a
+  public run record. On a public deployment every rule is a public statement.
+  Keep rules about a real estate in a private fork.
+
+See what a rule would have hidden before you add it. Put it into a file with a
+top-level `scope_exclusions:` list and replay it over past fires:
+
+```bash
+python3 tools/scope_rules.py replay --since 2026-12-01 --rules-file my-rules.yaml
+python3 tools/scope_rules.py match "Example Transaction Server"
+python3 tools/scope_rules.py check
+```
+
+`replay` reads past findings, entries and verifier claims and writes nothing.
+It lists every entry the rules would have removed and every one the first
+safeguard keeps. Then copy the rules into the profile and run
+`python3 tools/compose_prompts.py --write`.
 
 ### Custom domain / hosting
 

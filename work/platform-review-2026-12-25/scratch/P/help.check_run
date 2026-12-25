@@ -1,0 +1,46 @@
+usage: check_run.py [-h] [--all] [--no-build-tests] [--no-link-check]
+                    [--verbose] [--fast] [--root PATH]
+                    [--page-checks-since YYYY-MM-DD[THH:MMZ]] [--pre-verify]
+                    [run_id]
+
+tools/check_run.py — the v3 mechanical self-check gate.
+
+positional arguments:
+  run_id                run id (e.g. 2026-07-03T0412Z-intel); defaults to the
+                        latest run record by `started`
+
+options:
+  -h, --help            show this help message and exit
+  --all                 validate the whole content store (every entry +
+                        registry + every run record; skips liveness,
+                        composition report and per-run strict checks on
+                        migrated records)
+  --no-build-tests      skip running site/test_build.py
+  --no-link-check       skip the live HEAD/GET check on every source URL
+                        (offline runs)
+  --verbose             print every PASS line, section and acknowledged
+                        warning too (the console otherwise shows only what
+                        needs action plus the summary; work/<run-id>/gate.log
+                        keeps everything in run scope)
+  --fast                the in-loop gate: no build/tool test suites, no live
+                        URL check, and the page checks read only the per-run
+                        body cache (never fetch). Use between fix iterations;
+                        run the full gate (no flag) once before commit
+  --root PATH           resolve entries/, runs/ and entities/registry.yaml
+                        under PATH instead of the repo root (self-test
+                        fixtures); state, sources, taxonomy, prompts, work/
+                        and intel/ always resolve in the repo
+  --page-checks-since YYYY-MM-DD[THH:MMZ]
+                        run only the two cited-page checks (quote-literal,
+                        citation-cve) over every entry discovered or updated
+                        on/after the date, caching page bodies under
+                        work/<run_id or 'page-checks'>/quote-bodies/. The
+                        quality audit's Phase 0 pre-pass; exit 0 always
+                        (findings are WARNs)
+  --pre-verify          Phase 5.5 gate run BEFORE the first Phase 5.7 verifier
+                        spawn: verification-block completeness errors on the
+                        run record (empty verification.iterations, missing
+                        verdict/residual) are WARNs instead of FAILs — they
+                        can only be populated by the verifier loop. Never use
+                        between fix iterations or before commit; the plain
+                        invocation enforces the full contract there

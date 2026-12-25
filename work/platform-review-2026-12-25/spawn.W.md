@@ -1,0 +1,19 @@
+# Report draft: docs/audits/2026-12-25-platform-review.md
+
+Read `work/platform-review-2026-12-25/common.md` first for the writing rules (English, no em dashes, no semicolons, short active sentences, key points first). You write one file: `docs/audits/2026-12-25-platform-review.md`. You edit nothing else. Look at `docs/audits/2026-12-20-quality-audit.md` only for the heading style and any frontmatter the site or the gate expects from files in that directory (`grep -n "docs/audits" tools/check_run.py site/build.py | head`), and match it.
+
+**Sources.** `work/platform-review-2026-12-25/ledger.md` (findings F1 to F68, the decision table, the status notes), the lane reports `lanes/L1.md` to `L10.md` (their summaries and numbers, read by section), the implementers' reports `impl/A.md`, `B.md`, `C.md`, `D.md`, `E.md`, `S.md`, `I.md`, the review `impl/R.md`, the operator files `operator-workflow.patch.md` and `operator-claude-md.proposal.md`, and the head entry of `prompts/CHANGELOG.md`. Every number in the report must come from one of these files. Where two files disagree, use the implementer's measured number and say so.
+
+**Reader.** The operator, an experienced security engineer who has not seen any of the work. They must be able to act on the report alone.
+
+**Structure.**
+1. Summary: at most twelve lines. What the review found, what shipped as v4.157, what the operator must decide or do.
+2. Findings by theme, each with its evidence and number: discovery and triage (the wrong-drop pattern, the open MongoDB Ops Manager miss, ZeroTier timing, latency, sources), composition and verification (defect classes, restating fields, the Triage line collapse, double-CLEAN verdict), cost (where the tokens go, trend, the 30% question), prompts and rules, reader value and site, publish chain, store health.
+3. What shipped: a table of fix, files, and measured effect. Mark what is measured on past fires and what is untested until a fire runs.
+4. Relevance scoping: the `scope_exclusions` mechanism, its safeguards, the replay numbers with the six sample rules (24 of 435 items, 8 of 76 entries, 590 of 11,168 verifier claim checks, about 17 USD of 676, no critical or exploited high item dropped), the sample rules themselves as a proposal in a YAML block copied from `scratch/A/six-rules.yaml`, and the operator's choice (keep the public profile empty and use rules in a private fork, or adopt some as an editorial choice).
+5. The organization threat map: what it is, where the organization's attack surface comes from (configuration only, nothing is scanned), how the loop runs (each fire rebuilds and reads a digest, the weekly audit reviews, snapshots and pins), what it showed on today's store, what it does not do (it never excludes, no recall gain is measured, 73% of actor-bearing entries name none of the top 15), the baseline for its exit rule (headline watch: 180 headlines, 5 items, 1 entry record over 17 fires), and how to fill `attack_surface` in a private deployment.
+6. Deferred and rejected, each with the condition that reopens it or the evidence.
+7. Operator actions, numbered, each self-contained: (a) apply the workflow patch, (b) decide the `CLAUDE.md` trim and add the new commands to its table, (c) the compaction fallback line in `.claude/settings.json`, (d) the audit scope proposal (skip twice-read settled claims, spend the budget on never-audited July to September high and critical entries and on re-reading last fixes) and the 10 against 20 spawn budget question, (e) scoping values and attack surface, (f) cadence: a second daily fire would cut the 28.8 h median latency, and no fire ran on 12-08 or 12-09, (g) the reader pool has been out of credit since 12-24.
+8. What the weekly audit's item 16 to 18 should watch to confirm the fixes hold.
+
+Keep it under about 350 lines. Tables only for the shipped list and the deferred list. Return five lines: the path, the line count, and anything you could not source.

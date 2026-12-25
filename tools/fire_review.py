@@ -7,13 +7,25 @@ fire, and its fixes (most of v4.87 to v4.154) came from three of them:
 
 - the first pass's defect classes (`remediation.iter1.txt`), which name the
   composer rule, tool lint or research brief to strengthen,
+- the first pass's truth-defect rate on the restating fields (title, headline,
+  summary, immediate action, actions, labelled lines) beside the other claims
+  (`claims.iter1.yaml`). It judges the restating sheet (`claim_ledger.py
+  --sheet`), a trial from v4.157: after five fires the sheet stays only if
+  that rate is at or below the other claims' rate over the same fires,
 - the yield of the advisory lists `claim_ledger.py --role` prints before the
-  spawn (`hedges.iter1.txt`, `unplaced.iter1.txt`): flags, flags the first
+  spawn (`unplaced.iter1.txt`, on fires before v4.157 `hedges.iter1.txt` too): flags, flags the first
   pass then found, and first-pass findings of the list's own class it missed,
+- the yield of the later passes by the reason a claim was in scope and by how
+  many earlier passes had read it `ok` (`scope.iterN*.yaml`), which says which
+  re-reads still find something,
 - findings the main agent declined because the gate demanded the opposite
   (on 2026-12-25 the dedup warning forced two unrelated `references[]`).
 
     python3 tools/fire_review.py --since 2026-12-20 [--out work/<run-id>/fire-review.md]
+
+Advisory findings (F11, low confidence, pre-existing) are counted on their own
+and reach no other count but the last. A fire left out of the review is named with the
+reason.
 
 Stdlib only, read-only. A fire before v4.154 has no committed advisory lists
 and says so.
@@ -38,10 +50,127 @@ GATE_WORDS = re.compile(r"\b(gate|check_run|dedup|re-raises|warning returns|the 
 LIST_CLASS = {"hedges": {"modality"}, "unplaced": {"count", "version", "date"}}
 
 
+def first_pass_gap(work: Path) -> str:
+    """Why a fire has no complete first verifier pass, empty when it has one:
+    every shard of its scope left the report `verify_close.py` writes. A
+    stalled shard would otherwise read as claims without a defect."""
+    scopes = [*work.glob("scope.iter1.yaml"), *work.glob("scope.iter1.s*.yaml")]
+    reports = [f"verification{p.name[len('scope'):-len('.yaml')]}.md" for p in sorted(scopes)]
+    missing = [r for r in reports if not (work / r).is_file()]
+    if not any(work.glob("verification.iter1.*")):
+        return "no verifier pass"
+    if missing or not any([*work.glob("verification.iter1.md"), *work.glob("verification.iter1.s*.md")]):
+        return "first pass unfinished: no " + (", ".join(missing) or "verification.iter1.md")
+    return ""
+
+
 def fires(since: str, root: Path = ROOT) -> list[str]:
-    """The intel fires since a date whose verifier loop wrote its first remediation."""
+    """The intel fires since a date with a complete first verifier pass. A
+    clean one leaves no remediation.iter1.txt and counts like any other."""
     return sorted(p.name for p in (root / "work").glob("*-intel")
-                  if p.name[:10] >= since and (p / "remediation.iter1.txt").is_file())
+                  if p.name[:10] >= since and not first_pass_gap(p))
+
+
+def omitted(since: str, root: Path = ROOT) -> list[tuple[str, str]]:
+    """The window's intel fires `fires` leaves out, each with the reason."""
+    out = []
+    for p in sorted((root / "work").glob("*-intel")):
+        if p.name[:10] >= since and (why := first_pass_gap(p)):
+            out.append((p.name, why))
+    return out
+
+
+_SCOPE_CID = re.compile(r"""^\s*(?:-\s*)?claim_id:\s*["']?([0-9a-f]{10})""", re.M)
+_SCOPE_WHY = re.compile(r"""^\s*why:\s*["']?([a-z-]+)""", re.M)
+
+
+def scope_yield(work: Path) -> dict[tuple[str, str, str], Counter]:
+    """(pass, scope reason, earlier ok reads) -> claims read and counted
+    findings, over every pass after the first. A finding counts once, on the
+    first claim id it names. A whole-scope pass (confirmation, fix-check) has
+    no per-claim reason, so its role stands in."""
+    out: dict[tuple[str, str, str], Counter] = {}
+    ns = sorted({int(m.group(1)) for p in work.glob("scope.iter*.yaml")
+                 if (m := re.match(r"scope\.iter(\d+)", p.name))})
+    for n in ns[1:] if ns[:1] == [1] else ns:
+        truth, editorial = set(), set()
+        for f in cl.prior_findings(work, n):
+            ids = CID.findall(str(f.get("claim_id") or f.get("claim_ids") or ""))
+            if ids and not cl._advisory_finding(f):
+                (truth if str(f.get("code")) in TRUTH else editorial).add(ids[0])
+        read = cl._ok_readings(work, n)
+        seen: set[str] = set()
+        for path in sorted(work.glob(f"scope.iter{n}.yaml")) + sorted(work.glob(f"scope.iter{n}.s*.yaml")):
+            text = path.read_text(encoding="utf-8")
+            m = re.search(r"^# role: ([a-z-]+)", text, re.M)
+            role = m.group(1) if m else "?"
+            hits = list(_SCOPE_CID.finditer(text))
+            for i, h in enumerate(hits):
+                cid = h.group(1)
+                if cid in seen:
+                    continue
+                seen.add(cid)
+                w = _SCOPE_WHY.search(text, h.end(), hits[i + 1].start() if i + 1 < len(hits) else len(text))
+                why = w.group(1) if role == "post-fix" and w else f"{role} pass"
+                c = out.setdefault(("pass 2" if n == 2 else "pass 3+", why,
+                                    ("0", "1", "2+")[min(read.get(cid, 0), 2)]), Counter())
+                c["claims"] += 1
+                c["truth"] += cid in truth
+                c["editorial"] += cid in editorial and cid not in truth
+    return out
+
+
+TRIAL_FIRES = 5      # fires with the sheet before its exit rule applies
+# the 12 fires of 2026-12-14 to 12-25, before the sheet
+TRIAL_BASELINE = "13.5% against 8.5% before the sheet"
+_ROW = re.compile(r"""^  - claim_id: "?([0-9a-f]{10})"?\n    entry: (.*)\n    surface: (.*)\n(?:    kind: .*\n)?    text: (.*)$""", re.M)
+
+
+def restating_rate(work: Path) -> Counter:
+    """(group, "claims" | "truth") -> count over the first pass, the group a
+    restating field as the sheet lays it out, or "other". A truth finding
+    counts once, on the first claim id it names, as in scope_yield."""
+    path = work / "claims.iter1.yaml"
+    out: Counter = Counter()
+    if not path.is_file():
+        return out
+    rows = [{"claim_id": m[1], "entry": m[2], "surface": m[3].strip().strip('"'), "text": m[4].strip().strip('"')}
+            for m in _ROW.finditer(path.read_text(encoding="utf-8"))]
+    fields = cl._sheet_fields(rows)
+    group = {r["claim_id"]: "actions" if fields.get(i, "").startswith("actions[")
+             # on the sheet, but outside the baseline the trial is judged by
+             else "other" if fields.get(i, "").startswith("registry ") else fields.get(i, "other")
+             for i, r in enumerate(rows)}
+    for g in group.values():
+        out[g, "claims"] += 1
+    for f in cl.prior_findings(work, 1):
+        ids = CID.findall(str(f.get("claim_id") or f.get("claim_ids") or ""))
+        if ids and ids[0] in group and str(f.get("code")) in TRUTH and not cl._advisory_finding(f):
+            out[group[ids[0]], "truth"] += 1
+    return out
+
+
+def _rates(c: Counter) -> tuple[tuple[int, int], tuple[int, int]]:
+    """((truth, claims) on restating fields, the same on every other claim)."""
+    def total(what: str, other: bool) -> int:
+        return sum(n for (g, w), n in c.items() if w == what and (g == "other") == other)
+    return (total("truth", False), total("claims", False)), (total("truth", True), total("claims", True))
+
+
+def _rate(pair: tuple[int, int]) -> str:
+    t, n = pair
+    return f"{t} of {n} claims ({100 * t / n:.1f}%)" if n else "no claims"
+
+
+def with_sheet(run_id: str, root: Path = ROOT) -> bool:
+    """The fire ran under a prompt that orders the sheet (v4.157), or left one."""
+    if (root / "work" / run_id / "sheet.md").is_file():
+        return True
+    import check_run  # noqa: PLC0415
+    rec = root / "runs" / run_id[:10] / f"{run_id}.md"
+    m = re.search(r"^prompt_version:\s*[\"']?(\S+?)[\"']?\s*$", rec.read_text(encoding="utf-8"), re.M) if rec.is_file() else None
+    v = check_run._prompt_version_tuple(m.group(1)) if m else None
+    return v is not None and v >= check_run.REVIEW_2026_12_25_FROM
 
 
 def _claims(f: dict) -> set[str]:
@@ -52,16 +181,24 @@ def review(run_id: str, root: Path = ROOT) -> dict:
     work = root / "work" / run_id
     first = cl.prior_findings(work, 1)
     rem: dict[int, list[str]] = {}
-    for line in (work / "remediation.iter1.txt").read_text(encoding="utf-8").splitlines():
+    path = work / "remediation.iter1.txt"
+    for line in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
         parts = [x.strip() for x in line.split("|", 3)]
         if len(parts) >= 3 and parts[0].isdigit():
             rem[int(parts[0])] = parts
     classes: Counter = Counter()
     by_claim: dict[str, set[str]] = {}
     declined_gate: list[str] = []
-    truth = editorial = 0
+    truth = editorial = advisory = 0
     for f in first:
         row = rem.get(f["_n"], ["", "", "-", ""])
+        note = row[3] if len(row) > 3 else ""
+        # an advisory finding too: the gate can force what the verifier only advises against
+        if len(row) > 1 and row[1] == "declined" and GATE_WORDS.search(note):
+            declined_gate.append(f"#{f['_n']} {f.get('entry', '')}: {note[:160]}")
+        if cl._advisory_finding(f):
+            advisory += 1
+            continue
         klass = row[2] if len(row) > 2 and row[2] not in ("", "-") else "editorial" \
             if str(f.get("code")) not in TRUTH else "unclassed"
         classes[klass] += 1
@@ -71,14 +208,12 @@ def review(run_id: str, root: Path = ROOT) -> dict:
             editorial += 1
         for c in _claims(f):
             by_claim.setdefault(c, set()).add(klass)
-        note = row[3] if len(row) > 3 else ""
-        if len(row) > 1 and row[1] == "declined" and GATE_WORDS.search(note):
-            declined_gate.append(f"#{f['_n']} {f.get('entry', '')}: {note[:160]}")
     lists = {}
     for name, own in LIST_CLASS.items():
         path = work / f"{name}.iter1.txt"
         if not path.is_file():
-            lists[name] = None
+            if name != "hedges":  # retired in v4.157, read where a past fire left it
+                lists[name] = None
             continue
         flagged = [ln.split()[0] for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
         hits = [c for c in flagged if c in by_claim]
@@ -88,10 +223,12 @@ def review(run_id: str, root: Path = ROOT) -> dict:
     iters = sorted({int(m.group(1)) for p in work.glob("verification.iter*.findings.yaml")
                     if (m := re.match(r"verification\.iter(\d+)", p.name))})
     return {"run": run_id, "iterations": len(iters), "first": len(first), "truth": truth,
-            "editorial": editorial, "classes": classes, "lists": lists, "declined_gate": declined_gate}
+            "editorial": editorial, "advisory": advisory, "yield": scope_yield(work), "classes": classes,
+            "restating": restating_rate(work), "sheet": with_sheet(run_id, root),
+            "lists": lists, "declined_gate": declined_gate}
 
 
-def render(rows: list[dict]) -> str:
+def render(rows: list[dict], left_out: list[tuple[str, str]] | None = None) -> str:
     out = ["# Fire review (tools/fire_review.py)", ""]
     total: Counter = Counter()
     agg = {k: Counter() for k in LIST_CLASS}
@@ -99,7 +236,10 @@ def render(rows: list[dict]) -> str:
         total.update(r["classes"])
         top = ", ".join(f"{k} {v}" for k, v in r["classes"].most_common(5))
         out.append(f"- {r['run']}: {r['iterations']} verifier iteration(s), first pass {r['first']} "
-                   f"({r['truth']} truth, {r['editorial']} editorial): {top}")
+                   f"({r['truth']} truth, {r['editorial']} editorial, {r['advisory']} advisory): {top}")
+        mine, other = _rates(r["restating"])
+        out.append(f"  - restating fields, first-pass truth defects: {_rate(mine)}, other claims {_rate(other)}"
+                   + (", sheet trial" if r["sheet"] else ""))
         for name, s in r["lists"].items():
             if s is None:
                 out.append(f"  - {name}: no committed list (before v4.154)")
@@ -111,13 +251,45 @@ def render(rows: list[dict]) -> str:
             out.append(f"  - declined for the gate: {d}")
     out += ["", "## Window", "",
             "First-pass classes: " + (", ".join(f"{k} {v}" for k, v in total.most_common()) or "none")]
+    window, trial = Counter(), Counter()
+    for r in rows:
+        window.update(r["restating"])
+        if r["sheet"]:
+            trial.update(r["restating"])
+    out.append(f"Restating fields, first-pass truth defects: {_rate(_rates(window)[0])}, other claims "
+               f"{_rate(_rates(window)[1])}. By field: "
+               + (", ".join(f"{g} {window[g, 'truth']}/{n}" for (g, w), n in window.most_common()
+                            if w == "claims" and g != "other") or "none"))
+    n_trial = sum(1 for r in rows if r["sheet"])
+    if n_trial:
+        (t, n), (ot, on) = _rates(trial)
+        verdict = (f"{TRIAL_FIRES - n_trial} more fire(s) before the exit rule applies" if n_trial < TRIAL_FIRES
+                   else "no verdict, one side has no claims" if not n or not on
+                   else "at or below the other claims: keep the sheet" if t * on <= ot * n
+                   else "above the other claims: take the sheet out of the prompt")
+        out.append(f"Sheet trial: {n_trial} fire(s), restating fields {_rate((t, n))}, other claims "
+                   f"{_rate((ot, on))} (baseline {TRIAL_BASELINE}): {verdict}")
     for name, s in agg.items():
         if s["flags"] or s["missed"]:
             out.append(f"{name}: {s['flags']} flag(s), {s['own']} own-class hit(s), {s['missed']} missed "
                        "(narrow a list whose hits stay under a third, widen one that misses most)")
+    table: dict[tuple[str, str, str], Counter] = {}
+    for r in rows:
+        for k, c in r["yield"].items():
+            table.setdefault(k, Counter()).update(c)
+    if table:
+        out += ["", "## Later passes: yield by scope reason", "",
+                "| Pass | In scope because | Earlier ok reads | Claims | Truth | Editorial | Truth rate |",
+                "|---|---|---|---|---|---|---|"]
+        out += [f"| {k[0]} | {k[1]} | {k[2]} | {c['claims']} | {c['truth']} | {c['editorial']} "
+                f"| {100 * c['truth'] / c['claims']:.1f}% |" for k, c in sorted(table.items())]
+        out.append("")
     gate = sum(len(r["declined_gate"]) for r in rows)
     out.append(f"Findings declined for the gate: {gate}"
                + (" (each is a gate rule to fix or a finding the verifier got wrong)" if gate else ""))
+    if left_out:
+        out.append(f"Left out: {len(left_out)} fire(s) in the window: "
+                   + ", ".join(f"{rid} ({why})" for rid, why in left_out))
     return "\n".join(out) + "\n"
 
 
@@ -128,8 +300,9 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", a.since):
         ap.error("--since takes YYYY-MM-DD")
-    rows = [review(r) for r in fires(a.since)]
-    text = render(rows) if rows else f"fire_review: no intel fire with a verifier loop since {a.since}\n"
+    rows, left_out = [review(r) for r in fires(a.since)], omitted(a.since)
+    text = render(rows, left_out) if rows or left_out else \
+        f"fire_review: no intel fire since {a.since}\n"
     if a.out:
         Path(a.out).write_text(text, encoding="utf-8")
     print(text, end="")

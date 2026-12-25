@@ -15,6 +15,8 @@ from __future__ import annotations
 import importlib.util
 import io
 import sys
+import urllib.parse
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
@@ -1048,6 +1050,77 @@ def test_csaf_json_gated_pages_and_parliament_affairs():
                                  "modified": "2026-12-18T10:20:30Z", "submitted": "2026-09-30",
                                  "event": "2026-11-18T00:00:00Z", "url": fs.PARLAMENT_AFFAIR.format(20264364)}])
     assert edited["items"][0]["published"] == "2026-11-18T00:00:00Z", edited
+
+
+def test_parlament_falls_back_to_openparldata():
+    # 2026-12-25 review: ws.parlament.ch answered 403 on every transport from
+    # 12-24 on, and it was the only route to two Federal Council answers.
+    today = datetime.now(timezone.utc)
+    day = lambda n: (today - timedelta(days=n)).strftime("%Y-%m-%dT00:00:00")
+    ev = lambda n, title: {"date": day(n) if n is not None else None, "title": {"de": title}}
+    aff = lambda i, ext, number, title, state, events: {
+        "id": i, "external_id": ext, "number": number, "title": {"de": title}, "type_name": {"de": "Interpellation"},
+        "state_name": {"de": state}, "begin_date": day(40), "updated_at": day(0), "events": {"data": events}}
+    hits = {"Cyber": [
+        aff(1, "20268086", "26.8086", "Cyberangriff auf PUBLICA", "Erledigt",
+            [ev(6, "Eingereicht"), ev(2, "Schriftliche Beantwortung der Frage"), ev(None, "Erledigt")]),
+        # A bulk re-import moves `updated_at` on a 2007 motion, and an agenda
+        # date lies ahead: neither makes an old affair news.
+        aff(2, "20073689", "07.3689", "Cyberkriminalit\u00e4t", "Erledigt", [ev(6000, "Eingereicht"), ev(-30, "Traktandiert")]),
+        aff(3, "20260001", "26.0001", "Hybride Bedrohung", "Eingereicht", [ev(1, "Eingereicht")])],
+        "Hacker": [aff(4, "20264999", "26.4999", "Hacker und Cyber", "Eingereicht", [ev(1, "Eingereicht")])]}
+    hits["Cyber"].append(hits["Hacker"][0])
+    calls = []
+
+    def fake(url):
+        calls.append(url)
+        if url.startswith(fs.PARLAMENT_ODATA):
+            raise RuntimeError("upstream HTTP 403 for " + url)
+        term = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)["search"][0]
+        return {"meta": {"total_records": 1}, "data": hits[term]}
+
+    old, fs.fetch_json = fs.fetch_json, fake
+    try:
+        rows, source, note = fs.parlament_read(7, ("Cyber", "Hacker"))
+        assert [r["number"] for r in rows] == ["26.4999", "26.8086"], rows
+        assert source == fs.PARLAMENT_FALLBACK and "HTTP 403" in note and "ws.parlament.ch" in note, (source, note)
+        assert "api.openparldata.ch" in note and len(note) < 200, note
+        assert rows[1]["answered"] and not rows[0]["answered"], rows
+        assert rows[1]["event"] == day(2) + "Z" and rows[1]["url"] == fs.PARLAMENT_AFFAIR.format("20268086"), rows
+        assert rows[1]["texts"] == "https://api.openparldata.ch/v1/affairs/1/texts", rows
+        assert len(calls) == 3, calls
+        feed = fs.parlament_feed(rows, source, note)
+        assert feed["source"] == fs.PARLAMENT_FALLBACK and feed["note"] == note and feed["count"] == 2, feed
+        # The API carried the answer of 12-07 only at 12-09T04:53, outside a daily
+        # fire's window: the feed dates an item by the record change, at most three
+        # days after the event, and the title states the event's own date.
+        assert feed["items"][1]["published"] == day(0) + "Z", feed
+        assert f"latest event {day(2)[:10]}" in feed["items"][1]["title"], feed
+        hits["Cyber"][0]["events"]["data"][1]["date"] = day(5)
+        rows, source, note = fs.parlament_read(7, ("Cyber",))
+        assert fs.parlament_feed(rows, source, note)["items"][1]["published"] == day(2) + "Z", rows
+        # The primary answers: no call to the fallback, no note.
+        calls.clear()
+        fs.fetch_json = lambda url: calls.append(url) or {"d": {"results": []}}
+        assert fs.parlament_read(7, ("Cyber",)) == ([], fs.PARLAMENT_ODATA, "") and len(calls) == 1, calls
+        # Both hosts down: the error names both.
+        def down(url):
+            raise RuntimeError(f"upstream HTTP {403 if url.startswith(fs.PARLAMENT_ODATA) else 502} for {url}")
+        fs.fetch_json = down
+        try:
+            fs.parlament_read(7, ("Cyber",))
+            raise AssertionError("both hosts down must raise")
+        except RuntimeError as exc:
+            assert "HTTP 403" in str(exc) and "HTTP 502" in str(exc), exc
+        # A fallback body without its list is a failure, never "no affair".
+        fs.fetch_json = lambda url: (_ for _ in ()).throw(RuntimeError("HTTP 403")) if url.startswith(fs.PARLAMENT_ODATA) else {"detail": "x"}
+        try:
+            fs.parlament_read(7, ("Cyber",))
+            raise AssertionError("a body without data must raise")
+        except RuntimeError as exc:
+            assert "no affair list" in str(exc), exc
+    finally:
+        fs.fetch_json = old
 
 
 def test_acronis_and_red_hat_pages_read_their_records():

@@ -215,8 +215,8 @@
       }).join('');
     }
 
-    // Action Items: every do-now task of the window's findings, in brief
-    // order, each with a pill to its finding. Mirrors render_action_items in
+    // Action Items: every do-now task of the window's findings, highest
+    // priority first (actionSortKey), each with a pill to its finding. Mirrors render_action_items in
     // site/build.py; the task text is the server's own rendering
     // (actions_html), its links re-based from data/ onto this page.
     function rebase(h) {
@@ -270,16 +270,34 @@
     // priority, then newest first.
     var lens = cfg.lens_regions || [];
     var rank = cfg.priority_rank || {};
+    function rankOf(e) { return rank[e.priority] == null ? 2 : rank[e.priority]; }
+    function lensOf(e) {
+      return (e.regions || []).some(function (r) { return lens.indexOf(r) >= 0; }) ? 0 : 1;
+    }
     function sortKey(a, b) {
-      var la = (a.regions || []).some(function (r) { return lens.indexOf(r) >= 0; }) ? 0 : 1;
-      var lb = (b.regions || []).some(function (r) { return lens.indexOf(r) >= 0; }) ? 0 : 1;
-      if (la !== lb) return la - lb;
-      var ra = rank[a.priority] == null ? 2 : rank[a.priority];
-      var rb = rank[b.priority] == null ? 2 : rank[b.priority];
-      if (ra !== rb) return ra - rb;
+      var d = lensOf(a) - lensOf(b) || rankOf(a) - rankOf(b);
+      if (d) return d;
       var da = a.discovered_at || '', db = b.discovered_at || '';
       if (da !== db) return da < db ? 1 : -1;
       return a.id < b.id ? -1 : 1;
+    }
+    // Action Items order (action_sort_key): priority first, then org-lens
+    // regions, then latest activity.
+    function actionSortKey(a, b) {
+      var d = rankOf(a) - rankOf(b) || lensOf(a) - lensOf(b);
+      if (d) return d;
+      var da = a.activity_at || a.discovered_at || '', db = b.activity_at || b.discovered_at || '';
+      if (da !== db) return da < db ? 1 : -1;
+      return a.id < b.id ? -1 : 1;
+    }
+    // Rows inside one fire (_live_timeline_html): priority first, then
+    // latest activity.
+    function byPriority(a, b) {
+      var d = rankOf(a) - rankOf(b);
+      if (d) return d;
+      var da = a.activity_at || a.discovered_at || '', db = b.activity_at || b.discovered_at || '';
+      if (da !== db) return da < db ? 1 : -1;
+      return a.id < b.id ? 1 : -1;
     }
 
     function activityDate(e) {
@@ -446,7 +464,8 @@
           var items = byRun[rid] || [];
           // Only a run with a record (briefbook runs[]) has a page to link.
           html += runDivider(stamp(ts), gap, items.length, runsById[rid] ? rid : '', byRunAll[rid] || 0);
-          items.forEach(function (e) { html += runItem(e, rid === firstNonEmpty && !e.activity_is_update); });
+          // A copy: runTs reads the first row of the activity order.
+          items.slice().sort(byPriority).forEach(function (e) { html += runItem(e, rid === firstNonEmpty && !e.activity_is_update); });
         });
       }
       container.innerHTML = html;
@@ -469,7 +488,7 @@
       }
 
       // Action Items follow the window AND the chip filters, like the feed.
-      var actRows = actionItemsHtml(ops.slice().sort(sortKey));
+      var actRows = actionItemsHtml(ops.slice().sort(actionSortKey));
       if (actionsEl) {
         var actList = actionsEl.querySelector('[data-action-list]');
         var actCount = actionsEl.querySelector('[data-action-count]');

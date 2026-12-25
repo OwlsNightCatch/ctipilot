@@ -73,6 +73,8 @@ import content_model as cm  # noqa: E402
 import run_summary  # noqa: E402
 import revision_watch  # noqa: E402
 import coverage_lookup  # noqa: E402
+import threat_map  # noqa: E402
+import threat_map_model  # noqa: E402
 
 DOMAINS = ("S1", "S2", "S3", "S4")
 STALE_FEED_DAYS = 60
@@ -1121,13 +1123,24 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     press_job = watch_job = neighbour_job = None
     press: dict = {}
     threats: dict = {}
+    # the map this fire reads: rebuilt from the store, written for the main agent
+    try:
+        tmap = threat_map.current(now)
+        threat_map.write_digest(run_id, tmap)
+        map_state = {"as_of": tmap["as_of"], "digest": f"work/{run_id}/threat-map.md"}
+    except Exception as exc:  # noqa: BLE001 (the sweep never fails on the map)
+        tmap, map_state = None, {"error": f"{type(exc).__name__}: {exc}"[:200]}
     if probe:
         # v4.46: the window's critical EUVD records, read once for S1.
         eex = ThreadPoolExecutor(max_workers=4)
         euvd_job = eex.submit(euvd_window, now, window_hours)
         press_job = eex.submit(press_sweep, run_id, now, window_hours)
         neighbour_job = eex.submit(neighbour_sweep, run_id, now, window_hours)
-        watch_job = eex.submit(threat_watch, run_id, now, window_hours)
+        if tmap:
+            watch_job = eex.submit(threat_watch, run_id, now, window_hours,
+                                   names=threat_watch_names(run_id, now, tmap=tmap))
+        else:
+            threats = {"names": [], "error": f"threat map not built ({map_state['error']})"}
         eex.shutdown(wait=False)
     if probe and revisions:
         # v4.40: the cited advisories are re-read alongside the feed probes.
@@ -1266,6 +1279,14 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         if hits:
             item["covered"] = [f"{term} → {entry}{noter(entry, item.get('url') or '', item.get('published') or '')}"
                                for term, entry in hits[:2]]
+    in_scope = scope_matcher()
+    scoped = {d: sum(mark_scope((probes.get(sid) or {}).get("items") or [], in_scope)
+                     for g in ("essential", "new", "rotation") for sid in plan[d][g]) for d in DOMAINS}
+    scoped["S4"] += mark_scope(press_items, in_scope)
+    if isinstance(press, dict):
+        scoped["S4"] += mark_scope((press.get("neighbours") or {}).get("items") or [], in_scope)
+    scoped["S3"] += mark_scope(threats.get("items") or [], in_scope)
+    euvd_marks = euvd_scope(euvd, in_scope) if euvd else ""
     for d in DOMAINS:
         recs = []
         for group in ("essential", "new", "rotation"):
@@ -1278,8 +1299,11 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         (out_dir / f"slice.{d}.json").write_text(
             json.dumps(recs, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         extra = revision_watch.render(watch) if d == "S1" and watch and not watch.get("error") else ""
+        if d == "S1" and not watch:
+            # the S1 mission announces the watch, so its absence is said
+            extra = "The revision watch did not run for this slice: nothing about it follows.\n"
         if d == "S1" and euvd:
-            extra = render_euvd(euvd, euvd_memory) + ("\n" + extra if extra else "")
+            extra = render_euvd(euvd, euvd_memory) + euvd_marks + ("\n" + extra if extra else "")
         if d == "S4" and press and not press.get("error"):
             extra = render_press(press)
             if press.get("neighbours"):
@@ -1298,6 +1322,8 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                      "country's press closes `slice.S4.md` and is S4's alone: leave its headlines to S4. "
                      "Use your own `news-search` for a named lead or a term your records raise, and claim "
                      "a story before you drill it.\n")
+        if scoped[d] or (d == "S1" and euvd_marks):
+            extra = (extra + "\n" if extra else "") + "## Scope marks\n" + SCOPE_NOTE
         (out_dir / f"slice.{d}.md").write_text(
             render_slice(d, recs, window_hours) + ("\n" + extra if extra else ""), encoding="utf-8")
     if probe:
@@ -1318,9 +1344,11 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                       "older": press.get("older", 0), "errors": press.get("errors") or {},
                       "neighbours": len((press.get("neighbours") or {}).get("items") or [])} if press else None),
            "threat_watch": ({"error": threats["error"], "names": threats.get("names")} if threats.get("error") else
-                            {"names": threats.get("names"), "items": len(threats.get("items") or []),
+                            {"names": threats.get("names"), "unsearched": threats.get("unsearched") or [],
+                             "why": threats.get("why"), "items": len(threats.get("items") or []),
                              "hidden_seen": threats.get("hidden_seen", 0), "older": threats.get("older", 0),
                              "off_topic": threats.get("off_topic", 0)} if threats else None),
+           "threat_map": map_state, "scope_marks": sum(scoped.values()) + euvd_marks.count("EUVD-"),
            "revisions": ({"error": watch["error"]} if watch.get("error") else
                          {"pages": watch.get("pages", 0), "changed": len(watch.get("changed") or []),
                           "seeded": len(watch.get("seeded") or []),
@@ -1478,7 +1506,7 @@ def render_neighbours(doc: dict) -> str:
         lines.append(f"{when} | {it.get('publisher') or '?'} | {host or '?'} | {it.get('country')} | "
                      f"{it.get('title')}" + (f" → {it['url']}" if it.get("url") else "")
                      + fs.redated_note(it)
-                     + (f" [covered? {'; '.join(it['covered'])}]" if it.get("covered") else ""))
+                     + (f" [covered? {'; '.join(it['covered'])}]" if it.get("covered") else "") + scope_mark(it))
     if doc.get("errors"):
         lines.append("errors: " + "; ".join(f"{k}={v}" for k, v in doc["errors"].items()))
     return "\n".join(lines) + "\n"
@@ -1607,7 +1635,7 @@ def render_press(doc: dict) -> str:
         lines.append(f"{when} | {it.get('publisher') or '?'} | {host or '?'} | {it.get('lang')} | "
                      f"{it.get('title')}" + (f" → {it['url']}" if it.get("url") else "")
                      + fs.redated_note(it)
-                     + (f" [covered? {'; '.join(it['covered'])}]" if it.get("covered") else ""))
+                     + (f" [covered? {'; '.join(it['covered'])}]" if it.get("covered") else "") + scope_mark(it))
     if doc.get("errors"):
         lines.append("errors: " + "; ".join(f"{k}={v}" for k, v in doc["errors"].items()))
     return "\n".join(lines) + "\n"
@@ -1620,99 +1648,94 @@ def render_press(doc: dict) -> str:
 # ARTEX against CIA, FBI and USDA systems, and the only trace was two foreign
 # headlines that did not name the tool. One English query on the names the
 # window's threat, incident and research entries carry most finds it.
-THREAT_WATCH_NAMES = 10
+# 2026-12-25 review: the ten most-carried names hardly moved in six fires, three
+# of them came from one entry, and 48 of the 65 printed headlines named ARTEX.
+# The names now come from the threat map in three groups (threat_map_model.
+# watch_names): what leads the map, what is new or rising, and home-region
+# actors by rotation. A name is searched back to its last search, so a rotating
+# name loses nothing between its turns.
 THREAT_WATCH_FETCH = 60
 THREAT_WATCH_MAX_ITEMS = 20
-THREAT_WATCH_PER_NAME = 8  # one busy name never fills the list (ARTEX held 18 of 20 on 2026-12-07)
-_THREAT_WATCH_TYPES = ("actor", "campaign", "malware", "tool")
+THREAT_WATCH_PER_NAME = 3  # one busy name never fills the list
+THREAT_WATCH_REACH_DAYS = 7
 
 
 def _coined(name: str) -> bool:
-    """A name no ordinary headline carries: a digit, or a capital after the
-    first letter (ARTEX, CyberAv3ngers, GT13, DarkSword). An ordinary word
-    (Coruna, Cairn) counts only beside a security word in the title."""
-    return any(ch.isdigit() for ch in name) or any(ch.isupper() for ch in name[1:])
+    """A name no ordinary headline carries: a digit, or a capital inside a word
+    (ARTEX, CyberAv3ngers, GT13, DarkSword). Ordinary words (Coruna, Cairn, The
+    Gentlemen, also a television series) count only beside a security word in
+    the title."""
+    return any(ch.isdigit() for ch in name) or any(ch.isupper() for w in name.split() for ch in w[1:])
 
 
-def threat_watch_names(run_id: str, *, coverage: dict | None = None, registry: dict | None = None,
-                       limit: int = THREAT_WATCH_NAMES) -> list[str] | None:
-    """The actor, campaign, malware and tool names the window's threat,
-    incident and research entries carry most, a key on a high or critical
-    entry weighing two more, ties to the latest activity. Short names only
-    (two words at most): a descriptive campaign title matches no headline.
-    None when the run has no coverage index to read them from."""
-    if coverage is None:
-        try:
-            coverage = coverage_lookup.load_coverage(run_id)
-        except (SystemExit, ValueError, OSError):
-            return None
-    registry = cm.load_registry() if registry is None else registry
-    weight: dict = {}
-    last: dict = {}
-    for rec in coverage.get("records") or []:
-        if rec.get("kind") not in ("threat", "incident", "research"):
-            continue
-        at = str(rec.get("updated_at") or rec.get("discovered_at") or "")
-        bonus = 2 if rec.get("priority") in ("high", "critical") else 0
-        for key in rec.get("entities") or []:
-            if str(key).split(":", 1)[0] not in _THREAT_WATCH_TYPES:
-                continue
-            weight[key] = weight.get(key, 0) + 1 + bonus
-            last[key] = max(last.get(key, ""), at)
-    names: list[str] = []
-    for key in sorted(weight, key=lambda k: (weight[k], last[k]), reverse=True):
-        name = " ".join(str((registry.get(key) or {}).get("name") or "").split())
-        if not name or len(name.split()) > 2 or len(name) > 24 or re.search(r"[()\[\]:,]", name):
-            continue
-        if name.lower() not in {n.lower() for n in names}:
-            names.append(name)
-        if len(names) >= limit:
-            break
-    return names
+def threat_watch_names(run_id: str, now: datetime, *, tmap: dict | None = None,
+                       searched: dict | None = None) -> list[dict]:
+    """The names this fire searches, each with why and when a fire last did."""
+    tmap = threat_map.current(now) if tmap is None else tmap
+    searched = threat_map.searched_names(run_id) if searched is None else searched
+    return threat_map_model.watch_names(tmap, searched)
 
 
-def threat_watch(run_id: str, now: datetime, window_hours: int, *, names: list[str] | None = None,
+def threat_watch(run_id: str, now: datetime, window_hours: int, *, names: list | None = None,
                  search=None, resolve=None, skip_titles: set | None = None) -> dict:
-    """English headlines of the window naming the window's active threats
-    (threat_watch_names), from Google News' US edition: one OR query, the
-    window only, articles an earlier fire's agents saw left out (news-search's
-    48 h memory), a line only where its title names a watched name (an
-    ordinary-word name beside a security word). {} when nothing is watched."""
-    names = threat_watch_names(run_id) if names is None else names
-    if names is None:
-        # the index comes from Phase 0's build_prior_coverage.py: without it the
-        # watch has no names, which probe.json says instead of a silent nothing
-        return {"names": [], "error": "no coverage index for this run: run build_prior_coverage.py "
-                                      "before plan_sweep.py"}
-    if not names:
+    """English headlines naming the watched threats (threat_watch_names), from
+    Google News' US edition: one OR query for the names the last fire searched
+    too, over the window, and one for the others, back to each name's last
+    search (seven days at most). Articles an earlier fire's agents saw are left
+    out (news-search's 48 h memory), and a line needs a watched name in its
+    title (an ordinary-word name beside a security word). {} when nothing is
+    watched."""
+    picked = threat_watch_names(run_id, now) if names is None else names
+    picked = [{"name": n} if isinstance(n, str) else n for n in picked]
+    if not picked:
         return {}
+    names = [p["name"] for p in picked]
+    why = {p["name"]: p["why"] for p in picked if p.get("why")}
     import fetch_source as fs
     search = search or fs.news_search
     resolve = resolve or fs.resolve_items
     days = max(1, min(PRESS_AUDIT_MAX_DAYS, -(-int(window_hours) // 24)))
     audit = str(run_id).endswith("-audit")
     memory = {"memory_hours": int(window_hours) + 1} if audit else {}
-    query = " OR ".join(f'"{n}"' for n in names)
-    try:
-        out = search(query, langs="en", days=days, count=THREAT_WATCH_FETCH, country="US", run_id=run_id,
-                     **memory)
-    except Exception as exc:  # noqa: BLE001 (the watch never fails the plan)
-        return {"names": names, "error": f"{type(exc).__name__}: {exc}"[:200]}
-    since = now - timedelta(hours=window_hours + 1)
+    start = now - timedelta(hours=window_hours + 1)
+    floor = min(start, now - timedelta(days=THREAT_WATCH_REACH_DAYS))
+    since = {}
+    for p in picked:
+        last = cm.parse_ts(p["searched"]) if p.get("searched") else floor if "searched" in p else start
+        since[p["name"]] = max(floor, min(start, last - timedelta(hours=1)))
+    found, hidden, errors, failed = [], 0, {}, []
+    for group in ([n for n in names if since[n] >= start - timedelta(hours=1)],
+                  [n for n in names if since[n] < start - timedelta(hours=1)]):
+        if not group:
+            continue
+        back = max((now - since[n]).total_seconds() / 86400 for n in group)
+        query = " OR ".join(f'"{n}"' for n in group)
+        try:
+            out = search(query, langs="en", days=max(days, min(THREAT_WATCH_REACH_DAYS, round(back))),
+                         count=THREAT_WATCH_FETCH, country="US", run_id=run_id, **memory)
+        except Exception as exc:  # noqa: BLE001 (the watch never fails the plan)
+            errors[f"search on {len(group)} name(s)"] = f"{type(exc).__name__}: {exc}"[:200]
+            failed += group
+            continue
+        found += out.get("items") or []
+        hidden += int(out.get("hidden_seen") or 0)
+        errors.update(out.get("errors") or {})
+    if errors and not found and not hidden:
+        return {"names": names, "why": why, "error": "; ".join(errors.values())[:200]}
     pats = [(n, re.compile(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", re.I)) for n in names]
     skip = {t.lower() for t in (skip_titles or set())}
     items, seen, old, off = [], set(), 0, 0
-    for it in out.get("items") or []:
+    for it in found:
         try:
             when = parsedate_to_datetime(str(it.get("published") or ""))
         except (TypeError, ValueError):
             when = None
-        if when is not None and when.tzinfo and when < since:
-            old += 1
-            continue
         title = " ".join(str(it.get("title") or "").split())
         title = title if len(title) <= 220 else title[:217].rstrip() + "..."
         hit = [n for n, rx in pats if rx.search(title)]
+        if when is not None and when.tzinfo and when < min([since[n] for n in hit] or [start]):
+            old += 1
+            continue
         if not hit or not (any(_coined(n) for n in hit) or _SECURITY_TITLE_RE.search(title)):
             off += 1
             continue
@@ -1728,25 +1751,37 @@ def threat_watch(run_id: str, now: datetime, window_hours: int, *, names: list[s
         per[lead] = per.get(lead, 0) + 1
         if per[lead] <= THREAT_WATCH_PER_NAME:
             capped.append(it)
+    more = {n: per[n.lower()] - THREAT_WATCH_PER_NAME for n in names if per.get(n.lower(), 0) > THREAT_WATCH_PER_NAME}
     items = capped[:THREAT_WATCH_MAX_ITEMS]
     if items:
         try:
             resolve(items, 60.0)
         except Exception:  # noqa: BLE001
             pass
-    return {"names": names, "days": days, "items": items, "hidden_seen": int(out.get("hidden_seen") or 0),
-            "older": old, "off_topic": off, "errors": out.get("errors") or {}}
+    # `names` is what the next fire counts as searched: a failed query's names keep their lookback
+    names = [n for n in names if n not in failed]
+    return {"names": names, "unsearched": failed, "why": why,
+            "since": {n: since[n] for n in names if since[n] < start - timedelta(hours=1)},
+            "days": days, "items": items, "more": more, "hidden_seen": hidden,
+            "older": old, "off_topic": off, "errors": errors}
 
 
 def render_threat_watch(doc: dict) -> str:
     import fetch_source as fs
-    lines = ["## Active-threat press watch (run by the planner: Google News US edition, en, the window only)",
-             "English headlines naming the actors, campaigns, malware and tools the window's threat, incident "
-             f"and research entries carry most (searched: {', '.join(doc.get('names') or [])}). Each is a "
-             "candidate development on a covered story: drill a line only for what its entry lacks (a new "
-             "victim or victim class, a new vector, CVE or capability, an authority statement or attribution), "
-             "claim it first and pivot to the primary (the authority, the lab, the victim). A line that names a "
-             "government or critical-infrastructure victim gets a ledger note with its disposition."]
+    since, why = doc.get("since") or {}, doc.get("why") or {}
+    groups: dict = {}
+    for n in doc.get("names") or []:
+        groups.setdefault(why.get(n) or "named", []).append(
+            n + (f" from {since[n]:%m-%d}" if n in since else ""))
+    lines = ["## Active-threat press watch (run by the planner: Google News US edition, en)",
+             "English headlines naming threats from the organization's threat map (searched: "
+             + "; ".join(f"{g}: {', '.join(ns)}" for g, ns in groups.items())
+             + "). A name with a date was not searched by the last fire: its headlines reach back to that day, "
+             "which is its lookback. Each line is a candidate development on a covered story: drill it only for "
+             "what its entry lacks (a new victim or victim class, a new vector, CVE or capability, an authority "
+             "statement or attribution), claim it first and pivot to the primary (the authority, the lab, the "
+             "victim). A line that names a government or critical-infrastructure victim gets a ledger note with "
+             "its disposition."]
     if doc.get("hidden_seen"):
         lines.append(f"{doc['hidden_seen']} article(s) an earlier fire's agents already saw are left out.")
     if not doc.get("items"):
@@ -1757,10 +1792,80 @@ def render_threat_watch(doc: dict) -> str:
         host = re.sub(r"^www\.", "", re.sub(r"^https?://", "", str(it.get("publisher_site") or "")).split("/")[0])
         lines.append(f"{when} | {it.get('publisher') or '?'} | {host or '?'} | {it.get('title')}"
                      + (f" → {it['url']}" if it.get("url") else "") + fs.redated_note(it)
-                     + (f" [covered? {'; '.join(it['covered'])}]" if it.get("covered") else ""))
+                     + (f" [covered? {'; '.join(it['covered'])}]" if it.get("covered") else "") + scope_mark(it))
+    if doc.get("more"):
+        lines.append(f"Beyond the newest {THREAT_WATCH_PER_NAME} per name: "
+                     + ", ".join(f"{n} {k} more" for n, k in doc["more"].items())
+                     + ". Run `news-search` on one of them only when its lines above show a live development.")
+    if doc.get("unsearched"):
+        lines.append(f"Not searched, the query failed: {', '.join(doc['unsearched'])}. Run `news-search` on them yourself.")
     if doc.get("errors"):
         lines.append("errors: " + "; ".join(f"{k}={v}" for k, v in doc["errors"].items()))
     return "\n".join(lines) + "\n"
+
+
+# The organization's own scope rules (tools/scope_rules.py): a mark, never a
+# drop. A title that reads as exploitation gets none.
+_EXPLOITED_TITLE_RE = re.compile(r"exploit|zero-?day|0-?day|in the wild|under attack|\bKEV\b|ransom|compromis|"
+                                 r"backdoor|supply[- ]chain|breach|campaign|malware", re.I)
+
+
+def scope_matcher():
+    """`(products, exploited) -> rule id or None` over the active rules, or
+    None when the profile sets none (the shipped default)."""
+    try:
+        import scope_rules
+        rules = scope_rules.load_rules()
+    except ImportError:
+        return None
+    except (Exception, SystemExit) as exc:  # noqa: BLE001 (a rule error never costs a fire its slices)
+        print(f"  scope rules not read ({type(exc).__name__}: {exc}): nothing is marked")
+        return None
+    if not rules:
+        return None
+
+    def hit(products: list, exploited: bool) -> str | None:
+        # severity is unknown here, so an exploited item counts as critical
+        rule = scope_rules.match(rules, products, exploited=exploited, severity="critical" if exploited else None)
+        return rule["id"] if rule else None
+    return hit
+
+
+def scope_mark(item: dict) -> str:
+    return f" [scope? {item['scope']}]" if item.get("scope") else ""
+
+
+def mark_scope(items: list, hit) -> int:
+    """Add `scope` to each headline item a rule matches. The list keeps every
+    item, in its order."""
+    n = 0
+    for item in items if hit else []:
+        if "seen_in" in item or "triaged_in" in item:
+            continue  # the slice does not show it
+        title = str(item.get("title") or "")
+        rule = hit([title], bool(_EXPLOITED_TITLE_RE.search(title)))
+        if rule:
+            item["scope"], n = rule, n + 1
+    return n
+
+
+def euvd_scope(euvd: dict, hit) -> str:
+    """One closing line for the EUVD section: its records a rule matches."""
+    found: dict = {}
+    for r in (euvd.get("critical") or []) if hit else []:
+        named = [f"{r.get('vendor') or ''} {p}".strip() for p in r.get("product_names") or r.get("products") or []]
+        rule = hit(named, bool(r.get("exploited_since") or r.get("exploited_note"))) if r.get("id") and named else None
+        if rule:
+            found.setdefault(rule, []).append(r["id"])
+    return "".join(f"[scope? {rule}] {', '.join(ids)}\n" for rule, ids in sorted(found.items()))
+
+
+SCOPE_NOTE = ("A mark `[scope? <rule>]` says the title names a technology the organization declares it does not run "
+              "(`python3 tools/scope_rules.py check` prints the rules). It is a question, not a drop: the rule applies "
+              "only when every affected product is excluded, and never to a critical item (our priority, not the CVSS "
+              "score), a high one exploited or suspected exploited, a supply-chain compromise that reaches the estate, "
+              "or an actor that also targets the constituency. Log a drop as "
+              "`borderline-drop: <title> — scope:<rule>, <why>`.\n")
 
 
 MAX_ITEMS = 12
@@ -1886,6 +1991,7 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                 for i in items[:shown]:
                     out.append(f"  - {str(i.get('published') or '')[:10]} {i.get('title')} <{i.get('link')}>"
                                + (f" [covered? {'; '.join(i['covered'])}]" if i.get("covered") else "")
+                               + scope_mark(i)
                                + (" [listed before: its lastmod moved, not a new post]"
                                   if i.get("relisted") else ""))
                     if ORACLE_ADVISORY_RE.match(str(i.get("link") or "")):
@@ -1991,6 +2097,11 @@ def print_plan(doc: dict) -> None:
             (f"active-threat watch failed: {tw['error']}" if tw.get("error") else
              f"active-threat watch: {tw.get('items', 0)} headline(s) on {len(tw.get('names') or [])} name(s) "
              "(end of slice.S3.md)") if tw else "") if p))
+    tm_doc = doc.get("threat_map")
+    if tm_doc:
+        print("  " + (f"threat map failed: {tm_doc['error']}" if tm_doc.get("error") else
+                      f"threat map → {tm_doc['digest']} (as of {tm_doc['as_of'][:10]})")
+              + (f" · {doc['scope_marks']} item(s) carry a scope mark" if doc.get("scope_marks") else ""))
     print(f"  agent slices → work/{doc['run_id']}/slice.S*.md (JSON twins for tools) · "
           f"probe → work/{doc['run_id']}/probe.json")
 

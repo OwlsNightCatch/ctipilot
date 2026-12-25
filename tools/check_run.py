@@ -506,7 +506,38 @@ def check_state_json_valid() -> dict[str, Any]:
         except json.JSONDecodeError as e:
             fail("json-parse", f"{rel}: {e}")
             parsed[p.name] = None
+    check_threat_map_state(STATE_DIR / "threat_map.json")
     return parsed
+
+
+def check_threat_map_state(path: Path) -> None:
+    """The weekly audit's threat map snapshots and pins (tools/threat_map.py),
+    absent until the first audit writes them. A file no reader can load FAILs.
+    The map itself is built from the entries and never read from here."""
+    if not path.is_file():
+        return
+    text = path.read_text(encoding="utf-8")
+    try:
+        doc = json.loads(text)
+        for snap in doc["snapshots"]:
+            assert isinstance(snap["run_id"], str) and isinstance(snap["as_of"], str), "a snapshot without run_id and as_of"
+            assert isinstance(snap["top"], dict), "a snapshot without its top rows"
+        for pin in doc["pins"]:
+            for k in ("kind", "key", "reason", "since", "until", "run_id"):
+                assert isinstance(pin[k], str), f"a pin whose {k} is no text"
+    except (ValueError, KeyError, TypeError, AssertionError) as exc:
+        fail("threat-map-state", f"state/threat_map.json does not load ({type(exc).__name__}: {exc}): "
+                                 "restore it from git and write it with tools/threat_map.py only")
+        return
+    try:
+        import threat_map  # noqa: PLC0415
+        canonical = threat_map.dump_state(doc) == text
+    except Exception:  # noqa: BLE001 (the tool's own tests cover the tool)
+        canonical = True
+    if not canonical:
+        warn("threat-map-state", "state/threat_map.json was edited by hand: write it with tools/threat_map.py")
+    else:
+        ok("threat-map-state", f"{len(doc['snapshots'])} snapshot(s), {len(doc['pins'])} pin(s)")
 
 
 def check_taxonomy_loadable() -> dict[str, set]:
@@ -3765,6 +3796,14 @@ LABELLED_LINES_FROM = (4, 64)
 _LABEL_ORDER = ("Exposure", "Detection", "Triage", "Defender takeaway")
 _LABEL_LINE_RE = re.compile(r"^\*\*(Exposure|Detection|Triage|Defender takeaway):\*\*", re.M)
 LABEL_SENTENCES_FROM = (4, 122)
+# Runs composed before v4.157 are never re-judged by the rules below.
+REVIEW_2026_12_25_FROM = (4, 157)
+# a Detection line whose first clause says what no source gives ("the advisory
+# states no ...", "no source publishes ..."), 12 of 111 lines 2026-11-27 to 12-25
+_NEGATIVE_OPENING_RE = re.compile(
+    r"^(?:(?:so |and )?there (?:is|are) (?:no|nothing)\b|(?:no|nothing|none of|neither)\b|"
+    r"(?:[\w'\u2019.-]+\s+){0,8}?(?:gives?|names?|states?|publish(?:es)?|carr(?:y|ies)|describes?|lists?|"
+    r"offers?|provides?|contains?|includes?|has|have)\s+(?:no|nothing|neither|none)\b)", re.I)
 
 
 def _labelled_paragraphs(main: str) -> list[tuple[str, str]]:
@@ -3826,6 +3865,14 @@ def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
                          f"{e['id']}: the `**{label}:**` paragraph runs to {n} sentences, the contract "
                          "allows one to three: keep the decision-bearing ones, the rest belong in the "
                          "narrative")
+        if e["id"] in new_ids and v >= REVIEW_2026_12_25_FROM:
+            for label, para in _labelled_paragraphs(main):
+                if label == "Detection" and _NEGATIVE_OPENING_RE.search(para):
+                    bad += 1
+                    warn("labelled-lines",
+                         f"{e['id']}: the `**Detection:**` paragraph opens with what no source gives "
+                         f"({para[:70]!r}): start at the telemetry class the mechanism shows in, or drop "
+                         "the line when there is none")
         if seq != sorted(seq, key=_LABEL_ORDER.index) or len(seq) != len(set(seq)):
             bad += 1
             warn("labelled-lines",
@@ -6191,6 +6238,7 @@ SLUG_RULE_FROM = (4, 29)  # entry ids are permanent: older slugs are never re-ju
 # the longest 262), each update adding a sentence instead of replacing one.
 SUMMARY_MAX_WORDS = 100
 SUMMARY_RULE_FROM = (4, 122)
+IMMEDIATE_MAX_WORDS = 60
 # a bulletin, KB or release id (XRX26-022, KB5071234, CTX697390, FG-IR-26-281)
 _UPDATE_ID_RE = re.compile(r"\b(?:KB\d{5,8}|[A-Z]{2,}[A-Z0-9]*-[A-Z0-9-]*\d[A-Z0-9]*|[A-Z]{2,}\d{4,})\b")
 
@@ -6211,7 +6259,7 @@ def _slug_defect(entry_id: str, title: str) -> str | None:
 
 def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run_id: str,
                            enforce: bool, title_limit: bool = True, slug_rule: bool = True,
-                           summary_rule: bool = True) -> None:
+                           summary_rule: bool = True, immediate_rule: bool = False) -> None:
     """Composition-shape checks the 2026-09-29 entry audit found missing
     (v4.17). New entries: the body carries at least one inline citation
     (FAIL); the headline stays within 120 characters, the main analysis within
@@ -6230,7 +6278,10 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
     of 308 characters, and every list, feed and graph label shows them). A
     new entry's slug cut inside a word or ending on a stopword (WARN, v4.29:
     `tools/entry_record.py path` makes the path). A summary over 100 words on a
-    new entry or one whose summary this fire changed (WARN, v4.122)."""
+    new entry or one whose summary this fire changed (WARN, v4.122). An
+    `immediate_action` over 60 words or two sentences, on a new entry or one
+    this fire changed (WARN, v4.157: the 12 blocks of December had a median of
+    87 words and a maximum of 163, and 29% of their first-pass claims failed)."""
     if not enforce:
         return
     fails: list[str] = []
@@ -6396,6 +6447,20 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
                              "the TL;DR bullet, feed description and notification text, so keep 1 to 3 "
                              "sentences of the current state and cut what an update outdated or what "
                              "the headline and labelled lines already carry")
+    if immediate_rule:
+        for e in run_entries:
+            ia = e.get("immediate_action")
+            touched = e.get("id") in new_ids or any(
+                isinstance(r, dict) and str(r.get("run_id") or "") == str(run_id)
+                and any(str(f).split(".")[0] == "immediate_action" for f in (r.get("fields") or []))
+                for r in (e.get("updates") or []))
+            if not touched or not isinstance(ia, dict):
+                continue
+            words, n = len(str(ia.get("action") or "").split()), _sentence_count(str(ia.get("action") or ""))
+            if words > IMMEDIATE_MAX_WORDS or n > 2:
+                warns.append(f"{e['id']}: immediate_action runs to {words} words in {n} sentence(s) (limit "
+                             f"{IMMEDIATE_MAX_WORDS} words, two sentences): keep the situation and the first "
+                             "step, the builds and follow-up checks belong in actions[]")
     for m in fails:
         fail("entry-shape", m)
     for m in warns:
@@ -6404,6 +6469,216 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
         ok("entry-shape", "citations present and dated like their sources, headline and length "
            "within bounds, patch status and immediate actions consistent")
 
+
+
+_DROP_LINE_RE = re.compile(r"\b(?:borderline-drop|out-of-window):\s*(.+)")
+_SCOPE_REASON_RE = re.compile(r"(?<!of )\bscope:([A-Za-z0-9][A-Za-z0-9_-]*)")  # no space: "out of scope: no ..." is prose
+_MAP_REASON_RE = re.compile(r"\bthreat[- ]map\b|\boff[- ]map\b|"
+                            r"\b(?:not|absent|missing|nowhere)\b[^.;]{0,25}\b(?:the|our) map\b", re.I)
+_EXPLOITED_TEXT_RE = re.compile(r"^\W*(?:yes|true|confirmed|exploited|claimed by|attempts reported|suspected)\b", re.I)
+
+
+def _active_scope_rules() -> set[str] | None:
+    """Ids of the profile's active scope_exclusions rules, None when
+    tools/scope_rules.py cannot answer."""
+    try:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import scope_rules  # noqa: PLC0415
+        return {str(r.get("id")) for r in scope_rules.load_rules()}
+    except Exception:  # noqa: BLE001 (a broken profile is compose_prompts --check's finding)
+        return None
+
+
+# v4.157: 9 of 39 critical or high entries since 2026-11-27 had been dropped by
+# an earlier fire on a reason that states no precondition. The reason is the
+# text before its reopen condition.
+_GENERIC_DROP_RE = re.compile(
+    r"\bpatch(?:ing)?[- ]cycle|\bregular[- ]cycle|\b(?:no|not|without|nor|lacks?)\b[^.;]{0,60}\b(?:exploit\w*|KEV|"
+    r"proof[- ]of[- ]concept|PoC|scanning)\b|\bunexploited\b", re.I)
+_PRECONDITION_RE = re.compile(
+    r"\b(?:(?:needs?|requires?)\b(?! no\b)|precondition|prerequisite|provided that|only (?:if|when|with|where|after)|must be|has to be"
+    r"|authenticated|post-auth\w*|logged[- ]in|(?:a|valid|captured|existing) (?:login|account|credentials?|session)"
+    r"|non-default|not (?:on |enabled )?by default|default[- ]password|off by default|user interaction|adjacent"
+    r"|(?:configuration-)?conditional|local (?:access|attacker|user)|radio range|man-in-the-middle"
+    # a named failing part of PD-11 (b)'s own-mechanics test
+    r"|rare(?:ly)? deploy\w*"
+    # a reason of its own: the store has the finding
+    r"|(?:entry|already)\b[^.;]{0,40}\bcover(?:ed|ing|s)|cover(?:ed|ing|s)\b[^.;]{0,40}\b(?:entry|already))\b", re.I)
+# "requires no login", "without a valid account": the opposite of a precondition,
+# cut from the line before it is searched for one
+_NO_PRECONDITION_RE = re.compile(
+    r"\b(?:(?:needs?|requires?)\s+)?(?:without|no)\s+(?:(?:an?|any|valid|prior|existing|user)\s+)*(?:authentication|logins?|accounts?|credentials?|sessions?"
+    r"|interaction|privileges|preconditions?|prerequisites?)\b|\b(?:pre|non)[- ]?authenticated\b|\bnot authenticated\b", re.I)
+# no reach from outside is a failing part too, but never for the identity core (PD-11 (b))
+_NO_REACH_RE = re.compile(r"\binternal\b|\bnot (?:internet|publicly)[- ](?:facing|exposed|reachable)\b", re.I)
+_IDENTITY_CORE_RE = re.compile(r"\bdomain controllers?\b|\bAD DC\b|\bKDC\b|\bkerberos\b|\bkrb5\b|\bactive directory\b"
+                               r"|\bdirectory (?:service|server)s?\b|\bLDAP server\b", re.I)
+_UNAUTH_RE = re.compile(r"\bunauthenticated|\bpre-?auth|\bwithout (?:any )?(?:authentication|login|logging in|credentials)", re.I)
+# what gives the attacker control of the product, the class the rule covers
+_CONTROL_RE = re.compile(
+    r"\bcode execution|\bRCE\b|\b(?:execut|run)\w*\b[^.;]{0,40}\b(?:code|commands?)\b|\bcommand (?:injection|execution)|\bdeseriali[sz]"
+    r"|\b(?:authentication|authorization|authorisation|login|sign-in|session|access[- ]control)\b[^.;]{0,20}\bbypass"
+    r"|\bbypass\w*\b[^.;]{0,30}\b(?:authentication|authorization|authorisation|login|sign-in)\b"
+    r"|\b(?:missing|weak|improper) (?:authentication|authorization|authorisation)"
+    r"|\badmin\w*\b[^.;]{0,25}\b(?:access|account|session|privileges|rights|control)\b|\btakeover\b"
+    r"|\bcredentials?\b|\bpassword reset\b", re.I)
+_EUVD_ROW_RE = re.compile(r"^\s*- EUVD-\S+ (CVE-\d{4}-\d+) (10\.0|9\.\d)\b(.*)$", re.M)
+
+
+def _unauthenticated_criticals(run_id: str, content_root: Path) -> tuple[list[tuple[str, str, str]], dict[str, str], dict[str, str]]:
+    """What the fire's own files say of flaws scored 9.0 or more that give a
+    network attacker control without a login: (CVE, item title, score) for
+    every findings row that says all of it, then the CVE ids scored 9.0 or
+    more in the slice's EUVD window and the ids a findings file calls
+    unauthenticated in passing, each with the text that says so. The last two cover an item an agent dropped in
+    its ledger, which leaves no row (MongoDB Ops Manager, 2026-12-24)."""
+    rows, scored, unauth = [], {}, {}
+    work = content_root / "work" / run_id
+    for path in sorted(work.glob("slice.S*.md")):
+        scored |= {m.group(1): m.group(2) + m.group(3) for m in _EUVD_ROW_RE.finditer(path.read_text(encoding="utf-8"))}
+    for path in sorted(work.glob("findings.[SG]*.yaml")):
+        text = path.read_text(encoding="utf-8")
+        # the words right after the id, up to the next id
+        unauth |= {m.group(1): m.group(2) for m in re.finditer(r"(CVE-\d{4}-\d+)((?:(?!CVE-\d)[^\n]){0,100})", text)
+                   if _UNAUTH_RE.search(m.group(2))}
+        try:
+            import yaml  # noqa: PLC0415
+            doc = yaml.safe_load(text)
+        except Exception:  # noqa: BLE001 (findings_close.py owns the file's shape)
+            continue
+        doc = doc if isinstance(doc, dict) else {}
+        items = [i for i in doc.get("items") or [] if isinstance(i, dict)]
+        for row, item in [(r, {}) for r in doc.get("cve_table") or []] + \
+                         [(r, i) for i in items for r in i.get("cve_table") or []]:
+            if not isinstance(row, dict) or not row.get("cve"):
+                continue
+            cve = str(row["cve"]).upper()
+            item = item or next((i for i in items if cve in [str(c).upper() for c in i.get("cves") or []]), {})
+            m = re.search(r"\b(10|\d)\.\d\b", str(row.get("cvss") or ""))
+            access = " ".join(str(row.get(k) or "") for k in ("vector", "cvss", "auth", "type"))
+            if not m or float(m.group(0)) < 9.0 or re.search(r"\bAV:[LAP]\b|\bPR:[LH]\b|\badjacent\b|\blocal\b", access):
+                continue
+            about = f"{access} {item.get('title') or ''} {item.get('summary') or ''}"
+            if (re.search(r"\bPR:N\b", access) or _UNAUTH_RE.search(about)) \
+                    and re.search(r"\bAV:N\b|\bnetwork\b|\bremote", about, re.I) \
+                    and _CONTROL_RE.search(f"{row.get('type') or ''}. {item.get('title') or ''}"):
+                rows.append((cve, str(item.get("title") or row.get("product") or ""), m.group(0)))
+    return rows, scored, unauth
+
+
+def _generic_critical_drops(lines: list[str], run_id: str, content_root: Path) -> list[str]:
+    """One message per borderline-drop line of a critical flaw that gives a
+    network attacker control without a login, whose reason has a generic
+    phrase and names neither a precondition nor another failing part."""
+    out: list[str] = []
+    known = None
+    for line in lines:
+        subject, _, reason = line.partition(" \u2014 ")
+        reason = re.split(r"\breopen\b", reason, maxsplit=1, flags=re.I)[0]
+        generic = _GENERIC_DROP_RE.search(reason)
+        stated = _NO_PRECONDITION_RE.sub(" ", line.split(" Reopen ")[0])
+        if not generic or _PRECONDITION_RE.search(stated):
+            continue
+        rows, scored, unauth = known = known or _unauthenticated_criticals(run_id, content_root)
+        ids = set(re.findall(r"CVE-\d{4}-\d+", subject.upper()))
+        words = _title_tokens(subject)
+        hit, title = next(((f"{c} (CVSS {s})", t) for c, t, s in rows if c in ids or (
+            not ids and len(words & _title_tokens(t)) >= 3 and len(words & _title_tokens(t)) >= 0.6 * len(words))), (None, ""))
+        says = f"describe {hit} as giving a network attacker control without a login"
+        high, open_ = sorted(ids & set(scored)), sorted(ids & set(unauth))
+        if not hit and high and open_ and _CONTROL_RE.search(
+                " ".join([scored[c] for c in high] + [unauth[c] for c in open_])):
+            # the two facts may sit on two ids of one line, so both are named
+            hit = high[0]
+            says = (f"score {high[0]} at {scored[high[0]].split()[0]} (EUVD window) and call {open_[0]} "
+                    "reachable without a login")
+        if _NO_REACH_RE.search(stated) and not _IDENTITY_CORE_RE.search(f"{line} {title}"):
+            continue
+        if hit:
+            out.append(f"{subject[:90]!r} is dropped on {generic.group(0)[:60]!r}, but the fire's own files {says}: "
+                       "name the precondition that stops it (a login, a non-default setting, no network path) or put it through the gate again")
+    return out
+
+
+def _never_scoped_out(run_id: str, content_root: Path) -> list[tuple[str, str, str]]:
+    """(CVE id, item title or product, why) for every CVE of the fire's own
+    findings no scope rule may cover: critical (CVSS 9.0 or more, the only
+    severity a findings row states), exploited or not, and exploited at CVSS
+    7.0 or more. An exploited row with no readable score counts, since an
+    unscored exploited flaw is not known to be minor."""
+    out = []
+    for path in sorted((content_root / "work" / run_id).glob("findings.[SG]*.yaml")):
+        try:  # the subset parser reads no findings file, they are written free-form
+            import yaml  # noqa: PLC0415 (PyYAML, as in tools/findings_digest.py)
+            doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001 (findings_close.py owns the file's shape)
+            continue
+        doc = doc if isinstance(doc, dict) else {}
+        items = [i for i in doc.get("items") or [] if isinstance(i, dict)]
+        rows = [(r, "") for r in doc.get("cve_table") or []] + \
+               [(r, str(i.get("title") or "")) for i in items for r in i.get("cve_table") or []]
+        for row, title in rows:
+            if not isinstance(row, dict) or not row.get("cve"):
+                continue
+            exploited = row.get("kev") is True or _EXPLOITED_TEXT_RE.search(str(row.get("exploited") or ""))
+            m = re.search(r"\b(10|\d)\.\d\b", str(row.get("cvss") or ""))
+            score = float(m.group(0)) if m else None
+            if (score is not None and score < 7.0) or (not exploited and (score is None or score < 9.0)):
+                continue
+            cve = str(row["cve"]).upper()
+            title = title or next((str(i.get("title") or "") for i in items
+                                   if cve in [str(c).upper() for c in i.get("cves") or []]),
+                                  str(row.get("product") or ""))
+            status = "KEV" if row.get("kev") is True else str(row.get("exploited"))[:50]
+            out.append((cve, title, f"{'exploited' if exploited else 'critical'} "
+                                    f"(CVSS {m.group(0) if m else 'not stated'}, {status})"))
+    return out
+
+
+def check_drop_reasons(run: dict[str, Any] | None, run_id: str, content_root: Path) -> None:
+    """The reasons a fire logs for its dropped items (v4.157). A
+    `scope:<rule-id>` reason names an active rule of the profile's
+    `scope_exclusions`, and never covers an item the fire's own findings mark
+    critical, or exploited at high severity (the rule's first safeguard). The
+    threat map raises a match and never excludes, so no reason cites it."""
+    v = _prompt_version_tuple((run or {}).get("prompt_version"))
+    if v is None or v < REVIEW_2026_12_25_FROM:
+        ok("drop-reasons", "pre-v4.157 run, drop-reason checks not yet in force (informational)")
+        return
+    lines = [m.group(1) for m in _DROP_LINE_RE.finditer(str(run.get("body") or ""))]
+    problems: list[str] = []
+    active = severe = None
+    for line in lines:
+        subject, _, reason = line.partition(" \u2014 ")
+        reason = reason or line
+        if _MAP_REASON_RE.search(reason):
+            problems.append(f"{subject[:90]!r} is dropped with the threat map as a reason: absence from "
+                            "the map excludes nothing, give the finding's own reason or restore the item")
+        ids = _SCOPE_REASON_RE.findall(reason)
+        if not ids:
+            continue
+        if severe is None:
+            active, severe = _active_scope_rules(), _never_scoped_out(run_id, content_root)
+        for rid in ids if active is not None else []:
+            if rid not in active:
+                problems.append(f"{subject[:90]!r} is dropped under scope:{rid}, which is no active rule of "
+                                "config/org-profile.yaml scope_exclusions (unknown, or past its review_by): "
+                                "judge the item at the normal gate")
+        words = _title_tokens(subject)
+        for cve, title, why in severe:
+            shared = words & _title_tokens(title)
+            if cve in line.upper() or (len(shared) >= 3 and len(shared) >= 0.6 * len(words)):
+                problems.append(f"{subject[:90]!r} is dropped under a scope rule, but the fire's findings mark "
+                                f"{cve} {why}: a scope rule never covers a critical finding or an exploited "
+                                "high one, so it goes through the normal gate")
+                break
+    problems += _generic_critical_drops(re.findall(r"\bborderline-drop:\s*(.+)", str(run.get("body") or "")),
+                                        run_id, content_root)
+    for m in problems:
+        warn("drop-reasons", m)
+    if not problems:
+        ok("drop-reasons", f"{len(lines)} logged drop(s), every scope reason an active rule, none rests on "
+                           "the threat map and no unauthenticated critical on a generic phrase")
 
 
 def run_all_checks(entries: list[dict], runs: list[dict], taxonomy: dict,
@@ -6633,6 +6908,9 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
         print("\n== run record: counters, clock and verdict consistency ==")
         check_run_record_integrity(run, enforce=_setup_review_enforced(run))
 
+        print("\n== logged drops: scope rules and the threat map ==")
+        check_drop_reasons(run, run_id, content_root)
+
     print("\n== entry lifecycle — changelog records ==")
     check_entry_updates(run_entries, runs_by_id, run_id, enforce=_lifecycle_enforced(run))
 
@@ -6654,7 +6932,8 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     check_entry_shape_v417(new_entries, run_entries, run_id, enforce=_setup_review_enforced(run),
                            title_limit=pv is not None and pv >= TITLE_LIMIT_FROM,
                            slug_rule=pv is not None and pv >= SLUG_RULE_FROM,
-                           summary_rule=pv is not None and pv >= SUMMARY_RULE_FROM)
+                           summary_rule=pv is not None and pv >= SUMMARY_RULE_FROM,
+                           immediate_rule=pv is not None and pv >= REVIEW_2026_12_25_FROM)
 
     print("\n== v4 shape (retired weekly fields / run kind) ==")
     check_legacy_shape(run, new_entries)

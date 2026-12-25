@@ -28,6 +28,8 @@ Tests cover:
 import copy
 import json
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -1180,6 +1182,7 @@ assert_true("timeline.json keeps the fields brief.js renders from",
             all(k in {x["id"]: x for x in _tl["entries"]}[E_CRIT["id"]] for k in
                 ("activity_at", "summary", "actions_html", "classification_html", "entities", "cve_ids", "product_keys")))
 assert_true("briefbook.json itself keeps the card html", "html" in be)
+assert_true("timeline.json leaves the labelled lines out too", all("guidance" not in x for x in _tl["entries"]))
 assert_eq("timeline.json carries every run", [r.get("run_id") for r in _tl["runs"]], [r.get("run_id") for r in book["runs"]])
 assert_true("timeline.json runs drop their html and keep id and times",
             all("html" not in r for r in _tl["runs"]) and all(set(r) - {"html"} == set(r0) - {"html"} for r, r0 in zip(_tl["runs"], book["runs"])))
@@ -1235,6 +1238,9 @@ assert_eq("alerts carry the detection line", _g["detection"], "Web-server logs f
 assert_eq("alerts: no Triage line is null, never invented", _g["triage"], None)
 assert_eq("alerts carry the takeaway", _g["takeaway"], "Patch before Monday.")
 assert_in("alerts comment documents guidance", "guidance:{exposure", alerts["_comment"])
+_g_note = dict(_g_entry, priority="notable")
+assert_eq("briefbook carries the labelled lines as fields at every priority",
+          build_briefbook([_g_note], [], ref_ts=REF_TS, prefix="../")["entries"][0]["guidance"], _g)
 _fi = _b._entry_feed_item(dict(_g_entry, tags=["cisa-kev", "rce"]), site_url="https://x.example/")
 assert_in("feed item carries the exposure line", "<strong>Exposure:</strong> Every exposed appliance.", _fi)
 assert_in("feed item carries the takeaway", "<strong>Defender takeaway:</strong> Patch before Monday.", _fi)
@@ -2700,6 +2706,62 @@ _ai_html, _ai_n = build.render_action_items([E_HIGH, E_CRIT], prefix="../../")
 assert_eq("render_action_items counts tasks", _ai_n, 1)
 assert_in("render_action_items list", '<ul class="action-list" data-action-list>', _ai_html)
 assert_eq("render_action_items: nothing to do renders nothing", build.render_action_items([E_HIGH], prefix=""), ("", 0))
+
+print("== live page order: priority first inside a fire and in the task list ==")
+_ORD_OLD_RUN = "2026-07-02T0412Z-intel"
+_ORD_RUNS = [RUN, dict(RUN, run_id=_ORD_OLD_RUN, date="2026-07-02",
+                       started="2026-07-02T04:12:00Z", completed="2026-07-02T05:10:00Z")]
+
+
+def _ord(slug, pri, ts, regions, run_id=RUN["run_id"], **kw):
+    return mk_entry(slug, day=ts[:10], ts=ts, priority=pri, regions=regions, run_id=run_id,
+                    actions=[f"Do {slug}."], **kw)
+
+
+# One fire writes its critical entry first, so it carries the oldest stamp.
+O_CRIT = _ord("ord-crit", "critical", "2026-07-03T04:20:00Z", ["global"],
+              immediate_action={"title": "Block it", "action": "Block it now."})
+O_HIGH = _ord("ord-high", "high", "2026-07-03T04:25:00Z", ["global"])
+O_NOTE = _ord("ord-note", "notable", "2026-07-03T04:30:00Z", ["switzerland"])
+O_ROUT = _ord("ord-rout", "routine", "2026-07-03T04:35:00Z", ["switzerland"])
+O_NOTE2 = _ord("ord-note2", "notable", "2026-07-03T04:40:00Z", ["global"])
+# The fire before: its critical stays under its own, older divider.
+O_PREV = _ord("ord-prev", "critical", "2026-07-02T04:20:00Z", ["switzerland"], run_id=_ORD_OLD_RUN,
+              immediate_action={"title": "Patch it", "action": "Patch it now."})
+_ORD_ALL = [O_NOTE, O_PREV, O_ROUT, O_CRIT, O_NOTE2, O_HIGH]
+
+
+def _ids_in(html):
+    return [i.rsplit("/", 1)[1] for i in re.findall(r'data-entry-id="([^"]+)"', html)]
+
+
+_ORD_FEED = ["ord-crit", "ord-high", "ord-note2", "ord-note", "ord-rout", "ord-prev"]
+_ORD_ACTIONS = ["ord-prev", "ord-crit", "ord-high", "ord-note", "ord-note2", "ord-rout"]
+assert_eq("feed: newest fire first, priority then latest activity inside a fire",
+          _ids_in(_live_timeline_html(_ORD_ALL, _ORD_RUNS, prefix="")), _ORD_FEED)
+# With no run record the block's time is its latest activity, not its first row's.
+assert_in("a run without a record keeps its latest activity as its time", "03 Jul 04:40Z",
+          _live_timeline_html([O_CRIT, O_NOTE2], [], prefix=""))
+assert_eq("action items: priority, then home region, then latest activity",
+          _ids_in(build.render_action_items(_ORD_ALL, prefix="")[0]), _ORD_ACTIONS)
+assert_eq("section order on the day pages still leads with the home region",
+          [e["slug"] for e in sorted([O_CRIT, O_NOTE], key=build.entry_sort_key)], ["ord-note", "ord-crit"])
+_node = shutil.which("node")
+if _node:
+    # brief.js renders the same page client-side: run its own comparators.
+    _cmp_src = _brief_js[_brief_js.index("var lens = cfg.lens_regions"):_brief_js.index("function activityDate(")]
+    _rows = build.briefbook_timeline(build_briefbook(_ORD_ALL, _ORD_RUNS, ref_ts=REF_TS, prefix="../"))["entries"]
+    _js = ("var cfg=" + json.dumps({"lens_regions": list(build.ORG_LENS_REGIONS), "priority_rank": build.PRIORITY_RANK})
+           + ";" + _cmp_src + "var rows=" + json.dumps(_rows) + ";"
+           "var id=function(e){return e.id.split('/')[1];};"
+           "var fire=rows.filter(function(e){return e.activity_run_id===" + json.dumps(RUN["run_id"]) + ";});"
+           "console.log(JSON.stringify([fire.sort(byPriority).map(id), rows.slice().sort(actionSortKey).map(id)]));")
+    _out = subprocess.run([_node, "-e", _js], capture_output=True, text=True)
+    assert_eq("brief.js orders a fire's rows and the task list as the server does",
+              json.loads(_out.stdout or "null") or _out.stderr, [_ORD_FEED[:-1], _ORD_ACTIONS])
+else:
+    print("  skip  brief.js order check (no node here)")
+
 _bb3 = {x["id"]: x for x in build_briefbook([E_CRIT], [], ref_ts=REF_TS, prefix="../")["entries"]}
 assert_eq("briefbook action_label", _bb3[E_CRIT["id"]]["action_label"], "CVE-2026-34038")
 assert_eq("briefbook actions_html is the rendered task",
@@ -2866,6 +2928,140 @@ assert_in("an entry with only an Exposure line still earns an insight card",
           "Only the exposure line here.",
           build.render_entity_intel({"key": "x", "type": "actor", "title": "X"}, [_exp_only], prefix=""))
 
+print("== threat map ==")
+_TM_REG = {
+    "actor:testfox": {"key": "actor:testfox", "name": "TestFox", "type": "actor"},
+    "tool:foxkit": {"key": "tool:foxkit", "name": "FoxKit", "type": "tool"},
+}
+_TM_LENS = {"home_region": "switzerland", "sectors": ["public-sector"]}
+
+
+def _tm_entry(slug, day, **kw):
+    return mk_entry(slug, day=day, ts=f"{day}T04:00:00Z", **kw)
+
+
+_TM_ENTRIES = [
+    _tm_entry("tm-old", "2026-05-20", priority="high", entities=["actor:testfox"], techniques=["T1190"],
+              affected_products=["Fortinet FortiGate"], regions=["switzerland"]),
+    _tm_entry("tm-home", "2026-06-28", priority="high", kind="incident", entities=["actor:testfox"],
+              techniques=["T1486"], regions=["switzerland"], sectors=["public-sector"], tags=["ransomware"]),
+    _tm_entry("tm-kit", "2026-06-29", entities=["tool:foxkit"], techniques=["T1078"],
+              affected_products=["Microsoft Entra ID"]),
+    _tm_entry("tm-kit2", "2026-06-30", entities=["tool:foxkit"], techniques=["T1078"],
+              affected_products=["Microsoft Entra ID"]),
+]
+# Every value is unique, so one hit anywhere on the site is a leak.
+_TM_SURFACE = {
+    "reviewed": "2026-06-11", "publish": False,
+    "components": [{"class": "network-edge", "name": "Zebragate", "vendor": "Zebravendor",
+                    "exposure": "internet-facing", "criticality": "high", "notes": "zebranotes"}],
+    "suppliers": [{"name": "Quokka Hosting", "relationship": "quokkarelation", "criticality": "high"}],
+    "services": [{"name": "llamaportal", "criticality": "high", "depends_on": "identity"}],
+}
+_TM_SECRETS = ("zebra", "quokka", "llama", "2026-06-11", "internet-facing")
+_TM_STATE = {
+    "schema": 1,
+    "snapshots": [
+        {"run_id": "2026-06-14T0900Z-audit", "as_of": "2026-06-14T04:00:00Z", "entries": 1,
+         "top": {"actor": ["tool:foxkit"], "technique": [], "vector": [], "product_class": []}},
+        {"run_id": "2026-06-21T0900Z-audit", "as_of": "2026-06-21T04:00:00Z", "entries": 1,
+         "top": {"actor": ["tool:foxkit", "actor:testfox"], "technique": ["T1190"], "vector": ["T1190"],
+                 "product_class": ["network-edge"]}},
+    ],
+    "pins": [{"kind": "actor", "key": "tool:foxkit", "reason": "Seen at a peer, 2026-06-29/tm-kit",
+              "run_id": "2026-06-21T0900Z-audit", "since": "2026-06-21", "until": "2026-08-01"},
+             {"kind": "technique", "key": "T1078", "reason": "Quokka Hosting uses it, https://example.com/x",
+              "run_id": "2026-06-21T0900Z-audit", "since": "2026-06-21", "until": "2026-08-01"}],
+}
+
+
+def _tm_map(surface=None, state=None):
+    return build.build_threat_map(_TM_ENTRIES, _TM_REG, surface=surface or {}, state=state or {}, lens=_TM_LENS)
+
+
+def _tm_page(payload):
+    return build.render_threat_map_page(payload, {e["id"]: e for e in _TM_ENTRIES}, site_url="https://x.example/",
+                                        cachebust="t", prefix="../", canonical="https://x.example/threat-map/")
+
+
+_tm_plain = _tm_map()
+_tm_html = _tm_page(_tm_plain)
+_tm_actor = {r["key"]: r for r in _tm_plain["rows"]["actor"]}
+assert_eq("threat map ranks the store's own actors", sorted(_tm_actor), ["actor:testfox", "tool:foxkit"])
+assert_true("threat map documents itself", _tm_plain["_comment"].startswith("The organization threat map"))
+assert_eq("no state file: no snapshot, no pins", (_tm_plain["snapshot"], _tm_plain["pins"]), (None, []))
+assert_eq("off-map share counts the last 28 days against the map before them",
+          (_tm_plain["off_map"]["actor"], _tm_plain["off_map"]["days"]), ({"off": 3, "entries": 3}, 28))
+assert_eq("empty surface reads as not configured", _tm_plain["surface"], {"configured": False, "published": False})
+for _kind in ("vector", "actor", "technique", "product_class"):
+    assert_in(f"threat map page has the {_kind} table", f'id="{_kind.replace("_", "-")}"', _tm_html)
+assert_in("a row links its evidence entry", 'href="../entries/2026-06-28/tm-home/"', _tm_html)
+assert_in("an actor row links its entity page", 'href="../entities/actor%3Atestfox/"', _tm_html)
+assert_in("a technique row links the matrix", 'href="../attack/#T1190"', _tm_html)
+assert_in("the here count stands apart, with the sector share", "2 (1 in sector)", _tm_html)
+assert_in("a row says how many entries state no access vector", "1 of 2 state none", _tm_html)
+assert_in("the page says what it does not know", "1 of 1 public incident ", _tm_html)
+assert_in("the page prints the off-map share", "3 of 3", _tm_html)
+assert_in("the page says it ranks and never filters", "It ranks and never filters", _tm_html)
+assert_in("the page says nothing is scanned", "Nothing is scanned", _tm_html)
+assert_in("the page says no surface is configured", "No attack surface is configured", _tm_html)
+assert_in("threat map page links the JSON twin", 'href="../data/threat-map.json"', _tm_html)
+assert_in("threat map page marks its nav link active", 'href="../threat-map/" aria-current="page"', _tm_html)
+assert_in("threat map is in the mobile drawer", 'href="../threat-map/"', build._more_menu_links("../", drawer=True))
+assert_in("threat map is a landing pivot", 'href="threat-map/"', _land)
+assert_in("threat map is on the feeds page", "data/threat-map.json",
+          build.render_feeds_page(site_url="https://x.example/", cachebust="t", prefix="../",
+                                  canonical="https://x.example/feeds/"))
+assert_not_in("threat map page carries no semicolon in its own copy", "; ",
+              re.sub(r"<[^>]+>|&[a-z#0-9]+;", "", _tm_html[_tm_html.index("<h1>Threat map"):_tm_html.index("</main>")]))
+
+# publish: false. The map is built without the surface, so not even a rank
+# tells what the organization runs.
+_tm_priv = _tm_map(_TM_SURFACE, _TM_STATE)
+_tm_priv_html = _tm_page(_tm_priv)
+_tm_all = (json.dumps(_tm_priv) + _tm_priv_html).lower()
+assert_eq("a withheld surface reaches neither page nor JSON", [w for w in _TM_SECRETS if w in _tm_all], [])
+assert_eq("a withheld surface moves no rank or weight", _tm_priv["rows"], _tm_plain["rows"])
+assert_eq("the JSON says a surface is configured and withheld", _tm_priv["surface"],
+          {"configured": True, "published": False})
+assert_in("the page says a surface is configured without listing it",
+          "An attack surface is configured and kept private", _tm_priv_html)
+# An audit's snapshot is ranked with the surface, so its ranks would show it.
+assert_eq("a withheld surface hides the snapshot comparison", _tm_priv["snapshot"], None)
+assert_eq("a pin whose reason names the surface loses the reason, the pin stays",
+          [(p["key"], p["reason"]) for p in _tm_priv["pins"]],
+          [("tool:foxkit", "Seen at a peer, 2026-06-29/tm-kit"), ("T1078", None)])
+assert_in("the page says the reason is withheld", "reason withheld", _tm_priv_html)
+
+_tm_pub = _tm_map(dict(_TM_SURFACE, publish=True))
+assert_eq("publish: true shows the surface facts", _tm_pub["surface"],
+          {"configured": True, "published": True, "items": 3, "reviewed": "2026-06-11"})
+assert_in("publish: true names the component that raised a row", "Zebragate", _tm_page(_tm_pub))
+
+_tm_snap = _tm_map(None, _TM_STATE)
+assert_eq("the last snapshot is the one compared", _tm_snap["snapshot"],
+          {"run_id": "2026-06-21T0900Z-audit", "as_of": "2026-06-21T04:00:00Z"})
+assert_eq("each row carries its rank in that snapshot",
+          {r["key"]: r["rank_snapshot"] for r in _tm_snap["rows"]["actor"]}, {"tool:foxkit": 1, "actor:testfox": 2})
+_tm_snap_html = _tm_page(_tm_snap)
+assert_in("the page compares with the snapshot", "Since audit 2026-06-21", _tm_snap_html)
+assert_in("the page shows an active pin with its reason", "Seen at a peer", _tm_snap_html)
+assert_in("a pin's entry id links the entry", '<a href="../entries/2026-06-29/tm-kit/">2026-06-29/tm-kit</a>', _tm_snap_html)
+assert_not_in("without a snapshot there is no such column", "Since audit", _tm_html)
+
+import compose_prompts as _cp  # noqa: E402
+_priv_md = (f"# T\n\nBefore.\n\n{_cp.SURFACE_PRIVATE_BEGIN}\n| Zebragate | high |\n{_cp.SURFACE_PRIVATE_END}\n\n"
+            "After.\n")
+_doc_kw = dict(title="T", description="d", prefix="../../../", canonical="https://x.example/about/prompts/cti-run/",
+               site_url="https://x.example/", cachebust="t", src_dir="prompts")
+_priv_html = build.render_static_doc(md_text=_priv_md, **_doc_kw)
+assert_not_in("/about/ drops a private attack surface", "Zebragate", _priv_html)
+assert_true("/about/ keeps the text around it", "Before." in _priv_html and "After." in _priv_html)
+assert_not_in("a missing end marker drops the rest, never prints it", "Zebragate",
+              build.render_static_doc(md_text=_priv_md.replace(_cp.SURFACE_PRIVATE_END, ""), **_doc_kw))
+_plain_md = f"# T\n\nThe marker `{_cp.SURFACE_PRIVATE_BEGIN}` named in a sentence.\n"
+assert_eq("a text without a private block renders unchanged", build._strip_private_surface(_plain_md), _plain_md)
+
 print("== llms.txt ==")
 with tempfile.TemporaryDirectory() as _td:
     _lp = Path(_td) / "llms.txt"
@@ -2879,6 +3075,10 @@ _order = [_mach.index(k) for k in ("data/actions.json", "data/cves.json", "data/
 assert_eq("llms.txt lists actions.json first, then the other endpoints in order", _order, sorted(_order))
 assert_in("llms.txt summarises the actions.json fields", "last_changed_at, change (new|update|correction|improvement)", _mach)
 assert_in("llms.txt names the briefbook permalinks", "markdown_permalink", _mach)
+assert_in("llms.txt lists the threat map endpoint", "[threat-map.json](https://x.example/data/threat-map.json)", _mach)
+assert_in("llms.txt lists the threat map page", "[Threat map](https://x.example/threat-map/)", _lt)
+assert_in("llms.txt names the briefbook guidance fields",
+          "`guidance` {exposure, detection, triage, takeaway, latest_update_takeaway:{at,md}}", _mach)
 assert_not_in("llms.txt carries no em dash", "\u2014", _lt)
 
 print("== source_health load warning ==")

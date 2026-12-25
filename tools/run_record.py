@@ -62,6 +62,7 @@ import json
 import re
 import subprocess
 import sys
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -1168,6 +1169,19 @@ def _remediations(path: str | Path | None) -> dict:
     return out
 
 
+def repeated_notes(rem: dict) -> str | None:
+    """A decision log that says nothing (v4.157): more than a third of a
+    pass's remediation notes are one identical sentence. On 2026-12-24 it was
+    80 of 84, so neither the confirm-before-reverse rule nor the next pass's
+    brief could read what each fix did."""
+    notes = Counter(" ".join(text.lower().split()) for _, text in rem.values())
+    note, n = notes.most_common(1)[0] if notes else ("", 0)
+    if n < 4 or 3 * n <= len(rem):
+        return None
+    return (f"{n} of {len(rem)} remediation notes are identical ({note[:80]!r}): write what each fix "
+            "changed and the passage it rests on, the next pass and the audit read these lines")
+
+
 def cmd_ingest(args) -> int:
     run_id, n = args.run_id, args.iteration
     findings = _findings(run_id, n)
@@ -1217,6 +1231,8 @@ def cmd_ingest(args) -> int:
         record["telemetry"] = tele
     out = WORK / run_id / f"iter{n}.record.json"
     out.write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    if msg := repeated_notes(rem):
+        print("WARN: " + msg)
     missing = len(scope - answered) if scope else 0
     print(f"iteration {n} ({args.role}): {record['verdict']} truth={counts['truth']} "
           f"editorial={counts['editorial']} advisory={counts['advisory']} · claims "

@@ -220,16 +220,21 @@ def test_digest_cost_line_carries_the_verifier_load():
         assert ("verifier 2 iteration(s) after a first pass of 1 truth + 1 editorial finding(s)"
                 " (1 advisory)") in out, out
         assert "2 new + 3 updated entries, $2.50 an entry" in out, out
+        assert "a first-pass claim" not in out, out  # no scope on disk
         assert "uncompacted" not in out, out
         assert rt.verifier_load("no-such-run", root) is None
         # v4.152: a main agent past the compaction window with no compaction
         usage["agents"][0]["peak"] = 755_620
+        for shard, cids in (("s1", ("aaaaaaaaaa", "bbbbbbbbbb")), ("s2", ("cccccccccc", "aaaaaaaaaa"))):
+            (work / f"scope.iter1.{shard}.yaml").write_text(
+                "claims:\n" + "".join(f'  - claim_id: "{c}"\n    entry: e\n' for c in cids), encoding="utf-8")
         (work / "usage.json").write_text(json.dumps(usage), encoding="utf-8")
         (root / "retros" / RUN[:10] / f"{RUN}.md").unlink()
         call("template", RUN)
         fill(root)
         rc, out = call("digest")
         assert "main past 450K uncompacted" in out, out
+        assert "$2.50 an entry, $4.17 a first-pass claim (3)" in out, out
 
 
 def test_dispose_latest_decision_wins_and_guards():
@@ -270,6 +275,19 @@ def test_open_since_counts_only_old_undecided():
             {"date": "2026-10-01", "decision": {"status": "rejected"}}]
     old = rt.open_since(rows, 21, today=datetime(2026, 12, 3, tzinfo=timezone.utc))
     assert old == [rows[0]], old
+
+
+def test_old_deferrals_are_due_for_a_decision():
+    today = datetime(2026, 12, 25, tzinfo=timezone.utc)
+    assert rt.deferral({"at": "2026-12-11T09:00:00Z"}, today) == "deferred 14 day(s) ago"
+    assert rt.deferral({"at": "2026-12-10"}, today) == "deferred 15 day(s) ago: DECISION DUE"
+    assert "DUE" in rt.deferral({}, today)
+    with store() as root:
+        call("template", RUN)
+        fill(root)
+        call("dispose", RUN, "R1", "--status", "deferred", "--by", "sess-a", "--note", "after v4.31")
+        rc, out = call("digest", "--status", "deferred")
+        assert rc == 0 and "deferred 0 day(s) ago" in out and "0 of 1 deferred more than 14" in out, out
 
 
 def test_usage_report_is_parsed_and_attached():

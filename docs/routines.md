@@ -43,8 +43,9 @@ the window since the previous full audit, the newest `-audit` record that ran co
 audits the last seven and reports the rest as an unaudited span): retrospective truth verification of every published entry
 against its primary sources, independent coverage re-sweeps diffed against the store,
 systemic/operational review (runaway runs, dark-but-green sources, discipline drift), re-check of the
-previous audit's watch items, an effectiveness check on its shipped fixes, and the ATT&CK-pin
-freshness check (`tools/attack_data.py --check`). The **first fire of each calendar month**
+previous audit's watch items, an effectiveness check on its shipped fixes, the threat map review and
+snapshot (`tools/threat_map.py`), a sample of the drops made under a scope rule
+(`tools/scope_rules.py`), and the ATT&CK-pin freshness check (`tools/attack_data.py --check`). The **first fire of each calendar month**
 additionally runs the priority-calibration review (priority distribution vs verifier F16 drift — the
 monthly review recommended by the 07-11 audit). Output: an audit report
 `docs/audits/<date>-quality-audit.md`, a run record (`run_id` suffix `-audit`, `kind: audit`),
@@ -85,7 +86,7 @@ the CHANGELOG head.
 |---|---|
 | [`prompts/cti-run.md`](../prompts/cti-run.md) | **Intel-run master prompt** (fires on the operator's cadence). Defines the shared machinery once: anti-crash guards, prime directives PD-1…PD-13, entry composition discipline incl. the entry lifecycle (new entry vs `updates[]` record on the existing entry), state lifecycle, the mechanical gate (Phase 5.5), the verification loop (Phase 5.7), and the publishing chain (Phases 6–7). Everything else builds on it. |
 | [`prompts/quality-audit.md`](../prompts/quality-audit.md) | **Quality-audit run.** *Builds on* `cti-run.md` — it `Read`s that file at runtime and defines only the audit lens: retrospective truth passes over the window's published entries, independent coverage re-sweeps, systemic review, watch-item carry-forward, fix-effectiveness checks, the ATT&CK-pin freshness check, and the monthly priority-calibration review (Phase 3b, first fire of each calendar month). Root-causes every confirmed defect and ships the fix; corrections and improvements to published entries land as changelog records on those entries; report under `docs/audits/`. Shared machinery is never copied here, so the two prompts cannot drift. |
-| [`prompts/verification.md`](../prompts/verification.md) | **Two-source / fake-news verification policy.** The sourcing checklist and the `verification` frontmatter enum that surfaces every entry's sourcing status. Referenced by both master prompts and by the verifier sub-agents. |
+| [`prompts/verification.md`](../prompts/verification.md) | **Two-source / fake-news verification policy.** The sourcing rules and the `verification` frontmatter enum that surfaces every entry's sourcing status. Referenced by both master prompts and by the verifier sub-agents. |
 | [`prompts/entry-template.md`](../prompts/entry-template.md) | **Canonical entry + run-record skeletons.** The frontmatter contract (incl. `updated_at` / `updates[]`) and section shape the main agent composes against, plus the worked example of appending a changelog record to an existing entry. |
 | [`prompts/check-run-fixes.md`](../prompts/check-run-fixes.md) | **Fix recipes for common `tools/check_run.py` FAILs.** Consulted when the Phase 5.5 gate does not exit 0. |
 | [`prompts/CHANGELOG.md`](../prompts/CHANGELOG.md) | **Editorial-policy audit trail.** One entry per prompt edit; its head version must match the banner of the edited prompt and the `prompt_version` recorded in run records. Not itself a prompt the routine executes. |

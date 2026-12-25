@@ -22,6 +22,7 @@ def _fire(root: Path) -> None:
         "- code: F3\n  claim_id: aaaaaaaaaa\n  entry: e1\n  summary: dropped hedge\n"
         "- code: F11\n  claim_id: bbbbbbbbbb\n  entry: e1\n  summary: builds on link\n"
         "- code: F3\n  claim_id: cccccccccc\n  entry: e2\n  summary: dropped hedge two\n", encoding="utf-8")
+    (work / "verification.iter1.s1.md").write_text("closed\n", encoding="utf-8")
     (work / "verification.iter2.findings.yaml").write_text("[]\n", encoding="utf-8")
     (work / "remediation.iter1.txt").write_text(
         "1 | applied | modality | could let\n"
@@ -38,13 +39,107 @@ def test_review_counts_classes_list_yield_and_gate_declines():
         assert fr.fires("2026-12-26", root) == [RUN]
         r = fr.review(RUN, root)
         assert r["iterations"] == 2 and r["first"] == 3 and r["truth"] == 2, r
-        assert r["classes"]["modality"] == 2 and r["classes"]["editorial"] == 1, r["classes"]
+        # the F11 is advisory: its own count, no class, no editorial
+        assert r["editorial"] == 0 and r["advisory"] == 1, r
+        assert r["classes"] == {"modality": 2}, r["classes"]
         assert r["lists"]["hedges"] == {"flags": 2, "found": 1, "own": 1, "missed": 1}, r["lists"]
         assert r["lists"]["unplaced"] is None
         assert len(r["declined_gate"]) == 1 and "#2" in r["declined_gate"][0], r["declined_gate"]
         text = fr.render([r])
         assert "hedges: 2 flag(s), 1 with a first-pass finding, 1 of its own class, 1 own-class" in text, text
+        assert "(2 truth, 0 editorial, 1 advisory)" in text, text
         assert "Findings declined for the gate: 1" in text, text
+
+
+def test_later_pass_yield_by_scope_reason_and_left_out_fires():
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        _fire(root)
+        work = root / "work" / RUN
+        (work / "scope.iter1.s1.yaml").write_text("# role: first\nclaims:\n  - claim_id: \"aaaaaaaaaa\"\n    why: all\n")
+        (work / "verification.iter1.claims.yaml").write_text(
+            "claims:\n  - claim_id: \"dddddddddd\"\n    verdict: ok\n")
+        (work / "scope.iter2.s1.yaml").write_text(
+            "# role: post-fix\nclaims:\n  - claim_id: \"dddddddddd\"\n    why: class-sweep\n"
+            "  - claim_id: \"eeeeeeeeee\"\n    why: changed\n")
+        (work / "verification.iter2.findings.yaml").write_text(
+            "- code: F3\n  claim_id: eeeeeeeeee\n  entry: e1\n  summary: still flat\n"
+            "- code: F3\n  claim_id: dddddddddd\n  entry: e1\n  summary: (low confidence) maybe\n")
+        (work / "scope.iter3.yaml").write_text(
+            "# role: confirmation\nclaims:\n  - claim_id: \"dddddddddd\"\n    why: all\n")
+        y = fr.scope_yield(work)
+        assert y[("pass 2", "changed", "0")] == {"claims": 1, "truth": 1, "editorial": 0}, y
+        assert y[("pass 2", "class-sweep", "1")]["truth"] == 0, y
+        assert ("pass 3+", "confirmation pass", "1") in y and len(y) == 3, y
+        old = root / "work" / "2026-12-27T0355Z-intel"
+        old.mkdir()
+        (old / "verification.iter1.findings.yaml").write_text("[]\n")
+        (old / "verification.iter1.md").write_text("closed\n")
+        half = root / "work" / "2026-12-29T0355Z-intel"  # the second shard stalled
+        half.mkdir()
+        for f in ("scope.iter1.s1.yaml", "scope.iter1.s2.yaml", "verification.iter1.s1.md", "verification.iter1.s2.claims.yaml"):
+            (half / f).write_text("claims:\n")
+        (root / "work" / "2026-12-28T0355Z-intel").mkdir()
+        left = fr.omitted("2026-12-26", root)
+        assert left == [("2026-12-28T0355Z-intel", "no verifier pass"),
+                        ("2026-12-29T0355Z-intel", "first pass unfinished: no verification.iter1.s2.md")], left
+        # a clean first pass leaves no remediation file and counts all the same
+        assert fr.fires("2026-12-26", root) == [RUN, old.name]
+        clean = fr.review(old.name, root)
+        assert clean["truth"] == clean["first"] == 0 and "2026-12-27" in fr.render([clean])
+        text = fr.render([fr.review(RUN, root)], left)
+        assert "| pass 2 | changed | 0 | 1 | 1 | 0 | 100.0% |" in text, text
+        assert "Left out: 2 fire(s)" in text, text
+
+
+def test_the_sheet_trial_reports_the_restating_rate_and_its_exit_rule():
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        _fire(root)
+        work = root / "work" / RUN
+
+        def row(c, entry, surface, text):
+            return (f'  - claim_id: "{c * 10}"\n    entry: {entry}\n    surface: "{surface}"\n    kind: cited\n'
+                    f'    text: "{text}"\n    urls: ["https://x.example/a"]\n')
+        (work / "claims.iter1.yaml").write_text(
+            "# run_id: x\nclaims:\n" + row("a", "e1", "title", "Flat title") + row("d", "e1", "body", "Prose.")
+            + row("e", "e1", "body", "**Detection:** Search the logs.") + row("f", "e1", "actions[0]", "Patch.")
+            + row("c", "e2", "body", "More prose.") + row("b", "e2", "registry actor:x", "A summary."), encoding="utf-8")
+        got = fr.restating_rate(work)
+        assert fr._rates(got) == ((1, 3), (1, 3)), got      # title of title, Detection, actions. The F11 stays out
+        r = fr.review(RUN, root)
+        assert r["sheet"] is False and "Sheet trial" not in fr.render([r])
+        (root / "runs" / RUN[:10]).mkdir(parents=True)
+        rec = root / "runs" / RUN[:10] / f"{RUN}.md"
+        rec.write_text("---\nprompt_version: v4.156\n---\n")
+        assert not fr.with_sheet(RUN, root)
+        rec.write_text("---\nprompt_version: v4.157\n---\n")
+        r = fr.review(RUN, root)
+        text = fr.render([r])
+        assert "1 of 3 claims (33.3%), other claims 1 of 3 claims (33.3%), sheet trial" in text, text
+        assert "4 more fire(s) before the exit rule applies" in text, text
+
+        def trial(truth, other_truth, n=5):
+            c = fr.Counter({("title", "claims"): 20, ("title", "truth"): truth,
+                            ("other", "claims"): 40, ("other", "truth"): other_truth})
+            return next(ln for ln in fr.render([{**r, "restating": c}] * n).splitlines() if ln.startswith("Sheet trial"))
+        assert trial(2, 4) == ("Sheet trial: 5 fire(s), restating fields 10 of 100 claims (10.0%), other claims 20 of 200 "
+                               "claims (10.0%) (baseline 13.5% against 8.5% before the sheet): "
+                               "at or below the other claims: keep the sheet"), trial(2, 4)
+        assert trial(1, 1).endswith("above the other claims: take the sheet out of the prompt"), "a low rate alone keeps nothing"
+        assert trial(1, 1, n=4).endswith("1 more fire(s) before the exit rule applies")
+        assert trial(0, 0).endswith("keep the sheet")
+        rec.unlink()
+        (work / "sheet.md").write_text("# Restating sheet\n")
+        assert fr.with_sheet(RUN, root), "a committed sheet marks a trial fire"
+
+
+def test_a_fire_without_a_hedge_list_says_nothing_about_it():
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        _fire(root)
+        (root / "work" / RUN / "hedges.iter1.txt").unlink()
+        assert "hedges" not in fr.render([fr.review(RUN, root)])
 
 
 def test_no_fire_in_the_window():

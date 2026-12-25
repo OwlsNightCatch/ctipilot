@@ -64,8 +64,8 @@ def _skeleton(text: str) -> str:
 _MODES = {"html": "html", "url": "url", "extract": "extract", "jina": "jina", "pdf": "pdf"}
 
 
-def _bodies(work: Path, url: str) -> list[str]:
-    """Skeletons of every cached body of a URL (any mode, its trailing-slash
+def _texts(work: Path, url: str) -> list[str]:
+    """Every cached body of a URL (any mode, its trailing-slash
     twin included), each reduced to prose the way the gate's page checks
     reduce it (raw HTML stripped, markdown link targets folded, a challenge
     page or an image-only PDF dropped)."""
@@ -78,7 +78,57 @@ def _bodies(work: Path, url: str) -> list[str]:
             mode = _MODES.get(path.name.split(".")[-2], "extract")
             text = check_run._page_text(path.read_text(encoding="utf-8", errors="replace"), mode)
             if text:
-                out.append(_skeleton(text))
+                out.append(text)
+    return out
+
+
+def _bodies(work: Path, url: str) -> list[str]:
+    return [_skeleton(t) for t in _texts(work, url)]
+
+
+# v4.157: the four claim kinds a responder acts on, each with the wording that
+# marks such a passage on a page. 56 of 74 first-pass findings on a missing
+# responder fact quoted a passage no findings file carried. A sentence that
+# says there is none (no workarounds) is no passage.
+RESPONDER_KINDS = {
+    "detection": r"(?:review|check|search|inspect|examine|monitor|analy[sz]e|audit)\b[^.\n]{0,60}\b(?:logs|log files?)\b"
+                 r"|log entr(?:y|ies)\b|event ids? \d{2,}|hunting (?:quer|guidance)|detection (?:guidance|opportunit)",
+    "post-compromise-check": r"(?:signs?|indications?) of (?:compromise|exploitation|intrusion)|evidence of (?:compromise|intrusion)"
+                             r"|(?:rotate|reset|revoke)\b[^.\n]{0,50}\b(?:credentials?|secrets?|keys|passwords?|tokens?)"
+                             r"|assume (?:\w+ ){0,3}compromise",
+    "interim-mitigation": r"\bworkarounds?\b|temporary (?:mitigation|fix|measure)"
+                          r"|(?:cannot|can't|can not|unable to) (?:\w+ ){0,3}(?:patch|update|upgrade)\b(?! itself)"
+                          r"|until (?:\w+ ){0,3}(?:patch|update|upgrade|fix)",
+    "exposure": r"(?:only|not) (?:affected|vulnerable|exploitable|impacted) (?:if|when|unless)"
+                r"|(?:affected|vulnerable|exploitable|impacted) (?:only )?(?:if|when)\b"
+                r"|(?:to )?(?:determine|verify|check) (?:if|whether) (?:\w+ ){0,6}(?:affected|vulnerable|enabled|exposed|configured)",
+}
+_KIND_RES = {k: re.compile(p, re.I) for k, p in RESPONDER_KINDS.items()}
+_NONE_RE = re.compile(r"\b(?:no|not any|without|none)\b[^.]{0,40}(?:workaround|mitigation|sign|evidence|indicat)", re.I)
+
+
+def missing_kinds(work: Path, items: list[dict]) -> list[str]:
+    """One line for each will-publish item with no claim row of the four
+    responder kinds although a cached page it cites carries such a passage."""
+    out = []
+    for i, it in enumerate(items, 1):
+        claims = [c for c in it.get("claims") or [] if isinstance(c, dict)]
+        if it.get("borderline") is True or any(str(c.get("kind")) in RESPONDER_KINDS for c in claims):
+            continue
+        urls = [str(s.get("url") or "") if isinstance(s, dict) else str(s or "") for s in it.get("sources") or []]
+        urls += [str(c.get("source_url") or "") for c in claims]
+        hits: dict[str, str] = {}
+        for url in dict.fromkeys(u for u in urls if u.startswith("http")):
+            for text in _texts(work, url):
+                for sent in re.split(r"(?<=[.!?])\s+|\n+", text):
+                    if _NONE_RE.search(sent) or len(sent.split()) < 5:
+                        continue
+                    for kind, rx in _KIND_RES.items():
+                        if kind not in hits and (m := rx.search(sent)):
+                            at = max(0, m.start() - 60)
+                            hits[kind] = f"{kind}: \"{' '.join(sent[at:at + 160].split())}\" ({url})"
+        if hits:
+            out.append(f"item {i} ({str(it.get('title') or '')[:60]}): " + " · ".join(hits.values()))
     return out
 
 
@@ -184,7 +234,7 @@ def check(work: Path, name: str) -> tuple[list[str], dict]:
             url = str(src.get("url") or "") if isinstance(src, dict) else str(src or "")
             if url.startswith("http") and url not in live and url not in by_hand and not _bodies(work, url):
                 by_hand.append(url)
-    return problems, {"doc": doc, "items": items, "ledger": ledger, "slice_ids": slice_ids,
+    return problems, {"missing_kinds": missing_kinds(work, items), "doc": doc, "items": items, "ledger": ledger, "slice_ids": slice_ids,
                       "found": found, "by_hand": sorted(set(by_hand)),
                       "no_row": sorted({u for u in by_hand if u.startswith("http") and u not in live})}
 
@@ -241,6 +291,11 @@ def report(run_id: str, name: str, d: dict, started: str, ended: str) -> list[st
     out.append(f"**Quotes:** {d['found']} on cached pages"
                + (f", {len(d['by_hand'])} page(s) with no cached body checked by hand: {', '.join(d['by_hand'][:6])}"
                   + (" …" if len(d["by_hand"]) > 6 else "") if d["by_hand"] else ""))
+    if d.get("missing_kinds"):
+        out.append(f"**Responder facts (warning):** {len(d['missing_kinds'])} item(s) with no `detection`, `exposure`, "
+                   "`post-compromise-check` or `interim-mitigation` row while a cited page seems to state one. "
+                   "Read the passage and add the row where it holds:")
+        out += [f"  - {line}" for line in d["missing_kinds"]]
     if d.get("no_row"):
         out.append(f"**Liveness:** {len(d['no_row'])} cited page(s) with no cached body and no url-liveness.tsv row: "
                    + ", ".join(d["no_row"][:6]) + (" …" if len(d["no_row"]) > 6 else ""))

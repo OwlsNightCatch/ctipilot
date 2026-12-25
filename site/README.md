@@ -136,6 +136,10 @@ _site/
 ├── hunt/index.html                       # hunt backlog: Detection + Triage lines of the last 30 days, by priority
 │                                         #   (items carry data-entities, so the watch list marks them, and
 │                                         #   app.js filters them by text and by watched-only)
+├── threat-map/index.html                 # what presses on this constituency (site/threat_map_model.py): access
+│                                         #   vectors, actors and tools, techniques, product classes, each row
+│                                         #   with trend, home-region count and evidence, plus what the map does
+│                                         #   not know. A withheld attack surface (`publish: false`) never shows
 ├── graph/index.html                      # interactive threat graph (canvas, assets/js/graph.js)
 ├── cves/ · topics/                       # type-filtered views + legacy redirect stubs
 ├── sources/{index.html,<id>/…}           # source list + detail (entry-based citations)
@@ -172,10 +176,14 @@ _site/
     │                                     #   + mentions: CVEs entries only name in their text → entry ids
     ├── cves.csv                          # the same records as one CSV row per CVE (lists joined with "|"),
     │                                     #   for a SIEM lookup table (Splunk lookup, Elastic enrich upload)
-    ├── timeline.json                     # briefbook.json without the entries' and runs' `html`: what the landing
-    │                                     #   page fetches (1.2 of 4.8 MB, 0.26 of 0.93 MB gzipped on 2026-12-06)
+    ├── timeline.json                     # briefbook.json without the entries' and runs' `html` and the entries'
+    │                                     #   `guidance`: what the landing page fetches (1.2 of 5.2 MB, 0.26 of
+    │                                     #   0.93 MB gzipped on 2026-12-25). The feed runs newest fire first, and
+    │                                     #   inside a fire by priority, then latest activity. Action items run by
+    │                                     #   priority, then home region, then latest activity
     ├── briefbook.json                    # last ~35 days of entries BY ACTIVITY (or last change) + runs with
-    │                                     #   pre-rendered HTML cards, actions_html, absolute permalink /
+    │                                     #   pre-rendered HTML cards, the labelled lines as `guidance` (same
+    │                                     #   fields as alerts.json), actions_html, absolute permalink /
     │                                     #   markdown_permalink, last_changed_at and the changelog (updates,
     │                                     #   updated_at, activity_at, activity_run_id, activity_is_update);
     │                                     #   runs[].url is the run page (the landing reads timeline.json)
@@ -183,6 +191,8 @@ _site/
     │                                     #   and every non-internal updates[].at) is in the last 7 days, with
     │                                     #   immediate_action, actions, CVEs, products and guidance (exposure,
     │                                     #   detection, triage, takeaway lines): the notification-hook surface
+    ├── threat-map.json                   # the /threat-map/ payload: rows per ranking with evidence entry ids,
+    │                                     #   patterns, off_map shares, new names, the audit's pins
     ├── hunts.json                        # the /hunt/ backlog: every entry with a Detection line changed in the
     │                                     #   last 30 days, by priority (detection, triage, techniques, layer_url)
     ├── graph.json                        # the threat graph: entity/CVE/technique nodes +

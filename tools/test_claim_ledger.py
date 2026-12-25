@@ -367,56 +367,6 @@ def test_passages_prefer_rare_tokens_and_cover_unlinked_claims():
         assert "13.1.0.7034" in summ["passages"][0] and url in info["bodies"], info
 
 
-def test_dropped_hedges_flag_restating_fields_only():
-    # v4.152 review (2026-12-24): titles, headlines, summaries and registry
-    # summaries stated flat what the research claim row quoted with its hedge
-    import tempfile as _tf
-    with _tf.TemporaryDirectory() as d:
-        root = Path(d)
-        run = "2026-12-24T0355Z-intel"
-        work = root / "work" / run
-        work.mkdir(parents=True)
-        url = "https://vendor.example/advisory/1"
-        (work / "findings.S1.yaml").write_text(
-            "items:\n  - title: x\n    claims:\n"
-            f"      - {{text: t, source_url: '{url}', passage: 'The flaw could allow arbitrary system "
-            "commands to be executed by a remote unauthenticated attacker.'}\n"
-            f"      - {{text: u, source_url: '{url}', passage: 'The data may include banking details.'}}\n",
-            encoding="utf-8")
-        e = "2026-12-24/vendor-flaw"
-        claims = [_claim("1" * 10, e, "body", "The advisory names the flaw.", [url]),
-                  _claim("2" * 10, e, "headline", "Remote attackers execute arbitrary system commands on the proxy.",
-                         kind="frontmatter"),
-                  _claim("3" * 10, e, "summary", "The flaw could let attackers run arbitrary system commands.",
-                         kind="frontmatter"),
-                  _claim("4" * 10, e, "body", "Attackers execute arbitrary system commands.", [url]),
-                  _claim("5" * 10, e, "registry incident:x", "Thieves took banking details from the portal.",
-                         kind="frontmatter"),
-                  _claim("6" * 10, "2026-12-24/other", "summary", "Arbitrary system commands run.",
-                         kind="frontmatter")]
-        out = cl.dropped_hedges(claims, run, root)
-        ids = [line.split()[0] for line in out]
-        assert ids == ["2" * 10, "5" * 10], out          # hedged summary, body and other entry stay out
-        assert '"could ' in out[0] and '"may ' in out[1], out
-        assert cl.dropped_hedges(claims, "no-such-run", root) == []
-
-
-def test_dropped_hedges_read_the_scope_passages():
-    # v4.154 review (2026-12-25): no research row quoted MSRC's "could forge",
-    # but the scope's pre-located passage held it, and "signing" must meet "signed"
-    url = "https://msrc.example/ADV1"
-    e = "2026-12-25/smb-flaw"
-    passage = (f"{url} :: …Exploitation Less Likely. Microsoft is aware of a nonce reuse weakness in SMB. "
-               "An attacker could forge validly signed SMB requests and responses for that session. …")
-    claims = [_claim("1" * 10, e, "body", "Microsoft says an attacker could forge signed requests.", [url]),
-              _claim("2" * 10, e, "headline", "Unpatched SMB signing flaw lets attackers forge Windows file traffic",
-                     kind="frontmatter"),
-              _claim("3" * 10, e, "title", "Microsoft documents a nonce reuse weakness in SMB", kind="frontmatter")]
-    claims[0]["passages"] = [passage]
-    out = cl.dropped_hedges(claims, "no-such-run", Path("/nonexistent"))
-    assert [line.split()[0] for line in out] == ["2" * 10], out   # the "Likely." label lends no words
-    assert '"could forge validly signed SMB requests' in out[0], out
-
 def test_post_fix_scope_and_shards():
     import json as _json
     import tempfile as _tf
@@ -1310,6 +1260,52 @@ def main() -> int:
             print(f"  FAIL {t.__name__}: {exc!r}")
     print(f"{len(tests) - failed}/{len(tests)} passed")
     return 1 if failed else 0
+
+
+def test_a_summary_taken_from_its_section_is_no_second_claim():
+    e = {"id": "2026-12-20/x", "title": "T", "updates": [
+            {"at": "2026-12-21T04:00:00Z", "summary": "Vendor X fixed the flaw in 2.1."},
+            {"at": "2026-12-22T04:00:00Z", "summary": "Attackers now exploit it."}],
+         "body": "Main.\n\n## Update — 2026-12-21T04:00:00Z\n\nVendor X fixed the flaw in **2.1** "
+                 "([Vendor X, 2026-12-21](https://x.example/a)). Install it.\n\n"
+                 "## Update — 2026-12-22T04:00:00Z\n\nExploitation began on Monday.\n"}
+    records = [c["text"] for c in cl.entry_claims(e) if c["kind"] == "record-summary"]
+    assert records == ["Attackers now exploit it."], records
+
+
+def _row(cid, entry, surface, text, passages=()):
+    return {"claim_id": cid * 10, "entry": entry, "surface": surface, "kind": "cited", "text": text,
+            "urls": [], "passages": list(passages)}
+
+
+def test_a_scope_file_prints_an_entry_and_a_passage_once():
+    p = "https://x.example/a :: the vendor says the flaw could allow code execution"
+    rows = [_row("a", "e/1", "title", "t", [p]), _row("b", "e/1", "summary", "s", [p]),
+            _row("c", "e/2", "title", "t", [p])]
+    dumped = cl._dump(rows, {"run_id": "r"}, bodies={})
+    assert dumped.count("entry: e/1") == 1 and dumped.count("entry: e/2") == 1
+    assert dumped.count("could allow code") == 1
+    assert dumped.count(f"https://x.example/a :: same passage as claim {'a' * 10}") == 2
+    snapshot = cl._dump(rows, {"run_id": "r"})
+    assert snapshot.count("entry: e/1") == 2 and snapshot.count("could allow code") == 3
+
+
+def test_the_sheet_puts_the_source_words_under_each_restating_field():
+    src = "https://x.example/a"
+    rows = [_row("a", "e/1", "headline", "Flaw lets attackers execute arbitrary commands",
+                 [f"{src} :: The flaw could allow attackers to execute arbitrary commands."]),
+            _row("b", "e/1", "body", "The appliance manages certificates."),
+            _row("c", "e/1", "body", "**Exposure:** Every gateway release is affected."),
+            _row("d", "e/1", "body", "Portals facing the internet come first."),
+            _row("e", "e/2", "body", "No restating field here."),
+            _row("f", "e/1", "registry actor:x", "The group takes over gateways.")]
+    text = cl.sheet_text(rows, {src: ["Only gateway release 9 with portals enabled is affected."],
+                                "https://other.example/": ["Unrelated gateway release."]})
+    assert "- headline: Flaw lets attackers" in text and "could allow attackers" in text
+    assert "- registry actor:x: The group" in text
+    assert text.count("- Exposure:") == 2, "a labelled line's later sentence stays under its label"
+    assert "Only gateway release 9" in text, "the research rows of the entry's pages join"
+    assert "Unrelated" not in text and "## e/2" not in text and "manages certificates" not in text
 
 
 if __name__ == "__main__":

@@ -173,18 +173,21 @@ def test_an_oracle_advisory_points_at_its_triage():
     assert "oracle triage https://www.oracle.com/security-alerts/alert-cve" not in text, text
 
 
-def test_threat_watch_without_a_coverage_index_says_so():
-    doc = ps.threat_watch("1999-01-01T0000Z-nosuchrun", NOW, 24, search=lambda *a, **k: {"items": []})
-    assert "no coverage index" in doc.get("error", ""), doc
-    assert ps.threat_watch_names("1999-01-01T0000Z-nosuchrun") is None
+def test_a_failed_map_or_search_says_so():
+    def broken(*a, **k):
+        raise RuntimeError("HTTP 503")
+    doc = ps.threat_watch("r", NOW, 24, names=["ARTEX"], search=broken)
+    assert "HTTP 503" in doc.get("error", "") and doc["names"] == ["ARTEX"], doc
     import contextlib
     import io
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         ps.print_plan({"run_id": "r", "window_hours": 24, "probed": 0, "probes": {}, "plan": {},
-                       "press": {"items": 12}, "threat_watch": {"error": doc["error"], "names": []}})
-    assert "press sweep: 12 headline(s) (end of slice.S4.md) · active-threat watch failed: no coverage index" \
+                       "press": {"items": 12}, "threat_watch": {"error": doc["error"], "names": []},
+                       "threat_map": {"error": "ValueError: x"}, "scope_marks": 0})
+    assert "press sweep: 12 headline(s) (end of slice.S4.md) · active-threat watch failed: RuntimeError: HTTP 503" \
         in buf.getvalue(), buf.getvalue()
+    assert "threat map failed: ValueError: x" in buf.getvalue(), buf.getvalue()
 
 
 def test_each_slice_opens_with_its_own_mission():
@@ -1037,20 +1040,9 @@ def test_a_catch_up_window_hands_s3_every_record_the_probe_could_not_read():
     assert len(ps.take_rotation(ranked, 10, set(), 0)[0]) == 10
 
 
-def test_threat_watch_names_and_lines():
-    # v4.114: the names the window's threat entries carry most, one English
-    # query, a line only where the title names a watched name
-    reg = {"tool:artex": {"name": "ARTEX"}, "tool:coruna": {"name": "Coruna"},
-           "actor:gt13": {"name": "GT13"}, "product:okta": {"name": "Okta"},
-           "campaign:long": {"name": "Microsoft 365 device-code phishing (November 2026)"}}
-    cov = {"records": [
-        {"kind": "threat", "priority": "notable", "updated_at": "2026-12-02", "entities": ["tool:artex", "product:okta"]},
-        {"kind": "research", "priority": "notable", "discovered_at": "2026-12-03", "entities": ["tool:artex"]},
-        {"kind": "threat", "priority": "high", "discovered_at": "2026-11-25", "entities": ["actor:gt13", "campaign:long"]},
-        {"kind": "incident", "priority": "notable", "discovered_at": "2026-12-01", "entities": ["tool:coruna"]},
-        {"kind": "vulnerability", "priority": "critical", "discovered_at": "2026-12-04", "entities": ["tool:coruna"]}]}
-    names = ps.threat_watch_names("r", coverage=cov, registry=reg)
-    assert names == ["GT13", "ARTEX", "Coruna"], names
+def test_threat_watch_lines():
+    # v4.114: one English query, a line only where the title names a watched name
+    names = ["GT13", "ARTEX", "Coruna"]
     now = datetime(2026, 12, 7, 3, 56, tzinfo=timezone.utc)
     asked = []
 
@@ -1072,8 +1064,156 @@ def test_threat_watch_names_and_lines():
                       "China-linked hackers used Artex to breach CIA and FBI systems"], titles
     assert doc["older"] == 1 and doc["off_topic"] == 2 and doc["hidden_seen"] == 1, doc
     text = ps.render_threat_watch(doc)
-    assert "searched: GT13, ARTEX, Coruna" in text and "breach CIA and FBI" in text, text
+    assert "GT13, ARTEX, Coruna" in text and "breach CIA and FBI" in text, text
     assert ps.threat_watch("r", now, 24, names=[], search=search) == {}
+
+
+def test_threat_watch_caps_a_busy_name_and_reaches_back_for_a_rotating_one():
+    # 48 of the 65 headlines printed from 2026-12-20 to 12-25 named ARTEX
+    now = datetime(2026, 12, 25, 4, 0, tzinfo=timezone.utc)
+    names = [{"name": "ARTEX", "why": "map", "searched": "2026-12-24T03:55:00Z"},
+             {"name": "Qilin", "why": "home, rotating", "searched": "2026-12-21T03:55:00Z"},
+             {"name": "BravoX", "why": "new or rising", "searched": None}]
+    asked = []
+
+    def search(query, langs, days, count, country, run_id):
+        asked.append((query, days))
+        rows = ([(f"ARTEX hits victim {i}", f"Thu, 24 Dec 2026 1{i}:00:00 GMT") for i in range(6)]
+                if "ARTEX" in query else
+                [("Qilin ransomware claims a canton", "Tue, 22 Dec 2026 09:00:00 GMT"),
+                 ("Qilin before its last search", "Sun, 20 Dec 2026 09:00:00 GMT"),
+                 ("BravoX extortion group named", "Sat, 19 Dec 2026 09:00:00 GMT")])
+        return {"items": [{"title": t, "publisher": "P", "published": d} for t, d in rows]}
+
+    doc = ps.threat_watch("r", now, 24, names=names, search=search, resolve=lambda items, budget: None)
+    assert asked == [('"ARTEX"', 1), ('"Qilin" OR "BravoX"', 7)], asked
+    titles = [i["title"] for i in doc["items"]]
+    assert len([t for t in titles if "ARTEX" in t]) == ps.THREAT_WATCH_PER_NAME == 3, titles
+    assert "Qilin ransomware claims a canton" in titles and "BravoX extortion group named" in titles, titles
+    assert "Qilin before its last search" not in titles and doc["older"] == 1, doc
+    text = ps.render_threat_watch(doc)
+    assert "map: ARTEX; home, rotating: Qilin from 12-21; new or rising: BravoX from 12-18" in text, text
+    assert "Beyond the newest 3 per name: ARTEX 3 more" in text, text
+
+
+def test_a_name_of_ordinary_words_needs_a_security_word():
+    assert not ps._coined("The Gentlemen") and not ps._coined("Coruna") and not ps._coined("Salt Typhoon")
+    assert all(ps._coined(n) for n in ("ARTEX", "ShinyHunters", "PLUME CASTLE", "Storm-3429", "BravoX"))
+
+
+def test_one_failed_watch_query_keeps_the_other():
+    now = datetime(2026, 12, 25, 4, 0, tzinfo=timezone.utc)
+
+    def search(query, **k):
+        if "Qilin" in query:
+            raise RuntimeError("HTTP 503")
+        return {"items": [{"title": "ARTEX again", "published": "Thu, 24 Dec 2026 12:00:00 GMT"}]}
+    doc = ps.threat_watch("r", now, 24, search=search, resolve=lambda items, budget: None,
+                          names=[{"name": "ARTEX", "searched": "2026-12-24T03:55:00Z"}, {"name": "Qilin", "searched": None}])
+    assert "error" not in doc and len(doc["items"]) == 1, doc
+    # a name whose search failed keeps its lookback: probe.json's `names` are what the next fire counts as searched
+    assert doc["names"] == ["ARTEX"] and doc["unsearched"] == ["Qilin"], doc
+    text = ps.render_threat_watch(doc)
+    assert "HTTP 503" in text and "Qilin" not in text.split("(searched:")[1].split(").")[0], text
+    assert "Not searched, the query failed: Qilin" in text, text
+
+
+def test_a_build_stores_the_searched_names_and_says_what_failed():
+    import tempfile
+    root = Path(tempfile.mkdtemp())  # the store by symlink, its own work/
+    for p in ps.ROOT.iterdir():
+        if p.name != "work":
+            (root / p.name).symlink_to(p)
+    out = root / "work" / "2026-12-02T0355Z-intel"
+
+    def search(query, **k):
+        if "Qilin" in query:
+            raise RuntimeError("HTTP 503")
+        return {"items": [{"title": "ARTEX again", "published": "Wed, 02 Dec 2026 01:00:00 GMT"}]}
+
+    def broken(*a, **k):
+        raise RuntimeError("watch broke")
+    watch = ps.threat_watch
+    stubs = {"ROOT": root, "_probe_argv": lambda s: [], "euvd_window": lambda *a: {}, "press_sweep": lambda *a: {},
+             "neighbour_sweep": lambda *a: {},
+             "threat_watch_names": lambda *a, **k: [{"name": "ARTEX", "searched": "2026-12-01T03:55:00Z"},
+                                                    {"name": "Qilin", "searched": None}],
+             "threat_watch": lambda *a, **k: watch(*a, **k, search=search, resolve=lambda items, budget: None)}
+    old = {k: getattr(ps, k) for k in stubs}
+    check, digest = ps.revision_watch.check, ps.threat_map.write_digest
+    try:
+        for k, v in stubs.items():
+            setattr(ps, k, v)
+        ps.revision_watch.check, ps.threat_map.write_digest = broken, lambda *a: None
+        doc = ps.build("2026-12-02T0355Z-intel", 24, NOW, 12, 2, True, False)
+        s1, s3 = (out / "slice.S1.md").read_text(), (out / "slice.S3.md").read_text()
+    finally:
+        for k, v in old.items():
+            setattr(ps, k, v)
+        ps.revision_watch.check, ps.threat_map.write_digest = check, digest
+    assert doc["threat_watch"]["names"] == ["ARTEX"] and doc["threat_watch"]["unsearched"] == ["Qilin"], doc["threat_watch"]
+    assert "Not searched, the query failed: Qilin" in s3, s3[-900:]
+    assert "## Revision watch: not read\nThe planner's run failed (RuntimeError: watch broke)" in s1, s1[-900:]
+    assert "did not run for this slice" not in s1, "one failure, one line"
+
+
+def test_scope_marks_ask_and_never_drop():
+    import types
+    stub = types.ModuleType("scope_rules")
+    stub.load_rules = lambda profile=None: [{"id": "no-mainframe", "match": ["Example Mainframe"]}]
+    seen = []
+
+    def match(rules, products, exploited=False, severity=None):
+        seen.append((products, exploited, severity))
+        if exploited:
+            return None
+        return rules[0] if all("Example Mainframe" in p for p in products) else None
+    stub.match = match
+    before = sys.modules.get("scope_rules")
+    sys.modules["scope_rules"] = stub
+    try:
+        hit = ps.scope_matcher()
+        items = [{"title": "Example Mainframe 5.1 security update", "link": "https://a.example/1"},
+                 {"title": "Example Mainframe zero-day exploited", "link": "https://a.example/2"},
+                 {"title": "Other product advisory", "link": "https://a.example/3"},
+                 {"title": "Example Mainframe old item", "link": "https://a.example/4", "seen_in": "2026-12-01/x"}]
+        titles = [i["title"] for i in items]
+        assert ps.mark_scope(items, hit) == 1
+        assert [i["title"] for i in items] == titles, "a mark never removes or reorders"
+        assert [i.get("scope") for i in items] == ["no-mainframe", None, None, None], items
+        assert seen[1][1:] == (True, "critical"), "an exploited title of unknown severity counts as critical"
+        rec = {"id": "s", "publisher": "P", "url": "https://a.example/",
+               "probe": {"state": "new", "items": items}}
+        text = ps.render_slice("S1", [rec], 24)
+        assert "security update <https://a.example/1> [scope? no-mainframe]" in text, text
+        assert text.count("[scope?") == 1 and "zero-day exploited" in text and "Other product" in text, text
+        euvd = {"critical": [{"id": "EUVD-1", "vendor": "Acme", "product_names": ["Example Mainframe"]},
+                             {"id": "EUVD-2", "vendor": "Acme", "product_names": ["Example Mainframe", "Other"]},
+                             {"id": "EUVD-3", "vendor": "Acme", "product_names": ["Example Mainframe"],
+                              "exploited_since": "2026-12-01"}]}
+        assert ps.euvd_scope(euvd, hit) == "[scope? no-mainframe] EUVD-1\n", ps.euvd_scope(euvd, hit)
+        stub.load_rules = lambda profile=None: []
+        assert ps.scope_matcher() is None and ps.mark_scope(items, None) == 0 and ps.euvd_scope(euvd, None) == ""
+    finally:
+        if before is None:
+            sys.modules.pop("scope_rules", None)
+        else:
+            sys.modules["scope_rules"] = before
+
+
+def test_scope_marks_with_the_real_rules_module():
+    import scope_rules
+    rules = [{"id": "no-mainframe", "name": "Example Mainframe", "match": ["Example Mainframe"], "effect": "drop"}]
+    load, scope_rules.load_rules = scope_rules.load_rules, lambda *a, **k: rules
+    try:
+        hit = ps.scope_matcher()
+    finally:
+        scope_rules.load_rules = load
+    items = [{"title": "Example Mainframe 5.1 security update"}, {"title": "Example Mainframe exploited in the wild"},
+             {"title": "Gateway update"}]
+    assert ps.mark_scope(items, hit) == 1 and items[0]["scope"] == "no-mainframe", items
+    assert "never to a critical item" in ps.SCOPE_NOTE
+
 
 def test_an_oracle_item_linking_another_months_advisory_follows_its_title():
     # 2026-12-15: Oracle's feed linked the December CSPU to cspunov2026.html,

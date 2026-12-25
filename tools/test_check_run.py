@@ -1076,6 +1076,193 @@ def test_labelled_lines_takeaway_and_order():
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
 
+def test_detection_line_opening_with_a_negative_warns_on_a_new_entry():
+    neg = ["the advisory states no post-exploitation behaviour, so there is no behaviour-specific hunt; VPN logs.",
+           "no source publishes the exploitation path or indicators, so the classes follow from the flaw class.",
+           "Datadog names no log events. From the mechanism, watch the audit records.",
+           "Microsoft's two pages publish no indicators for this flaw.",
+           "Apple's document and [The Hacker News](https://x.example/a) give no indicators, so there is nothing to match.",
+           "there is nothing to detect on the host.",
+           "neither Cisco nor CISA publishes an indicator."]
+    pos = ["OpenSec says the traffic is valid NFS with no network signature and names kernel warnings.",
+           "web-server access logs, not the Service Provider's own logs: SAML posts with no referrer.",
+           "management API requests that succeeded without an associated administrator login.",
+           "in the module list, modules no administrator installed.",
+           "CAREL asks operators to preserve device logs before updating, and says a clean review proves nothing."]
+    for t in neg:
+        assert cr._NEGATIVE_OPENING_RE.search(cr._labelled_paragraphs(f"**Detection:** {t}")[0][1]), t
+    for t in pos:
+        assert not cr._NEGATIVE_OPENING_RE.search(t), t
+    cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    try:
+        es = [{"id": i, "body": f"Narr.\n\n**Detection:** {neg[0]}\n\n**Defender takeaway:** z\n"} for i in "no"]
+        cr.check_labelled_lines(es, {"n"}, {"prompt_version": "4.156"})
+        assert not cr.WARNS, cr.WARNS
+        cr.check_labelled_lines(es, {"n"}, {"prompt_version": "4.157"})
+        assert len(cr.WARNS) == 1 and "n: the `**Detection:**` paragraph opens" in cr.WARNS[0], cr.WARNS
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
+def test_a_long_immediate_action_warns_only_where_this_fire_wrote_it():
+    def e(i, action, **kw):
+        return {"id": i, "title": "t", "body": "x ([P, 2026-12-25](https://x.example/a))",
+                "sources": [{"url": "https://x.example/a", "date": "2026-12-25"}],
+                "immediate_action": {"title": "t", "action": action}, **kw}
+    long, three = "word " * 61, "One here. Two here. Three here."
+    es = [e("new", long), e("ok", "Block access now. Update to 7.2.4 when it ships."), e("three", three),
+          e("old", long, updates=[{"run_id": "R", "fields": ["body"]}]),
+          e("upd", long, updates=[{"run_id": "R", "fields": ["immediate_action.action"]}])]
+    cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    try:
+        cr.check_entry_shape_v417(es[:3], es, "R", True, slug_rule=False)
+        assert not [w for w in cr.WARNS if "immediate_action" in w], cr.WARNS
+        cr.check_entry_shape_v417(es[:3], es, "R", True, slug_rule=False, immediate_rule=True)
+        hit = sorted(w.split(": ")[1] for w in cr.WARNS if "immediate_action runs" in w)
+        assert len(hit) == 3 and all(any(x in h for h in hit) for x in ("new", "three", "upd")), cr.WARNS
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
+def test_a_generic_reason_for_dropping_an_unauthenticated_critical_warns():
+    cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            work = root / "work" / "R"
+            work.mkdir(parents=True)
+            row = "      - {{ cve: {0}, product: \"{1}\", cvss: \"{2}\", vector: \"{3}\", type: \"{4}\" }}\n"
+            (work / "findings.S1.yaml").write_text(
+                "items:\n  - title: \"Acme identity broker login bypass\"\n    summary: \"A remote flaw.\"\n    cve_table:\n"
+                + row.format("CVE-2026-2001", "Acme broker", "9.6 (vendor)", "AV:N/AC:L/PR:N/UI:N", "login bypass")
+                + row.format("CVE-2026-2002", "Acme broker", "9.6 (vendor)", "AV:N/AC:L/PR:L/UI:N", "privilege gain")
+                + row.format("CVE-2026-2003", "Acme broker", "8.8 (vendor)", "AV:N/AC:L/PR:N/UI:N", "login bypass")
+                + row.format("CVE-2026-2004", "Acme agent", "9.3 (vendor)", "AV:L/AC:L/PR:N/UI:N", "unauthenticated escape")
+                + row.format("CVE-2026-2005", "Acme agent", "9.8", "network", "unauthenticated code execution")
+                + "  - title: \"Acme filter rule evasion\"\n    summary: \"A remote flaw.\"\n    cve_table:\n"
+                + row.format("CVE-2026-2009", "Acme filter", "9.1", "AV:N/PR:N", "firewall rule evasion")
+                + row.format("CVE-2026-2010", "Acme filter", "9.8", "AV:N/PR:N", "deserialization of untrusted data")
+                + "  - title: \"Samba AD DC pre-auth heap overflow\"\n    summary: \"A remote flaw.\"\n    cve_table:\n"
+                + row.format("CVE-2026-2011", "Samba", "9.8", "AV:N/PR:N", "remote code execution")
+                + "source_ledger:\n  - id: anssi-fr\n    note: 'Ops Console CVE-2026-2006 (pre-auth takeover, no score "
+                  "read) and CVE-2026-2007: dropped, patch cycle'\n", encoding="utf-8")
+            (work / "slice.S1.md").write_text(
+                "  - EUVD-2026-1 CVE-2026-2007 9.2 \u00b7 Ops Console\n  - EUVD-2026-2 CVE-2026-2008 9.9 \u00b7 Other\n",
+                encoding="utf-8")
+
+            def warns(line, version="4.157"):
+                cr.WARNS.clear()
+                cr.check_drop_reasons({"prompt_version": version, "body": f"- {line}"}, "R", root)
+                return list(cr.WARNS)
+            bd = "borderline-drop: "
+            for line in ("Acme CVE-2026-2001 \u2014 no exploitation or proof of concept. Reopen on either.",
+                         "Acme CVE-2026-2001 \u2014 not in KEV, no vendor statement.",
+                         "Acme CVE-2026-2005 \u2014 single source, regular patch cycle.",
+                         "Acme CVE-2026-2010 \u2014 no KEV listing.",
+                         "Acme CVE-2026-2001 \u2014 requires no authentication, patch cycle.",
+                         "Acme CVE-2026-2001 \u2014 needs no login but patch cycle.",
+                         "Acme CVE-2026-2001 \u2014 pre-authenticated takeover, patch cycle.",
+                         "Acme CVE-2026-2001 \u2014 works without a valid account and with no user interaction, patch cycle.",
+                         "Acme CVE-2026-2001 \u2014 the advisory covers three flaws, no exploitation.",
+                         "Samba CVE-2026-2011 \u2014 not internet-facing, no exploitation.",
+                         "Acme CVE-2026-2001 \u2014 a domain controller is internal, no proof of concept.",
+                         "Acme identity broker login bypass \u2014 no public exploit.",
+                         "Ops Console CVE-2026-2006 and CVE-2026-2007 \u2014 patch cycle. Reopen on exploitation."):
+                w = warns(bd + line)
+                assert len(w) == 1 and "name the precondition" in w[0], (line, w)
+            both = w[0]
+            assert "score CVE-2026-2007 at 9.2 (EUVD window) and call CVE-2026-2006 reachable without" in both, both
+            for line in ("Acme CVE-2026-2001 \u2014 needs a non-default broker flow, no exploitation.",
+                         "Acme CVE-2026-2001 \u2014 a server that is not internet-facing, and no proof of concept exists.",
+                         "Acme CVE-2026-2005 \u2014 internal management server, regular patch cycle.",
+                         "Acme CVE-2026-2009 \u2014 no exploitation.",
+                         "Acme CVE-2026-2001 \u2014 already covered, no exploitation.",
+                         "Acme CVE-2026-2001 \u2014 needs an authenticated step, patch cycle.",
+                         "Acme CVE-2026-2001 \u2014 only with a valid account, no exploitation.",
+                         "Samba CVE-2026-2011 \u2014 off by default, not internet-facing, no exploitation.",
+                         "Acme CVE-2026-2001 \u2014 the entry covers it, no exploitation.",
+                         "Acme CVE-2026-2001 \u2014 out of nexus. Reopen on exploitation, it is not in KEV.",
+                         "Acme CVE-2026-2002 \u2014 no exploitation.", "Acme CVE-2026-2003 \u2014 no exploitation.",
+                         "Acme CVE-2026-2004 \u2014 no exploitation.", "Other CVE-2026-2008 \u2014 no exploitation."):
+                assert not warns(bd + line), line
+            assert not warns("out-of-window: Acme CVE-2026-2001 \u2014 no exploitation.")
+            assert not warns(bd + "Acme CVE-2026-2001 \u2014 no exploitation.", version="4.156")
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
+def test_the_threat_map_state_loads_or_fails():
+    import json
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "threat_map.json"
+
+        def run(text):
+            cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+            if text is not None:
+                path.write_text(text, encoding="utf-8")
+            cr.check_threat_map_state(path)
+            return len(cr.FAILS), len(cr.WARNS)
+        try:
+            assert run(None) == (0, 0), "absent until the first audit"
+            import threat_map
+            good = threat_map.dump_state({"snapshots": [{"run_id": "2026-12-27T1406Z-audit", "as_of": "2026-12-27T00:00:00Z",
+                                                         "entries": 3, "top": {"actor": ["x"]}}], "pins": []})
+            assert run(good) == (0, 0)
+            assert run(json.dumps(json.loads(good))) == (0, 1), "another layout means a hand edit"
+            for bad in ("{", "[]", '{"snapshots": []}', '{"snapshots": [{}], "pins": []}'):
+                assert run(bad) == (1, 0), bad
+        finally:
+            cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
+def test_drop_reasons_name_active_scope_rules_and_never_the_map():
+    import types
+    saved = sys.modules.get("scope_rules")
+    cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "work" / "R").mkdir(parents=True)
+            (root / "work" / "R" / "findings.S1.yaml").write_text(
+                "items:\n  - title: \"Webmin PAM conversation login bypass to root\"\n    cves: [CVE-2026-1001]\n"
+                "cve_table:\n"
+                "  - { cve: CVE-2026-1001, product: \"Webmin\", cvss: \"8.7 (CVSS 4.0)\", kev: false, exploited: \"yes, per the vendor\" }\n"
+                "  - { cve: CVE-2026-1002, product: \"Webmin\", cvss: \"5.1\", kev: false, exploited: \"yes\" }\n"
+                "  - { cve: CVE-2026-1003, product: \"Webmin\", cvss: \"8.8\", kev: false, exploited: \"none reported\" }\n"
+                "  - { cve: CVE-2026-1004, product: \"Webmin\", cvss: \"9.8\", kev: false, exploited: \"none reported\" }\n",
+                encoding="utf-8")
+            sys.modules["scope_rules"] = types.SimpleNamespace(load_rules=lambda profile=None: [{"id": "no-panels"}])
+
+            def warns(*lines, version="4.157"):
+                cr.WARNS.clear()
+                cr.check_drop_reasons({"prompt_version": version, "body": "\n".join(f"- {x}" for x in lines)}, "R", root)
+                return list(cr.WARNS)
+            good = "borderline-drop: Webmin CVE-2026-1003 \u2014 scope:no-panels, no exploitation found. Reopen on exploitation."
+            assert not warns(good, "borderline-drop: Webmin CVE-2026-1002 \u2014 scope:no-panels, minor.",
+                             "borderline-drop: A threat map vendor report \u2014 no vector."), cr.WARNS
+            assert not warns("borderline-drop: Foo portal \u2014 out of scope: no Swiss nexus.",
+                             "borderline-drop: Foo portal \u2014 out of scope:no Swiss nexus."), cr.WARNS
+            w = warns("borderline-drop: Plesk flaw \u2014 scope:no-plesk, nothing.")
+            assert len(w) == 1 and "scope:no-plesk, which is no active rule" in w[0], w
+            w = warns("borderline-drop: Webmin CVE-2026-1001 \u2014 scope:no-panels, nothing.")
+            assert len(w) == 1 and "CVE-2026-1001 exploited (CVSS 8.7" in w[0], w
+            w = warns("borderline-drop: Webmin CVE-2026-1004 \u2014 scope:no-panels, no exploitation found.")
+            assert len(w) == 1 and "CVE-2026-1004 critical (CVSS 9.8" in w[0], "a critical is never scoped out"
+            w = warns("borderline-drop: Webmin PAM login bypass \u2014 scope:no-panels, nothing.")
+            assert len(w) == 1 and "exploited" in w[0], w
+            for why in ("not on the threat map", "off-map class", "the vendor is absent from the map"):
+                w = warns(f"borderline-drop: Acme flaw \u2014 {why}.")
+                assert len(w) == 1 and "threat map as a reason" in w[0], (why, w)
+            assert not warns("borderline-drop: Plesk flaw \u2014 scope:no-plesk.", version="4.156")
+            sys.modules["scope_rules"] = None  # the import fails: the rule ids go unchecked, the rest holds
+            assert not warns("borderline-drop: Plesk flaw \u2014 scope:no-plesk, nothing.")
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        sys.modules.pop("scope_rules", None)
+        if saved is not None:
+            sys.modules["scope_rules"] = saved
+
+
 def test_a_long_or_cross_referencing_sourcing_note_warns_on_this_fires_entries():
     run_id = "2026-12-04T0355Z-intel"
     two = ("CISA lists the flaw as exploited (e.g. in KEV) and the U.S. agency names no actor. "

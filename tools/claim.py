@@ -177,6 +177,34 @@ def _lone_name(a: dict, b: dict) -> str:
 PRIOR_DROP_DAYS = 14
 
 
+# Words that name no story in a drop's subject: months, scores and the
+# authorities whose bulletins half the drops cite.
+DROP_STOP = {_stem(w) for w in NAME_STOP | set("""
+cvss csirt cert italia acn anssi enisa europol bacs ncsc bsi cisa epss kev
+""".split())}
+
+
+def _names_the_drop(me: dict, subject: str) -> bool:
+    """Whether a claim reads like a dropped story, by the words of the drop's
+    subject (v4.157). A subject may list several stories, so each part between
+    commas is judged alone: most of its words, one of them a proper name, are in
+    the claim's key or title. What stands in brackets (the finding agent, the
+    labs) names no story, and different CVE ids are different stories."""
+    dropped = {c.upper() for c in CVE_RE.findall(subject)}
+    other_cves = bool(me["cves"] and dropped and not me["cves"] & dropped)
+    bare = re.sub(r"\([^)]*(?:\)|$)", " ", subject)
+    for part in {bare, *re.split(r"[,;]\s+", bare)}:
+        them = identifiers(part, "")
+        words = them["words"] - DROP_STOP
+        shared = words & me["words"]
+        if not shared & them["names"] or len(shared) / len(words) < OVERLAP:
+            continue
+        # one word is enough only when it is most of the part and four letters long
+        if not other_cves and (len(shared) >= 2 or len(next(iter(shared))) >= 4):
+            return True
+    return False
+
+
 def prior_drops(run_id: str, key: str, title: str) -> list[str]:
     """Borderline drops of the last PRIOR_DROP_DAYS days naming the claimed
     story, with their reasons (v4.122: the 2026-12-10 agents re-drilled the
@@ -198,6 +226,13 @@ def prior_drops(run_id: str, key: str, title: str) -> list[str]:
         for line in cov.drop_matches(item, drops):
             if line not in out:
                 out.append(line)
+    # v4.157: an entity key ("incident:france-interior-hesperis-...") is in no
+    # drop line as written, and no entity-key claim of 2026-12-25 printed a drop
+    me = identifiers(key, title)
+    for rid, text in drops:
+        line = f"  DROPPED by {rid} (borderline-drop, reopen only when the reason no longer holds): {text}"
+        if line not in out and _names_the_drop(me, text.split(" \u2014 ", 1)[0]):
+            out.append(line)
     return out
 
 

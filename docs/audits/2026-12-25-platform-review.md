@@ -1,0 +1,369 @@
+# Platform review: 2026-12-25
+
+**Base:** `d6589159` (v4.156) · **Shipped:** v4.157 · **Window:** fires since 2026-11-27 · **Evidence:** `work/platform-review-2026-12-25/` (`ledger.md`, `lanes/L1.md` to `L10.md`, `impl/`)
+
+## 1. Summary
+
+- **Top finding:** fires drop what a later fire publishes. 9 of 39 critical or high entries were dropped first, at a median delay of 76 h against 28.6 h.
+- **One miss is still open:** MongoDB Ops Manager CVE-2026-155101. It waits in the backlog for the next fire.
+- **Quality:** facts a responder needs never reach the composer, fields that restate the entry fail verification most, and the Triage line fell to 12% in December.
+- **Cost:** an intel fire averaged 38.0 USD (12-21 to 12-25) and the last audit 202 USD. A further 30% cut is not available from machinery alone.
+- **Shipped as v4.157:** a drop-reason rule, research fields, a site that leads with priority, a threat map, scope rules (empty), source fixes. No fire has run on it.
+- **You must:** apply the workflow patch (action 1), then decide the `CLAUDE.md` trim, the settings line, the audit scope, scoping values and cadence.
+- **Check soon:** the reader pool has been out of credit since 12-24.
+
+Cold review of the working tree: round 1 found no blocker, 4 major and 8 minor defects, all fixed or answered by their owners.
+Round 2 confirmed the four major defects fixed and the CHANGELOG entry sound, and found three new minor defects (a precondition matcher that was too lenient, a typo, and a stalled first pass counted as a clean trial fire). Their owners fixed all three. The gate replay of the drop-reason warning stayed at 9 of 232 drop lines, 5 of them known wrong drops. The largest correction from the review: the first wording of the drop-reason rule let an item pass the inclusion gate automatically. The shipped wording only makes the composer judge the flaw against the existing PD-11 (b) test and name the part that fails.
+
+## 2. Findings
+
+### 2.1 Discovery and triage
+
+**Triage loses more than discovery does.** A four-domain replay of the 12-25 window plus a latency study of 39 critical or high entries since 11-27.
+
+- **Wrong-drop pattern.** Mirth Connect, Ivanti ITSM, ServiceNow, Keycloak, Samba, FortiWeb, Cacti, Trellix and NetScaler were dropped, then published. The drop lines lean on missing exploitation, KEV listing or proof of concept. Some also name a real precondition or an unreadable advisory. Five of these entries now record exploitation.
+- **Open miss.** The 12-24 fire dropped MongoDB Ops Manager as "patch cycle". Its own S1 note said pre-auth Global Owner takeover with default self-registration. The 12-25 fire had the article in its S4 slice and wrote no drop line.
+- **ZeroTier was a timing gap, not a triage error.** The vendor notice is timed 01:00Z. The fire probed at 03:55Z. The first registered carriers published at 07:30Z and 10:20Z. A feed of Hacker News titles would likely have caught it (not proven), and is now a discovery-only candidate source.
+- **SEPPmail follow-up.** Only 15.1.2.2 closes the flaw. The revision watch did not read the three vendor pages the critical entry cites. It now does.
+- **Never seen:** an authentik forward-auth bypass of 11-25. It is now too old, so no action.
+
+**Latency.** Median from first public report to `discovered_at` is 28.8 h (critical alone the same).
+
+- 20 of 39 came out in the first daily slot after their source date. The schedule explains their whole delay.
+- 53% of all delay hours fall after that first slot.
+- No fire ran on 12-08 or 12-09 (72 h gap). No cause is recorded.
+
+**Sources.** 376 of 389 probed sources were relevant and 9 unsolved. 12 source edits are applied. `ws.parlament.ch` answers HTTP 403, and it is the only carrier of Federal Council answers. The recipe now falls back to `api.openparldata.ch`, which carries events one to two days late.
+
+**Headline watch.** S3 searched 8 of the same 10 names in six fires, and 48 of 65 printed headlines named one actor (ARTEX).
+
+**Suppliers.** 9 of 23 Swiss public-sector incidents since 09-26 came through or happened at a supplier (hand count). Four fires dropped the Abacus Research incident.
+
+### 2.2 Composition and verification
+
+**The verifier loop earns its cost.** It is 389 of 841 USD of fire cost since 12-04 (46%). Post-fix passes are 67% of the split verifier cost. The review keeps the loop and double-CLEAN whole. The confirmation pass ran five times since 12-04, all five found real truth defects (8 in total), at 0.82 USD a fire on average.
+
+**First-pass truth defects, 12-14 to 12-25 (215):** scope 66, modality 50, attribution 23, date 19, others 57.
+
+- **Responder facts never reach the composer.** Of 74 "missing responder fact" findings since 12-10, 56 quote a passage that no findings file held. The research `claims:` schema did not list detection, exposure, post-patch check or interim steps.
+- **Restating fields break truth.** First-pass defect rates: summary 17.9%, title 14.9%, headline 14.3%, Detection line 21.1%, against 9.6% for the body. The composer often held the source's hedged words and compressed them away.
+- **Unneeded notes.** 42 of 47 multi-source entries in December carried a `sourcing_note`. 12 of 30 truth findings on notes sat on them.
+- **The hedge list was weak** outside the fires it was tuned on: 40 flags, 1 hit.
+- **Fixes create defects and the log hid why.** 80 of 84 remediation notes on 12-24 were one identical sentence.
+- **The Triage line collapsed.** 35 to 41% of entries carried one from August to November, 12% in December, 0 of 12 criticals. 15 of 16 critical or high entries whose Detection line says "unexpected" or "unusual" had none. The likely cause (inferred) is the verifier line that called an absent Triage line never a defect.
+- **The later-pass sweeps now find little.** On the new `sonnet`, pass 3 and later found 1 truth defect in 631 unchanged claims. Three fires are too few to cut on.
+
+### 2.3 Cost
+
+All USD figures are estimates from `usage.json`. The prices were solved on 2026-12-03 and never re-checked against the newer `sonnet` or `opus` bills.
+
+| Period | Intel fires | Mean USD | Main / research / verifier | Audit USD |
+|---|---|---|---|---|
+| 12-10 to 12-13 | 4 | 57.0 | 22 / 22 / 55% | 153 |
+| 12-14 to 12-20 | 7 | 46.6 | 26 / 27 / 47% | 202 |
+| 12-21 to 12-25 | 5 | 38.0 | 26 / 33 / 41% | none yet |
+
+- **Cost follows claims.** USD = 10.5 + 0.169 x first-pass claims (r² 0.93, seven fires from 12-18). Restating surfaces are 23% of first-pass claims and 30% of findings.
+- **Week of 12-14 to 12-20:** about 529 USD, 38% of it the audit.
+- **Audit:** truth-pass claims grew from 1,433 to 1,832 to 3,636. The main agent made 1,156 calls, 98% with a single tool.
+- **Compaction fails open** on a model id that `.claude/settings.json` does not name. On 12-23 the main agent peaked at 755K.
+
+**Can a further 30% be cut? Not by machinery.**
+
+- All measured levers on the 529 USD week sum to 103 to 111 USD (about 20%), and 49 of that had already shipped before this review (the v4.152 sweep rule).
+- v4.157 ships one more lever: derived record summaries and fewer notes, 19 to 24 USD a week (estimate).
+- Still open: audit truth passes skip settled claims (11 to 13), halve the verifier definition (11 to 12), fewer audit calls (11), `CLAUDE.md` table (2).
+- The last 10% needs about 20% fewer claims: fewer or shorter notable and routine items. That is a relevance decision, not a tool change.
+- v4.157 also adds cost: the restating sheet (13 to 20K tokens a fire), more S1 items (not measured), about 235 tokens of map digest.
+
+### 2.4 Prompts and rules
+
+- One correction-wording rule stood in five places with different wording.
+- Memory still held a sweep that v4.113 had removed. `verification.md` duplicated the checklist and Phase 5.7. About 244 bare version tags stood in five prompt files.
+- The audit spawn budget contradicts itself: `quality-audit.md` says ten research spawns in one place and 20 spawns in another. The 12-20 audit logged 33. The 20 was your directive (action 4).
+- Size cuts save little money (about 3.4% of cache reads a fire). The gain is clarity.
+- Deferred retro suggestions were never reopened: 18 of 25 predated the last audit window, and at least 6 had already shipped.
+- Now: `cti-run.md` 175,488 to 165,983 bytes, `verification.md` 15,436 to 6,777, `MEMORY.md` 10,702 to 5,806. `quality-audit.md` grew from 73,662 to 77,242 because it took over the truth-pass text.
+
+### 2.5 Reader value and site
+
+- Every critical entry in the sample of 35 names the step, the version boundary and a compromise check.
+- On 12-25 the two criticals stood in rows 13 and 14 of 14. Task lists sorted home region before priority.
+- `briefbook.json` held the labelled lines only inside `html`, so an agent had to parse it.
+- The same fixed version appeared on a median of 4 reader surfaces. `immediate_action` ran to a median of 87 words.
+- 11 of 16 routine incidents exceeded the two-sentence floor. A few marginal entries shipped.
+
+### 2.6 Publish chain
+
+- A failed merge run cancels the live deploy: 13 failures, 11 deploys cancelled, the 12-25 fire off the site for 19.9 min.
+- All 13 failures are "couldn't find remote ref" with the commit already in `main`. Nothing was lost.
+- The branch delete can drop a push that lands between fetch and delete (mechanism confirmed, not seen).
+- Of 38 run records: 35 `ok`, 3 `main-only`, 0 `pending`.
+
+### 2.7 Store health
+
+- Before the changes: `check_run.py --all` 36 pass, 0 warn, 0 fail, 30 acknowledged, and a warning-free build. After them the gate reads the same.
+- 209 non-legacy entries exceed their word bound. Past content was not reworked.
+- Audits filed 57 of 58 corrections since 11-27. About 25 are source misreads. 309 non-legacy entries from July to September carry no audit record, 96 high and 4 critical among them.
+- One live defect: the Java4Shell entry lists Ubuntu 18.04 and 20.04 fixes without the Ubuntu Pro condition. A backlog row is open. This review wrote no changelog record.
+
+## 3. What shipped in v4.157
+
+"Replay" means measured on past fires or today's store. "Untested" means no fire has shown the effect. **No fire has run on v4.157, so every effect on fires is unproven.**
+
+| Fix | Files | Measured effect | Status |
+|---|---|---|---|
+| Drop of a control-giving unauthenticated flaw names the precondition (composer and research) | `cti-run.md`, `cti-research.md`, `research-missions.md`, `cti-verification.md` | None yet. S1 will return more items | Untested |
+| `drop-reasons` gate warning | `tools/check_run.py`, `check-run-fixes.md` | 9 of 232 drop lines flagged, 5 known wrong drops | Replay, patterns fitted to these lines |
+| Prior drops matched by title words at claim time | `tools/claim.py` | 64 of 391 claims print one (was 32), some loose | Replay |
+| Revision watch reads vendor pages of critical and high entries | `tools/revision_watch.py` | 20 to 28 more pages a fire, 4 of 28 unreadable | Replay. Reports from the second read on |
+| Source edits and parliament fallback | `sources/sources.json`, `tools/fetch_source.py` | Live read returned 9 affairs where the old call failed | Tested live once |
+| Six backlog rows | `state/coverage_backlog.md` | MongoDB, ZeroTier, SEPPmail, Censys WordPress, amendes.gouv.fr, Java4Shell | Next fire |
+| Four claim kinds and a missing-kind warning | `cti-research.md`, `tools/findings_close.py` | 21 of 25 warnings right by reading (on pages it was tuned on) | Replay |
+| Restating sheet, five-fire trial, replaces the hedge list | `tools/claim_ledger.py`, `tools/fire_review.py`, `cti-run.md` | Source words in view for 57% of modality and scope defects (3 fires), 48% (12 fires) | Untested |
+| Triage, `immediate_action`, actions, routine incidents, titles, notes | `cti-run.md`, `entry-template.md`, `cti-verification.md` | None yet | Untested |
+| Length and negative-Detection gate warnings | `tools/check_run.py` | 12 long blocks and 12 of 111 Detection lines since 11-27 | Replay |
+| Record summary taken from the section | `tools/entry_record.py` | Would remove 20 of 23 hand-written record claims | Replay |
+| Smaller scope files | `tools/claim_ledger.py` | 13.5 to 15.9% smaller | Replay |
+| Audit items on deferrals, fire review, threat map, scope drops | `quality-audit.md`, `tools/retro.py`, `tools/fire_review.py` | 20 retro decisions filed, `fire_review.py` now matches the run record | Untested in an audit |
+| Priority-first feed and action items | `site/build.py`, `brief.js` | Fires with rows out of order 26 of 39 to 0 | Tested |
+| `guidance` fields in JSON | `site/build.py` | `briefbook.json` 4.80 to 5.20 MB | Tested |
+| Threat map, `/threat-map/`, map-based headline watch | `tools/threat_map.py`, `site/threat_map_model.py`, `tools/plan_sweep.py` | See section 5 | Replay, one live search |
+| Scope rules and attack surface | `config/org-profile.yaml`, `tools/scope_rules.py` | See section 4. Empty, so prompts are unchanged | Replay |
+| Site build inside `publish_run.py push` | `tools/publish_run.py` | Adds about 105 s. A failed build is exit 4 | Tested |
+| Prompt and memory cleanup, version-tag lint | prompts, agent definitions, `.claude/memory/` | Sizes in section 2.4 | Tested (command and compose checks) |
+
+## 4. Relevance scoping: `scope_exclusions`
+
+A list of technology the organization states it does **not** run. It ships empty (`scope_exclusions: []`). One dimension only: threat class, region and sector rules were rejected.
+
+**Safeguards**
+
+- A rule applies only when **every** affected product of a finding is excluded.
+- It never covers a `critical` finding, or a `high` one with confirmed or suspected exploitation.
+- It never covers a supply-chain path into something you run, or a campaign that also targets the constituency.
+- `effect: drop` means no entry and a `scope:<rule-id>` drop line. `effect: brief` means a short entry. No rule lowers a priority.
+- `review_by` is at most 12 months out. An expired rule goes inactive and warns. A term also in use is a config error.
+- The tool marks, the agent decides. The gate warns on a misused rule.
+
+**Replay over 15 fires (12-11 to 12-25) with six sample rules**
+
+- 24 of 435 findings items and 8 of 76 new entries (10.5%) match.
+- 590 of 11,168 verifier claim checks (5.3%), about 17 of 676 USD.
+- No critical or exploited high item was dropped. Proxmox (high, not exploited) and seven notable entries were.
+- Five of the eight dropped entries were exploited, all `notable`. Use `effect: brief` if you want those kept.
+- Without the safeguard, Popup Maker, CAREL and Mirth Connect (high, exploited) would have gone too.
+- Limits: the rules were written after seeing the window, and entry facts are today's. The supply-chain and actor safeguards were not simulated.
+
+**The six sample rules, as a proposal only** (from `scratch/A/six-rules.yaml`, illustrative):
+
+```yaml
+scope_exclusions:
+  - id: "no-web-cms-plugins"
+    name: "WordPress, Joomla and Movable Type sites and their plugins"
+    match:
+      - "wordpress"
+      - "joomla"
+      - "movable type"
+      - "powercms"
+      - "popup maker"
+      - "yootheme"
+      - "regular labs"
+      - "meta box"
+      - "polylang"
+    effect: "drop"
+    reason: "illustrative sample"
+    added: "2026-12-25"
+    review_by: "2027-06-25"
+  - id: "no-kvm-xen-hosts"
+    name: "Proxmox VE, QEMU and Xen Orchestra as hypervisor stacks"
+    match:
+      - "proxmox"
+      - "qemu"
+      - "xen orchestra"
+      - "libvncserver"
+      - "spiceterm"
+    effect: "drop"
+    reason: "illustrative sample"
+    added: "2026-12-25"
+    review_by: "2027-06-25"
+  - id: "no-media-lowcode"
+    name: "FileMaker and CatDV servers"
+    match:
+      - "filemaker"
+      - "catdv"
+    effect: "drop"
+    reason: "illustrative sample"
+    added: "2026-12-25"
+    review_by: "2027-06-25"
+  - id: "no-hosting-panels"
+    name: "Webmin, cPanel and Plesk hosting panels"
+    match:
+      - "webmin"
+      - "usermin"
+      - "cpanel"
+      - "plesk"
+    effect: "drop"
+    reason: "illustrative sample"
+    added: "2026-12-25"
+    review_by: "2027-06-25"
+  - id: "no-health-integration"
+    name: "Mirth Connect, BridgeLink and Open Integration Engine"
+    match:
+      - "mirth"
+      - "bridgelink"
+      - "open integration engine"
+    effect: "drop"
+    reason: "illustrative sample"
+    added: "2026-12-25"
+    review_by: "2027-06-25"
+  - id: "no-refrigeration-controls"
+    name: "Danfoss and CAREL refrigeration and HVAC supervisors"
+    match:
+      - "danfoss"
+      - "carel"
+    effect: "drop"
+    reason: "illustrative sample"
+    added: "2026-12-25"
+    review_by: "2027-06-25"
+```
+
+**Your choice.** The profile is a public demo, so real exclusions would disclose something about an estate. Either (a) keep it empty here and use rules in a private fork, or (b) adopt some of these as an editorial choice about the public brief.
+
+## 5. The organization threat map
+
+**What it is.** A ranking of actors and tools, techniques, access vectors and product classes, derived on demand from the entry store (`tools/threat_map.py`, `site/threat_map_model.py`, `site/product_classes.yaml`). An entry counts once and its weight is shared among the keys it names. An actor needs two entries to rank. It is published at `/threat-map/` and `data/threat-map.json`.
+
+**Attack surface: from your configuration only.** `attack_surface` in `config/org-profile.yaml` names what you run, your suppliers and your services. Nothing is scanned and no agent fills it. It raises weight and never lowers it. A product missing there is unknown, never excluded.
+
+**The loop**
+
+1. Each fire rebuilds the map and reads a digest of about 235 tokens (`work/<run-id>/threat-map.md`).
+2. A match is an argument for relevance, named in the include reason. The item must still clear the inclusion gate (PD-11 a to d) on its own facts.
+3. The weekly audit runs `review`, answers what assumption was wrong and what was missed, pins a threat only with a citation, then writes a `snapshot` to `state/threat_map.json`.
+4. After four audits with no better off-map share or watch yield, the audit proposes to take the digest out.
+
+**What it showed on today's store**
+
+- Access vectors: exploitation of public-facing applications leads, then valid accounts and phishing.
+- Actors and tools: ARTEX leads because the store holds 15 entries on it, not because it hit Switzerland.
+- Stable over time: overlap between builds two weeks apart is 80 to 100% for actors and 90 to 95% for techniques.
+- Off the map in the next 14 days, four windows: actors 73%, techniques 29%, vectors 5%, product classes 34%.
+- Headline watch: 28 distinct names over six fires instead of 13. One live search found all 7 old headlines plus 4 new ones, which flatters the new watch.
+- Business applications and ERP were 4.7 times as frequent in Swiss entries as in the rest (9 of 56 against 17 of 488, small counts).
+
+**What it does not do**
+
+- It never excludes, and a drop reason may not cite it. 73% of entries that name an actor name none of the top 15.
+- No gain in recall is shown.
+- It describes our coverage and what victims publish, not the world. 16 of 23 Swiss public-sector incidents state no access vector.
+
+**Exit-rule baseline (headline watch, 17 fires, 12-11 to 12-25):** 180 headlines, 5 findings items, 1 entry record. The yield rests on the agent's own `discovery_trace`. All 17 fires used the old name selection.
+
+**Fill `attack_surface` in a private deployment**
+
+```yaml
+attack_surface:
+  reviewed: "2026-12-25"
+  publish: false
+  components:
+    - class: "network-edge"
+      exposure: "internet-facing"
+      criticality: "high"
+    - class: "virtualization"
+      name: "Example Hypervisor"
+      vendor: "Example Vendor"
+      exposure: "internal"
+      criticality: "high"
+  suppliers:
+    - name: "Example Hosting AG"
+      relationship: "managed service provider"
+      criticality: "high"
+  services:
+    - name: "citizen portal"
+      criticality: "high"
+      depends_on: "web-cms, identity"
+```
+
+- Class ids come from `site/product_classes.yaml`. Fill this block or `watchlist.products` and `watchlist.suppliers`, never both.
+- Run `python3 tools/compose_prompts.py --write` and commit the composed files. It warns when `reviewed` is over 180 days old.
+- `publish: false` keeps values off the site. **The repository still carries them**, so a real estate belongs in a private fork.
+- If you later empty the block, delete the snapshots in `state/threat_map.json`, which were ranked with it.
+
+## 6. Deferred and rejected
+
+| Item | Decision | Reopen when, or why not |
+|---|---|---|
+| Medium-risk cuts in `cti-run.md` | Deferred | Four fires with no rise in first-pass findings |
+| Trim the verifier definition (about 2.1 USD a fire) | Deferred | A session replays a past first pass against the trimmed text |
+| Research recipe catalogue moves into the slice | Deferred | Next review, needs a `plan_sweep.py` design |
+| Cut third and later verifier sweeps | Deferred | About 1,000 once-read claims on the new `sonnet` |
+| Audit main agent batches its calls | Deferred | After the 12-27 audit shows what v4.149 did to the call count |
+| 209 over-length entries, older carry-forwards | Deferred | You order a trim wave |
+| Publish chain: no retry on the merge push, pending-run slot | Deferred | A merge push fails, or a third near-simultaneous push is cancelled |
+| Retro 12-10#R5: parliament source as essential | Deferred | S2 finds a second unlisted answer. The fallback may already meet this, so the audit should decide |
+| Retro 12-11#R6: walled hosts (source proposal below) | Deferred | The proposal is applied or dropped |
+| Retro 12-20#R1: advisory date on EUVD rows | Deferred | Costs about 15 GitHub API calls a fire. One batch cost 12 opens |
+| Retro 12-22#R5: one claim per vendor in `cves[].fixed` | Deferred | 3 entries since 12-01, not worth the change to claim identity |
+| Retro 12-24#R1: child-page warning | Deferred | A verifier again finds the cited item on a child page |
+| Retro 12-24#R3: print the fixed sentence beside each delta | Deferred | A verifier again finds a fix logged but not made |
+| Extra pass for unread last fixes | Rejected | Audits found 1 defect in 54 such fixes |
+| "Named term" pre-check list | Rejected | 24 flags, 3 hits, 42 defective clauses |
+| Theme, region or sector exclusions | Rejected | 19 theme matches gave 1 published entry, and that was a false match |
+| Region and sector multiplier on the map | Rejected | Did not improve the match (actors 19 of 77) |
+
+**Source proposal for retro 12-11#R6.** `cyberattaque-org` is already `webfetch` and `binarly-blog` now reads its feed. What remains: note on `dcod-ch` that article pages reset while the feed reads (or mark it `webfetch`), mark `ne.ch` and `nestle.com` as press-only, and list the Ivanti, Apiiro and Broadcom client-rendered pages as unsolved so slices stop spending calls on them.
+
+## 7. Operator actions
+
+1. **Apply the workflow patch.** The routine token cannot push workflow files. From the repo root on a fresh `main`:
+
+   ```bash
+   sed -n '/^```diff$/,/^```$/p' work/platform-review-2026-12-25/operator-workflow.patch.md | sed 1d | sed '$d' | git apply
+   ```
+
+   It makes the merge run exit 0 when its commit is already in `main`, deletes the branch only if unchanged, moves deploy `concurrency` to the job, and deploys on `config/**` and `attack/**`. It was tested against a local bare repo. Afterwards, shorten `.claude/memory/scheduler-and-workflow-races.md` and line 18 of `auto-publish-routine-fixes.md`.
+
+2. **Decide the `CLAUDE.md` trim.** `work/platform-review-2026-12-25/operator-claude-md.proposal.md` has paste-ready blocks: 44,906 to 24,150 characters, about 0.22 USD a fire and 2.11 USD an audit. **Apply its addendum even without the trim:**
+   - Line 27 (`fire_review.py`) still names the removed hedge list.
+   - Add `tools/threat_map.py`, `tools/scope_rules.py` and `claim_ledger.py <run-id> --sheet`.
+   - Update `entry_record.py add` (summary optional), `publish_run.py push` (builds the site, needs `timeout: 600000`), `plan_sweep.py` and `revision_watch.py`.
+   - Line 123: compaction is measured near 303K, not 400K.
+
+3. **Add the compaction fallback** to `.claude/settings.json`, just above `"modelSettings"`. Untested in a routine. After the next model change, check the main agent's peak context in `usage.json`.
+
+   ```json
+   "autoCompactWindow": 400000,
+   ```
+
+4. **Decide the audit scope and the spawn budget.**
+   - Proposal: stop re-reading claims that the last audit and a fire both read as correct and whose page is read from cache (847 of 3,636 claims on 12-20, 1.2% defects against 5.4%, 11 to 13 USD, up to ten small defects lost). Keep titles, headlines, summaries, actions and changed pages.
+   - Spend the budget on July to September high and critical entries with no audit record (100 entries, 15 a week is about 7 weeks, cost not measured) and on re-reading the last fixes (the 12-20 audit left 33 unread).
+   - Spawn budget: say whether the cap is 20 spawns in total or 10 research spawns plus verifier shards. Then one text gets corrected.
+
+5. **Decide scoping values and attack surface** (sections 4 and 5). The default is to do nothing: both ship empty.
+
+6. **Decide cadence.** A second daily fire would cut the 28.8 h median latency and would have caught ZeroTier the same day. No fire ran on 12-08 or 12-09 and no cause is recorded, so check your routine history.
+
+7. **Refill the reader key.** The pool has been out of credit since 12-24. The pipeline is built to work without it, and four affected sources now read through `WebFetch`.
+
+## 8. What the weekly audit should watch
+
+**Item 16 (fire review), from the 12-27 audit on**
+
+- First-pass modality findings: 18 on 12-24 and 10 on 12-25. The count should fall.
+- Triage share: 12% in December, 0 of 12 criticals. It should rise without new overreach findings.
+- Restating sheet: after five trial fires, keep it only if the restating fields' truth-defect rate is at or below the other claims' rate (13.5% against 8.5% without it).
+- `drop-reasons`: are the warnings right on new fires, and is any critical or high item still dropped first?
+- Did S1 return far more items, and what did that cost?
+- Do fires stop typing record summaries? The saving starts only then.
+- `immediate_action` within 60 words, and the responder-kind warning's precision.
+- Audit main-agent call count against 1,156.
+
+**Item 17 (threat map)**
+
+- Off-map share, 28 days to 12-25: actors 71% (17 of 24), access vectors 6% (6 of 96), product classes 32% (31 of 96).
+- Watch yield against the baseline of 180 headlines, 5 items, 1 record over 17 fires.
+- The first `snapshot` creates `state/threat_map.json`. Check it is committed.
+
+**Item 18 (scope drops):** idle while no rule exists. If you adopt rules, sample their drops.

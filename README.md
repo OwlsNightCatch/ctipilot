@@ -256,7 +256,7 @@ This is a fully autonomous, self-evolving system: the agent edits its own prompt
 
 Entries explicitly defend against fake-news patterns common in CTI feeds: ransomware leak-site theatrics, hallucinated CVE numbers, AI-generated security blogspam, vendor PR dressed as research, re-runs of months-old news (the `event_date` field pins the real timeline), sweeping unbacked attribution, and Telegram/X-only sourcing.
 
-See [`prompts/verification.md`](prompts/verification.md) for the full checklist and the `verification` frontmatter enum that surfaces the sourcing status of every entry.
+See [`prompts/verification.md`](prompts/verification.md) for the sourcing rules and the `verification` frontmatter enum that surfaces the sourcing status of every entry.
 
 ## License / classification
 

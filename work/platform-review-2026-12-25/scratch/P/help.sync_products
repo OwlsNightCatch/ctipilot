@@ -1,0 +1,33 @@
+usage: sync_products.py [-h] [--check] [--report]
+
+Keep the registry's `product:` records in step with the entry store.
+
+Every entry names the software it concerns in `affected_products[]`, at the
+precision a responder needs ("Microsoft SharePoint Server 2019"). That is the
+wrong granularity for a pivot: a reader asking "what has happened to
+SharePoint?" wants one page, not one per release. This tool turns those
+strings into PRODUCT ENTITIES so a product sits beside actors, malware and
+campaigns, with its own permalink, coverage timeline, ATT&CK profile and node
+in the threat graph.
+
+  python3 tools/sync_products.py            # write the block
+  python3 tools/sync_products.py --check    # report drift, exit 1 if any
+  python3 tools/sync_products.py --report   # what resolved where
+
+What it writes: one contiguous, marked block of `product:` records at the end
+of `entities/registry.yaml`. Everything else in that file is untouched, so
+the diff is the products and nothing else.
+
+What it preserves: every curated field on an existing product record —
+`name`, `summary`, `aliases`, `relations`, `merged_into`, `first_seen`. The
+tool only ADDS the spellings it found in the corpus. Merging two products is
+therefore an edit, not a migration: add the loser's name to the winner's
+`aliases` (or tombstone it with `merged_into`) and re-run; the entries that
+named the old spelling follow, because they were never rewritten.
+
+Registry keys are permanent. This tool never renames one.
+
+options:
+  -h, --help  show this help message and exit
+  --check     report drift and exit 1 without writing
+  --report    print how every affected_products[] string resolved

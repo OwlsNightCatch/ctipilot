@@ -115,6 +115,79 @@ watchlist:
   interests: []
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Attack surface: "we run this", in the organization's own words. Optional.
+# Never filled in by a scan or by an agent. Empty is valid.
+#
+# It is the newer form of watchlist.products and watchlist.suppliers. Named
+# components and suppliers feed the same two sweeps. A component with a class
+# and no name starts no sweep, it only gains weight on the threat map. Fill
+# this block or the two old lists, never both.
+#
+# A product missing here is unknown, never excluded. `reviewed` is the date
+# somebody last checked the block. `publish: false` keeps its values off the
+# site. The repository still carries them, so a real estate belongs in a
+# private fork (docs/customization.md).
+#
+# attack_surface:
+#   reviewed: "2026-12-25"
+#   publish: false
+#   components:
+#     - class: "network-edge"
+#       exposure: "internet-facing"
+#       criticality: "high"
+#     - class: "virtualization"
+#       name: "Example Hypervisor"
+#       vendor: "Example Vendor"
+#       exposure: "internal"
+#       criticality: "high"
+#       notes: "two data centres"
+#   suppliers:
+#     - name: "Example Hosting AG"
+#       relationship: "managed service provider"
+#       criticality: "high"
+#   services:
+#     - name: "citizen portal"
+#       criticality: "high"
+#       depends_on: "web-cms, identity"
+#   `class` and `depends_on` take class ids of site/product_classes.yaml,
+#   `exposure` and `criticality` the watchlist values above.
+
+attack_surface:
+  reviewed: ""
+  publish: false
+  components: []
+  suppliers: []
+  services: []
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Scope exclusions: "we do not run this". Optional. Technologies only: no
+# theme, region or sector rules.
+#
+# A rule applies only when every affected product of a finding is excluded. It
+# never hides a critical one, a high one whose exploitation is confirmed or
+# suspected, a supply-chain compromise that reaches the estate, or an actor
+# that also targets the constituency. `effect: "drop"` means no entry,
+# `effect: "brief"` a short one.
+# `review_by` lies at most 12 months after `added`. After it the rule is
+# inactive and warns. A term that is also in use here is an error: here wins.
+#
+# Before adding a rule, see what it would have hidden:
+#   python3 tools/scope_rules.py replay --since YYYY-MM-DD --rules-file F
+#
+# scope_exclusions:
+#   - id: "no-mainframe"
+#     name: "Mainframe platforms and their middleware"
+#     match:
+#       - "Example Mainframe OS"
+#       - "Example Transaction Server"
+#     effect: "drop"
+#     reason: "No mainframe in the estate, confirmed by the platform team"
+#     added: "2026-12-25"
+#     review_by: "2027-06-25"
+
+scope_exclusions: []
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Vulnerability triage — how THIS organization categorizes vulnerabilities.
 # When categories are defined, every CVE-typed item in the briefs carries a
 # bold `**Org triage (<short_name>):**` line mapping the item's cited facts

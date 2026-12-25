@@ -1,0 +1,250 @@
+usage: fetch_source.py [-h] [--run RUN] [--fresh] [--max-chars MAX_CHARS]
+                       [--grep PATTERN] [--context N]
+                       {cached,manifest,url,extract,jina,jina-usage,ncsc-csh,cisa-kev,cisa,enisa-euvd,adobe,broadcom,ico,parlament,redhat-cve,cve-record,ghsa,dirindex,ransomware-live,bsi-rss,bsi-csaf,ncsc-nl,cert-eu,cert-fr,ico-uk,sec-edgar,feed,sitemap,news-search,news-resolve,msrc,oracle,msft-secblog,osv,pdf} ...
+
+fetch_source.py — fetch publicly-readable content from CTI sources that block
+the Anthropic-managed routine's default User-Agent. The container's default
+transports carry a UA or an egress the publisher recognises as automation; the
+Swiss NCSC Security Hub and a handful of other sites either return HTTP 403 or
+refuse the connection outright, while a normal desktop browser resolves the
+same URLs fine. (cisa.gov walls this container's egress on every UA; since
+v4.18 its pages without a structured recipe are read with the agent-side
+WebFetch, which runs outside the container. The KEV catalogue and CSAF recipes
+below stay the CISA path.) This script is the operator-blessed bridge: it hits
+the upstream API or HTML page with a stable browser UA, optionally drives the
+small set of endpoints that need post-processing (NCSC CSH discovery + per-
+advisory detail), and prints the result to stdout for the agent to parse. It
+is **read-only by design**: no posts, no auth, no cookies, no JavaScript
+execution, no third-party libraries. The whole script is stdlib (`urllib`,
+`json`, `argparse`). The bridge enforces no host allowlist and is usable on
+any HTTPS publisher (see `_check_url` for the SSRF defences that remain — IP-
+range deny list on the resolved host, redirect re-validation, body-size cap,
+https-only). The script will NEVER: - Submit forms or attempt authentication.
+- Fetch hidden / authenticated content (the agent must respect TLP). - Run
+third-party JS or load any other origin. Fetch ladder recap (v4.18): try
+`feed` (RSS) → `extract` → `url` / a dedicated bridge recipe (direct browser-
+UA GET / publisher API) → the agent-side WebFetch for hosts that wall the
+container out → `jina` (the r.jina.ai reader proxy) as the LAST RESORT, and
+keep a backup. The `url` command folds the direct GET and the reader together
+(direct → reader auto-fallback). Hosts the direct bridge cannot get content
+from — but the `jina` reader CAN (it fetches from its own egress and runs page
+JS, defeating the anti-bot / geo gate that refuses our egress). Reach these
+with `jina <URL>` (or `url <URL>`, which auto-falls-back): - www.group-ib.com
+→ Cloudflare gate on our egress; recovered (direct now 200; reader as backup).
+- www.ccn-cert.cni.es → geo-block from outside Spain; recovered via the
+reader. Hosts NO transport reaches (direct, reader, AND bridge all fail — HTTP
+401 even to the reader): www.coe.int, downloads.seppmail.com. There is no
+archived-snapshot fallback — surface these as a coverage gap and use WebSearch
+to find a corroborating publisher instead. Recovered earlier by the UA bump —
+use the feed path: databreaches.net (`feed https://databreaches.net/feed/`),
+www.darkreading.com (its /rss.xml), www.inside-it.ch (its /rss.xml). Fetch
+ladder (cheapest-first, jina LAST, the same order the research agents follow,
+v4.18): 1. RSS/Atom feed → `feed <URL>` (structured, dated, carries outbound
+links) 2. trafilatura → `extract <URL>` (human-header GET, clean article body)
+3. direct bridge → `url <URL>` (browser-UA GET, full raw body) or the
+structured subcommands below (publisher API / CSAF / OData / sitemap) 4.
+WebFetch → the agent-side WebFetch tool (not this script). It runs outside the
+container, so it reads hosts that wall our egress out: cisa.gov pages without
+a structured recipe (news, alerts, AA-series advisories, directives). 5. jina
+reader → `jina <URL>`, the LAST RESORT. Its server-side egress bypasses anti-
+bot / WAF / geo blocks and executes page JS, but every fetch spends metered
+API-key credit. Reach for it only when every other transport failed, or the
+host is a KNOWN reader-required host (sources.json `fetch_method: jina`; no
+record pins it today). The `url` command folds rungs 3→5 into one call: it
+tries a direct browser-UA GET and AUTO-FALLS-BACK to the jina reader on a 403
+/ anti-bot / challenge body, so every page has a backup transport. Force one
+transport with `--direct` / `jina`. Usage: python3 tools/fetch_source.py url
+<URL> [--direct] # direct browser-UA GET, auto-fallback to jina reader (prints
+body) python3 tools/fetch_source.py jina <URL> [html] # LAST RESORT: force the
+r.jina.ai reader proxy (clean markdown; `html` for simplified HTML) python3
+tools/fetch_source.py jina-usage # token balance of every configured reader
+key — warns when new keys are needed python3 tools/fetch_source.py ncsc-csh
+list [N] # NCSC CSH public dashboard (last N TLP:CLEAR posts as JSON) python3
+tools/fetch_source.py ncsc-csh post <ID> # one TLP:CLEAR post (Markdown body +
+metadata) python3 tools/fetch_source.py ncsc-csh recent [N] # one line per
+post: created | id | title | exploitation | CVEs | primary ref (default 10)
+python3 tools/fetch_source.py ncsc-csh recent [N] --json # the listing with
+every post's full content (the pre-v4.54 output) python3 tools/fetch_source.py
+ncsc-csh recent [N] --feed # the dashboard listing in feed shape (the
+planner's probe) python3 tools/fetch_source.py adobe [N] [--days D] [--feed] #
+Adobe security bulletins, one line each, newest first (APSB id, product, date,
+title) python3 tools/fetch_source.py ico [PAGES] [--section S] [--days D]
+[--feed] # the UK ICO's news and enforcement actions through the listings'
+search API, newest first python3 tools/fetch_source.py cisa-kev # full CISA
+KEV JSON catalog python3 tools/fetch_source.py cisa-kev [CVE…] [--since YYYY-
+MM-DD] # one line per CVE asked for or addition since the date ("not in KEV"
+for an absent id) python3 tools/fetch_source.py cisa page <URL> # one cisa.gov
+page body (direct → r.jina.ai reader fallback; Akamai 403s a direct hit)
+python3 tools/fetch_source.py cisa feed <FEED-URL> [N] # a cisa.gov RSS/Atom
+feed → {title, link} items (news.xml / all.xml / blog.xml / ics*.xml) python3
+tools/fetch_source.py cisa csaf-recent [N] # recent ICS/OT advisories from the
+cisagov/CSAF changes.csv index (dated, newest first) python3
+tools/fetch_source.py cisa csaf <icsa-YY-DDD-NN> # full CSAF JSON for one ICS
+advisory (icsa-/icsma-) from the CSAF mirror python3 tools/fetch_source.py
+enisa-euvd recent [KIND] # KIND ∈ lastvulnerabilities (default) | criticals |
+exploited python3 tools/fetch_source.py enisa-euvd advisory <ID> # one EUVD
+advisory by id (e.g. EUVD-2025-12345) python3 tools/fetch_source.py bsi-rss #
+BSI cert-bund WID-SEC RSS feed (XML) python3 tools/fetch_source.py bsi-csaf
+<WID-SEC-ID> # BSI WID-SEC advisory CSAF JSON (full body — e.g. WID-
+SEC-2026-1438) python3 tools/fetch_source.py ncsc-nl csaf <ID> # one Dutch
+NCSC CSAF advisory (e.g. NCSC-2025-0432) # Structured discovery feeds for
+hosts whose listing pages are JS-rendered python3 tools/fetch_source.py ncsc-
+nl recent [N] # Dutch NCSC RSS — last N advisory IDs + titles (default 20)
+python3 tools/fetch_source.py cert-eu recent [N] # CERT-EU RSS — last N
+advisories (default 20) python3 tools/fetch_source.py cert-fr avis-recent [N]
+# CERT-FR vendor-vuln advisories RSS (default 20) python3
+tools/fetch_source.py cert-fr actu-recent [N] # CERT-FR weekly-bulletin /
+actualité RSS (default 20) python3 tools/fetch_source.py ico-uk enforcement
+[N] # UK ICO enforcement actions — top N by lastmod from sitemap.xml (default
+20) python3 tools/fetch_source.py sec-edgar 8k [start] [end] [item] # SEC
+EDGAR 8-K full-text search (default Item 1.05, last 14 days) # Generic
+RSS/Atom feed fetcher (works on any HTTPS feed URL) python3
+tools/fetch_source.py feed <URL> [N] # parse any RSS/Atom feed and return last
+N items as JSON python3 tools/fetch_source.py sitemap <URL> [N] [--prefix P] #
+a sitemap as feed-shaped items (slug titles and lastmod, or a news sitemap's
+own titles and dates) # Microsoft MSRC Update Guide (Angular SPA at
+msrc.microsoft.com/update-guide/ backed by anonymous CVRF + SUG OData) python3
+tools/fetch_source.py msrc cvrf <YYYY-Mon> # full monthly CVRF JSON (e.g.
+2026-May) — ~2–3 MB python3 tools/fetch_source.py msrc cve <CVE-ID> # per-CVE
+detail JSON (e.g. CVE-2026-41089) — ~2–3 KB python3 tools/fetch_source.py msrc
+release <YYYY-Mon> [N] # OData list of CVEs in one release (cheaper than
+`cvrf`) python3 tools/fetch_source.py msrc recent [N] # newest N CVEs across
+all releases python3 tools/fetch_source.py msrc releases [N] # most-recent N
+monthly release tags # Microsoft Security Blog (RSS, with topic filter)
+python3 tools/fetch_source.py msft-secblog recent [N] [TOPIC] # last N posts;
+TOPIC e.g. threat-intelligence # OSV.dev — reachable mirror of the GitHub
+Advisory Database (github.com is egress-proxy-blocked; see the OSV section)
+python3 tools/fetch_source.py osv vuln <GHSA-or-CVE> # one advisory by GHSA or
+CVE id (full record) python3 tools/fetch_source.py osv query <ecosystem>
+<package> [version] # advisories affecting a package Examples: python3
+tools/fetch_source.py ncsc-csh recent 5 python3 tools/fetch_source.py cisa-kev
+| jq '.vulnerabilities | length' python3 tools/fetch_source.py cisa feed
+https://www.cisa.gov/cybersecurity-advisories/all.xml 10 | jq '.items[].link'
+python3 tools/fetch_source.py cisa csaf-recent 5 | jq '.items[] | {id,
+released}' python3 tools/fetch_source.py cisa csaf icsa-26-183-02 | jq
+'{title: .document.title, cves: [.vulnerabilities[].cve]}' python3
+tools/fetch_source.py cisa page https://www.cisa.gov/news-events/directives |
+head -40 python3 tools/fetch_source.py enisa-euvd recent criticals | jq '. |
+length' python3 tools/fetch_source.py bsi-csaf WID-SEC-2026-1438 | jq
+'.document.title' python3 tools/fetch_source.py ncsc-nl recent 10 | jq
+'.items[].id' python3 tools/fetch_source.py cert-eu recent 10 | jq
+'.items[].title' python3 tools/fetch_source.py cert-fr avis-recent 10 | jq
+'.items[].link' python3 tools/fetch_source.py ico-uk enforcement 5 | jq
+'.items[].url' python3 tools/fetch_source.py sec-edgar 8k 2026-05-01
+2026-05-15 1.05 | jq '.hits[].display_name' python3 tools/fetch_source.py feed
+https://thedfirreport.com/feed/ 5 | jq '.items[].title' python3
+tools/fetch_source.py feed
+https://feeds.feedburner.com/threatintelligence/pvexyqv7v0v 10 python3
+tools/fetch_source.py feed https://www.schneier.com/feed/atom/ 5 python3
+tools/fetch_source.py msrc cve CVE-2026-41089 | jq '{cveTitle, exploited,
+baseScore}' python3 tools/fetch_source.py msrc release 2026-May 50 | jq
+'[.items[] | select(.exploited == "Yes")]' python3 tools/fetch_source.py msft-
+secblog recent 5 threat-intelligence | jq '.items[].link' python3
+tools/fetch_source.py url https://hub.ivanti.com/s/article/May-2026-Security-
+Advisory-Ivanti-EPMM python3 tools/fetch_source.py osv vuln GHSA-
+jfh8-c2jp-5v3q | jq '{id, aliases, summary}' python3 tools/fetch_source.py osv
+query npm lodash | jq '.count' python3 tools/fetch_source.py osv query PyPI
+requests 2.19.1 | jq '[.vulns[].id]'
+
+positional arguments:
+  {cached,manifest,url,extract,jina,jina-usage,ncsc-csh,cisa-kev,cisa,enisa-euvd,adobe,broadcom,ico,parlament,redhat-cve,cve-record,ghsa,dirindex,ransomware-live,bsi-rss,bsi-csaf,ncsc-nl,cert-eu,cert-fr,ico-uk,sec-edgar,feed,sitemap,news-search,news-resolve,msrc,oracle,msft-secblog,osv,pdf}
+    cached              print the cache path(s) of each URL for --run (exit 1
+                        if one has none), with --grep the matching passages of
+                        each cached body; several URLs in one call (v4.127)
+    manifest            print the --run body-cache manifest as TSV (url, mode,
+                        chars, sha256, fetched_at)
+    url                 direct browser-UA GET with automatic r.jina.ai reader
+                        fallback, prints body
+    extract             PREFERRED article capture: fetch with human-browser
+                        headers and extract the readable body via trafilatura
+                        (clean markdown, no boilerplate) — jina only as the
+                        last rung. Use this instead of WebFetch for
+                        article/advisory bodies.
+    jina                LAST RESORT: force the r.jina.ai reader proxy (metered
+                        credit) — clean markdown; bypasses anti-bot/WAF/geo
+                        blocks and runs page JS. Try feed/WebFetch/url first
+    jina-usage          remaining token balance of every configured reader key
+                        (JINA_API_KEYS / JINA_API_KEY) — warns (stderr) when
+                        the pool runs low
+    ncsc-csh            NCSC Switzerland Cyber Security Hub
+    cisa-kev            CISA Known Exploited Vulnerabilities catalog (JSON, or
+                        one line per CVE asked for)
+    cisa                CISA pages (advisories, news, directives) — Akamai-
+                        bypassed via reader proxy + CSAF mirror
+    enisa-euvd          ENISA EU Vulnerability Database (JSON)
+    adobe               Adobe security bulletins, one line each, newest first
+                        (date | APSB id | product | priority | CVEs |
+                        bulletin)
+    broadcom            Broadcom security advisories (VMware, Tanzu, Symantec,
+                        CA enterprise software), one line each, newest
+                        activity first (v4.64)
+    ico                 the UK ICO's news and enforcement actions through the
+                        listings' search API, one line each, newest first (the
+                        listing pages render client-side)
+    parlament           Swiss parliamentary affairs on cyber subjects (Curia
+                        Vista OData), newest change first, one line each,
+                        v4.147
+    redhat-cve          CVEs Red Hat made public in the last N days, one line
+                        each, with its own severity (security data API, no
+                        key, v4.102)
+    cve-record          the CVE Program's record of each CVE (CVE Services
+                        API, no key): CNA and CISA ADP CVSS, SSVC
+                        exploitation, KEV date, affected ranges, references
+                        with the vendor advisory first. A lookup, never a
+                        citation (v4.125)
+    ghsa                GitHub's reviewed security advisories (REST API, no
+                        key), one line each, newest first (v4.102)
+    dirindex            an Apache or nginx directory listing, one line per
+                        file, newest first (date | file | heading | url)
+                        (v4.64)
+    ransomware-live     ransomware.live leak-site claims and press-reported
+                        incidents, one line each, newest first (v4.55)
+    bsi-rss             BSI cert-bund WID-SEC advisories, one line each (time
+                        | id | title)
+    bsi-csaf            BSI WID-SEC advisory CSAF JSON (full body)
+    ncsc-nl             Dutch NCSC advisories
+    cert-eu             CERT-EU security advisories
+    cert-fr             CERT-FR (ANSSI) advisories + actualité bulletins
+    ico-uk              UK Information Commissioner's Office
+    sec-edgar           SEC EDGAR filings search
+    feed                Generic RSS/Atom feed fetcher — works on any HTTPS
+                        feed URL
+    sitemap             a feedless blog's sitemap as feed-shaped items: slug
+                        titles, lastmod dates (a listing signal, never a
+                        citation date). An HTML listing page reads as an
+                        undated sitemap of its links under --prefix
+    news-search         Google News keyword search scoped to one country's
+                        editions (default CH, de/fr/it) — discovery pointers
+                        for local press; cite the publisher's article, never
+                        the pointer
+    news-resolve        find a news-search lead's article in its publisher's
+                        feeds or news sitemaps (about the last two days) and
+                        print its URL
+    msrc                Microsoft MSRC Update Guide — SPA backed by anonymous
+                        CVRF + SUG OData APIs
+    oracle              Oracle Critical Patch Update and Critical Security
+                        Patch Update advisories
+    msft-secblog        Microsoft Security Blog (RSS)
+    osv                 OSV.dev — GitHub Advisory Database mirror (reachable
+                        substitute for github.com/advisories)
+    pdf                 fetch a PDF advisory and print its extracted text
+                        (stdlib only — no OCR, so an image-only PDF yields
+                        nothing and says so)
+
+options:
+  -h, --help            show this help message and exit
+  --run RUN             run id: cache page bodies under work/<run-id>/quote-
+                        bodies/ and reuse them
+  --fresh               ignore a cached body and refetch (the new body
+                        replaces it)
+  --max-chars MAX_CHARS
+                        print at most N chars of a page body (the full body
+                        stays in the cache); with --run the default is 20000,
+                        and 0 prints the whole body
+  --grep PATTERN        print only the body's metadata head and the lines
+                        matching PATTERN (a case-insensitive regex) with
+                        --context lines around them: extract, url, pdf, jina
+                        and cached (v4.51). Several --grep patterns search as
+                        one alternation, grep's -i/-E are accepted and -F
+                        makes the pattern literal (v4.56)
+  --context N           lines of context around each --grep match (default 2)

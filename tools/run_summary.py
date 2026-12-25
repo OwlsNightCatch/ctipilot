@@ -52,7 +52,7 @@ import argparse
 import json
 import re
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -440,6 +440,39 @@ def build_summary(now: datetime, recent_days: int, gap_runs: int,
     return out
 
 
+SCOPE_DUE_DAYS = 30  # a rule whose review_by is this close is listed as due
+
+
+def scope_line() -> list[str]:
+    """One line on the profile's scope_exclusions (active, due for review,
+    expired) and attack_surface, none while both are empty or
+    tools/scope_rules.py cannot read the profile. The gate prints no composer
+    warning, so this line is where a fire sees an ageing rule."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import compose_prompts  # noqa: PLC0415
+        import scope_rules  # noqa: PLC0415
+        rules = scope_rules.load_rules()
+        expired = len(scope_rules._all_rules()) - len(rules)
+        surface = scope_rules.load_attack_surface() or {}
+        today = datetime.now(timezone.utc).date()
+        due = [r for r in rules if (date.fromisoformat(str(r["review_by"])) - today).days <= SCOPE_DUE_DAYS]
+        reviewed = surface.get("reviewed")
+        stale = not reviewed or (today - date.fromisoformat(str(reviewed))).days > compose_prompts.SURFACE_REVIEW_DAYS
+    except Exception:  # noqa: BLE001 (a broken profile is compose_prompts --check's finding)
+        return []
+    configured = any(surface.get(k) for k in ("components", "suppliers", "services"))
+    if not rules and not expired and not configured:
+        return []
+    line = f"- organization scope: {len(rules)} active exclusion rule(s)"
+    if due:
+        line += f", {len(due)} due for review ({', '.join(str(r['id']) + ' by ' + str(r['review_by']) for r in due)})"
+    line += f", {expired} expired" + (" (excludes nothing until the organization renews it)" if expired else "")
+    line += ", attack_surface " + ("not configured" if not configured else
+                                   "configured, due for review" if stale else "configured")
+    return [line]
+
+
 def brief(summary: dict) -> str:
     """The digest the main agent reads (v4.26): what Phase 0 decides on,
     without the 1,700 CVE ids, the source-id lists and the rotation table
@@ -464,6 +497,7 @@ def brief(summary: dict) -> str:
                  f"{src['active_count']} active, {len(src['candidate_ids'])} candidate, "
                  f"{len(src['demoted_ids'])} demoted")
     pd = src.get("promotion_due") or []
+    lines += scope_line()
     lines.append("- promotion due: " + (", ".join(f"{p['id']} ({p['contributing_runs']} runs)"
                                                 for p in pd) or "none"))
     gaps = r.get("fetch_gaps_in_window") or []

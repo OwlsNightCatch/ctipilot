@@ -253,6 +253,32 @@ def check() -> tuple[int, list[str]]:
     return len(cmds), problems
 
 
+# The five files agents read. Release history belongs in prompts/CHANGELOG.md, and
+# a tag such as "(v4.88)" in them is text every fire re-reads for nothing.
+VERSION_TAG_LINT = True
+VERSION_TAG_FILES = ["prompts/cti-run.md", "prompts/quality-audit.md", "prompts/verification.md",
+                     ".claude/agents/cti-research.md", ".claude/agents/cti-verification.md"]
+_VERSION_TAG_RE = re.compile(r"(?<![A-Za-z0-9.])(?<!CVSS )(?<!CVSS:)v[34]\.\d{1,3}\b(?!\.\d)")
+
+
+def version_tags(text: str) -> list[str]:
+    """`<line>: <tag in its context>` for each release tag, the banner left out."""
+    return [f"{n}: {line[max(0, m.start() - 40):m.end() + 20].strip()}"
+            for n, line in enumerate(text.splitlines(), 1) if not line.startswith("> **Prompt version:**")
+            for m in _VERSION_TAG_RE.finditer(line)]
+
+
+def test_no_release_tag_in_the_files_agents_read():
+    banner = "# T\n\n> **Prompt version:** v4.156: bump in `prompts/CHANGELOG.md`.\n"
+    assert version_tags(banner + "Score (CVSS v4.0) and nginx v4.12.3 and `libv4.8` stay.") == []
+    hits = version_tags(banner + "One rule (v4.88) and v3.21: another.")
+    assert len(hits) == 2 and hits[0].startswith("4: One rule (v4.88)"), hits
+    if VERSION_TAG_LINT:
+        bad = [f"{rel}:{h}" for rel in VERSION_TAG_FILES
+               for h in version_tags((ROOT / rel).read_text(encoding="utf-8"))]
+        assert not bad, "release tags belong in prompts/CHANGELOG.md:\n  " + "\n  ".join(bad)
+
+
 def test_every_prompt_command_parses():
     n, problems = check()
     assert n >= 60, f"only {n} commands found: the extractor stopped matching the prompts"

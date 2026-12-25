@@ -19,7 +19,7 @@ RSS feed → `fetch_source.py extract <URL>` (human-header GET + trafilatura →
 | Host / need | Recipe |
 |---|---|
 | CISA advisories/directives/news (Akamai 403s every direct UA) | ICS: `cisa csaf-recent [N]` / `cisa csaf <icsa-id>`; KEV = `cisa-kev` (own subcommand, no reader); news, alerts, AA-series, directives: `WebFetch` with the outbound-links template (v4.18; `cisa page` / `cisa feed` need reader credit) |
-| GitHub Advisory DB (github.com/api.github.com egress-proxy-blocked; raw.githubusercontent.com IS reachable) | OSV.dev: `osv query <ecosystem> <pkg>` / `osv vuln <GHSA-or-CVE>`; cite `github.com/advisories/<GHSA>` |
+| GitHub Advisory DB (github.com read directly with `extract` on 2026-12-25 from an interactive container, blocked before: try it first; raw.githubusercontent.com is reachable) | Fallback OSV.dev: `osv query <ecosystem> <pkg>` / `osv vuln <GHSA-or-CVE>`; cite `github.com/advisories/<GHSA>` |
 | kernel.org (Anubis PoW challenge) | distro trackers: `ubuntu.com/security/CVE-…`, `security-tracker.debian.org/tracker/CVE-…` — count as `role: primary` |
 | ncsc-uk | `feed https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml` (HTML listing is a consent shell; `report-rss-feed.xml` alone lags months) |
 | ransomware.live | JSON API `https://api.ransomware.live/v2/countryvictims/<CC>` — discovery only, leak-site claims stay single-source |
@@ -74,5 +74,12 @@ The container's egress is walled out of cisa.gov (Akamai, every UA) and ssd-disc
 
 - **A PSIRT with no feed is probed through EUVD:** `fetch_source.py enisa-euvd vendor <name…> [--product P] --days 7 --feed` as the record's health_cmd (VMware/Broadcom, Mitel, WatchGuard, Apple, Android with `--product Android`, Check Point as `checkpoint`, HPE, Zimbra, SEPPmail, RealVNC, Belden, TP-Link, Plone, MikroTik, GnuPG, IGEL). EUVD's vendor match is a word search ("TP-Link" returns D-Link), so the tool keeps a record only where its own vendor contains the name. Why: the S1 EUVD window stops at 9.0, below most vCenter and Apple WebKit flaws.
 - **Broadcom's advisory listing endpoint is off-limits:** the classifier denied a POST to its internal listing API on 2026-12-03. Do not retry it. EUVD carries each VMSA link within hours.
-- **The reader passes a feed through as raw XML:** `feed` now parses it with dates (lab52 resets TCP, Schneier answers 403, Sophos times out, all three readable this way while the reader answers). Blick (Akamai) and databreaches.net (challenge on the feed and the WP REST API) refuse the container and, at times, the anonymous reader too: WebFetch or news-search.
+- **The reader passes a feed through as raw XML:** `feed` now parses it with dates (lab52 resets TCP, Schneier (demoted 2026-12-25) answers 403, Sophos times out, all three readable this way while the reader answers). Blick (Akamai) and databreaches.net (challenge on the feed and the WP REST API) refuse the container and, at times, the anonymous reader too: WebFetch or news-search.
 - **The probe of a `fetch_method: webfetch` record never uses the reader (2026-12-07):** `plan_sweep._probe_argv` adds `feed … --no-jina` for those records, since horizon3-ai's feed probe spent reader credit on a relayed block on 12-05, 12-06 and 12-07. When the direct read works (horizon3-ai on 12-04) the probe still reads it. lab52, bfv-verfassungsschutz-de and blick-ch keep the reader fallback: their direct read fails only at times, and the reader reads them while it has credit.
+
+## Platform review 2026-12-25
+
+- **Four more hosts read only through WebFetch** (`fetch_method: webfetch`): asec.ahnlab.com and forescout.com answer 403, f6.ru and securelist.com reset the connection. WebFetch reads their feeds (F6: the listing) with dates.
+- **ws.parlament.ch answers 403 everywhere since 12-24.** `parlament` falls back to `api.openparldata.ch` and its output says so. That API's `updated_at` moves on bulk re-imports and it carries events one to two days late. Texts: `/v1/affairs/<id>/texts`.
+- **ZeroTier's status page is a shell:** `url --direct https://status.zerotier.com/api/posts/<id>` reads the notice.
+- **`hn-incident-notices` is a lead only:** cite the vendor page the title links, never the thread.

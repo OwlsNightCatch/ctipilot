@@ -3563,17 +3563,80 @@ def parlament_affairs(days: float = 7, terms: tuple = PARLAMENT_TERMS, top: int 
     return out
 
 
+# 2026-12-25: ws.parlament.ch answers 403 on every transport since 12-24, and
+# api.openparldata.ch carries the same affairs with their texts. Its `updated_at`
+# moves on bulk re-imports (a 2007 motion read as changed that day), so an
+# affair counts by the date of its latest event, and an agenda date that lies
+# ahead does not count. One search takes one term. The API carries an event one
+# to two days late (the answer of 2026-12-07 at 12-09T04:53), which a daily
+# fire's window would miss, so the probe's feed dates an item by the record
+# change (`surfaced`), at most PARLAMENT_LAG_DAYS after the event.
+PARLAMENT_FALLBACK = "https://api.openparldata.ch/v1/affairs/"
+PARLAMENT_LAG_DAYS = 3
+PARLAMENT_ANSWERS = ("Stellungnahme zum Vorstoss liegt vor", "Schriftliche Beantwortung der Frage")
+
+
+def _parlament_fallback(days: float, terms: tuple) -> list[dict]:
+    now = datetime.now(timezone.utc)
+    since, today = (now - timedelta(days=days)).strftime("%Y-%m-%d"), now.strftime("%Y-%m-%d")
+    de = lambda v: ((v or {}).get("de") or "").strip()
+    out: dict = {}
+    for term in terms:
+        data = fetch_json(PARLAMENT_FALLBACK + "?" + urllib.parse.urlencode(
+            {"body_key": "CHE", "search": term, "search_mode": "partial", "search_scope": "metadata",
+             "search_language": "de", "sort_by": "-updated_at", "limit": 200, "expand": "events"}))
+        rows = data.get("data") if isinstance(data, dict) else None
+        if not isinstance(rows, list):
+            raise RuntimeError(f"no affair list for {term!r}")
+        for r in rows:
+            title = de(r.get("title"))
+            if term.lower() not in title.lower():
+                continue
+            events = [e for e in (r.get("events") or {}).get("data") or [] if (e.get("date") or "")[:10]]
+            past = [e["date"] for e in events if e["date"][:10] <= today]
+            event = max(past, default=r.get("begin_date") or "")
+            if not since <= event[:10] <= today:
+                continue
+            late = datetime.strptime(event[:10], "%Y-%m-%d") + timedelta(days=PARLAMENT_LAG_DAYS)
+            surfaced = max(event, min(r.get("updated_at") or event, late.strftime("%Y-%m-%dT%H:%M:%S"))) + "Z"
+            event += "Z"
+            out[r["id"]] = {
+                "id": r.get("external_id"), "number": r.get("number") or "", "title": title,
+                "type": de(r.get("type_name")), "status": de(r.get("state_name")),
+                "answered": any(de(e.get("title")) in PARLAMENT_ANSWERS for e in events),
+                "modified": event, "submitted": (r.get("begin_date") or "")[:10], "event": event, "surfaced": surfaced,
+                "url": PARLAMENT_AFFAIR.format(r.get("external_id")),
+                "texts": f"{PARLAMENT_FALLBACK}{r['id']}/texts"}
+    return sorted(out.values(), key=lambda a: a["event"], reverse=True)
+
+
+def parlament_read(days: float = 7, terms: tuple = PARLAMENT_TERMS) -> tuple[list[dict], str, str]:
+    """(affairs, the endpoint that answered, a note when it is the fallback)."""
+    why = lambda exc: (re.search(r"HTTP \d+", str(exc)) or [str(exc)[:80]])[0]
+    try:
+        return parlament_affairs(days, terms), PARLAMENT_ODATA, ""
+    except (RuntimeError, OSError, ValueError) as exc:
+        first = why(exc)
+    try:
+        rows = _parlament_fallback(days, terms)
+    except (RuntimeError, OSError, ValueError) as exc:
+        raise RuntimeError(f"ws.parlament.ch failed ({first}), and so did api.openparldata.ch ({why(exc)})") from exc
+    return rows, PARLAMENT_FALLBACK, f"answered by api.openparldata.ch, ws.parlament.ch failed ({first})"
+
+
 def parlament_title(a: dict) -> str:
     return (f"{a['number']} {a['type']}: {a['title']} ({a['status']}"
             + (", Federal Council answer on the affair" if a["answered"] else "") + f", submitted {a['submitted']})")
 
 
-def parlament_feed(rows: list[dict]) -> dict:
+def parlament_feed(rows: list[dict], source: str = PARLAMENT_ODATA, note: str = "") -> dict:
     """The affairs in `feed`'s JSON shape, dated by their latest event (an
     answer to an older affair surfaces in the window it was given, a record
-    edit does not), by the record change only where no event date parses."""
-    return {"source": PARLAMENT_ODATA, "count": len(rows), "items": [
-        {"title": parlament_title(a), "link": a["url"], "published": a.get("event") or a["modified"]} for a in rows]}
+    edit does not), by the record change only where no event date parses. A
+    fallback affair is dated by `surfaced` and its title names the event date."""
+    return {"source": source, **({"note": note} if note else {}), "count": len(rows), "items": [
+        {"title": parlament_title(a) + (f", latest event {a['event'][:10]}" if a.get("surfaced") else ""),
+         "link": a["url"], "published": a.get("surfaced") or a.get("event") or a["modified"]} for a in rows]}
 
 
 # v4.102: GitHub's reviewed advisories through the REST API, one compact line
@@ -7445,7 +7508,7 @@ def main(argv: list[str]) -> int:
     p_ico.add_argument("--days", type=int, default=None, help="only items of the last N days")
     p_ico.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
     p_parl = sub.add_parser("parlament", help="Swiss parliamentary affairs on cyber subjects (Curia Vista "
-                            "OData), newest change first, one line each, v4.147")
+                            "OData, api.openparldata.ch when that host fails), newest first, one line each, v4.147")
     p_parl.add_argument("--days", type=float, default=7, help="changed in the last N days (default 7)")
     p_parl.add_argument("--terms", default=",".join(PARLAMENT_TERMS),
                         help="comma-separated German title terms (default: %(default)s)")
@@ -7860,15 +7923,18 @@ def main(argv: list[str]) -> int:
             return 0
         if args.cmd == "parlament":
             try:
-                rows = parlament_affairs(args.days, tuple(t.strip() for t in args.terms.split(",") if t.strip()))
+                rows, source, note = parlament_read(args.days, tuple(t.strip() for t in args.terms.split(",") if t.strip()))
             except (RuntimeError, OSError, ValueError) as exc:
                 print(f"parlament: {exc}", file=sys.stderr)
                 return 1
             if args.feed:
-                json.dump(parlament_feed(rows), sys.stdout, indent=1)
+                json.dump(parlament_feed(rows, source, note), sys.stdout, indent=1)
                 sys.stdout.write("\n")
             else:
-                print("\n".join(f"- {(a.get('event') or a['modified'])[:10]} {parlament_title(a)} <{a['url']}>" for a in rows)
+                if note:
+                    print(f"parlament: {note}")
+                print("\n".join(f"- {(a.get('event') or a['modified'])[:10]} {parlament_title(a)} <{a['url']}>"
+                                + (f" texts <{a['texts']}>" if a.get("texts") else "") for a in rows)
                       or f"parlament: no affair on {args.terms} changed in the last {args.days:g} days")
             return 0
         if args.cmd == "redhat-cve":

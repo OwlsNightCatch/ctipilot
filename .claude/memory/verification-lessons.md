@@ -52,9 +52,9 @@ A vendor "webinar recap" / talk-show-style summary post is not the primary — i
 
 Three separate defects this run (2026-09-21) were the *previous* iteration's own fix: restoring a dropped hedge reassigned the hedged tool's specific scope to both tools jointly (dropping the unhedged tool's real action); a date correction moved to the wrong field; a document/cert/payload structural fix mis-attached a still-open detail. Re-verify every remediation against the primary in the *same* pass that applies it (re-read the exact sentence against the source text before moving on), not just at the next cold iteration — the next iteration existing to catch it is not a substitute for checking your own fix.
 
-## `check_run.py`'s IOC scanner only catches hashes/IPv4 — domains need a manual sweep
+## Attacker domains need a judgment the IOC scan cannot make
 
-The mechanical `_scan_iocs()` pattern-matches hashes and routable IPv4 only; a defanged attacker domain (`registry.hashicorp-aws[.]com`) printed in entry prose passes the gate clean while still violating CLAUDE.md's hard "no attacker domains" rule. Before publish, manually grep every entry for `[.]`/bracket-defanged strings and judge each: legitimate infrastructure the malware calls (a public relay directory, an impersonated real service) is fine to name; attacker-registered C2/staging domains are not, however defanged.
+The gate flags hashes, routable IPv4 and defanged strings (`[.]`, `(.)`, `[dot]`, `hxxp`). A plainly written attacker domain passes it, so judge every domain in an entry yourself: legitimate infrastructure the malware calls (a public relay directory, an impersonated real service) may be named, attacker-registered C2 and staging domains may not.
 
 ## A quote that no longer matches its page is usually news, and the top of the entry drifts (2026-09-29 audit)
 
@@ -150,7 +150,3 @@ The FortiMail entry said Fortinet's second workaround was restricting the manage
 - **Every citation link counts toward the 550-word main-analysis bound (link text is counted).** Adding a citation adds about 3 words; trim in the same edit.
 - **Public record summaries state the development, never the edit** ("the entry also gives", "the Triage line now names", "headline and summary now say"). Nine of this audit's non-internal summaries needed rewriting after verifier iteration 6.
 - **This audit's loop took 7 iterations to a confirmed CLEAN.** Iteration 5 found an F4 in this fire's own Check Point section outside its quarter sample: an audit with 27 updated entries should expect the confirmation pass to be the first full re-read.
-
-## Keep the cumulative class sweep (2026-12-04)
-
-Measured before narrowing it: across the 14 post-fix passes on disk, a "previous pass's classes only" rule would have cut about 7 claims a pass (105 of 262 class-sweep claims) but dropped 1 of the 5 findings the class sweep made (the 12-04 iteration 5 APIM citation, a claim three earlier passes had read). A missed post-fix finding turns into a CLEAN and then a full confirmation pass, which costs more than the sweep saved. Why: the loop's cost driver is the double-CLEAN gate's full passes, not post-fix scope. Measure trajectory effects, not scope size, before trimming verifier scope.

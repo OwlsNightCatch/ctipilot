@@ -75,6 +75,7 @@ sys.path.insert(0, str(ROOT / "site"))
 sys.path.insert(0, str(ROOT / "tools"))
 
 import content_model as cm  # noqa: E402
+import entry_record  # noqa: E402
 
 _LINK_RE = re.compile(r"\[[^\]\n]+\]\((https?://[^)\s]+)\)")
 _SENT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z(*`\"'\[])")
@@ -202,6 +203,20 @@ def _base_keys(e: dict, base: str, root: Path = ROOT) -> set[tuple] | None:
     return {(c["claim_id"], tuple(c["urls"])) for c in claims}
 
 
+def _record_claim(eid: str, rec: dict, sections: list[dict]) -> list[dict]:
+    """The claim row of a changelog record's summary, none when the summary is
+    a sentence of the record's own section (v4.157: `entry_record.py` takes it
+    from there, and the section's sentences are claims already)."""
+    t = re.sub(r"\s+", " ", str(rec.get("summary") or "")).strip()
+    own = " ".join(entry_record.plain_prose(s.get("body") or "") for s in sections
+                   if str(s.get("at")) == str(rec.get("at")))
+    if not t or (own and t in own):
+        return []
+    surface = f"record {rec.get('at')}"
+    return [{"claim_id": _cid(eid, surface, t), "entry": eid, "surface": surface,
+             "kind": "record-summary", "text": t, "urls": []}]
+
+
 def entry_claims(e: dict) -> list[dict]:
     """Every claim of one entry, whole (v4.94): the frontmatter fields, the
     main analysis, every changelog section and every record summary. The
@@ -213,11 +228,8 @@ def entry_claims(e: dict) -> list[dict]:
     for sec in sections:
         claims += _prose_claims(e["id"], f"section {sec.get('at')}", sec.get("body") or "")
     for r in e.get("updates") or []:
-        if isinstance(r, dict) and r.get("summary"):
-            t = re.sub(r"\s+", " ", str(r["summary"])).strip()
-            claims.append({"claim_id": _cid(e["id"], f"record {r.get('at')}", t), "entry": e["id"],
-                           "surface": f"record {r.get('at')}", "kind": "record-summary",
-                           "text": t, "urls": []})
+        if isinstance(r, dict):
+            claims += _record_claim(e["id"], r, sections)
     return claims
 
 
@@ -454,11 +466,7 @@ def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]
                 # are this fire's claims, its untouched ones are not.
                 claims += [c for c in sec_claims if (c["claim_id"], tuple(c["urls"])) not in old]
         for r in recs:
-            if r.get("summary"):
-                t = re.sub(r"\s+", " ", str(r["summary"])).strip()
-                claims.append({"claim_id": _cid(e["id"], f"record {r.get('at')}", t), "entry": e["id"],
-                               "surface": f"record {r.get('at')}", "kind": "record-summary",
-                               "text": t, "urls": []})
+            claims += _record_claim(e["id"], r, sections)
     claims += registry_claims(fire, base, root)
     seen = set()
     unique = []
@@ -1032,20 +1040,12 @@ def unplaced_numbers(claims: list[dict], run_id: str, root: Path = ROOT) -> list
     return out
 
 
-# v4.152 review of the 2026-12-24 fire: the first pass found 18 modality
-# defects, most in a title, headline, summary or registry summary that stated
-# flat what the research claim row had quoted with its hedge ("could allow",
-# "may include", "seems connected", "points to").
-_HEDGE_RE = re.compile(
-    r"\b(could|may|might|potentially|possibly|apparently|appears?|appear to|seems?|likely|probably"
-    r"|assess(?:es|ed)?|suspected|reportedly|allegedly|points? to|könnten?|möglicherweise|vermutlich"
-    r"|offenbar|pourraient?|potentiellement|semble|potrebbero|potrebbe)\b", re.I)
-_HEDGE_STOP = frozenset(
+# words that say nothing about which passage a field restates
+_SHEET_STOP = frozenset(
     "which where there their these those about after before would should could might other being under "
     "within without through using allows allow attacker attackers remote vulnerability vulnerabilities "
     "version versions affected update".split())
 _RESTATING = ("title", "headline", "summary", "immediate_action")
-HEDGES_SHOWN = 12
 
 
 def _stem(word: str) -> str:
@@ -1060,82 +1060,115 @@ def _stem(word: str) -> str:
 
 
 def _content_words(text: str) -> set[str]:
-    return {_stem(w) for w in re.findall(r"[a-zà-ü]{5,}", text.lower()) if w not in _HEDGE_STOP}
+    return {_stem(w) for w in re.findall(r"[a-zà-ü]{5,}", text.lower()) if w not in _SHEET_STOP}
 
 
-def _hedge_clauses(text: str) -> list[tuple[str, set[str]]]:
-    """(the hedged clause, its content words) in a passage. The
-    clause ends at the sentence end or a window cut, so a table label such as
-    "Exploitation Less Likely." lends no words to the sentence after it."""
-    out = []
-    for m in _HEDGE_RE.finditer(text):
-        clause = re.split(r"(?<=[.!?])\s|\n|…| :: ", text[m.end():m.end() + 120])[0]
-        pred = _content_words(clause)
-        if len(pred) >= 2:
-            out.append((f"{m.group(0)}{clause[:90].rstrip()}", pred))
+SHEET_PER_FIELD = 4      # passages a field is ranked for
+SHEET_PER_ENTRY = 14     # passages an entry block shows
+SHEET_CHARS = 320        # characters shown of one passage
+
+
+def _sheet_fields(claims: list[dict]) -> dict[int, str]:
+    """index of a claim -> the restating field it belongs to on the sheet. A
+    labelled line's later sentences carry its label: the labelled lines close
+    the body, so a label holds until the next one or the end of the body."""
+    out: dict[int, str] = {}
+    label = entry = None
+    for i, c in enumerate(claims):
+        s = str(c.get("surface") or "")
+        if s != "body" or c.get("entry") != entry:
+            label = None
+        entry = c.get("entry")
+        if s in _RESTATING or s.startswith(("actions[", "registry ")):
+            out[i] = s
+        elif s == "body":
+            m = _LABEL_RE.match(str(c.get("text") or ""))
+            label = m.group(1) if m else label
+            if label:
+                out[i] = label
     return out
 
 
-def _hedged_predicates(run_id: str, root: Path,
-                       claims: list[dict] | None = None) -> dict[str, list[tuple[str, set[str]]]]:
-    """source URL -> (the hedged clause, its content words)
-    from the fire's research claim rows (their verbatim `passage`) and, v4.154,
-    from the cited-page passages the scope pre-located for every claim (on
-    2026-12-25 the MSRC "could forge" clause sat in the scope passages, while
-    no research row quoted it)."""
-    out: dict[str, list[tuple[str, set[str]]]] = {}
-    for c in claims or []:
+def _skel(text: object) -> str:
+    return re.sub(r"[^a-z0-9]+", "", str(text or "").lower())
+
+
+def sheet_text(claims: list[dict], rows: dict[str, list[str]]) -> str:
+    """The restating sheet (v4.157): per entry, every field that restates its
+    sources (title, headline, summary, immediate action, actions, labelled
+    lines) over the source passages that come closest to them, for the
+    composer to compare modality and scope before the first verifier pass.
+    First-pass defects sit on these fields at 12 to 21% of claims, against 10%
+    in the body, and the source's own words were mostly on disk already.
+
+    `claims` carry the passages build_scope located. `rows` are the research
+    agents' verbatim passages by source URL."""
+    fields = _sheet_fields(claims)
+    entries: dict[str, dict] = {}
+    for i, c in enumerate(claims):
+        e = entries.setdefault(str(c.get("entry")), {"fields": [], "pool": {}, "urls": set()})
         for raw in c.get("passages") or []:
             url, sep, text = str(raw).partition(" :: ")
             if sep:
-                out.setdefault(url.strip(), []).extend(_hedge_clauses(text))
+                e["pool"].setdefault(" ".join(text.split()), url.strip())
+                e["urls"].add(url.strip())
+        e["urls"] |= set(c.get("urls") or [])
+        if i in fields:
+            e["fields"].append((fields[i], str(c.get("claim_id")), str(c.get("text"))))
+    out = ["# Restating sheet: read each field against the source words under it. Carry the source's hedge "
+           "(could, may, says), its bound (which versions, platforms, victims) and its owner."]
+    for eid, e in entries.items():
+        if not e["fields"]:
+            continue
+        for url in e["urls"]:
+            for text in rows.get(url, []):
+                e["pool"].setdefault(" ".join(text.split()), url)
+        cand = [(text, url, _content_words(text) | set(_numbers(text))) for text, url in e["pool"].items()]
+        df: dict[str, int] = {}
+        for _, _, ws in cand:
+            for w in ws:
+                df[w] = df.get(w, 0) + 1
+        picked: dict[str, float] = {}
+        near: dict[str, list[str]] = {}
+        for _, cid, text in e["fields"]:
+            words = _content_words(text) | set(_numbers(text))
+            ranked = sorted(((sum(1 / df[w] ** 0.5 for w in words & ws), t) for t, _, ws in cand), reverse=True)
+            for score, t in [r for r in ranked if r[0] > 0][:SHEET_PER_FIELD]:
+                picked[t] = max(picked.get(t, 0.0), score)
+                near.setdefault(cid, []).append(t)
+        shown = sorted(picked, key=lambda t: -picked[t])[:SHEET_PER_ENTRY]
+        # one passage inside another is shown once
+        shown = [t for t in shown if not any(t != o and _skel(t) in _skel(o) for o in shown)]
+        num = {t: i for i, t in enumerate(shown, 1)}
+        out += ["", f"## {eid}"]
+        for name, cid, text in e["fields"]:
+            refs = sorted(num[t] for t in near.get(cid, []) if t in num)
+            out.append(f"- {name}: {text}" + (f"  [{', '.join(map(str, refs))}]" if refs else "  [no source passage found]"))
+        for t in shown:
+            host = re.sub(r"^https?://(?:www\.)?", "", e["pool"][t]).split("/")[0]
+            out.append(f"  [{num[t]}] {host}: {_clip(t, SHEET_CHARS)}")
+    return "\n".join(out) + "\n"
+
+
+def research_rows(work: Path) -> dict[str, list[str]]:
+    """source URL -> the research agents' verbatim passages and quotes."""
+    out: dict[str, list[str]] = {}
     try:
         import yaml  # noqa: PLC0415 — optional dependency
     except ImportError:
         return out
-    for path in sorted((root / "work" / run_id).glob("findings.*.yaml")):
+    for path in sorted(work.glob("findings.*.yaml")):
         try:
             doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         except Exception:  # noqa: BLE001 (a broken file is the gate's job)
             continue
         for item in doc.get("items") or [] if isinstance(doc, dict) else []:
-            for row in (item.get("claims") or []) if isinstance(item, dict) else []:
-                if isinstance(row, dict):
-                    out.setdefault(str(row.get("source_url") or ""), []).extend(
-                        _hedge_clauses(str(row.get("passage") or "")))
-    return out
-
-
-def dropped_hedges(claims: list[dict], run_id: str, root: Path = ROOT) -> list[str]:
-    """Restating claims (title, headline, summary, immediate action, registry
-    summaries) with a sentence that states without a hedge what a research
-    claim row or a pre-located passage on one of the entry's cited pages
-    hedged. Advisory: on the 2026-12-24 first draft it flagged five
-    sentences, three of them verifier findings and a fourth the same defect
-    in another field."""
-    preds = _hedged_predicates(run_id, root, claims)
-    if not preds:
-        return []
-    urls: dict[str, set[str]] = {}
-    for c in claims:
-        urls.setdefault(str(c.get("entry")), set()).update(
-            list(c.get("urls") or []) + [str(p).partition(" :: ")[0].strip() for p in c.get("passages") or []])
-    out: list[str] = []
-    for c in claims:
-        surface = str(c.get("surface") or "")
-        if surface not in _RESTATING and not surface.startswith("registry"):
-            continue
-        hedged = [(w, p) for u in urls.get(str(c.get("entry")), ()) for w, p in preds.get(u, [])]
-        for sent in re.split(r"(?<=[.;:])\s+", str(c.get("text") or "")):
-            if _HEDGE_RE.search(sent):
+            if not isinstance(item, dict):
                 continue
-            words = _content_words(sent)
-            hit = next(((w, p) for w, p in hedged if len(words & p) >= 2), None)
-            if hit:
-                # the source's clause goes with the flag, so judging it needs no read
-                out.append(f"{c.get('claim_id')} {c.get('entry')} ({surface}): \"{sent[:110]}\" "
-                           f"states flat what a cited page hedges: \"{hit[0]}\"")
-                break
+            for row in list(item.get("claims") or []) + list(item.get("evidence") or []):
+                if isinstance(row, dict) and (row.get("passage") or row.get("quote")):
+                    out.setdefault(str(row.get("source_url") or ""), []).append(
+                        str(row.get("passage") or row.get("original") or row.get("quote")))
     return out
 
 
@@ -1653,6 +1686,10 @@ def _dump(claims: list[dict], header: dict, bodies: dict | None = None,
     lines = [f"# {k}: {v}" for k, v in header.items()]
     lines.append("claims:")
     last = None
+    # v4.157: a scope file names an entry on its first claim only and prints a
+    # passage once, then points at the claim that shows it (15% of its bytes)
+    scope_file = bodies is not None and not by_entry
+    shown: dict[str, str] = {}
     for c in claims:
         if by_entry and c["entry"] != last:
             # v4.94: a truth ledger names each entry once, above its claims,
@@ -1663,8 +1700,9 @@ def _dump(claims: list[dict], header: dict, bodies: dict | None = None,
         # quoted (v4.122, 2026-12-13 audit retro R4): an id of digits only
         # loaded as an integer and broke the verifiers' id lookups
         lines.append(f"  - claim_id: \"{c['claim_id']}\"")
-        if not by_entry:
+        if not by_entry and not (scope_file and c["entry"] == last):
             lines.append(f"    entry: {c['entry']}")
+            last = c["entry"]
         lines.append(f"    surface: {_yq(c['surface'])}")
         if not by_entry:
             lines.append(f"    kind: {c['kind']}")
@@ -1684,6 +1722,9 @@ def _dump(claims: list[dict], header: dict, bodies: dict | None = None,
         for i, p in enumerate((c.get("passages") or []) if print_passages else []):
             if i == 0:
                 lines.append("    passages:")
+            first = shown.setdefault(p, c["claim_id"]) if scope_file else c["claim_id"]
+            if first != c["claim_id"]:
+                p = f"{p.partition(' :: ')[0]} :: same passage as claim {first}"
             lines.append(f"      - {_yq(p)}")
         for i, p in enumerate(c.get("mentions") or []):
             if i == 0:
@@ -2284,6 +2325,10 @@ def main(argv=None) -> int:
                          "it unless the file exists)")
     ap.add_argument("--notes-file", metavar="F",
                     help="put F under `## Notes from the main agent` in every brief of the pass (v4.50)")
+    ap.add_argument("--sheet", action="store_true",
+                    help="print the restating sheet (v4.157): every title, headline, summary, immediate "
+                         "action, action and labelled line of the fire over the source passages closest "
+                         "to it. Reads only, writes nothing")
     ap.add_argument("--findings", type=int, metavar="N",
                     help="print iteration N's verdict and model lines, claim coverage and every finding "
                          "(numbered as ingest numbers them), then exit (v4.50)")
@@ -2297,7 +2342,8 @@ def main(argv=None) -> int:
                          "(default: work/<run-id>/base.sha, written in Phase 0)")
     args = ap.parse_args(argv)
     work = ROOT / "work" / args.run_id
-    work.mkdir(parents=True, exist_ok=True)
+    if not args.sheet:
+        work.mkdir(parents=True, exist_ok=True)
     base = args.base
     if base is None and (work / "base.sha").is_file():
         base = (work / "base.sha").read_text(encoding="utf-8").strip() or None
@@ -2337,6 +2383,10 @@ def main(argv=None) -> int:
         return 0 if not missing else 1
 
     claims = build(args.run_id, base)
+    if args.sheet:
+        scope, _ = build_scope(claims, run_id=args.run_id, iteration=1, role="first", work=work)
+        print(sheet_text(scope, research_rows(work)), end="")
+        return 0
     for c in claims:
         c["tags"] = tags(c["text"])
     by_kind: dict[str, int] = {}
@@ -2446,15 +2496,6 @@ def main(argv=None) -> int:
                         + "\n  ".join(unplaced[:UNPLACED_SHOWN])
                         + (f"\n  (+{len(unplaced) - UNPLACED_SHOWN} more in unplaced.iter{n}.txt)"
                            if len(unplaced) > UNPLACED_SHOWN else ""))
-            hedges = dropped_hedges(scope, args.run_id)
-            if hedges:
-                (work / f"hedges.iter{n}.txt").write_text("\n".join(hedges) + "\n", encoding="utf-8")
-                msg += (f"\nhedges a restating field drops ({len(hedges)}, advisory: re-read each sentence "
-                        "against its claim row before the spawn and carry the source's hedge, a sentence "
-                        "that states a different fact is no defect):\n  "
-                        + "\n  ".join(hedges[:HEDGES_SHOWN])
-                        + (f"\n  (+{len(hedges) - HEDGES_SHOWN} more in hedges.iter{n}.txt)"
-                           if len(hedges) > HEDGES_SHOWN else ""))
             if not args.no_brief:
                 notes = None
                 if args.notes_file:

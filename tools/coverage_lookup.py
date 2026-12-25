@@ -28,6 +28,9 @@ cached-input tokens over a long run. This tool replaces both reads:
                             (summary, last development, actions), so the full
                             file is never needed. `--file F` reads one item per
                             line. Exit 0 always; "NO MATCH" lines are the signal.
+                            A name that an active `scope_exclusions` rule of
+                            the org profile covers also prints one
+                            `SCOPE <rule-id>` line: a hint, never a decision.
   entity NAME...            registry resolution only (same as the name branch
                             of `check`, no run id needed).
   unkeyed [--min N]         actor designations (APT28, UNC6508, Storm-2561,
@@ -825,8 +828,28 @@ def _items(args) -> list:
     return items
 
 
+def scope_rules_for(run_id: str) -> tuple:
+    """(module, active rules) of the org profile on the fire's day. A broken
+    profile prints one line and never stops a dedup check."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import scope_rules
+        day = run_id[:10] if re.match(r"\d{4}-\d{2}-\d{2}", run_id) else None
+        return scope_rules, scope_rules.load_rules(now=day)
+    except Exception as exc:  # noqa: BLE001
+        print(f"scope rules not read: {exc}", file=sys.stderr)
+        return None, []
+
+
+def scope_line(module, rules: list, name: str) -> list:
+    """The hint line for a candidate name that a scope rule covers."""
+    rule = module.match(rules, [name]) if rules else None
+    return ["  " + module.mark(rule)] if rule else []
+
+
 def cmd_check(args) -> int:
     idx = Index(args.run_id)
+    scope, rules = scope_rules_for(args.run_id)
     drops = recent_drops(args.run_id[:10], 7)
     printed: set = set()
     for item in _items(args):
@@ -835,7 +858,7 @@ def cmd_check(args) -> int:
         elif re.match(r"^https?://", item, re.I):
             lines = check_url(idx, item, printed)
         else:
-            lines = check_name(idx, item, printed=printed)
+            lines = check_name(idx, item, printed=printed) + scope_line(scope, rules, item)
         print("\n".join(lines + drop_matches(item, drops)))
     return 0
 

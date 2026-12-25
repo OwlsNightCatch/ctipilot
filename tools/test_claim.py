@@ -194,6 +194,31 @@ def test_a_one_name_key_asks_and_a_prior_drop_is_printed():
 
 
 
+def test_a_drop_is_found_by_the_words_of_the_claims_title():
+    # 2026-12-25: S2 claimed the HESPERIS story under an entity key and the drop
+    # line of the same day's fire was not printed
+    _fresh()
+    day = cl.ROOT / "runs" / "2026-12-01"
+    day.mkdir(parents=True, exist_ok=True)
+    (day / "2026-12-01T0355Z-intel.md").write_text(
+        "- borderline-drop: France Interior Ministry HESPERIS \u2014 no vector. Reopen on ANSSI stating a vector.\n"
+        "- borderline-drop: Webmin CVE-2026-149213 \u2014 authenticated.\n"
+        "- borderline-drop: Czech Interior Ministry account detail (2026-12-14) \u2014 an interview.\n"
+        "- borderline-drop: PaperCut December bulletin \u2014 minor.\n"
+        "- borderline-drop: SUOMIRAT (Elastic), Unit 42 identity extortion, Pendlock \u2014 no nexus.\n",
+        encoding="utf-8")
+
+    def drops(key, title):
+        return cl.prior_drops("2026-12-03T0355Z-intel", key, title)
+    hit = drops("incident:france-interior-hesperis-mail-compromise-2026-12",
+                "French Interior Ministry HESPERIS mail accounts compromised")
+    assert len(hit) == 1 and "Reopen on ANSSI" in hit[0], hit
+    assert not drops("CVE-2026-158983", "Webmin local user gets root (CVE-2026-158983)")
+    assert not drops("product:papercut-ng", "PaperCut NG/MF zero-days exploited, December 2026")
+    assert not drops("incident:suez-cyberattack-2026-12", "Suez cyberattack takes customer services down")
+    assert len(drops("malware:pendlock", "Pendlock ransomware hits a hospital")) == 1
+
+
 def test_four_shared_words_ask_although_the_titles_are_long():
     # v4.154 (2026-12-25 retro R4): one NCSC.ch notice claimed from its BACS
     # page and its hub post shared four of eight story words

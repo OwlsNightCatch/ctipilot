@@ -241,7 +241,9 @@ The deployment's organization-specific values live in one config file:
 organization (name, short name, sector, additional sectors, region focus,
 home region, description, audience), watchlists (products with
 vendor/exposure/criticality, suppliers with relationship/criticality,
-standing free-text interests), the vulnerability-triage scheme
+standing free-text interests), what the organization runs and does not run
+(`attack_surface` and `scope_exclusions`, both shipped empty and filled by the
+organization alone), the vulnerability-triage scheme
 (categories with id/name/criteria/response + a default), the
 national-CERT single-source carve-out list (`national_certs` — required
 key, no in-code default, `[]` = carve-out disabled), the standing
@@ -275,6 +277,15 @@ doctrine fallback when absent) so the rating badge on every finding card,
 its tooltip, the `/sources/` legend and the entry-detail assessment panel
 render the configured scheme's own name and definitions — the published
 badges can never drift from what the agents were instructed to assess.
+
+[`tools/scope_rules.py`](../tools/scope_rules.py) reads the two scope blocks for
+the other tools. `check` lists the active, expired and conflicting rules, `match`
+says whether a rule covers a finding, and `replay` shows what a rule set would have
+removed from past fires. A rule marks and the agent decides. It covers a finding
+only when every affected product is excluded, and never a `critical` one or a
+`high` one whose exploitation is confirmed or suspected. `plan_sweep.py` and
+`coverage_lookup.py check` print the marks, and the threat map reads the attack
+surface.
 
 The same decoupling exists on the site side: `config/branding.yaml`
 (loaded by `site/branding_config.py` into `site/build.py`) owns the
@@ -564,6 +575,16 @@ every edit is recorded in the run record's `sources_changed[]`.
   full publisher news sitemap whose span covers its Google date is marked
   as probably re-dated (v4.69), never when the lead is under three hours
   old or newer than the sitemap's own newest article (v4.89).
+- [`tools/threat_map.py`](../tools/threat_map.py): the organization threat
+  map, derived from the entry store by
+  [`site/threat_map_model.py`](../site/threat_map_model.py) with the product
+  classes of [`site/product_classes.yaml`](../site/product_classes.yaml).
+  `plan_sweep.py` writes its digest to `work/<run-id>/threat-map.md` for each
+  fire and takes the S3 headline watch's names from it. `review`, `pin`, `unpin`
+  and `snapshot` belong to the weekly audit, the only writer of
+  `state/threat_map.json`. The map raises an item and never excludes one.
+  `site/build.py` imports `attack_surface`, `load_state` and `period` from it.
+  Normative: [docs/pipeline.md](pipeline.md) § Threat map.
 - [`tools/revision_watch.py`](../tools/revision_watch.py) — revision watch
   (v4.40): `check` re-reads every vendor or CERT advisory an entry active in
   the last 14 days cites, compares it with the newest earlier snapshot
@@ -596,7 +617,10 @@ every edit is recorded in the run record's `sources_changed[]`.
   keeps the date it showed, so the next fire is quiet). Since v4.126 the
   S4 section also lists the home-region incident entries of the last 72 h
   that cite no page of the victim's own, which S4 looks up once each: the
-  watch follows a victim only through a page an entry cites.
+  watch follows a victim only through a page an entry cites. Every page on
+  the vendor's own site that an active critical or high entry cites is
+  watched too, whatever its path: a status incident, a notice or a revision
+  history matched no pattern before (2026-12-25, SEPPmail).
 - [`tools/claim.py`](../tools/claim.py) — the Phase 1 claim ledger
   (v4.40): a research agent claims a story before drilling it, and under
   one file lock the tool appends to `work/<run-id>/claimed.tsv` or refuses
@@ -882,7 +906,7 @@ rolling brief — a run-grouped, reverse-chronological timeline of the last
 links). The default window ships
 server-rendered and fully no-JS-readable; `assets/js/brief.js` re-renders
 the timeline client-side from `data/timeline.json` (the last ~35 days of
-entries, `data/briefbook.json` without the card HTML) when the reader changes the window selector (6 / 12 / 24 / 48 /
+entries, `data/briefbook.json` without the card HTML and the `guidance` lines) when the reader changes the window selector (6 / 12 / 24 / 48 /
 72 h) or loads older findings. Page inventory:
 
 - `/` the landing page = the live rolling brief, ordered by each entry's
@@ -915,6 +939,11 @@ entries, `data/briefbook.json` without the card HTML) when the reader changes th
 - `/attack/` the ATT&CK coverage matrix (pinned release, store-wide heat,
   per-technique definitions + evidence directory, client-side
   multi-entity TTP overlap over `data/attack.json`).
+- `/threat-map/` the organization threat map: top access vectors, actors,
+  techniques and product classes with their evidence, what is moving and what
+  the map does not know (`data/threat-map.json` is its JSON twin). Unless
+  `attack_surface.publish` is true the site builds it without the surface,
+  shows no value of it and leaves out the snapshot trend.
 - `/sources/` + `/sources/<id>/`, `/tags/<t>/`, `/regions/<r>/`, `/sectors/<s>/`,
   `/trends/` (entries-per-ISO-week cohort dashboard), `/ops/` (run
   telemetry from `runs/**`, measured cost per fire from `retros/**`),
@@ -932,13 +961,15 @@ entries, `data/briefbook.json` without the card HTML) when the reader changes th
   (critical or high entries and entries with an exploited or KEV-listed CVE,
   with their updates).
 - Data islands: `data/briefbook.json` (the full window with each entry's
-  card HTML — Phase 7 polls it for the run id), `data/timeline.json` (the
-  same without the card HTML, the landing page's client payload), `data/alerts.json` (last 7 days by
+  `guidance` object, the labelled Exposure, Detection, Triage and Defender
+  takeaway lines, and its card HTML — Phase 7 polls it for the run id), `data/timeline.json` (the
+  same without the card HTML and the `guidance` lines, the landing page's client payload), `data/alerts.json` (last 7 days by
   activity moment of `critical`/`high` entries with headline, summary,
   `immediate_action`, entities, CVEs, `updated_at` + compact changelog —
   the notification-hook surface), `data/hunts.json` (the `/hunt/`
   backlog: the Detection and Triage lines of every entry changed in the
-  last 30 days, by priority), `data/search.json`,
+  last 30 days, by priority), `data/threat-map.json` (the `/threat-map/`
+  rankings, same privacy rule), `data/search.json`,
   `data/site.json`.
 - STIX 2.1 bundle endpoints under `/stix/` (`site/stix_model.py`, a pure
   derived layer compiled on every build): `bundle.json` (full corpus),
