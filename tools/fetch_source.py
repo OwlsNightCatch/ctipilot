@@ -2757,7 +2757,7 @@ EUVD_PAGE = "https://euvd.enisa.europa.eu/vulnerability/"
 EUVD_PAGE_RE = re.compile(r"^https://euvd\.enisa\.europa\.eu/(?:vulnerability|enisa(?:/eu_vulnerability_database)?)/"
                           r"(EUVD-\d{4}-\d+)/?$", re.I)
 MSRC_PAGE_RE = re.compile(r"^https://msrc\.microsoft\.com/update-guide/(?:[a-z]{2}-[a-z]{2}/)?vulnerability/"
-                          r"(CVE-\d{4}-\d+)/?$", re.I)
+                          r"(CVE-\d{4}-\d+|ADV\d{6})/?$", re.I)
 
 
 def euvd_record_text(rec: dict) -> str:
@@ -5581,7 +5581,7 @@ def render_news(out: dict[str, Any], langs: str = "") -> str:
 MSRC_CVRF_BASE  = "https://api.msrc.microsoft.com/cvrf/v3.0"
 MSRC_SUG_BASE   = "https://api.msrc.microsoft.com/sug/v2.0/en-US"
 _MSRC_RELEASE_RE = re.compile(r"^\d{4}-[A-Z][a-z]{2}$")   # e.g. 2026-May
-_MSRC_CVE_RE     = re.compile(r"^CVE-\d{4}-\d{4,7}$")
+_MSRC_CVE_RE     = re.compile(r"^(?:CVE-\d{4}-\d{4,7}|ADV\d{6})$")
 
 
 def _msrc_fetch_strict_json(url: str) -> dict[str, Any]:
