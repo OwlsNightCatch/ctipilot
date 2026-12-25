@@ -33,7 +33,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ["prompts/cti-run.md", "prompts/quality-audit.md", "prompts/verification.md",
            "prompts/check-run-fixes.md", "prompts/entry-template.md",
            ".claude/agents/cti-research.md", ".claude/agents/cti-verification.md", "CLAUDE.md",
-           "prompts/research-missions.md", "docs/operating.md"]
+           "prompts/research-missions.md", "docs/operating.md",
+           "prompts/platform-review.md"]
 
 # A command runs to the end of its code span or line, or to a shell operator.
 # `\|` is the escaped alternation of a Markdown table cell, not a pipe.

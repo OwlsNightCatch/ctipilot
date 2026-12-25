@@ -66,6 +66,7 @@ The site deploys automatically on every push to `main` that touches the content 
 │   ├── cti-run.md             # The intel-run master prompt (fired on the operator's cadence)
 │   ├── quality-audit.md       # The quality-audit run (builds on cti-run.md)
 │   ├── cleanup-coordinator.md # One-time store cleanup program (tracker: docs/cleanup/STATUS.md)
+│   ├── platform-review.md # On-demand from-scratch platform review, run by a commander session
 │   ├── CHANGELOG.md           # Editorial-policy audit trail
 │   ├── verification.md        # Fake-news / two-source verification policy
 │   ├── entry-template.md      # Canonical entry + run-record skeletons

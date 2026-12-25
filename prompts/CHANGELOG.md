@@ -4,6 +4,28 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.156 — 2026-12-25 (the daily platform review moves into the weekly audit, and a commander prompt for a from-scratch review)
+
+### Why
+
+From 2026-12-07 to 2026-12-25 an interactive session reviewed every intel fire after it published and shipped a platform fix the same morning (most of v4.87 to v4.154). The operator stopped that daily loop on 2026-12-25 and asked for two things. First, the weekly quality audit should carry the review. Second, a new prompt should run a clean, from-scratch review with the Fable model as commander only. The commander plans and decides, and sub-agents do the work, so its usage limit lasts the whole program. The operator also asked the review to look at scoping: lists of software and topics the organization does not run or does not care about, so the brief carries only what an analyst here acts on.
+
+The daily review's fixes came mostly from three signals the audit did not read: the first verifier pass's defect classes, the yield of the advisory lists printed before the spawn, and findings the main agent declined because the gate demanded the opposite. On 2026-12-25 the dedup warning forced two unrelated `references[]` links, and only a reading of `remediation.iter1.txt` showed it.
+
+### What changed
+
+- `tools/fire_review.py` (new, with `tools/test_fire_review.py`): per intel fire since a date, it prints the verifier iterations, the first pass's truth and editorial counts and defect classes, the yield of `hedges.iter1.txt` and `unplaced.iter1.txt` (flags, flags the first pass then found, own-class findings the list missed), and every finding declined because of the gate. Over 2026-12-20 to 12-25 it shows scope (56), editorial (51) and modality (38) as the largest first-pass classes, and the two gate declines of 12-25.
+- `prompts/quality-audit.md` Phase 3 item 16 (new): the audit runs `fire_review.py` over its window and acts in Phase 4. The two or three largest classes get a root cause, a list with a low hit rate is narrowed, a list that misses most of its class is widened, and a gate decline becomes a gate fix or a verifier-brief fix.
+- `prompts/platform-review.md` (new): an on-demand program for a fresh session on the Fable model. The session is a commander. It writes briefs to disk, spawns `opus` sub-agents for analysis, implementation and cold review and `sonnet` sub-agents for inventories and gate runs, keeps a ledger for compactions, and reads short returns, not raw files. Nine insight lanes cover cost, the verifier loop, retros and audits, prompt and rule health, discovery completeness, actionability, store health, the publish chain and relevance scoping. The scoping lane designs exclusion and inventory dimensions with safeguards: no exclusion drops an exploited critical or high item, a supply-chain path into something the organization runs, or a campaign that also targets the constituency. Every scope drop is logged, and each rule has a reason and a review date. Concrete values for the shipped demo profile go to the operator as a proposal. The prompt follows the vendor's prompting guidance for both models: scoped rules with reasons, named approval actions, a finishing-work block and reports for a low-context reader.
+- `tools/test_prompt_commands.py` parses the new prompt's commands. `.claude/rules/prompt-editing.md` versions it with the master prompts. `CLAUDE.md`, `README.md` and `docs/operating.md` name the tool and the program.
+- The scheduled daily review task is disabled (not deleted), so the operator can re-enable it.
+
+### What stays
+
+The audit's other Phase 3 items, the intel fire, the verifier loop and the gates are unchanged. The watchlist and legacy-entry decisions of 2026-12-04 stand, and the new prompt tells the commander not to re-raise them. The shipped organization profile gains no values.
+
+---
+
 ## 4.155 — 2026-12-25 (the audit moves to Opus 5.6: its compaction window and model line)
 
 ### Why
