@@ -75,6 +75,19 @@ organization:
     privilege-escalation primitives, identity-protocol abuse (Kerberos, OAuth,
     SAML), endpoint-evasion classes (driver abuse, in-process tampering,
     LOLBins, code-injection), kernel-callback techniques. Write to that level.
+  # Local press for the incident and event searches of every fire. Optional.
+  # Empty: country and languages follow home_region. Set both when that names
+  # no single country (dach, nordics), else the English edition stands in and
+  # the slice says so. Quote every code: YAML reads an unquoted NO as false.
+  # `country` is an ISO 3166 code, `languages` a block list of ISO 639 codes.
+  # Queries exist for de, fr, it, en, es, nl, pt, sv, no, pl.
+  # press:
+  #   country: "NL"
+  #   languages:
+  #     - "nl"
+  press:
+    country: ""
+    languages: []
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Watchlists — organization-specific sharpening on top of general coverage.
@@ -120,17 +133,19 @@ watchlist:
 #
 # It is the newer form of watchlist.products and watchlist.suppliers. Named
 # components and suppliers feed the same two sweeps. A component with a class
-# and no name starts no sweep, it only gains weight on the threat map. Fill
+# and no name starts no sweep, it only gains weight in the threat model. Fill
 # this block or the two old lists, never both.
 #
 # A product missing here is unknown, never excluded. `reviewed` is the date
-# somebody last checked the block. `publish: false` keeps its values off the
-# site. The repository still carries them, so a real estate belongs in a
-# private fork (docs/customization.md).
+# somebody last checked the block.
+#
+# Everything configured here is shown on the site's threat model page and given
+# to the fires, so that readers are fully informed and the fires watch for it.
+# A fork with real values keeps its repository private and hosts its site where
+# only its readers may see it (docs/private-deployment.md).
 #
 # attack_surface:
 #   reviewed: "2026-12-25"
-#   publish: false
 #   components:
 #     - class: "network-edge"
 #       exposure: "internet-facing"
@@ -154,7 +169,6 @@ watchlist:
 
 attack_surface:
   reviewed: ""
-  publish: false
   components: []
   suppliers: []
   services: []
@@ -348,5 +362,17 @@ policy_watch:
 # basis of a TLP marking. Only place material in the repo / intel/ that you
 # are willing to have published wherever this deployment renders.
 
+# main_branch: the branch every fire's work ends on. Empty means `main`. Fires
+#             push feature branches only, whatever stands here.
+#
+# confirm:    how a fire confirms that it is published.
+#               site  the run record is on the main branch and the run shows at
+#                     site_url. Default when site_url is set.
+#               main  the run record is on the main branch. For a site another
+#                     system builds. Default without a site_url.
+#               none  the push is the last step, nothing is polled.
+
 deployment:
   site_url: "https://ctipilot.ch/"
+  main_branch: ""
+  confirm: ""

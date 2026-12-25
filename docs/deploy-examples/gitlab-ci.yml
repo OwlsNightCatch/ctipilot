@@ -1,0 +1,42 @@
+# EXAMPLE, not active. Copy to .gitlab-ci.yml in the root and adapt.
+# Then name ".gitlab-ci.yml" and ".github/workflows/" in own_paths of
+# config/instance.yaml, so that `fork_sync.py check` accepts the first and a
+# pull stops reporting the second.
+#
+# Two jobs: merge a fire's branch into the main branch, and publish the site
+# from there. The same two steps work in any CI. Set who may open the Pages site
+# in the project settings before the first run: it shows all you configure.
+#
+# Variable: MERGE_TOKEN, masked, a project access token with write_repository
+#           whose role may push to the main branch. Leave it unprotected, or
+#           the claude/* branches cannot read it.
+
+default:
+  image: python:3.12          # has git
+
+variables:
+  GIT_DEPTH: "0"              # the merge needs the history
+
+merge:
+  rules:
+    - if: $CI_COMMIT_BRANCH =~ /^claude\//
+  resource_group: main        # one merge at a time
+  script:
+    - git config user.name "ci" && git config user.email "ci@example.org"
+    - git remote set-url origin "https://ci:${MERGE_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+    - git fetch -q origin "$CI_DEFAULT_BRANCH"
+    - git checkout -q -B merge-target "origin/$CI_DEFAULT_BRANCH"
+    # The shared state files merge record by record. Anything else stops here for a person.
+    - git merge --no-edit "$CI_COMMIT_SHA" || { python3 tools/merge_state.py resolve && git commit --no-edit; }
+    - python3 tools/check_run.py --all --no-build-tests --no-link-check
+    - git push origin "HEAD:$CI_DEFAULT_BRANCH"
+    - git push origin --delete "$CI_COMMIT_BRANCH"
+
+pages:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - python3 site/build.py
+    - mv site/_site public
+  artifacts:
+    paths: [public]

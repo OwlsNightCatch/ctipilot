@@ -468,6 +468,22 @@ def test_a_scope_rule_marks_a_name_and_never_hides_the_record():
     assert out.count("SCOPE no-acme") == 1 and "2026-11-28/acme-gateway-rce" in out, out
 
 
+def test_the_drop_list_reaches_back_over_a_pause():
+    # a fire four days after the last one listed the drops of three empty days
+    root, saved = Path(tempfile.mkdtemp()), cl.ROOT
+    day = root / "runs" / "2026-12-07"
+    day.mkdir(parents=True)
+    (day / "2026-12-07T0356Z-intel.md").write_text(
+        '---\nstarted: "2026-12-07T03:56:00Z"\n---\n\nborderline-drop: Exim flaw \u2014 no exploitation\n', encoding="utf-8")
+    cl.ROOT = root
+    try:
+        assert cl.drop_days("2026-12-08T0356Z-intel", 3) == 3
+        span = cl.drop_days("2026-12-11T0356Z-intel", 3)
+        assert span == 6 and len(cl.recent_drops("2026-12-11", span)) == 1 and not cl.recent_drops("2026-12-11", 3)
+    finally:
+        cl.ROOT = saved
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

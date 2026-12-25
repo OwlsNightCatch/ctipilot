@@ -638,6 +638,82 @@ def test_a_fixed_build_row_worded_as_an_upgrade_is_a_signal_line():
     assert rw.SIGNAL.search("Update to version 4.4.6.4 or later")
     assert not rw.SIGNAL.search("| DSM 7.2.2 | Critical | Synology |")
 
+
+OLD = "https://vendor.example/security/advisory/SA-2026-77"
+
+
+def _run_record(tmp: Path, run_id: str) -> None:
+    d = tmp / "runs" / run_id[:10]
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{run_id}.md").write_text(f'---\nstarted: "{run_id[:13]}:{run_id[13:15]}:00Z"\n---\n', encoding="utf-8")
+
+
+def _reads(run_id: str, now: str, fail: set = frozenset()):
+    """(doc, urls the check read) at `now`."""
+    got: list = []
+    when = datetime.strptime(now, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+
+    def fetcher(u):
+        got.append(u)
+        return (None, "HTTP 503") if u in fail else (BASE, None)
+    return rw.check(run_id, when, days=14, workers=1, fetcher=fetcher), sorted(got)
+
+
+def test_a_page_read_today_rests_until_it_is_a_day_old():
+    # four fires on 2026-12-02 read about 100 pages each; the watch holds 380
+    # now, and every fire read every one of them again
+    tmp = _store()
+    _entry(tmp, "2026-11-25", "quiet-story", "2026-11-26T04:00:00Z", [OLD])
+    _, first = _reads("2026-12-02T0400Z-intel", "2026-12-02T04:00:00Z")
+    assert first == [ADV, OLD]
+    doc, second = _reads("2026-12-02T1000Z-intel", "2026-12-02T10:00:00Z")
+    # ADV backs a high entry that moved two days ago: every fire reads it
+    assert second == [ADV] and doc["rested"] == 1 and doc["pages"] == 1, doc
+    text = rw.render(doc)
+    assert "0 changed of 2 watched" in text and "1 left out: a fire read them in the last 20 h" in text, text
+    assert "1 left out as read" in rw.summary_line(doc)
+    # an audit checks the fires, so it reads everything and rests nothing
+    doc, audit = _reads("2026-12-02T1400Z-audit", "2026-12-02T14:00:00Z")
+    assert audit == [ADV, OLD] and doc["rested"] == 0
+    _, third = _reads("2026-12-02T1600Z-intel", "2026-12-02T16:00:00Z")
+    assert third == [ADV], "the audit's read moves no fire's clock"
+    _, next_day = _reads("2026-12-03T0355Z-intel", "2026-12-03T03:55:00Z")
+    assert next_day == [ADV, OLD], "a daily fire reads every page"
+
+
+def test_a_failed_read_does_not_rest():
+    tmp = _store()
+    _entry(tmp, "2026-11-25", "quiet-story", "2026-11-26T04:00:00Z", [OLD])
+    _reads("2026-12-02T0400Z-intel", "2026-12-02T04:00:00Z", fail={OLD})
+    doc, second = _reads("2026-12-02T1000Z-intel", "2026-12-02T10:00:00Z")
+    assert OLD in second and doc["rested"] == 0
+
+
+def test_a_pause_drops_no_page_out_of_the_watch():
+    tmp = _store()
+    _run_record(tmp, "2026-12-13T0400Z-intel")
+    late = datetime(2026, 12, 16, 4, 0, tzinfo=timezone.utc)
+    # ADV's entry moved on 11-30: watched on 12-13, 16 days old on 12-16
+    assert list(rw.active_pages(late, 14)) == [ADV]
+    doc, got = _reads("2026-12-16T0400Z-intel", "2026-12-16T04:00:00Z")
+    assert got == [ADV] and doc["days"] == 16, doc["days"]
+
+
+def test_an_unfollowed_victim_is_asked_once_a_day():
+    tmp = _store()
+    saved, rw.unfollowed_incidents = rw.unfollowed_incidents, lambda now, hours=72: [{"entry": "e", "victim": "v", "hours": hours}]
+    try:
+        doc, _ = _reads("2026-12-02T0400Z-intel", "2026-12-02T04:00:00Z")
+        assert [u["entry"] for u in doc["unfollowed"]] == ["e"]
+        doc, _ = _reads("2026-12-02T1000Z-intel", "2026-12-02T10:00:00Z")
+        assert doc["unfollowed"] == []
+        _run_record(tmp, "2026-12-02T1000Z-intel")
+        doc, _ = _reads("2026-12-05T1000Z-intel", "2026-12-05T10:00:00Z")
+        assert doc["unfollowed"][0]["hours"] == 120, "three days, and the two the pause added"
+    finally:
+        rw.unfollowed_incidents = saved
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import compose_prompts as cp  # noqa: E402
 import scope_rules as sr  # noqa: E402
+import suite_profile  # noqa: E402
 
 
 def _rule(rid="no-kvm-xen", terms=("Proxmox", "Xen Orchestra"), effect="drop",
@@ -70,24 +71,27 @@ def test_mark_names_the_rule_and_every_safeguard():
         assert word in line, word
 
 
-def test_attack_surface_reads_both_forms_and_defaults_to_unpublished():
-    assert sr.load_attack_surface({}) == {"reviewed": "", "publish": False, "components": [],
+def test_attack_surface_reads_both_forms_and_ignores_a_legacy_publish_key():
+    assert sr.load_attack_surface({}) == {"reviewed": "", "components": [],
                                           "suppliers": [], "services": []}
     old = sr.load_attack_surface({"watchlist": {"products": [
         {"name": "Example Server", "vendor": "Example", "exposure": "internal", "criticality": "high"}]}})
     assert old["components"][0]["name"] == "Example Server" and old["components"][0]["class"] == ""
-    assert old["publish"] is False
     new = sr.load_attack_surface({"attack_surface": {
-        "reviewed": "2026-01-10", "publish": "true",
+        "reviewed": "2026-01-10", "publish": "false",
         "suppliers": [{"name": "Example AG", "relationship": "MSP", "criticality": "low"}]}})
-    assert new["publish"] is True and new["suppliers"][0]["name"] == "Example AG"
+    assert "publish" not in new and new["suppliers"][0]["name"] == "Example AG"
 
 
 def test_shipped_profile_has_no_rule_and_no_surface():
     """The public demo profile states nothing about a real estate. A fork that
-    fills the blocks skips this pin, its organization name differs."""
+    fills the blocks skips this pin, whatever name it keeps."""
+    if not suite_profile.only_upstream("test_shipped_profile_has_no_rule_and_no_surface",
+                                       "an organization fills its own profile"):
+        return
     profile = cp.load_profile()
     if profile["organization"]["name"] != "Swiss Government Entities":
+        print("  skip test_shipped_profile_has_no_rule_and_no_surface: the profile names another organization")
         return
     assert profile["scope_exclusions"] == []
     surface = sr.load_attack_surface(profile)

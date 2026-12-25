@@ -1,0 +1,42 @@
+diff -ru a/site/test_build.py b/site/test_build.py
+--- a/site/test_build.py
++++ b/site/test_build.py
+@@ -113,6 +113,8 @@
+ )
+ from build import _live_timeline_html  # noqa: E402
+ 
++build.MAIN_BRANCH = "main"  # an organization's profile may name another
++
+ FAILURES: list[str] = []
+ 
+ 
+@@ -3398,7 +3400,8 @@
+     _tr_write(_r / "threat-model")
+     (_r / "threat-model" / "requirements" / "RFI-2026-004.md").write_text(
+         _RFI_NEW.replace("2026-06-28/tm-home", _TM_ENTRIES[1]["id"]), encoding="utf-8")
+-    _prof = (_r / "config" / "org-profile.yaml").read_text(encoding="utf-8")
++    # A made-up profile: the live one holds whatever its organization filled in.
++    _prof = (ROOT / "tools" / "fixtures" / "filled-profile.yaml").read_text(encoding="utf-8")
+     _at = _prof.index("\nattack_surface:\n")
+     _prof = _prof[:_at] + """
+ attack_surface:
+@@ -3429,7 +3432,7 @@
+     reason: "No mainframe in the estate"
+     added: "2026-06-25"
+     review_by: "2027-06-01"
+-""" + _prof[_prof.index("\n# ", _at):].replace("\nscope_exclusions: []\n", "\n")
++""" + _prof[_prof.index("\nvulnerability_triage:\n"):]
+     (_r / "config" / "org-profile.yaml").write_text(_prof, encoding="utf-8")
+     _by = Path(os.environ.get("BRANDING_YAML") or ROOT / "config" / "branding.yaml").read_text(encoding="utf-8")
+     _by = re.sub(r"^  github_repo: .*$", '  github_repo: ""', _by, flags=re.M)
+diff -ru a/tools/test_filled_profile.py b/tools/test_filled_profile.py
+--- a/tools/test_filled_profile.py
++++ b/tools/test_filled_profile.py
+@@ -121,6 +121,7 @@
+     fixture = (ROOT / FIXTURE).read_text(encoding="utf-8")
+     filled = swap(fixture, ('vulnerability_triage:\n  intro: ""\n  default_category: ""\n  categories: []\n', TRIAGE))
+     every = [f"tools/{s.name}" for s in sorted((ROOT / "tools").glob("test_*.py")) if s.name not in SLOW | {Path(__file__).name}]
++    every.insert(0, "site/test_build.py")  # the longest first
+     copies = {"filled": (filled, every), "watchlist": (older_form(fixture), [f"tools/{s}" for s in SECOND])}
+     tmp, t0 = Path(tempfile.mkdtemp(prefix="filled-profile-")), time.monotonic()
+     env = {**os.environ, "TMPDIR": str(tmp), "PYTHONDONTWRITEBYTECODE": "1", "JINA_API_KEYS": "", "JINA_API_KEY": ""}

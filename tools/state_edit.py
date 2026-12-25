@@ -24,8 +24,8 @@ from the file, never assumed).
         be new and the record carries publisher/url/category/status/tier
         (`source-add --shape` prints the shape, counters default to 0).
   promote --run-id <run-id> [--dry-run]
-        flip every candidate cited by published entries from 3 or more
-        distinct runs (run_summary's `promotion_due`) to `active`, each with
+        flip every candidate cited by published entries from runs on 3 or
+        more distinct days (run_summary's `promotion_due`) to `active`, each with
         a dated note (v4.64: fires read the list and left it, 20min-ch sat
         at six contributing runs). `publish_run.py close` runs it.
   ledger <run-id> [--dry-run]    the fire's source bookkeeping from its research
@@ -38,6 +38,9 @@ from the file, never assumed).
         +1. A row not attempted, or attempted through a search engine only, is
         left alone. Counters count from the fire's base commit, so a second
         call changes nothing, and a counter the fire set by hand is kept.
+        A period is a day: a source that already answered quiet, or failed, in
+        an earlier fire of the same day moves no counter again, so the
+        lifecycle's "3 quiet periods" means three days at any cadence.
   check                          verify both files are in canonical form
 
 Stdlib only, except `ledger`, which reads the findings YAML. `last_updated` moves
@@ -381,6 +384,26 @@ def _base_sources(run_id: str) -> dict:
     return {s.get("id"): s for s in json.loads(out.stdout).get("sources") or []}
 
 
+def _counted_today(run_id: str) -> tuple[set, set]:
+    """(quiet ids, failed ids) of the earlier intel fires of the run's day."""
+    quiet: set[str] = set()
+    down: set[str] = set()
+    for d in sorted((ROOT / "work").glob(f"{run_id[:10]}T*-intel")):
+        if d.name >= run_id:
+            continue
+        try:
+            rows, failed = _ledger(d.name)
+        except SystemExit:  # an earlier fire's broken file is not this fire's to fix
+            continue
+        for sid, row in rows.items():
+            if row["attempted"] and not row["returned"]:
+                if sid in failed:
+                    down.add(sid)
+                elif row["fetched"]:
+                    quiet.add(sid)
+    return quiet, down
+
+
 def cmd_ledger(args) -> int:
     run_id = args.run_id
     if not re.match(r"^\d{4}-\d{2}-\d{2}T\d{4}Z", run_id):
@@ -397,9 +420,13 @@ def cmd_ledger(args) -> int:
     data, style = load(SOURCES)
     base = _base_sources(run_id)
     by_id = {s.get("id"): s for s in data["sources"]}
-    groups: dict[str, list[str]] = {k: [] for k in ("used", "quiet", "failed", "left", "kept", "unknown")}
+    groups: dict[str, list[str]] = {k: [] for k in ("used", "quiet", "failed", "left", "kept", "unknown", "same_day")}
+    quiet_today, down_today = _counted_today(run_id)
 
-    def count(rec: dict, old: dict, key: str) -> None:
+    def count(rec: dict, old: dict, key: str, done: set) -> None:
+        if rec["id"] in done:
+            groups["same_day"].append(rec["id"])
+            return
         start = int(old.get(key) or 0)
         now = int(rec.get(key) or 0)
         if now not in (start, start + 1):
@@ -426,7 +453,7 @@ def cmd_ledger(args) -> int:
                     rec[key] = 0
         elif sid in failed:
             groups["failed"].append(sid)
-            count(rec, old, "consecutive_fetch_failures")
+            count(rec, old, "consecutive_fetch_failures", down_today)
         elif not row["fetched"]:
             groups["left"].append(sid)
             continue
@@ -436,7 +463,7 @@ def cmd_ledger(args) -> int:
             for key in ("consecutive_fetch_failures", "consecutive_failures"):
                 if key in rec or key != "consecutive_failures":
                     rec[key] = 0
-            count(rec, old, "consecutive_quiet_periods")
+            count(rec, old, "consecutive_quiet_periods", quiet_today)
         changed += json.dumps(rec, sort_keys=True) != before
     if changed and not args.dry_run:
         data["last_updated"] = _today()
@@ -445,7 +472,7 @@ def cmd_ledger(args) -> int:
           f"{len(groups['failed'])} failed, {len(groups['left'])} left alone (not attempted or search only), "
           f"{changed} record(s) {'would change' if args.dry_run else 'changed'}")
     for key, label in (("failed", "consecutive_fetch_failures +1"), ("left", "left alone"),
-                       ("kept", "hand-set counter kept"), ("unknown", "no sources.json record (skipped)")):
+                       ("kept", "hand-set counter kept"), ("same_day", "counted by an earlier fire today"), ("unknown", "no sources.json record (skipped)")):
         if groups[key]:
             print(f"  {label}: {', '.join(groups[key])}")
     return 0
@@ -488,7 +515,7 @@ def main(argv=None) -> int:
     p.add_argument("--shape", action="store_true", help="print a candidate record's shape and exit")
     p = sub.add_parser("promote")
     p.add_argument("--run-id", required=True)
-    p.add_argument("--after", type=int, default=3, help="contributing runs that earn promotion")
+    p.add_argument("--after", type=int, default=3, help="distinct days with a contributing run that earn promotion")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--record", action="store_true",
                    help="also append each promotion to the run record's sources_changed[]")

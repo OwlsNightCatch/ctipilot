@@ -54,6 +54,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import json
 import re
@@ -72,9 +73,11 @@ sys.path.insert(0, str(ROOT / "site"))
 import content_model as cm  # noqa: E402
 import run_summary  # noqa: E402
 import revision_watch  # noqa: E402
+import cadence  # noqa: E402
 import coverage_lookup  # noqa: E402
-import threat_map  # noqa: E402
-import threat_map_model  # noqa: E402
+import threat_landscape  # noqa: E402
+import threat_model  # noqa: E402
+import threat_records  # noqa: E402
 
 DOMAINS = ("S1", "S2", "S3", "S4")
 STALE_FEED_DAYS = 60
@@ -991,7 +994,9 @@ def listed_links(run_id: str, now: datetime, hours: int = LISTED_MEMORY_HOURS,
     out: dict = {}
     if not base.is_dir():
         return out
-    since = now - timedelta(hours=hours)
+    # a pause does not count: after ten quiet days the last fires' reads are
+    # still what an undated sitemap is compared with
+    since = now - timedelta(days=cadence.stretch_days(hours / 24, now, root=base.parent))
     for d in sorted(base.iterdir()):
         m = _RUN_DIR_RE.match(d.name)
         if not m or d.name == run_id or not (d / "probe.json").is_file():
@@ -1053,6 +1058,31 @@ def slice_record(s: dict, lookback: int) -> dict:
 CATCH_UP_HOURS = 26   # a window over a day plus PD-7's two hours: the gap was longer than a day
 
 
+def sweep_window(run_id: str, now: datetime, window_hours: int, key: str) -> int:
+    """The hours a planner sweep (`press`, `threat_watch`, `euvd`) covers: the
+    fire's window, or back to the last fire whose own sweep of it read without
+    an error. The 2026-12-10 fire, 72 h after the last, met 503 on three press
+    queries and on the whole threat watch, and the next fire asked for one day."""
+    if not str(run_id).endswith("-intel"):
+        return window_hours
+
+    def ok(d: Path) -> bool:
+        try:
+            block = json.loads((d / "probe.json").read_text(encoding="utf-8")).get(key)
+        except (OSError, ValueError):
+            return False
+        return bool(block) and not (block.get("error") or block.get("errors"))
+    last = cadence.last_good(run_id, now, ok, root=ROOT)
+    return window_hours if last is None else max(window_hours, cadence.window(now, last)["window_hours"])
+
+
+def press_errors(press: dict) -> dict:
+    """The press sweep's failed queries, the neighbour countries' included:
+    one window owes both to the next fire."""
+    near = press.get("neighbours") or {}
+    return {**(press.get("errors") or {}), **(near.get("errors") or {}), **({"neighbours": near["error"]} if near.get("error") else {})}
+
+
 def take_rotation(ranked: list, size: int, recent: set, catch_up_window: float = 0) -> tuple:
     """(taken, excluded_recent) from a domain's rotation candidates, oldest
     sweep first. The candidates are the records the probe could not read
@@ -1082,7 +1112,7 @@ def _probe_recipe(rec: dict) -> str:
     return feed[:-len(" --feed")].rstrip() if feed.endswith(" --feed") else feed
 
 
-def failed_sweeps(domain: str, run_id: str, *, threats=None, press=None, watch=None) -> str:
+def failed_sweeps(domain: str, run_id: str, *, threats=None, press=None, watch=None, suppliers=None) -> str:
     """A line for each planner sweep of the domain's slice that raised (v4.122:
     the 2026-12-10 S3 never learnt its threat-name watch had failed on a 503,
     and an absent block reads as a quiet window)."""
@@ -1090,6 +1120,8 @@ def failed_sweeps(domain: str, run_id: str, *, threats=None, press=None, watch=N
     for dom, doc, title, todo in (
             ("S3", threats, "Active-threat press watch",
              "run `news-search` yourself for the window's most-carried threat names (the coverage brief)"),
+            ("S4", suppliers, "Supplier press watch",
+             "run `news-search` yourself for the suppliers your slice's tasks name, OR-joined beside incident words"),
             ("S4", press, "Home-country press sweep",
              "run the home country's incident `news-search` yourself, one OR-joined query per language"),
             ("S1", watch, "Revision watch",
@@ -1100,47 +1132,60 @@ def failed_sweeps(domain: str, run_id: str, *, threats=None, press=None, watch=N
     return "\n".join(out)
 
 
+def watch_state(doc: dict) -> dict | None:
+    """What probe.json keeps of a headline watch: the next fire reads the names."""
+    if not doc or doc.get("error"):
+        return {"error": doc["error"], "names": doc.get("names")} if doc else None
+    return {"names": doc.get("names"), "unsearched": doc.get("unsearched") or [], "why": doc.get("why"),
+            "items": len(doc.get("items") or []), "hidden_seen": doc.get("hidden_seen", 0), "older": doc.get("older", 0),
+            "off_topic": doc.get("off_topic", 0)}
+
+
 def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int,
           probe: bool, exclude_recent: bool, revisions: bool = True) -> dict:
     srcs = (json.loads((ROOT / "sources" / "sources.json").read_text(encoding="utf-8"))
             .get("sources") or [])
-    runs = cm.collect_runs()
+    runs = [r for r in cm.collect_runs() if r.get("run_id") != run_id]
     rotation = {r["id"]: r for r in run_summary._rotation(srcs, runs, now)}
     recent = set(run_summary._recent_attempts(runs, 2)["ids"]) if exclude_recent else set()
     pool = [s for s in srcs if s.get("id") and s.get("status") in ("active", "candidate")]
-    lookback = {}
-    for s in pool:
-        if s.get("tier") == "essential":
-            lookback[s["id"]] = window_hours
-        else:
-            rot = rotation.get(s["id"]) or {}
-            lookback[s["id"]] = max(window_hours, int(rot.get("lookback_hours") or 168))
+    lookback = run_summary.lookbacks(srcs, runs, now, window_hours)
 
     probes: dict = {}
     watch: dict = {}
     watcher = euvd_job = None
     euvd: dict = {}
-    press_job = watch_job = neighbour_job = None
+    press_job = watch_job = neighbour_job = supplier_job = None
     press: dict = {}
     threats: dict = {}
-    # the map this fire reads: rebuilt from the store, written for the main agent
+    suppliers: dict = {}
+    # the threat model this fire reads and collects against: the landscape
+    # rebuilt from the store, the records as they stand
+    records: list = []
+    questions: list = []
     try:
-        tmap = threat_map.current(now)
-        threat_map.write_digest(run_id, tmap)
-        map_state = {"as_of": tmap["as_of"], "digest": f"work/{run_id}/threat-map.md"}
-    except Exception as exc:  # noqa: BLE001 (the sweep never fails on the map)
-        tmap, map_state = None, {"error": f"{type(exc).__name__}: {exc}"[:200]}
+        records = threat_model.records()
+        questions = threat_model.fire_tasks(run_id, records)
+        tmap = threat_model.current(now)
+        threat_model.write_digest(run_id, tmap, records)
+        model_state = {"as_of": tmap["as_of"], "digest": f"work/{run_id}/threat-model.md", "records": len(records)}
+    except Exception as exc:  # noqa: BLE001 (the sweep never fails on the model)
+        tmap, model_state = None, {"error": f"{type(exc).__name__}: {exc}"[:200]}
     if probe:
         # v4.46: the window's critical EUVD records, read once for S1.
         eex = ThreadPoolExecutor(max_workers=4)
-        euvd_job = eex.submit(euvd_window, now, window_hours)
-        press_job = eex.submit(press_sweep, run_id, now, window_hours)
-        neighbour_job = eex.submit(neighbour_sweep, run_id, now, window_hours)
+        euvd_job = eex.submit(euvd_window, now, sweep_window(run_id, now, window_hours, "euvd"))
+        press_hours = sweep_window(run_id, now, window_hours, "press")
+        press_job = eex.submit(press_sweep, run_id, now, press_hours)
+        neighbour_job = eex.submit(neighbour_sweep, run_id, now, press_hours)
         if tmap:
-            watch_job = eex.submit(threat_watch, run_id, now, window_hours,
-                                   names=threat_watch_names(run_id, now, tmap=tmap))
+            watch_job = eex.submit(threat_watch, run_id, now, sweep_window(run_id, now, window_hours, "threat_watch"),
+                                   names=threat_watch_names(run_id, now, tmap=tmap, records=records))
         else:
-            threats = {"names": [], "error": f"threat map not built ({map_state['error']})"}
+            threats = {"names": [], "error": f"threat model not built ({model_state['error']})"}
+        ours = supplier_watch_names(run_id)
+        if ours:
+            supplier_job = eex.submit(threat_watch, run_id, now, sweep_window(run_id, now, window_hours, "supplier_watch"), names=ours)
         eex.shutdown(wait=False)
     if probe and revisions:
         # v4.40: the cited advisories are re-read alongside the feed probes.
@@ -1210,17 +1255,28 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             # a headline the home-country sweep already lists is one line
             both = {str(i.get("title") or "").lower() for i in press["items"]}
             neighbours["items"] = [i for i in neighbours["items"] if i["title"].lower() not in both]
-        if neighbours and not neighbours.get("error"):
+        if neighbours:
             press["neighbours"] = neighbours
     if watch_job is not None:
         try:
             threats = watch_job.result() or {}
         except Exception as exc:  # noqa: BLE001 (the sweep never fails on the watch)
             threats = {"error": f"{type(exc).__name__}: {exc}"[:200]}
+    if supplier_job is not None:
+        try:
+            suppliers = supplier_job.result() or {}
+        except Exception as exc:  # noqa: BLE001 (the sweep never fails on the watch)
+            suppliers = {"error": f"{type(exc).__name__}: {exc}"[:200]}
     if threats.get("items") and press.get("items"):
         # a headline the home-country sweep already lists is one line
         both = {str(i.get("title") or "").lower() for i in press["items"]}
         threats["items"] = [i for i in threats["items"] if i["title"].lower() not in both]
+    if suppliers.get("items"):
+        # the organization's own supplier leads: its line stays here and goes elsewhere
+        both = {str(i.get("title") or "").lower() for i in suppliers["items"]}
+        for other in (press, press.get("neighbours") or {}, threats):
+            if other.get("items"):
+                other["items"] = [i for i in other["items"] if str(i.get("title") or "").lower() not in both]
     if watcher is not None:
         try:
             watch = watcher.result()
@@ -1245,8 +1301,12 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     for d in DOMAINS:
         ranked = sorted(rot_candidates[d], key=lambda s: (
             (rotation.get(s["id"]) or {}).get("rotation_key") or "0000-00-00", s["id"]))
+        # tried less than a day's rest ago: it waits, so more fires a day do
+        # not mean more rotation reads
+        rested = [s["id"] for s in ranked if (rotation.get(s["id"]) or {}).get("due") is False]
+        plan[d]["rested"] = rested
         plan[d]["rotation"], plan[d]["excluded_recent"] = take_rotation(
-            [s["id"] for s in ranked], size, recent, window_hours if d == "S3" else 0)
+            [s["id"] for s in ranked if s["id"] not in rested], size, recent, window_hours if d == "S3" else 0)
 
     euvd_memory = euvd_triaged(run_id, now) if euvd and not euvd.get("error") else {}
     seen_cves = _seen_cves() if euvd and not euvd.get("error") else {}
@@ -1261,9 +1321,16 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     # (v4.72: the press sweep's headlines too, where a follow-up on a covered
     # incident otherwise reads like a new one)
     press_items = (press or {}).get("items") or [] if isinstance(press, dict) else []
+    watched = list(threats.get("items") or []) + list(suppliers.get("items") or [])
+    shown = press_items + watched
+    if isinstance(press, dict):
+        shown += list((press.get("neighbours") or {}).get("items") or [])
+    if shown:
+        import fetch_source as fs
+        fs.news_remember(run_id, shown, ROOT / "work")
     # v4.122: each mark says whether the entry cites the item's publisher and
     # whether the item is dated after the entry's last update (cover_noter)
-    marking = bool(probes or press_items or threats.get("items"))
+    marking = bool(probes or press_items or watched)
     matcher = coverage_lookup.title_matcher(run_id) if marking else (lambda title, link="": [])
     noter = coverage_lookup.cover_noter(run_id) if marking else (lambda entry, link, when: "")
     for pr in probes.values():
@@ -1274,7 +1341,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             if hits:
                 item["covered"] = [f"{term} → {entry}{noter(entry, item.get('link') or '', item.get('published') or '')}"
                                    for term, entry in hits[:2]]
-    for item in press_items + list(threats.get("items") or []):
+    for item in press_items + watched:
         hits = matcher(item.get("title") or "", item.get("url") or "")
         if hits:
             item["covered"] = [f"{term} → {entry}{noter(entry, item.get('url') or '', item.get('published') or '')}"
@@ -1286,6 +1353,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     if isinstance(press, dict):
         scoped["S4"] += mark_scope((press.get("neighbours") or {}).get("items") or [], in_scope)
     scoped["S3"] += mark_scope(threats.get("items") or [], in_scope)
+    scoped["S4"] += mark_scope(suppliers.get("items") or [], in_scope)
     euvd_marks = euvd_scope(euvd, in_scope) if euvd else ""
     for d in DOMAINS:
         recs = []
@@ -1312,7 +1380,17 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             extra = (extra + "\n" if extra else "") + revision_watch.render(watch, victim=True)
         if d == "S3" and threats and not threats.get("error"):
             extra = render_threat_watch(threats)
-        failed = failed_sweeps(d, run_id, threats=threats, press=press, watch=watch)
+        if d == "S4" and suppliers and not suppliers.get("error"):
+            extra = render_supplier_watch(suppliers) + ("\n" + extra if extra else "")
+        unread = [f"- {sid}: back to {probes[sid]['reaches_back_to']} of {lookback[sid]} h, "
+                  f"{by_id[sid].get('url')}" for sid in plan[d]["quiet"]
+                  if (probes.get(sid) or {}).get("reaches_back_to")]
+        if unread:
+            extra = (extra + "\n" if extra else "") + (
+                "## Quiet feeds that do not reach back over the window\nThe probe found no title for you in what "
+                "they hold, and nothing says what they published before it. Read the listing page where the "
+                "publisher matters here, else name the span in your gaps.\n" + "\n".join(unread) + "\n")
+        failed = failed_sweeps(d, run_id, threats=threats, press=press, watch=watch, suppliers=suppliers)
         if failed:
             extra = (extra + "\n" if extra else "") + failed
         if d == "S2" and press and not press.get("error"):
@@ -1325,7 +1403,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         if scoped[d] or (d == "S1" and euvd_marks):
             extra = (extra + "\n" if extra else "") + "## Scope marks\n" + SCOPE_NOTE
         (out_dir / f"slice.{d}.md").write_text(
-            render_slice(d, recs, window_hours) + ("\n" + extra if extra else ""), encoding="utf-8")
+            render_slice(d, recs, window_hours, threat_model.task_section(d, questions)) + ("\n" + extra if extra else ""), encoding="utf-8")
     if probe:
         feeds = {sid: (probes.get(sid) or {}).get("feed") for sid in known}
         (out_dir / "sitemap-known.json").write_text(
@@ -1341,18 +1419,20 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                      "earlier": len([i for i in euvd_listed if i in euvd_memory])} if euvd else None),
            "press": ({"error": press["error"]} if press.get("error") else
                      {"items": len(press.get("items") or []), "hidden_seen": press.get("hidden_seen", 0),
-                      "older": press.get("older", 0), "errors": press.get("errors") or {},
-                      "neighbours": len((press.get("neighbours") or {}).get("items") or [])} if press else None),
-           "threat_watch": ({"error": threats["error"], "names": threats.get("names")} if threats.get("error") else
-                            {"names": threats.get("names"), "unsearched": threats.get("unsearched") or [],
-                             "why": threats.get("why"), "items": len(threats.get("items") or []),
-                             "hidden_seen": threats.get("hidden_seen", 0), "older": threats.get("older", 0),
-                             "off_topic": threats.get("off_topic", 0)} if threats else None),
-           "threat_map": map_state, "scope_marks": sum(scoped.values()) + euvd_marks.count("EUVD-"),
+                      "older": press.get("older", 0), "errors": press_errors(press),
+                      "neighbours": len((press.get("neighbours") or {}).get("items") or []),
+                      "days": press.get("days"), "unshown": press.get("unshown", 0),
+                      "unshown_home": press.get("unshown_home", 0),
+                      **({"note": press["note"]} if press.get("note") else {})} if press else None),
+           "threat_watch": watch_state(threats),
+           **({"supplier_watch": watch_state(suppliers)} if suppliers else {}),
+           "threat_model": model_state, "threat_tasks": [q["key"] for q in questions],
+           "scope_marks": sum(scoped.values()) + euvd_marks.count("EUVD-"),
            "revisions": ({"error": watch["error"]} if watch.get("error") else
                          {"pages": watch.get("pages", 0), "changed": len(watch.get("changed") or []),
                           "seeded": len(watch.get("seeded") or []),
-                          "unreadable": len(watch.get("unreadable") or [])} if watch else None)}
+                          "unreadable": len(watch.get("unreadable") or []),
+                          "rested": watch.get("rested", 0)} if watch else None)}
     (out_dir / "probe.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n",
                                         encoding="utf-8")
     return doc
@@ -1365,15 +1445,80 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
 # queries, after zero-result multi-word ones. DDoS (2026-12-06): a hacktivist
 # wave on federal or cantonal sites is reported as "DDoS-Angriff" or "attaque
 # DDoS", which no other term matches. About one headline in three days.
-PRESS_SWEEP = {
-    # home_region (config/org-profile.yaml) -> (Google News edition, {language: query},
-    # the home press's host suffixes, listed first)
-    "switzerland": ("CH", {
-        "de": "Cyberangriff OR Hackerangriff OR Cyberattacke OR Ransomware OR Datenleck OR Datendiebstahl OR DDoS",
-        "fr": 'cyberattaque OR piratage OR rançongiciel OR ransomware OR "fuite de données" OR "attaque informatique" OR DDoS',
-        "it": '"attacco informatico" OR cyberattacco OR ransomware OR "attacco hacker" OR "furto di dati" OR DDoS',
-    }, (".ch", ".li")),
+# The organization's country comes from config/org-profile.yaml: its home_region
+# where that is one country, else the optional `organization.press` block:
+#   press: {country: "NL", languages: ["nl"]}   (as a nested block)
+PRESS_QUERIES = {
+    "de": "Cyberangriff OR Hackerangriff OR Cyberattacke OR Ransomware OR Datenleck OR Datendiebstahl OR DDoS",
+    "fr": 'cyberattaque OR piratage OR rançongiciel OR ransomware OR "fuite de données" OR "attaque informatique" OR DDoS',
+    "it": '"attacco informatico" OR cyberattacco OR ransomware OR "attacco hacker" OR "furto di dati" OR DDoS',
+    "en": 'cyberattack OR "cyber attack" OR ransomware OR "data breach" OR hackers OR DDoS',
+    "es": 'ciberataque OR ransomware OR "filtración de datos" OR "ataque informático" OR "robo de datos" OR DDoS',
+    "nl": "cyberaanval OR ransomware OR datalek OR hackers OR DDoS",
+    "pt": 'ciberataque OR ransomware OR "fuga de dados" OR "ataque informático" OR DDoS',
+    "sv": "cyberattack OR ransomware OR dataintrång OR dataläcka OR hackerattack OR överbelastningsattack",
+    "no": "cyberangrep OR dataangrep OR løsepengevirus OR ransomware OR datainnbrudd OR DDoS",
+    "pl": 'cyberatak OR ransomware OR "wyciek danych" OR "atak hakerski" OR DDoS',
 }
+# Country -> its languages, for editions Google News serves (2026-12-25: a
+# search in the Danish one returned Norwegian pages only, so it is left out).
+PRESS_LANGUAGES = {
+    "CH": ("de", "fr", "it"), "DE": ("de",), "AT": ("de",), "FR": ("fr",), "IT": ("it",), "GB": ("en",), "IE": ("en",),
+    "US": ("en",), "ES": ("es",), "NL": ("nl",), "BE": ("nl", "fr"), "PT": ("pt",), "SE": ("sv",), "NO": ("no",), "PL": ("pl",),
+}
+REGION_COUNTRY = {"switzerland": "CH", "us": "US", "uk": "GB"}
+# Words of a headline that _SECURITY_TITLE_RE does not know in these languages.
+# Kept apart, so that the other editions order and filter as before.
+PRESS_TITLE_WORDS = {
+    "es": r"ciberat|filtraci[oó]n|robo de datos|ataque inform|brecha|estafa",
+    "nl": r"oplicht|fraude",
+    "pt": r"ciberat|fuga de dados|ataque inform|burla",
+    "sv": r"dataintrång|dataläck|överbelastning|bedräg",
+    "no": r"angrep|innbrudd|løsepeng|datalekk|svindel",
+    "pl": r"\batak|wyciek|oszu[sś]",
+}
+
+
+def press_edition(region: str | None = None) -> dict:
+    """The home country's press: `country` (Google News edition), `queries`
+    per language, `hosts` (its publishers' suffixes) and `note`, which says
+    what the profile must name when the English edition stands in. {} without a
+    home region. A `region` given by the caller leaves the profile unread."""
+    import fetch_source as fs
+    press: dict = {}
+    if region is None:
+        region = _home_region()
+        try:
+            text = (ROOT / "config" / "org-profile.yaml").read_text(encoding="utf-8")
+            press = ((cm.parse_yaml_subset(text) or {}).get("organization") or {}).get("press") or {}
+        except (OSError, ValueError, AttributeError):
+            press = {}
+    country = str(press.get("country") or "").strip().upper() or REGION_COUNTRY.get(region, "")
+    if not (region or country):
+        return {}
+    wanted = [str(x).strip().lower() for x in press.get("languages") or []] or list(PRESS_LANGUAGES.get(country, ()))
+    queries = {x: PRESS_QUERIES[x] for x in wanted if x in PRESS_QUERIES}
+    lacking = [x for x in wanted if x not in PRESS_QUERIES]
+    known = f"known languages: {', '.join(PRESS_QUERIES)}"
+    if country and queries:
+        note = (f"No press query for the language(s) {', '.join(lacking)} of `organization.press` ({known}). Search that press yourself."
+                if lacking else "")
+        return {"country": country, "queries": queries,
+                "hosts": fs._NEWS_HOME_TLDS.get(country, (f".{country.lower()}",)), "note": note}
+    why = (f"no press query for the language(s) {', '.join(lacking)}" if lacking
+           else f"no languages known for the country {country}" if country else f"the home region {region} is not one country")
+    return {"country": "US", "queries": {"en": PRESS_QUERIES["en"]},
+            "hosts": (f".{country.lower()}",) if country else (),
+            "note": f"English edition instead of the home press: {why}. Set `organization.press` (country, languages) in "
+                    f"config/org-profile.yaml ({known}), and search the home country's press yourself until then."}
+
+
+def _title_has(title: str, langs, pattern=_SECURITY_TITLE_RE) -> bool:
+    """A headline names an incident: the shared words, and those of `langs`."""
+    return bool(pattern.search(title)) or any(
+        re.search(PRESS_TITLE_WORDS[x], title, re.I) for x in langs if x in PRESS_TITLE_WORDS)
+
+
 # An audit's window (about 170 h) gets the sweep too (v4.82, R4 of the
 # 2026-12-06 audit: G2 rebuilt the week's Swiss incident sweep by hand in
 # three languages): up to seven days, leaving out what the window's intel
@@ -1435,9 +1580,12 @@ def neighbour_sweep(run_id: str, now: datetime, window_hours: int, *, region: st
     if region not in NEIGHBOUR_SWEEP:
         return {}
     import fetch_source as fs
-    search = search or fs.news_search
+    # the build records the lines the slice prints: recorded here, a headline
+    # cut by the cap would be hidden from the next fire, unseen by any agent
+    search = search or functools.partial(fs.news_search, remember=False)
     resolve = resolve or fs.resolve_items
-    days = max(1, min(PRESS_AUDIT_MAX_DAYS, -(-int(window_hours) // 24)))
+    days = max(1, -(-int(window_hours) // 24))
+    days = min(PRESS_AUDIT_MAX_DAYS, days) if str(run_id).endswith("-audit") else days
     memory = {"memory_hours": int(window_hours) + 1} if str(run_id).endswith("-audit") else {}
     since = now - timedelta(hours=window_hours + 1)
     items: list = []
@@ -1485,6 +1633,9 @@ def neighbour_sweep(run_id: str, now: datetime, window_hours: int, *, region: st
 
 
 def render_neighbours(doc: dict) -> str:
+    if doc.get("error"):
+        return ("## Neighbour public-sector incidents: not read\n"
+                f"The search failed ({doc['error']}). The next fire's window covers it.\n")
     import fetch_source as fs
     lines = [f"## Neighbour public-sector sweep (run by the planner: Google News {', '.join(doc['countries'])} "
              "editions, the window only)",
@@ -1518,19 +1669,21 @@ def press_sweep(run_id: str, now: datetime, window_hours: int, *, region: str | 
     edition, one OR query per language, articles an earlier intel fire's
     agents saw left out (news-search's own 48 h memory), out-of-window
     articles dropped, publisher URLs resolved where the feed or news sitemap
-    has them. {} when the region has no sweep. A window gets up to seven days
-    (v4.87: an intel fire catching up after a gap past 72 h had none), and an
-    audit leaves out the articles the intel fires of its window listed
+    has them. {} when the profile names no home region. An intel fire asks for its whole window,
+    an audit for up to seven days, and an audit leaves out the articles the intel fires of its window listed
     (v4.82)."""
-    region = region if region is not None else _home_region()
+    edition = press_edition(region)
     audit = str(run_id).endswith("-audit")
-    if region not in PRESS_SWEEP:
+    if not edition:
         return {}
     import fetch_source as fs
-    search = search or fs.news_search
+    # the build records the lines the slice prints: recorded here, a headline
+    # cut by the cap would be hidden from the next fire, unseen by any agent
+    search = search or functools.partial(fs.news_search, remember=False)
     resolve = resolve or fs.resolve_items
-    country, queries, home_hosts = PRESS_SWEEP[region]
-    days = max(1, min(PRESS_AUDIT_MAX_DAYS, -(-int(window_hours) // 24)))
+    country, queries, home_hosts = edition["country"], edition["queries"], edition["hosts"]
+    days = max(1, -(-int(window_hours) // 24))
+    days = min(PRESS_AUDIT_MAX_DAYS, days) if audit else days
     memory = {"memory_hours": int(window_hours) + 1} if audit else {}
     since = now - timedelta(hours=window_hours + 1)
     items: list = []
@@ -1598,16 +1751,25 @@ def press_sweep(run_id: str, now: datetime, window_hours: int, *, region: str | 
     # whose body mentions an attack takes a line only where room is left
     # (a dry run on 2026-12-06 listed two "Aktienanalyse" pages)
     for it in items:
-        it["_sec"] = bool(_SECURITY_TITLE_RE.search(it["title"]))
+        it["_sec"] = _title_has(it["title"], queries)
     items.sort(key=lambda i: (i["_home"], i["_home"] or i["_sec"], i["_when"] or now), reverse=True)
-    items = items[:PRESS_MAX_ITEMS]
+    # every home headline with a security word shows, whatever the cap: over a
+    # gap the home press alone fills it
+    must = [i for i in items if i["_home"] and i["_sec"]]
+    rest = [i for i in items if not (i["_home"] and i["_sec"])]
+    shown = {id(i) for i in must + rest[:max(0, PRESS_MAX_ITEMS - len(must))]}
+    unshown = [i for i in items if id(i) not in shown]
+    items = [i for i in items if id(i) in shown]
     if items:
         try:
             resolve(items, 90.0)
         except Exception:  # noqa: BLE001
             pass
-    return {"country": country, "langs": list(queries), "days": days, "items": items,
-            "hidden_seen": hidden, "older": old, "errors": errors}
+    neighbours = NEIGHBOUR_SWEEP.get(region if region is not None else _home_region(), ())
+    return {"country": country, "langs": list(queries), "note": edition["note"],
+            "neighbour_editions": [c for c, _, _ in neighbours], "days": days, "items": items,
+            "hidden_seen": hidden, "older": old, "errors": errors, "unshown": len(unshown),
+            "unshown_home": sum(1 for i in unshown if i["_home"])}
 
 
 def render_press(doc: dict) -> str:
@@ -1618,12 +1780,16 @@ def render_press(doc: dict) -> str:
              "headlines with a security word in the title, newest first within each group. Triage the titles here "
              "instead of re-running this sweep: claim a story before you drill it, read a line's → URL, "
              "find the others with `news-resolve \"<title>\" <host>` or `WebSearch \"<title>\" site:<host>`. "
-             "Your own `news-search` is for a named lead, a term this list lacks or a neighbour story the "
-             "neighbour public-sector list below lacks (`--country DE|AT|FR|IT`). A line marked `[covered? <term> → <entry>]` names an incident "
+             "Your own `news-search` is for a named lead" + (
+                 ", a term this list lacks or a neighbour story the neighbour public-sector list below lacks "
+                 f"(`--country {'|'.join(doc['neighbour_editions'])}`)" if doc.get("neighbour_editions")
+                 else " or a term this list lacks") + ". A line marked `[covered? <term> → <entry>]` names an incident "
              "or product that in-window entry carries: drill it only for a development the entry lacks. "
              "The parenthesis says whether the entry cites the publisher and whether the article is "
              "dated after the entry's last update: an uncited publisher or a later date is where a "
              "development hides."]
+    if doc.get("note"):
+        lines.append(doc["note"])
     if doc.get("hidden_seen"):
         lines.append(f"{doc['hidden_seen']} article(s) an earlier fire's agents already saw are left out.")
     if not doc.get("items"):
@@ -1650,10 +1816,11 @@ def render_press(doc: dict) -> str:
 # window's threat, incident and research entries carry most finds it.
 # 2026-12-25 review: the ten most-carried names hardly moved in six fires, three
 # of them came from one entry, and 48 of the 65 printed headlines named ARTEX.
-# The names now come from the threat map in three groups (threat_map_model.
-# watch_names): what leads the map, what is new or rising, and home-region
+# The names now come from the threat model in three groups (threat_landscape.
+# watch_names): what leads the ranking, what is new or rising, and home-region
 # actors by rotation. A name is searched back to its last search, so a rotating
-# name loses nothing between its turns.
+# name loses nothing between its turns. An event inside its lead window adds its
+# own terms, searched in the home country's editions too.
 THREAT_WATCH_FETCH = 60
 THREAT_WATCH_MAX_ITEMS = 20
 THREAT_WATCH_PER_NAME = 3  # one busy name never fills the list
@@ -1669,11 +1836,40 @@ def _coined(name: str) -> bool:
 
 
 def threat_watch_names(run_id: str, now: datetime, *, tmap: dict | None = None,
-                       searched: dict | None = None) -> list[dict]:
-    """The names this fire searches, each with why and when a fire last did."""
-    tmap = threat_map.current(now) if tmap is None else tmap
-    searched = threat_map.searched_names(run_id) if searched is None else searched
-    return threat_map_model.watch_names(tmap, searched)
+                       searched: dict | None = None, records: list | None = None) -> list[dict]:
+    """The names this fire searches, each with why and when a fire last did,
+    the terms of the events in their lead window at the end."""
+    tmap = threat_model.current(now) if tmap is None else tmap
+    searched = threat_model.searched_names(run_id) if searched is None else searched
+    records = threat_model.records() if records is None else records
+    return threat_landscape.watch_names(tmap, searched) + [
+        {**t, "why": "event", "searched": searched.get(t["name"].lower())} for t in threat_records.watch_terms(records, now)]
+
+
+def supplier_watch_names(run_id: str, surface: dict | None = None, searched: dict | None = None) -> list[dict]:
+    """The organization's suppliers this fire searches. [] without any."""
+    surface = threat_model.attack_surface() if surface is None else surface
+    if not surface.get("suppliers"):
+        return []
+    searched = threat_model.searched_names(run_id) if searched is None else searched
+    return [{**t, "why": "supplier"} for t in threat_records.supplier_terms(surface, searched)]
+
+
+# An event's term is a word of daily life, so its search asks for a security
+# word beside it, in the language of the edition.
+EVENT_QUERY_WORDS = {
+    "en": "cyber OR hackers OR phishing OR DDoS OR disinformation",
+    "de": "Cyberangriff OR Hacker OR Phishing OR DDoS OR Desinformation OR Betrug",
+    "fr": "cyberattaque OR pirates OR hameçonnage OR phishing OR DDoS OR désinformation",
+    "it": "cyberattacco OR hacker OR phishing OR DDoS OR disinformazione",
+    "es": "ciberataque OR hackers OR phishing OR DDoS OR desinformación OR estafa",
+    "nl": "cyberaanval OR hackers OR phishing OR DDoS OR desinformatie OR oplichting",
+    "pt": "ciberataque OR hackers OR phishing OR DDoS OR desinformação OR burla",
+    "sv": "cyberattack OR hackare OR nätfiske OR överbelastningsattack OR desinformation OR bedrägeri",
+    "no": "cyberangrep OR hackere OR phishing OR DDoS OR desinformasjon OR svindel",
+    "pl": "cyberatak OR hakerzy OR phishing OR DDoS OR dezinformacja OR oszustwo",
+}
+EVENT_TITLE_RE = re.compile(NEIGHBOUR_TITLE_RE.pattern + r"|phish|hameçonn|ddos|d[eé]sinform|disinfo|betrug|fraud|frode|scam|fake|gefälscht|security", re.I)
 
 
 def threat_watch(run_id: str, now: datetime, window_hours: int, *, names: list | None = None,
@@ -1681,10 +1877,11 @@ def threat_watch(run_id: str, now: datetime, window_hours: int, *, names: list |
     """English headlines naming the watched threats (threat_watch_names), from
     Google News' US edition: one OR query for the names the last fire searched
     too, over the window, and one for the others, back to each name's last
-    search (seven days at most). Articles an earlier fire's agents saw are left
+    search (seven days at most, and the length of a pause). Articles an earlier fire's agents saw are left
     out (news-search's 48 h memory), and a line needs a watched name in its
-    title (an ordinary-word name beside a security word). {} when nothing is
-    watched."""
+    title (an ordinary-word name beside a security word). An event's terms and a
+    supplier's name (supplier_watch_names, a call of its own) are searched beside security words, in the home country's edition and languages
+    as well. {} when nothing is watched."""
     picked = threat_watch_names(run_id, now) if names is None else names
     picked = [{"name": n} if isinstance(n, str) else n for n in picked]
     if not picked:
@@ -1692,30 +1889,47 @@ def threat_watch(run_id: str, now: datetime, window_hours: int, *, names: list |
     names = [p["name"] for p in picked]
     why = {p["name"]: p["why"] for p in picked if p.get("why")}
     import fetch_source as fs
-    search = search or fs.news_search
+    # the build records the lines the slice prints: recorded here, a headline
+    # cut by the cap would be hidden from the next fire, unseen by any agent
+    search = search or functools.partial(fs.news_search, remember=False)
     resolve = resolve or fs.resolve_items
-    days = max(1, min(PRESS_AUDIT_MAX_DAYS, -(-int(window_hours) // 24)))
+    days = max(1, -(-int(window_hours) // 24))
+    days = min(PRESS_AUDIT_MAX_DAYS, days) if str(run_id).endswith("-audit") else days
     audit = str(run_id).endswith("-audit")
     memory = {"memory_hours": int(window_hours) + 1} if audit else {}
     start = now - timedelta(hours=window_hours + 1)
-    floor = min(start, now - timedelta(days=THREAT_WATCH_REACH_DAYS))
+    # a pause searched nothing, so the reach grows by it: a rotating name keeps its turn's days
+    reach = cadence.stretch_days(THREAT_WATCH_REACH_DAYS, now, root=ROOT)
+    floor = min(start, now - timedelta(days=reach))
     since = {}
     for p in picked:
         last = cm.parse_ts(p["searched"]) if p.get("searched") else floor if "searched" in p else start
         since[p["name"]] = max(floor, min(start, last - timedelta(hours=1)))
     found, hidden, errors, failed = [], 0, {}, []
-    for group in ([n for n in names if since[n] >= start - timedelta(hours=1)],
-                  [n for n in names if since[n] < start - timedelta(hours=1)]):
+    suppliers = {p["name"] for p in picked if p.get("supplier")}
+    events = {p["name"] for p in picked if p.get("event")} | suppliers
+    words = PRESS_QUERIES if suppliers else EVENT_QUERY_WORDS
+    usual = [n for n in names if n not in events]
+    searches = [([n for n in usual if since[n] >= start - timedelta(hours=1)], "US", "en", ""),
+                ([n for n in usual if since[n] < start - timedelta(hours=1)], "US", "en", "")]
+    home_langs: tuple = ()
+    if events:
+        home = press_edition()
+        home_langs = tuple(home.get("queries") or ())
+        editions = dict.fromkeys([("US", "en")] + [(home["country"], x) for x in home_langs])
+        searches += [([n for n in names if n in events], country, lang, words[lang]) for country, lang in editions]
+    for group, country, lang, beside in searches:
         if not group:
             continue
         back = max((now - since[n]).total_seconds() / 86400 for n in group)
         query = " OR ".join(f'"{n}"' for n in group)
+        query = f"({query}) ({beside})" if beside else query
         try:
-            out = search(query, langs="en", days=max(days, min(THREAT_WATCH_REACH_DAYS, round(back))),
-                         count=THREAT_WATCH_FETCH, country="US", run_id=run_id, **memory)
+            out = search(query, langs=lang, days=max(days, min(reach, round(back))),
+                         count=THREAT_WATCH_FETCH, country=country, run_id=run_id, **memory)
         except Exception as exc:  # noqa: BLE001 (the watch never fails the plan)
-            errors[f"search on {len(group)} name(s)"] = f"{type(exc).__name__}: {exc}"[:200]
-            failed += group
+            errors[f"search on {len(group)} name(s)" + (f" {country} {lang}" if beside else "")] = f"{type(exc).__name__}: {exc}"[:200]
+            failed += [n for n in group if n not in failed]
             continue
         found += out.get("items") or []
         hidden += int(out.get("hidden_seen") or 0)
@@ -1736,7 +1950,8 @@ def threat_watch(run_id: str, now: datetime, window_hours: int, *, names: list |
         if when is not None and when.tzinfo and when < min([since[n] for n in hit] or [start]):
             old += 1
             continue
-        if not hit or not (any(_coined(n) for n in hit) or _SECURITY_TITLE_RE.search(title)):
+        if not hit or not (any(_coined(n) and n not in events for n in hit) or _SECURITY_TITLE_RE.search(title)
+                           or (events & set(hit) and _title_has(title, home_langs, _SECURITY_TITLE_RE if suppliers else EVENT_TITLE_RE))):
             off += 1
             continue
         if title.lower() in seen or title.lower() in skip:
@@ -1773,8 +1988,9 @@ def render_threat_watch(doc: dict) -> str:
     for n in doc.get("names") or []:
         groups.setdefault(why.get(n) or "named", []).append(
             n + (f" from {since[n]:%m-%d}" if n in since else ""))
-    lines = ["## Active-threat press watch (run by the planner: Google News US edition, en)",
-             "English headlines naming threats from the organization's threat map (searched: "
+    lines = ["## Active-threat press watch (run by the planner: Google News, US edition"
+             + (", event terms in the home country's edition too)" if groups.get("event") else ")"),
+             "Headlines naming threats and upcoming events from the organization's threat model (searched: "
              + "; ".join(f"{g}: {', '.join(ns)}" for g, ns in groups.items())
              + "). A name with a date was not searched by the last fire: its headlines reach back to that day, "
              "which is its lookback. Each line is a candidate development on a covered story: drill it only for "
@@ -1802,6 +2018,22 @@ def render_threat_watch(doc: dict) -> str:
     if doc.get("errors"):
         lines.append("errors: " + "; ".join(f"{k}={v}" for k, v in doc["errors"].items()))
     return "\n".join(lines) + "\n"
+
+
+def render_supplier_watch(doc: dict) -> str:
+    """The supplier headlines, for S4. The lines read like the threat watch's."""
+    if doc.get("error"):
+        return ""
+    body = render_threat_watch(doc).split("\n")[2:]
+    since = doc.get("since") or {}
+    names = ", ".join(n + (f" from {since[n]:%m-%d}" if n in since else "") for n in doc.get("names") or [])
+    return "\n".join([
+        "## Supplier press watch (run by the planner: Google News, US edition and the home country's)",
+        f"Headlines naming a supplier the organization configured beside an incident word (searched: {names or 'none'}). A name with a "
+        "date was not searched by the last fire: its headlines reach back to that day, which is its lookback. Check that the line means "
+        "this supplier and no namesake, claim it, then pivot to the primary (the supplier's notice, the authority, a customer's "
+        "statement) for what was reached and which customers are affected. Each line gets a ledger note with its disposition. An item "
+        'that ships because of the name carries `watchlist: ["supplier:<name>"]`.', *body])
 
 
 # The organization's own scope rules (tools/scope_rules.py): a mark, never a
@@ -1919,14 +2151,15 @@ def mission(domain: str, path: Path = MISSIONS) -> str:
     return m.group(0).strip() if m else ""
 
 
-def render_slice(domain: str, recs: list, window_hours: int) -> str:
-    """The agent-facing slice: the domain's mission, then one block per
+def render_slice(domain: str, recs: list, window_hours: int, tasks: str = "") -> str:
+    """The agent-facing slice: the domain's mission, the organization's own
+    questions for it (threat_model.task_section), then one block per
     record with probe items as titles. About a third of the JSON, which
     stays on disk for the tools."""
     goal = mission(domain)
     head = [f"# Your mission ({domain})", "", goal.split("\n", 1)[1].strip() if "\n" in goal else goal, ""] \
         if goal else []
-    out = head + [f"# Slice {domain} — {len(recs)} records (window {window_hours} h). "
+    out = head + ([tasks] if tasks else []) + [f"# Slice {domain} — {len(recs)} records (window {window_hours} h). "
            "Every record needs a source_ledger row. `probe` lines are the feed items the "
            "planner already read inside the record's lookback, cited by no entry and not "
            "triaged by an earlier fire of the last two days: triage "
@@ -2086,6 +2319,8 @@ def print_plan(doc: dict) -> None:
                       "record(s) (in slice.S1.md)"
                       + (f", {ev['earlier']} triaged by an earlier fire and folded" if ev.get("earlier") else "")
                       + (", TRUNCATED" if ev.get("truncated") else "")))
+    if (doc.get("press") or {}).get("note"):
+        print(f"  WARN press: {doc['press']['note']}")
     pr, tw = doc.get("press"), doc.get("threat_watch")
     if pr or tw:
         # v4.115: a sweep that failed or had no names shows here, not only in probe.json
@@ -2097,10 +2332,16 @@ def print_plan(doc: dict) -> None:
             (f"active-threat watch failed: {tw['error']}" if tw.get("error") else
              f"active-threat watch: {tw.get('items', 0)} headline(s) on {len(tw.get('names') or [])} name(s) "
              "(end of slice.S3.md)") if tw else "") if p))
-    tm_doc = doc.get("threat_map")
+    sw = doc.get("supplier_watch")
+    if sw:
+        print("  " + (f"supplier watch failed: {sw['error']}" if sw.get("error") else
+                      f"supplier watch: {sw.get('items', 0)} headline(s) on {len(sw.get('names') or [])} supplier(s) (end of slice.S4.md)"))
+    tm_doc = doc.get("threat_model")
     if tm_doc:
-        print("  " + (f"threat map failed: {tm_doc['error']}" if tm_doc.get("error") else
-                      f"threat map → {tm_doc['digest']} (as of {tm_doc['as_of'][:10]})")
+        asked = len(doc.get("threat_tasks") or [])
+        print("  " + (f"threat model failed: {tm_doc['error']}" if tm_doc.get("error") else
+                      f"threat model → {tm_doc['digest']} (as of {tm_doc['as_of'][:10]}, {tm_doc['records']} record(s))")
+              + (f" · {asked} question(s) at the top of the slices" if asked else "")
               + (f" · {doc['scope_marks']} item(s) carry a scope mark" if doc.get("scope_marks") else ""))
     print(f"  agent slices → work/{doc['run_id']}/slice.S*.md (JSON twins for tools) · "
           f"probe → work/{doc['run_id']}/probe.json")
@@ -2189,8 +2430,6 @@ def main(argv=None) -> int:
     if args.attempted:
         print("[" + ", ".join(attempted(args.run_id, args.attempted)) + "]")
         return 0
-    if args.window_hours is None:
-        ap.error("--window-hours is required")
     m = re.match(r"^(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})Z-", args.run_id)
     if args.now:
         now = datetime.strptime(args.now, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
@@ -2199,6 +2438,10 @@ def main(argv=None) -> int:
                                 ).replace(tzinfo=timezone.utc)
     else:
         now = datetime.now(timezone.utc)
+    if args.window_hours is None:
+        if not args.run_id.endswith("-intel"):
+            ap.error("--window-hours is required for an audit")
+        args.window_hours = cadence.window(now, cadence.last_sweep(now, root=ROOT))["window_hours"]
     doc = build(args.run_id, args.window_hours, now, args.size, args.workers,
                 not args.no_probe, args.exclude_recent, not args.no_revisions)
     print_plan(doc)

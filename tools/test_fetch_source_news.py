@@ -215,6 +215,24 @@ def test_news_memory_serves_an_audit_over_its_window():
         assert fs.news_seen("2026-12-06T1406Z-other", 171, work_root=root) == {}
 
 
+def test_the_news_memory_reaches_the_last_fire_after_a_pause():
+    import tempfile
+    root, saved = Path(tempfile.mkdtemp()), fs._work_root
+    for last in ("2026-12-07T0356Z-intel", "2026-12-05T0355Z-intel"):
+        (root / "work" / last).mkdir(parents=True)
+        (root / "work" / last / fs.NEWS_SEEN).write_text(f"{last[8:10]}.ch|alpha\t\t\n", encoding="utf-8")
+        (root / "runs" / last[:10]).mkdir(parents=True)
+        (root / "runs" / last[:10] / f"{last}.md").write_text(
+            f'---\nstarted: "{last[:13]}:{last[13:15]}:00Z"\n---\n', encoding="utf-8")
+    fs._work_root = lambda: root / "work"
+    try:
+        assert fs.news_memory("2026-12-08T0355Z-intel") == 48
+        hours = fs.news_memory("2026-12-10T0355Z-intel")
+        assert hours == 74 and fs.news_seen("2026-12-10T0355Z-intel", hours) == {"07.ch|alpha": "2026-12-07T0356Z-intel"}
+    finally:
+        fs._work_root = saved
+
+
 def test_news_search_all_languages_failing_raises():
     saved, saved_sleep = fs.fetch_text, fs.time.sleep
     fs.fetch_text = lambda url, **kw: (_ for _ in ()).throw(RuntimeError("down"))
@@ -240,6 +258,10 @@ def test_an_intel_fire_sees_only_articles_no_fire_of_the_last_48h_listed():
         assert first["count"] == 2 and "hidden_seen" not in first, first
         seen = (work / "2026-12-01T0455Z-intel" / fs.NEWS_SEEN).read_text()
         assert seen.count("\n") == 2 and "nau.ch|" in seen, seen
+        # a caller that prints only part of the list records what it printed
+        fs.news_search("Cyberangriff Gemeinde", langs="de", run_id="2026-12-01T1455Z-intel", remember=False,
+                       show_seen=True)
+        assert not (work / "2026-12-01T1455Z-intel").exists()
         # the next day's fire hides both, and says so
         nxt = fs.news_search("Cyberangriff Gemeinde", langs="de", run_id="2026-12-02T0455Z-intel")
         assert nxt["count"] == 0 and nxt["hidden_seen"] == 2, nxt

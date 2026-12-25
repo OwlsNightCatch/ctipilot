@@ -36,12 +36,17 @@ every claim has a row.
                                                            # model lines, coverage and every
                                                            # finding, numbered for ingest
     python3 tools/claim_ledger.py <run-id> --truth TA <entry.md>...
-                                                           # v4.94: the audit's whole-entry
-                                                           # ledger for truth pass TA,
-                                                           # work/<run-id>/truth-TA.ledger.yaml
+                                                           # v4.94: the ledger of audit truth
+                                                           # pass TA, truth-TA.ledger.yaml,
+                                                           # whole entries without the claims an
+                                                           # audit and another fire read ok on the
+                                                           # same text and page (v4.158, listed in
+                                                           # truth-TA.settled.yaml)
     python3 tools/claim_ledger.py <run-id> --truth-coverage TA
                                                            # its truth-TA.claims.yaml rows
                                                            # against that ledger
+    python3 tools/claim_ledger.py <run-id> --settled-rate  # defect rate of the settled claims
+                                                           # the passes read as a sample (v4.158)
 
 Scope: the run's NEW entries (whole entry) and, on entries the run UPDATED,
 the sections this run wrote plus every frontmatter field its records declare.
@@ -63,6 +68,7 @@ Stdlib only.
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import re
@@ -76,6 +82,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import content_model as cm  # noqa: E402
 import entry_record  # noqa: E402
+import threat_records  # noqa: E402
 
 _LINK_RE = re.compile(r"\[[^\]\n]+\]\((https?://[^)\s]+)\)")
 _SENT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z(*`\"'\[])")
@@ -193,13 +200,16 @@ def _base_keys(e: dict, base: str, root: Path = ROOT) -> set[tuple] | None:
         text = subprocess.run(["git", "show", f"{base}:{e['path']}"], cwd=root, capture_output=True,
                               text=True, check=True).stdout
         fm_text, body = cm.split_frontmatter(text)
-        old = {**cm.parse_yaml_subset(fm_text), "id": e["id"]}
+        old = {**cm.ENTRY_DEFAULTS, **cm.parse_yaml_subset(fm_text), "id": e["id"]}
     except (subprocess.CalledProcessError, cm.YamlSubsetError, TypeError):
         return None
     main, sections = cm.split_update_sections(body)
     claims = _field_claims(old, None) + _prose_claims(e["id"], "body", main)
     for sec in sections:
         claims += _prose_claims(e["id"], f"section {sec.get('at')}", sec.get("body") or "")
+    for rec in old.get("updates") or []:
+        if isinstance(rec, dict):
+            claims += _record_claim(e["id"], rec, sections)
     return {(c["claim_id"], tuple(c["urls"])) for c in claims}
 
 
@@ -220,7 +230,8 @@ def _record_claim(eid: str, rec: dict, sections: list[dict]) -> list[dict]:
 def entry_claims(e: dict) -> list[dict]:
     """Every claim of one entry, whole (v4.94): the frontmatter fields, the
     main analysis, every changelog section and every record summary. The
-    quality audit's retrospective truth passes answer for these; the eight
+    quality audit's retrospective truth passes answer for these, except the
+    settled ones (`sort_truth_claims`); the eight
     audits from 2026-10-18 built the same set with a script each copied from
     the last one's work directory."""
     main, sections = cm.split_update_sections(e.get("body") or "")
@@ -233,22 +244,294 @@ def entry_claims(e: dict) -> list[dict]:
     return claims
 
 
+# --- v4.158: what earlier passes already read ------------------------------
+# The 2026-12-20 audit's truth passes read 309 claims that an earlier audit and
+# another fire had read ok on the same page text (critical entries, ratings,
+# cves[] rows, actions, labelled lines and what restates them left aside). Two
+# were defects (0.6%, against 4.6% for the rest). A truth ledger leaves such a
+# claim out and spends the reads on entries no claim-by-claim pass has seen.
+RUN_ID_RE = re.compile(r"^\d{4}-\d\d-\d\dT\d{4}Z-[a-z]+$")
+ALWAYS_READ = ("title", "headline", "summary", "immediate_action", "actions[", "rating", "cves[")
+SETTLED_SAMPLE = 0.1    # share of the settled claims a truth pass reads anyway
+_PAGE_MODES = ("extract", "pdf", "jina", "url")   # `html` differs on every fetch
+_LEDGER_ID_RE = re.compile(r'^  - claim_id: "?([0-9a-f]{10})"?')
+_LEDGER_URLS_RE = re.compile(r"^    urls: (\[.*\])\s*$")
+
+
+def _ledger_urls(path: Path) -> dict[str, tuple[str, ...]]:
+    """claim_id -> the pages the claim cited when a pass's ledger or scope was written."""
+    out: dict[str, tuple[str, ...]] = {}
+    cid = ""
+    for line in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
+        m = _LEDGER_ID_RE.match(line)
+        if m:
+            cid = m.group(1)
+            out[cid] = ()
+        elif cid and (m := _LEDGER_URLS_RE.match(line)):
+            try:
+                out[cid] = tuple(json.loads(m.group(1)))
+            except ValueError:
+                pass
+    return out
+
+
+_ROW_ID_RE = re.compile(r"""["']?claim_id["']?\s*:\s*["']?([0-9a-f]{10})""")
+_ROW_FIELD_RE = re.compile(r"""["']?\b(verdict|source_url|passage)["']?\s*:\s*"""
+                           r"""("(?:[^"\\]|\\.)*"|'(?:[^']|\'\')*'|[>|]-?\s*\n.*|[^,}\n]+)""")
+
+
+def _verdict_rows(path: Path) -> list[dict]:
+    """A claims file's rows, flow or block mappings, by pattern: a YAML load of
+    the files one truth ledger looks through took 50 seconds."""
+    text = path.read_text(encoding="utf-8")
+    hits = list(_ROW_ID_RE.finditer(text))
+    rows = []
+    for i, m in enumerate(hits):
+        row = {"claim_id": m.group(1)}
+        for key, value in _ROW_FIELD_RE.findall(text, m.end(), hits[i + 1].start() if i + 1 < len(hits) else len(text)):
+            row.setdefault(key, value.strip().strip("\"'"))
+        rows.append(row)
+    return rows
+
+
+def _run_readings(work: Path, ids: set[str] | None = None) -> dict[str, list[dict]]:
+    """claim_id -> every reading one run's verifier and truth passes gave it, for
+    the claims in `ids`. An `ok` row with a note, nothing or a page-wide passage
+    in place of the sentence read (`row_hygiene`'s classes) is `weak`."""
+    out: dict[str, list[dict]] = {}
+    passes = [(p, p.with_name(p.name.replace(".claims.yaml", ".ledger.yaml")), "truth")
+              for p in sorted(work.glob("truth-*.claims.yaml"))]
+    passes += [(p, p.with_name(p.name.replace("verification.", "scope.").replace(".claims.yaml", ".yaml")), "loop")
+               for p in sorted(work.glob("verification.iter*.claims.yaml"))]
+    for rows_path, ledger_path, kind in passes:
+        if ids is not None and ids.isdisjoint(re.findall(r"\b[0-9a-f]{10}\b", rows_path.read_text(encoding="utf-8"))):
+            continue
+        urls = _ledger_urls(ledger_path)
+        rows = _verdict_rows(rows_path)
+        said: dict[str, int] = {}
+        for r in rows:
+            p = " ".join(str(r.get("passage") or "").split())
+            said[p] = said.get(p, 0) + 1
+        for r in rows:
+            cid = str(r.get("claim_id") or "").strip().strip("\"'")
+            verdict = str(r.get("verdict") or "").strip()
+            p = " ".join(str(r.get("passage") or "").split())
+            if not cid or (ids is not None and cid not in ids):
+                continue
+            weak = verdict == "ok" and (not p or (p.startswith("(") and p.endswith(")")) or said[p] > REUSE_MAX)
+            out.setdefault(cid, []).append({"kind": kind, "pass": rows_path.name.removesuffix(".claims.yaml"),
+                                            "verdict": verdict, "url": str(r.get("source_url") or "").strip(),
+                                            "urls": urls.get(cid), "weak": weak})
+    return out
+
+
+def readings(before: str = "", ids: set[str] | None = None,
+             root: Path = ROOT) -> dict[str, list[tuple[str, list[dict]]]]:
+    """claim_id -> [(run id, that run's readings)], newest run first, over every
+    fire whose claim rows are in work/ and whose id sorts before `before`."""
+    out: dict[str, list[tuple[str, list[dict]]]] = {}
+    for work in sorted((root / "work").iterdir(), reverse=True) if (root / "work").is_dir() else []:
+        if RUN_ID_RE.match(work.name) and (not before or work.name < before):
+            for cid, rows in _run_readings(work, ids).items():
+                out.setdefault(cid, []).append((work.name, rows))
+    return out
+
+
+def _page_rows(run_id: str, root: Path = ROOT) -> dict[str, dict[str, dict]]:
+    """url -> {mode: manifest row} of a run's cached bodies: the live cache of
+    the fire that is still running, or the bodies.tsv it committed."""
+    tsv = root / "work" / run_id / "bodies.tsv"
+    if root != ROOT or not (tsv.parent / "quote-bodies").is_dir():
+        if not tsv.is_file():
+            return {}
+        with tsv.open(encoding="utf-8") as fh:
+            rows = list(csv.DictReader(fh, delimiter="\t"))
+    else:
+        import fetch_source  # noqa: PLC0415 (a 7,000-line module only this path needs)
+        rows = fetch_source.cache_manifest(run_id)
+    out: dict[str, dict[str, dict]] = {}
+    for r in rows:
+        out.setdefault(str(r.get("url") or ""), {})[str(r.get("mode") or "")] = r
+    return out
+
+
+def same_page(then: dict[str, dict] | None, now: dict[str, dict] | None) -> bool:
+    """Whether two runs cached the same text of a page. The head of an extract
+    carries the day it was fetched, so the whole-file hash differs between days
+    on an unchanged page: `text_sha256` (without that line) decides where both
+    rows have it, else an equal hash or an equal length."""
+    for mode in _PAGE_MODES:
+        a, b = (then or {}).get(mode), (now or {}).get(mode)
+        if a and b:
+            if a.get("text_sha256") and b.get("text_sha256"):
+                return a["text_sha256"] == b["text_sha256"]
+            return a.get("sha256") == b.get("sha256") or str(a.get("chars")) == str(b.get("chars"))
+    return False
+
+
+def _labelled_texts(e: dict) -> str:
+    """The prose of an entry's labelled paragraphs (Exposure, Detection, Triage,
+    Defender takeaway), cited clauses included: `kind` marks only their uncited ones."""
+    return "\n".join(_plain(p) for p in re.split(r"\n\s*\n", e.get("body") or "")
+                     if _LABEL_RE.match(p.strip()))
+
+
+def settled_reason(c: dict, entry: dict, seen: list[tuple[str, list[dict]]], pages, now) -> tuple[bool, str]:
+    """(left out?, why) for one claim of a truth ledger. It is settled when an
+    audit and another fire read it ok, every reading since the older of the two
+    was ok, it cites the same pages, and each page is in this run's cache with
+    the text one of them read. `pages(run)` and `now` map urls to manifest rows."""
+    if entry.get("priority") == "critical":
+        return False, "critical entry"
+    if c["surface"].startswith(ALWAYS_READ):
+        return False, "always read"
+    if c["kind"] == "derived" or c["text"] in entry["_labelled"]:
+        return False, "labelled line"
+    ok_runs: list[tuple[str, dict]] = []   # newest first, up to the last reading that was not ok
+    for run, rows in seen:
+        if any(r["verdict"] != "ok" for r in rows):
+            break
+        rows = [r for r in rows if not r["weak"]]
+        if rows:
+            ok_runs.append((run, rows[-1]))
+    if len(ok_runs) < 2 or not any(r.endswith("-audit") for r, _ in ok_runs):
+        return False, "not read ok twice"
+    last = ok_runs[0][1]
+    if c["urls"] and last["urls"] != tuple(c["urls"]):
+        return False, "citation changed"
+    cited = c["urls"] or [last["url"]]
+    if c.get("fetch") != "cache" or any(LIVING_RE.search(u) or u not in now for u in cited):
+        return False, "page not in cache or living"
+    if not all(any(same_page(pages(run).get(u), now.get(u)) for run, _ in ok_runs) for u in cited):
+        return False, "page changed"
+    return True, " + ".join(f"{r} {x['pass']}" for r, x in ok_runs)
+
+
+FIX_DAYS = 8   # a truth ledger marks the unread fixes of the fires of the audit's window
+
+
+def unread_changes(e: dict, run: str, seen: dict[str, list[tuple[str, list[dict]]]],
+                   root: Path = ROOT) -> list[dict] | None:
+    """The claims of entry `e` that `run` changed and no pass of it or of a later
+    fire read: the text it wrote after its last verifier pass. A re-pointed
+    citation counts, since the claim was read against another page. None when
+    the run's base commit is not in this clone or it kept no claim rows."""
+    work = root / "work" / run
+    base = (work / "base.sha").read_text(encoding="utf-8").strip() if (work / "base.sha").is_file() else ""
+    if not base or not any(work.glob("verification.iter*.claims.yaml")) or subprocess.run(
+            ["git", "cat-file", "-e", f"{base}^{{commit}}"], cwd=root, capture_output=True).returncode:
+        return None
+    old = _base_keys(e, base, root) or set()
+
+    def read(c: dict) -> bool:
+        return any(r["urls"] is None or r["urls"] == tuple(c["urls"])
+                   for at, rows in seen.get(c["claim_id"], []) if at >= run for r in rows)
+
+    return [c for c in entry_claims(e) if (c["claim_id"], tuple(c["urls"])) not in old and not read(c)]
+
+
+def unread_fixes(fires: list[tuple[str, list[str]]], root: Path = ROOT) -> dict[str, list[dict] | None]:
+    """run id -> the unread changes on its entries, each claim listed once, under
+    the newest fire that made it. None: the run's base is not in this clone."""
+    entries: dict[str, dict] = {}
+    for _, eids in fires:
+        for eid in eids:
+            path = root / "entries" / f"{eid}.md"
+            if eid not in entries and path.is_file():
+                entries[eid] = cm.load_entry(path, root)
+    seen = readings(ids={c["claim_id"] for e in entries.values() for c in entry_claims(e)}, root=root)
+    out: dict[str, list[dict] | None] = {}
+    listed: set[str] = set()
+    for run, eids in sorted(fires, reverse=True):
+        got = [unread_changes(entries[eid], run, seen, root) for eid in eids if eid in entries]
+        out[run] = None if got and None in got else [c for cl in got for c in cl if c["claim_id"] not in listed]
+        listed |= {c["claim_id"] for c in out[run] or []}
+    return out
+
+
+def sort_truth_claims(claims: list[dict], entries: dict[str, dict], run_id: str, batch: str,
+                      root: Path = ROOT) -> tuple[list[dict], list[dict], dict[str, int]]:
+    """(claims the truth pass reads, settled claims, why each other claim stayed).
+    `why: unread-fix` marks text a fire of the window wrote after its last
+    verifier pass, `why: settled-sample` the seeded tenth of the settled claims
+    the pass reads anyway, which keeps their defect rate measured."""
+    import datetime as _dt  # noqa: PLC0415
+    import functools  # noqa: PLC0415
+    import random  # noqa: PLC0415
+    seen = readings(before=run_id, ids={c["claim_id"] for c in claims}, root=root)
+    pages = functools.lru_cache(None)(lambda run: _page_rows(run, root))
+    since = ""
+    if RUN_ID_RE.match(run_id):
+        since = (_dt.date.fromisoformat(run_id[:10]) - _dt.timedelta(days=FIX_DAYS)).isoformat()
+    unread: set[str] = set()
+    for e in entries.values():
+        e["_labelled"] = _labelled_texts(e)
+        runs = {str(e.get("run_id") or "")} | {str(r.get("run_id") or "") for r in e.get("updates") or []
+                                               if isinstance(r, dict)}
+        for run in runs:
+            if since and since <= run < run_id:
+                unread |= {c["claim_id"] for c in unread_changes(e, run, seen, root) or []}
+    kept: dict[str, int] = {}
+    settled = []
+    for c in claims:
+        left_out, why = settled_reason(c, entries[c["entry"]], seen.get(c["claim_id"], []), pages, pages(run_id))
+        if c["claim_id"] in unread:
+            c["why"], why = "unread-fix", "unread fix"
+        elif left_out:
+            c["read_by"] = why
+            settled.append(c)
+            continue
+        kept[why] = kept.get(why, 0) + 1
+    rng = random.Random(f"{run_id}:{batch}:settled")
+    for c in rng.sample(settled, k=max(1, round(len(settled) * SETTLED_SAMPLE))) if settled else []:
+        c["why"] = "settled-sample"
+    return [c for c in claims if "read_by" not in c or c.get("why")], settled, kept
+
+
+def settled_rate(root: Path = ROOT) -> str:
+    """What the sampled settled claims turned out to be, per audit and in all."""
+    lines, total, bad = [], 0, 0
+    for work in sorted((root / "work").glob("*-audit")):
+        n = d = 0
+        for ledger in sorted(work.glob("truth-*.ledger.yaml")):
+            ids = _why_ids(ledger, "settled-sample")
+            rows = ledger.with_name(ledger.name.replace(".ledger.", ".claims."))
+            got = {r["claim_id"]: r.get("verdict") for r in _verdict_rows(rows)} if ids and rows.is_file() else {}
+            n += len(ids & set(got))
+            d += sum(1 for i in ids if got.get(i) not in (None, "ok", "unreadable"))
+        if n:
+            lines.append(f"  {work.name}: {n} read, {d} defect(s)")
+            total, bad = total + n, bad + d
+    return "\n".join([f"settled sample: {total} read, {bad} defect(s)"
+                      + (f" ({100 * bad / total:.1f}%)" if total else "")] + lines)
+
+
+def _why_ids(ledger: Path, why: str) -> set[str]:
+    out, cid = set(), ""
+    for line in ledger.read_text(encoding="utf-8").splitlines():
+        if m := _LEDGER_ID_RE.match(line):
+            cid = m.group(1)
+        elif line == f"    why: {why}":
+            out.add(cid)
+    return out
+
+
 def truth_ledger(run_id: str, batch: str, paths: list[str], work: Path, root: Path = ROOT) -> str:
     """Write work/<run-id>/truth-<batch>.ledger.yaml and return the summary line."""
     claims: list[dict] = []
     seen: set[str] = set()
+    entries: dict[str, dict] = {}
     for p in paths:
         path = Path(p) if Path(p).is_absolute() else root / p
         if not path.is_file():
             raise SystemExit(f"claim_ledger: {p}: no such entry file")
-        for c in entry_claims(cm.load_entry(path)):
+        e = cm.load_entry(path, root)
+        entries[e["id"]] = e
+        for c in entry_claims(e):
             if c["claim_id"] not in seen:
                 seen.add(c["claim_id"])
                 c["tags"] = tags(c["text"])
                 claims.append(c)
-    by_kind: dict[str, int] = {}
-    for c in claims:
-        by_kind[c["kind"]] = by_kind.get(c["kind"], 0) + 1
     # The intel verifier's scope machinery (v4.104): each claim's read mode on
     # the bodies the audit's cited-page pre-pass cached, the mention lines of
     # an absence claim, and a `pages:` block that walks each page once with
@@ -261,6 +544,19 @@ def truth_ledger(run_id: str, batch: str, paths: list[str], work: Path, root: Pa
     # summary, cves[] row, rating, record summary) under the page its best
     # passage is on (`also:`): popped first, 39% of a batch sat under no page.
     claims, info = build_scope(claims, run_id=run_id, iteration=1, role="first", work=work, root=root)
+    claims, settled, kept = sort_truth_claims(claims, entries, run_id, batch, root)
+    by_kind: dict[str, int] = {}
+    for c in claims:
+        by_kind[c["kind"]] = by_kind.get(c["kind"], 0) + 1
+    sampled = sum(1 for c in settled if c.get("why"))
+    fixes = sum(1 for c in claims if c.get("why") == "unread-fix")
+    settled_name = f"truth-{batch}.settled.yaml"
+    (work / settled_name).write_text("\n".join(
+        [f"# {len(settled)} settled claims of truth pass {batch}, {sampled} of them read anyway (sampled). read_by: "
+         "the fires whose passes read the claim ok on the same page text, newest first", "claims:"]
+        + ["  - " + json.dumps({"claim_id": c["claim_id"], "entry": c["entry"], "surface": c["surface"],
+                                "sampled": bool(c.get("why")), "read_by": c["read_by"], "text": c["text"]},
+                               ensure_ascii=False) for c in settled]) + "\n", encoding="utf-8")
     header = {"run_id": run_id, "batch": batch, "entries": len(paths), "claims": len(claims),
               "by_kind": json.dumps(by_kind, sort_keys=True),
               "cached_pages": f"{info['cached_pages']}/{info['cited_pages']}"}
@@ -269,7 +565,12 @@ def truth_ledger(run_id: str, batch: str, paths: list[str], work: Path, root: Pa
               print_passages=False), encoding="utf-8")
     return (f"truth ledger {batch}: {len(paths)} entries, {len(claims)} claims, "
             f"{info['cached_pages']}/{info['cited_pages']} cited pages cached "
-            f"-> work/{run_id}/truth-{batch}.ledger.yaml")
+            f"-> work/{run_id}/truth-{batch}.ledger.yaml\n"
+            f"  settled: {len(settled)} read ok by an audit and another fire on the same text and page, "
+            f"{len(settled) - sampled} left out, {sampled} sampled -> {settled_name}\n"
+            f"  kept: " + ", ".join(f"{k} {n}" for k, n in sorted(kept.items(), key=lambda kv: -kv[1]))
+            + (f"\n  {fixes} marked `why: unread-fix`: written after a fire's last verifier pass, read by nobody"
+               if fixes else ""))
 
 
 REUSE_MAX = 7   # one passage on more `ok` rows than this is a page note
@@ -353,6 +654,11 @@ def truth_coverage(work: Path, batch: str) -> tuple[int, str]:
              f"{len(missing)} missing" + (f"; {len(extra)} rows name no ledger claim (a typo in the id?)"
                                           if extra else "")
              + (f"; {len(hygiene)} row problem(s)" if hygiene else "")]
+    sample = _why_ids(ledger_path, "settled-sample")
+    if sample and answered:
+        verdicts = {r["claim_id"]: r.get("verdict") for r in _verdict_rows(rows_path)}
+        lines.append(f"  settled sample: {len(sample & set(verdicts))}/{len(sample)} read, "
+                     f"{sum(1 for i in sample if verdicts.get(i) not in (None, 'ok', 'unreadable'))} defect(s)")
     lines += [f"  missing {cid}" for cid in missing[:40]]
     lines += [f"  unknown {cid}" for cid in extra[:10]]
     lines += [f"  rows: {h}" for h in hygiene]
@@ -409,6 +715,107 @@ def registry_claims(fire: dict[str, list], base: str | None, root: Path = ROOT) 
             if bound:
                 add(bound, f"registry {key} {r.get('type')} {r.get('to')}", note)
     return out
+
+
+# A change line the threat model tool writes by itself states nothing about the world.
+_TOOL_CHANGE_RE = re.compile(r"^(?:Created from the sources it cites\.|Now \w+ by its date\.|Answer: [^.]*\.|Revised [a-z_, ]+:)\s*")
+
+
+def threat_records_of(run_id: str, root: Path = ROOT) -> list[dict]:
+    """The threat model records this run created, changed or answered."""
+    if not (root / "threat-model").is_dir():
+        return []
+    rows = lambda r: [x for k in ("answers", "changes") for x in r.get(k) or [] if isinstance(x, dict)]  # noqa: E731
+    return [r for r in threat_records.load(root / "threat-model")[0]
+            if str(r.get("created_by") or "") == run_id or any(str(x.get("by") or "") == run_id for x in rows(r))]
+
+
+def _threat_name(rec: dict, root: Path) -> str:
+    return rec["_path"].relative_to(root).with_suffix("").as_posix()
+
+
+def _threat_fields(eid: str, rec: dict, gone: dict) -> list[dict]:
+    """Every statement of an agent's record, against the pages and entries it
+    cites. A forecast and an action follow from them, the rest is stated there."""
+    evidence = [str(s["url"]) for s in rec.get("sources") or [] if isinstance(s, dict) and s.get("url")]
+    evidence += [f"entries/{i}.md" for i in threat_records.standing(rec.get("evidence"), gone)]
+    # the record's sources[] stand for the citations its text does not repeat
+    out = [c if c["urls"] else {**c, "urls": evidence, "kind": "cited" if evidence else c["kind"]}
+           for c in _prose_claims(eid, "body", rec.get("body") or "")]
+
+    def add(surface: str, value, kind: str = "cited"):
+        for text in _SENT_RE.split(_flat(value)) if surface != "matches" else [value]:
+            if text.strip():
+                out.append(_threat_claim(eid, surface, text, _LINK_RE.findall(text) or evidence, kind))
+
+    add("title", rec.get("title"))
+    if rec.get("starts") or rec.get("ends"):
+        add("dates", f"{rec.get('starts')} to {rec.get('ends')}")
+    for key in ("why", "impact", "motive", "actor_class"):
+        add(key, rec.get(key))
+    for key in ("hypotheses", "actions"):
+        for i, item in enumerate(rec.get(key) or []):
+            add(f"{key}[{i}]", item, "derived")
+    matches = {k: rec[k] for k in ("actors", "vectors", "techniques", "product_classes", "regions", "tags", "services", "suppliers",
+                                   "watch_terms") if rec.get(k)}
+    if matches:
+        add("matches", json.dumps(matches, ensure_ascii=False, sort_keys=True), "derived")
+    return out
+
+
+def _threat_claim(eid: str, surface: str, text: str, urls: list[str], kind: str) -> dict:
+    t = _plain(text).strip()
+    return {"claim_id": _cid(eid, surface, t), "entry": eid, "surface": surface, "kind": kind, "text": t, "urls": list(urls)}
+
+
+def threat_claims(run_id: str, base: str | None, root: Path = ROOT) -> list[dict]:
+    """Every statement this run wrote into the threat model, in the shape of an
+    entry's claims: an agent's record it created or changed (what stood at
+    `base` left out), its answers and its change lines. An operator's own text
+    is no claim of a fire. An answer a later one replaced is not shown as fact
+    and is out. What was searched and each lead's title stand on the page too:
+    the one is a `search-log`, which may state no finding, the other is read
+    against its page."""
+    records = threat_records_of(run_id, root)
+    if not records:
+        return []
+    out: list[dict] = []
+    gone = threat_records.folded(cm.collect_entries(root / "entries", root))
+    for rec in records:
+        eid = _threat_name(rec, root)
+        if rec["origin"] == "agent":
+            mine, old = _threat_fields(eid, rec, gone), None
+            if base:
+                got = subprocess.run(["git", "show", f"{base}:{eid}.md"], cwd=root, capture_output=True, text=True, check=False)
+                try:
+                    old = threat_records.parse(got.stdout) if got.returncode == 0 else None
+                except (cm.YamlSubsetError, ValueError, TypeError):
+                    old = None
+            was = {(c["claim_id"], tuple(c["urls"])) for c in _threat_fields(eid, old, gone)} if old else set()
+            out += [c for c in mine if (c["claim_id"], tuple(c["urls"])) not in was]
+        stands = threat_records.current_answer(rec)
+        for i, a in enumerate(rec.get("answers") or []):
+            if (a is not stands and a.get("outcome") != "nothing-found") or str(a.get("by") or "") != run_id:
+                continue
+            if _flat(a.get("searched")):
+                out.append(_threat_claim(eid, f"answers[{i}].searched", _flat(a["searched"]), [], "search-log"))
+            out += [_threat_claim(eid, f"answers[{i}].leads[{j}]", _flat(lead.get("title")), [str(lead.get("url"))], "cited")
+                    for j, lead in enumerate(a.get("leads") or []) if isinstance(lead, dict) and _flat(lead.get("title"))]
+            urls = [f"entries/{e}.md" for e in threat_records.standing(a.get("entries"), gone)]
+            out += [_threat_claim(eid, f"answers[{i}].summary", s, urls, "cited")
+                    for s in _SENT_RE.split(_flat(a.get("summary"))) if s.strip()]
+        for i, c in enumerate(rec.get("changes") or []):
+            text = _TOOL_CHANGE_RE.sub("", _flat(c.get("summary"))) if str(c.get("by") or "") == run_id else ""
+            if text:
+                named = [f"entries/{e}.md" for e in threat_records.standing(re.findall(r"\b\d{4}-\d{2}-\d{2}/[a-z0-9][a-z0-9-]*", threat_records.URL_RE.sub(" ", text)), gone)]
+                urls = [u.rstrip(".,;)") for u in threat_records.URL_RE.findall(text)] + named
+                out.append(_threat_claim(eid, f"changes[{i}]", text, list(dict.fromkeys(urls)), "record-summary"))
+    return out
+
+
+def _local(url: str, root: Path = ROOT) -> Path | None:
+    """The entry file a threat model claim rests on, None for a page."""
+    return root / url if url.startswith("entries/") and (root / url).is_file() else None
 
 
 def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]:
@@ -468,6 +875,7 @@ def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]
         for r in recs:
             claims += _record_claim(e["id"], r, sections)
     claims += registry_claims(fire, base, root)
+    claims += threat_claims(run_id, base, root)
     seen = set()
     unique = []
     for c in claims:
@@ -540,6 +948,8 @@ def tags(text: str) -> list[str]:
 def _cache_file(url: str, run_id: str, root: Path = ROOT) -> str | None:
     """The repo-relative path of the run's cached body for `url`, the file a
     verifier greps (v4.42: printed in the scope so no pass looks it up)."""
+    if _local(url, root):
+        return url
     key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
     base = root / "work" / run_id / "quote-bodies"
     sized = [(mode, path, path.stat().st_size) for mode in _CACHE_MODES
@@ -650,6 +1060,9 @@ def _cache_text(url: str, run_id: str, root: Path = ROOT) -> str | None:
 def _cache_texts(url: str, run_id: str, root: Path = ROOT):
     """Every readable cached copy of `url`, in `_CACHE_MODES` order (v4.90: an
     absence claim's mentions are counted in the raw page too)."""
+    if _local(url, root):
+        yield _local(url, root).read_text(encoding="utf-8", errors="replace")
+        return
     key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
     base = root / "work" / run_id / "quote-bodies"
     for mode in _CACHE_MODES:
@@ -1411,7 +1824,9 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
                 continue
             # a fix-check reads the fix and what restates it, not the whole
             # surface (a body is one surface: 15 of 19 claims of the 23:29Z fire)
-            restates = c["entry"] in touched_entries and c["surface"] in restating
+            # a threat model claim restates the entries it rests on
+            restates = c["entry"] in touched_entries and c["surface"] in restating or any(
+                u.startswith("entries/") and u[8:-3] in touched_entries for u in c["urls"])
             same_surface = (c["entry"], c["surface"]) in touched and role != "fix-check"
             swept = role != "fix-check" and any(_in_class(c, cls) for cls in defect_classes)
             if not (restates or same_surface or swept):
@@ -1453,7 +1868,7 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
     reread: dict[str, bool] = {}
 
     def living(u: str) -> bool:
-        if not LIVING_RE.search(u):
+        if u.startswith("entries/") or not LIVING_RE.search(u):
             return False
         if u not in reread:
             reread[u] = reread_this_fire(u, run_id, began, root)
@@ -1490,7 +1905,12 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
         bound = revision_bound(c["text"], [page_cache[u] or "" for u in c["urls"][:2]])
         if bound:
             c["revision_bound"] = True
-        for u in c["urls"][:2]:
+        shown = c["urls"][:2]
+        if c["entry"].startswith("threat-model/") and len(c["urls"]) > 2:
+            # a record rests on all its sources: show the two that come closest
+            shown = [u for _, u in sorted(((max((s for s, _ in scored_passages(c["text"], page_cache[u] or "")), default=0), u)
+                                           for u in c["urls"]), key=lambda x: -x[0])[:2]]
+        for u in shown:
             got = passages(c["text"], page_cache[u] or "")
             found += [f"{u} :: {p}" for p in got]
             notes += [f"{u} :: {n}" for n in revision_notes(c["text"], page_cache[u] or "", got,
@@ -1548,7 +1968,7 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
     # test: `any` stops at a claim's first fresh page, and a page reached only
     # through an uncited claim's passage is never tested (v4.86)
     for u in page_cache:
-        if u not in reread and LIVING_RE.search(u):
+        if u not in reread and not u.startswith("entries/") and LIVING_RE.search(u):
             reread[u] = reread_this_fire(u, run_id, began, root)
     info["bodies"] = {u: f for u in sorted(page_cache) if page_cache[u]
                       and (f := _cache_file(u, run_id, root))}
@@ -1803,7 +2223,7 @@ def _pages_block(claims: list[dict], bodies: dict, reread: set[str] | None = Non
     for u in order:
         cached = bodies.get(u)
         body, _, rest = (cached or "").partition("  # also ")
-        live = LIVING_RE.search(u) and u not in (reread or set())
+        live = not u.startswith("entries/") and LIVING_RE.search(u) and u not in (reread or set())
         fields = [f"fetch: {'fresh' if live or not cached else 'cache'}",
                   f"body: {body.strip() or 'null'}"]
         if rest.strip():
@@ -1981,7 +2401,7 @@ def delta_lines(findings: list[dict], entries: set[str] | None, universe: set[st
 def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str] | None,
                new: list[str], updated: dict[str, list[dict]], gate: list[str],
                deltas: list[str] | None = None, notes: str | None = None,
-               note_changes: list[str] | None = None) -> str:
+               note_changes: list[str] | None = None, records: list[str] | None = None) -> str:
     """The verifier brief cti-run.md Phase 5.7 § Spawn asks for, from disk.
     `notes` (v4.50, `--notes-file`) fills `## Notes from the main agent`, so
     the main agent never reads the brief back to append them. `note_changes`
@@ -2012,12 +2432,12 @@ def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str]
         # and ran the whole-run checks for 11 claims: 27 calls, more than the
         # first pass spent on 39.
         held = mine_new + list(mine_upd)
-        if held:
+        if held or records:
             lines.append("- Entries holding a changed claim. Read no review file: the scope file carries each "
                          "changed claim with its passages and the deltas say what each fix did. Open an entry "
                          "only for the context a claim needs (the section a record summary must match, the "
                          "sentence around a changed clause), with `grep -n` or a ranged Read:")
-            lines += [f"  - entries/{i}.md" for i in held]
+            lines += [f"  - entries/{i}.md" for i in held] + [f"  - {i}.md" for i in records or []]
         lines.append(f"- Run record: runs/{date}/{run_id}.md is yours only where a fix moved a fact its notes "
                      "state (a code, count, version or field a remediated finding changed). No whole-run "
                      "checks (19, 20) in a fix-check.")
@@ -2039,6 +2459,10 @@ def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str]
                              + (f", fields {', '.join(str(f) for f in r.get('fields') or [])}"
                                 if r.get("fields") else "") for r in recs)
             lines.append(f"  - entries/{i}.md ({desc})")
+    if records and role != "fix-check":
+        lines.append("- Threat model records this fire wrote (check only the scope's claims, each against the page or the "
+                     "entry file its `urls` name. An operator's own text is context, never a finding):")
+        lines += [f"  - {i}.md" for i in records]
     if role == "fix-check":
         pass
     elif role == "post-fix" and shard_tag in ("", ".s1") and note_changes is not None:
@@ -2109,6 +2533,13 @@ def write_briefs(run_id: str, n: int, role: str, work: Path, parts: list[list[di
     out = []
     targets = [("", scope_entries)] if parts is None else [
         (f".s{i}", {c["entry"] for c in part}) for i, part in enumerate(parts, 1)]
+
+    def records(tag: str) -> list[str]:
+        """The threat model records whose claims this pass's scope holds. One a
+        fire only swept has none."""
+        scope = work / f"scope.iter{n}{tag}.yaml"
+        text = scope.read_text(encoding="utf-8") if scope.is_file() else ""
+        return sorted(set(re.findall(r"^    entry: (threat-model/\S+)$", text, re.M)))
     prior = prior_findings(work, n - 1) if role in ("post-fix", "fix-check") and n > 1 else []
     universe = set(new) | set(updated) | {e for _, ents in targets if ents for e in ents}
     changes = changed_note_lines(work, n, record_note_lines(run_id, root)) \
@@ -2121,7 +2552,8 @@ def write_briefs(run_id: str, n: int, role: str, work: Path, parts: list[list[di
         owner = tag in ("", ".s1")
         path.write_text(brief_text(run_id, n, role, tag, ents, new, updated, gate,
                                    delta_lines(prior, ents, universe, owner), notes,
-                                   changes if owner else None),
+                                   changes if owner else None,
+                                   records(tag)),
                         encoding="utf-8")
         out.append(f"{path.name} written")
     # A brief written for another layout names a scope file this pass does not
@@ -2193,7 +2625,7 @@ def locate(entry: str, text: str, root: Path = ROOT, anchor: str = "") -> str:
     finding's text before every fix round, 209 grep and 146 sed calls)."""
     if entry.endswith(".md"):
         path = root / entry
-    elif entry.split("/", 1)[0] in ("runs", "docs", "retros", "entries"):
+    elif entry.split("/", 1)[0] in ("runs", "docs", "retros", "entries", "threat-model"):
         # v4.150: a run record named without its suffix (2026-12-21 fire)
         path = root / f"{entry}.md"
     else:
@@ -2333,15 +2765,22 @@ def main(argv=None) -> int:
                     help="print iteration N's verdict and model lines, claim coverage and every finding "
                          "(numbered as ingest numbers them), then exit (v4.50)")
     ap.add_argument("--truth", nargs="+", metavar=("BATCH", "ENTRY"),
-                    help="v4.94: write the whole-entry ledger of audit truth pass BATCH (TA, TB, ...) "
-                         "over the ENTRY files that follow it")
+                    help="v4.94: write the ledger of audit truth pass BATCH (TA, TB, ...) over the ENTRY "
+                         "files that follow it, without the claims an audit and another fire read ok on "
+                         "the same text and page (v4.158, listed in truth-BATCH.settled.yaml)")
     ap.add_argument("--truth-coverage", metavar="BATCH",
                     help="v4.94: check truth-BATCH.claims.yaml answers every claim of truth-BATCH.ledger.yaml")
+    ap.add_argument("--settled-rate", action="store_true",
+                    help="v4.158: the defect rate of the settled claims the truth passes sampled, per audit "
+                         "and in all (no other claim of theirs was read)")
     ap.add_argument("--base", metavar="REF",
                     help="on updated entries keep only claims changed since git REF "
                          "(default: work/<run-id>/base.sha, written in Phase 0)")
     args = ap.parse_args(argv)
     work = ROOT / "work" / args.run_id
+    if args.settled_rate:
+        print(settled_rate())
+        return 0
     if not args.sheet:
         work.mkdir(parents=True, exist_ok=True)
     base = args.base

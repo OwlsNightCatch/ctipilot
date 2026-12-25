@@ -142,6 +142,37 @@ def test_a_fire_without_a_hedge_list_says_nothing_about_it():
         assert "hedges" not in fr.render([fr.review(RUN, root)])
 
 
+def test_latency_and_dropped_first_over_the_new_high_entries():
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+
+        def entry(day, slug, event, found, priority="high", cve=None):
+            p = root / "entries" / day / f"{slug}.md"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(f"---\ntitle: {slug}\nevent_date: {event}\ndiscovered_at: {found}\n"
+                         f"run_id: {found[:13]}{found[14:16]}Z-intel\npriority: {priority}\n"
+                         + (f"cves:\n  - id: {cve}\n" if cve else "") + "---\nText.\n", encoding="utf-8")
+        entry("2026-12-25", "old", "2026-12-01", "2026-12-25T04:00:00Z")
+        entry("2026-12-26", "a", "2026-12-26", "2026-12-26T04:00:00Z", cve="CVE-2026-1001")
+        entry("2026-12-27", "b", "2026-12-26", "2026-12-27T04:00:00Z", "critical")
+        entry("2026-12-28", "c", "2026-12-26", "2026-12-28T04:00:00Z", cve="CVE-2026-10015")
+        entry("2026-12-28", "n", "2026-12-01", "2026-12-28T04:00:00Z", "notable")
+        entry("2026-12-28", "nodate", "null", "2026-12-28T04:00:00Z")
+        for day, text in (("2026-12-20", "- borderline-drop: Foo CVE-2026-1001 \u2014 no exploitation. Reopen on one.\n"),
+                          ("2026-12-28", "- borderline-drop: Bar CVE-2026-10015 \u2014 same fire.\n")):
+            (root / "runs" / day).mkdir(parents=True)
+            (root / "runs" / day / f"{day}T0400Z-intel.md").write_text(text, encoding="utf-8")
+        got = fr.outcomes("2026-12-26", root)
+        assert got["entries"] == 4 and got["median_hours"] == 28.0, got
+        assert [(h, e) for h, e in got["slowest"]] == [(52, "2026-12-28/c"), (28, "2026-12-27/b"), (4, "2026-12-26/a")], got
+        assert got["dropped"] == [("2026-12-26/a", "CVE-2026-1001", "2026-12-20T0400Z-intel",
+                                   "no exploitation. Reopen on one.")], got
+        text = fr.render_outcomes(got)
+        assert "median 28.0 h from event_date to discovered_at over 3 of 4 new critical and high entries" in text, text
+        assert "1 of 4 were dropped by an earlier fire first" in text and "2026-12-20T0400Z-intel" in text, text
+        assert "no new critical or high entry" in fr.render_outcomes(fr.outcomes("2027-01-01", root))
+
+
 def test_no_fire_in_the_window():
     with tempfile.TemporaryDirectory() as d:
         assert fr.fires("2026-12-26", Path(d)) == [] if (Path(d) / "work").mkdir() is None else False

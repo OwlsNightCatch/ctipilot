@@ -506,14 +506,14 @@ def check_state_json_valid() -> dict[str, Any]:
         except json.JSONDecodeError as e:
             fail("json-parse", f"{rel}: {e}")
             parsed[p.name] = None
-    check_threat_map_state(STATE_DIR / "threat_map.json")
+    check_threat_model_state(STATE_DIR / "threat_model.json")
     return parsed
 
 
-def check_threat_map_state(path: Path) -> None:
-    """The weekly audit's threat map snapshots and pins (tools/threat_map.py),
+def check_threat_model_state(path: Path) -> None:
+    """The weekly audit's threat model snapshots and pins (tools/threat_model.py),
     absent until the first audit writes them. A file no reader can load FAILs.
-    The map itself is built from the entries and never read from here."""
+    The landscape itself is built from the entries and never read from here."""
     if not path.is_file():
         return
     text = path.read_text(encoding="utf-8")
@@ -526,18 +526,142 @@ def check_threat_map_state(path: Path) -> None:
             for k in ("kind", "key", "reason", "since", "until", "run_id"):
                 assert isinstance(pin[k], str), f"a pin whose {k} is no text"
     except (ValueError, KeyError, TypeError, AssertionError) as exc:
-        fail("threat-map-state", f"state/threat_map.json does not load ({type(exc).__name__}: {exc}): "
-                                 "restore it from git and write it with tools/threat_map.py only")
+        fail("threat-model-state", f"state/threat_model.json does not load ({type(exc).__name__}: {exc}): "
+                                 "restore it from git and write it with tools/threat_model.py only")
         return
     try:
-        import threat_map  # noqa: PLC0415
-        canonical = threat_map.dump_state(doc) == text
+        import threat_model  # noqa: PLC0415
+        canonical = threat_model.dump_state(doc) == text
     except Exception:  # noqa: BLE001 (the tool's own tests cover the tool)
         canonical = True
     if not canonical:
-        warn("threat-map-state", "state/threat_map.json was edited by hand: write it with tools/threat_map.py")
+        warn("threat-model-state", "state/threat_model.json was edited by hand: write it with tools/threat_model.py")
     else:
-        ok("threat-map-state", f"{len(doc['snapshots'])} snapshot(s), {len(doc['pins'])} pin(s)")
+        ok("threat-model-state", f"{len(doc['snapshots'])} snapshot(s), {len(doc['pins'])} pin(s)")
+
+
+def _git_out(*args: str) -> str | None:
+    try:
+        got = subprocess.run(["git", *args], capture_output=True, text=True, cwd=ROOT, timeout=15)
+    except Exception:  # noqa: BLE001 (no git, no comparison)
+        return None
+    return got.stdout if got.returncode == 0 else None
+
+
+def _fire_refs(run_id: str) -> list[str]:
+    """The commits a fire's own work is measured against, so that a commit in
+    the middle of a run hides nothing: its start (`work/<run-id>/base.sha`) and
+    the point where the branch meets the main branch, which a merge of what
+    another run or the operator put on main moves. The later of the two
+    counts, both when neither contains the other."""
+    f = WORK_DIR / run_id / "base.sha"
+    base = (_git_out("rev-parse", "--verify", "-q", f"{f.read_text(encoding='utf-8').strip()}^{{commit}}") or "").strip() \
+        if f.is_file() else ""
+    main = (_git_out("merge-base", "HEAD", f"origin/{_main_branch()}") or "").strip()
+    if base and main:
+        if _git_out("merge-base", "--is-ancestor", base, main) is not None:
+            return [main]
+        if _git_out("merge-base", "--is-ancestor", main, base) is not None:
+            return [base]
+    return [r for r in (base, main) if r] or ["HEAD"]
+
+
+def _fire_record_changes(run_id: str) -> tuple[dict[str, str], set[str]]:
+    """What a fire did by hand to the records of threat-model/: {file name:
+    what is wrong}, and the names of all files it changed. A new record must
+    say `origin: agent` and name this run, because a file without them counts
+    as the operator's, steers every later fire and may be changed by none."""
+    import threat_records as tr  # noqa: PLC0415
+    refs = [(r, names.splitlines()) for r in _fire_refs(run_id)
+            if (names := _git_out("ls-tree", "-r", "--name-only", r, "--", tr.DIR.name)) is not None]
+    files = {f"{tr.DIR.name}/{p.relative_to(tr.DIR).as_posix()}" for p in tr.DIR.glob("*/*.md")}
+    files |= {n for _, names in refs for n in names if n.count("/") == 2 and n.endswith(".md")}
+    wrong: dict[str, str] = {}
+    changed: set[str] = set()
+    for name in sorted(files) if refs else []:
+        path = tr.DIR.parent / name
+        new = path.read_text(encoding="utf-8") if path.is_file() else None
+        verdicts = []
+        for ref, names in refs:
+            old = _git_out("show", f"{ref}:{name}") if name in names else None
+            if old == new:
+                verdicts = None
+                break
+            try:
+                if old is None:
+                    rec = tr.parse(new)
+                    mine = rec["origin"] == "agent" and str(rec.get("created_by") or "") == run_id
+                    verdicts.append(None if mine else f"a new record of a run says `origin: agent` and "
+                                                      f"`created_by: {run_id}`, only the operator writes others")
+                else:
+                    verdicts.append(tr.tampered(old, new))
+            except Exception:  # noqa: BLE001 (a file that does not parse is reported by its form)
+                verdicts.append(None)
+        if verdicts is None:
+            continue
+        changed.add(path.name)
+        if all(verdicts):
+            wrong[path.name] = verdicts[0]
+    return wrong, changed
+
+
+def check_threat_model_records(run_id: str | None) -> None:
+    """The records under threat-model/ hold their form, point at entries, keys
+    and ids that exist, and an operator's record only gained what a tool may
+    append. Given a run id, a defect in a file this fire wrote FAILs. A broken
+    file it did not touch WARNs: an operator's typo on the main branch must
+    never cost a fire its run record. `review_by` reminders are the audit's
+    (`threat_model.py review`) and count for nothing here."""
+    try:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import threat_model  # noqa: PLC0415
+        errors, reminders = threat_model.record_problems()
+        wrong, changed = _fire_record_changes(run_id) if run_id else ({}, set())
+    except Exception as exc:  # noqa: BLE001 (a crash in the gate must never be how a fire dies)
+        warn("threat-model-records", f"the records could not be checked ({type(exc).__name__}: {exc})")
+        return
+    for line in [*errors, *(f"{name}: {why}" for name, why in wrong.items())]:
+        name = line.split(": ", 1)[0].rsplit("/", 1)[-1]
+        if not run_id or name in changed:
+            fail("threat-model-records", f"{line}. A run writes records with tools/threat_model.py only")
+        else:
+            warn("threat-model-records", f"{line}. This fire did not write the file: leave an operator's "
+                                         "record as it is, name it in the notes and accept the warning")
+    if not errors and not wrong:
+        ok("threat-model-records", "every record is sound"
+           + (f", {len(reminders)} reminder(s) for `threat_model.py review`" if reminders else ""))
+
+
+def _threat_record_ids() -> set[str]:
+    sys.path.insert(0, str(ROOT / "tools"))
+    import threat_records  # noqa: PLC0415
+    return {str(r.get("id")) for r in threat_records.load()[0]}
+
+
+def check_entry_requirements(run_entries: list[dict], run_id: str) -> None:
+    """`requirements` on an entry this fire wrote or changed names records of
+    the threat model that exist. An id the entry carried before this fire
+    stays: its record may have been deleted since."""
+    named = [e for e in run_entries if e.get("requirements")]
+    known = _threat_record_ids() if named else set()
+    bad = 0
+    for e in named:
+        ids = e["requirements"]
+        if not isinstance(ids, list):
+            bad += 1
+            fail("entry-requirements", f"{e['id']}: requirements {ids!r} is no list of record ids")
+            continue
+        loose = [str(i) for i in ids if str(i) not in known]
+        if loose:
+            before = [_committed_entry(e["id"], ref) for ref in _fire_refs(run_id)]
+            carried = {str(x) for b in before if b for x in b[0].get("requirements") or []}
+            loose = [i for i in loose if i not in carried]
+        if loose:
+            bad += 1
+            fail("entry-requirements", f"{e['id']}: requirements names no record of threat-model/: {', '.join(loose)}")
+    if not bad:
+        ok("entry-requirements", f"{len(named)} entr{'y names' if len(named) == 1 else 'ies name'} a threat model record, "
+                                 "every one exists")
 
 
 def check_taxonomy_loadable() -> dict[str, set]:
@@ -1255,6 +1379,13 @@ def check_verification_confirmation(run: dict[str, Any], pre_verify: bool = Fals
            f"on {ia or '?'} + {ib or '?'}")
 
 
+def _main_branch() -> str:
+    """`deployment.main_branch`, `main` unless the deployment names another."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import compose_prompts  # noqa: PLC0415
+    return compose_prompts.deployment()["main_branch"]
+
+
 def check_prompt_version(run: dict[str, Any], content_root: Path) -> None:
     """The run record's `prompt_version` must match the most recent
     `## N.M —` heading in prompts/CHANGELOG.md.
@@ -1313,7 +1444,7 @@ def check_prompt_version(run: dict[str, Any], content_root: Path) -> None:
     prompt_edited: bool | None = None
     try:
         proc = subprocess.run(
-            ["git", "diff", "--name-only", "origin/main", "--", "prompts", ".claude/agents"],
+            ["git", "diff", "--name-only", f"origin/{_main_branch()}", "--", "prompts", ".claude/agents"],
             capture_output=True, text=True, cwd=ROOT, timeout=15)
         prompt_edited = bool(proc.stdout.strip()) if proc.returncode == 0 else None
     except Exception:
@@ -1506,8 +1637,8 @@ def check_dedup(run: dict[str, Any], new_entries: list[dict],
     entry — store-wide, any age — unless that entry's id is listed in the
     new entry's `references[]` (the explicit, reviewable statement that this
     is a distinct finding building on the older one); WARN when one of its
-    entity keys appears on an entry from the prior 14 days (resolving
-    merged_into tombstones) — forcing the update-vs-new decision to be
+    entity keys appears on an entry from the prior 14 days, longer after a
+    pause of the fires (resolving merged_into tombstones) — forcing the update-vs-new decision to be
     deliberate, except where both entries carry their own disjoint CVEs and
     share only `product` entities (v4.154). Entries this run UPDATED are
     exempt: the record IS the dedup decision."""
@@ -1518,7 +1649,13 @@ def check_dedup(run: dict[str, Any], new_entries: list[dict],
     except ValueError:
         warn("dedup", f"run date {run_date_s!r} unparseable — dedup window skipped")
         return
-    window_start = (run_date - timedelta(days=14)).isoformat()
+    days = 14
+    started = _parse_iso_utc(run.get("started"))
+    if started:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import cadence  # noqa: PLC0415
+        days = cadence.stretch_days(14, started)  # the window the fire's own index covered
+    window_start = (run_date - timedelta(days=days)).isoformat()
     new_ids = {e["id"] for e in new_entries}
     others = [e for e in all_entries if e["id"] not in new_ids]
     # By last activity, not folder date: an entry updated inside the window is
@@ -1577,7 +1714,7 @@ def check_dedup(run: dict[str, Any], new_entries: list[dict],
     if not (cve_hits or entity_hits):
         ok("dedup",
            f"no undeclared CVE overlap with the {len(others)} other entr{'y' if len(others) == 1 else 'ies'} "
-           f"in the store; no entity overlap with the {len(recent)} in the 14-day window")
+           f"in the store; no entity overlap with the {len(recent)} in the {days}-day window")
 
 
 def check_entry_updates(scope_entries: list[dict], runs_by_id: dict[str, dict],
@@ -6220,10 +6357,10 @@ def _main_words(body: str) -> int:
     return len(re.sub(r"\s+", " ", _MD_LINK_TEXT_RE.sub(r"\1", main)).split())
 
 
-def _committed_entry(entry_id: str) -> tuple[dict, str] | None:
-    """The entry as committed at HEAD (before this fire's working-tree edit), or None."""
+def _committed_entry(entry_id: str, ref: str = "HEAD") -> tuple[dict, str] | None:
+    """The entry as committed at `ref` (HEAD: before this fire's working-tree edit), or None."""
     try:
-        proc = subprocess.run(["git", "show", f"HEAD:entries/{entry_id}.md"], capture_output=True,
+        proc = subprocess.run(["git", "show", f"{ref}:entries/{entry_id}.md"], capture_output=True,
                               text=True, cwd=ROOT, timeout=15)
         return _frontmatter_and_body(proc.stdout) if proc.returncode == 0 else None
     except Exception:
@@ -6473,8 +6610,12 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
 
 _DROP_LINE_RE = re.compile(r"\b(?:borderline-drop|out-of-window):\s*(.+)")
 _SCOPE_REASON_RE = re.compile(r"(?<!of )\bscope:([A-Za-z0-9][A-Za-z0-9_-]*)")  # no space: "out of scope: no ..." is prose
-_MAP_REASON_RE = re.compile(r"\bthreat[- ]map\b|\boff[- ]map\b|"
-                            r"\b(?:not|absent|missing|nowhere)\b[^.;]{0,25}\b(?:the|our) map\b", re.I)
+# "outside OpenSSH's threat model" is a finding's own reason, ours is none
+_MODEL_REASON_RE = re.compile(r"(?<!'s )(?<!\u2019s )(?<!\bits )(?<!\btheir )(?<!\bvendor )(?<!\bproject )"
+                              r"\bthreat[- ](?:map|model)\b|\boff[- ]map\b|"
+                              r"\b(?:not|absent|missing|nowhere)\b[^.;]{0,25}\b(?:the|our) map\b|"
+                              r"\b(?:not (?:on|in|part of)|absent from|missing from|outside(?: of)?) (?:the|our) landscape\b",
+                              re.I)
 _EXPLOITED_TEXT_RE = re.compile(r"^\W*(?:yes|true|confirmed|exploited|claimed by|attempts reported|suspected)\b", re.I)
 
 
@@ -6640,7 +6781,7 @@ def check_drop_reasons(run: dict[str, Any] | None, run_id: str, content_root: Pa
     `scope:<rule-id>` reason names an active rule of the profile's
     `scope_exclusions`, and never covers an item the fire's own findings mark
     critical, or exploited at high severity (the rule's first safeguard). The
-    threat map raises a match and never excludes, so no reason cites it."""
+    threat model raises a match and never excludes, so no reason cites it."""
     v = _prompt_version_tuple((run or {}).get("prompt_version"))
     if v is None or v < REVIEW_2026_12_25_FROM:
         ok("drop-reasons", "pre-v4.157 run, drop-reason checks not yet in force (informational)")
@@ -6651,9 +6792,9 @@ def check_drop_reasons(run: dict[str, Any] | None, run_id: str, content_root: Pa
     for line in lines:
         subject, _, reason = line.partition(" \u2014 ")
         reason = reason or line
-        if _MAP_REASON_RE.search(reason):
-            problems.append(f"{subject[:90]!r} is dropped with the threat map as a reason: absence from "
-                            "the map excludes nothing, give the finding's own reason or restore the item")
+        if _MODEL_REASON_RE.search(reason):
+            problems.append(f"{subject[:90]!r} is dropped with the threat model as a reason: absence from "
+                            "it excludes nothing, give the finding's own reason or restore the item")
         ids = _SCOPE_REASON_RE.findall(reason)
         if not ids:
             continue
@@ -6678,7 +6819,7 @@ def check_drop_reasons(run: dict[str, Any] | None, run_id: str, content_root: Pa
         warn("drop-reasons", m)
     if not problems:
         ok("drop-reasons", f"{len(lines)} logged drop(s), every scope reason an active rule, none rests on "
-                           "the threat map and no unauthenticated critical on a generic phrase")
+                           "the threat model and no unauthenticated critical on a generic phrase")
 
 
 def run_all_checks(entries: list[dict], runs: list[dict], taxonomy: dict,
@@ -6807,6 +6948,8 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
         ok("store-parse", f"{len(entries)} entry file(s) + {len(runs)} run record(s) parse cleanly")
 
     if all_mode:
+        print("\n== store: threat model records ==")
+        check_threat_model_records(None)
         run_all_checks(entries, runs, taxonomy, registry, parsed_state,
                        skip_build_tests=skip_build_tests, content_root=content_root)
         print("\n== store: repeated frontmatter keys ==")
@@ -6847,7 +6990,10 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     print(f"\nrun scope: {run_id} · {len(new_entries)} new entr{'y' if len(new_entries) == 1 else 'ies'}"
           f" · {len(updated_entries)} updated entr{'y' if len(updated_entries) == 1 else 'ies'}\n")
 
-    print("== run record ==")
+    print("== threat model records ==")
+    check_threat_model_records(run_id)
+
+    print("\n== run record ==")
     check_run_record(run, run_id, content_root, pre_verify=pre_verify)
 
     if run is not None:
@@ -6893,12 +7039,13 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
 
     print("\n== entry schema ==")
     check_entry_schema(run_entries, taxonomy, set(registry.keys()))
+    check_entry_requirements(run_entries, run_id)
 
     if run is not None:
         print("\n== entry ↔ run time binding ==")
         check_entry_run_binding(run, new_entries, updated_entries)
 
-        print("\n== cross-run dedup (store-wide CVEs, 14-day entities) ==")
+        print("\n== cross-run dedup (store-wide CVEs, recent entities) ==")
         check_dedup(run, new_entries, entries, entries_by_id, registry)
 
         print("\n== dedup: same-fire CVE twins, primary-source republication ==")
@@ -6908,7 +7055,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
         print("\n== run record: counters, clock and verdict consistency ==")
         check_run_record_integrity(run, enforce=_setup_review_enforced(run))
 
-        print("\n== logged drops: scope rules and the threat map ==")
+        print("\n== logged drops: scope rules and the threat model ==")
         check_drop_reasons(run, run_id, content_root)
 
     print("\n== entry lifecycle — changelog records ==")

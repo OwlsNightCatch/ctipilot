@@ -1,0 +1,56 @@
+# EXAMPLE, not active. Copy to .github/workflows/instance-deploy.yml and adapt.
+# A pull from upstream never touches a workflow named instance-*.
+#
+# Builds the site after every merge and copies it to your own web server.
+# Disable deploy-site.yml, or it publishes to GitHub Pages as well.
+#
+# Secrets: DEPLOY_KEY (private SSH key of a user that may write the webroot only)
+#          DEPLOY_KNOWN_HOSTS (the server's line from known_hosts)
+# Variable: DEPLOY_TARGET (for example deploy@web.example.org:/var/www/cti/)
+# A GitHub runner has to reach the server. For one inside your network use a
+# self-hosted runner, or let the server pull (docs/private-deployment.md).
+name: Deploy the site to our web server
+
+on:
+  push:
+    branches: [main]
+  # The merge workflow pushes with GITHUB_TOKEN, and such a push starts no workflow.
+  workflow_run:
+    workflows: ["Auto-merge claude/* branches to main"]
+    types: [completed]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instance-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    steps:
+      - name: Clone the main branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git clone -q --branch main \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+      - name: Build
+        run: python3 site/build.py
+      - name: Copy
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_TARGET: ${{ vars.DEPLOY_TARGET }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          rsync -a --delete \
+            -e "ssh -i $RUNNER_TEMP/key -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts" \
+            site/_site/ "$DEPLOY_TARGET"

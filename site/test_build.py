@@ -27,6 +27,7 @@ Tests cover:
 
 import copy
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -37,6 +38,29 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = Path(__file__).resolve().parent
+
+if (ROOT / "config" / "instance.yaml").is_file():
+    # A downstream instance has its own branding (docs/private-deployment.md).
+    # The suite tests the build against upstream's names, so it brings them:
+    # the defaults plus one feed slice and one cohort.
+    _brand = tempfile.NamedTemporaryFile("w", suffix=".yaml", encoding="utf-8")
+    _brand.write("""feeds:
+  sector_slices:
+    - filename: "feed-public-sector.xml"
+      title_suffix: "Public sector"
+      description: "Items affecting public-sector environments."
+      sectors:
+        - "public-sector"
+trends:
+  cohorts:
+    - key: "ransomware"
+      title: "Ransomware items / week"
+      match: "any"
+      tags:
+        - "ransomware"
+""")
+    _brand.flush()
+    os.environ["BRANDING_YAML"] = _brand.name
 
 sys.path.insert(0, str(SITE))
 import build  # noqa: E402
@@ -88,6 +112,8 @@ from build import (  # noqa: E402
     update_records_in,
 )
 from build import _live_timeline_html  # noqa: E402
+
+build.MAIN_BRANCH = "main"  # an organization's profile may name another
 
 FAILURES: list[str] = []
 
@@ -2928,7 +2954,7 @@ assert_in("an entry with only an Exposure line still earns an insight card",
           "Only the exposure line here.",
           build.render_entity_intel({"key": "x", "type": "actor", "title": "X"}, [_exp_only], prefix=""))
 
-print("== threat map ==")
+print("== threat model: landscape ==")
 _TM_REG = {
     "actor:testfox": {"key": "actor:testfox", "name": "TestFox", "type": "actor"},
     "tool:foxkit": {"key": "tool:foxkit", "name": "FoxKit", "type": "tool"},
@@ -2950,15 +2976,14 @@ _TM_ENTRIES = [
     _tm_entry("tm-kit2", "2026-06-30", entities=["tool:foxkit"], techniques=["T1078"],
               affected_products=["Microsoft Entra ID"]),
 ]
-# Every value is unique, so one hit anywhere on the site is a leak.
+# `publish` is a key of an older profile. Nothing reads it.
 _TM_SURFACE = {
     "reviewed": "2026-06-11", "publish": False,
     "components": [{"class": "network-edge", "name": "Zebragate", "vendor": "Zebravendor",
                     "exposure": "internet-facing", "criticality": "high", "notes": "zebranotes"}],
     "suppliers": [{"name": "Quokka Hosting", "relationship": "quokkarelation", "criticality": "high"}],
-    "services": [{"name": "llamaportal", "criticality": "high", "depends_on": "identity"}],
+    "services": [{"name": "llamaportal", "criticality": "high", "depends_on": ["identity"]}],
 }
-_TM_SECRETS = ("zebra", "quokka", "llama", "2026-06-11", "internet-facing")
 _TM_STATE = {
     "schema": 1,
     "snapshots": [
@@ -2975,92 +3000,496 @@ _TM_STATE = {
 }
 
 
-def _tm_map(surface=None, state=None):
-    return build.build_threat_map(_TM_ENTRIES, _TM_REG, surface=surface or {}, state=state or {}, lens=_TM_LENS)
+def _tm_map(surface=None, state=None, **kw):
+    return build.build_threat_model(_TM_ENTRIES, _TM_REG, surface=surface or {}, state=state or {}, lens=_TM_LENS, **kw)
 
 
 def _tm_page(payload):
-    return build.render_threat_map_page(payload, {e["id"]: e for e in _TM_ENTRIES}, site_url="https://x.example/",
-                                        cachebust="t", prefix="../", canonical="https://x.example/threat-map/")
+    return build.render_threat_model_page(payload, {e["id"]: e for e in _TM_ENTRIES}, site_url="https://x.example/",
+                                          cachebust="t", prefix="../", canonical="https://x.example/threat-model/",
+                                          registry=_TM_REG)
 
 
 _tm_plain = _tm_map()
 _tm_html = _tm_page(_tm_plain)
-_tm_actor = {r["key"]: r for r in _tm_plain["rows"]["actor"]}
-assert_eq("threat map ranks the store's own actors", sorted(_tm_actor), ["actor:testfox", "tool:foxkit"])
-assert_true("threat map documents itself", _tm_plain["_comment"].startswith("The organization threat map"))
-assert_eq("no state file: no snapshot, no pins", (_tm_plain["snapshot"], _tm_plain["pins"]), (None, []))
-assert_eq("off-map share counts the last 28 days against the map before them",
-          (_tm_plain["off_map"]["actor"], _tm_plain["off_map"]["days"]), ({"off": 3, "entries": 3}, 28))
-assert_eq("empty surface reads as not configured", _tm_plain["surface"], {"configured": False, "published": False})
-for _kind in ("vector", "actor", "technique", "product_class"):
-    assert_in(f"threat map page has the {_kind} table", f'id="{_kind.replace("_", "-")}"', _tm_html)
+_tm_actor = {r["key"]: r for r in _tm_plain["landscape"]["rows"]["actor"]}
+assert_eq("threat model ranks the store's own actors", sorted(_tm_actor), ["actor:testfox", "tool:foxkit"])
+assert_true("threat model documents itself", _tm_plain["_comment"].startswith("The organization's threat model"))
+assert_eq("no state file: no snapshot, no pins", (_tm_plain["landscape"]["snapshot"], _tm_plain["landscape"]["pins"]), (None, []))
+assert_eq("off-map share counts the last 28 days against the lists before them",
+          (_tm_plain["landscape"]["off_map"]["actor"], _tm_plain["landscape"]["off_map"]["days"]), ({"off": 3, "entries": 3}, 28))
+assert_eq("empty surface reads as not configured", _tm_plain["organization"]["surface"],
+          {"configured": False, "items": 0, "reviewed": "", "components": [], "suppliers": [], "services": []})
+for _kind in build.threat_landscape.ROW_KINDS:
+    assert_in(f"threat model page has the {_kind} table", f'id="{_kind.replace("_", "-")}"', _tm_html)
 assert_in("a row links its evidence entry", 'href="../entries/2026-06-28/tm-home/"', _tm_html)
 assert_in("an actor row links its entity page", 'href="../entities/actor%3Atestfox/"', _tm_html)
 assert_in("a technique row links the matrix", 'href="../attack/#T1190"', _tm_html)
 assert_in("the here count stands apart, with the sector share", "2 (1 in sector)", _tm_html)
 assert_in("a row says how many entries state no access vector", "1 of 2 state none", _tm_html)
 assert_in("the page says what it does not know", "1 of 1 public incident ", _tm_html)
-assert_in("the page prints the off-map share", "3 of 3", _tm_html)
-assert_in("the page says it ranks and never filters", "It ranks and never filters", _tm_html)
+assert_in("the page prints the off-map share", "3 of 3 (100 %) new entries", _tm_html)
+assert_in("the page says it ranks and never filters", "ranks and never filters", _tm_html)
 assert_in("the page says nothing is scanned", "Nothing is scanned", _tm_html)
 assert_in("the page says no surface is configured", "No attack surface is configured", _tm_html)
-assert_in("threat map page links the JSON twin", 'href="../data/threat-map.json"', _tm_html)
-assert_in("threat map page marks its nav link active", 'href="../threat-map/" aria-current="page"', _tm_html)
-assert_in("threat map is in the mobile drawer", 'href="../threat-map/"', build._more_menu_links("../", drawer=True))
-assert_in("threat map is a landing pivot", 'href="threat-map/"', _land)
-assert_in("threat map is on the feeds page", "data/threat-map.json",
+assert_in("and how an organization fills it", "<code>attack_surface</code> in <code>config/org-profile.yaml</code>", _tm_html)
+assert_in("the page says what an exclusion is for and where it goes", "<code>scope_exclusions</code> in", _tm_html)
+assert_in("threat model page links the JSON twin", 'href="../data/threat-model.json"', _tm_html)
+assert_in("threat model page marks its nav link active", 'href="../threat-model/" aria-current="page"', _tm_html)
+assert_in("threat model is in the mobile drawer", 'href="../threat-model/"', build._more_menu_links("../", drawer=True))
+assert_in("threat model is a landing pivot", 'href="threat-model/"', _land)
+assert_in("threat model is on the feeds page", "data/threat-model.json",
           build.render_feeds_page(site_url="https://x.example/", cachebust="t", prefix="../",
                                   canonical="https://x.example/feeds/"))
-assert_not_in("threat map page carries no semicolon in its own copy", "; ",
-              re.sub(r"<[^>]+>|&[a-z#0-9]+;", "", _tm_html[_tm_html.index("<h1>Threat map"):_tm_html.index("</main>")]))
+assert_not_in("threat model page carries no semicolon in its own copy", "; ",
+              re.sub(r"<[^>]+>|&[a-z#0-9]+;", "", _tm_html[_tm_html.index("<h1>Threat model"):_tm_html.index("</main>")]))
 
-# publish: false. The map is built without the surface, so not even a rank
-# tells what the organization runs.
-_tm_priv = _tm_map(_TM_SURFACE, _TM_STATE)
-_tm_priv_html = _tm_page(_tm_priv)
-_tm_all = (json.dumps(_tm_priv) + _tm_priv_html).lower()
-assert_eq("a withheld surface reaches neither page nor JSON", [w for w in _TM_SECRETS if w in _tm_all], [])
-assert_eq("a withheld surface moves no rank or weight", _tm_priv["rows"], _tm_plain["rows"])
-assert_eq("the JSON says a surface is configured and withheld", _tm_priv["surface"],
-          {"configured": True, "published": False})
-assert_in("the page says a surface is configured without listing it",
-          "An attack surface is configured and kept private", _tm_priv_html)
-# An audit's snapshot is ranked with the surface, so its ranks would show it.
-assert_eq("a withheld surface hides the snapshot comparison", _tm_priv["snapshot"], None)
-assert_eq("a pin whose reason names the surface loses the reason, the pin stays",
-          [(p["key"], p["reason"]) for p in _tm_priv["pins"]],
-          [("tool:foxkit", "Seen at a peer, 2026-06-29/tm-kit"), ("T1078", None)])
-assert_in("the page says the reason is withheld", "reason withheld", _tm_priv_html)
-
-_tm_pub = _tm_map(dict(_TM_SURFACE, publish=True))
-assert_eq("publish: true shows the surface facts", _tm_pub["surface"],
-          {"configured": True, "published": True, "items": 3, "reviewed": "2026-06-11"})
-assert_in("publish: true names the component that raised a row", "Zebragate", _tm_page(_tm_pub))
+# The page shows everything the organization configured. The control is what
+# goes into the repository and who may read the site, never a filter.
+_tm_full = _tm_map(_TM_SURFACE, _TM_STATE, organization={
+    "name": "Acme", "description": "A city", "interests": ["identity wallets"],
+    "exclusions": [{"id": "no-mainframe", "name": "Mainframes", "match": ["Example Mainframe OS"], "effect": "drop",
+                    "reason": "None in the estate", "added": "2026-06-01", "review_by": "2027-06-01"}]})
+_tm_full_html = _tm_page(_tm_full)
+_tm_org = _tm_full["organization"]
+assert_eq("the JSON holds the whole attack surface", _tm_org["surface"],
+          {"configured": True, "items": 3, **{k: v for k, v in _TM_SURFACE.items() if k != "publish"}})
+assert_eq("and the exclusions with their reasons", _tm_org["exclusions"][0]["reason"], "None in the estate")
+for _w in ("Zebragate", "Zebravendor", "zebranotes", "Quokka Hosting", "quokkarelation", "llamaportal", "2026-06-11",
+           "internet-facing", "high criticality", "Network edge", "Depends on Identity and access", "identity wallets",
+           "<b>Mainframes</b>: no entry", "None in the estate", "Example Mainframe OS"):
+    assert_in(f"the page shows {_w}", _w, _tm_full_html)
+assert_in("a row names the item that raised it", "Zebragate", json.dumps(_tm_full["landscape"]["rows"]))
+assert_eq("the surface moves a weight", _tm_full["landscape"]["rows"] == _tm_plain["landscape"]["rows"], False)
+assert_eq("a pin keeps a reason that names a supplier",
+          [p["reason"] for p in _tm_full["landscape"]["pins"] if p["key"] == "T1078"],
+          ["Quokka Hosting uses it, https://example.com/x"])
 
 _tm_snap = _tm_map(None, _TM_STATE)
-assert_eq("the last snapshot is the one compared", _tm_snap["snapshot"],
+assert_eq("the last snapshot is the one compared", _tm_snap["landscape"]["snapshot"],
           {"run_id": "2026-06-21T0900Z-audit", "as_of": "2026-06-21T04:00:00Z"})
 assert_eq("each row carries its rank in that snapshot",
-          {r["key"]: r["rank_snapshot"] for r in _tm_snap["rows"]["actor"]}, {"tool:foxkit": 1, "actor:testfox": 2})
+          {r["key"]: r["rank_snapshot"] for r in _tm_snap["landscape"]["rows"]["actor"]}, {"tool:foxkit": 1, "actor:testfox": 2})
 _tm_snap_html = _tm_page(_tm_snap)
 assert_in("the page compares with the snapshot", "Since audit 2026-06-21", _tm_snap_html)
 assert_in("the page shows an active pin with its reason", "Seen at a peer", _tm_snap_html)
 assert_in("a pin's entry id links the entry", '<a href="../entries/2026-06-29/tm-kit/">2026-06-29/tm-kit</a>', _tm_snap_html)
 assert_not_in("without a snapshot there is no such column", "Since audit", _tm_html)
 
-import compose_prompts as _cp  # noqa: E402
-_priv_md = (f"# T\n\nBefore.\n\n{_cp.SURFACE_PRIVATE_BEGIN}\n| Zebragate | high |\n{_cp.SURFACE_PRIVATE_END}\n\n"
-            "After.\n")
-_doc_kw = dict(title="T", description="d", prefix="../../../", canonical="https://x.example/about/prompts/cti-run/",
-               site_url="https://x.example/", cachebust="t", src_dir="prompts")
-_priv_html = build.render_static_doc(md_text=_priv_md, **_doc_kw)
-assert_not_in("/about/ drops a private attack surface", "Zebragate", _priv_html)
-assert_true("/about/ keeps the text around it", "Before." in _priv_html and "After." in _priv_html)
-assert_not_in("a missing end marker drops the rest, never prints it", "Zebragate",
-              build.render_static_doc(md_text=_priv_md.replace(_cp.SURFACE_PRIVATE_END, ""), **_doc_kw))
-_plain_md = f"# T\n\nThe marker `{_cp.SURFACE_PRIVATE_BEGIN}` named in a sentence.\n"
-assert_eq("a text without a private block renders unchanged", build._strip_private_surface(_plain_md), _plain_md)
+_tm_hit = _tm_plain["landscape"]["hit_rate"]
+assert_eq("hit rate counts critical, high and home incidents, and the others beside them",
+          (_tm_hit["targets"], _tm_hit["others"], _tm_hit["weeks"]), (1, 2, 4))
+assert_in("the page shows the hit rate with its others share", "Of all other entries it carried 0 of 2 (0 %)", _tm_html)
+assert_in("every row says its confidence", '<th scope="col">Confidence</th>', _tm_html)
+assert_in("the method says what weights a vote",
+          "The home region multiplies a vote by 2, the organization's sector by 1.5", _tm_html)
+
+print("== threat model: records ==")
+# The public example ships none. Every part then says what it is for and how a
+# record gets there.
+for _id, _noun, _dir in (("requirements", "requirement", "requirements"), ("events", "event", "events"),
+                         ("scenarios", "scenario", "scenarios")):
+    _sec = _tm_html[_tm_html.index(f'id="{_id}"'):]
+    _sec = _sec[:_sec.index("</section>")]
+    assert_in(f"without a record, {_id} says so", f"No {_noun} yet.", _sec)
+    assert_in(f"without a record, {_id} says where one goes", f"<code>threat-model/{_dir}/</code>", _sec)
+    assert_in(f"without a record, {_id} links the format", "threat-model/README.md", _sec)
+_tm_none = build.render_threat_model_page(
+    build.build_threat_model([], {}, surface={}, state={}, lens={"home_region": "", "sectors": []}), {},
+    site_url="https://x.example/", cachebust="t", prefix="../", canonical="https://x.example/threat-model/")
+assert_in("an empty store has an empty landscape and still a page", "Nothing is ranked yet.", _tm_none)
+assert_true("and claims no date", "as of" not in _tm_none.lower() and "1970" not in _tm_none and "2000-" not in _tm_none)
+_tm_nil = build.build_threat_model([], {}, surface={}, state={}, lens={"home_region": "", "sectors": []})
+assert_eq("nor does its JSON", (_tm_nil["as_of"], re.findall(r'"(?:19\d\d|2000)-[^"]*"', json.dumps(_tm_nil))), (None, []))
+assert_eq("nor the digest a fire reads", build.threat_landscape.digest(build.threat_landscape.build([], {})),
+          "**Landscape**: no entry is published yet, so nothing is ranked.\n")
+
+_TR_FILES = {
+    "requirements/PIR-001.md": """id: PIR-001
+type: pir
+title: "Remote access"
+priority: high
+created_at: "2026-06-01"
+review_by: "2027-06-01"
+question: "How do attackers get in through remote access?"
+elements:
+  - question: "Which gateway flaws are exploited now?"
+search_terms: ["gateway zero-day"]
+""",
+    "requirements/RFI-2026-001.md": """id: RFI-2026-001
+type: rfi
+title: "FortiGate exposure"
+requester: "Mail operations"
+created_at: "2026-06-20"
+ltiov: "2026-07-15"
+question: "Is FortiGate exploited here?"
+answers:
+  - at: "2026-06-29T04:00:00Z"
+    by: "2026-06-29T0400Z-intel"
+    outcome: partial
+    summary: "TestFox used it."
+    entries: ["2026-05-20/tm-old"]
+    leads:
+      - title: "A page nobody verified"
+        url: "https://lead.example/a"
+""",
+    "requirements/RFI-2026-002.md": """id: RFI-2026-002
+type: rfi
+title: "Numbat question"
+requester: "Numbat office"
+created_at: "2026-06-20"
+ltiov: "2026-07-15"
+question: "Does numbatware run here?"
+publish: false
+""",
+    "requirements/RFI-2026-003.md": """id: RFI-2026-003
+type: rfi
+title: "An old request"
+created_at: "2026-05-01"
+ltiov: "2026-05-15"
+question: "Too late?"
+""",
+    "events/EVT-2026-vote.md": """id: EVT-2026-vote
+type: event
+title: "Federal vote"
+priority: high
+created_at: "2026-06-01"
+starts: "2026-07-05"
+ends: "2026-07-05"
+why: "Voting services are a visible target."
+hypotheses: ["Hacktivists overload websites."]
+actions: ["Test the scrubbing switch."]
+""",
+    "events/EVT-2026-later.md": """id: EVT-2026-later
+type: event
+title: "Later summit"
+created_at: "2026-06-01"
+starts: "2026-11-05"
+ends: "2026-11-07"
+why: "Delegates are phished."
+actions: ["Book the extra shift."]
+""",
+    "events/EVT-2026-gone.md": """id: EVT-2026-gone
+type: event
+title: "Gone fair"
+created_at: "2026-05-01"
+starts: "2026-06-01"
+ends: "2026-06-02"
+why: "Over."
+actions: ["Staff the stand."]
+""",
+    "events/EVT-2026-numbat-move.md": """id: EVT-2026-numbat-move
+type: event
+title: "Numbat move"
+created_at: "2026-06-01"
+starts: "2026-07-01"
+ends: "2026-07-09"
+why: "numbatware moves."
+publish: false
+""",
+    "scenarios/SCN-edge.md": """id: SCN-edge
+type: scenario
+title: "A gateway opens the network"
+created_at: "2026-06-01"
+review_by: "2027-06-01"
+actor_class: "Access brokers"
+actors: ["actor:testfox"]
+vectors: ["T1190"]
+product_classes: ["network-edge"]
+services: ["llamaportal"]
+suppliers: ["Quokka Hosting"]
+impact: "Loss of the network."
+actions: ["Check the gateway version."]
+evidence: ["2026-05-20/tm-old"]
+---
+
+It starts at the **gateway**. See [the entry](../../entries/2026-05-20/tm-old.md).
+""",
+    "scenarios/SCN-names-the-estate.md": """id: SCN-names-the-estate
+type: scenario
+title: "Our Zebragate falls"
+created_at: "2026-06-01"
+review_by: "2027-06-01"
+tags: ["ransomware"]
+impact: "Outage."
+""",
+    "scenarios/SCN-numbat.md": """id: SCN-numbat
+type: scenario
+title: "Numbat scenario"
+created_at: "2026-06-01"
+review_by: "2027-06-01"
+tags: ["ransomware"]
+impact: "numbatloss"
+publish: false
+""",
+    "scenarios/SCN-broken.md": """id: SCN-broken
+type: scenario
+title: "No impact, so not valid"
+""",
+}
+
+
+def _tr_write(root):
+    for _name, _text in _TR_FILES.items():
+        _p = Path(root) / _name
+        _p.parent.mkdir(parents=True, exist_ok=True)
+        _p.write_text("---\n" + _text + ("" if "\n---\n" in _text else "---\n"), encoding="utf-8")
+
+
+import contextlib  # noqa: E402
+import posixpath  # noqa: E402
+import io  # noqa: E402
+with tempfile.TemporaryDirectory() as _td:
+    _tr_write(_td)
+    with contextlib.redirect_stderr(io.StringIO()) as _err:
+        _recs = build.load_threat_records(Path(_td))
+assert_eq("every valid record is loaded, a legacy publish: false changes nothing",
+          sorted(r["id"] for r in _recs), sorted(Path(n).stem for n in _TR_FILES if "broken" not in n))
+assert_in("an invalid record is announced", "SCN-broken.md", _err.getvalue())
+
+_TR_NOW = build.parse_ts("2026-07-01T04:00:00Z")
+_tm_old_entries = _TM_ENTRIES
+_TM_ENTRIES = [dict(e, requirements=["PIR-001"]) if e["slug"] == "tm-kit" else e for e in _TM_ENTRIES]
+_tr = _tm_map(records=_recs, now=_TR_NOW)
+_tr_html = _tm_page(_tr)
+assert_eq("requirements: open requests, standing ones, then the ended",
+          [(r["id"], r["state"]) for r in _tr["requirements"]],
+          [("RFI-2026-001", "open"), ("RFI-2026-002", "open"), ("PIR-001", "active"), ("RFI-2026-003", "expired")])
+assert_eq("a requirement lists the entries that name it or its answers name",
+          [r["entries"] for r in _tr["requirements"]], [["2026-05-20/tm-old"], [], ["2026-06-29/tm-kit"], []])
+assert_eq("events by date, their state from the date",
+          [(r["id"], r["state"], r["live"]) for r in _tr["events"]],
+          [("EVT-2026-gone", "past", False), ("EVT-2026-numbat-move", "running", True), ("EVT-2026-vote", "upcoming", True), ("EVT-2026-later", "upcoming", False)])
+assert_in("a live event shows its actions", "Test the scrubbing switch.", _tr_html)
+assert_in("an event before its lead window shows them too, with the day they apply from",
+          'From <time class="nowrap" datetime="2026-10-22">2026-10-22</time>, when its lead window opens:</p>'
+          '<ul class="tm-list"><li>Book the extra shift.</li>', _tr_html)
+assert_eq("a live event's actions carry no such date", _tr_html.count("when its lead window opens"), 1)
+assert_eq("the JSON holds them with their lead_start",
+          [(r["actions"], r["lead_start"], r["live"]) for r in _tr["events"] if r["id"] == "EVT-2026-later"],
+          [(["Book the extra shift."], "2026-10-22", False)])
+assert_in("an ended event's actions are past tense", "<dt>Was to do</dt><dd><ul class=\"tm-list\"><li>Staff the stand.</li>",
+          _tr_html)
+assert_eq("a record shows whatever a legacy publish key says",
+          [w for w in ("Numbat question", "Numbat office", "Numbat move", "numbatware moves.", "Numbat scenario", "numbatloss",
+                       "Our Zebragate falls") if w not in _tr_html or w not in json.dumps(_tr)], [])
+assert_not_in("the key itself is not exported", '"publish"', json.dumps(_tr))
+assert_in("a scenario names its service and supplier", 'llamaportal</span><span class="echip">Quokka Hosting', _tr_html)
+assert_in("a requirement shows what the agents search for", "Searched for: gateway zero-day", _tr_html)
+assert_in("an answer shows its outcome and summary", "<b>Partly answered</b>", _tr_html)
+assert_in("a lead is a title and a link", '<a href="https://lead.example/a"', _tr_html)
+assert_in("a record has an anchor", 'id="RFI-2026-001"', _tr_html)
+assert_in("a scenario's text renders, its links routed", 'href="../entries/2026-05-20/tm-old/"', _tr_html)
+assert_in("a scenario names its actor", 'href="../entities/actor%3Atestfox/">TestFox</a>', _tr_html)
+assert_in("ended records fold", "1 ended", _tr_html)
+assert_not_in("no part is called empty when it has a record", " yet.</b>", _tr_html)
+assert_eq("a record written after the last fire is read on its own day",
+          build.records_as_of(_recs, build.parse_ts("2026-01-01T00:00:00Z")).strftime("%Y-%m-%d"), "2026-06-29")
+assert_not_in("a threat model action never reaches the brief's action items", "scrubbing",
+              json.dumps(build.build_actions(_TM_ENTRIES, ref_ts=REF_TS, site_url="https://x.example/",
+                                             registry=_TM_REG, prod_aliases={})))
+# An answer that a later one replaced or withdrew is history, never current.
+_RFI_BASE = """---
+id: RFI-2026-004
+type: rfi
+title: "Gateway question"
+created_at: "2026-06-20"
+ltiov: "2026-07-15"
+question: "Was the gateway used?"
+answers:
+  - at: "2026-06-28T04:00:00Z"
+    by: "2026-06-28T0400Z-intel"
+    outcome: answered
+    summary: "WRONGCLAIM about it."
+    entries: ["2026-05-20/tm-old"]
+  - at: "2026-06-30T04:00:00Z"
+    by: "2026-06-30T0400Z-intel"
+    outcome: %s
+    supersedes: "2026-06-28T04:00:00Z"
+    %s
+changes:
+  - at: "2026-06-28T04:00:00Z"
+    by: "2026-06-28T0400Z-intel"
+    summary: "Answer: answered from 1 entry."
+  - at: "2026-06-30T04:00:00Z"
+    by: "2026-06-30T0400Z-intel"
+    summary: "Answer: %s, replaces the one of 2026-06-28T04:00:00Z. The entry names another gateway."
+---
+"""
+_RFI_NEW = _RFI_BASE % ("answered", 'summary: "RIGHTCLAIM about it."\n    entries: ["2026-06-28/tm-home"]', "answered from 1 entry")
+_RFI_OUT = _RFI_BASE % ("nothing-found", 'searched: "vendor pages"', "nothing-found")
+
+
+def _rfi_page(text):
+    with tempfile.TemporaryDirectory() as _d:
+        (Path(_d) / "requirements").mkdir()
+        (Path(_d) / "requirements" / "RFI-2026-004.md").write_text(text, encoding="utf-8")
+        _p = _tm_map(records=build.load_threat_records(Path(_d)), now=_TR_NOW)
+    _h = _tm_page(_p)
+    _h = _h[_h.index('id="RFI-2026-004"'):]
+    _h = _h[:_h.index("</article>")]
+    return _p["requirements"][0], _h[:_h.index("<details")], _h[_h.index("<details"):]
+
+
+_row, _now_html, _hist = _rfi_page(_RFI_NEW)
+assert_eq("the JSON gives the standing answer as the answer",
+          (_row["answer"]["summary"], _row["state"], _row["entries"]), ("RIGHTCLAIM about it.", "answered", ["2026-06-28/tm-home"]))
+assert_eq("a replaced answer is history, with its day and reason",
+          [(a["summary"], a["replaced_at"], a["withdrawn"], a["reason"]) for a in _row["replaced_answers"]],
+          [("WRONGCLAIM about it.", "2026-06-30T04:00:00Z", False, "The entry names another gateway.")])
+assert_not_in("no field offers the answers unmarked", "answers", _row)
+assert_true("the page shows the standing answer and not the replaced one",
+            "RIGHTCLAIM" in _now_html and "WRONGCLAIM" not in _now_html and "tm-old" not in _now_html)
+assert_true("its history marks the replaced one", re.search(
+    r"<b>Replaced on .*?2026-06-30</time></b>, because: The entry names another gateway\..*?<s>WRONGCLAIM about it\.</s>", _hist))
+_row, _now_html, _hist = _rfi_page(_RFI_OUT)
+assert_eq("a withdrawn answer leaves the request open, without an answer or an entry",
+          (_row["answer"], _row["state"], _row["live"], _row["entries"]), (None, "open", True, []))
+assert_true("the page then says nothing was found", "<b>Nothing found</b>" in _now_html and "WRONGCLAIM" not in _now_html
+            and "Answered" not in _now_html)
+assert_true("and its history marks the withdrawal", "<b>Withdrawn on" in _hist and _row["replaced_answers"][0]["withdrawn"])
+
+# tm-old is folded into tm-kit: the records still name the removed id.
+_fold = [dict(e, updates=[{"at": "2026-06-30T04:00:00Z", "run_id": "x", "type": "improvement", "internal": True,
+                           "summary": "Folded.", "fields": ["updates"], "merged_from": ["2026-05-20/tm-old"]}])
+         if e["slug"] == "tm-kit" else e for e in _TM_ENTRIES if e["slug"] != "tm-old"]
+_fold = build.shown_threat_records(_recs, _fold, _TR_NOW)
+assert_eq("a scenario's folded case is its survivor",
+          [r["evidence"] for r in _fold["scenarios"] if r["id"] == "SCN-edge"], [["2026-06-29/tm-kit"]])
+_rfi = [r for r in _fold["requirements"] if r["id"] == "RFI-2026-001"][0]
+assert_eq("so is an answer's", (_rfi["entries"], "tm-old" in json.dumps(_rfi)), (["2026-06-29/tm-kit"], False))
+_TM_ENTRIES = _tm_old_entries
+
+_rq_kw = dict(entries_by_id=by_id, registry={}, runs_by_id={}, day_pages=set(), site_url="https://x.example/",
+              cachebust="t", prefix="../../../", canonical="https://x.example/entries/2026-07-03/coolify-rce/")
+_rq = render_entry_page(E_CRIT, requirements=[r for r in _recs if r["id"] == "PIR-001"], **_rq_kw)
+assert_in("an entry page shows the requirement it answers", 'href="../../../threat-model/#PIR-001"', _rq)
+assert_in("an id without a record still shows", ">RFI-2026-009</span>",
+          render_entry_page(E_CRIT, requirements=[{"id": "RFI-2026-009"}], **_rq_kw))
+assert_not_in("an entry that answers none has no such group", ">Answers</h3>", render_entry_page(E_CRIT, **_rq_kw))
+_rq_tax = content_model.parse_taxonomy()
+assert_eq("requirement ids validate", [content_model.validate_entry(dict(E_CRIT, requirements=v), _rq_tax) for v in
+                                       (["PIR-001", "RFI-2026-001"], [], None)], [content_model.validate_entry(E_CRIT, _rq_tax)] * 3)
+assert_true("a malformed requirement id is an error",
+            all(any("requirement" in x for x in content_model.validate_entry(dict(E_CRIT, requirements=v), _rq_tax))
+                for v in (["PIR-1"], ["SCN-edge"], "PIR-001")))
+
+print("== a whole build: records, an attack surface, no GitHub ==")
+# A small repository as an organization fills it, without a GitHub repository,
+# built as a deployment builds it, then every file read.
+with tempfile.TemporaryDirectory() as _td:
+    _r = Path(_td) / "repo"
+    for _d in ("site", "tools", "config", "attack", "docs", "prompts", "sources"):
+        shutil.copytree(ROOT / _d, _r / _d, ignore=shutil.ignore_patterns("_site", "__pycache__", "*.pyc"))
+    (_r / "README.md").write_text("# About\n\nSee [the state](state/x.json).\n", encoding="utf-8")
+    (_r / "entities").mkdir()
+    (_r / "entities" / "registry.yaml").write_text(
+        'schema: 1\nentities:\n  - key: "actor:testfox"\n    name: "TestFox"\n    type: actor\n    summary: "An actor."\n    aliases: []\n', encoding="utf-8")
+    for _e, _more in ((_TM_ENTRIES[0], ["RFI-2026-002", "PIR-001"]), (_TM_ENTRIES[1], ["RFI-2026-002"])):
+        _fm = {k: v for k, v in _e.items() if k not in ("id", "date", "slug", "path", "body", "entities")}
+        _fm |= {"requirements": _more, "actions": ["Answer for RFI-2026-002."]}
+        _p = _r / _e["path"]
+        _p.parent.mkdir(parents=True, exist_ok=True)
+        _p.write_text(content_model.compose_frontmatter_doc(_fm, "Asked in RFI-2026-002, seen for EVT-2026-numbat-move."),
+                      encoding="utf-8")
+    _p = _r / "runs" / "2026-07-01" / "2026-07-01T0400Z-intel.md"
+    _p.parent.mkdir(parents=True)
+    _p.write_text(content_model.compose_frontmatter_doc(
+        {"schema": 1, "run_id": "2026-07-01T0400Z-intel", "kind": "intel", "started": "2026-07-01T04:00:00Z",
+         "completed": "2026-07-01T05:00:00Z", "model": "Claude"}, "Swept for SCN-numbat."), encoding="utf-8")
+    _tr_write(_r / "threat-model")
+    (_r / "threat-model" / "requirements" / "RFI-2026-004.md").write_text(
+        _RFI_NEW.replace("2026-06-28/tm-home", _TM_ENTRIES[1]["id"]), encoding="utf-8")
+    # A made-up profile: the live one holds whatever its organization filled in.
+    _prof = (ROOT / "tools" / "fixtures" / "filled-profile.yaml").read_text(encoding="utf-8")
+    _at = _prof.index("\nattack_surface:\n")
+    _prof = _prof[:_at] + """
+attack_surface:
+  reviewed: "2026-06-11"
+  publish: false
+  components:
+    - class: "network-edge"
+      name: "Zebragate"
+      vendor: "Zebravendor"
+      exposure: "internet-facing"
+      criticality: "high"
+      notes: "zebranotes"
+  suppliers:
+    - name: "Quokka Hosting"
+      relationship: "quokkarelation"
+      criticality: "high"
+  services:
+    - name: "llamaportal"
+      criticality: "high"
+      depends_on: "identity"
+
+scope_exclusions:
+  - id: "no-mainframe"
+    name: "Mainframe platforms"
+    match:
+      - "Example Mainframe OS"
+    effect: "drop"
+    reason: "No mainframe in the estate"
+    added: "2026-06-25"
+    review_by: "2027-06-01"
+""" + _prof[_prof.index("\nvulnerability_triage:\n"):]
+    (_r / "config" / "org-profile.yaml").write_text(_prof, encoding="utf-8")
+    _by = Path(os.environ.get("BRANDING_YAML") or ROOT / "config" / "branding.yaml").read_text(encoding="utf-8")
+    _by = re.sub(r"^  github_repo: .*$", '  github_repo: ""', _by, flags=re.M)
+    if "github_repo:" not in _by:
+        _by = 'site:\n  github_repo: ""\n' + _by
+    (_r / "config" / "branding.yaml").write_text(_by, encoding="utf-8")
+    _env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_REPO", "BRANDING_YAML", "SITE_URL")}
+    _res = subprocess.run([sys.executable, str(_r / "site" / "build.py")], capture_output=True, text=True, env=_env)
+    assert_eq("the small repository builds", (_res.returncode, _res.stderr[-600:] if _res.returncode else ""), (0, ""))
+    _site = _r / "site" / "_site"
+    _files = {p.relative_to(_site).as_posix(): p.read_text(encoding="utf-8", errors="replace")
+              for p in _site.rglob("*") if p.is_file()} if _site.is_dir() else {}
+    assert_true("it wrote the page and its JSON",
+                {"threat-model/index.html", "data/threat-model.json", "threat-map/index.html"} <= set(_files))
+    # The surface and three records carry a legacy `publish: false`.
+    _shown = ("Zebragate", "Zebravendor", "zebranotes", "Quokka Hosting", "quokkarelation", "llamaportal",
+              "No mainframe in the estate", *(Path(n).stem for n in _TR_FILES if "broken" not in n))
+    for _n in ("threat-model/index.html", "data/threat-model.json"):
+        assert_eq(f"{_n} shows the whole attack surface and every record",
+                  [w for w in _shown if w not in _files.get(_n, "")], [])
+    _src = (_r / "entries" / "2026-05-20" / "tm-old.md").read_text(encoding="utf-8")
+    assert_eq("the raw twin is the source file", _files.get("entries/2026-05-20/tm-old/index.md"), _src)
+    for _id in ("PIR-001", "RFI-2026-002"):
+        assert_in(f"the entry page links {_id}, which it answers", f"threat-model/#{_id}",
+                  _files.get("entries/2026-05-20/tm-old/index.html", ""))
+    assert_eq("only the entry of the standing answer shows the request it answers",
+              ["RFI-2026-004" in _files.get(f"entries/{_e['id']}/index.html", "") for _e in _TM_ENTRIES[:2]], [False, True])
+    assert_in("/threat-map/ redirects", "threat-model/", _files.get("threat-map/index.html", ""))
+    assert_true("the redirect is not in the sitemap", "threat-map/" not in _files.get("sitemap.xml", "threat-map/"))
+    assert_eq("without a GitHub repository no page allows a call to its API",
+              [n for n, t in _files.items() if re.search(r"connect-src[^;\"]*github", t)], [])
+    assert_eq("and no page links it", [n for n, t in _files.items() if n.endswith((".html", ".txt", ".json"))
+                                       and not n.startswith("about/") and re.search(r"github\.com/[\"/]", t)], [])
+    assert_not_in("the header badge is gone", "github-link", _files.get("index.html", "github-link"))
+    assert_eq("site.json names no repository", json.loads(_files.get("data/site.json", '{"github": 1}'))["github"], {})
+    _adr = [p.stem for p in (_r / "docs" / "adr").glob("*.md") if p.stem != "README"]
+    assert_eq("every decision record has a page", [s for s in _adr if f"about/docs/adr/{s}/index.html" not in _files], [])
+    assert_true("the records' README is their index page, and the goals have a page",
+                {"about/docs/adr/index.html", "about/docs/goals/index.html"} <= set(_files))
+    assert_in("a moved document keeps its old address", "url=/about/docs/measurements/2026-12-02-cost-and-quality/",
+              _files.get("about/docs/cost-and-quality-v4.26/index.html", ""))
+    _dead = []
+    for _n, _t in _files.items():
+        if _n.startswith("about/docs/") and _n.endswith("index.html"):
+            for _h in re.findall(r'<a href="(\.\.?/[^"#?]*|/[^"#?]*)', _t):
+                _to = _h.lstrip("/") if _h.startswith("/") else posixpath.normpath(posixpath.join(posixpath.dirname(_n), _h))
+                _to = "" if _to == "." else _to.strip("/")
+                if _to not in _files and (f"{_to}/index.html" if _to else "index.html") not in _files:
+                    _dead.append((_n, _h))
+    assert_eq("every link of the documentation pages resolves", _dead[:5], [])
+    assert_in("a repo file without a page goes to /about/", 'href="../about/"', _files.get("about/index.html", ""))
+
+_doc_md = "# T\n\nBefore.\n\n| Zebragate | high |\n\nAfter.\n"
+assert_in("an /about/ page shows an attack surface composed into a prompt", "Zebragate",
+          build.render_static_doc(md_text=_doc_md, title="T", description="d", prefix="../../../", src_dir="prompts",
+                                  canonical="https://x.example/about/prompts/cti-run/", site_url="https://x.example/",
+                                  cachebust="t"))
 
 print("== llms.txt ==")
 with tempfile.TemporaryDirectory() as _td:
@@ -3075,14 +3504,15 @@ _order = [_mach.index(k) for k in ("data/actions.json", "data/cves.json", "data/
 assert_eq("llms.txt lists actions.json first, then the other endpoints in order", _order, sorted(_order))
 assert_in("llms.txt summarises the actions.json fields", "last_changed_at, change (new|update|correction|improvement)", _mach)
 assert_in("llms.txt names the briefbook permalinks", "markdown_permalink", _mach)
-assert_in("llms.txt lists the threat map endpoint", "[threat-map.json](https://x.example/data/threat-map.json)", _mach)
-assert_in("llms.txt lists the threat map page", "[Threat map](https://x.example/threat-map/)", _lt)
+assert_in("llms.txt lists the threat model endpoint", "[threat-model.json](https://x.example/data/threat-model.json)", _mach)
+assert_in("llms.txt lists the threat model page", "[Threat model](https://x.example/threat-model/)", _lt)
 assert_in("llms.txt names the briefbook guidance fields",
           "`guidance` {exposure, detection, triage, takeaway, latest_update_takeaway:{at,md}}", _mach)
 assert_not_in("llms.txt carries no em dash", "\u2014", _lt)
 
 print("== source_health load warning ==")
 import contextlib  # noqa: E402
+import posixpath  # noqa: E402
 import io  # noqa: E402
 with tempfile.TemporaryDirectory() as _td:
     _bad = Path(_td) / "source_health.json"

@@ -1,0 +1,332 @@
+diff --git a/config/org-profile.yaml b/config/org-profile.yaml
+index 68c0c4fa..3a775499 100644
+--- a/config/org-profile.yaml
++++ b/config/org-profile.yaml
+@@ -348,5 +348,17 @@ policy_watch:
+ # basis of a TLP marking. Only place material in the repo / intel/ that you
+ # are willing to have published wherever this deployment renders.
+ 
++# main_branch: the branch every fire's work ends on. Empty means `main`. Fires
++#             push feature branches only, whatever stands here.
++#
++# confirm:    how a fire confirms that it is published.
++#               site  the run record is on the main branch and the run shows at
++#                     site_url. Default when site_url is set.
++#               main  the run record is on the main branch. For a site another
++#                     system builds. Default without a site_url.
++#               none  the push is the last step, nothing is polled.
++
+ deployment:
+   site_url: "https://ctipilot.ch/"
++  main_branch: ""
++  confirm: ""
+diff --git a/tools/check_run.py b/tools/check_run.py
+index dd0805fc..426bdaf9 100644
+--- a/tools/check_run.py
++++ b/tools/check_run.py
+@@ -1255,6 +1255,13 @@ def check_verification_confirmation(run: dict[str, Any], pre_verify: bool = Fals
+            f"on {ia or '?'} + {ib or '?'}")
+ 
+ 
++def _main_branch() -> str:
++    """`deployment.main_branch`, `main` unless the deployment names another."""
++    sys.path.insert(0, str(ROOT / "tools"))
++    import compose_prompts  # noqa: PLC0415
++    return compose_prompts.deployment()["main_branch"]
++
++
+ def check_prompt_version(run: dict[str, Any], content_root: Path) -> None:
+     """The run record's `prompt_version` must match the most recent
+     `## N.M —` heading in prompts/CHANGELOG.md.
+@@ -1313,7 +1320,7 @@ def check_prompt_version(run: dict[str, Any], content_root: Path) -> None:
+     prompt_edited: bool | None = None
+     try:
+         proc = subprocess.run(
+-            ["git", "diff", "--name-only", "origin/main", "--", "prompts", ".claude/agents"],
++            ["git", "diff", "--name-only", f"origin/{_main_branch()}", "--", "prompts", ".claude/agents"],
+             capture_output=True, text=True, cwd=ROOT, timeout=15)
+         prompt_edited = bool(proc.stdout.strip()) if proc.returncode == 0 else None
+     except Exception:
+diff --git a/tools/compose_prompts.py b/tools/compose_prompts.py
+index 7116a381..be4145da 100644
+--- a/tools/compose_prompts.py
++++ b/tools/compose_prompts.py
+@@ -113,6 +113,8 @@ SCOPE_SAFEGUARDS = (
+ # `attack_surface.publish` is false, it leaves out what stands between these.
+ SURFACE_PRIVATE_BEGIN = "<!-- ATTACK-SURFACE:PRIVATE:BEGIN -->"
+ SURFACE_PRIVATE_END = "<!-- ATTACK-SURFACE:PRIVATE:END -->"
++# How a fire confirms that it is published (`deployment.confirm`).
++CONFIRM_MODES = ("site", "main", "none")
+ CATEGORY_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,15}$")
+ 
+ 
+@@ -742,6 +744,14 @@ def validate_profile(profile: dict[str, Any],
+     site_url = str(dep.get("site_url") or "").strip()
+     if site_url and not re.match(r"^https?://\S+$", site_url):
+         raise ProfileError(f"deployment.site_url {site_url!r} must be an http(s) URL or empty")
++    main_branch = str(dep.get("main_branch") or "main").strip()
++    if not re.match(r"^(?!claude/)[A-Za-z0-9][A-Za-z0-9._/-]*$", main_branch):
++        raise ProfileError(f"deployment.main_branch {main_branch!r} is no branch name, or a claude/ branch")
++    confirm = str(dep.get("confirm") or ("site" if site_url else "main")).strip()
++    if confirm not in CONFIRM_MODES:
++        raise ProfileError(f"deployment.confirm {confirm!r} is none of {', '.join(CONFIRM_MODES)}")
++    if confirm == "site" and not site_url:
++        raise ProfileError("deployment.confirm \"site\" needs deployment.site_url")
+ 
+     # national_certs / policy_watch — REQUIRED lists of strings; there is no
+     # in-code default. An explicit [] disables the feature.
+@@ -785,6 +795,8 @@ def validate_profile(profile: dict[str, Any],
+         },
+         "deployment": {
+             "site_url": site_url,
++            "main_branch": main_branch,
++            "confirm": confirm,
+         },
+         "national_certs": national_certs,
+         "policy_watch": policy_watch,
+@@ -795,6 +807,16 @@ def load_profile(path: Path = CONFIG_PATH) -> dict[str, Any]:
+     return validate_profile(_parse_config(path))
+ 
+ 
++def deployment(path: Path = CONFIG_PATH) -> dict[str, str]:
++    """site_url, main_branch and confirm for the publishing tools. A profile
++    that cannot be read gives the defaults: `--check` reports it, and it must
++    not stop a fire from publishing its run record."""
++    try:
++        return load_profile(path)["deployment"]
++    except (ProfileError, OSError):
++        return {"site_url": "", "main_branch": "main", "confirm": "main"}
++
++
+ def _parse_config(path: Path) -> dict[str, Any]:
+     if not path.exists():
+         raise ProfileError(f"config not found at {path}")
+@@ -1062,6 +1084,9 @@ def _render_org_data(profile: dict[str, Any], ratings: bool = True) -> str:
+                 + " — there is NO TLP / public-private gate: everything the agents can read, "
+                   "including every file under intel/, is fair game to process into entries and "
+                   "reports; nothing is withheld or downgraded on the basis of a TLP marking.")
++    if dep["main_branch"] != "main":
++        dep_line += (f"\n\n**Main branch:** `{dep['main_branch']}`. Read it for `main` in every git "
++                     "command of these instructions.")
+     lines: list[str] = [GENERATED_NOTE, head, "",
+                         f"**Constituency:** {_flow(org['description'])}", "",
+                         dep_line, ""]
+@@ -1469,8 +1494,9 @@ def selftest() -> int:
+     profile = validate_profile(parsed, tax)
+     check(profile["vulnerability_triage"]["default_category"] == "P2", "triage default")
+     import copy as _copy
+-    check(profile["deployment"] == {"site_url": "https://test.example/"},
+-          "deployment.site_url taken from the config (no default)")
++    check(profile["deployment"] == {"site_url": "https://test.example/", "main_branch": "main",
++                                    "confirm": "site"},
++          "deployment.site_url taken from the config, branch and confirmation at their defaults")
+     dep_missing = _copy.deepcopy(parsed)
+     del dep_missing["deployment"]
+     try:
+@@ -1482,6 +1508,19 @@ def selftest() -> int:
+     dep_variant["deployment"] = {"site_url": ""}
+     dp = validate_profile(dep_variant, tax)
+     check(dp["deployment"]["site_url"] == "", "empty site_url accepted (site polling disabled)")
++    check(dp["deployment"]["confirm"] == "main", "no site_url: main confirms")
++    dep_variant["deployment"] = {"site_url": "", "main_branch": "trunk", "confirm": "none"}
++    dp = validate_profile(dep_variant, tax)
++    check("**Main branch:** `trunk`" in render_blocks(dp)["org-data"], "another main branch reaches the prompt")
++    check("**Main branch:**" not in render_blocks(profile)["org-data"], "main adds no line")
++    for bad in ({"site_url": "", "confirm": "site"}, {"site_url": "", "confirm": "yes"},
++                {"site_url": "", "main_branch": "claude/x"}):
++        dep_variant["deployment"] = bad
++        try:
++            validate_profile(dep_variant, tax)
++            check(False, f"rejected: {bad}")
++        except ProfileError:
++            check(True, f"rejected: {bad}")
+     dep_bad = _copy.deepcopy(parsed)
+     dep_bad["deployment"] = {"visibility": "public"}
+     try:
+diff --git a/tools/entry_record.py b/tools/entry_record.py
+index b34d781a..e643412a 100644
+--- a/tools/entry_record.py
++++ b/tools/entry_record.py
+@@ -531,7 +531,9 @@ def changed_fields(root: Path, entry_id: str, run_id: str, base: str = "HEAD") -
+ def _published(root: Path, path: Path, run_id: str) -> bool:
+     rel = path.relative_to(root).as_posix()
+     try:
+-        show = subprocess.run(["git", "show", f"origin/main:{rel}"], capture_output=True,
++        import compose_prompts  # noqa: PLC0415
++        main = compose_prompts.deployment(root / "config" / "org-profile.yaml")["main_branch"]
++        show = subprocess.run(["git", "show", f"origin/{main}:{rel}"], capture_output=True,
+                               text=True, cwd=root, timeout=15)
+     except Exception:
+         return False
+diff --git a/tools/publish_run.py b/tools/publish_run.py
+index 4467c1e9..7b342a67 100644
+--- a/tools/publish_run.py
++++ b/tools/publish_run.py
+@@ -50,6 +50,7 @@ from pathlib import Path
+ 
+ ROOT = Path(__file__).resolve().parent.parent
+ PY = sys.executable
++sys.path.insert(0, str(ROOT / "tools"))
+ FIXED_PATHS = ["entities/registry.yaml", "state/cves_seen.json", "state/source_health.json",
+                "state/coverage_backlog.md", "state/threat_map.json", "sources/sources.json",
+                ".claude/memory"]  # a path that does not exist yet is left out
+@@ -233,17 +234,24 @@ def _staged(root: Path) -> list[str]:
+     return [ln for ln in sh(["git", "diff", "--cached", "--name-only"], root).stdout.splitlines() if ln]
+ 
+ 
++def _deployment(root: Path) -> dict:
++    """The profile's `deployment` block: site_url, main_branch, confirm."""
++    import compose_prompts  # noqa: PLC0415
++    return compose_prompts.deployment(root / "config" / "org-profile.yaml")
++
++
+ def sync(root: Path, branch: str) -> str:
+-    """Merge origin/main; state-file conflicts go to merge_state.py; anything
++    """Merge the main branch; state-file conflicts go to merge_state.py; anything
+     it cannot prove sound aborts the merge (the branch is pushed as-is)."""
+-    if sh(["git", "fetch", "--quiet", "origin", "main"], root).returncode != 0:
++    main = _deployment(root)["main_branch"]
++    if sh(["git", "fetch", "--quiet", "origin", main], root).returncode != 0:
+         return "fetch failed: pushed without a sync"
+-    msg = f"sync: merge origin/main into {branch} before publish"
+-    if sh(["git", "merge", "--no-edit", "-m", msg, "origin/main"], root).returncode == 0:
++    msg = f"sync: merge origin/{main} into {branch} before publish"
++    if sh(["git", "merge", "--no-edit", "-m", msg, f"origin/{main}"], root).returncode == 0:
+         return "merged"
+     if tool(root, "merge_state.py", "resolve").returncode == 0:
+         sh(["git", "commit", "-q", "-m",
+-            "sync: merge origin/main (state files merged structurally by tools/merge_state.py)"], root)
++            f"sync: merge origin/{main} (state files merged structurally by tools/merge_state.py)"], root)
+         return "merged (state files resolved by merge_state.py)"
+     sh(["git", "merge", "--abort"], root)
+     return "unresolved conflicts: merge aborted, pushing the branch as-is"
+@@ -280,7 +288,8 @@ def await_merge(root: Path, branch: str, bound: int = MERGE_WAIT, step: int = ME
+ 
+ 
+ def push(root: Path, branch: str, tries: int = 3, wait: int = 5) -> bool:
+-    note = await_merge(root, branch)
++    # confirm `none`: nobody promises a merge that deletes the branch, so there is nothing to wait for
++    note = "" if _deployment(root)["confirm"] == "none" else await_merge(root, branch)
+     if note:
+         print(f"push: {note}")
+     for attempt in range(1, tries + 1):
+@@ -355,7 +364,7 @@ def finish_build(build) -> tuple[int, str, list[str]]:
+ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: bool = False,
+              trailers: list[str] | None = None, accept_warnings: bool = False) -> int:
+     branch = _branch(root)
+-    if branch in ("main", "HEAD", ""):
++    if branch in ("main", _deployment(root)["main_branch"], "HEAD", ""):
+         print(f"push: on {branch or 'no branch'}: the routine commits on a claude/ feature branch only")
+         return 2
+     if not skip_checks:
+diff --git a/tools/run_record.py b/tools/run_record.py
+index b6cf9e89..4e3f15e0 100644
+--- a/tools/run_record.py
++++ b/tools/run_record.py
+@@ -1294,12 +1294,12 @@ def cmd_render(args) -> int:
+ # publish (Phase 7)
+ # ---------------------------------------------------------------------------
+ 
+-def _poll_main(rel: str, deadline: float, interval: int) -> bool:
++def _poll_main(rel: str, deadline: float, interval: int, main: str = "main") -> bool:
+     import time  # noqa: PLC0415
+     while True:
+-        subprocess.run(["git", "fetch", "--quiet", "origin", "main"], cwd=ROOT,
++        subprocess.run(["git", "fetch", "--quiet", "origin", main], cwd=ROOT,
+                        capture_output=True)
+-        if subprocess.run(["git", "cat-file", "-e", f"origin/main:{rel}"], cwd=ROOT,
++        if subprocess.run(["git", "cat-file", "-e", f"origin/{main}:{rel}"], cwd=ROOT,
+                           capture_output=True).returncode == 0:
+             return True
+         if time.time() + interval > deadline:
+@@ -1329,18 +1329,20 @@ def cmd_publish(args) -> int:
+     status, note = args.status, args.note
+     if status is None:
+         deadline = time.time() + args.deadline_seconds
+-        site = subprocess.run([sys.executable, str(ROOT / "tools" / "compose_prompts.py"),
+-                               "--get", "deployment.site_url"], cwd=ROOT,
+-                              capture_output=True, text=True).stdout.strip()
+-        landed = _poll_main(rel, deadline, args.interval)
+-        if not landed:
+-            status, note = "pending", "run record not on origin/main at the poll deadline"
+-        elif not site:
+-            status, note = "ok", "site polling disabled"
++        sys.path.insert(0, str(ROOT / "tools"))
++        import compose_prompts  # noqa: PLC0415
++        dep = compose_prompts.deployment()
++        site, main, confirm = dep["site_url"], dep["main_branch"], dep["confirm"]
++        if confirm == "none":
++            status, note = "ok", "branch pushed, nothing polled (deployment.confirm: none)"
++        elif not _poll_main(rel, deadline, args.interval, main):
++            status, note = "pending", f"run record not on origin/{main} at the poll deadline"
++        elif confirm == "main":
++            status, note = "ok", f"run record on origin/{main}, no site poll (deployment.confirm: main)"
+         elif _poll_site(site, run_id, deadline, args.interval):
+-            status, note = "ok", "run record on origin/main and run id in the live briefbook.json"
++            status, note = "ok", f"run record on origin/{main} and run id in the live briefbook.json"
+         else:
+-            status, note = "main-only", "run record on origin/main; site rebuild not confirmed by the deadline"
++            status, note = "main-only", f"run record on origin/{main}; site rebuild not confirmed by the deadline"
+         if status != "ok" and args.provisional:
+             # v4.47: the merge queue alone took 8 minutes on 2026-12-02, so a
+             # first poll that misses is not yet a verdict. Nothing is written.
+diff --git a/tools/test_publish_run.py b/tools/test_publish_run.py
+index 0a4df7a0..b961c9f8 100644
+--- a/tools/test_publish_run.py
++++ b/tools/test_publish_run.py
+@@ -82,6 +82,24 @@ class Repo:
+         shutil.rmtree(self.tmp, ignore_errors=True)
+ 
+ 
++def test_another_main_branch_is_synced_and_never_pushed_from():
++    r = Repo()
++    saved = pr._deployment
++    try:
++        pr._deployment = lambda root: {"site_url": "", "main_branch": "trunk", "confirm": "none"}
++        git(r.root, "push", "-q", "origin", "main:trunk")
++        buf = io.StringIO()
++        with contextlib.redirect_stdout(buf):
++            assert r.push() == 0
++        assert "push: sync merged" in buf.getvalue(), buf.getvalue()
++        git(r.root, "checkout", "-q", "-b", "trunk")
++        with contextlib.redirect_stdout(io.StringIO()):
++            assert r.push() == 2, "a push from the main branch"
++    finally:
++        pr._deployment = saved
++        r.close()
++
++
+ def test_gate_failure_commits_nothing():
+     r = Repo(gate=1)
+     try:
+diff --git a/tools/test_run_record.py b/tools/test_run_record.py
+index b27448cc..199675ba 100644
+--- a/tools/test_run_record.py
++++ b/tools/test_run_record.py
+@@ -294,6 +294,26 @@ def test_publish_amend_without_poll():
+         assert run["publish_checked_at"]
+ 
+ 
++def test_publish_confirms_the_way_the_deployment_says():
++    import compose_prompts as cp
++    saved = cp.deployment, rr._poll_main, rr._poll_site
++    polled = []
++    rr._poll_main = lambda rel, deadline, interval, main="main": polled.append(main) or landed
++    rr._poll_site = lambda site, *a: polled.append(site) or False
++    try:
++        for confirm, landed, status, want in (
++                ("none", False, "ok", []), ("main", True, "ok", ["trunk"]), ("main", False, "pending", ["trunk"]),
++                ("site", True, "main-only", ["trunk", "https://x.example/"])):
++            cp.deployment = lambda *a, c=confirm: {"site_url": "https://x.example/", "main_branch": "trunk", "confirm": c}
++            polled.clear()
++            with Sandbox() as sb:
++                rr.cmd_publish(type("A", (), {"run_id": RUN, "status": None, "note": None, "provisional": False,
++                                              "deadline_seconds": 1, "interval": 1}))
++                assert (sb.load()["publish_status"], polled) == (status, want), (confirm, landed)
++    finally:
++        cp.deployment, rr._poll_main, rr._poll_site = saved
++
++
+ def test_backlog_open_rows():
+     with Sandbox() as sb:
+         (sb.root / "state" / "coverage_backlog.md").write_text(

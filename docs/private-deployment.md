@@ -1,117 +1,235 @@
-# Private deployment
+# Run your own instance
 
-The stack runs unchanged as an **organization-internal** service: private
-GitHub repository, the same routines and publishing chain, and the reader
-site served by your own web server instead of GitHub Pages. This is the
-supported mode when the intelligence you handle — including anything dropped
-under [`intel/`](../intel/README.md) — should not be world-readable. The
-pipeline itself has **no TLP or visibility gate**: it processes everything it
-can read, so keeping material non-public is a function of the repo being
-private and the site being internally hosted, not of any config flag.
+An organization can run its own copy of this platform. The copy is called an **instance**. It has its own profile, its own fires and its own intelligence. It takes the platform's improvements with one command and never receives this deployment's findings.
 
-## What changes, what doesn't
+| Step | Command or place |
+|---|---|
+| 1. Copy | a new repository, private if you want it private |
+| 2. Empty it | `python3 tools/fork_sync.py init`, then `init --apply`. A fork that keeps its content: `init --adopt` |
+| 3. Personalize | `config/org-profile.yaml`, `config/branding.yaml` |
+| 4. Choose the confirmation | `deployment` in `config/org-profile.yaml` |
+| 5. Publish the site | GitHub Pages, your own web server, or no site |
+| 6. Run | two routines |
+| 7. Keep up | `python3 tools/fork_sync.py pull` |
 
-| Piece | Public (default) | Private |
+[`config/fork-manifest.yaml`](../config/fork-manifest.yaml) says for every path whether it is platform (flows to instances), instance (never flows) or shared, with the reason.
+
+## 1. Copy the repository
+
+GitHub cannot make a fork of a public repository private. For a private instance create a new empty private repository and push a clone to it:
+
+```sh
+git clone https://github.com/OwlsNightCatch/ctipilot.git cti
+cd cti
+git remote rename origin upstream
+git remote add origin <your new repository>
+```
+
+The upstream address must be a full clone. `fork_sync.py` refuses a shallow one, such as a CI checkout or a mirror made with `--depth`.
+
+A public fork works too. `init --apply` refuses to run while `origin` is the upstream repository, because the next push would change it.
+
+**Decide now who may read it.** The platform has no visibility switch and no TLP gate. The site's threat model page shows everything you configure: attack surface, suppliers, services, scope exclusions and every record under `threat-model/`. The profile also stands composed in the prompts under `/about/prompts/`. That is on purpose. Readers are fully informed, and the fires collect against exactly these values. Fires also process every file under [`intel/`](../intel/README.md).
+
+The control is where you host the repository and the site. With real values keep the repository private and serve the site only to the readers who may see it. The public upstream repository is a demo and ships these blocks empty.
+
+## 2. Turn the copy into an empty instance
+
+```sh
+python3 tools/fork_sync.py init            # lists what it would do, writes nothing
+python3 tools/fork_sync.py init --apply
+```
+
+`init` removes upstream's entries, run records, retrospectives, audits, working files, custom domain and operator orders. It empties the registry and the state files, resets the read state of every source, switches analytics off, clears the site address and gives the STIX export an id namespace of its own. It keeps the platform and the source catalogue. It writes `config/instance.yaml`, which remembers the upstream address and the upstream commit your copy was made from.
+
+`init` deletes only files that are exactly upstream's. If one of them is yours or changed, it lists the files and stops, so run it before you add anything.
+
+Commit the result. Upstream's findings are gone from the tree but still in the git history. To leave the history behind as well:
+
+```sh
+git add -A
+git checkout --orphan start
+git commit -m "Start as an empty instance"
+git branch -M start main
+git push -u origin main
+```
+
+Do this for a fresh copy only. Run `init` first, because it reads the upstream commit from the history. This first push to the main branch is yours to make. Afterwards every session pushes `claude/**` branches only.
+
+### You already have a fork with content
+
+Do not empty it. Adopt it:
+
+```sh
+git remote add upstream https://github.com/OwlsNightCatch/ctipilot.git    # if it is not there yet
+git fetch upstream
+# only if your fork has no tools/fork_sync.py yet:
+git checkout upstream/main -- config/fork-manifest.yaml tools/fork_sync.py tools/compose_prompts.py tools/merge_state.py
+git commit -m "Take the fork tool"
+
+python3 tools/fork_sync.py init --adopt            # shows what it would record
+python3 tools/fork_sync.py init --adopt --apply    # writes config/instance.yaml and nothing else
+```
+
+Every file stays, your entries as well as the upstream entries you took over earlier. `init --adopt` finds the upstream commit your fork stands on, puts folders upstream does not know into `own_paths` and names each address and analytics setting that still points at upstream. If you changed one of the four files above, skip the `git checkout` for it and merge it by hand. Commit, then `pull` as in step 7.
+
+**Adopted entries can fail the gate after you change the profile.** `check_run.py --all`, which `pull` and the weekly audit run, fails on every entry since prompt version 3.18 that the new profile no longer accepts: vulnerability entries without `org_triage` once you add a triage scheme, so leave `vulnerability_triage` empty and they pass with the rating they have, and routine incidents with an empty `techniques[]` once your home region or sectors no longer match theirs. Such an incident passes again when an audit adds a technique its sources support. Where they support none there is no clean way yet, so check before you change the region. A fire's own gate reads only the entries it writes or updates, so fires keep publishing unless they update such an entry.
+
+## 3. Personalize
+
+Edit configuration only:
+
+- `config/org-profile.yaml`: organization, sector, region, watchlists, attack surface, exclusions, trusted CERTs, policy watch.
+- `config/branding.yaml`: name, colors, fonts, logos, feeds. Set `site.url` to your address. `init` leaves a placeholder.
+- `site/branding/`: logo and font files, `custom.css`.
+- `README.md`: it becomes the `/about/` page.
+- `CNAME`: only for GitHub Pages with your own domain.
+
+```sh
+python3 tools/compose_prompts.py --write
+python3 tools/check_run.py --all
+python3 site/build.py
+```
+
+The recipes stand in [docs/customization.md](customization.md).
+
+### Make the threat model your own
+
+The [threat model](../threat-model/README.md) ranks what matters to your organization, and every fire collects against it. Without your input it knows only your sector and region. Fill in `attack_surface` (what you run) and `scope_exclusions` (what you do not run) in `config/org-profile.yaml`. Fill them in completely, because the page and the fires use all of it. Then write records by hand under `threat-model/`: `requirements/` for what you always want to know and for single requests with a date, `events/` for what is coming up, `scenarios/` for how you expect to be attacked. [`threat-model/README.md`](../threat-model/README.md) has an example of each. Check them with `python3 tools/threat_model.py check`. None of this arrives from upstream, and no tool sends any of it there.
+
+**Outside search services see some of these names.** The planner of each fire sends supplier names and the watch terms of due events to Google News, and the agents can put product, vendor, supplier and service names into their own web and news searches. Nothing scans or probes your own systems. If you must not reveal a supplier relationship, leave that supplier out.
+
+## 4. Choose how a fire confirms its publication
+
+Every fire pushes a `claude/**` branch and something else merges it. That stays the same everywhere. What differs is how the fire learns that it worked:
+
+```yaml
+deployment:
+  site_url: ""       # the public address of your site, or empty
+  main_branch: ""    # empty means main
+  confirm: ""        # site, main or none
+```
+
+| `confirm` | The fire reports `ok` when | Use it when |
 |---|---|---|
-| Repository | public | **private** (routines, auto-merge, compose workflows all work identically) |
-| `config/org-profile.yaml` `deployment.site_url` | `https://ctipilot.ch/` | your internal URL, or `""` to skip site polling |
-| Site hosting | GitHub Pages via `deploy-site.yml` | internal web server pulling + building on a schedule |
-| TLP / visibility gate | none (removed) | none (removed) — privacy comes from the private repo + internal hosting |
-| Routine phases | identical | identical — only Phase 7's site poll adapts to `site_url` |
+| `site` | the run record is on the main branch and the run shows at `site_url` | the routine can reach the site. Default with a `site_url` |
+| `main` | the run record is on the main branch | another system builds the site, or the site is internal, or there is none. Default without a `site_url` |
+| `none` | the branch is pushed, nothing is polled | a person or another system merges later |
 
-`site/build.py` is stdlib-only and emits a fully static bundle into
-`site/_site/` — no server-side code, so **any** static web server can host
-it. All assets are vendored (strict CSP, no external requests), which means
-the site works on an air-gapped network segment.
+- An internal address is usually out of reach for a hosted routine. Use `main`.
+- **With `none`, merge before the next fire.** A fire takes its window and its record of covered stories from the main branch. An unmerged branch is invisible to it, so the next fire researches the same stories again.
+- The shipped workflows name `main`. With another `main_branch` replace them by your own.
 
-## Step-by-step
+## 5. Publish the site
 
-1. **Make the repository private** (or create a private fork/mirror your
-   routines run against). Verify the scheduled Claude Code routines and the
-   GitHub App still have access; `auto-merge-claude.yml`,
-   `compose-profile.yml`, and `source-health.yml` keep working — Actions run
-   fine on private repos (minutes are metered).
-2. **Disable GitHub Pages publishing**: either disable Pages in the repo
-   settings, or delete/disable `.github/workflows/deploy-site.yml` (it is
-   the only Pages-specific piece; nothing else references it).
-3. **Point the deployment at your host** and compose:
+`site/build.py` needs only Python and writes a static bundle to `site/_site/`. Any web server can show it. Access control is the web server's job.
 
-   ```sh
-   # config/org-profile.yaml
-   # deployment:
-   #   site_url: "https://cti.intra.example.ch/"   # or "" to skip Phase 7 site polling
-   python3 tools/compose_prompts.py --write && git add config prompts .claude && git commit
-   ```
+### GitHub Pages
 
-   There is no `visibility` key — the pipeline processes everything it can
-   read regardless; privacy is enforced by the private repo and internal
-   hosting, not a config flag. An empty `site_url` makes the routine's
-   Phase 7 report `publish: ok (main — site polling disabled)` after the
-   auto-merge lands, instead of polling a site it cannot reach.
-4. **Host the site internally — scheduled pull + build + serve.** On the
-   internal web host:
+Keep `.github/workflows/deploy-site.yml` and enable Pages as in [docs/operating.md](operating.md#3-enable-github-pages). A Pages site can be public even when its repository is private. Check the visibility in the Pages settings before the first deploy.
 
-   ```sh
-   # /opt/ctipilot/refresh.sh — pull main, rebuild, atomically swap the webroot
-   set -euo pipefail
-   cd /opt/ctipilot/repo                       # git clone <repo-url> repo  (once)
-   git fetch origin main && git reset --hard origin/main
-   python3 site/build.py                        # writes site/_site/
-   rsync -a --delete site/_site/ /var/www/ctipilot/
-   ```
+### Pull and build on the web server
 
-   Schedule it (systemd timer shown; cron works the same):
+Works for an internal site without any inbound access. Disable or delete `deploy-site.yml`, then on the server:
 
-   ```ini
-   # /etc/systemd/system/ctipilot-refresh.service
-   [Service]
-   Type=oneshot
-   User=ctipilot
-   ExecStart=/opt/ctipilot/refresh.sh
+```sh
+#!/usr/bin/env bash
+# /opt/cti/refresh.sh, run by a timer every 15 minutes
+set -euo pipefail
+cd /opt/cti/repo                      # a clone made with a read-only deploy key
+git fetch -q origin main
+git reset -q --hard origin/main
+python3 site/build.py
+rsync -a --delete site/_site/ /var/www/cti/
+```
 
-   # /etc/systemd/system/ctipilot-refresh.timer
-   [Timer]
-   OnCalendar=*:0/15          # every 15 min; entries land throughout the day
-   Persistent=true
-   [Install]
-   WantedBy=timers.target
-   ```
+```ini
+# /etc/systemd/system/cti-refresh.timer, with a oneshot service that runs the script
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+[Install]
+WantedBy=timers.target
+```
 
-   Serve `/var/www/ctipilot/` with any static server. nginx example:
+```nginx
+server {
+  listen 443 ssl;
+  server_name cti.intra.example.org;
+  root /var/www/cti;
+  location / { try_files $uri $uri/ $uri/index.html =404; }
+}
+```
 
-   ```nginx
-   server {
-     listen 443 ssl;
-     server_name cti.intra.example.ch;
-     root /var/www/ctipilot;
-     index index.html;
-     # Mirror the Pages behaviour: extensionless pretty URLs resolve to dirs.
-     location / { try_files $uri $uri/ $uri/index.html =404; }
-   }
-   ```
+### Another host or another CI
 
-   Quick local preview without a real server:
-   `python3 -m http.server --directory site/_site 8080`.
-5. **Access control** is the web server's job (VPN-only vhost, mTLS, SSO
-   proxy — whatever your estate uses). The bundle itself is inert static
-   HTML; there is nothing session-based to protect inside it.
-6. **Ops dashboard included** — `/ops/` ships in the same bundle, so the
-   operator view is available internally with no extra steps.
+[docs/deploy-examples/](deploy-examples/README.md) has one example for copying the built site to another host from GitHub, and one for a CI that is not GitHub.
 
-## Notes and sharp edges
+### No site
 
-- **The routine cannot verify your internal site.** With `site_url` set to
-  an internal URL, the Anthropic-managed routine container generally cannot
-  reach it; leave `site_url: ""` and treat "on `main`" as the routine's
-  definition of published — the timer owns the last mile. If you point
-  `site_url` at a URL the container *can* reach, Phase 7 polls it as usual.
-- **Custom domain artefacts**: `CNAME` and `.nojekyll` are Pages-specific
-  and harmless to keep; delete `CNAME` if you disable Pages to avoid
-  confusion.
-- **Feed scripts** (intel drops, source-health cron) need push access to the
-  private repo — deploy keys or a machine PAT scoped to the repo.
-- **Back to public**: re-enable `deploy-site.yml` and make the repo public —
-  but first audit `intel/` and every published entry, because the pipeline
-  applies no TLP filter and git history is forever once public. Anything you
-  would not want world-readable must be scrubbed from history before the repo
-  goes public.
+Delete `deploy-site.yml` and leave `site_url` empty. The entries in the repository are the product.
+
+## 6. Run
+
+Set up the GitHub App, the workflow permissions and the routines as in [docs/operating.md](operating.md#one-time-setup). An instance needs two routines, the intel run and the quality audit. Their one-line prompts stand in [docs/routines.md](routines.md). Any cadence works, and a missed fire is caught up by the next one.
+
+The first fire starts from an empty store. It has no covered stories and looks back about one day.
+
+The platform has only been run with Claude Code routines on GitHub. With another code host you need an agent runner that can clone and push there.
+
+## 7. Take upstream's improvements
+
+```sh
+python3 tools/fork_sync.py status    # what upstream has that you lack, with its changelog
+python3 tools/fork_sync.py pull      # brings it into the working tree, on a new branch
+```
+
+`pull` needs a clean tree and a connection to upstream. It commits nothing and pushes nothing. It ends with the test suites, the gate and a site build, then prints the commit commands. Read `git diff` before you commit: you are taking code and agent instructions from another repository. `pull --ref <commit>` takes a state you have reviewed instead of the newest one.
+
+| What | What a pull does |
+|---|---|
+| Tools, prompts, agents, site code, docs | take upstream's version, and merge it with your local edit if you made one |
+| The profile blocks inside prompts | render again from your profile |
+| `config/*.yaml` | keep every value. New keys are listed and arrive empty. Only true, false and numbers arrive as upstream set them, and the list shows them: check that you want each |
+| `sources/sources.json` | take new sources and repaired recipes, keep your read state, your choices and your removals |
+| `.claude/memory/` | take new lessons, keep your lines, never upstream's operator orders |
+| `.claude/settings.json` | take new hooks and permissions, keep what you changed |
+| `.github/workflows/` | only report a change. A person applies it with `pull --by-hand` or copies it, because a session's token cannot push a workflow |
+| Entries, runs, registry, state, `intel/`, threat model records | nothing |
+
+**A conflict** is a file where you and upstream changed the same lines. `pull` names it, leaves both versions between markers and stops. Solve the markers, then run `python3 tools/fork_sync.py pull --continue`. To drop a pull you have not committed: `git stash -u`.
+
+**Never commit a pull together with a fire's output.** `python3 tools/fork_sync.py check` fails on such a commit until you split it. Once it is on the main branch it is only a note. The check is part of the test suites, so the gate runs it.
+
+Pull once a month or after a changelog entry you want. Do it in an interactive session or on your own machine, not inside a fire.
+
+## What never to edit, and where to extend
+
+A pull stays free of conflicts while you leave platform files alone. Do not edit `tools/`, `prompts/`, `.claude/agents/`, `site/` outside `site/branding/`, `attack/`, `docs/`, `CLAUDE.md` or `config/fork-manifest.yaml`. You may, and `pull` then merges your edit, but every edit is a possible conflict for as long as you keep it. If the change would help others, propose it upstream.
+
+Upstream never writes to these places:
+
+| You want | Put it here |
+|---|---|
+| Rules for every session | `.claude/rules/instance-<topic>.md` |
+| Your decision records | `docs/decisions/`, with `python3 tools/adr.py new "<title>" --dir docs/decisions` |
+| Your own tools | `tools/instance/` |
+| Your own workflows | `.github/workflows/instance-<name>.yml` |
+| Logos, fonts, CSS | `site/branding/` |
+| Requirements, events and scenarios | `threat-model/` |
+| Closed-source documents | `intel/<date>/` |
+| Any other new path (your runbooks, a new folder), or a platform file you replaced for good | list it under `own_paths` in `config/instance.yaml` |
+
+A path in `own_paths` is yours completely. A pull never touches it, so you also miss upstream's fixes to it.
+
+A local prompt edit needs no version bump. The banner and the changelog belong to upstream and arrive together.
+
+The hard invariants in [CLAUDE.md](../CLAUDE.md) § Self-evolution are not configuration. The gate and the verifier enforce them in an instance as well.
+
+## Sharp edges
+
+- Give scripts that drop documents into `intel/` a deploy key for this one repository.
+- Going public later publishes the whole history. Review every entry, the profile, the threat model records and everything under `intel/`, and start a new history if anything there must stay inside.
+- Never run `git merge upstream/main`. It brings upstream's entries and its history. If it happened, drop the merge before you push. A fork that did this for a long time adopts, see step 2.
+- With an empty `site.github_repo` in `config/branding.yaml` the built site shows no GitHub link and makes no GitHub API call. `init` fills it from `origin` and leaves it empty when that is not on GitHub. For an internal site, empty it.
+- The site renders the platform's decision records under `docs/adr/` as documentation. It does not render your own under `docs/decisions/`.

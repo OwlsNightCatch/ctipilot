@@ -19,14 +19,15 @@ There are two kinds of prompt:
 
 ## 1. Routine invocation prompts (claude.ai routine config)
 
-### 1a. Intel run — several times per working day
+### 1a. Intel run: operator-chosen cadence
 
 ```
 Read prompts/cti-run.md and execute it.
 ```
 
 Cadence-agnostic and self-healing: each fire derives its window from the gap since the previous intel
-fire that swept (an audit record never anchors it), so missed fires catch up automatically and the cron can change without touching the prompt.
+fire that swept (an audit record never anchors it), so missed fires catch up automatically and the cron can change without touching the prompt
+([`docs/operating.md` § Set up the routines](operating.md#4-set-up-the-routines) says what a change of cadence means).
 More fires mean lower latency, never more content — dedup republishes only the new delta.
 
 ### 1b. Quality audit — operator-chosen cadence (weekly is typical)
@@ -43,8 +44,8 @@ the window since the previous full audit, the newest `-audit` record that ran co
 audits the last seven and reports the rest as an unaudited span): retrospective truth verification of every published entry
 against its primary sources, independent coverage re-sweeps diffed against the store,
 systemic/operational review (runaway runs, dark-but-green sources, discipline drift), re-check of the
-previous audit's watch items, an effectiveness check on its shipped fixes, the threat map review and
-snapshot (`tools/threat_map.py`), a sample of the drops made under a scope rule
+previous audit's watch items, an effectiveness check on its shipped fixes, the threat model review and
+snapshot (`tools/threat_model.py`), a sample of the drops made under a scope rule
 (`tools/scope_rules.py`), and the ATT&CK-pin freshness check (`tools/attack_data.py --check`). The **first fire of each calendar month**
 additionally runs the priority-calibration review (priority distribution vs verifier F16 drift — the
 monthly review recommended by the 07-11 audit). Output: an audit report
@@ -54,8 +55,8 @@ records appended to the published entries it found wrong or thin (an `update` re
 development it found on a covered story) (never a second entry, never a
 silent edit — `docs/pipeline.md` § Entry lifecycle), and fixes shipped under the versioning rule. A
 72-h `duplicate-audit` guard makes double fires safe, and a claim file on `main` keeps a second
-audit from running while one is in flight; each audit spawns at most 20 sub-agents (v4.21, § Session
-budget of the prompt). A clean audit is a healthy outcome and is reported as such.
+audit from running while one is in flight; each audit spawns at most 20 research and truth
+sub-agents, its verifier passes under their own cap (§ Session budget of the prompt). A clean audit is a healthy outcome and is reported as such.
 
 > **Retired routine (2026-08-27).** A weekly strategic run (`Read prompts/weekly-summary.md and
 > execute it.`) and its backup routine used to be the third and fourth entries here. Both were
@@ -76,8 +77,7 @@ and a covered finding receives a changelog record instead of a second entry), no
 ## 2. In-repo master prompts ([`prompts/`](../prompts/))
 
 The routines load these at runtime; they are the source of truth for pipeline behaviour. **Editing
-any file in this section is governed by the versioning rule** ([`CLAUDE.md`](../CLAUDE.md) §
-*Editing the master prompts*): the same commit must carry the banner bump, a
+any file in this section is governed by the versioning rule** ([`.claude/rules/prompt-editing.md`](../.claude/rules/prompt-editing.md)): the same commit must carry the banner bump, a
 [`prompts/CHANGELOG.md`](../prompts/CHANGELOG.md) entry (`### Why` / `### What changed` / `### What
 stays`), and the edit. `tools/check_run.py` cross-checks each run record's `prompt_version` against
 the CHANGELOG head.
@@ -89,6 +89,9 @@ the CHANGELOG head.
 | [`prompts/verification.md`](../prompts/verification.md) | **Two-source / fake-news verification policy.** The sourcing rules and the `verification` frontmatter enum that surfaces every entry's sourcing status. Referenced by both master prompts and by the verifier sub-agents. |
 | [`prompts/entry-template.md`](../prompts/entry-template.md) | **Canonical entry + run-record skeletons.** The frontmatter contract (incl. `updated_at` / `updates[]`) and section shape the main agent composes against, plus the worked example of appending a changelog record to an existing entry. |
 | [`prompts/check-run-fixes.md`](../prompts/check-run-fixes.md) | **Fix recipes for common `tools/check_run.py` FAILs.** Consulted when the Phase 5.5 gate does not exit 0. |
+| [`prompts/research-missions.md`](../prompts/research-missions.md) | **The four research domains' missions.** `tools/plan_sweep.py` puts each at the top of its domain's slice. |
+| [`prompts/platform-review.md`](../prompts/platform-review.md) | **On-demand platform review.** An interactive session, not a routine: a commander delegates the reading and editing to sub-agents. |
+| [`prompts/cleanup-coordinator.md`](../prompts/cleanup-coordinator.md) | **Store cleanup program.** On hold by operator order of 2026-12-04. |
 | [`prompts/CHANGELOG.md`](../prompts/CHANGELOG.md) | **Editorial-policy audit trail.** One entry per prompt edit; its head version must match the banner of the edited prompt and the `prompt_version` recorded in run records. Not itself a prompt the routine executes. |
 
 The org-specific values inside these prompts live in `ORG-PROFILE` managed blocks generated from
@@ -100,7 +103,7 @@ Never hand-edit a managed block; edit the config and re-compose in the same comm
 ## 3. Sub-agent prompts ([`.claude/agents/`](../.claude/agents/))
 
 Isolated-context workers the main agent spawns. Model is bound by each file's YAML frontmatter
-(operator-rebindable; both pin the generic `sonnet` alias, Sonnet 5.5 today). **These are master prompts too** — the same
+(operator-rebindable; both pin the generic `sonnet` alias, and a run record's `model_id` fields name the generation that ran). **These are master prompts too** — the same
 versioning rule applies.
 
 | Sub-agent | Role |

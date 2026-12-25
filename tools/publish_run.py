@@ -16,13 +16,19 @@ took ten of them (docs/measurements/2026-12-02-context-anatomy.md). Each
 subcommand is one call and prints a few lines.
 
 `push` stages the paths every fire writes (`git add -u entries/`, the day's
-entries, runs and retros folders, the state files, `.claude/memory/`,
-`work/<run-id>/`), plus anything already staged: an audit stages its
+entries, runs and retros folders, the state files, the threat model's
+records, `.claude/memory/`, `work/<run-id>/`), plus anything already staged: an audit stages its
 report, dispositions and code fixes first. It never stages with `-A`, never
 pushes to `main`, never forces, and keeps the local commit when a push
 fails. `--message-file F` replaces the generated commit message, and each
 `--trailer LINE` is appended after it (the attribution lines a harness asks
 for).
+
+The repository is public and `work/` is committed whole, so `push` compares
+the lines the staged diff adds with the container's own key variables (exact
+values) and stops on a hit. It prints the variable and the file, never the
+value. It also names the platform files (tools, prompts, site, config, agent
+setup) a commit carries.
 
 `push` builds the whole site beside the gate (v4.157), and a build that
 fails commits nothing.
@@ -32,7 +38,7 @@ zero-warning discipline has a fire fix every warning it caused before it
 commits. A warning the fire cannot fix (its own telemetry facts, which the
 audit settles) is accepted with `--accept-warnings`, after reading it.
 
-Exit codes: 0 done, 1 the gate, the site build or the retro check failed (nothing committed:
+Exit codes: 0 done, 1 the gate, the retro check or the key check failed (nothing committed:
 fix and re-run), 2 usage or repository state, 3 committed but not pushed
 (re-run `push`, which skips the commit when nothing is staged), 4 the gate
 passes with warnings (nothing committed: fix them, or re-run with
@@ -41,6 +47,7 @@ passes with warnings (nothing committed: fix them, or re-run with
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -50,8 +57,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
+sys.path.insert(0, str(ROOT / "tools"))
 FIXED_PATHS = ["entities/registry.yaml", "state/cves_seen.json", "state/source_health.json",
-               "state/coverage_backlog.md", "state/threat_map.json", "sources/sources.json",
+               "state/coverage_backlog.md", "state/threat_model.json", "threat-model", "sources/sources.json",
                ".claude/memory"]  # a path that does not exist yet is left out
 
 
@@ -166,7 +174,7 @@ def verification_summary(rec: dict) -> str:
     return f"{n} iteration(s), {state}"
 
 
-def commit_message(run_id: str, facts: dict, rec: dict) -> str:
+def commit_message(run_id: str, facts: dict, rec: dict, platform: list[str] | None = None) -> str:
     """The Phase 6 commit message, every count taken from disk."""
     new = facts.get("new_entries") or []
     kinds: dict = {}
@@ -200,6 +208,8 @@ def commit_message(run_id: str, facts: dict, rec: dict) -> str:
         f"- cves: new {len(cves.get('added') or [])} · last_seen bumped {cves.get('last_seen_bumped', 0)}",
         f"- verification: {verification_summary(rec)}",
     ]
+    if platform:
+        lines.append("- platform files: " + ", ".join(platform))
     return "\n".join(lines) + "\n"
 
 
@@ -229,21 +239,96 @@ def _stage(root: Path, run_id: str) -> list[str]:
     return present
 
 
+KEY_VAR_RE = re.compile(r"(?:^|_)(?:API_?KEYS?|KEYS?|TOKENS?|SECRETS?|PASSWORDS?|PASSWD|PASS|PAT|CREDENTIALS?)$")
+KEY_MIN = 16   # characters: a shorter value is a placeholder or no key
+
+
+def _key_values() -> dict[str, str]:
+    """Value -> variable name, for every key variable of this container."""
+    parts = ((part.strip("\"'"), name) for name, value in os.environ.items() if KEY_VAR_RE.search(name)
+             for part in re.split(r"[\s,;]+", value))
+    return {part: name for part, name in parts if len(part) >= KEY_MIN and not os.path.exists(part)}
+
+
+def mask_keys(text: str) -> str:
+    """`text` with every key value replaced by `***`: a path or a git error
+    can carry one, and what is printed ends in the transcript."""
+    for value in sorted(_key_values(), key=len, reverse=True):
+        text = text.replace(value, "***")
+    return text
+
+
+def leaked_keys(root: Path) -> list[tuple[str, str]]:
+    """(variable, masked path) for every value of a key variable that an added
+    line of the staged diff, or the path itself, carries. The values never leave
+    this function. A removed line is no leak: taking a key out must go through."""
+    values = {part.encode(): name for part, name in _key_values().items()}
+    if not values:
+        return []
+    diff = subprocess.run(["git", "-c", "core.quotepath=off", "diff", "--cached", "--text", "--no-color", "--no-ext-diff",
+                           "--no-textconv", "--no-renames", "-U0"], cwd=root, capture_output=True)
+    if diff.returncode != 0:
+        raise RuntimeError(f"git diff --cached failed: {_tail(diff.stderr.decode('utf-8', 'replace'), 4)}")
+    hits, path, header = [], "?", False
+    for line in diff.stdout.split(b"\n"):
+        if line.startswith(b"diff --git "):
+            header, path = True, line.split(b" b/", 1)[-1].decode("utf-8", "replace")
+        elif line.startswith(b"@@"):
+            header = False
+        if (header and line.startswith(b"diff --git ")) or (not header and line.startswith(b"+")):
+            hits += [(name, path) for v, name in values.items() if v in line]
+    return [(name, mask_keys(path)) for name, path in dict.fromkeys(hits)]
+
+
+PLATFORM_PATHS = ("tools/", "prompts/", "site/", "config/", ".github/", ".claude/agents/", ".claude/hooks/",
+                  ".claude/rules/", ".claude/settings.json", "CLAUDE.md")
+
+
+def platform_files(staged: list[str]) -> list[str]:
+    """The staged files that change how later fires behave. A fire may change
+    them, and the branch merges unattended, so the change is always named."""
+    return [p for p in staged if p.startswith(PLATFORM_PATHS)]
+
+
 def _staged(root: Path) -> list[str]:
     return [ln for ln in sh(["git", "diff", "--cached", "--name-only"], root).stdout.splitlines() if ln]
 
 
+def _deployment(root: Path) -> dict:
+    """The profile's `deployment` block: site_url, main_branch, confirm."""
+    import compose_prompts  # noqa: PLC0415
+    return compose_prompts.deployment(root / "config" / "org-profile.yaml")
+
+
+def on_main_branch(root: Path, branch: str) -> bool:
+    """True on `main`, the configured main branch, the remote's default branch,
+    or no branch. The last one catches a repository whose main branch has
+    another name while the profile does not say so."""
+    if branch in ("main", _deployment(root)["main_branch"], "HEAD", ""):
+        return True
+    ref = sh(["git", "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], root)
+    if ref.returncode == 0:
+        return branch == ref.stdout.strip().removeprefix("origin/")
+    # Not every checkout records it (the cloud container's does not): ask the remote.
+    try:
+        out = sh(["git", "ls-remote", "--symref", "origin", "HEAD"], root, timeout=60).stdout
+    except subprocess.TimeoutExpired:
+        return False
+    return f"ref: refs/heads/{branch}\tHEAD" in out.splitlines()
+
+
 def sync(root: Path, branch: str) -> str:
-    """Merge origin/main; state-file conflicts go to merge_state.py; anything
+    """Merge the main branch; state-file conflicts go to merge_state.py; anything
     it cannot prove sound aborts the merge (the branch is pushed as-is)."""
-    if sh(["git", "fetch", "--quiet", "origin", "main"], root).returncode != 0:
+    main = _deployment(root)["main_branch"]
+    if sh(["git", "fetch", "--quiet", "origin", main], root).returncode != 0:
         return "fetch failed: pushed without a sync"
-    msg = f"sync: merge origin/main into {branch} before publish"
-    if sh(["git", "merge", "--no-edit", "-m", msg, "origin/main"], root).returncode == 0:
+    msg = f"sync: merge origin/{main} into {branch} before publish"
+    if sh(["git", "merge", "--no-edit", "-m", msg, f"origin/{main}"], root).returncode == 0:
         return "merged"
     if tool(root, "merge_state.py", "resolve").returncode == 0:
         sh(["git", "commit", "-q", "-m",
-            "sync: merge origin/main (state files merged structurally by tools/merge_state.py)"], root)
+            f"sync: merge origin/{main} (state files merged structurally by tools/merge_state.py)"], root)
         return "merged (state files resolved by merge_state.py)"
     sh(["git", "merge", "--abort"], root)
     return "unresolved conflicts: merge aborted, pushing the branch as-is"
@@ -280,7 +365,8 @@ def await_merge(root: Path, branch: str, bound: int = MERGE_WAIT, step: int = ME
 
 
 def push(root: Path, branch: str, tries: int = 3, wait: int = 5) -> bool:
-    note = await_merge(root, branch)
+    # confirm `none`: nobody promises a merge that deletes the branch, so there is nothing to wait for
+    note = "" if _deployment(root)["confirm"] == "none" else await_merge(root, branch)
     if note:
         print(f"push: {note}")
     for attempt in range(1, tries + 1):
@@ -355,8 +441,9 @@ def finish_build(build) -> tuple[int, str, list[str]]:
 def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: bool = False,
              trailers: list[str] | None = None, accept_warnings: bool = False) -> int:
     branch = _branch(root)
-    if branch in ("main", "HEAD", ""):
-        print(f"push: on {branch or 'no branch'}: the routine commits on a claude/ feature branch only")
+    if on_main_branch(root, branch):
+        print(f"push: on {branch or 'no branch'}: nothing committed. Work on a feature branch "
+              "(`git checkout -b claude/<name>`), this tool never pushes from the main branch")
         return 2
     if not skip_checks:
         rc = tool(root, "retro.py", "check", run_id)
@@ -396,17 +483,27 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
               + (f" ({len(warns)} warning(s) accepted: name them in the notes)" if warns else ""))
     try:
         _stage(root, run_id)
+        leaks = leaked_keys(root)
     except RuntimeError as exc:
-        print(f"push: {exc}")
+        print(f"push: {mask_keys(str(exc))}")
         return 2
+    if leaks:
+        print("push: the staged diff carries the value of a key variable, nothing committed: take it out of the "
+              "file (`***` stands for a value in a file name: rename that file), re-run, and say so in the notes "
+              "(the key itself was not published)")
+        print("\n".join(f"  - {name} in {path}" for name, path in leaks))
+        return 1
     staged = _staged(root)
+    platform = platform_files(staged)
+    if platform:
+        print("push: platform files in this commit: " + ", ".join(platform))
     if staged:
         if message_file:
             msg = Path(message_file).read_text(encoding="utf-8")
         else:
             sys.path.insert(0, str(root / "tools"))
             import run_record  # noqa: PLC0415
-            msg = commit_message(run_id, run_record.facts(run_id), _load_record(root, run_id))
+            msg = commit_message(run_id, run_record.facts(run_id), _load_record(root, run_id), platform)
         if trailers:
             msg = msg.rstrip("\n") + "\n\n" + "\n".join(trailers) + "\n"
         c = subprocess.run(["git", "commit", "-q", "-F", "-"], cwd=root, input=msg,
@@ -462,6 +559,9 @@ def cmd_live(root: Path, run_id: str, deadline: int) -> int:
     On 2026-12-02 the merge alone took 8 minutes and a fire's one 8-minute
     poll recorded `main-only` for a run the site carried a minute later."""
     branch = _branch(root)
+    if on_main_branch(root, branch):
+        print(f"live: on {branch or 'no branch'}: nothing polled or committed. Go back to the feature branch of the run")
+        return 2
     # The marker sits in the git directory: never staged, never a dirty tree.
     gp = sh(["git", "rev-parse", "--git-path", f"ctipilot-publish-{run_id}"], root).stdout.strip()
     marker = (root / gp) if gp else root / ".git" / f"ctipilot-publish-{run_id}"

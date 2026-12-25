@@ -1,0 +1,240 @@
+--- brief.old.js	2026-12-25 15:21:36.627527269 +0000
++++ repo/site/assets/js/brief.js	2026-12-25 15:31:27.179102320 +0000
+@@ -250,17 +250,16 @@
+       list.forEach(function (e) {
+         var url = esc(sitePrefix() + relUrl(e));
+         var label = esc(e.action_label || e.title || e.id);
+-        (e.actions_html || []).forEach(function (h) {
++        (e.actions_html || []).forEach(function (h, n) {
++          // The finding is named once, above its first task.
++          var ref = n ? '' : '<a class="action-ref" href="' + url + '" aria-label="Open finding: ' + label + '">'
++            + '<span class="action-ref__label">' + label + '</span></a>';
+           var k = taskKey(e.id, h), isDone = !!done[k];
+           rows.push('<li class="action-list__item' + (isDone ? ' action-list__item--done' : '')
+-            + '" data-entry-id="' + esc(e.id) + '" data-task-key="' + esc(k) + '">'
++            + (n ? '' : ' action-list__item--first') + '" data-entry-id="' + esc(e.id) + '" data-task-key="' + esc(k) + '">' + ref
+             + '<button class="action-done" type="button" aria-pressed="' + isDone + '"'
+             + ' title="Mark done (kept in this browser only)"><span class="visually-hidden">Done</span></button>'
+-            + '<div class="action-list__body">' + rebase(h) + '</div>'
+-            + '<a class="action-ref" href="' + url + '" aria-label="Open finding: ' + label + '">'
+-            + '<span class="action-ref__tag">Finding</span>'
+-            + '<span class="action-ref__label">' + label + '</span>'
+-            + '<span class="action-ref__go" aria-hidden="true">→</span></a></li>');
++            + '<div class="action-list__body">' + rebase(h) + '</div></li>');
+         });
+       });
+       return rows;
+@@ -368,6 +367,68 @@
+         + '<div class="run-h">' + lbl + '<span class="rg">· run · ' + esc(g) + '</span></div></div>';
+     }
+ 
++    // ── v5 feed: priority first over the whole window ─────────────────
++    // The rows come rendered from the build (timeline.json entry.feed), so
++    // the client only picks a row by window state and orders it. It mirrors
++    // feed_state / render_feed in site/feed_v5.py.
++    var ORDER_KEY = 'cti-brief-order';
++    var order = 'priority';
++    try { order = localStorage.getItem(ORDER_KEY) === 'run' ? 'run' : 'priority'; } catch (_) {}
++    var TIERS = [['critical', 'Critical'], ['high', 'High'], ['notable', 'Notable'], ['routine', 'Routine']];
++    function feedState(e, since) {
++      var f = e.feed || {}, d = e.discovered_at ? new Date(e.discovered_at) : null;
++      var ups = (f.updates || []).filter(function (u) { var t = new Date(u.at); return t >= since && t <= refTs; });
++      var hot = ups.filter(function (u) { return u.hot; });
++      if (d && d >= since && d <= refTs) return { s: 'new', at: d, html: (hot.length && f.new_changed) || f.new };
++      if (hot.length) return { s: 'changed', at: new Date(hot[hot.length - 1].at), html: hot[hot.length - 1].html };
++      if (ups.length) return { s: 'quiet', at: new Date(ups[ups.length - 1].at), html: ups[ups.length - 1].html };
++      return null;
++    }
++    function mark(e, st) {
++      // Reader-local marks (last visit, watch list) go in front of the facts.
++      var m = '';
++      if (lastVisit && st.at > lastVisit) m += '<span class="mk mk--new">since your last visit</span>';
++      if (watchedLabels(e).length) m += '<span class="mk">watched</span>';
++      var h = st.html.replace(/(\shref=")(?!https?:|#)/g, '$1' + esc(sitePrefix()));
++      return m ? h.replace('<span class="row-w">', m + '<span class="row-w">') : h;
++    }
++    function renderFeed(since) {
++      var items = [], quiet = [], hiddenCrit = 0;
++      (data.entries || []).forEach(function (e) {
++        var st = feedState(e, since);
++        if (!st) return;
++        if (!passesFilter(e)) { if (e.priority === 'critical' && st.s !== 'quiet') hiddenCrit++; return; }
++        (st.s === 'quiet' ? quiet : items).push({ e: e, st: st });
++      });
++      items.sort(function (a, b) {
++        return rankOf(a.e) - rankOf(b.e) || (a.st.s === 'new' ? 0 : 1) - (b.st.s === 'new' ? 0 : 1)
++          || lensOf(a.e) - lensOf(b.e) || b.st.at - a.st.at || (a.e.id < b.e.id ? -1 : 1);
++      });
++      quiet.sort(function (a, b) { return rankOf(a.e) - rankOf(b.e) || (a.e.id < b.e.id ? -1 : 1); });
++      // A critical finding never disappears behind a filter without a word.
++      var html = hiddenCrit ? '<p class="crit-hidden">' + hiddenCrit + ' critical finding' + (hiddenCrit === 1 ? ' is' : 's are') + ' hidden by the filters.</p>' : '';
++      TIERS.forEach(function (t) {
++        var rows = items.filter(function (x) { return x.e.priority === t[0]; });
++        if (!rows.length) return;
++        html += '<section class="tier tier--' + t[0] + '" data-tier="' + t[0] + '"><h2 class="tier-h">' + t[1]
++          + '<span class="tier-n">' + rows.length + '</span></h2>'
++          + rows.map(function (x) { return mark(x.e, x.st); }).join('') + '</section>';
++      });
++      if (quiet.length) {
++        var wasOpen = container.querySelector('[data-quiet][open]');
++        html += '<details class="quiet" data-quiet' + (wasOpen ? ' open' : '') + '><summary>' + quiet.length + ' smaller update' + (quiet.length === 1 ? '' : 's')
++          + ' <span class="muted">added detail, nothing new to do</span></summary><ul>'
++          + quiet.map(function (x) { return mark(x.e, x.st); }).join('')
++          + '</ul><p class="quiet-all"><a href="' + esc(sitePrefix()) + 'changes/">All changes</a></p></details>';
++      }
++      if (!html) {
++        html = '<p class="feed-empty">Nothing in this window' + (Object.keys(filterSets).some(function (k) { return filterSets[k].length; })
++          ? ' matches the filters. Clear a filter or widen the window.' : ' met the bar. Widen the window to look further back.') + '</p>';
++      }
++      return { html: html, items: items.map(function (x) { return x.e; }), quiet: quiet,
++        nNew: items.filter(function (x) { return x.st.s === 'new'; }).length };
++    }
++
+     var SINCE = 'since-last-visit';
+     var sinceOpt = null;
+     if (select && lastVisit) {
+@@ -468,7 +529,9 @@
+           items.slice().sort(byPriority).forEach(function (e) { html += runItem(e, rid === firstNonEmpty && !e.activity_is_update); });
+         });
+       }
+-      container.innerHTML = html;
++      var feed = renderFeed(since);
++      container.classList.toggle('feed', order === 'priority');
++      container.innerHTML = order === 'priority' ? feed.html : html;
+ 
+       // The alarm follows the reading window, never the chip filters
+       // (operator directive 2026-09-29: a very short alarm). Mirrors build.py.
+@@ -478,7 +541,7 @@
+         // never re-floats an entry (operator directive 2026-08-28), so an
+         // alarm row for an entry the feed below does not carry contradicted
+         // the stats line and the Critical chip (site review 2026-12-06).
+-        var crit = (data.entries || []).filter(function (e) {
++        var crit = feed.items.filter(function (e) {
+           if (e.priority !== 'critical') return false;
+           var d = (e.activity_at || e.discovered_at) ? activityDate(e) : null;
+           return d && d >= alarmSince && d <= refTs;
+@@ -488,13 +551,12 @@
+       }
+ 
+       // Action Items follow the window AND the chip filters, like the feed.
+-      var actRows = actionItemsHtml(ops.slice().sort(actionSortKey));
++      var actRows = actionItemsHtml(feed.items.slice().sort(actionSortKey));
+       if (actionsEl) {
+         var actList = actionsEl.querySelector('[data-action-list]');
+         var actCount = actionsEl.querySelector('[data-action-count]');
+         if (actList) actList.innerHTML = actRows.join('');
+         actionCount();
+-        actionsEl.hidden = !actRows.length;
+       }
+ 
+       var nCrit = 0, nHigh = 0, nUpd = 0, nExp = 0;
+@@ -504,7 +566,7 @@
+         if (e.activity_is_update) nUpd++;
+         if (e.exploited) nExp++;
+       });
+-      var counts = { total: ops.length, crit: nCrit, high: nHigh, exp: nExp, upd: nUpd, act: actRows.length };
++      var counts = { new: feed.nNew, chg: feed.items.length - feed.nNew, total: order === 'priority' ? feed.items.length : ops.length, crit: nCrit, high: nHigh, exp: nExp, upd: nUpd, act: actRows.length };
+       Object.keys(counts).forEach(function (k) {
+         var el = document.querySelector('[data-window-' + k + ']');
+         if (!el) return;
+@@ -557,9 +619,10 @@
+         var label = select && select.selectedIndex >= 0 ? select.options[select.selectedIndex].textContent : '';
+         var lines = ['Action items, ' + (document.title || 'live brief').split('·')[0].trim()
+           + (label ? ', ' + label : '') + ', as of ' + stamp(refTs), ''];
++        var ref = null;
+         Array.prototype.forEach.call(items, function (li) {
+           var body = li.querySelector('.action-list__body');
+-          var ref = li.querySelector('.action-ref');
++          ref = li.querySelector('.action-ref') || ref;
+           var refLabel = ref && ref.querySelector('.action-ref__label');
+           var text = body ? toMd(body).replace(/\s+/g, ' ').trim() : '';
+           if (!text) return;
+@@ -597,7 +660,7 @@
+           // timeline renders, even past the preset choices.
+           var opt = document.createElement('option');
+           opt.value = String(hours);
+-          opt.textContent = 'last ' + hours + ' h';
++          opt.textContent = hours % 24 ? hours + ' hours' : (hours / 24) + ' days';
+           opt.setAttribute('data-extended', '');
+           select.appendChild(opt);
+         }
+@@ -616,7 +679,7 @@
+       if (ev.target.closest('a, button, input, select, summary, label')) return null;
+       var sel = window.getSelection ? String(window.getSelection()) : '';
+       if (sel.trim()) return null;
+-      return row.querySelector('.tl-title a');
++      return row.querySelector('.tl-title a, .row-t a, a.row-t');
+     }
+     // A click on summary prose waits one double-click interval before it
+     // navigates, so double-clicking a word (a CVE id, a product name) to
+@@ -644,18 +707,18 @@
+       if (ev.key !== 'j' && ev.key !== 'k' && ev.key !== 'o') return;
+       var tag = (ev.target.tagName || '').toUpperCase();
+       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ev.target.isContentEditable) return;
+-      var rows = Array.prototype.slice.call(container.querySelectorAll('.tl-item'));
++      var rows = Array.prototype.slice.call(container.querySelectorAll('.tl-item, .row, .qrow'));
+       if (!rows.length) return;
+       var act = document.activeElement;
+-      var cur = act && act.closest ? act.closest('.tl-item') : null;
++      var cur = act && act.closest ? act.closest('.tl-item, .row, .qrow') : null;
+       var i = cur ? rows.indexOf(cur) : -1;
+       if (ev.key === 'o') {
+-        var go = cur && cur.querySelector('.tl-title a');
++        var go = cur && cur.querySelector('.tl-title a, .row-t a, a.row-t');
+         if (go) { ev.preventDefault(); window.location.href = go.href; }
+         return;
+       }
+       var n = ev.key === 'j' ? Math.min(rows.length - 1, i + 1) : Math.max(0, i - 1);
+-      var link = rows[n].querySelector('.tl-title a');
++      var link = rows[n].querySelector('.tl-title a, .row-t a, a.row-t');
+       if (!link) return;
+       ev.preventDefault();
+       link.focus({ preventScroll: true });
+@@ -695,6 +758,47 @@
+       if (e.detail && e.detail.sets) { filterSets = e.detail.sets; if (data) render(); }
+     });
+ 
++    // Order (priority or by run), kept in this browser.
++    var orderEl = document.querySelector('[data-order-toggle]');
++    function paintOrder() {
++      if (orderEl) Array.prototype.forEach.call(orderEl.querySelectorAll('[data-order]'), function (b) {
++        b.setAttribute('aria-pressed', String(b.getAttribute('data-order') === order));
++      });
++    }
++    paintOrder();
++    if (orderEl) orderEl.addEventListener('click', function (ev) {
++      var b = ev.target.closest('[data-order]');
++      if (!b) return;
++      order = b.getAttribute('data-order');
++      try { localStorage.setItem(ORDER_KEY, order); } catch (_) {}
++      paintOrder(); render();
++    });
++
++    // Findings | Tasks. Without JS both panels show, one under the other.
++    var tabs = document.querySelector('[data-tabs]');
++    function showTab(t, push) {
++      document.body.classList.toggle('show-tasks', t === 'tasks');
++      Array.prototype.forEach.call(tabs.querySelectorAll('[data-tab]'), function (b) {
++        b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === t));
++        b.tabIndex = b.getAttribute('data-tab') === t ? 0 : -1;
++      });
++      if (push) history.replaceState(null, '', t === 'tasks' ? '#action-items' : location.pathname + location.search);
++    }
++    if (tabs) {
++      document.body.classList.add('has-tabs');
++      showTab(location.hash === '#action-items' ? 'tasks' : 'findings', false);
++      tabs.addEventListener('click', function (ev) {
++        var b = ev.target.closest('[data-tab]');
++        if (b) showTab(b.getAttribute('data-tab'), true);
++      });
++      tabs.addEventListener('keydown', function (ev) {
++        if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
++        var next = document.body.classList.contains('show-tasks') ? 'findings' : 'tasks';
++        showTab(next, true); tabs.querySelector('[data-tab="' + next + '"]').focus();
++      });
++      window.addEventListener('hashchange', function () { if (location.hash === '#action-items') showTab('tasks', false); });
++    }
++
+     load();
+   }
+ })();

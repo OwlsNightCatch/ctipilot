@@ -4,10 +4,10 @@
 Hits HEAD on every `status: "active"` source in `sources/sources.json`,
 records `(id, status_code, latency_ms, fetched_at)` to
 `state/source_health.json`. Intended to run as a GitHub Action on a weekly
-cron (and on manual `workflow_dispatch`) — independently of the daily
-brief routine — so the source-demotion logic can key off a *consistent*
-failing pattern rather than the day-of-week luck of the routine's daily
-fire.
+cron (and on manual `workflow_dispatch`), independently of the intel
+fires, so the source-demotion logic can key off a *consistent*
+failing pattern rather than the luck of the hour one
+fire ran.
 
 The Ops dashboard surfaces `state/source_health.json` once it exists.
 

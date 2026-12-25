@@ -17,7 +17,8 @@ the editorial half stays with the composer:
      something). Material facts that only the duplicate carried are carried
      over with their citations; unverified legacy text is left behind.
   2. This tool then adds every folded id to that record's `merged_from`
-     (a list), re-points `references[]` in every other entry and
+     (a list) with the ids the duplicate had itself taken in, adds the threat
+     model `requirements` the duplicate answers, re-points `references[]` in every other entry and
      `relations[].source` in the entity registry from the duplicate to the
      survivor (an entry it re-points gets an internal record for this fire,
      or its existing record for this fire gains `references` in `fields`),
@@ -86,6 +87,40 @@ def _set_merged_from(text: str, run_id: str, ids: list[str]) -> str:
     rec.append("    merged_from: [" + ", ".join(merged) + "]")
     lines[i:j] = rec
     return "\n".join(lines) + rest
+
+
+def _inherited(keep: str, dups: list[str]) -> tuple[list[str], list[str]]:
+    """(entry ids, requirement ids) the duplicates hand to the survivor: every
+    entry folded into them earlier, whose old link would otherwise resolve
+    nowhere, and every threat model question they answer."""
+    ids: list[str] = []
+    asked: list[str] = []
+    for d in dups:
+        e = cm.load_entry(_path(d))
+        ids += [i for u in e.get("updates") or [] for i in cm.merged_ids(u)]
+        asked += [str(r) for r in e.get("requirements") or []]
+    ids = [i for i in dict.fromkeys(ids) if i != keep and i not in dups and not _path(i).is_file()]
+    return ids, list(dict.fromkeys(asked))
+
+
+def _add_requirements(text: str, keep: str, run_id: str, asked: list[str]) -> tuple[str, list[str]]:
+    """The survivor's text with the requirement ids it lacks, named in the
+    fire's record, and those ids."""
+    have = [str(r) for r in cm.load_entry(_path(keep)).get("requirements") or []]
+    new = [r for r in asked if r not in have]
+    if not new:
+        return text, []
+    fm, rest = _split(text)
+    line = "requirements: [" + ", ".join(f'"{r}"' for r in have + new) + "]"
+    field = re.compile(r"^requirements:.*(?:\n[ ]+.*)*$", re.MULTILINE)
+    fm = field.sub(line, fm, count=1) if field.search(fm) else re.sub(r"^updates:", line + "\nupdates:", fm, count=1, flags=re.MULTILINE)
+    lines = fm.split("\n")
+    i, j = _record_span(lines, run_id)
+    for n in range(i, j):
+        m = re.match(r"^    fields: \[(.*)\]$", lines[n])
+        if m and "requirements" not in m.group(1):
+            lines[n] = "    fields: [" + ", ".join([*filter(None, [m.group(1).strip()]), "requirements"]) + "]"
+    return "\n".join(lines) + rest, new
 
 
 def _now_at(taken: set[str]) -> str:
@@ -219,10 +254,16 @@ def main(argv=None) -> int:
 
     plan: list[str] = []
     text = _path(keep).read_text(encoding="utf-8")
-    text = _set_merged_from(text, a.run, a.dups)
+    earlier, asked = _inherited(keep, a.dups)
+    text = _set_merged_from(text, a.run, a.dups + earlier)
     text, _ = _repoint_refs(text, mapping, keep, a.run)
+    text, asked = _add_requirements(text, keep, a.run, asked)
     writes = {_path(keep): text}
     plan.append(f"survivor {keep}: merged_from += {a.dups}")
+    if earlier:
+        plan.append(f"survivor {keep}: carried over, folded earlier into the duplicate(s): {earlier}")
+    if asked:
+        plan.append(f"survivor {keep}: carried over requirements {asked}")
 
     for p in sorted(ENTRIES.glob("*/*.md")):
         eid = f"{p.parent.name}/{p.stem}"

@@ -173,6 +173,38 @@ def test_a_responder_passage_without_a_row_of_its_kind_is_a_warning_not_a_gap():
     assert fc.missing_kinds(work, [{**item, "claims": [row]}]) == []
 
 
+def test_a_ledger_row_that_claims_a_probe_needs_one():
+    """Five rows of the 2026-12-10 S1 ledger claimed a probe no planner made,
+    and behind one of them sat a warning that shipped two days later."""
+    probes = {"probes": {"a": {"state": "quiet"}, "b": {"state": "failed"}, "p": {"state": "partial"}}, "euvd": {"n": 1}}
+
+    def row(sid, transport="probe", note="probe quiet, no in-window items", attempted=True):
+        return {"id": sid, "transport": transport, "note": note, "attempted": attempted}
+    bad = lambda *rows: fc.unread_probes(probes, list(rows))  # noqa: E731
+    assert not bad(row("a"), row("p"), row("enisa-euvd"))
+    assert [p.split()[4] for p in bad(row("b"), row("none"))] == ["b", "none"], bad(row("b"), row("none"))
+    assert bad(row("b", "probe (HTTP 473)", "known unavailability, not re-probed"))
+    assert bad(row("none", "rss", "Probe quiet"))
+    for transport, note in (("extract", "probe failed (403), listing read"), ("probe+extract", ""),
+                            ("probe", "probe quiet; structured read cisa-kev --since 2026-12-05: six rows"),
+                            ("probe", "feed 403 (probe failed); listing read with WebFetch: 12 posts"),
+                            ("probe + bridge:ico-uk enforcement", "HTTP 500")):
+        assert not bad(row("b", transport, note)), (transport, note)
+    assert not bad(row("b", attempted=False)), "an open row says so"
+    assert not fc.unread_probes({}, [row("b")]) and not fc.unread_probes(None, [row("b")]), "no plan, no check"
+
+
+def test_a_ledger_gap_and_an_unknown_requirement_write_nothing():
+    text = FINDINGS % (PAGE, PAGE, PAGE, WF_PAGE, "Widget Server 5.4.2", PAGE)
+    work = _work("", findings=text.replace('  - title: "Widget Server exploited"\n',
+                                           '  - title: "Widget Server exploited"\n    requirements: [RFI-2026-777]\n'))
+    (work / "probe.json").write_text(json.dumps({"probes": {"cert-at": {"state": "quiet"}}}), encoding="utf-8")
+    problems, _ = fc.check(work, "S2")
+    assert any("source_ledger" in p and "heise" in p for p in problems), problems
+    assert any("RFI-2026-777" in p for p in problems), problems
+    assert len(problems) == 2, problems
+
+
 def test_broken_yaml_and_bad_names_are_reported():
     _work("", findings="items: [\n  - title: x\n")
     rc, out = _run()

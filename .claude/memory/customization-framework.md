@@ -17,4 +17,5 @@ Rules to not regress:
 - Never reintroduce site-identity literals in `site/build.py` (CLAUDE.md hard rule) or lens phrases in prompt prose outside ORG-PROFILE blocks — write "the profiled constituency (§ Organization profile)".
 - **The shipped profile is a generic EXAMPLE / POC demo** (2026-08-29): org name "Swiss Government Entities" (SGE), empty watchlists, no triage scheme. Never write a concrete organization's name, estate, or affiliation into config, README, prompts, or memory — this repo is public and memory is committed. A lens change is a config edit + `compose_prompts.py --write`, never a code or prompt edit.
 - For byte-diff comparisons of build changes, build both sides with `PYTHONHASHSEED=0` (pre-existing set-iteration tie jitter, ~30 pages).
-- Fork guide: `docs/customization.md`; `site/branding/` is downstream-owned.
+- **A fork pulls the platform with `python3 tools/fork_sync.py pull`, never with `git merge upstream/main`** (2026-12-25): a merge brings this repository's entries and history. `config/fork-manifest.yaml` classifies every path (platform, instance, shared), the fork's own state is `config/instance.yaml`. Guides: `docs/private-deployment.md`, `docs/customization.md`.
+- A new config key ships empty, and empty means the default, because a pull delivers every new key emptied.

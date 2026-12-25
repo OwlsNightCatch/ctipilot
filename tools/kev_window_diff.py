@@ -60,8 +60,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "site"))
+sys.path.insert(0, str(ROOT / "tools"))
 
+import cadence  # noqa: E402
 import content_model as cm  # noqa: E402
+
+KEV_FILE = "kev-window.txt"
 
 CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}", re.I)
 
@@ -215,8 +219,18 @@ def _since_from_args(args: argparse.Namespace) -> date:
         # audit passes its `AUDIT_START`, e.g. 2026-10-18T13:07:08Z) counts from
         # its UTC date; through 2026-10-25 a timestamp crashed fromisoformat.
         return date.fromisoformat(str(args.since)[:10])
-    hours = args.window_hours if args.window_hours is not None else 24
-    return (_now_from_args(args) - timedelta(hours=hours)).date()
+    now, run_id = _now_from_args(args), str(args.run_id or "")
+    hours = args.window_hours
+    if hours is None:
+        hours = cadence.window(now, cadence.last_sweep(now, root=ROOT))["window_hours"]
+    since = (now - timedelta(hours=hours)).date()
+    if run_id.endswith("-intel"):
+        # A fire whose KEV read failed wrote no kev-window.txt, and its own
+        # start still closed the window: this one goes back to the last good read.
+        last = cadence.last_good(run_id, now, lambda d: (d / KEV_FILE).is_file(), root=ROOT)
+        if last is not None:
+            since = min(since, last.date())
+    return since
 
 
 def main() -> int:
@@ -227,7 +241,8 @@ def main() -> int:
     g.add_argument("--since", metavar="YYYY-MM-DD[THH:MM:SSZ]",
                    help="earliest KEV dateAdded to report (inclusive)")
     g.add_argument("--window-hours", type=float, metavar="N",
-                   help="derive --since from now minus N hours (the run's window_hours)")
+                   help="derive --since from now minus N hours (default: the hours since the last sweep, "
+                        "and with an intel --run-id never later than the last fire's good KEV read)")
     p.add_argument("--json", action="store_true", help="machine-readable output")
     p.add_argument("--kev-file", type=Path,
                    help="read the KEV catalog from a local JSON file instead of fetching")
@@ -396,7 +411,7 @@ def _persist(run_id: str | None, report: str, force: bool = False) -> None:
     """
     if not run_id:
         return
-    dest = ROOT / "work" / run_id / "kev-window.txt"
+    dest = ROOT / "work" / run_id / KEV_FILE
     if dest.is_file() and not force:
         # v4.26: the main agent writes it in Phase 0; a research sub-agent that
         # re-runs the tool (2026-12-02 S1) must not replace the run's artefact.

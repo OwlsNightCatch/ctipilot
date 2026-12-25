@@ -68,10 +68,9 @@ def load_rules(profile: dict | None = None, now=None) -> list[dict]:
 
 
 def load_attack_surface(profile: dict | None = None) -> dict:
-    """`{reviewed, publish, components, suppliers, services}`. A profile that
+    """`{reviewed, components, suppliers, services}`. A profile that
     still fills watchlist.products or watchlist.suppliers yields those rows, a
-    component then without a class. Obey `publish`: while it is false, no value
-    of this block may reach the site."""
+    component then without a class. The site shows all of it."""
     profile = cp.load_profile() if profile is None else profile
     surface = cp.validate_attack_surface(profile.get("attack_surface"), cp.load_product_classes())
     if not any(surface[k] for k in ("components", "suppliers", "services")):
@@ -229,7 +228,7 @@ def cmd_check(args) -> int:
               f"{', '.join(r['match'])} · {r['effect']} · review by {r['review_by']}")
     print("attack surface: " + ", ".join(f"{len(surface[k])} {k}" for k in
                                          ("components", "suppliers", "services"))
-          + f" · reviewed {surface['reviewed'] or 'never'} · publish {str(surface['publish']).lower()}")
+          + f" · reviewed {surface['reviewed'] or 'never'}")
     for w in warnings:
         print(f"WARNING: {w}")
     return 0

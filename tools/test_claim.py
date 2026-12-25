@@ -194,6 +194,22 @@ def test_a_one_name_key_asks_and_a_prior_drop_is_printed():
 
 
 
+def test_the_drop_memory_grows_by_a_pause():
+    _fresh()
+    for day in ("2026-12-01", "2026-12-16"):
+        (cl.ROOT / "runs" / day).mkdir(parents=True)
+    (cl.ROOT / "runs" / "2026-12-01" / "2026-12-01T0355Z-intel.md").write_text(
+        "- borderline-drop: Lattice crypto preprint \u2014 no implementation.\n", encoding="utf-8")
+    last = cl.ROOT / "runs" / "2026-12-16" / "2026-12-16T0355Z-intel.md"
+    last.write_text("---\nstarted: 2026-12-16T03:55:00Z\n---\n", encoding="utf-8")
+    assert not cl.prior_drops("2026-12-17T0355Z-intel", "Lattice crypto preprint", ""), "16 days, daily fires"
+    last.unlink()  # no fire since 12-01: a pause of 16 days
+    (cl.ROOT / "runs" / "2026-12-01" / "2026-12-01T0355Z-intel.md").write_text(
+        "---\nstarted: 2026-12-01T03:55:00Z\n---\n- borderline-drop: Lattice crypto preprint \u2014 no implementation.\n",
+        encoding="utf-8")
+    assert len(cl.prior_drops("2026-12-17T0355Z-intel", "Lattice crypto preprint", "")) == 1
+
+
 def test_a_drop_is_found_by_the_words_of_the_claims_title():
     # 2026-12-25: S2 claimed the HESPERIS story under an entity key and the drop
     # line of the same day's fire was not printed

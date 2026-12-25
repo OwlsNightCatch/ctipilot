@@ -1,0 +1,156 @@
+# Which files of this repository flow to a downstream instance, and how.
+#
+# An organization that runs its own copy of this platform is an instance. It
+# takes the platform's improvements with `python3 tools/fork_sync.py pull` and
+# never takes this deployment's intelligence. This file is the one place that
+# says which path is which. Guide: docs/private-deployment.md.
+#
+# `path`   ends in `/` or `*`: every path that starts with it. Otherwise one
+#          file. The longest match decides, so a file can differ from its folder.
+# `class`  platform  flows downstream. A local edit is merged three-way, and a
+#                    conflict is reported, never settled for one side.
+#          instance  never flows. `init` empties it, `pull` never touches it.
+#          shared    holds both. `merge` says how the two parts are kept apart:
+#            config     the instance keeps every value, only new keys arrive, emptied
+#            catalogue  recipes arrive, this instance's read state stays
+#            lessons    both sides' lines are kept
+#            json       merged key by key, lists as a union
+#            by-hand    `pull` only reports a change, a person applies it
+# `why`    the reason, for every shared path and wherever it is not obvious.
+#
+# A new top-level path needs a line here: tools/test_fork_sync.py fails on a
+# tracked path that no line covers.
+# An instance does not edit this file. Paths it owns or adds go into
+# `own_paths` of config/instance.yaml, which `init` writes.
+# Same YAML subset as config/org-profile.yaml.
+
+schema: 1
+
+upstream:
+  url: "https://github.com/OwlsNightCatch/ctipilot.git"
+  branch: "main"
+
+paths:
+  # --- the platform -----------------------------------------------------------
+  - path: "tools/"
+    class: "platform"
+  - path: "prompts/"
+    class: "platform"
+    why: "The ORG-PROFILE blocks inside are rendered from the instance's own profile, so pull ignores them and compose_prompts.py --write renders them again. CHANGELOG.md and the version banner arrive together, because the gate compares them."
+  - path: "site/"
+    class: "platform"
+  - path: "attack/"
+    class: "platform"
+  - path: "docs/"
+    class: "platform"
+    why: "Includes decision records and measurements: they explain the platform and carry no finding."
+  - path: "config/fork-manifest.yaml"
+    class: "platform"
+  - path: ".claude/agents/"
+    class: "platform"
+  - path: ".claude/hooks/"
+    class: "platform"
+  - path: ".claude/rules/"
+    class: "platform"
+  - path: "CLAUDE.md"
+    class: "platform"
+    why: "Holds the rules every session needs, and the tools rely on them. An instance puts its own rules into .claude/rules/instance-<topic>.md, which loads the same way."
+  - path: "LICENSE"
+    class: "platform"
+  - path: ".gitignore"
+    class: "platform"
+  - path: ".gitattributes"
+    class: "platform"
+  - path: "entities/README.md"
+    class: "platform"
+  - path: "intel/README.md"
+    class: "platform"
+  - path: "threat-model/README.md"
+    class: "platform"
+
+  # --- the instance -----------------------------------------------------------
+  - path: "entries/"
+    class: "instance"
+  - path: "runs/"
+    class: "instance"
+  - path: "retros/"
+    class: "instance"
+  - path: "work/"
+    class: "instance"
+  - path: "intel/"
+    class: "instance"
+  - path: "threat-model/"
+    class: "instance"
+  - path: "state/"
+    class: "instance"
+  - path: "entities/"
+    class: "instance"
+    why: "The registry is built from this deployment's entries, and every relation names one of them."
+  - path: "docs/audits/"
+    class: "instance"
+  - path: "docs/cleanup/"
+    class: "instance"
+  - path: "CNAME"
+    class: "instance"
+  - path: "README.md"
+    class: "instance"
+    why: "It introduces one deployment and is its /about/ page. What the platform does stands in docs/."
+  - path: "site/branding/"
+    class: "instance"
+  - path: "site/branding/README.md"
+    class: "platform"
+  - path: "config/instance.yaml"
+    class: "instance"
+    why: "Exists only downstream: the upstream address, the commit of the last pull, own_paths."
+
+  # Extension points. Upstream never writes here.
+  - path: ".claude/rules/instance-*"
+    class: "instance"
+  - path: ".github/workflows/instance-*"
+    class: "instance"
+  - path: "docs/decisions/"
+    class: "instance"
+    why: "One deployment's own decision records, numbered from 0001 (tools/adr.py --dir docs/decisions). The platform's stand in docs/adr/."
+  - path: "tools/instance/"
+    class: "instance"
+
+  # --- both -------------------------------------------------------------------
+  - path: "config/org-profile.yaml"
+    class: "shared"
+    merge: "config"
+    why: "The values describe one organization. A new key has to arrive, or a new feature could not be switched on."
+  - path: "config/branding.yaml"
+    class: "shared"
+    merge: "config"
+    why: "Same as the profile."
+  - path: "sources/sources.json"
+    class: "shared"
+    merge: "catalogue"
+    why: "A repaired feed or a new source helps every instance. When a source was last read, how often it failed and which runs cited it is true for one deployment only."
+  - path: ".claude/memory/"
+    class: "shared"
+    merge: "lessons"
+    why: "Lessons on sources, verification and tooling hold for every deployment. Both sides append to them, so both sides' lines are kept."
+  - path: ".claude/memory/operator-directive*"
+    class: "instance"
+    why: "One operator's orders do not bind another. What shaped the platform stands in docs/adr/."
+  - path: ".claude/memory/decision-*"
+    class: "instance"
+    why: "Same as the directives."
+  - path: ".claude/memory/auto-publish-routine-fixes.md"
+    class: "instance"
+    why: "A standing permission this operator gave."
+  - path: ".claude/memory/legacy-corpus.md"
+    class: "instance"
+    why: "About entries only this deployment holds."
+  - path: ".claude/memory/usage-limit-shared-budget.md"
+    class: "instance"
+    why: "About this operator's account."
+  - path: ".claude/settings.json"
+    class: "shared"
+    merge: "json"
+    why: "Hooks and permissions belong to the platform. Model settings, effort and extra permissions are the instance's choice."
+  - path: ".github/workflows/"
+    class: "shared"
+    merge: "by-hand"
+    why: "The token of a Claude session cannot push a workflow file, so a pull that wrote one could not be published. An instance may also run another CI."

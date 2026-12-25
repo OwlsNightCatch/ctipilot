@@ -105,6 +105,8 @@ def digest_item(ref: str, it: dict) -> list[str]:
             flags.append(k)
     if it.get("watchlist"):
         flags.append("watchlist " + _list(it["watchlist"]))
+    if it.get("requirements"):  # the threat model records it answers
+        flags.append("answers " + _list(it["requirements"]))
     out = [f"{ref} [{' | '.join(f for f in flags if f)}] {' '.join(str(it.get('title') or '').split())}"]
     ids = " · ".join(f"{label} {_list(it.get(k))}" for k, label in
                      (("cves", "CVEs"), ("entity_keys", "entities"), ("affected_products", "products"),

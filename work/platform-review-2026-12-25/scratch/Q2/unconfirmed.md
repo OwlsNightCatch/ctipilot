@@ -1,0 +1,203 @@
+# Fires since 2026-12-20T14:06Z that published without a confirmed CLEAN: 4
+Loop outcomes: 6 fire(s) with a verifier loop, 0 confirmed CLEAN, 4 early exit(s) with a CLEAN fix-check, 2 ended on NEEDS_FIXES, 0 on an unconfirmed CLEAN, 4.0 iterations per fire.
+
+## 2026-12-20T1406Z-audit (audit): NEEDS_FIXES at iteration 3, residual 14 (budget cut: claim budget 1,200 spent after iteration 3 (1,392 claims); the fix-check over t…)
+- published 2026-12-20/abacus-research-ag-erp-supplier-to-swiss-municipalities
+- published 2026-12-20/servicenow-ai-platform-cve-2026-138442-unauthenticated
+- updated 2026-05-17/cve-2026-41225-f5-big-ip-big-iq-icontrol-rest-manager-role-a
+- updated 2026-07-09/cve-2026-56291-balbooa-forms-joomla-unauth-file-upload-rce
+- updated 2026-07-09/unk-masstraction-roundcube-edge-exploitation
+- updated 2026-07-10/citrixbleed-2-dragonforce-iab-kill-chain-stac3725
+- updated 2026-07-26/rapid7-exposed-webdav-delivery-lab-cve-2025-33053-clickfix
+- updated 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+- updated 2026-08-08/cve-2026-65400-macos-screen-sharing-auth-state-bypass
+- updated 2026-08-11/gunra-raas-fortios-mfa-backdoor-linux-prng-recoverable
+- updated 2026-08-12/lazarus-operation-dream-job-cve-2026-68820-afd-fudmodule
+- updated 2026-08-15/france-dgfip-tax-authority-credential-intrusion
+- updated 2026-08-16/cve-2026-71362-adobe-commerce-customer-account-takeover
+- updated 2026-08-31/ai-infrastructure-litellm-ragflow-kestra-intrusions
+- updated 2026-09-01/jfrog-artifactory-cve-2026-82329-default-config-admin-bypass
+- updated 2026-09-07/cve-2026-86206-86207-86218-n-able-n-central-third-chain
+- updated 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+- updated 2026-09-24/wordpress-cve-2026-87902-page-template-traversal-rce
+- updated 2026-10-09/publica-pk-softech-supplier-malware-intrusion-data-outflow
+- updated 2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack
+- updated 2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse
+- updated 2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo
+- updated 2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline
+- updated 2026-11-11/vates-xen-orchestra-vsa-2026-062-auth-bypass-exploited
+- updated 2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce
+- updated 2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws
+- updated 2026-11-20/php-8-5-13-release-fpm-request-smuggling-session-flaws
+- updated 2026-11-22/monai-label-path-traversal-zero-day-found-by-cairn-ai-agents
+- updated 2026-11-25/bacs-first-confirmed-ai-agent-attacks-switzerland
+- updated 2026-11-25/greynoise-gt13-check-point-management-servers
+- updated 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+- updated 2026-11-26/1password-employee-github-account-backend-compromise
+- updated 2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol
+- updated 2026-12-04/acronis-backup-plugin-for-cpanel-whm-and-plesk-extension-cve
+- updated 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+- updated 2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution
+- updated 2026-12-10/cve-2026-52910-linux-kernel-bpf-socket-reuseport-use-after
+- updated 2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical
+- updated 2026-12-15/operation-dystopia-akira-takedown-arrest-in-romania
+- updated 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting
+- updated 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+- updated 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+- updated 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+- updated 2026-12-17/axpo-switzerland-s-largest-electricity-producer-confirms
+- updated 2026-12-17/cisco-asa-and-ftd-cve-2026-131524-vpn-web-server-heap
+- updated 2026-12-17/cve-2026-151754-barracuda-email-security-gateway
+- updated 2026-12-17/dirty-wrap-cve-2026-145930-linux-ktls-page-cache-write-gives
+- updated 2026-12-17/lausanne-public-transport-operator-tl-confirms-a-cyberattack
+- updated 2026-12-18/cve-2026-86934-claris-filemaker-server-web-publishing-engine
+- updated 2026-12-19/cve-2026-127227-red-hat-keycloak-external-identity-brokering
+- final-iteration findings (fix applied after the last pass, never re-read):
+  - 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce F3: Sansec's page says 'Nobody needs to open the email because the malicious code runs while Magento renders it. The attack can also succeed when email delivery fails.' (The Hacker News: 'the attack can succeed even if emai… | applied: StyleSmuggler: "the attack can also succeed when delivery fails", Sansec's hedge restored
+  - 2026-12-19/cve-2026-127227-red-hat-keycloak-external-identity-brokering F16: (low confidence) Censys: 'As of December 18, 2026, no vendor or government source reports exploitation in the wild' and the flaw reaches only 'deployments configured with external identity brokering' (the WebAuthn flaw… | applied: Declined: Keycloak stays high: Red Hat rates it Critical (0-click account takeover), a PoC is public and Keycloak is identity infrastructure the constituency r…
+  - 2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline F11: The record summary's second sentence narrates the editorial change ("are now cited") instead of stating a reader-facing fact (check 10d: narrating the edit itself is F11). The 2026-12-20 section carries only the 2026.4.… | applied: N-able 33: record summary sentence narrating the CNA citations cut
+  - 2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline F3: (low confidence) EUVD-2026-126971 (CVE-2026-129286) reads "An attacker able to supply or modify the update metadata received by the server can write files outside the download directory and execute code" and EUVD-2026-1… | applied: N-able 33: "describe each flaw, most with the authentication it needs"
+  - 2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline F3: (low confidence) The release notes say "customers running on-premises N-central deployments should upgrade their servers as soon as possible. Hosted N-central servers are upgraded by N-able." The clause drops "on-premis… | applied: N-able 33: "tells on-premises customers to upgrade their servers"
+  - 2026-08-15/france-dgfip-tax-authority-credential-intrusion F3: (low confidence) ANSSI's own page says "Du fait du placement de ses sondes de détection, de l'absence de marqueurs de compromission réseau pertinents et de règles de détection spécifiques à cette menace, l'ANSSI n'a pas… | applied: DGFiP: record summary names the edges-only sensor placement and the missing application-log access as The Hacker News's account
+  - 2026-12-15/operation-dystopia-akira-takedown-arrest-in-romania F11: The reader-facing improvement section and record still consist only of a 12-versus-13 participant count (Europol's prose names 12 countries and its Countries list adds Singapore), which changes nothing a defender does (… | applied: Declined: Dystopia: advisory; a published reader-facing record cannot be made internal, the count stands as Europol's own release states it
+  - 2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws F4: No update section of the entry now says the fix is 'still ongoing'. This fire rewrote the 2026-12-13 Update section in place (diff @@ -472 +476): the base text read 'while DSM Enterprise 1.0 is still listed as ongoing (… | applied: nginx: 2026-12-13 section restored to "while DSM Enterprise 1.0 is still listed as ongoing", so the 2026-12-20 correction supersedes a statement the entry carr…
+  - 2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws F4: Record summary of the 2026-12-20 correction repeats the same claim about the 2026-12-13 update. The 2026-12-13 section as it now stands lists DSM Enterprise 1.0 as fixed (Synology SA-26:20 revision 7, 2026-12-11), so th… | applied: nginx: record summary holds once the 2026-12-13 section is restored (same fix as 8)
+  - 2026-09-01/jfrog-artifactory-cve-2026-82329-default-config-admin-bypass F13: (low confidence) Wiz's plugin material is not tied to CVE-2026-82329 alone: its CVE-2026-82329 section lists configuration exfiltration, persistent admin accounts, token minting, join-key theft, enumeration and attacker… | applied: JFrog: "a Groovy user plugin dropped on compromised Artifactory instances survives patching"
+  - 2026-09-01/jfrog-artifactory-cve-2026-82329-default-config-admin-bypass F13: (low confidence) Same wording and same page evidence as the body clause: Wiz lists Groovy plugin deployment under post-exploitation on compromised instances in general, not under its CVE-2026-82329 exploitation list. | applied: JFrog: 2026-12-20 section, same narrowing
+  - 2026-09-01/jfrog-artifactory-cve-2026-82329-default-config-admin-bypass F13: (low confidence) Record summary restates the same link; narrow together with the body and section clauses. | applied: JFrog: record summary, "dropped on compromised instances"
+  - 2026-08-08/cve-2026-65400-macos-screen-sharing-auth-state-bypass F3: (low confidence) Calif writes 'The researcher who started all this found around 40,000 Macs with Screen Sharing reachable from the Internet' and links his x.com post: the figure is that researcher's scan, which Calif re… | applied: macOS: "Calif cites a researcher's scan that found around 40,000 Macs"
+  - 2026-08-08/cve-2026-65400-macos-screen-sharing-auth-state-bypass F3: (low confidence) Record summary carries the same attribution as the section clause; align with whatever wording the section takes. | applied: macOS: record summary aligned with the section
+  - 2026-05-17/cve-2026-41225-f5-big-ip-big-iq-icontrol-rest-manager-role-a F3: (low confidence) The cited EUVD page carries 'Exploited since Dec 16, 2026, 12:00:00 AM' and nothing about CISA or an earlier 2026-11-23 reading. The CISA listing date is true (KEV added 2026-12-16, CISA alert of that d… | applied: F5 iControl: CISA 2026-12-16 KEV alert cited on the clause naming the listing day
+  - 2026-08-31/ai-infrastructure-litellm-ragflow-kestra-intrusions F5: The only link in the Case 3 paragraph is the CVE record, which carries the CVSS and the 'Prior to 1.0.45 and 1.3.21' range but no Microsoft assessment; the clause that gives Microsoft's high-confidence assessment has no… | applied: LiteLLM/Kestra: Microsoft Threat Intelligence 2026-08-26 cited on the high-confidence assessment sentence
+  - 2026-08-31/ai-infrastructure-litellm-ragflow-kestra-intrusions F5: Same Case 3 paragraph: the sentence and its paragraph carry no Microsoft link (the only link is the circl CVE record), yet the miner, curl-pipe-shell and key-value facts are Microsoft's telemetry (Stage 3 and Stage 4 of… | applied: LiteLLM/Kestra: Microsoft citation at the end of the Case 3 paragraph
+  - 2026-08-16/cve-2026-71362-adobe-commerce-customer-account-takeover F3: 'still says' is a statement about the current state of a revisable page, with neither the revision nor the day read in the prose. The cached Adobe page prints 'Last updated on Aug 18, 2026' and, as read 2026-12-20, 'Ado… | applied: Adobe CVE-2026-71362: "Adobe's bulletin, as read on 2026-12-20, still says"
+  - 2026-08-16/cve-2026-71362-adobe-commerce-customer-account-takeover F3: Body paragraph 2 closes on the same present-state clause with no revision or read date (Adobe page: 'Last updated on Aug 18, 2026'); give the same 'as of 2026-12-20' anchor. | applied: Adobe CVE-2026-71362: second body clause anchored the same way
+  - 2026-08-16/cve-2026-71362-adobe-commerce-customer-account-takeover F3: The record summary restates the undated 'still says' clause; once the section is anchored to 2026-12-20 the summary must carry the same anchor (Adobe's page is last updated 2026-08-18). | applied: Adobe CVE-2026-71362: record summary anchored the same way
+  - 2026-08-11/gunra-raas-fortios-mfa-backdoor-linux-prng-recoverable F3: (low confidence) CISA describes these behaviours for 'Gunra’s Windows encryptor' (the IsDebuggerPresent check, the C:\\Windows and C:\\Program Files exclusions, drive-letter enumeration); the entry says 'The encryptor'… | applied: Gunra: "The Windows encryptor enumerates drives"
+  - 2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution F11: The section is dated 2026-12-13 but now reports a record update of 2026-12-16, three days after its own heading, which reads as a time paradox. The EUVD read is right (fresh read: 'updated Dec 16, 2026, 1:11:55 AM ... E… | applied: F5 APM: 2026-12-13 section restored to "updated on 2026-12-10"; internal record now says only the Detection line names the new stamp
+  - 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix F3: Cisco's advisory (https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-onprem-fmc-authbypass-5JPp45V2) words the impact as "could allow an unauthenticated, remote attacker to bypass aut… | applied: Cisco FMC: summary "could let" and body "could give", Cisco's "could allow" kept on every surface
+  - 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix F3: VulnCheck (https://www.vulncheck.com/blog/cisco-fmc-auth-bypass-cve-2026-20079) writes "Any of the following may clear the injected session: Dashboard and widget interaction from authenticated users clears the 'old sess… | applied: Cisco FMC: "dashboard interaction by authenticated users … may clear the injected session"; Detection clause now "a web-UI login may clear the injected session"
+  - 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix F5: The whole paragraph of the 2026-09-13 section carries no inline citation. Talos (https://blog.talosintelligence.com/fmc-ongoing-exploitation/) does state each fact: "a Python SOCKS5 proxy (socks5.py) and a reverse-SSH t… | applied: Cisco FMC: Talos 2026-09-09 cited at the end of the 2026-09-13 section paragraph
+  - 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix F3: (low confidence) VulnCheck's second arm is "on systems that aren’t commonly interacted with or directly authenticated to the web UI"; the clause drops "to the web UI", so a reader can take any login (SSH, API) to close… | applied: Cisco FMC: "appliances whose web UI is rarely used or logged into" on the title, body, record summary and 2026-09-20 section
+  - 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical F3: (low confidence) Trellix's advisory (https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/) says "Limit direct internet access to your controller", "Keep management port 3000 restricted" and "Where ag… | applied: Trellix: actions[0] "limit direct internet access to the controller and restrict management port 3000, as Trellix advises"
+  - 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical F16: (low confidence) An exploited, unauthenticated, network-reachable flaw on a security management appliance is critical unless a vendor mitigation is in place by default without the defender's hand (then high). Trellix's… | applied: Declined: Trellix stays high: Hotfix 25 reaches online HX appliances automatically; the HX-DMZ manual step is carried to the next priority calibration
+  - 2026-11-22/monai-label-path-traversal-zero-day-found-by-cairn-ai-agents F3: (low confidence) The 0.8.7, 0.8.8 and 0.8.9 release notes each rate a fixed flaw critical, but the 0.8.10 notes (https://github.com/Project-MONAI/MONAILabel/releases/tag/0.8.10) list no security advisory or severity: "T… | applied: MONAI: record summary "0.8.7 to 0.8.9 … each fixing a critical flaw, and then 0.8.10, which asks server operators to upgrade to it and disables HTTP model uplo…
+  - 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure F11: The record summary must state what the section states, no more and no less. The Correction section of 2026-12-20T15:50:14Z only restates SA-2026-035 ("if the form also contains an upload field, an attacker can delete fi… | applied: TYPO3: storage check after updating added to the 2026-12-20 correction section with the SA-2026-035 citation
+  - 2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse F3: The record states an Okta hedge that the 2026-12-20 section never carries. The section's compromise paragraph ("In at least one tenant, multiple misconfigurations enabled the compromise: the deprecated Implicit Grant le… | applied: ARTEX: Okta's "very likely linked to the use of pentest2browser" added with its hedge to the section's compromise sentence
+  - 2026-07-09/unk-masstraction-roundcube-edge-exploitation F5: The patch status in the Defender takeaway has no inline citation. The paragraph above it cites only Proofpoint, which calls the flaws 'n-day vulnerabilities' and says the targets 'were all running versions of Roundcube… | applied: Masstraction: CISA KEV catalogue cited at "both exploited CVEs are patched upstream"
+  - 2026-09-07/cve-2026-86206-86207-86218-n-able-n-central-third-chain F3: The 2026-12-20T15:34:08Z section's one citation ends a sentence that chains two facts. The cited Hotfix 4 page carries only the second: 'This release supersedes N-central 2026.3 Hotfix 3 (build 2026.3.1.13).' It says no… | applied: N-able third chain: the unsourced "Hotfix 3 status page is no longer published" clause dropped from section and record summary
+  - 2026-08-12/lazarus-operation-dream-job-cve-2026-68820-afd-fudmodule F3: (low confidence) (pre-existing) The headline says 'confirmed compromises in France and Germany'. Check Point's words are 'successful targeting observed in Western Europe, including France and Germany' (https://research.… | applied: Declined: Lazarus headline: pre-existing and low confidence; carried to the next truth pass in the report
+  - 2026-12-17/cve-2026-151754-barracuda-email-security-gateway F16: (low confidence) The update makes the vendor fix unconditional: 'Patch BNSF-40690 has been deployed automatically to ESG appliances. Please confirm that the patch has been applied.' (https://trust.barracuda.com/security… | applied: Declined: Barracuda stays critical: 9.1.x and earlier get no patch and compromised appliances need review today
+  - 2026-09-07/cve-2026-86206-86207-86218-n-able-n-central-third-chain F11: 'is covered separately' is composition rationale in reader-facing text (the earlier entry is already in references[]). State the fact the reader needs, for example that the first flaw set is a separate finding, or drop… | applied: Declined: N-able third chain "covered separately": pre-existing advisory; carried forward in the report
+  - 2026-09-24/wordpress-cve-2026-87902-page-template-traversal-rce F11: The 2026-12-20T15:36:31Z record summary ends 'so those are withdrawn', which narrates the edit, and the section says no such thing (check 10d, no more and no less). The record summary can stop at 'does not itemise ... o… | applied: WordPress: record summary ends at "state the privileges the code runs with"
+  - 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net F3: (low confidence) Huntress gives the 3,722 count as of December 15 19:21 UTC (Update #9) but prints 'On nearly a third of impacted servers, attackers went beyond the initial exploit' only in Update #7 (as of December 11,… | applied: NemesIIS: 3,722 count kept to 2026-12-15, the nearly-a-third share scoped to 2026-12-11
+  - 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net F3: (low confidence) ASEC names only the file C:\Windows\WinSxS\x86_netfx4-aspnet_webadmin_<version>\default.aspx and says it is installed by default; the words 'old' and 'administration page' are not on the ASEC page (Reve… | applied: NemesIIS: "a default.aspx page Windows installs by default in its component store (WinSxS)", ASEC's own wording
+  - 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce F3: (low confidence) After naming VMSA-2026-0012, 'the advisory's' reads as VMSA-2026-0012, but CVE-2026-123910 and CVE-2026-123911 belong to VMSA-2026-0011 (Broadcom 39626: 'A malicious actor with network access to ESX may… | applied: VMSA: "VMSA-2026-0011's ESX I/O filter flaws"
+  - 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce F11: 'now' carries no date; the README prints 'VMSA-2026-0012 was released on December 17, 2026, with updates for vCenter' and the changelog update of 2026-12-17. Name 2026-12-17 in place of 'now'. | applied: VMSA: README "since 2026-12-17 points vCenter customers to VMSA-2026-0012"
+  - 2026-07-26/rapid7-exposed-webdav-delivery-lab-cve-2025-33053-clickfix F11: Rapid7's own ATT&CK table lists T1036.002 and T1036.007 (right-to-left override and double-extension masquerading), which the body describes as the 236 filename-spoofing tests; the list omits them. Advisory only. | applied: Declined: Rapid7 techniques: advisory; T1036.002/.007 carried to the next truth pass
+  - 2026-12-18/cve-2026-86934-claris-filemaker-server-web-publishing-engine F11: The record summary names the superseded date 2026-11-23, while the 2026-12-20 section says only that ENISA 'no longer carries its earlier exploited-since date'. Name the superseded date in the section (a past-tense corr… | applied: FileMaker: section names the superseded exploited-since date of 2026-11-23
+  - 2026-12-18/cve-2026-86934-claris-filemaker-server-web-publishing-engine F8: (low confidence) ENISA's GHSA alias record for EUVD-2026-85431 lists the CSIRT Italia bulletin BL01/261123 (2026-11-23) among its references; the ACN copy (https://www.acn.gov.it/portale/w/impiego-di-agenti-di-ia-in-cam… | applied: Declined: FileMaker: weak evidence (ACN lists the CVE with exploitation "-"); the no-stable-date conclusion stands
+- claims this fire changed that no pass has read since: 40
+  - 2026-05-17/cve-2026-41225-f5-big-ip-big-iq-icontrol-rest-manager-role-a section 2026-12-20T15:31:00Z [2ad2b954e5]: ENISA's EUVD record now lists the flaw as exploited since 2026-12-16, the day CISA added it to its catalogue (
+  - 2026-05-17/cve-2026-41225-f5-big-ip-big-iq-icontrol-rest-manager-role-a section 2026-12-20T15:31:00Z [bea12a06a5]: ), not since 2026-11-23 as it did when the previous update was written (
+  - 2026-07-09/unk-masstraction-roundcube-edge-exploitation body [68e32f21a5]: **Defender takeaway:** the confirmed targets are North American universities, but both exploited CVEs are patched upstream (
+  - 2026-07-09/unk-masstraction-roundcube-edge-exploitation body [20e49892fe]: and apply to any exposed unpatched Roundcube instance — so the transferable lesson is to defend webmail as an edge device: patch-verify Roundcube and hunt the…
+  - 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix title [33ab43254e]: CVE-2026-20079 — Cisco Secure FMC: unauthenticated bypass to root (CVSS 10.0), likely exploitable only shortly after boot or on appliances whose web UI is rare…
+  - 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix summary [4040112f78]: CVE-2026-20079 is a CVSS 10.0 authentication bypass in the web interface of Cisco Secure Firewall Management Center that could let an unauthenticated remote at…
+  - 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix body [3759cd64df]: Cisco Secure Firewall Management Center is the box that holds the policy, the rules and the credentials for a firewall fleet, and CVE-2026-20079 could give an…
+  - 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix body [2fb09f932b]: VulnCheck also found the precondition is fragile — dashboard interaction by authenticated users, cloud-managed session activity, or a periodic cleanup may clea…
+  - 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix body [b404499ee2]: Because a web-UI login may clear the injected session, correlate any unauthenticated web-UI activity against appliance boot and uptime records — a request sequ…
+  - 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix section 2026-09-13T04:37:32Z [6c2168cdae]: A JSP file appearing in the CSM Tomcat webroot, or a JAR-based executor querying the FMC's own user database, is UAT-12197's signature; Talos lists DNS-over-HT…
+  - 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix section 2026-12-20T15:30:04Z [73e85aa264]: VulnCheck says exploitation is likely possible only shortly after boot or on appliances whose web UI is rarely used or logged into (
+  - 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix record 2026-12-20T15:30:04Z [b147151656]: Cisco's advisory never said its first release lacked a fix: its revision table dates the per-train hot fixes and the first compromise check to revision 2.0 of…
+  - 2026-08-08/cve-2026-65400-macos-screen-sharing-auth-state-bypass section 2026-12-20T15:31:00Z [14a6df669a]: Calif cites a researcher's scan that found around 40,000 Macs and explains the number by offices, labs and rack-mounted Mac minis (
+  - 2026-08-08/cve-2026-65400-macos-screen-sharing-auth-state-bypass record 2026-12-20T15:31:00Z [706dec0893]: Apple says a network attacker may be able to authenticate to Screen Sharing without valid credentials; root access is what NCSC-NL reports from the observed at…
+  - 2026-08-11/gunra-raas-fortios-mfa-backdoor-linux-prng-recoverable body [495fe1ad1c]: The Windows encryptor enumerates drives through native APIs, checks for a debugger, skips system directories to avoid encrypting non-critical files and encrypt…
+  - 2026-08-15/france-dgfip-tax-authority-credential-intrusion record 2026-12-20T15:15:13Z [bf725b7b95]: Four statements corrected: the ministry names credential misuse but does not say no vulnerability was exploited, the edges-only sensor placement and the missin…
+  - 2026-08-16/cve-2026-71362-adobe-commerce-customer-account-takeover body [96253838e5]: while Adobe's bulletin, as read on 2026-12-20, still says it is not aware of exploits.
+  - 2026-08-16/cve-2026-71362-adobe-commerce-customer-account-takeover section 2026-12-20T15:34:08Z [2ff3bf658d]: CISA lists CVE-2026-71362 as a known exploited vulnerability since 2026-09-24, so the flaw no longer sits short of active exploitation, though Adobe's bulletin…
+  - 2026-08-16/cve-2026-71362-adobe-commerce-customer-account-takeover record 2026-12-20T15:34:08Z [4381ed0243]: CISA has listed CVE-2026-71362 as known exploited since 2026-09-24, though Adobe's bulletin, as read on 2026-12-20, still says it is not aware of exploits; San…
+  - 2026-08-31/ai-infrastructure-litellm-ragflow-kestra-intrusions body [f8b62e0643]: ), a pre-authentication bypass that lets an unauthenticated, network-reachable attacker skip the login mechanism entirely, define a malicious workflow using Ke…
+  - 2026-08-31/ai-infrastructure-litellm-ragflow-kestra-intrusions body [a6343fa692]: A cryptominer (XMRig, RandomX-tuned) was then deployed, and a later workflow-origin event retrieved and executed a remote script via a curl-pipe-shell pattern…
+  - 2026-09-01/jfrog-artifactory-cve-2026-82329-default-config-admin-bypass body [deed99a6ea]: Wiz reports, in a section it added on 2026-09-17, that a Groovy user plugin dropped on compromised Artifactory instances survives patching and that a stolen Ac…
+  - 2026-09-01/jfrog-artifactory-cve-2026-82329-default-config-admin-bypass section 2026-12-20T15:32:55Z [15f9e707b5]: Wiz reports, in a section it added on 2026-09-17, that Groovy user plugins attackers dropped on compromised Artifactory instances survive patching, and that a…
+  - 2026-09-01/jfrog-artifactory-cve-2026-82329-default-config-admin-bypass record 2026-12-20T15:32:55Z [acd277d243]: JFrog's advisory says the flaw may allow an unauthenticated attacker to obtain administrative privileges and publishes a workaround, an additional join key fol…
+  - 2026-09-07/cve-2026-86206-86207-86218-n-able-n-central-third-chain section 2026-12-20T15:34:08Z [6f72538207]: N-able's Hotfix 4 notice says the release supersedes Hotfix 3, build 2026.3.1.13 (
+  - 2026-09-07/cve-2026-86206-86207-86218-n-able-n-central-third-chain record 2026-12-20T15:34:08Z [d3323022d6]: Huntress cannot confirm which exploit the attacker used on the fully patched server and does not say it had been compromised before; no cited page names the ac…
+  - 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce body [398ea94f0a]: The bug abuses Magento's own template engine through the `styles` property of a `POST /graphql` request to smuggle PHP past existing input safeguards, in two s…
+  - 2026-09-24/wordpress-cve-2026-87902-page-template-traversal-rce record 2026-12-20T15:36:31Z [dbbb70d5c3]: Robert Ressl's write-up says no authenticated administrative action is involved and that the file inclusion can be turned into code execution; it does not item…
+  - 2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse section 2026-12-20T16:00:56Z [8e9b86898d]: Okta says it observed intrusion activity very likely linked to the use of pentest2browser, and in at least one tenant multiple misconfigurations enabled the co…
+  - 2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline section 2026-11-18T05:12:35Z [bddf0915d1]: N-able's CNA records for twelve of these ids, CVE-2026-129276 to CVE-2026-129287, describe each flaw, most with the authentication it needs (
+  - 2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline section 2026-12-20T15:39:57Z [0c532c1f10]: N-able released N-central 2026.4.2 (build 2026.4.2.8) on 2026-12-14 and tells on-premises customers to upgrade their servers to it as soon as possible, after f…
+  - 2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws section 2026-12-20T15:44:06Z [204d398438]: Synology's SA-26:20 has listed DSM Enterprise 1.0 as fixed in 1.0.1-101205-1 or 1.0.1-101795-1 or above since its revision of 2026-12-11, two days before an ea…
+  - 2026-11-22/monai-label-path-traversal-zero-day-found-by-cairn-ai-agents record 2026-12-20T15:44:06Z [1f12871342]: MONAI Label released 0.8.7 to 0.8.9 after 0.8.6, each fixing a critical flaw, and then 0.8.10, which asks server operators to upgrade to it and disables HTTP m…
+  - 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce summary [74a4e33706]: CISA added vCenter CVE-2026-123903, the second Directory Service authentication bypass after CVE-2026-123890 (CVSS 3.1 9.8), to its KEV catalogue on 2026-12-15…
+  - 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce body [a787cdf4ca]: Broadcom's README for this advisory since 2026-12-17 points vCenter customers to VMSA-2026-0012, whose fixed vCenter versions also contain these fixes (
+  - 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net section 2026-12-20T15:28:34Z [4783347114]: The ASP.NET filter that strips the cookieless-session token from the URL does not reset its saved query position when it removes a parent-directory segment, so…
+  - 2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution record 2026-12-20T15:25:21Z [2691ef102a]: The EUVD record's revision stamp has moved since (last updated 2026-12-16, same exploitation date), so the Detection line names the new stamp.
+  - 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical actions[0] [2fa04bf0ab]: Confirm every HX appliance runs the Security Content version Trellix lists for its release (999.108/999.208 or higher on HX Primary 10.0.x and 5.3.3), disconne…
+  - 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure section 2026-12-20T15:50:14Z [f6aa61d9c2]: Where a form has an upload field, check the file storage against a backup for deleted files and folders after updating (
+  - 2026-12-18/cve-2026-86934-claris-filemaker-server-web-publishing-engine section 2026-12-20T15:50:14Z [16f55695bc]: ENISA's record now marks the flaw exploited since 2026-12-16, the day CISA listed it, and no longer carries its earlier exploited-since date of 2026-11-23, so…
+
+## 2026-12-22T0355Z-intel (intel): early exit, fixes re-read by a CLEAN fix-check
+- published 2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline
+- published 2026-12-22/cve-2026-145459-apple-ios-and-ipados-27-3-1-mobilebackup
+- published 2026-12-22/cve-2026-149358-carel-boss-hvac-r-supervisors-predictable
+- published 2026-12-22/ivanti-suspends-its-cloud-itsm-after-attackers-took-customer
+- published 2026-12-22/leaderboardcoup-about-9-100-malicious-ai-agent-skills
+- updated 2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse
+- updated 2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce
+- updated 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+- updated 2026-12-17/drupal-core-sa-core-2026-020-cve-2026-154269-json-api-access
+- claims this fire changed that no pass has read since: 1
+  - 2026-12-22/leaderboardcoup-about-9-100-malicious-ai-agent-skills headline [8ced285f5a]: LeaderboardCoup: malicious skills topped skills.sh's Hot list; 4,164 confirmed to carry a Windows infostealer loader
+
+## 2026-12-23T0355Z-intel (intel): early exit, fixes re-read by a CLEAN fix-check
+- published 2026-12-23/cve-2026-128050-mirth-connect-bridgelink-default-admin
+- published 2026-12-23/cve-2026-142621-grafana-sql-expressions-memory-corruption
+- published 2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated
+- published 2026-12-23/cve-2026-156569-webmin-pam-conversation-login-bypass-to-root
+- published 2026-12-23/dicker-data-temporary-access-passes-delegated-admin
+- published 2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw
+- published 2026-12-23/vaudoise-personal-data-taken-through-a-connected-application
+- published 2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code
+- updated 2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack
+- updated 2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november
+- updated 2026-11-25/bacs-first-confirmed-ai-agent-attacks-switzerland
+- updated 2026-12-12/czech-interior-ministry-shuts-down-its-network-after
+- updated 2026-12-17/axpo-switzerland-s-largest-electricity-producer-confirms
+- updated 2026-12-20/servicenow-ai-platform-cve-2026-138442-unauthenticated
+- updated 2026-12-22/cve-2026-145459-apple-ios-and-ipados-27-3-1-mobilebackup
+- updated 2026-12-22/cve-2026-149358-carel-boss-hvac-r-supervisors-predictable
+- updated 2026-12-22/ivanti-suspends-its-cloud-itsm-after-attackers-took-customer
+- claims this fire changed that no pass has read since: 2
+  - 2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw actions[0] [eab4df5dae]: Install the packages fixed by Proxmox's advisories of 21 and 22 December (libpve-access-control, qemu-server, pve-container, lxc-pve, libpve-network-api-perl,…
+  - 2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw body [3cc9475221]: PAM accounts enabled in a product and left passwordless accepted any password, also on Backup Server, Mail Gateway and Datacenter Manager, and on Backup Server…
+
+## 2026-12-24T0355Z-intel (intel): NEEDS_FIXES at iteration 4, residual 1 (early exit, the fix-check's own findings)
+- published 2026-12-24/ai-agent-attacks-on-us-state-unemployment-portals-kansas
+- published 2026-12-24/cve-2026-125351-ibm-verify-identity-access-unauthenticated
+- published 2026-12-24/cve-2026-125615-and-cve-2026-144980-movable-type-os-command
+- published 2026-12-24/cve-2026-137688-qemu-vhost-net-use-after-free-lets-guest
+- published 2026-12-24/cve-2026-154967-yootheme-pro-unauthenticated-php-function
+- published 2026-12-24/cve-2026-159194-forgejo-actions-pull-request-target-runs
+- published 2026-12-24/matrix42-cyberattack-university-of-vienna-account-data-read
+- published 2026-12-24/starface-phone-systems-takeover-without-login-hotfixes-do
+- published 2026-12-24/syncpress-wordpress-sites-compromised-with-admin-credentials
+- updated 2026-11-25/bacs-first-confirmed-ai-agent-attacks-switzerland
+- updated 2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-overflow-root
+- updated 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+- updated 2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure
+- updated 2026-12-21/quantum-catdv-server-cve-2026-156441-zero-day-exploited
+- updated 2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline
+- updated 2026-12-22/cve-2026-145459-apple-ios-and-ipados-27-3-1-mobilebackup
+- updated 2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated
+- updated 2026-12-23/dicker-data-temporary-access-passes-delegated-admin
+- final-iteration findings (fix applied after the last pass, never re-read):
+  - 2026-12-24/cve-2026-125615-and-cve-2026-144980-movable-type-os-command F18: The iteration-3 fix added "made while the host was unpatched" but left "on an unpatched host" in front of it. The phrase is now doubled and the original defect stands: after actions[0] has upgraded every host, "on an un… | applied: four words removed from the action, nothing added
+- claims this fire changed that no pass has read since: 5
+  - 2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline body [041f38d052]: **Exposure:** an Entra ID tenant that connected Dynamics 365 to ClickDimensions through an application registration whose client secret was entered into the se…
+  - 2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline body [e51a42af2b]: **Defender takeaway:** delete the Click client secret now and keep it deleted until the vendor says otherwise (
+  - 2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline body [f236249bbf]: ), revoke the credentials of the connectors the vendor lists in its 23 December post (Oktopost and GoToWebinar excepted) at each provider (
+  - 2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline section 2026-12-24T04:46:04Z [4233124e97]: It asks administrators to review activity from 18 December for every application registration, account and connector credential used with it, including audit l…
+  - 2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline section 2026-12-24T04:46:04Z [5cb4f901ed]: It adds that not finding its listed indicators does not confirm an environment was not accessed, and that activity logs are kept only for a limited period, so…

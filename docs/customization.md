@@ -1,12 +1,12 @@
-# Customization & downstream forks
+# Customization
 
-This repository is a **framework**: an autonomous CTI pipeline whose
-intelligence lens, visual identity, analytics, and publishing surface are all
-parameterized. The upstream deployment (ctipilot.ch, the "Swiss Government
-Entities" example lens)
-is just the default parameter set. A downstream fork customizes **only the
-files listed below** and keeps merging upstream — new features, prompt
-improvements, build/site upgrades — without touching its customizations.
+This repository is a framework: an autonomous CTI pipeline whose intelligence
+lens, look, analytics and publishing are configuration. The upstream deployment
+(ctipilot.ch, the "Swiss Government Entities" example lens) is the default
+parameter set. An organization that runs its own instance changes configuration
+only and keeps taking upstream's improvements. How to create one, run it and
+keep it current stands in [docs/private-deployment.md](private-deployment.md).
+This page explains the configuration.
 
 ## The two-config model
 
@@ -35,42 +35,35 @@ complete set (an empty list means none / disabled); the org-profile keys are
 required and an absent key fails validation. Changing the deployment's lens
 touches only these config files — never code, never the prompts.
 
-## Downstream-owned vs upstream-owned files
+## What belongs to an instance
 
-A fork edits ONLY these (the "downstream-owned" set):
+[`config/fork-manifest.yaml`](../config/fork-manifest.yaml) classifies every
+path of the repository. In short:
 
-- `config/org-profile.yaml` — your org, sector, region, watchlists, attack
-  surface, scope exclusions, triage, trusted CERTs, policy watch.
-- `config/branding.yaml` — your name, colors, fonts, logos, feeds, analytics.
-- `site/branding/*` — your logo/favicon/font files and `custom.css`.
-- `CNAME` — your custom domain (or delete it for `<org>.github.io/<repo>`).
-- `README.md` — rendered at `/about/`; rewrite it for your deployment.
-- `.claude/memory/` — accumulates your deployment's operational memory.
+| Class | Examples | On `fork_sync.py pull` |
+|---|---|---|
+| platform | `tools/`, `prompts/`, `.claude/agents/`, `site/` code, `attack/`, `docs/`, `CLAUDE.md` | arrives, merged with a local edit |
+| instance | `entries/`, `runs/`, `retros/`, `state/`, `entities/registry.yaml`, `intel/`, `threat-model/` records, `README.md`, `CNAME`, `site/branding/` | never touched |
+| shared | the two config files, `sources/sources.json`, `.claude/memory/`, `.claude/settings.json`, workflows | upstream's part arrives, yours stays |
 
-Everything else — `prompts/`, `.claude/agents/`, `site/build.py`,
-`site/assets/`, `tools/`, `docs/`, `.github/workflows/` — is
-**upstream-owned**: never hand-edit it in a fork (the `ORG-PROFILE` managed
-blocks inside prompts/agents are regenerated from your config by
-`python3 tools/compose_prompts.py --write`; the compose-profile workflow
-does this on push). That separation is what makes upstream merges clean.
-
-### Merging upstream
+Edit the config files, `site/branding/`, `README.md` and `CNAME`. Leave
+platform files alone and pulls stay free of conflicts. For everything else
+there are extension points: `.claude/rules/instance-*`, `docs/decisions/`,
+`tools/instance/`, `.github/workflows/instance-*` and `own_paths` in
+`config/instance.yaml`
+([list](private-deployment.md#what-never-to-edit-and-where-to-extend)).
 
 ```bash
-git remote add upstream https://github.com/OwlsNightCatch/ctipilot.git
-git fetch upstream
-git merge upstream/main
-python3 tools/compose_prompts.py --write   # re-render managed blocks with YOUR profile
-python3 site/build.py && python3 site/test_build.py
+python3 tools/fork_sync.py init --apply   # once, in a fresh copy (a fork with content: init --adopt)
+python3 tools/fork_sync.py status         # what upstream has that you lack
+python3 tools/fork_sync.py pull           # take it
 ```
 
-Conflicts can only arise in the downstream-owned set, and there only when
-upstream changes the same file — which for `config/*.yaml` means a schema
-addition (rare, and always additive with a documented default: take both
-sides, keep your values). The content store (`entries/`, `entities/`,
-`runs/`) plus `state/*` and `sources/*` evolve independently per deployment
-and are not part of the customization surface — a fork's intelligence is
-its own.
+Do not use `git merge upstream/main`. It would bring upstream's findings along.
+
+A new config key arrives empty, and empty always means the default behaviour.
+Only true, false and numbers arrive as upstream set them. A pull lists each new
+key, so you decide.
 
 ## Recipes
 
@@ -104,10 +97,10 @@ analytics:
   provider: "none"
 ```
 
-removes the Umami snippet from every page **and** every third-party origin
-from the Content-Security-Policy (the build's self-check then asserts zero
-analytics tags). To keep Umami but use your own instance, set `website_id`,
-`script_host`, and `beacon_host` under `analytics.umami:` — script host and
+removes the Umami snippet from every page and its hosts from the
+Content-Security-Policy (the build's self-check then asserts zero analytics
+tags). `fork_sync.py init` sets this in a new instance. To keep Umami but use
+your own Umami server, set `website_id`, `script_host`, and `beacon_host` under `analytics.umami:` — script host and
 beacon host are different origins on Umami Cloud; read the maintainer note
 in [docs/analytics.md](analytics.md) before changing the beacon host.
 
@@ -118,6 +111,9 @@ Everything lives in `config/org-profile.yaml`:
 - `organization:` — name, short name, sector + additional sectors (values
   from `site/taxonomy.yaml`), home region, region focus, constituency
   description, audience register.
+- `organization.press` names the country and languages of the local press
+  searches. Leave it empty when `home_region` is one country, set it when it is
+  a region such as `dach`.
 - `watchlist:` — your estate products, suppliers, standing interests.
 - `attack_surface:` and `scope_exclusions:`: what you run and what you do
   not run. Optional, both ship empty. See the next recipe.
@@ -144,9 +140,9 @@ from; extend it if your sector/region isn't represented.
 
 STIX export knobs (`config/branding.yaml` `stix:`): `id_namespace` — the
 uuid5 namespace behind every exported STIX id; empty derives it from
-`site.url`. **Pin a UUID before your first publish if you fork**: ids
-then survive a later domain move, whereas changing the namespace (or the
-derived URL) re-mints every object id for downstream consumers.
+`site.url`. `fork_sync.py init` writes a fresh UUID into a new instance. Keep
+it: ids then survive a later domain move, whereas changing the namespace
+re-mints every object id for downstream consumers.
 `publisher_name` names the STIX identity SDO (empty → `site.name`).
 
 ### Say what you run and what you do not run
@@ -166,7 +162,6 @@ change by a byte.
 ```yaml
 attack_surface:
   reviewed: "2026-12-25"
-  publish: false
   components:
     - class: "network-edge"
       exposure: "internet-facing"
@@ -187,8 +182,9 @@ attack_surface:
       depends_on: "web-cms, identity"
 ```
 
-- A component with a class alone starts no sweep. It only gains weight on the
-  threat map. A named component is also swept every fire.
+- A component with a class alone starts no sweep. It only gains weight in the
+  threat model (`tools/threat_model.py`, page `/threat-model/`). A named
+  component is also swept every fire.
 - A component needs a `class`, or a `name` with its `vendor`. `class` and
   `depends_on` take class ids of `site/product_classes.yaml`. `exposure` and
   `criticality` take the watchlist values.
@@ -197,10 +193,11 @@ attack_surface:
   not both. `watchlist.interests` stays where it is.
 - `reviewed` is required once the block has a row. After 180 days the composer
   prints a warning.
-- `publish: false` is the default and keeps the values off the site. The
-  config and the composed prompts in the repository still carry them, so a
-  real estate belongs in a **private** repository
-  ([docs/private-deployment.md](private-deployment.md)).
+- The site shows the whole block, like everything else you configure. Host a
+  real estate where its readers may see it
+  ([docs/private-deployment.md](private-deployment.md#1-copy-the-repository)).
+- The fires search for these names, so outside search services such as Google
+  News see them. Leave out a supplier you must not reveal.
 
 `scope_exclusions` says "we do not run this", for technologies only. There are
 no theme, region or sector rules, because the relevance gate covers those:
@@ -241,10 +238,8 @@ scope_exclusions:
 - `review_by` lies at most 12 months after `added`. The rule is active through
   that day. After it the rule is inactive and the composer warns. An expired
   rule never fails validation, so a date cannot stop publication.
-- The rules stand in the composed prompts, the site renders
-  `prompts/cti-run.md` under `/about/`, and a logged drop names its rule in a
-  public run record. On a public deployment every rule is a public statement.
-  Keep rules about a real estate in a private fork.
+- The site shows the rules on the threat model page and in the composed
+  prompts, and a logged drop names its rule in the run record.
 
 See what a rule would have hidden before you add it. Put it into a file with a
 top-level `scope_exclusions:` list and replay it over past fires:
@@ -266,13 +261,12 @@ safeguard keeps. Then copy the rules into the profile and run
   `config/branding.yaml` and `deployment.site_url` in
   `config/org-profile.yaml` (the first drives canonical URLs/feeds, the
   second the routine's publish-verification poll).
-- Org-internal hosting: see [docs/private-deployment.md](private-deployment.md)
-  and set `site_url: ""` (skips the public site poll). There is no TLP /
-  visibility flag — the pipeline processes everything it can read regardless;
-  privacy is a function of where you host and whether the repo is private.
-- Note `.github/workflows/*` restrict runs to the upstream org
-  (`if: github.repository_owner == ...` guards) — adjust that guard once in
-  your fork, or run the equivalent commands from your own CI.
+- Your own web server, another CI, or no site: see
+  [docs/private-deployment.md](private-deployment.md#5-publish-the-site).
+- How a fire confirms its publication (`deployment.confirm`) and the name of
+  the main branch (`deployment.main_branch`): see
+  [the table](private-deployment.md#4-choose-how-a-fire-confirms-its-publication).
+- The shipped workflows run in any repository. They name the branch `main`.
 
 ## What deliberately stays fixed
 
@@ -284,15 +278,14 @@ English output, the feature-branch publishing chain, the mechanical gate
 lifecycle (one living entry per finding — every change a dated `updates[]`
 changelog record, never a silent edit, never a second entry), the entity
 registry as the single entity namespace, volume discipline, and memory
-commits. Weakening them in
-a fork is possible — it's your repo — but nothing in the config schema
-encourages it, and upstream merges will not respect the weakening.
+commits. Weakening them in an instance is possible, because it is your
+repository, but no configuration does it, and a pull can conflict with it.
 
 ## Known remaining upstream-flavored strings (by design)
 
-- `README.md` and `docs/*.md` describe the upstream deployment and are
-  rendered under `/about/` — a fork rewrites README.md (downstream-owned)
-  and may hide or replace the docs pages via `custom.css` or its own docs.
+- `docs/*.md` describe the platform with the upstream deployment as the example
+  and are rendered under `/about/`. `README.md` is yours: `init` replaces it
+  with a short one.
 - Worked examples inside prompts/agents (e.g. the ISAC-CH closed-source
   drop fixture) keep their Swiss flavor: they document formats, not lens.
 - `tools/fetch_source.py` bridge recipes target hosts that 403 generic

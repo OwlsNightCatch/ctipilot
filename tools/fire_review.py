@@ -19,7 +19,11 @@ fire, and its fixes (most of v4.87 to v4.154) came from three of them:
   many earlier passes had read it `ok` (`scope.iterN*.yaml`), which says which
   re-reads still find something,
 - findings the main agent declined because the gate demanded the opposite
-  (on 2026-12-25 the dedup warning forced two unrelated `references[]`).
+  (on 2026-12-25 the dedup warning forced two unrelated `references[]`),
+- two outcome numbers over the new critical and high entries of the window:
+  the hours from `event_date` to `discovered_at`, and the entries an earlier
+  fire had dropped first (`borderline-drop:` lines naming one of their CVEs).
+  `event_date` is mostly a day and counts from its start, so read the trend.
 
     python3 tools/fire_review.py --since 2026-12-20 [--out work/<run-id>/fire-review.md]
 
@@ -34,8 +38,10 @@ from __future__ import annotations
 
 import argparse
 import re
+import statistics
 import sys
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -228,6 +234,57 @@ def review(run_id: str, root: Path = ROOT) -> dict:
             "lists": lists, "declined_gate": declined_gate}
 
 
+def _moment(value) -> datetime | None:
+    try:
+        at = datetime.fromisoformat(str(value or "").replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return at if at.tzinfo else at.replace(tzinfo=timezone.utc)
+
+
+def outcomes(since: str, root: Path = ROOT) -> dict:
+    """Latency and "dropped first" over the critical and high entries filed
+    since a date, by any run."""
+    entries = [cl.cm.load_entry(p, root) for day in sorted((root / "entries").glob("*-*-*")) if day.name >= since
+               for p in sorted(day.glob("*.md"))]
+    entries = [e for e in entries if e.get("priority") in ("critical", "high")]
+    hours, dropped = [], []
+    for e in entries:
+        event, found = _moment(e.get("event_date")), _moment(e.get("discovered_at"))
+        if event and found:
+            hours.append((round((found - event).total_seconds() / 3600, 1), e["id"]))
+    drops = []
+    for p in sorted((root / "runs").glob("*/*-intel.md"), reverse=True) if entries else []:
+        for m in re.finditer(r"\bborderline-drop:\s*(.+)", p.read_text(encoding="utf-8", errors="replace")):
+            named = {c.upper() for c in re.findall(r"CVE-\d{4}-\d{4,}", m.group(1), re.I)}
+            if named:
+                drops.append((p.stem, named, m.group(1)))
+    for e in entries:
+        cves = {str(c.get("id")).upper() for c in e.get("cves") or [] if isinstance(c, dict)}
+        for run, named, text in drops:
+            if run < str(e.get("run_id") or "") and cves & named:
+                reason = text.split(" \u2014 ", 1)[-1].strip()
+                dropped.append((e["id"], sorted(cves & named)[0], run, reason[:160]))
+                break  # the newest of them: a later drop repeats the earlier one
+    return {"entries": len(entries), "dated": len(hours),
+            "median_hours": statistics.median(h for h, _ in hours) if hours else None,
+            "slowest": sorted(hours, reverse=True)[:3], "dropped": dropped}
+
+
+def render_outcomes(o: dict) -> str:
+    out = ["", "## Outcomes", ""]
+    if not o["entries"]:
+        return "\n".join(out + ["Latency and first drops: no new critical or high entry in the window"]) + "\n"
+    out.append(f"Latency: median {o['median_hours']:.1f} h from event_date to discovered_at over {o['dated']} of "
+               f"{o['entries']} new critical and high entries. Slowest: "
+               + ", ".join(f"{e} ({h:.0f} h)" for h, e in o["slowest"]) if o["dated"]
+               else f"Latency: none of {o['entries']} new critical and high entries has an event_date")
+    out.append(f"Dropped first: {len(o['dropped'])} of {o['entries']} were dropped by an earlier fire first, by CVE"
+               + (":" if o["dropped"] else ""))
+    out += [f"- {eid} ({cve}): {run} dropped it for: {why}" for eid, cve, run, why in o["dropped"]]
+    return "\n".join(out) + "\n"
+
+
 def render(rows: list[dict], left_out: list[tuple[str, str]] | None = None) -> str:
     out = ["# Fire review (tools/fire_review.py)", ""]
     total: Counter = Counter()
@@ -303,6 +360,7 @@ def main(argv: list[str] | None = None) -> int:
     rows, left_out = [review(r) for r in fires(a.since)], omitted(a.since)
     text = render(rows, left_out) if rows or left_out else \
         f"fire_review: no intel fire since {a.since}\n"
+    text += render_outcomes(outcomes(a.since))
     if a.out:
         Path(a.out).write_text(text, encoding="utf-8")
     print(text, end="")

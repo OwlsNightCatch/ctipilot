@@ -10,10 +10,13 @@ internal that was not), and the 2026-12-02 fire spent two iterations on
 "five vs six changelog records" and a missing `entities_added` key. Every one
 of those values is on disk. This tool computes them.
 
-  init <run-id> --started T --window-hours N --gap-hours G --model M --model-id ID
+  init <run-id> --started T --model M --model-id ID [--window-hours N --gap-hours G]
                             Phase 1: writes the run-record skeleton (every
                             frontmatter key in its place, `prompt_version`
-                            from the prompt banner, the notes heading).
+                            from the prompt banner, the notes heading). An
+                            intel fire's window and gap come from the last
+                            sweep on record (tools/cadence.py), an audit
+                            names its own.
                             Refuses an existing record unless --force.
   facts <run-id>            the checkable facts of the fire, from disk and git:
                             new entries, changelog records by type (internal
@@ -69,6 +72,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "site"))
 sys.path.insert(0, str(ROOT / "tools"))
+import cadence  # noqa: E402
 import content_model as cm  # noqa: E402
 
 WORK = ROOT / "work"
@@ -718,10 +722,22 @@ def cmd_init(args) -> int:
         print(f"init: --started {args.started!r} is not UTC ISO 8601 (YYYY-MM-DDTHH:MM:SSZ)", file=sys.stderr)
         return 2
     kind = m.group(2)
+    window, gap = args.window_hours, args.gap_hours
+    if kind == "intel":
+        now = _parse_iso(args.started)
+        own = cadence.window(now, cadence.last_sweep(now, root=ROOT))
+        window = own["window_hours"] if window is None else window
+        gap = own["gap_hours"] if gap is None else gap
+        if window < own["gap_hours"]:
+            print(f"init: WARNING window {window:g} h is shorter than the {own['gap_hours']} h since the last sweep "
+                  f"({own['anchor']}): what was published before it is in front of no fire", file=sys.stderr)
+    elif window is None or gap is None:
+        print(f"init: a {kind} run names its --window-hours and --gap-hours", file=sys.stderr)
+        return 2
     fm = {"schema": 1, "run_id": args.run_id, "kind": kind, "date": m.group(1),
           "started": args.started, "model": args.model, "model_id": args.model_id,
           "prompt_version": args.prompt_version or banner_version(kind),
-          "window_hours": _num(args.window_hours), "gap_hours": _num(args.gap_hours),
+          "window_hours": _num(window), "gap_hours": _num(gap),
           "entries_published": 0, "entries_updated": 0, "updated_entry_ids": [],
           "deep_dive": None, "sub_agents": {}, "fetch_failures": [], "bridge_uses": [],
           "sources_changed": [], "entities_added": [], "entries_dropped_by_verification": 0,
@@ -1294,12 +1310,12 @@ def cmd_render(args) -> int:
 # publish (Phase 7)
 # ---------------------------------------------------------------------------
 
-def _poll_main(rel: str, deadline: float, interval: int) -> bool:
+def _poll_main(rel: str, deadline: float, interval: int, main: str = "main") -> bool:
     import time  # noqa: PLC0415
     while True:
-        subprocess.run(["git", "fetch", "--quiet", "origin", "main"], cwd=ROOT,
+        subprocess.run(["git", "fetch", "--quiet", "origin", main], cwd=ROOT,
                        capture_output=True)
-        if subprocess.run(["git", "cat-file", "-e", f"origin/main:{rel}"], cwd=ROOT,
+        if subprocess.run(["git", "cat-file", "-e", f"origin/{main}:{rel}"], cwd=ROOT,
                           capture_output=True).returncode == 0:
             return True
         if time.time() + interval > deadline:
@@ -1329,18 +1345,20 @@ def cmd_publish(args) -> int:
     status, note = args.status, args.note
     if status is None:
         deadline = time.time() + args.deadline_seconds
-        site = subprocess.run([sys.executable, str(ROOT / "tools" / "compose_prompts.py"),
-                               "--get", "deployment.site_url"], cwd=ROOT,
-                              capture_output=True, text=True).stdout.strip()
-        landed = _poll_main(rel, deadline, args.interval)
-        if not landed:
-            status, note = "pending", "run record not on origin/main at the poll deadline"
-        elif not site:
-            status, note = "ok", "site polling disabled"
+        sys.path.insert(0, str(ROOT / "tools"))
+        import compose_prompts  # noqa: PLC0415
+        dep = compose_prompts.deployment()
+        site, main, confirm = dep["site_url"], dep["main_branch"], dep["confirm"]
+        if confirm == "none":
+            status, note = "ok", "branch pushed, nothing polled (deployment.confirm: none)"
+        elif not _poll_main(rel, deadline, args.interval, main):
+            status, note = "pending", f"run record not on origin/{main} at the poll deadline"
+        elif confirm == "main":
+            status, note = "ok", f"run record on origin/{main}, no site poll (deployment.confirm: main)"
         elif _poll_site(site, run_id, deadline, args.interval):
-            status, note = "ok", "run record on origin/main and run id in the live briefbook.json"
+            status, note = "ok", f"run record on origin/{main} and run id in the live briefbook.json"
         else:
-            status, note = "main-only", "run record on origin/main; site rebuild not confirmed by the deadline"
+            status, note = "main-only", f"run record on origin/{main}; site rebuild not confirmed by the deadline"
         if status != "ok" and args.provisional:
             # v4.47: the merge queue alone took 8 minutes on 2026-12-02, so a
             # first poll that misses is not yet a verdict. Nothing is written.
@@ -1360,8 +1378,8 @@ def main(argv=None) -> int:
     p = sub.add_parser("init", help="write the run-record skeleton (Phase 1)")
     p.add_argument("run_id")
     p.add_argument("--started", required=True, help="UTC ISO 8601 Z, the fire's verified start")
-    p.add_argument("--window-hours", type=float, required=True)
-    p.add_argument("--gap-hours", type=float, required=True)
+    p.add_argument("--window-hours", type=float, help="default for an intel run: from the last sweep on record")
+    p.add_argument("--gap-hours", type=float, help="default for an intel run: from the last sweep on record")
     p.add_argument("--model", required=True, help="the friendly name your system prompt states, e.g. 'Sonnet 5.5'")
     p.add_argument("--model-id", required=True, help="the exact model id your system prompt states")
     p.add_argument("--prompt-version", help="default: the prompt banner")

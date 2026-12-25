@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measure whether cited-page changes predict an audit's truth-pass findings.
 
-Item 9 of the 2026-12-02 cost review (docs/cost-and-quality-v4.26.md): a
+Item 9 of the 2026-12-02 cost review (docs/measurements/2026-12-02-cost-and-quality.md): a
 measurement, not a pipeline step. For every entry an audit's truth passes
 checked, it pairs each cited URL with the latest publish-time body an
 earlier intel run committed under work/<run>/bodies/ (matched on the body's

@@ -206,8 +206,8 @@ def _names_the_drop(me: dict, subject: str) -> bool:
 
 
 def prior_drops(run_id: str, key: str, title: str) -> list[str]:
-    """Borderline drops of the last PRIOR_DROP_DAYS days naming the claimed
-    story, with their reasons (v4.122: the 2026-12-10 agents re-drilled the
+    """Borderline drops of the last PRIOR_DROP_DAYS days (more after a pause)
+    naming the claimed story, with their reasons (v4.122: the 2026-12-10 agents re-drilled the
     lattice-crypto thread and IONOS against reopen conditions an earlier fire
     had written, which only `coverage_lookup.py check` printed)."""
     try:
@@ -215,7 +215,7 @@ def prior_drops(run_id: str, key: str, title: str) -> list[str]:
         import coverage_lookup as cov  # noqa: PLC0415
         old_root, cov.ROOT = cov.ROOT, ROOT
         try:
-            drops = cov.recent_drops(run_id[:10], PRIOR_DROP_DAYS)
+            drops = cov.recent_drops(run_id[:10], cov.drop_days(run_id, PRIOR_DROP_DAYS))
         finally:
             cov.ROOT = old_root
     except Exception:  # noqa: BLE001 (a claim never fails on the lookup)

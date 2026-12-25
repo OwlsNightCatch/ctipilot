@@ -55,6 +55,19 @@ Record semantics (keys are permanent, lists are append-mostly):
 - docs/cleanup/STATUS.md    rendered from plan.json, never line-merged:
                          `resolve` re-renders it after plan.json is merged.
 
+- threat-model/**/*.md      one record per file: the frontmatter is merged key
+                         by key with its comments. `evidence`, `answers` and
+                         `changes` only grow, so both sides' new items stay.
+                         An operator's own field changed on both sides is the
+                         side's without a fire's rows, else it is left to the
+                         operator. A record the operator took over on one side
+                         is theirs whole. On an agent's record a change no fire
+                         recorded is a person's and stands, and of two fires'
+                         changes the later one. Each dropped text is printed. A
+                         record its owner deleted stays deleted unless a person
+                         edited it on the other side.
+- state/threat_model.json   snapshots by run, pins by kind and key.
+
 Stdlib only: this runs inside the routine container and on a bare GitHub
 runner (`.github/workflows/auto-merge-claude.yml`).
 """
@@ -81,7 +94,9 @@ KNOWN_PATHS = (
     "state/legacy_review.json",
     "work/cleanup/plan.json",
     "docs/cleanup/STATUS.md",
+    "state/threat_model.json",
 )
+THREAT_RECORD_RE = re.compile(r"threat-model/(?:requirements|events|scenarios)/[^/]+\.md")
 
 _MISSING = object()
 
@@ -678,7 +693,192 @@ def merge_cleanup_plan(base_text, ours_text, theirs_text) -> str:
     return _json_dump(out, style)
 
 
+# ---------------------------------------------------------------------------
+# threat-model/**
+# ---------------------------------------------------------------------------
+
+_FIRE_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{4}Z-(?:intel|audit)")
+
+
+def _threat_records():
+    if str(ROOT / "tools") not in sys.path:
+        sys.path.insert(0, str(ROOT / "tools"))
+    import threat_records  # noqa: PLC0415 (only a threat model conflict needs it)
+    return threat_records
+
+
+def _record_parts(text: str) -> tuple[list, dict]:
+    """(keys in order, {key: its lines}) of a record. A comment belongs to the
+    key under it, the ones behind the last key to "", the text to "text"."""
+    m = re.match(r"\A---\n(.*?)\n---[ \t]*(?:\n|\Z)(.*)\Z", text, re.S)
+    if not m:
+        raise MergeError("no frontmatter")
+    parts: dict[str, str] = {}
+    key, wait = "", []
+    for line in m.group(1).split("\n"):
+        top = re.match(r"([A-Za-z_][\w-]*):", line)
+        if top:
+            key = top.group(1)
+            parts[key] = "\n".join([*wait, line])
+            wait = []
+        elif key and line[:1] in (" ", "\t", "-"):
+            parts[key] += "\n" + "\n".join([*wait, line])
+            wait = []
+        else:
+            wait.append(line)
+    if wait:
+        parts[""] = "\n".join(wait)
+    return [k for k in parts if k], {**parts, "text": m.group(2)}
+
+
+def _rows_since(rec: dict, base: dict | None) -> list:
+    """The answers and change lines a side added."""
+    have = [x for k in ("answers", "changes") for x in (base or {}).get(k) or []]
+    return [x for k in ("answers", "changes") for x in rec.get(k) or [] if isinstance(x, dict) and x not in have]
+
+
+def _by_a_fire(key: str, rows: list) -> bool:
+    """Whether a side's new change lines name this field as a fire's change.
+    `threat_model.py` writes one for every field it moves, so what no line
+    names is a person's edit of the file."""
+    name = "body" if key == "text" else key
+    for row in rows:
+        by, said = str(row.get("by") or ""), str(row.get("summary") or "")
+        if not _FIRE_RE.fullmatch(by):
+            continue
+        revised = re.match(r"Revised ([a-z_, ]+):", said)
+        if revised and name in revised.group(1).split(", ") or name == "status" and re.match(r"(?:Now|Status) \w+", said) \
+                or name == "review_by" and said.startswith("Confirmed, next review by"):
+            return True
+    return False
+
+
+def merge_threat_record(base_text, ours_text, theirs_text, report: list | None = None) -> str:
+    tr = _threat_records()
+    report = report if report is not None else []
+    try:
+        ours, theirs = tr.parse(ours_text), tr.parse(theirs_text)
+        base = tr.parse(base_text) if base_text else None
+    except Exception as exc:  # noqa: BLE001 (any unreadable side goes to a person)
+        raise MergeError(f"a side does not parse ({exc})") from exc
+    rid = ours.get("id")
+    if ours_text == theirs_text:
+        return ours_text
+    if base is None:
+        # both sides created the id: a person's record, or the older one, stands
+        if ours["origin"] == theirs["origin"] == "operator":
+            raise MergeError(f"{rid} was created twice by a person")
+        first = lambda r: (r["origin"] != "operator", min((str(c.get("at")) for c in r["changes"]), default=""), r["_text"])  # noqa: E731
+        kept, other = sorted((ours, theirs), key=first)
+        report.append(f"{rid} was created twice: kept the one of {kept.get('created_by')}, dropped the text of "
+                      f"{other.get('created_by')} (\"{other.get('title')}\")")
+        return kept["_text"]
+    new = {"ours": _rows_since(ours, base), "theirs": _rows_since(theirs, base)}
+    fired = {side: any(_FIRE_RE.fullmatch(str(x.get("by") or "")) for x in rows) for side, rows in new.items()}
+    last = {side: max((str(x.get("at") or "") for x in rows), default="") for side, rows in new.items()}
+    (keys, o), (_, b), (more, t) = _record_parts(ours_text), _record_parts(base_text), _record_parts(theirs_text)
+    owner = {side: rec["origin"] == "operator" for side, rec in (("ours", ours), ("theirs", theirs))}
+    taken = next((side for side in owner if base["origin"] != "operator" and owner[side] and not owner["ours" if side == "theirs" else "theirs"]), None)
+    owned = base["origin"] == "operator" or owner["ours"] and owner["theirs"]
+    out, lists = {}, []
+    for key in dict.fromkeys([*keys, *more, "", "text"]):
+        mine, was, other = o.get(key), b.get(key), t.get(key)
+        if taken and key not in tr.APPEND_ONLY:
+            # the operator took the record over: what they left in it stands whole
+            out[key], lost = (mine, other) if taken == "ours" else (other, mine)
+            if lost not in (out[key], was):
+                report.append(f"{rid}: the operator took it over, the fire's change of {key or 'a comment'} is dropped: "
+                              f"{(lost or '(removed)').strip()[:160]!r}")
+        elif mine == other or other == was:
+            out[key] = mine
+        elif mine == was:
+            out[key] = other
+        elif key in tr.APPEND_ONLY:
+            out[key] = mine
+            lists.append(key)
+        elif owned:
+            if fired["ours"] == fired["theirs"]:
+                raise MergeError(f"{rid} is an operator's record and both sides changed {key or 'a comment'}: "
+                                 f"{(mine or '(removed)').strip()[:120]!r} against {(other or '(removed)').strip()[:120]!r}")
+            out[key] = other if fired["ours"] else mine
+            report.append(f"{rid}: {key or 'a comment'} is the operator's, the change on the fire's side is dropped")
+        else:
+            agent = {side: bool(key) and _by_a_fire(key, rows) for side, rows in new.items()}
+            if not agent["ours"] and not agent["theirs"]:
+                raise MergeError(f"{rid}: both sides changed {key or 'a comment'} by hand: "
+                                 f"{(mine or '(removed)').strip()[:120]!r} against {(other or '(removed)').strip()[:120]!r}")
+            first = last["ours"] >= last["theirs"] if agent["ours"] and agent["theirs"] else not agent["ours"]
+            out[key], lost = (mine, other) if first else (other, mine)
+            report.append(f"{rid}: both sides changed {key}, {'the later change' if all(agent.values()) else 'the edit by hand'} stands, "
+                          f"dropped: {(lost or '(removed)').strip()[:160]!r}")
+    fm = [out[k] for k in dict.fromkeys([*keys, *more]) if out.get(k) is not None]
+    if out.get(""):
+        fm.append(out[""])
+    text = "---\n" + "\n".join(fm) + "\n---\n" + (out["text"] or "")
+    additions = {}
+    for key in lists:
+        was = base.get(key) or []
+        for side in (ours, theirs):
+            if (side.get(key) or [])[:len(was)] != was:
+                raise MergeError(f"{rid}: {key} only grows, and a side changed or removed an item of it")
+        have = list(ours.get(key) or [])
+        # both sides may note the same end of an event, which is one line
+        said = {str(c.get("summary")) for c in have[len(was):] if key == "changes" and re.fullmatch(r"Now \w+ by its date\.", str(c.get("summary")))}
+        additions[key] = [x for x in (theirs.get(key) or [])[len(was):] if x not in have and not (key == "changes" and str(x.get("summary")) in said)]
+    try:
+        if any(additions.values()):
+            text = tr.append(text, additions)
+        merged = tr.parse(text)
+        lost = [c for side in (ours_text, theirs_text) for c in tr._comments(side)
+                if c not in tr._comments(text) and c not in tr._comments(base_text)]
+    except Exception as exc:  # noqa: BLE001
+        raise MergeError(f"{rid}: the merged record does not hold ({exc})") from exc
+    if lost:  # only a person writes a comment
+        raise MergeError(f"{rid}: a comment would be lost: {lost[0][:120]!r}")
+    for key in tr.APPEND_ONLY:
+        for side in (ours, theirs):
+            gone = [x for x in side.get(key) or [] if x not in (merged.get(key) or []) and not (
+                key == "changes" and str(x.get("summary")) in {str(c.get("summary")) for c in merged[key]})]
+            if gone:
+                raise MergeError(f"{rid}: {key} would lose an item")
+    return text
+
+
+def _threat_deletion_stands(base: str | None, kept: str) -> bool:
+    """A record one side deleted stays deleted when the other holds a fire's
+    work alone: a fire deletes none, so its owner did."""
+    tr = _threat_records()
+    try:
+        if not base:
+            return False
+        old, new = tr.parse(base), tr.parse(kept)
+        if old["origin"] == "operator":
+            return tr.tampered(base, kept) is None
+        (_, b), (_, k), rows = _record_parts(base), _record_parts(kept), _rows_since(new, old)
+        return new["origin"] == "agent" and all(b.get(x) == k.get(x) or x in tr.APPEND_ONLY or _by_a_fire(x, rows) for x in {*b, *k})
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def merge_threat_state(base_text, ours_text, theirs_text) -> str:
+    base = _load_json(base_text, "base") if base_text else {}
+    ours, theirs = _load_json(ours_text, "ours"), _load_json(theirs_text, "theirs")
+    later = lambda b, o, t: o if o == t or t == b else t if o == b else max(o, t, key=lambda r: str(r.get("run_id")))  # noqa: E731
+
+    def rows(doc, name, ids):
+        return [{**r, "_id": tuple(str(r.get(k)) for k in ids)} for r in (doc or {}).get(name) or []]
+
+    out = {"schema": 1}
+    for name, ids in (("snapshots", ("run_id",)), ("pins", ("kind", "key"))):
+        merged = _merge_records_by_id(rows(base, name, ids), rows(ours, name, ids), rows(theirs, name, ids), later, id_key="_id")
+        out[name] = [{k: v for k, v in r.items() if k != "_id"} for r in merged]
+    out["snapshots"].sort(key=lambda s: (str(s.get("as_of")), str(s.get("run_id"))))
+    out["pins"].sort(key=lambda p: (str(p.get("kind")), str(p.get("key"))))
+    return json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+
+
 MERGERS = {
+    "state/threat_model.json": merge_threat_state,
     "state/cves_seen.json": merge_cves_seen,
     "sources/sources.json": merge_sources,
     "state/source_health.json": merge_source_health,
@@ -696,6 +896,8 @@ RENDERED = {
 
 
 def merge_path(path: str, base: str | None, ours: str, theirs: str, report: list) -> str:
+    if THREAT_RECORD_RE.fullmatch(path):
+        return merge_threat_record(base, ours, theirs, report)
     fn = MERGERS.get(path)
     if fn is None:
         raise MergeError(f"{path}: no structured merger for this path")
@@ -726,10 +928,14 @@ def cmd_resolve() -> int:
     for path in conflicted:
         if path in RENDERED:
             continue  # regenerated below, once its source is merged
-        if path not in MERGERS:
+        if path not in MERGERS and not THREAT_RECORD_RE.fullmatch(path):
             unresolved.append(path)
             continue
         base, ours, theirs = _stage(path, 1), _stage(path, 2), _stage(path, 3)
+        if (ours is None) != (theirs is None) and THREAT_RECORD_RE.fullmatch(path) and _threat_deletion_stands(base, ours or theirs):
+            _git("rm", "-q", "-f", "--", path)
+            print(f"merge_state: NOTE {path} was deleted by its owner and only added to on the other side: it stays deleted")
+            continue
         if ours is None or theirs is None:
             unresolved.append(path)
             print(f"merge_state: {path}: a side is missing (added/deleted conflict); left unresolved")
@@ -884,6 +1090,76 @@ def _selftest() -> int:
     check(mp["log"] == ["l0", "l4", "l2"], f"plan log: {mp['log']}")
     check(mp["totals"][0]["now"] == 2, "plan totals one-sided change")
 
+    # a threat model record: two fires append, one side also corrects a comment
+    rec = ("---\nid: EVT-2026-op\ntype: event\ntitle: \"Vote\"\nstatus: upcoming\npriority: medium\norigin: operator\n"
+           "created_at: 2026-12-01\ncreated_by: operator\nreview_by: 2027-03-01\nstarts: 2026-12-10\nends: 2026-12-12   # last day\n"
+           "# keep this short\nwhy: \"A vote.\"\nevidence: []\nchanges: []\n---\nText.\n")
+    row = lambda at, by, s: f"\n  - at: \"2026-12-25T{at}:00Z\"\n    by: 2026-12-25T{by}\n    summary: \"{s}\""  # noqa: E731
+    past = "Now past by its date."
+    grow = lambda t, ev, *rows: t.replace("evidence: []", "evidence:" + "".join(f"\n  - {e}" for e in ev) if ev else "evidence: []").replace(  # noqa: E731
+        "changes: []", "changes:" + "".join(rows))
+    path = "threat-model/events/EVT-2026-op.md"
+    a = grow(rec, [], row("04:00", "0355Z-intel", past))
+    c = grow(rec, ["2026-12-20/x"], row("14:00", "1400Z-audit", past), row("14:05", "1400Z-audit", "Evidence: 2026-12-20/x."))
+    m3 = merge_path(path, rec, a, c, [])
+    check(m3.count(past) == 1 and "- 2026-12-20/x" in m3 and "Evidence: 2026-12-20/x." in m3, f"record union: {m3}")
+    check("# last day" in m3 and "# keep this short\nwhy:" in m3 and m3.endswith("---\nText.\n"), f"record comments: {m3}")
+    check(merge_path(path, rec, a, a, []) == a and merge_path(path, rec, a, rec, []) == a, "one-sided record change")
+
+    def fails(*sides):
+        try:
+            return merge_path(path, *sides, []) and ""
+        except MergeError as exc:
+            return str(exc)
+    edit = rec.replace('"A vote."', '"A national vote."   # said the council')
+    m4 = merge_path(path, rec, a, edit, [])
+    check('why: "A national vote."   # said the council' in m4 and past in m4, f"operator edit beside a fire: {m4}")
+    notes: list = []
+    m5 = merge_path(path, rec, grow(rec.replace('"A vote."', '"A fire wrote this."'), [], row("04:00", "0355Z-intel", past)), edit, notes)
+    check("A national vote." in m5 and past in m5 and "dropped" in " ".join(notes), f"the operator's side wins: {m5} {notes}")
+    why = fails(rec, rec.replace('"A vote."', '"Ours."'), rec.replace('"A vote."', '"Theirs."'))
+    check("why" in why and "Ours." in why and "Theirs." in why, f"two operator edits are reported: {why}")
+    check("only grows" in fails(a, a.replace(past, "Changed."), grow(rec, [], row("04:00", "0355Z-intel", past), row("05:00", "1400Z-audit", "More."))),
+          "a changed list item is reported")
+    # an agent's record: the later change stands, the other is named
+    ag = rec.replace("origin: operator", "origin: agent").replace("created_by: operator", "created_by: 2026-12-01T0355Z-intel")
+    notes = []
+    one = grow(ag.replace('"A vote."', '"First."'), [], row("04:00", "0355Z-intel", "Revised why: One."))
+    m6 = merge_path(path, ag, one, grow(ag.replace('"A vote."', '"Second."'), [], row("14:00", "1400Z-audit", "Revised why: Two.")), notes)
+    check('"Second."' in m6 and "One." in m6 and "Two." in m6 and "First." in " ".join(notes), f"agent record: {m6} {notes}")
+    # a person's edit never loses to a fire's: taken over, edited by hand, or with an unrelated fire's row beside it
+    over = ag.replace("origin: agent", "origin: operator").replace('"A vote."', '"The operator says."')
+    for sides in ((over, one), (one, over)):
+        notes = []
+        m7 = merge_path(path, ag, *sides, notes)
+        check("origin: operator" in m7 and "The operator says." in m7 and "First." not in m7 and "Revised why" in m7 and "First." in " ".join(notes),
+              f"a takeover beside a fire's revision: {m7} {notes}")
+    retitled = grow(ag.replace('"Vote"', '"Fire title"'), [], row("04:00", "0355Z-intel", "Revised title: x."))
+    check('title: "Vote"' in merge_path(path, ag, over, retitled, []), "the operator took over the whole record")
+    hand = ag.replace('"A vote."', '"By hand."')
+    for sides in ((hand, one), (one, hand), (grow(hand, [], row("20:00", "1400Z-audit", "Now past by its date.")), one)):
+        notes = []
+        m8 = merge_path(path, ag, *sides, notes)
+        check("By hand." in m8 and "First." in " ".join(notes), f"an edit by hand of an agent's record: {m8} {notes}")
+    why = fails(ag, hand, ag.replace('"A vote."', '"Another hand."'))
+    check("By hand." in why and "Another hand." in why, f"two edits by hand: {why}")
+    why = fails(ag, over, over.replace("The operator says.", "Another operator."))
+    check("The operator says." in why and "Another operator." in why, f"two takeovers: {why}")
+    check(_threat_deletion_stands(ag, one) and not _threat_deletion_stands(ag, over) and not _threat_deletion_stands(ag, hand), "a deleted agent record")
+    notes = []
+    check(merge_path(path, None, a.replace("origin: operator", "origin: agent"), rec, notes) == rec and notes, "a person's record beats an agent's")
+    check("created twice" in fails(None, rec, edit), "two operator records with one id")
+    check(_threat_deletion_stands(rec, a) and not _threat_deletion_stands(rec, edit), "a deleted record")
+    snap = lambda run: {"as_of": run[:10], "run_id": run, "entries": 1}  # noqa: E731
+    pin = lambda key, run: {"kind": "vector", "key": key, "run_id": run, "until": "2027-01-01"}  # noqa: E731
+    st = lambda s, p: json.dumps({"schema": 1, "snapshots": s, "pins": p})  # noqa: E731
+    r1, r2, r3 = "2026-12-01T1T-audit", "2026-12-08T1T-audit", "2026-12-15T1T-audit"
+    got = json.loads(merge_threat_state(st([snap(r1)], [pin("T1", r1), pin("T2", r1)]), st([snap(r1), snap(r3)], [pin("T1", r3), pin("T2", r1)]),
+                                        st([snap(r1), snap(r2)], [pin("T1", r2), pin("T3", r2)])))
+    check([s["run_id"] for s in got["snapshots"]] == [r1, r2, r3], f"snapshots: {got}")
+    check([(p["key"], p["run_id"]) for p in got["pins"]] == [("T1", r3), ("T3", r2)], f"pins: {got}")
+    check([s["run_id"] for s in json.loads(merge_threat_state(None, st([snap(r1)], []), st([snap(r2)], [])))["snapshots"]] == [r1, r2], "no base")
+
     if failures:
         for f in failures:
             print("SELFTEST FAIL:", f)
@@ -898,7 +1174,7 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("resolve", help="merge every conflicted known path in the git index")
     m = sub.add_parser("merge", help="merge three versions of one known path")
-    m.add_argument("path", choices=sorted(MERGERS))
+    m.add_argument("path", help="one of " + ", ".join(sorted(MERGERS)) + " or a record under threat-model/")
     m.add_argument("base")
     m.add_argument("ours")
     m.add_argument("theirs")

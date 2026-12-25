@@ -122,6 +122,31 @@ def test_a_clean_fix_check_leaves_no_unread_fix():
     assert totals["fix_checked"] == 1 and totals["needs_fixes_final"] == 1, totals
     assert "1 early exit(s) with a CLEAN fix-check" in rs.render_unconfirmed(rows, "2026-12-03", totals)
 
+
+def test_the_list_names_the_claims_no_pass_read():
+    # v4.158: the 2026-12-20 audit's last fixes, and text a fire edited after its CLEAN fix-check
+    cut, fixed, late = (_run(f"2026-12-0{d}T0355Z-intel", v, verification_residual_count=0)
+                        for d, v in ((4, "NN"), (5, "NC"), (6, "NC")))
+    for r in (fixed, late):
+        r["verification"]["iterations"][-1]["role"] = "fix-check"
+    entries = [{"id": f"2026-12-0{d}/e", "run_id": f"2026-12-0{d}T0355Z-intel"} for d in (4, 5, 6)]
+    rows = rs.unconfirmed_fires("2026-12-04", runs=[cut, fixed, late], entries=entries, fix_checked=True)
+    assert len(rows) == 3, rows
+    claim = {"claim_id": "aaaaaaaaaa", "entry": "2026-12-06/e", "surface": "headline", "text": "New words"}
+    asked = []
+
+    def unread(fires):
+        asked.extend(fires)
+        return {cut["run_id"]: None, fixed["run_id"]: [], late["run_id"]: [claim]}
+
+    got = rs.attach_unread(rows, unread)
+    assert [r["run_id"] for r in got] == [cut["run_id"], late["run_id"]], got
+    assert asked[0] == (cut["run_id"], ["2026-12-04/e"]), asked
+    text = rs.render_unconfirmed(got, "2026-12-04")
+    assert "not known, the fire's base commit is not in this clone" in text, text
+    assert "no pass has read since: 1" in text and "- 2026-12-06/e headline [aaaaaaaaaa]: New words" in text, text
+
+
 def test_a_timestamp_bound_leaves_out_that_days_earlier_fire():
     assert rs._before("2026-12-06T03:55:00Z", "2026-12-06T14:06Z")
     assert not rs._before("2026-12-06T14:06:00Z", "2026-12-06T14:06Z")
@@ -135,6 +160,56 @@ def test_a_probe_quiet_record_advances_its_cursor():
              "fetch_failures": [{"id": "a"}]}]
     got = rs._last_attempted_at(runs)
     assert got == {"q": "2026-12-06T03:55:00Z"}, got
+
+
+def test_a_source_is_read_back_to_its_last_good_read():
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 10, 3, 55, tzinfo=timezone.utc)
+
+    def fire(day, ids, failed=()):
+        return {"kind": "intel", "started": f"2026-12-{day}T03:55:00Z",
+                "sub_agents": {"S1": {"sources_attempted": list(ids)}},
+                "fetch_failures": [{"id": i} for i in failed]}
+    srcs = [{"id": i, "status": "active", "tier": t, "last_successful_fetch": d} for i, t, d in (
+        ("ess", "essential", "2026-12-10"), ("ess-down", "essential", "2026-12-09"),
+        ("std", "standard", "2026-12-08"), ("fresh", "candidate", None), ("ess-new", "essential", None))]
+    srcs.append({"id": "gone", "status": "demoted", "tier": "standard"})
+    runs = [fire("07", ["ess", "ess-down"]), fire("08", ["std", "ess", "ess-down"], ["ess-down"]),
+            fire("09", ["ess", "ess-down"], ["ess-down"])]
+    got = rs.lookbacks(srcs, runs, now, 26)
+    # the failed essential reaches back over both fires that could not read it
+    assert got == {"ess": 26, "ess-down": 74, "std": 50, "fresh": 168, "ess-new": 26}, got
+    # a six-day pause after a sweep three days old loses no day to a cap
+    late = datetime(2026, 12, 17, 3, 55, tzinfo=timezone.utc)
+    assert rs.lookbacks(srcs, runs, late, 194)["std"] == 218
+    assert rs._lookback_hours(late, "2026-06-01T04:00:00Z", "") == rs.LOOKBACK_MAX_HOURS
+
+
+def test_the_rotation_rests_a_record_tried_today_and_ranks_by_time():
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 10, 16, 0, tzinfo=timezone.utc)
+    runs = [{"kind": "intel", "started": f"2026-12-{at}:00Z",
+             "sub_agents": {"S3": {"sources_attempted": ids}}, "fetch_failures": bad}
+            for at, ids, bad in (("09T03:55", ["c-yesterday"], []), ("10T03:55", ["z-dawn"], []),
+                                 ("10T10:00", ["a-noon", "b-failed"], [{"id": "b-failed"}]))]
+    srcs = [{"id": i, "status": "active", "tier": "standard"}
+            for i in ("a-noon", "b-failed", "c-yesterday", "d-never", "z-dawn")]
+    rows = rs._rotation(srcs, runs, now)
+    assert [(r["id"], r["due"]) for r in rows] == [
+        ("b-failed", False), ("d-never", True), ("c-yesterday", True), ("z-dawn", False), ("a-noon", False)], rows
+
+
+def test_promotion_counts_days_not_fires():
+    cands = [{"id": "c", "status": "candidate", "url": "https://lab.example/blog"}]
+    cites = lambda *rids: [{"run_id": r, "sources": [{"url": "https://lab.example/blog/p"}]} for r in rids]  # noqa: E731
+    real = rs.cm.collect_entries
+    try:
+        rs.cm.collect_entries = lambda: cites("2026-12-02T0355Z-intel", "2026-12-02T1135Z-intel", "2026-12-02T2049Z-intel")
+        assert rs._promotion_due(cands, 3) == [], "one busy day is one contribution"
+        rs.cm.collect_entries = lambda: cites("2026-12-02T0355Z-intel", "2026-12-05T0355Z-intel", "2026-12-09T0355Z-intel")
+        assert rs._promotion_due(cands, 3)[0]["contributing_days"] == 3
+    finally:
+        rs.cm.collect_entries = real
 
 
 def test_the_pd7_window_comes_from_the_last_intel_fire():
@@ -178,7 +253,7 @@ def test_the_scope_line_prints_only_when_the_profile_uses_a_block():
             load_attack_surface=lambda profile=None: surface)
         return rs.scope_line()
     try:
-        empty = {"reviewed": None, "publish": False, "components": [], "suppliers": [], "services": []}
+        empty = {"reviewed": None, "components": [], "suppliers": [], "services": []}
         assert line([], [], empty) == []
         a, b, c = ({"id": "a", "review_by": day(90)}, {"id": "b", "review_by": day(10)},
                    {"id": "c", "review_by": day(-1)})

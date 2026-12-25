@@ -106,6 +106,29 @@ def test_main_writes_both_files_one_record_per_line():
     assert "never Read it" in out.getvalue()
 
 
+def test_the_window_grows_by_the_length_of_a_pause():
+    import contextlib
+    import io
+    saved, argv = bpc.ROOT, sys.argv
+    got = {}
+    try:
+        for last in ("2026-12-06", "2026-11-30"):
+            with Stub(), tempfile.TemporaryDirectory() as d:
+                bpc.ROOT = Path(d)
+                day = Path(d) / "runs" / last
+                day.mkdir(parents=True)
+                (day / f"{last}T0355Z-intel.md").write_text(f'---\nstarted: "{last}T03:55:00Z"\n---\n', encoding="utf-8")
+                sys.argv = ["x", "2026-12-07T0355Z-intel", "14", "--out-dir", d]
+                with contextlib.redirect_stdout(io.StringIO()):
+                    assert bpc.main() == 0
+                got[last] = json.loads((Path(d) / "prior_coverage.json").read_text(encoding="utf-8"))
+    finally:
+        bpc.ROOT, sys.argv = saved, argv
+    assert got["2026-12-06"]["window_days"] == 14 and got["2026-12-06"]["record_count"] == 2
+    # a week without a fire: what the last fire saw as covered (the 11-17 deep dive) still is
+    assert got["2026-11-30"]["window_days"] == 20 and got["2026-11-30"]["record_count"] == 3
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

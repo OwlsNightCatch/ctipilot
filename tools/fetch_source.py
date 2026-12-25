@@ -2541,14 +2541,18 @@ def _euvd_row(it: dict) -> dict:
 
 
 def enisa_euvd_window(since: datetime, until: datetime, min_score: float = 9.0,
-                      max_pages: int = 5) -> dict:
+                      max_pages: int | None = None) -> dict:
     """Every EUVD record published in [since, until] at `min_score` or above,
     plus the exploited listing's records updated in that span (v4.46). The
     `recent` listings return eight rows each: six fires from 2026-10-03 to
     11-17 rediscovered the search API by hand, and on 2026-12-02 it surfaced
     two uncovered pre-authentication flaws no feed listed. Rows are compact
     (id, CVEs, score, vendor, products with versions, times, a summary, the
-    human URL), the record's own times as EUVD prints them."""
+    human URL), the record's own times as EUVD prints them. The page budget
+    grows with the span: 500 records held a four-day window (224 to 362) and
+    cut a ten-day one, whose oldest days then reached no fire."""
+    if max_pages is None:
+        max_pages = max(5, 2 * -(-int((until - since).total_seconds()) // 86400))
     lo, hi = since.strftime("%Y-%m-%dT%H:%M"), until.strftime("%Y-%m-%dT%H:%M")
     rows, total, page = [], None, 0
     while page < max_pages:
@@ -4987,7 +4991,10 @@ def or_phrase_note(query: str) -> str:
 def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
                 count: int = 20, country: str = "CH", resolve: bool = False,
                 run_id: str | None = None, show_seen: bool = False,
-                memory_hours: int | None = None) -> dict[str, Any]:
+                memory_hours: int | None = None, remember: bool = True) -> dict[str, Any]:
+    # `remember=False`: a caller that shows only part of the list calls
+    # `news_remember` on what it showed, or the next fire hides articles no
+    # agent ever saw (the planner's press sweep prints 45 lines).
     results: list[dict[str, str]] = []
     errors: dict[str, str] = {}
     seen: set[str] = set()
@@ -5027,7 +5034,7 @@ def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
                             "pointer": (it.findtext("link") or "").strip()})
     hidden: dict = {}
     if run_id and not show_seen:
-        seen_keys = news_seen(run_id, memory_hours or NEWS_MEMORY_HOURS)
+        seen_keys = news_seen(run_id, memory_hours or news_memory(run_id))
         if seen_keys:
             kept = []
             for it in results:
@@ -5040,7 +5047,7 @@ def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
     results = _news_cut(results, max(1, int(count)), country)
     if resolve:
         resolve_items(results)
-    if run_id:
+    if run_id and remember:
         news_remember(run_id, results)
     out: dict[str, Any] = {
         "source": "news.google.com", "query": query, "country": country, "days": days,
@@ -5465,13 +5472,28 @@ def resolve_items(items: list[dict[str, Any]], budget_s: float = 60.0) -> None:
 # up again (90 to 120 s a query on some languages; S2 and S4 took 22 minutes
 # on ground an hour old at 2026-12-02 15:07Z). With `--run <intel run id>`,
 # every article line shown is recorded in `work/<run-id>/news-seen.tsv`
-# (committed with the run), and a line an intel fire of the last 48 h already
+# (committed with the run), and a line an intel fire of the last 48 h (after a
+# pause, the last fire whenever it ran: `news_memory`) already
 # showed is left out, as plan_sweep does for feed items. A new article on the
 # same story has its own title, so it still shows. Audits and runs without
 # `--run` see everything.
 
 NEWS_MEMORY_HOURS = 48
 NEWS_SEEN = "news-seen.tsv"
+
+
+def news_memory(run_id: str) -> int:
+    """How far back the memory reaches: 48 h, or to the last fire after a pause
+    longer than that. The 2026-12-10 fire searched four days back, 72 h after
+    the last one, and hid none of what that one had listed."""
+    import cadence  # noqa: PLC0415
+    now = _run_time(run_id)
+    if now is None:
+        return NEWS_MEMORY_HOURS
+    root = _work_root().parent
+    return max(NEWS_MEMORY_HOURS, cadence.window(now, cadence.last_sweep(now, root=root))["window_hours"])
+
+
 _INTEL_RUN_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})Z-intel$")
 
 
@@ -5579,7 +5601,7 @@ def render_news(out: dict[str, Any], langs: str = "") -> str:
             lines.append("Google News matches every word of a query: to sweep, query one term or join "
                          "alternatives with OR (\"Cyberangriff OR Hackerangriff\", one list of --count items).")
     if out.get("hidden_seen"):
-        lines.append(f'{out["hidden_seen"]} article(s) an intel fire of the last 48 h already listed '
+        lines.append(f'{out["hidden_seen"]} article(s) an earlier intel fire already listed '
                      f'({", ".join(out.get("hidden_seen_in") or [])}) are left out: only new articles show '
                      "(`--show-seen` lists them all).")
     for it in out.get("items") or []:
@@ -7293,19 +7315,23 @@ def cache_manifest(run_id: str) -> list[dict[str, Any]]:
     """One row per cached body: url, mode, chars, sha256 of the text, fetched
     time. Committed as work/<run-id>/bodies.tsv so a later audit can tell
     whether a cited page changed since publication without the raw bodies
-    being committed."""
-    root = Path(__file__).resolve().parent.parent / "work" / run_id / "quote-bodies"
+    being committed. `text_sha256` leaves out the `fetched:` line of an
+    extract's head, so an unchanged page has the same value on another day
+    (`sha256` stays as older manifests have it)."""
+    root = _work_root() / run_id / "quote-bodies"
     rows = []
     for path in sorted(root.glob("*.txt")) if root.is_dir() else []:
         text = path.read_text(encoding="utf-8", errors="replace")
         first, _, rest = text.partition("\n")
         url = first[5:-4].strip() if first.startswith("<!-- ") and first.endswith(" -->") else ""
         norm = " ".join(rest.split())
+        undated = " ".join(re.sub(r'^fetched: ".*"$', "", rest, count=1, flags=re.M).split())
         rows.append({
             "url": url, "mode": path.name.split(".")[-2],
             "chars": len(rest), "sha256": hashlib.sha256(norm.encode("utf-8")).hexdigest()[:16],
             "fetched_at": datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
                           .strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "text_sha256": hashlib.sha256(undated.encode("utf-8")).hexdigest()[:16],
         })
     return rows
 
@@ -7626,7 +7652,7 @@ def main(argv: list[str]) -> int:
     p_news.add_argument("--resolve", action="store_true",
                         help="match each title in its publisher's feeds or news sitemaps and print the article URL")
     p_news.add_argument("--show-seen", action="store_true",
-                        help="also list articles an intel fire of the last 48 h already listed (with --run)")
+                        help="also list articles a recent intel fire already listed (with --run)")
 
     p_nres = sub.add_parser("news-resolve", help="find a news-search lead's article in its publisher's "
                             "feeds or news sitemaps (about the last two days) and print its URL")
@@ -7742,9 +7768,9 @@ def main(argv: list[str]) -> int:
             if not args.run:
                 print("error: manifest needs --run <run-id>", file=sys.stderr)
                 return 2
-            print("url\tmode\tchars\tsha256\tfetched_at")
+            print("url\tmode\tchars\tsha256\tfetched_at\ttext_sha256")  # a new column goes last
             for r in cache_manifest(args.run):
-                print(f"{r['url']}\t{r['mode']}\t{r['chars']}\t{r['sha256']}\t{r['fetched_at']}")
+                print(f"{r['url']}\t{r['mode']}\t{r['chars']}\t{r['sha256']}\t{r['fetched_at']}\t{r['text_sha256']}")
             return 0
         if args.cmd == "url":
             mode = "html" if args.direct else "url"

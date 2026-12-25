@@ -65,15 +65,18 @@ The site deploys automatically on every push to `main` that touches the content 
 ├── prompts/                   # Everything the routines load at runtime
 │   ├── cti-run.md             # The intel-run master prompt (fired on the operator's cadence)
 │   ├── quality-audit.md       # The quality-audit run (builds on cti-run.md)
-│   ├── cleanup-coordinator.md # One-time store cleanup program (tracker: docs/cleanup/STATUS.md)
-│   ├── platform-review.md # On-demand from-scratch platform review, run by a commander session
+│   ├── research-missions.md   # The four research domains' missions
+│   ├── cleanup-coordinator.md # Store cleanup program, on hold (tracker: docs/cleanup/STATUS.md)
+│   ├── platform-review.md     # On-demand from-scratch platform review, run by a commander session
 │   ├── CHANGELOG.md           # Editorial-policy audit trail
 │   ├── verification.md        # Fake-news / two-source verification policy
 │   ├── entry-template.md      # Canonical entry + run-record skeletons
 │   └── check-run-fixes.md     # How to fix common check_run.py FAILs
 ├── config/
 │   ├── org-profile.yaml       # Organization profile: org/sector/region, watchlists, triage scheme, deployment
-│   └── branding.yaml          # Site branding: identity, theme, logos, feeds, analytics
+│   ├── branding.yaml          # Site branding: identity, theme, logos, feeds, analytics
+│   └── fork-manifest.yaml     # Which paths are platform and which belong to an instance
+├── threat-model/              # What the organization wants to know and expects: requirements, events, scenarios
 ├── intel/
 │   └── README.md              # Closed-source drop folder (intel/<date>/, no TLP gate, cited by reference)
 ├── sources/
@@ -82,14 +85,20 @@ The site deploys automatically on every push to `main` that touches the content 
 │   ├── cves_seen.json         # Flat fast-lookup CVE index (dedup)
 │   ├── source_health.json     # Bounded source-accessibility history
 │   ├── coverage_backlog.md    # Verified-but-unpublished items every fire re-gates
-│   ├── legacy_review.json     # Legacy re-verification queue (until the cleanup program retires it)
+│   ├── legacy_review.json     # Re-verification queues of older entries
+│   ├── threat_model.json      # The audits' threat model snapshots and pins (written by the first audit that takes one)
 │   └── warning_acknowledgments.json # Audit-reviewed ledger of settled-history gate warnings
 ├── tools/
 │   ├── check_run.py           # Phase 5.5 mechanical gate (must exit 0 before commit)
 │   ├── build_prior_coverage.py# Per-run dedup index from the entry store
 │   ├── run_summary.py         # Compact state digest + source rotation ranking
 │   ├── coverage_lookup.py     # Dedup lookups over the per-run coverage index
+│   ├── cadence.py             # The one clock: what is due after which gap
 │   ├── plan_sweep.py          # S1-S4 source slices plus the mechanical feed probe
+│   ├── threat_model.py        # The threat model's command line
+│   ├── threat_records.py      # Reads and writes the records under threat-model/
+│   ├── scope_rules.py         # Scope exclusions of the organization profile
+│   ├── lookup.py              # Ask the entry store one question from a shell
 │   ├── revision_watch.py      # Changed advisories and victim pages behind recent entries
 │   ├── claim.py               # Research agents claim a story before drilling it
 │   ├── wait_agents.py         # Blocking wait for sub-agents inside one tool call
@@ -104,12 +113,17 @@ The site deploys automatically on every push to `main` that touches the content 
 │   ├── publish_run.py         # Phases 6 and 7: close, commit, push, publish check
 │   ├── retro.py               # Run retrospectives: template, check, digest, dispose
 │   ├── session_usage.py       # Per-agent token use measured from the fire's transcripts
+│   ├── fire_review.py         # What the week's verifier loops say about the platform
+│   ├── recall_check.py        # The audit's outside yardstick for misses
 │   ├── window_review.py       # The audit's window review: facts and lists per entry
 │   ├── state_edit.py          # The one writer of cves_seen.json and sources.json
 │   ├── sync_products.py       # affected_products[] to product entities in the registry
-│   ├── legacy_review.py       # Legacy re-verification queue (until the cleanup program retires it)
+│   ├── legacy_review.py       # Re-verification queues of older entries
 │   ├── merge_state.py         # Structural three-way merge of the shared state files
 │   ├── attack_data.py         # ATT&CK pin: freshness check, update, invariants
+│   ├── adr.py                 # Creates, indexes and checks decision records
+│   ├── fork_sync.py           # Sets up an instance and pulls the platform's changes into it
+│   ├── prompt_section.py      # Prints one section of a prompt by its heading
 │   ├── compose_prompts.py     # Renders org-profile.yaml into the ORG-PROFILE managed blocks
 │   ├── fetch_source.py        # Bridge fetcher: extract, structured recipes, PDF text, reader
 │   ├── source_candidates.py   # Cited-but-untracked publisher surfacing
@@ -118,12 +132,15 @@ The site deploys automatically on every push to `main` that touches the content 
 ├── site/                      # GitHub Pages reader (static-site generator, stdlib-only)
 │   ├── build.py               # SSG entrypoint: the live brief at /, day pages, entry pages, feeds, ops
 │   ├── content_model.py       # THE shared parser/validator for entries, registry, runs
+│   ├── threat_landscape.py    # Ranks the threat model's landscape from the entries
 │   ├── stix_model.py          # STIX 2.1 export of the whole store (/stix/)
 │   ├── branding_config.py     # Loader for config/branding.yaml (site identity)
 │   ├── taxonomy.yaml          # Controlled vocabulary for entry frontmatter
 │   ├── test_build.py          # Stdlib-only smoke tests
 │   └── assets/                # CSS, JS (brief.js window renderer), vendored libs
 ├── docs/
+│   ├── goals.md               # What ctipilot is for, for whom, and what it will not do
+│   ├── adr/                   # Architecture decision records
 │   ├── pipeline.md            # NORMATIVE data model (entries + changelog, registry, runs)
 │   ├── architecture.md        # End-to-end map: what reads/writes what
 │   ├── operating.md           # Operator runbook: setup, ops dashboard, troubleshooting
@@ -131,7 +148,9 @@ The site deploys automatically on every push to `main` that touches the content 
 │   ├── audits/                # Quality-audit reports (one per audit fire)
 │   ├── cleanup/               # Store cleanup program tracker (STATUS.md)
 │   ├── customization.md       # Downstream fork / rebrand guide
-│   ├── private-deployment.md  # Host the whole stack org-internally
+│   ├── private-deployment.md  # Run your own instance and keep taking upstream's improvements
+│   ├── deploy-examples/       # Deploy files for hosts other than GitHub Pages
+│   ├── measurements/          # Dated cost and quality measurements
 │   └── analytics.md           # What we measure, what we don't
 ├── .github/workflows/
 │   ├── auto-merge-claude.yml  # Promotes pushes to claude/** branches onto main
@@ -145,13 +164,15 @@ The site deploys automatically on every push to `main` that touches the content 
 └── CNAME                      # Custom-domain marker for GitHub Pages → ctipilot.ch
 ```
 
-For an end-to-end map of how every piece reads and writes data, see [`docs/architecture.md`](docs/architecture.md). For operator setup and the runbook, see [`docs/operating.md`](docs/operating.md).
+What ctipilot is for: [`docs/goals.md`](docs/goals.md). Why it is built this way: [`docs/adr/README.md`](docs/adr/README.md). For an end-to-end map of how every piece reads and writes data, see [`docs/architecture.md`](docs/architecture.md). For operator setup and the runbook, see [`docs/operating.md`](docs/operating.md).
 
 ## Customizing for your organization
 
 The deployment is organization-parameterizable via [`config/org-profile.yaml`](config/org-profile.yaml): describe your organisation / sector / region (the shipped profile is the "Swiss Government Entities" example / POC demo), list **products** and **suppliers** the research agents specifically sweep every run, define your own **vulnerability-triage categories** (every CVE-carrying entry then carries a structured `org_triage` rating in your scheme), set the **national-CERT single-source carve-out list** your deployment trusts, and the **policy/regulatory watch** the intel run's S2 (home region & sector) worker sweeps. `python3 tools/compose_prompts.py --write` renders the profile into the prompts and agent definitions (the `compose-profile` workflow does it on push). Watchlist matches only *sharpen* relevance — general threat-landscape coverage always stays primary (hard anti-overshoot rules; watchlist-driven entries carry `watchlist_hit: true` and the ≤ ⅓ guideline applies). See [`docs/operating.md`](docs/operating.md#customizing-the-organization-profile).
 
-The **published site is equally parameterizable** via [`config/branding.yaml`](config/branding.yaml) + [`site/branding/`](site/branding/README.md): site name and wordmark, taglines, theme colors and fonts, logos and favicon, chart palettes, sector RSS slices, trend cohorts, and analytics (`analytics.provider: "none"` is a one-line tracking off switch that also strips the third-party origins from the CSP). The shipped config *is* the ctipilot.ch default and builds a byte-identical site. **Downstream forks customize only `config/*.yaml` + `site/branding/` + `CNAME` + this README and merge upstream conflict-free** — the full guide is [`docs/customization.md`](docs/customization.md).
+The **published site is equally parameterizable** via [`config/branding.yaml`](config/branding.yaml) + [`site/branding/`](site/branding/README.md): site name and wordmark, taglines, theme colors and fonts, logos and favicon, chart palettes, sector RSS slices, trend cohorts, and analytics (`analytics.provider: "none"` is a one-line tracking off switch that also strips the third-party origins from the CSP). The shipped config *is* the ctipilot.ch default and builds a byte-identical site. **Another organization runs its own instance:** it customizes only configuration, branding and its threat model, takes the platform's improvements with `tools/fork_sync.py` and never receives upstream's intelligence. The guide is [`docs/private-deployment.md`](docs/private-deployment.md), the options are in [`docs/customization.md`](docs/customization.md).
+
+The **threat model** ([`threat-model/README.md`](threat-model/README.md)) holds what the organization wants to know (requirements and requests for information), upcoming events and attack scenarios. Operators and agents fill it, and every run collects against it and against the attack surface you configure (products, vendors, suppliers, services). The site shows all of it: the public example is safe because it ships empty, and a fork hosts its site where only its readers may see it.
 
 ## Operating principles (non-negotiable)
 
@@ -174,9 +195,9 @@ These principles are encoded in the prompts and enforced by quality gates on eac
 
 ## The intel run
 
-A scheduled Claude Code routine fires on whatever cadence the operator configured — **several times per working day is the intended pattern** (e.g. every 4–6 hours). The routine is given exactly one instruction: `Read prompts/cti-run.md and execute it.`
+A scheduled Claude Code routine fires on whatever cadence the operator configured. The routine is given exactly one instruction: `Read prompts/cti-run.md and execute it.`
 
-The recency window is **derived from the previous intel fire, not from a hardcoded schedule**: every fire computes `gap_hours` since the `started` of the last intel record that swept (the state digest prints it) and covers at least a full day — the gap plus a 2-hour safety overlap, floored at 24 h (`window_hours = max(24, gap_hours + 2)`). This makes the system **self-healing** for missed fires — the next window simply widens — and **cadence-agnostic** — the operator can fire it 1× or 6× a day without touching the prompt. Entry-level dedup (the 14-day prior-coverage brief and lookups plus the store-wide CVE index) makes the wide, overlapping window harmless: a sub-daily fire re-scans the same 24 h and republishes only the genuinely new delta.
+The recency window is **derived from the previous intel fire, not from a hardcoded schedule**: every fire computes `gap_hours` since the `started` of the last intel record that swept (the state digest prints it) and covers at least a full day — the gap plus a 2-hour safety overlap, floored at 24 h (`window_hours = max(24, gap_hours + 2)`). This makes the system **self-healing** for missed fires — the next window simply widens — and **cadence-agnostic** — the operator can change the schedule at any time without touching the prompt, and a pause is caught up by the next fire. Entry-level dedup (the 14-day prior-coverage brief and lookups plus the store-wide CVE index) makes the wide, overlapping window harmless: a sub-daily fire re-scans the same 24 h and republishes only the genuinely new delta.
 
 > **One-time setup** required for the routine to publish back to this repo: install the Claude GitHub App on the repo, leave **Allow unrestricted branch pushes** *off* (the routine pushes to `claude/**` only — the auto-merge workflow promotes), and enable Pages. Full instructions: [`docs/operating.md`](docs/operating.md).
 

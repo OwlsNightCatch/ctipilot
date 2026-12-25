@@ -24,6 +24,11 @@ the pages that changed, with the lines that were added.
       listed and keeps its old snapshot, and a GitHub advisory read without
       the API record its snapshot carried is counted as partial and keeps
       its old snapshot too.
+      Cadence: a page an intel fire read in the last cadence.REREAD_HOURS is
+      left out, except the pages of a critical, high or incident entry that
+      moved in the last HOT_HOURS, so four fires a day do not read 380 pages
+      each. An audit reads every page. DAYS grows by the length of a gap, so
+      no page leaves the watch unread during a pause.
   snapshot <run-id> [--days 14]
       Phase 6: snapshot rows from this run's cached `extract` bodies of every
       living page an active entry cites, the fire's own new entries included,
@@ -55,10 +60,12 @@ ROOT = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(ROOT / "site"))
 
+import cadence  # noqa: E402
 from claim_ledger import LIVING_RE  # noqa: E402
 
 SNAPSHOT = "advisory-watch.json"
 LEADS = "revisions.json"
+HOT_HOURS = 72   # a story this fresh is re-read by every fire
 MAX_LINES = 2000
 MIN_CHARS = 600
 RERENDER_OVERLAP = 0.2
@@ -471,7 +478,7 @@ def standing_negative(fm: dict) -> bool:
             and any("no-patch" in ((c or {}).get("status") or []) for c in fm.get("cves") or []))
 
 
-def watched_pages(now: datetime, days: int) -> tuple[dict, set]:
+def watched_pages(now: datetime, days: int, hot: set | None = None) -> tuple[dict, set]:
     """({url: [entry ids]}, victim urls): every advisory page that revises in
     place (`watched`) cited by an entry whose latest activity (updated_at,
     else discovered_at) is within DAYS or that still marks a CVE `no-patch`
@@ -480,7 +487,9 @@ def watched_pages(now: datetime, days: int) -> tuple[dict, set]:
     entry cites. The last group follows the host and no path shape: on
     2026-12-25 the critical SEPPmail entry cited the vendor's status incident,
     its GINA notice and its revision history, no pattern knew one of the three,
-    and the note that only hotfix 15.1.2.2 closes the flaw reached no fire."""
+    and the note that only hotfix 15.1.2.2 closes the flaw reached no fire.
+    `hot`, when given, collects the pages every fire re-reads: those of a
+    critical, high or incident entry that moved in the last HOT_HOURS."""
     from content_model import entry_product_keys, load_entry  # site/content_model.py
     cutoff = now - timedelta(days=days)
     pages: dict = {}
@@ -501,6 +510,8 @@ def watched_pages(now: datetime, days: int) -> tuple[dict, set]:
                 if active and fm.get("kind") == "incident" else set())
         vendor = (victim_tokens(list(fm.get("entities") or []) + entry_product_keys(fm))
                   if active and fm.get("priority") in ("critical", "high") else set())
+        fresh = (act >= now - timedelta(hours=HOT_HOURS)
+                 and (fm.get("priority") in ("critical", "high") or fm.get("kind") == "incident"))
         for s in fm.get("sources") or []:
             url = s.get("url") if isinstance(s, dict) else s
             if not (isinstance(url, str) and url.startswith("http")):
@@ -516,7 +527,27 @@ def watched_pages(now: datetime, days: int) -> tuple[dict, set]:
             ids = pages.setdefault(url, [])
             if eid not in ids:
                 ids.append(eid)
+            if fresh and hot is not None:
+                hot.add(url)
     return pages, victim
+
+
+def _page_key(url: str) -> str:
+    return hashlib.sha1(url.encode("utf-8")).hexdigest()[:8]
+
+
+def recent_checks(run_id: str, now: datetime) -> list[dict]:
+    """The leads files of the intel fires of the last REREAD_HOURS before this
+    one, newest first."""
+    out = []
+    for _, d in cadence.earlier_fires(run_id, now, root=ROOT, hours=cadence.REREAD_HOURS):
+        try:
+            doc = json.loads((d / LEADS).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(doc, dict):
+            out.append(doc)
+    return out
 
 
 def _home_region() -> str:
@@ -566,7 +597,7 @@ def unfollowed_incidents(now: datetime, hours: int = 72, region: str | None = No
 
 def active_pages(now: datetime, days: int) -> dict:
     """{url: [entry ids]} for every watched page (watched_pages)."""
-    return watched_pages(now, days)[0]
+    return watched_pages(now, cadence.stretch_days(days, now, root=ROOT))[0]
 
 
 def prior_snapshots(run_id: str) -> dict:
@@ -715,10 +746,16 @@ def dated_after(url: str, text: str, entries: list, old: dict | None, moved=last
 
 def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run: bool = False,
           fetcher=None) -> dict:
-    pages, victim = watched_pages(now, days)
+    days = cadence.stretch_days(days, now, root=ROOT)
+    hot: set = set()
+    pages, victim = watched_pages(now, days, hot)
     prior = prior_snapshots(run_id)
     fetcher = fetcher or (lambda u: fetch(run_id, u))
-    urls = sorted(pages)
+    # an audit re-reads everything: it checks what the fires concluded
+    recent = [] if run_id.endswith("-audit") else recent_checks(run_id, now)
+    done = {k for d in recent for k in str(d.get("read_keys") or "").split()}
+    urls = [u for u in sorted(pages) if u in hot or _page_key(u) not in done]
+    rested = len(pages) - len(urls)
     with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
         reads = list(ex.map(fetcher, urls))
     at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -785,12 +822,19 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
                         "victim": url in victim,
                         "added": [x[:LINE_CHARS] for x in ranked[:SHOWN_LINES]]})
     changed.sort(key=lambda c: (not c["signal"], c["url"]))
+    failed = {u["url"] for u in unreadable} | set(partial_reads)
+    asked = {u.get("entry") for d in recent for u in d.get("unfollowed") or []}
     doc = {"run_id": run_id, "now": at, "days": days, "pages": len(urls),
+           # pages an earlier fire read less than REREAD_HOURS ago, not read again
+           "rested": rested, "rested_victim": len(victim - set(urls)),
+           # what this fire did read: the next fire's clock
+           "read_keys": " ".join(_page_key(u) for u in urls if u not in failed),
            "victim_pages": sorted(victim), "unchanged_victim": unchanged_victim,
            "unchanged": unchanged, "changed": changed, "seeded": seeded, "unreadable": unreadable,
            "rerendered": rerendered, "partial": partial_reads,
            "dated": [d for d in dated if d["url"] not in {c["url"] for c in changed}],
-           "unfollowed": unfollowed_incidents(now)}
+           "unfollowed": [u for u in unfollowed_incidents(
+               now, 24 * cadence.stretch_days(3, now, root=ROOT)) if u["entry"] not in asked]}
     if not dry_run:
         out = ROOT / "work" / run_id
         out.mkdir(parents=True, exist_ok=True)
@@ -848,14 +892,18 @@ def render(doc: dict, victim: bool = False) -> str:
     mine = lambda rows: [r for r in rows or [] if not r.get("victim")]  # noqa: E731
     ch = mine(doc.get("changed"))
     nv = len(doc.get("victim_pages") or [])
-    head = (f"# Revised advisories behind covered entries — {len(ch)} changed of {doc.get('pages', 0) - nv} "
+    vrest = int(doc.get("rested_victim") or 0)
+    rested = int(doc.get("rested") or 0) - vrest
+    nv -= vrest   # `pages` counts the read ones only
+    head = (f"# Revised advisories behind covered entries — {len(ch)} changed of {doc.get('pages', 0) - nv + rested} "
             f"watched ({len([u for u in doc.get('seeded') or [] if u not in (doc.get('victim_pages') or [])])} seeded, "
             # v4.122: a gone page (404/410) is no unreadable one
             f"{len([u for u in mine(doc.get('unreadable')) if not u.get('gone')])} unreadable, "
             + (f"{len([u for u in mine(doc.get('unreadable')) if u.get('gone')])} gone, "
                if any(u.get("gone") for u in mine(doc.get("unreadable"))) else "")
             + (f"{len(doc.get('partial') or [])} partial, " if doc.get("partial") else "") + 
-            f"{doc.get('unchanged', 0) - doc.get('unchanged_victim', 0)} unchanged)")
+            f"{doc.get('unchanged', 0) - doc.get('unchanged_victim', 0)} unchanged"
+            + (f", {rested} left out: a fire read them in the last {cadence.REREAD_HOURS} h" if rested else "") + ")")
     out = [head, ""]
     dated = doc.get("dated") or []
     if dated:
@@ -942,7 +990,7 @@ def render_victim(doc: dict) -> str:
     tail = []
     if loose:
         # v4.126: the watch cannot follow what no entry cites
-        tail = ["Home-region incident entries of the last 72 h that cite no page of the victim's own, so no "
+        tail = ["Home-region incident entries that moved in the last days and cite no page of the victim's own, so no "
                 "status change of theirs reaches this list. For each, look once for the victim's statement, "
                 "incident or status page (its newsroom, or the link the press article gives) and return it as "
                 "an `update-of:<entry-id>` item citing the page, with what it adds over the entry. A page that "
@@ -959,7 +1007,9 @@ def render_victim(doc: dict) -> str:
     rer = [r for r in doc.get("rerendered") or [] if r.get("victim")]
     seeded = [u for u in doc.get("seeded") or [] if u in vp]
     out = [f"# Victim channels behind covered incidents — {len(ch)} changed of {len(vp)} watched "
-           f"({len(seeded)} seeded, {len(bad)} unreadable, {doc.get('unchanged_victim', 0)} unchanged)", ""]
+           f"({len(seeded)} seeded, {len(bad)} unreadable, {doc.get('unchanged_victim', 0)} unchanged"
+           + (f", {doc['rested_victim']} left out: a fire read them in the last {cadence.REREAD_HOURS} h"
+              if doc.get("rested_victim") else "") + ")", ""]
     if ch:
         out.append(
             "Each page below is the victim's or vendor's own page an incident entry cites (status page, "
@@ -1008,6 +1058,7 @@ def summary_line(doc: dict) -> str:
     return (f"revision watch: {doc.get('pages', 0)} cited advisories read, {len(ch)} changed "
             f"({sig} with signal words), {len(doc.get('seeded') or [])} seeded, "
             f"{len([u for u in doc.get('unreadable') or [] if not u.get('gone')])} unreadable"
+            + (f", {doc['rested']} left out as read in the last {cadence.REREAD_HOURS} h" if doc.get("rested") else "")
             + (f", {len([u for u in doc.get('unreadable') or [] if u.get('gone')])} gone"
                if any(u.get("gone") for u in doc.get("unreadable") or []) else "")
             + (f", {len(doc['partial'])} partial" if doc.get("partial") else "")

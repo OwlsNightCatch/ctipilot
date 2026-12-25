@@ -288,6 +288,171 @@ def _claim(cid, entry, surface, text, urls=(), kind="cited"):
             "text": text, "urls": list(urls)}
 
 
+AUDIT_1, FIRE_2, NOW = "2026-10-01T0900Z-audit", "2026-10-10T0400Z-intel", "2026-10-21T0900Z-audit"
+PAGE = "https://example.org/statement"
+
+
+def _reading(verdict="ok", passage="The vendor counted forty customers.", url=PAGE, urls=(PAGE,), weak=False):
+    return {"kind": "loop", "pass": "p", "verdict": verdict, "url": url, "urls": tuple(urls), "weak": weak}
+
+
+def _settled(claim=None, entry=None, seen=None, then=None, now=None):
+    c = {**_claim("a" * 10, "2026-05-10/x", "body", "The vendor counted forty customers.", [PAGE]),
+         "fetch": "cache", **(claim or {})}
+    e = {"priority": "high", "_labelled": "", **(entry or {})}
+    seen = [(FIRE_2, [_reading()]), (AUDIT_1, [_reading()])] if seen is None else seen
+    row = {"sha256": "aa", "chars": "900"}
+    pages = {FIRE_2: {PAGE: {"extract": then or row}}}
+    return cl.settled_reason(c, e, seen, lambda run: pages.get(run, {}), {PAGE: {"extract": now or row}})
+
+
+def test_a_claim_an_audit_and_a_fire_read_ok_on_the_same_page_is_settled():
+    # platform review 2026-12-25 F52
+    assert _settled()[0], _settled()
+    two_audits = [("2026-10-18T0900Z-audit", [_reading()]), (AUDIT_1, [_reading()])]
+    assert _settled(seen=two_audits)[1] == "page changed", "no manifest of either audit holds the page"
+    # the head of an extract carries the day it was read: same length, other hash
+    assert _settled(now={"sha256": "bb", "chars": "900"})[0]
+    # an unlinked claim rests on the page its last reader named
+    assert _settled(claim={"urls": [], "kind": "record-summary", "surface": "record 2026-05-10"})[0]
+
+
+def test_what_a_truth_pass_always_reads_again():
+    cases = {
+        "critical entry": dict(entry={"priority": "critical"}),
+        "always read": dict(claim={"surface": "actions[0]"}),
+        "labelled line": dict(entry={"_labelled": "**Exposure:** The vendor counted forty customers. More."}),
+        "citation changed": dict(claim={"urls": ["https://example.org/other"]}),
+        "page not in cache or living": dict(claim={"fetch": "fresh"}),
+        "page changed": dict(now={"sha256": "bb", "chars": "950"}),
+        "not read ok twice": dict(seen=[(FIRE_2, [_reading()])]),
+    }
+    for why, kw in cases.items():
+        assert _settled(**kw) == (False, why), (why, _settled(**kw))
+    for surface in ("title", "headline", "summary", "immediate_action", "rating", "cves[CVE-2026-1000]"):
+        assert _settled(claim={"surface": surface}) == (False, "always read"), surface
+    # two fires without an audit, a later finding, a reading that quotes nothing
+    for seen in ([(FIRE_2, [_reading()]), ("2026-10-09T0400Z-intel", [_reading()])],
+                 [(FIRE_2, [_reading("F3"), _reading()]), ("2026-10-09T0400Z-intel", [_reading()]), (AUDIT_1, [_reading()])],
+                 [(FIRE_2, [_reading(weak=True)]), (AUDIT_1, [_reading()])]):
+        assert _settled(seen=seen) == (False, "not read ok twice"), seen
+    # both manifests carry the normalised hash: it decides alone
+    assert _settled(then={"text_sha256": "x", "chars": "9"}, now={"text_sha256": "x", "chars": "8"})[0]
+    assert not _settled(then={"text_sha256": "x", "chars": "9"}, now={"text_sha256": "y", "chars": "9"})[0]
+
+
+def test_verdict_rows_reads_every_row_shape():
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "x.claims.yaml"
+        f.write_text('claims:\n  - {"claim_id": "aaaaaaaaaa", "verdict": "ok", "source_url": "https://e.org/a,b", '
+                     '"passage": "He said \\"no\\", twice"}\n'
+                     "  - {claim_id: bbbbbbbbbb, verdict: F3, source_url: null, passage: 'it''s'}\n"
+                     "  - claim_id: cccccccccc\n    verdict: unreadable\n    passage: >\n      folded text\n",
+                     encoding="utf-8")
+        rows = cl._verdict_rows(f)
+    assert [(r["claim_id"], r["verdict"]) for r in rows] == [
+        ("aaaaaaaaaa", "ok"), ("bbbbbbbbbb", "F3"), ("cccccccccc", "unreadable")], rows
+    assert rows[0]["source_url"] == "https://e.org/a,b" and "twice" in rows[0]["passage"], rows[0]
+    assert "folded text" in rows[2]["passage"], rows[2]
+
+
+def _write_pass(root: Path, run: str, name: str, claims: list[dict], verdict="ok", chars=900):
+    work = root / "work" / run
+    work.mkdir(parents=True, exist_ok=True)
+    ledger = f"{name}.ledger.yaml" if name.startswith("truth") else name.replace("verification.", "scope.") + ".yaml"
+    (work / ledger).write_text(cl._dump([dict(c) for c in claims], {"run_id": run}), encoding="utf-8")
+    (work / f"{name}.claims.yaml").write_text("claims:\n" + "".join(
+        "  - " + json.dumps({"claim_id": c["claim_id"], "verdict": verdict, "source_url": PAGE,
+                             "passage": f"line for {c['claim_id']}"}) + "\n" for c in claims), encoding="utf-8")
+    (work / "bodies.tsv").write_text("url\tmode\tchars\tsha256\tfetched_at\n"
+                                     f"{PAGE}\textract\t{chars}\taa\t2026-10-01T09:00:00Z\n", encoding="utf-8")
+
+
+def test_a_truth_ledger_leaves_settled_claims_out_and_samples_a_tenth():
+    root = Path(tempfile.mkdtemp(prefix="claim-ledger-settled-"))
+    try:
+        path = root / "entries" / "2026-05-10" / "example-flaw.md"
+        path.parent.mkdir(parents=True)
+        body = "\n\n".join(f"Release number {i} of the product carries the vendor's correction "
+                           f"([Vendor, 2026-05-12]({PAGE}))." for i in range(20))
+        path.write_text(BASE.split("\nThe vendor fixed")[0] + "\n" + body + "\n", encoding="utf-8")
+        claims = cl.entry_claims(cl.cm.load_entry(path, root))
+        _write_pass(root, AUDIT_1, "truth-TA", claims)
+        _write_pass(root, FIRE_2, "verification.iter1.s1", claims)
+        _write_pass(root, NOW, "unused", [])          # this audit's own page manifest
+        work = root / "work" / NOW
+        (work / "quote-bodies").mkdir()
+        key = hashlib.sha1(PAGE.encode()).hexdigest()[:16]
+        (work / "quote-bodies" / f"{key}.extract.txt").write_text("The vendor's page. " * 40, encoding="utf-8")
+        line = cl.truth_ledger(NOW, "TA", ["entries/2026-05-10/example-flaw.md"], work, root=root)
+        text = (work / "truth-TA.ledger.yaml").read_text(encoding="utf-8")
+        kept = {c["claim_id"] for c in claims} & cl._load_ids(work / "truth-TA.ledger.yaml")
+        settled = [json.loads(l[4:]) for l in (work / "truth-TA.settled.yaml").read_text().splitlines()
+                   if l.startswith("  - ")]
+        assert {"title", "summary"} <= set(re.findall(r'surface: "(\w+)"', text)), text[:500]
+        body_ids = {c["claim_id"] for c in claims if c["surface"] == "body"}
+        assert {r["claim_id"] for r in settled} >= body_ids, line
+        sampled = {r["claim_id"] for r in settled if r["sampled"]}
+        assert len(sampled) == round(len(settled) * cl.SETTLED_SAMPLE) and sampled <= kept, (line, sampled)
+        assert not kept & {r["claim_id"] for r in settled if not r["sampled"]}, "a left-out claim is in no row"
+        assert text.count("    why: settled-sample\n") == len(sampled)
+        assert f"{len(settled)} read ok" in line and "always read" in line, line
+        assert AUDIT_1 in settled[0]["read_by"] and FIRE_2 in settled[0]["read_by"], settled[0]
+        # the same pass draws the same sample again
+        cl.truth_ledger(NOW, "TA", ["entries/2026-05-10/example-flaw.md"], work, root=root)
+        assert cl._why_ids(work / "truth-TA.ledger.yaml", "settled-sample") == sampled
+        # the sample's verdicts are the defect rate of what was left out
+        bad = sorted(sampled)[0]
+        (work / "truth-TA.claims.yaml").write_text("claims:\n" + "".join(
+            f"  - {{claim_id: {i}, verdict: {'F3' if i == bad else 'ok'}, source_url: null, passage: 'line {i}'}}\n"
+            for i in sorted(kept)), encoding="utf-8")
+        rc, out = cl.truth_coverage(work, "TA")
+        assert rc == 0 and f"settled sample: {len(sampled)}/{len(sampled)} read, 1 defect(s)" in out, out
+        assert f"settled sample: {len(sampled)} read, 1 defect(s)" in cl.settled_rate(root), cl.settled_rate(root)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_text_written_after_the_last_pass_is_an_unread_fix():
+    # the 2026-12-20 audit's 33 fixes after its third pass, read by nobody
+    if not _git_or_skip("test_text_written_after_the_last_pass_is_an_unread_fix"):
+        return
+    s = Store()
+    try:
+        s.fire(earlier_edit=False)
+        work = s.dir / "work" / RUN
+        eid = "2026-05-10/example-flaw"
+        read = cl.build(RUN, s.base, root=s.dir)
+        _write_pass(s.dir, RUN, "verification.iter1", read)
+        (work / "base.sha").write_text(s.base + "\n", encoding="utf-8")
+        got = cl.unread_fixes([(RUN, [eid])], s.dir)
+        assert got == {RUN: []}, ("the pass read every change", got)
+        s.path.write_text(s.path.read_text(encoding="utf-8").replace("gives forty affected", "names forty affected"),
+                          encoding="utf-8")
+        got = cl.unread_fixes([(RUN, [eid])], s.dir)[RUN]
+        assert [c["surface"] for c in got] == [f"section {OWN}"] and "names forty" in got[0]["text"], got
+        # the next audit's ledger marks it, also where a fix only re-points the citation
+        nxt = "2026-10-25T0900Z-audit"
+        cl.truth_ledger(nxt, "TA", [str(s.path)], _mk(s.dir / "work" / nxt), root=s.dir)
+        assert cl._why_ids(s.dir / "work" / nxt / "truth-TA.ledger.yaml", "unread-fix") == {got[0]["claim_id"]}
+        # a later fire's pass that reads it settles the matter
+        _write_pass(s.dir, "2026-10-22T0400Z-intel", "verification.iter1", got)
+        assert cl.unread_fixes([(RUN, [eid])], s.dir) == {RUN: []}
+        s.path.write_text(s.path.read_text(encoding="utf-8").replace(
+            "not four hundred ([Vendor, 2026-05-12](https://example.org/statement))",
+            "not four hundred ([Vendor, 2026-05-12](https://example.org/statement-2))"), encoding="utf-8")
+        assert len(cl.unread_fixes([(RUN, [eid])], s.dir)[RUN]) == 1, "a re-pointed citation was not read"
+        (work / "base.sha").write_text("0" * 40, encoding="utf-8")
+        assert cl.unread_fixes([(RUN, [eid])], s.dir) == {RUN: None}, "a base outside the clone is not known"
+    finally:
+        s.close()
+
+
+def _mk(path: Path) -> Path:
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
 def test_tags_and_passages():
     assert "date" in cl.tags("Cisco revised the advisory on 2026-11-30.")
     assert "version" in cl.tags("Fixed in 2.5.8.13 and later.")
@@ -1306,6 +1471,205 @@ def test_the_sheet_puts_the_source_words_under_each_restating_field():
     assert text.count("- Exposure:") == 2, "a labelled line's later sentence stays under its label"
     assert "Only gateway release 9" in text, "the research rows of the entry's pages join"
     assert "Unrelated" not in text and "## e/2" not in text and "manages certificates" not in text
+
+
+# --- threat model records: their text is published, so it is claimed ------
+
+OP_RFI = """---
+id: RFI-2026-001
+type: rfi
+title: "Operator question"
+requester: "CTI lead"
+question: "Is the flaw exploited in the wild today?"   # asked on Monday
+status: open
+priority: high
+origin: operator
+ltiov: 2026-12-31
+created_at: 2026-10-01
+created_by: operator
+review_by: 2026-12-31
+answers: []
+changes: []
+---
+Operator background that no fire answers for.
+"""
+AGENT_EVENT = f"""---
+id: EVT-2026-expo
+type: event
+title: "National expo"
+status: upcoming
+priority: medium
+origin: agent
+created_at: 2026-10-21
+created_by: {RUN}
+review_by: 2026-12-31
+starts: 2026-11-20
+ends: 2026-11-22
+lead_days: 21
+why: "The expo opens on 20 November. Attackers used the last one as a lure."
+hypotheses:
+  - "Fake ticket portals appear before the opening."
+watch_terms: ["expo"]
+actions:
+  - "Brief the service desk on expo lures."
+sources:
+  - url: "https://example.org/expo"
+    publisher: "Expo"
+    date: 2026-10-20
+evidence: []
+changes:
+  - at: "2026-10-21T09:06:00Z"
+    by: {RUN}
+    summary: "Created from the sources it cites."
+---
+The organizer expects 40,000 visitors on the first day.
+"""
+ANSWER = """answers:
+  - at: "{at}"
+    by: {run}
+    outcome: {outcome}
+    summary: "{text}"
+    entries: ["2026-05-10/example-flaw"]{more}
+"""
+
+
+def _threat_store(s, *, answers="", event=AGENT_EVENT):
+    base = s.dir / "threat-model"
+    for folder in ("requirements", "events", "scenarios"):
+        (base / folder).mkdir(parents=True, exist_ok=True)
+    (base / "requirements/RFI-2026-001.md").write_text(OP_RFI.replace("answers: []\n", answers or "answers: []\n"))
+    if event:
+        (base / "events/EVT-2026-expo.md").write_text(event)
+
+
+def test_threat_model_text_of_a_fire_is_claimed():
+    if not _git_or_skip("test_threat_model_text_of_a_fire_is_claimed"):
+        return
+    s = Store()
+    try:
+        s.fire(earlier_edit=False)
+        without = cl.build(RUN, s.base, root=s.dir)
+        first = ANSWER.format(at="2026-10-21T09:07:00Z", run=RUN, outcome="answered",
+                              text="No exploitation is known. Every deployment is safe.", more="")
+        _threat_store(s, answers=first)
+        rows = [c for c in cl.build(RUN, s.base, root=s.dir) if c["entry"].startswith("threat-model/")]
+        assert [c for c in cl.build(RUN, s.base, root=s.dir) if c not in rows] == without, "entry claims stay"
+        assert all(set(c) == {"claim_id", "entry", "surface", "kind", "text", "urls"} for c in rows), rows
+        by = {}
+        for c in rows:
+            by.setdefault((c["entry"].rsplit("/", 1)[1], c["surface"]), []).append(c)
+        said = by[("RFI-2026-001", "answers[0].summary")]
+        assert [c["text"] for c in said] == ["No exploitation is known.", "Every deployment is safe."], said
+        assert all(c["urls"] == ["entries/2026-05-10/example-flaw.md"] for c in said)
+        assert {k[1] for k in by if k[0] == "RFI-2026-001"} == {"answers[0].summary"}, "never the operator's own text"
+        # the page shows what was searched and the leads too
+        for outcome in ("answered", "nothing-found"):
+            text = first.replace("outcome: answered", f"outcome: {outcome}") + (
+                '    searched: "The vendor page. It says all is safe."\n    leads:\n      - title: "Case Manager was hacked"\n        url: "https://example.org/lead"\n')
+            _threat_store(s, answers=text)
+            more = {c["surface"]: c for c in cl.build(RUN, s.base, root=s.dir) if c["entry"].endswith("RFI-2026-001")}
+            assert more["answers[0].searched"]["kind"] == "search-log" and "all is safe" in more["answers[0].searched"]["text"], more
+            assert more["answers[0].leads[0]"]["urls"] == ["https://example.org/lead"], more
+        assert '"watch_terms": ["expo"]' in by[("EVT-2026-expo", "matches")][0]["text"], by[("EVT-2026-expo", "matches")]
+        ev = {k[1]: v for k, v in by.items() if k[0] == "EVT-2026-expo"}
+        assert {"title", "dates", "why", "hypotheses[0]", "actions[0]", "body"} <= set(ev), sorted(ev)
+        assert len(ev["why"]) == 2 and ev["why"][0]["urls"] == ["https://example.org/expo"]
+        assert not any("Created from" in c["text"] for c in rows), "the tool's own line is no claim"
+        # an earlier fire's record gives no claim, a revised sentence gives that sentence
+        env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.org",
+               "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.org"}
+        old = AGENT_EVENT.replace(RUN, "2026-10-20T0355Z-intel")
+        _threat_store(s, event=old)
+        for cmd in (["git", "add", "threat-model"], ["git", "commit", "-qm", "records"]):
+            subprocess.run(cmd, cwd=s.dir, check=True, env=env, capture_output=True)
+        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=s.dir, check=True, capture_output=True, text=True).stdout.strip()
+        assert not [c for c in cl.build(RUN, base, root=s.dir) if c["entry"].startswith("threat-model/")]
+        _threat_store(s, event=old.replace("40,000 visitors", "50,000 visitors").replace(
+            'the sources it cites."', f'the sources it cites."\n  - at: "2026-10-21T09:08:00Z"\n    by: {RUN}\n    summary: "The organizer raised its figure, https://example.org/expo."'))
+        rows = [c for c in cl.build(RUN, base, root=s.dir) if c["entry"].startswith("threat-model/")]
+        assert sorted(c["surface"] for c in rows) == ["body", "changes[1]"], rows
+        # a corrected answer: only the one that stands is a claim
+        _threat_store(s, event=old, answers=first + ANSWER.format(
+            at="2026-10-21T09:09:00Z", run=RUN, outcome="partial", text="Exploitation is reported.",
+            more='\n    supersedes: "2026-10-21T09:07:00Z"').replace("answers:\n", ""))
+        rows = [c for c in cl.build(RUN, base, root=s.dir) if c["entry"].startswith("threat-model/")]
+        assert [(c["surface"], c["text"]) for c in rows] == [("answers[1].summary", "Exploitation is reported.")], rows
+    finally:
+        s.close()
+
+
+def test_a_pass_covers_threat_model_claims_without_a_special_case():
+    if not _git_or_skip("test_a_pass_covers_threat_model_claims_without_a_special_case"):
+        return
+    import verify_close  # noqa: PLC0415
+    s = Store()
+    keep = cl.ROOT
+    try:
+        cl.ROOT = s.dir
+        work = s.dir / "work" / RUN
+        args = [RUN, "--iteration", "1", "--role", "first", "--base", s.base, "--shards", "1"]
+
+        def ledger(argv):
+            # the module functions default to the ROOT of their definition time
+            build, scope, briefs, close_ = cl.build, cl.build_scope, cl.write_briefs, cl._cache_file
+            cl.build = lambda run, base=None, root=s.dir: build(run, base, root)
+            cl.build_scope = lambda claims, **kw: scope(claims, **{**kw, "root": s.dir})
+            cl.write_briefs = lambda *a, **kw: briefs(*a, **{**kw, "root": s.dir})
+            try:
+                assert cl.main(argv) == 0
+            finally:
+                cl.build, cl.build_scope, cl.write_briefs, cl._cache_file = build, scope, briefs, close_
+
+        s.fire(earlier_edit=False)
+        ledger(args)
+        names = ("claims.yaml", "claims.iter1.yaml", "scope.iter1.yaml", "spawn.verify.iter1.md")
+        plain = {n: (work / n).read_bytes() for n in names}
+        # another fire's records change nothing in this fire's files
+        _threat_store(s, event=AGENT_EVENT.replace(RUN, "2026-10-20T0355Z-intel"))
+        (work / "spawn.verify.iter1.md").unlink()
+        ledger(args)
+        assert {n: (work / n).read_bytes() for n in names} == plain, "byte-identical without a touched record"
+        # a sweep alone writes nothing to verify, so no brief names the record
+        _threat_store(s, event=AGENT_EVENT.replace(RUN, "operator").replace("origin: agent", "origin: operator").replace(
+            'the sources it cites."', f'the sources it cites."\n  - at: "2026-10-21T09:08:00Z"\n    by: {RUN}\n    summary: "Now past by its date."'))
+        (work / "spawn.verify.iter1.md").unlink()
+        ledger(args)
+        assert {n: (work / n).read_bytes() for n in names} == plain, "a sweep has no claim"
+        _threat_store(s, answers=ANSWER.format(at="2026-10-21T09:07:00Z", run=RUN, outcome="answered",
+                                               text="The vendor fixed the flaw in release 2.1.", more=""))
+        (work / "spawn.verify.iter1.md").unlink()
+        ledger(args)
+        scope = (work / "scope.iter1.yaml").read_text()
+        assert "entry: threat-model/requirements/RFI-2026-001" in scope and "entries/2026-05-10/example-flaw.md :: " in scope, scope
+        page = next(ln for ln in scope.splitlines() if ln.startswith('  "entries/2026-05-10/example-flaw.md"'))
+        assert "fetch: cache" in page and "body: entries/2026-05-10/example-flaw.md" in page, page
+        brief = (work / "spawn.verify.iter1.md").read_text()
+        assert "threat-model/requirements/RFI-2026-001.md" in brief and "threat-model/events/EVT-2026-expo.md" in brief, brief
+        # the pass closes like any other, with a finding on the record
+        ids = re.findall(r'claim_id: "(\w+)"\n    entry: (\S+)|claim_id: "(\w+)"', scope)
+        ids = [a or c for a, _, c in ids]
+        bad = next(c for c in cl.build(RUN, s.base, root=s.dir) if c["surface"] == "answers[0].summary")
+        (work / "verification.iter1.claims.yaml").write_text("claims:\n" + "".join(
+            f'  - claim_id: "{i}"\n    verdict: {"F1" if i == bad["claim_id"] else "ok"}\n    passage: "The page says the thing that claim {i} says, in its own words."\n' for i in ids))
+        (work / "verification.iter1.findings.yaml").write_text(
+            f'findings:\n  - code: F1\n    entry: {bad["entry"]}\n    claim_id: "{bad["claim_id"]}"\n'
+            '    summary: "The entry does not state this."\n    url_or_quote: "The vendor fixed the flaw in release 2.1."\n')
+        (work / "verification.iter1.notes.yaml").write_text('model: "Sonnet"\ncoverage: "no missed angle found"\n')
+        assert cl.main([RUN, "--coverage", "1"]) == 0
+        problems, got = verify_close.check(work, "iter1")
+        assert not problems and set(got["scope_ids"]) == set(ids), problems
+        assert "threat-model/requirements/RFI-2026-001" in verify_close.render(RUN, "iter1", got, "2026-10-21T09:10:00Z", "2026-10-21T09:20:00Z", "")[0]
+        assert "F18" in verify_close._allowed("actions[0]")
+        # a fix to the entry sends the answer that rests on it back to a reader
+        (work / "verification.iter2.x").write_text("")
+        s.path.write_text(s.path.read_text().replace("gives forty affected customers", "gives 40 affected customers"))
+        ledger([RUN, "--iteration", "2", "--role", "fix-check", "--base", s.base, "--shards", "1"])
+        assert "answers[0].summary" in (work / "scope.iter2.yaml").read_text()
+        assert cl.locate(bad["entry"], bad["text"], root=s.dir).startswith("threat-model/requirements/RFI-2026-001.md:"), \
+            cl.locate(bad["entry"], bad["text"], root=s.dir)
+    finally:
+        cl.ROOT = keep
+        s.close()
 
 
 if __name__ == "__main__":

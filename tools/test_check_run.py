@@ -1191,21 +1191,21 @@ def test_a_generic_reason_for_dropping_an_unauthenticated_critical_warns():
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
 
-def test_the_threat_map_state_loads_or_fails():
+def test_the_threat_model_state_loads_or_fails():
     import json
     with tempfile.TemporaryDirectory() as d:
-        path = Path(d) / "threat_map.json"
+        path = Path(d) / "threat_model.json"
 
         def run(text):
             cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
             if text is not None:
                 path.write_text(text, encoding="utf-8")
-            cr.check_threat_map_state(path)
+            cr.check_threat_model_state(path)
             return len(cr.FAILS), len(cr.WARNS)
         try:
             assert run(None) == (0, 0), "absent until the first audit"
-            import threat_map
-            good = threat_map.dump_state({"snapshots": [{"run_id": "2026-12-27T1406Z-audit", "as_of": "2026-12-27T00:00:00Z",
+            import threat_model
+            good = threat_model.dump_state({"snapshots": [{"run_id": "2026-12-27T1406Z-audit", "as_of": "2026-12-27T00:00:00Z",
                                                          "entries": 3, "top": {"actor": ["x"]}}], "pins": []})
             assert run(good) == (0, 0)
             assert run(json.dumps(json.loads(good))) == (0, 1), "another layout means a hand edit"
@@ -1215,7 +1215,174 @@ def test_the_threat_map_state_loads_or_fails():
             cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
 
-def test_drop_reasons_name_active_scope_rules_and_never_the_map():
+RUN_T = "2026-12-26T0355Z-intel"
+_PIR = "---\nid: PIR-001\ntype: pir\ntitle: Edge\nquestion: Which edge flaws are exploited?\ncreated_at: 2026-12-01\nreview_by: 2027-12-01\n---\nWhy.\n"
+_EVT = ("---\nid: EVT-2027-x\ntype: event\ntitle: X\norigin: agent\ncreated_by: " + RUN_T + "\ncreated_at: 2026-12-26\n"
+        "starts: 2027-01-01\nends: 2027-01-02\nwhy: It draws attackers.\nsources:\n  - url: https://a.example/x\n---\nText.\n")
+
+
+class _ThreatRepo:
+    """A repository with one operator requirement on origin/main, and a fire's
+    branch whose work/<run-id>/base.sha is where it started."""
+
+    def __enter__(self):
+        import threat_records
+        self.tr, self.saved = threat_records, (cr.ROOT, cr.WORK_DIR, threat_records.DIR, threat_records.context, cr._main_branch)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        cr.ROOT, cr.WORK_DIR, threat_records.DIR = self.root, self.root / "work", self.root / "threat-model"
+        threat_records.context = lambda: None  # the store's own references are the tool's tests
+        cr._main_branch = lambda: "main"  # an organization's profile may name another
+        self.git("init", "-q", "-b", "main")
+        self.put("requirements/PIR-001.md", _PIR)
+        self.commit("base")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.git("checkout", "-q", "-b", "claude/fire")
+        (self.root / "work" / RUN_T).mkdir(parents=True)
+        self.base()
+        return self
+
+    def __exit__(self, *exc):
+        cr.ROOT, cr.WORK_DIR, self.tr.DIR, self.tr.context, cr._main_branch = self.saved
+        self.tmp.cleanup()
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+    def git(self, *args):
+        import subprocess
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *args], cwd=self.root,
+                              check=True, capture_output=True, text=True).stdout
+
+    def base(self):
+        (self.root / "work" / RUN_T / "base.sha").write_text(self.git("rev-parse", "HEAD"), encoding="utf-8")
+
+    def put(self, name, text):
+        path = self.root / "threat-model" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def commit(self, msg):
+        self.git("add", "-A", "threat-model")
+        self.git("commit", "-qm", msg)
+
+    def gate(self, run_id=RUN_T):
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        cr.check_threat_model_records(run_id)
+        return list(cr.FAILS), list(cr.WARNS)
+
+
+def test_a_requirement_a_fire_writes_by_hand_fails():
+    with _ThreatRepo() as r:
+        assert r.gate() == ([], [])
+        r.put("requirements/PIR-002.md", _PIR.replace("PIR-001", "PIR-002"))
+        for when in ("in the working tree", "committed"):
+            fails, warns = r.gate()
+            assert len(fails) == 1 and "PIR-002.md" in fails[0] and "origin: agent" in fails[0], (when, fails)
+            if when != "committed":
+                r.commit("mid-run")
+        assert r.gate(None) == ([], []), "--all judges the store, not a fire"
+
+
+def test_an_operator_record_a_fire_writes_by_hand_fails_and_its_own_record_passes():
+    with _ThreatRepo() as r:
+        r.put("events/EVT-2027-x.md", _EVT)
+        assert r.gate() == ([], []), "an agent's record of this fire"
+        r.put("events/EVT-2027-x.md", _EVT.replace("origin: agent\ncreated_by: " + RUN_T + "\n", ""))
+        assert "origin: agent" in r.gate()[0][0]
+        r.put("events/EVT-2027-x.md", _EVT.replace(RUN_T, "2026-12-20T0355Z-intel"))
+        assert len(r.gate()[0]) == 1, "another run's name"
+
+
+def test_an_operator_edit_committed_in_the_middle_of_a_run_fails():
+    with _ThreatRepo() as r:
+        r.put("requirements/PIR-001.md", _PIR.replace("Which edge", "Which other"))
+        assert "question changed" in r.gate()[0][0]
+        r.commit("mid-run")
+        assert "question changed" in r.gate()[0][0], "a commit does not hide it"
+        (r.root / "threat-model" / "requirements" / "PIR-001.md").unlink()
+        r.commit("gone")
+        assert "was deleted" in r.gate()[0][0]
+
+
+def test_an_operators_files_from_main_or_from_before_the_fire_pass():
+    with _ThreatRepo() as r:
+        r.git("checkout", "-q", "main")
+        r.put("requirements/PIR-002.md", _PIR.replace("PIR-001", "PIR-002"))
+        r.put("requirements/PIR-001.md", _PIR.replace("Which edge", "Which other"))
+        r.commit("operator")
+        r.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        r.git("checkout", "-q", "claude/fire")
+        r.put("events/EVT-2027-x.md", _EVT)
+        r.commit("fire")
+        assert r.gate() == ([], []), "before the sync"
+        r.git("merge", "-q", "--no-edit", "main")
+        assert r.gate() == ([], []), "after the sync"
+        r.put("requirements/PIR-001.md", _PIR)
+        assert "question changed" in r.gate()[0][0], "a merge that lost the operator's edit"
+        r.git("checkout", "-q", "--", ".")
+        r.put("requirements/PIR-003.md", _PIR.replace("PIR-001", "PIR-003"))
+        r.commit("an operator's commit on this branch, before the fire")
+        r.base()
+        assert r.gate() == ([], [])
+
+
+def test_a_broken_operator_file_the_fire_did_not_touch_only_warns():
+    with _ThreatRepo() as r:
+        r.put("requirements/PIR-001.md", _PIR.replace("title: Edge\n", "").replace("2027-12-01", "2026-12-02"))
+        r.commit("operator")
+        r.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        fails, warns = r.gate()
+        assert not fails and len(warns) == 1 and "title is missing" in warns[0], (fails, warns)
+        assert len(r.gate(None)[0]) == 1, "the store gate fails on it"
+        r.put("requirements/PIR-001.md", "---\nid: [\n")
+        assert r.gate()[0], "the fire broke it further"
+        r.put("requirements/PIR-001.md", _PIR.replace("2027-12-01", "2026-12-02"))
+        r.commit("overdue")
+        r.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        assert r.gate() == ([], []) == r.gate(None), "a passed review_by is for the audit's `review`"
+
+
+def test_an_entrys_requirements_name_records_that_exist():
+    saved = cr._threat_record_ids, cr._committed_entry, cr._fire_refs
+    seen = []
+    try:
+        cr._threat_record_ids = lambda: {"RFI-2026-001", "PIR-001"}
+        cr._fire_refs = lambda run_id: ["BASE"]
+        cr._committed_entry = lambda eid, ref="HEAD": seen.append(ref) or (
+            ({"requirements": ["RFI-2025-009"]}, "") if eid == "old" else None)
+
+        def run(*entries):
+            cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+            cr.check_entry_requirements(list(entries), RUN_T)
+            return list(cr.FAILS)
+        assert not run({"id": "a"}, {"id": "b", "requirements": []}, {"id": "c", "requirements": ["PIR-001"]})
+        assert "RFI-2026-002" in run({"id": "a", "requirements": ["RFI-2026-002"]})[0]
+        assert len(run({"id": "a", "requirements": "PIR-001"})) == 1, "a list, not one id"
+        assert not run({"id": "old", "requirements": ["RFI-2025-009", "PIR-001"]}), "its record was deleted later"
+        assert len(run({"id": "old", "requirements": ["RFI-2025-009", "PIR-009"]})) == 1
+        assert set(seen) == {"BASE"}, "an entry committed in the middle of the run is judged against its start"
+    finally:
+        cr._threat_record_ids, cr._committed_entry, cr._fire_refs = saved
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
+def test_the_entity_window_grows_by_a_pause():
+    import cadence
+    run = {"run_id": "R", "date": "2026-12-20", "started": "2026-12-20T04:00:00Z"}
+    new = {"id": "2026-12-20/n", "date": "2026-12-20", "entities": ["actor:x"]}
+    old = {"id": "2026-12-03/o", "date": "2026-12-03", "entities": ["actor:x"], "discovered_at": "2026-12-03T04:00:00Z"}
+    saved = cadence.stretch_days
+    try:
+        for days, want in ((14, 0), (18, 1)):
+            cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+            cadence.stretch_days = lambda n, now, **kw: days if n == 14 else n
+            cr.check_dedup(run, [new], [new, old], {})
+            assert len(cr.WARNS) == want, (days, cr.WARNS)
+    finally:
+        cadence.stretch_days = saved
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
+def test_drop_reasons_name_active_scope_rules_and_never_the_model():
     import types
     saved = sys.modules.get("scope_rules")
     cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
@@ -1239,7 +1406,9 @@ def test_drop_reasons_name_active_scope_rules_and_never_the_map():
                 return list(cr.WARNS)
             good = "borderline-drop: Webmin CVE-2026-1003 \u2014 scope:no-panels, no exploitation found. Reopen on exploitation."
             assert not warns(good, "borderline-drop: Webmin CVE-2026-1002 \u2014 scope:no-panels, minor.",
-                             "borderline-drop: A threat map vendor report \u2014 no vector."), cr.WARNS
+                             "borderline-drop: A threat map vendor report \u2014 no vector.",
+                             "borderline-drop: OpenSSH flaw \u2014 needs root, outside OpenSSH's threat model.",
+                             "borderline-drop: Torch flaw \u2014 the flaw is not in the model weights."), cr.WARNS
             assert not warns("borderline-drop: Foo portal \u2014 out of scope: no Swiss nexus.",
                              "borderline-drop: Foo portal \u2014 out of scope:no Swiss nexus."), cr.WARNS
             w = warns("borderline-drop: Plesk flaw \u2014 scope:no-plesk, nothing.")
@@ -1250,9 +1419,10 @@ def test_drop_reasons_name_active_scope_rules_and_never_the_map():
             assert len(w) == 1 and "CVE-2026-1004 critical (CVSS 9.8" in w[0], "a critical is never scoped out"
             w = warns("borderline-drop: Webmin PAM login bypass \u2014 scope:no-panels, nothing.")
             assert len(w) == 1 and "exploited" in w[0], w
-            for why in ("not on the threat map", "off-map class", "the vendor is absent from the map"):
+            for why in ("not on the threat map", "off-map class", "the vendor is absent from the map",
+                        "not in the threat model", "outside our landscape"):
                 w = warns(f"borderline-drop: Acme flaw \u2014 {why}.")
-                assert len(w) == 1 and "threat map as a reason" in w[0], (why, w)
+                assert len(w) == 1 and "threat model as a reason" in w[0], (why, w)
             assert not warns("borderline-drop: Plesk flaw \u2014 scope:no-plesk.", version="4.156")
             sys.modules["scope_rules"] = None  # the import fails: the rule ids go unchecked, the rest holds
             assert not warns("borderline-drop: Plesk flaw \u2014 scope:no-plesk, nothing.")

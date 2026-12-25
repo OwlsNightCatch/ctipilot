@@ -267,6 +267,23 @@ def test_ledger_books_the_fires_source_rows_once():
             # a second call counts from the base again: nothing moves twice
             assert se.main(["ledger", "2026-12-14T0355Z-intel"]) == 0
             assert sb.src.read_text(encoding="utf-8") == text
+            # a second fire of the day books no second quiet period or failure
+            base2 = {s["id"]: dict(s) for s in json.loads(text)["sources"]}
+            noon = root / "work" / "2026-12-14T1200Z-intel"
+            noon.mkdir()
+            (noon / "findings.S1.yaml").write_text(
+                "fetch_failures:\n  - { id: c-src, error_class: transport-403 }\n"
+                "source_ledger:\n"
+                "  - { id: a-src, attempted: true, transport: extract, returned: 0 }\n"
+                "  - { id: b-src, attempted: true, transport: extract, returned: 0 }\n"
+                "  - { id: c-src, attempted: true, transport: extract, returned: 0 }\n", encoding="utf-8")
+            se._base_sources = lambda run_id: base2
+            assert se.main(["ledger", "2026-12-14T1200Z-intel"]) == 0
+            again = {s["id"]: s for s in json.loads(sb.src.read_text(encoding="utf-8"))["sources"]}
+            assert again["a-src"]["consecutive_quiet_periods"] == 2 and again["c-src"]["consecutive_fetch_failures"] == 2
+            assert again["b-src"]["consecutive_quiet_periods"] == 1, "used at dawn, quiet at noon: one period"
+            sb.src.write_text(text, encoding="utf-8")
+            se._base_sources = lambda run_id: {s["id"]: dict(s) for s in srcs}
             # a counter the fire set by hand is kept
             data = json.loads(text)
             data["sources"][0]["consecutive_quiet_periods"] = 0

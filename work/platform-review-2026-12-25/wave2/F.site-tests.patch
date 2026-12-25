@@ -1,0 +1,63 @@
+diff --git a/site/branding_config.py b/site/branding_config.py
+index 2193c99a..984379e2 100644
+--- a/site/branding_config.py
++++ b/site/branding_config.py
+@@ -29,12 +29,15 @@ from __future__ import annotations
+ 
+ import copy
+ import importlib.util
++import os
+ import re
+ from pathlib import Path
+ from typing import Any
+ 
+ ROOT = Path(__file__).resolve().parent.parent
+-BRANDING_PATH = ROOT / "config" / "branding.yaml"
++# BRANDING_YAML names another file: site/test_build.py uses it in a downstream
++# instance, whose own names and colors are not what the suite tests.
++BRANDING_PATH = Path(os.environ.get("BRANDING_YAML") or ROOT / "config" / "branding.yaml")
+ BRANDING_ASSETS_DIR = Path(__file__).resolve().parent / "branding"
+ 
+ 
+diff --git a/site/test_build.py b/site/test_build.py
+index 8e133152..c04c67b2 100644
+--- a/site/test_build.py
++++ b/site/test_build.py
+@@ -27,6 +27,7 @@ Tests cover:
+ 
+ import copy
+ import json
++import os
+ import re
+ import shutil
+ import subprocess
+@@ -38,6 +39,29 @@ from pathlib import Path
+ ROOT = Path(__file__).resolve().parent.parent
+ SITE = Path(__file__).resolve().parent
+ 
++if (ROOT / "config" / "instance.yaml").is_file():
++    # A downstream instance has its own branding (docs/private-deployment.md).
++    # The suite tests the build against upstream's names, so it brings them:
++    # the defaults plus one feed slice and one cohort.
++    _brand = tempfile.NamedTemporaryFile("w", suffix=".yaml", encoding="utf-8")
++    _brand.write("""feeds:
++  sector_slices:
++    - filename: "feed-public-sector.xml"
++      title_suffix: "Public sector"
++      description: "Items affecting public-sector environments."
++      sectors:
++        - "public-sector"
++trends:
++  cohorts:
++    - key: "ransomware"
++      title: "Ransomware items / week"
++      match: "any"
++      tags:
++        - "ransomware"
++""")
++    _brand.flush()
++    os.environ["BRANDING_YAML"] = _brand.name
++
+ sys.path.insert(0, str(SITE))
+ import build  # noqa: E402
+ import content_model  # noqa: E402

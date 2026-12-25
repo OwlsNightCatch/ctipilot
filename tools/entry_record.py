@@ -531,7 +531,9 @@ def changed_fields(root: Path, entry_id: str, run_id: str, base: str = "HEAD") -
 def _published(root: Path, path: Path, run_id: str) -> bool:
     rel = path.relative_to(root).as_posix()
     try:
-        show = subprocess.run(["git", "show", f"origin/main:{rel}"], capture_output=True,
+        import compose_prompts  # noqa: PLC0415
+        main = compose_prompts.deployment(root / "config" / "org-profile.yaml")["main_branch"]
+        show = subprocess.run(["git", "show", f"origin/{main}:{rel}"], capture_output=True,
                               text=True, cwd=root, timeout=15)
     except Exception:
         return False

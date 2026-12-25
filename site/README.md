@@ -136,10 +136,11 @@ _site/
 ├── hunt/index.html                       # hunt backlog: Detection + Triage lines of the last 30 days, by priority
 │                                         #   (items carry data-entities, so the watch list marks them, and
 │                                         #   app.js filters them by text and by watched-only)
-├── threat-map/index.html                 # what presses on this constituency (site/threat_map_model.py): access
-│                                         #   vectors, actors and tools, techniques, product classes, each row
-│                                         #   with trend, home-region count and evidence, plus what the map does
-│                                         #   not know. A withheld attack surface (`publish: false`) never shows
+├── threat-model/index.html               # the threat model in five parts: organization, intelligence
+│                                         #   requirements, events, scenarios (threat-model/**, read with
+│                                         #   tools/threat_records.py) and the ranked landscape
+│                                         #   (site/threat_landscape.py). See "Everything is shown" below
+├── threat-map/index.html                 # redirect stub to threat-model/
 ├── graph/index.html                      # interactive threat graph (canvas, assets/js/graph.js)
 ├── cves/ · topics/                       # type-filtered views + legacy redirect stubs
 ├── sources/{index.html,<id>/…}           # source list + detail (entry-based citations)
@@ -166,7 +167,8 @@ _site/
 │   ├── entities.json                     #   core entity graph (no reports)
 │   ├── sector-<slug>.json                #   one per sector feed slice (same predicate as the RSS slices), ref-closed
 │   └── extension-schema.json             #   JSON Schema behind the property extension
-├── about/…                               # README, docs/ (incl. pipeline.md), prompts/, changelog
+├── about/…                               # README, docs/ (with adr/ and measurements/), prompts/, changelog.
+│                                         #   A moved document keeps its old address (MOVED_DOCS in build.py)
 └── data/
     ├── actions.json                      # do-now tasks (actions[] / immediate_action) of every entry whose
     │                                     #   last_changed_at is in the last 14 days, priority-ranked, with
@@ -191,8 +193,10 @@ _site/
     │                                     #   and every non-internal updates[].at) is in the last 7 days, with
     │                                     #   immediate_action, actions, CVEs, products and guidance (exposure,
     │                                     #   detection, triage, takeaway lines): the notification-hook surface
-    ├── threat-map.json                   # the /threat-map/ payload: rows per ranking with evidence entry ids,
-    │                                     #   patterns, off_map shares, new names, the audit's pins
+    ├── threat-model.json                 # the /threat-model/ payload: organization, requirements (with the
+    │                                     #   entries that answer them), events, scenarios, and landscape (rows
+    │                                     #   per ranking with confidence and evidence entry ids, patterns,
+    │                                     #   off_map shares, hit_rate, new names, the audit's pins)
     ├── hunts.json                        # the /hunt/ backlog: every entry with a Detection line changed in the
     │                                     #   last 30 days, by priority (detection, triage, techniques, layer_url)
     ├── graph.json                        # the threat graph: entity/CVE/technique nodes +
@@ -352,6 +356,17 @@ Source: **Deploy from a branch** → **gh-pages** / **/ (root)**.
   authoritative copy — the site is a view, not a transform. `briefbook.json`
   and `alerts.json` expose the same structured metadata to automation
   (notification hooks key off `priority` + `immediate_action`).
+- **Everything is shown.** The threat model page and its JSON carry the whole
+  attack surface, the scope exclusions with their reasons and every valid
+  record. No key hides anything, and a legacy `publish` key is ignored. The
+  control is what goes into the repository and who may read the site, so host
+  a filled site where its readers are allowed to see it. The public example
+  ships empty. `site/test_build.py` builds a small filled repository and
+  checks that all of it arrives.
+- **No GitHub repository needed.** With `site.github_repo: ""` in the branding
+  file the site has no GitHub link, no star badge and no call to GitHub, and
+  its CSP allows none. A link to a repository file without a page of its own
+  then goes to `/about/`.
 - **Privacy-by-design analytics only.** Umami Cloud (no cookies, no
   fingerprinting). Documented at `/about/docs/analytics/`.
 - **Defence in depth at the sink.** Strict CSP (JSON data islands only —

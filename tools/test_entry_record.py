@@ -728,6 +728,12 @@ def test_apply_batch_format_errors():
         s.close()
 
 
+def test_a_changed_requirements_list_is_a_field_the_record_names():
+    before = "---\ntitle: A\nupdates: []\n---\nText.\n"
+    after = "---\ntitle: A\nrequirements: [RFI-2026-001]\nupdates: []\n---\nText.\n"
+    assert er._fields_between(before, after, "R") == ["requirements"]
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

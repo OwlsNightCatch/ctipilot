@@ -65,12 +65,14 @@ state/cves_seen.json           # flat fast-lookup CVE index (kept from v2)
 state/source_health.json       # source accessibility snapshots (kept from v2)
 state/warning_acknowledgments.json  # audit-reviewed ledger of settled-history check_run.py WARNs (v3.28)
 state/coverage_backlog.md      # verified-but-unpublished items every fire re-gates (v3.31)
-state/threat_map.json          # the audits' threat map snapshots and expiring pins (§ Threat map)
-state/legacy_review.json       # legacy re-verification queue (v4.19; retired with the cleanup program)
+threat-model/                  # requirements, events and scenarios, one file each (§ Threat model)
+state/threat_model.json        # the audits' threat model snapshots and expiring pins (§ Threat model)
+state/legacy_review.json       # re-verification queues: v2-migrated entries (`pending`), and high and critical entries
+                               # of July to September 2026 no audit read claim by claim (`unaudited`)
 sources/sources.json           # curated source list (kept from v2)
 work/<run-id>/                 # per-run forensic artefacts (kept from v2)
 site/content_model.py          # THE shared parser/loader/validator for entries, registry, runs
-site/threat_map_model.py       # derives the threat map from the entries (§ Threat map)
+site/threat_landscape.py       # ranks the threat model's landscape from the entries (§ Threat model)
 site/product_classes.yaml      # product class vocabulary: what kind of technology a product is
 ```
 
@@ -212,6 +214,7 @@ confidence: high               # high | medium | low
 references: []                 # entry ids this entry builds on (a distinct finding that shares a CVE
                                # with an older entry MUST list it here — the explicit, gate-checked
                                # statement that it is not a duplicate; see § Dedup)
+requirements: []               # optional: ids of the threat model questions (PIR-…, RFI-…) this entry answers
 deep_dive: false               # true ⇒ this entry IS the deep-dive treatment
 deep_dive_category: null       # taxonomy-free rotation slug when deep_dive: true (see prompt)
 org_triage: null               # or {category: P1, rationale: "…"} on triage-kind entries when a scheme is defined
@@ -343,6 +346,9 @@ English only.
   explicit dedup statement: a genuinely distinct finding whose `cves[]`
   intersect an existing entry's MUST list that entry here, or the gate
   FAILs the new entry as a duplicate (§ Dedup across runs).
+- **`requirements[]`** (optional): ids of the requirements in `threat-model/requirements/`
+  the entry answers. It never changes the entry's relevance, priority or
+  sourcing, and each id must name an existing record.
 - **`actions[]`** — only actions derived from this entry's own content,
   held to the do-now bar (`prompts/cti-run.md` Phase 4 § `actions[]`, v3.19):
   concrete, self-contained, start-now tasks — never generic advice, never a
@@ -959,84 +965,77 @@ three parts:
    none of its products, CVEs, sectors or action items either: it
    documents someone else's behavior.
 
-## Threat map: what presses on this organization
+## Threat model
 
-The threat map ranks what the store's entries say matters to the constituency.
-`site/threat_map_model.py` derives it on demand and the same store always gives
-the same map. No fire commits it. `python3 tools/threat_map.py build` prints it,
-`--as-of YYYY-MM-DD` rebuilds a past one.
+The threat model says what the organization wants to know, what is coming up for it, how it expects to be attacked, and what the entry store says presses on it. Every fire reads it and collects against it, and what the fire publishes improves the next one. The reasons for its design are in [decision record 0034](adr/0034-threat-model-directs-collection.md).
 
-**The rule above all others: the map raises, it never excludes.** A match may
-settle a doubt about relevance toward inclusion. No tool, prompt or agent may
-drop, shorten, reorder downward or lower an item because of its rank or its
-absence. In a backtest over four fortnights, 73 % of the entries that named an
-actor or a tool named none of the map's top 15. A map used as a filter would
-blind the pipeline.
+**The rule above all others: the model admits nothing and excludes nothing.** A match is an argument a composer may cite. The item still clears the inclusion gate on its own facts. No tool, prompt or agent may drop, shorten or lower an item because the model lacks it or ranks it low.
 
-| Ranking | Keys | Entry field |
+| Part | Where it lives | Who writes it |
 |---|---|---|
-| `vector` | techniques of ATT&CK's initial-access tactic, plus T1204, at parent level | `techniques[]` |
-| `technique` | every technique | `techniques[]` |
-| `actor` | `actor:`, `campaign:`, `malware:` and `tool:` keys, tombstones resolved | `entities[]` |
-| `product_class` | the class ids of `site/product_classes.yaml` | `affected_products[]` |
+| Organization | `config/org-profile.yaml` | the operator. Nothing scans or probes an organization |
+| Requirements | `threat-model/requirements/` | the operator: `PIR-NNN` standing questions, `RFI-YYYY-NNN` requests with a deadline |
+| Events | `threat-model/events/` | operator or agent: `EVT-YYYY-<name>` |
+| Scenarios | `threat-model/scenarios/` | operator or agent: `SCN-<name>` |
+| Landscape | derived from `entries/` on every call | nobody. `state/threat_model.json` keeps the audits' snapshots and pins |
 
-- **One vote per entry.** An entry counts once, at its latest dated fact: its
-  discovery or its last reader-facing `update`. A correction, an improvement or
-  an internal record renews nothing. The weight is the priority (4, 3, 2, 1),
-  halved every half-life (60 days for actors, 90 for techniques and vectors, 45
-  for product classes) and divided by the square root of the number of keys the
-  entry names in that ranking. An entry falls out after a year. `policy` and
-  `annual-report` entries do not vote.
-- **Two entries to rank an actor.** A name with one entry is listed as new.
-- **`here` is a count, not a multiplier.** `here` counts the entries of the home
-  region, `here_sector` those also in the organization's sector. Readers see both
-  beside the rank, and neither moves it.
-- **Evidence.** Each row names up to five entry ids, its trend against 28 days
-  before, and the access vectors its entries map. A row whose entries map none
-  says so. The home incidents of the last 90 days are summarized separately, with
-  the number that state no access vector.
-- **The organization's side.** The `attack_surface` block of
-  `config/org-profile.yaml`, written by the organization itself, raises matching
-  entries by a factor of 1.5 (a class it runs) or 2 (a named product or supplier,
-  or an internet-facing class). The factor is never below 1. The block ships
-  empty, and the map then says it is built from the constituency alone. Nothing
-  scans or probes an organization. While `publish` is false, a published map is
-  built without the block (`threat_map_model.published_surface`), because ranks
-  alone would give it away.
-- **No IOCs**, as everywhere: keys, names, counts, dates and entry ids only.
+**The model shows everything the repository holds.** The digest, the research tasks and the site carry the whole organization part (attack surface, services, suppliers, scope exclusions) and every record, so readers and fires work from the same facts. The public example is safe because it ships empty. An organization's fork hosts its site where only its readers may see it. The fires collect against the configured products, vendors, suppliers and services.
 
-**The loop.** Every entry a fire publishes changes the next map.
+`python3 tools/threat_model.py` is the one command line for all parts.
+
+### Records
+
+One markdown file per record, named `<id>.md`, frontmatter in the strict subset of § Entry files. The field tables, the defaults and one example per type are in [`threat-model/README.md`](../threat-model/README.md), the operator's contract. `python3 tools/threat_model.py check` validates every record. The rules behind the fields:
+
+- **State follows from dates, on reading.** An event is over after `ends`, a request has expired after `ltiov`, a question is due again after `every_days`. A missed fire therefore makes nothing stale. `sweep` writes the change into the file for its human reader, and no tool depends on it.
+- **An operator's record stays the operator's.** A record without `origin: agent` keeps every byte its author wrote. Tools only append to `evidence`, `answers` and `changes`.
+- **Agents add events and scenarios, never requirements.** An agent's event needs a page and the verbatim quote that dates it. An agent's scenario needs an entry that shows it. The audit confirms, corrects or retires each one.
+- **Evidence is a decision.** `match` proposes, the agent decides from the entry. An entry can match on a named actor, on a vector or technique together with a product class, or on a theme tag of a home incident.
+- **An answer says only what its entries say.** Each `answers[]` row names the published entries that carry it (`answered`, `partial`) or what was searched (`nothing-found`, at most one a week). A finding below the inclusion gate is a lead: title and URL, no claim. `--why` replaces a wrong answer, and both stay in the file (`supersedes`).
+- **What a fire writes into a record is verified like an entry**: `claim_ledger.py` puts each statement into the verifier's scope.
+- **No IOCs**, as everywhere.
+
+An entry that answers a question names it in its optional `requirements` field.
+
+### Landscape
+
+`site/threat_landscape.py` ranks what the entries say. The same store always gives the same landscape. `build` prints it, `--as-of YYYY-MM-DD` rebuilds a past one.
+
+| Ranking | What a row is | Entry field |
+|---|---|---|
+| `exposure` | an access vector at a product class | `techniques[]`, `affected_products[]` |
+| `sector_technique` | a technique in entries of the organization's sectors | `techniques[]`, `sectors` |
+| `incident` | what home-region incidents have in common | `tags` |
+| `vector`, `technique` | an initial-access technique (T1204 included), any technique | `techniques[]` |
+| `product_class` | a class id of `site/product_classes.yaml` | `affected_products[]` |
+| `actor` | an actor, campaign, malware or tool, tombstones resolved | `entities[]` |
+
+- **Rows that generalize lead.** Exposures, sector techniques and incident themes come first in the digest. Actor names carry the note "weak evidence", because names rarely repeat.
+- **One vote per entry and ranking.** An entry counts at its latest dated fact: its discovery or its last reader-facing `update`. The vote is the priority (4, 3, 2, 1), raised for the home region (2), the organization's sectors (1.5) and its configured attack surface (1.5 for a class it runs, 2 for a named or internet-facing component), halved every half-life (45 to 90 days by ranking) and shared by the keys the entry names. An entry falls out after a year. `policy` and `annual-report` entries do not vote.
+- **Confidence.** `high` needs five entries, two of them with a fact in the last 30 days, `medium` three, one of them in the last 90 days.
+- **Evidence.** Each row names up to five entry ids, its count in the home region and its trend against 28 days before.
+
+### The loop
 
 | When | Who | What |
 |---|---|---|
-| Phase 0 of every fire | `plan_sweep.py` | writes the digest `work/<run-id>/threat-map.md` (about 250 tokens) and picks the headline watch's names |
-| the weekly audit | the audit agent | `threat_map.py review`, then judgment, pins and `snapshot` |
+| Phase 0 of every fire | `sweep`, then `plan_sweep.py` | writes the digest `work/<run-id>/threat-model.md`, puts the due questions at the top of the slices and picks the headline watch's names and event terms |
+| Phase 1 | research agents | answer the questions, mark an item with `requirements`, report a dated event or a way of attack the model lacks |
+| Phase 4 | the main agent | `match`, then `evidence`, `answer` and `add` |
+| the audit | the audit agent | `review`, then `confirm`, `revise`, `status`, pins and `snapshot` |
+| any time | the operator | adds, changes or ends a record by hand. The next fire picks it up |
 
-The headline watch searches ten names a fire: five from the top of the map, three
-new or rising (the two heaviest new names, and one by rotation), and two actors
-with a home-region entry by rotation, the longest unsearched first. One entry
-gives at most one name, and a name prints at most three headlines. A name the last
-fire did not search is searched back to its last search, at most seven days.
+A question is due by elapsed time: `probe.json` keeps when a fire last carried it, so two fires on one day ask a daily question once, and a fire after a gap looks back to the last time it was asked.
 
-`review` prints the off-map share and the watch's yield per fire: names searched,
-headlines printed, findings items that came from the watch, and entry records
-that cite their pages. An item counts when its `discovery_trace` opens with the
-watch ("first seen at: Active-threat press watch, …"), so the number is only as
-good as that line. A fire whose files cannot be read is reported as unknown, never
-as zero.
+The configured surface becomes tasks too: `ORG-products` (S1), `ORG-suppliers` and `ORG-services` (S4). A supplier press watch searches up to ten supplier names a fire beside incident words, the longest unsearched in turn.
 
-`state/threat_map.json` is the only stored part and only an audit writes it: the
-last 26 weekly snapshots (`run_id`, `as_of`, `entries`, the top keys of each
-ranking) and at most five active pins. A pin (`kind`, `key`, `reason`, `since`,
-`until`, `run_id`) is the audit's judgment that a threat is coming which the store
-does not show yet. Its reason cites a URL or an entry id, and it ends after at most
-90 days. A pinned name leads the headline watch, and the digest names it. A pin
-moves no rank, and there is no opposite of a pin.
+The headline watch searches ten names a fire (five ranked, three new or rising, two actors with a home-region entry by rotation) and up to six terms of the events in their lead window. A name or term the last fire did not search is searched back to its last search.
 
-**What the map does not show.** It describes this pipeline's coverage, not the
-world. Its `here` counts follow what victims publish. It shows no gain in recall,
-and it does not predict which actor comes next. The review's outside check, KEV
-additions by product class, exists because the store cannot see its own blind spots.
+`state/threat_model.json` is written by the audit alone: the last 26 snapshots and at most five active pins. A pin (`kind`, `key`, `reason`, `since`, `until`, `run_id`) says that a threat is coming which the store does not show yet. Its reason cites a URL or an entry id, it ends after at most 90 days, and it moves no rank.
+
+**How it is measured.** `review` and `hit-rate` print the share of targets (critical and high entries and home incidents) that a top row carried on the day their week began, beside the same share of all other entries. A longer list raises both, so only the difference counts.
+
+**What the model does not show.** The landscape describes this pipeline's coverage, not the world, and its home counts follow what victims publish. Agents add only the dates they read, so known dates belong in an operator's event. The review's comparison with KEV additions by product class exists because the store cannot see its own blind spots.
 
 ## Run records — `runs/YYYY-MM-DD/<run-id>.md`
 
@@ -1076,7 +1075,7 @@ duration_seconds: 1177
 model: "…"                     # main-agent friendly name (self-ID: harness prompt line; env vars as marked fallback)
 model_id: "…"
 prompt_version: "v4.17"
-window_hours: 24               # gap-derived recency window this run covered (24 h floor)
+window_hours: 24               # recency window this run covered: gap_hours + 2, at least 24 (tools/cadence.py)
 gap_hours: 7                   # hours since the previous intel run that swept (PD-7, an audit never anchors it)
 entries_published: 3           # NEW entry files this run (run_id == this run)
 entries_updated: 1             # existing entries this run appended an updates[] record to
@@ -1104,9 +1103,10 @@ entities_added: []             # registry keys added this run
 entries_dropped_by_verification: 0
 publish_status: pending        # pending | ok | main-only — machine-auditable publish outcome.
                                # Written `pending` at the Phase 6 commit; the SAME fire amends
-                               # it in place after Phase 7's poll (ok = run record on main AND
-                               # site rebuilt, or site polling disabled; main-only = record on
-                               # main but the site rebuild never confirmed) and pushes the
+                               # it in place after Phase 7's poll (ok = the confirmation that
+                               # `deployment.confirm` asks for succeeded, by default the record on
+                               # main and the run on the site, or none is configured. main-only =
+                               # record on main but the site rebuild never confirmed) and pushes the
                                # amendment. A record still `pending` on main means the fire died
                                # before Phase 7 or the amendment push failed — an operator signal
                                # either way. Absent on records that predate v3.14.
@@ -1253,8 +1253,8 @@ is built entirely from `runs/**` frontmatter.
 
 1. **Preflight scan.** Every run builds
    `work/<run-id>/prior_coverage.json` by scanning `entries/` for the last
-   14 days **plus everything already published today** (multiple-runs-a-day
-   is just more records in the same scan). Records carry: entry id, title,
+   14 days, longer by the length of a pause, earlier fires of the same day
+   included. Records carry: entry id, title,
    headline, `summary`, kind, CVE ids, entity keys, primary URL,
    `discovered_at`, `updated_at`, the record count and the last record's
    summary. The file is the tools' index, never read whole by an agent
@@ -1355,15 +1355,12 @@ is built entirely from `runs/**` frontmatter.
   The detection engineer's queue, beside the responder's Action Items.
   An incident that maps no technique is left out, since its sources state
   no behaviour (v4.79) and its Detection line could only say so.
-- **`/threat-map/` + `data/threat-map.json`**: the organization threat map,
-  one payload for the page and the JSON (§ Threat map). It shows the four
-  rankings with their evidence, what is moving, the audit's active pins, the
-  off-map share of the last 28 days and what the map does not know. **Privacy
-  rule:** unless `attack_surface.publish` is true, the site builds the map
-  without the surface, shows no value of it and leaves out the trend against
-  the audit's snapshot, because that snapshot is ranked with the surface. The
-  JSON then says only that a surface is configured and not published, and a
-  pin whose reason names a value of the surface loses its reason.
+- **`/threat-model/` + `data/threat-model.json`** (`/threat-map/` redirects):
+  the threat model (§ Threat model), one payload for the page and the JSON. It
+  shows the whole organization part (attack surface, services, suppliers,
+  scope exclusions), every requirement, event and scenario, the landscape
+  with its evidence and confidence, what is moving, the trend against the
+  audit's snapshot, the audit's active pins and what the model does not know.
 - **The legacy flag**: an entry `state/legacy_review.json` lists as
   `pending` (v2-migrated, no audit has re-verified it) renders the
   verification label "not re-verified" on every card and a caveat on its
@@ -1480,6 +1477,11 @@ the IOC scan; `cves_seen.json` duplicate records and duplicate registry keys
 FAIL; an exception inside any check is a `check-crashed` FAIL rather than a
 crashed script.
 
+Threat model checks: `threat-model-records` (a broken record FAILs when the fire
+wrote it, and WARNs when it did not, so an operator's typo never costs a fire),
+`entry-requirements` (FAIL on an id that names no record) and
+`threat-model-state`.
+
 v4.26 additions: `citation-tokens` (WARN when a date, version or CVSS score
 in a cited clause the run added or changed is absent from that clause's
 cited page, and when a "released / fixed / patched on <date>" clause finds
@@ -1527,3 +1529,7 @@ pending", without the date it was read).
 
 The full gate also runs `tool-tests`: every `tools/test_*.py` suite offline
 (FAIL on any failing suite, skipped by `--fast`).
+The suites run in an organization's instance as well, so none asserts on the
+live profile, branding or threat model. `tools/test_filled_profile.py` runs them
+over a filled copy, and a pin of the public example skips where
+`config/instance.yaml` exists (`tools/suite_profile.py`).

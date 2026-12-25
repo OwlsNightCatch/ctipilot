@@ -1,6 +1,6 @@
 # Store Cleanup Coordinator — One-Time Program
 
-> **Prompt version:** v4.66 (tracked in `prompts/CHANGELOG.md` with the master prompts). **Status:** open. The program ends by retiring itself (§ C9), after which no cleanup of old entries is needed again.
+> **Prompt version:** v4.66 (tracked in `prompts/CHANGELOG.md` with the master prompts). **Status:** on hold by operator order of 2026-12-04: start no wave until the operator lifts it. The program ends by retiring itself (§ C9), after which no cleanup of old entries is needed again.
 >
 > **How it runs:** an interactive Claude Code session started with "Read `prompts/cleanup-coordinator.md` on `main` and continue the store cleanup program." The first such session is the **coordinator**: it plans the program, runs the first wave and hands each later wave to a fresh session. Every later session reads the same file and runs the wave its kickoff names ("… and run cleanup wave <NN>."), or, with none named, the lowest-numbered wave the tracker marks `ready`. **From v4.23 waves run in parallel, one session per wave, on lanes the tracker keeps disjoint** (§ Binding rules). The repository is the shared memory: `docs/cleanup/STATUS.md` (tracker) and `work/cleanup/plan.json` (machine-readable plan) on `main`.
 
@@ -39,7 +39,7 @@ Throughout: `python3 tools/check_run.py --all` ends `0 warn · 0 fail` after eve
   - A wave starts only when `work/cleanup/plan.json` marks it `ready`, every wave its `after` list names is `done`, and `python3 work/cleanup/render_status.py --check-lanes` passes on `main` (the waves ready or in flight share no entry). Never two sessions on one wave.
   - A wave changes only the entries its own rows list. A fold partner, duplicate or defect it finds on an entry another wave holds, or on an entry no row lists, goes back to the tracker as a new row and is never edited in passing.
   - Shared files merge structurally: `tools/merge_state.py resolve` merges `state/cves_seen.json`, `entities/registry.yaml`, `sources/sources.json`, `state/legacy_review.json` and `work/cleanup/plan.json`, and re-renders `docs/cleanup/STATUS.md`. The auto-merge workflow runs it on every conflict, and a wave runs it when its own sync conflicts.
-  - All sessions draw on one account-wide session limit, which the intel fires (daily, about 02:56Z) and the Sunday audit share. In October 2026 three audits at once exhausted it, so parallel waves are the operator's accepted trade-off: every wave keeps its own spawn cap, a wave that hits a rate limit is cut under § C8 instead of retrying in a loop, and no wave starts between Saturday 18:00Z and the Sunday audit's record landing on `main`.
+  - All sessions draw on one account-wide session limit, which the intel fires and the audit share. In October 2026 three audits at once exhausted it, so parallel waves are the operator's accepted trade-off: every wave keeps its own spawn cap, a wave that hits a rate limit is cut under § C8 instead of retrying in a loop, and no wave starts in the twelve hours before a scheduled audit or before that audit's record lands on `main`.
   - A wave's `partial` claim never blocks the scheduled audit (v4.22). A wave that sees the scheduled audit's open claim spawns nothing until that record lands, then merges `origin/main` and continues (`prompts/quality-audit.md` Phase 0 step 2). Claims of different waves never stand each other down.
 - **One wave per session, at most 20 worker and research spawns per wave**, retries and continuations included (the v4.21 bound). The Phase 5.7 verifier shards are bounded by the claims they read instead (§ C5 step 2, v4.129). Log every spawn in `work/<run-id>/budget.tsv` with the `subagent_tokens` its completion notification reports.
   - A spent budget is a forced cut: no further spawns, `verification.budget_cut` set, and the remaining rows go back to the tracker.
@@ -140,7 +140,7 @@ The worker's duties:
 5. Update the tracker rows to `done <RUN_ID>` or back to `open`, with reasons, and set the wave to `done <RUN_ID>: <one-line outcome>`. Mark `ready` each planned wave whose `after` waves are now all done, provided `--check-lanes` still passes. Re-render `docs/cleanup/STATUS.md`.
 6. Run `check_run.py "$RUN_ID"` and `--all`: 0 FAIL, and no warning but the run's own telemetry. Run `site/build.py` and `site/test_build.py`.
 7. `git add` the wave's own paths (the tracker, `docs/cleanup/STATUS.md`, the files its fixes touched), then `python3 tools/publish_run.py "$RUN_ID" push --message-file <file>`: it adds the paths every fire writes, gates, commits, syncs `main` (a conflict on the tracker or the shared state files goes to `tools/merge_state.py resolve`: other waves land on `main` while this one runs), re-runs the gate after a merge and pushes.
-8. Phase 7: `python3 tools/publish_run.py "$RUN_ID" live` polls until the record is on `main` and the run is in `https://ctipilot.ch/data/briefbook.json`, then ships the publish-status amendment.
+8. Phase 7: `python3 tools/publish_run.py "$RUN_ID" live` polls until the record is on `main` and the run is in `data/briefbook.json` under the profile's `deployment.site_url`, then ships the publish-status amendment.
 
 ## C6 — Hand over
 
@@ -180,7 +180,7 @@ When the wave is published (or cut and published), hand over before the session 
 
 When every tracker row is `done` or `declined` and no other wave is in flight, ship one versioned change (banner bump and `prompts/CHANGELOG.md` entry; `cti-run.md` and `quality-audit.md` in lockstep):
 - `prompts/quality-audit.md` § Secondary work is removed. The weekly audit, which verifies every new or changed entry each week and carries `(pre-existing)` advisories to the next truth pass, is the only steady-state quality loop.
-- `tools/legacy_review.py` and `state/legacy_review.json` are removed (their final stats go in the report), and so are their `CLAUDE.md` and `docs/` mentions.
+- `tools/legacy_review.py` and `state/legacy_review.json` are removed (their final stats go in the report), and so are their `CLAUDE.md` and `docs/` mentions, but only once `python3 tools/legacy_review.py --unaudited --stats` shows no open entry: the weekly audit works that queue.
 - This file's banner reads `Status: completed <date>, <run-id>`. It stays as history.
 - A dated memory note records the closure.
 - The final report `docs/audits/<date>-cleanup-final.md` gives before/after metrics: entries verified, corrections, folds, registry records, removed files, and warnings.

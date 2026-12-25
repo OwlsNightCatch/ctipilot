@@ -17,8 +17,8 @@ Phase 0 needs into one small JSON:
         "active_count": 78,
         "active_ids": [...], "demoted_ids": [...], "candidate_ids": [...],
         # Candidates that have met the promotion rule (cited by published
-        # entries from >= promote_after distinct runs). A stateless per-fire
-        # agent cannot count prior runs itself, so the digest counts for it.
+        # entries from runs on >= promote_after distinct days). A stateless
+        # per-fire agent cannot count prior runs itself, so the digest does.
         "promotion_due": [{"id", "contributing_runs", "last_run_id"}]
       },
       "runs": {                        # from runs/** (content_model)
@@ -57,6 +57,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "site"))
+sys.path.insert(0, str(ROOT / "tools"))
+import cadence  # noqa: E402
 import content_model as cm  # noqa: E402
 
 # cti-run.md Phase 6: the fetch_failures id of a failed page no record covers
@@ -88,8 +90,8 @@ def _host(url: str) -> str:
 def _promotion_due(srcs: list, promote_after: int) -> list:
     """Candidates that have earned promotion to `active`.
 
-    The source lifecycle promotes `candidate` → `active` after N contributing
-    runs, but a fire has no memory of earlier fires, so nothing was ever
+    The source lifecycle promotes `candidate` → `active` after contributing
+    runs on N distinct days, but a fire has no memory of earlier fires, so nothing was ever
     counting — the 2026-07-26 audit found 11 candidates long past the bar,
     one of them cited by 11 distinct runs. A contributing run is a distinct
     `run_id` among the published entries whose frontmatter `sources[]` cites
@@ -105,6 +107,8 @@ def _promotion_due(srcs: list, promote_after: int) -> list:
             cand_urls[s["id"]] = url
     if not cand_urls:
         return []
+    # A run id's day, not the run id, earns a step: four fires in one day that
+    # follow the same story are one contribution, whatever the cadence.
     runs_by_cand: dict[str, set] = {cid: set() for cid in cand_urls}
     for e in cm.collect_entries():
         rid = e.get("run_id")
@@ -116,10 +120,11 @@ def _promotion_due(srcs: list, promote_after: int) -> list:
             if any(cm.cites_source(u, curl) for u in urls):
                 runs_by_cand[cid].add(rid)
     return [
-        {"id": cid, "contributing_runs": len(rids), "last_run_id": max(rids)}
+        {"id": cid, "contributing_runs": len(rids), "contributing_days": len({x[:10] for x in rids}),
+         "last_run_id": max(rids)}
         for cid, rids in sorted(runs_by_cand.items(),
                                 key=lambda kv: (-len(kv[1]), kv[0]))
-        if len(rids) >= promote_after
+        if len({x[:10] for x in rids}) >= promote_after
     ]
 
 
@@ -172,10 +177,11 @@ def _attempted_ids(sa: dict) -> list:
     return []
 
 
-def _last_attempted_at(runs: list) -> dict:
+def _last_attempted_at(runs: list, include_failed: bool = False) -> dict:
     """{source_id: `started` timestamp of the latest INTEL fire that handed it
     to a sub-agent}. Timestamp precision is what the per-source lookback needs:
-    a date alone cannot tell a 26 h revisit from a 47 h one."""
+    a date alone cannot tell a 26 h revisit from a 47 h one. `include_failed`
+    counts a failed fetch too: the last try, not the last read."""
     out: dict = {}
     for run in runs:
         if run.get("kind") != "intel":
@@ -197,14 +203,15 @@ def _last_attempted_at(runs: list) -> dict:
         probe = run.get("probe") if isinstance(run.get("probe"), dict) else {}
         ids += [str(x) for x in probe.get("quiet") or [] if x]
         for sid in ids:
-            if sid in failed:
+            if sid in failed and not include_failed:
                 continue
             if at > out.get(sid, ""):
                 out[sid] = at
     return out
 
 
-LOOKBACK_CAP_HOURS = 168
+LOOKBACK_CAP_HOURS = 168   # a source no fire ever read
+LOOKBACK_MAX_HOURS = 720   # a source last read long ago (blocked for weeks, a long pause)
 
 
 def _lookback_hours(now: datetime, last_at: str, lsf: str) -> int:
@@ -216,8 +223,11 @@ def _lookback_hours(now: datetime, last_at: str, lsf: str) -> int:
     of its final day, and everything before that is never seen by any fire
     (the 2026-09-27 audit recovered 18 research items of exactly this shape).
     Returns hours since the latest of (last attempt, last successful fetch)
-    plus a 2 h overlap, capped at LOOKBACK_CAP_HOURS. A source never swept
-    gets the cap. The fire takes `max(window_hours, this)` per slice record.
+    plus a 2 h overlap, at most LOOKBACK_MAX_HOURS. A source never swept gets
+    LOOKBACK_CAP_HOURS. The fire takes `max(window_hours, this)` per slice
+    record. The seven-day cap that held for every source cut the oldest days
+    off a record last swept before a pause: three days before a six-day gap is
+    nine days back.
     """
     anchor = None
     for raw in (last_at, lsf):
@@ -234,7 +244,30 @@ def _lookback_hours(now: datetime, last_at: str, lsf: str) -> int:
     if anchor is None:
         return LOOKBACK_CAP_HOURS
     hours = int((now - anchor).total_seconds() // 3600) + 2
-    return max(0, min(LOOKBACK_CAP_HOURS, hours))
+    return max(0, min(LOOKBACK_MAX_HOURS, hours))
+
+
+def lookbacks(srcs: list, runs: list, now: datetime, window_hours: int) -> dict:
+    """{source id: hours back this fire reads it} for every active and
+    candidate source: the window, or everything since the last fire that read
+    it where that is longer. Essential records too: they are in every slice,
+    but a slice is no read, and one that failed for two fires owes the third
+    everything since its last good read."""
+    at = _last_attempted_at(runs)
+    out = {}
+    for s in srcs:
+        sid = s.get("id")
+        if not sid or s.get("status") not in ("active", "candidate"):
+            continue
+        lsf = s.get("last_successful_fetch") or ""
+        if s.get("tier") == "essential" and not at.get(sid):
+            out[sid] = window_hours   # no fire on record tried it: nothing to anchor on
+            continue
+        # an essential record's cursor is the last fire that read it: every
+        # fire tries it, and a hand edit of the date field is no read
+        own = _lookback_hours(now, at.get(sid, ""), "" if s.get("tier") == "essential" else lsf)
+        out[sid] = max(window_hours, own)
+    return out
 
 
 def _rotation(srcs: list, runs: list, now: datetime | None = None) -> list:
@@ -258,6 +291,7 @@ def _rotation(srcs: list, runs: list, now: datetime | None = None) -> list:
     they are attempted every fire by rule and are not part of the rotation.
     """
     last_att_at = _last_attempted_at(runs)
+    last_try = _last_attempted_at(runs, include_failed=True)
     now = now or datetime.now(timezone.utc)
     rows = []
     for s in srcs:
@@ -276,7 +310,12 @@ def _rotation(srcs: list, runs: list, now: datetime | None = None) -> list:
             "status": s.get("status"),
             "last_successful_fetch": lsf or None,
             "last_attempted": la or None,
-            "rotation_key": max(lsf, la) or None,
+            # the timestamp: with several fires a day a date ties every record
+            # swept today, and the id order then picks the same ten each time
+            "rotation_key": max(lsf, la_at) or None,
+            # tried less than a day's rest ago: the next try waits, so more
+            # fires a day do not mean more rotation reads
+            "due": cadence.due(cm.parse_ts(last_try.get(sid)), now),
             "lookback_hours": _lookback_hours(now, la_at, lsf),
         })
     rows.sort(key=lambda r: (r["rotation_key"] or "0000-00-00", r["id"]))
@@ -285,18 +324,9 @@ def _rotation(srcs: list, runs: list, now: datetime | None = None) -> list:
 
 def pd7_window(now: datetime, last_intel: dict | None) -> dict:
     """PD-7's three numbers from the previous intel fire's `started` (v4.87:
-    the prompt used `$WINDOW_HOURS` without saying where it came from).
-    No anchor, or one that does not parse, means a 24 h gap."""
-    gap = 24
-    started = str((last_intel or {}).get("started") or "")
-    try:
-        then = datetime.strptime(started, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-        gap = max(0, round((now - then).total_seconds() / 3600))
-    except ValueError:
-        started = ""
-    return {"anchor": (last_intel or {}).get("run_id") if started else None,
-            "gap_hours": gap, "window_hours": max(24, gap + 2),
-            "developing_window_hours": max(72, gap + 24)}
+    the prompt used `$WINDOW_HOURS` without saying where it came from), from
+    the shared clock, tools/cadence.py."""
+    return cadence.window(now, last_intel)
 
 
 def build_summary(now: datetime, recent_days: int, gap_runs: int,
@@ -498,7 +528,7 @@ def brief(summary: dict) -> str:
                  f"{len(src['demoted_ids'])} demoted")
     pd = src.get("promotion_due") or []
     lines += scope_line()
-    lines.append("- promotion due: " + (", ".join(f"{p['id']} ({p['contributing_runs']} runs)"
+    lines.append("- promotion due: " + (", ".join(f"{p['id']} ({p['contributing_runs']} runs on {p['contributing_days']} days)"
                                                 for p in pd) or "none"))
     gaps = r.get("fetch_gaps_in_window") or []
     lines.append("- fetch gaps (failing in ≥2 recent runs): " + (", ".join(
@@ -575,11 +605,13 @@ def _before(started, since: str) -> bool:
     return (f"{m[1]}T{m[2]}:{m[3]}:{m[4] or '00'}Z" if m else st[:10]) < key
 
 
-def unconfirmed_fires(since: str, runs: list | None = None, entries: list | None = None) -> list:
+def unconfirmed_fires(since: str, runs: list | None = None, entries: list | None = None,
+                      fix_checked: bool = False) -> list:
     """Fires started on or after `since` (YYYY-MM-DD) that published or
     updated entries without a confirmed CLEAN: their entries, and the final
     iteration's findings with the fixes applied after it, which no verifier
-    re-read. Stood-down fires and fires that touched no entry are skipped."""
+    re-read. Stood-down fires and fires that touched no entry are skipped, and
+    a fire whose CLEAN fix-check re-read its fixes unless `fix_checked`."""
     runs = cm.collect_runs() if runs is None else runs
     entries = cm.collect_entries() if entries is None else entries
     by_run: dict = {}
@@ -591,7 +623,7 @@ def unconfirmed_fires(since: str, runs: list | None = None, entries: list | None
         if _before(r.get("started"), since) or r.get("stood_down"):
             continue
         outcome = verification_outcome(r)
-        if outcome is None or outcome == FIX_CHECKED:
+        if outcome is None or (outcome == FIX_CHECKED and not fix_checked):
             # v4.60: a CLEAN fix-check re-read every fix, so no fix is unread
             continue
         rid = r.get("run_id")
@@ -610,6 +642,18 @@ def unconfirmed_fires(since: str, runs: list | None = None, entries: list | None
         out.append({"run_id": rid, "kind": r.get("kind"), "outcome": outcome,
                     "published": published, "updated": updated, "leads": leads})
     return out
+
+
+def attach_unread(rows: list, unread=None) -> list:
+    """Each fire with the claims it changed that no pass has read since (v4.158,
+    `claim_ledger.unread_fixes`). A fire whose CLEAN fix-check covered every fix
+    has none and leaves the list. One that edited text after it stays."""
+    if unread is None:
+        import claim_ledger  # noqa: PLC0415 (tools/ is the script's directory)
+        unread = claim_ledger.unread_fixes
+    got = unread([(r["run_id"], r["published"] + r["updated"]) for r in rows])
+    return [dict(r, unread=got.get(r["run_id"])) for r in rows
+            if r["outcome"] != FIX_CHECKED or got.get(r["run_id"])]
 
 
 def loop_outcomes(since: str, runs: list | None = None) -> dict:
@@ -654,11 +698,18 @@ def render_unconfirmed(rows: list, since: str, totals: dict | None = None) -> st
             lines.append(f"- published {eid}")
         for eid in row["updated"]:
             lines.append(f"- updated {eid}")
-        if row["leads"]:
+        if row["leads"] and row["outcome"] != FIX_CHECKED:
             lines.append("- final-iteration findings (fix applied after the last pass, never re-read):")
             for ld in row["leads"]:
                 tail = f" | applied: {ld['applied']}" if ld["applied"] else " | no fix applied"
                 lines.append(f"  - {ld['entry']} {ld['code']}: {ld['finding']}{tail}")
+        if "unread" in row and row["unread"] is None:
+            lines.append("- claims no pass has read: not known, the fire's base commit is not in this clone "
+                         "(`git fetch --deepen 100 origin main`, then run this again)")
+        elif row.get("unread"):
+            lines.append(f"- claims this fire changed that no pass has read since: {len(row['unread'])}")
+            for c in row["unread"]:
+                lines.append(f"  - {c['entry']} {c['surface']} [{c['claim_id']}]: {_clip(c['text'], 160)}")
     return "\n".join(lines) + "\n"
 
 
@@ -734,7 +785,7 @@ def main() -> int:
     ap.add_argument("--gap-runs", type=int, default=2)
     ap.add_argument("--gap-window", type=int, default=7)
     ap.add_argument("--promote-after", type=int, default=3,
-                    help="contributing runs after which a candidate source is "
+                    help="distinct days with a contributing run after which a candidate source is "
                          "listed under sources.promotion_due (default 3)")
     ap.add_argument("--attempt-runs", type=int, default=2,
                     help="how many previous INTEL fires' sources_attempted lists feed "
@@ -766,7 +817,8 @@ def main() -> int:
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}(T\d\d:\d\d(:\d\d)?Z?)?", args.unconfirmed_since):
             ap.error("--unconfirmed-since takes YYYY-MM-DD or YYYY-MM-DDTHH:MMZ (the audit window's start)")
         runs = cm.collect_runs()
-        sys.stdout.write(render_unconfirmed(unconfirmed_fires(args.unconfirmed_since, runs=runs),
+        sys.stdout.write(render_unconfirmed(attach_unread(unconfirmed_fires(args.unconfirmed_since, runs=runs,
+                                                                             fix_checked=True)),
                                             args.unconfirmed_since,
                                             loop_outcomes(args.unconfirmed_since, runs=runs)))
         return 0
@@ -803,11 +855,11 @@ def main() -> int:
         limit = len(rows) if args.rotation_top in (0, None) else args.rotation_top
         print(f"# rotation ranking (oldest cursor first) — {len(rows)} source(s)"
               f"{f' in category {args.rotation}' if args.rotation else ''}, showing {min(limit, len(rows))}")
-        print(f"# {'id':<28} {'cursor':<12} {'last_success':<13} {'last_attempted':<15} lookback_h")
+        print(f"# {'id':<28} {'cursor':<17} {'last_success':<13} {'last_attempted':<15} lookback_h  due")
         for r in rows[:limit]:
-            print(f"{r['id']:<30} {str(r['rotation_key'] or '-'):<12} "
+            print(f"{r['id']:<30} {str(r['rotation_key'] or '-')[:16]:<17} "
                   f"{str(r['last_successful_fetch'] or '-'):<13} {str(r['last_attempted'] or '-'):<15} "
-                  f"{r['lookback_hours']}")
+                  f"{r['lookback_hours']:<10}  {'yes' if r['due'] else 'no'}")
         return 0
     if args.recent_attempts:
         ra = summary['runs']['recent_attempts']

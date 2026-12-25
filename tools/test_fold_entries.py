@@ -113,6 +113,40 @@ def test_a_second_fold_extends_merged_from():
     assert text.count("merged_from") == 1
 
 
+def test_a_fold_carries_what_the_duplicate_had_folded_and_what_it_answers():
+    """A went into B, now B goes into C: A's old link and the threat model's
+    records still have to find C, and C now answers what B answered."""
+    import re
+    folded_before = DUP.replace("updates: []", 'requirements: ["RFI-2026-001", PIR-002]\nupdates:\n'
+                                '  - at: "2026-11-10T04:00:00Z"\n    run_id: 2026-11-10T0355Z-intel\n    type: improvement\n'
+                                "    summary: >\n      Folded.\n    fields: [body]\n    merged_from: [2026-10-30/first, 2026-11-05/stands]\n"
+                                '  - at: "2026-11-11T04:00:00Z"\n    run_id: 2026-11-11T0355Z-intel\n    type: improvement\n'
+                                "    summary: >\n      Folded.\n    fields: [body]\n    merged_from: 2026-10-31/second")
+    for held, want in (("", '["RFI-2026-001", "PIR-002"]'), ("requirements: [PIR-002]\n", '["PIR-002", "RFI-2026-001"]'),
+                       ("requirements: []\n", '["RFI-2026-001", "PIR-002"]'),
+                       ("requirements:\n  - PIR-001\n", '["PIR-001", "RFI-2026-001", "PIR-002"]')):
+        with Store() as s:
+            entries = s.root / "entries"
+            (entries / "2026-11-02" / "dup.md").write_text(folded_before, encoding="utf-8")
+            (entries / "2026-11-05").mkdir()
+            (entries / "2026-11-05" / "stands.md").write_text(_entry("2026-11-05/stands", "references: []", "updates: []"), encoding="utf-8")
+            (entries / "2026-11-01" / "keep.md").write_text(SURVIVOR.replace("updates:\n", held + "updates:\n", 1), encoding="utf-8")
+            rc, out = _run(["--run", RUN, "--into", "2026-11-01/keep", "2026-11-02/dup"])
+            keep = s.read("2026-11-01/keep")
+            assert rc == 0 and "    merged_from: [2026-11-02/dup, 2026-10-30/first, 2026-10-31/second]" in keep, (out, keep)
+            assert re.findall(r"^requirements:.*$", keep, re.M) == [f"requirements: {want}"], keep
+            assert "    fields: [body, requirements]" in keep, "the fire's record names the field it changed"
+            assert "2026-10-30/first" in out and "RFI-2026-001" in out, out
+            entry = fe.cm.load_entry(entries / "2026-11-01" / "keep.md")
+            assert entry["requirements"] == fe.cm.parse_yaml_subset(f"x: {want}")["x"], entry
+    # nothing new to carry: not a word more, in the file or on the console
+    with Store() as s:
+        (s.root / "entries" / "2026-11-02" / "dup.md").write_text(DUP.replace("updates: []", "requirements: [PIR-002]\nupdates: []"), encoding="utf-8")
+        (s.root / "entries" / "2026-11-01" / "keep.md").write_text(SURVIVOR.replace("updates:\n", "requirements: [PIR-002]\nupdates:\n", 1), encoding="utf-8")
+        _, out = _run(["--run", RUN, "--into", "2026-11-01/keep", "2026-11-02/dup"])
+        assert "carried" not in out and "    fields: [body]\n" in s.read("2026-11-01/keep"), out
+
+
 def test_refusals():
     with Store():
         for argv, why in (

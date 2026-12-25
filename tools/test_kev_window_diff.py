@@ -96,6 +96,32 @@ def test_an_exploited_cve_without_the_kev_tag_is_flagged_outside_legacy():
     assert rows == [{"cve": "CVE-2026-61500", "date_added": "2026-11-30", "entries": ["2026-11-25/gt13"]}], rows
 
 
+def test_the_window_reaches_back_to_the_last_good_kev_read():
+    from argparse import Namespace
+    root, saved = Path(tempfile.mkdtemp()), kw.ROOT
+    for rid, read in (("2026-12-07T0356Z-intel", True), ("2026-12-10T0355Z-intel", False)):
+        (root / "work" / rid).mkdir(parents=True)
+        (root / "runs" / rid[:10]).mkdir(parents=True)
+        (root / "runs" / rid[:10] / f"{rid}.md").write_text(
+            f'---\nstarted: "{rid[:13]}:{rid[13:15]}:00Z"\n---\n', encoding="utf-8")
+        if read:
+            (root / "work" / rid / "kev-window.txt").write_text("x", encoding="utf-8")
+    args = lambda run_id, **kwargs: Namespace(**{"since": None, "window_hours": None, "now": None,  # noqa: E731
+                                                 "run_id": run_id, **kwargs})
+    kw.ROOT = root
+    try:
+        # the 12-10 fire read no KEV: the next one owes its days too
+        assert str(kw._since_from_args(args("2026-12-11T0355Z-intel"))) == "2026-12-07"
+        assert str(kw._since_from_args(args("2026-12-11T0355Z-intel", window_hours=26))) == "2026-12-07"
+        # an audit, and an explicit start, mean what they say
+        assert str(kw._since_from_args(args("2026-12-11T1406Z-audit", window_hours=26))) == "2026-12-10"
+        assert str(kw._since_from_args(args("2026-12-11T0355Z-intel", since="2026-12-11"))) == "2026-12-11"
+        (root / "work" / "2026-12-10T0355Z-intel" / "kev-window.txt").write_text("x", encoding="utf-8")
+        assert str(kw._since_from_args(args("2026-12-11T0355Z-intel"))) == "2026-12-10"
+    finally:
+        kw.ROOT = saved
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

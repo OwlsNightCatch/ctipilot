@@ -216,6 +216,8 @@ ENTITY_KEY_RE = re.compile(
     r"[a-z0-9][a-z0-9-]{0,79}$"
 )
 ENTRY_ID_RE = re.compile(r"^\d{4}-\d{2}-\d{2}/[a-z0-9][a-z0-9-]{0,59}$")
+# an intelligence requirement of the threat model (entry `requirements[]`)
+REQUIREMENT_ID_RE = re.compile(r"^(?:PIR-\d{3}|RFI-\d{4}-\d{3})$")
 CVE_ID_RE = re.compile(r"^CVE-\d{4}-\d{4,7}$")
 # MITRE ATT&CK technique id (entry `techniques[]`) — T#### or T####.###
 TECHNIQUE_ID_RE = re.compile(r"^T\d{4}(\.\d{3})?$")
@@ -1393,6 +1395,15 @@ def validate_entry(entry: dict, taxonomy: dict, registry_keys=None) -> list:
     for ref in entry.get("references") or []:
         if not ENTRY_ID_RE.match(str(ref)):
             err(f"references value {ref!r} is not an entry id")
+    # the threat model requirements this entry answers (optional). The ids
+    # must exist too, which the gate checks against threat-model/.
+    answers = entry.get("requirements")
+    if answers is not None and not isinstance(answers, list):
+        err("requirements must be a list of requirement ids")
+    else:
+        for rid in answers or []:
+            if not REQUIREMENT_ID_RE.match(str(rid)):
+                err(f"requirements value {rid!r} is not a requirement id (PIR-NNN or RFI-YYYY-NNN)")
 
     # entry lifecycle — the changelog (docs/pipeline.md § Entry lifecycle)
     updates = entry.get("updates")

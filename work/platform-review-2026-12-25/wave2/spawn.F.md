@@ -1,0 +1,24 @@
+# Set F: the downstream fork model
+
+Read `work/platform-review-2026-12-25/wave2/common.md`. Then `docs/private-deployment.md`, `docs/customization.md`, `config/branding.yaml`, `config/org-profile.yaml` (the `deployment` part), `.github/workflows/` (read only), `tools/publish_run.py` (how it merges, polls and reports), `tools/merge_state.py`.
+
+## Goal
+
+An organization forks this repository, personalizes it through configuration only, and runs its own fires. It then keeps receiving the platform's improvements from upstream with one command, and never receives upstream's threat intel. It may run its own workflows and publish its site by another mechanism than GitHub Pages.
+
+## Decide and build
+
+1. **Classify every tracked path** in a manifest (`config/fork-manifest.yaml`, yours): `platform` (flows downstream: `tools/`, `prompts/`, `site/` code, `attack/`, `docs/` except audits, `.claude/agents`, `.claude/rules`, `.claude/hooks`, tests), `instance` (never flows: `entries/`, `runs/`, `retros/`, `work/`, `intel/` drops, `threat-model/` records, `state/`, `docs/audits/`, `entities/registry.yaml`, `CNAME`, config values), and the hard cases you must settle with a written reason: `sources/sources.json` (catalogue improvements are platform value, per-source state is instance), `config/org-profile.yaml` and `config/branding.yaml` (values are instance, new keys arrive from upstream), `.claude/memory/` (lessons against decisions), `CLAUDE.md`, `README.md`, `.claude/settings.json`, `.github/workflows/`, the ORG-PROFILE managed blocks inside prompts (rendered per instance by `tools/compose_prompts.py --write`), `prompts/CHANGELOG.md` and the version banner (the gate cross-checks them).
+2. **`tools/fork_sync.py`** (yours, with `tools/test_fork_sync.py`), stdlib and git only:
+   - `init`: turns a fresh fork into a clean instance. Removes upstream content, resets state files and the registry to their empty canonical shapes, keeps the platform, writes the upstream URL into the manifest. Dry run by default, `--apply` to write.
+   - `status`: what upstream has that this instance lacks, by platform path, with the upstream CHANGELOG entries since the instance's version.
+   - `pull [--ref R]`: brings upstream's platform paths in on a branch. It never touches an instance path. A platform file the instance changed locally is merged three-way and a conflict is reported by path, never silently taken from either side. New config keys arrive with their empty defaults and the instance's values are kept. Afterwards it runs `compose_prompts.py --write`, the test suites and the gate, and prints what to commit.
+   - `check`: every tracked path is classified, and no instance path differs from the instance's own history because of a pull. Put it in a test so the gate runs it and a new top-level path cannot ship unclassified.
+3. **An empty store must work.** Build a scratch copy of the tree, run `init --apply`, then `python3 tools/check_run.py --all` and `python3 site/build.py` there. Report every failure with file and line. Fix what is in your files and write the rest as requests. Make this a test that runs in reasonable time (a subset of the gate is fine, say which).
+4. **Deployment settings.** Today the publish chain assumes a `claude/**` feature branch, the auto-merge workflow, `main`, GitHub Pages and a poll of `<site>/data/briefbook.json`. Find where each assumption lives. Propose the smallest configuration (reuse the existing `deployment` block if there is one) that lets an instance say: the main branch name, the site URL or none, and how publication is confirmed (`site` poll as today, `main-only` when another system publishes, `none`). Feature-branch-only publishing is a hard invariant upstream and stays. Write the `publish_run.py` and `site/build.py` changes as requests to K and S with exact behaviour per mode.
+5. **Other workflows.** The session token cannot push `.github/workflows/`. Write `docs/deploy-examples/` (yours): one example each for building the site as an artifact for another host and for a non-GitHub CI, short, clearly marked as examples.
+6. **Docs.** Rewrite `docs/private-deployment.md` and the fork part of `docs/customization.md` (both yours) around the manifest and the three commands: fork, init, personalize, run, pull upstream. Say what an instance should never edit so pulls stay clean, and where its extension points are.
+
+## Test it for real
+
+In scratch: clone the tree to `up/`, clone that to `down/`, `init --apply` in `down/`, add a fake entry, a profile value and a local prompt edit in `down/`, make an upstream commit in `up/` that changes a tool, a prompt, adds a profile key and adds an entry. Run `pull`. Show: the tool and prompt arrived, the profile key arrived empty with the local value kept, the local prompt edit was merged or reported, upstream's entry did not arrive, the fake local entry is intact, the gate passes.

@@ -79,6 +79,21 @@ def test_digest_keeps_triage_facts_and_leaves_claims_behind():
         shutil.rmtree(root, ignore_errors=True)
 
 
+def test_the_requirements_an_item_answers_show_on_its_line_and_whole():
+    item = {"title": "Widget RCE", "novelty": "new", "requirements": ["RFI-2026-001", "PIR-001"]}
+    assert fd.digest_item("S1#1", item)[0] == "S1#1 [new | answers RFI-2026-001, PIR-001] Widget RCE", fd.digest_item("S1#1", item)
+    plain = fd.digest_item("S1#1", {"title": "Widget RCE", "novelty": "new"})
+    assert plain[0] == "S1#1 [new] Widget RCE" and plain == fd.digest_item("S1#1", {**item, "requirements": []}), plain
+    root = _store()
+    try:
+        doc = {"items": [item, {"title": "Other", "novelty": "new"}]}
+        (root / "work" / RUN / "findings.S1.yaml").write_text(yaml.safe_dump(doc), encoding="utf-8")
+        both = fd.full_items(RUN, ["S1#1", "S1#2"]).split("# S1#2")
+        assert "requirements:\n- RFI-2026-001\n- PIR-001" in both[0] and "requirements" not in both[1], both
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def test_a_long_summary_shows_its_head_and_items_prints_it_whole():
     long = "Vendor says the flaw is exploited. " + "Detail sentence about versions and scope. " * 40
     head = fd._head(" ".join(long.split()))

@@ -2,7 +2,7 @@
 
 Index of `.claude/memory/`. The SessionStart hook (`.claude/hooks/setup-memory.sh`) symlinks Claude Code's auto-memory directory here, so every memory write is version-controlled and shared across sessions (local, cloud routine, worktrees). This index loads into every session; topic files load on demand. An index line is at most 170 characters: when to open the file, never its content.
 
-Conventions: one topic per file, kebab-case filename, YAML front block (`name`, `description`, `type`: user/feedback/project/reference). Dated facts with why-lines; update the index on add/rename/merge/remove. Don't duplicate what CLAUDE.md or docs/pipeline.md already state — record the non-obvious delta.
+Conventions: one topic per file, kebab-case filename, YAML front block (`name`, `description`, `type`: user/feedback/project/reference). Dated facts with why-lines; update the index on add/rename/merge/remove. Don't duplicate what CLAUDE.md or docs/pipeline.md already state — record the non-obvious delta. A decision and its reasons go to `docs/adr/`, memory keeps how to apply it. An operator's order goes into a file named `operator-directive*` or `decision-*`: every other file flows to forks.
 
 ## Index
 
@@ -10,11 +10,12 @@ Operator directives and decisions:
 
 - [2026-08-28 directives](operator-directives-2026-08-28.md): internal records, only `update` floats, quality over quantity, English quotes, xhigh effort
 - [2026-09-29 directives](operator-directives-2026-09-29.md): no time limits, structural bounds, 60-minute inactivity as the only hang rule, numbers are guides
-- [2026-10-19 audit budget](operator-directive-2026-10-19-audit-budget.md): one audit at a time, trailing week only, a spawn cap, secondary work apart
+- [2026-10-19 audit budget](operator-directive-2026-10-19-audit-budget.md): one audit at a time, a spawn cap for research and truth passes, which queue is primary work
 - Cleanup program, on hold: [directive](operator-directive-2026-10-20-cleanup-program.md), [parallel waves](operator-directive-2026-10-21-parallel-waves.md)
 - [2026-12-03 effort](operator-directive-2026-12-03-effort.md): never lower reasoning effort to save tokens
 - [2026-12-04 legacy and watchlist](operator-directive-2026-12-04-legacy-and-watchlist.md): legacy entries stay labelled only, the watchlist stays empty
 - [2026-12-07 critical bar](operator-directive-2026-12-07-critical-bar.md): exploited unauthenticated edge flaws are critical unless mitigated by default
+- [2026-12-25 threat model, cadence, forks](operator-directive-2026-12-25-threat-model.md): never scan, no cadence assumed, forks get no intel, values stay empty
 - [Auto-publish routine fixes](auto-publish-routine-fixes.md): commit to deploy end to end without pausing, permissions pre-authorized
 - [Constituency incident floor](decision-2026-12-06-constituency-incident-floor.md): home public-sector incidents with no stated behavior ship as routine
 - [Sonnet compaction](decision-2026-12-04-sonnet-compaction.md): why the window is set, when to remove it, how to read a session's call table
@@ -60,4 +61,3 @@ Site:
 - [Design system](design-system.md): component contract, CSS invariants, document contract
 - [UI writing style](ui-writing-style.md): no em dash anywhere a reader sees it
 - [STIX export layer](stix-export-layer.md): id stability contract, relation collapse, no TAXII by decision
-- [Operator directive 2026-12-25, threat map](operator-directive-2026-12-25-threat-map.md): org threat map from the store, attack surface by config only, never scan

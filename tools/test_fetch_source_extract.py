@@ -1781,5 +1781,51 @@ def test_a_teaser_extract_gets_the_article_text_the_page_embeds():
     assert fs.embedded_article_block('<script id="__NEXT_DATA__">{broken</script>', teaser) == ""
 
 
+def test_the_euvd_window_reads_a_long_span_whole():
+    # 662 records in the ten days to 2026-12-25: the five-page budget cut the oldest
+    total, pages, saved = 662, [], fs.euvd_json
+
+    def fake(url, **_kw):
+        if "exploitedvulnerabilities" in url:
+            return []
+        page = int(urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)["page"][0])
+        pages.append(page)
+        return {"total": total, "items": [{"id": f"EUVD-{n}"} for n in range(page * 100, min(total, page * 100 + 100))]}
+    fs.euvd_json = fake
+    try:
+        now = datetime(2026, 12, 25, 14, 20)
+        doc = fs.enisa_euvd_window(now - timedelta(hours=252), now)
+        assert len(doc["critical"]) == total and not doc["truncated"] and pages == list(range(7)), pages
+        assert fs.enisa_euvd_window(now - timedelta(hours=24), now)["truncated"], "a day keeps its five pages"
+    finally:
+        fs.euvd_json = saved
+
+
+def test_the_manifest_hash_ignores_the_day_of_the_read():
+    import contextlib
+    import tempfile
+    work, saved = Path(tempfile.mkdtemp()), fs._work_root
+    page = '<!-- https://example.org/a -->\n---\ntitle: "A"\nfetched: "{day}"\n---\nThe fix is in {fix}.\n'
+    for run, day, fix in (("R1", "2026-12-20", "10.1"), ("R2", "2026-12-21", "10.1"), ("R3", "2026-12-21", "10.2")):
+        (work / run / "quote-bodies").mkdir(parents=True)
+        (work / run / "quote-bodies" / "a.extract.txt").write_text(page.format(day=day, fix=fix), encoding="utf-8")
+    fs._work_root = lambda: work
+    try:
+        first, later, edited = (fs.cache_manifest(r)[0] for r in ("R1", "R2", "R3"))
+        assert first["url"] == "https://example.org/a" and first["mode"] == "extract", first
+        assert first["sha256"] != later["sha256"] and first["text_sha256"] == later["text_sha256"], (first, later)
+        # an edit that keeps the length is the case the length check misses
+        assert later["chars"] == edited["chars"] and later["text_sha256"] != edited["text_sha256"], edited
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            assert fs.main(["--run", "R1", "manifest"]) == 0
+        head, row = (line.split("\t") for line in out.getvalue().splitlines())
+        # readers of older manifests take the first columns by place
+        assert head == ["url", "mode", "chars", "sha256", "fetched_at", "text_sha256"], head
+        assert row[5] == first["text_sha256"] and row[2] == str(first["chars"]), row
+    finally:
+        fs._work_root = saved
+
+
 if __name__ == "__main__":
     sys.exit(main())

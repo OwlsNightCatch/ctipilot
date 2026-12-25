@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -173,7 +174,7 @@ def test_an_oracle_advisory_points_at_its_triage():
     assert "oracle triage https://www.oracle.com/security-alerts/alert-cve" not in text, text
 
 
-def test_a_failed_map_or_search_says_so():
+def test_a_failed_model_or_search_says_so():
     def broken(*a, **k):
         raise RuntimeError("HTTP 503")
     doc = ps.threat_watch("r", NOW, 24, names=["ARTEX"], search=broken)
@@ -184,10 +185,10 @@ def test_a_failed_map_or_search_says_so():
     with contextlib.redirect_stdout(buf):
         ps.print_plan({"run_id": "r", "window_hours": 24, "probed": 0, "probes": {}, "plan": {},
                        "press": {"items": 12}, "threat_watch": {"error": doc["error"], "names": []},
-                       "threat_map": {"error": "ValueError: x"}, "scope_marks": 0})
+                       "threat_model": {"error": "ValueError: x"}, "scope_marks": 0})
     assert "press sweep: 12 headline(s) (end of slice.S4.md) · active-threat watch failed: RuntimeError: HTTP 503" \
         in buf.getvalue(), buf.getvalue()
-    assert "threat map failed: ValueError: x" in buf.getvalue(), buf.getvalue()
+    assert "threat model failed: ValueError: x" in buf.getvalue(), buf.getvalue()
 
 
 def test_each_slice_opens_with_its_own_mission():
@@ -758,11 +759,11 @@ def test_press_sweep_keeps_the_window_and_one_line_per_article():
     marked = ps.render_press(doc)
     assert "Roche offenbar von Cyberattacke getroffen" in marked and \
         "[covered? roche → 2026-12-03/roche-intrusion]" in marked, marked
-    # v4.87: an intel fire catching up after a long gap gets the sweep too, over up to seven days
+    # an intel fire catching up after a long gap asks for all of it (an audit stops at seven days)
     calls.clear()
     assert ps.press_sweep("2026-11-29T1307Z-intel", now, 170, region="switzerland", search=search,
                           resolve=resolve) != {}
-    assert calls and all(c[1] == 7 for c in calls), calls
+    assert calls and all(c[1] == 8 for c in calls), calls
     # v4.82: an audit gets the sweep over up to seven days, without what the
     # intel fires of its window listed
     audit_calls = []
@@ -775,7 +776,7 @@ def test_press_sweep_keeps_the_window_and_one_line_per_article():
                          resolve=lambda items, budget: None)
     assert audit_calls == [("de", 7, 171), ("fr", 7, 171), ("it", 7, 171)], audit_calls
     assert doc["days"] == 7 and doc["items"] == []
-    assert ps.press_sweep("r", now, 26, region="atlantis", search=search) == {}
+    assert ps.press_sweep("r", now, 26, region="", search=search) == {}, "no home region, no home press"
 
 
 def test_neighbour_sweep_lists_public_sector_incidents_of_the_window():
@@ -1040,6 +1041,60 @@ def test_a_catch_up_window_hands_s3_every_record_the_probe_could_not_read():
     assert len(ps.take_rotation(ranked, 10, set(), 0)[0]) == 10
 
 
+def test_a_sweep_that_failed_is_owed_by_the_next_fire():
+    # 2026-12-10, 72 h after the last fire: 503 on three press queries and on
+    # the threat watch. The next fire asked for one day, so two were never searched
+    import json
+    import tempfile
+    root, saved = Path(tempfile.mkdtemp()), ps.ROOT
+    for run, doc in (("2026-12-07T0356Z-intel", {"press": {"items": 9}, "threat_watch": {"items": 2}}),
+                     ("2026-12-10T0355Z-intel", {"press": {"items": 9, "errors": {"de": "503"}},
+                                                 "threat_watch": {"error": "503"}, "euvd": {"critical": 3}})):
+        (root / "work" / run).mkdir(parents=True)
+        (root / "work" / run / "probe.json").write_text(json.dumps(doc), encoding="utf-8")
+    ps.ROOT = root
+    now = datetime(2026, 12, 11, 3, 55, tzinfo=timezone.utc)
+    try:
+        got = [ps.sweep_window(r, now, 26, k) for r, k in (
+            ("2026-12-11T0355Z-intel", "press"), ("2026-12-11T0355Z-intel", "threat_watch"),
+            ("2026-12-11T0355Z-intel", "euvd"), ("2026-12-11T1406Z-audit", "press"))]
+        assert got == [98, 98, 26, 26], got
+    finally:
+        ps.ROOT = saved
+
+
+def test_the_press_cap_never_cuts_a_home_security_headline():
+    now = datetime(2026, 12, 10, 3, 55, tzinfo=timezone.utc)
+
+    def search(query, langs, days, count, country, run_id):
+        if langs != "de" or " OR " not in query:
+            return {"items": []}
+        return {"items": [{"title": f"Cyberangriff Gemeinde {n}", "publisher": "P", "publisher_site": "https://www.nau.ch",
+                           "published": "Wed, 09 Dec 2026 10:00:00 GMT", "lang": "de"} for n in range(60)]
+                + [{"title": f"Story {n}", "publisher": "P", "publisher_site": "https://example.com",
+                    "published": "Wed, 09 Dec 2026 10:00:00 GMT", "lang": "de"} for n in range(5)]}
+    doc = ps.press_sweep("2026-12-10T0355Z-intel", now, 74, region="switzerland", search=search,
+                         resolve=lambda items, budget: None)
+    assert len(doc["items"]) == 60 and doc["unshown"] == 5 and doc["unshown_home"] == 0, doc["unshown"]
+
+
+def test_a_pause_lengthens_the_reach_of_a_rotating_name():
+    # last searched five days before a ten day pause: the first fire after it
+    # reaches back to that search, not only over the pause
+    root, saved, asked = Path(tempfile.mkdtemp()), ps.ROOT, []
+    (root / "runs" / "2026-12-10").mkdir(parents=True)
+    (root / "runs" / "2026-12-10" / "2026-12-10T0355Z-intel.md").write_text('---\nstarted: "2026-12-10T03:55:00Z"\n---\n', encoding="utf-8")
+    ps.ROOT = root
+    now = datetime(2026, 12, 20, 3, 55, tzinfo=timezone.utc)
+    try:
+        doc = ps.threat_watch("2026-12-20T0355Z-intel", now, 242, resolve=lambda items, budget: None,
+                              names=[{"name": "GT13", "why": "home, rotating", "searched": "2026-12-05T03:55:00Z"}],
+                              search=lambda q, days, **k: asked.append(days) or {"items": []})
+    finally:
+        ps.ROOT = saved
+    assert asked == [15] and doc["since"]["GT13"].isoformat() == "2026-12-05T02:55:00+00:00", (asked, doc["since"])
+
+
 def test_threat_watch_lines():
     # v4.114: one English query, a line only where the title names a watched name
     names = ["GT13", "ARTEX", "Coruna"]
@@ -1071,7 +1126,7 @@ def test_threat_watch_lines():
 def test_threat_watch_caps_a_busy_name_and_reaches_back_for_a_rotating_one():
     # 48 of the 65 headlines printed from 2026-12-20 to 12-25 named ARTEX
     now = datetime(2026, 12, 25, 4, 0, tzinfo=timezone.utc)
-    names = [{"name": "ARTEX", "why": "map", "searched": "2026-12-24T03:55:00Z"},
+    names = [{"name": "ARTEX", "why": "ranked", "searched": "2026-12-24T03:55:00Z"},
              {"name": "Qilin", "why": "home, rotating", "searched": "2026-12-21T03:55:00Z"},
              {"name": "BravoX", "why": "new or rising", "searched": None}]
     asked = []
@@ -1092,7 +1147,7 @@ def test_threat_watch_caps_a_busy_name_and_reaches_back_for_a_rotating_one():
     assert "Qilin ransomware claims a canton" in titles and "BravoX extortion group named" in titles, titles
     assert "Qilin before its last search" not in titles and doc["older"] == 1, doc
     text = ps.render_threat_watch(doc)
-    assert "map: ARTEX; home, rotating: Qilin from 12-21; new or rising: BravoX from 12-18" in text, text
+    assert "ranked: ARTEX; home, rotating: Qilin from 12-21; new or rising: BravoX from 12-18" in text, text
     assert "Beyond the newest 3 per name: ARTEX 3 more" in text, text
 
 
@@ -1129,6 +1184,8 @@ def test_a_build_stores_the_searched_names_and_says_what_failed():
     def search(query, **k):
         if "Qilin" in query:
             raise RuntimeError("HTTP 503")
+        if "Example Hosting" in query:
+            return {"items": [{"title": "Ransomware hits Example Hosting", "published": "Wed, 02 Dec 2026 01:30:00 GMT"}]}
         return {"items": [{"title": "ARTEX again", "published": "Wed, 02 Dec 2026 01:00:00 GMT"}]}
 
     def broken(*a, **k):
@@ -1140,21 +1197,184 @@ def test_a_build_stores_the_searched_names_and_says_what_failed():
                                                     {"name": "Qilin", "searched": None}],
              "threat_watch": lambda *a, **k: watch(*a, **k, search=search, resolve=lambda items, budget: None)}
     old = {k: getattr(ps, k) for k in stubs}
-    check, digest = ps.revision_watch.check, ps.threat_map.write_digest
+    question = {"key": "RFI-2026-001", "id": "RFI-2026-001", "type": "rfi", "priority": "high", "domain": "S3", "since": None,
+                "until": "2027-01-10", "background": "", "question": "Who sells the kit?"}
+    fire_tasks, surface = ps.threat_model.fire_tasks, ps.threat_model.attack_surface
+    check, digest = ps.revision_watch.check, ps.threat_model.write_digest
     try:
         for k, v in stubs.items():
             setattr(ps, k, v)
-        ps.revision_watch.check, ps.threat_map.write_digest = broken, lambda *a: None
+        ps.revision_watch.check, ps.threat_model.write_digest = broken, lambda *a: None
+        ps.threat_model.fire_tasks = lambda *a: [question]
+        ps.threat_model.attack_surface = lambda: {"suppliers": [{"name": "Example Hosting AG", "criticality": "high"}]}
         doc = ps.build("2026-12-02T0355Z-intel", 24, NOW, 12, 2, True, False)
         s1, s3 = (out / "slice.S1.md").read_text(), (out / "slice.S3.md").read_text()
     finally:
         for k, v in old.items():
             setattr(ps, k, v)
-        ps.revision_watch.check, ps.threat_map.write_digest = check, digest
+        ps.revision_watch.check, ps.threat_model.write_digest = check, digest
+        ps.threat_model.fire_tasks, ps.threat_model.attack_surface = fire_tasks, surface
     assert doc["threat_watch"]["names"] == ["ARTEX"] and doc["threat_watch"]["unsearched"] == ["Qilin"], doc["threat_watch"]
     assert "Not searched, the query failed: Qilin" in s3, s3[-900:]
+    assert "again artex" in (out / "news-seen.tsv").read_text(), "the shown lines are remembered in this root, never in the repository's own work/"
     assert "## Revision watch: not read\nThe planner's run failed (RuntimeError: watch broke)" in s1, s1[-900:]
     assert "did not run for this slice" not in s1, "one failure, one line"
+    # the organization's question stands above the records of its own domain, and the next fire knows it was asked
+    assert "Threat model tasks" not in s1 and s3.index("Who sells the kit?") < s3.index("# Slice S3"), s3[:900]
+    assert doc["threat_tasks"] == ["RFI-2026-001"], doc["threat_tasks"]
+    # the organization's suppliers have their own headlines, in S4's slice alone
+    s4 = (out / "slice.S4.md").read_text()
+    assert "Ransomware hits Example Hosting" in s4 and "Example Hosting" not in s1 + s3, s4[-900:]
+    assert doc["supplier_watch"]["names"] == ["Example Hosting"] and doc["supplier_watch"]["items"] == 1, doc["supplier_watch"]
+    assert "example hits hosting ransomware" in (out / "news-seen.tsv").read_text()
+
+
+def test_a_failed_neighbour_query_is_owed_to_the_next_fire():
+    now = datetime(2026, 12, 25, 4, 0, tzinfo=timezone.utc)
+
+    def search(query, **k):
+        if k["country"] == "AT":
+            raise RuntimeError("HTTP 503")
+        return {"items": []}
+    near = ps.neighbour_sweep("2026-12-25T0355Z-intel", now, 26, region="switzerland", search=search)
+    assert near["errors"], near
+    assert ps.press_errors({"errors": {"de": "503"}, "neighbours": near}) == {"de": "503", **near["errors"]}
+    assert ps.press_errors({"items": [], "neighbours": {"error": "RuntimeError: x"}}) == {"neighbours": "RuntimeError: x"}
+    assert ps.press_errors({"items": []}) == {} and "not read" in ps.render_neighbours({"error": "RuntimeError: x"})
+
+
+def test_an_event_in_its_lead_window_adds_its_terms_in_the_home_languages():
+    now = datetime(2026, 12, 25, 4, 0, tzinfo=timezone.utc)
+    rec = ps.threat_records.parse('---\nid: EVT-2027-vote\ntype: event\ntitle: "Vote"\ncreated_at: "2026-12-01"\nstarts: "2027-01-05"\n'
+                                  'ends: "2027-01-05"\nwhy: "x"\nwatch_terms: ["Volksabstimmung", "WEF"]\n---\n')
+    picked = ps.threat_watch_names("r", now, tmap={"pins": [], "watch": []}, searched={"wef": "2026-12-24T03:55:00Z"}, records=[rec])
+    assert [(p["name"], p["why"], p["searched"]) for p in picked] == [
+        ("Volksabstimmung", "event", None), ("WEF", "event", "2026-12-24T03:55:00Z")], picked
+    asked = []
+
+    def search(query, langs, days, count, country, run_id):
+        asked.append((country, langs))
+        assert query.startswith('("Volksabstimmung" OR "WEF") ('), query
+        rows = [("Hackerangriff vor der Volksabstimmung", "Thu, 24 Dec 2026 12:00:00 GMT"),
+                ("WEF: das Programm steht", "Thu, 24 Dec 2026 13:00:00 GMT")] if langs == "de" else []
+        return {"items": [{"title": t, "published": d} for t, d in rows]}
+    with _Profile('  home_region: "switzerland"\n'):
+        doc = ps.threat_watch("r", now, 24, names=picked, search=search, resolve=lambda items, budget: None)
+    with _Profile('  name: "x"\n'):
+        ps.threat_watch("r", now, 24, names=picked, search=lambda q, **k: asked.append(("none", k["country"])) or {}, resolve=None)
+    assert asked == [("US", "en"), ("CH", "de"), ("CH", "fr"), ("CH", "it"), ("none", "US")], asked
+    assert [i["title"] for i in doc["items"]] == ["Hackerangriff vor der Volksabstimmung"], "a term needs a security word beside it"
+    assert "event: Volksabstimmung from 12-18, WEF" in ps.render_threat_watch(doc), ps.render_threat_watch(doc)
+
+
+class _Profile:
+    """A made-up config/org-profile.yaml for one test."""
+    def __init__(self, organization: str):
+        self.text = "profile_version: 1\norganization:\n" + organization
+
+    def __enter__(self):
+        self.dir, self.root = tempfile.TemporaryDirectory(), ps.ROOT
+        ps.ROOT = Path(self.dir.name)
+        (ps.ROOT / "config").mkdir()
+        (ps.ROOT / "config" / "org-profile.yaml").write_text(self.text, encoding="utf-8")
+
+    def __exit__(self, *exc):
+        ps.ROOT = self.root
+        self.dir.cleanup()
+
+
+def test_the_shipped_profile_keeps_its_press_edition_and_queries():
+    """Byte for byte what v4.157 asked: a change here changes every Swiss fire."""
+    with _Profile('  home_region: "switzerland"\n'):
+        ed = ps.press_edition()
+    assert (ed["country"], ed["hosts"], ed["note"]) == ("CH", (".ch", ".li"), ""), ed
+    assert list(ed["queries"].items()) == [
+        ("de", "Cyberangriff OR Hackerangriff OR Cyberattacke OR Ransomware OR Datenleck OR Datendiebstahl OR DDoS"),
+        ("fr", 'cyberattaque OR piratage OR rançongiciel OR ransomware OR "fuite de données" OR "attaque informatique" OR DDoS'),
+        ("it", '"attacco informatico" OR cyberattacco OR ransomware OR "attacco hacker" OR "furto di dati" OR DDoS')], ed
+
+
+def test_a_fork_gets_its_own_press_from_the_profile():
+    def edition(org):
+        with _Profile(org):
+            ed = ps.press_edition()
+        return ed.get("country"), list(ed.get("queries") or {}), ed.get("hosts"), ed.get("note")
+    # the home region alone is enough where it is one country
+    assert edition('  home_region: "uk"\n') == ("GB", ["en"], (".uk",), "")
+    assert edition('  home_region: "us"\n')[:2] == ("US", ["en"])
+    # a wider region: the profile names the country, its languages follow
+    press = '  home_region: "europe"\n  press:\n    country: "%s"\n    languages: %s\n'
+    assert edition(press % ("be", "[]")) == ("BE", ["nl", "fr"], (".be",), "")
+    assert edition(press % ("BE", '["fr"]'))[:2] == ("BE", ["fr"]), "the profile's own languages win"
+    # an empty block is the shipped default and changes nothing
+    assert edition('  home_region: "switzerland"\n  press:\n    country: ""\n    languages: []\n')[:2] == ("CH", ["de", "fr", "it"])
+    # a country the table lacks still works when its languages are known
+    assert edition(press % ("LI", '["de"]')) == ("LI", ["de"], (".li",), "")
+
+
+def test_an_unknown_country_falls_back_to_english_and_says_so():
+    def edition(org):
+        with _Profile(org):
+            return ps.press_edition()
+    press = '  home_region: "nordics"\n  press:\n    country: "%s"\n    languages: %s\n'
+    for org, named in ((press % ("FI", "[]"), "FI"), ('  home_region: "dach"\n', "dach"), (press % ("FI", '["fi"]'), "fi")):
+        ed = edition(org)
+        assert (ed["country"], list(ed["queries"])) == ("US", ["en"]), ed
+        assert named in ed["note"] and "organization.press" in ed["note"], ed["note"]
+    # a language without a query is named, the others are searched
+    ed = edition(press % ("SE", '["sv", "fi"]'))
+    assert (ed["country"], list(ed["queries"])) == ("SE", ["sv"]) and "fi" in ed["note"], ed
+    # the note reaches the agent and the console
+    with _Profile('  home_region: "dach"\n'):
+        doc = ps.press_sweep("r", NOW, 24, search=lambda q, **k: {"items": []}, resolve=lambda i, b: None)
+    assert doc["note"] and doc["note"] in ps.render_press(doc), doc
+    assert "--country DE|AT" not in ps.render_press(doc), "the neighbour list is Switzerland's"
+
+
+def test_event_terms_follow_the_profile_and_ask_no_edition_twice():
+    now = datetime(2026, 12, 25, 4, 0, tzinfo=timezone.utc)
+    picked = [{"name": "Eurovision", "why": "event", "event": "EVT-x", "searched": None}]
+
+    def asked(org):
+        out = []
+
+        def search(query, langs, days, count, country, run_id):
+            out.append((country, langs))
+            row = {"title": "Dataintrång före Eurovision", "published": "Thu, 24 Dec 2026 12:00:00 GMT"}
+            return {"items": [row] if langs == "sv" else []}
+        with _Profile(org):
+            doc = ps.threat_watch("r", now, 24, names=picked, search=search, resolve=lambda i, b: None)
+        return out, [i["title"] for i in doc.get("items") or []]
+    got, titles = asked('  home_region: "nordics"\n  press:\n    country: "SE"\n    languages: []\n')
+    assert got == [("US", "en"), ("SE", "sv")] and titles == ["Dataintrång före Eurovision"], (got, titles)
+    assert asked('  home_region: "us"\n')[0] == [("US", "en")]
+
+
+def test_supplier_names_are_watched_in_the_home_languages_and_read_by_s4():
+    now = datetime(2026, 12, 25, 4, 0, tzinfo=timezone.utc)
+    surface = {"suppliers": [{"name": "Example Hosting AG", "criticality": "high"}, {"name": "Sample Payroll", "criticality": "low"}]}
+    picked = ps.supplier_watch_names("r", surface, {"example hosting": "2026-12-24T03:55:00Z"})
+    assert [(p["name"], p["why"], p["searched"]) for p in picked] == [
+        ("Example Hosting", "supplier", "2026-12-24T03:55:00Z"), ("Sample Payroll", "supplier", None)], picked
+    assert ps.supplier_watch_names("r", {}, {}) == []
+    asked = []
+
+    def search(query, langs, days, count, country, run_id):
+        asked.append((country, langs))
+        assert query.startswith('("Example Hosting" OR "Sample Payroll") (') and ("ransomware" in query.lower()), query
+        rows = [("Ransomware bei Example Hosting: Kantone betroffen", "Thu, 24 Dec 2026 12:00:00 GMT"),
+                ("Example Hosting baut aus", "Thu, 24 Dec 2026 13:00:00 GMT")] if langs == "de" else []
+        return {"items": [{"title": t, "published": d} for t, d in rows]}
+    with _Profile('  home_region: "switzerland"\n'):
+        doc = ps.threat_watch("r", now, 24, names=picked, search=search, resolve=lambda i, b: None)
+    assert asked == [("US", "en"), ("CH", "de"), ("CH", "fr"), ("CH", "it")], asked
+    assert [i["title"] for i in doc["items"]] == ["Ransomware bei Example Hosting: Kantone betroffen"], doc["items"]
+    text = ps.render_supplier_watch(doc)
+    assert text.startswith("## Supplier press watch") and "Example Hosting, Sample Payroll from 12-18" in text and "Kantone betroffen" in text, text
+    assert "supplier:<name>" in text and "Active-threat" not in text
+    assert ps.render_supplier_watch({"names": [], "error": "HTTP 503"}) == ""
+    assert "Supplier press watch: not read" in ps.failed_sweeps("S4", "r", suppliers={"error": "HTTP 503"})
+    assert ps.failed_sweeps("S3", "r", suppliers={"error": "HTTP 503"}) == ""
 
 
 def test_scope_marks_ask_and_never_drop():

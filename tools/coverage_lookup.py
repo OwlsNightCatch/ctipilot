@@ -62,6 +62,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "site"))
+sys.path.insert(0, str(ROOT / "tools"))
+import cadence  # noqa: E402
 import content_model as cm  # noqa: E402
 
 WORK_DIR = ROOT / "work"
@@ -171,6 +173,13 @@ def recent_drops(today: str, days: int) -> list:
                 if m:
                     out.append((path.stem, _clip(m.group(1), 900)))
     return out
+
+
+def drop_days(run_id: str, days: int) -> int:
+    """`days` of drops, longer after a pause: the last fire's drops stay in
+    view however long ago it ran (tools/cadence.py)."""
+    now = cadence.run_time(run_id)
+    return cadence.stretch_days(days, now, root=ROOT) if now else days
 
 
 def _drop_subject(text: str, limit: int = 160) -> str:
@@ -499,8 +508,9 @@ def cmd_brief(args) -> int:
     dd = doc.get("deep_dive_history") or []
     lines += ["", f"## Deep dives, last 30 days ({len(dd)})"]
     lines += [f"{d.get('date')} {d.get('deep_dive_category') or '-'} {d.get('id')}" for d in dd] or ["none"]
-    drops = recent_drops(doc.get("today") or args.run_id[:10], args.drops_days)
-    lines += ["", f"## Borderline drops of the last {args.drops_days} days' intel fires "
+    span = drop_days(args.run_id, args.drops_days)
+    drops = recent_drops(doc.get("today") or args.run_id[:10], span)
+    lines += ["", f"## Borderline drops of the last {span} days' intel fires "
               "(do not re-research unless the stated reason no longer holds)"]
     lines += [f"{rid}: {text}" for rid, text in drops] or ["none"]
     text = "\n".join(lines) + "\n"
@@ -515,7 +525,7 @@ def cmd_brief(args) -> int:
         f"{args.run_id} <CVE|name|URL>` prints the full record and its id. A match is an update-of or a drop.",
         "",
     ] + [_research_line(r) for r in recs]
-    rlines += ["", f"## Borderline drops of the last {args.drops_days} days' intel fires "
+    rlines += ["", f"## Borderline drops of the last {span} days' intel fires "
                "(subject only: `check <CVE|name>` prints the reason and the reopen condition. "
                "Do not re-research unless the stated reason no longer holds)"]
     # v4.52: the subject only. A 300-character cut lost the reopen condition on
@@ -850,7 +860,7 @@ def scope_line(module, rules: list, name: str) -> list:
 def cmd_check(args) -> int:
     idx = Index(args.run_id)
     scope, rules = scope_rules_for(args.run_id)
-    drops = recent_drops(args.run_id[:10], 7)
+    drops = recent_drops(args.run_id[:10], drop_days(args.run_id, 7))
     printed: set = set()
     for item in _items(args):
         if CVE_RE.match(item):

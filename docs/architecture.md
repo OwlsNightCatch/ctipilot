@@ -90,7 +90,7 @@ tables — read it once before touching any producer or consumer.
 The two master prompts (intel run, quality audit) plus the runtime-policy / template / debug docs they reference. Each master prompt is the *entire* runtime contract for a routine; the routine is invoked with a one-line wrapper ("Read this prompt and execute it"). The supporting files live under `prompts/` because the master prompts `Read` them at runtime — they are part of the prompt machinery, not operator-facing documentation.
 
 - [`prompts/cti-run.md`](../prompts/cti-run.md) — the intel run, **fired
-  multiple times per day** (the operator picks the cadence; the prompt is
+  on the operator's cadence** (the prompt is
   cadence-agnostic — the recency window derives from the gap since the
   previous intel fire that swept). Phases 0–7: preflight (run id, dedup index, state
   digest, registry read) → parallel research (S1–S4, conditional S5 intake)
@@ -131,9 +131,28 @@ The two master prompts (intel run, quality audit) plus the runtime-policy / temp
 - [`prompts/entry-template.md`](../prompts/entry-template.md) — canonical
   entry + run-record skeletons per kind plus a worked-good depth fragment.
   Phase 4 `Read`s it before composing.
+- [`prompts/research-missions.md`](../prompts/research-missions.md): the four
+  research domains' missions, which `tools/plan_sweep.py` puts at the top of
+  their slices.
+- [`prompts/platform-review.md`](../prompts/platform-review.md) and
+  [`prompts/cleanup-coordinator.md`](../prompts/cleanup-coordinator.md):
+  programs an interactive session runs, never a routine. The cleanup program
+  is on hold by operator order of 2026-12-04.
 - [`prompts/check-run-fixes.md`](../prompts/check-run-fixes.md) — fix
   recipes for common `tools/check_run.py` FAILs, keyed to the checker's
   output labels.
+
+### `threat-model/`: what the organization wants to know and expects
+
+One file per requirement, event and scenario
+([`threat-model/README.md`](../threat-model/README.md) is the operator's
+contract, [docs/pipeline.md](pipeline.md) § Threat model the design). Operators
+write all three types, agents only events and scenarios. `tools/threat_model.py`
+joins the records with the landscape of
+[`site/threat_landscape.py`](../site/threat_landscape.py). `plan_sweep.py` puts
+the due questions into the research slices and the digest into
+`work/<run-id>/threat-model.md`, Phase 4 records matches and answers, the audit
+reviews, and `site/build.py` renders `/threat-model/`.
 
 ### `entries/` — the content store
 
@@ -250,7 +269,8 @@ key, no in-code default, `[]` = carve-out disabled), the standing
 policy/regulatory watch the intel run's S2 worker sweeps (`policy_watch`),
 the `classification:`
 scheme (the NATO Admiralty code + the `triage_kinds` split), and the
-`deployment:` section (`site_url` only — there is no visibility/TLP flag).
+`deployment:` section (`site_url`, `main_branch`, `confirm`: there is no
+visibility or TLP flag).
 The defaults reproduce the historical Swiss-federal-SOC deployment;
 watchlists and triage ship empty/disabled, which makes those profile-driven
 behaviours no-ops.
@@ -284,7 +304,7 @@ says whether a rule covers a finding, and `replay` shows what a rule set would h
 removed from past fires. A rule marks and the agent decides. It covers a finding
 only when every affected product is excluded, and never a `critical` one or a
 `high` one whose exploitation is confirmed or suspected. `plan_sweep.py` and
-`coverage_lookup.py check` print the marks, and the threat map reads the attack
+`coverage_lookup.py check` print the marks, and the threat model reads the attack
 surface.
 
 The same decoupling exists on the site side: `config/branding.yaml`
@@ -299,9 +319,17 @@ composes or fail-louds on push; `python3 tools/compose_prompts.py --check`
 reports stale composition (the gate checks only that the config loads, the
 `org-profile` FAIL); and CLAUDE.md forbids hand-editing the generated blocks.
 
-The `deployment:` section drives only the Phase 7 site poll
-(`compose_prompts.py --get deployment.site_url`); there is no TLP / visibility
-gate. For org-internal operation see
+The `deployment:` section says where a fire publishes and how it confirms it:
+`main_branch` is the branch a fire syncs with, and `confirm` is `site` (the run
+shows on the site at `site_url`), `main` (the record is on the main branch) or
+`none`. Empty values keep the default: `main`, and `site` while `site_url` is
+set. There is no TLP or visibility gate.
+
+**Another organization's instance.** [`config/fork-manifest.yaml`](../config/fork-manifest.yaml)
+says which paths belong to the platform and which to an instance.
+[`tools/fork_sync.py`](../tools/fork_sync.py) turns a copy into an empty
+instance (`init`) and later pulls the platform's changes without upstream's
+intelligence (`status`, `pull`, `check`). Guide:
 [`docs/private-deployment.md`](private-deployment.md).
 
 ### `intel/` — closed-source drop folder
@@ -394,11 +422,13 @@ history. These remain:
   verified-but-unpublished items (an overtaken fire's findings, a held
   leak-site claim) that every fire re-gates in Phase 0 step 6; rows are
   published, struck with a reason, or held on a named, dated condition.
-- [`state/legacy_review.json`](../state/legacy_review.json): the legacy
-  re-verification queue `tools/legacy_review.py` keeps for the v2-migrated
-  entries; the store cleanup program (`prompts/cleanup-coordinator.md`)
-  works it down and removes both when it retires. `site/build.py` reads
-  its `pending` rows to label those entries "not re-verified" and flag
+- [`state/legacy_review.json`](../state/legacy_review.json): two
+  re-verification queues of `tools/legacy_review.py`. `pending` holds the
+  v2-migrated entries (the store cleanup program that works them down is on
+  hold). `unaudited` holds critical and high entries of July to September 2026
+  no audit read claim by claim, which the weekly audit takes in batches
+  (`--unaudited`). `site/build.py` reads
+  the `pending` rows to label those entries "not re-verified" and flag
   them `legacy_unverified` in the JSON and STIX exports, and
   `tools/fold_entries.py` marks a folded id `folded`.
 
@@ -575,16 +605,19 @@ every edit is recorded in the run record's `sources_changed[]`.
   full publisher news sitemap whose span covers its Google date is marked
   as probably re-dated (v4.69), never when the lead is under three hours
   old or newer than the sitemap's own newest article (v4.89).
-- [`tools/threat_map.py`](../tools/threat_map.py): the organization threat
-  map, derived from the entry store by
-  [`site/threat_map_model.py`](../site/threat_map_model.py) with the product
-  classes of [`site/product_classes.yaml`](../site/product_classes.yaml).
-  `plan_sweep.py` writes its digest to `work/<run-id>/threat-map.md` for each
-  fire and takes the S3 headline watch's names from it. `review`, `pin`, `unpin`
-  and `snapshot` belong to the weekly audit, the only writer of
-  `state/threat_map.json`. The map raises an item and never excludes one.
-  `site/build.py` imports `attack_surface`, `load_state` and `period` from it.
-  Normative: [docs/pipeline.md](pipeline.md) § Threat map.
+- [`tools/threat_model.py`](../tools/threat_model.py): the threat model's one
+  command line. [`tools/threat_records.py`](../tools/threat_records.py) reads
+  and writes the records under `threat-model/`, and
+  [`site/threat_landscape.py`](../site/threat_landscape.py) ranks the landscape
+  with the product classes of
+  [`site/product_classes.yaml`](../site/product_classes.yaml). `pin`, `unpin`,
+  `snapshot` and `confirm` belong to the weekly audit, the only writer of
+  `state/threat_model.json`. The model raises an item and never excludes one.
+  Normative: [docs/pipeline.md](pipeline.md) § Threat model.
+- [`tools/cadence.py`](../tools/cadence.py): the one clock. Windows, memories
+  and lookbacks are due by elapsed time since the last fire that swept or the
+  last good read, so any cadence and any pause work. Run alone it prints the
+  window the next fire will take.
 - [`tools/revision_watch.py`](../tools/revision_watch.py) — revision watch
   (v4.40): `check` re-reads every vendor or CERT advisory an entry active in
   the last 14 days cites, compares it with the newest earlier snapshot
@@ -662,7 +695,10 @@ every edit is recorded in the run record's `sources_changed[]`.
   body, so the verifier settles the absence without reading the page whole.
   Since v4.97 a `cves[]` row points at the window holding its CVE id and the
   window holding its fixed version, and is marked `cve_uncached` when no
-  cached page of its entry names the CVE.
+  cached page of its entry names the CVE. The audit's truth ledger (`--truth`)
+  leaves out settled claims, which an independent pass read ok while their text
+  and source stayed the same, and `--settled-rate` prints how often such a
+  claim was wrong after all.
   Since v4.94 `--truth TA <entry file>…` writes the quality audit's
   whole-entry ledger for truth pass TA (every claim of every listed entry,
   grouped by entry) and `--truth-coverage TA` checks the pass's claim rows
@@ -704,6 +740,17 @@ every edit is recorded in the run record's `sources_changed[]`.
   Since v4.88 a covered row names the entries whose CVE record says
   exploited but not `cisa-kev`, and `--store-untagged` (the audit) lists
   them store-wide, legacy entries left out.
+- [`tools/recall_check.py`](../tools/recall_check.py): the audit's outside
+  yardstick: which of NCSC-NL's highest-rated advisories and CERT-EU's
+  advisories of a date range the store covers, and at which priority.
+- [`tools/fire_review.py`](../tools/fire_review.py): what the window's verifier
+  loops say about the platform, with the hours from event to entry (the audit's
+  Phase 3 item 16).
+- [`tools/lookup.py`](../tools/lookup.py): one question to the store from a
+  shell (CVE, product, actor, technique, words), for an analyst or a triage
+  agent. Read-only.
+- [`tools/prompt_section.py`](../tools/prompt_section.py): prints one section
+  of a prompt by its heading, for the re-read after a compaction.
 - [`tools/publish_run.py`](../tools/publish_run.py) — Phases 6 and 7 in
   three calls (v4.44): `close` fills and restamps the run record, writes
   `bodies.tsv`, the revision snapshot and the measured token use and prints
@@ -845,13 +892,14 @@ every edit is recorded in the run record's `sources_changed[]`.
 System reference for operators, contributors, and curious readers. With one exception nothing here is loaded by the prompts at runtime (that material lives under `prompts/`); the exception is [`docs/pipeline.md`](pipeline.md), which the run prompts reference as the normative data model.
 
 - [`docs/pipeline.md`](pipeline.md) — the normative data model (see the top of this file).
+- [`docs/goals.md`](goals.md): what ctipilot is for, for whom, and what it will not do.
+- [`docs/adr/`](adr/README.md): architecture decision records: what was decided, why, and what would reopen it. `tools/adr.py` creates, indexes and checks them.
 - [`docs/architecture.md`](architecture.md) — this file. End-to-end map of every component.
 - [`docs/operating.md`](operating.md) — operator runbook: routine setup, GitHub App, Pages, ops dashboard, troubleshooting.
 - [`docs/customization.md`](customization.md) — downstream fork / rebrand guide (two-config model, upstream-merge workflow).
-- [`docs/private-deployment.md`](private-deployment.md) — org-internal hosting: private repo + scheduled pull/build/serve.
+- [`docs/private-deployment.md`](private-deployment.md): run your own instance: copy, personalize, choose the publishing path, take upstream's improvements. [`docs/deploy-examples/`](deploy-examples/README.md) has deploy files for other hosts.
 - [`docs/analytics.md`](analytics.md) — public-facing privacy disclosure (what we measure, what we don't).
-- [`docs/cost-and-quality-v4.26.md`](cost-and-quality-v4.26.md) — the v4.26 cost review: each change, the 2026-11-29 audit numbers it targets, where the next audit's numbers show whether it worked, and the revision pre-pass measurement ([`docs/measurements/revision_prepass.py`](measurements/revision_prepass.py)).
-- [`docs/measurements/`](measurements/): dated measurement notes. The current cost review is [`2026-12-06-cost-review.md`](measurements/2026-12-06-cost-review.md) (per-fire trend, before and after, per-agent split), which the v4.26 note above now points to as historical.
+- [`docs/measurements/`](measurements/): dated measurement notes. The current cost review is [`2026-12-06-cost-review.md`](measurements/2026-12-06-cost-review.md) (per-fire trend, before and after, per-agent split), and the v4.26 review ([`2026-12-02-cost-and-quality.md`](measurements/2026-12-02-cost-and-quality.md), with [`revision_prepass.py`](measurements/revision_prepass.py)) is historical.
 
 ### `.github/workflows/` — CI
 
@@ -939,11 +987,10 @@ entries, `data/briefbook.json` without the card HTML and the `guidance` lines) w
 - `/attack/` the ATT&CK coverage matrix (pinned release, store-wide heat,
   per-technique definitions + evidence directory, client-side
   multi-entity TTP overlap over `data/attack.json`).
-- `/threat-map/` the organization threat map: top access vectors, actors,
-  techniques and product classes with their evidence, what is moving and what
-  the map does not know (`data/threat-map.json` is its JSON twin). Unless
-  `attack_surface.publish` is true the site builds it without the surface,
-  shows no value of it and leaves out the snapshot trend.
+- `/threat-model/` the threat model: the whole organization part, every
+  requirement, event and scenario, the ranked landscape with its evidence
+  and what the model does not know (`data/threat-model.json` is its JSON twin,
+  `/threat-map/` redirects).
 - `/sources/` + `/sources/<id>/`, `/tags/<t>/`, `/regions/<r>/`, `/sectors/<s>/`,
   `/trends/` (entries-per-ISO-week cohort dashboard), `/ops/` (run
   telemetry from `runs/**`, measured cost per fire from `retros/**`),
@@ -968,8 +1015,8 @@ entries, `data/briefbook.json` without the card HTML and the `guidance` lines) w
   `immediate_action`, entities, CVEs, `updated_at` + compact changelog —
   the notification-hook surface), `data/hunts.json` (the `/hunt/`
   backlog: the Detection and Triage lines of every entry changed in the
-  last 30 days, by priority), `data/threat-map.json` (the `/threat-map/`
-  rankings, same privacy rule), `data/search.json`,
+  last 30 days, by priority), `data/threat-model.json` (the `/threat-model/`
+  payload), `data/search.json`,
   `data/site.json`.
 - STIX 2.1 bundle endpoints under `/stix/` (`site/stix_model.py`, a pure
   derived layer compiled on every build): `bundle.json` (full corpus),

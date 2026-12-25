@@ -294,6 +294,26 @@ def test_publish_amend_without_poll():
         assert run["publish_checked_at"]
 
 
+def test_publish_confirms_the_way_the_deployment_says():
+    import compose_prompts as cp
+    saved = cp.deployment, rr._poll_main, rr._poll_site
+    polled = []
+    rr._poll_main = lambda rel, deadline, interval, main="main": polled.append(main) or landed
+    rr._poll_site = lambda site, *a: polled.append(site) or False
+    try:
+        for confirm, landed, status, want in (
+                ("none", False, "ok", []), ("main", True, "ok", ["trunk"]), ("main", False, "pending", ["trunk"]),
+                ("site", True, "main-only", ["trunk", "https://x.example/"])):
+            cp.deployment = lambda *a, c=confirm: {"site_url": "https://x.example/", "main_branch": "trunk", "confirm": c}
+            polled.clear()
+            with Sandbox() as sb:
+                rr.cmd_publish(type("A", (), {"run_id": RUN, "status": None, "note": None, "provisional": False,
+                                              "deadline_seconds": 1, "interval": 1}))
+                assert (sb.load()["publish_status"], polled) == (status, want), (confirm, landed)
+    finally:
+        cp.deployment, rr._poll_main, rr._poll_site = saved
+
+
 def test_backlog_open_rows():
     with Sandbox() as sb:
         (sb.root / "state" / "coverage_backlog.md").write_text(
@@ -443,6 +463,22 @@ def test_init_writes_a_skeleton_the_other_commands_fill():
         assert "## Verification & coverage notes" in text
         assert rr.main(["init", "2026-12-04T0355Z-intel", "--started", "03:55", "--window-hours", "1",
                         "--gap-hours", "1", "--model", "x", "--model-id", "y", "--force"]) == 2
+
+
+def test_init_takes_an_intel_window_from_the_last_sweep():
+    with Sandbox() as sb:
+        base = ["--model", "x", "--model-id", "y", "--prompt-version", "v9.9"]
+        first = sb.root / "runs" / "2026-12-07" / "2026-12-07T0356Z-intel.md"
+        first.parent.mkdir(parents=True, exist_ok=True)
+        first.write_text('---\nkind: intel\nstarted: "2026-12-07T03:56:00Z"\n---\n', encoding="utf-8")
+        run = "2026-12-10T0355Z-intel"
+        assert rr.main(["init", run, "--started", "2026-12-10T03:55:56Z", *base]) == 0
+        rec = cm.load_run_record(sb.root / "runs" / "2026-12-10" / f"{run}.md")
+        assert (rec["gap_hours"], rec["window_hours"]) == (72, 74), rec
+        # the record of this fire is no anchor for its own rebuild
+        assert rr.main(["init", run, "--started", "2026-12-10T03:55:56Z", *base, "--force"]) == 0
+        assert cm.load_run_record(sb.root / "runs" / "2026-12-10" / f"{run}.md")["gap_hours"] == 72
+        assert rr.main(["init", "2026-12-10T1406Z-audit", "--started", "2026-12-10T14:06:00Z", *base]) == 2
 
 
 def test_keys_writes_the_fires_own_keys_from_the_shape():

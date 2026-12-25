@@ -1,0 +1,304 @@
+--- a/tools/plan_sweep.py
++++ b/tools/plan_sweep.py
+@@ -54,6 +54,7 @@
+ from __future__ import annotations
+ 
+ import argparse
++import functools
+ import hashlib
+ import json
+ import re
+@@ -72,6 +73,7 @@
+ import content_model as cm  # noqa: E402
+ import run_summary  # noqa: E402
+ import revision_watch  # noqa: E402
++import cadence  # noqa: E402
+ import coverage_lookup  # noqa: E402
+ import threat_map  # noqa: E402
+ import threat_map_model  # noqa: E402
+@@ -991,7 +993,9 @@
+     out: dict = {}
+     if not base.is_dir():
+         return out
+-    since = now - timedelta(hours=hours)
++    # a pause does not count: after ten quiet days the last fires' reads are
++    # still what an undated sitemap is compared with
++    since = now - timedelta(days=cadence.stretch_days(hours / 24, now, root=base.parent))
+     for d in sorted(base.iterdir()):
+         m = _RUN_DIR_RE.match(d.name)
+         if not m or d.name == run_id or not (d / "probe.json").is_file():
+@@ -1053,6 +1057,24 @@
+ CATCH_UP_HOURS = 26   # a window over a day plus PD-7's two hours: the gap was longer than a day
+ 
+ 
++def sweep_window(run_id: str, now: datetime, window_hours: int, key: str) -> int:
++    """The hours a planner sweep (`press`, `threat_watch`, `euvd`) covers: the
++    fire's window, or back to the last fire whose own sweep of it read without
++    an error. The 2026-12-10 fire, 72 h after the last, met 503 on three press
++    queries and on the whole threat watch, and the next fire asked for one day."""
++    if not str(run_id).endswith("-intel"):
++        return window_hours
++
++    def ok(d: Path) -> bool:
++        try:
++            block = json.loads((d / "probe.json").read_text(encoding="utf-8")).get(key)
++        except (OSError, ValueError):
++            return False
++        return bool(block) and not (block.get("error") or block.get("errors"))
++    last = cadence.last_good(run_id, now, ok, root=ROOT)
++    return window_hours if last is None else max(window_hours, cadence.window(now, last)["window_hours"])
++
++
+ def take_rotation(ranked: list, size: int, recent: set, catch_up_window: float = 0) -> tuple:
+     """(taken, excluded_recent) from a domain's rotation candidates, oldest
+     sweep first. The candidates are the records the probe could not read
+@@ -1104,17 +1126,11 @@
+           probe: bool, exclude_recent: bool, revisions: bool = True) -> dict:
+     srcs = (json.loads((ROOT / "sources" / "sources.json").read_text(encoding="utf-8"))
+             .get("sources") or [])
+-    runs = cm.collect_runs()
++    runs = [r for r in cm.collect_runs() if r.get("run_id") != run_id]
+     rotation = {r["id"]: r for r in run_summary._rotation(srcs, runs, now)}
+     recent = set(run_summary._recent_attempts(runs, 2)["ids"]) if exclude_recent else set()
+     pool = [s for s in srcs if s.get("id") and s.get("status") in ("active", "candidate")]
+-    lookback = {}
+-    for s in pool:
+-        if s.get("tier") == "essential":
+-            lookback[s["id"]] = window_hours
+-        else:
+-            rot = rotation.get(s["id"]) or {}
+-            lookback[s["id"]] = max(window_hours, int(rot.get("lookback_hours") or 168))
++    lookback = run_summary.lookbacks(srcs, runs, now, window_hours)
+ 
+     probes: dict = {}
+     watch: dict = {}
+@@ -1133,11 +1149,12 @@
+     if probe:
+         # v4.46: the window's critical EUVD records, read once for S1.
+         eex = ThreadPoolExecutor(max_workers=4)
+-        euvd_job = eex.submit(euvd_window, now, window_hours)
+-        press_job = eex.submit(press_sweep, run_id, now, window_hours)
+-        neighbour_job = eex.submit(neighbour_sweep, run_id, now, window_hours)
++        euvd_job = eex.submit(euvd_window, now, sweep_window(run_id, now, window_hours, "euvd"))
++        press_hours = sweep_window(run_id, now, window_hours, "press")
++        press_job = eex.submit(press_sweep, run_id, now, press_hours)
++        neighbour_job = eex.submit(neighbour_sweep, run_id, now, press_hours)
+         if tmap:
+-            watch_job = eex.submit(threat_watch, run_id, now, window_hours,
++            watch_job = eex.submit(threat_watch, run_id, now, sweep_window(run_id, now, window_hours, "threat_watch"),
+                                    names=threat_watch_names(run_id, now, tmap=tmap))
+         else:
+             threats = {"names": [], "error": f"threat map not built ({map_state['error']})"}
+@@ -1245,8 +1262,12 @@
+     for d in DOMAINS:
+         ranked = sorted(rot_candidates[d], key=lambda s: (
+             (rotation.get(s["id"]) or {}).get("rotation_key") or "0000-00-00", s["id"]))
++        # tried less than a day's rest ago: it waits, so more fires a day do
++        # not mean more rotation reads
++        rested = [s["id"] for s in ranked if (rotation.get(s["id"]) or {}).get("due") is False]
++        plan[d]["rested"] = rested
+         plan[d]["rotation"], plan[d]["excluded_recent"] = take_rotation(
+-            [s["id"] for s in ranked], size, recent, window_hours if d == "S3" else 0)
++            [s["id"] for s in ranked if s["id"] not in rested], size, recent, window_hours if d == "S3" else 0)
+ 
+     euvd_memory = euvd_triaged(run_id, now) if euvd and not euvd.get("error") else {}
+     seen_cves = _seen_cves() if euvd and not euvd.get("error") else {}
+@@ -1261,6 +1282,12 @@
+     # (v4.72: the press sweep's headlines too, where a follow-up on a covered
+     # incident otherwise reads like a new one)
+     press_items = (press or {}).get("items") or [] if isinstance(press, dict) else []
++    shown = press_items + list(threats.get("items") or [])
++    if isinstance(press, dict):
++        shown += list((press.get("neighbours") or {}).get("items") or [])
++    if shown:
++        import fetch_source as fs
++        fs.news_remember(run_id, shown)
+     # v4.122: each mark says whether the entry cites the item's publisher and
+     # whether the item is dated after the entry's last update (cover_noter)
+     marking = bool(probes or press_items or threats.get("items"))
+@@ -1312,6 +1339,14 @@
+             extra = (extra + "\n" if extra else "") + revision_watch.render(watch, victim=True)
+         if d == "S3" and threats and not threats.get("error"):
+             extra = render_threat_watch(threats)
++        unread = [f"- {sid}: back to {probes[sid]['reaches_back_to']} of {lookback[sid]} h, "
++                  f"{by_id[sid].get('url')}" for sid in plan[d]["quiet"]
++                  if (probes.get(sid) or {}).get("reaches_back_to")]
++        if unread:
++            extra = (extra + "\n" if extra else "") + (
++                "## Quiet feeds that do not reach back over the window\nThe probe found no title for you in what "
++                "they hold, and nothing says what they published before it. Read the listing page where the "
++                "publisher matters here, else name the span in your gaps.\n" + "\n".join(unread) + "\n")
+         failed = failed_sweeps(d, run_id, threats=threats, press=press, watch=watch)
+         if failed:
+             extra = (extra + "\n" if extra else "") + failed
+@@ -1342,7 +1377,9 @@
+            "press": ({"error": press["error"]} if press.get("error") else
+                      {"items": len(press.get("items") or []), "hidden_seen": press.get("hidden_seen", 0),
+                       "older": press.get("older", 0), "errors": press.get("errors") or {},
+-                      "neighbours": len((press.get("neighbours") or {}).get("items") or [])} if press else None),
++                      "neighbours": len((press.get("neighbours") or {}).get("items") or []),
++                      "days": press.get("days"), "unshown": press.get("unshown", 0),
++                      "unshown_home": press.get("unshown_home", 0)} if press else None),
+            "threat_watch": ({"error": threats["error"], "names": threats.get("names")} if threats.get("error") else
+                             {"names": threats.get("names"), "unsearched": threats.get("unsearched") or [],
+                              "why": threats.get("why"), "items": len(threats.get("items") or []),
+@@ -1352,7 +1389,8 @@
+            "revisions": ({"error": watch["error"]} if watch.get("error") else
+                          {"pages": watch.get("pages", 0), "changed": len(watch.get("changed") or []),
+                           "seeded": len(watch.get("seeded") or []),
+-                          "unreadable": len(watch.get("unreadable") or [])} if watch else None)}
++                          "unreadable": len(watch.get("unreadable") or []),
++                          "rested": watch.get("rested", 0)} if watch else None)}
+     (out_dir / "probe.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n",
+                                         encoding="utf-8")
+     return doc
+@@ -1435,9 +1473,12 @@
+     if region not in NEIGHBOUR_SWEEP:
+         return {}
+     import fetch_source as fs
+-    search = search or fs.news_search
++    # the build records the lines the slice prints: recorded here, a headline
++    # cut by the cap would be hidden from the next fire, unseen by any agent
++    search = search or functools.partial(fs.news_search, remember=False)
+     resolve = resolve or fs.resolve_items
+-    days = max(1, min(PRESS_AUDIT_MAX_DAYS, -(-int(window_hours) // 24)))
++    days = max(1, -(-int(window_hours) // 24))
++    days = min(PRESS_AUDIT_MAX_DAYS, days) if str(run_id).endswith("-audit") else days
+     memory = {"memory_hours": int(window_hours) + 1} if str(run_id).endswith("-audit") else {}
+     since = now - timedelta(hours=window_hours + 1)
+     items: list = []
+@@ -1527,10 +1568,13 @@
+     if region not in PRESS_SWEEP:
+         return {}
+     import fetch_source as fs
+-    search = search or fs.news_search
++    # the build records the lines the slice prints: recorded here, a headline
++    # cut by the cap would be hidden from the next fire, unseen by any agent
++    search = search or functools.partial(fs.news_search, remember=False)
+     resolve = resolve or fs.resolve_items
+     country, queries, home_hosts = PRESS_SWEEP[region]
+-    days = max(1, min(PRESS_AUDIT_MAX_DAYS, -(-int(window_hours) // 24)))
++    days = max(1, -(-int(window_hours) // 24))
++    days = min(PRESS_AUDIT_MAX_DAYS, days) if str(run_id).endswith("-audit") else days
+     memory = {"memory_hours": int(window_hours) + 1} if audit else {}
+     since = now - timedelta(hours=window_hours + 1)
+     items: list = []
+@@ -1600,14 +1644,21 @@
+     for it in items:
+         it["_sec"] = bool(_SECURITY_TITLE_RE.search(it["title"]))
+     items.sort(key=lambda i: (i["_home"], i["_home"] or i["_sec"], i["_when"] or now), reverse=True)
+-    items = items[:PRESS_MAX_ITEMS]
++    # every home headline with a security word shows, whatever the cap: over a
++    # gap the home press alone fills it
++    must = [i for i in items if i["_home"] and i["_sec"]]
++    rest = [i for i in items if not (i["_home"] and i["_sec"])]
++    shown = {id(i) for i in must + rest[:max(0, PRESS_MAX_ITEMS - len(must))]}
++    unshown = [i for i in items if id(i) not in shown]
++    items = [i for i in items if id(i) in shown]
+     if items:
+         try:
+             resolve(items, 90.0)
+         except Exception:  # noqa: BLE001
+             pass
+     return {"country": country, "langs": list(queries), "days": days, "items": items,
+-            "hidden_seen": hidden, "older": old, "errors": errors}
++            "hidden_seen": hidden, "older": old, "errors": errors, "unshown": len(unshown),
++            "unshown_home": sum(1 for i in unshown if i["_home"])}
+ 
+ 
+ def render_press(doc: dict) -> str:
+@@ -1692,9 +1743,12 @@
+     names = [p["name"] for p in picked]
+     why = {p["name"]: p["why"] for p in picked if p.get("why")}
+     import fetch_source as fs
+-    search = search or fs.news_search
++    # the build records the lines the slice prints: recorded here, a headline
++    # cut by the cap would be hidden from the next fire, unseen by any agent
++    search = search or functools.partial(fs.news_search, remember=False)
+     resolve = resolve or fs.resolve_items
+-    days = max(1, min(PRESS_AUDIT_MAX_DAYS, -(-int(window_hours) // 24)))
++    days = max(1, -(-int(window_hours) // 24))
++    days = min(PRESS_AUDIT_MAX_DAYS, days) if str(run_id).endswith("-audit") else days
+     audit = str(run_id).endswith("-audit")
+     memory = {"memory_hours": int(window_hours) + 1} if audit else {}
+     start = now - timedelta(hours=window_hours + 1)
+@@ -2189,8 +2243,6 @@
+     if args.attempted:
+         print("[" + ", ".join(attempted(args.run_id, args.attempted)) + "]")
+         return 0
+-    if args.window_hours is None:
+-        ap.error("--window-hours is required")
+     m = re.match(r"^(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})Z-", args.run_id)
+     if args.now:
+         now = datetime.strptime(args.now, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+@@ -2199,6 +2251,10 @@
+                                 ).replace(tzinfo=timezone.utc)
+     else:
+         now = datetime.now(timezone.utc)
++    if args.window_hours is None:
++        if not args.run_id.endswith("-intel"):
++            ap.error("--window-hours is required for an audit")
++        args.window_hours = cadence.window(now, cadence.last_sweep(now, root=ROOT))["window_hours"]
+     doc = build(args.run_id, args.window_hours, now, args.size, args.workers,
+                 not args.no_probe, args.exclude_recent, not args.no_revisions)
+     print_plan(doc)
+--- a/tools/test_plan_sweep.py
++++ b/tools/test_plan_sweep.py
+@@ -758,11 +758,11 @@
+     marked = ps.render_press(doc)
+     assert "Roche offenbar von Cyberattacke getroffen" in marked and \
+         "[covered? roche → 2026-12-03/roche-intrusion]" in marked, marked
+-    # v4.87: an intel fire catching up after a long gap gets the sweep too, over up to seven days
++    # an intel fire catching up after a long gap asks for all of it (an audit stops at seven days)
+     calls.clear()
+     assert ps.press_sweep("2026-11-29T1307Z-intel", now, 170, region="switzerland", search=search,
+                           resolve=resolve) != {}
+-    assert calls and all(c[1] == 7 for c in calls), calls
++    assert calls and all(c[1] == 8 for c in calls), calls
+     # v4.82: an audit gets the sweep over up to seven days, without what the
+     # intel fires of its window listed
+     audit_calls = []
+@@ -1040,6 +1040,43 @@
+     assert len(ps.take_rotation(ranked, 10, set(), 0)[0]) == 10
+ 
+ 
++def test_a_sweep_that_failed_is_owed_by_the_next_fire():
++    # 2026-12-10, 72 h after the last fire: 503 on three press queries and on
++    # the threat watch. The next fire asked for one day, so two were never searched
++    import json
++    import tempfile
++    root, saved = Path(tempfile.mkdtemp()), ps.ROOT
++    for run, doc in (("2026-12-07T0356Z-intel", {"press": {"items": 9}, "threat_watch": {"items": 2}}),
++                     ("2026-12-10T0355Z-intel", {"press": {"items": 9, "errors": {"de": "503"}},
++                                                 "threat_watch": {"error": "503"}, "euvd": {"critical": 3}})):
++        (root / "work" / run).mkdir(parents=True)
++        (root / "work" / run / "probe.json").write_text(json.dumps(doc), encoding="utf-8")
++    ps.ROOT = root
++    now = datetime(2026, 12, 11, 3, 55, tzinfo=timezone.utc)
++    try:
++        got = [ps.sweep_window(r, now, 26, k) for r, k in (
++            ("2026-12-11T0355Z-intel", "press"), ("2026-12-11T0355Z-intel", "threat_watch"),
++            ("2026-12-11T0355Z-intel", "euvd"), ("2026-12-11T1406Z-audit", "press"))]
++        assert got == [98, 98, 26, 26], got
++    finally:
++        ps.ROOT = saved
++
++
++def test_the_press_cap_never_cuts_a_home_security_headline():
++    now = datetime(2026, 12, 10, 3, 55, tzinfo=timezone.utc)
++
++    def search(query, langs, days, count, country, run_id):
++        if langs != "de" or " OR " not in query:
++            return {"items": []}
++        return {"items": [{"title": f"Cyberangriff Gemeinde {n}", "publisher": "P", "publisher_site": "https://www.nau.ch",
++                           "published": "Wed, 09 Dec 2026 10:00:00 GMT", "lang": "de"} for n in range(60)]
++                + [{"title": f"Story {n}", "publisher": "P", "publisher_site": "https://example.com",
++                    "published": "Wed, 09 Dec 2026 10:00:00 GMT", "lang": "de"} for n in range(5)]}
++    doc = ps.press_sweep("2026-12-10T0355Z-intel", now, 74, region="switzerland", search=search,
++                         resolve=lambda items, budget: None)
++    assert len(doc["items"]) == 60 and doc["unshown"] == 5 and doc["unshown_home"] == 0, doc["unshown"]
++
++
+ def test_threat_watch_lines():
+     # v4.114: one English query, a line only where the title names a watched name
+     names = ["GT13", "ARTEX", "Coruna"]

@@ -82,6 +82,176 @@ class Repo:
         shutil.rmtree(self.tmp, ignore_errors=True)
 
 
+def test_another_main_branch_is_synced_and_never_pushed_from():
+    r = Repo()
+    saved = pr._deployment
+    try:
+        pr._deployment = lambda root: {"site_url": "", "main_branch": "trunk", "confirm": "none"}
+        git(r.root, "push", "-q", "origin", "main:trunk")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 0
+        assert "push: sync merged" in buf.getvalue(), buf.getvalue()
+        git(r.root, "checkout", "-q", "-b", "trunk")
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert r.push() == 2, "a push from the main branch"
+    finally:
+        pr._deployment = saved
+        r.close()
+
+
+def test_the_default_branch_of_the_remote_is_refused_without_any_setting():
+    """Known from the checkout or, when that does not record it, from the remote."""
+    for recorded in (True, False):
+        r = Repo()
+        try:
+            git(r.root, "push", "-q", "origin", "main:trunk")
+            git(r.remote, "symbolic-ref", "HEAD", "refs/heads/trunk")
+            git(r.root, "fetch", "-q", "origin")
+            subprocess.run(["git", "remote", "set-head", "origin", *(["trunk"] if recorded else ["--delete"])],
+                           cwd=r.root, capture_output=True, env=ENV)
+            before = git(r.root, "rev-parse", "origin/trunk")
+            git(r.root, "checkout", "-q", "-b", "trunk")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                assert r.push() == 2, recorded
+                assert pr.main([RUN, "live", "--root", str(r.root)]) == 2, recorded
+            assert "feature branch" in buf.getvalue(), buf.getvalue()
+            assert git(r.root, "rev-parse", "HEAD") == before == git(r.remote, "rev-parse", "trunk")
+            git(r.root, "checkout", "-q", "claude/test-branch")
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert r.push() == 0, "a feature branch still goes through"
+            assert git(r.remote, "rev-parse", "trunk") == before
+        finally:
+            r.close()
+
+
+def test_each_confirm_mode_pushes_the_same_and_only_none_skips_the_wait():
+    """`site` and `main` push byte for byte what a repository without the
+    setting pushes, `none` leaves out only the wait for an earlier merge."""
+    saved = pr._deployment, pr.await_merge
+    got = {}
+    try:
+        for mode in ("default", "site", "main", "none"):
+            r = Repo()
+            waits = []
+            pr.await_merge = lambda root, branch, **kw: waits.append(branch) or ""
+            pr._deployment = saved[0] if mode == "default" else (
+                lambda root, m=mode: {"site_url": "https://x.example/", "main_branch": "main", "confirm": m})
+            # another fire's merge, so the sync writes a merge commit
+            other = r.tmp / "other"
+            subprocess.run(["git", "clone", "-q", str(r.remote), str(other)], check=True, env=ENV)
+            (other / "f").write_text("x\n", encoding="utf-8")
+            git(other, "add", "f")
+            git(other, "commit", "-qm", "other")
+            git(other, "push", "-q", "origin", "main")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                assert r.push() == 0, buf.getvalue()
+            head = git(r.root, "rev-parse", "--short", "HEAD").strip()
+            got[mode] = (buf.getvalue().replace(head, "HEAD"),
+                         git(r.root, "log", "--format=%s", "--first-parent"),
+                         git(r.remote, "ls-tree", "-r", "claude/test-branch"), waits)
+            r.close()
+        assert got["site"] == got["default"] and got["main"] == got["default"], got
+        assert got["default"][3] == ["claude/test-branch"] and got["none"][3] == [], got
+        assert got["none"][:3] == got["default"][:3], got
+        assert "sync: merge origin/main into claude/test-branch before publish" in got["default"][1], got
+    finally:
+        pr._deployment, pr.await_merge = saved
+
+
+def test_a_key_of_the_container_in_the_diff_stops_the_push():
+    r = Repo()
+    key, other = "jina_" + "a1b2c3d4" * 5, "tok_" + "z9y8x7w6" * 3
+    names = {"JINA_API_KEYS": f"short, {key}", "SOME_SERVICE_TOKEN": other, "SHORT_KEY": "abc",
+             "PATH_KEY": str(r.root / "msg.txt"), "PLAIN_VAR": "plain-value-of-some-length"}
+    saved = {k: os.environ.get(k) for k in names}
+    os.environ.update(names)
+    try:
+        log = r.root / "work" / RUN / "gate.log"
+        log.write_text(f"x\nplain-value-of-some-length abc {r.root}/msg.txt\nurl?key={key}&n=1\n", encoding="utf-8")
+        (r.root / "work" / RUN / "raw.bin").write_bytes(b"\x00\xff" + other.encode() + b"\x00")
+        before = git(r.root, "rev-parse", "HEAD")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 1
+        out = buf.getvalue()
+        assert f"JINA_API_KEYS in work/{RUN}/gate.log" in out, out
+        assert f"SOME_SERVICE_TOKEN in work/{RUN}/raw.bin" in out, out
+        assert key not in out and other not in out and "SHORT_KEY" not in out and "PATH_KEY" not in out, out
+        assert git(r.root, "rev-parse", "HEAD") == before, "nothing committed"
+        log.write_text("clean\n", encoding="utf-8")
+        (r.root / "work" / RUN / "raw.bin").unlink()
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert r.push() == 0, "taken out, the push goes through"
+        # a commit that removes a leaked key is what an operator wants to push
+        (r.root / "old").write_text(key + "\n", encoding="utf-8")
+        git(r.root, "add", "old")
+        git(r.root, "commit", "-qm", "leak")
+        git(r.root, "rm", "-q", "old")
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert r.push() == 0
+    finally:
+        for k, v in saved.items():
+            os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        r.close()
+
+
+def test_a_key_in_a_file_name_is_never_printed():
+    r = Repo()
+    key, other = "jina_" + "a1b2c3d4" * 5, "pat_" + "z9y8x7w6" * 3
+    names = {"JINA_API_KEYS": f"{key[:30]},{key}", "GH_PAT": f'"{other}"'}
+    saved = {k: os.environ.get(k) for k in names}
+    os.environ.update(names)
+    try:
+        (r.root / "work" / RUN / f"page-{key}.html").write_text("x\n", encoding="utf-8")
+        (r.root / "work" / RUN / "raw.txt").write_text(f"v={other}\n", encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            assert r.push() == 1
+        out = buf.getvalue()
+        assert f"JINA_API_KEYS in work/{RUN}/page-***.html" in out, out
+        assert f"GH_PAT in work/{RUN}/raw.txt" in out, "a quoted value and a short variable name"
+        assert key[:30] not in out and key[30:] not in out and other not in out, out
+        assert pr.mask_keys(f"error: open({key})") == "error: open(***)"
+    finally:
+        for k, v in saved.items():
+            os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        r.close()
+
+
+def test_key_variable_names():
+    for name in ("JINA_API_KEYS", "GH_PAT", "DB_PASS", "TOKEN", "OPENAI_APIKEY", "SERVICE_CREDENTIALS", "X_PASSWORD"):
+        assert pr.KEY_VAR_RE.search(name), name
+    for name in ("SSH_ASKPASS", "PATH", "MAX_TOKENS_PER_CALL", "MONKEY", "GIT_COMPAT"):
+        assert not pr.KEY_VAR_RE.search(name), name
+
+
+def test_platform_files_are_named_and_threat_model_records_are_staged():
+    r = Repo()
+    try:
+        for p in ("threat-model/events/EVT-2027-x.md", "state/threat_model.json", "tools/new_tool.py", "docs/x.md"):
+            (r.root / p).parent.mkdir(parents=True, exist_ok=True)
+            (r.root / p).write_text("x\n", encoding="utf-8")
+        git(r.root, "add", "tools/new_tool.py", "docs/x.md")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 0
+        files = git(r.root, "ls-tree", "-r", "--name-only", "HEAD")
+        assert "threat-model/events/EVT-2027-x.md" in files and "state/threat_model.json" in files, files
+        # the stub tools of Repo() are untracked, so only the staged one is in the commit
+        assert "platform files in this commit: tools/new_tool.py\n" in buf.getvalue(), buf.getvalue()
+        assert "\n- platform files: tools/x.py, site/y.py\n" in pr.commit_message(RUN, {}, {}, ["tools/x.py", "site/y.py"])
+        assert "platform" not in pr.commit_message(RUN, {}, {}, [])
+        with contextlib.redirect_stdout(io.StringIO()) as b2:
+            (r.root / "work" / RUN / "n.txt").write_text("n\n", encoding="utf-8")
+            assert r.push() == 0
+        assert "platform files" not in b2.getvalue(), b2.getvalue()
+    finally:
+        r.close()
+
+
 def test_gate_failure_commits_nothing():
     r = Repo(gate=1)
     try:
@@ -277,6 +447,8 @@ def test_a_second_push_waits_for_the_first_merge():
         slept = []
 
         def merge_runs(s):          # the merge run deletes the branch while the push waits
+            if s != pr.MERGE_STEP:  # on a busy machine subprocess polls a child with time.sleep too
+                return
             slept.append(s)
             subprocess.run(["git", "--git-dir", str(r.remote), "update-ref", "-d", "refs/heads/claude/test-branch"],
                            check=True)
@@ -293,6 +465,7 @@ def test_a_second_push_waits_for_the_first_merge():
         pr.time.sleep = lambda s: None
         assert "pushing on it" in pr.await_merge(r.root, "claude/test-branch", bound=30, step=15)
     finally:
+        pr.time.sleep = lambda s: None
         r.close()
 
 

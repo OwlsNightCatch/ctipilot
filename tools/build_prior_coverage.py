@@ -67,6 +67,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "site"))
+sys.path.insert(0, str(ROOT / "tools"))
+import cadence  # noqa: E402
 import content_model as cm  # noqa: E402
 
 
@@ -183,10 +185,15 @@ def main() -> int:
     out_dir = Path(args.out_dir) if args.out_dir else ROOT / "work" / args.run_id
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    records = build_records(args.window_days, today)
+    # Cadence: what was in the window at the last sweep still is. After a pause
+    # of N days a fixed 14 days would hold 14 - N days of coverage, and a story
+    # the last fire knew by name would read as NO MATCH.
+    now = cadence.run_time(args.run_id) or datetime.strptime(today, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+    window_days = cadence.stretch_days(args.window_days, now, root=ROOT)
+    records = build_records(window_days, today)
     full = {
         "run_id": args.run_id,
-        "window_days": args.window_days,
+        "window_days": window_days,
         "today": today,
         "record_count": len(records),
         "records": records,
@@ -194,7 +201,7 @@ def main() -> int:
     }
     keys = {
         "run_id": args.run_id,
-        "window_days": args.window_days,
+        "window_days": window_days,
         "today": today,
         "record_count": len(records),
         "records": [{k: r[k] for k in _KEYS_FIELDS} for r in records],
@@ -208,7 +215,7 @@ def main() -> int:
     est = p_full.stat().st_size // 4
     print(f"prior_coverage: {len(records)} records "
           f"({p_full.stat().st_size} B full ≈ {est} tokens, {p_keys.stat().st_size} B keys) "
-          f"window={args.window_days}d today={today}. This is the lookup tools' index: "
+          f"window={window_days}d today={today}. This is the lookup tools' index: "
           f"never Read it, read `coverage_lookup.py brief` and query with `check` / `entity`")
     return 0
 

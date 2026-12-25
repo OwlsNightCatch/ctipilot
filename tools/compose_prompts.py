@@ -91,11 +91,12 @@ KNOWN_TOP_KEYS = {"profile_version", "organization", "watchlist", "scope_exclusi
                   "national_certs", "policy_watch", "deployment"}
 SCOPE_RULE_KEYS = {"id", "name", "match", "effect", "reason", "added", "review_by"}
 SURFACE_KEYS = {
-    "": {"reviewed", "publish", "components", "suppliers", "services"},
+    "": {"reviewed", "components", "suppliers", "services"},
     "components": {"name", "vendor", "class", "exposure", "criticality", "notes"},
     "suppliers": {"name", "relationship", "criticality", "notes"},
     "services": {"name", "criticality", "depends_on", "notes"},
 }
+SURFACE_LEGACY_KEYS = {"publish"}  # ignored like the legacy `tlp` key: nothing configured is withheld
 
 # When a scope rule never applies. One wording for the prompt blocks and for
 # tools/scope_rules.py. The tool can check the first one, the agent the rest.
@@ -109,10 +110,8 @@ SCOPE_SAFEGUARDS = (
     "A published entry would otherwise say something false (exploitation status, fix, affected "
     "versions). Update that entry.",
 )
-# The site renders prompts/cti-run.md under /about/. While
-# `attack_surface.publish` is false, it leaves out what stands between these.
-SURFACE_PRIVATE_BEGIN = "<!-- ATTACK-SURFACE:PRIVATE:BEGIN -->"
-SURFACE_PRIVATE_END = "<!-- ATTACK-SURFACE:PRIVATE:END -->"
+# How a fire confirms that it is published (`deployment.confirm`).
+CONFIRM_MODES = ("site", "main", "none")
 CATEGORY_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,15}$")
 
 
@@ -480,9 +479,6 @@ def validate_attack_surface(raw: Any, classes: set[str] | None = None) -> dict[s
                            for x in deps if str(x).strip()],
             "notes": text(r, "notes"),
         })
-    publish = str(raw.get("publish", "false")).strip().lower()
-    if publish not in ("true", "false"):
-        raise ProfileError(f"attack_surface.publish {publish!r} must be true or false")
     if text(raw, "reviewed"):
         reviewed = _iso_date(raw, "reviewed", "attack_surface").isoformat()
     elif components or suppliers or services:
@@ -490,7 +486,7 @@ def validate_attack_surface(raw: Any, classes: set[str] | None = None) -> dict[s
                            "checked this block")
     else:
         reviewed = ""
-    return {"reviewed": reviewed, "publish": publish == "true", "components": components,
+    return {"reviewed": reviewed, "components": components,
             "suppliers": suppliers, "services": services}
 
 
@@ -513,7 +509,7 @@ def profile_warnings(parsed: dict[str, Any], today: date | None = None) -> list[
     surface = parsed.get("attack_surface") or {}
     rows = [(f"scope_exclusions[{i}]", r, SCOPE_RULE_KEYS)
             for i, r in enumerate(parsed.get("scope_exclusions") or [])]
-    rows.append(("attack_surface", surface, SURFACE_KEYS[""]))
+    rows.append(("attack_surface", surface, SURFACE_KEYS[""] | SURFACE_LEGACY_KEYS))
     for key in ("components", "suppliers", "services"):
         rows += [(f"attack_surface.{key}[{i}]", r, SURFACE_KEYS[key])
                  for i, r in enumerate(surface.get(key) or [])]
@@ -573,6 +569,22 @@ def validate_profile(profile: dict[str, Any],
     if regions and norm_org["home_region"] not in regions:
         raise ProfileError(
             f"organization.home_region {norm_org['home_region']!r} is not a taxonomy regions value")
+
+    # press — optional: the local press editions tools/plan_sweep.py searches.
+    # Empty values follow home_region.
+    press = org.get("press")
+    press = {} if press is None else press
+    if not isinstance(press, dict) or set(press) - {"country", "languages"}:
+        raise ProfileError("organization.press: a mapping that takes country and languages only")
+    country, languages = press.get("country", ""), press.get("languages", [])
+    country = "" if country is None else country
+    if not isinstance(country, str) or not re.fullmatch(r"(?:[A-Za-z]{2})?", country.strip()):
+        raise ProfileError(f"organization.press.country {country!r} must be a quoted two-letter code (\"NL\") or empty")
+    if not isinstance(languages, list) or any(
+            not isinstance(x, str) or not re.fullmatch(r"[A-Za-z]{2}", x.strip()) for x in languages):
+        raise ProfileError(f"organization.press.languages {languages!r} must be a block list of two-letter codes, "
+                           "one line each (- \"de\"), or []")
+    norm_org["press"] = {"country": country.strip().upper(), "languages": [x.strip().lower() for x in languages]}
 
     wl = profile.get("watchlist")
     if not isinstance(wl, dict):
@@ -742,6 +754,14 @@ def validate_profile(profile: dict[str, Any],
     site_url = str(dep.get("site_url") or "").strip()
     if site_url and not re.match(r"^https?://\S+$", site_url):
         raise ProfileError(f"deployment.site_url {site_url!r} must be an http(s) URL or empty")
+    main_branch = str(dep.get("main_branch") or "main").strip()
+    if not re.match(r"^(?!claude/)[A-Za-z0-9][A-Za-z0-9._/-]*$", main_branch):
+        raise ProfileError(f"deployment.main_branch {main_branch!r} is no branch name, or a claude/ branch")
+    confirm = str(dep.get("confirm") or ("site" if site_url else "main")).strip()
+    if confirm not in CONFIRM_MODES:
+        raise ProfileError(f"deployment.confirm {confirm!r} is none of {', '.join(CONFIRM_MODES)}")
+    if confirm == "site" and not site_url:
+        raise ProfileError("deployment.confirm \"site\" needs deployment.site_url")
 
     # national_certs / policy_watch — REQUIRED lists of strings; there is no
     # in-code default. An explicit [] disables the feature.
@@ -785,6 +805,8 @@ def validate_profile(profile: dict[str, Any],
         },
         "deployment": {
             "site_url": site_url,
+            "main_branch": main_branch,
+            "confirm": confirm,
         },
         "national_certs": national_certs,
         "policy_watch": policy_watch,
@@ -793,6 +815,16 @@ def validate_profile(profile: dict[str, Any],
 
 def load_profile(path: Path = CONFIG_PATH) -> dict[str, Any]:
     return validate_profile(_parse_config(path))
+
+
+def deployment(path: Path = CONFIG_PATH) -> dict[str, str]:
+    """site_url, main_branch and confirm for the publishing tools. A profile
+    that cannot be read gives the defaults: `--check` reports it, and it must
+    not stop a fire from publishing its run record."""
+    try:
+        return load_profile(path)["deployment"]
+    except (ProfileError, OSError):
+        return {"site_url": "", "main_branch": "main", "confirm": "main"}
 
 
 def _parse_config(path: Path) -> dict[str, Any]:
@@ -1062,24 +1094,17 @@ def _render_org_data(profile: dict[str, Any], ratings: bool = True) -> str:
                 + " — there is NO TLP / public-private gate: everything the agents can read, "
                   "including every file under intel/, is fair game to process into entries and "
                   "reports; nothing is withheld or downgraded on the basis of a TLP marking.")
+    if dep["main_branch"] != "main":
+        dep_line += (f"\n\n**Main branch:** `{dep['main_branch']}`. Read it for `main` in every git "
+                     "command of these instructions.")
     lines: list[str] = [GENERATED_NOTE, head, "",
                         f"**Constituency:** {_flow(org['description'])}", "",
                         dep_line, ""]
-    surface = profile["attack_surface"]
-    private = not surface["publish"] and any(
-        surface[k] for k in ("components", "suppliers", "services"))
-    if private:
-        lines += [SURFACE_PRIVATE_BEGIN,
-                  "**Private attack surface:** the tables and lines up to the end marker describe "
-                  "what the organization runs. Never repeat that it runs one of them in an entry, "
-                  "a run record or a retro.", ""]
     lines.extend(_render_products(wl["products"]))
     lines.append("")
     lines.extend(_render_suppliers(wl["suppliers"]))
     lines.append("")
-    lines.extend(_render_surface(surface))
-    if private:
-        lines += [SURFACE_PRIVATE_END, ""]
+    lines.extend(_render_surface(profile["attack_surface"]))
     lines.extend(_render_interests(wl["interests"]))
     lines.append("")
     lines.extend(_render_scope(profile["scope_exclusions"]))
@@ -1441,6 +1466,20 @@ deployment:
 """
 
 
+def commented_examples(text: str) -> dict[str, object]:
+    """The example blocks in the profile's comments, parsed as an operator
+    would uncomment them: block name -> parsed value."""
+    out: dict[str, object] = {}
+    for m in re.finditer(r"^( *)# (press|attack_surface|scope_exclusions|vulnerability_triage):\n"
+                         r"((?:\1#   [^`\n].*\n)+)", text, re.M):
+        body = "".join(ln[len(m[1]) + 2:] for ln in m[3].splitlines(keepends=True))
+        out[m[2]] = parse_yaml_subset(f"{m[2]}:\n{body}", source=f"<example {m[2]}>")[m[2]]
+    for m in re.finditer(r"^# (products|suppliers|interests):.*\n(?:#(?!   - ).*\n)*((?:#   (?:- |  ).*\n)+)", text, re.M):
+        body = "".join(ln[2:] for ln in m[2].splitlines(keepends=True))
+        out[m[1]] = parse_yaml_subset(f"{m[1]}:\n{body}", source=f"<example {m[1]}>")[m[1]]
+    return out
+
+
 def selftest() -> int:
     failures: list[str] = []
 
@@ -1469,8 +1508,9 @@ def selftest() -> int:
     profile = validate_profile(parsed, tax)
     check(profile["vulnerability_triage"]["default_category"] == "P2", "triage default")
     import copy as _copy
-    check(profile["deployment"] == {"site_url": "https://test.example/"},
-          "deployment.site_url taken from the config (no default)")
+    check(profile["deployment"] == {"site_url": "https://test.example/", "main_branch": "main",
+                                    "confirm": "site"},
+          "deployment.site_url taken from the config, branch and confirmation at their defaults")
     dep_missing = _copy.deepcopy(parsed)
     del dep_missing["deployment"]
     try:
@@ -1482,6 +1522,59 @@ def selftest() -> int:
     dep_variant["deployment"] = {"site_url": ""}
     dp = validate_profile(dep_variant, tax)
     check(dp["deployment"]["site_url"] == "", "empty site_url accepted (site polling disabled)")
+    check(dp["deployment"]["confirm"] == "main", "no site_url: main confirms")
+    dep_variant["deployment"] = {"site_url": "", "main_branch": "trunk", "confirm": "none"}
+    dp = validate_profile(dep_variant, tax)
+    check("**Main branch:** `trunk`" in render_blocks(dp)["org-data"], "another main branch reaches the prompt")
+    check("**Main branch:**" not in render_blocks(profile)["org-data"], "main adds no line")
+    check(profile["organization"]["press"] == {"country": "", "languages": []}, "no press block: both empty")
+    # Every example in the profile's comments is accepted as it is written. A
+    # fork may have deleted its comments, so only this repository expects all.
+    examples = commented_examples(CONFIG_PATH.read_text(encoding="utf-8"))
+    if not (ROOT / "config" / "instance.yaml").is_file():
+        check(sorted(examples) == ["attack_surface", "interests", "press", "products", "scope_exclusions",
+                                   "suppliers", "vulnerability_triage"], f"profile examples found: {sorted(examples)}")
+    else:
+        print("  skip: every profile example is there (config/instance.yaml exists, a fork may have deleted its comments)")
+    for name, value in examples.items():
+        variant = _copy.deepcopy(parsed)
+        if name == "press":
+            variant["organization"]["press"] = value
+        elif name in ("products", "suppliers", "interests"):
+            variant["watchlist"][name] = value
+        else:
+            variant[name] = value
+        if name == "attack_surface":
+            variant["watchlist"].update(products=[], suppliers=[])
+        try:
+            validate_profile(variant, tax)
+            check(bool(value), f"profile example `{name}` is accepted as written")
+        except ProfileError as exc:
+            check(False, f"profile example `{name}`: {exc}")
+    press_variant = _copy.deepcopy(parsed)
+    for good, want in ((None, {"country": "", "languages": []}), ({"country": "", "languages": []}, {"country": "", "languages": []}),
+                       ({"country": "NL"}, {"country": "NL", "languages": []}),
+                       ({"country": "ch", "languages": ["de", "fr"]}, {"country": "CH", "languages": ["de", "fr"]})):
+        press_variant["organization"]["press"] = good
+        pv = validate_profile(press_variant, tax)
+        check(pv["organization"]["press"] == want and render_blocks(pv) == render_blocks(profile),
+              f"press {good}: accepted, no prompt block changes")
+    for bad in ("NL", {"country": "NLD"}, {"country": False}, {"languages": "nl"}, {"languages": ["dutch"]},
+                {"languages": [False]}, {"country": "NL", "langs": ["nl"]}):
+        press_variant["organization"]["press"] = bad
+        try:
+            validate_profile(press_variant, tax)
+            check(False, f"press rejected: {bad}")
+        except ProfileError:
+            check(True, f"press rejected: {bad}")
+    for bad in ({"site_url": "", "confirm": "site"}, {"site_url": "", "confirm": "yes"},
+                {"site_url": "", "main_branch": "claude/x"}):
+        dep_variant["deployment"] = bad
+        try:
+            validate_profile(dep_variant, tax)
+            check(False, f"rejected: {bad}")
+        except ProfileError:
+            check(True, f"rejected: {bad}")
     dep_bad = _copy.deepcopy(parsed)
     dep_bad["deployment"] = {"visibility": "public"}
     try:
@@ -1623,12 +1716,12 @@ def selftest() -> int:
         return doc
 
     check(profile["scope_exclusions"] == []
-          and profile["attack_surface"] == {"reviewed": "", "publish": False, "components": [],
+          and profile["attack_surface"] == {"reviewed": "", "components": [],
                                             "suppliers": [], "services": []},
           "absent scope_exclusions and attack_surface mean empty")
     empty = _copy.deepcopy(parsed)
     empty["scope_exclusions"] = []
-    empty["attack_surface"] = {"reviewed": "", "publish": "false", "components": [],
+    empty["attack_surface"] = {"reviewed": "", "components": [],
                                "suppliers": [], "services": []}
     check(render_blocks(validate_profile(empty, tax)) == blocks_a,
           "empty blocks render byte-identical to absent ones")
@@ -1664,7 +1757,7 @@ def selftest() -> int:
         rejected(lambda d, t=term: d.update(rule_doc(match=[t])), "What runs here wins",
                  f"excluding {term!r} conflicts with the watchlist")
 
-    SURFACE = {"reviewed": "2026-01-10", "publish": "false",
+    SURFACE = {"reviewed": "2026-01-10",
                "components": [{"class": "network-edge", "exposure": "internet-facing",
                                "criticality": "high"},
                               {"class": "virtualization", "name": "Example Hypervisor",
@@ -1687,21 +1780,20 @@ def selftest() -> int:
           and sp["attack_surface"]["services"][0]["depends_on"] == ["web-cms", "identity"],
           "named components and suppliers fill the watchlist")
     sb = render_blocks(sp)
-    inner = sb["org-data"].split(SURFACE_PRIVATE_BEGIN)[1].split(SURFACE_PRIVATE_END)[0]
-    outer = sb["org-data"].replace(inner, "")
-    check(all(v in inner and v not in outer for v in
-              ("Example Hypervisor", "Example Hosting AG", "network-edge", "citizen portal")),
-          "an unpublished surface renders between the private markers only")
-    check(SURFACE_PRIVATE_BEGIN not in render_blocks(
-              validate_profile(surface_doc(publish="true"), tax, CLASSES))["org-data"],
-          "a published surface renders without the markers")
+    check(all(v in sb["org-data"] for v in
+              ("Example Hypervisor", "Example Hosting AG", "network-edge", "citizen portal"))
+          and "PRIVATE" not in sb["org-data"],
+          "a filled surface renders whole, nothing marked as private")
+    for legacy in ("true", "false", False, "maybe"):
+        old = surface_doc(publish=legacy)
+        check(validate_profile(old, tax, CLASSES) == sp and not profile_warnings(old, date(2026, 7, 1)),
+              f"a legacy publish key ({legacy!r}) is ignored without an error or a warning")
     rejected(lambda d: d.update(attack_surface=SURFACE), "both filled",
              "watchlist and attack_surface both filled rejected")
     rejected(lambda d: d.update(surface_doc()), "product_classes.yaml",
              "unknown product class rejected", {"identity"})
     rejected(lambda d: d.update(surface_doc(reviewed="")), "reviewed",
              "a filled surface needs a review date")
-    rejected(lambda d: d.update(surface_doc(publish="maybe")), "publish", "publish is true or false")
     rejected(lambda d: d.update(surface_doc(components=[
         {"name": "Example Hypervisor", "exposure": "internal", "criticality": "high"}])),
         "come together", "a component name needs its vendor")

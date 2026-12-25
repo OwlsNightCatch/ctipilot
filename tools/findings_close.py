@@ -12,7 +12,9 @@ work/<run-id>/:
   quote-bodies/          the fire's body cache
 
 It checks that the findings file parses and carries `items`, `source_ledger`
-and `retro`, that every slice record has a ledger row, and that every
+and `retro`, that every slice record has a ledger row, that a row resting on
+the planner's probe has one in `probe.json`, that every id an item names in
+`requirements` is a record of the threat model, and that every
 `claims:` passage and `evidence` quote is on the cached body of the page it
 names (the gate's letters-and-digits comparison, so whitespace, quotes and
 markup never matter, while a changed, dropped or spliced word does). A page
@@ -156,6 +158,50 @@ def _quotes(items: list[dict]) -> list[tuple[str, str, str]]:
     return out
 
 
+# A ledger row that names no other read rests on the planner's probe alone.
+_OTHER_READ_RE = re.compile(r"\b(?:extract|web ?fetch|web ?search|bridge|sitemap|recipe|structured|jina|reader|"
+                            r"feed|url|csaf|(?:listing|page|list|release\w*) read|read (?:directly|with|through|via))\b", re.I)
+_ON_PROBE_RE = re.compile(r"^probe\s*(?:\([^)]*\))?$", re.I)
+
+
+def unread_probes(plan: dict | None, ledger: list[dict]) -> list[str]:
+    """Attempted ledger rows that rest on a probe nobody made, or one that
+    failed. Behind such a row of 2026-12-10 (`ccb-belgium`, "probe quiet") sat
+    a warning the store carried two days later."""
+    probes = (plan or {}).get("probes")
+    if not isinstance(probes, dict) or not probes:
+        return []
+    out = []
+    for r in ledger:
+        sid, transport, note = str(r.get("id")), str(r.get("transport") or "").strip(), str(r.get("note") or "")
+        claims = _ON_PROBE_RE.match(transport) or (re.search(r"\bprobe (?:was |is )?quiet\b", note, re.I)
+                                                   and not _OTHER_READ_RE.search(transport))
+        if r.get("attempted") is not True or not claims or _OTHER_READ_RE.search(note):
+            continue
+        state = (probes.get(sid) or {}).get("state")
+        if (state and state != "failed") or (sid == "enisa-euvd" and plan.get("euvd")):
+            continue
+        out.append(f"source_ledger: the row for {sid} rests on the planner's probe, and "
+                   + ("that probe failed" if state else "the planner made none")
+                   + ": read the source and name the transport, or set `attempted: false` with the reason")
+    return out
+
+
+def unknown_requirements(items: list[dict]) -> list[str]:
+    """Items whose `requirements` name no record under `threat-model/`."""
+    if not any(it.get("requirements") for it in items):
+        return []
+    import threat_records  # noqa: PLC0415
+    known, out = {str(r.get("id")) for r in threat_records.load()[0]}, []
+    for i, it in enumerate(items, 1):
+        ids = it.get("requirements") or []
+        bad = [str(x) for x in ids if str(x) not in known] if isinstance(ids, list) else [f"{ids!r}, which is no list"]
+        if bad:
+            out.append(f"item {i} ({str(it.get('title') or '')[:60]}): requirements names no record of threat-model/: "
+                       + ", ".join(bad))
+    return out
+
+
 def _slices(work: Path, name: str) -> list[Path]:
     """The slice twins the agent answers for: its own (S1 to S4), else the
     ones its brief names (an audit re-sweep: G2 takes slice.S2 and slice.S4)."""
@@ -200,6 +246,12 @@ def check(work: Path, name: str) -> tuple[list[str], dict]:
     have = {str(r.get("id")) for r in ledger}
     for sid in [s for s in slice_ids if s not in have]:
         problems.append(f"source_ledger: no row for slice record {sid}")
+    plan = work / "probe.json"
+    try:
+        problems += unread_probes(json.loads(plan.read_text(encoding="utf-8")) if plan.is_file() else None, ledger)
+    except ValueError:
+        pass  # a broken plan is the planner's finding
+    problems += unknown_requirements(items)
     found, by_hand = 0, []
     for where, url, text in _quotes(items):
         skel = _skeleton(text)

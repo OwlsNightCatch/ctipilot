@@ -367,3 +367,94 @@ attack_surface:
 - The first `snapshot` creates `state/threat_map.json`. Check it is committed.
 
 **Item 18 (scope drops):** idle while no rule exists. If you adopt rules, sample their drops.
+
+## Wave 2 (v4.158)
+
+### 1. What the operator ordered
+
+You answered seven points. The workflow patch stays your action. The `CLAUDE.md` trim, the compaction fallback and the audit scope were approved. Scoping values and attack surface stay empty in the public example. Cadence stays daily, but fires must work at any cadence and fill gaps by themselves. The reader key comes later. You then ordered a fork model (own profile and settings, upstream improvements, never upstream intelligence, own publishing), a threat model in place of the threat map that feeds the fires and takes operator and agent records, decision records, and a review with new ideas. Later you ordered that the threat model shows everything, including attack surface and records, and that the public demo holds nothing sensitive.
+
+### 2. What shipped
+
+- **Threat model.** Five parts: organization, intelligence requirements, events, scenarios, landscape. Records are one file each under `threat-model/`. The public example ships none.
+- **Records.** Operators write any record, and tools only append to theirs. Agents add events and scenarios, never requirements. Requests for information get answers with entries or a stated empty search.
+- **Collection.** The model sets research tasks, a digest and press watches. It never admits or excludes an item. Nothing is withheld from the site or the fires.
+- **Cadence.** `tools/cadence.py` derives each window from the last sweep and each lookback from the last good read. In a 108 h replay the press sweep printed 113 headlines against 45 before.
+- **Fork model.** `config/fork-manifest.yaml` classes every path, `tools/fork_sync.py` pulls the platform and never the intelligence, and `deployment.main_branch` and `deployment.confirm` set publishing.
+- **Goals and records.** `docs/goals.md`, records 0001 to 0041 under `docs/adr/`, checked by `tools/adr.py`.
+- **Audit scope.** Settled claims are skipped with a one in ten sample. Older high and critical entries without a claim-level read are queued. The cap of 20 covers research and truth spawns.
+- **Lookup and recall check.** `tools/lookup.py` answers a CVE, product, actor or technique from the store. `tools/recall_check.py` found 9 of 9 NCSC-NL and CERT-EU advisories covered for 12-11 to 12-25.
+- **Safety and dependencies.** Page content is data, not instructions. `push` stops on a key value in the staged diff. 14 packages are pinned in `tools/requirements.txt`.
+- **`CLAUDE.md` trim.** 45,150 to 28,458 bytes. All 37 rule rows and all hard invariants were kept, seven dropped details restored.
+- **Settings.** One line in `.claude/settings.json`: `"autoCompactWindow": 400000`.
+
+### 3. Corrections to the wave 1 report
+
+- **Queue.** The report said 100 entries no audit has read. Correct: the queue holds 96. 16 have no audit verdict at all and 80 only an old whole-entry verdict.
+- **Saving.** The report said the skip saves 11 to 13 USD an audit. Correct: about 4 USD, because the always-read classes cut 847 claims to 309.
+- **Queue cost.** A batch of 15 entries costs about 7 USD.
+- **Net.** An audit costs about 3 USD more than before. You approved on the old figures.
+
+### 4. What the cold reviews found and what was done
+
+Round 1, collection and the fire's path: 1 blocker, 4 major, 7 minor.
+
+- **Blocker.** Model text reached the site unverified, and a wrong answer stayed. Fix: it is in the claim ledger, and answers can be replaced or withdrawn.
+- **Major.** Two writers of one record broke the merge. Fix: `merge_state.py` merges records and the state file.
+- **Major.** One list item of the wrong type stopped the whole model. Fix: it is named and costs that record only.
+- **Major.** Four-part versions read as addresses. Fix: a new indicator check.
+- **Major.** A hand-written operator record passed the gate. Fix: records are compared with the fire's base.
+
+Round 2, fork, publishing, rules and records: 1 blocker, 3 major, 13 minor.
+
+- **Blocker.** A filled profile failed the gate. Fix: suites bring their own values, and `test_filled_profile.py` pins it.
+- **Major.** `check` judged old pulls by today's rules. Fix: each pull is judged by the rules of its commit.
+- **Major.** `init` deleted an existing fork's content. Fix: it refuses, and `init --adopt` keeps the content.
+- **Major.** No agent knew it worked in an instance. Fix: the rule files, `CLAUDE.md` and both master prompts say so.
+
+The fix-check (R3) confirmed all nine fixes and found two new majors and five minors: two addresses in one sentence cleared each other, and a shallow upstream made `fork_sync.py` fetch without end.
+Fixes: the indicator check now refuses in doubt, and `fork_sync.py` refuses a shallow upstream folder, disables lazy fetch and stops a hanging git process group.
+Incident: that loop ran away in the review (about 1,400 git processes, 14 of 16 GB). The processes were stopped and the real repository was checked intact.
+
+### 5. Measured, and what is not yet proven
+
+- **Hit rate, four weeks.** On critical, high and home incident entries: 58% (34 of 59) to 71% (42 of 59). On other entries: 71% to 58%.
+- **Not an independent result.** The gain on targets comes from incident rows, which match home incidents by construction. Without them it is 56% (33 of 59). The rows were also chosen on these weeks. The next four weeks are the first independent test.
+- **Fork, scratch repositories.** A pull brought tool and prompt changes, kept local values and brought no upstream entry. The gate and site build passed there.
+- **Fork, public address.** `init`, `init --adopt`, `status` and `pull --no-gate` ran on a throwaway clone. A pull with the gate has not run against it.
+- **Not run.** No fire on v4.158. The rsync workflow and GitLab Pages job were only parsed. The fire watch has not run on GitHub. The settled-claim path ran only in a unit test and a replay. The round 2 fixes got no third cold review.
+- **Not looked at in a browser.** The entry page's "Answers" group and the answer history fold were tested in HTML only.
+
+### 6. Open points for the next review
+
+- `silent-edit` still compares with `HEAD`. Reopen before a fire may commit mid-run, or at the next review.
+- A fork that adopts content and then changes region, sectors or triage scheme fails the gate on old entries.
+- A very old git with a shallow remote server could still loop until the 180 s limit.
+- When a person and a fire edit the same record field on one branch, the later change wins and the other is printed.
+- A key committed by hand before `push` is still pushed (declined for now).
+- The indicator check refuses 51 of 231 entry sentences with four-part numbers in records and pin reasons. The error says how to write a version.
+- Ideas held: a frozen triage case set, a hunt filter by telemetry, a consumer test in the audit.
+- Hygiene held: `source_candidates.py`, the long verification-lessons memory and the size of `prompts/CHANGELOG.md`.
+- Two leads are in the backlog: the priority of IBM Verify Identity Access, and CVE-2026-127506 missing from an Oracle entry's `cves[]`.
+
+### 7. Operator actions
+
+These replace wave 1 actions 1 to 4. Run the commands from the repo root on a fresh `main`.
+
+1. **Apply `work/platform-review-2026-12-25/operator-workflow.patch.md`.** It now also deploys on `tools/**` and `threat-model/**`.
+
+   ```bash
+   sed -n '/^```diff$/,/^```$/p' work/platform-review-2026-12-25/operator-workflow.patch.md | sed 1d | sed '$d' | git apply
+   ```
+
+2. **Apply `work/platform-review-2026-12-25/operator-fire-watch.patch.md`.** It turns a scheduled run red when no intel fire landed for 36 hours.
+
+   ```bash
+   sed -n '/^```diff$/,/^```$/p' work/platform-review-2026-12-25/operator-fire-watch.patch.md | sed 1d | sed '$d' | git apply
+   ```
+
+3. **Refill the reader key.** You said later. The pool has been out of credit since 12-24.
+4. **Decide what the ideas lane left to you** (read `work/platform-review-2026-12-25/wave2/I.md`): how long `work/` keeps its bulk, a feedback path for readers, and whether to retire the cleanup program (on hold). Also confirm that verifier passes stay outside the cap of 20 spawns, which you did not answer.
+5. **Know this before you fill an attack surface.** Product, vendor and supplier names then go into outside searches, supplier names to Google News. A private host does not change that.
+
+Two further waves are in work: the feed, UI and entry length (v4.159), and the vulnerability layer with OpenCVE.

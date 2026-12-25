@@ -29,12 +29,15 @@ from __future__ import annotations
 
 import copy
 import importlib.util
+import os
 import re
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-BRANDING_PATH = ROOT / "config" / "branding.yaml"
+# BRANDING_YAML names another file: site/test_build.py uses it in a downstream
+# instance, whose own names and colors are not what the suite tests.
+BRANDING_PATH = Path(os.environ.get("BRANDING_YAML") or ROOT / "config" / "branding.yaml")
 BRANDING_ASSETS_DIR = Path(__file__).resolve().parent / "branding"
 
 
@@ -263,7 +266,7 @@ def _validate(b: dict[str, Any]) -> None:
                 raise BrandingError(
                     f"config/branding.yaml: analytics.umami.{k} must be an https:// origin"
                 )
-    for k in ("name", "wordmark_strong", "url", "github_repo", "lang", "locale"):
+    for k in ("name", "wordmark_strong", "url", "lang", "locale"):   # an empty github_repo means none
         if not b["site"][k].strip():
             raise BrandingError(f"config/branding.yaml: site.{k} must not be empty")
     if not b["site"]["url"].startswith(("https://", "http://")):

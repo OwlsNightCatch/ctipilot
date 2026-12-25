@@ -11,7 +11,7 @@ What it does:
 - `auto-merge-claude.yml`: a push run whose branch is gone exits 0 when its commit is already in `main`. Otherwise it still fails.
 - `auto-merge-claude.yml`: the branch is deleted only while it still points at the merged commit (lease). A push that lands in between is no longer dropped.
 - `deploy-site.yml`: `concurrency` moves to the job, and the job no longer skips after a failed merge.
-- `deploy-site.yml`: direct pushes to `config/**` and `attack/**` also deploy.
+- `deploy-site.yml`: direct pushes to `config/**`, `attack/**`, `tools/**` and `threat-model/**` also deploy.
 
 Tested: `git apply --check`, YAML parse, `bash -n`, and the merge step against a local bare repo (fast-forward, rerun with branch gone, gone with unmerged commit, push between merge and delete).
 
@@ -104,12 +104,14 @@ Tested: `git apply --check`, YAML parse, `bash -n`, and the merge step against a
            exit 0
 --- a/.github/workflows/deploy-site.yml
 +++ b/.github/workflows/deploy-site.yml
-@@ -29,13 +29,14 @@
+@@ -29,13 +29,16 @@
        - "prompts/**"
        - "README.md"
        - "site/**"
 +      - "config/**"
 +      - "attack/**"
++      - "tools/**"
++      - "threat-model/**"
        - ".github/workflows/deploy-site.yml"
    # Routine pushes go through auto-merge-claude.yml, whose `git push origin
    # main` uses GITHUB_TOKEN — and pushes by GITHUB_TOKEN do not retrigger
@@ -121,7 +123,7 @@ Tested: `git apply --check`, YAML parse, `bash -n`, and the merge step against a
    workflow_run:
      workflows:
        - "Auto-merge claude/* branches to main"
-@@ -45,18 +46,17 @@
+@@ -45,18 +48,17 @@
  permissions:
    contents: write
  

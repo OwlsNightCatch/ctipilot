@@ -258,6 +258,7 @@ def check() -> tuple[int, list[str]]:
 VERSION_TAG_LINT = True
 VERSION_TAG_FILES = ["prompts/cti-run.md", "prompts/quality-audit.md", "prompts/verification.md",
                      ".claude/agents/cti-research.md", ".claude/agents/cti-verification.md"]
+VERSION_TAG_CEILING = {"CLAUDE.md": 0}
 _VERSION_TAG_RE = re.compile(r"(?<![A-Za-z0-9.])(?<!CVSS )(?<!CVSS:)v[34]\.\d{1,3}\b(?!\.\d)")
 
 
@@ -277,6 +278,14 @@ def test_no_release_tag_in_the_files_agents_read():
         bad = [f"{rel}:{h}" for rel in VERSION_TAG_FILES
                for h in version_tags((ROOT / rel).read_text(encoding="utf-8"))]
         assert not bad, "release tags belong in prompts/CHANGELOG.md:\n  " + "\n  ".join(bad)
+
+
+def test_a_file_on_its_way_to_no_tags_gains_none():
+    """`CLAUDE.md` follows the same rule. Its count may only fall: lower the
+    ceiling with each trim, and move the file to VERSION_TAG_FILES at 0."""
+    for rel, ceiling in VERSION_TAG_CEILING.items():
+        hits = version_tags((ROOT / rel).read_text(encoding="utf-8"))
+        assert len(hits) <= ceiling, f"{rel}: {len(hits)} release tags, at most {ceiling}: they belong in prompts/CHANGELOG.md"
 
 
 def test_every_prompt_command_parses():
