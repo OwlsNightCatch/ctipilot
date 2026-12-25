@@ -31,6 +31,7 @@ Interactive sessions on this repo can run CONCURRENTLY IN THE SAME WORKING TREE 
 
 - **`state/coverage_backlog.md` conflicts on interleaved pushes**: every fire touches it. Since 2026-09-29 `merge_state.py` merges it by row (a row struck on either side is struck; an open row edited on both keeps the longer). Same row can appear twice after the merge (conflict hunk + common context) — diff the row sets via `git show :1:/:2:/:3:`.
 - compose-profile × auto-merge branch-delete race: compose falls back to checking `main` when the branch is gone (fixed 2026-07-09).
+- **Never push a second commit while the first push's auto-merge runs** (2026-12-25): the first run merged the newer tip and deleted the branch, the second failed (`couldn't find remote ref`), and its skipped deploy cancelled the real one (`deploy-site.yml` concurrency `cancel-in-progress`), so the site stayed stale until the next successful merge. Stage extra files (a tool fix) before `publish_run.py push`, which commits anything staged.
 
 ## Reading history
 
