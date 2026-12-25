@@ -4,9 +4,9 @@ kind: threat
 title: "BACS: AI-agent attacks on Swiss organisations, 29 confirmed since November by 2026-12-16, six of twelve earlier reports on cantonal authorities"
 headline: "BACS counts 29 confirmed AI-agent attacks in Switzerland since November; critical updates within 24 hours"
 summary: >
-  Switzerland's Federal Office for Cyber Security (BACS) said on 2026-11-24 that it had for the first time received reports of AI-agent-supported attacks on Swiss companies and critical-infrastructure operators, and on 2026-12-16 announced 29 confirmed AI-agent attacks in Switzerland since November, as Keystone-SDA reported. Its director gave five confirmed cases on 2026-11-26; the twelve of 2026-12-06, six on cantonal authorities (one successful), are reports, a different count. Over the holidays Geneva, Solothurn and both Basel cantons are taking services offline or restricting access from abroad, as a precaution.
+  Switzerland's Federal Office for Cyber Security (BACS) said on 2026-11-24 that it had for the first time received reports of AI-agent-supported attacks on Swiss companies and critical-infrastructure operators, and on 2026-12-16 announced 29 confirmed AI-agent attacks in Switzerland since November, as Keystone-SDA reported. On 2026-12-24 it called the situation still tense, with current attacks largely run by AI agents, and advised companies and critical-infrastructure operators to take unneeded internet systems offline and restrict the rest over the holidays. Geneva, Solothurn, both Basel cantons, Zurich, Aargau, Uri and Appenzell Ausserrhoden are limiting online services.
 discovered_at: "2026-11-25T04:39:00Z"
-updated_at: "2026-12-24T04:46:04Z"
+updated_at: "2026-12-25T04:28:17Z"
 event_date: "2026-11-24"
 run_id: 2026-11-25T0356Z-intel
 priority: high
@@ -99,6 +99,14 @@ sources:
     publisher: "Blick"
     date: "2026-12-23"
     role: corroborating
+  - url: "https://www.bacs.admin.ch/de/26-bedrohung-festtage-de"
+    publisher: "BACS (NCSC.ch)"
+    date: "2026-12-24"
+    role: corroborating
+  - url: "https://www.watson.ch/schweiz/digital/464397215-solothurn-basel-genf-kantone-schraenken-onlinedienste-temporaer-ein"
+    publisher: "watson"
+    date: "2026-12-24"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "There is no acute security incident. (translated from German)"
@@ -163,7 +171,7 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions:
-  - "Until 2027-01-04, take offline the internet-facing services that need not run over the holidays and limit access from abroad (geo-blocking or an allow-list) on the rest, as Geneva, Solothurn and Basel-Landschaft are doing."
+  - "Over the holidays, switch off internet-facing systems that are not needed, restrict the rest (VPN, remote desktop, web portals) by geo-blocking or IP filter, keep EDR and WAF alerts reviewed with staff reachable, and patch critical internet-facing flaws within 24 hours."
 updates:
   - at: "2026-11-28T04:41:50Z"
     run_id: 2026-11-28T0355Z-intel
@@ -226,6 +234,15 @@ updates:
       internet-facing services over the holidays as a precaution against cyberattacks, and BACS warned
       that an attack can succeed before a security team has seen the alerts.
     fields: [actions, evidence, sources, summary, body]
+  - at: "2026-12-25T04:28:17Z"
+    run_id: 2026-12-25T0355Z-intel
+    type: update
+    summary: >
+      BACS said on 24 December that AI-agent attacks remain a tense threat over the holidays, gave 149
+      mandatory cyberattack reports from critical infrastructure in December and advised switching off
+      unneeded internet systems and restricting the rest; watson reports further canton restrictions in
+      Zurich, Aargau, Uri and Appenzell Ausserrhoden.
+    fields: [actions, body, sources, summary]
 migrated_from: null
 ---
 
@@ -239,7 +256,7 @@ Describing the tool class generally, BACS says such agents exploit, for example,
 
 **Detection:** BACS recommends detecting when identities, applications, workloads and infrastructure deviate from their established behaviour patterns ([BACS, 2026-11-24](https://www.bacs.admin.ch/de/26-ki-agenten-1-de)), and shares technical indicators with critical-infrastructure operators ([BACS, 2026-11-24](https://www.bacs.admin.ch/de/26-ki-agenten-1-de)); its report lists HTTP User-Agent strings whose web requests from unknown external IP addresses should raise an alert ([BACS report, 2026-12-16](https://www.bacs.admin.ch/dam/de/sd-web/ZISQRQyrpXjS/20261216_Bericht_Cyberbedrohung-KI-DE.pdf)). At the Università della Svizzera italiana the system logs showed simultaneous, very fast access to all files, and the attacker also left clear traces by altering forms ([SRF, 2026-12-02](https://www.srf.ch/news/wirtschaft/cyberangriffe-zehn-gemeldete-faelle-ki-hackt-sich-in-schweizer-systeme)).
 
-**Defender takeaway:** BACS asks that critical security updates for internet-reachable systems be installed as soon as possible and at the latest 24 hours after release ([BACS, 2026-11-24](https://www.bacs.admin.ch/en/26-ki-agenten-1-en); [SRF, 2026-11-26](https://www.srf.ch/news/schweiz/fuenf-bestaetigte-faelle-erstmals-cyberangriffe-mit-ki-agenten-in-der-schweiz)), that access to exposed systems be limited by allow-list or geo-blocking, and that MFA or passkeys cover every internet-reachable internal resource ([BACS, 2026-11-24](https://www.bacs.admin.ch/de/26-ki-agenten-1-de)). Check the internet-facing estate for default and guessable passwords and for patch lag against that ceiling first.
+**Defender takeaway:** BACS asks that critical security updates for internet-reachable systems be installed as soon as possible and at the latest 24 hours after release ([BACS, 2026-11-24](https://www.bacs.admin.ch/en/26-ki-agenten-1-en); [SRF, 2026-11-26](https://www.srf.ch/news/schweiz/fuenf-bestaetigte-faelle-erstmals-cyberangriffe-mit-ki-agenten-in-der-schweiz)), that access to exposed systems be limited by allow-list or geo-blocking, and that MFA or passkeys cover every internet-reachable internal resource ([BACS, 2026-11-24](https://www.bacs.admin.ch/de/26-ki-agenten-1-de)). Over the holidays, switch off unneeded internet-facing systems ([BACS, 2026-12-24](https://www.bacs.admin.ch/de/26-bedrohung-festtage-de)).
 
 ## Update — 2026-11-28T04:41:50Z
 
@@ -274,3 +291,9 @@ Basel-Stadt restricts access from abroad to its public online services and IT sy
 ## Update — 2026-12-24T04:46:04Z
 
 Geneva and Solothurn followed the two Basel cantons on 2026-12-23. Geneva switches off certain web pages, applications and online procedures from 17:00 that day to 09:00 on 4 January (of its more than 200 online procedures it keeps those that must be available round the clock), geo-blocks what stays reachable and reinforces its maintenance and anti-attack teams day and night (translated from French) ([RTS, 2026-12-23](https://www.rts.ch/info/regions/geneve/2026/article/cyberattaques-geneve-renforce-sa-securite-durant-les-fetes-29458020.html)). Solothurn restricts selected digital services from 24 December to 4 January, eleven by watson's count, leaves the others reachable only from Switzerland, Liechtenstein, Germany, Austria, Italy, France, Spain and Portugal, reports no acute incident and may take more offline if new critical vulnerabilities appear ([Kanton Solothurn, 2026-12-23](https://so.ch/verwaltung/staatskanzlei/medien/medienmitteilung/news/temporaere-einschraenkung-einzelner-online-dienste/); [watson, 2026-12-23](https://www.watson.ch/schweiz/digital/811769104-kanton-solothurn-schraenkt-online-dienste-temporaer-ein)). Basel-Landschaft also takes exposed services it does not need over the holidays off the network until 4 January ([NZZ, 2026-12-23](https://www.nzz.ch/schweiz/firmen-und-behoerden-haengen-ueber-die-festtage-ihre-server-vom-internet-ab-aus-angst-vor-ki-getriebenen-cyberangriffen-ld.10098550)). Jura has restricted access from abroad, and Valais is reinforcing security without giving details ([RTS, 2026-12-23](https://www.rts.ch/info/regions/geneve/2026/article/cyberattaques-geneve-renforce-sa-securite-durant-les-fetes-29458020.html)). BACS told Blick the situation is tense because AI agents act very fast, so an attack can succeed before a security team has seen the alerts (translated from French) ([Blick, 2026-12-23](https://www.blick.ch/fr/suisse/romande/cyberattaques-geneve-ferme-des-services-en-ligne-pour-les-fetes/g0nkev4)). NZZ reports BACS's general advice to take internet-facing systems off the network preventively when flaws cannot be fixed within 24 hours ([NZZ, 2026-12-23](https://www.nzz.ch/schweiz/firmen-und-behoerden-haengen-ueber-die-festtage-ihre-server-vom-internet-ab-aus-angst-vor-ki-getriebenen-cyberangriffen-ld.10098550)).
+
+## Update — 2026-12-25T04:28:17Z
+
+BACS said on 24 December that the threat situation from AI-agent attacks on Swiss companies and critical-infrastructure operators remains tense, that current attacks are largely carried out with AI agents and that it does not expect calm over the holidays ([BACS, 2026-12-24](https://www.bacs.admin.ch/de/26-bedrohung-festtage-de)). The reports it received in December under the statutory duty to report cyberattacks on critical infrastructure stand at a peak of 149; they cover reported attacks generally, not only AI-agent cases ([BACS, 2026-12-24](https://www.bacs.admin.ch/de/26-bedrohung-festtage-de)). For the holidays it recommends disconnecting or shutting down internet-facing systems that are not strictly needed, restricting those that are, including VPN, remote-desktop and web portals, by geo-blocking or IP-address filtering, having EDR/XDR and web application firewall alerts reviewed promptly, installing patches for critical internet-facing flaws at once and within 24 hours at the latest, and keeping the responsible staff reachable ([BACS, 2026-12-24](https://www.bacs.admin.ch/de/26-bedrohung-festtage-de)).
+
+Further cantons have restricted services: Zurich took its eBaugesucheZH building-permit platform out of operation on 23 December as a precaution, until and including 29 December; Aargau makes certain public online services reachable only from Switzerland, the DACH region, neighbouring countries or Europe and has temporarily taken individual ones off the internet, Uri runs geo-blocking on its online services, and in Appenzell Ausserrhoden the social-insurance online services are reachable only from Switzerland, Liechtenstein, Germany, Austria and Italy until 4 January 2027 ([watson, 2026-12-24](https://www.watson.ch/schweiz/digital/464397215-solothurn-basel-genf-kantone-schraenken-onlinedienste-temporaer-ein)).

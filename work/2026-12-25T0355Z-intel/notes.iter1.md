@@ -1,0 +1,2 @@
+- Page dates the metadata lacks: Samba CVE page carries no date (The Hacker News of 2026-12-24 dates Samba's fix releases to 2026-12-10); PaperCut notice prints "Last updated December 24, 2026"; CleverReach notice prints "Stand: 24.12.2026"; BACS holiday page prints "Veröffentlicht am 24. Dezember 2026"; SEPPmail status page prints 2026-12-23 and an update of 24.12. 13:00.
+- The MSRC advisory page is read through the MSRC API: `fetch_source.py --run 2026-12-25T0355Z-intel cached https://msrc.microsoft.com/update-guide/vulnerability/ADV260003`.

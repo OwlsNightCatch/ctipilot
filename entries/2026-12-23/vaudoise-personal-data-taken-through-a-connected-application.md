@@ -19,10 +19,14 @@ techniques: [T1588.007]
 affected_products: []
 cves: []
 sources:
+  - url: "https://www.finanzwire.com/press-release/vaudoise-assurances-etr-la-vaudoise-assurances-confrontee-a-un-vol-de-donnees-gxDwG1VDlAS"
+    publisher: "Vaudoise Assurances (press release)"
+    date: "2026-12-22"
+    role: primary
   - url: "https://www.bluewin.ch/de/news/wirtschaft/vaudoise-versicherungen-von-datendiebstahl-betroffen-li.3725498"
     publisher: "blue News (Keystone-SDA)"
     date: "2026-12-22"
-    role: primary
+    role: corroborating
   - url: "https://www.finews.ch/news/versicherungen/75179-serie-von-cyberangriffen-schweizer-finanzplatz-maerki-baumann-avaloq-und-abacus-vaudoise-datendiebstahl-kuenstliche-intelligenz"
     publisher: "finews.ch"
     date: "2026-12-22"
@@ -31,14 +35,19 @@ sources:
     publisher: "Le Matin"
     date: "2026-12-22"
     role: corroborating
+
 closed_sources: []
 evidence:
+  - quote: "Cybercriminals who used artificial-intelligence agents extracted this data through an application connected to its systems. (translated from French)"
+    original: "Des cybercriminels ayant utilisé des agents d’intelligence artificielle ont extrait ces données via une application connectée à ses systèmes."
+    publisher: "Vaudoise Assurances (press release)"
+    source_url: "https://www.finanzwire.com/press-release/vaudoise-assurances-etr-la-vaudoise-assurances-confrontee-a-un-vol-de-donnees-gxDwG1VDlAS"
   - quote: "Criminals used AI agents to take personal data through an application connected to the insurer's systems (translated from German)"
     original: "Kriminelle haben mithilfe von KI-Agenten über eine mit den Systemen des Versicherers verbundene Anwendung personenbezogene Daten entwendet."
     publisher: "blue News (Keystone-SDA), relaying Vaudoise"
 verification: single-source-victim
 sourcing_note: >
-  All three outlets relay one company statement (Le Matin also the insurer's questions and answers), so this is one source: Vaudoise on its own incident.
+  The outlets relay the company's own release of 22 December (Le Matin also its questions and answers), so this is one source: Vaudoise on its own incident.
 confidence: medium
 references: []
 deep_dive: false
@@ -49,7 +58,15 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions: []
-updates: []
+updates:
+  - at: "2026-12-25T04:29:22Z"
+    run_id: 2026-12-25T0355Z-intel
+    type: improvement
+    internal: true
+    summary: >
+      Made Vaudoise's own release of 22 December the primary source, with its statement on how the data
+      was taken, and named it in the sourcing note.
+    fields: [evidence, sources, sourcing_note]
 migrated_from: null
 ---
 Vaudoise says criminals used AI agents to take personal data through an application connected to its systems; after learning of the incident on 10 December it disabled the affected access, restored all systems and informed the authorities ([blue News, 2026-12-22](https://www.bluewin.ch/de/news/wirtschaft/vaudoise-versicherungen-von-datendiebstahl-betroffen-li.3725498)). The data is mainly names, addresses, e-mail addresses, phone numbers, birth dates and policyholder numbers of customers and injured parties, plus a limited amount of claims information ([finews.ch, 2026-12-22](https://www.finews.ch/news/versicherungen/75179-serie-von-cyberangriffen-schweizer-finanzplatz-maerki-baumann-avaloq-und-abacus-vaudoise-datendiebstahl-kuenstliche-intelligenz)); Le Matin also names former customers and insured persons and, citing the insurer's questions and answers, adds banking details ([Le Matin, 2026-12-22](https://www.lematin.ch/story/cyberattaque-la-vaudoise-assurances-victime-d-un-vol-de-donnees-par-ia-103690233)).

@@ -1,0 +1,25 @@
+# State digest 2026-12-25T03:55:52Z
+
+- last intel run: 2026-12-24T0355Z-intel started 2026-12-24T03:55:56Z (publish_status ok)
+- window (PD-7): gap_hours 24 from 2026-12-24T0355Z-intel, window_hours 26, developing_window_hours 72
+- store: 1964 CVEs in cves_seen (203 seen in the last 14 days); sources 256 active, 118 candidate, 14 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): ag-ch-medienmitteilungen ×3 (473), ico-uk ×4 (403)
+- last 24 h: 9 new entries {'vulnerability': 5, 'threat': 2, 'incident': 2}, 9 updated, critical 0, high 2, deep dives today 0
+- borderline drops of the last intel fire: 15 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - LemonLDAP::NG 16 flaws
+  - Group-IB Linux sshd PAM hook intrusion
+  - Unit 42 ClickFix dual loaders
+  - Sansec QuickFetch and DigiCert
+  - Microsoft report on agentic-attacker conversations
+  - Australian minister names ARTEX
+  - ScyllaDB Cloud intrusion
+  - TPG follow-up on SwissPass numbers
+  - Basware
+  - Bangladesh GeoServer CVE-2024-36401
+  - European Commission staff-data access
+  - Sanatorium Kilchberg, Interdiscount, Kelag
+  - Gübelin, Adecco, Detego Global, MGEN, Extenso Partner, Visilab, Cegid, Total Waste Solutions Belgium
+  - MongoDB Ops Manager CVE-2026-155101 and CVE-2026-159120
+  - Mitel CVE ids for the MISA-2026-0005 fixes [CVE-2026-158924]
+- open backlog rows: 0

@@ -1,0 +1,37 @@
+deep_dive: null
+entries_dropped_by_verification: 0
+fetch_failures:
+  - id: parlament-ch-odata
+    url_tried: https://ws.parlament.ch/odata.svc/
+    fetch_method: bridge:parlament
+    status_code: 403
+    error_class: transport-403
+    attempted_methods: [bridge, webfetch]
+    mitigation_applied: none this fire; policy sweep ran through news-search and the authority records
+    covered_anyway: false
+  - id: privatim-ch
+    url_tried: https://www.privatim.ch/de/
+    fetch_method: feed
+    status_code: null
+    error_class: other
+    attempted_methods: [feed, extract, webfetch]
+    mitigation_applied: none; anti-bot challenge page on feed and article pages
+    covered_anyway: false
+  - id: ag-ch-medienmitteilungen
+    url_tried: https://www.ag.ch/
+    fetch_method: url
+    status_code: 473
+    error_class: other
+    attempted_methods: [url]
+    mitigation_applied: none; the canton's own holiday unavailability status, re-probe from 2027-01-05
+    covered_anyway: false
+bridge_uses:
+  - id: msrc-update-guide
+    method: tools/fetch_source.py extract on the advisory page (MSRC API)
+    outcome: read ADV260003 after the reader was extended to ADV ids
+  - id: cisa-kev
+    method: tools/fetch_source.py cisa-kev and tools/kev_window_diff.py
+    outcome: no KEV additions in the window; CVE-2026-139968 not listed
+sources_changed:
+  - id: seppmail-status
+    change: "candidate added (reliability A): first-hand vendor incident notices for the GINA attacks"

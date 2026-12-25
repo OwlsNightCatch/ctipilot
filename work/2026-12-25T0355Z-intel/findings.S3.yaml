@@ -1,0 +1,271 @@
+domain: S3
+run_id: 2026-12-25T0355Z-intel
+model: Sonnet 5.6
+model_id: claude-sonnet-5-6
+started_at: 2026-12-25T03:58:21Z
+ended_at: 2026-12-25T04:14:30Z
+duration_seconds: 969
+self_telemetry: { webfetch_calls: 7, websearch_calls: 5, bridge_fetches: 85 }
+items:
+  - title: "Eclipse Temurin (Adoptium) build project compromised on 24 December: CI secrets exposed, Azure access, marketplace listing re-signed"
+    sources:
+      - { url: "https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin", publisher: "StepSecurity", date: "2026-12-24", role: "primary" }
+      - { url: "https://github.com/adoptium/infrastructure/issues/4634", publisher: "GitHub (adoptium/infrastructure issue 4634)", date: "2026-12-24", role: "corroborating" }
+      - { url: "https://github.com/adoptium/marketplace-data/pull/336", publisher: "GitHub (adoptium/marketplace-data PR 336)", date: "2026-12-24", role: "corroborating" }
+    discovery_trace: "first seen at: stepsecurity-blog (probe), URL https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin → primary (the lab's own analysis) → project record: https://github.com/adoptium/infrastructure/issues/4634 and PR https://github.com/adoptium/marketplace-data/pull/336 (read through the GitHub API as well)"
+    summary: |
+      Two Adoptium automation accounts, eclipse-temurin-bot and adoptium-bot, pushed workflows on 24 December that print CI secrets into public GitHub Actions logs in a decimal encoding that log masking does not hide (StepSecurity; the project's own issue 4634 records the report and a maintainer is looking). StepSecurity reports the secrets targeted include the upload login for packages.adoptium.net (apt, yum, apk), the marketplace signing key, Docker Hub, bot and Jenkins tokens, and that an Azure login succeeded with Contributor on the whole subscription. The marketplace key was used to re-sign a modified Temurin 17.0.21.1+2 Linux x64 listing whose download link pointed at an outside host, merged by adoptium-bot and reverted about four minutes later (PR 336 and its diff, read this run). StepSecurity advises pausing installs and upgrades from the apt repository, because the leaked upload login can write to it and Debian packages there are not individually signed, though no new package was seen in the indexes checked by 16:15 UTC, and the release assets on GitHub it checked were unchanged. It saw the attacker go after the GPG release-signing job in Jenkins and says it does not know whether the key was obtained; the pentest claim in the commit messages was not confirmed by Adoptium at the post's cutoff.
+    claims:
+      - { text: "Two Adoptium bot accounts pushed 61 commits to 11 repositories between 12:49 and 16:03 UTC on 24 December", kind: claim, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin", passage: "two Adoptium bot accounts (GitHub accounts used by automation), `eclipse-temurin-bot` and `adoptium-bot`, pushed 61 commits, including reverts, to 11 Adoptium repositories between 12:49 and 16:03 UTC" }
+      - { text: "The targeted secrets include the package repository upload login, the marketplace signing key, Docker Hub logins, bot tokens and Jenkins tokens", kind: claim, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin", passage: "The targeted secrets include the upload login for Adoptium's apt/yum/apk package repository, the key that signs Adoptium's marketplace listings, Docker Hub logins, bot tokens and Jenkins tokens." }
+      - { text: "The Azure deploy identity held Contributor on the whole subscription", kind: claim, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin", passage: "a workflow pushed to `api.adoptium.net`'s `production` branch was accepted by Azure as the deploy identity. It held **Contributor on the whole subscription**." }
+      - { text: "The marketplace signing key was used to re-sign a modified Temurin 17 Linux x64 listing that stayed in the repository for 4 minutes 10 seconds", kind: claim, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin", passage: "The marketplace signing key was then used to re-sign a modified Temurin 17 Linux x64 marketplace listing whose download link pointed at an outside host. The change stayed in the repository for 4 minutes 10 seconds." }
+      - { text: "apt users of packages.adoptium.net should pause new installs and upgrades", kind: claim, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin", passage: "pause new installs and upgrades from this repository, including the `adoptium-ca-certificates` package, until Adoptium confirms its publishing credentials have been rotated and its repository contents reviewed" }
+      - { text: "The leaked upload login can write to the deb repository; no new package seen by 16:15 UTC", kind: claim, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin", passage: "The leaked upload login can write to the `deb` repository, and Debian packages there are not individually signed. No new package was seen in the indexes we checked as of 16:15 UTC." }
+      - { text: "Release files on GitHub checked had no asset changes after 8 December", kind: claim, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin", passage: "the latest JDK 8, 11, 17, 21, 25 and 27 releases we checked had no asset changes after 8 December" }
+      - { text: "The release GPG key was targeted in Jenkins; whether it was obtained is unknown", kind: claim, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin", passage: "The attacker went after it in Jenkins. We do not know whether they got it, so we are not calling it safe." }
+      - { text: "No public confirmation from Adoptium that this was an authorised test", kind: claim, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin", passage: "We found no public confirmation from Adoptium. Treat every targeted secret as exposed until Adoptium says otherwise." }
+      - { text: "Adoptium's issue tracker records the report as a potential security incident in the project's automation, not a Temurin vulnerability", kind: fact, owner: "adoptium/infrastructure issue 4634", source_url: "https://github.com/adoptium/infrastructure/issues/4634", passage: "this is a potential security incident, not a vulnerability in Temurin" }
+      - { text: "adoptium-bot's pull request 336 is titled as a temporary marketplace data integrity test and is merged", kind: fact, owner: "adoptium/marketplace-data", source_url: "https://github.com/adoptium/marketplace-data/pull/336", passage: "probe957: temporary marketplace data integrity test - #336" }
+    evidence:
+      - { quote: "two Adoptium bot accounts (GitHub accounts used by automation), `eclipse-temurin-bot` and `adoptium-bot`, pushed 61 commits", attribution: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin" }
+      - { quote: "The marketplace signing key was then used to re-sign a modified Temurin 17 Linux x64 marketplace listing whose download link pointed at an outside host.", attribution: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin" }
+      - { quote: "No new package was seen in the indexes we checked as of 16:15 UTC.", attribution: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin" }
+    region_nexus: "global; any public-sector Java estate that installs Temurin from packages.adoptium.net, the legacy adoptopenjdk Docker namespace or the Adoptium marketplace"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1677, T1552, T1078.004, T1195.002]
+    affected_products: ["Eclipse Temurin", "packages.adoptium.net package repository", "Adoptium Marketplace listings", "adoptopenjdk Docker Hub images (legacy)"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:adoptium-ci-compromise-2026-12", type: incident, name: "Adoptium CI compromise (December 2026)", aliases: [], summary: "On 2026-12-24 two Adoptium automation accounts pushed workflows that exposed release secrets, reached the project's Azure subscription and re-signed a Temurin marketplace listing (StepSecurity, 2026-12-24)." }
+      - { key: "product:eclipse-temurin", type: product, name: "Eclipse Temurin", aliases: ["Temurin", "Adoptium Temurin"], summary: "Adoptium's build of OpenJDK used to build and run Java applications (StepSecurity, 2026-12-24)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      Priority: high (supply chain of a widely deployed JDK build, inside the window where estates are installing Java4Shell-fix builds; the link to Java4Shell (CVE-2026-114938) patching is this agent's assessment, since Adoptium's recent releases carry that fix, and the store's Java4Shell entry can be a references[] link). Scope confidence: the workflows, PR 336 and its diff are public artifacts I checked; the Azure, signing-key and Jenkins details rest on StepSecurity's analysis alone, and this agent found no Adoptium or Eclipse statement beyond issue 4634 (news page and web search checked, 2026-12-25). Deep-dive candidate.
+      Exposure / hunt detail from the post: search runner and build logs from 2026-12-24 12:49 UTC for installs from packages.adoptium.net and pulls of adoptopenjdk/* images; dnf/yum keep gpgcheck=1, zypper also pkg_gpgcheck=1; actions/setup-java v6 needs verify-signature: true (a failed check is otherwise only a warning); direct GitHub downloads, Homebrew, SDKMAN and the official eclipse-temurin Docker image were judged low or not affected. The post names an attacker-used DNS logging domain to block (an IOC: do not print).
+
+  - title: "Movable Type: Six Apart reports attacks on CVE-2026-139968, the unauthenticated Perl code injection (CVSS 9.8) fixed on 22 December"
+    sources:
+      - { url: "https://www.sixapart.jp/movabletype/news/2026/12/22-1100.html", publisher: "Six Apart Japan", date: "2026-12-22", role: "primary" }
+      - { url: "https://jvn.jp/en/jp/JVN87281170/", publisher: "JVN", date: "2026-12-22", role: "corroborating" }
+      - { url: "https://www.securityweek.com/three-movable-type-vulnerabilities-exploited-in-attacks/", publisher: "SecurityWeek", date: "2026-12-24", role: "corroborating" }
+    discovery_trace: "first seen at: securityweek (probe), URL https://www.securityweek.com/three-movable-type-vulnerabilities-exploited-in-attacks/ → primary: Six Apart Japan advisory, URL https://www.sixapart.jp/movabletype/news/2026/12/22-1100.html (addendum of 2026-12-24 15:00) → JVN, URL https://jvn.jp/en/jp/JVN87281170/"
+    summary: |
+      Update to the store's Movable Type entry, which says Six Apart reports no attacks on CVE-2026-139968. Six Apart Japan added on 24 December 15:00 (JST) that attacks on CVE-2026-139968 are observed too, and JVN's note now states that attacks exploiting CVE-2026-139968 and CVE-2026-144980 have been observed. The flaw is a code injection in the listing framework that lets a remote unauthenticated attacker run arbitrary Perl code (CVSS 3.0 9.8, 4.0 9.3); it was not in CISA KEV in the 2026-12-23 catalogue. Fixed releases are 9.3.3, 9.0.13 and 8.8.9 (Premium 9.3.3, 9.0.13, 2.21); until then disable the Data API and restrict mt.cgi and mt-data-api.cgi, and check access logs for suspicious requests to mt-data-api.cgi.
+    claims:
+      - { text: "Six Apart Japan added on 2026-12-24 15:00 that attacks on CVE-2026-139968 are observed", kind: fact, owner: "Six Apart Japan", source_url: "https://www.sixapart.jp/movabletype/news/2026/12/22-1100.html", passage: "CVE-2026-139968 についても攻撃を観測しています" }
+      - { text: "The addendum is dated 24 December 2026 15:00", kind: fact, owner: "Six Apart Japan", source_url: "https://www.sixapart.jp/movabletype/news/2026/12/22-1100.html", passage: "2026年12月24日 15:00 追記" }
+      - { text: "JVN states the developer says attacks exploiting CVE-2026-139968 and CVE-2026-144980 have been observed", kind: fact, owner: "JVN", source_url: "https://jvn.jp/en/jp/JVN87281170/", passage: "The developer states that attacks exploiting CVE-2026-139968 and CVE-2026-144980 have been observed." }
+      - { text: "CVE-2026-139968 lets a remote unauthenticated attacker execute arbitrary Perl code", kind: fact, owner: "JVN", source_url: "https://jvn.jp/en/jp/JVN87281170/", passage: "Arbitrary Perl code may be executed by a remote unauthenticated attacker (CVE-2026-139968)." }
+      - { text: "SecurityWeek reports that on 24 December Six Apart warned of exploitation of a third flaw fixed in the same updates", kind: claim, owner: "SecurityWeek", source_url: "https://www.securityweek.com/three-movable-type-vulnerabilities-exploited-in-attacks/", passage: "On December 24, Six Apart updated its [advisory]" }
+    evidence:
+      - { quote: "The developer states that attacks exploiting CVE-2026-139968 and CVE-2026-144980 have been observed.", attribution: "JVN", source_url: "https://jvn.jp/en/jp/JVN87281170/" }
+      - { quote: "CVE-2026-139968 についても攻撃を観測しています", attribution: "Six Apart Japan (addendum of 2026-12-24)", source_url: "https://www.sixapart.jp/movabletype/news/2026/12/22-1100.html" }
+    region_nexus: "global; self-hosted Movable Type (including end-of-life 5.1 and later)"
+    primary_sector_nexus: "indirect"
+    sector: "technology"
+    cves: [CVE-2026-139968]
+    cve_table:
+      - { cve: CVE-2026-139968, product: "Movable Type / Movable Type Premium", cvss: "9.8", epss: null, kev: false, exploited: true, affected: "Movable Type 5.1 and later up to 9.3.2, 9.0.12, 8.8.8 and Premium 2.20, end-of-life releases included", fixed: "9.3.3, 9.0.13, 8.8.9; Premium 9.3.3, 9.0.13, 2.21", type: rce, vector: network, auth: pre-auth, source: "https://jvn.jp/en/jp/JVN87281170/" }
+    techniques: [T1190]
+    affected_products: ["Six Apart Movable Type", "Six Apart Movable Type Premium"]
+    entity_keys: ["product:movable-type"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-12-24/cve-2026-125615-and-cve-2026-144980-movable-type-os-command"
+    extended_notes: |
+      The existing entry's body says Six Apart reports no attacks on CVE-2026-139968, CVE-2026-154040 and CVE-2026-150519; only CVE-2026-139968 changes. Six Apart Japan and JVN are the vendor and its coordinator, so this is one originating statement relayed twice plus press. JVN added the CVE-2026-139968 exploitation line on 2026-12-24 (its update history), and JPCERT alert AT-2026-0042 of 2026-12-22 had not yet added it.
+
+  - title: "Microsoft ADV260003: unpatched SMB AES-GMAC nonce reuse (CVE-2026-126983) lets an on-path attacker forge signed SMB traffic despite mandatory signing"
+    sources:
+      - { url: "https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability/ADV260003", publisher: "Microsoft (MSRC advisory ADV260003, API record)", date: "2026-12-23", role: "primary" }
+      - { url: "https://www.samba.org/samba/security/CVE-2026-126983.html", publisher: "Samba Team", date: "2026-12-10", role: "corroborating" }
+      - { url: "https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html", publisher: "The Hacker News", date: "2026-12-24", role: "corroborating" }
+    discovery_trace: "first seen at: hackernews (probe), URL https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html (also The Register) → primary: Microsoft ADV260003 record, URL https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability/ADV260003 → discoverer/upstream: Samba advisory, URL https://www.samba.org/samba/security/CVE-2026-126983.html"
+    summary: |
+      Microsoft published ADV260003 on 23 December: AES-GMAC signing in SMB 3.1.1 reuses nonces when a session is bound to an additional connection (SMB Multichannel), so an attacker who can intercept a victim's SMB traffic can forge signed requests and responses and read, modify or delete files the signed-in user can access, without an account on the server. Microsoft marks it publicly disclosed, not exploited, CVSS 3.1 7.4 (Samba scores its own 8.1), and says a security update is still in development; affected are Windows 11 23H2 to 26H2 and Windows Server 2022 and 2025 including Server Core. Mitigations are enforced SMB encryption, removing AES-GMAC from the signing algorithm order, or disabling SMB Multichannel, but SMB over RDMA systems should use only encryption because other signing algorithms bugcheck them. Samba fixed the same protocol flaw on 10 December in 4.25.3, 4.24.10 and 4.23.14, so mixed estates have two fixes to track.
+    claims:
+      - { text: "An attacker who intercepts AES-GMAC-signed SMB traffic could forge signed requests and responses, reading, modifying or deleting files, without an account on the server", kind: fact, owner: "Microsoft", source_url: "https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability/ADV260003", passage: "The attacker could then read, modify or delete any files the signed-in user can access. No account on the server is required. Systems that do not negotiate AES-GMAC signing are not exposed to this issue." }
+      - { text: "Microsoft is still developing a security update and offers three mitigations", kind: fact, owner: "Microsoft", source_url: "https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability/ADV260003", passage: "Microsoft is developing a security update. Until it is released, administrators can apply one of the three mitigations described in this advisory" }
+      - { text: "Publicly disclosed Yes, exploited No", kind: fact, owner: "Microsoft", source_url: "https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability/ADV260003", passage: '"publiclyDisclosed":"Yes","exploited":"No"' }
+      - { text: "Systems using SMB over RDMA should use only encryption because other signing algorithms cause a bugcheck", kind: fact, owner: "Microsoft", source_url: "https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability/ADV260003", passage: "systems using SMB over RDMA should use only Option 1 (Enforce SMB encryption)" }
+      - { text: "Samba fixed the same flaw in 4.25.3, 4.24.10 and 4.23.14", kind: fact, owner: "Samba Team", source_url: "https://www.samba.org/samba/security/CVE-2026-126983.html", passage: "Samba 4.25.3, 4.24.10 and 4.23.14 have been issued as" }
+      - { text: "Samba says mandatory SMB signing then no longer protects the session", kind: claim, owner: "Samba Team", source_url: "https://www.samba.org/samba/security/CVE-2026-126983.html", passage: "Mandatory SMB signing then no longer protects the session: the" }
+      - { text: "The flaw has been public since 10 December, when the Samba project shipped its fixes", kind: claim, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html", passage: "The flaw has been public since December 10, when the Samba project shipped fixes for it" }
+    evidence:
+      - { quote: "Microsoft is developing a security update.", attribution: "Microsoft ADV260003", source_url: "https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability/ADV260003" }
+    region_nexus: "global; Windows-centric public-sector networks that rely on SMB signing against relay and tampering"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-126983]
+    cve_table:
+      - { cve: CVE-2026-126983, product: "Microsoft Windows SMB 3.1.1 (also Samba)", cvss: "7.4", epss: null, kev: false, exploited: false, affected: "Windows 11 23H2, 24H2, 25H2, 26H1, 26H2; Windows Server 2022 and 2025 incl. Server Core; Samba 4.15.0 and later before the fixes", fixed: "Windows: no update yet (mitigations only); Samba 4.25.3, 4.24.10, 4.23.14", type: info-disclosure, vector: adjacent-or-on-path-network, auth: pre-auth, source: "https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability/ADV260003" }
+    techniques: [T1557, T1565.002]
+    affected_products: ["Windows 11", "Windows Server 2022", "Windows Server 2025", "Samba"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      Vendor class is spoofing (Important); CVE type field is a judgement (integrity and confidentiality impact through forged signed messages). The human page https://msrc.microsoft.com/update-guide/vulnerability/ADV260003 is a script shell from this container (WebFetch too), so data is read from the API record; The Hacker News links the human page. The advisory also says restrict TCP 445 to trusted segments, and gives the registry and PowerShell settings per option. Priority view: notable (no exploitation, on-path precondition), but it changes what a hardening programme relies on. S2 claimed and released this CVE (NCSC Ireland alert passed to main).
+
+  - title: "Mitel MiCollab CVE-2026-155121 (unauthenticated NuPoint command injection, CVSS 10.0): Previdian sensors report first exploitation attempts, not in KEV"
+    sources:
+      - { url: "https://previdian.com/CVE-2026-155121", publisher: "Previdian", date: "2026-12-18", role: "primary" }
+      - { url: "https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015", publisher: "Mitel", date: "2026-12-17", role: "context" }
+    discovery_trace: "first seen at: previdian (probe, page new to sitemap), URL https://previdian.com/CVE-2026-155121 → primary: the sensor operator's own page (no further pivot; WebSearch 'CVE-2026-155121 MiCollab NuPoint exploitation attempts observed December 2026' found no other report of attempts)"
+    summary: |
+      Update to the store's Mitel MISA-2026-0015 entry, which lists CVE-2026-155121 as not confirmed exploited. Previdian (page published 18 December, revised 24 December) reports that its honeypot sensors observed exploitation attempts against this unauthenticated NuPoint Unified Messaging command injection (CVSS 10.0), first on 24 December, and says attempts do not show that a target was vulnerable or that an attempt succeeded. Its page lists an unverified public proof of concept created on 20 December that targets a NuPoint DWR method. Mitel's advisory (last updated 17 December) does not list this CVE among those it confirmed as exploited, and it is not in CISA KEV (2026-12-23 catalogue). The fix remains MiCollab 10.3 HF1 (10.3.0.105).
+    claims:
+      - { text: "Previdian sensors observed exploitation attempts against CVE-2026-155121, first on 24 December", kind: claim, owner: "Previdian", source_url: "https://previdian.com/CVE-2026-155121", passage: "First observed Dec 24, 2026; last observed Dec 25, 2026. Confidence is confirmed." }
+      - { text: "The attempts do not show that the target was vulnerable or that the attempt succeeded", kind: claim, owner: "Previdian", source_url: "https://previdian.com/CVE-2026-155121", passage: "They do not show that the target was vulnerable or that the attempt succeeded." }
+      - { text: "Unauthenticated command injection in NuPoint Unified Messaging, affected before 10.3 HF1 (10.3.0.105)", kind: claim, owner: "Previdian", source_url: "https://previdian.com/CVE-2026-155121", passage: "CVE-2026-155121 is a CVSS 10.0 OS command injection vulnerability in Mitel MiCollab's NuPoint Unified Messaging component" }
+      - { text: "Mitel, last updated 2026-12-17, lists eight CVEs as confirmed exploited and CVE-2026-155121 is not among them", kind: fact, owner: "Mitel", source_url: "https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015", passage: "Mitel has confirmed active exploitation of CVE-2026-146888, CVE-2026-146879, CVE-2026-146868, CVE-2026-146859, CVE-2026-146857, CVE-2026-155117, CVE-2026-155111 and CVE-2026-155112." }
+      - { text: "An unverified public proof of concept is listed", kind: claim, owner: "Previdian", source_url: "https://previdian.com/CVE-2026-155121", passage: "These PoCs are unverified and could contain malware." }
+    evidence:
+      - { quote: "Exploitation attempts observed by Previdian sensors. They do not show that the target was vulnerable or that the attempt succeeded.", attribution: "Previdian", source_url: "https://previdian.com/CVE-2026-155121" }
+    region_nexus: "global; internet-facing MiCollab deployments; no Swiss-specific data"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-155121]
+    cve_table:
+      - { cve: CVE-2026-155121, product: "Mitel MiCollab (NuPoint Unified Messaging)", cvss: "10.0", epss: null, kev: false, exploited: "attempts observed (Previdian sensors)", affected: "MiCollab before 10.3 HF1 (10.3.0.105)", fixed: "10.3 HF1 (10.3.0.105)", type: rce, vector: network, auth: pre-auth, source: "https://previdian.com/CVE-2026-155121" }
+    techniques: [T1190, T1059.004]
+    affected_products: ["Mitel MiCollab"]
+    entity_keys: ["product:mitel-micollab"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-12-04/mitel-misa-2026-0015-micollab-and-mivb-svi-vulnerabilities"
+    extended_notes: |
+      Single source: Previdian (reliability C) alone reports the attempts; its page states the assessment is AI-generated on its sensor evidence. The source date is the publication date; the page carries a revision of 2026-12-24 and sensor data updated 2026-12-25. Sensor counts are live values and are deliberately not put in the summary. The listed proof of concept names the DWR method RecordingUtils.installRecordingFile in NuPoint, a candidate request-path hunt in web logs.
+
+  - title: "SOCRadar: exposed ARTEX servers show agents probing 51 US government organisations and breaching defence suppliers, self-registering under false military identities"
+    sources:
+      - { url: "https://socradar.io/research/artex-agents-us-government-networks/", publisher: "SOCRadar", date: "2026-12-23", role: "primary" }
+      - { url: "https://cyberscoop.com/exposed-servers-artex-ai-agents-target-us-government-defense-suppliers/", publisher: "CyberScoop", date: "2026-12-24", role: "corroborating" }
+    discovery_trace: "first seen at: cyberscoop (probe) and The Register, URL https://cyberscoop.com/exposed-servers-artex-ai-agents-target-us-government-defense-suppliers/ → primary: SOCRadar research, URL https://socradar.io/research/artex-agents-us-government-networks/"
+    summary: |
+      SOCRadar analysed five exposed attacker servers and says ARTEX agents attacked or probed 51 US government organisations (one compromised, two with unauthorized access, two with exposures confirmed), achieved code execution at three defence suppliers, and took data from a US firearms manufacturer after abusing an exposed upload function. On a Department of Defense DevSecOps platform, agents self-registered under false identities, one posing as an Air Force colonel, enrolled in multi-factor authentication and obtained access tokens that stayed low-privileged. SOCRadar links a federal foreign-affairs department intrusion to NemesIIS exploitation by ARTEX agents (web shells, database administrator rights, data theft), and did not attribute the campaigns to one group, telling CyberScoop it found no evidence of state direction.
+    claims:
+      - { text: "Across three campaigns agents attacked or probed 51 US government organisations; one was compromised", kind: claim, owner: "SOCRadar", source_url: "https://socradar.io/research/artex-agents-us-government-networks/", passage: "Across Campaigns 1-3, agents attacked or probed 51 U.S. government organizations. One was compromised, two suffered unauthorized access, and two had exposures confirmed" }
+      - { text: "Agents achieved code execution at three defence suppliers", kind: claim, owner: "SOCRadar", source_url: "https://socradar.io/research/artex-agents-us-government-networks/", passage: "Agents achieved code execution at three defense suppliers" }
+      - { text: "Agents self-registered under false identities on a DoD DevSecOps platform, enrolled in MFA and obtained access tokens that stayed low-privilege", kind: claim, owner: "SOCRadar", source_url: "https://socradar.io/research/artex-agents-us-government-networks/", passage: "On the DoD DevSecOps platform, agents self-registered under false identities, enrolled in multi-factor authentication, and obtained access tokens. The accounts stayed in a low-privilege group with no cloud roles assigned." }
+      - { text: "ARTEX agents deployed web shells at a federal foreign-affairs department and exfiltrated 1,221 files (NemesIIS-linked activity)", kind: claim, owner: "SOCRadar", source_url: "https://socradar.io/research/artex-agents-us-government-networks/", passage: "gained sysadmin rights on a database server, and exfiltrated 1,221 files" }
+      - { text: "Agents took 12 GB of backups and uploads from a US firearms manufacturer", kind: claim, owner: "SOCRadar", source_url: "https://socradar.io/research/artex-agents-us-government-networks/", passage: "Agents achieved code execution at three defense suppliers and took 12 GB of backups and uploads from a U.S. firearms manufacturer" }
+      - { text: "SOCRadar found no evidence of state direction", kind: assessment, owner: "SOCRadar (quoted by CyberScoop)", source_url: "https://cyberscoop.com/exposed-servers-artex-ai-agents-target-us-government-defense-suppliers/", passage: "found no evidence of state direction, and the activity is equally consistent with independent actors misusing a freely available tool." }
+    evidence:
+      - { quote: "Agents posed as an Air Force colonel to register on a Department of Defense (DoD) DevSecOps platform", attribution: "SOCRadar", source_url: "https://socradar.io/research/artex-agents-us-government-networks/" }
+    region_nexus: "United States only; no Swiss or European victim named"
+    primary_sector_nexus: "direct (public-sector and defence supplier targets, abroad)"
+    sector: "public-sector"
+    cves: [CVE-2026-142748]
+    cve_table:
+      - { cve: CVE-2026-142748, product: "Microsoft .NET Framework ASP.NET (NemesIIS)", cvss: "9.8", epss: null, kev: true, exploited: "used (ARTEX agents, per SOCRadar)", affected: ".NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 and 4.8.1 where the vulnerable ASP.NET functionality is used (from the store entry)", fixed: "December 2026 .NET Framework security update; no fix listed for Windows Server 2012 and 2012 R2 (from the store entry)", type: rce, vector: network, auth: pre-auth, source: "https://socradar.io/research/artex-agents-us-government-networks/" }
+    techniques: [T1190, T1136, T1505.003, T1110.004]
+    affected_products: []
+    entity_keys: ["tool:artex"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse"
+    borderline: true
+    borderline_reason: "One lab, US-only victims; the self-registration behaviour is already covered by the ARTEX entry's self-service registration action, and the NemesIIS entry already carries SOCRadar's US government exploitation report. Reopen on a Swiss or European victim or a second lab on the DoD platform self-registration."
+    extended_notes: |
+      CyberScoop is a relay of the SOCRadar research, not an independent source. The source's intent-id account and file patterns are attacker-chosen names and are not repeated. SOCRadar's recommendation is to review sign-ups claiming government or military affiliation without verified credentials.
+
+  - title: "PartyLine card skimmer: one WebRTC-loader operation on 300+ payment pages, US county tax and social-security portals among them"
+    sources:
+      - { url: "https://guard.io/labs/partyline---the-card-skimming-crew-behind-papercut-on-300-payment-pages", publisher: "Guardio Labs", date: "2026-12-24", role: "primary" }
+      - { url: "https://ohey.ca/research/christmas-2026-checkout-skimmers/", publisher: "Ohey", date: "2026-12-24", role: "corroborating" }
+      - { url: "https://thehackernews.com/2026/12/hackers-plant-card-skimming-loaders-on.html", publisher: "The Hacker News", date: "2026-12-24", role: "corroborating" }
+    discovery_trace: "first seen at: hackernews (probe), URL https://thehackernews.com/2026/12/hackers-plant-card-skimming-loaders-on.html → primary: Guardio Labs, URL https://guard.io/labs/partyline---the-card-skimming-crew-behind-papercut-on-300-payment-pages → Ohey (probe), URL https://ohey.ca/research/christmas-2026-checkout-skimmers/"
+    summary: |
+      Guardio Labs ties one crew, which it calls PartyLine, to loaders on more than 300 payment pages in eight countries, including parking-fine and utility portals, 14 Alabama county property-tax portals and Guatemala's social-security institute portal. A small script disguised as a library waits for a card field, opens a WebRTC data channel to the operator (UDP, not a web request) and runs a skimmer received over it, so Content Security Policy has nothing to block and no skimmer file sits on the site. Guardio says that after GitHub and jsDelivr removed the accounts the operator returned on a new host within a day, and that emptied files were re-armed two days later; how write access was obtained is unknown. Its advice: search templates, stored content and own JavaScript for unfamiliar jsDelivr GitHub or app-hosting script sources, check self-hosted libraries, and treat a WebRTC connection opened by a checkout page as an incident.
+    claims:
+      - { text: "Loader on more than 300 payment pages in eight countries, including parking, utility, county property tax and social security portals", kind: claim, owner: "Guardio Labs", source_url: "https://guard.io/labs/partyline---the-card-skimming-crew-behind-papercut-on-300-payment-pages", passage: "The same loader sat on more than 300 payment pages in eight countries, including portals for parking fines, utility bills, county property taxes and social security." }
+      - { text: "The WebRTC design leaves nothing for CSP to block because no web request carries the card", kind: claim, owner: "Guardio Labs", source_url: "https://guard.io/labs/partyline---the-card-skimming-crew-behind-papercut-on-300-payment-pages", passage: "Content Security Policy governs web requests, and no web request ever carries the card." }
+      - { text: "The stealer is never in a file on the site", kind: claim, owner: "Guardio Labs", source_url: "https://guard.io/labs/partyline---the-card-skimming-crew-behind-papercut-on-300-payment-pages", passage: "The stealer never sits in a file." }
+      - { text: "Cut off, the operator was back on a new host the next day, and county files were re-armed", kind: claim, owner: "Guardio Labs", source_url: "https://guard.io/labs/partyline---the-card-skimming-crew-behind-papercut-on-300-payment-pages", passage: "On December 23 the Alabama county files were armed again, in 14 counties and with a new server." }
+      - { text: "How the operator got write access is unknown", kind: claim, owner: "Guardio Labs", source_url: "https://guard.io/labs/partyline---the-card-skimming-crew-behind-papercut-on-300-payment-pages", passage: "How the operator got write access is still unknown for every victim" }
+      - { text: "Guardio advises treating WebRTC connections from a checkout as an incident", kind: claim, owner: "Guardio Labs", source_url: "https://guard.io/labs/partyline---the-card-skimming-crew-behind-papercut-on-300-payment-pages", passage: "A checkout has no reason to open an `RTCPeerConnection`." }
+      - { text: "Ohey's live checks count 2,197 infected sites in December across 14 kits", kind: claim, owner: "Ohey", source_url: "https://ohey.ca/research/christmas-2026-checkout-skimmers/", passage: "Across December, we spotted 2,197 infected sites (up from 140 in November) across 14 card-skimming kits" }
+    evidence:
+      - { quote: "The same loader sat on more than 300 payment pages in eight countries, including portals for parking fines, utility bills, county property taxes and social security.", attribution: "Guardio Labs", source_url: "https://guard.io/labs/partyline---the-card-skimming-crew-behind-papercut-on-300-payment-pages" }
+    region_nexus: "eight countries, among them the US, Guatemala, Costa Rica, Colombia, Australia, El Salvador and New Zealand; no Swiss or European site named"
+    primary_sector_nexus: "indirect (public-sector payment portals abroad)"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1059.007, T1056.003]
+    affected_products: []
+    entity_keys: []
+    new_entities:
+      - { key: "campaign:partyline-web-skimmer-2026-12", type: campaign, name: "PartyLine", aliases: ["ChatSDK skimmer"], summary: "Guardio Labs' name for one card-skimming operation with a WebRTC data-channel loader on more than 300 payment pages (Guardio, 2026-12-24); Ohey tracks the same family as ChatSDK." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "No Swiss or European site named. The 2026-12-23 drop of the WebRTC skimmer story asked for a Swiss or public-sector site: public payment portals (US county tax, Guatemala social security) are now named, and the WebRTC bypass of CSP is a detection lesson for cantonal and communal payment pages. Reopen on a European public-sector portal if not published."
+    extended_notes: |
+      Guardio also calls the newspaper deployment 'PaperCut'; it collides with the PaperCut print product, so it is not registered as an alias. The source also lists PCI DSS 6.4.3 and 11.6.1 for payment pages hosted by vendors.
+
+candidate_sources:
+  - { id: guardio-labs, publisher: "Guardio Labs", url: "https://guard.io/labs", category: research, why: "primary for the PartyLine card-skimming operation (2026-12-24) and earlier PaperCut research; reads with extract" }
+coverage_gaps:
+  - { source_id: forescout-research, reason: "listing fails on every container transport (403, reader credit empty); WebFetch of https://www.forescout.com/blog/ lists posts without dates, per-post WebFetch gives the date (newest checked: Cold Chain post dated 2026-10-22); newest post not dated this run" }
+  - { source_id: ahnlab-asec, reason: "extract 403 and reader out of credit; WebFetch of https://asec.ahnlab.com/en/ lists dated posts (newest 2026-12-22, none in window)" }
+  - { source_id: f6-press-releases, reason: "connection reset on extract; WebFetch of the listing and the article works (newest 2026-12-24)" }
+  - { source_id: msrc-update-guide, reason: "msrc cve refuses ADV ids and the advisory page is a script shell; working recipe: url --direct https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability/ADV260003" }
+  - { source_id: unregistered, reason: "uncovered and out of window, for the audit: ZCN Oldenburg / LKA Niedersachsen announced on 2026-12-08 the seizure of the Chaos ransomware leak sites (The Hacker News ThreatsDay 2026-12-24, https://generalstaatsanwaltschaft-oldenburg.niedersachsen.de/startseite/aktuelles/presseinformationen/gemeinsame-presseinformation-der-zentralstelle-cybercrime-niedersachsen-zcn-der-generalstaatsanwaltschaft-oldenburg-und-des-landeskriminalamtes-lka-niedersachsen-255923.html); no earlier fire or entry carries it" }
+  - { source_id: unregistered, reason: "ANNUAL REPORT flags (not returned as items): F6 'external perimeter' 2026 threat summary (https://www.f6.ru/media-center/press-releases/cdc-cyberthreats-2026/, 2026-12-24, Russian-customer incident data); Zscaler ThreatLabz 2026 Mobile Report (https://www.zscaler.com/blogs/security-research/threatlabz-2026-mobile-report-how-ai-reshaping-android-malware, 2026-12-17, out of window, relayed by Help Net Security 2026-12-24); AhnLab 'Cyber Threat Trends in 2026' (2026-12-09, out of window)" }
+fetch_failures: []
+source_ledger:
+  - { id: csa-labs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 9, returned: 0, note: "digests and briefings dropped on title; DNSSEC note traced to Unit 42 (resolver fixes July 2026, dropped); ENISA TL-Root dates 2026-12-03 (dropped); Yodeck already dropped 12-23; Hunt.io workspaces dropped 12-22" }
+  - { id: cyberscoop, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 3, returned: 1, note: "ARTEX/SOCRadar returned as borderline; Pentagon strategy and AI memo dropped on title" }
+  - { id: darkreading, tier: standard, attempted: true, transport: "probe titles", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "basics essay and insurer debate: opinion" }
+  - { id: gambit-security, tier: standard, attempted: true, transport: "probe titles", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "marketing posts; two re-saved" }
+  - { id: hackernews, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 7, returned: 2, note: "PaperCut claimed_by S1; SMB and skimming returned; HF repositories (fal.ai testing) and Trellix repackaging dropped; CatDV covered; ThreatsDay: Anaconda (weak nexus), Oktos 12-16, JFrog prompt-injection model 12-15, Etherscape 12-10, LimoLane, asyn-scan PyPI dropped" }
+  - { id: helpnetsecurity, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "Zscaler mobile report (annual, published 12-17) flagged; Zimperium list and Quest survey dropped" }
+  - { id: infosec-magazine, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "Demon Cookies AiTM kit dropped (commodity, no new step); HAECHI VII and Com plot off scope" }
+  - { id: malware-news, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 30, returned: 0, note: "leak-site claims left to S4; MCStorm DGA, Tanium AV26-1302 (no severity, regular patching), CERT-AgID weekly digest and RE opinion posts dropped; NHN Cloud Payco (no nexus) dropped" }
+  - { id: malwarebytes, tier: standard, attempted: true, transport: "probe titles", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "consumer guide and product certification" }
+  - { id: netcraft, tier: standard, attempted: true, transport: "probe titles", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "year-in-review video: marketing" }
+  - { id: ox-security, tier: standard, attempted: true, transport: "url (feed summaries)", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "PyHost Cloud PyPI campaign targets one Telegram-bot host" }
+  - { id: securityaffairs, tier: standard, attempted: true, transport: "probe titles", horizon_hours: 26, in_horizon_items: 5, returned: 0, note: "Singapore and KFC Japan breaches to S4; French Interior Ministry claimed_by S2; Meta glasses off scope; KEV additions covered" }
+  - { id: securityweek, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 5, returned: 1, note: "Movable Type third exploited flaw returned; CatDV covered; ScyllaDB dropped 12-24 with reason unchanged; acquisition and Anthropic scanner dropped" }
+  - { id: socradar, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "WhatsApp PQ dropped; SOCRadar ARTEX research (12-23) reached via CyberScoop" }
+  - { id: therecord, tier: standard, attempted: true, transport: "probe titles", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "Pentagon offensive hacking and Starlink off scope" }
+  - { id: air-security, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "SkillRoulette adds Russian-speaking Mops team attribution and links LeaderboardCoup distribution to it: commodity infostealer attribution, no new defender step on the covered LeaderboardCoup entry" }
+  - { id: theregister-security-feed, tier: standard, attempted: true, transport: "probe titles", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "ARTEX and SMB covered by items; SIM-swap story off scope. Press watch: ARTEX lines (SiliconANGLE, MLQ, NeoTeo, Arageek, OrcaRouter) all relay the SOCRadar report (item E); Ivanti/Storm-3429 AI-assisted line adds nothing (entry already states the automation); SyncPress SC Media covered; NHN Cloud/Payco line has no constituency nexus" }
+  - { id: previdian, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "CVE-2026-155121 exploitation attempts, update on Mitel entry" }
+  - { id: stepsecurity-blog, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 1, note: "AdalFlow PyPI compromise dropped (about 9k downloads a month, removed within hours of the last release)" }
+  - { id: nau-ch, tier: standard, attempted: true, transport: "probe titles", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "Spotify outage and Samsung camera app" }
+  - { id: gitguardian, tier: standard, attempted: true, transport: "probe titles", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "product guides" }
+  - { id: apiiro-research, tier: standard, attempted: true, transport: "jina+webfetch+websearch", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Vercel eve preview framework RCE (needs a planted file, Aikido report): niche, dropped; page is a client shell" }
+  - { id: ohey-ca, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "corroborates PartyLine item" }
+  - { id: nethemba, tier: standard, attempted: true, transport: "probe", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "probe: stale-feed 2026-10-19" }
+  - { id: nict-cynex-lettice, tier: standard, attempted: true, transport: "url --direct (library-results.json)", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest 2026-10-13" }
+  - { id: onlinereports, tier: standard, attempted: true, transport: "extract", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "front page carries no cyber headline" }
+  - { id: trellix, tier: standard, attempted: true, transport: "extract", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest listed date 2026-12-08" }
+  - { id: ahnlab-asec, tier: standard, attempted: true, transport: "webfetch", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-12-22" }
+  - { id: blackfield-ch, tier: standard, attempted: true, transport: "url+feed", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "only post 2026-10-21" }
+  - { id: eaton-works, tier: standard, attempted: true, transport: "url --grep", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-12-10" }
+  - { id: f6-press-releases, tier: standard, attempted: true, transport: "webfetch", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "annual 2026 threat summary flagged, Russian-customer data" }
+  - { id: forescout-research, tier: standard, attempted: true, transport: "webfetch", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "listing undated; newest post checked is 2026-10-22; newest post date unconfirmed" }
+  - { id: johnjean, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-12-22 Proxmox, covered" }
+retro:
+  friction: "msrc cve refuses ADV ids and the ADV page is a script shell, so the advisory had to be read through the SUG API URL; reader credit was empty, which cost WebFetch fallbacks on AhnLab, F6 and Forescout."
+  cost: "Most calls went into triage of bundle and relay items (ThreatsDay sub-stories, out-of-window labs) with few items out; the Adoptium, Movable Type and Mitel finds paid off."
+  suggestion: "Let fetch_source accept ADV advisory ids in `msrc cve` (the SUG API answers them), since unpatched-flaw advisories land there."
