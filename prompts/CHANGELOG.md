@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.155 — 2026-12-25 (the audit moves to Opus 5.6: its compaction window and model line)
+
+### Why
+
+The operator is moving the quality audit from Opus 5.5 to Opus 5.6. `modelSettings` keys are exact model ids and none named `claude-opus-5-6`, so the first audit on it would have run uncompacted, as the 2026-12-23 fire did on `claude-sonnet-5-6` (755 K tokens, about twice the main agent's cost of the day before). The audit prompt also named the old model.
+
+The prompts were read against Anthropic's Opus 5.6 prompting guide. It says to keep Opus 5.5 prompts and to change them only where a behavior it describes is seen, and no audit has run on Opus 5.6 yet.
+
+### What changed
+
+- `.claude/settings.json`: `claude-opus-5-6` gets the 400 K auto-compact window. The `claude-opus-5-5` key stays.
+- `prompts/quality-audit.md`: the runtime-model line names Opus 5.6. The early turn-ending it warns about is stated as seen on Opus 5.5.
+- `CLAUDE.md`, `docs/operating.md` and the model-assignment memory say the same.
+
+### What stays
+
+Every rule, the `xhigh` effort (operator decision 2026-12-03), the `sonnet` sub-agent pins and the model-generation baseline (Phase 3 item 9), which measures the first audit window with the new model id. None of the guide's sample texts is added. The likeliest candidate, its text against reading more than a task needs, waits for a 5.6 audit that shows it.
+
 ## 4.154 — 2026-12-25 (review of the 2026-12-25 fire: the hedge list reads the cited passages, a push waits for the earlier merge, prompt sections by heading, the 12-25 retro)
 
 ### Why
