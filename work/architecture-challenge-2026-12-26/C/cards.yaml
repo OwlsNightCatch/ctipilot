@@ -1,0 +1,1417 @@
+card: 1
+fire: 2026-12-26T0355Z-intel
+title: 'authentik: anonymous access behind nginx forward-auth and account impersonation through federated JWTs (CVE-2026-160086, CVE-2026-160087)'
+summary: 'Two flaws in the authentik identity provider got CVE ids on 2026-12-26; the project published its fixes on 2026-11-25. CVE-2026-160086 (9.3): in nginx forward-auth mode the proxy outpost exempts its own internal paths from authentication, and
+  because nginx and the outpost resolve request paths differently, a crafted path under /outpost.goauthentik.io with encoded traversal is served as a protected resource, giving anonymous read and modify access; only the nginx forward-auth integration is
+  affected and there is no workaround short of not using it. CVE-2026-160087 (9.4): where an OAuth2 provider accepts JWTs from federated OIDC sources, users are matched by username alone, so whoever can get such a source to issue a chosen username can
+  act as any existing user, which also turns that account into a service account. Affected: below 2026.5.9, and 2026.8.0 to below 2026.8.7. No exploitation reported; not in KEV. '
+claims:
+- 'authentik: forward-auth bypass mechanism'
+- 'authentik: only nginx forward-auth affected, anonymous read and modify'
+- 'authentik: fixed in 2026.5.9 and 2026.8.7'
+- 'authentik: no workaround, do not use nginx forward-auth until upgraded'
+- 'authentik: federated-JWT precondition'
+- 'VulnCheck via ENISA EUVD: CVE-2026-160086 9.3'
+- 'VulnCheck via ENISA EUVD: CVE-2026-160087 9.4'
+region_nexus: global; self-hosted identity provider (no Swiss public user named)
+primary_sector_nexus: identity
+sector: public-sector
+verification: MULTI-SOURCE
+affected_products:
+- authentik
+sources:
+- publisher: authentik (project advisory)
+  date: '2026-11-25'
+  role: primary
+- publisher: authentik (project advisory)
+  date: '2026-11-25'
+  role: primary
+- publisher: ENISA EUVD
+  date: '2026-12-26'
+  role: corroborating
+- publisher: ENISA EUVD
+  date: '2026-12-26'
+  role: corroborating
+cve_table:
+- cve: CVE-2026-160086
+  product: authentik (proxy outpost, nginx forward-auth)
+  cvss: '9.3'
+  epss: '0.0'
+  kev: false
+  exploited: none reported
+  affected: before 2026.5.9; 2026.8.0 to before 2026.8.7
+  fixed: 2026.5.9; 2026.8.7
+  type: auth-bypass
+  vector: zero-click
+  auth: pre-auth
+- cve: CVE-2026-160087
+  product: authentik (OAuth2 federated JWT)
+  cvss: '9.4'
+  epss: '0.0'
+  kev: false
+  exploited: none reported
+  affected: before 2026.5.9; 2026.8.0 to before 2026.8.7
+  fixed: 2026.5.9; 2026.8.7
+  type: auth-bypass
+  vector: zero-click
+  auth: pre-auth
+notes: 'The advisories link the fix commits and vulnerable code lines, so the technique is public. GitHub rates the forward-auth flaw Critical and the JWT flaw High. '
+
+---
+card: 2
+fire: 2026-12-26T0355Z-intel
+title: 'ZeroTier: intruder had access 18-22 December and could have taken hosted controller keys; vendor tells users to recreate networks and re-enrol MFA'
+summary: 'ZeroTier says it detected unauthorised access to its systems on 21 December 2026; preliminary findings put the access between 18 and 22 December and cover its internal network, databases, limited billing data and potentially code repositories.
+  It says the actor could have accessed ZeroTier-hosted controller keys, with which an adversary could change a customer''s network configuration, including adding unauthorised devices; it cannot confirm the keys were accessed and has no evidence of it.
+  It says it rotated all its credentials and security keys, patched vulnerabilities and deployed new servers, and that traffic in ZeroTier networks stays end-to-end encrypted. Users are told to create new networks and move every device (new networks sit
+  on new controller keys), remove and re-enrol ZeroTier MFA, and look for unknown devices, administrators or network settings. No vector, actor or customer count is stated, and the notice does not mention self-hosted controllers. CyberInsider names four
+  affected services: Legacy Central Dashboard, Controller Pool, Identity Management and New Central Dashboard. '
+claims:
+- 'ZeroTier: Unauthorised access detected 21 December, preliminary window 18 to 22 December 2026'
+- 'ZeroTier: Access covered internal network, databases, limited billing data and potentially code repositories'
+- 'ZeroTier: The actor could have accessed ZeroTier-hosted controller keys'
+- 'ZeroTier: With these keys an adversary could modify network configurations, including adding unauthorised devices'
+- 'ZeroTier: Key access is neither confirmed nor evidenced'
+- 'ZeroTier: Vendor rotated credentials and security keys, patched vulnerabilities and deployed new servers'
+- 'ZeroTier: Traffic through ZeroTier networks is end-to-end encrypted and unreadable to outsiders'
+- 'ZeroTier: Users are told to recreate networks and migrate all devices'
+- 'ZeroTier: New networks use new hosted controller keys and are unaffected'
+- 'ZeroTier: Remove the current ZeroTier MFA and enrol again'
+- 'ZeroTier: Check for unknown devices, administrators or network settings; recreate networks if found'
+- 'ZeroTier: ZeroTier is contacting customers whose data may have been impacted and will report to law enforcement'
+- 'ZeroTier: Personal plans on New Central include two networks so a current network can run during the move'
+- 'CyberInsider: Four services affected: Legacy Central Dashboard, Controller Pool, Identity Management, New Central Dashboard'
+region_nexus: global, no Swiss user named; ZeroTier networks used for remote access, enterprise and IoT connectivity
+primary_sector_nexus: 'indirect: any organisation using ZeroTier-hosted networks'
+sector: technology
+verification: SINGLE-SOURCE-VICTIM
+affected_products:
+- ZeroTier
+sources:
+- publisher: ZeroTier (status page)
+  date: '2026-12-25'
+  role: primary
+- publisher: ZeroTier (status API, same post as text)
+  date: '2026-12-25'
+  role: primary
+- publisher: CyberInsider
+  date: '2026-12-25'
+  role: corroborating
+cve_table: []
+notes: 'Backlog row says publish candidate at high (every ZeroTier-hosted user has a do-now task: new networks, MFA re-enrolment, device/admin review). The human status page is a JavaScript shell: the text was read from the API URL of the same post. Exposure:
+  networks on ZeroTier-hosted controllers; self-hosted controllers are not addressed by the notice. '
+
+---
+card: 3
+fire: 2026-12-05T0355Z-intel
+title: 'ManageEngine Applications Manager build 182800 and below: CVE-2026-121827 (CVSS 3.1 9.8), an unauthenticated management socket that runs OS commands, fixed in 182900 on 2026-11-03'
+summary: 'ManageEngine''s security-updates page says Applications Manager (build 182800 and below) opened a management socket on all network interfaces that processed requests without authentication; some operations ran a string from the request as an
+  operating system command, others returned the internal authorization database or wrote files to arbitrary paths. An unauthenticated attacker with network access to the socket can run commands as the Applications Manager service account, read stored credentials
+  and product configuration and write files. The fix, in build 182900 and above (and 182006 to 182009 on the older line), stops opening the vulnerable TCP port and blocks unused request types on the shutdown port; the page dates the fix to 03 November
+  2026 and rates it High, while the Zohocorp CNA record in EUVD (published 2026-12-04) scores it CVSS 3.1 9.8. The disclosure therefore lags the fix by a month. No source reports exploitation or a public exploit. Applications Manager is a monitoring server
+  that holds credentials for the systems it watches, which raises the value of a compromise even where it is only reachable from an internal network. '
+claims:
+- 'ManageEngine: ManageEngine: the socket listened on all interfaces and processed requests without authentication, some operations ran a request string as an OS command'
+- 'ManageEngine: ManageEngine: impact is command execution as the service account, credential and configuration read, file write'
+- 'ManageEngine: ManageEngine: affected build 182800 and below, fixed 182900 and above or 182006 to 182009, fixed on 03 November 2026'
+- 'ManageEngine: ManageEngine: the fix stops opening the vulnerable TCP port and blocks unused request types on the shutdown port'
+- 'ManageEngine: ManageEngine rates the flaw High on its page'
+- 'ENISA EUVD (Zohocorp CNA): Zohocorp CNA record in EUVD: CVSS 3.1 9.8, published 2026-12-04'
+region_nexus: global; a monitoring server normally on internal networks
+primary_sector_nexus: 'indirect: IT-operations monitoring server, Swiss deployment not established'
+sector: cross-sector
+verification: MULTI-SOURCE
+affected_products:
+- ManageEngine Applications Manager build 182800 and below
+sources:
+- publisher: Zoho ManageEngine
+  date: '2026-11-03'
+  role: primary
+- publisher: ENISA EUVD (record assigned by Zohocorp as CNA)
+  date: '2026-12-04'
+  role: corroborating
+cve_table: []
+notes: 'Exposure: read the build number on the product''s About page; build 182800 or lower (and the older line below 182006) is affected, and the product''s management and shutdown TCP ports must not be reachable beyond the monitoring network. Detection
+  concepts: connections from anything other than the local host or the product''s own components to the management socket and the shutdown port, process creation with the Applications Manager service as parent spawning shells, and file writes outside its
+  install directory. After upgrading, rotate credentials stored in Applications Manager if the ports were reachable. '
+
+---
+card: 4
+fire: 2026-12-01T0356Z-intel
+title: 'Okta and ReversingLabs: the INCEPTION extortion brand is tied to the O-UNC-053 SSO vishing cluster, a former ShinyHunters-associated crew that now runs legal-themed identity-provider phishing'
+summary: 'Okta Threat Intelligence tracks cluster O-UNC-053, active since March 2026, which phones employees posing as support staff, pressures them into urgent password resets on lookalike sign-in pages, captures username and password and then prompts
+  for MFA factors (one-time codes, push approvals) while still on the call; if it succeeds it takes SaaS data and extorts the victim. Between March and September the cluster''s targets appeared on the ShinyHunters leak site 1 to 28 days after its phishing
+  infrastructure was registered; after two September arrests of people allegedly tied to ShinyHunters that site went offline, and from 2026-11-16 the same targets appear on a new site branded INCEPTION, 6 to 19 days after O-UNC-053 registered infrastructure.
+  Okta assesses the cluster has very likely changed brand affiliation but cannot say with high confidence whether it runs the site or partners with another extortion actor, and cannot validate that published data is genuine. ReversingLabs independently
+  mapped the infrastructure: 21 domains with direct evidence of the kit and dozens more tied by registration and Cloudflare-nameserver patterns, all web-only legal-themed domains registered in evening batches without MX, DKIM or DMARC records (so email
+  security is bypassed by design), which route non-targets to the real identity provider and show tailored pages to intended victims, mostly Okta tenants and in one case a NetIQ/OpenText Access Manager path. Okta says the kit cannot defeat phishing-resistant
+  authentication (FastPass, FIDO2/WebAuthn passkeys). ReversingLabs counts seven claimed INCEPTION victims, all large US companies, and treats them as unverified claims. '
+claims: []
+region_nexus: global/us victims named by the criminals; no Swiss or European public-sector victim stated
+primary_sector_nexus: 'indirect: help-desk and SSO-reset social engineering applies to any identity-provider-backed administration; Okta lists technology, healthcare, finance, legal, retail and others, not public sector'
+sector: cross-sector, technology, healthcare, finance
+verification: MULTI-SOURCE
+affected_products:
+- Okta Workforce Identity (sign-in pages impersonated)
+- NetIQ / OpenText Access Manager (sign-in path impersonated)
+sources:
+- publisher: Okta Threat Intelligence
+  date: '2026-11-23'
+  role: primary
+- publisher: ReversingLabs
+  date: '2026-11-23'
+  role: primary
+- publisher: Infosecurity Magazine
+  date: '2026-11-24'
+  role: background
+cve_table: []
+notes: 'The store has actor:shinyhunters (UNC6240) but nothing on O-UNC-053 or INCEPTION. Exposure: any organisation whose staff authenticate through an SSO provider with phishable factors (passwords plus OTP or push) and whose help desk can reset passwords
+  or MFA by phone; the kit adapts to the target''s identity provider (Okta tenants and a NetIQ path observed). Detection (telemetry class first): identity-provider sign-in and MFA logs for a password success followed by an MFA challenge from a new network
+  and device within the length of a phone call, push-approval bursts and approvals followed by factor enrollment or password reset; help-desk ticket and call records for urgent reset requests; DNS, proxy and certificate-transparency monitoring for newly
+  registered brand-containing ''legal'' lookalike domains (patterns in Okta''s post, registered mostly through one registrar behind Cloudflare, registered the same day or within a day of a call); ReversingLabs advises searching DNS, proxy and identity
+  logs back to 2026-10-21. Hardening (Okta/ReversingLabs): phishing-resistant authenticators (FastPass, FIDO2 keys, passkeys), caller-identity verification before help-desk resets of passwords or MFA, restricting sensitive applications to managed devices,
+  network zones by ASN and anonymising-proxy type. Triage lookalike: a legitimate user resetting a password after a real help-desk call looks the same in the identity log; the discriminator is that the reset or sign-in is initiated from a domain the user
+  reached by phone instruction, the sign-in origin and device are new, and the lure domain is registered days earlier with no mail records. No IOCs carried; names of the criminals'' claimed victims are deliberately left to the composer''s discretion because
+  they are unverified extortion claims. '
+
+---
+card: 5
+fire: 2026-12-12T0356Z-intel
+title: 'God Mode at the Border: flaws in six countries'' immigration systems expose visa and passport applications, among them Federal Councillor Cassis''s; Swiss federal security office analysed the case with BACS'
+summary: 'Researcher Eaton Zveare published on 2026-12-10, in step with his Black Hat Europe talk, a long disclosure on the visa, passport and immigration systems of Nigeria, Ethiopia, Fiji, Sri Lanka, Zambia and Ghana. He says all vulnerabilities are
+  fixed and no threat is active, and that the flaws were broken object-level and function-level authorisation and missing authentication in back-office and admin APIs (Dark Reading, 2026-11-24, background). Zveare''s counts: Nigeria''s international passport
+  back office gave full access to 830,000 passport applications from 54 countries and embassies with the ability to approve or deny; Ethiopia''s e-visa vetting system gave all 1.3 million applications; Ghana''s visa admin portal up to 1.5 million; Sri
+  Lanka''s readmission case system 40,000 individuals being returned from EU member states and beyond. Swiss nexus: the visa application of Federal Councillor and foreign minister Ignazio Cassis, from a March 2026 Africa trip, was among those published.
+  The Swiss State Secretariat for Security Policy (Sepos) told 20 Minuten it analysed the incident with BACS, informed the departments'' information-security officers because persons under federal responsibility are affected, and made Cassis aware of possible
+  fraud attempts; it adds that the flaws sit in foreign systems outside Swiss jurisdiction so its room to act is limited, and the Federal Intelligence Service does not comment on individual cases. Bayerischer Rundfunk (relayed by 20 Minuten) says the files
+  contain numbers and expiry dates of diplomatic and service passports, planned entry and exit dates, mobile numbers and private home addresses. The UK government is investigating a possible compromise of British nationals'' data and Nigeria''s immigration
+  service confirmed a 2025 cyberattack during a maintenance phase (Keystone-SDA). The researcher''s own counts are claims no authority has verified, and whether Swiss officials other than Cassis are affected is unclear. '
+claims:
+- 'Eaton Zveare: Zveare says all vulnerabilities are fixed and there is no active threat'
+- 'Eaton Zveare: Nigeria international passport back office: full access to 830k applications from 54 countries/embassies, with ability to approve or deny'
+- 'Eaton Zveare: Sri Lanka readmission system: applications for 40k individuals being sent back from EU Member States and beyond could be managed'
+- 'Blick (AFP): Cassis''s visa application was also published; Cassis travelled to Nigeria in March'
+- 'Sepos via 20 Minuten: Sepos analysed the incident together with BACS'
+- 'Sepos via 20 Minuten: Information-security officers of the departments were informed because persons under federal responsibility are affected'
+- 'Sepos via 20 Minuten: Cassis was informed and made aware of possible fraud attempts'
+- 'Bayerischer Rundfunk via 20 Minuten: Files contain diplomatic and service passport numbers and expiry dates, entry and exit dates, mobile numbers and private home addresses'
+- 'Sepos via 20 Minuten: Flaws are in foreign systems outside Swiss jurisdiction, so room for measures is limited'
+- 'Nigerian immigration authority via Keystone-SDA: Nigeria''s immigration authority confirmed a security incident it calls a cyberattack that occurred in 2025 during a maintenance phase'
+- 'Dark Reading reporting Zveare: Flaw classes: BOLA, BFLA and missing authentication in the visa and entry APIs'
+region_nexus: 'Switzerland (federal): a Federal Councillor''s visa application; the FDFA-led, Sepos and BACS analysis; other Swiss officials unknown'
+primary_sector_nexus: 'direct: Swiss federal executive member; diplomatic and service passport data of officials travelling abroad'
+sector: public-sector
+verification: MULTI-SOURCE
+affected_products:
+- Nigeria passport/visa/e-visa back offices and Border Management Information System
+- Ethiopia e-visa admin portal
+- Fiji ImmiHub
+- Sri Lanka RCMS
+- Zambia ZIMS
+- Ghana eCIMS
+sources:
+- publisher: Eaton Works (Eaton Zveare, researcher)
+  date: '2026-12-10'
+  role: primary
+- publisher: 20 Minuten
+  date: '2026-12-11'
+  role: corroborating
+- publisher: Blick (AFP)
+  date: '2026-12-11'
+  role: corroborating
+- publisher: Nau.ch (Keystone-SDA)
+  date: '2026-12-11'
+  role: corroborating
+- publisher: Dark Reading
+  date: '2026-11-24'
+  role: background
+cve_table: []
+notes: '''tagesschau passport data case'', reopen condition ''a Swiss or European public body named''); the Sepos and BACS statements on Cassis meet that condition, so this is returned as new. Actionable for a Swiss public body: official-travel visa and
+  passport applications to foreign portals carry service-passport numbers, home addresses, itineraries and phone numbers; treat those fields as exposed for staff who applied to the six countries in the last year or more (Zveare dates the research to about
+  a year, Nigeria''s authority says 2025), brief travellers for tailored vishing and phishing, and ask whether the department''s information-security officer holds a list of who travelled. Whether the data was accessed by anyone besides the researcher
+  is not shown by any source. The researcher''s blog was reached through his homepage after WebSearch, not guessed. '
+
+---
+card: 6
+fire: 2026-12-25T0355Z-intel
+title: 'SEPPmail: GINA self-registration flaw exploited in targeted, AI-assisted attacks; keep GINA off until the hotfix expected 25 December'
+summary: 'SEPPmail says attackers are targeting its gateway through GINA, the web interface external recipients use to read and answer encrypted mail, and that an AI-assisted attack exploited a vulnerability in GINA self-registration; the vendor states
+  the flaw does not exist where self-registration is disabled. It switched GINA off in SEPPMAIL.cloud on 2026-12-23 at 16:25 CET, says the vector was used on a single-digit number of cloud instances and that, on current findings, no data was exposed there.
+  Appliance operators are told to disable GINA completely (System, Advanced settings, GINA GUI, untick HTTPS port 443) whatever the installed version, to retain all logs, and to apply the hotfix the vendor expects to publish on 25 December around 12:00
+  CET; it carries an automated scan that shows whether the appliance was affected. The vendor also says attackers are deliberately trying to exploit already-closed flaws in older versions and urges 15.1.2, preferably hotfix 15.1.2.1. No CVE id is assigned
+  in the pages read. '
+claims:
+- 'SEPPmail AG: SEPPmail is observing targeted attacks that use GINA as the entry point'
+- 'SEPPmail AG: An AI-assisted attack exploited a vulnerability in GINA self-registration; exploited on a single-digit number of cloud instances'
+- 'SEPPmail AG: Where self-registration is disabled the vulnerability does not exist'
+- 'SEPPmail AG: GINA was disabled in SEPPMAIL.cloud on 2026-12-23 at 16:25 CET'
+- 'SEPPmail AG: Hotfix for appliances expected 2026-12-25 around 12:00 CET, with an automated scan showing whether the appliance was affected'
+- 'SEPPmail AG: Until the hotfix, keep GINA fully disabled on appliances and retain all logs'
+- 'SEPPmail AG: Disable by unticking HTTPS Port (443) under the GINA GUI section of the advanced system settings'
+- 'SEPPmail AG: Attackers are also trying to exploit already-closed flaws in older versions; update to 15.1.2, preferably hotfix 15.1.2.1'
+- 'BornCity: SEPPmail AG is based in Switzerland'
+- 'SEPPmail AG: No acute risk for cloud customers'
+region_nexus: Switzerland (vendor SEPPmail AG; BornCity says the product serves companies and authorities)
+primary_sector_nexus: 'direct: e-mail encryption gateway used by companies and authorities (BornCity)'
+sector: public-sector
+verification: SINGLE-SOURCE-VICTIM
+affected_products:
+- SEPPmail Secure E-Mail Gateway (appliances, GINA)
+- SEPPMAIL.cloud
+sources:
+- publisher: SEPPmail AG (status page)
+  date: '2026-12-24'
+  role: primary
+- publisher: SEPPmail AG (security notice, published 2026-12-23, revised 2026-12-24)
+  date: '2026-12-23'
+  role: primary
+- publisher: BornCity
+  date: '2026-12-24'
+  role: corroborating
+cve_table: []
+notes: 'Highest-priority item of this sweep. The hotfix had not been published at run time (2026-12-25 04:00Z, about 05:00 CET); re-check the status page before publishing, and publish the hotfix version and scan result wording if it is out. Related in-window
+  store entries: 2026-11-26 (15.1.2, CVE-2026-130637 and ten more) and 2026-11-05 (15.1.1, CVE-2026-114424/114425) both record no exploitation; the vendor''s new sentence that attackers try to exploit closed flaws in older versions is an exploitation-status
+  development for them (it names no CVE). Detection hooks the vendor supports: retain appliance logs; run the scan in the hotfix. The vendor states there is no acute risk for cloud customers and that the hotfix is applied to the cloud automatically. '
+
+---
+card: 7
+fire: 2026-12-18T0355Z-intel
+title: 'Aleno reservation-platform breach (2,300+ Swiss and DACH venues): authentic-data card-capture phishing, vendor cites an AI-assisted attack, BACS informed'
+summary: 'Aleno, a Zurich-based reservation platform for restaurants and hotels (over 2,300 customers in the German-speaking region by its own count), confirmed to Blick a cyberattack on its systems; Blick says Aleno warned its customers by e-mail on the
+  evening of 16 December. According to Aleno, the unknown actor used artificial intelligence to access reservation and contact data of restaurant guests (Watson reads the statement as e-mail addresses), the vulnerability has been closed, and no card data
+  was taken from its system "nach aktuellem Kenntnisstand" (card handling sits with an external payment provider). Aleno informed the data-protection authorities and BACS and brought in external forensics. Downstream, venues that use Aleno (named by the
+  press: KKL Luzern''s outlets, EV Zug''s four venues, Zurich restaurants, Zoo Zürich and hotels) warn guests of e-mails and WhatsApp messages that carry correct reservation data and the venue''s logo, ask to "confirm" the booking by link or pay an advance
+  (50 CHF per Blick), and lead to a page that harvests card data; the reservation date in the lure is often a day before the real one (KKL''s letter, via Bote). The scope is unknown (Watson: whether a venue''s guests lost data is not implied by it using
+  Aleno). 20 Minuten describes the case as part of a wave in which attackers concentrate on booking and reservation systems of hotels, restaurants and other businesses worldwide: that is the paper''s framing, not an Aleno statement. The vendor''s AI claim
+  is Aleno''s own and unverified; no attacker, vector or time of intrusion has been published. Relevance to the constituency is indirect (no public body named as a customer; KKL Luzern, EV Zug and Zoo Zürich are cultural or sports bodies): the transferable
+  lessons are that supplier-held booking data produces authentic-looking, name-and-date-accurate lures, and that venues cannot warn their guests until the vendor tells them. Public bodies running event, museum, canteen or hospitality bookings on a SaaS
+  platform should ask the vendor whether guest contact data was in scope. '
+claims:
+- 'Aleno (to Blick): Aleno confirmed a cyberattack; says the unknown actor used AI to access reservation and contact data'
+- 'Aleno (to Blick): Aleno says the vulnerability is closed and no card data was taken from its system per current knowledge'
+- 'Aleno (to Blick): Aleno informed data-protection authorities and BACS and engaged external forensics'
+- 'Blick: Fraudulent messages carry the true reservation data and the venue''s logo'
+- 'KKL Luzern (via Bote der Urschweiz): Lure link leads to a foreign site asking for payment or card data (KKL letter)'
+- 'Aleno (via Watson): Aleno has over 2,300 customers by its own account'
+- 'Watson: Total number of affected firms and persons still being clarified by Aleno'
+- 'Zoo Zürich (via 20 Minuten): Zoo Zürich uses Aleno for event bookings and warned affected guests'
+- '20 Minuten: 20 Minuten frames the case as part of a wave against booking and reservation systems worldwide'
+region_nexus: Switzerland (Zurich-based vendor, venues across Zurich, Zug, Lucerne, Bern, St. Gallen, plus Germany)
+primary_sector_nexus: 'indirect: SaaS supplier breach, no public body confirmed as a customer'
+sector: hospitality / cultural venues (public-sector adjacent)
+verification: MULTI-SOURCE
+affected_products:
+- Aleno reservation system
+sources:
+- publisher: Blick
+  date: '2026-12-17'
+  role: primary
+- publisher: Bote der Urschweiz
+  date: '2026-12-17'
+  role: corroborating
+- publisher: Watson
+  date: '2026-12-17'
+  role: corroborating
+- publisher: 20 Minuten
+  date: '2026-12-17'
+  role: corroborating
+cve_table: []
+notes: '20 Minuten calls the period "unprecedented" for Swiss attacks and credits AI agents; I did not verify that framing. The Aleno statement says reservation and contact data, which is what makes the lure pass as genuine. '
+
+---
+card: 8
+fire: 2026-12-25T0355Z-intel
+title: 'PaperCut NG/MF: vendor warns of targeted, AI-assisted multi-step zero-day attacks on internet-facing servers; no fix until 29 December, block internet access now'
+summary: 'On 24 December PaperCut pre-announced a security release, PaperCut NG/MF 26.0.8 and 25.0.15, for 29 December 10:00 AEDT (23:00 UTC Monday 28 December). The vendor says it was briefed in confidence by security intelligence groups and Anthropic''s
+  security research lab that complex AI-generated multi-step attacks are being developed and used against NG/MF, and that it is aware of targeted exploitation of internet-reachable servers; no CVE ids or technical details are published, the chain combines
+  multiple flaws, and the vendor states it does not know who the attackers are. The builds released on 10 December (26.0.7, 25.0.14) do not contain all the fixes, and no backport is possible for version 24 or earlier; Hive, Pocket, Mobility Print and Print
+  Deploy are not affected. Until the release, block all inbound internet access to the Application Server, including through a reverse proxy (a hidden address or changed port does not protect), and use a VPN for remote administration. Vendor-listed compromise
+  signs to check: unknown administrator or user accounts, accounts created then deleted or unexpected admin-right changes, scan actions, Site Server or configuration changes nobody made, plugin files the team did not install in the server''s lib-ext folder,
+  a missing, truncated or edited server.log, unexplained service restarts, and unfamiliar outbound connections from the Application Server. If compromise is suspected the vendor advises backing up, wiping and rebuilding the server and restoring a backup
+  from before the suspicious behaviour; eSentire adds that associated credentials should be treated as exposed and rotated. '
+claims:
+- 'PaperCut: PaperCut will release NG/MF 26.0.8 and 25.0.15 on 29 December 2026 at 10:00 AEDT (23:00 UTC 28 December)'
+- 'PaperCut: Confidential briefings from security intelligence groups and Anthropic''s security research lab say AI-generated multi-step attacks are being developed and used against NG/MF'
+- 'PaperCut: PaperCut is aware of targeted exploitation of internet-reachable servers'
+- 'PaperCut: No CVE numbers yet; the chain combines multiple CVEs'
+- 'PaperCut: 26.0.7 and 25.0.14 do not include everything in the upcoming release'
+- 'PaperCut: No backport to version 24 or earlier'
+- 'PaperCut: Vendor recommends blocking all inbound internet connections, including via reverse proxy'
+- 'PaperCut: Hiding the address or changing the port does not protect'
+- 'PaperCut: PaperCut has not been briefed on attacker identity'
+- 'CERT-FR: Hive, Pocket, Mobility Print and Print Deploy are not affected'
+- 'PaperCut: Vendor compromise sign: plugin files not installed by the team in server/lib-ext'
+- 'PaperCut: Vendor advises wiping and rebuilding the Application Server and restoring a clean backup if compromise is suspected'
+- 'eSentire: eSentire adds: treat associated credentials as exposed and rotate them'
+region_nexus: global, including Switzerland (the August 2026 PaperCut campaign listed Switzerland among victim countries, per the existing store entry); CERT-FR alerted for its constituency
+primary_sector_nexus: 'direct: print management is common in public administration and education'
+sector: public-sector
+verification: SINGLE-SOURCE-OTHER
+affected_products:
+- PaperCut NG
+- PaperCut MF
+sources:
+- publisher: PaperCut (vendor notice)
+  date: '2026-12-24'
+  role: primary
+- publisher: CERT-FR (ANSSI) alert CERTFR-2026-ALE-025
+  date: '2026-12-24'
+  role: corroborating
+- publisher: eSentire TRU
+  date: '2026-12-24'
+  role: corroborating
+- publisher: Field Effect
+  date: '2026-12-24'
+  role: corroborating
+- publisher: The Hacker News
+  date: '2026-12-24'
+  role: corroborating
+cve_table: []
+notes: 'Verification: exploitation and versions rest on PaperCut''s own notice; CERT-FR, eSentire, Field Effect and The Hacker News relay it (no independent telemetry seen), so it is first-party vendor evidence, not independent corroboration. Immediate
+  action for the constituency: take internet-facing PaperCut NG/MF Application Servers off the internet now (reverse proxy and port changes do not help), before the holiday period; plan the 29 December upgrade (v24 and earlier need an upgrade to v26 first).
+  Different flaws from the August 2026 Tapestry chain (entry 2026-08-29/papercut-ng-mf-tapestry-request-confusion-preauth-rce); the vendor calls this the second significant AI-assisted attack in a few months and no source links the two campaigns. Note
+  that the old entry''s v24 upgrade path does not cover the new flaws. T1136 and T1070 are inferred from the vendor''s compromise indicators (unknown accounts, truncated server.log), not from a described attack chain. '
+
+---
+card: 9
+fire: 2026-12-14T0355Z-intel
+title: 'Use-After-Rebirth: seven Linux TCP-stack root exploits public since 9 December, no user namespace needed, container escape; Ubuntu and RHEL kernels unfixed on 10 December'
+summary: 'Hyunwoo Kim (V4bel) published Use-After-Rebirth, a class of Linux kernel TCP/IP bugs where a socket changes role (a connected socket becomes a listener again, or an IPv6 socket is converted to IPv4 through the IPV6_ADDRFORM option) while state
+  from its earlier role survives in child sockets, giving use-after-free and out-of-bounds writes. The write-up, released after the distribution embargo ended, covers seven local privilege-escalation bugs, each with an exploit; two have CVE ids (CVE-2026-143204
+  in the TCP role transition, CVE-2026-143466 in IPV6_ADDRFORM, both CNA score 7.8). Kim states the bugs can be triggered without a user namespace and give local privilege escalation and container escape, and that one reaches root from the untrusted_app
+  domain on a Samsung Galaxy S26 Ultra beta (the Android exploit is to be released after Galaxy patching). Daily Security Review dates the exploit publication to 9 December and notes that without user namespaces a common hardening measure does not apply.
+  The upstream fix rejects the connect, connect(AF_UNSPEC), listen transition with -EINVAL and removes AF_INET6-to-AF_INET conversion, which changes behaviour for applications that rely on it; Kim says these patches cover most but not all of the class.
+  TuxCare (a rebootless-patch vendor) reported on 10 December that it got root on default Ubuntu 26.04, Debian 13 and EL10 and on Ubuntu 24.04 without Canonical''s Livepatch, that Debian 12 and 13 had fixed kernels while Ubuntu and RHEL had not shipped
+  fixes, and that no in-the-wild exploitation was reported. Distribution status is four days old and must be re-read from the vendor trackers. The bugs need a local foothold, so exposure is highest on shared hosts, CI runners and container hosts. '
+claims:
+- 'Hyunwoo Kim (V4bel): Kim states the bugs can be triggered without a user namespace and enable local privilege escalation and container escape on Linux distributions'
+- 'Hyunwoo Kim (V4bel): The reported series covers seven LPE vulnerabilities with an exploit for each'
+- 'Hyunwoo Kim (V4bel): The public Ubuntu PoC gives a root shell on Ubuntu 26.04 kernel 7.0.0-30-generic starting as an ordinary user'
+- 'Hyunwoo Kim (V4bel): The same class gives root from the untrusted_app domain on a substantial number of Android devices'
+- 'Hyunwoo Kim (V4bel): The two final patches address most of the class but some remain'
+- 'Hyunwoo Kim (V4bel): The fixes alter UAPI behaviour: applications that depend on these socket transitions must be rewritten'
+- 'Daily Security Review: Fixed stable kernels are available, including 6.12.121 and 7.3.8'
+- 'Daily Security Review: The exploits work without user namespaces, which defeats a common hardening measure'
+- 'Daily Security Review: Working exploit code was published on 9 December'
+- 'TuxCare: As of 10 December Debian had shipped fixed kernels for Debian 12 and 13, Ubuntu had not released a fixed kernel and Red Hat had not released a fix for RHEL 7 to 10'
+- 'TuxCare: TuxCare reports public exploits, no exploitation in the wild as of 10 December, and only partial mitigations'
+- 'TuxCare: TuxCare reached root on default installs of Ubuntu 26.04, Debian 13 and EL10, and on Ubuntu 24.04 without Canonical''s Livepatch hardening'
+region_nexus: global; Linux servers, container hosts and CI runners wherever untrusted users or workloads run code
+primary_sector_nexus: 'indirect: Linux estates of Swiss administrations and their suppliers; no victim or exploitation reported'
+sector: public-sector
+verification: MULTI-SOURCE
+affected_products:
+- Linux kernel TCP/IP stack (all kernels since 2.6.12 until fixed stable releases)
+- Ubuntu 26.04 and 24.04
+- Debian 12 and 13
+- RHEL / EL10
+- Android (Galaxy S26 Ultra beta shown)
+sources:
+- publisher: Hyunwoo Kim (V4bel), discloser
+  date: '2026-12-09'
+  role: primary
+- publisher: Daily Security Review
+  date: '2026-12-10'
+  role: corroborating
+- publisher: TuxCare (live-patching vendor, commercial interest)
+  date: '2026-12-10'
+  role: corroborating
+- publisher: Risky Bulletin
+  date: '2026-12-14'
+  role: corroborating
+cve_table:
+- cve: CVE-2026-143204
+  product: Linux kernel TCP (ehash/lhash2 role transitions)
+  cvss: 7.8 (CNA Linux, CVSS 3.1)
+  epss: unknown
+  kev: false
+  exploited: false
+  affected: all kernels from 2.6.12 until the fixed stable releases
+  fixed: stable 6.1.194, 6.6.164, 6.12.120, 6.18.66 and two further ranges (CNA record, truncated)
+  type: use-after-free / out-of-bounds write, local privilege escalation
+  vector: AV:L/AC:L/PR:L/UI:N
+  auth: local unprivileged user
+- cve: CVE-2026-143466
+  product: Linux kernel IPv6 (IPV6_ADDRFORM)
+  cvss: 7.8 (CNA Linux, CVSS 3.1)
+  epss: unknown
+  kev: false
+  exploited: false
+  affected: all kernels from 2.6.12 until the fixed stable releases
+  fixed: stable 6.1.194, 6.6.164, 6.12.121, 6.18.67 and two further ranges (CNA record, truncated); the fix removes IPV6_ADDRFORM
+  type: use-after-free, local privilege escalation
+  vector: AV:L/AC:L/PR:L/UI:N
+  auth: local unprivileged user
+notes: 'Fixed versions: the CNA records (read with the cve-record lookup, not citable) list stable fixes at 6.1.194, 6.6.164, 6.12.120 and 6.18.66 for CVE-2026-143204 and 6.1.194, 6.6.164, 6.12.121 and 6.18.67 for CVE-2026-143466, plus two more ranges
+  the lookup truncates; Daily Security Review names 6.12.121 and 7.3.8. Read the per-CVE kernel stable announcements before quoting a version. Not in CISA KEV (catalogue of 2026-12-11). Hunt concept: unprivileged processes calling connect, connect(AF_UNSPEC),
+  listen on one socket, or setsockopt IPV6_ADDRFORM, followed by a credential change on the same process (auditd syscall records or eBPF); container workloads that need the kernel fix because namespaces do not contain it. TuxCare is a commercial live-patch
+  seller, so its distro statuses and test results are vendor claims. '
+
+---
+card: 10
+fire: 2026-12-01T0356Z-intel
+title: 'ANNUAL REPORT — Zscaler ThreatLabz 2026 IoT/OT report: Mirai dominates, router and Hikvision camera exploitation, 13-year-old CVEs still hit, and Germany overtakes the US as top target'
+summary: 'Zscaler ThreatLabz publishes its yearly IoT/OT threat findings as a blog post that replaces the former combined Mobile, IoT and OT report. From its own blocked-traffic telemetry it reports more than 7.4 million blocked IoT malware transactions
+  in the reporting period, a 53.8 percent year-on-year rise in unique payload transactions, with Mirai at 92.9 percent of unique payloads, routers at 69.7 percent of device-targeted attacks and cameras at 23.9 percent, driven almost entirely by Hikvision
+  exploitation (CVE-2021-36260). Command injection is 95.4 percent of device-targeted exploitation, the oldest exploited CVE is 13 years old (Linksys), and Zscaler reads the growth as patching and end-of-life debt, noting that some of the old-CVE traffic
+  is probably scanning. It reports Germany taking 22.5 percent of all IoT attack activity (up 78.8 percent, ahead of the US at 17.7 percent, which fell from 54 percent) on sustained campaigns against industrial, chemical and manufacturing targets, manufacturing
+  and technology above 74 percent of attacks, and the finance and insurance sector rising 703.6 percent. The post names a Contec SolarView solar-monitoring CVE (CVE-2022-29303) as OT-adjacent, and ties the report to October 2026 refrigeration-controller
+  attacks across Europe. The figures are Zscaler''s vendor telemetry and carry that sampling bias; the post has an internal date slip (''September 2025 through August 2025''). '
+claims: []
+region_nexus: global; Germany named as top target (Swiss neighbour); no Swiss figures given
+primary_sector_nexus: 'indirect: internet-exposed routers, cameras and OT gateways in public-sector and municipal estates, and Swiss-adjacent industrial exposure'
+sector: iot-ot, manufacturing, cross-sector
+verification: SINGLE-SOURCE-OTHER
+affected_products:
+- Zyxel routers
+- Hikvision cameras
+- NETGEAR routers
+- GPON routers
+- Realtek SDK-based routers
+- Contec SolarView Compact
+- TOTOLINK devices
+- DrayTek routers
+sources:
+- publisher: Zscaler ThreatLabz
+  date: '2026-11-30'
+  role: primary
+cve_table: []
+notes: 'ANNUAL REPORT flag: this is the only periodic report found in the 26 h window; earlier ones fall outside it (Recorded Future State of Threat Intelligence 2027 on 2026-11-12, Check Point State of Ransomware Q3 on 2026-11-17, Kaspersky Q3 statistics
+  on 2026-11-10). The only transferable material for defenders is the exploited-CVE mix (legacy, mostly command injection in routers and cameras), the Germany target-share shift next to Switzerland, and the reminder that EOL devices are exploited long
+  after disclosure. CVE identifiers are as listed in Zscaler''s table (NVD links in its post); they were not independently verified on NVD in this run, and the composer should run the CVE check before carrying them. Detection and hardening are generic:
+  inventory and remove or replace end-of-life routers and cameras facing the internet, block management interfaces from the internet, and alert on command-injection patterns in web-management requests to such devices. '
+
+---
+card: 11
+fire: 2026-12-18T0355Z-intel
+title: Swiss Federal Prosecutor indicts two Russian 8Base suspects extradited from Thailand; abbreviated procedure, both confessed
+summary: 'On 17 December 2026 the Swiss Office of the Attorney General (BA) announced an indictment before the Federal Criminal Court against two Russian nationals suspected of belonging to the ransomware group "8Base". The charges are commercial extortion,
+  unlawful obtaining of data and damage to data. The BA opened proceedings in December 2023 and took over several cantonal cases about ransomware attacks by unknown perpetrators, "presumably 8Base", against Swiss companies; the damage is put at several
+  hundred thousand francs. The BA says the accused entered the victims'' networks, then encrypted and exfiltrated data and demanded a cryptocurrency ransom under threat of release; no victim, sector or intrusion method is named, and no public body is stated
+  among the victims. Three suspects were arrested in Thailand on 9 February 2025 at the request of the Federal Office of Justice; two were extradited to Switzerland in December 2025, the third stays in Thai custody because several states requested him.
+  The case proceeds as an abbreviated procedure because the accused confessed and cooperated; the presumption of innocence applies until a final judgment. The BA credits fedpol, the Federal Office of Justice and partners in the US, Japan and Germany, Europol
+  and Eurojust. Defender takeaway: Swiss federal prosecutors now run a ransomware case to indictment on Swiss victims; the BA''s own wording ("vermutlich der Gruppe 8Base") is attribution by the prosecutor, not a finding of guilt. It adds a Swiss-victim
+  data point to the Operation Dystopia (Akira) action covered on 15 December; no source ties the two cases together. '
+claims:
+- 'Bundesanwaltschaft: BA filed an indictment at the Federal Criminal Court against two Russian nationals suspected of 8Base membership'
+- 'Bundesanwaltschaft: Charges: commercial extortion, unlawful obtaining of data, damage to data'
+- 'Bundesanwaltschaft: BA took over cantonal proceedings on ransomware attacks presumably by 8Base on Swiss companies, damage several hundred thousand francs'
+- 'Bundesanwaltschaft: Accused allegedly entered networks, encrypted and exfiltrated data, then extorted a cryptocurrency ransom'
+- 'Bundesanwaltschaft: Two of three suspects arrested in Thailand on 9 February 2025 were extradited in December 2025; the third remains in Thailand'
+- 'Bundesanwaltschaft: Abbreviated procedure because the accused confessed and cooperated'
+region_nexus: 'Switzerland: federal prosecution of ransomware against Swiss companies'
+primary_sector_nexus: 'indirect: victims described only as Swiss companies'
+sector: cross-sector (law enforcement)
+verification: SINGLE-SOURCE-OTHER
+affected_products: []
+sources:
+- publisher: Bundesanwaltschaft (BA), via admin.ch
+  date: '2026-12-17'
+  role: primary
+- publisher: Keystone-SDA via blue News
+  date: '2026-12-17'
+  role: corroborating
+- publisher: DataBreaches.net (relaying the420.in)
+  date: '2026-12-17'
+  role: corroborating
+cve_table: []
+notes: 'First-hand: the prosecutor''s own release (national authority outside the CERT carve-out list), relayed by Keystone-SDA; the databreaches.net post only relays the420.in. Original text is French per the page footer, the German version was read.
+  The Federal Criminal Court, not the BA, is now the contact for media information. No victim organisations named: for Swiss defenders the open question is whether any were public bodies. This item is a law-enforcement and policy-watch datum (S2 mission),
+  returned here because I held the claim. '
+
+---
+card: 12
+fire: 2026-12-01T0356Z-intel
+title: 'CODESYS Control runtime, CERT@VDE VDE-2026-169: unauthenticated remote code execution through the CODESYS online protocol (CVE-2026-127148, CVSS 3.1 9.8); Windows and RTE builds fixed in 3.5.22.50, the Linux/ARM and PLC-vendor SL runtimes wait
+  for 4.24.0.0 planned for December 2026; no exploitation or public exploit reported'
+summary: 'Facts (CERT@VDE, 2026-11-30 11:00 UTC; the CODESYS GmbH advisories 2026-17, -18 and -19 are mirrored there): the CmpChannelMgr and CmpChannelMgrEmbedded components of the CODESYS Control runtime perform improper length checking on online service
+  packets, an out-of-bounds write (CWE-787, CVE-2026-127148, CVSS 3.1 9.8; EUVD shows CVSS 4.0 9.3). A specially crafted packet sent through the CODESYS online protocol lets an unauthenticated remote attacker execute arbitrary code on the controller. The
+  same advisory lists CVE-2026-127149 (CmpRedundancy authorization, CVSS 7.1, a low-privileged authenticated attacker can change redundancy settings and make redundant PLCs stop controlling the process), CVE-2026-127147 (CmpSettings integer underflow,
+  6.5, authenticated denial of service), CVE-2026-127150 (CmpOpenSSL path traversal, 5.5, high-privileged) and CVE-2026-127146. VDE-2026-170 adds two Linux and QNX adaptation-layer flaws (CVE-2026-127167, CVSS 7.2, authenticated high-privileged code execution;
+  CVE-2026-127168, 4.3, memory disclosure from a log file) and VDE-2026-171 two unauthenticated TCP/UDP denial-of-service flaws in CODESYS Control RTE (CVE-2026-127169 and CVE-2026-127170, 7.5 each). Affected: CODESYS Control RTE (SL), RTE (for Beckhoff
+  CX) SL, Control Win (SL), Gateway, Edge Gateway for Windows, HMI (SL), OPC DA Server SL, PLCHandler, Runtime Toolkit, Embedded Target Visu Toolkit, Remote Target Visu, Safety SIL2 and the Development System 3 simulation runtime from 3.0.0.0 below 3.5.22.50
+  (fixed in 3.5.22.50), and the Linux/ARM-based SL runtimes (Control for BeagleBone, emPC-A/iMX6, IOT2000, Linux ARM, Linux, PFC100, PFC200, PLCnext, Raspberry Pi, WAGO Touch Panels 600, Virtual Control SL, Edge Gateway for Linux, TargetVisu for Linux
+  SL) from 3.5.0.0 below 4.24.0.0, where the fixed release 4.24.0.0 is, per the advisory, planned for December 2026 and therefore not yet available. Mitigation per CERT@VDE: restrict network access to the CODESYS online protocol services with firewalls
+  and segmentation, allow only trusted systems, never expose the devices to the Internet, use VPN with strong authentication for remote access. Credit: Felix Eberstaller (Limes Security / QuellSec) and Luca Borzacchiello (Nozomi Networks) for the code-execution
+  advisory, ABB for the RTE denial-of-service flaws. No source reports exploitation, a public proof of concept or scanning; EPSS for CVE-2026-127148 is 0.0097 (FIRST, 2026-11-30). Assessment (mine): the CODESYS runtime is embedded in controllers from many
+  vendors, so asset owners may not know they run it; the pre-authentication network RCE is the reason to inventory now, while the unavailable fix for the Linux-based runtimes makes segmentation the only control for those devices until December. '
+claims: []
+region_nexus: global; CERT@VDE (Germany) coordinated, vendor CODESYS GmbH (Germany); runtime sits in building automation, water, energy and machine controllers across Europe
+primary_sector_nexus: indirect (OT controllers in building automation, water and energy utilities that public bodies operate or outsource)
+sector: energy
+verification: SINGLE-SOURCE-NATIONAL-CERT
+affected_products:
+- CODESYS Control RTE (SL)
+- CODESYS Control Win (SL)
+- CODESYS Control for Linux SL
+- CODESYS Control for PFC200 SL
+- CODESYS Control for PLCnext SL
+- CODESYS Control for Raspberry Pi SL
+- CODESYS Gateway
+- CODESYS Development System 3
+sources:
+- publisher: CERT@VDE (CODESYS GmbH advisory 2026-17, VDE-2026-169)
+  date: '2026-11-30'
+  role: primary
+- publisher: CERT@VDE (CODESYS advisory 2026-18, VDE-2026-170, Linux/QNX adaptation layer)
+  date: '2026-11-30'
+  role: primary
+- publisher: CERT@VDE (CODESYS advisory 2026-19, VDE-2026-171, Control RTE network stack)
+  date: '2026-11-30'
+  role: primary
+- publisher: BSI CERT-Bund (WID-SEC-2026-4876)
+  date: '2026-11-30'
+  role: corroborating
+- publisher: ENISA EUVD (EUVD-2026-138145)
+  date: '2026-11-30'
+  role: corroborating
+cve_table: []
+notes: 'Exposure: any device or engineering station running a CODESYS V3 runtime below the fixed versions, identified from the vendor''s product list; the Development System 3 simulation runtime is also affected. How a defender tells: read the runtime
+  version in the CODESYS Development System or the PLC vendor''s firmware inventory, then check which hosts answer the CODESYS online protocol from outside the control segment (the advisory gives no port numbers; do not infer them). Detection (telemetry
+  class): network flow or firewall logs for connections to controllers from hosts that are not engineering workstations or gateways; PLC or runtime crash/restart events and watchdog resets (the out-of-bounds write may crash before it executes code); on
+  Windows-based runtimes, unexpected child processes of the runtime service. Post-patch check: none stated; rebuild trust by comparing the controller application checksum with the engineering project after any suspected reach. Hardening lever: segmentation
+  plus an allow-list in front of the online protocol, vendor firmware update when 4.24.0.0-based builds ship. Triage: legitimate engineering connections come from known engineering stations during maintenance; a code-execution attempt is a short malformed
+  online-service exchange from an unlisted host followed by a runtime restart. '
+
+---
+card: 13
+fire: 2026-12-12T0356Z-intel
+title: 'Bedag Informatik, the Canton of Bern''s IT provider, reports an AI-supported cyberattack: cantonal specialist applications taken offline, BACS informed, no ransom demand'
+summary: 'Bedag Informatik AG, the IT provider owned by the Canton of Bern and described as the backbone of the cantonal administration, announced on Friday 2026-12-11 at about 13:00 that it had suffered a cyberattack that Bedag itself calls AI-supported.
+  Systems of the Bern cantonal administration are affected and some specialist applications Bedag runs for the canton were taken off the network as a precaution, among them (per Keystone-SDA) the fishing and hunting administration, the hydrometry system
+  of the Office for Water and Waste and the prison-service programme GINA. Bedag says there are no confirmed indications that personal data was accessed, but told Keystone-SDA it cannot yet say whether data left; it reported no ransom demand, says only
+  the cantonal administration was targeted and other customers were not affected, informed the Federal Office for Cybersecurity (BACS) and brought in external specialists. The Cantonal Police of Bern says, per Keystone-SDA, that police and its applications
+  are not directly affected and that emergency-call reception and dispatch have no restrictions, while its digital-crime and forensics units are in contact with Bedag. Bedag has not disclosed vector, actor, intrusion date or what the AI element was, and
+  its own page could not be read in this run, so everything here is the victim''s statement as relayed by Inside IT, Keystone-SDA and Polizei.news. Keystone-SDA adds that Bedag software is used by numerous other cantons, and Der Bund (quoted by watson)
+  writes that the Canton''s data including the tax administration''s sits on Bedag systems. Swiss IT press notes that Abacus announced an AI-supported attack the day before and that a link between the two is not known. BACS had counted twelve AI-agent
+  attack reports by 2026-12-06, six on cantonal authorities (existing entry), none named. '
+claims:
+- 'Bedag (communiqué as relayed by Inside IT): Bedag reports an AI-supported cyberattack on the Bern cantonal administration''s systems, run by an IT provider that works mainly for public authorities'
+- 'Bedag (as relayed by Inside IT): Bedag disconnected some specialist applications it runs for the canton'
+- 'Keystone-SDA via watson.ch: Named systems taken offline: fishing and hunting administration, hydrometry of the Office for Water and Waste, prison-service programme GINA'
+- 'Bedag to Keystone-SDA: No ransom demand was received'
+- 'Bedag to Keystone-SDA: Bedag says only the cantonal administration was targeted, other customers were not affected'
+- 'Bedag (as relayed by Inside IT): No confirmed indications that personal data was accessed'
+- 'Bedag to Keystone-SDA: Bedag cannot yet say whether data left the systems'
+- 'Bedag (as relayed by Inside IT): BACS was informed'
+- 'Polizei.news: Bedag''s communiqué does not explain what role AI played'
+- 'Cantonal Police Bern to Keystone-SDA: Cantonal Police says police and its applications are not directly affected'
+- 'Der Bund via watson.ch; Keystone-SDA via bluewin.ch: Bedag''s customer base: Bern cantonal data incl. tax administration (Der Bund), software also used by many other cantons (Keystone-SDA)'
+- 'Swiss IT Reseller: A link to the Abacus incident is not known'
+region_nexus: 'Switzerland, Canton of Bern: cantonal administration, with a provider whose software other cantons also use (Keystone-SDA)'
+primary_sector_nexus: 'direct: cantonal public administration and its IT provider; cantonal police informed, not directly affected'
+sector: public-sector
+verification: SINGLE-SOURCE-VICTIM
+affected_products:
+- Bedag-operated cantonal specialist applications (fishing and hunting administration, hydrometry, GINA prison-service programme)
+sources:
+- publisher: Inside IT
+  date: '2026-12-11'
+  role: primary
+- publisher: watson.ch (Keystone-SDA)
+  date: '2026-12-11'
+  role: corroborating
+- publisher: swissinfo.ch (Keystone-SDA)
+  date: '2026-12-11'
+  role: corroborating
+- publisher: Polizei.news
+  date: '2026-12-11'
+  role: corroborating
+- publisher: Swiss IT Reseller
+  date: '2026-12-11'
+  role: corroborating
+- publisher: blue News (Keystone-SDA)
+  date: '2026-12-11'
+  role: corroborating
+cve_table: []
+notes: 'Defender vantage. Unknown: vector, actor, intrusion date, what Bedag means by AI-supported, whether data left. Bedag''s own notice (bedag.ch cybervorfall-bei-der-bedag.php) could not be read this run (extract: connection reset, WebFetch: HTTP 503),
+  so a later fire should re-try it for revisions; Inside IT and Keystone-SDA relay the communiqué and Keystone-SDA''s own Q&A. Any cantonal or communal body that runs Bedag-hosted or Bedag-supplied applications should ask Bedag in writing whether its tenant,
+  data and any shared service accounts or interconnects were in scope, because Bedag''s statement covers the Bern cantonal administration only. no source ties Bedag to either, and BACS names no victims. Slice-level cross-reference: Mobiliar and Fenaco
+  items in this return are the other Swiss incidents of the same week. '
+
+---
+card: 14
+fire: 2026-12-25T0355Z-intel
+title: 'Eclipse Temurin (Adoptium) build project compromised on 24 December: CI secrets exposed, Azure access, marketplace listing re-signed'
+summary: 'Two Adoptium automation accounts, eclipse-temurin-bot and adoptium-bot, pushed workflows on 24 December that print CI secrets into public GitHub Actions logs in a decimal encoding that log masking does not hide (StepSecurity; the project''s own
+  issue 4634 records the report and a maintainer is looking). StepSecurity reports the secrets targeted include the upload login for packages.adoptium.net (apt, yum, apk), the marketplace signing key, Docker Hub, bot and Jenkins tokens, and that an Azure
+  login succeeded with Contributor on the whole subscription. The marketplace key was used to re-sign a modified Temurin 17.0.21.1+2 Linux x64 listing whose download link pointed at an outside host, merged by adoptium-bot and reverted about four minutes
+  later (PR 336 and its diff, read this run). StepSecurity advises pausing installs and upgrades from the apt repository, because the leaked upload login can write to it and Debian packages there are not individually signed, though no new package was seen
+  in the indexes checked by 16:15 UTC, and the release assets on GitHub it checked were unchanged. It saw the attacker go after the GPG release-signing job in Jenkins and says it does not know whether the key was obtained; the pentest claim in the commit
+  messages was not confirmed by Adoptium at the post''s cutoff. '
+claims:
+- 'StepSecurity: Two Adoptium bot accounts pushed 61 commits to 11 repositories between 12:49 and 16:03 UTC on 24 December'
+- 'StepSecurity: The targeted secrets include the package repository upload login, the marketplace signing key, Docker Hub logins, bot tokens and Jenkins tokens'
+- 'StepSecurity: The Azure deploy identity held Contributor on the whole subscription'
+- 'StepSecurity: The marketplace signing key was used to re-sign a modified Temurin 17 Linux x64 listing that stayed in the repository for 4 minutes 10 seconds'
+- 'StepSecurity: apt users of packages.adoptium.net should pause new installs and upgrades'
+- 'StepSecurity: The leaked upload login can write to the deb repository; no new package seen by 16:15 UTC'
+- 'StepSecurity: Release files on GitHub checked had no asset changes after 8 December'
+- 'StepSecurity: The release GPG key was targeted in Jenkins; whether it was obtained is unknown'
+- 'StepSecurity: No public confirmation from Adoptium that this was an authorised test'
+- 'adoptium/infrastructure issue 4634: Adoptium''s issue tracker records the report as a potential security incident in the project''s automation, not a Temurin vulnerability'
+- 'adoptium/marketplace-data: adoptium-bot''s pull request 336 is titled as a temporary marketplace data integrity test and is merged'
+region_nexus: global; any public-sector Java estate that installs Temurin from packages.adoptium.net, the legacy adoptopenjdk Docker namespace or the Adoptium marketplace
+primary_sector_nexus: indirect
+sector: public-sector
+verification: MULTI-SOURCE
+affected_products:
+- Eclipse Temurin
+- packages.adoptium.net package repository
+- Adoptium Marketplace listings
+- adoptopenjdk Docker Hub images (legacy)
+sources:
+- publisher: StepSecurity
+  date: '2026-12-24'
+  role: primary
+- publisher: GitHub (adoptium/infrastructure issue 4634)
+  date: '2026-12-24'
+  role: corroborating
+- publisher: GitHub (adoptium/marketplace-data PR 336)
+  date: '2026-12-24'
+  role: corroborating
+cve_table: []
+notes: 'Priority: high (supply chain of a widely deployed JDK build, inside the window where estates are installing Java4Shell-fix builds; the link to Java4Shell (CVE-2026-114938) patching is this agent''s assessment, since Adoptium''s recent releases
+  carry that fix, and the store''s Java4Shell entry can be a references[] link). Scope confidence: the workflows, PR 336 and its diff are public artifacts I checked; the Azure, signing-key and Jenkins details rest on StepSecurity''s analysis alone, and
+  this agent found no Adoptium or Eclipse statement beyond issue 4634 (news page and web search checked, 2026-12-25). Deep-dive candidate. Exposure / hunt detail from the post: search runner and build logs from 2026-12-24 12:49 UTC for installs from packages.adoptium.net
+  and pulls of adoptopenjdk/* images; dnf/yum keep gpgcheck=1, zypper also pkg_gpgcheck=1; actions/setup-java v6 needs verify-signature: true (a failed check is otherwise only a warning); direct GitHub downloads, Homebrew, SDKMAN and the official eclipse-temurin
+  Docker image were judged low or not affected. The post names an attacker-used DNS logging domain to block (an IOC: do not print). '
+
+---
+card: 15
+fire: 2026-12-14T0355Z-intel
+title: 'MediaTek mt_wifi AP driver: public PoC for a WPA2/WPA3 password bypass and pre-auth reboot, unpatched in the firmware the discloser checked (GL.iNet, ASUS, TP-Link, Xiaomi, Cudy routers)'
+summary: 'On 2026-12-12 researcher Mohammed al-Ramadany published, without coordinating with MediaTek or the router makers, a write-up and PoC code (the write-up calls the code rough but complete, covering the most critical issues at low attack complexity)
+  for MediaTek''s proprietary in-kernel Wi-Fi access-point driver mt_wifi, which does authentication, the 4-way handshake, SAE and WPS itself instead of through hostapd. Facts as the discloser reports them, tested over the air on one router only (a GL.iNet
+  Flint 2, GL-MT6000, firmware 4.11.4, mt_wifi 7.6.7.1, the latest stable release then): an association request carrying a WPS vendor element is accepted without RSN validation on any network with a visible SSID (WPS need not be enabled), and a second
+  association then starts a handshake with an all-zero master key, guessable in 32 to 40 attempts, which gave a DHCP lease on both WPA3-only and WPA2-PSK networks; a stale SAE login can be replayed from a departed client''s MAC address; WPA3 session keys
+  of a captured login are recoverable passively from a weak 32-bit generator; two to three frames reboot the router (pre-auth NULL dereferences); a spoofed frame bypasses protected management frames to disconnect clients; and 47 further fuzzing findings,
+  17 of them memory-safety bugs, were not tested on hardware. He examined ASUS, Xiaomi, TP-Link and Cudy firmware only as files, and says none of the images he examined fixes the bypass, the key recovery, the DoS or the PMF bypass; Wi-Fi 7 models he checked
+  delegate login to hostapd and should escape the worst bugs; routers on Qualcomm, Broadcom or Realtek chips and OpenWrt with mt76 are not affected per his analysis. BornCity reports no vendor statement and no new CVE ids for the main flaws, and that MediaTek''s
+  bulletin of 2026-12-07 does not mention them; the write-up reports no in-the-wild exploitation, and BornCity states none outside the research. On 2026-12-14 an oss-security participant wrote that he had forwarded the write-up to MediaTek and the named
+  router makers and asked MediaTek to assign CVE ids, and warned that the PoC being public leaves anyone within radio range able to join affected networks until firmware ships. Related ids already public: CVE-2025-20674 (frame injection, MediaTek CNA record,
+  SDK 7.6.7.2 and before), CVE-2023-32831 and CVE-2024-20137. Exposure test: the router model or its firmware must ship mt_wifi (GL.iNet, ASUS, Xiaomi, TP-Link and Cudy routers on MediaTek SoCs are named, the full model list is not published) and the attacker
+  must be within Wi-Fi range. Mitigations the sources give: switch to OpenWrt with mt76 and hostapd (the discloser; an oss-security reply notes the closed chip firmware still loads), isolate the Wi-Fi network from sensitive segments, and treat the wireless
+  LAN as untrusted until fixed firmware ships. '
+claims:
+- 'Mohammed al-Ramadany: mt_wifi is MediaTek''s proprietary Wi-Fi driver shipped by GL.iNet, ASUS, Xiaomi, TP-Link, Cudy and others, and the discloser says anyone in range can join a WPA3 network without the password'
+- 'Mohammed al-Ramadany: the discloser skipped coordinated disclosure and published everything'
+- 'Mohammed al-Ramadany: the discloser''s PoC code is described as rough but complete, covering the most critical issues at low attack complexity'
+- 'Mohammed al-Ramadany: testing was over the air against one GL.iNet Flint 2 (GL-MT6000) on firmware 4.11.4, the latest stable release at publication'
+- 'Mohammed al-Ramadany: in the firmware images the discloser examined, none fixes the bypass, the SAE key recovery, the pre-auth DoS or the PMF bypass'
+- 'Mohammed al-Ramadany: the disclosure was made without prior coordination with the vendor'
+- 'Mark Esler (oss-security): a participant forwarded the write-up to MediaTek and the named router makers and asked MediaTek to assign CVE ids to the issues without one'
+- 'Mark Esler (oss-security): the same participant warns that with the PoC public, anyone parked outside can get onto affected networks or DoS the router until fixed firmware ships'
+- 'BornCity: BornCity reports no vendor statement and no new CVE ids for the main flaws'
+- 'BornCity: BornCity reports no indication of exploitation outside the research'
+- 'BornCity: BornCity notes the test proves only the one router, not every router with the driver'
+- 'BornCity: BornCity notes MediaTek''s security bulletin of 2026-12-07 mentions neither the authentication bypass nor the key recovery'
+region_nexus: global SOHO and travel-router class; Swiss public-sector relevance is indirect (remote-work and small-office routers, GL.iNet travel routers among them; the store already covers the GL.iNet GoodCloud compromise). No Swiss device or user is
+  named
+primary_sector_nexus: indirect
+sector: public-sector
+verification: SINGLE-SOURCE-OTHER
+affected_products:
+- MediaTek mt_wifi AP driver (SDK 7.6.x)
+- GL.iNet GL-MT6000 firmware 4.11.4
+- ASUS, Xiaomi, TP-Link and Cudy routers shipping mt_wifi (model list not published)
+sources:
+- publisher: Mohammed al-Ramadany (subjective.work)
+  date: '2026-12-12'
+  role: primary
+- publisher: oss-security (Mohammed al-Ramadany)
+  date: '2026-12-12'
+  role: primary
+- publisher: oss-security (Mark Esler reply)
+  date: '2026-12-14'
+  role: corroborating
+- publisher: BornCity
+  date: '2026-12-13'
+  role: corroborating
+- publisher: ISPreview UK
+  date: '2026-12-13'
+  role: corroborating
+- publisher: GL.iNet community forum (discloser's post)
+  date: '2026-12-12'
+  role: corroborating
+cve_table:
+- cve: CVE-2025-20674
+  product: MediaTek wlan AP driver (mt_wifi), MT6890/MT6990/MT7915/MT7916/MT7981/MT7986/MT7990/MT7992/MT7993
+  cvss: 9.8 (CISA-ADP CVSS 3.1; the MediaTek CNA record prints none)
+  epss: unknown
+  kev: not in KEV (cisa-kev, catalogue 2026.12.11)
+  exploited: no exploitation stated by any source read; CISA-ADP SSVC 'Exploitation none'
+  affected: SDK release 7.6.7.2 and before
+  fixed: MediaTek source 7.6.7.3 per the discloser; in none of the 7.6.x firmware images he examined
+  type: missing permission check, packet injection (the write-up's WPA2 plaintext-frame case)
+  vector: AV:N/AC:L/PR:N/UI:N (ADP)
+  auth: none, within Wi-Fi range
+notes: 'The discloser''s claims about other brands rest on static reading of firmware files, not on over-the-air tests; BornCity and ISPreview relay his write-up and are not independent verification. The oss-security thread (Dec 11 to Dec 14) shows the
+  community reading the disclosure as unpatched and uncoordinated; an oss-security reply adds that moving to OpenWrt with mt76 still loads MediaTek''s closed chip firmware, where the write-up also found bugs. Hunt/detect: no vendor signature exists; wireless-controller
+  or AP logs showing association from a station that never completed SAE or a PMKID exchange, association requests carrying a WPS vendor element on WPA3-only SSIDs, and repeated unexplained AP reboots are the observable hooks the mechanism suggests (not
+  stated by the source). '
+
+---
+card: 16
+fire: 2026-12-12T0356Z-intel
+title: 'Jira Software Data Center CVE-2026-21606 and CVE-2026-21607: unauthenticated file read in the Issue Collector filter, public PoC and honeypot exploit attempts since 6 December'
+summary: 'Atlassian fixed two High path traversal flaws in Jira Software Data Center on 2026-11-17, CVE-2026-21606 and CVE-2026-21607 (CVSS 4.0 8.7 each, AV:N, no privileges, no user interaction). The tickets say each was introduced in 10.3.26 and 11.3.12
+  and allows an unauthenticated attacker to disclose protected resources outside declared resource directories; fixed versions are 10.3.27 and 11.3.13 or later. Secondary reporting places the flaw in a request filter of the bundled Issue Collector plugin
+  for legacy jQuery resource URLs under the download path, with a double URL-decode letting traversal sequences leave the web root, so files such as the protected WEB-INF configuration (which can hold admin or Crowd single-sign-on secrets) become readable.
+  CCB Belgium''s warning of 2026-12-09 (it says patch immediately) states that a public proof of concept is available and that no exploitation in the wild has been confirmed. Daily Security Review and iThome (2026-12-08) relay Shadowserver, which reports
+  332 internet-exposed Jira Data Center IP addresses on 2026-12-06 (77 in the US, 50 in Iran, 43 in Germany) and exploit attempts on its honeypots, and the Canadian Cyber Centre''s AV26-1166 update of 2026-12-07 as warning of probing; Daily Security Review
+  adds that a public Nuclei template exists for CVE-2026-21606. The Shadowserver observation is relayed through two news outlets and its own post (a LinkedIn link in the iThome piece) was not read, so honeypot hits are a reported claim of probing, not
+  confirmed compromise; CISA''s KEV does not list either CVE (checked 2026-12-12) and the store does not cover them (the store holds the October CVE-2026-21589 Data Center file-access flaw). Note the narrow range in the Atlassian tickets: only builds 10.3.26
+  and 11.3.12 are named as affected, so exposure means exactly those releases (one release before the fix); CCCS''s roll-up also lists Jira Service Management Data Center, which the Atlassian tickets read here do not. Defender actions: read the Jira version,
+  upgrade to 10.3.27 or 11.3.13; as a stop-gap block or review requests to the Issue Collector download path with encoded dot sequences; after patching, rotate secrets held in WEB-INF (database, Crowd, mail) when the instance was internet-facing on an
+  affected build. Detection concept: web access or reverse-proxy logs for double-encoded traversal sequences in download-path requests with 200 responses and unusual response sizes (the report''s own suggestion is double-encoded calls under /download). '
+claims:
+- 'Atlassian: Atlassian: CVE-2026-21606 introduced in 10.3.26 and 11.3.12, unauthenticated disclosure of protected resources, CVSS 4.0 8.7'
+- 'Atlassian: Atlassian: unauthenticated attacker, resources outside declared directories'
+- 'Atlassian: Atlassian: fixed in 11.3.13 and 10.3.27'
+- 'Atlassian: Atlassian: 10.3 branch fix'
+- 'Atlassian: Atlassian ticket for CVE-2026-21607 shares the affected versions'
+- 'CCB Belgium: CCB: public PoC exists, no exploitation in the wild confirmed'
+- 'CCB Belgium: CCB: unauthenticated read of WEB-INF files via the Issue Collector filter'
+- 'Shadowserver via Daily Security Review: Shadowserver honeypot exploit attempts, relayed'
+- 'Shadowserver via Daily Security Review: Shadowserver exposure count on 2026-12-06'
+- 'Daily Security Review: Public Nuclei template for CVE-2026-21606'
+region_nexus: global; Jira Data Center is common self-hosted collaboration tooling in public administrations; Shadowserver's top-three exposure countries were the US, Iran and Germany, Switzerland not named
+primary_sector_nexus: direct
+sector: public-sector
+verification: MULTI-SOURCE
+affected_products:
+- Atlassian Jira Software Data Center 10.3.26 and 11.3.12 (fixed 10.3.27, 11.3.13)
+sources:
+- publisher: Atlassian
+  date: '2026-11-17'
+  role: primary
+- publisher: Atlassian
+  date: '2026-11-17'
+  role: primary
+- publisher: Centre for Cybersecurity Belgium
+  date: '2026-12-09'
+  role: corroborating
+- publisher: Daily Security Review
+  date: '2026-12-08'
+  role: corroborating
+- publisher: iThome
+  date: '2026-12-08'
+  role: corroborating
+cve_table:
+- cve: CVE-2026-21606
+  product: Jira Software Data Center
+  cvss: 8.7 (CVSS 4.0, Atlassian)
+  epss: ''
+  kev: false
+  exploited: probing reported (Shadowserver honeypots, relayed); no confirmed compromise; public PoC and Nuclei template
+  affected: 10.3.26, 11.3.12
+  fixed: 10.3.27, 11.3.13
+  type: CWE-22 path traversal in Issue Collector legacy jQuery filter, unauthenticated file read
+  vector: CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N
+  auth: none
+- cve: CVE-2026-21607
+  product: Jira Software Data Center
+  cvss: 8.7 (CVSS 4.0, per iThome and Daily Security Review)
+  epss: ''
+  kev: false
+  exploited: probing reported, as above; no public PoC reported for this CVE
+  affected: 10.3.26, 11.3.12
+  fixed: 10.3.27, 11.3.13
+  type: path traversal, unauthenticated file read
+  vector: network, no privileges
+  auth: none
+notes: 'Late coverage: fix 2026-11-17, probing reported 2026-12-06 to 12-08, CCB warning 2026-12-09; nothing in the store carries these CVEs. The exploitation claim rests on one observer (Shadowserver) relayed by outlets plus CCCS''s probing wording, so
+  the most defensible label is public PoC plus reported probing. The Atlassian ticket text read here lists only the two builds as affected, which is why exposure may be small; the CCCS roll-up AV26-1166 (cyber.gc.ca) names Jira Service Management Data
+  Center as well and was not reconciled. '
+
+---
+card: 17
+fire: 2026-12-20T0355Z-intel
+title: 'TURNTAG update: Dragos staff say the tool is two Python scripts of about 400 lines, probably built with an LLM, and that STRUVITE reconnaissance resumed in late November'
+summary: 'The Register''s interview with a Dragos adversary hunter adds three details to the covered TURNTAG and STRUVITE story that Dragos''s own blog post of 9 December (revised 10 December) does not carry. First, TURNTAG is described as two Python scripts
+  totalling about 400 lines, low sophistication, and the hunter says it could be hand-written but they probably did use an LLM to help build it, an assessment of one Dragos staff member in a press interview. Second, the same interview says Dragos is starting
+  to see STRUVITE doing reconnaissance again as of late November, which means the exposure the entry describes (internet-reachable Rockwell controllers) is being probed again after the July waves. Third, Dragos could not analyse the tooling of the first
+  wave, which locked operators out of MicroLogix 1100 and 1400 controllers on 26 and 27 July, and says it was likely based on the public EtherSploit/IP ICS exploitation tool. The Register notes that Dragos does not attribute to nation-states while other
+  researchers blame Iran. The press-watch line from Nacionale (CyberAv3ngers explainers, 12-19) adds nothing beyond this and the entry. For a Swiss owner of cellular-gateway or remote-site controllers the lever is unchanged from the entry: no controller
+  reachable from the internet, and a known-good record of controller values. '
+claims:
+- 'Dragos (Jay Deen, via The Register): Dragos hunter says TURNTAG could be hand-written but probably was built with LLM help'
+- 'Dragos (via The Register): Dragos sees reconnaissance again as of late November'
+- 'The Register: The tool is two Python scripts totalling 400 lines of code'
+- 'Dragos (via The Register): The first wave was likely based on the public EtherSploit/IP tool, which Dragos could not analyse'
+- 'Dragos (via The Register): Dragos does not attribute attacks to specific individuals or nation-states'
+region_nexus: United States water, oil and gas and manufacturing sites per Dragos; Swiss owners of internet-reachable Rockwell controllers share the exposure
+primary_sector_nexus: indirect
+sector: public-sector
+verification: SINGLE-SOURCE-OTHER
+affected_products:
+- Rockwell Automation MicroLogix 1100
+- Rockwell Automation MicroLogix 1400
+- Rockwell Automation CompactLogix
+sources:
+- publisher: The Register
+  date: '2026-12-19'
+  role: primary
+- publisher: Dragos
+  date: '2026-12-09'
+  role: corroborating
+cve_table: []
+notes: 'The Register page answers extract with a Tollbit redirect: the quotes were read with WebFetch on the Tollbit host, so they have no cached body (listed for hand check). The Register article''s own outbound links include Dragos''s report hub page
+  and its STRUVITE group page, which were not read for the late-November line. '
+
+---
+card: 18
+fire: 2026-12-12T0356Z-intel
+title: 'Vite CVE-2026-140097: dev-server request injection reaches file read and code execution, CISA KEV 2026-12-11'
+summary: 'CISA added CVE-2026-140097 (Vite, CWE-116 improper encoding or escaping of output) to its KEV catalogue on 2026-12-11 on evidence of active exploitation, and ENISA''s EUVD record lists the CVE as exploited since 2026-12-11. Neither entry says
+  who exploits it, against what, or at what scale, and no vendor or third-party report of the 2026-12-11 exploitation was found; the evidence is the KEV listing alone (EUVD is a second authority listing, not a visibly independent observation). The flaw
+  sits in Vite''s resolver: the module id suffix of the __vite-browser-external: and __vite-optional-peer-dep: virtual modules is derived from the request URL and embedded unescaped into generated JavaScript. A remote unauthenticated request to a network-exposed
+  dev server can therefore inject an import that pulls a file outside the project into the module graph, which defeats the server.fs allow list (file disclosure), and can reach Vite''s server-side eval of the new Worker and import.meta.glob handling, which
+  gives code execution in the dev-server process. Affected per EUVD: Vite from 4.0.0 until 6.4.6, 7.3.8, 8.1.7, 8.2.5 and 8.3.7, and vite-plus before 1.5.1; the Vite advisory restricts the flaw to apps that expose the dev server through the --host or server.host
+  option, so a default localhost-only dev server is not reachable. It is a development-tooling flaw, not a production runtime one: the exposure is developer workstations, CI preview jobs, cloud dev boxes and agency or supplier staging hosts that run vite
+  on a routable interface, where the reachable assets are source trees, .env files and cloud credentials. Context from earlier in the year: CSA Singapore relayed F5 Labs'' report of a mass-scanning campaign against exposed Vite dev servers (a different
+  CVE, CVE-2026-39364, file read) in September 2026, so scanning for exposed dev servers is established attacker behaviour. Detection concept: web or reverse-proxy logs and dev-server output for requests whose path carries the __vite-browser-external:
+  or __vite-optional-peer-dep: virtual-module prefix with a suffix of percent-encoded newlines or import-like text, followed by reads of paths outside the project; asset-inventory sweep for node processes running vite and listening on 0.0.0.0 or a routable
+  address. Hardening: bind dev servers to localhost, put previews behind authenticated tunnels, update to the fixed releases. '
+claims:
+- 'CISA: CISA states it added the Vite CVE to KEV on 2026-12-11 on evidence of active exploitation'
+- 'CISA: KEV basis stated by CISA'
+- 'CISA: KEV names the flaw class as improper encoding or escaping of output'
+- 'ENISA EUVD: ENISA EUVD lists exploitation since 2026-12-11'
+- 'Vite via EUVD record (GitHub CNA): Affected ranges and mechanism: network-exposed dev server, request-derived module identifiers embedded unescaped'
+- 'Vite via EUVD record: Fixed releases'
+- 'Vite project advisory: Code execution path through eval of new Worker and import.meta.glob'
+- 'Vite project advisory: Advisory ties affected apps to the --host or server.host option'
+- 'CSA Singapore citing F5 Labs: CSA Singapore relayed F5 Labs'' report of an earlier mass-scanning campaign against Vite dev servers (CVE-2026-39364)'
+region_nexus: 'global; indirect for Switzerland: web agencies, software suppliers and in-house developers building public portals run Vite dev servers, and a dev server bound to a routable address exposes source trees and secrets'
+primary_sector_nexus: indirect
+sector: public-sector
+verification: SINGLE-SOURCE-NATIONAL-CERT
+affected_products:
+- Vite 4.0.0 to before 6.4.6, 7.3.8, 8.1.7, 8.2.5, 8.3.7
+- vite-plus before 1.5.1
+sources:
+- publisher: CISA
+  date: '2026-12-11'
+  role: primary
+- publisher: ENISA EUVD
+  date: '2026-12-11'
+  role: corroborating
+- publisher: Vite project (GitHub security advisory)
+  date: '2026-11-10'
+  role: primary
+- publisher: Cyber Security Agency of Singapore
+  date: '2026-09-17'
+  role: context
+cve_table:
+- cve: CVE-2026-140097
+  product: Vite dev server
+  cvss: 9.1 (CVSS 4.0, GitHub CNA via EUVD)
+  epss: '2.33'
+  kev: true
+  exploited: yes, per CISA KEV 2026-12-11 (no actor or scale published)
+  affected: 4.0.0 to before 6.4.6; 7.0.0 to before 7.3.8; 8.0.0 to before 8.1.7; 8.2.0 to before 8.2.5; 8.3.0 to before 8.3.7; vite-plus before 1.5.1
+  fixed: 6.4.6, 7.3.8, 8.1.7, 8.2.5, 8.3.7, vite-plus 1.5.1
+  type: CWE-116 output escaping, file disclosure and eval code execution
+  vector: CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N
+  auth: none
+notes: 'The KEV row''s exploitation basis is not published. The GitHub advisory page the extractor returned is dated 2026-11-10 while the EUVD record was published 2026-11-30, so the fix has been out for about a month; the KEV listing is the new fact.
+  The unusual CVSS 4.0 score of 9.1 carries AT:P (attack requirements present), which matches the exposed-dev-server precondition. '
+
+---
+card: 19
+fire: 2026-12-12T0356Z-intel
+title: 'Magnolia CMS CVE-2026-141170: unauthenticated template injection in mail rendering, EUVD lists exploitation since 2026-12-11; apply 6.4.11-sp1, 6.3.28-sp1 or 6.2.78-sp1'
+summary: 'CVE-2026-141170 (CVSS 3.1 9.8, assigner ENISA) is a server-side template injection in the FreeMarker-based e-mail rendering of Magnolia DX Core and Magnolia CMS Community Edition: an unauthenticated remote attacker can execute arbitrary code
+  on the server by submitting crafted input through public forms or the public user registration function. Affected: 6.2.0 before 6.2.78-sp1, 6.3.0 before 6.3.28-sp1 and 6.4.0 before 6.4.11-sp1. The vendor''s known-issues page for 6.4.11 (page modified
+  2026-11-12) calls it a critical vulnerability in mail rendering that affects the Form and Public User Registration modules and tells customers to apply the service pack as soon as possible, while withholding details under its security policy (the 6.4.11
+  notes say it keeps security-fix details private and refers customers to support). ENISA''s EUVD record lists the CVE as exploited since 2026-12-11, the day the CVE was published; no vendor, CERT or researcher statement of exploitation was found and EUVD
+  is the only source, so exploitation is an unconfirmed claim. Magnolia International Ltd. is a Basel software vendor, and search results (not fetched pages) indicate Swiss public bodies have run its CMS, among them the canton of Basel-Stadt''s former
+  website and the University of Basel; whether any constituency site runs an unpatched 6.2 to 6.4 build is unknown. Exposure check: read the Magnolia version in AdminCentral (About) and confirm whether the Form or Public User Registration modules are installed
+  and reachable from the internet. Detection concept (mechanism-based): web access logs for POSTs to public form-handler and registration endpoints whose field values carry FreeMarker syntax (${ }, <#, ?new), and Java application-server process lineage
+  where the Magnolia JVM spawns a shell or other child process; review forms that send confirmation mail, since mail rendering is the sink. '
+claims:
+- 'Magnolia International Ltd.: Vendor says 6.4.11 has a critical mail-rendering flaw CVE-2026-141170 fixed by 6.4.11-sp1 and to apply the service pack as soon as possible'
+- 'Magnolia International Ltd.: Vendor limits the affected modules to Form and Public User Registration'
+- 'Magnolia International Ltd.: Vendor withholds security-fix details under its policy'
+- 'ENISA EUVD: ENISA EUVD lists exploitation since 2026-12-11'
+- 'GitHub Advisory Database (CVE record text): Flaw description: unauthenticated code execution through public forms or public user registration'
+- 'GitHub Advisory Database (CVE record text): Affected and fixed ranges'
+region_nexus: 'Switzerland: vendor is Basel-based and its CMS has run Swiss public-sector sites (search results only, unverified on a fetched page); constituency exposure unknown'
+primary_sector_nexus: possible
+sector: public-sector
+verification: SINGLE-SOURCE-OTHER
+affected_products:
+- Magnolia DX Core and Magnolia CMS Community Edition 6.2.0 before 6.2.78-sp1, 6.3.0 before 6.3.28-sp1, 6.4.0 before 6.4.11-sp1
+sources:
+- publisher: ENISA EUVD
+  date: '2026-12-11'
+  role: primary
+- publisher: Magnolia International Ltd.
+  date: '2026-11-12'
+  role: primary
+- publisher: Magnolia International Ltd.
+  date: '2026-12-02'
+  role: corroborating
+- publisher: GitHub Advisory Database
+  date: '2026-12-11'
+  role: corroborating
+cve_table:
+- cve: CVE-2026-141170
+  product: Magnolia DX Core / CMS Community Edition
+  cvss: 9.8 (CVSS 3.1, ENISA)
+  epss: '0.0'
+  kev: false
+  exploited: claimed by EUVD only
+  affected: 6.2.0 to before 6.2.78-sp1; 6.3.0 to before 6.3.28-sp1; 6.4.0 to before 6.4.11-sp1
+  fixed: 6.2.78-sp1, 6.3.28-sp1, 6.4.11-sp1
+  type: CWE-1336 server-side template injection (FreeMarker mail rendering)
+  vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+  auth: none
+notes: 'Included with reduced confidence on the exploitation claim: only the ENISA EUVD record states exploitation, with a start date equal to the CVE publication date, and the 6.4.11 notes and the known-issues page do not mention exploitation. The vendor-side
+  severity and fix are solid and primary. Reopen or downgrade if Magnolia, a CERT or a researcher confirms or denies exploitation. The vendor''s service packs may require a support contract for details; the page says to contact Support. '
+
+---
+card: 20
+fire: 2026-12-26T0355Z-intel
+title: US hospital network Orlando Health takes systems offline and says it is defending against ARTEX
+summary: 'Orlando Health says it took select IT systems offline on the evening of 20 December after a cyberattack, that it is defending its infrastructure against ARTEX, that emergency rooms stay open while some electronic systems and phone lines remain
+  affected, and it has begun restoring parts of the patient portal; no restoration timeline. No technical detail, vector or data-theft statement. First named victim organisation in this run''s reading that itself names ARTEX. '
+claims:
+- 'Orlando Health, via FOX 35: Orlando Health says it is defending against ARTEX'
+- 'Orlando Health, via FOX 35: systems taken offline on 20 December as a precaution'
+- 'Orlando Health, via Positively Osceola: statement quote on precautionary shutdown'
+region_nexus: United States (Florida, Alabama affiliates)
+primary_sector_nexus: healthcare incl. emergency care; no Swiss nexus
+sector: healthcare
+verification: SINGLE-SOURCE-OTHER
+affected_products: []
+sources:
+- publisher: FOX 35 Orlando
+  date: '2026-12-25'
+  role: primary
+- publisher: Positively Osceola
+  date: '2026-12-25'
+  role: corroborating
+cve_table: []
+notes: null
+
+---
+card: 21
+fire: 2026-12-05T0355Z-intel
+title: Infomaniak (Geneva web host) detects an unauthorised download of the daily database backups of hosted sites on 2026-12-04; customers get an e-mail listing each database that was 'potentially' downloaded
+summary: 'Infomaniak Network SA, the Geneva hosting provider, told its customers by e-mail on 2026-12-04 that its security systems detected an unauthorised download from the storage space that holds the daily copies of web-hosting databases (Fuites Infos,
+  relaying the e-mail). Fuites Infos reports Infomaniak says it blocked the access at once and corrected the origin of the problem, and that each customer''s e-mail lists the databases that were "potentially" downloaded, so theft of each copy is not established.
+  Infomaniak does not state how many customers, sites or people are affected, and the part of the notification Fuites Infos saw neither dates the intrusion nor names a data-protection authority. What a stolen copy holds depends on the site: user accounts
+  with password hashes, form submissions, orders and, in many CMS and shop setups, application secrets stored in settings tables (mechanism, not a source statement). FrenchBreaches states the roughly 300,000 customers include public institutions in France,
+  Switzerland and Belgium (FrenchBreaches'' statement, not Infomaniak''s); no source names a Swiss public body. Entry vector, actor, dwell time and whether data left are unknown. Both outlets relay the same customer notification, so this is one victim-sourced
+  account with two carriers, not two independent sources. '
+claims:
+- 'Fuites Infos, relaying Infomaniak''s customer e-mail: Infomaniak informed its customers by e-mail on 2026-12-04 that an unauthorised download had taken place on the storage space holding the database copies'
+- 'Fuites Infos, relaying Infomaniak''s customer e-mail: Each web server or hosting makes a daily copy of its databases, kept on a protected storage space'
+- 'Fuites Infos, relaying Infomaniak: Infomaniak says it blocked the access and corrected the origin of the problem'
+- 'Fuites Infos, relaying Infomaniak: Copies of the listed databases were ''potentially'' downloaded; actual theft of each copy is not established'
+- 'Fuites Infos: Infomaniak does not state how many customers, sites or people are affected'
+- 'Fuites Infos: The part of the notification Fuites Infos saw neither dates the intrusion nor mentions a data-protection authority'
+- 'French Breaches: FrenchBreaches states Infomaniak has about 300,000 customers including public institutions in France, Switzerland and Belgium'
+- 'Infomaniak status page: Infomaniak''s status page logged a shared-hosting incident on 2026-12-04 08:00 to 19:12 affecting the database restore and download functions in the Manager; the entry carries no security wording and no source links it to the
+  intrusion'
+region_nexus: 'Switzerland: Geneva-based hosting provider; hosts customer sites in Switzerland and France'
+primary_sector_nexus: 'indirect: any Swiss communal, cantonal or institutional site on Infomaniak web hosting holds its database copy in the affected backup space (FrenchBreaches says public institutions are customers; no source names one)'
+sector: public-sector
+verification: SINGLE-SOURCE-VICTIM
+affected_products:
+- Infomaniak web hosting (shared and managed hosting database backups)
+sources:
+- publisher: Fuites Infos (relays Infomaniak's customer e-mail)
+  date: '2026-12-05'
+  role: primary
+- publisher: French Breaches
+  date: '2026-12-04'
+  role: corroborating
+- publisher: Infomaniak status page (same-day shared-hosting incident, no security wording)
+  date: '2026-12-04'
+  role: context
+cve_table: []
+notes: 'Single-source reason: both carriers (Fuites Infos, French Breaches) relay Infomaniak''s customer e-mail, and Infomaniak''s own wording is not published; no Swiss outlet carried it in the sweep. Access technique is unstated, so T1530 (unauthorised
+  download from backup storage) is the mechanism class only. Absences worth stating: no actor, no date of first access, no customer count, no regulator named, and no statement on whether the copies were encrypted at rest. Exposure check for a Swiss public
+  body: look in the registered contact''s mailbox (and spam) for Infomaniak''s 2026-12-04 notice naming the databases; hosted CMS, shop and form databases are the ones to treat as readable. Post-incident checks: for each listed database, force password
+  resets for accounts stored in it and rotate any API keys, SMTP or integration credentials kept in settings tables; review web authentication logs of the affected sites for credential stuffing and logins from new networks after 2026-12-04; warn site users
+  about phishing that quotes their account or order data. The status page shows an unrelated-looking same-day incident (shared hosting, database restore and download functions in the Manager, 08:00 to 19:12, ended without security wording) and a 2026-12-02
+  to 12-03 ''security operation'' upgrading Ceph clusters behind S3 and SwissTransfer (event page https://infomaniakstatus.com/fr/VPjWzgP6E9); no source connects either to the backup download, so treat both as coincidence until Infomaniak says otherwise. '
+
+---
+card: 22
+fire: 2026-12-25T0355Z-intel
+title: 'Microsoft ADV260003: unpatched SMB AES-GMAC nonce reuse (CVE-2026-126983) lets an on-path attacker forge signed SMB traffic despite mandatory signing'
+summary: 'Microsoft published ADV260003 on 23 December: AES-GMAC signing in SMB 3.1.1 reuses nonces when a session is bound to an additional connection (SMB Multichannel), so an attacker who can intercept a victim''s SMB traffic can forge signed requests
+  and responses and read, modify or delete files the signed-in user can access, without an account on the server. Microsoft marks it publicly disclosed, not exploited, CVSS 3.1 7.4 (Samba scores its own 8.1), and says a security update is still in development;
+  affected are Windows 11 23H2 to 26H2 and Windows Server 2022 and 2025 including Server Core. Mitigations are enforced SMB encryption, removing AES-GMAC from the signing algorithm order, or disabling SMB Multichannel, but SMB over RDMA systems should
+  use only encryption because other signing algorithms bugcheck them. Samba fixed the same protocol flaw on 10 December in 4.25.3, 4.24.10 and 4.23.14, so mixed estates have two fixes to track. '
+claims:
+- 'Microsoft: An attacker who intercepts AES-GMAC-signed SMB traffic could forge signed requests and responses, reading, modifying or deleting files, without an account on the server'
+- 'Microsoft: Microsoft is still developing a security update and offers three mitigations'
+- 'Microsoft: Publicly disclosed Yes, exploited No'
+- 'Microsoft: Systems using SMB over RDMA should use only encryption because other signing algorithms cause a bugcheck'
+- 'Samba Team: Samba fixed the same flaw in 4.25.3, 4.24.10 and 4.23.14'
+- 'Samba Team: Samba says mandatory SMB signing then no longer protects the session'
+- 'The Hacker News: The flaw has been public since 10 December, when the Samba project shipped its fixes'
+region_nexus: global; Windows-centric public-sector networks that rely on SMB signing against relay and tampering
+primary_sector_nexus: indirect
+sector: public-sector
+verification: MULTI-SOURCE
+affected_products:
+- Windows 11
+- Windows Server 2022
+- Windows Server 2025
+- Samba
+sources:
+- publisher: Microsoft (MSRC advisory ADV260003, API record)
+  date: '2026-12-23'
+  role: primary
+- publisher: Samba Team
+  date: '2026-12-10'
+  role: corroborating
+- publisher: The Hacker News
+  date: '2026-12-24'
+  role: corroborating
+cve_table:
+- cve: CVE-2026-126983
+  product: Microsoft Windows SMB 3.1.1 (also Samba)
+  cvss: '7.4'
+  epss: null
+  kev: false
+  exploited: false
+  affected: Windows 11 23H2, 24H2, 25H2, 26H1, 26H2; Windows Server 2022 and 2025 incl. Server Core; Samba 4.15.0 and later before the fixes
+  fixed: 'Windows: no update yet (mitigations only); Samba 4.25.3, 4.24.10, 4.23.14'
+  type: info-disclosure
+  vector: adjacent-or-on-path-network
+  auth: pre-auth
+notes: 'Vendor class is spoofing (Important); CVE type field is a judgement (integrity and confidentiality impact through forged signed messages). The human page https://msrc.microsoft.com/update-guide/vulnerability/ADV260003 is a script shell from this
+  container (WebFetch too), so data is read from the API record; The Hacker News links the human page. The advisory also says restrict TCP 445 to trusted segments, and gives the registry and PowerShell settings per option. Priority view: notable (no exploitation,
+  on-path precondition), but it changes what a hardening programme relies on. S2 claimed and released this CVE (NCSC Ireland alert passed to main). '
+
+---
+card: 23
+fire: 2026-12-01T0356Z-intel
+title: Wireshark 4.6.10 and 4.4.20 ship Brotli 1.2.1, which fixes the exploited CVE-2026-111497 in the HTTP/HTTP2 decompression path of the analyst tool, together with 39 dissector and file-parser advisories
+summary: 'Facts: Wireshark 4.6.10 (and 4.4.20 for the older series) fixes, in the release notes'' words, ''quite a few vulnerabilities'': 39 wnpa-sec advisories (2026-111 to 2026-149) on dissector, file-parser and codec crashes, infinite loops and memory
+  leaks plus one SCTP dissector heap disclosure (wnpa-sec-2026-147), which the project ties to an internal review and a recent trend of AI-assisted reports from outside researchers. The Windows and macOS installers now ship Brotli 1.2.1, which fixes CVE-2026-111497,
+  the Brotli decoder flaw CISA lists as exploited since 2026-10-27 (the covered Brotli entry). heise notes that Brotli decompression is active by default when Wireshark analyses HTTP and HTTP/2 traffic and that it is not established whether the flaw can
+  actually yield code execution through Wireshark; Linux users depend on their distribution updating Brotli. Delta for the covered entry: the analyst workstation tool is another carrier of the vulnerable decoder and a fixed installer exists; the entry
+  does not mention Wireshark. EPSS for CVE-2026-111497 is 0.99987 (FIRST, 2026-11-30). No source reports exploitation through Wireshark. '
+claims: []
+region_nexus: global; SOC and incident-response workstations
+primary_sector_nexus: indirect (analyst tooling used by defenders)
+sector: technology
+verification: MULTI-SOURCE
+affected_products:
+- Wireshark
+sources:
+- publisher: Wireshark Foundation (4.6.10 release notes)
+  date: '2026-11-29'
+  role: primary
+- publisher: heise online
+  date: '2026-11-30'
+  role: corroborating
+cve_table: []
+notes: null
+
+---
+card: 24
+fire: 2026-12-18T0355Z-intel
+title: 'Regular Labs Library for Joomla 3 CVE-2026-149344: unauthenticated file include used in two webshell campaigns, no fix (Joomla 3 end of life)'
+summary: 'mySites.guru (a Joomla and WordPress fleet-management service) reports that the System - Regular Labs Library plugin for Joomla 3 contains a file include reachable without login, used by attackers since 5 December 2026 to drop webshells. A mySites.guru
+  user found the attacks in their server logs, patched their own sites, built a guard plugin and ModSecurity rules, and sent the report on 17 December; mySites.guru forwarded it to the Joomla Security Strike Team and Regular Labs and the Joomla CNA assigned
+  CVE-2026-149344 the same day (CVSS 4.0 9.2 with the E:A threat metric set because of the attacks, CWE-98). The flaw: the AJAX handler of the system plugin (reached through the Joomla com_ajax entry point) includes a field file whose name comes from the
+  request without filtering, so path traversal reaches arbitrary local PHP files (EUVD carries the CNA wording). The reporter''s two campaigns (5 to 8 December and 16 December) both pointed the field parameter at PHP''s own pearcmd.php script, which with
+  register_argc_argv On reads the query string as command-line arguments and can write a file; the attackers used it to place a PHP webshell, then included the dropped file through the same hole; the second wave used a different PEAR config command that
+  evaded a rule written for the first. Affected: Library 1.0.0 to 23.9.3039, which is the last Joomla 3 release; Joomla 4/5/6 builds (Library 26.x) are not affected. There is no fix: Joomla 3 reached end of life on 17 August 2023 and Regular Labs ended
+  Joomla 3 support, so mySites.guru''s one-line patch, a guard plugin and ModSecurity rules are stopgaps, and the durable remedy is migration. Server-level mitigation that closes the used route for all sites: switch register_argc_argv off for web PHP (the
+  include itself remains). Hunt: web access logs for com_ajax requests naming the regularlabs plugin with path-traversal or pearcmd and config- strings in the query, and unrecognised PHP files in the web root dated from 5 December 2026. Vendor-neutral
+  expectation: any such file is a webshell until proven otherwise, so treat the site as compromised and review for follow-on persistence and database credential exposure. mySites.guru states that about one in four Regular Labs Library installs on its connected
+  sites are at 23.9.3039 or older. '
+claims:
+- 'mySites.guru: Attackers have used the file include since 5 December 2026 to write webshells onto Joomla 3 sites'
+- 'mySites.guru: Two campaigns: 5-8 December and 16 December 2026'
+- 'mySites.guru: Affected up to and including 23.9.3039, the last Joomla 3 release'
+- 'mySites.guru: Joomla 3 reached end of life on 17 August 2023; remedies are stopgaps'
+- 'mySites.guru: Anyone on the internet can make a Joomla 3 site include any PHP file already on the server'
+- 'mySites.guru (citing the Joomla CNA record): Joomla CNA record published 17 December with 9.2 Critical and CWE-98'
+- 'mySites.guru: Only the Joomla 3 builds are affected'
+- 'Joomla CNA via ENISA EUVD: EUVD carries the CNA text: AJAX handler includes a field file named in the request without filtering, path traversal to arbitrary local PHP files'
+- 'mySites.guru: Hosts can close the pearcmd route for every site by turning register_argc_argv off for web PHP'
+region_nexus: global; Joomla 3 sites persist on municipal and cantonal websites; no Swiss victim named
+primary_sector_nexus: indirect (communal and cantonal web portals still on Joomla 3)
+sector: public-sector
+verification: SINGLE-SOURCE-OTHER
+affected_products:
+- Regular Labs Library for Joomla 3 <= 23.9.3039
+sources:
+- publisher: mySites.guru
+  date: '2026-12-17'
+  role: primary
+- publisher: ENISA EUVD (Joomla CNA text)
+  date: '2026-12-17'
+  role: corroborating
+cve_table:
+- cve: CVE-2026-149344
+  product: Regular Labs Library (System plugin) for Joomla 3
+  cvss: 9.2 (CVSS 4.0, Joomla CNA, E:A)
+  epss: n/a
+  kev: false
+  exploited: yes per mySites.guru (two campaigns, 5-8 Dec and 16 Dec 2026)
+  affected: 1.0.0 to 23.9.3039 (Joomla 3 builds only)
+  fixed: none (Joomla 3 EOL 2023-08-17; Regular Labs ended Joomla 3 support); Library 26.x on Joomla 5/6 not affected
+  type: CWE-98 unauthenticated local file inclusion leading to RCE
+  vector: CVSS 4.0, AV:N, PR:N, AT:P (needs a suitable local PHP file, e.g. pearcmd.php with register_argc_argv On)
+  auth: none
+notes: 'Exploitation and the two campaigns are mySites.guru''s own telemetry and a reporter''s logs: a single reporter source, backed by a Joomla CNA record (E:A) and an EUVD record that carries no exploited flag. No independent campaign report found.
+  Dropped-file names, the shell link shared on a messaging channel and the ModSecurity rule texts are in the source and are not reproduced here. '
+
+---
+card: 25
+fire: 2026-12-18T0355Z-intel
+title: GESBAC, hosting vendor of municipal waste-management software, intruded 10 to 11 December through a Microsoft flaw; 49 French local authorities concerned
+summary: 'GESBAC, a French vendor of waste-collection and recycling-centre management software hosted on its own servers (FrenchBreaches: used by over a hundred authorities, about 14 million inhabitants, per the vendor), suffered an intrusion on 10 and
+  11 December 2026. The Interco Normandie Sud Eure, one of its customers, states in a communiqué dated 16 December that a security flaw in Microsoft software, made public at the start of December and exploited in attacks worldwide, was used, that several
+  thousand organisations were hit by it, among them 49 French authorities that use GESBAC, and that the Interco was not specifically targeted. The communiqué names neither the product nor a CVE. According to the Interco no data theft has been noted so
+  far, but consultation of user files cannot be excluded; the data held covers identity and contact details, bin and collection records, recycling-centre access (card, passages, vehicle plate), special-fee billing and the signature taken at bin delivery,
+  no bank details and no health data. DPO Partage reports (source not named) that GESBAC fixed the flaw, changed passwords and plans to rebuild its servers by 12 January 2027, that the Interco and Dieppe-Maritime notified CNIL, and that the list of the
+  49 authorities is not public. The store holds other entries from the same period involving an unnamed or recent critical Microsoft flaw (NemesIIS, the IIS out-of-band fix, the French Treasury intrusion), but no fetched source ties GESBAC to any of them,
+  and none should be merged without a source that does. For Swiss communes and cantons the lesson is the dependency: a hosted line-of-business application for municipal data (waste, billing, resident files) sits outside the authority''s patch cycle, and
+  the authority learns of the compromise from the vendor. Ask such vendors for their exposure to the actively exploited Microsoft web-server and ASP.NET flaws of early December and for their rebuild and notification timeline. '
+claims:
+- 'Interco Normandie Sud Eure: Intrusion on the servers of GESBAC on 10 and 11 December 2026, which host the software used by the Interco''s waste service'
+- 'Interco Normandie Sud Eure: Interco attributes the intrusion to a Microsoft software flaw made public in early December and exploited worldwide'
+- 'Interco Normandie Sud Eure: Several thousand organisations hit, including 49 French authorities using GESBAC'
+- 'Interco Normandie Sud Eure: No data theft noted so far; consultation not excluded'
+- 'Interco Normandie Sud Eure: No bank details are held in the software'
+- 'DPO Partage (source not named): GESBAC fixed the flaw, changed passwords and plans to rebuild servers by 12 January 2027'
+- 'DPO Partage: Interco and Dieppe-Maritime notified CNIL'
+region_nexus: 'France (neighbour): 49 local authorities of a hosted municipal application; transferable to Swiss communes and cantons using vendor-hosted resident or billing software'
+primary_sector_nexus: 'direct in kind: communal public administration supplier'
+sector: public-sector (local authorities)
+verification: SINGLE-SOURCE-VICTIM
+affected_products:
+- GESBAC waste-management software (vendor-hosted)
+- unnamed Microsoft server software
+sources:
+- publisher: Interco Normandie Sud Eure (affected local authority, communiqué)
+  date: '2026-12-16'
+  role: primary
+- publisher: DPO Partage
+  date: '2026-12-17'
+  role: corroborating
+- publisher: FrenchBreaches
+  date: '2026-12-17'
+  role: corroborating
+cve_table: []
+notes: 'One first-hand source: a customer authority''s communiqué, relayed by DPO Partage and FrenchBreaches, GESBAC itself silent in what I could reach. The Microsoft flaw is unnamed in every source read, so the exploitation class, exposure test and patch
+  are unknown from these sources. Post-event checks for an authority using a vendor-hosted application: ask the vendor for the vulnerable component, patch date, forensic scope (web shells, credentials, database access) and whether resident data was consulted
+  or copied. '
+
+---
+card: 26
+fire: 2026-12-01T0356Z-intel
+title: 'SentinelLABS: Blind LLM Agents (BLA), a free obfuscator built to exhaust AI reverse-engineering tools, is already appearing on malware and is detectable by its structural traps'
+summary: 'SentinelLABS analysed BLA, an open-source obfuscator its GitHub page presents as ''Counter-REA'' intellectual-property protection against agentic reverse-engineering tools, because nothing stops a malware author running it. BLA combines three
+  protections: decoy artifacts (synthetic credentials, canary URLs, fake architecture notes and instructions addressed to an agent), decoy code paths, and parser-resource exhaustion in which a block of fake build metadata from other runtimes is appended
+  to the file (many distinct Rust compiler paths, Electron fuse sentinels, Dart snapshot hashes, an oversized Go build-info record, nested GGUF model metadata) so AI tooling that recognises the formats fails, burns its budget or chases runtimes the program
+  does not use. SentinelLABS built structural YARA rules from BLA''s own generator and benchmark thresholds (a rule keyed on literal BLA strings dropped to zero detection once the generator''s labels were renamed, while the structural rule requiring at
+  least two trap types held against modified builds and matched nothing in a goodware corpus), then ran VirusTotal retro- and live hunts from 2026-10-11: 210 matching files from 101 distinct sources through 2026-11-17, most of which looked like ordinary
+  software, with 32 files carrying at least five malicious verdicts and 7 of those carrying a confirmed BLA trailer. The strongest malware lead was a pair of unsigned DLLs masquerading as SentinelOne Agent Core that SentinelLABS assesses are likely variants
+  of the KREMLIN Brazilian banking toolkit (shared extension ID and string encryption), with placeholder configurations that suggest a developer testing BLA, not a delivery chain. In SentinelLABS'' tests its own AI-assisted reverse-engineering harness
+  still recovered the core behaviour of the sample, but two BLA benchmark files rebuilt at the strongest setting exhausted a fixed budget of 4 million tokens or 80 responses when run without hints, and BLA did not stop antivirus detection (both protected
+  DLLs drew 19 malicious verdicts). SentinelLABS expects such tools to improve and spread. '
+claims: []
+region_nexus: global; the one malware lead is a Brazilian banking toolkit; no Swiss or public-sector nexus
+primary_sector_nexus: 'indirect: SOC and malware-analysis teams that use LLM agents for triage and reverse engineering'
+sector: security-operations, cross-sector
+verification: SINGLE-SOURCE-OTHER
+affected_products:
+- SentinelOne Singularity agent (impersonated by the protected DLLs; versions 25.2 and later block an unsigned SentinelAgentCore.dll load)
+- Hex-Rays IDA Pro (analysis workflow)
+sources:
+- publisher: SentinelLABS (SentinelOne)
+  date: '2026-11-30'
+  role: primary
+cve_table: []
+notes: 'The defender lesson (SentinelLABS): treat strings and artifacts addressed to an agent as hostile input to be isolated from the analysis model; budget parser and token exhaustion in AI-assisted triage pipelines, because the traps push parser output
+  limits; use structural detections (several runtime-metadata families stacked in one native file) instead of literal BLA strings. The structural thresholds SentinelLABS names are at least 65 distinct Rust compiler-path records, at least 33 Electron fuse
+  sentinels, Dart snapshot magic with at least 65 distinct hashes, a Go build-info module larger than 1 MiB and at least 33 nested array headers in GGUF metadata; the two-trap-type requirement keeps goodware out. Triage lookalike: legitimate multi-runtime
+  applications (an Electron app embedding native modules) can carry one runtime''s metadata; four unrelated ecosystems in one non-installer native file is the discriminator. Verification note: the SentinelOne-masquerade and KREMLIN link is SentinelLABS''
+  assessment (''likely KREMLIN variants''), drawing on Elastic''s KREMLIN report (not fetched here). No IOCs carried. '
+
+---
+card: 27
+fire: 2026-12-18T0355Z-intel
+title: 'Broadcom closes VMware''s knowledge base to entitlement-verified logins: workaround and troubleshooting articles are no longer public'
+summary: 'Ars Technica (2026-12-11) reports, and Netzwoche relayed on 2026-12-17, that Broadcom now requires authenticated, entitlement-verified logins for VMware Knowledge Base articles, which were open for decades. A Broadcom spokesperson told Ars the
+  change is meant to enhance platform security "in the era of AI-accelerated security breaches" and to prevent unrestricted access to sensitive technical documentation, and that active support customers keep access by signing in to the Broadcom Support
+  Portal with an enterprise user profile (not a basic account) linked to their Site ID. Users report that they can only see articles for products they are entitled to and cannot search the wider KB. Neither source says whether VMware Security Advisories
+  (VMSA) and patch downloads stay public. Practical effect for defenders: VMware KB articles that carry workarounds, scripts and known-issue notes for a VMSA may be unreachable from an account that is not linked to the right Site ID, so confirm the enterprise
+  profile and product entitlements of the staff who handle VMware advisories (the store carries an exploited vCenter flaw and ESX I/O filter flaws this fortnight) and keep offline copies of the workaround steps you rely on. Vendor-statement item; no vulnerability. '
+claims:
+- 'Broadcom spokesperson (via Ars Technica): Broadcom now requires authenticated, entitlement-verified logins for VMware KB articles'
+- 'Broadcom spokesperson (via Ars Technica): Active support customers keep access via an enterprise profile linked to their Site ID, not a basic account'
+- 'Users quoted by Ars Technica: Some users can only view articles for their product entitlements and cannot search the wider KB'
+- 'Netzwoche: Broadcom has stopped free access; access is limited to customers with an active support contract'
+region_nexus: global, VMware estates in Swiss cantonal and municipal administrations
+primary_sector_nexus: indirect
+sector: public-sector
+verification: SINGLE-SOURCE-OTHER
+affected_products:
+- VMware Knowledge Base (Broadcom Support Portal)
+sources:
+- publisher: Ars Technica
+  date: '2026-12-11'
+  role: primary
+- publisher: Netzwoche
+  date: '2026-12-17'
+  role: corroborating
+cve_table: []
+notes: 'Ars Technica carries the original statement (2026-12-11); Netzwoche is a relay and not an independent source. '
+
+---
+card: 28
+fire: 2026-12-25T0355Z-intel
+title: French Interior Ministry suspends HESPERIS, its mobile-phone management system giving access to staff mailboxes, after ANSSI reported malicious connections; fewer than 20 of 15,000 accounts affected, certificates renewed
+summary: 'The French Interior Ministry said on 2026-12-24 that ANSSI had alerted it to suspicious, malicious connections to HESPERIS, the system that manages staff work mobile phones and gives access to their mailboxes (phones mostly held by administrative
+  staff); police and gendarmerie operational means are not affected. The ministry states the origin and extent of the activity are still being analysed, investigations also aim to establish what data may have been accessed without authorisation, a referral
+  was made to the Paris prosecutor and an investigation opened, and the CNIL was informed. As a precaution it shut the system down until it is cleaned and hardened and renewed all security certificates of the affected accounts. RFI reports the ministry
+  said fewer than 20 of 15,000 accounts are affected and the system gives no access to any ministry file. Numerama reports, from an internal alert, that staff are told to use Tchap and Olvid for mobile exchanges, that calls and SMS work, and that mailboxes
+  stay accessible from work computers. No source names a product, a flaw, an access vector or an actor. Transferable point (assessment, S2): the containment pattern, suspending the mobile management system and renewing all affected account certificates,
+  is the one to rehearse for a mobile mail gateway or MDM that fronts mailboxes. '
+claims:
+- 'French Interior Ministry: ANSSI alerted the ministry to suspicious malicious connections to HESPERIS, which manages staff mobile phones and gives access to mailboxes'
+- 'French Interior Ministry: Police and gendarmerie operational means are not affected'
+- 'French Interior Ministry: Origin and extent are still being analysed'
+- 'French Interior Ministry: The system was suspended until cleaned and hardened'
+- 'French Interior Ministry: All security certificates of the affected accounts were renewed'
+- 'French Interior Ministry: Referral to the Paris prosecutor, investigation opened, CNIL informed'
+- 'French Interior Ministry, relayed by RFI: Fewer than 20 of 15,000 accounts affected, per the ministry'
+- 'French Interior Ministry, relayed by RFI: The system gives no access to any ministry file'
+- 'Numerama (internal ministry alert it saw): Staff are directed to Tchap and Olvid for mobile exchanges, per an internal alert'
+region_nexus: France, neighbouring state; interior-ministry mobile mail access
+primary_sector_nexus: 'direct: a government ministry''s staff mail and mobile management system'
+sector: public-sector
+verification: MULTI-SOURCE
+affected_products: []
+sources:
+- publisher: Ministère de l'Intérieur (France)
+  date: '2026-12-24'
+  role: primary
+- publisher: RFI (with AFP)
+  date: '2026-12-24'
+  role: corroborating
+- publisher: Numerama
+  date: '2026-12-24'
+  role: corroborating
+cve_table: []
+notes: 'The ministry had a separate intrusion about a year earlier (mail servers and police files, per RFI and Numerama); neither links it to this event, so do not connect them. RFI''s page description reads "au moins" while its body says "moins d''une
+  vingtaine"; the body matches KultureGeek''s relay of the ministry ("Moins d''une vingtaine de comptes sur les 15 000"). '
+
+---
+card: 29
+fire: 2026-12-18T0355Z-intel
+title: 'PHP 8.6.1, 8.5.14, 8.4.29, 8.3.38 and 8.2.37 (2026-12-17): 15 flaws, 5 critical, all needing non-default setups; mod_php internal-redirect RCE and gb18030 SQL injection lead'
+summary: 'NCSC Switzerland has published an advisory (current exploitation status: unknown). PHP 8.6.1, 8.5.14, 8.4.29, 8.3.38 and 8.2.37 shipped on 2026-12-17 with fixes for 15 vulnerabilities, five rated critical, three high and seven medium (Patchstack).
+  NCSC-CH lists the critical set as affecting Apache integration, OPcache JIT, MySQL string escaping and shell escaping: CVE-2026-151113 (mod_php internal redirects, for example a PHP-handled ErrorDocument 400; full remote exploitation judged feasible),
+  CVE-2026-150630 (mod_php aborted virtual()/SSI subrequests, code execution demonstrated in a test application), CVE-2026-151070 (mysqlnd fails to escape a lead byte under the gb18030 charset, so applications relying on mysqli_real_escape_string, PDO::quote
+  or PDO''s emulated prepared statements, which is the PDO default, are open to SQL injection), CVE-2026-150691 (OPcache JIT, off by default) and CVE-2026-128988 (shell escaping under legacy multibyte locales such as GBK, Big5 and Shift_JIS). Prerequisites
+  are the limit: the Apache ones affect only mod_php (PHP-FPM and CGI do not share that lifecycle), the SQL injection needs a gb18030 connection charset, and the shell one needs a legacy East Asian locale plus code that passes visitor input to a shell
+  command. Patchstack finds stock WordPress not exposed (utf8mb4 by default). Affected branches: 8.2 before 8.2.37, 8.3 before 8.3.38, 8.4 before 8.4.29, 8.5 before 8.5.14, 8.6 before 8.6.1; No exploitation and no weaponised PoC read. Hardening: prefer
+  PHP-FPM over mod_php, use utf8mb4 and disable PDO emulated prepares, check any custom ErrorDocument handled by PHP. Reopen as a priority item on exploitation or a public PoC. '
+claims:
+- 'NCSC-CH: NCSC-CH advisory: five critical issues across Apache integration, OPcache JIT, MySQL string escaping and shell escaping'
+- 'NCSC-CH: NCSC-CH exploitation status UNKNOWN'
+- 'NCSC-CH: Affected branches before 8.2.37, 8.3.38, 8.4.29, 8.5.14, 8.6.1'
+- 'NCSC-CH: mod_php internal redirect flaw CVE-2026-151113; PHP-FPM and CGI not affected'
+- 'PHP project (GHSA-2pc2-jj6q-5rph): gb18030: mysqlnd can fail to escape a string; mysqli_real_escape_string, PDO::quote and PDO emulated prepares affected, emulation is the PDO_MySQL default'
+- 'Patchstack: Release of 17 December carries 15 vulnerabilities, five critical, three high, seven medium'
+- 'Patchstack: Patchstack: every critical issue needs a setup standard WordPress does not have'
+region_nexus: global; PHP underlies most Swiss public-sector CMS and portal sites; NCSC-CH published an advisory
+primary_sector_nexus: indirect
+sector: public-sector
+verification: MULTI-SOURCE
+affected_products:
+- PHP 8.2 before 8.2.37, 8.3 before 8.3.38, 8.4 before 8.4.29, 8.5 before 8.5.14, 8.6 before 8.6.1
+sources:
+- publisher: NCSC Switzerland (Cyber Security Hub advisory)
+  date: '2026-12-17'
+  role: primary
+- publisher: PHP project (php-src security advisory)
+  date: '2026-12-17'
+  role: primary
+- publisher: Patchstack
+  date: '2026-12-17'
+  role: corroborating
+cve_table:
+- cve: CVE-2026-151070
+  product: PHP (mysqlnd)
+  cvss: critical (PHP advisory; score not read)
+  epss: n/a
+  kev: false
+  exploited: no exploitation stated; NCSC-CH status UNKNOWN
+  affected: 8.2 before 8.2.37, 8.3 before 8.3.38, 8.4 before 8.4.29, 8.5 before 8.5.14, 8.6 before 8.6.1
+  fixed: 8.2.37, 8.3.38, 8.4.29, 8.5.14, 8.6.1
+  type: SQL injection via incorrect escaping under gb18030
+  vector: n/s
+  auth: none (application-dependent)
+- cve: CVE-2026-151113
+  product: PHP (Apache mod_php)
+  cvss: critical (per NCSC-CH)
+  epss: n/a
+  kev: false
+  exploited: no exploitation stated
+  affected: same branches
+  fixed: same fixed releases
+  type: request-lifecycle flaw on internal redirects, code execution
+  vector: n/s
+  auth: none
+- cve: CVE-2026-150630
+  product: PHP (Apache mod_php)
+  cvss: critical (per NCSC-CH)
+  epss: n/a
+  kev: false
+  exploited: no exploitation stated
+  affected: same branches
+  fixed: same fixed releases
+  type: aborted virtual()/SSI subrequests, code execution demonstrated in a test application
+  vector: n/s
+  auth: none
+notes: 'Related entry: 2026-11-20/php-8-5-13-release-fpm-request-smuggling-session-flaws (previous PHP release). CVE scores for the five were not read from each GHSA. '
+
+---
+card: 30
+fire: 2026-12-25T0355Z-intel
+title: 'RailAway (SBB subsidiary): flaw at a technology partner let attackers download data of about 31,000 web shop customers'
+summary: 'SBB said on 2026-12-24 that unknown persons used a security flaw to reach personal data of about 31,000 customers of RailAway, its leisure-offer subsidiary, downloading address and birth-date data; names, postal and e-mail addresses and dates
+  of birth are among the categories, while passwords and payment data were not accessed. The flaw was at a technology partner of the web shop and has been closed; only the RailAway web shop is affected, not SBB Mobile or the SBB ticket shop. RailAway informed
+  the authorities and warned those affected of phishing. The technology partner is not named, and no actor or CVE is given. '
+claims:
+- 'SBB (via Keystone-SDA): About 31,000 RailAway customers'' personal data were accessed through a security flaw'
+- 'SBB (via Keystone-SDA): The flaw at a technology partner was closed'
+- 'SBB (via Keystone-SDA): Only the RailAway web shop is affected'
+- 'SBB (via ats): Categories include names, postal and e-mail addresses and dates of birth'
+- 'SBB (via Keystone-SDA): Passwords and payment information were not reached'
+- 'SBB (via Keystone-SDA): RailAway involved the authorities'
+- 'SBB (via Keystone-SDA): Those affected were informed directly and warned of data misuse'
+region_nexus: Switzerland
+primary_sector_nexus: 'indirect: federally owned rail operator''s subsidiary (public transport critical infrastructure)'
+sector: transport
+verification: SINGLE-SOURCE-VICTIM
+affected_products:
+- RailAway web shop
+sources:
+- publisher: SWI swissinfo.ch (Keystone-SDA, relaying SBB)
+  date: '2026-12-24'
+  role: primary
+- publisher: watson (ats)
+  date: '2026-12-24'
+  role: corroborating
+cve_table: []
+notes: 'Same shape as other December Swiss web-shop disclosures, but no source links them. Composer may treat as a short or update item; the value for defenders is phishing awareness (SBB is used by every public body''s staff) and the third-party web shop
+  exposure. '
