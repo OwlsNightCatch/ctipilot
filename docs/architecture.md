@@ -101,6 +101,7 @@ retrospective files have paths of their own and cannot conflict.
 | [`check-run-fixes.md`](../prompts/check-run-fixes.md) | How to fix each gate failure, and what to do by hand when a tool breaks | Phase 5.5, and when a tool breaks |
 | [`computed-advisory.md`](../prompts/computed-advisory.md) | How to compose an advisory that a rule of the profile asks for | Phase 4, only when there is one |
 | [`platform-review.md`](../prompts/platform-review.md) | A review of the whole platform, for an interactive session | Operator, by hand |
+| [`architecture-challenge.md`](../prompts/architecture-challenge.md) | A challenge of the architecture and of every information step against the common standards. It judges and proposes, and changes nothing | Operator, by hand |
 | [`CHANGELOG.md`](../prompts/CHANGELOG.md) | The version history of prompts and platform | Gate (version check), people |
 
 The routine text and the catalogue of prompts stand in

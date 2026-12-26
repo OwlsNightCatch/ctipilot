@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.162 — 2026-12-26 (a prompt that challenges the architecture)
+
+### Why
+
+The operator asked for an agent that challenges the whole architecture and reviews every workflow and every information step, so that the platform is aligned with the common standards and with how intelligence work is done, and stays relevant, fast and actionable. The platform review asks whether the platform does well what it was built to do. Nothing asked whether it is built to do the right thing.
+
+### What changed
+
+- **New `prompts/architecture-challenge.md`**, run on demand in an interactive session. It maps every step from the profile to the reader in one ledger (who decides, by which rule, what is lost, time, cost, evidence), then runs eleven read-only lanes: direction, collection, triage, tradecraft, the vulnerability layer, verification and trust, dissemination, feedback, operations, a standards crosswalk and an outside view. A cold lane argues for the present design before the report is written.
+- **It measures before it judges:** time from signal to entry and miss rate against reference sets the fires did not write, residual error on re-verified claims, false inclusion, drop regret from `state/cve_history.jsonl`, cost of a fire.
+- **It judges and proposes, and changes nothing.** The report goes to `docs/audits/`, drafts of decision records to its work folder. What the operator approves is built by a platform review.
+- `docs/architecture.md` and `docs/operating.md` name it. `tools/test_prompt_commands.py` reads it.
+- Nothing was replaced: no fire and no audit reads the new file, so the text a routine reads did not grow. Both banners move to keep the version rule.
+
+### What stays
+
+Every rule of a fire and of the audit. The hard invariants and the operator's standing orders: the new prompt may question them with evidence and never changes them. `prompts/platform-review.md` as the program that builds.
+
 ## 4.161 — 2026-12-26 (an advisory made by a rule is composed and not triaged, every CVE keeps its triage history, vendor lists, a run between fires, a review of everything)
 
 ### Why

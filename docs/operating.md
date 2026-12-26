@@ -115,7 +115,7 @@ In <https://claude.ai/code/routines>, against this repository. Prepare the envir
 1. **Intel run**, any cadence. Prompt, exactly one line: `Read prompts/cti-run.md and execute it.`
 2. **Quality audit**, typically once a week. Prompt, exactly one line: `Read prompts/quality-audit.md and execute it.` It re-verifies and repairs what the intel runs published and reviews the platform. What it covers and writes: [routines.md § 1b](routines.md#1b-quality-audit-operator-chosen-cadence-weekly-is-typical).
 
-There is no third routine. For a review of the whole platform start an interactive session with "Read `prompts/platform-review.md` and run the platform review." Start it outside the window of a routine, because all sessions share one usage limit.
+There is no third routine. For a review of the whole platform start an interactive session with "Read `prompts/platform-review.md` and run the platform review." To question the design itself, start one with "Read `prompts/architecture-challenge.md` and run the architecture challenge." It measures the platform against the intelligence cycle and the common standards, changes nothing, and ends in a report with ranked proposals that you decide on. Start it outside the window of a routine, because all sessions share one usage limit.
 
 ### Change the cadence
 

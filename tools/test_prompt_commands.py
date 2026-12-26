@@ -33,7 +33,8 @@ SOURCES = ["prompts/cti-run.md", "prompts/quality-audit.md", "prompts/verificati
            "prompts/check-run-fixes.md", "prompts/entry-template.md",
            ".claude/agents/cti-research.md", ".claude/agents/cti-verification.md", "CLAUDE.md",
            "prompts/research-missions.md", "docs/operating.md",
-           "prompts/platform-review.md", "prompts/computed-advisory.md"]
+           "prompts/platform-review.md", "prompts/computed-advisory.md",
+           "prompts/architecture-challenge.md"]
 # The documentation quotes commands for people. A bare tool name is a mention there.
 DOCS = [p for p in sorted([*(str(f.relative_to(ROOT)) for f in (ROOT / "docs").glob("*.md")), "README.md",
                            *(str(f.relative_to(ROOT)) for f in ROOT.glob("*/README.md"))]) if p not in SOURCES]
