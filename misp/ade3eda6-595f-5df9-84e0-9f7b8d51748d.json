@@ -1,0 +1,181 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569018",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "dc4f9394-9013-5039-88ab-ba74acbe44ca",
+    "value": "vBulletin: one unauthenticated POST gives RCE, PoC public; install Patch Level 1 or block the route\n\nResearcher Duarte Santos disclosed vBulletin2Shell, a PHP object injection in vBulletin's contententry_editor render route that lets a visitor who is not logged in run operating system commands as the web server user with one POST request, and VulnCheck's advisory for CVE-2026-137330 (CVSS 4.0 9.3) is dated 2026-12-02. The write-up carries a one-request proof of concept. The fixes are Patch Level 1 builds for 6.2.2, 6.2.3 and 6.2.4, released on 2026-11-19 in a vendor note that does not name this flaw, vBulletin Cloud is patched by the vendor. VulnCheck's advisory page lists the CVE in VulnCheck KEV, its catalogue of exploited vulnerabilities, without naming an exploitation report, and CISA's catalogue of 2026-12-04 does not list it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569018",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "429326b0-0e39-5182-b058-abfedef70645",
+    "value": "Self-hosted vBulletin before Patch Level 1 of 6.2.2, 6.2.3 or 6.2.4, or any older version; vBulletin Cloud needs no action ([Duarte Santos, 2026-12-01](https://duartecsantos.github.io/posts/vbulletin2shell/)). The generator meta tag in the forum's home page source shows the version but not the patch level, so a version read cannot show whether the patch is installed ([Duarte Santos, 2026-12-01](https://duartecsantos.github.io/posts/vbulletin2shell/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569018",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2a9fbb56-7961-58a7-8293-0df99abff391",
+    "value": "The proof of concept carries its payload in the POST body, so web access logs show only an unauthenticated POST to /ajax/render/contententry_editor, or to a routestring parameter naming it, while WAF, reverse-proxy or full-request logging is needed to see an [ATTACH=CONFIG] tag and a serialized object in the body and, in the JSON response, an Undefined constant error with a long base64 string ([Duarte Santos, 2026-12-01](https://duartecsantos.github.io/posts/vbulletin2shell/)). On the server, a shell or other child process spawned by the web server or PHP worker is the matching host signal."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569018",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "cd2dbff7-188a-513c-bb61-6dba3efa16a1",
+    "value": "Install Patch Level 1 now, since one unauthenticated request with a public proof of concept gives command execution and database access, and block the route at the WAF where that waits ([Duarte Santos, 2026-12-01](https://duartecsantos.github.io/posts/vbulletin2shell/)). Where logs show an unauthenticated POST to the route that carried an attachment-settings payload before patching, treat the database credentials in the configuration file as exposed."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569018",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "1d5aa4d8-3303-5f8b-bbf3-9a8a8d23b3a0",
+    "value": "CVE-2026-137330"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569018",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "801e979f-6b23-543f-b579-59076b92a674",
+    "value": "https://ctipilot.ch/entries/2026-12-02/vbulletin2shell-cve-2026-137330-unauthenticated-one-request/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Duarte Santos (vBulletin2Shell write-up) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569018",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3c811253-0fb3-55b4-9c79-ddb31dfe01cb",
+    "value": "https://duartecsantos.github.io/posts/vbulletin2shell/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "vBulletin (patch announcement for self-hosted 6.2.4, 6.2.3 and 6.2.2) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569018",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c114f027-a504-5618-9395-6d4b50a206d9",
+    "value": "https://forum.vbulletin.com/forum/vbulletin-announcements/vbulletin-announcements_aa/4513670-security-patch-released-for-self-hosted-vbulletin-6-2-4-6-2-3-and-6-2-2"
+   },
+   {
+    "category": "External analysis",
+    "comment": "VulnCheck (advisory for CVE-2026-137330) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569018",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "93d91c1c-773a-50cd-bfe5-d630916e1559",
+    "value": "https://www.vulncheck.com/advisories/vbulletin-before-6.2.2-patch-level-1-6.2.3-patch-level-1-and-6.2.4-patch-level-1-unauthenticated-rce-via-php-object-injection-vbulletin2shell"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA KEV catalogue (release 2026.12.04) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569018",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "faa73b3d-53a3-54bd-a06b-77dee19143ca",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Command and Scripting Interpreter - T1059\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-12-02",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "vBulletin2Shell (CVE-2026-137330): unauthenticated one-request RCE in vBulletin before Patch Level 1 of 6.2.2, 6.2.3 and 6.2.4, CVSS 9.3, public PoC",
+  "protected": false,
+  "publish_timestamp": "1796569018",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1796569018",
+  "uuid": "ade3eda6-595f-5df9-84e0-9f7b8d51748d"
+ }
+}

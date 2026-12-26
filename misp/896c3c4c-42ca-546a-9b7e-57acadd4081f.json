@@ -1,0 +1,153 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787200800",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f03a8473-b246-5dd6-b33b-95a8ead7a639",
+    "value": "CISA catalogued it as exploited on 19 August, and the default MLflow server needs no authentication to reach the webhook that does the fetching\n\nCISA added CVE-2026-64849 to its Known Exploited Vulnerabilities catalog on 2026-08-19 with a 2026-09-02 remediation date, recording confirmed exploitation of a server-side request forgery in MLflow. On a default MLflow tracking server the model-registry webhooks API is unauthenticated, including a test endpoint that returns the upstream response status and body to the caller. The URL guard resolves the webhook hostname and rejects non-public addresses at registration, but never pins the resolved address to the connection, and delivery follows HTTP redirects without re-validating where they lead, so a webhook pointed at an attacker-controlled public HTTPS host that answers with a redirect reaches internal and cloud instance-metadata services and reflects what it finds. Fixed in MLflow 3.15.0."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787200800",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "99d5b032-c29f-5a39-9ee2-7b9b60141dc6",
+    "value": "A legitimate webhook target is operator-configured, stable, and resolves to the same external service every time; the discriminators are a webhook registered and tested within seconds of each other by an unauthenticated caller, and a delivery attempt whose final destination is inside the network the server sits in rather than the host that was registered. Neither is a normal shape for a notification integration."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787200800",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "addee25c-b0e6-5925-9f93-3a3268d31da6",
+    "value": "The fix in 3.15.0 moves validation to connection time, checking the peer address of the socket actually opened rather than trusting a hostname resolved earlier ([MLflow pull request 24258, merged 2026-07-02](https://github.com/mlflow/mlflow/pull/24258)); the advisory records that this closes the redirect-follow path as well as the rebinding race ([GHSA-7gwp-5pfp-969j, 2026-08-17](https://osv.dev/vulnerability/GHSA-7gwp-5pfp-969j)). Until that upgrade lands, the load-bearing control is egress from the tracking-server host, not authentication in front of it; the flaw is that the server itself is willing to fetch. This is also a reminder about where machine-learning platform infrastructure sits in an estate: MLflow is commonly stood up by data-science teams on cloud instances with roles attached, outside the review that a public-facing application would get, and its default posture is no authentication at all."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787200800",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "92bb2fd9-75de-5132-a763-bd7de45ee1d5",
+    "value": "CVE-2026-64849"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787200800",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d50cb1bd-7b5d-5119-8baf-1652010c44c1",
+    "value": "https://ctipilot.ch/entries/2026-08-20/cve-2026-64849-mlflow-webhook-ssrf-redirect-bypass-kev/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitHub Security Advisory GHSA-7gwp-5pfp-969j (read via the OSV.dev mirror) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787200800",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "68df1010-ddff-5908-a8b9-36b8f31e4fd0",
+    "value": "https://osv.dev/vulnerability/GHSA-7gwp-5pfp-969j"
+   },
+   {
+    "category": "External analysis",
+    "comment": "MLflow (fixing pull request) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787200800",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "945d1142-8010-53a8-8ac2-9846bba87647",
+    "value": "https://github.com/mlflow/mlflow/pull/24258"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA Known Exploited Vulnerabilities catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787200800",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6414de36-18c1-5659-a809-c6dded386bfa",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Instance Metadata API - T1552.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-20",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-64849, MLflow: the SSRF guard resolves the webhook host and then throws the answer away, so one redirect turns an unauthenticated tracking server into a reader of its own cloud credentials",
+  "protected": false,
+  "publish_timestamp": "1787200800",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1787200800",
+  "uuid": "896c3c4c-42ca-546a-9b7e-57acadd4081f"
+ }
+}

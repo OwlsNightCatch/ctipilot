@@ -1,0 +1,232 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797655738",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f84ed1ac-ec5b-5c24-b82d-09e3dbe8e2b2",
+    "value": "FortiWeb CVE-2026-142383: pre-auth admin bypass, exploited per Fortinet and CISA; upgrade now\n\nFortinet's advisory FG-IR-26-280 (2026-12-09, revised 2026-12-18 to add \"Known exploited\") says CVE-2026-142383 (CVSS 9.8), a path-confusion flaw in the FortiWeb GUI on 8.0.2 to 8.0.5, 7.6.5 to 7.6.9, 7.4.10 to 7.4.13 and 7.2.12 that may allow a remote unauthenticated attacker to run requests as an administrator, is under active exploitation. Fixed builds exist; Fortinet's workaround is disabling HTTP or HTTPS on internet-facing interfaces. CISA listed the flaw on 2026-12-16, and Lava Security saw exploitation on its honeypot from 2026-12-15. An administrator account created before patching survives the upgrade."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797655738",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ad493b9e-be04-5017-9b25-e043138d83da",
+    "value": "FortiWeb on 8.0.2 through 8.0.5, 7.6.5 through 7.6.9, 7.4.10 through 7.4.13 or 7.2.12; the precondition is network access to the GUI and management interface, with no authentication or user interaction ([Fortinet PSIRT, 2026-12-09](https://fortiguard.fortinet.com/psirt/FG-IR-26-280); [NCSC-CH, 2026-12-10](https://security-hub.ncsc.admin.ch/#/posts/13337))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797655738",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "90c15bc5-7623-510c-8255-1f8986202e68",
+    "value": "NCSC-CH advises reviewing configuration and logs after the upgrade for unexpected changes and unauthorized administrator accounts ([NCSC-CH, 2026-12-10](https://security-hub.ncsc.admin.ch/#/posts/13337)). The telemetry classes are management-interface request logs and the appliance's administrator-account and configuration-change audit; Censys says the public proof of concept reads system status and creates an administrator account through the management API without credentials, and an account created before patching survives the upgrade ([Censys, 2026-12-15](https://censys.com/advisory/cve-2026-142383/)). Lava's exploit requests are management-API calls whose path climbs out of /api/v2.0/ with `..` to the internal /cgi-bin/fwbcgi program and carry a Cgiinfo header naming the administrator to act as; it then watched the planted account log in over SSH, request the configuration backup and change the server-pool address list repeatedly, so read the management-API request log and SSH login events ([Lava Security, 2026-12-16](https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797655738",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9c753a04-2fb4-54dd-9eec-b7c132239de3",
+    "value": "Upgrade to a fixed build and, until then, disable HTTP or HTTPS on internet-facing interfaces, Fortinet's workaround ([Fortinet PSIRT, 2026-12-09](https://fortiguard.fortinet.com/psirt/FG-IR-26-280)); NCSC-CH names taking administrative access off internet-facing interfaces and says it does not remove the flaw ([NCSC-CH, 2026-12-10](https://security-hub.ncsc.admin.ch/#/posts/13337)). Treat any appliance whose GUI was reachable while it ran an affected build as one to audit for administrator accounts and configuration changes nobody made, because Fortinet and CISA list the flaw as exploited ([Fortinet PSIRT, 2026-12-09](https://fortiguard.fortinet.com/psirt/FG-IR-26-280); [CISA, 2026-12-16](https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog)) and public proof-of-concept code creates an administrator without credentials ([Censys, 2026-12-15](https://censys.com/advisory/cve-2026-142383/)). Where you find an account nobody created, treat every credential, key and certificate stored in the configuration as read: Lava watched an intruder sign in to internal applications with passwords recovered from the downloaded configuration within two hours of logging in ([Lava Security, 2026-12-16](https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797655738",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "91c89d09-8041-5a37-888c-58d1fd53585e",
+    "value": "CVE-2026-142383"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797655738",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cb3c4fbe-9f51-5e59-baf2-1f543c646c88",
+    "value": "https://ctipilot.ch/entries/2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Fortinet PSIRT (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797655738",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7d0a7fe1-6fbb-5dcb-8dee-bdc19cf7fd38",
+    "value": "https://fortiguard.fortinet.com/psirt/FG-IR-26-280"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC-CH (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797655738",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "834b3c81-8e9b-5a37-9811-8fcbc78b3510",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/13337"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797655738",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e10e29ef-4ba4-5bc2-a55c-3de592b804a6",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-152097"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Censys (rapid-response advisory) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797655738",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "efbb1e38-eacb-5a67-9d76-9369adc6719a",
+    "value": "https://censys.com/advisory/cve-2026-142383/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797655738",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4d55492a-270e-5516-a974-284323624f79",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Canadian Centre for Cyber Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797655738",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6a465230-d280-5595-9b53-0c6c3078c3d0",
+    "value": "https://cyber.gc.ca/en/alerts-advisories/fortinet-security-advisory-av26-1256"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Lava Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797655738",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "50b48740-3138-5104-a0b6-01dff61df2e6",
+    "value": "https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Local Accounts - T1078.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Password Guessing - T1110.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Local Account - T1136.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Network Device Configuration Dump - T1602.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"critical\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-12-11",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-142383, Fortinet FortiWeb: unauthenticated GUI path-confusion administrator bypass, patch available, listed by CISA as exploited (CVSS 9.8)",
+  "protected": false,
+  "publish_timestamp": "1797655738",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1797655738",
+  "uuid": "74a81914-3224-568e-8df5-08e54d064d89"
+ }
+}

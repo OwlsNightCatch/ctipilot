@@ -1,0 +1,252 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785304500",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "83e89cc8-2161-5943-9ee4-6ae4b621b9f7",
+    "value": "Cisco Talos IR's quarterly report puts three named intrusion chains on record, led by Sinobi running its command-and-control through a trojanized MeshAgent\n\nCisco Talos Incident Response published its Q2 2026 quarterly report on 2026-07-28. Three named chains carry the operational value: Sinobi ransomware, in Talos IR's first engagement with the group, used a trojanized MeshAgent binary installed as a SYSTEM auto-start service for encrypted-WebSocket C2, held access for about three days, cracked a weak service-account password from ntds.dit, moved by RDP and WinRM, and deployed ransomware across the entire domain through a malicious GPO logon script with rclone staging exfiltration; Warlock (Storm-2603) was seen deploying the Zoho Assist Unattended Agent, a tool Talos had not previously attributed to it; and UAT-11764 runs a QR-code-in-PDF phishing operation that propagates through each compromised mailbox's own contact list. Two findings cut across all of it, authentication abuse appeared in 65% of engagements, and in several cases logging gaps prevented Talos from determining the initial access vector or the scope of exfiltration at all."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785304500",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "518933c2-24e6-5a68-9e91-44c3c0eabb9c",
+    "value": "Every mechanism in the ransomware chains is normal administration, and Talos's explicit position is that this is why they were chosen, so no single event discriminates and the correlation has to carry it. For remote-management agents the discriminator is provenance against inventory: a genuine MeshAgent or Zoho Assist deployment is provisioned by your own management server onto an asset of record and appears as an expected service, whereas the malicious instance is an agent-named SYSTEM service on a host with no deployment of record. For the lateral movement, the discriminator is the identity rather than the protocol: RDP and WinRM between servers is routine, but a *service* account interactively authenticating across hosts is not what service accounts are for, and that is the question an access review can settle in advance. For the GPO step, the discriminator is change provenance; a logon-script modification is a discrete, auditable act with an expected author and change window, so an unattributed edit to a domain-wide policy object is high-fidelity on its own."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785304500",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e2b1cf99-7b99-5185-a5d1-43ad4758a9aa",
+    "value": "The through-line across all three chains is that the adversary's tooling was legitimate, licensed, and already trusted (MeshAgent, Zoho Assist, RDP, WinRM, Group Policy, SharePoint, Microsoft 365) which makes an RMM inventory a security control rather than an IT-asset exercise. Two questions are answerable this week and would have changed the outcome in Talos's cases: which remote-management agents are installed across the estate and which of them your own management platform actually provisioned, and whether your domain-controller logs still exist far enough back to reconstruct an intrusion that began three days before you noticed. The authentication-abuse composition adds a third: because attacker device registration and legacy authentication protocols both route around push-based MFA entirely, restricting self-service MFA enrolment and blocking legacy authentication are the controls that address what Talos actually observed, whereas re-tuning push prompts addresses only the fatigue variant."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785304500",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9576e596-49d7-5323-857d-6672a7b885a0",
+    "value": "https://ctipilot.ch/entries/2026-07-29/talos-ir-trends-q2-2026-rmm-weaponization-auth-abuse/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cisco Talos Incident Response (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785304500",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c0e2a151-164e-50fb-892c-c61619be6b68",
+    "value": "https://blog.talosintelligence.com/ir-trends-q2-2026/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"NTDS - T1003.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Desktop Protocol - T1021.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Remote Management - T1021.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Protocols - T1071.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Device Registration - T1098.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Service - T1102\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Multi-Factor Authentication Interception - T1111\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Access Tools - T1219\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Group Policy Modification - T1484.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data Encrypted for Impact - T1486\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Internal Spearphishing - T1534\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Service - T1543.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Adversary-in-the-Middle - T1557\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Email Hiding Rules - T1564.008\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Spearphishing Attachment - T1566.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over Web Service - T1567\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Phishing for Information - T1598\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Multi-Factor Authentication Request Generation - T1621\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"annual-report\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Sinobi\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"UAT-11764\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Warlock\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"ARToken\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-29",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Talos IR Trends Q2 2026: ransomware operators ran their command-and-control through legitimate RMM agents, authentication abuse hit two-thirds of engagements, and missing logs stopped root-cause determination outright",
+  "protected": false,
+  "publish_timestamp": "1785304500",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1785304500",
+  "uuid": "12a68726-50db-58a1-b3a9-321dd2d6981a"
+ }
+}

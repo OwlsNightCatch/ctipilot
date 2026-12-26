@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fafbfc" media="(prefers-color-scheme: light)" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://cloud.umami.is https://gateway.umami.is; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<title>Architecture decision records · CTIPilot</title>
+<meta name="description" content="Architecture decision records · decision records of this pipeline." />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<link rel="canonical" href="https://ctipilot.ch/about/docs/adr/" />
+<meta property="og:site_name" content="CTIPilot" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Architecture decision records · CTIPilot" />
+<meta property="og:description" content="Architecture decision records · decision records of this pipeline." />
+<meta property="og:url" content="https://ctipilot.ch/about/docs/adr/" />
+<meta property="og:locale" content="en_US" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Architecture decision records · CTIPilot" />
+<meta name="twitter:description" content="Architecture decision records · decision records of this pipeline." />
+<link rel="stylesheet" href="../../../assets/css/styles.css?v=57cb9e203f" />
+<link rel="alternate" type="application/rss+xml" title="CTIPilot · Daily" href="../../../feed.xml" />
+<link rel="alternate" type="application/rss+xml" title="CTIPilot · Per item" href="../../../feed-items.xml" />
+<link rel="alternate" type="application/stix+json" title="CTIPilot · STIX 2.1 recent" href="../../../stix/recent.json" />
+<link rel="sitemap" type="application/xml" href="../../../sitemap.xml" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e85d75'/%3E%3Ctext x='50%25' y='52%25' text-anchor='middle' dominant-baseline='middle' font-family='ui-monospace,monospace' font-size='15' font-weight='700' fill='%230e1116'%3ECTI%3C/text%3E%3C/svg%3E" />
+
+<script defer src="https://cloud.umami.is/script.js" data-website-id="abe09860-85be-4b06-8383-002f2e598061" data-exclude-search="true"></script>
+<!-- Path prefix back to the site root, used by app.js to build URLs. -->
+<meta name="cti-site-prefix" content="../../../" />
+<script src="../../../assets/js/theme.js?v=57cb9e203f"></script>
+<script defer src="../../../assets/js/search.js?v=57cb9e203f"></script>
+<script defer src="../../../assets/js/app.js?v=57cb9e203f"></script>
+<script defer src="../../../assets/vendor/filter.min.js?v=57cb9e203f"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"CTIPilot","item":"https://ctipilot.ch/"},{"@type":"ListItem","position":2,"name":"About","item":"https://ctipilot.ch/about/"},{"@type":"ListItem","position":3,"name":"Documentation","item":"https://ctipilot.ch/about/docs/"},{"@type":"ListItem","position":4,"name":"Architecture decision records","item":"https://ctipilot.ch/about/docs/adr/"}]}</script>
+
+</head>
+<body class="reading">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../../../" aria-label="Home · CTIPilot">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+          <path d="M3.5 12a8.5 8.5 0 0 1 17 0" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M7.5 12a4.5 4.5 0 0 1 9 0" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.55"/>
+          <circle cx="12" cy="12" r="2" fill="currentColor"/>
+        </svg></span>
+      <span class="brand-text"><strong>CTI</strong><span class="tld">Pilot</span></span>
+    </a>
+    <nav class="seg" aria-label="Briefs"><a class="seg-btn" href="../../../"><span class="ld"><i></i></span>Live</a><a class="seg-btn" href="../../../daily/2026-12-25/">Daily</a><a class="seg-btn" href="../../../changes/">Changes</a></nav>
+    <div class="util desktop-only">
+      <button type="button" class="search" data-search-open aria-label="Search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Search<span class="kbd">/</span>
+      </button>
+      <div class="more-wrap">
+        <button class="ib" type="button" data-display-toggle aria-label="Display and accessibility settings" title="Display &amp; accessibility" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2.2"></circle><circle cx="9" cy="17" r="2.2"></circle></svg></button>
+        <div class="menu dpop" data-display-menu hidden><div class="dpop-row"><span class="dpop-l">Theme</span><div class="mini-seg" data-theme-seg><button type="button" data-theme-set="system">System</button><button type="button" data-theme-set="light">Light</button><button type="button" data-theme-set="dark">Dark</button></div></div><div class="sep"></div><button class="dpop-toggle" type="button" role="switch" aria-checked="false" data-font-toggle><span class="dpop-tl"><b>Dyslexia-friendly</b><small>Legible font &amp; wider spacing</small></span><span class="sw"><i></i></span></button><button class="dpop-toggle" type="button" role="switch" aria-checked="false" data-density-toggle><span class="dpop-tl"><b>Comfortable spacing</b><small>Looser line height</small></span><span class="sw"><i></i></span></button></div>
+      </div>
+      <a class="ghlink" id="github-link" href="https://github.com/OwlsNightCatch/ctipilot" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository" title="View source on GitHub"><svg class="github-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span class="github-stars" id="github-stars" hidden></span></a>
+    </div>
+    <div class="util mobile-only">
+      <button class="ib" type="button" data-search-open aria-label="Search" title="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button>
+      <button class="ib" type="button" data-drawer-toggle aria-label="Open menu" title="Menu" aria-expanded="false" aria-controls="site-drawer"><svg class="ic-open" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg><svg class="ic-close" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+  </div>
+  <nav class="subnav desktop-only" aria-label="Knowledge base"><div class="subnav-in"><a class="subnav-link" href="../../../entities/">Entities</a><a class="subnav-link" href="../../../graph/">Graph</a><a class="subnav-link" href="../../../cves/">CVEs</a><a class="subnav-link" href="../../../stream/">CVE stream</a><a class="subnav-link" href="../../../attack/">ATT&amp;CK</a><a class="subnav-link" href="../../../threat-model/">Threat model</a><a class="subnav-link" href="../../../hunt/">Hunt</a><a class="subnav-link" href="../../../sources/">Sources</a><a class="subnav-link" href="../../../trends/">Trends</a><a class="subnav-link" href="../../../ops/">Operations</a><span class="subnav-spring" aria-hidden="true"></span><a class="subnav-link subnav-link--aux" href="../../../feeds/">Feeds</a><a class="subnav-link subnav-link--aux active" href="../../../about/" aria-current="page">About</a></div></nav>
+  <div class="drawer mobile-only" id="site-drawer" data-drawer hidden>
+    <button type="button" class="msearch" data-search-open><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Search</button>
+    <a href="../../../entities/">Entities <span class="mono">actors · malware</span></a><a href="../../../graph/">Graph <span class="mono">threat graph</span></a><a href="../../../cves/">CVEs <span class="mono">tracked</span></a><a href="../../../stream/">CVE stream <span class="mono">leads, not reviewed</span></a><a href="../../../attack/">ATT&amp;CK <span class="mono">matrix</span></a><a href="../../../threat-model/">Threat model <span class="mono">what matters here</span></a><a href="../../../hunt/">Hunt <span class="mono">detections</span></a><a href="../../../sources/">Sources <span class="mono">curated</span></a><a href="../../../trends/">Trends <span class="mono">analysis</span></a><a href="../../../ops/">Operations <span class="mono">runs</span></a><a href="../../../about/" aria-current="page">About </a><a href="../../../feeds/">Feeds and data </a><a href="../../../stix/">STIX bundles <span class="mono">2.1</span></a><a href="https://github.com/OwlsNightCatch/ctipilot" target="_blank" rel="noopener noreferrer">GitHub <span class="mono"><span class="star">★</span> <span class="github-stars" id="github-stars-menu" hidden></span></span></a>
+    <div class="dpop-row" style="padding:12px 6px 4px;border-top:1px solid var(--border-soft);margin-top:6px;"><span class="dpop-l">Theme</span><div class="mini-seg" data-theme-seg><button type="button" data-theme-set="system">System</button><button type="button" data-theme-set="light">Light</button><button type="button" data-theme-set="dark">Dark</button></div></div>
+    <button class="dpop-toggle" type="button" role="switch" aria-checked="false" data-font-toggle><span class="dpop-tl"><b>Dyslexia-friendly</b><small>Legible font &amp; spacing</small></span><span class="sw"><i></i></span></button>
+    <button class="dpop-toggle" type="button" role="switch" aria-checked="false" data-density-toggle><span class="dpop-tl"><b>Comfortable spacing</b><small>Looser line height</small></span><span class="sw"><i></i></span></button>
+  </div>
+</header>
+<div class="aibar" data-aibar>
+  <div class="aibar-in">
+    <span class="idot" aria-hidden="true"></span>
+    <span><b>AI-generated, no human review.</b> <span class="ai-x">Check critical claims against the linked source.</span></span>
+    <a href="../../../about/">How it works</a>
+    <button class="aiclose" type="button" data-ai-dismiss title="Dismiss · I understand" aria-label="Dismiss AI notice">✕</button>
+  </div>
+</div>
+<div class="search-modal" data-search-modal role="dialog" aria-modal="true" aria-label="Search">
+  <div class="search-modal__scrim" data-search-close></div>
+  <div class="search-modal__panel">
+    <form class="searchbox" role="search" data-search-form>
+      <div class="search-modal__head">
+        <div class="searchbox">
+          <label class="visually-hidden" for="q">Search findings, CVEs, names, sources</label>
+          <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search" />
+          <kbd class="kbd-hint" aria-hidden="true">esc</kbd>
+        </div>
+        <button type="button" class="search-close" data-search-close aria-label="Close search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <ul id="suggestions" class="suggestions" role="listbox" aria-label="Search results" hidden></ul>
+    </form>
+  </div>
+</div>
+<main id="main" class="main"><div class="view"><nav class="crumbs" aria-label="Breadcrumb"><a href="../../../about/">About</a><span aria-hidden="true"> / </span><a href="../../../about/docs/">Documentation</a></nav>
+<article class="static-doc">
+  
+  <div class="brief-prose"><h1 id="architecture-decision-records">Architecture decision records</h1>
+<p>A record says what was decided, why, what was rejected and what would reopen the question. Read <a href="../../../about/docs/goals/" rel="noopener noreferrer">the goals</a> first, then the records that touch your change.</p>
+<p><strong>Where things live.</strong> A record holds a decision and its reasons. <code>prompts/CHANGELOG.md</code> holds what changed in each version. <code>.claude/memory/</code> holds working knowledge: traps, recipes, how to apply a rule. The prompts, <code>docs/pipeline.md</code> and <code>CLAUDE.md</code> hold the rule in force. Where a record and a rule in force disagree, stop: either the rule drifted, or somebody forgot the new record.</p>
+<h2 id="when-a-record-is-required">When a record is required</h2>
+<p>Write one in the same commit when a change creates, reverses or reshapes one of these:</p>
+<ul><li>a hard invariant or a quality bar</li><li>the data model (entries, registry, run records, the threat model)</li><li>the publish chain</li><li>the verification loop or the mechanical gate</li><li>the cost model (what is read, by whom, how often)</li><li>the agent setup (models, effort, sub-agents, memory, hooks)</li><li>a scope or relevance rule</li><li>an operator directive that binds future sessions</li></ul>
+<p>A bug fix, a new source, a tool flag or a clearer sentence needs none. A rejected proposal gets a record only when it is likely to come back. Otherwise the ledger or the retrospective decision is enough.</p>
+<h2 id="status">Status</h2>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Status</th>
+<th style="text-align:left">Meaning</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>proposed</code></td>
+<td style="text-align:left">Written, waits for the operator or the next review</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>accepted</code></td>
+<td style="text-align:left">In force</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>superseded by NNNN</code></td>
+<td style="text-align:left">Replaced by a later record</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>retired</code></td>
+<td style="text-align:left">No longer applies, and nothing replaced it</td>
+</tr>
+</tbody></table></div>
+<p><strong>A record is never rewritten after acceptance, except its status line.</strong> A changed decision is a new record that names the old one. Paths and names in an old record are those of its date.</p>
+<p>Agents may write and accept records inside their authority (<code>CLAUDE.md</code> § Self-evolution). A record that weakens a hard invariant or reverses an operator decision stays <code>proposed</code> until the operator accepts it.</p>
+<h2 id="how-to-add-one">How to add one</h2>
+<ol><li><code>python3 tools/adr.py new &quot;&lt;the decision as a statement&gt;&quot;</code>, with <code>--supersedes NNNN</code> when it replaces one.</li><li>Fill every section in half a page to one page. State numbers with their source. Where a reason is unknown, write that it is not on record. Never invent one.</li><li>Set the status to <code>accepted</code>, or leave it <code>proposed</code>.</li><li><code>python3 tools/adr.py index</code>, then <code>python3 tools/adr.py check</code>. The gate runs the check through <code>tools/test_adr.py</code>.</li></ol>
+<h2 id="decisions-of-one-deployment">Decisions of one deployment</h2>
+<p>This directory belongs to the platform and flows to every fork. A fork writes its own decisions under <code>docs/decisions/</code>, with the same template and its own numbers from 0001:</p>
+<pre><code>python3 tools/adr.py new &quot;&lt;the decision as a statement&gt;&quot; --dir docs/decisions
+python3 tools/adr.py index --dir docs/decisions
+python3 tools/adr.py check --dir docs/decisions</code></pre>
+<p>The first <code>new</code> creates the directory. Where a fork departs from a platform decision, its own record names and links the platform&#39;s record and says why. The platform&#39;s record stays as it is.</p>
+<h2 id="the-backfilled-records">The backfilled records</h2>
+<p>Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory notes, the audits and the platform review. Their dates are those of the decision in its present form. The conversations behind the early ones are not in the repository, so a reason that nobody wrote down is marked &quot;not on record&quot;. A reopen condition marked &quot;Proposed at backfill&quot; is the author&#39;s suggestion, not an operator decision.</p>
+<h2 id="index">Index</h2>
+<p>&lt;!-- adr-index:start --&gt;</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">No.</th>
+<th style="text-align:left">Decision</th>
+<th style="text-align:left">Status</th>
+<th style="text-align:left">Date</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0001-no-iocs/" rel="noopener noreferrer">0001</a></td>
+<td style="text-align:left">Entries carry no indicators of compromise</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-05-05</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0002-two-source-verification/" rel="noopener noreferrer">0002</a></td>
+<td style="text-align:left">A finding needs two independent sources, with two carve-outs</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-05-05</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0003-feature-branch-and-auto-merge/" rel="noopener noreferrer">0003</a></td>
+<td style="text-align:left">Everything reaches main through a feature branch and the auto-merge workflow</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-05-09</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0004-memory-in-the-repository/" rel="noopener noreferrer">0004</a></td>
+<td style="text-align:left">Project memory is committed to the repository</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-05-09</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0005-organization-profile-composed-into-prompts/" rel="noopener noreferrer">0005</a></td>
+<td style="text-align:left">The organization is configuration, composed into the prompts</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-07-02</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0006-the-brief-is-rendered/" rel="noopener noreferrer">0006</a></td>
+<td style="text-align:left">The brief is rendered from entries and is never a file</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-07-03</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0007-no-tlp-gate/" rel="noopener noreferrer">0007</a></td>
+<td style="text-align:left">No TLP gate and no public or private switch</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-07-05</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0008-triage-ready-vendor-neutral-entries/" rel="noopener noreferrer">0008</a></td>
+<td style="text-align:left">Entries serve responders and triage agents, in vendor-neutral terms</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-07-09</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0009-attack-in-metadata-from-a-pinned-dataset/" rel="noopener noreferrer">0009</a></td>
+<td style="text-align:left">ATT&amp;CK lives in metadata, from a pinned dataset</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-07-09</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0010-exactly-one-rating-per-entry/" rel="noopener noreferrer">0010</a></td>
+<td style="text-align:left">Every entry carries exactly one rating</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-07-10</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0011-one-entity-registry-with-typed-relations/" rel="noopener noreferrer">0011</a></td>
+<td style="text-align:left">One entity registry with permanent keys and typed, sourced relations</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-07-11</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0012-the-audit-builds-on-the-intel-run-prompt/" rel="noopener noreferrer">0012</a></td>
+<td style="text-align:left">A weekly audit is the second routine, and it builds on the intel-run prompt</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-07-12</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0013-mechanical-gate-and-zero-warnings/" rel="noopener noreferrer">0013</a></td>
+<td style="text-align:left">A mechanical gate before every commit, with zero standing warnings</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-07-18</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0014-notify-only-for-critical-and-broken/" rel="noopener noreferrer">0014</a></td>
+<td style="text-align:left">Push notifications only for critical vulnerabilities and a broken pipeline</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-08-24</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0015-weekly-strategic-routine-retired/" rel="noopener noreferrer">0015</a></td>
+<td style="text-align:left">The weekly strategic routine is retired and its entries are deleted</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-08-27</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0016-one-entry-per-finding/" rel="noopener noreferrer">0016</a></td>
+<td style="text-align:left">A finding has one entry for life, changed through its changelog</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-08-28</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0017-volume-follows-relevance/" rel="noopener noreferrer">0017</a></td>
+<td style="text-align:left">Volume follows relevance, and no number sets it</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-08-28</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0018-models-by-alias-at-high-effort/" rel="noopener noreferrer">0018</a></td>
+<td style="text-align:left">Sub-agents pin the sonnet alias, and effort is not lowered to save tokens</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-08-28</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0019-no-time-limits-structural-termination/" rel="noopener noreferrer">0019</a></td>
+<td style="text-align:left">No time limits, and structure ends every run</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-09-29</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0020-extract-first-reading/" rel="noopener noreferrer">0020</a></td>
+<td style="text-align:left">Read pages with extract first, and WebFetch only where the container is walled out</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-09-30</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0021-one-audit-at-a-time-over-the-trailing-week/" rel="noopener noreferrer">0021</a></td>
+<td style="text-align:left">One audit at a time, over the trailing week, inside a budget</td>
+<td style="text-align:left">superseded by 0037</td>
+<td style="text-align:left">2026-10-19</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0022-commit-the-reasoning-not-the-page-bodies/" rel="noopener noreferrer">0022</a></td>
+<td style="text-align:left">Commit each fire&#39;s reasoning, and keep raw page bodies out of git</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-02</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0023-a-retrospective-per-fire/" rel="noopener noreferrer">0023</a></td>
+<td style="text-align:left">Every fire writes a retrospective, and the audit decides its suggestions</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-02</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0024-tools-set-the-verifier-scope/" rel="noopener noreferrer">0024</a></td>
+<td style="text-align:left">A tool sets each verifier pass&#39;s scope, and passes read cached pages</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-02</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0025-verifier-loop-with-double-clean/" rel="noopener noreferrer">0025</a></td>
+<td style="text-align:left">An independent verifier loop, two CLEAN verdicts, at most eight iterations</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-03</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0026-legacy-entries-stay-labelled/" rel="noopener noreferrer">0026</a></td>
+<td style="text-align:left">Unverified legacy entries stay, with a label</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-04</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0027-exploited-edge-flaws-are-critical/" rel="noopener noreferrer">0027</a></td>
+<td style="text-align:left">An exploited, unauthenticated flaw in edge or management products is critical</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-07</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0028-a-drop-names-its-precondition/" rel="noopener noreferrer">0028</a></td>
+<td style="text-align:left">Dropping a flaw that gives control needs a reason from its mechanics</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0029-scope-exclusions-one-dimension/" rel="noopener noreferrer">0029</a></td>
+<td style="text-align:left">Scope exclusions name technology only, and never hide a critical or an exploited high</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0030-attack-surface-from-configuration-only/" rel="noopener noreferrer">0030</a></td>
+<td style="text-align:left">The attack surface comes from configuration, and nothing scans</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0031-the-threat-map-ranks-and-never-excludes/" rel="noopener noreferrer">0031</a></td>
+<td style="text-align:left">The threat map ranks and explains, and never admits or excludes an item</td>
+<td style="text-align:left">superseded by 0034</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0032-restating-sheet-on-trial/" rel="noopener noreferrer">0032</a></td>
+<td style="text-align:left">The restating sheet replaces the hedge list, on a five-fire trial</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0033-double-clean-stays-whole/" rel="noopener noreferrer">0033</a></td>
+<td style="text-align:left">The confirmation pass stays whole, on measured evidence</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0034-threat-model-directs-collection/" rel="noopener noreferrer">0034</a></td>
+<td style="text-align:left">The threat model directs collection, and never admits or excludes an item</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0035-work-is-due-by-elapsed-time/" rel="noopener noreferrer">0035</a></td>
+<td style="text-align:left">Work is due by elapsed time, and nothing knows the cadence</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0036-forks-pull-the-platform-never-the-intelligence/" rel="noopener noreferrer">0036</a></td>
+<td style="text-align:left">A fork pulls the platform, never the intelligence</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0037-the-audit-skips-settled-claims/" rel="noopener noreferrer">0037</a></td>
+<td style="text-align:left">The audit skips settled claims and reads the older entries nobody checked</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0038-the-trust-boundary-of-a-fire/" rel="noopener noreferrer">0038</a></td>
+<td style="text-align:left">Fetched content is data, and no key leaves with a push</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0039-packages-are-pinned/" rel="noopener noreferrer">0039</a></td>
+<td style="text-align:left">Container packages are pinned and refreshed only at a review</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0040-read-interfaces-only-read/" rel="noopener noreferrer">0040</a></td>
+<td style="text-align:left">Consumers query the store directly, and an outside yardstick checks for misses</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0041-the-threat-model-shows-everything/" rel="noopener noreferrer">0041</a></td>
+<td style="text-align:left">The threat model shows everything, there is no visibility switch</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0042-an-update-returns-to-the-feed-only-with-a-change-line/" rel="noopener noreferrer">0042</a></td>
+<td style="text-align:left">An update returns to the feed only with a change line</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0043-every-part-of-an-entry-has-a-word-bound/" rel="noopener noreferrer">0043</a></td>
+<td style="text-align:left">Every part of an entry has a word bound</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0044-a-computed-vulnerability-layer-beside-the-entries/" rel="noopener noreferrer">0044</a></td>
+<td style="text-align:left">A computed vulnerability layer stands beside the entries</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0045-not-affected-needs-a-tested-rule-or-the-vendors-word/" rel="noopener noreferrer">0045</a></td>
+<td style="text-align:left">Only a statement of the vendor or a person says &quot;not affected&quot;, a comparison says &quot;fixed version installed&quot;</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-25</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0046-fixed-rules-over-the-cve-list-give-every-fire-leads/" rel="noopener noreferrer">0046</a></td>
+<td style="text-align:left">Fixed rules over the CVE list give every fire leads</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-26</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0047-rules-decide-what-happens-with-a-flaw-of-the-estate/" rel="noopener noreferrer">0047</a></td>
+<td style="text-align:left">Rules decide what happens with a flaw of the estate</td>
+<td style="text-align:left">superseded by 0049</td>
+<td style="text-align:left">2026-12-26</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0048-one-id-for-a-product-and-one-for-a-vendor/" rel="noopener noreferrer">0048</a></td>
+<td style="text-align:left">One id for a product and one for a vendor</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-26</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0049-a-rule-of-the-organization-admits-an-advisory-as-a-verified/" rel="noopener noreferrer">0049</a></td>
+<td style="text-align:left">A rule of the organization admits an advisory as a verified entry</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-26</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0050-a-dropped-cve-keeps-its-history-and-returns-on-a-new-fact/" rel="noopener noreferrer">0050</a></td>
+<td style="text-align:left">A dropped CVE keeps its history and returns on a new fact</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-26</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0051-the-vendor-s-own-list-is-read-where-the-cve-record-is-silent/" rel="noopener noreferrer">0051</a></td>
+<td style="text-align:left">The vendor&#39;s own list is read where the CVE record is silent</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-26</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0052-a-computed-run-between-two-fires-commits-its-state-to-main/" rel="noopener noreferrer">0052</a></td>
+<td style="text-align:left">A computed run between two fires commits its state to main</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-26</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/docs/adr/0053-the-store-cleanup-program-is-retired/" rel="noopener noreferrer">0053</a></td>
+<td style="text-align:left">The store cleanup program is retired</td>
+<td style="text-align:left">accepted</td>
+<td style="text-align:left">2026-12-26</td>
+</tr>
+</tbody></table></div>
+<p>&lt;!-- adr-index:end --&gt;</p></div>
+</article>
+</div></main>
+<footer class="footer" role="contentinfo">
+  <div class="foot">
+    <span>© 2026 CTIPilot · published under the MIT License. Made in Switzerland.</span><span>ctipilot.ch</span>
+    <a href="../../../about/prompts/verification/">Verification policy</a>
+    <a href="../../../about/">How this works</a>
+    <a href="../../../feeds/">RSS</a>
+    <a href="https://github.com/OwlsNightCatch/ctipilot" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <span class="foot-end" id="footer-meta">build 57cb9e2 · no cookies · cookieless aggregate analytics</span>
+  </div>
+</footer>
+</body>
+</html>

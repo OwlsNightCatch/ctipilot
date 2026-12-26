@@ -1,0 +1,195 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755372",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3e1d558c-70a2-5382-b659-deba8d94efea",
+    "value": "ARTEX in AWS: CloudWatch log searches for secrets, Cognito self-sign-up for credentials; hunt CloudTrail for both\n\nDatadog Security Labs reports that in October 2026 operators of the ARTEX agentic penetration-testing framework worked against several AWS environments with a focus on financial data: sessions opened with anonymous S3 reads, a stolen long-term IAM key drove CloudWatch Logs FilterLogEvents searches for company names, passwords and access keys, and where no key was held the agent self-registered in a public Cognito user pool and traded the tokens for AWS credentials. Datadog says the distributions it studied do not appear to carry a cloud playbook of their own, so the steps follow the model behind them."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755372",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ec2d2dbc-33da-5a64-bf4f-46b0e3d57ccd",
+    "value": "AWS accounts with long-term IAM access keys that may have leaked, applications whose public Cognito user pools allow self-registration with identity pools that vend AWS credentials to authenticated users, and S3 buckets that serve web front ends without authentication."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755372",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8090c63d-32e7-5779-8385-8b05d13f7f97",
+    "value": "In CloudTrail and S3 access logs, anonymous read bursts that include requests for placeholder-named objects; FilterLogEvents calls with a fixed limit of 1,000 from a long-term user key; Cognito SignUp spikes with PreSignUp failures, followed by CognitoIdentityCredentials sessions issuing broad read-only discovery calls that end in access-denied errors; and instance-role credentials used from an address outside AWS, which Datadog lists among the unusual patterns to hunt ([Datadog Security Labs, 2026-11-09](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755372",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9d275dba-4cb7-5ac1-ab58-1d33003b4ca2",
+    "value": "FilterLogEvents is a routine call for log tooling and engineers; the discriminator is a long-term user key searching log text for credentials, internal addresses or company names at a constant page limit, from an address that key does not normally use."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755372",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c577ce8f-48fb-525a-8fdd-102ddb15399b",
+    "value": "Check which Cognito user pools allow open self-registration and what their identity pools' authenticated roles can read, rotate long-term IAM keys found in code or logs, and hunt CloudTrail for the sequences above; a narrow authenticated role is what stopped the Cognito path in the case Datadog describes."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755372",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ed39f851-0f4f-516e-9976-18389a876a5f",
+    "value": "https://ctipilot.ch/entries/2026-11-15/artex-aws-cloudwatch-log-secret-hunting-cognito-self-signup/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Datadog Security Labs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755372",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "145ce1e6-3bbd-5f37-bcde-1787cbe38377",
+    "value": "https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Wiz Research (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755372",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c717eae9-7c6d-5f17-b44a-a9885af365ae",
+    "value": "https://www.wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Accounts - T1078.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Account - T1136.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Service Discovery - T1526\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data from Cloud Storage - T1530\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unsecured Credentials - T1552\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Infrastructure Discovery - T1580\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Wordlist Scanning - T1595.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Storage Object Discovery - T1619\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"ARTEX\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-15",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "ARTEX against AWS: Datadog sees agent sessions open with anonymous S3 reads, search CloudWatch Logs for secrets with stolen long-term IAM keys, and self-register in public Cognito user pools to obtain AWS credentials",
+  "protected": false,
+  "publish_timestamp": "1794755372",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1794755372",
+  "uuid": "a145bd88-25e1-5155-94ab-c865687e369f"
+ }
+}

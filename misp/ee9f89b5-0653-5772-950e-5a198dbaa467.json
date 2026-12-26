@@ -1,0 +1,137 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785643797",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c52814be-4b7d-5467-b015-78c0df8a48f1",
+    "value": "A build-time macro check silently disabled a hardware TRNG in shipped firmware, and the vendor assumes an AI code review is what found it\n\nCoinkite has disclosed that a 2021 migration in its COLDCARD hardware-wallet firmware bound key generation to MicroPython's software PRNG instead of the intended hardware TRNG, because the guarding preprocessor directive tested whether the enabling macro was defined rather than whether its value was non-zero, and the vendor had set it to zero. The defect survived five years and an AI-assisted code review the vendor ran weeks ago, and is now under mass exploitation: Galaxy Research puts the running total at 1,367.05 BTC across 4,585 addresses. The transferable finding is an assurance failure, not a crypto failure; review confirmed the correct code was in the binary but never confirmed which implementation the key-generation path actually reached."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785643797",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "655bc66b-8ddf-57fb-bba0-abe05d9ead90",
+    "value": "For anyone responsible for embedded or operational-technology firmware assurance in the energy, water, transport or healthcare estates this pipeline covers, the reusable control is a build-time reachability check rather than a code review. Coinkite's own hotfix is the pattern: the build now fails unless the board-specific object defines the global `rng_get()` symbol and the upstream fallback object defines none ([Coinkite, 2026-07-30](https://blog.coinkite.com/entropy-technical-backgrounder/)). Two review criteria generalise directly; a preprocessor guard on a security-relevant macro must test the macro's *value*, not merely its presence, and any assurance claim about a cryptographic primitive must be evidenced by end-to-end symbol resolution from the calling path, not by confirming the intended implementation is somewhere in the binary. Where two implementations share a function signature, the compiler will not tell you which one shipped."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785643797",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "acc182ab-7fc3-535e-bd47-121e051f345b",
+    "value": "https://ctipilot.ch/entries/2026-08-02/coldcard-rng-fallback-macro-guard-seed-theft/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Coinkite (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785643797",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e5014196-24c9-5b9e-97e4-6c5b6335e2a6",
+    "value": "https://blog.coinkite.com/entropy-technical-backgrounder/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CryptoTimes (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785643797",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "93da7067-4454-5f6c-8832-249c558ae5be",
+    "value": "https://www.cryptotimes.io/2026/08/02/coldcard-hack-tops-88-6m-as-galaxy-finds-third-attack-wave/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Block Engineering (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785643797",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8c26f4c4-e494-578b-a674-e11256bcda4f",
+    "value": "https://engineering.block.xyz/blog/predictable-rng-fallback-and-32-bit-reseed-in-coldcard-firmware"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Brute Force - T1110\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Financial Theft - T1657\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"COLDCARD hardware-RNG fallback wallet-seed theft (2026)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-02",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "COLDCARD: a preprocessor guard that tested whether a macro was defined rather than what it was set to routed key generation to a software PRNG for five years, and the keys are now being emptied",
+  "protected": false,
+  "publish_timestamp": "1785643797",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1785643797",
+  "uuid": "ee9f89b5-0653-5772-950e-5a198dbaa467"
+ }
+}

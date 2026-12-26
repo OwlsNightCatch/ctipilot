@@ -1,0 +1,178 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726083",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5392f8d6-80f9-5eec-9cae-3990ef6a9018",
+    "value": "Kaspersky GERT: a Group Policy Object was the whole ransomware on Windows, in a channel most EDR tools do not inspect\n\nKaspersky's Global Emergency Response Team reconstructs an April 2026 incident at a Middle East manufacturing organization in which an attacker with GPO-write privileges authored a Group Policy Object that dropped ransom notes, disabled the local Administrator account and replaced the lock-screen wallpaper domain-wide across every Windows workstation, plus a second, independently deployed Group Policy Object that disabled Windows Firewall, using only native Group Policy client-side extensions: no ransomware binary, no file encryption and no endpoint persistence on any Windows system. Separately, Kaspersky found a PAYLOAD ransomware sample targeting ESXi on the organization's Linux servers, and data exfiltrated from file servers was later published on the dark web."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726083",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "57b7e2a5-edc6-5913-ba52-d875087815da",
+    "value": "Kaspersky's telemetry for this class starts with directory-service change auditing on every domain controller (Advanced Audit Policy, DS Access, Audit Directory Service Changes). Event 5137 flags a new `groupPolicyContainer` object, whose creator should be an authorized GPO administrator. Event 5136 flags changes to `gPLink` on the domain root or sensitive OUs and to a GPO's extension-name, file-system-path or version attributes, and event 5141 flags GPO deletions ([Kaspersky Securelist, 2026-09-21](https://securelist.com/tr/payload-ransomware-via-group-policy/121335/)). Kaspersky adds file-integrity monitoring of the SYSVOL `Policies` folder for unexpected image, text or script files, `ScheduledTasks.xml`, and modified `registry.pol` or `GptTmpl.inf` files not created by replication. A GPO whose SYSVOL content changes without a matching 5136 event can indicate direct template editing that bypasses the Group Policy Management Console, though misconfigured auditing can cause the same gap ([Kaspersky Securelist, 2026-09-21](https://securelist.com/tr/payload-ransomware-via-group-policy/121335/)). On endpoints, the Group Policy Operational log records policy application, and a sudden domain-wide change to the applied policy set is a strong post-detonation signal ([Kaspersky Securelist, 2026-09-21](https://securelist.com/tr/payload-ransomware-via-group-policy/121335/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726083",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "32b681ef-7cd1-5ca4-8b87-2ebe8da0e3b3",
+    "value": "For the Windows-side GPO attack, the discriminator is Group Policy content and change history, not endpoint behavior, since no encryption or binary execution occurs on those hosts. Kaspersky calls a `gPLink` change at the domain root by a non-standard account one of the most telling indicators of this attack class ([Kaspersky Securelist, 2026-09-21](https://securelist.com/tr/payload-ransomware-via-group-policy/121335/)). In this incident one new domain-root GPO combined ransom-note file drops, a ransom logon banner, a ransom wallpaper and lock screen and disablement of the local Administrator account, and a second domain-root GPO disabled Windows Firewall ([Kaspersky Securelist, 2026-09-21](https://securelist.com/tr/payload-ransomware-via-group-policy/121335/)). That combination, not an Administrator-account or firewall setting on its own, separates the attack from routine policy work. On ESXi/Linux hosts, the discriminator is the ordinary one for ransomware: an actual PAYLOAD binary execution."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726083",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6270f497-52b4-504c-aefa-a9d43768ac1f",
+    "value": "Review GPO-write/modify permissions at the domain root and any OU covering a meaningful share of the estate, since the Windows-side technique requires only that access, not code execution rights on any endpoint; make the directory-service and SYSVOL telemetry in the Detection line a primary detection surface, because on Windows this attack leaves no malicious binary or process for endpoint detection to find ([Kaspersky Securelist, 2026-09-21](https://securelist.com/tr/payload-ransomware-via-group-policy/121335/)). The GPO technique is domain/Active-Directory-architecture-generic and directly transferable to any Windows AD environment, including a government AD estate managing distributed desktop fleets through central Group Policy; ESXi/Linux hosts in the same estate still need standard ransomware-binary detection and exfiltration monitoring, since the GPO-only technique does not extend to them."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726083",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b8434d6d-56fb-5492-9a47-52e254173e69",
+    "value": "https://ctipilot.ch/entries/2026-09-29/kaspersky-payload-gpo-encryptionless-ransomware/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Kaspersky Securelist (Kaspersky GERT) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726083",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7f901570-e8f0-5710-b256-4637d0f97b77",
+    "value": "https://securelist.com/tr/payload-ransomware-via-group-policy/121335/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ransomware.live (Payload group profile) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726083",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0e682a9f-4ea9-51a3-a95f-44c0000f2a91",
+    "value": "https://www.ransomware.live/group/payload"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data from Local System - T1005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"External Remote Services - T1133\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Group Policy Modification - T1484.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Internal Defacement - T1491.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Account Access Removal - T1531\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Financial Theft - T1657\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify System Firewall - T1686\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-09-29",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "A malicious Group Policy Object named PAYLOAD delivered domain-wide ransomware impact on Windows with no encryption binary and no endpoint persistence, while a separate PAYLOAD sample was found on its ESXi/Linux servers",
+  "protected": false,
+  "publish_timestamp": "1791726083",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1791726083",
+  "uuid": "9c48d518-d696-5d54-8711-9cf1cc02c185"
+ }
+}

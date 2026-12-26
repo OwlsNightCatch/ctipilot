@@ -1,0 +1,306 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796271275",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2cd1e2aa-5623-510f-8775-86633a932089",
+    "value": "Q-Dir and DesktopOK tampered: Python RAT, then a native backdoor on some hosts; reinstalling removes neither\n\nAhnLab ASEC and Microsoft Threat Intelligence report that Q-Dir and DesktopOK installers and updaters on SoftwareOK's official channel were tampered with to install a Python remote-access tool, which Microsoft names DeviceSync and which survives removal of the utility. Microsoft saw it run after package-manager updates, from an older installation's own updater and from portable copies, with a second native backdoor on some devices; neither source has found how the files were replaced and Microsoft names no actor. SoftwareOK's release notes call the alerts for Q-Dir 12.84 and 12.85 false positives."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796271275",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b64cb17d-3536-5385-b4fc-28de8e3db223",
+    "value": "Any Windows endpoint on which the listed versions were installed or updated since 2026-10-28, the date of the earliest listed release ([SoftwareOK, 2026-11-26](https://www.softwareok.com/?seite=Freeware/DesktopOK/History)); it came from the download page, a package manager, an older installation's own updater or a portable copy on a synchronised folder or file share, in a managed deployment the package ran without a user prompt, and the same tampered binary appeared under several file names, so match copies by hash ([Microsoft, 2026-12-03](https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796271275",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f705413e-62f4-5422-ba24-b55c4fc507c5",
+    "value": "Software-inventory telemetry for the listed versions. In process, registry and scheduled-task telemetry, the bundled interpreter, started by the installer, a Run value or a task, launching discovery shells (Windows version, group membership, network configuration), a remote-desktop process check and a PowerShell search of Python package directories for AI tooling; in network telemetry, egress from that interpreter over a WebSocket on a high TCP port in plain ws:// without TLS ([Microsoft, 2026-12-03](https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/)). Where a second native backdoor ran, PowerShell started it and it runs plugins in short-lived child workers talking to their parent over a named pipe ([Microsoft, 2026-12-03](https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796271275",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "abf88af4-3d02-5d52-a9ea-c3ea0798fd4a",
+    "value": "A valid publisher signature on a Q-Dir or DesktopOK executable does not clear a host: it covers the embedded utility, not the installer or what it downloads, so check the hash of the file that actually runs ([Microsoft, 2026-12-03](https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796271275",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c28c0773-d1e9-50ae-b023-9605be29a2f3",
+    "value": "Treat every host that ran an affected installer or updater as compromised: isolate it, remove the Python tool and its startup entry, check for the native backdoor and rotate its credentials from a clean system, because ASEC says reinstalling may not remove the tool ([ASEC, 2026-11-25](https://asec.ahnlab.com/en/96827/)). Microsoft says reinstalling removes neither malicious component and that affected packages should leave deployment shares, package-manager caches and synchronised folders ([Microsoft, 2026-12-03](https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796271275",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "76f5876a-a1cc-5f9c-bd7c-7426cdc3449a",
+    "value": "https://ctipilot.ch/entries/2026-11-27/softwareok-q-dir-desktopok-tampered-installers-python-rat/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "AhnLab ASEC (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796271275",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a889bca5-02b2-5065-b31b-f8c484e24fd6",
+    "value": "https://asec.ahnlab.com/en/96827/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Threat Intelligence (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796271275",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "086668dc-5816-557e-ab1c-3e1af983852c",
+    "value": "https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SoftwareOK (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796271275",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c0f7096a-1c5a-5f3e-a418-7761e5d0b8a4",
+    "value": "https://www.softwareok.com/?seite=Freeware/Q-Dir/History"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SoftwareOK (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796271275",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3fa7a888-1d31-57a8-9615-6219b85ab950",
+    "value": "https://www.softwareok.com/?seite=Freeware/DesktopOK/History"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SoftwareOK (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796271275",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7f037afb-d787-567b-af97-fd897eaa5443",
+    "value": "https://www.softwareok.com/?Download=Q-Dir"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Network Configuration Discovery - T1016\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Owner/User Discovery - T1033\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Match Legitimate Resource Name or Location - T1036.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over C2 Channel - T1041\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scheduled Task - T1053.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Process Discovery - T1057\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"PowerShell - T1059.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Command Shell - T1059.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Python - T1059.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Protocols - T1071.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Information Discovery - T1082\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Screen Capture - T1113\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Supply Chain - T1195.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Malicious File - T1204.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Software Discovery - T1518\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Security Software Discovery - T1518.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Registry Run Keys / Startup Folder - T1547.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Inter-Process Communication - T1559\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Symmetric Cryptography - T1573.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"incident\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"SoftwareOK Q-Dir and DesktopOK tampered installers (November 2026)\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"DeviceSync\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-27",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "SoftwareOK Q-Dir and DesktopOK: installers and updaters from the vendor's official channel tampered to install a Python RAT, on some devices a native backdoor",
+  "protected": false,
+  "publish_timestamp": "1796271275",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1796271275",
+  "uuid": "79462f35-3ebd-5132-8617-485f4a575d69"
+ }
+}

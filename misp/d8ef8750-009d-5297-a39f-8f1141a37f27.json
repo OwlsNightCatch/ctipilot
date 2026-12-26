@@ -1,0 +1,211 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792640837",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "37701288-5819-595a-ace7-ff724a559636",
+    "value": "OVHcloud CLI release binaries carried a secret-stealing build for about 90 minutes; a pinned hash caught it\n\nOVHcloud says a hacker used a developer's GitHub account to replace the release binaries of its command-line tool for versions v0.11.0 to v0.15.0 on 2026-10-19 with a build that steals secrets from disk, available for 1h33 and downloaded about 250 times; the first replacement was at about 12:47 UTC and OVHcloud deleted the files at 14:21 UTC after a customer's pinned SHA-256 failed. Its postmortem traces the account compromise to a poisoned editor extension installed on the developer's personal MacBook on 2025-10-20, ties it to the GlassWorm actor through a Solana wallet, and names a missing release-immutability setting as the main issue. Anyone who installed or updated the tool from a release asset in that window must rotate every secret on that host; the source tag and the Go module were untouched."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792640837",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1bf9533d-7e62-5799-a3a2-50e41d1b3ebe",
+    "value": "OVHcloud says only users who installed or updated the tool between 14:47 and 16:21 (UTC+2) on 2026-10-19, which is 12:47 to 14:21 UTC, are affected, and that a v0.11.0 to v0.15.0 download from before that day is not ([OVHcloud, 2026-10-20](https://github.com/ovh/ovhcloud-cli/security/advisories/GHSA-862f-55f5-vmvw)); OpenSourceMalware reads the channels as macOS, Linux (x86_64, arm64) or Windows (x86_64) through the install script, the Homebrew cask, a direct download of a v0.11.0 to v0.15.0 asset or a CI step that fetches the release tarball, and says go install, builds from source and the vendor's Docker image were not affected ([OpenSourceMalware, 2026-10-19](https://opensourcemalware.com/blog/glassworm-hacks-ovh-clouds-cli-tool))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792640837",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c72d5978-f437-5fe9-9a26-3be46a058c0c",
+    "value": "An archive whose SHA-256 differs from the original release's for an unchanged version number, which is how the reporter caught it; release-API records of weeks-old assets replaced by an uploader who is not the original publisher; and, on a retained binary, build metadata showing a modified working tree and no release version ([GitHub issue #300, 2026-10-19](https://github.com/ovh/ovhcloud-cli/issues/300)). OVHcloud says each run of the malicious binary leaves a working folder named envchecker followed by digits in the temporary directory and never deletes it, so its presence on a host that ran the tool shows exposure; the stealer reads the databases and histories of AI coding assistants and agents (VS Code, Cursor, Continue, Sourcegraph Cody, OpenCode, Hermes, Claude) as well as cloud, Kubernetes, Terraform, npm, SSH and Git credentials, and exfiltrates through Solana RPC calls and an upload endpoint ([OVHcloud, 2026-10-20](https://github.com/ovh/ovhcloud-cli/security/advisories/GHSA-862f-55f5-vmvw)). Deleting the binary does not undo a run: OVHcloud says to change all the secrets on the disk ([Octave Klaba, 2026-10-19](https://x.com/olesovhcom/status/2112225308589834260))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792640837",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8aa281ba-68ba-50c3-8fa2-16e0ce916fa6",
+    "value": "A replaced asset alone is not proof, since the project's release tooling replaces assets routinely; the discriminators are an uploader who is not the original publisher, a modified-tree build without the release version, and a digest that changed without a version bump ([OpenSourceMalware, 2026-10-19](https://opensourcemalware.com/blog/glassworm-hacks-ovh-clouds-cli-tool); [GitHub issue #300, 2026-10-19](https://github.com/ovh/ovhcloud-cli/issues/300))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792640837",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "269bf498-bde4-5a0d-95bb-66d0a074684e",
+    "value": "A host that installed or updated the tool from a release asset between 12:47 and 14:21 UTC on 2026-10-19, the window as OpenSourceMalware reads it ([OpenSourceMalware, 2026-10-19](https://opensourcemalware.com/blog/glassworm-hacks-ovh-clouds-cli-tool)), needs its secrets rotated, not just the binary removed ([Octave Klaba, 2026-10-19](https://x.com/olesovhcom/status/2112225308589834260)), and then v0.16.0 or later ([GitHub issue #300, 2026-10-19](https://github.com/ovh/ovhcloud-cli/issues/300)); pinning release digests or building from the source tag, as the reporter did, is the durable lever against a swapped asset on a mutable release."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792640837",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d63fb54d-0a7b-5172-be0d-f7f5fea936d7",
+    "value": "https://ctipilot.ch/entries/2026-10-20/ovhcloud-cli-release-assets-replaced-secret-stealing-build/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitHub issue ovh/ovhcloud-cli #300 (external reporter, with OVHcloud maintainer replies) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792640837",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "048a32e9-422a-558e-b676-2a2859602d9e",
+    "value": "https://github.com/ovh/ovhcloud-cli/issues/300"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Octave Klaba, OVHcloud founder (post on X) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792640837",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "80319ec6-4c69-506e-ab8e-970618501720",
+    "value": "https://x.com/olesovhcom/status/2112225308589834260"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OpenSourceMalware (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792640837",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bfb29fd8-50a0-5ea5-9bed-d32e8de2bf62",
+    "value": "https://opensourcemalware.com/blog/glassworm-hacks-ovh-clouds-cli-tool"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OVHcloud (security advisory and postmortem) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792640837",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d53238f9-5e75-5161-b2db-fbc56a619a26",
+    "value": "https://github.com/ovh/ovhcloud-cli/security/advisories/GHSA-862f-55f5-vmvw"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data from Local System - T1005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over C2 Channel - T1041\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Accounts - T1078.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"IDE Extensions - T1176.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Supply Chain - T1195.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Private Keys - T1552.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"incident\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"OVHcloud CLI release-asset compromise (October 2026)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-20",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "OVHcloud CLI: release binaries of already-published versions were replaced on 2026-10-19 with a build that steals secrets from disk, uploaded through a developer's GitHub account",
+  "protected": false,
+  "publish_timestamp": "1792640837",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1792640837",
+  "uuid": "d8ef8750-009d-5297-a39f-8f1141a37f27"
+ }
+}

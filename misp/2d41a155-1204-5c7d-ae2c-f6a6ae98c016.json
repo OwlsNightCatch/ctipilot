@@ -1,0 +1,276 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793540711",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "74a30204-b6c3-5008-843e-7128fdf10864",
+    "value": "BeyondTrust Remote Support zero-day: Rapid7 reports a Metasploit module; the actor's persistence survives reset\n\nBeyondTrust's advisory BT26-05 of 2026-10-15 fixes CVE-2026-102764, an improper origin validation in an internal messaging component of Remote Support that lets a remote attacker perform file operations on the appliance without authenticating; all versions up to 26.2.3 are affected. Google's Threat Intelligence Group found ARMORY CASTLE, a suspected PRC-nexus espionage actor formerly tracked as UNC5221, exploiting it as a zero-day in late August 2026, leaving a web shell, a root-SUID shell and a sudoers entry that survive reboot and configuration reset, so a patched appliance that was exposed still needs a compromise check, and a rebuild where its status is confirmed or unknown. Rapid7 published a root-cause analysis on 2026-10-30, and a Metasploit module now implements the chain."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793540711",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b86243f4-d1a2-51c9-ae6e-5d9e31e2177f",
+    "value": "Self-hosted Remote Support appliances on any version up to 26.2.3 without the BT26-05-RS patch; apply the patch manually unless the instance is subscribed to automatic updates in its /appliance interface, and a build older than 24.3.1 must be upgraded first ([BeyondTrust, 2026-10-15](https://www.beyondtrust.com/trust-center/security-advisories/bt26-05)). SaaS tenants were patched by 2026-10-09 ([BeyondTrust, 2026-10-15](https://www.beyondtrust.com/trust-center/security-advisories/bt26-05)); BeyondTrust says its patch was built and tested for Remote Support and Privileged Remote Access, though its advisory names only Remote Support as impacted ([BeyondTrust, 2026-10-15](https://www.beyondtrust.com/blog/entry/bt26-05))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793540711",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1c5542bc-b4e1-592d-8003-5b5e9c42d1f6",
+    "value": "The actor deletes on-appliance logs, so use other copies: forwarded syslog for user changes that raise a Jump Item or Team role to Administrator and for account or API-account changes without a change ticket; authentication logs for administrative /login success from residential-broadband or commercial-VPN address space; reverse-proxy or WAF logs for unknown .php paths and WebSocket upgrades from non-support addresses; file transfers by accounts whose roles changed ([GTIG, 2026-10-15](https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-beyondtrust/)). Rapid7's successful request was an extensionless URL, since the web server answers a direct .php request with 404, so a rule that matches only .php requests misses it ([Rapid7, 2026-10-30](https://www.rapid7.com/blog/post/ra-rapid7-analysis-unauthenticated-file-upload-to-rce-in-beyondtrust-remote-support-cve-2026-102764/)). Patching does not evict the actor, so GTIG advises redeploying any appliance of confirmed or unknown status from a clean, fully patched image and rotating credentials in dependency order ([GTIG, 2026-10-15](https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-beyondtrust/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793540711",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c538f8a3-079b-5cbf-a0a2-7502675b432e",
+    "value": "An administrator changing Jump Item roles or signing in from a new network under a change ticket is routine; BeyondTrust's signal is a privileged session from a residential or VPN address tied to no administrator or ticket ([BeyondTrust, 2026-10-15](https://www.beyondtrust.com/blog/entry/bt26-05))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793540711",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "7f96428b-97f9-5d45-a8be-91a9b1c38e72",
+    "value": "Patch every self-hosted appliance now, then treat each one that was internet-reachable on an affected build since late August as potentially compromised until reviewed, and redeploy from a clean image any whose status is confirmed or unknown ([GTIG, 2026-10-15](https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-beyondtrust/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793540711",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "048360ca-6d36-5a1c-a9a8-a93c03ff52bd",
+    "value": "CVE-2026-102764"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793540711",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b8e6b9cf-a4c8-5581-ab49-984586e8f18a",
+    "value": "https://ctipilot.ch/entries/2026-10-16/cve-2026-102764-beyondtrust-remote-support-zero-day/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Google Threat Intelligence Group / Mandiant (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793540711",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bbbe3c85-823f-5000-86ba-def69f5df7e5",
+    "value": "https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-beyondtrust/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BeyondTrust (advisory BT26-05) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793540711",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5ff34db1-aece-57e2-8fa6-fa2e7469652e",
+    "value": "https://www.beyondtrust.com/trust-center/security-advisories/bt26-05"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BeyondTrust (blog) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793540711",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c9cbab8b-3bdd-58b7-b12c-d98dc2a3a75b",
+    "value": "https://www.beyondtrust.com/blog/entry/bt26-05"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Rapid7 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793540711",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f1a11f40-3f99-5a41-ac83-c235e3f646a3",
+    "value": "https://www.rapid7.com/blog/post/ra-rapid7-analysis-unauthenticated-file-upload-to-rce-in-beyondtrust-remote-support-cve-2026-102764/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data from Local System - T1005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Boot or Logon Initialization Scripts - T1037\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"File Deletion - T1070.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Proxy - T1090\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Account Manipulation - T1098\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Access Tools - T1219\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Shell - T1505.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Setuid and Setgid - T1548.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Sudo and Sudo Caching - T1548.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials from Password Stores - T1555\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Protocol Tunneling - T1572\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Clear Linux or Mac System Logs - T1685.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"critical\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"VerdantBamboo\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"BARECLAW\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"SAWFLY\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-16",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-102764, BeyondTrust Remote Support: an unauthenticated file-operation flaw exploited as a zero-day since late August by a suspected China-nexus actor that left a web shell and boot-time sudo persistence (CVSS 4.0 9.3)",
+  "protected": false,
+  "publish_timestamp": "1793540711",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1793540711",
+  "uuid": "2d41a155-1204-5c7d-ae2c-f6a6ae98c016"
+ }
+}

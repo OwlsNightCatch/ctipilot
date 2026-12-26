@@ -1,0 +1,154 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785989508",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2322086c-b767-5691-9b0c-3877861d945e",
+    "value": "A second Swiss public-sector SharePoint victim in 48 hours, and the intrusion sat unnoticed for a week\n\nThe IT office of the Swiss canton of Graubünden disclosed on 2026-08-05 (one day after Switzerland's federal IT provider BIT disclosed an intrusion into its own on-premises SharePoint estate) that a SharePoint server hosting the cantonal administration's public web presence was compromised on the afternoon of 29 July 2026. Two files were placed on the cantonal server but their code was not executed, and a first analysis found no compromised accounts and no data exfiltration; confidential and specially-protected personal data are not held on those servers. The canton's IT chief says it could be the same vulnerability found at federal level, but neither Swiss disclosure names a CVE, and the canton shipped an out-of-band update on the evening of 5 August."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785989508",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e66aacfa-f75d-5245-9653-02341b37ee50",
+    "value": "SharePoint farms legitimately write files into those directories during solution deployments, patch installation and content updates, so file creation alone is not the signal. The discriminators are timing and actor, writes that fall outside a change window, that are not attributable to an administrator session or a deployment job, and that are performed by the web-server worker process rather than the update or deployment tooling. A file that never executes, as at Graubünden, produces no process-execution event at all, so a detection strategy resting only on child-process spawning would have missed this one."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785989508",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f225e67d-fde4-5a33-abf2-32c6a0e7065a",
+    "value": "The two Swiss cases differ in outcome in a way that matters for how you scope your own check. BIT lost credentials for roughly 200 accounts; Graubünden reports no account compromise at all but did find planted files. An estate that finds no identity-side evidence has therefore not cleared itself; the observable at Graubünden was file creation on the server, and the gap between the 29 July intrusion and the 5 August disclosure is the window in which nothing was noticed. Behaviourally, the activity to look for is a web-facing SharePoint server writing new files into content or application directories, and any child process spawned by the IIS worker process serving that site; both surface in file-creation telemetry and process-lineage telemetry without needing a CVE to key on."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785989508",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bd0c26d6-93e0-5dbf-a6ab-ac3275a86506",
+    "value": "https://ctipilot.ch/entries/2026-08-06/canton-graubuenden-sharepoint-server-breach/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Kanton Graubünden, Standeskanzlei (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785989508",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "866905d9-bfd8-5566-ae83-317e272120cf",
+    "value": "https://www.gr.ch/DE/Medien/Mitteilungen/MMStaka/2026/Seiten/20260805010805.aspx"
+   },
+   {
+    "category": "External analysis",
+    "comment": "persoenlich.com (Keystone-SDA) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785989508",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bd34ec58-0064-5b30-8d9e-bd1b361855cc",
+    "value": "https://www.persoenlich.com/digital/nach-dem-bund-trifft-es-auch-graubunden"
+   },
+   {
+    "category": "External analysis",
+    "comment": "swissinfo.ch (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785989508",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "695372b9-8479-5845-b603-633bcf8967ff",
+    "value": "https://www.swissinfo.ch/eng/various/graub%C3%BCnden-has-also-fallen-victim-to-a-cyber-attack/91851604"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"incident\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"BIT/FOITT SharePoint Server breach (Switzerland, 2026-07)\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"Canton Graubünden SharePoint Server breach (Switzerland, 2026-08)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-06",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Canton Graubünden discloses a SharePoint server breach a day after the Confederation did; the on-premises wave has reached Swiss cantonal government",
+  "protected": false,
+  "publish_timestamp": "1785989508",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1785989508",
+  "uuid": "08b2376b-8be8-5057-a289-cdf359d3433c"
+ }
+}

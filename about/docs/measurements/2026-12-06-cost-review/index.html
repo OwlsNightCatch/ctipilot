@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fafbfc" media="(prefers-color-scheme: light)" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://cloud.umami.is https://gateway.umami.is; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<title>Fire cost review, v4.64 to v4.73 (closing note of the 2026-12 platform review) · CTIPilot</title>
+<meta name="description" content="Fire cost review, v4.64 to v4.73 (closing note of the 2026-12 platform review) · measurements of this pipeline." />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<link rel="canonical" href="https://ctipilot.ch/about/docs/measurements/2026-12-06-cost-review/" />
+<meta property="og:site_name" content="CTIPilot" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Fire cost review, v4.64 to v4.73 (closing note of the 2026-12 platform review) · CTIPilot" />
+<meta property="og:description" content="Fire cost review, v4.64 to v4.73 (closing note of the 2026-12 platform review) · measurements of this pipeline." />
+<meta property="og:url" content="https://ctipilot.ch/about/docs/measurements/2026-12-06-cost-review/" />
+<meta property="og:locale" content="en_US" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Fire cost review, v4.64 to v4.73 (closing note of the 2026-12 platform review) · CTIPilot" />
+<meta name="twitter:description" content="Fire cost review, v4.64 to v4.73 (closing note of the 2026-12 platform review) · measurements of this pipeline." />
+<link rel="stylesheet" href="../../../../assets/css/styles.css?v=57cb9e203f" />
+<link rel="alternate" type="application/rss+xml" title="CTIPilot · Daily" href="../../../../feed.xml" />
+<link rel="alternate" type="application/rss+xml" title="CTIPilot · Per item" href="../../../../feed-items.xml" />
+<link rel="alternate" type="application/stix+json" title="CTIPilot · STIX 2.1 recent" href="../../../../stix/recent.json" />
+<link rel="sitemap" type="application/xml" href="../../../../sitemap.xml" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e85d75'/%3E%3Ctext x='50%25' y='52%25' text-anchor='middle' dominant-baseline='middle' font-family='ui-monospace,monospace' font-size='15' font-weight='700' fill='%230e1116'%3ECTI%3C/text%3E%3C/svg%3E" />
+
+<script defer src="https://cloud.umami.is/script.js" data-website-id="abe09860-85be-4b06-8383-002f2e598061" data-exclude-search="true"></script>
+<!-- Path prefix back to the site root, used by app.js to build URLs. -->
+<meta name="cti-site-prefix" content="../../../../" />
+<script src="../../../../assets/js/theme.js?v=57cb9e203f"></script>
+<script defer src="../../../../assets/js/search.js?v=57cb9e203f"></script>
+<script defer src="../../../../assets/js/app.js?v=57cb9e203f"></script>
+<script defer src="../../../../assets/vendor/filter.min.js?v=57cb9e203f"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"CTIPilot","item":"https://ctipilot.ch/"},{"@type":"ListItem","position":2,"name":"About","item":"https://ctipilot.ch/about/"},{"@type":"ListItem","position":3,"name":"Documentation","item":"https://ctipilot.ch/about/docs/"},{"@type":"ListItem","position":4,"name":"Measurements","item":"https://ctipilot.ch/about/docs/measurements/"},{"@type":"ListItem","position":5,"name":"Fire cost review, v4.64 to v4.73 (closing note of the 2026-12 platform review)","item":"https://ctipilot.ch/about/docs/measurements/2026-12-06-cost-review/"}]}</script>
+
+</head>
+<body class="reading">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../../../../" aria-label="Home · CTIPilot">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+          <path d="M3.5 12a8.5 8.5 0 0 1 17 0" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M7.5 12a4.5 4.5 0 0 1 9 0" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.55"/>
+          <circle cx="12" cy="12" r="2" fill="currentColor"/>
+        </svg></span>
+      <span class="brand-text"><strong>CTI</strong><span class="tld">Pilot</span></span>
+    </a>
+    <nav class="seg" aria-label="Briefs"><a class="seg-btn" href="../../../../"><span class="ld"><i></i></span>Live</a><a class="seg-btn" href="../../../../daily/2026-12-25/">Daily</a><a class="seg-btn" href="../../../../changes/">Changes</a></nav>
+    <div class="util desktop-only">
+      <button type="button" class="search" data-search-open aria-label="Search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Search<span class="kbd">/</span>
+      </button>
+      <div class="more-wrap">
+        <button class="ib" type="button" data-display-toggle aria-label="Display and accessibility settings" title="Display &amp; accessibility" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2.2"></circle><circle cx="9" cy="17" r="2.2"></circle></svg></button>
+        <div class="menu dpop" data-display-menu hidden><div class="dpop-row"><span class="dpop-l">Theme</span><div class="mini-seg" data-theme-seg><button type="button" data-theme-set="system">System</button><button type="button" data-theme-set="light">Light</button><button type="button" data-theme-set="dark">Dark</button></div></div><div class="sep"></div><button class="dpop-toggle" type="button" role="switch" aria-checked="false" data-font-toggle><span class="dpop-tl"><b>Dyslexia-friendly</b><small>Legible font &amp; wider spacing</small></span><span class="sw"><i></i></span></button><button class="dpop-toggle" type="button" role="switch" aria-checked="false" data-density-toggle><span class="dpop-tl"><b>Comfortable spacing</b><small>Looser line height</small></span><span class="sw"><i></i></span></button></div>
+      </div>
+      <a class="ghlink" id="github-link" href="https://github.com/OwlsNightCatch/ctipilot" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository" title="View source on GitHub"><svg class="github-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span class="github-stars" id="github-stars" hidden></span></a>
+    </div>
+    <div class="util mobile-only">
+      <button class="ib" type="button" data-search-open aria-label="Search" title="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button>
+      <button class="ib" type="button" data-drawer-toggle aria-label="Open menu" title="Menu" aria-expanded="false" aria-controls="site-drawer"><svg class="ic-open" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg><svg class="ic-close" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+  </div>
+  <nav class="subnav desktop-only" aria-label="Knowledge base"><div class="subnav-in"><a class="subnav-link" href="../../../../entities/">Entities</a><a class="subnav-link" href="../../../../graph/">Graph</a><a class="subnav-link" href="../../../../cves/">CVEs</a><a class="subnav-link" href="../../../../stream/">CVE stream</a><a class="subnav-link" href="../../../../attack/">ATT&amp;CK</a><a class="subnav-link" href="../../../../threat-model/">Threat model</a><a class="subnav-link" href="../../../../hunt/">Hunt</a><a class="subnav-link" href="../../../../sources/">Sources</a><a class="subnav-link" href="../../../../trends/">Trends</a><a class="subnav-link" href="../../../../ops/">Operations</a><span class="subnav-spring" aria-hidden="true"></span><a class="subnav-link subnav-link--aux" href="../../../../feeds/">Feeds</a><a class="subnav-link subnav-link--aux active" href="../../../../about/" aria-current="page">About</a></div></nav>
+  <div class="drawer mobile-only" id="site-drawer" data-drawer hidden>
+    <button type="button" class="msearch" data-search-open><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Search</button>
+    <a href="../../../../entities/">Entities <span class="mono">actors · malware</span></a><a href="../../../../graph/">Graph <span class="mono">threat graph</span></a><a href="../../../../cves/">CVEs <span class="mono">tracked</span></a><a href="../../../../stream/">CVE stream <span class="mono">leads, not reviewed</span></a><a href="../../../../attack/">ATT&amp;CK <span class="mono">matrix</span></a><a href="../../../../threat-model/">Threat model <span class="mono">what matters here</span></a><a href="../../../../hunt/">Hunt <span class="mono">detections</span></a><a href="../../../../sources/">Sources <span class="mono">curated</span></a><a href="../../../../trends/">Trends <span class="mono">analysis</span></a><a href="../../../../ops/">Operations <span class="mono">runs</span></a><a href="../../../../about/" aria-current="page">About </a><a href="../../../../feeds/">Feeds and data </a><a href="../../../../stix/">STIX bundles <span class="mono">2.1</span></a><a href="https://github.com/OwlsNightCatch/ctipilot" target="_blank" rel="noopener noreferrer">GitHub <span class="mono"><span class="star">★</span> <span class="github-stars" id="github-stars-menu" hidden></span></span></a>
+    <div class="dpop-row" style="padding:12px 6px 4px;border-top:1px solid var(--border-soft);margin-top:6px;"><span class="dpop-l">Theme</span><div class="mini-seg" data-theme-seg><button type="button" data-theme-set="system">System</button><button type="button" data-theme-set="light">Light</button><button type="button" data-theme-set="dark">Dark</button></div></div>
+    <button class="dpop-toggle" type="button" role="switch" aria-checked="false" data-font-toggle><span class="dpop-tl"><b>Dyslexia-friendly</b><small>Legible font &amp; spacing</small></span><span class="sw"><i></i></span></button>
+    <button class="dpop-toggle" type="button" role="switch" aria-checked="false" data-density-toggle><span class="dpop-tl"><b>Comfortable spacing</b><small>Looser line height</small></span><span class="sw"><i></i></span></button>
+  </div>
+</header>
+<div class="aibar" data-aibar>
+  <div class="aibar-in">
+    <span class="idot" aria-hidden="true"></span>
+    <span><b>AI-generated, no human review.</b> <span class="ai-x">Check critical claims against the linked source.</span></span>
+    <a href="../../../../about/">How it works</a>
+    <button class="aiclose" type="button" data-ai-dismiss title="Dismiss · I understand" aria-label="Dismiss AI notice">✕</button>
+  </div>
+</div>
+<div class="search-modal" data-search-modal role="dialog" aria-modal="true" aria-label="Search">
+  <div class="search-modal__scrim" data-search-close></div>
+  <div class="search-modal__panel">
+    <form class="searchbox" role="search" data-search-form>
+      <div class="search-modal__head">
+        <div class="searchbox">
+          <label class="visually-hidden" for="q">Search findings, CVEs, names, sources</label>
+          <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search" />
+          <kbd class="kbd-hint" aria-hidden="true">esc</kbd>
+        </div>
+        <button type="button" class="search-close" data-search-close aria-label="Close search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <ul id="suggestions" class="suggestions" role="listbox" aria-label="Search results" hidden></ul>
+    </form>
+  </div>
+</div>
+<main id="main" class="main"><div class="view"><nav class="crumbs" aria-label="Breadcrumb"><a href="../../../../about/">About</a><span aria-hidden="true"> / </span><a href="../../../../about/docs/">Documentation</a><span aria-hidden="true"> / </span><a href="../../../../about/docs/measurements/">Measurements</a></nav>
+<article class="static-doc">
+  
+  <div class="brief-prose"><h1 id="fire-cost-review-v4-64-to-v4-73-closing-note-of-the-2026-12-platform-review">Fire cost review, v4.64 to v4.73 (closing note of the 2026-12 platform review)</h1>
+<p>Measured 2026-12-06 from each fire&#39;s <code>work/&lt;run-id&gt;/usage.json</code> (<code>tools/session_usage.py</code>, the prices solved in <code>2026-12-03-fire-cost-trend.md</code>) and, where known, the harness&#39;s billed <code>result</code> event. This note closes the token-use review of the operator&#39;s December goal: what a fire costs now, where the money goes, which levers were taken, and which were measured and kept because cutting them would cost quality.</p>
+<h2 id="trend">Trend</h2>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Fire</th>
+<th style="text-align:left">Prompt</th>
+<th style="text-align:left">Published</th>
+<th style="text-align:left">Verifier passes</th>
+<th style="text-align:left">Estimated USD</th>
+<th style="text-align:left">Billed USD</th>
+<th style="text-align:left">Main calls (peak)</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">2026-12-04 03:55Z</td>
+<td style="text-align:left">v4.64</td>
+<td style="text-align:left">3 new, 4 updated</td>
+<td style="text-align:left">16 (6 iterations, 3 shards)</td>
+<td style="text-align:left">33.90</td>
+<td style="text-align:left">34.58</td>
+<td style="text-align:left">168 (556K)</td>
+</tr>
+<tr>
+<td style="text-align:left">2026-12-05 03:55Z</td>
+<td style="text-align:left">v4.66</td>
+<td style="text-align:left">3 new, 4 updated</td>
+<td style="text-align:left">12 (4 iterations, up to 4 shards)</td>
+<td style="text-align:left">34.77</td>
+<td style="text-align:left"></td>
+<td style="text-align:left">206 (303K, 2 compactions)</td>
+</tr>
+<tr>
+<td style="text-align:left">2026-12-06 03:55Z</td>
+<td style="text-align:left">v4.67</td>
+<td style="text-align:left">0 new, 2 updated</td>
+<td style="text-align:left">3 (3 iterations)</td>
+<td style="text-align:left">12.55</td>
+<td style="text-align:left">13.37</td>
+<td style="text-align:left">51 (295K)</td>
+</tr>
+<tr>
+<td style="text-align:left">2026-12-07 03:55Z</td>
+<td style="text-align:left">v4.88</td>
+<td style="text-align:left">2 new, 1 updated</td>
+<td style="text-align:left">5 (3 iterations, 2 shards)</td>
+<td style="text-align:left">14.60</td>
+<td style="text-align:left"></td>
+<td style="text-align:left">93 (302K, 1 compaction)</td>
+</tr>
+<tr>
+<td style="text-align:left">2026-12-10 03:55Z</td>
+<td style="text-align:left">v4.120</td>
+<td style="text-align:left">10 new, 10 updated</td>
+<td style="text-align:left">25 (7 iterations, 4 shards)</td>
+<td style="text-align:left">68.73</td>
+<td style="text-align:left"></td>
+<td style="text-align:left">393 (303K, 4 compactions)</td>
+</tr>
+<tr>
+<td style="text-align:left">2026-12-11 03:55Z</td>
+<td style="text-align:left">v4.120</td>
+<td style="text-align:left">4 new, 13 updated</td>
+<td style="text-align:left">29 (8 iterations, 4 shards)</td>
+<td style="text-align:left">73.57</td>
+<td style="text-align:left"></td>
+<td style="text-align:left">356 (303K, 4 compactions)</td>
+</tr>
+<tr>
+<td style="text-align:left">2026-12-12 03:56Z</td>
+<td style="text-align:left">v4.120</td>
+<td style="text-align:left">9 new, 5 updated</td>
+<td style="text-align:left">32 (8 iterations, 4 shards)</td>
+<td style="text-align:left">62.83</td>
+<td style="text-align:left"></td>
+<td style="text-align:left">298 (304K, 3 compactions)</td>
+</tr>
+<tr>
+<td style="text-align:left">2026-12-13 03:56Z</td>
+<td style="text-align:left">v4.120</td>
+<td style="text-align:left">1 new, 4 updated</td>
+<td style="text-align:left">9 (5 iterations, 2 shards)</td>
+<td style="text-align:left">23.06</td>
+<td style="text-align:left"></td>
+<td style="text-align:left">133 (290K, 1 compaction)</td>
+</tr>
+</tbody></table></div>
+<p>A quiet window costs about 12 to 13 USD. A busy one costs about 34 USD, and the difference is almost all verification and the main agent&#39;s fix work between passes. The 12-07 fire (v4.88) published two small entries and one update for 14.60 USD: 4.55 for the main agent, 5.96 for research and about 4.1 for five verifier passes, the largest share of which went to re-reading one 59K-character page. Two first drafts over the word bound cost two trim rounds before the first pass, and the findings came mostly from one scope a draft widened beyond its page and one clause joined to a campaign its page does not name.</p>
+<p>The one research outlier is S1 on 12-05: 6.99 USD over 195 calls, against 3.37 USD on 12-04, a fire with the same output (3 new, 4 updated). It compacted twice mid-sweep, read its 58K-character slice six times across its three context generations (about 4.7M of its 33.0M cache reads) and rebuilt its ledger by scanning its own transcript (one 29K-character result carried through 71 calls). v4.67 has research agents append a progress line per record as they go, so a compaction resumes from disk instead of from the transcript. The 12-06 S1 did not compact and cost 2.11 USD.</p>
+<h2 id="the-busy-fires-of-2026-12-10-to-12-12-v4-122">The busy fires of 2026-12-10 to 12-12 (v4.122)</h2>
+<p>The first three fires after the 12-07 to 12-09 pause cost 63 to 74 USD each. The verifier loop took 34 to 44 USD of that and the main agent&#39;s fix work between passes 13 to 17 USD. Their claim ledgers held 204 to 280 claims, against 56 on 12-07, and nearly every pass split them into four shards. Each shard costs about 1.2 to 2.1 USD whatever its role, so a post-fix pass whose scope is nearly the whole fire costs about what the first pass did. Three causes kept the loop at seven or eight iterations:</p>
+<ul><li><strong>Overloaded shards.</strong> A cap of four put 50 to 71 claims in each shard. Over every first pass from 12-02 to 12-13, shards of 40 claims or fewer missed 15 defects a later pass found against 91 they found themselves (about 14%). Shards over 45 claims missed 59 against 106 (about 36%). The misses surfaced one pass at a time. v4.122 raises the cap to eight, which keeps a 280-claim fire at about 40 claims a shard.</li><li><strong>Findings on the run record&#39;s notes.</strong> On 12-12 iteration 3 every entry read clean and the only counted findings were two F4 on notes that retold a source. F4 blocks the early exit, so four more passes followed. Eleven of the thirteen counted run-record findings from 12-04 to 12-13 were notes retelling an entry or a source. v4.122 counts only entry findings toward rules 3 to 5, has <code>ingest</code> print the rule, limits a post-fix pass to the note lines the fixes changed, and asks the notes to record decisions rather than retell facts. Replayed over the four fires, the new rule changes one decision, the 12-12 iteration 3, from a post-fix pass to the early exit.</li><li><strong>Restated version tables.</strong> On 12-11 the Xerox Fiery and the IIS entries restated per-model and per-build tables in <code>cves[]</code>, the Exposure line, the actions and the summary. They drew 26 of the 50 non-ok verdicts after the first pass, each fix leaving another surface out of step. v4.122 keeps a table of more than four rows on its page and has the restating fields name the update by its identity.</li></ul>
+<p>Measured and kept: the class sweep. On the 12-11 post-fix passes 19 of its 596 claim reads came back non-ok (3%), against 8 of 324 for the remediated surfaces (2.5%) and 1 of 93 for the random sample (1%). It finds real defects where the fire has proven weak, so it stays.</p>
+<p>Measured on 2026-12-13 over the post-fix passes of the 12-10, 12-11 and 12-12 fires, counted findings (not advisory, not low confidence) per scope reason:</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Reason</th>
+<th style="text-align:left">Reads</th>
+<th style="text-align:left">Counted</th>
+<th style="text-align:left">Rate</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">changed</td>
+<td style="text-align:left">453</td>
+<td style="text-align:left">37</td>
+<td style="text-align:left">8.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">class sweep</td>
+<td style="text-align:left">1,657</td>
+<td style="text-align:left">29</td>
+<td style="text-align:left">1.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">remediated surface</td>
+<td style="text-align:left">1,224</td>
+<td style="text-align:left">17</td>
+<td style="text-align:left">1.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">random sample</td>
+<td style="text-align:left">335</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">0.3%</td>
+</tr>
+</tbody></table></div>
+<p>Split by how many earlier passes of the fire had read the claim ok, the random sample found 1 counted defect in 62 reads of claims read ok once and none in 273 reads of claims read ok twice or more. v4.134 leaves those out of the sample. The class sweep still found 14 counted defects in 1,287 reads of claims read ok twice or more, and the remediated surfaces 4 in 750, so both stay whole. Dropped hedges (class <code>modality</code>) are the class most often found after the first pass: 7 counted on first passes against 25 on later ones, across the 12-10 to 12-13 intel fires. A mechanical check for them was tried and dropped, because it caught 2 of the 20 such findings on restating fields (the same fires and the 12-13 audit): the hedge sits in the advisory more often than in the entry&#39;s own body.</p>
+<h2 id="before-and-after-per-agent">Before and after, per agent</h2>
+<p>The cleanest baseline is the 2026-12-02 16:11Z fire on v4.40, the last fire measured before the call-economy work (v4.43 onward). Its numbers come from the session transcript (<code>2026-12-02-context-anatomy.md</code>), the later ones from each fire&#39;s <code>usage.json</code>. Cache reads are the measured quantity that tracks cost most closely, because every call re-reads its agent&#39;s context. The 12-03 figure is the billed one (its <code>usage.json</code> estimate reads 39.2M).</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Fire</th>
+<th style="text-align:left">Prompt</th>
+<th style="text-align:left">New / updated</th>
+<th style="text-align:left">All calls</th>
+<th style="text-align:left">Sonnet cache reads</th>
+<th style="text-align:left">Reads per new or updated entry</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">2026-12-02 16:11Z</td>
+<td style="text-align:left">v4.40</td>
+<td style="text-align:left">1 / 2</td>
+<td style="text-align:left">562</td>
+<td style="text-align:left">115.8M</td>
+<td style="text-align:left">38.6M</td>
+</tr>
+<tr>
+<td style="text-align:left">2026-12-03 03:56Z</td>
+<td style="text-align:left">v4.61</td>
+<td style="text-align:left">0 / 3</td>
+<td style="text-align:left">284</td>
+<td style="text-align:left">40.8M</td>
+<td style="text-align:left">13.6M</td>
+</tr>
+<tr>
+<td style="text-align:left">2026-12-04 03:55Z</td>
+<td style="text-align:left">v4.64</td>
+<td style="text-align:left">3 / 4</td>
+<td style="text-align:left">709</td>
+<td style="text-align:left">128.2M</td>
+<td style="text-align:left">18.3M</td>
+</tr>
+<tr>
+<td style="text-align:left">2026-12-05 03:55Z</td>
+<td style="text-align:left">v4.66</td>
+<td style="text-align:left">3 / 4</td>
+<td style="text-align:left">836</td>
+<td style="text-align:left">123.3M</td>
+<td style="text-align:left">17.6M</td>
+</tr>
+<tr>
+<td style="text-align:left">2026-12-06 03:55Z</td>
+<td style="text-align:left">v4.67</td>
+<td style="text-align:left">0 / 2</td>
+<td style="text-align:left">314</td>
+<td style="text-align:left">41.6M</td>
+<td style="text-align:left">20.8M</td>
+</tr>
+<tr>
+<td style="text-align:left">2026-12-07 03:55Z</td>
+<td style="text-align:left">v4.88</td>
+<td style="text-align:left">2 / 1</td>
+<td style="text-align:left">362</td>
+<td style="text-align:left">44.3M</td>
+<td style="text-align:left">14.8M</td>
+</tr>
+</tbody></table></div>
+<p>A fire with the baseline&#39;s workload or a little less now reads about 41M tokens instead of 116M, about 64% less. A busy fire publishing more than twice the baseline&#39;s output reads about what the baseline did. At the 12-04 ratio of billed dollars to cache reads, the baseline fire cost about 31 USD, against 12 to 13 USD billed for the comparable fires of 12-03 and 12-06.</p>
+<p>Per agent, baseline against the two quiet fires of 12-03 and 12-06 and the light 12-07 fire (two small new entries, one update):</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Agent group</th>
+<th style="text-align:left">16:11Z calls / reads</th>
+<th style="text-align:left">12-03 calls / reads</th>
+<th style="text-align:left">12-06 calls / reads</th>
+<th style="text-align:left">12-07 calls / reads</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">Main</td>
+<td style="text-align:left">101 / 34.6M</td>
+<td style="text-align:left">61 / 13.8M</td>
+<td style="text-align:left">51 / 10.8M</td>
+<td style="text-align:left">93 / 16.2M</td>
+</tr>
+<tr>
+<td style="text-align:left">Research S1 to S4</td>
+<td style="text-align:left">328 / 57.5M</td>
+<td style="text-align:left">171 / 20.0M</td>
+<td style="text-align:left">195 / 24.5M</td>
+<td style="text-align:left">167 / 19.5M</td>
+</tr>
+<tr>
+<td style="text-align:left">Verifier passes</td>
+<td style="text-align:left">133 / 23.6M over 137 claim verdicts</td>
+<td style="text-align:left">52 / 5.5M over 50</td>
+<td style="text-align:left">68 / 6.4M over 50</td>
+<td style="text-align:left">102 / 8.5M over 124</td>
+</tr>
+</tbody></table></div>
+<p>Verifier reads per claim verdict fell from 172K at the baseline to 51K and 66K on the busy fires of 12-04 and 12-05, where sharding and page-grouped scopes pay most. On quiet fires a pass&#39;s fixed start (its definition, the brief, the scope) dominates and a claim costs 111K to 128K. The quality bar did not move to get there: the double-CLEAN gate, the wide post-fix scope and the reasoning effort are the same as at the baseline.</p>
+<h2 id="the-weekly-audit-before-and-after">The weekly audit, before and after</h2>
+<p>The first audit on the reworked machinery (2026-12-06 14:06Z, v4.81, Opus main agent) against the last audit before it (2026-11-29, billed figures from each routine&#39;s <code>result</code> event):</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Audit</th>
+<th style="text-align:left">Billed USD</th>
+<th style="text-align:left">Opus main USD / cache reads</th>
+<th style="text-align:left">Sonnet sub-agents USD / cache reads</th>
+<th style="text-align:left">Haiku USD</th>
+<th style="text-align:left">Seconds</th>
+<th style="text-align:left">Spawns</th>
+<th style="text-align:left">Closing loop</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">2026-11-29</td>
+<td style="text-align:left">175.13</td>
+<td style="text-align:left">49.01 / 176.6M</td>
+<td style="text-align:left">125.03 / 781M</td>
+<td style="text-align:left">1.09</td>
+<td style="text-align:left">13,514</td>
+<td style="text-align:left">17 (3 research, 14 verifier)</td>
+<td style="text-align:left">8 iterations, about 0.5M tokens a pass</td>
+</tr>
+<tr>
+<td style="text-align:left">2026-12-06</td>
+<td style="text-align:left">112.13</td>
+<td style="text-align:left">40.94 / 105.9M</td>
+<td style="text-align:left">70.46 / 314M</td>
+<td style="text-align:left">0.74</td>
+<td style="text-align:left">11,275</td>
+<td style="text-align:left">17 (3 research, 5 truth, 9 closing)</td>
+<td style="text-align:left">5 iterations, 2 shards, last a fix-check</td>
+</tr>
+</tbody></table></div>
+<p>36% cheaper for the same spawn count, 23 entries corrected or improved and two missed developments found. Where it moved, from the audit&#39;s <code>usage.json</code> (estimate 106.83 USD):</p>
+<ul><li><strong>Closing loop, 28.36 USD over nine passes.</strong> Five iterations against eight: the passes read the fire&#39;s cached bodies (v4.39), split in two shards by entry (v4.48), work from page-grouped scopes with the close tool (v4.53), and the last one was a 0.44 USD fix-check over five claims (v4.60) instead of another full pass. The second post-fix pass cost 9.01 USD, and four of its eight truth findings were counts the main agent had typed into its own report (retro R1).</li><li><strong>Truth passes 23.36 USD and re-sweeps 15.93 USD.</strong> The G slices list only items no fire of the window triaged (v4.64): 89 probe records were new, where a dry run before that fix handed the G agents 425 to 663 already-triaged items.</li><li><strong>Sonnet compaction (v4.66).</strong> Every sub-agent but the fix-check compacted once or twice and peaked between 297K and 304K. A 2026-11-29 verifier pass ran to about 0.5M.</li><li><strong>Opus main, 39.18 USD estimated.</strong> 536 calls against 422, at 191K tokens a call against 419K: compaction near 300K (four times) and the two-part prompt read (v4.45).</li></ul>
+<p>The costliest remaining agent is the main agent, 37% of the estimate. Its largest component is its own output carried through later calls (about 59.6M of its 102.4M cache reads: report text, record summaries, edits), then inspection output from <code>sed</code> and <code>grep</code> (13.6M) and the two prompts (five reads, 197K characters, 7.7M). Each truth or re-sweep agent re-read its slice or its two largest entries after compacting (G1 read <code>slice.S1.md</code> three times, TB the nginx2root and Java4Shell entries twice each). The progress files of v4.67 kept that to a re-read, never a lost decision.</p>
+<p>The 2026-12-13 audit (v4.120 at its start, from <code>usage.json</code>, no billed figure: the session ran into its five-hour limit after it had published) cost more again:</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Audit</th>
+<th style="text-align:left">Estimate USD</th>
+<th style="text-align:left">Opus main USD / calls / cache reads</th>
+<th style="text-align:left">Truth passes USD</th>
+<th style="text-align:left">Re-sweeps USD</th>
+<th style="text-align:left">Closing loop USD</th>
+<th style="text-align:left">Spawns</th>
+<th style="text-align:left">Closing loop</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">2026-12-06</td>
+<td style="text-align:left">106.83</td>
+<td style="text-align:left">39.18 / 536 / 102.4M</td>
+<td style="text-align:left">23.36 (five)</td>
+<td style="text-align:left">15.93</td>
+<td style="text-align:left">28.36 (nine passes)</td>
+<td style="text-align:left">17</td>
+<td style="text-align:left">5 iterations, 2 shards, last a fix-check</td>
+</tr>
+<tr>
+<td style="text-align:left">2026-12-13</td>
+<td style="text-align:left">152.93</td>
+<td style="text-align:left">62.33 / 895 / 170.4M</td>
+<td style="text-align:left">32.20 (six)</td>
+<td style="text-align:left">14.79</td>
+<td style="text-align:left">43.61 (ten passes)</td>
+<td style="text-align:left">19</td>
+<td style="text-align:left">4 iterations (4, 3, 2 and 1 shards), stopped by the spawn cap, 2 residuals</td>
+</tr>
+</tbody></table></div>
+<ul><li><strong>Main agent, plus 23 USD.</strong> It shipped the v4.121 tooling inside the audit (fix-sweep items, <code>kev-tag</code> citing the catalogue feed, hub posts, the KEV ransomware rows) and tagged 21 entries store-wide. Its context mix: <code>sed</code> 143 calls (17.0M token reads), <code>grep</code> 174 (11.0M), the prompts five reads (6.4M), <code>python3</code> 88 (4.1M). Inspection output, not the prompts, is the largest part, as on 12-06.</li><li><strong>Closing loop, plus 15 USD.</strong> The audit changed 255 claims across its entries, and each post-fix pass swept more than the first pass read (293, 303 and 304 claims), because the date, count and scope classes tag most claims. Every class still finds defects at 1.2 to 7.8 per 100 swept claims against 0.5 for the random sample (December, all fires), so the sweep stays. v4.122&#39;s <code>--spawn-budget</code> keeps the pass count inside the cap, and the <code>kev-tag-cited</code> WARN catches the uncited KEV tags behind five of the third pass&#39;s nine findings.</li><li><strong>Truth passes, 5.4 USD each as on 12-06.</strong> Each ledger closes with its <code>pages:</code> block, and 77 of 1,832 claims sit under no page (4%, against 137 of 347 in the 12-06 TA rebuild). Two passes, TB and TE, wrote their rows by script: every claim they did not flag defaulted to <code>ok</code> with a word-overlap match or one page note pasted on up to 40 rows (240 of TB&#39;s 311 rows). v4.123 makes the close refuse such rows.</li></ul>
+<h2 id="where-a-busy-fire-s-money-goes-2026-12-04">Where a busy fire&#39;s money goes (2026-12-04)</h2>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Agent group</th>
+<th style="text-align:left">USD</th>
+<th style="text-align:left">Share</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">Verifier passes (16)</td>
+<td style="text-align:left">13.0</td>
+<td style="text-align:left">38%</td>
+</tr>
+<tr>
+<td style="text-align:left">Main agent</td>
+<td style="text-align:left">9.9</td>
+<td style="text-align:left">29%</td>
+</tr>
+<tr>
+<td style="text-align:left">Research S1 to S4</td>
+<td style="text-align:left">11.1</td>
+<td style="text-align:left">33%</td>
+</tr>
+</tbody></table></div>
+<p>Each full verifier pass over three or four shards costs about 2.4 to 2.6 USD. The post-fix passes cost about the same as the first pass, because their scope is nearly the whole ledger (iteration 2 of 12-04: 97 of 100 claims).</p>
+<h2 id="measured-and-kept">Measured and kept</h2>
+<p><strong>The wide post-fix scope.</strong> Over every post-fix pass of the November and December intel fires, the scope held 1,172 claims: 334 changed by a fix, 501 on the same surface as a fix or restating it (<code>remediated-entry</code>), 308 in a defect class an earlier pass found (<code>class-sweep</code>) and 29 seeded at random. The non-editorial findings were 21 on changed claims, 5 on <code>remediated-entry</code>, 5 on <code>class-sweep</code>, none on the random seed and 10 without a claim id. All ten findings on unchanged claims were real defects the first pass had missed (affected-version ranges wider than the tracker states, a date read from a revision field, a chained citation that ends on the wrong page), not damage done by a fix. That is about one real defect per 80 extra claims, at about 0.03 USD a claim, so about 2.5 USD per defect found. Narrowing post-fix passes to the changed claims would move those defects to the confirmation pass, which may miss them too. The brief&#39;s soundness rule outranks the saving, so the scope stays.</p>
+<p>Four narrower rules were replayed over the same 17 post-fix passes (scope files, ledger snapshots and verdict rows of the 2026-12-02 to 12-06 intel fires), counting every non-ok verdict the actual pass returned:</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Rule</th>
+<th style="text-align:left">Claims in scope</th>
+<th style="text-align:left">Non-ok verdicts kept</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">As shipped (classes of every earlier pass, whole touched surface, 25% seed)</td>
+<td style="text-align:left">1,158</td>
+<td style="text-align:left">47 of 47</td>
+</tr>
+<tr>
+<td style="text-align:left">Classes of the previous pass only</td>
+<td style="text-align:left">1,089</td>
+<td style="text-align:left">46</td>
+</tr>
+<tr>
+<td style="text-align:left">That, plus only the claims next to a fix on its surface</td>
+<td style="text-align:left">875</td>
+<td style="text-align:left">43</td>
+</tr>
+<tr>
+<td style="text-align:left">That, plus a class swept only in the entries where it was found</td>
+<td style="text-align:left">710</td>
+<td style="text-align:left">37</td>
+</tr>
+<tr>
+<td style="text-align:left">No class sweep at all</td>
+<td style="text-align:left">574</td>
+<td style="text-align:left">32</td>
+</tr>
+</tbody></table></div>
+<p>The first row matches the shipped scope (1,172 claims, 47 non-ok). The cheapest rule that keeps everything is the shipped one. The previous-pass rule saves 6% overall and halves the late pass of 12-04 (94 claims to 42), but the verdict it loses is a real date defect on Microsoft&#39;s update-guide page. Rejected on the same ground.</p>
+<p><strong>Reading <code>cti-run.md</code> whole at the start.</strong> The intel main reads the prompt in three reads (about 148K characters) and carries it through about 49 calls, about 3.2M cache-read tokens or about 0.32 USD at 0.10 USD per million. Reading Phases 4 to 7 only when the fire reaches them would save carrying them through the 15 to 20 calls before composition, about 0.10 to 0.15 USD a fire, against the risk of a fire acting on rules it has not read yet. Rejected.</p>
+<p><strong>Historical rationale in the agent definitions.</strong> Each research or verifier call re-reads its definition (a prefix of about 27K tokens). The sentences that only record history (a past fire&#39;s call counts, a dated example) come to about 1,700 of 56,600 characters in <code>cti-research.md</code> and 1,300 of 46,800 in <code>cti-verification.md</code>, about 400 tokens each. Not worth a prompt edit.</p>
+<p><strong><code>CLAUDE.md</code> in the main agent&#39;s prefix.</strong> About 42K characters, about 10.6K tokens, read on every main call: about 0.05 USD a fire for the Sonnet main. Sub-agents start without it since v4.43. Not worth trimming.</p>
+<p><strong>Thinking.</strong> About half of every agent&#39;s output is thinking. The operator decided the reasoning effort stays as it is (<code>.claude/memory/operator-directive-2026-12-03-effort.md</code>).</p>
+<h2 id="levers-taken-in-this-review">Levers taken in this review</h2>
+<ul><li>Research call economy: the mechanical feed probe and slices (v4.35 onward), triage memory across fires (v4.64), lookup tools instead of whole-file reads, the claim ledger between agents, and a six-call bound for a lead below the critical/high bar that reaches neither a primary nor a second source (v4.70).</li><li>Covered-story marks on probe items (v4.69, tightened in v4.71 and v4.73) and on the press sweep and <code>news-search --run</code> (v4.72), so an agent stops spending a lookup per story the brief already carries. On 12-06 S3 spent most of its calls proving covered stories and S4 read about 11,000 characters of follow-ups on a published incident.</li><li>Re-dated news leads flagged before an agent researches an old article Google shows as new (v4.69).</li><li>Verifier economy: cached bodies for every pass (v4.39), sharding by entry (v4.48), page-grouped scopes and the close tool (v4.53), the fix-check pass after an early exit (v4.60), the revision-note passage that catches a moved boundary in the first pass instead of a later one (v4.69).</li><li>Main agent: compaction near 400K for the Sonnet intel main (v4.66), the close-out folded into <code>publish_run.py</code> (v4.44), and generated rather than typed run-record facts.</li></ul>
+<h2 id="what-decides-cost-from-here">What decides cost from here</h2>
+<p>On a busy day the cost follows the number of verifier iterations, and that follows the number of defects the first draft carries. The first passes of the 14 December intel fires up to 12-06 filed 131 findings that were not marked low confidence (99 truth, 32 editorial). Busy fires carry 11 to 20 truth findings in their first pass (12-02 03:55Z, 12-04, 12-05), and quiet ones carry 0 to 5.</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Code</th>
+<th style="text-align:left">Findings</th>
+<th style="text-align:left">What it is</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">F3 claim not supported</td>
+<td style="text-align:left">40</td>
+<td style="text-align:left">the entry says more than the cited page: a dropped condition (&quot;for exposed instances&quot;), a scope wider than the page, exploitation or attribution carried by a citation whose page does not state it</td>
+</tr>
+<tr>
+<td style="text-align:left">F11 editorial</td>
+<td style="text-align:left">32</td>
+<td style="text-align:left">composition narration, sourcing-note rationale, a status without an as-of date, em dashes</td>
+</tr>
+<tr>
+<td style="text-align:left">F4 hallucinated fact</td>
+<td style="text-align:left">16</td>
+<td style="text-align:left">a date, count or role the page does not carry</td>
+</tr>
+<tr>
+<td style="text-align:left">F8 needs more research</td>
+<td style="text-align:left">13</td>
+<td style="text-align:left">a second record the entry should have read</td>
+</tr>
+<tr>
+<td style="text-align:left">F9 surface contradiction</td>
+<td style="text-align:left">9</td>
+<td style="text-align:left">two pages or two fields disagree and the entry resolves it silently</td>
+</tr>
+<tr>
+<td style="text-align:left">others</td>
+<td style="text-align:left">21</td>
+<td style="text-align:left">F14, F18, F10, F7, F5, F13, F16</td>
+</tr>
+</tbody></table></div>
+<p>By class: scope 18, date 9, exploitation 9, attribution 6, modality 6, count 5, fix 4, version 4.</p>
+<p>The mechanical shapes among these are already gated. Composition narration has been a WARN since v4.68 (widened in v4.71 and v4.73), em dashes and sourcing-note length since v4.17, and source dates against the page&#39;s publication date since v4.35. Every first-pass narration finding of 12-04 to 12-06 predates the v4.68 check or matches a shape v4.73 added. What remains is semantic: a claim stronger than its page. No regex can judge whether &quot;must rotate&quot; drops the page&#39;s &quot;for exposed instances&quot;. That is the cold reader&#39;s job, and the first pass is where it pays. A gate check that flags an exploitation claim whose cited pages carry no in-the-wild vocabulary was replayed over the 88 such clauses of the entries of 2026-11-20 to 12-06: it found no real defect and four false ones (an Italian and a Norwegian page, &quot;blocking attacks&quot;, a negated clause), so it was not added. The composition rules that bound it (claim the page&#39;s modality, cite each clause to the page that carries it, name a disagreement instead of resolving it) are already in <code>cti-run.md</code> Phase 4 § Compose from the claim table. The next audit should check whether the busy-fire truth count falls once v4.68 to v4.73 have run for a week, and should not tighten the verifier scope to get there.</p>
+<h2 id="gate-candidates-measured-on-2026-12-06-evening-v4-85">Gate candidates measured on 2026-12-06 evening (v4.85)</h2>
+<p>A review of the verifier checklist against the gate proposed moving four recurring finding shapes into <code>check_run.py</code>. Each was replayed over the November and December entries before deciding, with page checks limited to the bodies this container had cached (the 2026-12-02 and 12-06 fires).</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Candidate</th>
+<th style="text-align:left">Replay</th>
+<th style="text-align:left">Decision</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>cves[].cvss</code> on a cited page</td>
+<td style="text-align:left">141 scores, 60 found on a readable cited page, 0 missing, 81 behind an unreadable page</td>
+<td style="text-align:left">added to <code>field-tokens</code> (v4.85)</td>
+</tr>
+<tr>
+<td style="text-align:left">a changeable status (&quot;not yet&quot;, &quot;still unpatched&quot;, &quot;no fix yet&quot;) with no date in its sentence</td>
+<td style="text-align:left">51 status sentences, 6 undated, 1 a real status claim (the rest use &quot;unpatched&quot; as an adjective)</td>
+<td style="text-align:left">not added</td>
+</tr>
+<tr>
+<td style="text-align:left">an exploited CVE whose cited page states no known exploitation</td>
+<td style="text-align:left">20 exploited entries with cached pages, 1 such page, and that entry already names the vendor&#39;s statement</td>
+<td style="text-align:left">not added</td>
+</tr>
+<tr>
+<td style="text-align:left">a count (&quot;38 flaws&quot;, &quot;21 vulnerabilities&quot;) that no cited page prints</td>
+<td style="text-align:left">8 checkable counts, 6 found, both misses correct counts of an advisory&#39;s CVE table</td>
+<td style="text-align:left">not added</td>
+</tr>
+</tbody></table></div>
+<p>The rejected three stay the verifier&#39;s: each is a judgment about what the page means, which the replay shows a pattern cannot make without flagging correct text.</p>
+<h2 id="where-to-read-the-numbers">Where to read the numbers</h2>
+<ul><li><code>work/&lt;run-id&gt;/usage.json</code> per fire, <code>python3 tools/retro.py digest --since &lt;date&gt;</code> for one cost line per fire.</li><li><code>work/&lt;run-id&gt;/scope.iter*.yaml</code> headers (<code>why:</code> counts) and <code>verification.iter*.findings.yaml</code> for the post-fix yield above.</li></ul></div>
+</article>
+</div></main>
+<footer class="footer" role="contentinfo">
+  <div class="foot">
+    <span>© 2026 CTIPilot · published under the MIT License. Made in Switzerland.</span><span>ctipilot.ch</span>
+    <a href="../../../../about/prompts/verification/">Verification policy</a>
+    <a href="../../../../about/">How this works</a>
+    <a href="../../../../feeds/">RSS</a>
+    <a href="https://github.com/OwlsNightCatch/ctipilot" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <span class="foot-end" id="footer-meta">build 57cb9e2 · no cookies · cookieless aggregate analytics</span>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,296 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c884adf2-c931-5b09-890c-9b1e0fd7e9b6",
+    "value": "Puppet Enterprise report-deserialization RCE is on CISA KEV; upgrade to 2023.8.13, 2025.12.1 or 2026.0.1\n\nCISA added CVE-2026-115731 to its Known Exploited Vulnerabilities catalog on 2026-11-17 on evidence of active exploitation it does not describe. A client holding any CA-signed agent certificate can run code on a Puppet Enterprise server as its service user by sending a crafted report, and where the CA autosigns requests without strong verification an unauthenticated attacker can first obtain that certificate; a trigger event has been public since 2026-11-03, and Puppet Enterprise 2023.8.13, 2025.12.1 and 2026.0.1 carry the fix. The same advisory fixed CVE-2026-115732, a certificate-name authorization bypass (CVSS 4.0 9.0) that lets a certificate for a name extending a real host name authenticate as that host; CISA lists only CVE-2026-115731."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "eaaaf55d-7aab-52a0-92ad-387b3907d5d0",
+    "value": "A Puppet Enterprise or OpenVox server below the fixed releases that accepts agent connections; the reachable condition is a CA-signed agent certificate, which an outsider obtains where the CA autosigns without strong verification, a setup the OpenVox advisory calls common in enterprise deployments ([OpenVox, 2026-11-03](https://github.com/OpenVoxProject/openvox/security/advisories/GHSA-ffr6-rwpm-p5wq))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a5d888c2-8e98-55eb-8a58-2466806cd6e9",
+    "value": "On the Puppet server, PUT requests to the agent report endpoint from hosts that enrolled recently, newly signed certificate requests that nobody approved, and child processes of the server's service account. Huntback's access-log sequence is a PUT to the certificate-request path from a non-agent address, a GET for the same name within a second or two, then a PUT to the report path ([Huntback, 2026-11-20](https://huntback.io/blog/puppet-server-cve-2026-115731-exploit-chain-captured)). A server that untrusted clients could reach before the upgrade should be treated as having exposed its CA signing key, since code execution as the puppet user reaches it ([OpenVox, 2026-11-03](https://github.com/OpenVoxProject/openvox/security/advisories/GHSA-ffr6-rwpm-p5wq)), and the upgrade does not undo a key that was copied."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2ecbc60a-ea88-52b5-a09a-b29c28935c77",
+    "value": "Upgrade now and, until then, avoid autosigning certificate requests without strong verification ([Red Hat, 2026-11-03](https://access.redhat.com/security/cve/CVE-2026-115731)). The 2026.0.1 upgrade changes `auth.conf` wildcard matching, so a rule for `*.example.com` no longer matches `example.com` itself and rules that relied on that need review ([Puppet, 2026-11-03](https://help.puppet.com/pe/current/topics/release-notes-pe-x-1.htm))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "d4aba2c0-0ba5-57cb-aba2-28811276d203",
+    "value": "CVE-2026-115731"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "71ffbeae-480e-5166-b563-1aaa0e84df0a",
+    "value": "CVE-2026-115732"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "58242279-6272-50a9-aa56-1a720dd2aa37",
+    "value": "https://ctipilot.ch/entries/2026-11-18/cve-2026-115731-puppet-enterprise-report-deserialization-rce/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Puppet (Perforce) PE 2026.0.1 release notes (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "aba252f3-9438-5b60-b467-a11d5b7295fa",
+    "value": "https://help.puppet.com/pe/current/topics/release-notes-pe-x-1.htm"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "635919da-1199-5e8c-837c-93e9dbbb7766",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/11/17/cisa-adds-one-known-exploited-vulnerability-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (carries the CNA record) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ae088683-2d2b-570e-afe8-496a80a0f52f",
+    "value": "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-116495"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OpenVox project advisory (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "87aab1aa-bb73-5ea6-83fc-f65aef4f3e94",
+    "value": "https://github.com/OpenVoxProject/openvox/security/advisories/GHSA-ffr6-rwpm-p5wq"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Neodyme (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "db469e77-afc4-5f9a-9cb3-12f27142963f",
+    "value": "https://neodyme.io/en/blog/puppet_rce/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Red Hat Product Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d5864620-b262-5b31-8318-f576bb3cd6c5",
+    "value": "https://access.redhat.com/security/cve/CVE-2026-115731"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Vox Pupuli (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fa255720-2a18-5706-87db-a9165d93c65e",
+    "value": "https://voxpupuli.org/blog/2026/11/03/critical-cve-updates/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "oss-security (OpenVox release notice) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ae4ab920-3e48-50d3-8863-21d0effb2910",
+    "value": "https://www.openwall.com/lists/oss-security/2026/11/03/14"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (EUVD-2026-116493) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6783a893-811b-5587-8ab9-5ed820b7828b",
+    "value": "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-116493"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OpenVox (GHSA-q4hm-33rc-572g) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8c3e1bfd-bf3e-5b93-943d-95c1ce64771c",
+    "value": "https://github.com/OpenVoxProject/trapperkeeper-authorization/security/advisories/GHSA-q4hm-33rc-572g"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC.ch Cyber Security Hub (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "742b8886-bdfa-5ee8-a9ec-1404dfbb4bee",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/13204"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SecurityWeek (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d2e2fa45-035c-53c6-80f5-8dd2c2c750f0",
+    "value": "https://www.securityweek.com/critical-perforce-puppet-rce-exploited-in-attacks/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a70500e0-3191-5994-a1c8-8e2ef503a569",
+    "value": "https://thehackernews.com/2026/11/hackers-exploiting-critical-puppet-rce.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntback (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795962957",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9219f9e6-6273-5c31-8018-23304cd3b4ee",
+    "value": "https://huntback.io/blog/puppet-server-cve-2026-115731-exploit-chain-captured"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Private Keys - T1552.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-18",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-115731, Puppet Enterprise before 2023.8.13, 2025.12.1 and 2026.0.1: deserialization of a crafted agent report gives code execution as the Puppet service user to any holder of a CA-signed agent certificate, and unauthenticated where the CA autosigns; CISA lists it as exploited (CVSS 4.0 9.4)",
+  "protected": false,
+  "publish_timestamp": "1795962957",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1795962957",
+  "uuid": "f09ae783-6b0a-54f3-857c-01b225463e0b"
+ }
+}

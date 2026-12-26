@@ -1,0 +1,309 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "65185ea5-843f-511b-bc71-cc488c3979cf",
+    "value": "Atlassian's CVE-2026-21589 record, rejected on 16 October, was restored on 19 October; the exploited flaw stands\n\nAtlassian's advisory of 2026-10-05 fixes CVE-2026-21589, an unauthenticated arbitrary file access flaw in every version of Bitbucket, Confluence, Jira Service Management, Jira Software, Bamboo and Crowd Data Center, plus Crucible and Fisheye (CVSS 4.0 9.3), and tells customers to patch immediately or take internet-facing instances off the internet. watchTowr Labs published the root cause, the request shape and a runnable checker on 2026-10-06, and exploitation attempts followed the same day: Previdian's honeypot sensors recorded attempts from dozens of addresses in about twenty countries, SANS ISC recorded similar attempts on its own honeypots, and a Nuclei template exists; neither honeypot operator reports a compromise. CISA added the flaw to its Known Exploited Vulnerabilities catalog on 2026-10-15 on evidence of active exploitation, without saying what the evidence is. Where Jira is integrated with Crowd, the file read exposes a plaintext Crowd application password that gives access to Crowd as an administrator of that application. The record for this ID was marked rejected on 2026-10-16 with only a generic reason and ENISA's database shows it restored with its full description on 2026-10-19, while Atlassian's advisory and fixed versions read unchanged, so tooling keyed on the ID may have dropped the flaw in between."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "47c25d1a-7d07-539e-ac2b-c5d0c408d99e",
+    "value": "Every self-managed Data Center installation of the eight products on a version below the fixed ones, internet-facing instances first, because Atlassian asks that even instances requiring user authentication be taken off the internet until patched; Atlassian Cloud customers need do nothing ([Atlassian, 2026-10-05](https://confluence.atlassian.com/security/cve-2026-21589-arbitrary-file-access-vulnerability-impacts-multiple-products-1870495748.html)). Jira instances integrated with Crowd carry a plaintext application password in a configuration file under the readable web root, so a file read can end in administrator access there; watchTowr demonstrated this on Jira only ([watchTowr Labs, 2026-10-06](https://labs.watchtowr.com/you-wont-hear-about-these-even-in-myths-atlassian-jira-confluence-and-more-pre-auth-arbitrary-file-read-cve-2026-21589/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5133ac25-9697-57af-8114-779345911a74",
+    "value": "Web server and reverse-proxy access logs. Atlassian says to URL-decode each request line (up to two decoding passes) and look for '..' directly next to '/', '\\' or '::', or to search the raw lines with its regular expression; it cannot confirm whether any instance was affected and asks customers to check every affected instance for evidence of compromise ([Atlassian, 2026-10-05](https://confluence.atlassian.com/security/cve-2026-21589-arbitrary-file-access-vulnerability-impacts-multiple-products-1870495748.html)). The public attempts use the paths from watchTowr's write-up: resource-download URLs under the Jira, Confluence and Bitbucket plugin paths with '..::' sequences ahead of a WEB-INF file such as web.xml or urlrewrite.xml, and SANS ISC notes the target file must exist, which is why web.xml, present in every Tomcat application, is the probe of choice ([SANS ISC, 2026-10-07](https://isc.sans.edu/diary/33406)). Upgrading does not undo a read of the Crowd credential, so Crowd's own audit records of new users and changed group memberships are the post-patch check for Jira instances integrated with Crowd."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1ac659a1-6cff-5ade-8f8f-e2f27851a9b6",
+    "value": "Upgrade each affected installation to a fixed version of its line now, internet-reachable ones first, and until each is upgraded keep it off the internet or behind Atlassian's rule; then search the access logs for the exposure period for traversal sequences, rotate the Crowd application password on every Jira instance integrated with Crowd and review Crowd for accounts created since the exposure began, because the flaw's mechanics are public, exploitation attempts have been observed since 2026-10-06, CISA lists the flaw as actively exploited and Atlassian cannot confirm that any instance is unaffected. The CVE record was rejected on 2026-10-16 ([ENISA EUVD, 2026-10-16](https://euvd.enisa.europa.eu/enisa/eu_vulnerability_database/EUVD-2026-92807)) and ENISA's database shows it restored on 2026-10-19 ([ENISA EUVD, 2026-10-19](https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-92807)), so scanners, SIEM enrichment and tickets keyed on the ID or on a feed that drops rejected IDs may have stopped reporting the flaw in between: re-run them."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "b3fb492d-2e77-5227-91cc-cbfdfeccbe99",
+    "value": "CVE-2026-21589"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "854df4ad-da0d-5628-b482-7a54ac99b6f6",
+    "value": "https://ctipilot.ch/entries/2026-10-06/cve-2026-21589-atlassian-data-center-arbitrary-file-access/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Atlassian (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "794454c9-1d7f-5863-a4a3-fad923b5ae04",
+    "value": "https://confluence.atlassian.com/security/cve-2026-21589-arbitrary-file-access-vulnerability-impacts-multiple-products-1870495748.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Atlassian (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ab116e1e-04fb-5a7e-aa88-9556604d59ba",
+    "value": "https://jira.atlassian.com/browse/CONFSERVER-104488"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Atlassian (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bbce6af7-cc1a-57e1-a0a7-63c08463e5df",
+    "value": "https://jira.atlassian.com/browse/CWD-6610"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Register (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ab0632f8-db54-51f2-a38f-64612886c028",
+    "value": "https://www.theregister.com/security/2026/10/06/atlassian-warns-of-critical-file-access-flaw-in-its-datacenter-products/5301284"
+   },
+   {
+    "category": "External analysis",
+    "comment": "watchTowr Labs (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "01065530-7466-5436-9954-f9a1a1902627",
+    "value": "https://labs.watchtowr.com/you-wont-hear-about-these-even-in-myths-atlassian-jira-confluence-and-more-pre-auth-arbitrary-file-read-cve-2026-21589/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "watchTowr Labs (GitHub) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a6e1c12a-3dc6-5fc6-b360-7678354ffdc7",
+    "value": "https://github.com/watchtowrlabs/watchTowr-vs-Atlassian-CVE-2026-21589"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7cc9d2bb-708b-5406-87cb-7ebadcd3f69e",
+    "value": "https://www.bleepingcomputer.com/news/security/hackers-exploit-critical-atlassian-flaw-after-public-poc-release/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Previdian (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4aa67520-ab49-59cc-8ac1-a823c473f4b0",
+    "value": "https://previdian.com/CVE-2026-21589"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SANS Internet Storm Center (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "90f52648-292d-5d9b-a6a4-4d9ef92671d4",
+    "value": "https://isc.sans.edu/diary/33406"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Canadian Centre for Cyber Security (AV26-1002, update 1) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c9fbf51b-8798-560c-ab69-79b1b5c485c1",
+    "value": "https://cyber.gc.ca/en/alerts-advisories/atlassian-security-advisory-av26-1002"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC Switzerland (Security Hub advisory) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dd92e73b-82ea-5af7-94f9-4058654c2a0b",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/13032"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "017ba1e4-30cb-59a0-a940-794db076ac90",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/10/15/cisa-adds-one-known-exploited-vulnerability-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "83062c89-ea6e-5d50-b83f-f63129e1fed2",
+    "value": "https://euvd.enisa.europa.eu/enisa/eu_vulnerability_database/EUVD-2026-92807"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936877",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fd26f51d-4e92-51b0-aa98-ded00a41ba49",
+    "value": "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-92807"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data from Local System - T1005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Create Account - T1136\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Vulnerability Scanning - T1595.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-06",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-21589, Atlassian Data Center: unauthenticated arbitrary file access in every version of eight self-managed products, patch or take them off the internet (CVSS 4.0 9.3)",
+  "protected": false,
+  "publish_timestamp": "1792936877",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792936877",
+  "uuid": "4ca64370-df1e-5fa6-9f7c-e62f7c7a9115"
+ }
+}

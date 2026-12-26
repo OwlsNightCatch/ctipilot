@@ -1,0 +1,207 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146857",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "09d8538a-4b8a-5d58-a748-92ea19b02dc2",
+    "value": "cPGuard update channel pushed a fake root update to about 2,950 servers on 2 Nov; update, then rotate root secrets\n\nOPSSHIELD's disclosure of 2026-11-03 says an attacker registered as a customer on its billing portal and ran commands on the billing and licensing server, through crafted requests to the portal's callback pages (the vendor's logs do not record the exact request that gave access), took the keys used to publish updates and shipped a fake cPGuard update for about 70 minutes on 2026-11-02 (02:08 to 03:20 UTC). The update ran as root on about 2,950 customer servers, copied password hashes, root SSH keys, the MySQL root password and root shell history (cloud storage keys on a few) and left a hidden root shell and a scheduled task; about 7,900 billing-portal accounts were exposed as well. The clean update 5.88.26 removes the shell and a follow-up update removes the task, but credentials copied before cleanup may still be usable."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146857",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "73da655a-0300-52e3-9d93-0f4aabe4fb4e",
+    "value": "Any Linux server on which cPGuard was installed and online between 02:08 and 03:20 UTC on 2026-11-02; the vendor's earlier advisory framed the exposure as an install of versions 5.88.12 through 5.88.19 shown by \"Successfully updated\" entries in the product's install log, which proves installation and not that the script ran ([OPSSHIELD, 2026-11-03](https://opsshield.com/notice/cpguard-update-channel-compromise.html)), and the later disclosure narrows the fake update to 02:08 to 03:20 UTC without repeating a version range or withdrawing that check ([OPSSHIELD, 2026-11-03](https://opsshield.com/notice/security-incident-disclosure-servermanage.html)). Holders of a billing-portal account are exposed separately."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146857",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "7bd8eba0-59b2-535f-ba88-c8db439d73fd",
+    "value": "In the install log, the affected version entries of 2026-11-02; on the host, the hidden root shell and the scheduled task the update left, which the vendor says to confirm are gone after updating; in authentication logs, root logins and use of the copied SSH keys from new sources after 2026-11-02, on this server and on every server that trusted its keys; in egress logs, the update script's collection and outbound copy of root's files."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146857",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c99d374f-b0fb-5729-86b8-d15f17c280f9",
+    "value": "Treat any server that ran the fake update as compromised for credential purposes even after the update: reset root and all local passwords, from a trusted environment as the earlier advisory says ([OPSSHIELD, 2026-11-03](https://opsshield.com/notice/cpguard-update-channel-compromise.html)), create new root SSH keys and remove the old public keys from every server that trusted them, change the MySQL root password and any database passwords it holds, rotate every secret in root's shell history and any cloud storage keys, and treat servers reached with those keys as exposed; rebuild from a clean backup taken before 1 November any server the vendor says the attacker logged in to by hand, and reset the billing-portal password with two-factor login ([OPSSHIELD, 2026-11-03](https://opsshield.com/notice/security-incident-disclosure-servermanage.html))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146857",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d4c4c9ac-85d0-5308-bd6a-befaeba0955d",
+    "value": "https://ctipilot.ch/entries/2026-11-04/cpguard-update-channel-hijacked-backdoor-root-secrets/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OPSSHIELD (security incident disclosure) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146857",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ce2ddc22-f0c1-5ca8-91b2-4ac04cb93a77",
+    "value": "https://opsshield.com/notice/security-incident-disclosure-servermanage.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OPSSHIELD (cPGuard security advisory) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146857",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a41cb3fd-06f5-5c48-b463-c06d8f6378fd",
+    "value": "https://opsshield.com/notice/cpguard-update-channel-compromise.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146857",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "68210aeb-41fd-5a87-8536-59b8b4590d91",
+    "value": "https://www.bleepingcomputer.com/news/security/hackers-hijack-cpguard-autoupdate-to-deploy-backdoor-steal-data/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"/etc/passwd and /etc/shadow - T1003.008\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over C2 Channel - T1041\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cron - T1053.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unix Shell - T1059.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Supply Chain - T1195.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Shell History - T1552.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Private Keys - T1552.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"incident\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"OPSSHIELD cPGuard update-channel compromise (November 2026)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-04",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "OPSSHIELD cPGuard: an attacker who registered as a customer reached the vendor's billing and licensing server and shipped a fake update on 2026-11-02 that ran as root on about 2,950 Linux servers, copying root secrets and leaving a root shell and a scheduled task",
+  "protected": false,
+  "publish_timestamp": "1794146857",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1794146857",
+  "uuid": "4179054a-f797-50df-9165-e2106d92094c"
+ }
+}

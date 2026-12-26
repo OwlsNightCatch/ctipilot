@@ -1,0 +1,425 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "83db78b0-24b7-5ebc-ac9d-be3c73357eb4",
+    "value": "Samba fixes anonymous SMB hash leak (PoC reported) and pre-auth AD DC LDAP overflow\n\nSamba 4.25.4, 4.24.11 and 4.23.15 (2026-12-17) fix CVE-2026-125632, an anonymous svcctl memory read that in the reporters' demonstration steals NT hashes and a domain controller's machine password, and for which CSIRT Italia reported a public proof of concept on 2026-12-23. CVE-2026-135113, a pre-authentication AD DC LDAP heap overflow, has no workaround. Further flaws let low-privileged domain accounts take over the domain; others hit domain controllers before authentication. Neither Samba's advisories nor CSIRT Italia report exploitation as of 2026-12-24."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6f2ab5d4-a0be-596e-b251-50da0cd66964",
+    "value": "Every Samba server before 4.25.4, 4.24.11 and 4.23.15; CVE-2026-125632 reaches standalone servers, domain members and domain controllers ([Samba Team, 2026-12-17](https://www.samba.org/samba/security/CVE-2026-125632.html)), while the LDAP flaws are specific to AD domain controllers ([Samba Team, 2026-12-17](https://www.samba.org/samba/security/CVE-2026-135113.html)). The Debian tracker lists bookworm as vulnerable with no fixed version as of 2026-12-20 ([Debian Security Tracker, 2026-12-20](https://security-tracker.debian.org/tracker/CVE-2026-125632))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0ecbcb9b-d34a-54c4-9a25-56b0a82b483d",
+    "value": "In SMB and RPC network telemetry, an anonymous IPC$ session that opens the svcctl pipe and repeats QueryServiceStatusEx; on domain controllers, repeated LDAP server process crashes and restarts point to attempts at CVE-2026-135113 ([Samba Team, 2026-12-17](https://www.samba.org/samba/security/CVE-2026-135113.html)) and CVE-2026-142149 ([Samba Team, 2026-12-17](https://www.samba.org/samba/security/CVE-2026-142149.html)). In the directory audit logs (log levels dsdb_audit, dsdb_group_audit and their JSON variants) Samba points to server-trust accounts that are not known domain controllers ([Samba Team, 2026-12-17](https://www.samba.org/samba/security/CVE-2026-125636.html)), primaryGroupID 512 or 516 without reason ([Samba Team, 2026-12-17](https://www.samba.org/samba/security/CVE-2026-135112.html)), and well-known SIDs outside the domain on objects that are not foreignSecurityPrincipal ([Samba Team, 2026-12-17](https://www.samba.org/samba/security/CVE-2026-142144.html)). Hashes and machine passwords stolen before the update stay valid after it, so where exploitation is suspected change the affected passwords, the domain controllers' machine-account passwords and, on AD domains, the krbtgt password twice ([Samba Team, 2026-12-17](https://www.samba.org/samba/security/CVE-2026-125632.html))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a9a8ece8-c052-553d-8af6-9b296f7d03c3",
+    "value": "Upgrade domain controllers first: CVE-2026-135113 has no workaround ([Samba Team, 2026-12-17](https://www.samba.org/samba/security/CVE-2026-135113.html)), and CVE-2026-125632 can hand out domain credentials from an unauthenticated session. \"restrict anonymous = 2\" blocks only the anonymous path ([Samba Team, 2026-12-17](https://www.samba.org/samba/security/CVE-2026-125632.html))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "97d4cc13-110c-50e6-9a37-f16ccde14564",
+    "value": "CVE-2026-125632"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "9fbb25b0-7092-5b6d-9264-c78cebe25c55",
+    "value": "CVE-2026-135113"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "0454c292-3937-5a42-b37c-97f462fd4f2c",
+    "value": "CVE-2026-142149"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "73725f88-8f56-5123-89bb-5b76ae9e29f7",
+    "value": "CVE-2026-151236"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "708638f5-71e7-5881-9059-042e676569dc",
+    "value": "CVE-2026-125636"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "3ef999a7-0bcd-56f7-b814-a47b1833caac",
+    "value": "CVE-2026-135112"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "5887f8d4-54e5-5652-9c0e-90458e0c20b2",
+    "value": "CVE-2026-142144"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "17bc647e-c09c-5c1f-bb23-d8d6ac139ad4",
+    "value": "CVE-2026-135115"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "a0d2af25-6fc2-5b44-9b20-d31f6e4533d5",
+    "value": "CVE-2026-120375"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "f6f0ad18-71b1-5293-8dc2-9e526860fd86",
+    "value": "CVE-2026-154253"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "5ae918f9-90ab-56c7-9a36-2c41391fc095",
+    "value": "CVE-2026-142147"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "18e45d8b-253a-5506-8d81-2ee0c6f0dbe3",
+    "value": "https://ctipilot.ch/entries/2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Samba Team (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e913c2cd-9ea9-5216-a0ac-4abb99a5a38c",
+    "value": "https://www.samba.org/samba/security/CVE-2026-125632.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Samba Team (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d09ac727-e455-56f2-b257-5abe951c62db",
+    "value": "https://www.samba.org/samba/security/CVE-2026-135113.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Samba Team (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "984ddf6c-1b8f-52d8-a92b-ba6cc1b218d6",
+    "value": "https://www.samba.org/samba/security/CVE-2026-142149.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Samba Team (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3f76d63b-e3da-5c57-84af-1bd68fa1d7c1",
+    "value": "https://www.samba.org/samba/security/CVE-2026-151236.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Samba Team (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "22e12db4-22cf-550b-9820-49a15d48e93e",
+    "value": "https://www.samba.org/samba/security/CVE-2026-125636.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Samba Team (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "330d6d01-7da3-585f-8773-acb4f7498cf1",
+    "value": "https://www.samba.org/samba/security/CVE-2026-135112.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Samba Team (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2fdf5256-456e-5aea-a2c8-fe25283bf10e",
+    "value": "https://www.samba.org/samba/security/CVE-2026-142144.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Samba Team (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6d52b4dc-2cc0-5edf-95cd-9f32ef5c6bf0",
+    "value": "https://www.samba.org/samba/security/CVE-2026-135115.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Samba Team (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "88730691-c220-5ec4-b29e-8e01881dd28d",
+    "value": "https://www.samba.org/samba/security/CVE-2026-120375.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Samba Team (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cf69e6e6-1e9d-56f9-ad11-2dede9561075",
+    "value": "https://www.samba.org/samba/security/CVE-2026-154253.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Samba Team (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "892f7709-cbdd-590c-a8af-a7471043f26a",
+    "value": "https://www.samba.org/samba/security/CVE-2026-142147.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BSI CERT-Bund (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cdcdd3f0-2c61-5763-b7c5-a317c8985398",
+    "value": "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5387"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Debian Security Tracker (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f56dcdee-8a06-5878-a14b-df85321e1b47",
+    "value": "https://security-tracker.debian.org/tracker/CVE-2026-125632"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CSIRT Italia (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798087564",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "48e2e779-d12c-52cb-84da-6821fadbf746",
+    "value": "https://www.acn.gov.it/portale/w/samba-disponibile-poc-per-lo-sfruttamento-della-cve-2026-125632"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DCSync - T1003.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Account Manipulation - T1098\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Domain Account - T1136.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Credential Access - T1212\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Endpoint Denial of Service - T1499\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-12-20",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-125632, Samba: anonymous svcctl memory disclosure leaks NT hashes and the DC machine password; pre-auth AD DC LDAP overflow CVE-2026-135113 (CVSS 9.8)",
+  "protected": false,
+  "publish_timestamp": "1798087564",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1798087564",
+  "uuid": "0f6d478d-1d8e-5f4a-b67f-dd2a40d49117"
+ }
+}

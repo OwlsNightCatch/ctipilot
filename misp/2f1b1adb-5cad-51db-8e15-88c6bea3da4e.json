@@ -1,0 +1,175 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "fd790343-598f-5ff0-b0d5-3e8824a6b3b1",
+    "value": "CERT@VDE publishes 20 CVEs in Phoenix Contact EV charging controllers with the fixing firmware unreleased; segmentation is the only control to 12 August\n\nCERT@VDE published VDE-2026-008 on 2026-07-30 covering 20 vulnerabilities in the firmware of Phoenix Contact CHARX SEC-3000, SEC-3050, SEC-3100 and SEC-3150 EV charging controllers, all versions below firmware 1.9.1. Five carry CVSS 3.1 9.8 with an unauthenticated network vector, including command injection into the system configuration that executes as root (CVE-2026-7849), a firmware update path that validates only a CRC32 checksum with no cryptographic signature verification (CVE-2026-44104), and missing authentication on the OCPP agent service that lets a remote attacker reconfigure the charge point's backend connection (CVE-2026-44101). The remediating firmware 1.9.1 was not available when the advisory published (Phoenix Contact committed to shipping it no later than 2026-08-12) so for roughly two weeks the vendor's only offered control is running the devices in closed networks behind a firewall."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "22201f20-f652-544f-bfcb-91a24742e4ed",
+    "value": "These devices produce very little telemetry, so the discriminators live on the network rather than the host. Legitimate OCPP traffic goes from the charge point to one known operator backend on a stable endpoint; a reconfiguration attack shows up as the same device suddenly establishing OCPP or WebSocket sessions to a different destination, which is a single-field comparison against an expected-backend list and needs no deep inspection. Legitimate MQTT on these units is local to the charging installation; an MQTT connection sourced from outside the charging VLAN is not a tuning question. And an unscheduled reboot followed by a firmware version that does not match the change record is the manifestation of the unsigned-update flaw, worth an inventory-diff job rather than an alert rule, since a charge point that quietly changed firmware version is the observable that matters and no log on the device will report it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2a5d398f-3faf-5642-a40a-33acfbc5705a",
+    "value": "For the next fortnight this is purely an exposure-reduction exercise, because there is nothing to install. Enumerate CHARX SEC-3xxx units (including any reached through an integrator's cellular modem and therefore absent from the asset register) and confirm that neither the web interface, the OCPP agent, nor the MQTT broker answers from outside the charging network. Enforce that upstream of the device: the shutdown-window flaw means the controller's own firewall cannot be the boundary you rely on. Where an operator's backend connection crosses the public internet, that path is the one to broker through a gateway rather than expose. Then treat 12 August as a hard date rather than a hope, and validate the firmware image against the vendor's published hash when it ships; the signature-verification flaw means the device itself will not tell you whether what you are installing is genuine."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678900",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "dcb4d9e8-7ffe-5f50-bceb-bb6e89a024bb",
+    "value": "CVE-2026-7849"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678900",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "96d9875d-84c3-5e20-977f-98510c11ade1",
+    "value": "CVE-2026-44104"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678900",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "e8c61fd7-a514-57e4-a444-68b8bbf6c0ab",
+    "value": "CVE-2026-44101"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678900",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "ca04effa-4b6f-5348-be51-36067ebc72a8",
+    "value": "CVE-2026-44090"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678900",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "3495c10f-7d31-5497-990f-b263f5117126",
+    "value": "CVE-2026-44108"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bf0b0c2d-49ed-5e04-9e4b-c9340dac85ef",
+    "value": "https://ctipilot.ch/entries/2026-08-02/phoenix-contact-charx-sec-3xxx-unauth-root-no-firmware-yet/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CERT@VDE (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3f75ee64-713f-5fc5-88fb-d3a8b9c18433",
+    "value": "https://certvde.com/en/advisories/VDE-2026-008/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Firmware - T1542.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-02",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-7849 and 19 more, Phoenix Contact CHARX SEC-3xxx EV charging controllers: unauthenticated command injection as root, unsigned firmware updates, and no fix released at disclosure",
+  "protected": false,
+  "publish_timestamp": "1785678900",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1785678900",
+  "uuid": "2f1b1adb-5cad-51db-8e15-88c6bea3da4e"
+ }
+}

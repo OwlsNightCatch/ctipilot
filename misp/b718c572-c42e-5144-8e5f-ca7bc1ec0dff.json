@@ -1,0 +1,172 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9819a6cc-f5eb-504e-9d50-eff8a3a40765",
+    "value": "No exploit, no vulnerability, nothing to blocklist; the driver is a required Defender component, and its instructions live in a hidden stream on its own file\n\nCheck Point Research published an analysis on 2026-08-20 showing that BTR.sys, the Microsoft-signed \"Boot Time Removal Tool\" driver Windows Defender extracts from MpEngine.dll to finish remediation actions that need a reboot, exposes a general-purpose kernel-mode file and registry primitive once its transaction format is understood. There is no memory corruption and no vulnerability: the driver reads an RC4-encrypted job list from an NTFS alternate data stream on its own file and executes six action types, two of which amount to arbitrary file write and arbitrary registry write. Because the driver is a functionally required Defender component carrying a genuine signature, it cannot be added to the vulnerable-driver blocklist or blocked by WDAC without breaking Defender's own remediation, and because the tool extracts it from the local MpEngine.dll there is no third-party binary for a blocklist to key on. The precondition is pre-existing administrative privilege, which is why MSRC declined to service it; Check Point reports no evidence of real-world abuse."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "cf1eada4-11a1-5b45-87a5-871cf4a43d55",
+    "value": "Check Point's own detection opportunities are behavioural and, unusually, apply to a technique with no in-the-wild use yet, *\"During our analysis across all collected samples and telemetry sources, we did not observe evidence of real-world abuse of BTR.sys in the manner demonstrated in this research. This suggests the technique is currently unknown or unused by threat actors, making proactive detection engineering feasible before weaponization appears in the wild.\"* Leading with the telemetry class: in **file-stream creation telemetry** (Sysmon event ID 15), alert on an alternate data stream named `:changelist` created on a `.sys` file, Check Point calls this high fidelity, and its stated discriminator between legitimate and abusive use is where the *feedback* report is written, since Defender's own usage directs it to a standalone file under a protected ProgramData path while the research tool directs it to a second stream on the driver file. In **driver-load telemetry** (event ID 6), the anchor is lineage: a legitimate load is dropped and registered by the Defender service, so a matching driver loaded by a shell, a script host or an unknown binary is the signal. In **registry telemetry** (event IDs 12 and 13), a service key whose `Args` value references a `:changelist` stream and whose group is \"Boot Bus Extender\" is notable specifically for what does *not* accompany it, no service-installation event (Windows event ID 7045), because creating the key directly and loading through the undocumented syscall bypasses the Service Control Manager entirely. In **file-deletion telemetry** (event ID 23), correlate deletions attributed to the System process immediately following such a driver load, and watch for the rapid creation and deletion of the driver's hardcoded boot-clean log, which fires regardless of caller."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "cb5f1862-e5e5-5f7a-8390-9a8e546f9319",
+    "value": "Every artefact this technique produces is also produced by Defender doing its job, so no single event distinguishes them; the separators are the process lineage behind the driver load, the absence of a service-installation event alongside the service key, and the destination of the feedback stream. A `:changelist` stream on a `.sys` file is expected on a machine where Defender has scheduled a boot-time removal; it is the combination with an unexpected parent, or with no corresponding service-installation record, that is worth an analyst's time."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "99286e9d-d563-5df1-b59b-1b4e8364731d",
+    "value": "Driver-hash matching and signature trust are both structurally unable to catch this, and Microsoft's servicing decision means neither will change. The control surface that remains is the privilege that gates it (audit and reduce `SeLoadDriverPrivilege` holdings) and behavioural rules that treat a security vendor's own driver loading outside that vendor's expected process lineage as suspicious regardless of its signature."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7cbaab53-71d2-5f5c-a13c-e671fd3655f9",
+    "value": "https://ctipilot.ch/entries/2026-08-23/btr-sys-defender-remediation-driver-kernel-primitive/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Check Point Research (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fa059f38-9004-58f5-90a5-6eef8313efa6",
+    "value": "https://research.checkpoint.com/2026/btr-reforged-weaponizing-defenders-remediation-driver-as-a-kernel-operation-primitive/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "67c3e10b-5996-5dbf-997f-ef7873a10c67",
+    "value": "https://thehackernews.com/2026/08/microsoft-defenders-own-driver-can-be.html"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Modify Registry - T1112\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Service - T1543.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Registry Run Keys / Startup Folder - T1547.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"NTFS File Attributes - T1564.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"BTR.sys weaponisation (BTR Reforged)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-23",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Windows Defender ships its own kernel write primitive: BTR.sys, the signed boot-time remediation driver, takes an encrypted job list from an alternate data stream and will delete or create any file or registry value asked of it",
+  "protected": false,
+  "publish_timestamp": "1787460900",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1787460900",
+  "uuid": "b718c572-c42e-5144-8e5f-ca7bc1ec0dff"
+ }
+}

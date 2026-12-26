@@ -1,0 +1,144 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784867769",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d7b892ed-b446-58d3-b59b-43d8ebe73345",
+    "value": "Talos dissects a RAT that offloads all C2 into a headless browser via CDP and WebRTC, process-to-socket attribution sees only Chrome\n\nCisco Talos documented msaRAT, a Rust remote-access trojan used by the Chaos ransomware group whose defining trait is that the malware process itself never connects to the network, it drives a headless Chrome/Edge instance over the Chrome DevTools Protocol and tunnels C2 over a WebRTC DataChannel relayed through Cloudflare Workers and a Twilio TURN server. Endpoint tooling keyed on which process opened a socket sees only the browser."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784867769",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "71c3d65c-2762-5442-8776-482aeb780841",
+    "value": "Developers and automated test harnesses legitimately drive headless Chrome over CDP, so the flag and the loopback socket alone are noisy; the discriminators are a CDP-controlled browser parented to an unexpected process (not a CI runner, IDE or test framework), on a host with no development role, immediately followed by outbound WebRTC/STUN negotiation to Cloudflare Workers and TURN infrastructure. Talos ships ClamAV and Snort coverage for the known sample, but the behavioural hunt is what survives repacking."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784867769",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "4ed6c9ce-6684-5452-b981-012e5515d037",
+    "value": "This is a concrete, reproducible evasion pattern detection engineers can hunt for now, independent of the specific sample. The load-bearing observable is a headless-browser launch driven by a non-browser process: in process-creation telemetry with parent lineage (Sysmon EID 1, EDR process events), surface Chrome/Edge processes started with `--remote-debugging-port` (or equivalent CDP flags) whose parent is not a browser-management or user-launch context, and correlate with a local loopback WebSocket connection to that debugging port originating from an unrelated binary."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784867769",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "535db9c2-ea98-5c5e-b7a3-de9c3338e7c9",
+    "value": "https://ctipilot.ch/entries/2026-07-24/msarat-chaos-cdp-webrtc-covert-c2/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cisco Talos (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784867769",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "63d57df8-ae6c-5a0e-bdc5-c33c3362ded2",
+    "value": "https://blog.talosintelligence.com/chaos-msarat-living-off-the-browser-to-build-covert-c2-channel/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"JavaScript - T1059.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Protocols - T1071.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"External Proxy - T1090.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Symmetric Cryptography - T1573.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Chaos (ransomware-as-a-service)\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"msaRAT\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-24",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "msaRAT: Chaos ransomware's Rust RAT builds C2 through the Chrome DevTools Protocol so the malware process never opens a socket",
+  "protected": false,
+  "publish_timestamp": "1784867769",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1784867769",
+  "uuid": "2daf2278-7120-5bbc-a527-983083c03b16"
+ }
+}

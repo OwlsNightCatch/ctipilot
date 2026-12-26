@@ -1,0 +1,164 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570594",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ca2f3d47-f0c9-5104-ba84-dd7b6a8b83ef",
+    "value": "ServiceNow AI Platform sandbox escape gives unauthenticated code execution; self-hosted instances need the fixed release\n\nServiceNow disclosed CVE-2026-6875 (CVSS 9.5), a sandbox escape in the ServiceNow AI Platform that, in certain circumstances, lets an unauthenticated user execute code within the platform. ServiceNow addressed its hosted instances starting in April and released updates for self-hosted instances on 2026-07-13. Defused reports exploitation attempts in the wild from 2026-07-17, and NCSC-CH flagged the CVE as actively exploited on 2026-07-20, citing that reporting. ServiceNow's advisory says it is not aware of exploitation against ServiceNow instances, and its spokesperson says it has seen no evidence that the activity relates to instances it hosts. Self-hosted customers and partners must apply the fixed release for their family now, and ServiceNow also encourages hosted customers to apply the patches if they have not already done so."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570594",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8b4b1a3d-93c0-51f3-8089-e326875221cc",
+    "value": "For self-hosted instances, apply the fixed release for your family (Zurich, Yokohama, Australia or Brazil) listed in KB3137947 rather than waiting for the next maintenance window ([ServiceNow, 2026-07-13](https://support.servicenow.com/kb?id=kb_article_view&sysparm_article=KB3137947)). The patches also include Guarded Script: complex server-side scripts (those using variables, if/else logic, loops or multiple statements) must be moved into a script include, and guest (unauthenticated) traffic is fully enforced immediately on upgraded instances. Enforcement for authenticated traffic phases in automatically over about four weeks on cloud instances, while on-premises administrators must advance each enforcement phase manually ([ServiceNow, 2026-07-13](https://support.servicenow.com/kb?id=kb_article_view&sysparm_article=KB3137947)). ServiceNow addressed hosted instances starting in April, and its spokesperson still encourages both self-hosted and ServiceNow-hosted customers to apply the relevant patches if they have not already done so ([BleepingComputer, 2026-07-20](https://www.bleepingcomputer.com/news/security/critical-servicenow-code-execution-flaw-now-exploited-in-attacks/)). The in-the-wild payloads Defused observed hit the same pre-authentication sink Searchlight Cyber documented, `/assessment_thanks.do`, but reach the code-execution primitive by a different route than Searchlight's published proof of concept ([BleepingComputer, 2026-07-20](https://www.bleepingcomputer.com/news/security/critical-servicenow-code-execution-flaw-now-exploited-in-attacks/)). Searchlight's route passes a `javascript:` expression in the `sysparm_assessable_type` parameter of that page, where it is evaluated inside a GlideRecord query, and then abuses `gs.include()` script-include evaluation to escape the sandbox ([Searchlight Cyber, 2026-07-14](https://slcyber.io/research-center/smashing-the-servicenow-sandbox-pre-authentication-rce/)). On self-hosted instances, hunt web access logs first for unauthenticated requests to `/assessment_thanks.do` carrying `javascript:` values in query parameters. `gs.include()` evaluation outside routine administrative workflows matches the published proof of concept, not necessarily the observed attacks."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570594",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "8ae86572-9d97-5fcd-8fba-d8a8b4bf9c8e",
+    "value": "CVE-2026-6875"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570594",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1b984fb8-7dfd-50d5-899a-7c606ead435b",
+    "value": "https://ctipilot.ch/entries/2026-07-13/servicenow-ai-platform-sandbox-escape-cve-2026-6875/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ServiceNow (vendor security KB / PSIRT) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570594",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a2f4172f-87eb-540f-aa82-5afaa2b3a6dc",
+    "value": "https://support.servicenow.com/kb?id=kb_article_view&sysparm_article=KB3137947"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EU Vulnerability Database (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570594",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "febf7715-bc51-5e38-87cf-7165f4b0c9a6",
+    "value": "https://euvd.enisa.europa.eu/enisa/EUVD-2026-43520"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC-CH Cyber Security Hub (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570594",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "80901198-01a9-53fe-aa62-1b5f8f25feee",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/12778"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570594",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3570cff8-383b-5923-89a7-17531e054d35",
+    "value": "https://www.bleepingcomputer.com/news/security/critical-servicenow-code-execution-flaw-now-exploited-in-attacks/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Searchlight Cyber (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570594",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f97186b3-6dad-55d6-b396-4be888f43f17",
+    "value": "https://slcyber.io/research-center/smashing-the-servicenow-sandbox-pre-authentication-rce/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"JavaScript - T1059.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-13",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-6875: ServiceNow AI Platform sandbox escape lets an unauthenticated request execute code on the platform (CVSS 9.5)",
+  "protected": false,
+  "publish_timestamp": "1792570594",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792570594",
+  "uuid": "c9a83434-3922-5468-8806-8171d8734d71"
+ }
+}

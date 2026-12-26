@@ -1,0 +1,373 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f14121f9-018c-5a95-a240-658e6dc7c0d1",
+    "value": "Linux TCP use-after-free: Sophos hotfix and Ubuntu generic kernels out; WatchGuard, Fortinet have no fixed build\n\nThe Linux kernel CVE team published CVE-2026-98432 on 2026-10-15, a use-after-free in the IPv4 TCP connection setup path that dates to Linux 4.4 and is reached by a SYN packet carrying IP options; the CNA scores it CVSS 9.8. Anthropic reports that Claude wrote an exploit giving a remote, unauthenticated attacker root on servers with a multipath TCP (MPTCP) listener, which CloudLinux's kernel team could not reproduce; the Go team says the bug is not specific to MPTCP and Akamai that disabling MPTCP does not prevent exploitation, and no source reports attacks. Citrix rates its XenServer 8.4 and 9 bulletin Critical and names fixes for Workload Balancing and Conversion Manager, XCP-ng released a kernel fix, MikroTik's RouterOS 7.25.1 and 7.24.6 list the CVE, Red Hat, Debian, CIQ and Amazon Linux kernels are fixed, Ubuntu has fixed its generic kernels for 22.04 to 26.10 while 20.04 and older and some HWE, FIPS, NVIDIA and Azure variant kernels were still in progress on 2026-11-10, and Sophos has shipped a Firewall hotfix and SD-RED firmware, while WatchGuard (Fireware OS, AP, Dimension) and Fortinet list their products as unresolved or under investigation without a fixed build, Fortinet offering an IPS virtual patch."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b1c1f904-9045-5075-8980-dfe09b82872f",
+    "value": "A Linux host on a kernel below the fixed builds that accepts IPv4 TCP connections from an attacker; the demonstrated exploit needs an MPTCP listener, which `sudo ss -M -l -n -p -e` lists and which Go programs enable on Linux listen sockets by default since Go 1.24 unless the multipathtcp GODEBUG setting or a per-socket option overrides it ([Akamai, 2026-11-02](https://www.akamai.com/blog/security-research/2026/nov/cve-2026-98432-remote-uaf-linux-kernels-tcp-stack); [Go team, 2026-10-29](https://groups.google.com/g/golang-announce/c/PCoQcdxoScw/m/aD-MgXEvAAAJ)). CIQ's testing found that setting `net.mptcp.enabled` to 0 leaves the plain-TCP path reachable ([CIQ, 2026-10-30](https://kb.ciq.com/article/security-advisories/cve-2026-98432-mitigation)), and Akamai reports a similar flaw when request-socket migration is on ([Akamai, 2026-11-02](https://www.akamai.com/blog/security-research/2026/nov/cve-2026-98432-remote-uaf-linux-kernels-tcp-stack))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "665ea8c2-cb2a-566d-81c9-7ed18aa1bcfb",
+    "value": "No source publishes an indicator. Because the trigger is a SYN packet with IP options ([CIQ, 2026-10-30](https://kb.ciq.com/article/security-advisories/cve-2026-98432-mitigation)) and a lost race only fails the handshake, so the attacker can retry ([Anthropic, 2026-10-27](https://www.anthropic.com/research/discovering-vulnerabilities-with-claude)), repeated option-bearing SYNs from one source toward a listener in firewall or flow telemetry are the pattern the mechanism implies."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a4423eb5-c7c0-583b-b3f8-de8a5caa2b9b",
+    "value": "Install the distribution kernel and reboot as soon as it ships and confirm the running version afterwards; Ubuntu 20.04 and older and some variant kernels were not out on 2026-11-10. Until then, drop IPv4 TCP packets whose header carries IP options before the TCP stack sees them, tested first on one non-production host because it also drops legitimate option-bearing traffic; disabling MPTCP alone does not remove the path ([CIQ, 2026-10-30](https://kb.ciq.com/article/security-advisories/cve-2026-98432-mitigation))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "9ccdbc9b-45de-5288-b649-841e92bdc1a3",
+    "value": "CVE-2026-98432"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ed47cea3-06ce-5de9-8916-56151a3fd419",
+    "value": "https://ctipilot.ch/entries/2026-10-31/cve-2026-98432-linux-kernel-tcp-uaf-mptcp-remote-root/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Linux kernel CVE team (linux-cve-announce) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dc74d7d8-c4f2-55a5-a704-cd74a2d1eba7",
+    "value": "https://lists.openwall.net/linux-cve-announce/2026/10/15/1"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Anthropic Frontier Red Team (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "34b8949a-a854-558a-a11c-625445219121",
+    "value": "https://www.anthropic.com/research/discovering-vulnerabilities-with-claude"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Go team (golang-announce) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b704aef3-7a22-51ec-9010-1634f831f3e6",
+    "value": "https://groups.google.com/g/golang-announce/c/PCoQcdxoScw/m/aD-MgXEvAAAJ"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CIQ (Rocky Linux mitigation article) (corroborating source) | CIQ (Rocky Linux mitigation article, patched kernels table) (corroborating source) | CIQ (Rocky Linux mitigation article, patched kernels table as of 2026-11-01) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4680ecac-3ffd-5b64-be25-5b09c8928aec",
+    "value": "https://kb.ciq.com/article/security-advisories/cve-2026-98432-mitigation"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Canonical (Ubuntu security tracker) (corroborating source) | Canonical (Ubuntu security tracker, last updated 2026-11-04) (corroborating source) | Canonical (Ubuntu security tracker, last updated 2026-11-07) (corroborating source) | Canonical (Ubuntu security tracker) (updated 2026-11-10) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cccf6930-b7b3-5aa3-b94d-0875c1053c6f",
+    "value": "https://ubuntu.com/security/CVE-2026-98432"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Debian Security Tracker (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "65473234-c99c-59a1-a1b3-956a4dff9192",
+    "value": "https://security-tracker.debian.org/tracker/CVE-2026-98432"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Red Hat (CVE page) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "96200078-ffe9-55ad-9df8-5542dd69e360",
+    "value": "https://access.redhat.com/security/cve/cve-2026-98432"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC-NL (NCSC-2026-0461) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "90c277cf-72bf-519b-89e9-634a043df4d7",
+    "value": "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0461"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6e893a1a-91d9-5236-b20f-375c16063182",
+    "value": "https://www.bleepingcomputer.com/news/security/critical-linux-kernel-flaw-allows-remote-root-attacks-on-mptcp-servers/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "AWS (Security Bulletin 2026-160-AWS, published 2026-10-30, updated 2026-11-02) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "65e88fd6-bf8d-5594-a7fe-8dc960eb823f",
+    "value": "https://aws.amazon.com/security/security-bulletins/2026-160-aws/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CloudLinux (status post published 2026-10-30, updated 2026-11-02) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ecc8a7fc-dfe4-5759-b5ed-8f2f5e33d562",
+    "value": "https://blog.cloudlinux.com/cve-2026-98432-linux-kernel-ipv4-tcp-flaw-status-for-cloudlinux"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Fortinet PSIRT (FG-IR-26-188) (corroborating source) | Fortinet PSIRT (FG-IR-26-188, updated 2026-11-07) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4f289e44-0fb4-5e6d-b039-b5a541132ad5",
+    "value": "https://fortiguard.fortinet.com/psirt/FG-IR-26-188"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Akamai Security Intelligence Group (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cc2a387a-483a-5749-8ee6-95458adf68b2",
+    "value": "https://www.akamai.com/blog/security-research/2026/nov/cve-2026-98432-remote-uaf-linux-kernels-tcp-stack"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Citrix (security bulletin CTX697256) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5cdfc872-49ee-586a-a3c6-2a5d8c4d1670",
+    "value": "https://support.citrix.com/external/article/CTX697256/xenserver-security-update-for-multiple-i.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "WatchGuard PSIRT (WGSA-2026-0033) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8fcde0a0-3f7a-5ee4-8e5b-5f6e3b294185",
+    "value": "https://psirt.watchguard.com/WGSA-2026-0033/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "MikroTik (RouterOS 7.25.1 changelog) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6d689169-2282-5db9-ade1-a79cc4b0bb52",
+    "value": "https://upgrade.mikrotik.com/routeros/7.25.1/CHANGELOG"
+   },
+   {
+    "category": "External analysis",
+    "comment": "MikroTik (RouterOS 7.24.6 changelog) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "28a6203e-c0b5-5562-9d47-3e95ad8acd61",
+    "value": "https://upgrade.mikrotik.com/routeros/7.24.6/CHANGELOG"
+   },
+   {
+    "category": "External analysis",
+    "comment": "XCP-ng (security update post) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "acdc7b51-1e16-5d2a-a95f-00254e6c9f55",
+    "value": "https://xcp-ng.org/blog/2026/11/04/november-2026-security-updates-2-for-xcp-ng-8-3-lts/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Vates (advisory VSA-2026-056) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4111be25-db14-56c6-988a-e24c9ace9110",
+    "value": "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-056"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC Switzerland (Security Hub advisory 13120) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fb846615-bf63-5f5c-84c8-a0449179341d",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/13120"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Sophos (advisory sophos-sa-20261102-linux-kernel-tcp, version 5) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "66de55be-bb54-5a6f-94a9-616965b499ad",
+    "value": "https://www.sophos.com/en-us/security-advisories/sophos-sa-20261102-linux-kernel-tcp"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Veeam (KB4966, CVE-2026-98432 impact statement) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754849",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d9bc6228-41da-520c-bba7-dae022a88830",
+    "value": "https://www.veeam.com/kb4966"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Application or System Exploitation - T1499.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-31",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-98432, Linux kernel IPv4 TCP: a use-after-free in connection setup, present since 4.4, has an Anthropic-built remote root exploit against MPTCP listeners that CloudLinux could not reproduce; Citrix XenServer, XCP-ng, MikroTik, Red Hat, Debian, CIQ, Amazon Linux, Ubuntu's generic kernels for 22.04 to 26.10 and Sophos have fixes, Ubuntu 20.04 and older and some HWE, FIPS, NVIDIA and Azure variant kernels are in progress and WatchGuard and Fortinet have none for their products (CVSS 9.8)",
+  "protected": false,
+  "publish_timestamp": "1794754849",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1794754849",
+  "uuid": "bf5ce57d-b24f-52c5-a36d-b6536de630ee"
+ }
+}

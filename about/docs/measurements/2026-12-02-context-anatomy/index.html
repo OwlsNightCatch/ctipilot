@@ -1,0 +1,4402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fafbfc" media="(prefers-color-scheme: light)" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://cloud.umami.is https://gateway.umami.is; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<title>Context-cost anatomy of fire 2026-12-02T1611Z-intel · CTIPilot</title>
+<meta name="description" content="Context-cost anatomy of fire 2026-12-02T1611Z-intel · measurements of this pipeline." />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<link rel="canonical" href="https://ctipilot.ch/about/docs/measurements/2026-12-02-context-anatomy/" />
+<meta property="og:site_name" content="CTIPilot" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Context-cost anatomy of fire 2026-12-02T1611Z-intel · CTIPilot" />
+<meta property="og:description" content="Context-cost anatomy of fire 2026-12-02T1611Z-intel · measurements of this pipeline." />
+<meta property="og:url" content="https://ctipilot.ch/about/docs/measurements/2026-12-02-context-anatomy/" />
+<meta property="og:locale" content="en_US" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Context-cost anatomy of fire 2026-12-02T1611Z-intel · CTIPilot" />
+<meta name="twitter:description" content="Context-cost anatomy of fire 2026-12-02T1611Z-intel · measurements of this pipeline." />
+<link rel="stylesheet" href="../../../../assets/css/styles.css?v=57cb9e203f" />
+<link rel="alternate" type="application/rss+xml" title="CTIPilot · Daily" href="../../../../feed.xml" />
+<link rel="alternate" type="application/rss+xml" title="CTIPilot · Per item" href="../../../../feed-items.xml" />
+<link rel="alternate" type="application/stix+json" title="CTIPilot · STIX 2.1 recent" href="../../../../stix/recent.json" />
+<link rel="sitemap" type="application/xml" href="../../../../sitemap.xml" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e85d75'/%3E%3Ctext x='50%25' y='52%25' text-anchor='middle' dominant-baseline='middle' font-family='ui-monospace,monospace' font-size='15' font-weight='700' fill='%230e1116'%3ECTI%3C/text%3E%3C/svg%3E" />
+
+<script defer src="https://cloud.umami.is/script.js" data-website-id="abe09860-85be-4b06-8383-002f2e598061" data-exclude-search="true"></script>
+<!-- Path prefix back to the site root, used by app.js to build URLs. -->
+<meta name="cti-site-prefix" content="../../../../" />
+<script src="../../../../assets/js/theme.js?v=57cb9e203f"></script>
+<script defer src="../../../../assets/js/search.js?v=57cb9e203f"></script>
+<script defer src="../../../../assets/js/app.js?v=57cb9e203f"></script>
+<script defer src="../../../../assets/vendor/filter.min.js?v=57cb9e203f"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"CTIPilot","item":"https://ctipilot.ch/"},{"@type":"ListItem","position":2,"name":"About","item":"https://ctipilot.ch/about/"},{"@type":"ListItem","position":3,"name":"Documentation","item":"https://ctipilot.ch/about/docs/"},{"@type":"ListItem","position":4,"name":"Measurements","item":"https://ctipilot.ch/about/docs/measurements/"},{"@type":"ListItem","position":5,"name":"Context-cost anatomy of fire 2026-12-02T1611Z-intel","item":"https://ctipilot.ch/about/docs/measurements/2026-12-02-context-anatomy/"}]}</script>
+
+</head>
+<body class="reading">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../../../../" aria-label="Home · CTIPilot">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+          <path d="M3.5 12a8.5 8.5 0 0 1 17 0" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M7.5 12a4.5 4.5 0 0 1 9 0" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.55"/>
+          <circle cx="12" cy="12" r="2" fill="currentColor"/>
+        </svg></span>
+      <span class="brand-text"><strong>CTI</strong><span class="tld">Pilot</span></span>
+    </a>
+    <nav class="seg" aria-label="Briefs"><a class="seg-btn" href="../../../../"><span class="ld"><i></i></span>Live</a><a class="seg-btn" href="../../../../daily/2026-12-25/">Daily</a><a class="seg-btn" href="../../../../changes/">Changes</a></nav>
+    <div class="util desktop-only">
+      <button type="button" class="search" data-search-open aria-label="Search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Search<span class="kbd">/</span>
+      </button>
+      <div class="more-wrap">
+        <button class="ib" type="button" data-display-toggle aria-label="Display and accessibility settings" title="Display &amp; accessibility" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2.2"></circle><circle cx="9" cy="17" r="2.2"></circle></svg></button>
+        <div class="menu dpop" data-display-menu hidden><div class="dpop-row"><span class="dpop-l">Theme</span><div class="mini-seg" data-theme-seg><button type="button" data-theme-set="system">System</button><button type="button" data-theme-set="light">Light</button><button type="button" data-theme-set="dark">Dark</button></div></div><div class="sep"></div><button class="dpop-toggle" type="button" role="switch" aria-checked="false" data-font-toggle><span class="dpop-tl"><b>Dyslexia-friendly</b><small>Legible font &amp; wider spacing</small></span><span class="sw"><i></i></span></button><button class="dpop-toggle" type="button" role="switch" aria-checked="false" data-density-toggle><span class="dpop-tl"><b>Comfortable spacing</b><small>Looser line height</small></span><span class="sw"><i></i></span></button></div>
+      </div>
+      <a class="ghlink" id="github-link" href="https://github.com/OwlsNightCatch/ctipilot" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository" title="View source on GitHub"><svg class="github-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span class="github-stars" id="github-stars" hidden></span></a>
+    </div>
+    <div class="util mobile-only">
+      <button class="ib" type="button" data-search-open aria-label="Search" title="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button>
+      <button class="ib" type="button" data-drawer-toggle aria-label="Open menu" title="Menu" aria-expanded="false" aria-controls="site-drawer"><svg class="ic-open" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg><svg class="ic-close" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+  </div>
+  <nav class="subnav desktop-only" aria-label="Knowledge base"><div class="subnav-in"><a class="subnav-link" href="../../../../entities/">Entities</a><a class="subnav-link" href="../../../../graph/">Graph</a><a class="subnav-link" href="../../../../cves/">CVEs</a><a class="subnav-link" href="../../../../stream/">CVE stream</a><a class="subnav-link" href="../../../../attack/">ATT&amp;CK</a><a class="subnav-link" href="../../../../threat-model/">Threat model</a><a class="subnav-link" href="../../../../hunt/">Hunt</a><a class="subnav-link" href="../../../../sources/">Sources</a><a class="subnav-link" href="../../../../trends/">Trends</a><a class="subnav-link" href="../../../../ops/">Operations</a><span class="subnav-spring" aria-hidden="true"></span><a class="subnav-link subnav-link--aux" href="../../../../feeds/">Feeds</a><a class="subnav-link subnav-link--aux active" href="../../../../about/" aria-current="page">About</a></div></nav>
+  <div class="drawer mobile-only" id="site-drawer" data-drawer hidden>
+    <button type="button" class="msearch" data-search-open><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Search</button>
+    <a href="../../../../entities/">Entities <span class="mono">actors · malware</span></a><a href="../../../../graph/">Graph <span class="mono">threat graph</span></a><a href="../../../../cves/">CVEs <span class="mono">tracked</span></a><a href="../../../../stream/">CVE stream <span class="mono">leads, not reviewed</span></a><a href="../../../../attack/">ATT&amp;CK <span class="mono">matrix</span></a><a href="../../../../threat-model/">Threat model <span class="mono">what matters here</span></a><a href="../../../../hunt/">Hunt <span class="mono">detections</span></a><a href="../../../../sources/">Sources <span class="mono">curated</span></a><a href="../../../../trends/">Trends <span class="mono">analysis</span></a><a href="../../../../ops/">Operations <span class="mono">runs</span></a><a href="../../../../about/" aria-current="page">About </a><a href="../../../../feeds/">Feeds and data </a><a href="../../../../stix/">STIX bundles <span class="mono">2.1</span></a><a href="https://github.com/OwlsNightCatch/ctipilot" target="_blank" rel="noopener noreferrer">GitHub <span class="mono"><span class="star">★</span> <span class="github-stars" id="github-stars-menu" hidden></span></span></a>
+    <div class="dpop-row" style="padding:12px 6px 4px;border-top:1px solid var(--border-soft);margin-top:6px;"><span class="dpop-l">Theme</span><div class="mini-seg" data-theme-seg><button type="button" data-theme-set="system">System</button><button type="button" data-theme-set="light">Light</button><button type="button" data-theme-set="dark">Dark</button></div></div>
+    <button class="dpop-toggle" type="button" role="switch" aria-checked="false" data-font-toggle><span class="dpop-tl"><b>Dyslexia-friendly</b><small>Legible font &amp; spacing</small></span><span class="sw"><i></i></span></button>
+    <button class="dpop-toggle" type="button" role="switch" aria-checked="false" data-density-toggle><span class="dpop-tl"><b>Comfortable spacing</b><small>Looser line height</small></span><span class="sw"><i></i></span></button>
+  </div>
+</header>
+<div class="aibar" data-aibar>
+  <div class="aibar-in">
+    <span class="idot" aria-hidden="true"></span>
+    <span><b>AI-generated, no human review.</b> <span class="ai-x">Check critical claims against the linked source.</span></span>
+    <a href="../../../../about/">How it works</a>
+    <button class="aiclose" type="button" data-ai-dismiss title="Dismiss · I understand" aria-label="Dismiss AI notice">✕</button>
+  </div>
+</div>
+<div class="search-modal" data-search-modal role="dialog" aria-modal="true" aria-label="Search">
+  <div class="search-modal__scrim" data-search-close></div>
+  <div class="search-modal__panel">
+    <form class="searchbox" role="search" data-search-form>
+      <div class="search-modal__head">
+        <div class="searchbox">
+          <label class="visually-hidden" for="q">Search findings, CVEs, names, sources</label>
+          <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search" />
+          <kbd class="kbd-hint" aria-hidden="true">esc</kbd>
+        </div>
+        <button type="button" class="search-close" data-search-close aria-label="Close search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <ul id="suggestions" class="suggestions" role="listbox" aria-label="Search results" hidden></ul>
+    </form>
+  </div>
+</div>
+<main id="main" class="main"><div class="view"><nav class="crumbs" aria-label="Breadcrumb"><a href="../../../../about/">About</a><span aria-hidden="true"> / </span><a href="../../../../about/docs/">Documentation</a><span aria-hidden="true"> / </span><a href="../../../../about/docs/measurements/">Measurements</a></nav>
+<article class="static-doc">
+  
+  <div class="brief-prose"><h1 id="context-cost-anatomy-of-fire-2026-12-02t1611z-intel">Context-cost anatomy of fire 2026-12-02T1611Z-intel</h1>
+<p>The validation fire&#39;s session, 1,803 user/assistant transcript events read through <code>list_events</code> (23 pages). Read-only analysis.</p>
+<h2 id="method-and-what-is-measured">Method and what is measured</h2>
+<ul><li><strong>Measured</strong> (exact, from the transcript): API calls per agent (unique <code>message.id</code>), tool calls, tool_use blocks per call, every tool result&#39;s size in characters, the order in which results arrived, and each call&#39;s <code>usage</code> (cache_read + cache_creation + input = the context the call processed).</li><li><strong>Measured total, estimated split</strong>: each agent&#39;s summed context tokens over all its calls is exact. It is split into (a) the fixed prefix present at call 1 (system prompt, tool schemas, CLAUDE.md/memory, agent definition) times the number of calls (measured), and (b) every later addition times the number of calls that re-read it. The token size of each addition is estimated as characters / 2.27 (a regression of measured per-call token growth on visible characters over the calls that followed a call with no thinking block: tokens = 0.44 x chars + 365). Where a call&#39;s measured growth exceeds the visible characters, the remainder is booked as <em>unseen</em> (thinking blocks that stay in context, per-turn framing, injected reminders), thinking text is redacted in the stream, so it cannot be split further.</li><li><strong>Weighted cost</strong> of a tool result = its size x the number of the agent&#39;s API calls after it arrived (each re-reads it from cache). Reported both in character-turns (measured) and in estimated token-reads (char-turns / 2.27).</li><li>Cache reads in the result event (main 34.6M, all Sonnet 115.75M) match the sums of <code>cache_read_input_tokens</code> here exactly (main 34,605,083, the six sub-agents 81,147,961). The result event&#39;s &quot;129 turns&quot; counts something else: the main agent made <strong>101</strong> API calls.</li></ul>
+<h2 id="1-agents-and-their-context">1. Agents and their context</h2>
+<p>Sub-agent messages do appear in the stream: every sub-agent event carries <code>agent_id</code>, <code>subagent_type</code>, <code>task_description</code> and <code>parent_tool_use_id</code>. All analysis below is per agent.</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">agent</th>
+<th style="text-align:left">type</th>
+<th style="text-align:left">API calls</th>
+<th style="text-align:left">tool calls</th>
+<th style="text-align:left">prefix at call 1 (tok)</th>
+<th style="text-align:left">final context (tok)</th>
+<th style="text-align:left">sum cache_read (tok)</th>
+<th style="text-align:left">sum context processed (tok)</th>
+<th style="text-align:left">prefix x calls</th>
+<th style="text-align:left">share of sum</th>
+<th style="text-align:left">tool-result chars</th>
+<th style="text-align:left">unseen tokens added (est.)</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">main</td>
+<td style="text-align:left">main</td>
+<td style="text-align:left">101</td>
+<td style="text-align:left">128</td>
+<td style="text-align:left">81,460</td>
+<td style="text-align:left">479,036</td>
+<td style="text-align:left">34,605,083</td>
+<td style="text-align:left">35,084,319</td>
+<td style="text-align:left">8,227,460</td>
+<td style="text-align:left">23.5%</td>
+<td style="text-align:left">525,601</td>
+<td style="text-align:left">97,737</td>
+</tr>
+<tr>
+<td style="text-align:left">S1</td>
+<td style="text-align:left">cti-research</td>
+<td style="text-align:left">120</td>
+<td style="text-align:left">135</td>
+<td style="text-align:left">37,771</td>
+<td style="text-align:left">322,756</td>
+<td style="text-align:left">24,212,832</td>
+<td style="text-align:left">24,535,826</td>
+<td style="text-align:left">4,532,520</td>
+<td style="text-align:left">18.5%</td>
+<td style="text-align:left">402,190</td>
+<td style="text-align:left">64,709</td>
+</tr>
+<tr>
+<td style="text-align:left">S2</td>
+<td style="text-align:left">cti-research</td>
+<td style="text-align:left">76</td>
+<td style="text-align:left">87</td>
+<td style="text-align:left">37,771</td>
+<td style="text-align:left">267,343</td>
+<td style="text-align:left">12,898,690</td>
+<td style="text-align:left">13,166,183</td>
+<td style="text-align:left">2,870,596</td>
+<td style="text-align:left">21.8%</td>
+<td style="text-align:left">347,477</td>
+<td style="text-align:left">44,841</td>
+</tr>
+<tr>
+<td style="text-align:left">S3</td>
+<td style="text-align:left">cti-research</td>
+<td style="text-align:left">63</td>
+<td style="text-align:left">85</td>
+<td style="text-align:left">37,771</td>
+<td style="text-align:left">264,397</td>
+<td style="text-align:left">10,189,383</td>
+<td style="text-align:left">10,453,904</td>
+<td style="text-align:left">2,379,573</td>
+<td style="text-align:left">22.8%</td>
+<td style="text-align:left">386,135</td>
+<td style="text-align:left">27,531</td>
+</tr>
+<tr>
+<td style="text-align:left">S4</td>
+<td style="text-align:left">cti-research</td>
+<td style="text-align:left">69</td>
+<td style="text-align:left">97</td>
+<td style="text-align:left">37,771</td>
+<td style="text-align:left">231,957</td>
+<td style="text-align:left">10,246,752</td>
+<td style="text-align:left">10,478,845</td>
+<td style="text-align:left">2,606,199</td>
+<td style="text-align:left">24.9%</td>
+<td style="text-align:left">318,249</td>
+<td style="text-align:left">32,435</td>
+</tr>
+<tr>
+<td style="text-align:left">verify.iter1</td>
+<td style="text-align:left">cti-verification</td>
+<td style="text-align:left">63</td>
+<td style="text-align:left">71</td>
+<td style="text-align:left">34,265</td>
+<td style="text-align:left">284,460</td>
+<td style="text-align:left">11,652,500</td>
+<td style="text-align:left">11,937,084</td>
+<td style="text-align:left">2,158,695</td>
+<td style="text-align:left">18.1%</td>
+<td style="text-align:left">391,680</td>
+<td style="text-align:left">56,893</td>
+</tr>
+<tr>
+<td style="text-align:left">verify.iter2</td>
+<td style="text-align:left">cti-verification</td>
+<td style="text-align:left">70</td>
+<td style="text-align:left">72</td>
+<td style="text-align:left">34,265</td>
+<td style="text-align:left">271,473</td>
+<td style="text-align:left">11,947,804</td>
+<td style="text-align:left">12,200,236</td>
+<td style="text-align:left">2,398,550</td>
+<td style="text-align:left">19.7%</td>
+<td style="text-align:left">369,123</td>
+<td style="text-align:left">57,430</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>all</strong></td>
+<td style="text-align:left"></td>
+<td style="text-align:left">562</td>
+<td style="text-align:left">675</td>
+<td style="text-align:left"></td>
+<td style="text-align:left"></td>
+<td style="text-align:left">115,753,044</td>
+<td style="text-align:left">117,856,397</td>
+<td style="text-align:left">25,173,593</td>
+<td style="text-align:left">21.4%</td>
+<td style="text-align:left"></td>
+<td style="text-align:left"></td>
+</tr>
+</tbody></table></div>
+<p>The main agent&#39;s prefix at call 1 is 81,460 tokens for a 39-character prompt (&quot;Read prompts/cti-run.md and execute it.&quot;): system prompt, tool schemas (built-in plus MCP servers), CLAUDE.md and memory. The research sub-agents start at 37,771 tokens and the verifiers at 34,265 tokens before their 104/124-character spawn prompt. These prefixes are not visible in the stream, their size is measured from <code>usage</code>.</p>
+<h2 id="2-batching-tool-use-blocks-per-api-call">2. Batching: tool_use blocks per API call</h2>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">agent</th>
+<th style="text-align:left">0 tools</th>
+<th style="text-align:left">1</th>
+<th style="text-align:left">2</th>
+<th style="text-align:left">3</th>
+<th style="text-align:left">4</th>
+<th style="text-align:left">5+</th>
+<th style="text-align:left">calls with &gt;=2</th>
+<th style="text-align:left">mean per call</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">main</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">85</td>
+<td style="text-align:left">9</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">15 (14.9%)</td>
+<td style="text-align:left">1.27</td>
+</tr>
+<tr>
+<td style="text-align:left">S1</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">106</td>
+<td style="text-align:left">13</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">14 (11.7%)</td>
+<td style="text-align:left">1.12</td>
+</tr>
+<tr>
+<td style="text-align:left">S2</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">65</td>
+<td style="text-align:left">11</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">11 (14.5%)</td>
+<td style="text-align:left">1.14</td>
+</tr>
+<tr>
+<td style="text-align:left">S3</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">46</td>
+<td style="text-align:left">12</td>
+<td style="text-align:left">5</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">17 (27.0%)</td>
+<td style="text-align:left">1.35</td>
+</tr>
+<tr>
+<td style="text-align:left">S4</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">41</td>
+<td style="text-align:left">28</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">28 (40.6%)</td>
+<td style="text-align:left">1.41</td>
+</tr>
+<tr>
+<td style="text-align:left">verify.iter1</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">55</td>
+<td style="text-align:left">8</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">8 (12.7%)</td>
+<td style="text-align:left">1.13</td>
+</tr>
+<tr>
+<td style="text-align:left">verify.iter2</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">68</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">2 (2.9%)</td>
+<td style="text-align:left">1.03</td>
+</tr>
+</tbody></table></div>
+<p>Most multi-call batching is inside one Bash call (several commands chained with <code>;</code>/<code>&amp;&amp;</code> or a <code>for</code> loop), which this table does not see: it counts tool_use blocks only.</p>
+<h2 id="3-where-each-agent-s-summed-context-comes-from-est-token-reads-totals-measured">3. Where each agent&#39;s summed context comes from (est. token-reads, totals measured)</h2>
+<h3 id="main-101-calls-sum-context-35-084-319-tokens">main (101 calls, sum context 35,084,319 tokens)</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">rank</th>
+<th style="text-align:left">source</th>
+<th style="text-align:left">n</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">est. token-reads</th>
+<th style="text-align:left">share</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">1</td>
+<td style="text-align:left">fixed prefix (system prompt, tools, CLAUDE.md, measured)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">8,227,460</td>
+<td style="text-align:left">23.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">unseen: thinking kept in context, framing, injected reminders (residual)</td>
+<td style="text-align:left">100</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">5,127,292</td>
+<td style="text-align:left">14.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">3</td>
+<td style="text-align:left">Read: prompts/cti-run.md</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">130,347</td>
+<td style="text-align:left">5,088,779</td>
+<td style="text-align:left">14.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">4</td>
+<td style="text-align:left">Read: work/*/prior_coverage_brief.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">53,789</td>
+<td style="text-align:left">2,298,473</td>
+<td style="text-align:left">6.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">5</td>
+<td style="text-align:left">assistant: tool_use input (Bash)</td>
+<td style="text-align:left">90</td>
+<td style="text-align:left">119,044</td>
+<td style="text-align:left">2,291,323</td>
+<td style="text-align:left">6.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">6</td>
+<td style="text-align:left">Bash: python inline: findings.*.yaml dump</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">56,746</td>
+<td style="text-align:left">1,864,973</td>
+<td style="text-align:left">5.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">7</td>
+<td style="text-align:left">Read: entries/**</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">34,064</td>
+<td style="text-align:left">1,136,697</td>
+<td style="text-align:left">3.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">8</td>
+<td style="text-align:left">user: sub-agent hand-back (agent-message)</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">27,213</td>
+<td style="text-align:left">997,220</td>
+<td style="text-align:left">2.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">9</td>
+<td style="text-align:left">Bash: tools/fetch_source.py extract</td>
+<td style="text-align:left">5</td>
+<td style="text-align:left">28,092</td>
+<td style="text-align:left">811,984</td>
+<td style="text-align:left">2.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">10</td>
+<td style="text-align:left">Read: work/*/dedup.txt</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">22,942</td>
+<td style="text-align:left">783,897</td>
+<td style="text-align:left">2.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">11</td>
+<td style="text-align:left">Bash: tools/entry_record.py outline</td>
+<td style="text-align:left">15</td>
+<td style="text-align:left">23,741</td>
+<td style="text-align:left">677,858</td>
+<td style="text-align:left">1.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">12</td>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/slice.S</em>.md (after ls)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">15,824</td>
+<td style="text-align:left">662,238</td>
+<td style="text-align:left">1.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">13</td>
+<td style="text-align:left">Bash: tools/fetch_source.py cached</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">20,699</td>
+<td style="text-align:left">649,033</td>
+<td style="text-align:left">1.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">14</td>
+<td style="text-align:left">assistant: tool_use input (Edit)</td>
+<td style="text-align:left">21</td>
+<td style="text-align:left">19,415</td>
+<td style="text-align:left">539,718</td>
+<td style="text-align:left">1.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">15</td>
+<td style="text-align:left">Bash: python inline: cached page-body slice</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">15,500</td>
+<td style="text-align:left">443,919</td>
+<td style="text-align:left">1.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">16</td>
+<td style="text-align:left">Bash: python inline: run-record parse</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">9,529</td>
+<td style="text-align:left">390,395</td>
+<td style="text-align:left">1.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">17</td>
+<td style="text-align:left">Bash: tools/entry_record.py path</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">8,424</td>
+<td style="text-align:left">293,170</td>
+<td style="text-align:left">0.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">18</td>
+<td style="text-align:left">Bash: tools/check_run.py</td>
+<td style="text-align:left">5</td>
+<td style="text-align:left">10,615</td>
+<td style="text-align:left">260,133</td>
+<td style="text-align:left">0.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">19</td>
+<td style="text-align:left">Read: site/taxonomy.yaml</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">5,587</td>
+<td style="text-align:left">236,278</td>
+<td style="text-align:left">0.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">20</td>
+<td style="text-align:left">assistant: tool_use input (Write)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">9,499</td>
+<td style="text-align:left">227,438</td>
+<td style="text-align:left">0.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">21</td>
+<td style="text-align:left">Agent</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">6,252</td>
+<td style="text-align:left">190,957</td>
+<td style="text-align:left">0.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">22</td>
+<td style="text-align:left">user: task-notification</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">5,053</td>
+<td style="text-align:left">146,727</td>
+<td style="text-align:left">0.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">23</td>
+<td style="text-align:left">Bash: tools/run_record.py restamp</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">8,032</td>
+<td style="text-align:left">141,533</td>
+<td style="text-align:left">0.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">24</td>
+<td style="text-align:left">Bash: tools/source_health.py</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">6,417</td>
+<td style="text-align:left">133,297</td>
+<td style="text-align:left">0.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">25</td>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/verification.</em></td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">10,215</td>
+<td style="text-align:left">129,837</td>
+<td style="text-align:left">0.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">26</td>
+<td style="text-align:left">Bash: tools/entry_record.py add</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">4,728</td>
+<td style="text-align:left">123,822</td>
+<td style="text-align:left">0.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">27</td>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/spawn.</em></td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">2,981</td>
+<td style="text-align:left">123,442</td>
+<td style="text-align:left">0.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">28</td>
+<td style="text-align:left">Edit</td>
+<td style="text-align:left">21</td>
+<td style="text-align:left">3,165</td>
+<td style="text-align:left">86,282</td>
+<td style="text-align:left">0.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">29</td>
+<td style="text-align:left">Bash: tools/fetch_source.py cisa-kev</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">2,514</td>
+<td style="text-align:left">77,524</td>
+<td style="text-align:left">0.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">30</td>
+<td style="text-align:left">Bash: grep prompts/entry-template.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">1,730</td>
+<td style="text-align:left">72,401</td>
+<td style="text-align:left">0.2%</td>
+</tr>
+</tbody></table></div>
+<h3 id="s1-120-calls-sum-context-24-535-826-tokens">S1 (120 calls, sum context 24,535,826 tokens)</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">rank</th>
+<th style="text-align:left">source</th>
+<th style="text-align:left">n</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">est. token-reads</th>
+<th style="text-align:left">share</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">1</td>
+<td style="text-align:left">fixed prefix (system prompt, tools, CLAUDE.md, measured)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">4,532,520</td>
+<td style="text-align:left">18.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">unseen: thinking kept in context, framing, injected reminders (residual)</td>
+<td style="text-align:left">119</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">3,479,141</td>
+<td style="text-align:left">14.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">3</td>
+<td style="text-align:left">Bash: tools/fetch_source.py extract</td>
+<td style="text-align:left">20</td>
+<td style="text-align:left">70,486</td>
+<td style="text-align:left">2,423,580</td>
+<td style="text-align:left">9.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">4</td>
+<td style="text-align:left">Read: work/*/prior_coverage_brief.research.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">39,883</td>
+<td style="text-align:left">2,073,213</td>
+<td style="text-align:left">8.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">5</td>
+<td style="text-align:left">assistant: tool_use input (Bash)</td>
+<td style="text-align:left">121</td>
+<td style="text-align:left">60,176</td>
+<td style="text-align:left">1,605,267</td>
+<td style="text-align:left">6.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">6</td>
+<td style="text-align:left">Read: work/<em>/slice.S</em>.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">26,171</td>
+<td style="text-align:left">1,360,431</td>
+<td style="text-align:left">5.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">7</td>
+<td style="text-align:left">Bash: tools/fetch_source.py url</td>
+<td style="text-align:left">8</td>
+<td style="text-align:left">29,477</td>
+<td style="text-align:left">1,125,903</td>
+<td style="text-align:left">4.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">8</td>
+<td style="text-align:left">Bash: tools/coverage_lookup.py check</td>
+<td style="text-align:left">14</td>
+<td style="text-align:left">36,165</td>
+<td style="text-align:left">1,058,816</td>
+<td style="text-align:left">4.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">9</td>
+<td style="text-align:left">Bash: tools/claim.py</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">19,671</td>
+<td style="text-align:left">733,107</td>
+<td style="text-align:left">3.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">10</td>
+<td style="text-align:left">Bash: tools/fetch_source.py bsi-csaf</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">14,808</td>
+<td style="text-align:left">677,171</td>
+<td style="text-align:left">2.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">11</td>
+<td style="text-align:left">Bash: tools/fetch_source.py cached</td>
+<td style="text-align:left">9</td>
+<td style="text-align:left">18,756</td>
+<td style="text-align:left">676,688</td>
+<td style="text-align:left">2.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">12</td>
+<td style="text-align:left">Bash: tools/fetch_source.py ncsc-csh</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">13,009</td>
+<td style="text-align:left">654,210</td>
+<td style="text-align:left">2.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">13</td>
+<td style="text-align:left">WebSearch</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">19,104</td>
+<td style="text-align:left">469,819</td>
+<td style="text-align:left">1.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">14</td>
+<td style="text-align:left">Bash: tools/fetch_source.py cisa-kev</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">9,553</td>
+<td style="text-align:left">446,478</td>
+<td style="text-align:left">1.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">15</td>
+<td style="text-align:left">Bash: tools/fetch_source.py enisa-euvd</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">9,304</td>
+<td style="text-align:left">427,871</td>
+<td style="text-align:left">1.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">16</td>
+<td style="text-align:left">Bash: tools/fetch_source.py news-search</td>
+<td style="text-align:left">11</td>
+<td style="text-align:left">14,360</td>
+<td style="text-align:left">379,483</td>
+<td style="text-align:left">1.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">17</td>
+<td style="text-align:left">Bash: python inline: probe.json query</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">8,164</td>
+<td style="text-align:left">374,773</td>
+<td style="text-align:left">1.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">18</td>
+<td style="text-align:left">Bash: tools/fetch_source.py feed</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">12,629</td>
+<td style="text-align:left">316,428</td>
+<td style="text-align:left">1.3%</td>
+</tr>
+</tbody></table></div>
+<h3 id="s2-76-calls-sum-context-13-166-183-tokens">S2 (76 calls, sum context 13,166,183 tokens)</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">rank</th>
+<th style="text-align:left">source</th>
+<th style="text-align:left">n</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">est. token-reads</th>
+<th style="text-align:left">share</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">1</td>
+<td style="text-align:left">fixed prefix (system prompt, tools, CLAUDE.md, measured)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">2,870,596</td>
+<td style="text-align:left">21.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">unseen: thinking kept in context, framing, injected reminders (residual)</td>
+<td style="text-align:left">75</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">1,792,089</td>
+<td style="text-align:left">13.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">3</td>
+<td style="text-align:left">Bash: tools/fetch_source.py extract</td>
+<td style="text-align:left">20</td>
+<td style="text-align:left">67,118</td>
+<td style="text-align:left">1,396,828</td>
+<td style="text-align:left">10.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">4</td>
+<td style="text-align:left">Read: work/*/prior_coverage_brief.research.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">39,883</td>
+<td style="text-align:left">1,300,151</td>
+<td style="text-align:left">9.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">5</td>
+<td style="text-align:left">Read: work/<em>/slice.S</em>.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">39,199</td>
+<td style="text-align:left">1,277,853</td>
+<td style="text-align:left">9.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">6</td>
+<td style="text-align:left">Bash: tools/fetch_source.py url</td>
+<td style="text-align:left">9</td>
+<td style="text-align:left">32,396</td>
+<td style="text-align:left">640,493</td>
+<td style="text-align:left">4.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">7</td>
+<td style="text-align:left">assistant: tool_use input (Bash)</td>
+<td style="text-align:left">71</td>
+<td style="text-align:left">37,226</td>
+<td style="text-align:left">582,728</td>
+<td style="text-align:left">4.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">8</td>
+<td style="text-align:left">Bash: tools/fetch_source.py feed</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">17,861</td>
+<td style="text-align:left">555,641</td>
+<td style="text-align:left">4.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">9</td>
+<td style="text-align:left">Bash: tools/coverage_lookup.py check</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">21,327</td>
+<td style="text-align:left">493,332</td>
+<td style="text-align:left">3.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">10</td>
+<td style="text-align:left">Bash: grep prompts/cti-run.md</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">11,234</td>
+<td style="text-align:left">310,268</td>
+<td style="text-align:left">2.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">11</td>
+<td style="text-align:left">Bash: tools/fetch_source.py cached</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">11,243</td>
+<td style="text-align:left">280,478</td>
+<td style="text-align:left">2.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">12</td>
+<td style="text-align:left">WebSearch</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">28,584</td>
+<td style="text-align:left">269,528</td>
+<td style="text-align:left">2.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">13</td>
+<td style="text-align:left">Read: background-task output file (/tmp/.../tasks/*.output)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">9,237</td>
+<td style="text-align:left">219,735</td>
+<td style="text-align:left">1.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">14</td>
+<td style="text-align:left">Bash: tools/fetch_source.py news-search</td>
+<td style="text-align:left">9</td>
+<td style="text-align:left">11,985</td>
+<td style="text-align:left">210,155</td>
+<td style="text-align:left">1.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">15</td>
+<td style="text-align:left">WebFetch</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">12,708</td>
+<td style="text-align:left">201,009</td>
+<td style="text-align:left">1.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">16</td>
+<td style="text-align:left">Bash: python inline: probe.json query</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">11,241</td>
+<td style="text-align:left">193,341</td>
+<td style="text-align:left">1.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">17</td>
+<td style="text-align:left">Bash: grep work/<em>/findings.</em>.yaml</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">4,053</td>
+<td style="text-align:left">82,131</td>
+<td style="text-align:left">0.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">18</td>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/findings.</em>.yaml</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">8,068</td>
+<td style="text-align:left">77,121</td>
+<td style="text-align:left">0.6%</td>
+</tr>
+</tbody></table></div>
+<h3 id="s3-63-calls-sum-context-10-453-904-tokens">S3 (63 calls, sum context 10,453,904 tokens)</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">rank</th>
+<th style="text-align:left">source</th>
+<th style="text-align:left">n</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">est. token-reads</th>
+<th style="text-align:left">share</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">1</td>
+<td style="text-align:left">fixed prefix (system prompt, tools, CLAUDE.md, measured)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">2,379,573</td>
+<td style="text-align:left">22.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">Bash: tools/fetch_source.py extract</td>
+<td style="text-align:left">25</td>
+<td style="text-align:left">136,943</td>
+<td style="text-align:left">2,273,663</td>
+<td style="text-align:left">21.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">3</td>
+<td style="text-align:left">Read: work/*/prior_coverage_brief.research.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">39,883</td>
+<td style="text-align:left">1,071,746</td>
+<td style="text-align:left">10.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">4</td>
+<td style="text-align:left">Read: work/<em>/slice.S</em>.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">28,242</td>
+<td style="text-align:left">758,926</td>
+<td style="text-align:left">7.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">5</td>
+<td style="text-align:left">unseen: thinking kept in context, framing, injected reminders (residual)</td>
+<td style="text-align:left">62</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">676,757</td>
+<td style="text-align:left">6.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">6</td>
+<td style="text-align:left">Bash: tools/coverage_lookup.py check</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">45,495</td>
+<td style="text-align:left">652,148</td>
+<td style="text-align:left">6.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">7</td>
+<td style="text-align:left">assistant: tool_use input (Bash)</td>
+<td style="text-align:left">72</td>
+<td style="text-align:left">37,337</td>
+<td style="text-align:left">427,835</td>
+<td style="text-align:left">4.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">8</td>
+<td style="text-align:left">Bash: python inline: cached page-body slice</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">22,400</td>
+<td style="text-align:left">303,810</td>
+<td style="text-align:left">2.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">9</td>
+<td style="text-align:left">Bash: python inline: probe.json query</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">12,061</td>
+<td style="text-align:left">301,919</td>
+<td style="text-align:left">2.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">10</td>
+<td style="text-align:left">Bash: tools/fetch_source.py cached</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">15,492</td>
+<td style="text-align:left">271,630</td>
+<td style="text-align:left">2.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">11</td>
+<td style="text-align:left">WebFetch</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">17,358</td>
+<td style="text-align:left">270,710</td>
+<td style="text-align:left">2.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">12</td>
+<td style="text-align:left">WebSearch</td>
+<td style="text-align:left">5</td>
+<td style="text-align:left">17,557</td>
+<td style="text-align:left">226,149</td>
+<td style="text-align:left">2.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">13</td>
+<td style="text-align:left">Bash: tools/fetch_source.py url</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">10,299</td>
+<td style="text-align:left">160,764</td>
+<td style="text-align:left">1.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">14</td>
+<td style="text-align:left">Bash: tools/claim.py</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">7,588</td>
+<td style="text-align:left">155,395</td>
+<td style="text-align:left">1.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">15</td>
+<td style="text-align:left">assistant: tool_use input (Write)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">58,516</td>
+<td style="text-align:left">106,884</td>
+<td style="text-align:left">1.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">16</td>
+<td style="text-align:left">Bash: grep: entries/**</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">7,922</td>
+<td style="text-align:left">85,670</td>
+<td style="text-align:left">0.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">17</td>
+<td style="text-align:left">Bash: python inline: other</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">4,927</td>
+<td style="text-align:left">84,960</td>
+<td style="text-align:left">0.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">18</td>
+<td style="text-align:left">Bash: cat/sed/head/tail: (other/scratch)</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">2,556</td>
+<td style="text-align:left">47,073</td>
+<td style="text-align:left">0.5%</td>
+</tr>
+</tbody></table></div>
+<h3 id="s4-69-calls-sum-context-10-478-845-tokens">S4 (69 calls, sum context 10,478,845 tokens)</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">rank</th>
+<th style="text-align:left">source</th>
+<th style="text-align:left">n</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">est. token-reads</th>
+<th style="text-align:left">share</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">1</td>
+<td style="text-align:left">fixed prefix (system prompt, tools, CLAUDE.md, measured)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">2,606,199</td>
+<td style="text-align:left">24.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">Bash: tools/fetch_source.py extract</td>
+<td style="text-align:left">27</td>
+<td style="text-align:left">77,353</td>
+<td style="text-align:left">1,228,621</td>
+<td style="text-align:left">11.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">3</td>
+<td style="text-align:left">Read: work/*/prior_coverage_brief.research.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">39,883</td>
+<td style="text-align:left">1,177,163</td>
+<td style="text-align:left">11.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">4</td>
+<td style="text-align:left">unseen: thinking kept in context, framing, injected reminders (residual)</td>
+<td style="text-align:left">68</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">1,048,628</td>
+<td style="text-align:left">10.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">5</td>
+<td style="text-align:left">Bash: tools/fetch_source.py news-search</td>
+<td style="text-align:left">20</td>
+<td style="text-align:left">38,283</td>
+<td style="text-align:left">658,813</td>
+<td style="text-align:left">6.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">6</td>
+<td style="text-align:left">WebSearch</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">28,901</td>
+<td style="text-align:left">609,257</td>
+<td style="text-align:left">5.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">7</td>
+<td style="text-align:left">Bash: python inline: sources.json query</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">24,025</td>
+<td style="text-align:left">572,377</td>
+<td style="text-align:left">5.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">8</td>
+<td style="text-align:left">assistant: tool_use input (Bash)</td>
+<td style="text-align:left">83</td>
+<td style="text-align:left">33,369</td>
+<td style="text-align:left">534,267</td>
+<td style="text-align:left">5.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">9</td>
+<td style="text-align:left">Bash: tools/coverage_lookup.py check</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">27,112</td>
+<td style="text-align:left">515,428</td>
+<td style="text-align:left">4.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">10</td>
+<td style="text-align:left">Read: work/<em>/slice.S</em>.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">15,787</td>
+<td style="text-align:left">465,960</td>
+<td style="text-align:left">4.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">11</td>
+<td style="text-align:left">Bash: tools/fetch_source.py url</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">16,639</td>
+<td style="text-align:left">403,179</td>
+<td style="text-align:left">3.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">12</td>
+<td style="text-align:left">Bash: tools/fetch_source.py cached</td>
+<td style="text-align:left">5</td>
+<td style="text-align:left">15,234</td>
+<td style="text-align:left">193,051</td>
+<td style="text-align:left">1.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">13</td>
+<td style="text-align:left">Bash: tools/fetch_source.py feed</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">6,254</td>
+<td style="text-align:left">104,524</td>
+<td style="text-align:left">1.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">14</td>
+<td style="text-align:left">Bash: grep (other)</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">4,076</td>
+<td style="text-align:left">67,135</td>
+<td style="text-align:left">0.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">15</td>
+<td style="text-align:left">Read: work/<em>/spawn.</em></td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">2,211</td>
+<td style="text-align:left">66,233</td>
+<td style="text-align:left">0.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">16</td>
+<td style="text-align:left">Read: background-task output file (/tmp/.../tasks/*.output)</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">5,384</td>
+<td style="text-align:left">61,796</td>
+<td style="text-align:left">0.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">17</td>
+<td style="text-align:left">Bash: grep work/<em>/findings.</em>.yaml</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">3,437</td>
+<td style="text-align:left">28,989</td>
+<td style="text-align:left">0.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">18</td>
+<td style="text-align:left">Bash: tools/fetch_source.py news-resolve</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">1,597</td>
+<td style="text-align:left">28,167</td>
+<td style="text-align:left">0.3%</td>
+</tr>
+</tbody></table></div>
+<h3 id="verify-iter1-63-calls-sum-context-11-937-084-tokens">verify.iter1 (63 calls, sum context 11,937,084 tokens)</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">rank</th>
+<th style="text-align:left">source</th>
+<th style="text-align:left">n</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">est. token-reads</th>
+<th style="text-align:left">share</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">1</td>
+<td style="text-align:left">fixed prefix (system prompt, tools, CLAUDE.md, measured)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">2,158,695</td>
+<td style="text-align:left">18.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">Read: entries/**</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">77,397</td>
+<td style="text-align:left">1,975,790</td>
+<td style="text-align:left">16.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">3</td>
+<td style="text-align:left">unseen: thinking kept in context, framing, injected reminders (residual)</td>
+<td style="text-align:left">62</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">1,712,014</td>
+<td style="text-align:left">14.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">4</td>
+<td style="text-align:left">Read: work/<em>/scope.iter</em>.yaml</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">61,525</td>
+<td style="text-align:left">1,628,037</td>
+<td style="text-align:left">13.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">5</td>
+<td style="text-align:left">Read: work/<em>/quote-bodies/</em> (cached page bodies)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">41,507</td>
+<td style="text-align:left">904,402</td>
+<td style="text-align:left">7.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">6</td>
+<td style="text-align:left">Bash: git diff</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">30,431</td>
+<td style="text-align:left">760,275</td>
+<td style="text-align:left">6.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">7</td>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/quote-bodies/</em> (cached page bodies)</td>
+<td style="text-align:left">8</td>
+<td style="text-align:left">39,666</td>
+<td style="text-align:left">724,221</td>
+<td style="text-align:left">6.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">8</td>
+<td style="text-align:left">Bash: python inline: cached page-body slice</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">21,131</td>
+<td style="text-align:left">436,841</td>
+<td style="text-align:left">3.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">9</td>
+<td style="text-align:left">assistant: tool_use input (Bash)</td>
+<td style="text-align:left">61</td>
+<td style="text-align:left">56,100</td>
+<td style="text-align:left">362,092</td>
+<td style="text-align:left">3.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">10</td>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/*/dedup.txt</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">23,207</td>
+<td style="text-align:left">259,850</td>
+<td style="text-align:left">2.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">11</td>
+<td style="text-align:left">Bash: cat/sed/head/tail: (other/scratch)</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">10,816</td>
+<td style="text-align:left">177,293</td>
+<td style="text-align:left">1.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">12</td>
+<td style="text-align:left">Bash: grep (other)</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">9,640</td>
+<td style="text-align:left">145,779</td>
+<td style="text-align:left">1.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">13</td>
+<td style="text-align:left">Read: runs/**</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">17,782</td>
+<td style="text-align:left">133,169</td>
+<td style="text-align:left">1.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">14</td>
+<td style="text-align:left">Bash: tools/fetch_source.py extract</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">13,547</td>
+<td style="text-align:left">129,425</td>
+<td style="text-align:left">1.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">15</td>
+<td style="text-align:left">Bash: tools/fetch_source.py cached</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">5,903</td>
+<td style="text-align:left">122,872</td>
+<td style="text-align:left">1.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">16</td>
+<td style="text-align:left">Bash: tools/fetch_source.py cisa-kev</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">3,166</td>
+<td style="text-align:left">68,285</td>
+<td style="text-align:left">0.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">17</td>
+<td style="text-align:left">Bash: tools/coverage_lookup.py brief</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">12,808</td>
+<td style="text-align:left">56,423</td>
+<td style="text-align:left">0.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">18</td>
+<td style="text-align:left">Read: work/<em>/spawn.</em></td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">1,703</td>
+<td style="text-align:left">46,514</td>
+<td style="text-align:left">0.4%</td>
+</tr>
+</tbody></table></div>
+<h3 id="verify-iter2-70-calls-sum-context-12-200-236-tokens">verify.iter2 (70 calls, sum context 12,200,236 tokens)</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">rank</th>
+<th style="text-align:left">source</th>
+<th style="text-align:left">n</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">est. token-reads</th>
+<th style="text-align:left">share</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">1</td>
+<td style="text-align:left">fixed prefix (system prompt, tools, CLAUDE.md, measured)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">2,398,550</td>
+<td style="text-align:left">19.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">Read: persisted oversize tool output (tool-results/*.txt)</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">96,042</td>
+<td style="text-align:left">2,390,865</td>
+<td style="text-align:left">19.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">3</td>
+<td style="text-align:left">unseen: thinking kept in context, framing, injected reminders (residual)</td>
+<td style="text-align:left">69</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">1,802,568</td>
+<td style="text-align:left">14.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">4</td>
+<td style="text-align:left">Bash: tools/fetch_source.py cached</td>
+<td style="text-align:left">15</td>
+<td style="text-align:left">48,176</td>
+<td style="text-align:left">891,324</td>
+<td style="text-align:left">7.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">5</td>
+<td style="text-align:left">Bash: git diff</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">33,099</td>
+<td style="text-align:left">796,334</td>
+<td style="text-align:left">6.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">6</td>
+<td style="text-align:left">Bash: python inline: verifier scope query</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">30,702</td>
+<td style="text-align:left">650,158</td>
+<td style="text-align:left">5.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">7</td>
+<td style="text-align:left">Bash: cat/sed/head/tail: ? (after ls)</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">21,131</td>
+<td style="text-align:left">570,935</td>
+<td style="text-align:left">4.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">8</td>
+<td style="text-align:left">Bash: shell misc</td>
+<td style="text-align:left">8</td>
+<td style="text-align:left">33,147</td>
+<td style="text-align:left">483,623</td>
+<td style="text-align:left">4.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">9</td>
+<td style="text-align:left">Bash: tools/fetch_source.py extract</td>
+<td style="text-align:left">12</td>
+<td style="text-align:left">27,097</td>
+<td style="text-align:left">477,391</td>
+<td style="text-align:left">3.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">10</td>
+<td style="text-align:left">Bash: cat/sed/head/tail: entries/**</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">17,741</td>
+<td style="text-align:left">413,093</td>
+<td style="text-align:left">3.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">11</td>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/quote-bodies/</em> (cached page bodies)</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">16,968</td>
+<td style="text-align:left">411,469</td>
+<td style="text-align:left">3.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">12</td>
+<td style="text-align:left">assistant: tool_use input (Bash)</td>
+<td style="text-align:left">66</td>
+<td style="text-align:left">50,218</td>
+<td style="text-align:left">380,802</td>
+<td style="text-align:left">3.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">13</td>
+<td style="text-align:left">Bash: python inline: other</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">9,684</td>
+<td style="text-align:left">153,579</td>
+<td style="text-align:left">1.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">14</td>
+<td style="text-align:left">Bash: tools/coverage_lookup.py check</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">13,526</td>
+<td style="text-align:left">105,936</td>
+<td style="text-align:left">0.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">15</td>
+<td style="text-align:left">Read: work/<em>/spawn.</em></td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">2,476</td>
+<td style="text-align:left">75,262</td>
+<td style="text-align:left">0.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">16</td>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/verification.</em></td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">3,304</td>
+<td style="text-align:left">64,024</td>
+<td style="text-align:left">0.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">17</td>
+<td style="text-align:left">Bash: grep (other)</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">5,374</td>
+<td style="text-align:left">59,381</td>
+<td style="text-align:left">0.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">18</td>
+<td style="text-align:left">WebSearch</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">4,290</td>
+<td style="text-align:left">26,458</td>
+<td style="text-align:left">0.2%</td>
+</tr>
+</tbody></table></div>
+<h2 id="4-main-agent-tool-results">4. Main agent: tool results</h2>
+<h3 id="by-tool">By tool</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">tool</th>
+<th style="text-align:left">results</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">char-turns (weighted)</th>
+<th style="text-align:left">est. token-reads</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">10</td>
+<td style="text-align:left">254,982</td>
+<td style="text-align:left">23,331,865</td>
+<td style="text-align:left">9,610,485</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">90</td>
+<td style="text-align:left">261,005</td>
+<td style="text-align:left">17,995,349</td>
+<td style="text-align:left">7,537,053</td>
+</tr>
+<tr>
+<td style="text-align:left">Agent</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">6,252</td>
+<td style="text-align:left">433,472</td>
+<td style="text-align:left">190,957</td>
+</tr>
+<tr>
+<td style="text-align:left">Edit</td>
+<td style="text-align:left">21</td>
+<td style="text-align:left">3,165</td>
+<td style="text-align:left">195,860</td>
+<td style="text-align:left">86,282</td>
+</tr>
+<tr>
+<td style="text-align:left">Write</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">197</td>
+<td style="text-align:left">10,835</td>
+<td style="text-align:left">4,717</td>
+</tr>
+</tbody></table></div>
+<h3 id="by-command-class-ranked-by-weighted-cost">By command class (ranked by weighted cost)</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">class</th>
+<th style="text-align:left">results</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">char-turns</th>
+<th style="text-align:left">est. token-reads</th>
+<th style="text-align:left">share of main sum context</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">Read: prompts/cti-run.md</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">130,347</td>
+<td style="text-align:left">12,938,342</td>
+<td style="text-align:left">5,088,779</td>
+<td style="text-align:left">14.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/*/prior_coverage_brief.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">53,789</td>
+<td style="text-align:left">5,217,533</td>
+<td style="text-align:left">2,298,473</td>
+<td style="text-align:left">6.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: python inline: findings.*.yaml dump</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">56,746</td>
+<td style="text-align:left">4,539,447</td>
+<td style="text-align:left">1,864,973</td>
+<td style="text-align:left">5.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: entries/**</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">34,064</td>
+<td style="text-align:left">2,580,303</td>
+<td style="text-align:left">1,136,697</td>
+<td style="text-align:left">3.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py extract</td>
+<td style="text-align:left">5</td>
+<td style="text-align:left">28,092</td>
+<td style="text-align:left">2,086,283</td>
+<td style="text-align:left">811,984</td>
+<td style="text-align:left">2.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/*/dedup.txt</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">22,942</td>
+<td style="text-align:left">1,904,186</td>
+<td style="text-align:left">783,897</td>
+<td style="text-align:left">2.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/entry_record.py outline</td>
+<td style="text-align:left">15</td>
+<td style="text-align:left">23,741</td>
+<td style="text-align:left">1,538,738</td>
+<td style="text-align:left">677,858</td>
+<td style="text-align:left">1.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/slice.S</em>.md (after ls)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">15,824</td>
+<td style="text-align:left">1,503,280</td>
+<td style="text-align:left">662,238</td>
+<td style="text-align:left">1.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py cached</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">20,699</td>
+<td style="text-align:left">1,473,304</td>
+<td style="text-align:left">649,033</td>
+<td style="text-align:left">1.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: python inline: cached page-body slice</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">15,500</td>
+<td style="text-align:left">1,240,000</td>
+<td style="text-align:left">443,919</td>
+<td style="text-align:left">1.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: python inline: run-record parse</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">9,529</td>
+<td style="text-align:left">886,197</td>
+<td style="text-align:left">390,395</td>
+<td style="text-align:left">1.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/entry_record.py path</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">8,424</td>
+<td style="text-align:left">665,496</td>
+<td style="text-align:left">293,170</td>
+<td style="text-align:left">0.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/check_run.py</td>
+<td style="text-align:left">5</td>
+<td style="text-align:left">10,615</td>
+<td style="text-align:left">664,163</td>
+<td style="text-align:left">260,133</td>
+<td style="text-align:left">0.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: site/taxonomy.yaml</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">5,587</td>
+<td style="text-align:left">536,352</td>
+<td style="text-align:left">236,278</td>
+<td style="text-align:left">0.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">Agent</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">6,252</td>
+<td style="text-align:left">433,472</td>
+<td style="text-align:left">190,957</td>
+<td style="text-align:left">0.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/run_record.py restamp</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">8,032</td>
+<td style="text-align:left">321,280</td>
+<td style="text-align:left">141,533</td>
+<td style="text-align:left">0.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/source_health.py</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">6,417</td>
+<td style="text-align:left">302,585</td>
+<td style="text-align:left">133,297</td>
+<td style="text-align:left">0.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/verification.</em></td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">10,215</td>
+<td style="text-align:left">296,235</td>
+<td style="text-align:left">129,837</td>
+<td style="text-align:left">0.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/entry_record.py add</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">4,728</td>
+<td style="text-align:left">281,077</td>
+<td style="text-align:left">123,822</td>
+<td style="text-align:left">0.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/spawn.</em></td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">2,981</td>
+<td style="text-align:left">280,214</td>
+<td style="text-align:left">123,442</td>
+<td style="text-align:left">0.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">Edit</td>
+<td style="text-align:left">21</td>
+<td style="text-align:left">3,165</td>
+<td style="text-align:left">195,860</td>
+<td style="text-align:left">86,282</td>
+<td style="text-align:left">0.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py cisa-kev</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">2,514</td>
+<td style="text-align:left">175,980</td>
+<td style="text-align:left">77,524</td>
+<td style="text-align:left">0.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: grep prompts/entry-template.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">1,730</td>
+<td style="text-align:left">164,350</td>
+<td style="text-align:left">72,401</td>
+<td style="text-align:left">0.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: shell misc</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">3,663</td>
+<td style="text-align:left">163,635</td>
+<td style="text-align:left">68,647</td>
+<td style="text-align:left">0.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py manifest</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">1,904</td>
+<td style="text-align:left">156,128</td>
+<td style="text-align:left">68,779</td>
+<td style="text-align:left">0.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/build_prior_coverage.py</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">1,535</td>
+<td style="text-align:left">150,430</td>
+<td style="text-align:left">60,758</td>
+<td style="text-align:left">0.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: cat/sed/head/tail: prompts/entry-template.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">1,323</td>
+<td style="text-align:left">124,362</td>
+<td style="text-align:left">54,785</td>
+<td style="text-align:left">0.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/wait_agents.py</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">1,942</td>
+<td style="text-align:left">123,460</td>
+<td style="text-align:left">54,388</td>
+<td style="text-align:left">0.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/state_edit.py</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">2,326</td>
+<td style="text-align:left">113,974</td>
+<td style="text-align:left">50,209</td>
+<td style="text-align:left">0.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/coverage_lookup.py check</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">1,920</td>
+<td style="text-align:left">106,030</td>
+<td style="text-align:left">46,709</td>
+<td style="text-align:left">0.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/verification.</em> (after ls)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">5,766</td>
+<td style="text-align:left">92,256</td>
+<td style="text-align:left">38,040</td>
+<td style="text-align:left">0.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/*/state-brief.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">919</td>
+<td style="text-align:left">89,143</td>
+<td style="text-align:left">39,270</td>
+<td style="text-align:left">0.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/attack_data.py</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">1,099</td>
+<td style="text-align:left">85,722</td>
+<td style="text-align:left">37,763</td>
+<td style="text-align:left">0.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/plan_sweep.py</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">778</td>
+<td style="text-align:left">74,688</td>
+<td style="text-align:left">32,902</td>
+<td style="text-align:left">0.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/kev_window_diff.py</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">1,541</td>
+<td style="text-align:left">74,016</td>
+<td style="text-align:left">31,059</td>
+<td style="text-align:left">0.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: retros/**</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">7,334</td>
+<td style="text-align:left">66,006</td>
+<td style="text-align:left">27,091</td>
+<td style="text-align:left">0.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/state_edit.py cve</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">1,161</td>
+<td style="text-align:left">55,728</td>
+<td style="text-align:left">24,550</td>
+<td style="text-align:left">0.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/entry_record.py diff</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">760</td>
+<td style="text-align:left">47,227</td>
+<td style="text-align:left">20,805</td>
+<td style="text-align:left">0.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/coverage_lookup.py entity</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">745</td>
+<td style="text-align:left">41,720</td>
+<td style="text-align:left">18,379</td>
+<td style="text-align:left">0.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/run_record.py subagent</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">305</td>
+<td style="text-align:left">26,840</td>
+<td style="text-align:left">11,824</td>
+<td style="text-align:left">0.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/state_edit.py source</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">564</td>
+<td style="text-align:left">26,508</td>
+<td style="text-align:left">11,678</td>
+<td style="text-align:left">0.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/run_record.py verification</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">1,655</td>
+<td style="text-align:left">24,665</td>
+<td style="text-align:left">10,866</td>
+<td style="text-align:left">0.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/verify.</em> (after ls)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">612</td>
+<td style="text-align:left">18,360</td>
+<td style="text-align:left">8,088</td>
+<td style="text-align:left">0.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/run_record.py facts</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">1,158</td>
+<td style="text-align:left">15,162</td>
+<td style="text-align:left">6,679</td>
+<td style="text-align:left">0.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: python inline: entry parse</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">201</td>
+<td style="text-align:left">10,961</td>
+<td style="text-align:left">4,829</td>
+<td style="text-align:left">0.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Write</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">197</td>
+<td style="text-align:left">10,835</td>
+<td style="text-align:left">4,717</td>
+<td style="text-align:left">0.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/run_record.py fill</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">927</td>
+<td style="text-align:left">9,270</td>
+<td style="text-align:left">4,084</td>
+<td style="text-align:left">0.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/entry_record.py amend</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">374</td>
+<td style="text-align:left">8,228</td>
+<td style="text-align:left">3,625</td>
+<td style="text-align:left">0.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: grep (other)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">533</td>
+<td style="text-align:left">7,995</td>
+<td style="text-align:left">3,522</td>
+<td style="text-align:left">0.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/claim_ledger.py</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">385</td>
+<td style="text-align:left">7,700</td>
+<td style="text-align:left">3,392</td>
+<td style="text-align:left">0.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/merge_state.py</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">1,353</td>
+<td style="text-align:left">6,765</td>
+<td style="text-align:left">2,980</td>
+<td style="text-align:left">0.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/retro.py refresh</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">532</td>
+<td style="text-align:left">3,192</td>
+<td style="text-align:left">1,406</td>
+<td style="text-align:left">0.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/*/records/zammad.newbody.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">18</td>
+<td style="text-align:left">1,134</td>
+<td style="text-align:left">500</td>
+<td style="text-align:left">0.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/revision_watch.py</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">48</td>
+<td style="text-align:left">384</td>
+<td style="text-align:left">169</td>
+<td style="text-align:left">0.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/run_record.py publish</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">90</td>
+<td style="text-align:left">180</td>
+<td style="text-align:left">79</td>
+<td style="text-align:left">0.0%</td>
+</tr>
+</tbody></table></div>
+<h3 id="40-largest-single-tool-results-main-agent">40 largest single tool results (main agent)</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">#</th>
+<th style="text-align:left">arrived after call</th>
+<th style="text-align:left">calls after</th>
+<th style="text-align:left">tool</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">char-turns</th>
+<th style="text-align:left">label</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">1</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">100</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">59,538</td>
+<td style="text-align:left">5,953,800</td>
+<td style="text-align:left"><code>prompts/cti-run.md</code></td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">97</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">53,789</td>
+<td style="text-align:left">5,217,533</td>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/prior_coverage_brief.md</code></td>
+</tr>
+<tr>
+<td style="text-align:left">3</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">99</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">45,260</td>
+<td style="text-align:left">4,480,740</td>
+<td style="text-align:left"><code>prompts/cti-run.md [off=393 lim=230]</code></td>
+</tr>
+<tr>
+<td style="text-align:left">4</td>
+<td style="text-align:left">25</td>
+<td style="text-align:left">76</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">32,841</td>
+<td style="text-align:left">2,495,916</td>
+<td style="text-align:left"><code>entries/2026-10-02/zammad-cve-2026-102489-102490-exploited-divd-breach.md [off=None lim=330]</code></td>
+</tr>
+<tr>
+<td style="text-align:left">5</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">98</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">25,549</td>
+<td style="text-align:left">2,503,802</td>
+<td style="text-align:left"><code>prompts/cti-run.md [off=623 lim=240]</code></td>
+</tr>
+<tr>
+<td style="text-align:left">6</td>
+<td style="text-align:left">15</td>
+<td style="text-align:left">86</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">24,164</td>
+<td style="text-align:left">2,078,104</td>
+<td style="text-align:left"><code>python3 - &lt;&lt;&#39;EOF&#39; import yaml,json d=yaml.safe_load(open(&#39;work/2026-12-02T1611Z-intel/findings.S1.ya</code></td>
+</tr>
+<tr>
+<td style="text-align:left">7</td>
+<td style="text-align:left">16</td>
+<td style="text-align:left">85</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">23,445</td>
+<td style="text-align:left">1,992,825</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel python3 tools/run_record.py subagent &quot;$R&quot; S1 --model-line &quot;**Model:** Sonne</code></td>
+</tr>
+<tr>
+<td style="text-align:left">8</td>
+<td style="text-align:left">18</td>
+<td style="text-align:left">83</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">22,942</td>
+<td style="text-align:left">1,904,186</td>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/dedup.txt</code></td>
+</tr>
+<tr>
+<td style="text-align:left">9</td>
+<td style="text-align:left">20</td>
+<td style="text-align:left">81</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">16,265</td>
+<td style="text-align:left">1,317,465</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; python3 tools/fetch_source.py --run &quot;$R&quot; --max-chars 16000 extract https</code></td>
+</tr>
+<tr>
+<td style="text-align:left">10</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">95</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">15,824</td>
+<td style="text-align:left">1,503,280</td>
+<td style="text-align:left"><code>RUN_ID=2026-12-02T1611Z-intel &amp;&amp; ls work/$RUN_ID; echo ---; head -40 work/$RUN_ID/slice.S1.md; echo </code></td>
+</tr>
+<tr>
+<td style="text-align:left">11</td>
+<td style="text-align:left">21</td>
+<td style="text-align:left">80</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">15,500</td>
+<td style="text-align:left">1,240,000</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; F=work/$R/quote-bodies/95ec67011d9ef705.extract.txt &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39;</code></td>
+</tr>
+<tr>
+<td style="text-align:left">12</td>
+<td style="text-align:left">28</td>
+<td style="text-align:left">73</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">13,159</td>
+<td style="text-align:left">960,607</td>
+<td style="text-align:left"><code>python3 tools/entry_record.py outline 2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-over</code></td>
+</tr>
+<tr>
+<td style="text-align:left">13</td>
+<td style="text-align:left">23</td>
+<td style="text-align:left">78</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">10,403</td>
+<td style="text-align:left">811,434</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39; import re,subprocess,glob,os R=&#39;2026-12-02T1611Z-intel</code></td>
+</tr>
+<tr>
+<td style="text-align:left">14</td>
+<td style="text-align:left">72</td>
+<td style="text-align:left">29</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">10,215</td>
+<td style="text-align:left">296,235</td>
+<td style="text-align:left"><code>cat work/2026-12-02T1611Z-intel/verification.iter1.findings.yaml</code></td>
+</tr>
+<tr>
+<td style="text-align:left">15</td>
+<td style="text-align:left">8</td>
+<td style="text-align:left">93</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">9,529</td>
+<td style="text-align:left">886,197</td>
+<td style="text-align:left"><code>python3 - &lt;&lt;&#39;EOF&#39; import re t=open(&#39;runs/2026-12-02/2026-12-02T1507Z-intel.md&#39;).read() fm,body=t.spl</code></td>
+</tr>
+<tr>
+<td style="text-align:left">16</td>
+<td style="text-align:left">22</td>
+<td style="text-align:left">79</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">8,424</td>
+<td style="text-align:left">665,496</td>
+<td style="text-align:left"><code>cat entries/2026-12-02/accenture-apex-labs-an-intrusion-at-a-us-financial.md; python3 tools/entry_re</code></td>
+</tr>
+<tr>
+<td style="text-align:left">17</td>
+<td style="text-align:left">61</td>
+<td style="text-align:left">40</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">8,032</td>
+<td style="text-align:left">321,280</td>
+<td style="text-align:left">`R=2026-12-02T1611Z-intel &amp;&amp; python3 tools/run_record.py restamp &quot;$R&quot; 2&gt;&amp;1 \</td>
+<td style="text-align:left">tail -2; python3 tools/`</td>
+</tr>
+<tr>
+<td style="text-align:left">18</td>
+<td style="text-align:left">55</td>
+<td style="text-align:left">46</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">7,961</td>
+<td style="text-align:left">366,206</td>
+<td style="text-align:left"><code>python3 - &lt;&lt;&#39;EOF&#39; import yaml,json for s in (&#39;S1&#39;,&#39;S2&#39;,&#39;S3&#39;,&#39;S4&#39;):     d=yaml.safe_load(open(f&#39;work/</code></td>
+</tr>
+<tr>
+<td style="text-align:left">19</td>
+<td style="text-align:left">20</td>
+<td style="text-align:left">81</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">7,434</td>
+<td style="text-align:left">602,154</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; for u in https://zammad.com/en/product/releases/7-3-1 https://github.com</code></td>
+</tr>
+<tr>
+<td style="text-align:left">20</td>
+<td style="text-align:left">92</td>
+<td style="text-align:left">9</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">7,334</td>
+<td style="text-align:left">66,006</td>
+<td style="text-align:left"><code>retros/2026-12-02/2026-12-02T1611Z-intel.md</code></td>
+</tr>
+<tr>
+<td style="text-align:left">21</td>
+<td style="text-align:left">27</td>
+<td style="text-align:left">74</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">5,974</td>
+<td style="text-align:left">442,076</td>
+<td style="text-align:left"><code>sed -n 5240,5290p tools/check_run.py; sed -n 5330,5346p tools/check_run.py; sed -n 5005,5025p tools/</code></td>
+</tr>
+<tr>
+<td style="text-align:left">22</td>
+<td style="text-align:left">85</td>
+<td style="text-align:left">16</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">5,766</td>
+<td style="text-align:left">92,256</td>
+<td style="text-align:left">`R=2026-12-02T1611Z-intel &amp;&amp; ls work/$R \</td>
+<td style="text-align:left">grep &quot;verification.iter2&quot;; cat work/$R/verification.iter2.`</td>
+</tr>
+<tr>
+<td style="text-align:left">23</td>
+<td style="text-align:left">5</td>
+<td style="text-align:left">96</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">5,587</td>
+<td style="text-align:left">536,352</td>
+<td style="text-align:left"><code>site/taxonomy.yaml</code></td>
+</tr>
+<tr>
+<td style="text-align:left">24</td>
+<td style="text-align:left">47</td>
+<td style="text-align:left">54</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">4,374</td>
+<td style="text-align:left">236,196</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; python3 tools/entry_record.py outline 2026-12-02/sophos-ctu-an-exposed-a</code></td>
+</tr>
+<tr>
+<td style="text-align:left">25</td>
+<td style="text-align:left">30</td>
+<td style="text-align:left">71</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">4,334</td>
+<td style="text-align:left">307,714</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; F=$(python3 tools/fetch_source.py --run $R cached https://access.redhat.</code></td>
+</tr>
+<tr>
+<td style="text-align:left">26</td>
+<td style="text-align:left">29</td>
+<td style="text-align:left">72</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">4,255</td>
+<td style="text-align:left">306,360</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39; import subprocess,re,json R=&#39;2026-12-02T1611Z-intel&#39; d</code></td>
+</tr>
+<tr>
+<td style="text-align:left">27</td>
+<td style="text-align:left">43</td>
+<td style="text-align:left">58</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">3,749</td>
+<td style="text-align:left">217,442</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; E=2026-10-02/zammad-cve-2026-102489-102490-exploited-divd-breach &amp;&amp; pyth</code></td>
+</tr>
+<tr>
+<td style="text-align:left">28</td>
+<td style="text-align:left">56</td>
+<td style="text-align:left">45</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">3,653</td>
+<td style="text-align:left">164,385</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; python3 tools/source_health.py --only zammad-github-advisories,vates-sec</code></td>
+</tr>
+<tr>
+<td style="text-align:left">29</td>
+<td style="text-align:left">24</td>
+<td style="text-align:left">77</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">3,348</td>
+<td style="text-align:left">257,796</td>
+<td style="text-align:left"><code>python3 tools/entry_record.py outline 2026-10-02/zammad-cve-2026-102489-102490-exploited-divd-breach</code></td>
+</tr>
+<tr>
+<td style="text-align:left">30</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">94</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">2,981</td>
+<td style="text-align:left">280,214</td>
+<td style="text-align:left">`cat work/2026-12-02T1507Z-intel/spawn.S1.md 2&gt;/dev/null \</td>
+<td style="text-align:left">head -60; ls work/2026-12-02T1507Z-intel `</td>
+</tr>
+<tr>
+<td style="text-align:left">31</td>
+<td style="text-align:left">63</td>
+<td style="text-align:left">38</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">2,941</td>
+<td style="text-align:left">111,758</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; S=&lt;harness temp&gt;</code></td>
+</tr>
+<tr>
+<td style="text-align:left">32</td>
+<td style="text-align:left">51</td>
+<td style="text-align:left">50</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">2,764</td>
+<td style="text-align:left">138,200</td>
+<td style="text-align:left"><code>python3 - &lt;&lt;&#39;EOF&#39; import json d=json.load(open(&#39;sources/sources.json&#39;)) srcs=d[&#39;sources&#39;] if isinsta</code></td>
+</tr>
+<tr>
+<td style="text-align:left">33</td>
+<td style="text-align:left">31</td>
+<td style="text-align:left">70</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">2,514</td>
+<td style="text-align:left">175,980</td>
+<td style="text-align:left">`R=2026-12-02T1611Z-intel &amp;&amp; python3 tools/fetch_source.py --run $R --max-chars 0 cisa-kev 2&gt;&amp;1 \</td>
+<td style="text-align:left">gr`</td>
+</tr>
+<tr>
+<td style="text-align:left">34</td>
+<td style="text-align:left">57</td>
+<td style="text-align:left">44</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">2,452</td>
+<td style="text-align:left">107,888</td>
+<td style="text-align:left"><code>for f in entries/2026-10-02/zammad-cve-2026-102489-102490-exploited-divd-breach.md entries/2026-11-2</code></td>
+</tr>
+<tr>
+<td style="text-align:left">35</td>
+<td style="text-align:left">52</td>
+<td style="text-align:left">49</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">2,326</td>
+<td style="text-align:left">113,974</td>
+<td style="text-align:left"><code>python3 - &lt;&lt;&#39;EOF&#39; import json d=json.load(open(&#39;sources/sources.json&#39;)) srcs=d[&#39;sources&#39;] if isinsta</code></td>
+</tr>
+<tr>
+<td style="text-align:left">36</td>
+<td style="text-align:left">37</td>
+<td style="text-align:left">64</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">2,248</td>
+<td style="text-align:left">143,872</td>
+<td style="text-align:left"><code>sed -n 5296,5330p tools/check_run.py</code></td>
+</tr>
+<tr>
+<td style="text-align:left">37</td>
+<td style="text-align:left">19</td>
+<td style="text-align:left">82</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">1,904</td>
+<td style="text-align:left">156,128</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39; import json R=&#39;2026-12-02T1611Z-intel&#39; t={&quot;run_id&quot;:R,&quot;</code></td>
+</tr>
+<tr>
+<td style="text-align:left">38</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">95</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">1,730</td>
+<td style="text-align:left">164,350</td>
+<td style="text-align:left">`grep -n &#39;^## &#39; prompts/entry-template.md \</td>
+<td style="text-align:left">head -30; echo ---; sed -n 1,70p runs/2026-12-02/2026-12`</td>
+</tr>
+<tr>
+<td style="text-align:left">39</td>
+<td style="text-align:left">73</td>
+<td style="text-align:left">28</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">1,707</td>
+<td style="text-align:left">47,796</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; F=$(python3 tools/fetch_source.py --run $R cached https://access.redhat.</code></td>
+</tr>
+<tr>
+<td style="text-align:left">40</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">98</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">1,535</td>
+<td style="text-align:left">150,430</td>
+<td style="text-align:left"><code>RUN_ID=2026-12-02T1611Z-intel &amp;&amp; STARTED=$(cat work/$RUN_ID/main.started_at) &amp;&amp; python3 tools/build_</code></td>
+</tr>
+</tbody></table></div>
+<h3 id="assistant-side-and-injected-content-in-the-main-context">Assistant-side and injected content in the main context</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">item</th>
+<th style="text-align:left">n</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">est. token-reads</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">assistant: text</td>
+<td style="text-align:left">11</td>
+<td style="text-align:left">2,645</td>
+<td style="text-align:left">27,063</td>
+</tr>
+<tr>
+<td style="text-align:left">assistant: tool_use input (Agent)</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">1,383</td>
+<td style="text-align:left">41,468</td>
+</tr>
+<tr>
+<td style="text-align:left">assistant: tool_use input (Bash)</td>
+<td style="text-align:left">90</td>
+<td style="text-align:left">119,044</td>
+<td style="text-align:left">2,291,323</td>
+</tr>
+<tr>
+<td style="text-align:left">assistant: tool_use input (Edit)</td>
+<td style="text-align:left">21</td>
+<td style="text-align:left">19,415</td>
+<td style="text-align:left">539,718</td>
+</tr>
+<tr>
+<td style="text-align:left">assistant: tool_use input (Read)</td>
+<td style="text-align:left">10</td>
+<td style="text-align:left">855</td>
+<td style="text-align:left">29,117</td>
+</tr>
+<tr>
+<td style="text-align:left">assistant: tool_use input (Write)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">9,499</td>
+<td style="text-align:left">227,438</td>
+</tr>
+<tr>
+<td style="text-align:left">user: first prompt</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">39</td>
+<td style="text-align:left">1,735</td>
+</tr>
+<tr>
+<td style="text-align:left">user: sub-agent hand-back (agent-message)</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">27,213</td>
+<td style="text-align:left">997,220</td>
+</tr>
+<tr>
+<td style="text-align:left">user: task-notification</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">5,053</td>
+<td style="text-align:left">146,727</td>
+</tr>
+</tbody></table></div>
+<h2 id="5-sub-agents-tool-results">5. Sub-agents: tool results</h2>
+<h3 id="s1-cti-research-120-calls">S1 (cti-research, 120 calls)</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">class</th>
+<th style="text-align:left">results</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">char-turns</th>
+<th style="text-align:left">est. token-reads</th>
+<th style="text-align:left">share of agent sum context</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py extract</td>
+<td style="text-align:left">20</td>
+<td style="text-align:left">70,486</td>
+<td style="text-align:left">5,591,557</td>
+<td style="text-align:left">2,423,580</td>
+<td style="text-align:left">9.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/*/prior_coverage_brief.research.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">39,883</td>
+<td style="text-align:left">4,706,194</td>
+<td style="text-align:left">2,073,213</td>
+<td style="text-align:left">8.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/<em>/slice.S</em>.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">26,171</td>
+<td style="text-align:left">3,088,178</td>
+<td style="text-align:left">1,360,431</td>
+<td style="text-align:left">5.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py url</td>
+<td style="text-align:left">8</td>
+<td style="text-align:left">29,477</td>
+<td style="text-align:left">2,555,799</td>
+<td style="text-align:left">1,125,903</td>
+<td style="text-align:left">4.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/coverage_lookup.py check</td>
+<td style="text-align:left">14</td>
+<td style="text-align:left">36,165</td>
+<td style="text-align:left">2,406,060</td>
+<td style="text-align:left">1,058,816</td>
+<td style="text-align:left">4.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/claim.py</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">19,671</td>
+<td style="text-align:left">1,665,850</td>
+<td style="text-align:left">733,107</td>
+<td style="text-align:left">3.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py cached</td>
+<td style="text-align:left">9</td>
+<td style="text-align:left">18,756</td>
+<td style="text-align:left">1,550,651</td>
+<td style="text-align:left">676,688</td>
+<td style="text-align:left">2.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py bsi-csaf</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">14,808</td>
+<td style="text-align:left">1,537,178</td>
+<td style="text-align:left">677,171</td>
+<td style="text-align:left">2.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py ncsc-csh</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">13,009</td>
+<td style="text-align:left">1,519,407</td>
+<td style="text-align:left">654,210</td>
+<td style="text-align:left">2.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">WebSearch</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">19,104</td>
+<td style="text-align:left">1,099,342</td>
+<td style="text-align:left">469,819</td>
+<td style="text-align:left">1.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py cisa-kev</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">9,553</td>
+<td style="text-align:left">1,042,129</td>
+<td style="text-align:left">446,478</td>
+<td style="text-align:left">1.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py enisa-euvd</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">9,304</td>
+<td style="text-align:left">971,268</td>
+<td style="text-align:left">427,871</td>
+<td style="text-align:left">1.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py news-search</td>
+<td style="text-align:left">11</td>
+<td style="text-align:left">14,360</td>
+<td style="text-align:left">862,371</td>
+<td style="text-align:left">379,483</td>
+<td style="text-align:left">1.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: python inline: probe.json query</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">8,164</td>
+<td style="text-align:left">850,734</td>
+<td style="text-align:left">374,773</td>
+<td style="text-align:left">1.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py feed</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">12,629</td>
+<td style="text-align:left">718,291</td>
+<td style="text-align:left">316,428</td>
+<td style="text-align:left">1.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py cert-eu</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">7,234</td>
+<td style="text-align:left">629,358</td>
+<td style="text-align:left">277,250</td>
+<td style="text-align:left">1.1%</td>
+</tr>
+</tbody></table></div>
+<p>Largest results by weighted cost:</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">arrived after call</th>
+<th style="text-align:left">calls after</th>
+<th style="text-align:left">tool</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">char-turns</th>
+<th style="text-align:left">label</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">118</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">39,883</td>
+<td style="text-align:left">4,706,194</td>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/prior_coverage_brief.research.md</code></td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">118</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">26,171</td>
+<td style="text-align:left">3,088,178</td>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/slice.S1.md</code></td>
+</tr>
+<tr>
+<td style="text-align:left">6</td>
+<td style="text-align:left">114</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">14,597</td>
+<td style="text-align:left">1,664,058</td>
+<td style="text-align:left"><code>python3 tools/fetch_source.py --run 2026-12-02T1611Z-intel --max-chars 0 url --direct &#39;https://euvds</code></td>
+</tr>
+<tr>
+<td style="text-align:left">16</td>
+<td style="text-align:left">104</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">11,954</td>
+<td style="text-align:left">1,243,216</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel; for w in 4932 4934 4933 4916 4919 4925 4920 4926; do echo &quot;=== WID-SEC-202</code></td>
+</tr>
+<tr>
+<td style="text-align:left">3</td>
+<td style="text-align:left">117</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">10,363</td>
+<td style="text-align:left">1,212,471</td>
+<td style="text-align:left">`cat work/2026-12-02T1611Z-intel/kev-window.txt \</td>
+<td style="text-align:left">head -40; python3 tools/fetch_source.py --run 2026`</td>
+</tr>
+<tr>
+<td style="text-align:left">3</td>
+<td style="text-align:left">117</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">8,636</td>
+<td style="text-align:left">1,010,412</td>
+<td style="text-align:left">`python3 tools/fetch_source.py --run 2026-12-02T1611Z-intel --max-chars 4000 cisa-kev 2&gt;&amp;1 \</td>
+<td style="text-align:left">head -8`</td>
+</tr>
+<tr>
+<td style="text-align:left">18</td>
+<td style="text-align:left">102</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">9,238</td>
+<td style="text-align:left">942,276</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel; python3 tools/claim.py $R S1 &quot;saltproject.io advisory-3006-31-3007-18-3008</code></td>
+</tr>
+<tr>
+<td style="text-align:left">22</td>
+<td style="text-align:left">98</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">7,452</td>
+<td style="text-align:left">730,296</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel; for g in GHSA-825g-fp4p-9rf5 GHSA-58gc-x37j-xv3x GHSA-c35r-vv88-685j GHSA-</code></td>
+</tr>
+<tr>
+<td style="text-align:left">11</td>
+<td style="text-align:left">109</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">6,470</td>
+<td style="text-align:left">705,230</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel; for u in CERTFR-2026-AVI-1650 CERTFR-2026-AVI-1649 CERTFR-2026-AVI-1651 CE</code></td>
+</tr>
+<tr>
+<td style="text-align:left">13</td>
+<td style="text-align:left">107</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">6,090</td>
+<td style="text-align:left">651,630</td>
+<td style="text-align:left"><code>python3 - &lt;&lt;&#39;EOF&#39; import json d=json.load(open(&#39;work/2026-12-02T1611Z-intel/probe.json&#39;)) print(type</code></td>
+</tr>
+</tbody></table></div>
+<h3 id="s2-cti-research-76-calls">S2 (cti-research, 76 calls)</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">class</th>
+<th style="text-align:left">results</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">char-turns</th>
+<th style="text-align:left">est. token-reads</th>
+<th style="text-align:left">share of agent sum context</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py extract</td>
+<td style="text-align:left">20</td>
+<td style="text-align:left">67,118</td>
+<td style="text-align:left">3,183,711</td>
+<td style="text-align:left">1,396,828</td>
+<td style="text-align:left">10.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/*/prior_coverage_brief.research.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">39,883</td>
+<td style="text-align:left">2,951,342</td>
+<td style="text-align:left">1,300,151</td>
+<td style="text-align:left">9.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/<em>/slice.S</em>.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">39,199</td>
+<td style="text-align:left">2,900,726</td>
+<td style="text-align:left">1,277,853</td>
+<td style="text-align:left">9.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py url</td>
+<td style="text-align:left">9</td>
+<td style="text-align:left">32,396</td>
+<td style="text-align:left">1,453,918</td>
+<td style="text-align:left">640,493</td>
+<td style="text-align:left">4.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py feed</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">17,861</td>
+<td style="text-align:left">1,261,306</td>
+<td style="text-align:left">555,641</td>
+<td style="text-align:left">4.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/coverage_lookup.py check</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">21,327</td>
+<td style="text-align:left">1,119,863</td>
+<td style="text-align:left">493,332</td>
+<td style="text-align:left">3.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: grep prompts/cti-run.md</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">11,234</td>
+<td style="text-align:left">809,660</td>
+<td style="text-align:left">310,268</td>
+<td style="text-align:left">2.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py cached</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">11,243</td>
+<td style="text-align:left">636,685</td>
+<td style="text-align:left">280,478</td>
+<td style="text-align:left">2.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">WebSearch</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">28,584</td>
+<td style="text-align:left">616,050</td>
+<td style="text-align:left">269,528</td>
+<td style="text-align:left">2.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: background-task output file (/tmp/.../tasks/*.output)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">9,237</td>
+<td style="text-align:left">498,798</td>
+<td style="text-align:left">219,735</td>
+<td style="text-align:left">1.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py news-search</td>
+<td style="text-align:left">9</td>
+<td style="text-align:left">11,985</td>
+<td style="text-align:left">477,051</td>
+<td style="text-align:left">210,155</td>
+<td style="text-align:left">1.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">WebFetch</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">12,708</td>
+<td style="text-align:left">456,290</td>
+<td style="text-align:left">201,009</td>
+<td style="text-align:left">1.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: python inline: probe.json query</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">11,241</td>
+<td style="text-align:left">438,883</td>
+<td style="text-align:left">193,341</td>
+<td style="text-align:left">1.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: grep work/<em>/findings.</em>.yaml</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">4,053</td>
+<td style="text-align:left">186,438</td>
+<td style="text-align:left">82,131</td>
+<td style="text-align:left">0.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/findings.</em>.yaml</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">8,068</td>
+<td style="text-align:left">177,496</td>
+<td style="text-align:left">77,121</td>
+<td style="text-align:left">0.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/<em>/spawn.</em></td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">2,144</td>
+<td style="text-align:left">160,800</td>
+<td style="text-align:left">70,837</td>
+<td style="text-align:left">0.5%</td>
+</tr>
+</tbody></table></div>
+<p>Largest results by weighted cost:</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">arrived after call</th>
+<th style="text-align:left">calls after</th>
+<th style="text-align:left">tool</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">char-turns</th>
+<th style="text-align:left">label</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">74</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">39,883</td>
+<td style="text-align:left">2,951,342</td>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/prior_coverage_brief.research.md</code></td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">74</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">39,199</td>
+<td style="text-align:left">2,900,726</td>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/slice.S2.md</code></td>
+</tr>
+<tr>
+<td style="text-align:left">5</td>
+<td style="text-align:left">71</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">17,686</td>
+<td style="text-align:left">1,255,706</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel; python3 tools/fetch_source.py --run $R --max-chars 3000 feed https://www.c</code></td>
+</tr>
+<tr>
+<td style="text-align:left">4</td>
+<td style="text-align:left">72</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">10,422</td>
+<td style="text-align:left">750,384</td>
+<td style="text-align:left">`grep -n -i &quot;standing policy watch&quot; prompts/cti-run.md; sed -n 339,400p prompts/cti-run.md \</td>
+<td style="text-align:left">cut -c1`</td>
+</tr>
+<tr>
+<td style="text-align:left">6</td>
+<td style="text-align:left">70</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">9,017</td>
+<td style="text-align:left">631,190</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel; python3 tools/coverage_lookup.py check $R https://www.bacs.admin.ch/de/26w</code></td>
+</tr>
+<tr>
+<td style="text-align:left">22</td>
+<td style="text-align:left">54</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">9,237</td>
+<td style="text-align:left">498,798</td>
+<td style="text-align:left"><code>&lt;harness temp&gt;</code></td>
+</tr>
+<tr>
+<td style="text-align:left">8</td>
+<td style="text-align:left">68</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">7,181</td>
+<td style="text-align:left">488,308</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel; python3 tools/fetch_source.py --run $R --max-chars 7000 extract &quot;https://w</code></td>
+</tr>
+<tr>
+<td style="text-align:left">13</td>
+<td style="text-align:left">63</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">7,591</td>
+<td style="text-align:left">478,233</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel; F=$(python3 tools/fetch_source.py --run $R cached https://www.bacs.admin.c</code></td>
+</tr>
+<tr>
+<td style="text-align:left">37</td>
+<td style="text-align:left">39</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">10,757</td>
+<td style="text-align:left">419,523</td>
+<td style="text-align:left"><code>python3 - &lt;&lt;&#39;EOF&#39; import json p=json.load(open(&#39;work/2026-12-02T1611Z-intel/probe.json&#39;)) for k in (</code></td>
+</tr>
+<tr>
+<td style="text-align:left">9</td>
+<td style="text-align:left">67</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">6,169</td>
+<td style="text-align:left">413,323</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel; python3 tools/fetch_source.py --run $R --max-chars 9000 extract https://ww</code></td>
+</tr>
+</tbody></table></div>
+<h3 id="s3-cti-research-63-calls">S3 (cti-research, 63 calls)</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">class</th>
+<th style="text-align:left">results</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">char-turns</th>
+<th style="text-align:left">est. token-reads</th>
+<th style="text-align:left">share of agent sum context</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py extract</td>
+<td style="text-align:left">25</td>
+<td style="text-align:left">136,943</td>
+<td style="text-align:left">5,688,543</td>
+<td style="text-align:left">2,273,663</td>
+<td style="text-align:left">21.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/*/prior_coverage_brief.research.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">39,883</td>
+<td style="text-align:left">2,432,863</td>
+<td style="text-align:left">1,071,746</td>
+<td style="text-align:left">10.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/<em>/slice.S</em>.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">28,242</td>
+<td style="text-align:left">1,722,762</td>
+<td style="text-align:left">758,926</td>
+<td style="text-align:left">7.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/coverage_lookup.py check</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">45,495</td>
+<td style="text-align:left">1,579,204</td>
+<td style="text-align:left">652,148</td>
+<td style="text-align:left">6.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: python inline: cached page-body slice</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">22,400</td>
+<td style="text-align:left">818,212</td>
+<td style="text-align:left">303,810</td>
+<td style="text-align:left">2.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: python inline: probe.json query</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">12,061</td>
+<td style="text-align:left">711,688</td>
+<td style="text-align:left">301,919</td>
+<td style="text-align:left">2.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py cached</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">15,492</td>
+<td style="text-align:left">680,361</td>
+<td style="text-align:left">271,630</td>
+<td style="text-align:left">2.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">WebFetch</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">17,358</td>
+<td style="text-align:left">624,888</td>
+<td style="text-align:left">270,710</td>
+<td style="text-align:left">2.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">WebSearch</td>
+<td style="text-align:left">5</td>
+<td style="text-align:left">17,557</td>
+<td style="text-align:left">527,372</td>
+<td style="text-align:left">226,149</td>
+<td style="text-align:left">2.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py url</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">10,299</td>
+<td style="text-align:left">364,934</td>
+<td style="text-align:left">160,764</td>
+<td style="text-align:left">1.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/claim.py</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">7,588</td>
+<td style="text-align:left">361,532</td>
+<td style="text-align:left">155,395</td>
+<td style="text-align:left">1.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: grep: entries/**</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">7,922</td>
+<td style="text-align:left">221,373</td>
+<td style="text-align:left">85,670</td>
+<td style="text-align:left">0.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: python inline: other</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">4,927</td>
+<td style="text-align:left">204,894</td>
+<td style="text-align:left">84,960</td>
+<td style="text-align:left">0.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: cat/sed/head/tail: (other/scratch)</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">2,556</td>
+<td style="text-align:left">106,856</td>
+<td style="text-align:left">47,073</td>
+<td style="text-align:left">0.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/<em>/spawn.</em></td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">1,628</td>
+<td style="text-align:left">100,936</td>
+<td style="text-align:left">44,465</td>
+<td style="text-align:left">0.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/coverage_lookup.py entity</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">4,441</td>
+<td style="text-align:left">67,318</td>
+<td style="text-align:left">29,656</td>
+<td style="text-align:left">0.3%</td>
+</tr>
+</tbody></table></div>
+<p>Largest results by weighted cost:</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">arrived after call</th>
+<th style="text-align:left">calls after</th>
+<th style="text-align:left">tool</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">char-turns</th>
+<th style="text-align:left">label</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">61</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">39,883</td>
+<td style="text-align:left">2,432,863</td>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/prior_coverage_brief.research.md</code></td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">61</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">28,242</td>
+<td style="text-align:left">1,722,762</td>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/slice.S3.md</code></td>
+</tr>
+<tr>
+<td style="text-align:left">4</td>
+<td style="text-align:left">59</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">11,972</td>
+<td style="text-align:left">706,348</td>
+<td style="text-align:left"><code>python3 - &lt;&lt;&#39;EOF&#39; import json p=json.load(open(&#39;work/2026-12-02T1611Z-intel/probe.json&#39;)) pr=p[&#39;prob</code></td>
+</tr>
+<tr>
+<td style="text-align:left">10</td>
+<td style="text-align:left">53</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">12,490</td>
+<td style="text-align:left">661,970</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; python3 tools/fetch_source.py --run $R --max-chars 16000 extract https:/</code></td>
+</tr>
+<tr>
+<td style="text-align:left">13</td>
+<td style="text-align:left">50</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">11,249</td>
+<td style="text-align:left">562,450</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; python3 tools/fetch_source.py --run $R --max-chars 14000 extract https:/</code></td>
+</tr>
+<tr>
+<td style="text-align:left">11</td>
+<td style="text-align:left">52</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">10,456</td>
+<td style="text-align:left">543,712</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; f=$(python3 tools/fetch_source.py --run $R cached https://www.island.io/</code></td>
+</tr>
+<tr>
+<td style="text-align:left">13</td>
+<td style="text-align:left">50</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">10,183</td>
+<td style="text-align:left">509,150</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; python3 tools/fetch_source.py --run $R --max-chars 10000 extract https:/</code></td>
+</tr>
+<tr>
+<td style="text-align:left">28</td>
+<td style="text-align:left">35</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">14,509</td>
+<td style="text-align:left">507,815</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; python3 tools/coverage_lookup.py check $R &quot;Sophos ARTEX&quot; https://www.sop</code></td>
+</tr>
+<tr>
+<td style="text-align:left">14</td>
+<td style="text-align:left">49</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">9,759</td>
+<td style="text-align:left">478,191</td>
+<td style="text-align:left"><code>R=2026-12-02T1611Z-intel &amp;&amp; python3 tools/coverage_lookup.py check $R &quot;Zero Energy&quot; &quot;AISI&quot; &quot;GPT-6 As</code></td>
+</tr>
+<tr>
+<td style="text-align:left">29</td>
+<td style="text-align:left">34</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">14,000</td>
+<td style="text-align:left">476,000</td>
+<td style="text-align:left"><code>python3 - &lt;&lt;&#39;EOF&#39; t=open(&#39;/home/user/ctipilot/work/2026-12-02T1611Z-intel/quote-bodies/95ec67011d9ef</code></td>
+</tr>
+</tbody></table></div>
+<h3 id="s4-cti-research-69-calls">S4 (cti-research, 69 calls)</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">class</th>
+<th style="text-align:left">results</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">char-turns</th>
+<th style="text-align:left">est. token-reads</th>
+<th style="text-align:left">share of agent sum context</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py extract</td>
+<td style="text-align:left">27</td>
+<td style="text-align:left">77,353</td>
+<td style="text-align:left">2,835,265</td>
+<td style="text-align:left">1,228,621</td>
+<td style="text-align:left">11.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/*/prior_coverage_brief.research.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">39,883</td>
+<td style="text-align:left">2,672,161</td>
+<td style="text-align:left">1,177,163</td>
+<td style="text-align:left">11.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py news-search</td>
+<td style="text-align:left">20</td>
+<td style="text-align:left">38,283</td>
+<td style="text-align:left">1,495,505</td>
+<td style="text-align:left">658,813</td>
+<td style="text-align:left">6.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">WebSearch</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">28,901</td>
+<td style="text-align:left">1,389,662</td>
+<td style="text-align:left">609,257</td>
+<td style="text-align:left">5.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: python inline: sources.json query</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">24,025</td>
+<td style="text-align:left">1,321,375</td>
+<td style="text-align:left">572,377</td>
+<td style="text-align:left">5.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/coverage_lookup.py check</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">27,112</td>
+<td style="text-align:left">1,195,514</td>
+<td style="text-align:left">515,428</td>
+<td style="text-align:left">4.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/<em>/slice.S</em>.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">15,787</td>
+<td style="text-align:left">1,057,729</td>
+<td style="text-align:left">465,960</td>
+<td style="text-align:left">4.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py url</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">16,639</td>
+<td style="text-align:left">915,217</td>
+<td style="text-align:left">403,179</td>
+<td style="text-align:left">3.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py cached</td>
+<td style="text-align:left">5</td>
+<td style="text-align:left">15,234</td>
+<td style="text-align:left">438,225</td>
+<td style="text-align:left">193,051</td>
+<td style="text-align:left">1.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py feed</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">6,254</td>
+<td style="text-align:left">237,270</td>
+<td style="text-align:left">104,524</td>
+<td style="text-align:left">1.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: grep (other)</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">4,076</td>
+<td style="text-align:left">152,396</td>
+<td style="text-align:left">67,135</td>
+<td style="text-align:left">0.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/<em>/spawn.</em></td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">2,211</td>
+<td style="text-align:left">150,348</td>
+<td style="text-align:left">66,233</td>
+<td style="text-align:left">0.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: background-task output file (/tmp/.../tasks/*.output)</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">5,384</td>
+<td style="text-align:left">140,278</td>
+<td style="text-align:left">61,796</td>
+<td style="text-align:left">0.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: grep work/<em>/findings.</em>.yaml</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">3,437</td>
+<td style="text-align:left">65,804</td>
+<td style="text-align:left">28,989</td>
+<td style="text-align:left">0.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py news-resolve</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">1,597</td>
+<td style="text-align:left">63,939</td>
+<td style="text-align:left">28,167</td>
+<td style="text-align:left">0.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py ico-uk</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">1,156</td>
+<td style="text-align:left">58,956</td>
+<td style="text-align:left">25,972</td>
+<td style="text-align:left">0.2%</td>
+</tr>
+</tbody></table></div>
+<p>Largest results by weighted cost:</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">arrived after call</th>
+<th style="text-align:left">calls after</th>
+<th style="text-align:left">tool</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">char-turns</th>
+<th style="text-align:left">label</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">67</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">39,883</td>
+<td style="text-align:left">2,672,161</td>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/prior_coverage_brief.research.md</code></td>
+</tr>
+<tr>
+<td style="text-align:left">14</td>
+<td style="text-align:left">55</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">24,025</td>
+<td style="text-align:left">1,321,375</td>
+<td style="text-align:left"><code>python3 - &lt;&lt;&#39;EOF&#39; import json d=json.load(open(&#39;sources/sources.json&#39;)) src=d[&#39;sources&#39;] if isinstan</code></td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">67</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">15,787</td>
+<td style="text-align:left">1,057,729</td>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/slice.S4.md</code></td>
+</tr>
+<tr>
+<td style="text-align:left">11</td>
+<td style="text-align:left">58</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">8,353</td>
+<td style="text-align:left">484,474</td>
+<td style="text-align:left"><code>python3 tools/coverage_lookup.py check 2026-12-02T1611Z-intel &quot;Accenture&quot; &quot;INC Ransom&quot; https://www.c</code></td>
+</tr>
+<tr>
+<td style="text-align:left">5</td>
+<td style="text-align:left">64</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">6,727</td>
+<td style="text-align:left">430,528</td>
+<td style="text-align:left"><code>python3 tools/fetch_source.py --run 2026-12-02T1611Z-intel --max-chars 6000 url --direct https://api</code></td>
+</tr>
+<tr>
+<td style="text-align:left">31</td>
+<td style="text-align:left">38</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">10,719</td>
+<td style="text-align:left">407,322</td>
+<td style="text-align:left">`python3 tools/coverage_lookup.py check 2026-12-02T1611Z-intel &quot;BACS&quot; &quot;AI-Agent&quot; 2&gt;&amp;1 \</td>
+<td style="text-align:left">head -30; se`</td>
+</tr>
+<tr>
+<td style="text-align:left">10</td>
+<td style="text-align:left">59</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">5,256</td>
+<td style="text-align:left">310,104</td>
+<td style="text-align:left"><code>python3 tools/fetch_source.py --run 2026-12-02T1611Z-intel --max-chars 7000 extract https://www.blee</code></td>
+</tr>
+<tr>
+<td style="text-align:left">7</td>
+<td style="text-align:left">62</td>
+<td style="text-align:left">WebSearch</td>
+<td style="text-align:left">4,331</td>
+<td style="text-align:left">268,522</td>
+<td style="text-align:left"><code>AIM Consulting SA Davesco Soragno attacco informatico banche clienti dati rubati</code></td>
+</tr>
+<tr>
+<td style="text-align:left">5</td>
+<td style="text-align:left">64</td>
+<td style="text-align:left">WebSearch</td>
+<td style="text-align:left">3,937</td>
+<td style="text-align:left">251,968</td>
+<td style="text-align:left"><code>&quot;AIM Consulting&quot; Canobbio Aurora ransomware</code></td>
+</tr>
+<tr>
+<td style="text-align:left">20</td>
+<td style="text-align:left">49</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">4,794</td>
+<td style="text-align:left">234,906</td>
+<td style="text-align:left"><code>f=$(python3 tools/fetch_source.py --run 2026-12-02T1611Z-intel cached https://ico.org.uk/action-weve</code></td>
+</tr>
+</tbody></table></div>
+<h3 id="verify-iter1-cti-verification-63-calls">verify.iter1 (cti-verification, 63 calls)</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">class</th>
+<th style="text-align:left">results</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">char-turns</th>
+<th style="text-align:left">est. token-reads</th>
+<th style="text-align:left">share of agent sum context</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">Read: entries/**</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">77,397</td>
+<td style="text-align:left">4,485,044</td>
+<td style="text-align:left">1,975,790</td>
+<td style="text-align:left">16.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/<em>/scope.iter</em>.yaml</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">61,525</td>
+<td style="text-align:left">3,740,047</td>
+<td style="text-align:left">1,628,037</td>
+<td style="text-align:left">13.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/<em>/quote-bodies/</em> (cached page bodies)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">41,507</td>
+<td style="text-align:left">2,448,913</td>
+<td style="text-align:left">904,402</td>
+<td style="text-align:left">7.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: git diff</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">30,431</td>
+<td style="text-align:left">1,725,824</td>
+<td style="text-align:left">760,275</td>
+<td style="text-align:left">6.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/quote-bodies/</em> (cached page bodies)</td>
+<td style="text-align:left">8</td>
+<td style="text-align:left">39,666</td>
+<td style="text-align:left">1,643,981</td>
+<td style="text-align:left">724,221</td>
+<td style="text-align:left">6.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: python inline: cached page-body slice</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">21,131</td>
+<td style="text-align:left">991,628</td>
+<td style="text-align:left">436,841</td>
+<td style="text-align:left">3.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/*/dedup.txt</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">23,207</td>
+<td style="text-align:left">626,589</td>
+<td style="text-align:left">259,850</td>
+<td style="text-align:left">2.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: cat/sed/head/tail: (other/scratch)</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">10,816</td>
+<td style="text-align:left">402,456</td>
+<td style="text-align:left">177,293</td>
+<td style="text-align:left">1.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: grep (other)</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">9,640</td>
+<td style="text-align:left">337,061</td>
+<td style="text-align:left">145,779</td>
+<td style="text-align:left">1.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: runs/**</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">17,782</td>
+<td style="text-align:left">302,294</td>
+<td style="text-align:left">133,169</td>
+<td style="text-align:left">1.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py extract</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">13,547</td>
+<td style="text-align:left">293,794</td>
+<td style="text-align:left">129,425</td>
+<td style="text-align:left">1.1%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py cached</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">5,903</td>
+<td style="text-align:left">283,963</td>
+<td style="text-align:left">122,872</td>
+<td style="text-align:left">1.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py cisa-kev</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">3,166</td>
+<td style="text-align:left">155,006</td>
+<td style="text-align:left">68,285</td>
+<td style="text-align:left">0.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/coverage_lookup.py brief</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">12,808</td>
+<td style="text-align:left">128,080</td>
+<td style="text-align:left">56,423</td>
+<td style="text-align:left">0.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/<em>/spawn.</em></td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">1,703</td>
+<td style="text-align:left">105,586</td>
+<td style="text-align:left">46,514</td>
+<td style="text-align:left">0.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/coverage_lookup.py entity</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">1,774</td>
+<td style="text-align:left">46,124</td>
+<td style="text-align:left">20,319</td>
+<td style="text-align:left">0.2%</td>
+</tr>
+</tbody></table></div>
+<p>Largest results by weighted cost:</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">arrived after call</th>
+<th style="text-align:left">calls after</th>
+<th style="text-align:left">tool</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">char-turns</th>
+<th style="text-align:left">label</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">5</td>
+<td style="text-align:left">58</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">53,881</td>
+<td style="text-align:left">3,125,098</td>
+<td style="text-align:left"><code>entries/2026-10-02/zammad-cve-2026-102489-102490-exploited-divd-breach.md</code></td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">61</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">48,547</td>
+<td style="text-align:left">2,961,367</td>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/scope.iter1.yaml</code></td>
+</tr>
+<tr>
+<td style="text-align:left">4</td>
+<td style="text-align:left">59</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">41,507</td>
+<td style="text-align:left">2,448,913</td>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/quote-bodies/95ec67011d9ef705.extract.txt</code></td>
+</tr>
+<tr>
+<td style="text-align:left">6</td>
+<td style="text-align:left">57</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">21,688</td>
+<td style="text-align:left">1,236,216</td>
+<td style="text-align:left"><code>git diff -U0 --word-diff=plain HEAD -- entries/2026-10-02/zammad-cve-2026-102489-102490-exploited-di</code></td>
+</tr>
+<tr>
+<td style="text-align:left">7</td>
+<td style="text-align:left">56</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">14,906</td>
+<td style="text-align:left">834,736</td>
+<td style="text-align:left"><code>entries/2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-overflow-root.md</code></td>
+</tr>
+<tr>
+<td style="text-align:left">3</td>
+<td style="text-align:left">60</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">12,978</td>
+<td style="text-align:left">778,680</td>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/scope.iter1.yaml [off=500 lim=120]</code></td>
+</tr>
+<tr>
+<td style="text-align:left">36</td>
+<td style="text-align:left">27</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">23,207</td>
+<td style="text-align:left">626,589</td>
+<td style="text-align:left">`cat work/2026-12-02T1611Z-intel/dedup.txt \</td>
+<td style="text-align:left">head -120; for e in 2026-10-22/artex-storm-0940-agentic`</td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">61</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">8,610</td>
+<td style="text-align:left">525,210</td>
+<td style="text-align:left"><code>entries/2026-12-02/sophos-ctu-an-exposed-artex-operator-server-shows-about-100.md</code></td>
+</tr>
+<tr>
+<td style="text-align:left">7</td>
+<td style="text-align:left">56</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">8,743</td>
+<td style="text-align:left">489,608</td>
+<td style="text-align:left"><code>git diff -U0 --word-diff=plain HEAD -- entries/2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-</code></td>
+</tr>
+<tr>
+<td style="text-align:left">13</td>
+<td style="text-align:left">50</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">9,000</td>
+<td style="text-align:left">450,000</td>
+<td style="text-align:left"><code>cd /home/user/ctipilot/work/2026-12-02T1611Z-intel/quote-bodies &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39; t=open(&#39;c4ec591</code></td>
+</tr>
+</tbody></table></div>
+<h3 id="verify-iter2-cti-verification-70-calls">verify.iter2 (cti-verification, 70 calls)</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">class</th>
+<th style="text-align:left">results</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">char-turns</th>
+<th style="text-align:left">est. token-reads</th>
+<th style="text-align:left">share of agent sum context</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">Read: persisted oversize tool output (tool-results/*.txt)</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">96,042</td>
+<td style="text-align:left">6,037,798</td>
+<td style="text-align:left">2,390,865</td>
+<td style="text-align:left">19.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py cached</td>
+<td style="text-align:left">15</td>
+<td style="text-align:left">48,176</td>
+<td style="text-align:left">2,051,567</td>
+<td style="text-align:left">891,324</td>
+<td style="text-align:left">7.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: git diff</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">33,099</td>
+<td style="text-align:left">1,807,679</td>
+<td style="text-align:left">796,334</td>
+<td style="text-align:left">6.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: python inline: verifier scope query</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">30,702</td>
+<td style="text-align:left">1,475,858</td>
+<td style="text-align:left">650,158</td>
+<td style="text-align:left">5.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: cat/sed/head/tail: ? (after ls)</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">21,131</td>
+<td style="text-align:left">1,328,478</td>
+<td style="text-align:left">570,935</td>
+<td style="text-align:left">4.7%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: shell misc</td>
+<td style="text-align:left">8</td>
+<td style="text-align:left">33,147</td>
+<td style="text-align:left">1,097,825</td>
+<td style="text-align:left">483,623</td>
+<td style="text-align:left">4.0%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/fetch_source.py extract</td>
+<td style="text-align:left">12</td>
+<td style="text-align:left">27,097</td>
+<td style="text-align:left">1,083,677</td>
+<td style="text-align:left">477,391</td>
+<td style="text-align:left">3.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: cat/sed/head/tail: entries/**</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">17,741</td>
+<td style="text-align:left">993,389</td>
+<td style="text-align:left">413,093</td>
+<td style="text-align:left">3.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/quote-bodies/</em> (cached page bodies)</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">16,968</td>
+<td style="text-align:left">948,028</td>
+<td style="text-align:left">411,469</td>
+<td style="text-align:left">3.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: python inline: other</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">9,684</td>
+<td style="text-align:left">348,624</td>
+<td style="text-align:left">153,579</td>
+<td style="text-align:left">1.3%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/coverage_lookup.py check</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">13,526</td>
+<td style="text-align:left">240,907</td>
+<td style="text-align:left">105,936</td>
+<td style="text-align:left">0.9%</td>
+</tr>
+<tr>
+<td style="text-align:left">Read: work/<em>/spawn.</em></td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">2,476</td>
+<td style="text-align:left">170,844</td>
+<td style="text-align:left">75,262</td>
+<td style="text-align:left">0.6%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/verification.</em></td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">3,304</td>
+<td style="text-align:left">145,335</td>
+<td style="text-align:left">64,024</td>
+<td style="text-align:left">0.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: grep (other)</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">5,374</td>
+<td style="text-align:left">134,795</td>
+<td style="text-align:left">59,381</td>
+<td style="text-align:left">0.5%</td>
+</tr>
+<tr>
+<td style="text-align:left">WebSearch</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">4,290</td>
+<td style="text-align:left">60,060</td>
+<td style="text-align:left">26,458</td>
+<td style="text-align:left">0.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">Bash: tools/check_run.py</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">1,508</td>
+<td style="text-align:left">18,096</td>
+<td style="text-align:left">7,972</td>
+<td style="text-align:left">0.1%</td>
+</tr>
+</tbody></table></div>
+<p>Largest results by weighted cost:</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">arrived after call</th>
+<th style="text-align:left">calls after</th>
+<th style="text-align:left">tool</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">char-turns</th>
+<th style="text-align:left">label</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">8</td>
+<td style="text-align:left">62</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">54,445</td>
+<td style="text-align:left">3,375,590</td>
+<td style="text-align:left"><code>&lt;harness tool-results file&gt;</code></td>
+</tr>
+<tr>
+<td style="text-align:left">6</td>
+<td style="text-align:left">64</td>
+<td style="text-align:left">Read</td>
+<td style="text-align:left">41,597</td>
+<td style="text-align:left">2,662,208</td>
+<td style="text-align:left"><code>&lt;harness tool-results file&gt;</code></td>
+</tr>
+<tr>
+<td style="text-align:left">10</td>
+<td style="text-align:left">60</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">23,377</td>
+<td style="text-align:left">1,402,620</td>
+<td style="text-align:left"><code>cd /home/user/ctipilot/work/2026-12-02T1611Z-intel &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39; import yaml d=yaml.safe_load</code></td>
+</tr>
+<tr>
+<td style="text-align:left">9</td>
+<td style="text-align:left">61</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">22,531</td>
+<td style="text-align:left">1,374,391</td>
+<td style="text-align:left"><code>git diff -U0 --word-diff=plain HEAD -- entries/2026-10-02/zammad-cve-2026-102489-102490-exploited-di</code></td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">68</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">18,033</td>
+<td style="text-align:left">1,226,244</td>
+<td style="text-align:left"><code>cd /home/user/ctipilot/work/2026-12-02T1611Z-intel &amp;&amp; ls; head -50 scope.iter2.yaml; cat remediation</code></td>
+</tr>
+<tr>
+<td style="text-align:left">3</td>
+<td style="text-align:left">67</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">8,356</td>
+<td style="text-align:left">559,852</td>
+<td style="text-align:left"><code>cat entries/2026-12-02/sophos-ctu-an-exposed-artex-operator-server-shows-about-100.md</code></td>
+</tr>
+<tr>
+<td style="text-align:left">15</td>
+<td style="text-align:left">55</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">8,863</td>
+<td style="text-align:left">487,465</td>
+<td style="text-align:left"><code>cd /home/user/ctipilot/work/2026-12-02T1611Z-intel/quote-bodies &amp;&amp; sed -n 1,200p 3449ea6b5597f2ea.ex</code></td>
+</tr>
+<tr>
+<td style="text-align:left">29</td>
+<td style="text-align:left">41</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">10,568</td>
+<td style="text-align:left">433,288</td>
+<td style="text-align:left"><code>git diff -U0 --word-diff=plain HEAD -- entries/2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-</code></td>
+</tr>
+<tr>
+<td style="text-align:left">34</td>
+<td style="text-align:left">36</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">9,684</td>
+<td style="text-align:left">348,624</td>
+<td style="text-align:left"><code>python3 - &lt;&lt;&#39;EOF&#39; import json,re s=open(&#39;work/2026-12-02T1611Z-intel/verify.iter2.rh_api.txt&#39;).read(</code></td>
+</tr>
+<tr>
+<td style="text-align:left">49</td>
+<td style="text-align:left">21</td>
+<td style="text-align:left">Bash</td>
+<td style="text-align:left">16,264</td>
+<td style="text-align:left">341,544</td>
+<td style="text-align:left"><code>echo &quot;$(date -u +%FT%TZ) nfs2root done; start sophos/runrecord&quot; &gt;&gt; work/2026-12-02T1611Z-intel/verif</code></td>
+</tr>
+</tbody></table></div>
+<h2 id="6-all-agents-together-command-classes-ranked-by-est-token-reads">6. All agents together: command classes ranked by est. token-reads</h2>
+<p>Sum context processed by all seven agents (measured): 117,856,397 tokens.</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">rank</th>
+<th style="text-align:left">class</th>
+<th style="text-align:left">results</th>
+<th style="text-align:left">chars</th>
+<th style="text-align:left">est. token-reads</th>
+<th style="text-align:left">share of all</th>
+<th style="text-align:left">agents</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">1</td>
+<td style="text-align:left">fixed prefix (system prompt, tools, CLAUDE.md, measured)</td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">25,173,593</td>
+<td style="text-align:left">21.4%</td>
+<td style="text-align:left">S1, S2, S3, S4, main, verify.iter1, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left">unseen: thinking kept in context, framing, injected reminders (residual)</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">15,638,489</td>
+<td style="text-align:left">13.3%</td>
+<td style="text-align:left">S1, S2, S3, S4, main, verify.iter1, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left">3</td>
+<td style="text-align:left">Bash: tools/fetch_source.py extract</td>
+<td style="text-align:left">116</td>
+<td style="text-align:left">420,636</td>
+<td style="text-align:left">8,741,491</td>
+<td style="text-align:left">7.4%</td>
+<td style="text-align:left">S1, S2, S3, S4, main, verify.iter1, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left">4</td>
+<td style="text-align:left">assistant: tool_use input (Bash)</td>
+<td style="text-align:left">564</td>
+<td style="text-align:left">393,470</td>
+<td style="text-align:left">6,184,316</td>
+<td style="text-align:left">5.2%</td>
+<td style="text-align:left">S1, S2, S3, S4, main, verify.iter1, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left">5</td>
+<td style="text-align:left">Read: work/*/prior_coverage_brief.research.md</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">159,532</td>
+<td style="text-align:left">5,622,273</td>
+<td style="text-align:left">4.8%</td>
+<td style="text-align:left">S1, S2, S3, S4</td>
+</tr>
+<tr>
+<td style="text-align:left">6</td>
+<td style="text-align:left">Read: prompts/cti-run.md</td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">130,347</td>
+<td style="text-align:left">5,088,779</td>
+<td style="text-align:left">4.3%</td>
+<td style="text-align:left">main</td>
+</tr>
+<tr>
+<td style="text-align:left">7</td>
+<td style="text-align:left">Read: work/<em>/slice.S</em>.md</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">109,399</td>
+<td style="text-align:left">3,863,170</td>
+<td style="text-align:left">3.3%</td>
+<td style="text-align:left">S1, S2, S3, S4</td>
+</tr>
+<tr>
+<td style="text-align:left">8</td>
+<td style="text-align:left">Read: entries/**</td>
+<td style="text-align:left">5</td>
+<td style="text-align:left">111,461</td>
+<td style="text-align:left">3,112,488</td>
+<td style="text-align:left">2.6%</td>
+<td style="text-align:left">main, verify.iter1</td>
+</tr>
+<tr>
+<td style="text-align:left">9</td>
+<td style="text-align:left">Bash: tools/fetch_source.py cached</td>
+<td style="text-align:left">47</td>
+<td style="text-align:left">135,503</td>
+<td style="text-align:left">3,085,076</td>
+<td style="text-align:left">2.6%</td>
+<td style="text-align:left">S1, S2, S3, S4, main, verify.iter1, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left">10</td>
+<td style="text-align:left">Bash: tools/coverage_lookup.py check</td>
+<td style="text-align:left">39</td>
+<td style="text-align:left">145,545</td>
+<td style="text-align:left">2,872,369</td>
+<td style="text-align:left">2.4%</td>
+<td style="text-align:left">S1, S2, S3, S4, main, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left">11</td>
+<td style="text-align:left">Read: persisted oversize tool output (tool-results/*.txt)</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">96,042</td>
+<td style="text-align:left">2,390,865</td>
+<td style="text-align:left">2.0%</td>
+<td style="text-align:left">verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left">12</td>
+<td style="text-align:left">Bash: tools/fetch_source.py url</td>
+<td style="text-align:left">30</td>
+<td style="text-align:left">89,162</td>
+<td style="text-align:left">2,334,049</td>
+<td style="text-align:left">2.0%</td>
+<td style="text-align:left">S1, S2, S3, S4, verify.iter1</td>
+</tr>
+<tr>
+<td style="text-align:left">13</td>
+<td style="text-align:left">Read: work/*/prior_coverage_brief.md</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">53,789</td>
+<td style="text-align:left">2,298,473</td>
+<td style="text-align:left">2.0%</td>
+<td style="text-align:left">main</td>
+</tr>
+<tr>
+<td style="text-align:left">14</td>
+<td style="text-align:left">Bash: python inline: findings.*.yaml dump</td>
+<td style="text-align:left">11</td>
+<td style="text-align:left">57,842</td>
+<td style="text-align:left">1,865,663</td>
+<td style="text-align:left">1.6%</td>
+<td style="text-align:left">S1, S2, S3, S4, main, verify.iter1, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left">15</td>
+<td style="text-align:left">Read: work/<em>/scope.iter</em>.yaml</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">61,525</td>
+<td style="text-align:left">1,628,037</td>
+<td style="text-align:left">1.4%</td>
+<td style="text-align:left">verify.iter1</td>
+</tr>
+<tr>
+<td style="text-align:left">16</td>
+<td style="text-align:left">WebSearch</td>
+<td style="text-align:left">25</td>
+<td style="text-align:left">102,913</td>
+<td style="text-align:left">1,620,934</td>
+<td style="text-align:left">1.4%</td>
+<td style="text-align:left">S1, S2, S3, S4, verify.iter1, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left">17</td>
+<td style="text-align:left">Bash: git diff</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">63,530</td>
+<td style="text-align:left">1,556,609</td>
+<td style="text-align:left">1.3%</td>
+<td style="text-align:left">verify.iter1, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left">18</td>
+<td style="text-align:left">Bash: tools/fetch_source.py news-search</td>
+<td style="text-align:left">42</td>
+<td style="text-align:left">66,647</td>
+<td style="text-align:left">1,263,891</td>
+<td style="text-align:left">1.1%</td>
+<td style="text-align:left">S1, S2, S3, S4</td>
+</tr>
+<tr>
+<td style="text-align:left">19</td>
+<td style="text-align:left">Bash: python inline: cached page-body slice</td>
+<td style="text-align:left">14</td>
+<td style="text-align:left">59,789</td>
+<td style="text-align:left">1,190,994</td>
+<td style="text-align:left">1.0%</td>
+<td style="text-align:left">S3, main, verify.iter1, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left">20</td>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/quote-bodies/</em> (cached page bodies)</td>
+<td style="text-align:left">12</td>
+<td style="text-align:left">56,634</td>
+<td style="text-align:left">1,135,690</td>
+<td style="text-align:left">1.0%</td>
+<td style="text-align:left">verify.iter1, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left">21</td>
+<td style="text-align:left">Bash: tools/fetch_source.py feed</td>
+<td style="text-align:left">11</td>
+<td style="text-align:left">38,531</td>
+<td style="text-align:left">1,005,721</td>
+<td style="text-align:left">0.9%</td>
+<td style="text-align:left">S1, S2, S3, S4</td>
+</tr>
+<tr>
+<td style="text-align:left">22</td>
+<td style="text-align:left">user: sub-agent hand-back (agent-message)</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">27,213</td>
+<td style="text-align:left">997,220</td>
+<td style="text-align:left">0.8%</td>
+<td style="text-align:left">main</td>
+</tr>
+<tr>
+<td style="text-align:left">23</td>
+<td style="text-align:left">Read: work/<em>/quote-bodies/</em> (cached page bodies)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">41,507</td>
+<td style="text-align:left">904,402</td>
+<td style="text-align:left">0.8%</td>
+<td style="text-align:left">verify.iter1</td>
+</tr>
+<tr>
+<td style="text-align:left">24</td>
+<td style="text-align:left">Bash: tools/claim.py</td>
+<td style="text-align:left">12</td>
+<td style="text-align:left">27,519</td>
+<td style="text-align:left">896,404</td>
+<td style="text-align:left">0.8%</td>
+<td style="text-align:left">S1, S2, S3</td>
+</tr>
+<tr>
+<td style="text-align:left">25</td>
+<td style="text-align:left">Bash: python inline: probe.json query</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">31,466</td>
+<td style="text-align:left">870,032</td>
+<td style="text-align:left">0.7%</td>
+<td style="text-align:left">S1, S2, S3</td>
+</tr>
+<tr>
+<td style="text-align:left">26</td>
+<td style="text-align:left">Read: work/*/dedup.txt</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">22,942</td>
+<td style="text-align:left">783,897</td>
+<td style="text-align:left">0.7%</td>
+<td style="text-align:left">main</td>
+</tr>
+<tr>
+<td style="text-align:left">27</td>
+<td style="text-align:left">Bash: tools/entry_record.py outline</td>
+<td style="text-align:left">17</td>
+<td style="text-align:left">26,064</td>
+<td style="text-align:left">683,458</td>
+<td style="text-align:left">0.6%</td>
+<td style="text-align:left">main, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left">28</td>
+<td style="text-align:left">Bash: tools/fetch_source.py bsi-csaf</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">14,808</td>
+<td style="text-align:left">677,171</td>
+<td style="text-align:left">0.6%</td>
+<td style="text-align:left">S1</td>
+</tr>
+<tr>
+<td style="text-align:left">29</td>
+<td style="text-align:left">Bash: python inline: verifier scope query</td>
+<td style="text-align:left">5</td>
+<td style="text-align:left">35,908</td>
+<td style="text-align:left">666,207</td>
+<td style="text-align:left">0.6%</td>
+<td style="text-align:left">verify.iter1, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left">30</td>
+<td style="text-align:left">Bash: cat/sed/head/tail: work/<em>/slice.S</em>.md (after ls)</td>
+<td style="text-align:left">1</td>
+<td style="text-align:left">15,824</td>
+<td style="text-align:left">662,238</td>
+<td style="text-align:left">0.6%</td>
+<td style="text-align:left">main</td>
+</tr>
+<tr>
+<td style="text-align:left">31</td>
+<td style="text-align:left">Bash: tools/fetch_source.py ncsc-csh</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">13,009</td>
+<td style="text-align:left">654,210</td>
+<td style="text-align:left">0.6%</td>
+<td style="text-align:left">S1</td>
+</tr>
+<tr>
+<td style="text-align:left">32</td>
+<td style="text-align:left">WebFetch</td>
+<td style="text-align:left">9</td>
+<td style="text-align:left">38,781</td>
+<td style="text-align:left">610,373</td>
+<td style="text-align:left">0.5%</td>
+<td style="text-align:left">S1, S2, S3, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left">33</td>
+<td style="text-align:left">Bash: tools/fetch_source.py cisa-kev</td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">15,233</td>
+<td style="text-align:left">592,286</td>
+<td style="text-align:left">0.5%</td>
+<td style="text-align:left">S1, main, verify.iter1</td>
+</tr>
+<tr>
+<td style="text-align:left">34</td>
+<td style="text-align:left">Bash: python inline: sources.json query</td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">26,528</td>
+<td style="text-align:left">589,618</td>
+<td style="text-align:left">0.5%</td>
+<td style="text-align:left">S3, S4, verify.iter1</td>
+</tr>
+<tr>
+<td style="text-align:left">35</td>
+<td style="text-align:left">Bash: shell misc</td>
+<td style="text-align:left">25</td>
+<td style="text-align:left">40,697</td>
+<td style="text-align:left">581,572</td>
+<td style="text-align:left">0.5%</td>
+<td style="text-align:left">S1, S2, S3, S4, main, verify.iter1, verify.iter2</td>
+</tr>
+</tbody></table></div>
+<h2 id="7-prefix-first-message-injected-messages-and-when-the-main-agent-spends">7. Prefix, first message, injected messages, and when the main agent spends</h2>
+<ul><li>First user message: 39 characters (&quot;Read prompts/cti-run.md and execute it.&quot;). No system or attachment content is visible in the stream, the prefix is measured only through <code>usage</code>: <strong>81,460 tokens</strong> at the main agent&#39;s first call, 37,771 for each <code>cti-research</code> sub-agent (spawn prompt 104 chars), 34,265 for each <code>cti-verification</code> (124 chars).</li><li>Repo text known to ride in those prefixes, sizes at the fire&#39;s commit (993df8cf): CLAUDE.md 36,446 chars,<code>.claude/memory/MEMORY.md</code> 7,494 chars (main),<code>.claude/agents/cti-research.md</code> 45,983 chars,<code>.claude/agents/cti-verification.md</code> 38,436 chars. At the 2.2-2.5 chars/token these files show, CLAUDE.md is about 15-17K tokens, so (estimate) roughly 8-9M of the 117.9M tokens processed are CLAUDE.md re-read on 562 calls. The research prefix (37.8K) is almost entirely agent definition + CLAUDE.md, the main prefix carries roughly 60K tokens beyond CLAUDE.md and memory, which is harness system prompt plus tool schemas (built-in and whatever MCP connectors the routine environment attaches): not visible here, so the split is an inference.</li><li><code>prompts/cti-run.md</code> (127,305 bytes) was read whole in three Read calls at calls 1-3 (130,347 chars with line numbers). Measured context growth over those three calls: 23,893 + 18,155 + 11,204 = <strong>53,252 tokens</strong>, which then sit in 98-100 later calls: about 5.1-5.3M token-reads, 14.5-15% of the main agent&#39;s total.</li><li>Sub-agent hand-backs arrive in the main context twice per agent: an <code>&lt;agent-message&gt;</code> with the final report (4,079-7,936 chars for researchers, 1,037 for verifiers, 27,213 chars total) and a <code>&lt;task-notification&gt;</code> (~840 chars each). The main agent also dumped the same agents&#39; findings YAML with ad hoc Python (56,746 chars over four calls).</li></ul>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">main-agent calls</th>
+<th style="text-align:left">what</th>
+<th style="text-align:left">calls</th>
+<th style="text-align:left">context at first/last call (tok)</th>
+<th style="text-align:left">sum context (tok)</th>
+<th style="text-align:left">share</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">1-10</td>
+<td style="text-align:left">Phase 0-1 setup (prompt, coverage brief, planning, spawn)</td>
+<td style="text-align:left">10</td>
+<td style="text-align:left">81,460 / 182,894</td>
+<td style="text-align:left">1,479,282</td>
+<td style="text-align:left">4.2%</td>
+</tr>
+<tr>
+<td style="text-align:left">11-15</td>
+<td style="text-align:left">waiting on research (wait_agents polls)</td>
+<td style="text-align:left">5</td>
+<td style="text-align:left">185,555 / 201,166</td>
+<td style="text-align:left">969,611</td>
+<td style="text-align:left">2.8%</td>
+</tr>
+<tr>
+<td style="text-align:left">16-59</td>
+<td style="text-align:left">triage, dedup, entry writing</td>
+<td style="text-align:left">44</td>
+<td style="text-align:left">215,866 / 391,322</td>
+<td style="text-align:left">14,176,438</td>
+<td style="text-align:left">40.4%</td>
+</tr>
+<tr>
+<td style="text-align:left">60-101</td>
+<td style="text-align:left">gate, verifier loop, fixes, run record, retro, commit, publish</td>
+<td style="text-align:left">42</td>
+<td style="text-align:left">392,940 / 479,036</td>
+<td style="text-align:left">18,458,988</td>
+<td style="text-align:left">52.6%</td>
+</tr>
+</tbody></table></div>
+<p>Each main-agent call after call 60 re-reads on average 439,500 tokens (measured), so one avoided call in the closing phase saves about 0.44M cache-read tokens, the seven <code>wait_agents.py</code> polls alone cost 2.28M (6.5% of the main agent).</p>
+<h2 id="8-redundant-or-oversized-reads">8. Redundant or oversized reads</h2>
+<h3 id="same-file-reached-by-several-tool-calls-all-agents-chars-of-the-calls-whose-command-touched-only-that-path-all-calls-touching-it">Same file reached by several tool calls (all agents, chars of the calls whose command touched only that path / all calls touching it)</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">path</th>
+<th style="text-align:left">calls</th>
+<th style="text-align:left">chars (single-path calls)</th>
+<th style="text-align:left">chars (all calls)</th>
+<th style="text-align:left">agents</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/prior_coverage_brief.research.md</code></td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">159,532</td>
+<td style="text-align:left">159,532</td>
+<td style="text-align:left">S1, S2, S3, S4</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>entries/2026-10-02/zammad-cve-2026-102489-102490-exploited-divd-breach.md</code></td>
+<td style="text-align:left">19</td>
+<td style="text-align:left">138,832</td>
+<td style="text-align:left">146,569</td>
+<td style="text-align:left">S1, main, verify.iter1, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>prompts/cti-run.md</code></td>
+<td style="text-align:left">7</td>
+<td style="text-align:left">130,347</td>
+<td style="text-align:left">141,829</td>
+<td style="text-align:left">S2, main</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>entries/2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-overflow-root.md</code></td>
+<td style="text-align:left">22</td>
+<td style="text-align:left">56,474</td>
+<td style="text-align:left">76,591</td>
+<td style="text-align:left">S1, main, verify.iter1, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>quote-bodies/95ec67011d9ef705</code></td>
+<td style="text-align:left">6</td>
+<td style="text-align:left">73,264</td>
+<td style="text-align:left">73,599</td>
+<td style="text-align:left">S3, main, verify.iter1, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/scope.iter1.yaml</code></td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">66,722</td>
+<td style="text-align:left">67,859</td>
+<td style="text-align:left">main, verify.iter1</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/dedup.txt</code></td>
+<td style="text-align:left">4</td>
+<td style="text-align:left">22,942</td>
+<td style="text-align:left">47,869</td>
+<td style="text-align:left">main, verify.iter1</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>runs/2026-12-02/2026-12-02T1611Z-intel.md</code></td>
+<td style="text-align:left">11</td>
+<td style="text-align:left">23,143</td>
+<td style="text-align:left">42,597</td>
+<td style="text-align:left">main, verify.iter1, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>sources/sources.json</code></td>
+<td style="text-align:left">9</td>
+<td style="text-align:left">27,952</td>
+<td style="text-align:left">35,755</td>
+<td style="text-align:left">S3, S4, main, verify.iter1, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/probe.json</code></td>
+<td style="text-align:left">10</td>
+<td style="text-align:left">31,924</td>
+<td style="text-align:left">34,695</td>
+<td style="text-align:left">S1, S2, S3, verify.iter1</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/findings.{s}.yaml</code></td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">23,445</td>
+<td style="text-align:left">31,406</td>
+<td style="text-align:left">main</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/slice.S1.md</code></td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">26,171</td>
+<td style="text-align:left">26,200</td>
+<td style="text-align:left">S1</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/findings.S1.yaml</code></td>
+<td style="text-align:left">5</td>
+<td style="text-align:left">24,164</td>
+<td style="text-align:left">25,741</td>
+<td style="text-align:left">S1, main</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>work/2026-12-02T1611Z-intel/claimed.tsv</code></td>
+<td style="text-align:left">5</td>
+<td style="text-align:left">15,218</td>
+<td style="text-align:left">25,640</td>
+<td style="text-align:left">S2, S3, S4</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>entries/2026-12-02/sophos-ctu-an-exposed-artex-operator-server-shows-about-100.md</code></td>
+<td style="text-align:left">18</td>
+<td style="text-align:left">18,121</td>
+<td style="text-align:left">24,097</td>
+<td style="text-align:left">main, verify.iter1, verify.iter2</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>entries/2026-11-25/bacs-first-confirmed-ai-agent-attacks-switzerland.md</code></td>
+<td style="text-align:left">3</td>
+<td style="text-align:left">12,534</td>
+<td style="text-align:left">14,701</td>
+<td style="text-align:left">S2, S4, verify.iter1</td>
+</tr>
+</tbody></table></div>
+<p>Notes on the largest:</p>
+<ul><li><code>prior_coverage_brief.research.md</code> (39,883 chars) was read whole by each of the four researchers at their call 2 and stayed for 61-118 calls: 5.6M est. token-reads, 4.8% of everything. The same researchers then ran 39 <code>coverage_lookup.py check</code> calls (145,545 chars, full matching records) for the candidates they cared about, so the whole brief and the lookups cover the same ground twice. The main agent read its own 53,789-char <code>prior_coverage_brief.md</code> whole at call 4 (2.3M, 6.6% of main) and the 22,942-char <code>dedup.txt</code> at call 18 (0.78M).</li><li>The Zammad entry <code>entries/2026-10-02/zammad-…divd-breach.md</code> is about 52 KB (eight changelog records, main analysis 1,021 words against a 550-word bound). It was read by the main agent (32,841 chars, <code>limit 330</code>), whole by verify.iter1 (53,881), whole again by verify.iter2 through a persisted-output re-read (54,445), plus a <code>git diff --word-diff</code> of it in each verifier (21,688 and 22,531). 19 tool calls touched it, about 147K chars in context.</li><li>The Sophos page body <code>quote-bodies/95ec67011d9ef705.extract.txt</code> (40,366 bytes) was printed by the main agent (15,500), S3 (14,000), whole by verify.iter1 (41,507) and whole by verify.iter2 (41,597, again via a persisted-output re-read).</li><li><code>scope.iter1.yaml</code> was read whole by verify.iter1 (48,547 + 12,978 chars). The verifier scope file is the largest single input either verifier received.</li></ul>
+<h3 id="persisted-output-re-reads-a-bash-output-over-the-30k-cap-is-saved-to-a-file-then-read-whole">Persisted-output re-reads (a Bash output over the 30K cap is saved to a file, then Read whole)</h3>
+<ul><li>verify.iter2 call 6: Read of a persisted Bash output, 41,597 chars, preceded by the 2 KB preview of the same output. The 30K Bash cap was the guard, reading the file whole defeated it.</li><li>verify.iter2 call 8: Read of a persisted Bash output, 54,445 chars, preceded by the 2 KB preview of the same output. The 30K Bash cap was the guard, reading the file whole defeated it.</li><li>S3 call 15: output persisted (Output too large (36.2KB). Full output s), preview only was kept (good).</li><li>S3 call 17: output persisted (Output too large (36.4KB). Full output s), preview only was kept (good).</li></ul>
+<h3 id="urls-fetched-more-than-once">URLs fetched more than once</h3>
+<p>196 distinct URLs were fetched by <code>fetch_source.py extract/url/cached/pdf</code> or WebFetch, 67 of them more than once, carrying 561,981 chars in all their reads. Most cross-agent repeats are the verifier re-reading what researchers read (expected), but within one agent the repeats were (chars of second and later reads):</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">agent</th>
+<th style="text-align:left">repeat-fetch chars</th>
+<th style="text-align:left">est. token-reads</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">main</td>
+<td style="text-align:left">1,344</td>
+<td style="text-align:left">22,728</td>
+</tr>
+<tr>
+<td style="text-align:left">S1</td>
+<td style="text-align:left">14,896</td>
+<td style="text-align:left">635,509</td>
+</tr>
+<tr>
+<td style="text-align:left">S2</td>
+<td style="text-align:left">12,209</td>
+<td style="text-align:left">312,868</td>
+</tr>
+<tr>
+<td style="text-align:left">S3</td>
+<td style="text-align:left">16,851</td>
+<td style="text-align:left">287,741</td>
+</tr>
+<tr>
+<td style="text-align:left">S4</td>
+<td style="text-align:left">15,203</td>
+<td style="text-align:left">192,764</td>
+</tr>
+<tr>
+<td style="text-align:left">verify.iter1</td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">0</td>
+</tr>
+<tr>
+<td style="text-align:left">verify.iter2</td>
+<td style="text-align:left">1,440</td>
+<td style="text-align:left">12,773</td>
+</tr>
+</tbody></table></div>
+<p>Examples: S3 read the Island DevGating post by <code>extract</code> (12,490) then <code>cached</code> (10,456) two calls later and again at call 48, S3 read the SANS NewsBites issue by <code>extract</code> twice and <code>url</code> once, S1 re-read the Zammad 7.3.1 release page and the GHSA advisories it had already read.</p>
+<h3 id="gate-output">Gate output</h3>
+<p>Not a driver. Every <code>check_run.py</code> run in this fire was redirected to a log and only the summary/FAIL/WARN lines printed (largest gate-bearing result 8,032 chars, which also carried <code>run_record.py restamp/facts</code> output). The main agent did spend 8,222 chars (calls 26-37) reading <code>tools/check_run.py</code> source with <code>sed -n</code> to understand one rule, about 0.6M est. token-reads: a gate message that names the rule&#39;s threshold and fix would make that unnecessary.</p>
+<h3 id="background-timeout-churn">Background-timeout churn</h3>
+<p>Two <code>news-search</code> loops (S1 call 96, S4 call 28) exceeded the 120 s Bash timeout and moved to the background, the agents then polled the output file with Read (two empty reads in S1, one partial in S4) and one <code>sleep 45; cat</code> was blocked by the harness. Small in tokens (about 15K chars) but four extra calls each.</p>
+<h2 id="9-levers-ranked-by-estimated-saving-all-savings-are-estimates-the-baselines-are-measured">9. Levers, ranked by estimated saving (all savings are estimates, the baselines are measured)</h2>
+<p>Total context processed by all seven agents: 117.9M tokens (115.75M cache reads). Main 35.1M, researchers 58.6M, verifiers 24.1M.</p>
+<ol><li><strong>Close-out on a smaller context.</strong> Main calls 60-101 (gate, two verifier rounds, fixes, run record, retro, commit, publish) are 42 calls averaging 439,500 tokens each: 18.5M, 52.6% of the main agent (measured). The post-verifier fixes took 12 calls (73-79, 86-90), each a separate Python heredoc on one entry, and the record/retro/commit/publish steps 10 more. (a) Applying all of one pass&#39;s fixes in one call and folding restamp/facts/fill, retro refresh/check, the final gate, commit/push and the publish poll into one script would remove roughly 14 calls: about 6M. (b) Running Phase 5.5-7 in a fresh sub-agent seeded with a short state file (entries touched, verifier scope, run-record path) instead of the 400K-token main context: about 10-12M, but it changes the architecture.</li><li><strong>Verifier input packets.</strong> Each verifier&#39;s six results over 15K chars (383K chars together: whole Zammad entry, whole Sophos body, whole scope file, <code>git diff --word-diff</code>, two persisted-output re-reads) account for 8.8M, 37% of the verifiers&#39; 24.1M. Let <code>claim_ledger.py</code> emit, per claim, the claim text, its cited URL and the cited passage with a few lines around it from the cached body, use <code>entry_record.py diff</code> rather than <code>git diff --word-diff</code>, and tell the verifier never to Read a <code>tool-results/*.txt</code> persisted output whole (grep or slice it). About 4-6M.</li><li><strong>Coverage brief as an index, not a document.</strong> The four researchers each read the 39,883-char research brief whole (5.6M) and then still ran 39 <code>coverage_lookup.py check</code> calls (145,545 chars, 2.9M), the main agent read the 53,789-char brief whole (2.3M) and <code>dedup.txt</code> whole (0.8M). A key-only brief (entry id, CVEs, entity keys, one short line each, at most ~10K chars) plus a one-verdict-line default for <code>check</code> (records behind <code>--full</code>) would save about 5-7M. Correction (re-measured after v4.43): only 53,151 of the 145,545 characters those 39 calls returned are the lookup&#39;s own lines (about 1.4K a call). The rest is output of page reads the agents chained into the same <code>Bash</code> call. A one-line <code>check</code> default would therefore save about 0.6M, not a share of the 5-7M, which rests on the whole-brief reads.</li><li><strong>Smaller fixed prefixes.</strong> 25.2M (21.4%) is prefix re-read on every call (measured). CLAUDE.md (36,446 chars, an estimated 15-17K tokens) is in all seven agents&#39; prefixes, about 8-9M over 562 calls, and much of it restates <code>prompts/cti-run.md</code> and the agent definitions, which the same agents read anyway. Cutting CLAUDE.md to about a third saves about 5M, the agent definitions (45,983 / 38,436 chars) are the next block. The main agent&#39;s prefix also holds roughly 60K tokens that are neither CLAUDE.md nor memory (harness prompt and tool schemas): worth checking which connectors the routine environment attaches, since each unused MCP server&#39;s schemas ride in every main-agent call (inference: this content is not visible in the stream). Separately, reading <code>cti-run.md</code> Phases 5-7 + META (34.7K of its 127K chars) only when the close-out starts would save about 0.8M.</li><li><strong>Page reads with a smaller head and in-cache search.</strong> Page reads (<code>extract</code>, <code>url</code>, <code>cached</code>, <code>feed</code>, <code>pdf</code>, WebFetch) are 724K chars and 15.8M (13.4%). Agents raised <code>--max-chars</code> to 10,000-16,000 on several reads. A 6,000-char default head plus a <code>--grep TERM</code> / <code>--around N</code> option that returns matching paragraphs from the cached body would save about 2.4M (computed by capping every page read at 6,000 chars, an upper bound if some of the cut text would have been fetched later anyway), and repeat fetches of the same URL inside one researcher (about 59K chars, 1.4M) would mostly disappear if <code>extract</code> printed &quot;already read: N chars cached at PATH&quot; on a second call.</li></ol>
+<p>Also measured: the main agent&#39;s findings intake (four ad hoc YAML dumps, 56,746 chars, about 1.9M) plus the hand-back messages (27,213 chars, 1.0M) overlap. Commit b8d4592b (&quot;findings digest for Phase 2 triage&quot;), which landed after this fire, targets this, the next fire will show whether it worked.</p></div>
+</article>
+</div></main>
+<footer class="footer" role="contentinfo">
+  <div class="foot">
+    <span>© 2026 CTIPilot · published under the MIT License. Made in Switzerland.</span><span>ctipilot.ch</span>
+    <a href="../../../../about/prompts/verification/">Verification policy</a>
+    <a href="../../../../about/">How this works</a>
+    <a href="../../../../feeds/">RSS</a>
+    <a href="https://github.com/OwlsNightCatch/ctipilot" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <span class="foot-end" id="footer-meta">build 57cb9e2 · no cookies · cookieless aggregate analytics</span>
+  </div>
+</footer>
+</body>
+</html>

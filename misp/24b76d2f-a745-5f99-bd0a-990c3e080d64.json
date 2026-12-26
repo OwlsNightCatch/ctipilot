@@ -1,0 +1,247 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789309200",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "4833d3af-4a5a-5ccd-b025-ecf85810d0a9",
+    "value": "16-nation advisory: Russia's LAUNDRY BEAR exfiltrates government mail through a view-based Zimbra exploit, and patching alone does not evict it\n\nA joint Cybersecurity Advisory (AA26-204A) co-sealed by security and intelligence agencies from 16 US, NATO and EU-member nations attributes a sustained email-espionage campaign against Zimbra Collaboration Suite to the Russian state actor LAUNDRY BEAR (Void Blizzard / CL-STA-1114 / TA488). Since July 2025 it has abused CVE-2025-66376 (a stored XSS in the ZCS Classic Web Client that runs on merely viewing a crafted email) to steal 90 days of mail, the Global Address List and 2FA codes, and to mint an IMAP application passcode that survives the patch and any password reset."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789309200",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c300b477-08af-5af5-83a5-63ae3d27e866",
+    "value": "Application-specific passwords and IMAP-enable events are legitimate admin actions in many estates; the discriminators are an app passcode created by an end-user session rather than an admin, a name like `ZimbraWeb` with no operational reason to exist, and its co-occurrence with GAL-enumeration bursts and long high-entropy DNS lookups to non-organisational VPS resolvers; any one alone is weak, the sequence is the signal. Treat a newly created ZCS application passcode as a persistence indicator requiring revocation, not merely a password reset."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789309200",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8bbcd418-8197-5012-ae84-fe92db8520ce",
+    "value": "Any Swiss or European public-sector, energy or education body running on-prem Zimbra Classic Web Client should treat this as two separate jobs. First, confirm the instance is on ZCS ≥ 10.0.18 / ≥ 10.1.13 (the specific fix for this CVE, independent of the other two July patch cycles) and, where patching lags, move users off the Classic Web Client (the Modern client and IMAP/desktop clients are not exposed to this XSS vector). Second, hunt for and evict established persistence, because the patch does not: in `/opt/zimbra/log/mailbox.log` (or `audit.log`) look for bursts of `SearchGalRequest` SOAP calls from a single user in a short window, any `CreateAppSpecificPasswordRequest` or `GetScratchCodesRequest` outside expected admin workflows, and `ModifyPrefsRequest` toggling `zimbraPrefImapEnabled`; in the browser origin, an `zd_comp_YYYY-MM-DD`-keyed `localStorage` marker is the actor's own de-duplication artifact and persists post-compromise."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789309200",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "529e3dff-9e22-5126-ac3b-9d4aee5079fa",
+    "value": "CVE-2025-66376"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789309200",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "04aa3c6b-38ab-5cd9-86b3-24b90e0f0914",
+    "value": "https://ctipilot.ch/entries/2026-07-24/laundry-bear-zimbra-zero-click-cve-2025-66376/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA / NSA / FBI + allied agencies from 16 nations (joint CSA AA26-204A) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789309200",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "af9ef87f-c198-5230-acc2-96f3eac5751c",
+    "value": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-204a"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC-UK (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789309200",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "19a1afd2-c71d-507b-b7cb-be050ebf95bb",
+    "value": "https://www.ncsc.gov.uk/news/uk-and-partners-expose-russian-state-supported-actors-for-new-zero-click-phishing-campaign"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Palo Alto Networks Unit 42 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789309200",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "820a6032-066c-597e-bead-7e27641c61c0",
+    "value": "https://unit42.paloaltonetworks.com/russian-webmail-espionage/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Proofpoint (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789309200",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e61a7ccb-4ee7-508a-92a8-0ab0ce384939",
+    "value": "https://www.proofpoint.com/us/blog/threat-insight/ta488-targets-zimbra-mailservers-half-click-exploits"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Record (Recorded Future News) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789309200",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b3f5dc2f-d8f3-50aa-a542-80067487f4c3",
+    "value": "https://therecord.media/zimbra-webmail-zero-click-phishing-russia-laundry-bear"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SVG Smuggling - T1027.017\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over Unencrypted Non-C2 Protocol - T1048.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"JavaScript - T1059.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DNS - T1071.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Email Account - T1087.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Account Manipulation - T1098\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Email Collection - T1114.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Client Execution - T1203\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steal Web Session Cookie - T1539\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Multi-Factor Authentication - T1556.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Phishing - T1566\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Stage Capabilities - T1608\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"LAUNDRY BEAR\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"Ulej / Flowerbed\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-24",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Russian state actor LAUNDRY BEAR weaponised a Zimbra webmail zero-click (CVE-2025-66376) for mailbox exfiltration, now exposed in a 16-nation joint advisory",
+  "protected": false,
+  "publish_timestamp": "1789309200",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1789309200",
+  "uuid": "24b76d2f-a745-5f99-bd0a-990c3e080d64"
+ }
+}

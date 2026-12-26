@@ -1,0 +1,219 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792485627",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "41f7bc60-f297-59af-b24f-df9bf3db80b8",
+    "value": "A malicious zone Unbound is only asked to resolve can overflow its DNSSEC validator's digest buffer\n\nNLnet Labs' Unbound 1.26.1 security release fixes nine vulnerabilities, among them two heap-corruption flaws affecting every version through 1.26.0 that it rates critical and high: CVE-2026-81642, a DNSSEC-validator digest-buffer overflow triggered by a DNSKEY record whose owner name uses a self-referencing compression pointer, and CVE-2026-82717, a companion CNAME-synthesis heap overflow during upstream response processing. Both can reach remote code execution; NCSC Switzerland records exploitation status as unknown. Every Unbound resolver at 1.26.0 or older must patch to 1.26.1 now: CVE-2026-81642 needs DNSSEC validation, and NLnet Labs names no such precondition for CVE-2026-82717."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792485627",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a75b69af-f326-57ec-9ff3-df0c9b772bb6",
+    "value": "Unbound up to and including 1.26.0, fixed in 1.26.1 ([NLnet Labs, 2026-09-16](https://nlnetlabs.nl/downloads/unbound/CVE-2026-81642.txt)) ([NLnet Labs, 2026-09-16](https://nlnetlabs.nl/downloads/unbound/CVE-2026-82717.txt)); CVE-2026-81642 needs DNSSEC validation active and query routing that lets the attacker's zone be parsed ([NCSC Switzerland, 2026-09-18](https://security-hub.ncsc.admin.ch/#/posts/12957)), while NLnet Labs names no precondition for CVE-2026-82717 ([NLnet Labs, 2026-09-16](https://nlnetlabs.nl/downloads/unbound/CVE-2026-82717.txt))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792485627",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "46ef9b9d-f2d3-5258-acd1-d4915578f7e8",
+    "value": "Ordinary DNSSEC validation failures (a misconfigured zone, an expired signature) produce a `SERVFAIL` response and a logged validation error, not a resolver crash; an `unbound` worker process terminating or restarting during or immediately after resolving a specific external zone is the discriminator that separates this from routine DNSSEC validation noise."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792485627",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "67f4cf8a-660a-5a26-a078-b531439189c7",
+    "value": "The prerequisite for CVE-2026-81642 is DNSSEC validation plus query routing that lets an attacker's zone be parsed ([NCSC Switzerland, 2026-09-18](https://security-hub.ncsc.admin.ch/#/posts/12957)); in analyst judgement most validating recursive resolvers meet that by design, since resolving arbitrary domains on request is their job. NLnet Labs names no DNSSEC precondition for CVE-2026-82717, so patch every Unbound at 1.26.0 or older to 1.26.1 now rather than waiting for confirmed exploitation; CVE-2026-82717's outcome is more heap-layout- and build-dependent, so a crash/DoS is the more likely near-term observable even without full RCE, but it shares the same fix and the same urgency. Detection concept: `unbound` crash-loops or repeated resolver-process restarts that correlate with resolution of an unusual or newly registered authoritative zone are the closest available behavioral signal in the absence of a public proof-of-concept; no PoC was found at time of writing."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792485627",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "484676f3-6544-553c-b505-72ef25fe80fc",
+    "value": "CVE-2026-81642"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792485627",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "d8c8415b-b726-53d8-8ddf-e0e08b09a067",
+    "value": "CVE-2026-82717"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792485627",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e1acc0f4-92de-5821-ba99-4c0d1c9576ec",
+    "value": "https://ctipilot.ch/entries/2026-09-19/cve-2026-81642-cve-2026-82717-unbound-dnssec-rce/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NLnet Labs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792485627",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5899370a-cd5c-5069-a1ee-bfaf88b08cda",
+    "value": "https://nlnetlabs.nl/downloads/unbound/CVE-2026-81642.txt"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NLnet Labs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792485627",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3c3bfefd-c92d-5dc5-9eb8-d88997e6b7f8",
+    "value": "https://nlnetlabs.nl/downloads/unbound/CVE-2026-82717.txt"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC Switzerland (Cyber Security Hub) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792485627",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b8540767-79c8-5c72-aa13-5f5ae8427dca",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/12957"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NLnet Labs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792485627",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f74a2a04-fdce-52b4-b822-49942b098f94",
+    "value": "https://nlnetlabs.nl/projects/unbound/security-advisories/#cname-synthesis-could-lead-to-heap-corruption"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NLnet Labs (Unbound 1.26.1 release announcement, oss-security list) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792485627",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f9aaa717-7c60-5724-881b-587c3b3879f9",
+    "value": "https://seclists.org/oss-sec/2026/q3/800"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NLnet Labs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792485627",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f3627494-a043-5071-8df4-b31adff4a99a",
+    "value": "https://nlnetlabs.nl/projects/unbound/security-advisories/#heap-buffer-overflow-and-possible-remote-code-execution-when-digesting-dnskey"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EU Vulnerability Database (NLnet Labs' CVE-2026-81642 record) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792485627",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "70a2b204-55f7-5ef5-b565-df956e48e116",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-80291"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Endpoint Denial of Service - T1499\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-09-19",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-81642 / CVE-2026-82717: NLnet Labs Unbound, a self-referencing DNSSEC compression pointer overflows the validator's digest buffer, reaching remote code execution (CVSS4.0 9.1 and 8.4)",
+  "protected": false,
+  "publish_timestamp": "1792485627",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792485627",
+  "uuid": "d052647a-dcb1-5d6e-a29c-89eeb2babd01"
+ }
+}

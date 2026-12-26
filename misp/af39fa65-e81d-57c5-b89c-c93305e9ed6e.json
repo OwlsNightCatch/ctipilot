@@ -1,0 +1,180 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785303000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "64d1ffff-4808-5738-9bb6-3b29391e7085",
+    "value": "Kaspersky documents an Iran-nexus toolset that loads under a legitimate vendor binary via RPC delay-load and tunnels out through authenticated proxies\n\nKaspersky GReAT published previously undocumented tooling from Mirage Kitten on 2026-07-28; the actor it states is also tracked as UNC1549, Smoke Sandstorm and Nimbus Manticore. NightLedger is a Windows backdoor that masquerades as SspiCli.dll and loads under the legitimate AppVShNotify.exe by way of RPCRT4.dll's delay-load, forwarding real exports so the host process keeps working, and takes 16 numeric commands including screenshot capture and collection of the domain-join diagnostic log. BridgeHead, one of two companion tunnelers, is the one engineered for defended networks: it relays SOCKS5 over an authenticated WebSocket and, on an HTTP 407, queries the available auth schemes, prefers Negotiate over NTLM and retries with the logged-in user's SSO context. It also gates execution on a 3-character substring of the lowercased Windows username, so a sample only runs on its intended host. ArcBridge is the simpler of the two, carrying an embedded C2 configuration block and two commands."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785303000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6312663b-7cb0-5167-a56c-da5d8de41fa8",
+    "value": "`AppVShNotify.exe` loading `SspiCli.dll` is normal and expected, the parent process, the module name and the RPC trigger are all legitimate, so none of them discriminates on its own. The signal is the loaded file's identity: `SspiCli.dll` resolving from the same directory as the executable rather than from the system directory, and not carrying a valid Microsoft signature. On the network side, an authenticated proxy session that upgrades to a long-lived WebSocket and then carries a sustained, bidirectional flow to a single destination is the shape to look for; ordinary user browsing through the same proxy does not hold one connection open as a steady tunnel."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785303000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ceef01f4-b098-5246-a6d3-3adacda47afa",
+    "value": "Two of this toolset's design decisions defeat detections that are common and reasonable. Proxy-log review that treats authenticated, user-attributed egress as trustworthy will pass BridgeHead traffic, because the implant deliberately borrows the user's SSO context rather than avoiding the proxy; and sandbox or bulk-sample triage will see nothing at all, because the username gate makes a sample inert anywhere except its intended host, which also means a negative dynamic-analysis result on a suspicious binary from this family is not evidence of benignity. The durable hunt is on module provenance rather than process behaviour: enumerate loaded modules named for Windows system DLLs that resolve from an application directory instead of the system directory, and check the signature of what actually loaded."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785303000",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f7edf762-b5b6-5053-af95-55faaac77779",
+    "value": "https://ctipilot.ch/entries/2026-07-29/mirage-kitten-nightledger-proxy-aware-websocket-tunnelers/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Kaspersky Securelist (GReAT) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785303000",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a350b911-6692-5495-a9ec-9b19e32a44fa",
+    "value": "https://securelist.com/mirage-kitten-new-tools/120811/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Network Configuration Discovery - T1016\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Process Discovery - T1057\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Protocols - T1071.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Information Discovery - T1082\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Proxy - T1090\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Screen Capture - T1113\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Protocol Tunneling - T1572\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DLL - T1574.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Screening Serpens\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"ArcBridge\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"BridgeHead\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"NightLedger\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-29",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Mirage Kitten (UNC1549) fields the NightLedger backdoor and two WebSocket tunnelers, one of them built to negotiate through corporate proxies with the victim's own SSO",
+  "protected": false,
+  "publish_timestamp": "1785303000",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1785303000",
+  "uuid": "af39fa65-e81d-57c5-b89c-c93305e9ed6e"
+ }
+}

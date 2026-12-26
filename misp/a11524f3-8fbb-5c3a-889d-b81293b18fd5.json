@@ -1,0 +1,175 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798172760",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "82024467-e507-574d-a89b-05c1c6292d40",
+    "value": "Unpatched SMB signing flaw could let on-path attackers forge Windows file traffic: apply mitigations\n\nMicrosoft published an advisory for the already public CVE-2026-126983 (CVSS 7.4): SMB 3.1.1 sessions signed with AES-GMAC can reuse nonces, so an attacker intercepting the traffic could forge signed requests and read, change or delete files the user can access. Windows 11 and Windows Server 2022 and 2025 have no update as of 25 December 2026; Samba fixed it in 4.25.3, 4.24.10 and 4.23.14. A proof of concept was discussed publicly; no exploitation is reported."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798172760",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "258ed186-5763-5621-80f3-d5e55da79dc7",
+    "value": "Microsoft's update table marks Windows 11 24H2, 25H2, 26H1 and 26H2 and Windows Server 2022 and 2025 as known affected, and lists Windows 11 23H2 without a status; sessions that do not negotiate AES-GMAC signing are not exposed, so inventory which systems negotiate it and which use SMB over RDMA ([Microsoft, 2026-12-23](https://msrc.microsoft.com/update-guide/vulnerability/ADV260003)). Samba is affected in all versions since 4.15.0 ([Samba, 2026-12-10](https://www.samba.org/samba/security/CVE-2026-126983.html))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798172760",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e6898eeb-585e-5caa-8537-eeaf3d6bc969",
+    "value": "An on-path attacker can reset a secondary SMB connection so the client reconnects and binds again, which provokes further nonce reuse; repeated resets followed by new session binds are worth a look ([Samba, 2026-12-10](https://www.samba.org/samba/security/CVE-2026-126983.html))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798172760",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f1adc6a6-4315-511e-98a0-e24309b8c616",
+    "value": "Ordinary network faults also drop and re-establish secondary channels, so weigh resets against other loss on the same path ([Samba, 2026-12-10](https://www.samba.org/samba/security/CVE-2026-126983.html))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798172760",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "30667a13-8e8a-587d-87ce-a4c5276c5a3b",
+    "value": "Until Windows is fixed, enforce SMB encryption (`Set-SmbServerConfiguration -EncryptData $true` on servers, `RequireEncryption` on clients), the only option for SMB over RDMA, where removing AES-GMAC crashes Windows (bug check 0x27); enforced encryption also shuts out clients without SMB 3.0. Elsewhere removing AES-GMAC from the signing algorithm order or disabling SMB Multichannel also works, and port 445 should reach only trusted segments ([Microsoft, 2026-12-23](https://msrc.microsoft.com/update-guide/vulnerability/ADV260003)). For Samba, upgrade or set `server smb3 signing algorithms = -AES-128-GMAC` and the matching client option; disabling Multichannel does not protect it, because its signed error responses let an attacker choose the nonce and force reuse without it ([Samba, 2026-12-10](https://www.samba.org/samba/security/CVE-2026-126983.html))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798172760",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "06a2ed28-2eab-516a-9d8e-11a3d7e249e2",
+    "value": "CVE-2026-126983"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798172760",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8c822396-672d-5fd1-889e-a037fdbf778d",
+    "value": "https://ctipilot.ch/entries/2026-12-25/cve-2026-126983-windows-smb-signing-nonce-reuse-with-no/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Security Response Center (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798172760",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fdc3f9ff-be70-5c73-b43d-6e221a893821",
+    "value": "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Samba (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798172760",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8362b8ad-7761-5a3e-9c4c-93a7b100085e",
+    "value": "https://www.samba.org/samba/security/CVE-2026-126983.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1798172760",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "042273ed-4638-54a6-a79a-681d0d1390e5",
+    "value": "https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Adversary-in-the-Middle - T1557\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Transmitted Data Manipulation - T1565.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-12-25",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-126983, SMB 3.1.1 AES-GMAC signing: nonce reuse could let an on-path attacker forge signed traffic (CVSS 7.4)",
+  "protected": false,
+  "publish_timestamp": "1798172760",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1798172760",
+  "uuid": "a11524f3-8fbb-5c3a-889d-b81293b18fd5"
+ }
+}

@@ -1,0 +1,1215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fafbfc" media="(prefers-color-scheme: light)" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://cloud.umami.is https://gateway.umami.is; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<title>Architecture · CTIPilot</title>
+<meta name="description" content="Architecture · system documentation." />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<link rel="canonical" href="https://ctipilot.ch/about/docs/architecture/" />
+<meta property="og:site_name" content="CTIPilot" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Architecture · CTIPilot" />
+<meta property="og:description" content="Architecture · system documentation." />
+<meta property="og:url" content="https://ctipilot.ch/about/docs/architecture/" />
+<meta property="og:locale" content="en_US" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Architecture · CTIPilot" />
+<meta name="twitter:description" content="Architecture · system documentation." />
+<link rel="stylesheet" href="../../../assets/css/styles.css?v=57cb9e203f" />
+<link rel="alternate" type="application/rss+xml" title="CTIPilot · Daily" href="../../../feed.xml" />
+<link rel="alternate" type="application/rss+xml" title="CTIPilot · Per item" href="../../../feed-items.xml" />
+<link rel="alternate" type="application/stix+json" title="CTIPilot · STIX 2.1 recent" href="../../../stix/recent.json" />
+<link rel="sitemap" type="application/xml" href="../../../sitemap.xml" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e85d75'/%3E%3Ctext x='50%25' y='52%25' text-anchor='middle' dominant-baseline='middle' font-family='ui-monospace,monospace' font-size='15' font-weight='700' fill='%230e1116'%3ECTI%3C/text%3E%3C/svg%3E" />
+
+<script defer src="https://cloud.umami.is/script.js" data-website-id="abe09860-85be-4b06-8383-002f2e598061" data-exclude-search="true"></script>
+<!-- Path prefix back to the site root, used by app.js to build URLs. -->
+<meta name="cti-site-prefix" content="../../../" />
+<script src="../../../assets/js/theme.js?v=57cb9e203f"></script>
+<script defer src="../../../assets/js/search.js?v=57cb9e203f"></script>
+<script defer src="../../../assets/js/app.js?v=57cb9e203f"></script>
+<script defer src="../../../assets/vendor/filter.min.js?v=57cb9e203f"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"CTIPilot","item":"https://ctipilot.ch/"},{"@type":"ListItem","position":2,"name":"About","item":"https://ctipilot.ch/about/"},{"@type":"ListItem","position":3,"name":"Documentation","item":"https://ctipilot.ch/about/docs/"},{"@type":"ListItem","position":4,"name":"Architecture","item":"https://ctipilot.ch/about/docs/architecture/"}]}</script>
+
+</head>
+<body class="reading">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../../../" aria-label="Home · CTIPilot">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+          <path d="M3.5 12a8.5 8.5 0 0 1 17 0" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M7.5 12a4.5 4.5 0 0 1 9 0" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.55"/>
+          <circle cx="12" cy="12" r="2" fill="currentColor"/>
+        </svg></span>
+      <span class="brand-text"><strong>CTI</strong><span class="tld">Pilot</span></span>
+    </a>
+    <nav class="seg" aria-label="Briefs"><a class="seg-btn" href="../../../"><span class="ld"><i></i></span>Live</a><a class="seg-btn" href="../../../daily/2026-12-25/">Daily</a><a class="seg-btn" href="../../../changes/">Changes</a></nav>
+    <div class="util desktop-only">
+      <button type="button" class="search" data-search-open aria-label="Search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Search<span class="kbd">/</span>
+      </button>
+      <div class="more-wrap">
+        <button class="ib" type="button" data-display-toggle aria-label="Display and accessibility settings" title="Display &amp; accessibility" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2.2"></circle><circle cx="9" cy="17" r="2.2"></circle></svg></button>
+        <div class="menu dpop" data-display-menu hidden><div class="dpop-row"><span class="dpop-l">Theme</span><div class="mini-seg" data-theme-seg><button type="button" data-theme-set="system">System</button><button type="button" data-theme-set="light">Light</button><button type="button" data-theme-set="dark">Dark</button></div></div><div class="sep"></div><button class="dpop-toggle" type="button" role="switch" aria-checked="false" data-font-toggle><span class="dpop-tl"><b>Dyslexia-friendly</b><small>Legible font &amp; wider spacing</small></span><span class="sw"><i></i></span></button><button class="dpop-toggle" type="button" role="switch" aria-checked="false" data-density-toggle><span class="dpop-tl"><b>Comfortable spacing</b><small>Looser line height</small></span><span class="sw"><i></i></span></button></div>
+      </div>
+      <a class="ghlink" id="github-link" href="https://github.com/OwlsNightCatch/ctipilot" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository" title="View source on GitHub"><svg class="github-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span class="github-stars" id="github-stars" hidden></span></a>
+    </div>
+    <div class="util mobile-only">
+      <button class="ib" type="button" data-search-open aria-label="Search" title="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button>
+      <button class="ib" type="button" data-drawer-toggle aria-label="Open menu" title="Menu" aria-expanded="false" aria-controls="site-drawer"><svg class="ic-open" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg><svg class="ic-close" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+  </div>
+  <nav class="subnav desktop-only" aria-label="Knowledge base"><div class="subnav-in"><a class="subnav-link" href="../../../entities/">Entities</a><a class="subnav-link" href="../../../graph/">Graph</a><a class="subnav-link" href="../../../cves/">CVEs</a><a class="subnav-link" href="../../../stream/">CVE stream</a><a class="subnav-link" href="../../../attack/">ATT&amp;CK</a><a class="subnav-link" href="../../../threat-model/">Threat model</a><a class="subnav-link" href="../../../hunt/">Hunt</a><a class="subnav-link" href="../../../sources/">Sources</a><a class="subnav-link" href="../../../trends/">Trends</a><a class="subnav-link" href="../../../ops/">Operations</a><span class="subnav-spring" aria-hidden="true"></span><a class="subnav-link subnav-link--aux" href="../../../feeds/">Feeds</a><a class="subnav-link subnav-link--aux active" href="../../../about/" aria-current="page">About</a></div></nav>
+  <div class="drawer mobile-only" id="site-drawer" data-drawer hidden>
+    <button type="button" class="msearch" data-search-open><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Search</button>
+    <a href="../../../entities/">Entities <span class="mono">actors · malware</span></a><a href="../../../graph/">Graph <span class="mono">threat graph</span></a><a href="../../../cves/">CVEs <span class="mono">tracked</span></a><a href="../../../stream/">CVE stream <span class="mono">leads, not reviewed</span></a><a href="../../../attack/">ATT&amp;CK <span class="mono">matrix</span></a><a href="../../../threat-model/">Threat model <span class="mono">what matters here</span></a><a href="../../../hunt/">Hunt <span class="mono">detections</span></a><a href="../../../sources/">Sources <span class="mono">curated</span></a><a href="../../../trends/">Trends <span class="mono">analysis</span></a><a href="../../../ops/">Operations <span class="mono">runs</span></a><a href="../../../about/" aria-current="page">About </a><a href="../../../feeds/">Feeds and data </a><a href="../../../stix/">STIX bundles <span class="mono">2.1</span></a><a href="https://github.com/OwlsNightCatch/ctipilot" target="_blank" rel="noopener noreferrer">GitHub <span class="mono"><span class="star">★</span> <span class="github-stars" id="github-stars-menu" hidden></span></span></a>
+    <div class="dpop-row" style="padding:12px 6px 4px;border-top:1px solid var(--border-soft);margin-top:6px;"><span class="dpop-l">Theme</span><div class="mini-seg" data-theme-seg><button type="button" data-theme-set="system">System</button><button type="button" data-theme-set="light">Light</button><button type="button" data-theme-set="dark">Dark</button></div></div>
+    <button class="dpop-toggle" type="button" role="switch" aria-checked="false" data-font-toggle><span class="dpop-tl"><b>Dyslexia-friendly</b><small>Legible font &amp; spacing</small></span><span class="sw"><i></i></span></button>
+    <button class="dpop-toggle" type="button" role="switch" aria-checked="false" data-density-toggle><span class="dpop-tl"><b>Comfortable spacing</b><small>Looser line height</small></span><span class="sw"><i></i></span></button>
+  </div>
+</header>
+<div class="aibar" data-aibar>
+  <div class="aibar-in">
+    <span class="idot" aria-hidden="true"></span>
+    <span><b>AI-generated, no human review.</b> <span class="ai-x">Check critical claims against the linked source.</span></span>
+    <a href="../../../about/">How it works</a>
+    <button class="aiclose" type="button" data-ai-dismiss title="Dismiss · I understand" aria-label="Dismiss AI notice">✕</button>
+  </div>
+</div>
+<div class="search-modal" data-search-modal role="dialog" aria-modal="true" aria-label="Search">
+  <div class="search-modal__scrim" data-search-close></div>
+  <div class="search-modal__panel">
+    <form class="searchbox" role="search" data-search-form>
+      <div class="search-modal__head">
+        <div class="searchbox">
+          <label class="visually-hidden" for="q">Search findings, CVEs, names, sources</label>
+          <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search" />
+          <kbd class="kbd-hint" aria-hidden="true">esc</kbd>
+        </div>
+        <button type="button" class="search-close" data-search-close aria-label="Close search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <ul id="suggestions" class="suggestions" role="listbox" aria-label="Search results" hidden></ul>
+    </form>
+  </div>
+</div>
+<main id="main" class="main"><div class="view"><nav class="crumbs" aria-label="Breadcrumb"><a href="../../../about/">About</a><span aria-hidden="true"> / </span><a href="../../../about/docs/">Documentation</a></nav>
+<article class="static-doc">
+  
+  <div class="brief-prose"><h1 id="architecture">Architecture</h1>
+<p>The map of the repository: what exists, who reads it and who writes it. It
+describes today&#39;s state. How it got there stands in
+<a href="../../../about/prompts/changelog/" rel="noopener noreferrer"><code>prompts/CHANGELOG.md</code></a>, and why in the
+<a href="../../../about/docs/adr/" rel="noopener noreferrer">decision records</a>.</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">You want</th>
+<th style="text-align:left">Read</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">What the platform is for</td>
+<td style="text-align:left"><a href="../../../about/docs/goals/" rel="noopener noreferrer">goals.md</a></td>
+</tr>
+<tr>
+<td style="text-align:left">Every field, rule and gate check</td>
+<td style="text-align:left"><a href="../../../about/docs/pipeline/" rel="noopener noreferrer">pipeline.md</a>, the normative data model</td>
+</tr>
+<tr>
+<td style="text-align:left">To set it up or fix it</td>
+<td style="text-align:left"><a href="../../../about/docs/operating/" rel="noopener noreferrer">operating.md</a></td>
+</tr>
+<tr>
+<td style="text-align:left">To run your own copy</td>
+<td style="text-align:left"><a href="../../../about/docs/private-deployment/" rel="noopener noreferrer">private-deployment.md</a></td>
+</tr>
+<tr>
+<td style="text-align:left">How the CVE stream and the computed layer work</td>
+<td style="text-align:left"><a href="../../../about/docs/vulnerability-layer/" rel="noopener noreferrer">vulnerability-layer.md</a></td>
+</tr>
+</tbody></table></div>
+<p>If this file and <code>pipeline.md</code> disagree on a field or a rule, <code>pipeline.md</code> wins.</p>
+<h2 id="one-picture">One picture</h2>
+<pre><code>  Claude Code routines (cloud)            operator (branch, web editor)
+   intel run:     prompts/cti-run.md       config/  threat-model/  intel/
+   quality audit: prompts/quality-audit.md
+        │ clone main, work, push a claude/** branch        │
+        ▼                                                  ▼
+  ┌─────────────────────────── repository ───────────────────────────┐
+  │ content   entries/  entities/  runs/  retros/  threat-model/     │
+  │ state     state/  sources/  attack/  work/&lt;run-id&gt;/              │
+  │ machinery prompts/  .claude/  tools/  config/  site/  docs/      │
+  └──────────────────────────────────────────────────────────────────┘
+        │ push of claude/**
+        ▼
+  auto-merge-claude.yml ──▶ main ──▶ deploy-site.yml
+   merges, resolves shared            runs site/build.py,
+   state files record by record       pushes site/_site/ to gh-pages
+                                          │
+                                          ▼
+                              https://ctipilot.ch/
+                              static pages, feeds, JSON, STIX, MISP</code></pre>
+<p>Two routines write content. Everything else reads it. The site is a consumer
+and never writes back.</p>
+<h2 id="every-directory">Every directory</h2>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Path</th>
+<th style="text-align:left">What it holds</th>
+<th style="text-align:left">Written by</th>
+<th style="text-align:left">Read by</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>entries/&lt;date&gt;/&lt;slug&gt;.md</code></td>
+<td style="text-align:left">One finding per file, for its whole life</td>
+<td style="text-align:left">Both routines, through <code>tools/entry_record.py</code> after publication</td>
+<td style="text-align:left">Site, tools, agents by lookup</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>entities/registry.yaml</code></td>
+<td style="text-align:left">One record per actor, campaign, malware, tool, incident, report, trend, policy and product</td>
+<td style="text-align:left">Both routines in Phase 5, <code>tools/sync_products.py</code> for products</td>
+<td style="text-align:left">Site, gate, <code>coverage_lookup.py entity</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>runs/&lt;date&gt;/&lt;run-id&gt;.md</code></td>
+<td style="text-align:left">One record per fire: telemetry and notes</td>
+<td style="text-align:left">The fire itself, through <code>tools/run_record.py</code></td>
+<td style="text-align:left">Next fire, gate, audit, <code>/ops/</code>, <code>/runs/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>retros/&lt;date&gt;/&lt;run-id&gt;.md</code></td>
+<td style="text-align:left">One retrospective per fire: the agent&#39;s own account and suggestions</td>
+<td style="text-align:left">The fire, through <code>tools/retro.py</code></td>
+<td style="text-align:left">Audit, <code>/ops/</code> (cost)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>retros/dispositions/&lt;by&gt;.yaml</code></td>
+<td style="text-align:left">The decision on each suggestion</td>
+<td style="text-align:left">Audit or an operator session, <code>retro.py dispose</code></td>
+<td style="text-align:left"><code>retro.py digest</code>, gate</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>threat-model/{requirements,events,scenarios}/</code></td>
+<td style="text-align:left">What the organization asks and expects, one file each</td>
+<td style="text-align:left">Operator (all three), agents (events and scenarios) through <code>tools/threat_model.py</code></td>
+<td style="text-align:left">Sweep planner, both routines, <code>/threat-model/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>intel/&lt;date&gt;/</code></td>
+<td style="text-align:left">Closed-source documents, dropped by the operator. Usually empty</td>
+<td style="text-align:left">The operator&#39;s script</td>
+<td style="text-align:left">Intake agent S5, verifier, gate</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>state/</code></td>
+<td style="text-align:left">Shared state files, see <a href="#state-one-writer-per-file" rel="noopener noreferrer">below</a></td>
+<td style="text-align:left">See below</td>
+<td style="text-align:left">See below</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>sources/sources.json</code></td>
+<td style="text-align:left">The source list, about 390 records. Each record is also its reading recipe</td>
+<td style="text-align:left"><code>tools/state_edit.py</code></td>
+<td style="text-align:left">Sweep planner, <code>source_health.py</code>, <code>/sources/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>attack/enterprise-attack.json</code></td>
+<td style="text-align:left">The pinned MITRE ATT&amp;CK release</td>
+<td style="text-align:left"><code>tools/attack_data.py --update</code> only</td>
+<td style="text-align:left">Gate, site, <code>attack_data.py --lookup</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>work/&lt;run-id&gt;/</code></td>
+<td style="text-align:left">Working files of one fire, committed with it: briefs, findings, claim lists, verifier reports, gate log. Raw page bodies stay out of git</td>
+<td style="text-align:left">The fire, its sub-agents and the tools</td>
+<td style="text-align:left">Audit, reviews, later fires (memories of the planner and the revision watch)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>work/&lt;name&gt;/</code></td>
+<td style="text-align:left">Working files of reviews and one-time programs</td>
+<td style="text-align:left">Interactive sessions</td>
+<td style="text-align:left">People</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>config/</code></td>
+<td style="text-align:left">The organization, the branding, product names, the fork manifest, see <a href="#config-what-a-deployment-sets" rel="noopener noreferrer">below</a></td>
+<td style="text-align:left">Operator, platform sessions</td>
+<td style="text-align:left">Tools, prompts (composed), site</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>prompts/</code></td>
+<td style="text-align:left">What the routines load, see <a href="#prompts-and-agents" rel="noopener noreferrer">below</a></td>
+<td style="text-align:left">Platform sessions, routines under the versioning rule</td>
+<td style="text-align:left">Both routines, <code>/about/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>.claude/</code></td>
+<td style="text-align:left">Agents, hooks, rules, memory, settings, see <a href="#claude-code-setup" rel="noopener noreferrer">below</a></td>
+<td style="text-align:left">Platform sessions, memory by every session</td>
+<td style="text-align:left">Claude Code</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>CLAUDE.md</code></td>
+<td style="text-align:left">The rules every main session starts with. Sub-agents do not load it</td>
+<td style="text-align:left">Platform sessions</td>
+<td style="text-align:left">Claude Code</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>tools/</code></td>
+<td style="text-align:left">The command line tools and their tests, see <a href="#tools" rel="noopener noreferrer">below</a></td>
+<td style="text-align:left">Platform sessions</td>
+<td style="text-align:left">Both routines, workflows, operator</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>site/</code></td>
+<td style="text-align:left">The static site generator, see <a href="#the-site" rel="noopener noreferrer">below</a></td>
+<td style="text-align:left">Platform sessions</td>
+<td style="text-align:left"><code>deploy-site.yml</code>, gate</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>docs/</code></td>
+<td style="text-align:left">Documentation, decision records, audit reports, measurements</td>
+<td style="text-align:left">Platform sessions, the audit (<code>docs/audits/</code>)</td>
+<td style="text-align:left">People, <code>/about/</code>. The routines read <code>pipeline.md</code>, the audit also earlier reports</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>.github/workflows/</code></td>
+<td style="text-align:left">Four workflows, see <a href="#workflows" rel="noopener noreferrer">below</a></td>
+<td style="text-align:left">The operator alone</td>
+<td style="text-align:left">GitHub Actions</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>README.md</code>, <code>LICENSE</code>, <code>CNAME</code></td>
+<td style="text-align:left">Front page, licence, custom domain of GitHub Pages</td>
+<td style="text-align:left">Platform sessions, operator</td>
+<td style="text-align:left"><code>/about/</code>, GitHub</td>
+</tr>
+</tbody></table></div>
+<p>A new top-level path needs a line in <code>config/fork-manifest.yaml</code>, or the gate
+fails.</p>
+<h2 id="state-one-writer-per-file">State: one writer per file</h2>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">File</th>
+<th style="text-align:left">Holds</th>
+<th style="text-align:left">Written by</th>
+<th style="text-align:left">Read by</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>state/cves_seen.json</code></td>
+<td style="text-align:left">Every CVE id the platform met, with first and last date</td>
+<td style="text-align:left"><code>state_edit.py cve</code> in Phase 5</td>
+<td style="text-align:left"><code>coverage_lookup.py</code>, gate, search</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>state/cve_stream.json</code></td>
+<td style="text-align:left">Leads of the last 14 days, their outcome, each read of 90 days, how far the public records were read, the KEV date of every CVE on file</td>
+<td style="text-align:left"><code>vuln.py stream-close</code> in Phase 5, <code>vuln.py watch</code></td>
+<td style="text-align:left">Next fire, audit, <code>/stream/</code>, landing page</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>state/cve_history.jsonl</code></td>
+<td style="text-align:left">What was decided about each CVE that was a lead or dropped, and what brought it back. Nothing is ever removed</td>
+<td style="text-align:left"><code>vuln.py stream-close</code> and <code>watch</code>, <code>vuln.py history</code> in <code>publish_run.py push</code></td>
+<td style="text-align:left">The stream, <code>coverage_lookup.py</code>, <code>/cves/</code>, CVE pages</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>state/source_health.json</code></td>
+<td style="text-align:left">The last 12 probes of every source</td>
+<td style="text-align:left"><code>tools/source_health.py</code>, by the weekly workflow and by a fire when the last sweep is 20 hours old</td>
+<td style="text-align:left"><code>/ops/</code>, source lifecycle</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>state/coverage_backlog.md</code></td>
+<td style="text-align:left">Verified items that could not be published yet</td>
+<td style="text-align:left">Any fire, by hand</td>
+<td style="text-align:left">Phase 0 of every fire</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>state/legacy_review.json</code></td>
+<td style="text-align:left">Two queues of entries to verify again: <code>pending</code> (imported from the first version) and <code>unaudited</code> (high and critical entries no audit read claim by claim)</td>
+<td style="text-align:left"><code>tools/legacy_review.py</code>, <code>tools/fold_entries.py</code></td>
+<td style="text-align:left">Audit, site (label &quot;not re-verified&quot;)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>state/warning_acknowledgments.json</code></td>
+<td style="text-align:left">Gate warnings on finished run records that an audit accepted, each with its reason</td>
+<td style="text-align:left">The audit, by hand</td>
+<td style="text-align:left">Gate</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>state/threat_model.json</code></td>
+<td style="text-align:left">Snapshots of the threat landscape and pins with an end date</td>
+<td style="text-align:left"><code>threat_model.py snapshot</code>, <code>pin</code>, <code>unpin</code>, by the audit only. The first audit that takes a snapshot creates it</td>
+<td style="text-align:left">Threat model tools, <code>/threat-model/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>state/vuln/</code></td>
+<td style="text-align:left">What the computed layer found for the products of an instance, and its advisories. Exists only where the profile names a product</td>
+<td style="text-align:left"><code>vuln.py update</code></td>
+<td style="text-align:left"><code>vuln.py show</code>, <code>explain</code> and <code>advisories</code>, <code>/stream/</code></td>
+</tr>
+</tbody></table></div>
+<p>Two branches may change the same state file. <code>tools/merge_state.py</code> merges
+these files record by record, so neither side loses work. Entry, run and
+retrospective files have paths of their own and cannot conflict.</p>
+<h2 id="prompts-and-agents">Prompts and agents</h2>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">File</th>
+<th style="text-align:left">What it is</th>
+<th style="text-align:left">Loaded by</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><a href="../../../about/prompts/cti-run/" rel="noopener noreferrer"><code>cti-run.md</code></a></td>
+<td style="text-align:left">The intel run, Phases 0 to 7. Works with any cadence, because the window comes from the gap since the last fire that swept</td>
+<td style="text-align:left">Intel routine. The audit reads it too</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/prompts/quality-audit/" rel="noopener noreferrer"><code>quality-audit.md</code></a></td>
+<td style="text-align:left">The audit: only what differs from the intel run, so shared rules stand once</td>
+<td style="text-align:left">Audit routine</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/prompts/verification/" rel="noopener noreferrer"><code>verification.md</code></a></td>
+<td style="text-align:left">Sourcing and fake-news rules, the two-source rule and its exceptions</td>
+<td style="text-align:left">Both routines</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/prompts/entry-template/" rel="noopener noreferrer"><code>entry-template.md</code></a></td>
+<td style="text-align:left">Skeletons for entries and run records</td>
+<td style="text-align:left">Phase 4</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/prompts/research-missions/" rel="noopener noreferrer"><code>research-missions.md</code></a></td>
+<td style="text-align:left">The mission of each research domain</td>
+<td style="text-align:left"><code>plan_sweep.py</code>, which puts it at the top of the slice</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/prompts/check-run-fixes/" rel="noopener noreferrer"><code>check-run-fixes.md</code></a></td>
+<td style="text-align:left">How to fix each gate failure, and what to do by hand when a tool breaks</td>
+<td style="text-align:left">Phase 5.5, and when a tool breaks</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/prompts/computed-advisory/" rel="noopener noreferrer"><code>computed-advisory.md</code></a></td>
+<td style="text-align:left">How to compose an advisory that a rule of the profile asks for</td>
+<td style="text-align:left">Phase 4, only when there is one</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/prompts/platform-review/" rel="noopener noreferrer"><code>platform-review.md</code></a></td>
+<td style="text-align:left">A review of the whole platform, for an interactive session</td>
+<td style="text-align:left">Operator, by hand</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/prompts/architecture-challenge/" rel="noopener noreferrer"><code>architecture-challenge.md</code></a></td>
+<td style="text-align:left">A challenge of the architecture and of every information step against the common standards. It judges and proposes, and changes nothing</td>
+<td style="text-align:left">Operator, by hand</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="../../../about/prompts/changelog/" rel="noopener noreferrer"><code>CHANGELOG.md</code></a></td>
+<td style="text-align:left">The version history of prompts and platform</td>
+<td style="text-align:left">Gate (version check), people</td>
+</tr>
+</tbody></table></div>
+<p>The routine text and the catalogue of prompts stand in
+<a href="../../../about/docs/routines/" rel="noopener noreferrer">routines.md</a>.</p>
+<p>Two sub-agents do the reading, both defined under <code>.claude/agents/</code>:</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Agent</th>
+<th style="text-align:left">Job</th>
+<th style="text-align:left">May write</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><a href="https://github.com/OwlsNightCatch/ctipilot/blob/main/.claude/agents/cti-research.md" target="_blank" rel="noopener noreferrer"><code>cti-research</code></a></td>
+<td style="text-align:left">The four research domains S1 to S4 of an intel run, the closed-source intake S5 when documents were dropped, computed advisories as S6 and S7 (up to five each, researched and never judged), deep reads, and the coverage re-sweeps G1 to G3 of an audit</td>
+<td style="text-align:left"><code>work/&lt;run-id&gt;/</code> only</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="https://github.com/OwlsNightCatch/ctipilot/blob/main/.claude/agents/cti-verification.md" target="_blank" rel="noopener noreferrer"><code>cti-verification</code></a></td>
+<td style="text-align:left">The cold reader. Compares every claim in its scope with the cited page, and reports. The audit&#39;s truth passes use it too</td>
+<td style="text-align:left">Its own verdict files, through <code>Bash</code> and <code>tools/verify_close.py</code></td>
+</tr>
+</tbody></table></div>
+<p>Neither touches entries, state or git. The main agent makes every edit.</p>
+<h2 id="claude-code-setup">Claude Code setup</h2>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Path</th>
+<th style="text-align:left">What it does</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>.claude/settings.json</code></td>
+<td style="text-align:left">Starts the hooks, turns on repository memory, sets the compaction window and the effort, denies tools the routines never use</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>.claude/hooks/setup-memory.sh</code></td>
+<td style="text-align:left">At session start: links Claude Code&#39;s memory folder to <code>.claude/memory/</code>, so that what a session learns is committed</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>.claude/hooks/setup-deps.sh</code></td>
+<td style="text-align:left">At session start: installs the pinned packages of <code>tools/requirements.txt</code> (page text extraction, YAML)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>.claude/hooks/precompact.sh</code></td>
+<td style="text-align:left">Before a compaction: tells the summary what to keep and that the prompt section must be read again</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>.claude/rules/prompt-editing.md</code></td>
+<td style="text-align:left">The versioning rule. Loads when a session opens a file under <code>prompts/</code> or <code>.claude/agents/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>.claude/rules/decision-records.md</code></td>
+<td style="text-align:left">When to read or write a decision record. Loads with <code>prompts/</code>, <code>tools/</code>, <code>config/</code>, <code>site/</code> and <code>docs/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>.claude/memory/</code></td>
+<td style="text-align:left">Lessons and operator orders, one topic per file. <code>MEMORY.md</code> is the index every main session loads. Memory that does not reach <code>main</code> is lost</td>
+</tr>
+</tbody></table></div>
+<p>An instance puts its own session rules into <code>.claude/rules/instance-&lt;topic&gt;.md</code>.</p>
+<h2 id="config-what-a-deployment-sets">Config: what a deployment sets</h2>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">File</th>
+<th style="text-align:left">Holds</th>
+<th style="text-align:left">Reaches</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><a href="https://github.com/OwlsNightCatch/ctipilot/blob/main/config/org-profile.yaml" target="_blank" rel="noopener noreferrer"><code>org-profile.yaml</code></a></td>
+<td style="text-align:left">Who the platform serves, watchlists, attack surface, scope exclusions, triage and rating schemes, trusted national CERTs, policy watch, local press, settings of the computed layer, publishing</td>
+<td style="text-align:left">The prompts and agents through <code>tools/compose_prompts.py</code>, the tools and the site directly</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="https://github.com/OwlsNightCatch/ctipilot/blob/main/config/branding.yaml" target="_blank" rel="noopener noreferrer"><code>branding.yaml</code></a></td>
+<td style="text-align:left">Name, colours, logos, feed slices, trend groups, analytics</td>
+<td style="text-align:left">The site, through <code>site/branding_config.py</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="https://github.com/OwlsNightCatch/ctipilot/blob/main/config/product-names.yaml" target="_blank" rel="noopener noreferrer"><code>product-names.yaml</code></a></td>
+<td style="text-align:left">How CVE records spell a product, one id per product and vendor, and which version rules were tested</td>
+<td style="text-align:left">The computed layer</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="https://github.com/OwlsNightCatch/ctipilot/blob/main/config/fork-manifest.yaml" target="_blank" rel="noopener noreferrer"><code>fork-manifest.yaml</code></a></td>
+<td style="text-align:left">Which paths belong to the platform and which to an instance</td>
+<td style="text-align:left"><code>tools/fork_sync.py</code>, gate</td>
+</tr>
+</tbody></table></div>
+<p><code>python3 tools/compose_prompts.py --write</code> renders the profile into
+<code>ORG-PROFILE</code> blocks inside four files:</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">File</th>
+<th style="text-align:left">Blocks</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>prompts/cti-run.md</code></td>
+<td style="text-align:left">Mission and audience, profile and watchlists, <code>org-policy-watch</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>prompts/verification.md</code></td>
+<td style="text-align:left"><code>org-certs</code>, the national CERTs trusted as a single source</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>.claude/agents/cti-research.md</code></td>
+<td style="text-align:left">Mission and audience, watchlists, <code>org-certs</code>, <code>org-policy-watch</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>.claude/agents/cti-verification.md</code></td>
+<td style="text-align:left">Organization context</td>
+</tr>
+</tbody></table></div>
+<p>Nobody edits a block by hand. The rules around the blocks name no
+organization. The shipped values are the example profile &quot;Swiss Government
+Entities&quot;. Watchlists, attack surface, scope exclusions, triage scheme and
+layer settings ship empty, and empty means the default. All options:
+<a href="../../../about/docs/customization/" rel="noopener noreferrer">customization.md</a>.</p>
+<h2 id="tools">Tools</h2>
+<p>Every tool prints its options with <code>--help</code>, and its docstring says how it
+works. Most have a suite <code>tools/test_&lt;name&gt;.py</code>. The gate runs all suites and
+<code>site/test_build.py</code> on every fire.</p>
+<p>&quot;Intel&quot; and &quot;audit&quot; mean the main agent of that routine calls the tool.</p>
+<p><strong>Plan and research</strong></p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Tool</th>
+<th style="text-align:left">What it does</th>
+<th style="text-align:left">Called by</th>
+<th style="text-align:left">Writes</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>cadence.py</code></td>
+<td style="text-align:left">The one clock: which window the next fire takes, and what is due after which gap</td>
+<td style="text-align:left">Most tools, operator</td>
+<td style="text-align:left">Nothing</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>build_prior_coverage.py</code></td>
+<td style="text-align:left">Indexes the entries of the last 14 days, longer after a pause</td>
+<td style="text-align:left">Intel, audit (Phase 0)</td>
+<td style="text-align:left"><code>work/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>coverage_lookup.py</code></td>
+<td style="text-align:left">Says whether a candidate, a name or a URL is covered, and prints the matching entry</td>
+<td style="text-align:left">Intel, audit, both agents</td>
+<td style="text-align:left"><code>work/</code> (coverage brief)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>run_summary.py</code></td>
+<td style="text-align:left">One page of state for Phase 0. For the audit also: fires without a confirmed CLEAN, stretches nobody swept, entries over their word bound</td>
+<td style="text-align:left">Intel, audit</td>
+<td style="text-align:left"><code>work/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>kev_window_diff.py</code></td>
+<td style="text-align:left">Every addition to CISA KEV in the window, with its coverage</td>
+<td style="text-align:left">Intel, audit</td>
+<td style="text-align:left"><code>work/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>plan_sweep.py</code></td>
+<td style="text-align:left">Gives each source to one research domain, reads every feed once and writes the four slices, see <a href="#what-the-sweep-planner-does" rel="noopener noreferrer">below</a></td>
+<td style="text-align:left">Intel, audit</td>
+<td style="text-align:left"><code>work/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>revision_watch.py</code></td>
+<td style="text-align:left">Finds cited advisories and victim pages that changed, see <a href="#what-the-revision-watch-does" rel="noopener noreferrer">below</a></td>
+<td style="text-align:left"><code>plan_sweep.py</code>, <code>publish_run.py</code>, audit</td>
+<td style="text-align:left"><code>work/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>scope_rules.py</code></td>
+<td style="text-align:left">Checks the scope exclusions, tests them on products and past fires</td>
+<td style="text-align:left">Planner, lookup, threat model, audit, operator</td>
+<td style="text-align:left">Nothing</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>threat_model.py</code></td>
+<td style="text-align:left">The command line of the threat model: questions for a fire, matches, answers, review</td>
+<td style="text-align:left">Intel, audit, planner, operator</td>
+<td style="text-align:left"><code>threat-model/</code>, <code>state/threat_model.json</code>, <code>work/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>threat_records.py</code></td>
+<td style="text-align:left">Reads and writes the records under <code>threat-model/</code></td>
+<td style="text-align:left"><code>threat_model.py</code>, gate, site</td>
+<td style="text-align:left">Library</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>fetch_source.py</code></td>
+<td style="text-align:left">Reads the web, see <a href="#how-pages-are-read" rel="noopener noreferrer">below</a></td>
+<td style="text-align:left">Intel, audit, both agents, most tools that read</td>
+<td style="text-align:left"><code>work/</code> (page cache, not in git)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>claim.py</code></td>
+<td style="text-align:left">A research agent claims a story, so that no two agents research the same one</td>
+<td style="text-align:left"><code>cti-research</code></td>
+<td style="text-align:left"><code>work/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>findings_close.py</code></td>
+<td style="text-align:left">Closes a research agent&#39;s sweep: checks quotes against the cached pages</td>
+<td style="text-align:left"><code>cti-research</code></td>
+<td style="text-align:left"><code>work/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>findings_digest.py</code></td>
+<td style="text-align:left">Shows the findings of all agents in short form for triage</td>
+<td style="text-align:left">Intel (Phase 2)</td>
+<td style="text-align:left"><code>work/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>wait_agents.py</code></td>
+<td style="text-align:left">Waits inside one call until sub-agents return or stall</td>
+<td style="text-align:left">Intel, audit</td>
+<td style="text-align:left">Nothing</td>
+</tr>
+</tbody></table></div>
+<p><strong>Vulnerability layer</strong> (computed, not reviewed, guide: <a href="../../../about/docs/vulnerability-layer/" rel="noopener noreferrer">vulnerability-layer.md</a>)</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Tool</th>
+<th style="text-align:left">What it does</th>
+<th style="text-align:left">Called by</th>
+<th style="text-align:left">Writes</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>vuln.py</code></td>
+<td style="text-align:left">The one command: leads for a fire (<code>stream</code>), the same between fires (<code>watch</code>), what became of a CVE (<code>history</code>), CVEs that concern the configured products (<code>update</code>, <code>show</code>, <code>explain</code>), advisories to write (<code>advisories</code>), ids and standard names (<code>name</code>)</td>
+<td style="text-align:left">Intel, audit, operator, <code>publish_run.py</code></td>
+<td style="text-align:left"><code>state/cve_stream.json</code>, <code>state/cve_history.jsonl</code>, <code>state/vuln/</code>, <code>work/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>vuln_stream.py</code></td>
+<td style="text-align:left">Picks the leads from new and changed CVE records and tracks their outcome</td>
+<td style="text-align:left"><code>vuln.py</code></td>
+<td style="text-align:left">Through <code>vuln.py</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>vuln_history.py</code></td>
+<td style="text-align:left">Remembers what was decided about each CVE and says when a dropped one returns</td>
+<td style="text-align:left"><code>vuln.py</code>, <code>vuln_stream.py</code></td>
+<td style="text-align:left"><code>state/cve_history.jsonl</code> through <code>vuln.py</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>vuln_engine.py</code></td>
+<td style="text-align:left">Compares a record with an installed version</td>
+<td style="text-align:left"><code>vuln.py</code></td>
+<td style="text-align:left">Library</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>vuln_rules.py</code></td>
+<td style="text-align:left">The rules that lead to an advisory, a lead or nothing</td>
+<td style="text-align:left"><code>vuln.py</code></td>
+<td style="text-align:left">Library</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>vuln_names.py</code></td>
+<td style="text-align:left">One id per product and vendor, from any spelling</td>
+<td style="text-align:left"><code>vuln.py</code>, <code>vuln_stream.py</code></td>
+<td style="text-align:left">Library</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>vuln_sources.py</code></td>
+<td style="text-align:left">Reads the public CVE list, CISA KEV, EPSS and Red Hat</td>
+<td style="text-align:left"><code>vuln.py</code>, <code>vuln_stream.py</code></td>
+<td style="text-align:left">Local cache</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>vuln_vendor.py</code></td>
+<td style="text-align:left">Reads the lists of Red Hat, Atlassian and Palo Alto Networks, each only when the profile names its product</td>
+<td style="text-align:left"><code>vuln.py</code></td>
+<td style="text-align:left">Local cache</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>vuln_readback.py</code></td>
+<td style="text-align:left">A second, separate reading of the same records that can veto a &quot;fixed&quot;</td>
+<td style="text-align:left"><code>vuln_engine.py</code>, <code>vuln.py readback</code></td>
+<td style="text-align:left">Library</td>
+</tr>
+</tbody></table></div>
+<p><strong>Write and register</strong></p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Tool</th>
+<th style="text-align:left">What it does</th>
+<th style="text-align:left">Called by</th>
+<th style="text-align:left">Writes</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>entry_record.py</code></td>
+<td style="text-align:left">The only way to change a published entry: adds the changelog record and its section, shows the difference for the verifier</td>
+<td style="text-align:left">Intel, audit, <code>cti-verification</code> (reads)</td>
+<td style="text-align:left"><code>entries/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>fold_entries.py</code></td>
+<td style="text-align:left">Folds a duplicate entry into the surviving one, the only way an entry file goes away</td>
+<td style="text-align:left">Audit</td>
+<td style="text-align:left"><code>entries/</code>, registry, <code>state/legacy_review.json</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>word_budget.py</code></td>
+<td style="text-align:left">The word bounds of an entry and the one counting function</td>
+<td style="text-align:left">Gate, <code>entry_record.py</code>, audit tools</td>
+<td style="text-align:left">Library</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>state_edit.py</code></td>
+<td style="text-align:left">The only writer of the CVE index and the source list</td>
+<td style="text-align:left">Intel, audit, <code>publish_run.py</code></td>
+<td style="text-align:left"><code>state/cves_seen.json</code>, <code>sources/sources.json</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>sync_products.py</code></td>
+<td style="text-align:left">Gives every product named in an entry one record in the registry</td>
+<td style="text-align:left">Intel (Phase 5)</td>
+<td style="text-align:left"><code>entities/registry.yaml</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>attack_data.py</code></td>
+<td style="text-align:left">Checks, updates and looks up the ATT&amp;CK pin</td>
+<td style="text-align:left">Intel (lookup), audit (check, update)</td>
+<td style="text-align:left"><code>attack/enterprise-attack.json</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>run_record.py</code></td>
+<td style="text-align:left">Creates the run record and fills counts, clocks and the verification block</td>
+<td style="text-align:left">Intel, audit, <code>publish_run.py</code></td>
+<td style="text-align:left"><code>runs/</code>, <code>work/</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Check and publish</strong></p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Tool</th>
+<th style="text-align:left">What it does</th>
+<th style="text-align:left">Called by</th>
+<th style="text-align:left">Writes</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>check_run.py</code></td>
+<td style="text-align:left">The gate. Reads only. Exit 0 is required before every commit with entries or a run record. Its checks: <a href="../../../about/docs/pipeline/#the-mechanical-gate" rel="noopener noreferrer">pipeline.md</a></td>
+<td style="text-align:left">Intel, audit, <code>publish_run.py</code></td>
+<td style="text-align:left"><code>work/</code> (gate log)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>claim_ledger.py</code></td>
+<td style="text-align:left">Lists every claim a verifier pass must answer, see <a href="#how-verification-is-scoped" rel="noopener noreferrer">below</a></td>
+<td style="text-align:left">Intel, audit</td>
+<td style="text-align:left"><code>work/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>verify_close.py</code></td>
+<td style="text-align:left">Closes a verifier pass: every claim needs a verdict, every failure a finding</td>
+<td style="text-align:left"><code>cti-verification</code></td>
+<td style="text-align:left"><code>work/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>publish_run.py</code></td>
+<td style="text-align:left">Closes, commits, pushes and confirms a fire in three calls: <code>close</code>, <code>push</code>, <code>live</code></td>
+<td style="text-align:left">Intel, audit</td>
+<td style="text-align:left"><code>runs/</code>, <code>work/</code>, git</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>merge_state.py</code></td>
+<td style="text-align:left">Merges the shared state files record by record</td>
+<td style="text-align:left"><code>publish_run.py</code>, <code>auto-merge-claude.yml</code>, <code>fork_sync.py</code></td>
+<td style="text-align:left">Conflicted files</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>session_usage.py</code></td>
+<td style="text-align:left">Measures the tokens and estimated cost of a fire from its transcripts</td>
+<td style="text-align:left"><code>publish_run.py</code></td>
+<td style="text-align:left"><code>work/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>retro.py</code></td>
+<td style="text-align:left">Writes the retrospective&#39;s frame, checks it, lists open suggestions, records decisions</td>
+<td style="text-align:left">Intel, audit, <code>publish_run.py</code></td>
+<td style="text-align:left"><code>retros/</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Audit and review</strong></p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Tool</th>
+<th style="text-align:left">What it does</th>
+<th style="text-align:left">Called by</th>
+<th style="text-align:left">Writes</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>window_review.py</code></td>
+<td style="text-align:left">Facts and lists about the entries of a window: priorities, ratings, techniques, long analyses</td>
+<td style="text-align:left">Audit</td>
+<td style="text-align:left">Nothing, or a file you name</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>fire_review.py</code></td>
+<td style="text-align:left">What the verifier loops of a window say about the platform</td>
+<td style="text-align:left">Audit</td>
+<td style="text-align:left">Nothing, or a file you name</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>recall_check.py</code></td>
+<td style="text-align:left">Which high-rated advisories of NCSC-NL and CERT-EU the store misses</td>
+<td style="text-align:left">Audit</td>
+<td style="text-align:left">Nothing</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>legacy_review.py</code></td>
+<td style="text-align:left">The two queues of entries to verify again</td>
+<td style="text-align:left">Audit</td>
+<td style="text-align:left"><code>state/legacy_review.json</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>source_health.py</code></td>
+<td style="text-align:left">Reads every source through its own recipe and says whether it still delivers</td>
+<td style="text-align:left">Intel (Phase 5), weekly workflow</td>
+<td style="text-align:left"><code>state/source_health.json</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>For people and platform sessions</strong></p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Tool</th>
+<th style="text-align:left">What it does</th>
+<th style="text-align:left">Called by</th>
+<th style="text-align:left">Writes</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>lookup.py</code></td>
+<td style="text-align:left">One question to the store: CVE, product, actor, technique or words</td>
+<td style="text-align:left">Analyst, triage agent</td>
+<td style="text-align:left">Nothing</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>compose_prompts.py</code></td>
+<td style="text-align:left">Validates the profile and renders it into the prompts</td>
+<td style="text-align:left">Whoever edits the profile, <code>compose-profile.yml</code></td>
+<td style="text-align:left">The four composed files</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>prompt_section.py</code></td>
+<td style="text-align:left">Prints one section of a prompt, after a compaction</td>
+<td style="text-align:left">Intel, audit</td>
+<td style="text-align:left">Nothing</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>adr.py</code></td>
+<td style="text-align:left">Creates, indexes and checks decision records</td>
+<td style="text-align:left">Platform session</td>
+<td style="text-align:left"><code>docs/adr/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>fork_sync.py</code></td>
+<td style="text-align:left">Makes a copy into an instance and later brings the platform&#39;s changes</td>
+<td style="text-align:left">Operator of an instance</td>
+<td style="text-align:left">The instance&#39;s files</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>suite_profile.py</code></td>
+<td style="text-align:left">Helper for suites: tests must not depend on the values an organization fills in</td>
+<td style="text-align:left">Test suites</td>
+<td style="text-align:left">Library</td>
+</tr>
+</tbody></table></div>
+<p><code>tools/fixtures/</code> holds test data: a filled profile, which
+<code>tools/test_filled_profile.py</code> runs the suites on, and real CVE records with
+their expected answers. <code>tools/requirements.txt</code> pins the packages.</p>
+<h3 id="what-the-sweep-planner-does">What the sweep planner does</h3>
+<p><code>plan_sweep.py</code> runs once in Phase 0. It decides what the research agents
+read, so that they spend their calls on sources that moved.</p>
+<ul><li><strong>One domain per source.</strong> Essential sources are in their slice every fire.
+Standard sources rotate, the one not read for longest first.</li><li><strong>Every feed is read once.</strong> A feed without anything new in the window is
+<code>quiet</code>: that read is the sweep, and no agent gets it. A failed or outdated
+feed is handed to an agent.</li><li><strong>Sources without a feed</strong> are read through the recipe in their record: a
+sitemap, the vendor&#39;s records in the EU Vulnerability Database, Microsoft&#39;s
+and Oracle&#39;s advisory lists, SEC filings, leak-site claims for the home
+country.</li><li><strong>It remembers.</strong> A title an agent saw in the last 48 hours and nobody cited
+is only counted. Sitemap pages an earlier fire read do not come back when a
+publisher saves its whole site again.</li><li><strong>It marks.</strong> An item that names a covered story shows the entry. An item
+under a scope exclusion shows the rule. A mark never hides a line.</li><li><strong>It searches the press.</strong> One query per home language for incidents, one
+for the names that lead the window&#39;s entries and the threat model, one for
+the configured suppliers. Google News answers.</li><li><strong>It puts questions on top.</strong> Due requirements, events and the
+organization&#39;s own products and suppliers open the slice they belong to.</li><li><strong>It runs the revision watch</strong> and adds the changed pages.</li><li><strong>A short feed is named.</strong> When a feed does not reach back to the last read,
+the slice says so.</li></ul>
+<h3 id="what-the-revision-watch-does">What the revision watch does</h3>
+<ul><li>It re-reads the advisories that entries active in the last 14 days cite, the
+vendor pages of active critical and high entries, the victim&#39;s own pages of
+incident entries, and the advisory of every CVE still marked without a
+patch, whatever its age.</li><li>It compares each page with the last snapshot, line by line, and reports only
+added lines. A new layout is a new baseline, not a change.</li><li>It names pages that are gone, and pages whose own date is newer than the
+entry&#39;s last record.</li><li>Snapshots hold hashes, never text. They stand in
+<code>work/&lt;run-id&gt;/advisory-watch.json</code>.</li></ul>
+<h3 id="how-pages-are-read">How pages are read</h3>
+<p><code>fetch_source.py</code> is a reader with a browser&#39;s request shape, because several
+publishers refuse the default one. The order of attempts is fixed: feed,
+<code>extract</code> (the article text), a recipe for the publisher (<code>cisa-kev</code>,
+<code>ncsc-csh</code>, <code>msrc</code>, <code>enisa-euvd</code> and others), <code>WebFetch</code> for sites the
+container cannot reach, and <code>jina</code>, a paid reader, last. <code>pdf</code> takes the text
+out of a PDF and says so when there is none. It accepts https only, refuses
+private addresses, checks redirects and caps the size. With <code>--run</code> a page is
+kept in the fire&#39;s cache, so that composer, gate and verifier read the same
+text. The whole ladder: <code>.claude/agents/cti-research.md</code> § Fetch ladder.</p>
+<h3 id="how-verification-is-scoped">How verification is scoped</h3>
+<p><code>claim_ledger.py</code> turns the fire&#39;s text into numbered claims. A pass counts
+only when every claim in its scope has a verdict.</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Role</th>
+<th style="text-align:left">Scope</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>first</code>, <code>confirmation</code></td>
+<td style="text-align:left">Every claim</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>post-fix</code></td>
+<td style="text-align:left">Changed claims, what the fixes touched, the defect classes of the last pass, and a sample of a quarter of the rest</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>fix-check</code></td>
+<td style="text-align:left">The changed claims and the fields that repeat them, after a pass with one or two findings</td>
+</tr>
+</tbody></table></div>
+<p>Large scopes are split over parallel verifiers. A pass reads the cached page
+and fetches again only what is not cached, or an advisory that publishers
+revise in place and that no pass of this fire has read again. For the audit
+the tool writes the same list over whole entries, without the claims that
+independent passes already settled on an unchanged page. Loop, cap and
+publish rule: <code>prompts/cti-run.md</code> Phase 5.7.</p>
+<h2 id="workflows">Workflows</h2>
+<p>No agent can change these files: GitHub refuses a workflow change from the
+routine&#39;s token. A change waits as a patch in
+<a href="../../../about/docs/operator-patches/" rel="noopener noreferrer">operator-patches.md</a> until the operator applies it.</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Workflow</th>
+<th style="text-align:left">Starts on</th>
+<th style="text-align:left">Does</th>
+<th style="text-align:left">Writes to <code>main</code></th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><a href="https://github.com/OwlsNightCatch/ctipilot/blob/main/.github/workflows/auto-merge-claude.yml" target="_blank" rel="noopener noreferrer"><code>auto-merge-claude.yml</code></a></td>
+<td style="text-align:left">A push to <code>claude/**</code>, or by hand with a branch name</td>
+<td style="text-align:left">Merges the branch, resolves state files with <code>merge_state.py</code>, deletes the branch. Any other conflict fails loudly</td>
+<td style="text-align:left">Yes, all agent work</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="https://github.com/OwlsNightCatch/ctipilot/blob/main/.github/workflows/deploy-site.yml" target="_blank" rel="noopener noreferrer"><code>deploy-site.yml</code></a></td>
+<td style="text-align:left">A successful auto-merge, a direct push to <code>main</code> that touches content, state, sources, docs, prompts, README or <code>site/</code>, or by hand</td>
+<td style="text-align:left">Builds the site and pushes it to <code>gh-pages</code></td>
+<td style="text-align:left">No</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="https://github.com/OwlsNightCatch/ctipilot/blob/main/.github/workflows/source-health.yml" target="_blank" rel="noopener noreferrer"><code>source-health.yml</code></a></td>
+<td style="text-align:left">Sundays 04:30 UTC, or by hand</td>
+<td style="text-align:left">Probes every source</td>
+<td style="text-align:left">Yes, <code>state/source_health.json</code> only</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="https://github.com/OwlsNightCatch/ctipilot/blob/main/.github/workflows/compose-profile.yml" target="_blank" rel="noopener noreferrer"><code>compose-profile.yml</code></a></td>
+<td style="text-align:left">A push that touches the profile, the compose tool or a composed file</td>
+<td style="text-align:left">On an operator&#39;s branch it composes and commits. On <code>main</code> and <code>claude/**</code> it only checks and fails on drift</td>
+<td style="text-align:left">No</td>
+</tr>
+</tbody></table></div>
+<p><code>deploy-site.yml</code> follows <code>auto-merge-claude.yml</code>. The others are independent.
+A direct push to <code>main</code> that changes only <code>config/</code>, <code>attack/</code>, <code>tools/</code> or
+<code>threat-model/</code> does not deploy today. The first waiting patch changes that.</p>
+<h2 id="the-site">The site</h2>
+<p><code>site/build.py</code> writes one static HTML page per URL into <code>site/_site/</code>, which
+is not in git. It needs only Python&#39;s standard library. Every page is complete
+without JavaScript.</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">File</th>
+<th style="text-align:left">Part</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>site/build.py</code></td>
+<td style="text-align:left">All pages, feeds and JSON files</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>site/content_model.py</code></td>
+<td style="text-align:left">The one parser and validator for entries, registry and run records. The gate and the tools use it too, so writer and reader cannot drift</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>site/reader_view.py</code></td>
+<td style="text-align:left">Which update returns a finding to the feed, and what an entry page shows first</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>site/threat_landscape.py</code></td>
+<td style="text-align:left">Ranks the threat landscape from the entries, also for the tools</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>site/cve_stream.py</code></td>
+<td style="text-align:left"><code>/stream/</code> and <code>data/cve-stream.json</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>site/cve_history.py</code></td>
+<td style="text-align:left">The state and the triage history of each CVE, <code>data/cve-history.json</code>. Reads <code>state/cve_history.jsonl</code>, in an instance also <code>state/vuln/cve_history.jsonl</code>, and derives what happened to an entry from the entry. Writes nothing back. Without the files the site builds and shows what the entries say</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>site/stix_model.py</code>, <code>site/misp_model.py</code></td>
+<td style="text-align:left">The STIX 2.1 bundles and the MISP feed</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>site/branding_config.py</code></td>
+<td style="text-align:left">Reads <code>config/branding.yaml</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>site/taxonomy.yaml</code>, <code>site/product_classes.yaml</code></td>
+<td style="text-align:left">The allowed values for tags, regions, sectors and CVE fields, and the classes of technology</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>site/data_keys.json</code></td>
+<td style="text-align:left">The keys each JSON endpoint promises. A test compares</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>site/assets/</code>, <code>site/branding/</code></td>
+<td style="text-align:left">CSS, JavaScript, vendored libraries with checksums, an instance&#39;s own logos</td>
+</tr>
+</tbody></table></div>
+<p>It reads <code>entries/</code>, <code>entities/</code>, <code>runs/</code>, <code>retros/</code> (cost), <code>state/</code>,
+<code>sources/</code>, <code>attack/</code>, <code>config/</code>, <code>threat-model/</code>, <code>docs/</code>, <code>prompts/</code>,
+<code>README.md</code> and <code>CNAME</code>.</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Page</th>
+<th style="text-align:left">Shows</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>/</code></td>
+<td style="text-align:left">The live brief: what is new or changed in the window, by priority. <code>/live/</code> redirects here</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>/daily/</code>, <code>/daily/&lt;date&gt;/</code></td>
+<td style="text-align:left">One settled page per completed UTC day, with the notes of that day&#39;s runs</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>/changes/</code></td>
+<td style="text-align:left">Every visible changelog record, newest first</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>/entries/&lt;date&gt;/&lt;slug&gt;/</code></td>
+<td style="text-align:left">One finding. Its Markdown source is at <code>index.md</code> beside it</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>/entities/</code>, <code>/cves/</code>, <code>/entities/&lt;key&gt;/</code></td>
+<td style="text-align:left">Everything known about one actor, product, CVE and so on. <code>/cves/</code> filters by triage state, and a CVE page shows its triage history, also for a CVE that was only a lead or a drop. <code>/topics/</code> redirects to <code>/entities/</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>/stream/</code></td>
+<td style="text-align:left">The CVE leads and what became of each, and an instance&#39;s computed advisories</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>/threat-model/</code></td>
+<td style="text-align:left">The organization&#39;s questions, events, scenarios and the ranked landscape</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>/hunt/</code></td>
+<td style="text-align:left">Detection and triage lines of the last 30 days</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>/attack/</code>, <code>/graph/</code></td>
+<td style="text-align:left">ATT&amp;CK techniques seen in the last 30 days or in all findings, and the graph of relations</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>/sources/</code>, <code>/tags/</code>, <code>/regions/</code>, <code>/sectors/</code>, <code>/trends/</code></td>
+<td style="text-align:left">Catalogue and indexes</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>/ops/</code></td>
+<td style="text-align:left">Telemetry, cost and source health</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>/runs/&lt;run-id&gt;/</code></td>
+<td style="text-align:left">One page per run: what it published, what it left out and why, its numbers and checks</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>/feeds/</code>, <code>/stix/</code>, <code>/misp/</code>, <code>/data/*.json</code>, <code>/llms.txt</code></td>
+<td style="text-align:left">Everything a machine reads. <code>/feeds/</code> lists all of it</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>/about/</code></td>
+<td style="text-align:left">README, documentation and prompts</td>
+</tr>
+</tbody></table></div>
+<p>How each surface is derived: <a href="../../../about/docs/pipeline/#rendering-the-brief-is-a-query" rel="noopener noreferrer">pipeline.md</a>.
+Internals and tests: <a href="https://github.com/OwlsNightCatch/ctipilot/blob/main/site/README.md" target="_blank" rel="noopener noreferrer"><code>site/README.md</code></a>.</p>
+<h2 id="one-intel-run-step-by-step">One intel run, step by step</h2>
+<div class="table-wrap"><table>
+<thead><tr>
+<th style="text-align:left">Phase</th>
+<th style="text-align:left">What happens</th>
+<th style="text-align:left">Main tools</th>
+<th style="text-align:left">Leaves</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">0 Preflight</td>
+<td style="text-align:left">Run id and window, coverage index, state on one page, KEV additions, CVE leads, computed advisories, sweep plan</td>
+<td style="text-align:left"><code>build_prior_coverage</code>, <code>coverage_lookup</code>, <code>run_summary</code>, <code>kev_window_diff</code>, <code>vuln stream</code>, <code>vuln advisories</code>, <code>threat_model sweep</code>, <code>plan_sweep</code></td>
+<td style="text-align:left"><code>work/&lt;run-id&gt;/</code>, the record&#39;s skeleton</td>
+</tr>
+<tr>
+<td style="text-align:left">1 Research</td>
+<td style="text-align:left">Four agents read in parallel, a fifth when documents were dropped, a sixth and seventh when a rule of the profile asks for advisories</td>
+<td style="text-align:left"><code>claim</code>, <code>fetch_source</code>, <code>findings_close</code>, <code>wait_agents</code></td>
+<td style="text-align:left"><code>findings.S1.yaml</code> to <code>findings.S4.yaml</code></td>
+</tr>
+<tr>
+<td style="text-align:left">2 Triage</td>
+<td style="text-align:left">Check URLs, sources and CVEs. New entry, update or drop. Relevance and priority. Advisories of a rule are not triaged</td>
+<td style="text-align:left"><code>findings_digest</code>, <code>coverage_lookup</code>, <code>vuln stream-drop</code></td>
+<td style="text-align:left">Decisions with reasons</td>
+</tr>
+<tr>
+<td style="text-align:left">3 Deep dive</td>
+<td style="text-align:left">Choose the rare item that earns the long form</td>
+<td style="text-align:left"></td>
+<td style="text-align:left"></td>
+</tr>
+<tr>
+<td style="text-align:left">4 Compose</td>
+<td style="text-align:left">One file per new finding, one changelog record per development, matches with the threat model</td>
+<td style="text-align:left"><code>entry_record</code>, <code>threat_model</code>, <code>run_record</code></td>
+<td style="text-align:left"><code>entries/</code>, <code>runs/</code>, <code>threat-model/</code></td>
+</tr>
+<tr>
+<td style="text-align:left">5 State</td>
+<td style="text-align:left">Entities, products, CVE index, sources, stream, source health</td>
+<td style="text-align:left"><code>sync_products</code>, <code>state_edit</code>, <code>vuln stream-close</code>, <code>source_health</code></td>
+<td style="text-align:left"><code>entities/</code>, <code>state/</code>, <code>sources/</code></td>
+</tr>
+<tr>
+<td style="text-align:left">5.5 Gate</td>
+<td style="text-align:left">Exit 0 or fix</td>
+<td style="text-align:left"><code>check_run</code></td>
+<td style="text-align:left"><code>gate.log</code></td>
+</tr>
+<tr>
+<td style="text-align:left">5.7 Verify</td>
+<td style="text-align:left">Cold readers answer for every claim until two passes in a row are clean, at most eight</td>
+<td style="text-align:left"><code>claim_ledger</code>, <code>verify_close</code>, <code>run_record verification</code></td>
+<td style="text-align:left">Verifier reports, fixes</td>
+</tr>
+<tr>
+<td style="text-align:left">6 Publish</td>
+<td style="text-align:left">Retrospective, gate and site build again, commit, merge <code>main</code>, push the branch</td>
+<td style="text-align:left"><code>publish_run close</code> and <code>push</code>, <code>retro</code></td>
+<td style="text-align:left"><code>retros/</code>, one commit</td>
+</tr>
+<tr>
+<td style="text-align:left">7 Confirm</td>
+<td style="text-align:left">Wait until the record is on <code>main</code> and the run is on the site</td>
+<td style="text-align:left"><code>publish_run live</code></td>
+<td style="text-align:left"><code>publish_status</code> in the record</td>
+</tr>
+</tbody></table></div>
+<p>No phase is skipped. The run record is written even when everything else
+fails. Terms, limits and exceptions stand in <code>prompts/cti-run.md</code>.</p>
+<p>The <strong>quality audit</strong> uses the same machinery backwards: it re-verifies the
+entries of its window against their sources, searches the window again as if
+for the first time, reviews the platform and the retrospectives, repairs
+entries through their changelogs, and writes a report under <code>docs/audits/</code>.
+What it covers: <a href="../../../about/docs/routines/" rel="noopener noreferrer">routines.md</a>.</p>
+<h2 id="adding-a-component">Adding a component</h2>
+<ol><li><strong>Site only.</strong> Edit <code>site/</code>. The runs are not touched.</li><li><strong>A new entry field.</strong> <code>docs/pipeline.md</code> first, then
+<code>site/content_model.py</code> and <code>tools/check_run.py</code>, then Phase 4 of the
+prompt, then the site. A new field is optional with a default, so that old
+entries stay valid.</li><li><strong>A new source category.</strong> The records in <code>sources/sources.json</code>,
+<code>domain_of()</code> in <code>tools/plan_sweep.py</code> and the domain table in Phase 1.
+An unknown category falls to S3.</li><li><strong>A new tool.</strong> A docstring that says what it reads and writes, a suite
+<code>tools/test_&lt;name&gt;.py</code>, and one row in <a href="#tools" rel="noopener noreferrer">Tools</a>.</li><li><strong>A new routine.</strong> A prompt that builds on <code>cti-run.md</code> and holds only the
+differences, a new <code>kind</code> in <code>docs/pipeline.md</code> and
+<code>site/content_model.py</code>, an entry in <code>docs/routines.md</code>.</li><li><strong>A new top-level path.</strong> One line in <code>config/fork-manifest.yaml</code> and one
+row in <a href="#every-directory" rel="noopener noreferrer">Every directory</a>.</li></ol>
+<p>A change that creates or reverses a decision writes a record
+(<code>python3 tools/adr.py new &quot;&lt;title&gt;&quot;</code>). An edit of a prompt or an agent
+definition raises the version and gets a CHANGELOG entry in the same commit
+(<code>.claude/rules/prompt-editing.md</code>).</p></div>
+</article>
+</div></main>
+<footer class="footer" role="contentinfo">
+  <div class="foot">
+    <span>© 2026 CTIPilot · published under the MIT License. Made in Switzerland.</span><span>ctipilot.ch</span>
+    <a href="../../../about/prompts/verification/">Verification policy</a>
+    <a href="../../../about/">How this works</a>
+    <a href="../../../feeds/">RSS</a>
+    <a href="https://github.com/OwlsNightCatch/ctipilot" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <span class="foot-end" id="footer-meta">build 57cb9e2 · no cookies · cookieless aggregate analytics</span>
+  </div>
+</footer>
+</body>
+</html>

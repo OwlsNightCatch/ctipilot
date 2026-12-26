@@ -1,0 +1,214 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794281941",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "355eda22-0de0-555c-9cc2-f8cf7545ca79",
+    "value": "SonicWall SSL VPN bypasses SAML MFA and CISA lists it exploited; upgrade Gen7 to 7.3.4-7013, Gen8 to 8.2.3-8015\n\nSonicWall's advisory SNWLID-2026-0014 of 2026-11-06 fixes CVE-2026-19868, an SSLVPN authentication enforcement flaw (CVSS 3.1 7.1) that lets a user with valid credentials for an alternate authentication method bypass SAML, MFA enforced through SAML included, on Gen7 firewalls up to 7.3.3-7015 and Gen8 up to 8.2.2-8015 when SAML is enabled for SSLVPN logins. SonicWall says it investigated a report indicating potential exploitation and CISA lists the flaw as exploited; 7.3.4-7013 and 8.2.3-8015 fix it, and since 2026-11-09 the advisory also names an interim workaround for firewalls that cannot upgrade: disable or delete every active LDAP, RADIUS and TACACS+ authentication server."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794281941",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "469bc152-4c61-5421-b82a-285828c2e011",
+    "value": "A Gen7 or Gen8 SonicWall firewall or NSv at or below the builds above with the SSL VPN enabled and SAML configured as a login method for SSLVPN; the running SonicOS build is the first check and the SAML setting for SSLVPN the second, the vendor's stated precondition ([SonicWall PSIRT, 2026-11-06](https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2026-0014))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794281941",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8d9f19c4-1cb2-5cf2-95dc-72f8ad3ff096",
+    "value": "The advisory gives no indicators. From the stated mechanism, compare successful SSLVPN logins on the firewall with the identity provider's sign-in log: a VPN session with no matching SAML sign-in or MFA event, or a SAML-enrolled user who authenticated through another authentication method, is the signal. Patching does not evict an attacker who already holds a session or reuses the credentials, so review VPN sessions since SAML was enabled and reset the credentials of accounts that work through both authentication methods; once the workaround is applied, logins through the removed authentication methods should stop, and any that continue show the change did not take effect or that the session predates it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794281941",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3b05b116-563a-553e-9c76-5fd10a01a8dc",
+    "value": "A legitimate SAML sign-in leaves an event at the identity provider; a login through the alternate path does not, which follows from the stated mechanism."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794281941",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "272b1dc7-4932-5c60-9cbb-25f0b20bf0d5",
+    "value": "Upgrade every Gen7 and Gen8 firewall that serves SAML SSLVPN logins to 7.3.4-7013 or 8.2.3-8015 or later now, because the exploitation evidence is a vendor-investigated report plus CISA's listing; where a firewall cannot be upgraded today, disable or delete its LDAP, RADIUS and TACACS+ authentication servers as the advisory now says, and expect logins that rely on those servers to stop; then review VPN sessions for logins that skipped the identity provider."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794281941",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "fdf299d8-dc96-5a8d-91df-67e77d5a3624",
+    "value": "CVE-2026-19868"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794281941",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "86c2e94a-c1d1-5a0c-84af-2acefc6cfffa",
+    "value": "CVE-2026-107155"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794281941",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "c4b70bd5-99eb-5941-ad5c-09fc7f4ecd1f",
+    "value": "CVE-2026-107154"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794281941",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "c1a4c61f-5964-585c-8dce-29bbd7cdcf1f",
+    "value": "CVE-2026-82308"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794281941",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "75b66f83-342e-54a4-ab18-1342478ea663",
+    "value": "https://ctipilot.ch/entries/2026-11-07/cve-2026-19868-sonicwall-sonicos-sslvpn-saml-mfa-bypass-kev/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SonicWall PSIRT (SNWLID-2026-0014) (primary source) | SonicWall PSIRT (SNWLID-2026-0014, revision of 2026-11-09) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794281941",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4ac99922-893d-54d6-8b34-b49e6ec71d62",
+    "value": "https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2026-0014"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794281941",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "465e0185-9c20-522f-9fc5-cad5ab239696",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/11/06/cisa-adds-one-known-exploited-vulnerability-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794281941",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "85bc4492-df94-5f6d-bdf5-6c2dc8e055e2",
+    "value": "https://www.bleepingcomputer.com/news/security/sonicwall-warns-of-new-ssl-vpn-mfa-bypass-flaw-exploited-in-attacks/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"External Remote Services - T1133\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-07",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-19868, SonicWall SonicOS SSLVPN: valid credentials for an alternate authentication method bypass SAML and the MFA it enforces; SonicWall investigated a report of exploitation and CISA lists it as exploited (CVSS 3.1 7.1)",
+  "protected": false,
+  "publish_timestamp": "1794281941",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1794281941",
+  "uuid": "a3acfe20-7cfc-569e-9c2e-3239b8f9af5b"
+ }
+}

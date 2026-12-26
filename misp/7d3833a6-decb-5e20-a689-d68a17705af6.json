@@ -1,0 +1,396 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783974900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d410a109-2512-5d7e-93e7-f533e4f05b15",
+    "value": "19-agency advisory details FSB Centre 16 router hijacking via SNMP and Cisco Smart Install as the UK and EU attribute Poland's Dec-2025 grid sabotage\n\nA joint Cybersecurity Advisory from 19 agencies across 13 countries (2026-07-13) details how Russian FSB Centre 16 (Static Tundra / Berserk Bear) opportunistically compromises internet-facing routers across energy, government, telecom, finance and healthcare, chiefly by abusing default/weak SNMP community strings and the seven-year-old Cisco Smart Install flaw CVE-2018-0171 (CISA KEV) to exfiltrate device configurations. On the same day the UK and EU formally attributed the destructive 29 Dec 2025 attack on Poland's energy grid to this FSB unit and imposed their first joint cyber-sanctions package. Swiss and European critical-infrastructure operators running Cisco IOS/IOS XE or legacy SNMP on exposed network devices should treat router hygiene as an active-exploitation priority."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783974900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "751d6a1c-b45b-525f-8f52-d1d9a9a3d80d",
+    "value": "The telemetry classes to prioritise on network gear: network-flow and firewall logs for inbound SNMP Set-Requests (especially with spoofed or unfamiliar source addresses) and for outbound TFTP sessions initiated from a router/switch management interface to non-management destinations; device syslog and AAA/TACACS+ logs for unexpected \"config copy\" events, new local-account creation, and unexplained drops in logging volume, Talos documents the actor tampering with TACACS+ configuration to blind logging and standing up GRE tunnels to redirect victim traffic ([Cisco Talos, 2025-08-20](https://blog.talosintelligence.com/static-tundra/)); and IDS rules keyed to inbound SNMP Set-Requests carrying the config-copy OIDs above, as the advisory recommends ([joint advisory, 2026-07-13](https://media.defense.gov/2026/Jul/09/2003959498/-1/-1/1/CSA_IMPROVE_ROUTER_HYGIENE.PDF)). Baseline NetFlow for the new GRE tunnel endpoints Talos describes."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783974900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ba871bd5-dfec-5c95-9c86-96852e6daf13",
+    "value": "Legitimate network-management stations poll SNMP on a predictable cadence from a known IP set, almost always read-only GET/GET-NEXT. The signal is a *write* (SNMP Set-Request) (particularly one carrying the config-copy OIDs) from a source outside the management range or with an inconsistent/spoofed source address, followed by an outbound TFTP transfer from the device; either alone is weak, the sequence config-write-then-TFTP-egress is the discriminator."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783974900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9503e68a-cab3-586e-b342-03d3e43daa8a",
+    "value": "For a Swiss or European CI operator this is a router-hygiene mandate with a live destructive precedent next door. Disable Smart Install where it is not in active use, confirm CVE-2018-0171 is patched, migrate management SNMP to v3 with authPriv and disable SNMPv1/v2c (or, where legacy SNMP is unavoidable, replace every default/weak community string and enforce read-only), restrict all management protocols to known stations via out-of-band ACLs, use Cisco password hashing type 8 (never 0/4/7), and treat the device configuration held in your management system (not the device itself) as the source of truth so a tampered config is detectable."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783974900",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "57e6ba53-d9f1-566d-84ca-f1e7d781c1a6",
+    "value": "CVE-2018-0171"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783974900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "754dea22-16d0-5ca0-8cea-6867ac599365",
+    "value": "https://ctipilot.ch/entries/2026-07-13/fsb-centre-16-static-tundra-router-hijacking-advisory/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC-UK (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783974900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e508df64-8f78-55d0-9472-87fa10bd182e",
+    "value": "https://www.ncsc.gov.uk/news/uk-and-allies-urge-critical-sectors-to-improve-defences-against-russian-intelligence-targeting"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NSA / CISA / FBI / DC3 joint Cybersecurity Advisory (19 agencies, 13 countries) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783974900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "108baf7d-634f-512b-98d2-ab6e9850eef4",
+    "value": "https://media.defense.gov/2026/Jul/09/2003959498/-1/-1/1/CSA_IMPROVE_ROUTER_HYGIENE.PDF"
+   },
+   {
+    "category": "External analysis",
+    "comment": "UK Government (FCDO) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783974900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0cf43f8a-0e52-5848-aef9-6c0858ee43f4",
+    "value": "https://www.gov.uk/government/news/uk-and-eu-strike-russian-cyber-networks-with-new-sanctions"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CERT Polska (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783974900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "be1d1fa0-321b-5e74-b472-f2ac76974bad",
+    "value": "https://cert.pl/en/posts/2026/01/incident-report-energy-sector-2025/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cisco Talos (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783974900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f8bd4535-82d7-5def-ac40-cafb31aa9649",
+    "value": "https://blog.talosintelligence.com/static-tundra/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783974900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8e2ebb58-fa11-589b-977b-90b3c8054826",
+    "value": "https://www.bleepingcomputer.com/news/security/eu-and-uk-hit-russia-with-first-joint-cyber-sanctions-package/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783974900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d7a98052-d258-50bb-8116-66836b45b151",
+    "value": "https://www.bleepingcomputer.com/news/security/sandworm-hackers-linked-to-failed-wiper-attack-on-polands-energy-systems/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CERT-FR (ANSSI) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783974900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f1d66551-d390-5b87-8981-41b308acba2b",
+    "value": "https://www.cert.ssi.gouv.fr/cti/CERTFR-2026-CTI-005/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ANSSI (cyber.gouv.fr) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783974900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "83375cb7-2295-55a3-8507-2b2089461984",
+    "value": "https://cyber.gouv.fr/actualites/ciblage-et-compromission-dentites-francaises-par-le-fsb/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ministère des Armées / COMCYBER (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783974900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d4e824e6-6d6c-5f4d-a546-23c2497e1270",
+    "value": "https://www.defense.gouv.fr/comcyber/actualites/ciblage-compromission-dentites-francaises-au-moyen-du-mode-du-mode-operatoire-dattaque-turla"
+   },
+   {
+    "category": "External analysis",
+    "comment": "heise online (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783974900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3970a28c-337f-5923-93d6-546511d6a570",
+    "value": "https://www.heise.de/en/news/EU-sanctions-Russia-for-serious-cyberattacks-and-sabotage-11363418.html"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"OS Credential Dumping - T1003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over Alternative Protocol - T1048\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Application Layer Protocol - T1071\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Proxy - T1090\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Drive-by Compromise - T1189\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Malicious File - T1204.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data Destruction - T1485\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Phishing - T1566\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Virtual Private Server - T1583.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Server - T1584.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Network Devices - T1584.008\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploits - T1588.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scanning IP Blocks - T1595.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Vulnerability Scanning - T1595.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Patch System Image - T1601.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SNMP (MIB Dump) - T1602.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Network Device Configuration Dump - T1602.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Sandworm\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Secret Blizzard\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Static Tundra\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"France/EU formal attribution of Turla (FSB Centre 16) espionage against France\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"Poland energy-sector destructive attack (29 December 2025)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-13",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "FSB Centre 16 (Static Tundra) router-hijacking campaign: 19-agency joint advisory, formal Poland energy-grid attribution and first joint EU/UK cyber sanctions",
+  "protected": false,
+  "publish_timestamp": "1783974900",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1783974900",
+  "uuid": "7d3833a6-decb-5e20-a689-d68a17705af6"
+ }
+}
