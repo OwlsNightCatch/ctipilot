@@ -1,0 +1,13 @@
+# Fix round 2: five small findings of the fix check
+
+Read `work/platform-review-2026-12-26/spawn.common.md` first (rules and output contract), then `work/platform-review-2026-12-26/fixcheck.md` ("New findings", each in full). Your report file is `work/platform-review-2026-12-26/impl/F4.md`. Nobody else is editing the tree now. The release is about to be committed, so keep every change as small as the finding and prove it with a test.
+
+**Your files:** the ones each item names, and their tests.
+
+1. **Finding 1.** The estate question in `tools/check_run.py` (about `:7294`) and its row in `prompts/check-run-fixes.md` (about `:55`) say "name the precondition that stops it, or publish". Decision record 0054 also allows another reason that holds on its own. Read the record and add those words in both places, in the record's sense. Keep the test that quotes the message in step.
+2. **Finding 2.** A link to the CVE list repository on `github.com` or `raw.githubusercontent.com` (`CVEProject/cvelistV5`) counts as a source. It is the same data sheet as the CVE record. Add the rows to `BLOCKED_SOURCE_PATTERNS` with a message in the style of its neighbours, a test, and confirm over all 1,315 entries that none newly fails (run the check function over the store as `impl/F3.md` item 4 did, and say the count before and after). If an entry does cite such a link, do not change the entry: report it and make the new rows apply to runs from v4.163 on, as the other new checks do.
+3. **Finding 3.** One sentence in `docs/adr/0057` (written today, not committed): after a failed push, a new `--sent pipeline` message is taken for the retry and gets no row.
+4. **Finding 4.** On `pending`, the line "This run is not on main yet…" prints among the lines that the prompt tells the agent to send to the operator's phone (`tools/publish_run.py`, about `:745`). Make it impossible to mistake: the remark stands apart from the text to send (before the block, or marked as a remark for the agent), and the prompt's instruction "send each printed line as it stands" in `prompts/cti-run.md` and `prompts/quality-audit.md` stays true. Read the prompt lines and the tool's output side by side. If the prompt needs a word, change it in both prompts. Test.
+5. **Finding 5.** `extract` prints a false remark for an address with spaces around it (`tools/fetch_source.py`, about `:7954`). Strip the address first. Test.
+
+Run the test files of what you touched, `python3 tools/test_prompt_commands.py`, `python3 tools/compose_prompts.py --check`, `python3 tools/adr.py check`, and `python3 tools/check_run.py --all --no-link-check` (report the summary line).

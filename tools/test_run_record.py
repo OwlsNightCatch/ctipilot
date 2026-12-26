@@ -386,6 +386,62 @@ def test_truth_pass_verdicts_and_6a_lead_outcomes_are_counted():
         assert "fixes after a last verifier pass 3 (held 2, new-defect 1)" in line, line
 
 
+def test_the_audits_error_count_is_two_fields_of_the_record():
+    """The eight audits from 2026-11-01 to 12-20 stated it in prose only."""
+    audit = "2026-12-20T1406Z-audit"
+    with Sandbox() as sb:
+        rec = rr.record_path(audit)
+        rec.parent.mkdir(parents=True)
+        rec.write_text(RECORD.replace(RUN, audit).replace("kind: intel", "kind: audit"), encoding="utf-8")
+        work = rr.WORK / audit
+        work.mkdir()
+        saved, rr._run_entries = rr._run_entries, lambda run_id: ([], [], [])
+        try:
+            rr.cmd_fill(type("A", (), {"run_id": audit, "merge_entities": False})())
+            assert "truth_entries_read" not in rec.read_text(), "no truth pass, no number"
+            (work / "truth-TA.yaml").write_text(
+                "entries:\n  - {entry: a, verdict: clean}\n  - {entry: b, verdict: factual-error}\n"
+                "  - {entry: c, verdict: factual-error, final_verdict: imprecision}\n", encoding="utf-8")
+            rr.cmd_fill(type("A", (), {"run_id": audit, "merge_entities": False})())
+            got = cm.load_run_record(rec)
+            # what the audit declined after it re-read the passage is no error
+            assert (got["truth_entries_read"], got["truth_entries_factual_error"]) == (3, 1), got
+            f = rr.facts(audit)
+            assert f["truth_entries"] == {"read": 3, "factual_error": 1}, f
+            assert "truth passes 3 entries (clean 1, factual-error 1, imprecision 1)" in rr.facts_line(f)
+            # an intel fire never gets the keys
+            rr.cmd_fill(type("A", (), {"run_id": RUN, "merge_entities": False})())
+            assert "truth_entries" not in sb.record.read_text()
+        finally:
+            rr._run_entries = saved
+
+
+def test_notification_rows_merge_and_an_owed_row_never_hides_an_outcome():
+    with Sandbox() as sb:
+        for eid in ("2026-12-03/a", "2026-12-03/b"):
+            p = sb.root / "entries" / f"{eid}.md"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("---\n---\n", encoding="utf-8")
+        body = sb.body()
+        assert rr.main(["notify", RUN, "--owed", "2026-12-03/a", "--owed", "2026-12-03/b"]) == 0
+        assert rr.main(["notify", RUN, "--sent", "2026-12-03/a"]) == 0
+        assert rr.main(["notify", RUN, "--owed", "2026-12-03/a", "--failed", "2026-12-03/b", "no: \"channel\""]) == 0
+        rows = sb.load()["publish_notifications"]
+        assert [(n["about"], n["outcome"], n.get("reason")) for n in rows] == \
+            [("2026-12-03/a", "sent", None), ("2026-12-03/b", "failed", 'no: "channel"')], rows
+        assert sb.body() == body
+        # an entry has one row, a pipeline message one each
+        assert rr.main(["notify", RUN, "--sent", "2026-12-03/b", "--sent", "pipeline"]) == 0
+        assert rr.main(["notify", RUN, "--failed", "pipeline", "no tool"]) == 0
+        rows = sb.load()["publish_notifications"]
+        assert [(n["about"], n["outcome"]) for n in rows] == \
+            [("2026-12-03/a", "sent"), ("2026-12-03/b", "sent"), ("pipeline", "sent"), ("pipeline", "failed")], rows
+        assert rr.main(["notify", RUN, "--sent", "2026-12-03/a", "--sent", "2026-12-03/a"]) == 2
+        assert rr.main(["notify", RUN, "--sent", "2026-12-03/c"]) == 2
+        assert rr.main(["notify", RUN]) == 2
+        assert sb.load()["publish_notifications"] == rows
+
+
 def test_audit_report_counts_come_from_disk():
     """v4.82 (2026-12-06 audit, R1): the page-check WARN total, each spawn's
     tokens, the re-sweep items by novelty and each updated entry's main

@@ -4,6 +4,89 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.163 — 2026-12-26 (the architecture challenge worked in: drop reasons checked before writing, fix data from the CVE record, corrections that return, a record of every notification)
+
+### Why
+
+The architecture challenge of 2026-12-26 (`docs/audits/2026-12-26-architecture-challenge.md`) found that the architecture holds and that some steps lose what a responder needs: builds that stood in the CVE record and not in the entry, exploited flaws dropped on a guess about the estate, a critical notification that left no trace, a page that showed one product's fix for twelve. The operator ordered the fixes and answered four questions in the question dialog on 2026-12-26:
+
+1. A correction that changes a task or the priority returns the entry to the brief, for critical and high entries only. The question gave a wrong start for its count (October 1 instead of October 26). With the right number before them the operator added a limit the same day: only entries at most 30 days old return.
+2. The site serves the analytics script itself, with a hash.
+3. For a flaw with reported exploitation, a guess about the estate never decides a drop.
+4. An entry may cite the CVE record beside a primary source, for fixed versions and workarounds only.
+
+### What changed
+
+**In a fire**
+
+- **Phase 2** writes every drop with its reason into `triage.json` and runs `check_run.py <run-id> --drops`, the gate's own drop check, before anything is written. It replaces the line that only named "drop reasons" among the contents of the file. Record 0054.
+- **PD-11:** "no known use here" is never the deciding reason for a flaw with reported exploitation. A configured scope rule still is one. The research definition returns such a flaw, and the verifier takes the guess as no ground for irrelevance. The gate asks about such drops from this version on (`drop-reasons`). Record 0054.
+- **PD-2, PD-12, Phase 4:** `https://www.cve.org/CVERecord?id=CVE-…` may be cited for a fixed version or a workaround, as a corroborating source beside a primary one. This replaces "never cited" for that one page. NVD, cve.mitre.org and the APIs stay refused. An entry first published before this version may not cite it. Before an entry says that a fix is not public, `cve-record <CVE>` is read. The verifier checks what the citation supports. Record 0055.
+- **Phase 4 step 3a:** a reader-facing `correction` that changes `actions`, `immediate_action` or `priority` of a critical or high entry carries a change line and returns the entry, when the entry was discovered at most 30 days before the record. `updated_at` stays. This replaces "a correction never returns". Every other correction stays quiet, one on an older entry included. At any age such a correction is reader-facing and not `internal`, unless only the wording of the task changed. Record 0060.
+- **Phase 7:** `publish_run.py live` prints the text of each notification the run owes and writes it as `owed`. The fire sends it and records `sent`, `withheld` or `failed` with `publish_run.py <run-id> notified`. The rows join the publish status as the second thing Phase 7 may amend. The sentences on "notification hooks" are gone, because no such hook exists. Record 0057.
+- **Scores:** `cves[].cvss_version` holds the version that the body carried before (`cvss-version` WARNs). EPSS leaves PD-4, the entry template and the research return file, because the value changes daily.
+- **PD-5:** `multi-source` never stands with credibility 2 (`source-label` WARNs).
+- **Guard 12** and both agent definitions name the two marks in the header of a fetched page, `host_known` and `addresses_ai`. They inform and block nothing. Record 0063.
+- **Threat model questions:** a question counts as asked when its id stands in the findings, no longer when it was printed. A question without a trace comes back in the next fire.
+- **`computed-advisory.md`:** the CVE record's words on the fix are data that lead to the vendor's page. If only the record states the build, the record is cited for it.
+
+**In the audit**
+
+- `final_verdict` in a truth file keeps the pass's verdict and gives the audit's own. `run_summary.py --error-rate-since` prints the share of read entries with a factual error. Record 0058.
+- Item 7 checks the fixes of every session, not only of the previous audit, and compares only fires that ran on that version.
+- Item 12 re-grades a `high` entry with a reader-facing correction. This replaces "`internal: true` when nothing else changes", which told no reader of the lowered priority. The monthly calibration and the queues of old entries say that an entry older than 30 days is corrected without a change line.
+- Item 16 reads latency from the CVE record's timestamp and replaces "the hours from event to entry", which moved in steps of 24 hours. It also holds two one-time tasks: labelled lines read in 20 entries, ten numbers checked again.
+- A recommendation that three reports carried without a decision expires, and the present practice stands as the decision.
+- `platform-review.md` and `architecture-challenge.md` ask three things before a proposal: does a decision record already answer it, did the fires measured run on the present version, how common is the thing at all.
+
+**In the tools**
+
+- The computed layer keeps and quotes what a CVE record says about the fix and about workarounds (record 0056). An open range of F5 holds only its own branch. `explain` gives the reason why a CVE has no row for RHEL. **An instance runs `python3 tools/vuln.py update` once outside a fire after the pull** (about 370 MB, 6 to 9 minutes).
+- `fetch_source.py cve-record` prints the solution and workaround texts. `extract` reads a CVE record page (`cve.org/CVERecord?id=…`) through the CVE Services API, and `cve-record` with `--run` caches the same text under that URL. `lookup.py` prints the CVSS version of a score.
+- `single-source-flag` FAILs a `multi-source` entry with fewer than two sources beside a CVE record page.
+- `fire_review.py` lists the corrections that returned an entry beside the updates, each with its type.
+- `state_edit.py cve` refuses a source that is no URL, and `check` names stored ones.
+
+**On the site**
+
+- A CVE in several entries shows the fix of each finding, on its page and in `cves.json`, `cves.csv` and STIX.
+- Per-entry feeds carry the priority as their first category. On a phone the tasks stand above the facts. The build prints the size of the site and warns above 700 MiB.
+- STIX and MISP carry the tasks and the guidance in fields every platform reads, and a new form of the text moves `modified`. The STIX report of an entry that no audit has re-verified carries the label `not-re-verified` (record 0062).
+- The feed and the entry page mark a returned correction as a correction (record 0060). The analytics script comes from the site, with an integrity hash (record 0061).
+
+**Tried and not shipped:** a second news engine. The dates in Bing's feed agreed with none of 49 article pages, and its terms allow private use only. GDELT refused or timed out on four tries, so it is untested. Record 0064.
+
+**In the documents:** record 0059 says what the ruleset of `main` stops (deletion and force pushes) and that the rest is convention.
+
+### Measured, with the limits
+
+| What | Before | After | Limit |
+|---|---|---|---|
+| Drop check, December, 31 intel fires | 16 questions, all after the entries were written | 4 questions in Phase 2, on the files as kept | Only 13 fires kept a `triage.json` with drops. The new text requires it |
+| Drops on a guess about the estate, 382 drop lines | 0 questioned | 6, of which 3 were published later | The word patterns were written with these cases in view. The cold review added two wordings, which brought the sixth line |
+| `multi-source` with credibility 2, 121 December entries | 0 warnings | 36 | New entries only |
+| Scores without a version, December | 0 warnings | 63, for 203 rows | 142 of the rows name the version in the entry's prose |
+| Corrections since 2026-10-26 that moved a task or the priority | 22 of 73, none returned | 17 return without the age limit, 2 with it | The other 5 were on lower entries |
+| The same since 2026-10-01, 266 corrections | none returned | 80 return without the age limit, 59 of them on two review days. 9 with it, at most 5 on one day | Replayed on the entries as they stood before and after each record |
+| Notification texts, 150 runs since September | no record | 38 texts in 25 runs, 32 new and 6 raised | Read with today's priority |
+| Median hours from the CVE record to the entry, four weeks | 28.8 over 44 entries, by day | 12.8 over 26 entries, by timestamp | A week holds about 7 such entries |
+| Entries with a factual error, eight audits | counted by hand, 32 of 434 | 33 of 435 (7.6%) from the files | Older audits print "n/a" |
+| Fix texts, 41 CVEs of five days | not printed | 9 with a solution, 3 with a workaround | Many authors leave the field empty |
+| `addresses_ai`, 187 cited pages | no mark | 1 hit, 0 false alarms | Easy to evade. No mark proves nothing |
+| Computed layer, trial estate of made-up products | 41 BIG-IP rows "affected" | "cannot tell" | No row moved to "fixed version installed" or "not affected" |
+| CVEs with a fix per finding | the newest entry's fix for all | 22 pages list each finding | 28 of 1,645 CVEs stand in more than one entry |
+| STIX bundle, OASIS validator | 2 errors | 0 | `bundle.json` grew by 20% |
+| Start of the tasks on a phone, BeyondTrust entry | 1.03 screens down | 0.73 | Emulated phone |
+
+`cti-run.md` grew by 17 lines (967 to 984). `quality-audit.md` keeps its 283 lines, and some of them are longer.
+
+### What stays
+
+- All hard invariants, the verifier loop and its cap, the two-source rule with its carve-outs. The CVE record never counts as a second source for that rule.
+- Relevance doubt resolves toward drop, except on that one ground for an exploited flaw. A drop still names its reason and its reopen condition.
+- Improvements, internal records and corrections of notable, routine and older entries return nothing. Old records are not asked for a line.
+- What may be notified: critical findings and a broken pipeline, nothing else.
+
 ## 4.162 — 2026-12-26 (a prompt that challenges the architecture)
 
 ### Why

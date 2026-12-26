@@ -17,6 +17,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -815,6 +816,209 @@ def test_commit_message_takes_counts_from_disk():
     assert pr.verification_summary(rec2) == "2 iteration(s), residuals: 2"
     rec3 = {"verification": {"confirmation_waived": "cap", "iterations": [{"verdict": "CLEAN"}]}}
     assert pr.verification_summary(rec3) == "1 iteration(s), CLEAN, confirmation waived"
+
+
+CRIT = ("---\nschema: 1\nkind: vulnerability\ntitle: \"{title}\"\npriority: {prio}\nrun_id: {run}\n"
+        "immediate_action:\n  title: \"Install 2.0 now\"\n  action: \"Long text.\"\n{updates}---\n\nText.\n")
+UPD = "updates:\n  - at: \"2026-12-03T04:00:00Z\"\n    run_id: {run}\n    type: update\n    fields: [{fields}]\n"
+
+
+def _critical_repo() -> Repo:
+    """A fire that files one critical entry, raises one, updates one that was
+    critical already and files a high one, with the real run_record.py."""
+    r = Repo()
+    for folder in ("tools", "site"):
+        (r.root / folder).mkdir(exist_ok=True)
+        for p in (_HERE.parent / folder).glob("*.py"):
+            if not (r.root / folder / p.name).exists():
+                shutil.copy(p, r.root / folder / p.name)
+    (r.root / "config").mkdir()
+    (r.root / "config" / "org-profile.yaml").write_text(
+        "deployment:\n  site_url: \"https://intel.example/\"\n  confirm: main\n", encoding="utf-8")
+    old = "2026-12-01T0355Z-intel"
+    (r.root / "entries" / "2026-12-01").mkdir(parents=True)
+    (r.root / "entries" / "2026-12-03").mkdir()
+
+    def entry(eid, title, prio, run, updates=""):
+        (r.root / "entries" / f"{eid}.md").write_text(
+            CRIT.format(title=title, prio=prio, run=run, updates=updates), encoding="utf-8")
+    entry("2026-12-01/raised", "Raised one", "high", old)
+    entry("2026-12-01/known", "Known one", "critical", old)
+    entry("2026-12-01/elsewhere", "Another fire raised it", "high", old)
+    (r.root / ".gitignore").write_text("__pycache__/\n", encoding="utf-8")
+    git(r.root, "add", ".")
+    git(r.root, "commit", "-qm", "before the fire")
+    (r.root / "work" / RUN / "base.sha").write_text(git(r.root, "rev-parse", "HEAD"), encoding="utf-8")
+    entry("2026-12-01/raised", "Raised one", "critical", old, UPD.format(run=RUN, fields="priority, body"))
+    entry("2026-12-01/known", "Known one", "critical", old, UPD.format(run=RUN, fields="body"))
+    entry("2026-12-01/elsewhere", "Another fire raised it", "critical", old, UPD.format(run=RUN, fields="body"))
+    entry("2026-12-03/new", "New: a " + "long " * 40 + "title", "critical", RUN)
+    entry("2026-12-03/plain", "Plain", "high", RUN)
+    git(r.root, "add", ".")
+    git(r.root, "commit", "-qm", "the fire")
+    return r
+
+
+def test_critical_news_is_the_new_and_the_newly_raised():
+    r = _critical_repo()
+    try:
+        got = [(e["id"], why) for e, why in pr.critical_news(r.root, RUN)]
+        assert got == [("2026-12-01/raised", "raised"), ("2026-12-03/new", "new")], got
+        # without the fire's base commit the parent of the run commit stands in,
+        # and without that the changelog record alone decides
+        (r.root / "work" / RUN / "base.sha").unlink()
+        assert [e["id"] for e, _ in pr.critical_news(r.root, RUN)] == ["2026-12-01/raised", "2026-12-03/new"]
+        (r.root / "work" / RUN / "base.sha").write_text("0" * 40, encoding="utf-8")
+        assert [e["id"] for e, _ in pr.critical_news(r.root, RUN)] == ["2026-12-01/raised", "2026-12-03/new"]
+        text = pr.notification_text({"id": "2026-12-03/new", "title": "x " * 90, "immediate_action": {"title": "Install 2.0 now"}},
+                                    "https://intel.example")
+        assert text.startswith("New critical finding: x x") and "\u2026 Do now: Install 2.0 now. https://intel.example/entries/2026-12-03/new/" in text, text
+        assert "\n" not in text and len(text) < 300, text
+        bare = pr.notification_text({"id": "2026-12-03/new", "title": "T", "actions": ["Patch it.", "b"]}, "")
+        assert bare == "New critical finding: T. Do now: Patch it. entries/2026-12-03/new.md", bare
+    finally:
+        r.close()
+
+
+def _live(r: Repo, status: str) -> tuple[int, str]:
+    saved, real = pr.tool, pr.tool
+
+    def poll(root, name, *args, timeout=None):
+        if args[0] != "publish":
+            return real(root, name, *args, timeout=timeout)
+        return real(root, name, "publish", RUN, "--status", status, "--note", "stub")
+    pr.tool = poll
+    try:
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            rc = pr.main([RUN, "live", "--root", str(r.root)])
+    finally:
+        pr.tool = saved
+    return rc, out.getvalue()
+
+
+def _rows(r: Repo) -> dict:
+    rec = pr.load_run(r.root, RUN)
+    return {n["about"]: n for n in rec.get("publish_notifications") or []}
+
+
+def test_live_prints_what_to_send_and_notified_records_it():
+    r = _critical_repo()
+    try:
+        rc, out = _live(r, "main-only")
+        assert rc == 0, out
+        assert "2 critical finding(s) to notify" in out and "\n  Raised to critical: Raised one. Do now: Install 2.0 now. " \
+            "https://intel.example/entries/2026-12-01/raised/\n" in out and "\n  New critical finding: New: a long" in out, out
+        # the operator gets the line as it stands, so it carries no mark of the tool
+        assert not re.search(r"\[(?:new|raised)\]", out), out
+        assert f"publish_run.py {RUN} notified --sent 2026-12-01/raised --sent 2026-12-03/new" in out, out
+        # what the fire owes is on record before anybody sends, so a fire that stops here leaves a trace
+        assert {k: v["outcome"] for k, v in _rows(r).items()} == {"2026-12-01/raised": "owed", "2026-12-03/new": "owed"}
+        assert "publish_notifications" in git(r.root, "show", f"HEAD:runs/2026-12-03/{RUN}.md")
+        # `owed` is no outcome: a fire that stopped before it sent hears it again
+        owed = _rows(r)
+        rc, again = _live(r, "main-only")
+        assert rc == 0 and "2 critical finding(s) to notify" in again and "Raised to critical: Raised one." in again, again
+        assert _rows(r) == owed, "the first `owed` keeps its time"
+        (r.root / "stray").write_text("x\n", encoding="utf-8")
+        git(r.root, "add", "stray")
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            rc = pr.main([RUN, "notified", "--root", str(r.root), "--sent", "2026-12-01/raised",
+                          "--withheld", "2026-12-03/new", "The operator: \"already knows\"", "--failed", "pipeline", "no tool"])
+        assert rc == 0, buf.getvalue()
+        rows = _rows(r)
+        assert rows["2026-12-01/raised"]["outcome"] == "sent" and "reason" not in rows["2026-12-01/raised"], rows
+        assert rows["2026-12-03/new"]["reason"] == 'The operator: "already knows"', rows
+        assert rows["pipeline"]["outcome"] == "failed" and rows["pipeline"]["at"].endswith("Z"), rows
+        # only the record is committed, and it reaches the remote branch
+        assert git(r.root, "show", "--name-only", "--format=%s", "HEAD").split("\n\n") == \
+            [f"run: {RUN} notifications", f"runs/2026-12-03/{RUN}.md\n"], git(r.root, "show", "--name-only", "--format=%s", "HEAD")
+        assert "outcome: sent" in git(r.remote, "show", f"claude/test-branch:runs/2026-12-03/{RUN}.md")
+        # a second `live` owes nothing more and keeps what is recorded
+        rc, out = _live(r, "ok")
+        assert "nothing left to notify" in out and _rows(r) == rows, out
+    finally:
+        r.close()
+
+
+def test_a_run_without_a_critical_finding_says_so_and_a_dead_publish_is_named():
+    r = _critical_repo()
+    try:
+        rc, out = _live(r, "pending")
+        # the hint is for the agent: it stands above the heading, never among the texts to send
+        hint, heading = out.index("not on main yet"), out.index("Send each finding line as it stands")
+        assert hint < heading and "Not part of a text to send" in out[hint:heading], out
+        block = out[heading:out.index("then record what happened")].splitlines()[1:]
+        assert len(block) == 2 and all(re.match(r"  (?:New critical finding|Raised to critical): ", x) for x in block), out
+        assert "not on main yet" not in _live(r, "main-only")[1]
+        for eid in ("2026-12-01/raised", "2026-12-03/new"):
+            p = r.root / "entries" / f"{eid}.md"
+            p.write_text(p.read_text().replace("priority: critical", "priority: high"))
+        rec = r.root / "runs" / "2026-12-03" / f"{RUN}.md"
+        rec.write_text(rec.read_text().split("publish_notifications")[0].rstrip("\n") + "\n---\n")
+        git(r.root, "commit", "-qam", "none critical")
+        rc, out = _live(r, "ok")
+        assert "nothing to notify" in out and "publish_notifications" not in rec.read_text(), out
+
+        def broken(root, run_id):
+            raise ValueError("bad entry")
+        saved, pr.critical_news = pr.critical_news, broken
+        try:
+            rc, out = _live(r, "ok")
+        finally:
+            pr.critical_news = saved
+        # no "amendment pushed" here: a second `live` in the same second has nothing to amend
+        assert rc == 0 and "could not be computed (ValueError: bad entry)" in out, out
+    finally:
+        r.close()
+
+
+def test_a_second_pipeline_message_keeps_the_first_and_a_retried_call_writes_none():
+    r = _critical_repo()
+
+    def call(*args, reach=True) -> int:
+        saved = pr.push
+        pr.push = saved if reach else lambda *a, **k: False
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                return pr.main([RUN, "notified", "--root", str(r.root), *args])
+        finally:
+            pr.push = saved
+
+    def pipeline() -> list:
+        return [(n["outcome"], n.get("reason")) for n in pr.load_run(r.root, RUN)["publish_notifications"] if n["about"] == "pipeline"]
+    try:
+        assert call("--sent", "pipeline") == 0 and call("--sent", "pipeline") == 0
+        assert pipeline() == [("sent", None)] * 2, "two messages are two events"
+        # the push failed, so the tool asks for the same call once more
+        assert call("--failed", "pipeline", "no tool", reach=False) == 3
+        assert call("--failed", "pipeline", "no tool") == 0
+        assert pipeline() == [("sent", None)] * 2 + [("failed", "no tool")]
+        assert git(r.remote, "show", f"claude/test-branch:runs/2026-12-03/{RUN}.md").count("about: pipeline") == 3
+        # after it reached the remote, the same words are a new message
+        assert call("--failed", "pipeline", "no tool") == 0 and len(pipeline()) == 4
+    finally:
+        r.close()
+
+
+def test_notified_refuses_what_it_cannot_record():
+    r = _critical_repo()
+    try:
+        rec = r.root / "runs" / "2026-12-03" / f"{RUN}.md"
+        before, head = rec.read_text(), git(r.root, "rev-parse", "HEAD")
+        os.environ["TEST_API_KEY"] = "abcdefghij0123456789"
+        with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+            for args in ([], ["--sent", "2026-12-03/nope"], ["--withheld", "2026-12-03/new", "  "],
+                         ["--sent", "2026-12-03/new", "--failed", "2026-12-03/new", "x"],
+                         ["--failed", "pipeline", "got abcdefghij0123456789"]):
+                assert pr.main([RUN, "notified", "--root", str(r.root), *args]) == 2, args
+        assert "abcdefghij" not in out.getvalue(), out.getvalue()
+        assert rec.read_text() == before and git(r.root, "rev-parse", "HEAD") == head
+        git(r.root, "checkout", "-q", "main")
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert pr.main([RUN, "notified", "--root", str(r.root), "--sent", "pipeline"]) == 2
+    finally:
+        os.environ.pop("TEST_API_KEY", None)
+        r.close()
 
 
 def main() -> int:

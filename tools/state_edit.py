@@ -14,7 +14,8 @@ from the file, never assumed).
         add the record, or bump `last_seen`. An existing title or source is
         kept unless --replace says the new one is better information (v4.31:
         a bump that passed --title silently overwrote a curated title).
-        Prints `added` or `bumped`.
+        Prints `added` or `bumped`. --source is the http(s) URL of the page,
+        anything else is refused: the site and the STIX export link it.
   cve-remove <CVE-ID>            drop an id that turned out invalid
   source <id> --set key=value [--set ...] [--note TEXT] [--date YYYY-MM-DD]
         set fields on one record (values parse as JSON when they can:
@@ -41,7 +42,8 @@ from the file, never assumed).
         A period is a day: a source that already answered quiet, or failed, in
         an earlier fire of the same day moves no counter again, so the
         lifecycle's "3 quiet periods" means three days at any cadence.
-  check                          verify both files are in canonical form
+  check                          verify both files are in canonical form and
+        every CVE record's source is a URL
 
 Stdlib only, except `ledger`, which reads the findings YAML. `last_updated` moves
 to today on every write.
@@ -55,6 +57,7 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 CVES = ROOT / "state" / "cves_seen.json"
@@ -107,10 +110,26 @@ _NO_FIX_RE = re.compile(r"\b(?:not fixed|unfixed|no fix(?:ed release)?|no patch|
 TITLE_CHARS = 180
 
 
+def is_url(value) -> bool:
+    """An http or https URL with a host. Two rows held an entry id until
+    2026-12-26, and the STIX export was invalid for as long."""
+    text = str(value or "")
+    try:
+        parts = urlsplit(text)
+        return parts.scheme in ("http", "https") and bool(parts.hostname) and not re.search(r"\s", text)
+    except ValueError:
+        return False
+
+
 def cmd_cve(args) -> int:
     cid = args.cve_id.strip().upper()
     if not CVE_RE.match(cid):
         print(f"state_edit: {cid!r} is not a CVE id", file=sys.stderr)
+        return 2
+    if args.source is not None and not is_url(args.source):
+        print(f"state_edit: --source {args.source!r} is no http(s) URL. Pass the address of the page that "
+              "states the flaw, the primary's sources[].url in the entry's frontmatter, never an entry id. "
+              "Nothing was written", file=sys.stderr)
         return 2
     if args.title and len(args.title) > TITLE_CHARS:
         print(f"note {cid}: the title is {len(args.title)} characters and the CVE index shows "
@@ -490,6 +509,11 @@ def cmd_check(_args) -> int:
                   "newline) — restore it with `git checkout` and redo the edit through this tool")
         else:
             print(f"{path.relative_to(ROOT)}: canonical")
+        for rec in data["cves"] if path == CVES else []:
+            if not is_url(rec.get("primary_source_url")):
+                bad += 1
+                print(f"{rec.get('id')}: primary_source_url {rec.get('primary_source_url')!r} is no URL. Fix it with "
+                      f"`state_edit.py cve {rec.get('id')} --source <primary URL> --replace --date {rec.get('last_seen')}`")
     return 1 if bad else 0
 
 

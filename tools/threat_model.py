@@ -146,14 +146,14 @@ run_time = cadence.run_time
 
 
 def _earlier_probes(run_id: str, days: int) -> list:
-    """(when, probe.json) of the intel fires before this run, oldest first. The
+    """(when, probe.json, work folder) of the intel fires before this run, oldest first. The
     memory grows by the length of a gap, so a pause forgets nothing."""
     now = run_time(run_id) or datetime.now(timezone.utc)
     out = []
     for when, folder in cadence.earlier_fires(run_id, now, root=WORK.parent,
                                               hours=24 * cadence.stretch_days(days, now, root=WORK.parent)):
         try:
-            out.append((when, json.loads((folder / "probe.json").read_text(encoding="utf-8"))))
+            out.append((when, json.loads((folder / "probe.json").read_text(encoding="utf-8")), folder))
         except (OSError, ValueError):
             continue
     return out[::-1]
@@ -162,7 +162,7 @@ def _earlier_probes(run_id: str, days: int) -> list:
 def searched_names(run_id: str, days: int = SEARCH_MEMORY_DAYS) -> dict:
     """{lower-case name: when a fire last searched it}."""
     out: dict = {}
-    for when, doc in _earlier_probes(run_id, days):
+    for when, doc, _ in _earlier_probes(run_id, days):
         for watch in (doc.get("threat_watch") or {}, doc.get("supplier_watch") or {}):
             if watch.get("error"):
                 continue  # the search failed: nobody read a headline
@@ -171,9 +171,38 @@ def searched_names(run_id: str, days: int = SEARCH_MEMORY_DAYS) -> dict:
     return out
 
 
-def asked_tasks(run_id: str, days: int = ASKED_MEMORY_DAYS) -> dict:
-    """{task key: when a fire last carried it in a slice}."""
-    return {key: tr.stamp(when) for when, doc in _earlier_probes(run_id, days) for key in doc.get("threat_tasks") or []}
+def _searched(folder: Path, task: dict, rec: dict | None) -> bool:
+    """Whether a fire left a trace that it took up a question. Its domain's
+    findings file names the record's id (an item's `requirements`, a ledger
+    note), or the fire wrote an answer or evidence into the record."""
+    if any(c.get("by") == folder.name and str(c.get("summary") or "").startswith(("Answer:", "Evidence:"))
+           for c in (rec or {}).get("changes") or []):
+        return True
+    named = re.compile(rf"(?<![\w-]){re.escape(task['id'])}(?![\w-])(?!\W*not searched)", re.I)
+    for path in folder.glob(f"findings.{task['domain']}*.yaml"):
+        try:
+            if named.search(path.read_text(encoding="utf-8")):
+                return True
+        except (OSError, ValueError):
+            continue
+    return False
+
+
+def task_memory(run_id: str, rows: list, recs: list, days: int = ASKED_MEMORY_DAYS) -> tuple:
+    """({task key: when a fire last asked it}, {task key: when a slice last
+    carried it with no trace of a search since}). The planner writes
+    `threat_tasks` before an agent starts, so that list alone says printed. A
+    question an agent skipped would otherwise rest for its whole interval."""
+    tasks, by_id = {t["key"]: t for t in rows}, {r["id"]: r for r in recs}
+    asked, printed = {}, {}
+    for when, doc, folder in reversed(_earlier_probes(run_id, days)):  # newest first: one trace settles a question
+        for key in doc.get("threat_tasks") or []:
+            if key in tasks and key not in asked:
+                if _searched(folder, tasks[key], by_id.get(tasks[key]["id"])):
+                    asked[key] = tr.stamp(when)
+                else:
+                    printed.setdefault(key, tr.stamp(when))
+    return asked, printed
 
 
 def records() -> list:
@@ -191,9 +220,12 @@ def records() -> list:
 
 
 def fire_tasks(run_id: str, recs: list | None = None) -> list:
-    """The collection tasks of a fire, each tagged with its research domain."""
-    return tr.tasks(records() if recs is None else recs, run_time(run_id) or datetime.now(timezone.utc), asked_tasks(run_id),
-                    attack_surface())
+    """The collection tasks of a fire, each tagged with its research domain.
+    `printed` is the last fire that carried the question and left no trace of a
+    search. The question is due again as if that fire had not run."""
+    recs, now, surface = records() if recs is None else recs, run_time(run_id) or datetime.now(timezone.utc), attack_surface()
+    asked, printed = task_memory(run_id, tr.tasks(recs, now, None, surface), recs)
+    return [{**t, "printed": printed.get(t["key"])} for t in tr.tasks(recs, now, asked, surface)]
 
 
 # ── build, digest, names ────────────────────────────────────────────────────
@@ -1003,14 +1035,15 @@ TASK_NOTE = ("The organization's own questions for this domain, asked before any
              "match what you read against them, then run one or two targeted searches for each that is still open. An item that "
              "answers one names it (`requirements: [<id>]`) and still stands on its own facts. A finding too thin for an item "
              "goes into your ledger notes as a lead, title and URL. A question asked for the first time may look back 30 days, and what "
-             "lies before the window is a lead and no item. For a question with nothing found, note "
-             "`<id>: nothing found, searched <what>`.")
+             "lies before the window is a lead and no item. Every question leaves its id in your findings file: in an item's "
+             "`requirements`, in the note of its lead, or as `<id>: nothing found, searched <what>`. One you did not get to is "
+             "`<id>: not searched, <why>`. A question without a trace counts as printed, not as asked, and the next fire carries it again.")
 
 
 ORG_NOTE = ("An `ORG-` line is your watchlist duty, with every name the organization configured: one batched check of what you already "
             "read against the list, then targeted searches for the names it did not touch, never one fetch a name. Read public "
             "reporting only: never contact or probe a system of the organization or of a supplier. Report the duty in "
-            "`watchlist_sweep`. An item that ships because of a name carries `watchlist: [{}]` and no `requirements`.")
+            "`watchlist_sweep`, its `note` naming each `ORG-` id you worked. An item that ships because of a name carries `watchlist: [{}]` and no `requirements`.")
 
 
 def task_section(domain: str, rows: list) -> str:
@@ -1031,6 +1064,9 @@ def cmd_tasks(args) -> int:
         mine = [t for t in rows if t["domain"] == domain]
         if mine:
             print("\n".join([f"{domain}:", *(tr.task_line(t) for t in mine)]))
+    for t in rows:
+        if t["printed"]:
+            print(f"{t['key']}: printed {t['printed'][:10]} with no trace of a search in that fire's findings, so it is due again")
     for rec in recs:
         hits = tr.term_hits(rec, entries) if rec["type"] == "rfi" and rec["id"] in {t["id"] for t in rows} else []
         if hits:

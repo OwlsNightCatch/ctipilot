@@ -907,6 +907,20 @@ def test_a_cves_row_points_at_its_cve_and_its_fixed_version():
         assert "    cve_uncached: true" in cl._dump(scope, {"run_id": run})
 
 
+def test_a_cves_claim_shows_the_cvss_version_beside_the_score():
+    def row(**kw):
+        e = {"id": "2026-12-27/x", "cves": [{"id": "CVE-2026-1111", "cvss": "9.3", "status": ["no-patch"], **kw}]}
+        return next(c for c in cl._field_claims(e, {"cves"}))
+    old, new = row(), row(cvss_version="4.0")
+    assert json.loads(new["text"])["cvss_version"] == "4.0"
+    assert "cvss_version" not in old["text"] and old["claim_id"] == row(cvss_version=None)["claim_id"], "older rows keep their id"
+    # the key is no word to look for: the window with the version wins, not the one that says "version"
+    page = ("CVE-2026-1111 affects every version and version again. " + "Filler text. " * 80
+            + "CVE-2026-1111 has a score of 9.3 under CVSS:4.0. " + "Filler text. " * 80)
+    got = cl.cve_passages("CVE-2026-1111", new["text"], {"https://psirt.example/a": page}, k=1)
+    assert "CVSS:4.0" in got[0], got
+
+
 def test_a_cves_row_points_at_its_fixed_build_not_the_product_version():
     # v4.122: the 2026-12-10 NemesIIS rows took ".NET Framework 4.8" as the
     # fixed version, found it beside the CVE id and got no fixed-build passage

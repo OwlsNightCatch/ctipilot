@@ -1,0 +1,19 @@
+# Fix set S1b: the site, second pass
+
+Read `work/platform-review-2026-12-26/spawn.common.md` first. It holds the rules and the output contract. Then read `work/platform-review-2026-12-26/contracts.md` (binding shapes), `impl/S1.md` and `impl/S2.md` (what the first pass built, and what each asks of the site). Your report file is `work/platform-review-2026-12-26/impl/S1b.md`.
+
+**Your files:** everything under `site/` (both first-pass site implementers are finished), `config/branding.yaml` (analytics block only), and `.claude/memory/stix-export-layer.md`. Not yours: `tools/`, prompts, docs outside `site/README.md`.
+
+## Items
+
+1. **C3 on the site.** A non-internal `correction` record with a `change` block returns its entry to the feed at the record's `at`, like an `update` does (`site/content_model.py` about line 1466 to 1500, `site/reader_view.py:158`, and every consumer: landing feed, RSS and JSON feeds, `briefbook.json`, the STIX and MISP dates if they follow the feed). The feed line and the entry page must say that it is a correction. Find out whether the site takes the return from `updated_at` or from the record. `updated_at` will not move for a correction, so the record must be enough. No such record exists in the store yet, so test with fixtures, and confirm that today's build output is unchanged for existing entries (diff the feed and data files before and after).
+2. **C4, the analytics script.** `config/branding.yaml:259-274`, `site/branding_config.py:144`, and where `site/build.py` writes the script tag. Fetch the script once from the configured `script_host` (a plain GET of the public script file, no organization value in the request). If the host cannot be reached from here, say so and stop this item with the exact steps the operator needs. Read what you fetched before you commit it: it must be the tracker and nothing else. Build the contract. Check how the script finds its beacon endpoint when it is not loaded from its own host (the attribute it reads), and set it from the configured `beacon_host`. A browser test in `site/browser_check.js` proves on the built site that the script loads with a valid hash and tries one request to the beacon host, which the test intercepts and aborts (never send a real view from a test). Say in `site/README.md` how to refresh the file and what breaks when the upstream changes its protocol. The Content-Security-Policy, if the site sets one, must match.
+3. **`site/browser_check.js`:** add the phone-order check that `impl/S1.md` gives under "Needed elsewhere" 1.
+4. **`site/test_build.py`:** run `site/test_exports_guidance.py` in the gate (`impl/S2.md`, "Needed elsewhere" 2).
+5. **Page texts and README:** `impl/S2.md`, "Needed elsewhere" 3 and 6.
+6. **CVSS version in STIX:** `impl/S2.md`, "Needed elsewhere" 4, with its test.
+7. **`.claude/memory/stix-export-layer.md`:** `impl/S2.md`, "Needed elsewhere" 7.
+8. **Unaudited entries in the exports** (`impl/S2.md`, "Not built, and open", second point). 127 entries that no audit has re-verified now show tasks in the STIX description, and their caveat sits only in the extension that platforms skip. The operator's decision is that these entries stay labelled. Find where an audit's re-verification is stored and whether it leaves a date. If it does, put the caveat where a core-fields reader sees it (a STIX `labels` value on the report is the first candidate) and let `modified` move when the audit clears it. If no date exists, do not build it: say what is missing.
+9. **`TEXT_FORMAT_AT`** in `site/stix_model.py`: leave the value. The commander sets it at commit time.
+
+Run `python3 site/test_build.py`, `python3 site/test_cve_pages.py`, `python3 site/test_exports_guidance.py`, one full `python3 site/build.py` (report warnings and the size line), and `site/browser_check.js` the way `site/README.md` says.

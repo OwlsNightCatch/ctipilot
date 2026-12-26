@@ -776,6 +776,48 @@ def render_over_budget(rows: list, since: str, limit: int = 0) -> str:
     return "\n".join(lines) + "\n"
 
 
+def error_rates(since: str, runs: list | None = None, counts=None) -> list:
+    """The audits since then with how many entries they read and how many held a
+    factual error: from the record's fields, else what the committed truth pass
+    files still give, else nothing. A file gives the pass's own verdicts, so a
+    finding the audit declined later still counts there."""
+    if counts is None:
+        import run_record  # noqa: PLC0415
+        counts = run_record.truth_pass_counts
+    out = []
+    for r in sorted(cm.collect_runs() if runs is None else runs, key=lambda r: str(r.get("run_id"))):
+        if r.get("kind") != "audit" or r.get("stood_down") or _before(r.get("started"), since):
+            continue
+        row = {"run_id": r["run_id"], "read": r.get("truth_entries_read"),
+               "wrong": r.get("truth_entries_factual_error"), "from": "record"}
+        if not isinstance(row["read"], int) or not isinstance(row["wrong"], int):
+            got = counts(r["run_id"])[0]
+            row.update({"read": sum(got.values()), "wrong": got.get("factual-error", 0), "from": "files"} if got
+                       else {"read": None, "wrong": None, "from": None})
+        out.append(row)
+    return out
+
+
+def render_error_rates(rows: list, since: str) -> str:
+    lines = [f"# Entries with a factual error, of the entries each audit since {since} read"]
+    if not rows:
+        return "\n".join(lines + ["no audit"]) + "\n"
+
+    def share(some: list, unit: str = "") -> str:
+        read, wrong = sum(r["read"] for r in some), sum(r["wrong"] for r in some)
+        return f"{wrong} of {read}{unit}" + (f" ({100 * wrong / read:.1f}%)" if read else "")
+    for r in rows:
+        lines.append(f"- {r['run_id']}: " + (share([r], " entries") if r["from"] == "record" else
+                     f"n/a in the record, its truth pass files give {share([r])}" if r["from"] else "n/a"))
+    own, known = [r for r in rows if r["from"] == "record"], [r for r in rows if r["from"]]
+    lines.append("By the record's fields: " + (f"{share(own, ' entries')} over {len(own)} of {len(rows)} audits"
+                                                if own else "n/a, no record of the period has them"))
+    if len(known) > len(own):
+        lines.append(f"With the truth pass files of the others: {share(known, ' entries')} over {len(known)} of "
+                     f"{len(rows)} audits. A file holds the pass's own verdicts, before the audit confirmed them")
+    return "\n".join(lines) + "\n"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", help="write JSON here instead of stdout")
@@ -789,6 +831,9 @@ def main() -> int:
                     help="print the critical and high entries published or updated since then with a "
                          "part over 1.5 times its word bound, with the numbers, and exit (v4.159, "
                          "what the audit trims), critical first, then the longest relative to its bound")
+    ap.add_argument("--error-rate-since", metavar="YYYY-MM-DD[THH:MMZ]",
+                    help="print, for each audit since then and for the period, how many entries it read and "
+                         "how many held a factual error, and exit")
     ap.add_argument("--limit", type=int, default=10,
                     help="how many entries --over-budget-since prints (default 10, the audit's cap; 0 = all)")
     ap.add_argument("--sweep-gaps", metavar="YYYY-MM-DDTHH:MMZ",
@@ -814,6 +859,12 @@ def main() -> int:
             ap.error("--over-budget-since takes YYYY-MM-DD or YYYY-MM-DDTHH:MMZ (the audit window's start)")
         sys.stdout.write(render_over_budget(over_budget(args.over_budget_since), args.over_budget_since,
                                             args.limit))
+        return 0
+
+    if args.error_rate_since:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}(T\d\d:\d\d(:\d\d)?Z?)?", args.error_rate_since):
+            ap.error("--error-rate-since takes YYYY-MM-DD or YYYY-MM-DDTHH:MMZ")
+        sys.stdout.write(render_error_rates(error_rates(args.error_rate_since), args.error_rate_since))
         return 0
 
     if args.sweep_gaps:

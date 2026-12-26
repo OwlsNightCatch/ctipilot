@@ -31,7 +31,9 @@ of those values is on disk. This tool computes them.
                             WARNs when the record's copy has drifted.
   fill <run-id>             writes entries_published, entries_updated,
                             updated_entry_ids, entities_added and the
-                            `probe:` block into the run record from disk,
+                            `probe:` block into the run record from disk
+                            (an audit: truth_entries_read and
+                            truth_entries_factual_error too),
                             and refreshes the notes' facts line if pasted
                             (v4.45: run it after every remediation).
   restamp <run-id> [--now]  completed = now, duration_seconds = completed −
@@ -49,6 +51,12 @@ of those values is on disk. This tool computes them.
                             Phase 7: polls origin/main for the record and the
                             site for the run id (10 min), then amends
                             publish_status / publish_checked_at / publish_note.
+  notify <run-id> [--owed ID] [--sent ID] [--withheld ID REASON] [--failed ID REASON]
+                            Phase 7: what became of each notification, one row
+                            per entry id in publish_notifications, and one per
+                            message about a broken pipeline (ID `pipeline`).
+                            A fire calls it through `publish_run.py <run-id> notified`,
+                            which also commits and pushes the record.
   verification render <run-id> [--waived TEXT] [--budget-cut TEXT]
                             renders every iter<N>.record.json into the run
                             record: verification_iterations,
@@ -426,6 +434,7 @@ def facts(run_id: str) -> dict:
     tv, leads = truth_pass_counts(run_id)
     if tv:
         out["truth_pass_verdicts"] = tv
+        out["truth_entries"] = {"read": sum(tv.values()), "factual_error": tv.get("factual-error", 0)}
     if leads:
         out["leads_6a"] = leads
     return out
@@ -434,7 +443,9 @@ def facts(run_id: str) -> dict:
 def truth_pass_counts(run_id: str) -> tuple[dict, dict]:
     """An audit's truth-pass verdicts per entry, and the outcomes of the
     step 6a leads (fixes applied after a fire's last verifier pass:
-    held, failed, new-defect), from work/<run-id>/truth-T*.yaml."""
+    held, failed, new-defect), from work/<run-id>/truth-T*.yaml. A row's
+    `final_verdict` wins over its `verdict`: the audit re-reads the passage of
+    a finding and can decline it, and only a confirmed error may count."""
     tv: dict = {}
     leads: dict = {}
     for f in sorted((WORK / run_id).glob("truth-T*.yaml")):
@@ -453,7 +464,7 @@ def truth_pass_counts(run_id: str) -> tuple[dict, dict]:
         for e in rows if isinstance(rows, list) else []:
             if not isinstance(e, dict):
                 continue
-            v = str(e.get("verdict") or "unknown")
+            v = str(e.get("final_verdict") or e.get("verdict") or "unknown")
             tv[v] = tv.get(v, 0) + 1
             for row in e.get("leads_6a") or []:
                 if isinstance(row, dict):
@@ -631,6 +642,15 @@ def cmd_fill(args) -> int:
         "entities_added": sorted(set(rec.get("entities_added") or []) | set(f["entities_added"]))
         if args.merge_entities else f["entities_added"],
     }
+    if args.run_id.endswith("-audit") and (te := f.get("truth_entries")):
+        # Two numbers a tool can sum (run_summary.py --error-rate-since). Until
+        # 2026-12-26 they stood only in the prose of each audit report.
+        values["truth_entries_read"] = te["read"]
+        values["truth_entries_factual_error"] = te["factual_error"]
+        odd = sorted(set(f["truth_pass_verdicts"]) - {"clean", "imprecision", "factual-error"})
+        if odd:
+            print(f"fill: truth pass verdicts outside clean, imprecision and factual-error: {', '.join(odd)}. "
+                  "They count as read and not as an error, fix the rows", file=sys.stderr)
     probe = WORK / args.run_id / "probe.json"
     if probe.is_file():
         doc = json.loads(probe.read_text(encoding="utf-8"))
@@ -1394,7 +1414,52 @@ def cmd_publish(args) -> int:
     return 0
 
 
+PIPELINE = "pipeline"   # stands for a message about a broken pipeline, which has no entry
+
+
+def cmd_notify(args) -> int:
+    """Phase 7: one row per notification in `publish_notifications`. The policy
+    (docs/adr/0014) says when to send, and until 2026-12-26 nothing said whether
+    a fire did. `owed` is what `publish_run.py live` found to send. It never
+    replaces a row, so a repeated poll cannot hide an outcome. An outcome
+    replaces the row of its entry. Two messages about the pipeline are two
+    events, so each keeps its own row."""
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    told = [(eid, {"outcome": "sent"}) for eid in args.sent]
+    told += [(eid, {"outcome": how, "reason": " ".join(why.split())[:300]})
+             for how in ("withheld", "failed") for eid, why in getattr(args, how)]
+    names = [eid for eid, _ in told]
+    problems = [f"{eid!r} is given twice" for eid in sorted({n for n in names if n != PIPELINE and names.count(n) > 1})]
+    problems += [f"{eid!r} is no entry id and not `{PIPELINE}`" for eid in sorted({*names, *args.owed})
+                 if eid != PIPELINE and not (re.fullmatch(r"\d{4}-\d{2}-\d{2}/[a-z0-9-]+", eid)
+                                             and (ROOT / "entries" / f"{eid}.md").is_file())]
+    problems += [f"{eid}: {row['outcome']} needs a reason" for eid, row in told if row.get("reason") == ""]
+    if not told and not args.owed:
+        problems.append("give at least one --sent ID, --withheld ID REASON or --failed ID REASON")
+    if problems:
+        print("\n".join(f"notify: {p}" for p in problems) + "\nnotify: nothing written", file=sys.stderr)
+        return 2
+    rows = [r for r in load_record(args.run_id).get("publish_notifications") or [] if isinstance(r, dict)]
+    for eid, row in [(eid, {"outcome": "owed"}) for eid in args.owed] + told:
+        old = next((i for i, r in enumerate(rows) if r.get("about") == eid
+                    and (eid != PIPELINE or r.get("outcome") == "owed")), len(rows))
+        if row["outcome"] != "owed" or old == len(rows):
+            rows[old:old + 1] = [{"about": eid, **row, "at": now}]
+    set_keys(args.run_id, {"publish_notifications": rows}, after="publish_note")
+    print("notify: " + ", ".join(f"{r.get('about')} {r.get('outcome')}" for r in rows))
+    return 0
+
+
 # ---------------------------------------------------------------------------
+
+def notification_options(p: argparse.ArgumentParser) -> None:
+    """The outcome options, shared with `publish_run.py notified`."""
+    p.add_argument("--sent", action="append", default=[], metavar="ID",
+                   help=f"the entry id, or `{PIPELINE}` for a broken-pipeline message (each one gets its row), repeatable")
+    for how in ("withheld", "failed"):
+        p.add_argument(f"--{how}", action="append", nargs=2, default=[], metavar=("ID", "REASON"),
+                       help="the same with the reason, repeatable")
+
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -1439,6 +1504,11 @@ def main(argv=None) -> int:
     p.add_argument("--deadline-seconds", type=int, default=600)
     p.add_argument("--provisional", action="store_true",
                    help="a first poll: exit 3 and write nothing unless the status is ok")
+    p = sub.add_parser("notify", help="record what became of each notification (Phase 7)")
+    p.add_argument("run_id")
+    notification_options(p)
+    p.add_argument("--owed", action="append", default=[], metavar="ID",
+                   help="a finding `publish_run.py live` printed a text for")
     v = sub.add_parser("verification")
     vs = v.add_subparsers(dest="vcmd", required=True)
     p = vs.add_parser("ingest")
@@ -1474,7 +1544,7 @@ def main(argv=None) -> int:
     if args.cmd == "verification":
         return cmd_ingest(args) if args.vcmd == "ingest" else cmd_render(args)
     return {"init": cmd_init, "facts": cmd_facts, "fill": cmd_fill, "restamp": cmd_restamp,
-            "subagent": cmd_subagent, "publish": cmd_publish, "keys": cmd_keys}[args.cmd](args)
+            "subagent": cmd_subagent, "publish": cmd_publish, "keys": cmd_keys, "notify": cmd_notify}[args.cmd](args)
 
 
 if __name__ == "__main__":

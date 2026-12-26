@@ -834,6 +834,7 @@ def test_cvss_format_holds_the_score_alone():
     assert '"9.8" alone' in cr.cvss_format_defect("9.8 (CVSS 3.1, VulnCheck CNA)")
     assert "not a CVSS base score" in cr.cvss_format_defect("Critical 20/25 (Drupal risk score)")
     assert "not a CVSS base score" in cr.cvss_format_defect("11.2")
+    assert "`cvss_version`" in cr.cvss_format_defect("9.8 (CVSS 3.1)"), "the version has a key of its own"
     try:
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
         e = {"id": "2026-12-03/x", "discovered_at": "2026-12-03T04:00:00Z",
@@ -2040,6 +2041,419 @@ def test_page_checks_read_a_covered_sentence_on_the_page_that_covers_it():
             assert judge("No citation covers 6.6.6 here.") == ([], [])
         finally:
             cr.WORK_DIR, cr._CACHE_ONLY = saved
+
+
+def _run_warns(check, *args, **kw):
+    cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    try:
+        check(*args, **kw)
+        return list(cr.WARNS), list(cr.FAILS)
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
+def test_multi_source_with_credibility_2_warns_and_never_fails():
+    def e(i, verification, cred):
+        return {"id": i, "kind": "threat", "verification": verification,
+                "classification": {"reliability": "B", "credibility": cred}}
+    es = [e("bad", "multi-source", "2"), e("bad-int", "multi-source", 2), e("ok1", "multi-source", "1"),
+          e("ok2", "single-source", "2"), e("ok3", "multi-source", "3"), {"id": "none", "verification": "multi-source"}]
+    warns, fails = _run_warns(cr.check_source_label, es, enforce=True)
+    assert not fails and [w.split(": ")[1] for w in warns] == ["bad", "bad-int"], (warns, fails)
+    assert "relabel it `single-source`" in warns[0] and "name that party" in warns[0]
+    assert _run_warns(cr.check_source_label, es, enforce=False) == ([], [])
+
+
+def test_a_score_names_its_cvss_version():
+    d = cr.cvss_version_defect
+    assert d({"cvss": "9.8", "cvss_version": "3.1"}) is None and d({"cvss": None}) is None
+    assert "add `cvss_version`" in d({"cvss": "9.8"})
+    assert "add `cvss_version`" in d({"cvss": "9.8", "cvss_version": None})
+    assert "quoted" in d({"cvss": "9.8", "cvss_version": 3.1}) and "none of" in d({"cvss": "9.8", "cvss_version": "v3"})
+    assert "without a score" in d({"cvss": None, "cvss_version": "4.0"})
+    es = [{"id": "new", "cves": [{"id": "CVE-2026-1", "cvss": "9.8"}, {"id": "CVE-2026-2", "cvss": "7.5"},
+                                 {"id": "CVE-2026-3", "cvss": "7.5", "cvss_version": "4.0"}, {"id": "CVE-2026-4", "cvss": None}]}]
+    warns, fails = _run_warns(cr.check_cvss_version, es, enforce=True)
+    assert not fails and len(warns) == 1 and "CVE-2026-1, CVE-2026-2: a score" in warns[0], (warns, fails)
+    assert _run_warns(cr.check_cvss_version, es, enforce=False) == ([], [])
+
+
+def test_the_review_checks_judge_new_entries_of_new_runs_only():
+    """End to end: the gate on a fixture store, by the run's prompt version."""
+    import contextlib
+    import io
+    run_id = "2026-12-27T0355Z-intel"
+    row = '  - id: CVE-2026-1\n    cvss: "9.8"\n    epss: null\n    status: [exploited]\n'
+    entry = ("---\nschema: 1\nid: 2026-12-27/{0}\nkind: threat\nrun_id: {1}\ntitle: T\nverification: multi-source\n"
+             "classification:\n  reliability: B\n  credibility: \"2\"\nsources:\n"
+             "  - url: https://www.cve.org/CVERecord?id=CVE-2026-1111\n    publisher: P\n    role: primary\ncves:\n{2}{3}---\nBody.\n")
+    for version, want in (("v4.163", 1), ("v4.162", 0)):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for sub in ("entries/2026-12-27", "runs/2026-12-27", "entities"):
+                (root / sub).mkdir(parents=True)
+            (root / "entities" / "registry.yaml").write_text("entities: []\n", encoding="utf-8")
+            (root / "entries/2026-12-27/new.md").write_text(entry.format("new", run_id, row, ""), encoding="utf-8")
+            (root / "entries/2026-12-27/old.md").write_text(entry.format("old", "2026-12-26T0355Z-intel", row, (
+                f"updates:\n  - at: 2026-12-27T04:00:00Z\n    run_id: {run_id}\n    type: update\n    summary: S.\n"
+                "    fields: [body]\n")), encoding="utf-8")
+            (root / "runs/2026-12-27" / f"{run_id}.md").write_text(
+                f"---\nrun_id: {run_id}\nkind: intel\nprompt_version: {version}\nstarted: 2026-12-27T03:55:00Z\n---\nNotes.\n",
+                encoding="utf-8")
+            cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+            saved = cr._CACHE_ONLY
+            cr._CACHE_ONLY = True
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    cr.run_checks(run_id, all_mode=False, skip_build_tests=True, skip_link_check=True, content_root=root)
+                for check in ("source-label", "cvss-version"):
+                    hits = [w for w in cr.WARNS if w.startswith(check)]
+                    assert len(hits) == want and all("2026-12-27/new" in h for h in hits), (version, check, hits)
+                # the CVE record exception reads the version of the run that first published the entry
+                cited = {m.split(" cites ")[0].split("/")[-1]: m for m in cr.FAILS if m.startswith("blocked-source")}
+                assert ("never primary" in cited["new"]) == bool(want) and "derived data sheets" in cited["old"], (version, cited)
+                assert not [m for m in cr.WARNS + cr.FAILS if "epss" in m.lower()], "nothing asks for an EPSS value"
+            finally:
+                cr._CACHE_ONLY = saved
+                cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
+_DROP_FINDINGS = """items:
+  - title: "Acme broker login bypass"
+    cves: [CVE-2026-3001]
+    cve_table:
+      - { cve: CVE-2026-3001, product: "Acme broker", cvss: "9.6", vector: "AV:N/PR:N", type: "login bypass", exploited: "none reported" }
+  - title: "ServiceDesk sandbox escape"
+    cves: [CVE-2026-3002]
+    cve_table:
+      - { cve: CVE-2026-3002, product: "ServiceDesk", cvss: "9.3", kev: false, exploited: "contradicted: the record says limited exploitation" }
+      - { cve: CVE-2026-3003, product: "ServiceDesk", kev: "yes, added 2026-12-09", exploited: "" }
+      - { cve: CVE-2026-3004, product: "ServiceDesk", exploited: "no exploitation reported, SSVC exploitation none" }
+"""
+
+
+def _drop_store(d, triage=None, body=None, version="v4.163"):
+    root = Path(d)
+    run_id = "2026-12-27T0355Z-intel"
+    work = root / "work" / run_id
+    work.mkdir(parents=True)
+    (work / "findings.S1.yaml").write_text(_DROP_FINDINGS, encoding="utf-8")
+    if triage is not None:
+        (work / "triage.json").write_text(json.dumps(triage), encoding="utf-8")
+    if body is not None:
+        (root / "runs" / "2026-12-27").mkdir(parents=True)
+        (root / "runs" / "2026-12-27" / f"{run_id}.md").write_text(
+            f"---\nrun_id: {run_id}\nprompt_version: {version}\n---\n{body}\n", encoding="utf-8")
+    return root, run_id
+
+
+def _drops_command(root, run_id):
+    import contextlib
+    import io
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = cr.report_drops(run_id, root)
+    return code, out.getvalue()
+
+
+def test_the_drop_check_runs_on_triage_before_the_run_record_exists():
+    reason = "no exploitation or proof of concept"
+    shapes = [{"drops": {"S1#1": f"Acme broker CVE-2026-3001: {reason}"}},
+              {"drops": {"S1#1": reason}},
+              {"dropped": [{"item": "S1#1", "reason": reason, "reopen": "exploitation"}]},
+              {"dropped": [{"src": "S1.1", "title": "Acme broker CVE-2026-3001", "reason": reason}]},
+              {"borderline_drops": [f"borderline-drop: Acme broker CVE-2026-3001 \u2014 {reason}"]},
+              {"borderline_drops": [f"Acme broker CVE-2026-3001 (S1): {reason}"]},
+              {"candidates": [{"id": "S1#1", "disposition": "drop", "reason": reason}, {"id": "S1#2", "disposition": "new"}]}]
+    for triage in shapes:
+        with tempfile.TemporaryDirectory() as d:
+            root, run_id = _drop_store(d, triage)
+            code, out = _drops_command(root, run_id)
+            assert code == 0 and out.count("QUESTION") == 1 and "1 drop(s) read, 1 questioned, 0 without" in out, (triage, out)
+            # the same drop, logged later: the gate says the same words
+            logged = [("borderline-drop", f"Acme broker CVE-2026-3001 \u2014 {reason}. Reopen on exploitation.")]
+            gate = cr.drop_problems(logged, run_id, root)
+            assert len(gate) == 1 and gate[0].split(" is dropped on ")[1] in out, (gate, out)
+
+
+def test_the_drop_command_names_missing_reasons_and_missing_files():
+    with tempfile.TemporaryDirectory() as d:
+        root, run_id = _drop_store(d)
+        code, out = _drops_command(root, run_id)
+        assert code == 2 and "no drop found" in out, out
+    with tempfile.TemporaryDirectory() as d:
+        root, run_id = _drop_store(d, {"drops": ["S1#1 broker", "Quiet portal: needs a valid account"], "publish": {"S1#2": {}}})
+        code, out = _drops_command(root, run_id)
+        assert code == 0 and "NO REASON for 1 drop(s)" in out and "S1#1 broker" in out and "QUESTION" not in out, out
+    with tempfile.TemporaryDirectory() as d:  # the logged line settles the triage row of the same CVE
+        root, run_id = _drop_store(d, {"drops": {"S1#1": "Acme CVE-2026-3001: no exploitation"}},
+                                   "- borderline-drop: Acme CVE-2026-3001 \u2014 needs a non-default flow.")
+        code, out = _drops_command(root, run_id)
+        assert code == 0 and "1 drop(s) read, 0 questioned" in out, out
+
+
+def test_two_drops_in_one_paragraph_are_two_drops():
+    body = ("- borderline-drop: A \u2014 minor. Reopen on exploitation. borderline-drop: B \u2014 no vector. out-of-window: C\n"
+            "- borderline-drop: D \u2014 minor.")
+    assert [(k, x.split()[0]) for k, x in cr.record_drops(body)] == [
+        ("borderline-drop", "A"), ("borderline-drop", "B"), ("out-of-window", "C"), ("borderline-drop", "D")]
+
+
+def test_a_guess_about_the_estate_does_not_drop_an_exploited_flaw():
+    with tempfile.TemporaryDirectory() as d:
+        root, run_id = _drop_store(d)
+
+        def q(line, on=True, kind="borderline-drop"):
+            return cr.drop_problems([(kind, line)], run_id, root, estate_guess=on)
+        questioned = (
+            # the wording of the fires that dropped the known cases
+            "ServiceDesk CVE-2026-3002 \u2014 hosted instances patched by the vendor, exploitation statements contradict, no Swiss "
+            "self-hosted exposure shown. Reopen on a KEV listing.",
+            "Blog CVE-2026-9001 \u2014 exploitation reported by JPCERT/CC, but no known Swiss public-sector use.",
+            "Blog CVE-2026-9002 (vendor reports observed attacks, but no source ties the product to Swiss or European public "
+            "bodies and it is not on KEV; reopen on a KEV listing)",
+            "Forms CVE-2026-9003 (exploitation rests on one researcher's logs, the vendor is silent, no constituency deployment)",
+            "ServiceDesk CVE-2026-3003 \u2014 deployment in the constituency unknown, Swiss use not known.",
+            # 2026-11-14 and 2026-12-10, both KEV-listed, as the fires logged them
+            "UnrealIRCd CVE-2026-114713 (KEV 2026-11-13, vendor says exploited) \u2014 no constituency nexus for the IRC server "
+            "software, doubt about relevance resolves to drop. Reopen on a Swiss or public-sector victim.",
+            "WhatsApp CVE-2026-23871 (KEV 2026-12-09): client flaw, no actor, no constituency path.")
+        for line in questioned:
+            got = q(line)
+            assert len(got) == 1 and "unknown, never excluded" in got[0], (line, got)
+            # every way out that decision record 0054 names: a small impact is a reason too
+            assert "name the precondition that stops it or another reason that holds alone, or publish" in got[0], got
+            assert not q(line, on=False), "the switch is off"
+        for line in (
+                "Blog CVE-2026-9001 \u2014 no exploitation and no known Swiss use.",
+                "Blog CVE-2026-9001 \u2014 no KEV listing, public exploit or exploitation report and no Swiss deployment known.",
+                "ServiceDesk CVE-2026-3004 \u2014 no Swiss deployment known.",
+                "ServiceDesk CVE-2026-3003 \u2014 scope:no-servicedesk, no Swiss use.",
+                "ServiceDesk CVE-2026-3003 \u2014 needs an administrator and a non-default setting, no Swiss use.",
+                "ServiceDesk CVE-2026-3003 \u2014 niche product, one vendor's telemetry. Reopen on a Swiss deployment.",
+                "Espionage report \u2014 exploitation of old bugs, no Swiss victim.",
+                # a victim abroad is no guess about the product (2026-12-24)
+                "Ministry breach through CVE-2026-9004 \u2014 exploited, out of nexus. Reopen on European targeting.",
+                "Blog CVE-2026-9005 \u2014 exploited, not a new flaw, re-open on a Swiss nexus."):
+            got = [p for p in q(line) if "never excluded, so" in p]
+            assert not got, (line, got)
+        assert not q(questioned[1], kind="out-of-window")
+
+
+def test_the_estate_rule_waits_for_its_switch_and_its_version():
+    line = "borderline-drop: Blog CVE-2026-9001 \u2014 exploitation reported by JPCERT/CC, but no known Swiss public-sector use."
+    saved = cr.QUESTION_ESTATE_GUESS_DROPS
+    # the operator decided it (ADR 0054), so switching it off needs another decision
+    assert saved is True
+    try:
+        for on, version, want in ((False, "v4.163", 0), (True, "v4.163", 1), (True, "v4.162", 0)):
+            cr.QUESTION_ESTATE_GUESS_DROPS = on
+            with tempfile.TemporaryDirectory() as d:
+                root, run_id = _drop_store(d, {"drops": [line]})
+                warns, fails = _run_warns(cr.check_drop_reasons, {"prompt_version": version, "body": line}, run_id, root)
+                assert (len(warns), fails) == (want, []), (on, version, warns)
+                assert ("QUESTION" in _drops_command(root, run_id)[1]) == on
+    finally:
+        cr.QUESTION_ESTATE_GUESS_DROPS = saved
+
+
+_CVE_PAGE = "https://www.cve.org/CVERecord?id=CVE-2026-1111"
+# every address that opens the same record, or names its page, and is not the citable form
+_CVE_PAGE_VARIANTS = tuple(u.format("CVE-2026-1111") for u in (
+    "https://www.cve.org/cverecord?id={}", "https://www.cve.org/%43VERecord?id={}", "https://www.cve.org/%63verecord?id={}",
+    "http://www.cve.org/CVERecord?id={}", "https://cve.org/CVERecord?id={}", "https://WWW.CVE.org/CVERecord?id={}",
+    "https://www.cve.org:443/CVERecord?id={}", "https://www.cve.org//CVERecord/?id={}", "https://www.cve.org/#/CVERecord?id={}",
+    "https://www.cve.org/CVERecord?id={}#solutions", "https://www.cve.org/CVERecord?id={}&tab=adp",
+    "https://www.cve.org/CVERecord?tab=adp&id={}", "https://www.cve.org/CVERecord?id=%43VE-2026-1111"))
+_CITING = {"new": {"prompt_version": "4.163"}, "old": {"prompt_version": "4.162"}}
+
+
+def _citing(url=_CVE_PAGE, role="corroborating", first="primary", cves=("CVE-2026-1111",), run_id="new", body=None, **kw):
+    return {"id": "2026-12-27/x", "run_id": run_id, "cves": [{"id": c} for c in cves],
+            "body": body if body is not None else f"Fixed in 2.4 ([CVE Program, 2026-12-27]({url})).",
+            "sources": [{"url": "https://psirt.example/1", "publisher": "V", "role": first},
+                        {"url": url, "publisher": "CVE Program", "role": role}], **kw}
+
+
+def test_the_cve_record_page_may_be_cited_for_fix_data_only_in_one_form():
+    def fails(e, runs=_CITING):
+        got, warns = _judge(cr.check_blocked_sources, [e], runs)
+        assert not warns
+        return got
+    assert fails(_citing()) == []
+    api = "https://cveawg.mitre.org/api/cve/CVE-2026-1111"
+    nvd_api = "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-1111"
+    for e, why in (
+            (_citing(role="primary"), "never primary"),
+            (_citing(first="corroborating"), "another source that is primary"),
+            (_citing(cves=("CVE-2026-2222",)), "CVE-2026-1111 is not in the entry's cves[]"),
+            (_citing(cves=()), "is not in the entry's cves[]"),
+            (_citing("https://nvd.nist.gov/vuln/detail/CVE-2026-1111"), "NVD per-CVE pages"),
+            (_citing("https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-1111"), "MITRE per-CVE pages"),
+            (_citing(api), "CVE Services API record"), (_citing(nvd_api), "NVD REST API"),
+            *((_citing(u), f"the only form to cite is {_CVE_PAGE}, ") for u in _CVE_PAGE_VARIANTS),
+            *((_citing(u, run_id="old"), "derived data sheets") for u in _CVE_PAGE_VARIANTS),
+            (_citing("https://www.cve.org/CVERecord/SearchResults?query=CVE-2026-1111"),
+             "the only form to cite is https://www.cve.org/CVERecord?id=CVE-..., "),
+            (_citing("https://www.cve.org/CVERecord"), "the only form to cite is"),
+            (_citing(run_id="old"), "derived data sheets"), (_citing(run_id="unknown"), "derived data sheets")):
+        got = fails(e)
+        # once for the sources[] row, once for the same URL in the body
+        assert len(got) == 2 and all(why in f for f in got), (why, got)
+    assert len(fails(_citing(), {})) == 2, "no run record says which rules the entry was written under"
+    # the body may not cite what sources[] does not hold
+    e = _citing()
+    e["sources"].pop()
+    got = fails(e)
+    assert len(got) == 1 and "in the body" in got[0] and "it is not in sources[]" in got[0], got
+    # nor in another spelling than sources[] holds
+    got = fails(_citing(body=f"Fixed in 2.4 ([CVE Program, 2026-12-27]({_CVE_PAGE_VARIANTS[0]}))."))
+    assert len(got) == 1 and "in the body" in got[0] and f"the only form to cite is {_CVE_PAGE}, " in got[0], got
+    # other pages of the site, and another host that ends alike, are not this page
+    for u in ("https://www.cve.org/Media/News/item/news/2026/12/01/x", "https://www.notcve.org/CVERecord?id=CVE-2026-1111"):
+        assert fails(_citing(u)) == [], u
+
+
+def test_the_site_and_the_tools_know_the_same_cve_record_pages():
+    # two copies of one decision: a page only one of them knows would count as
+    # a source on the site and not in the gate, or the other way round
+    fs = cr._fetch_source_tool()
+    pages = (_CVE_PAGE, *_CVE_PAGE_VARIANTS, "https://www.cve.org/CVERecord", "https://www.cve.org/CVERecord/",
+             "https://www.cve.org/CVERecord?id=x", "https://www.cve.org/CVERecord/SearchResults?query=x",
+             "https://www.cve.org/x/../CVERecord?id=CVE-2026-1111", "https://www.cve.org./CVERecord?id=CVE-2026-1111",
+             f"  {_CVE_PAGE}\n")
+    others = ("https://www.cve.org/", "https://www.cve.org/Media/News/item/news/2026/12/01/x",
+              "https://www.cve.org/About/Overview#/CVERecord", "https://www.notcve.org/CVERecord?id=CVE-2026-1111",
+              "https://cve.org.example/CVERecord?id=CVE-2026-1111", "https://example.org/?u=https://www.cve.org/CVERecord",
+              "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-1111", "https://cveawg.mitre.org/api/cve/CVE-2026-1111",
+              "https://nvd.nist.gov/vuln/detail/CVE-2026-1111", "https://psirt.example/advisories/CVE-2026-1111",
+              "https://security-hub.ncsc.admin.ch/#/posts/12551", "https://www.bleepingcomputer.com/news/security/x/",
+              "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search=CVE-2026-1111",
+              "https://github.com/advisories/GHSA-aaaa-bbbb-cccc", "https://[broken/CVERecord", "CVERecord", "", None)
+    for urls, want in ((pages, True), (others, False)):
+        for u in urls:
+            got = {"site": cr.cm.is_cve_record(u), "tools": fs.cve_record_page(u) is not None}
+            assert got == {"site": want, "tools": want}, (u, got)
+
+
+def test_the_per_cve_pages_of_nvd_and_mitre_are_refused_in_any_case():
+    for u in ("https://nvd.nist.gov/vuln/detail/CVE-2026-1111", "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-1111",
+              "https://cveawg.mitre.org/api/cve/CVE-2026-1111", "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-1111"):
+        host, _, path = u.partition("//")[2].partition("/")
+        for spelling in (u, f"https://{host}/{path.lower()}", f"https://{host.upper()}/{path.upper()}"):
+            fails, _ = _judge(cr.check_blocked_sources, [_citing(spelling)], _CITING)
+            assert len(fails) == 2 and all("data sheet" in f for f in fails), (spelling, fails)
+    # the databases' other pages are no per-CVE page
+    for u in ("https://nvd.nist.gov/general/news/x", "https://cve.mitre.org/news/archives/x"):
+        assert _judge(cr.check_blocked_sources, [_citing(u)], _CITING) == ([], []), u
+
+
+def test_the_cve_list_repository_is_refused_as_the_cve_record_is():
+    path = "CVEProject/cvelistV5"
+    for u in (f"https://github.com/{path}", f"https://github.com/{path}/blob/main/cves/2026/1xxx/CVE-2026-1111.json",
+              f"https://www.github.com/{path}/tree/main/cves", f"https://github.com/{path.lower()}/releases",
+              f"https://raw.githubusercontent.com/{path}/main/cves/2026/1xxx/CVE-2026-1111.json",
+              f"https://RAW.githubusercontent.com/{path.upper()}/refs/heads/main/cves/2026/1xxx/CVE-2026-1111.json"):
+        fails, _ = _judge(cr.check_blocked_sources, [_citing(u)], _CITING)
+        assert len(fails) == 2 and all("data sheet" in f for f in fails), (u, fails)
+    # any other repository may be cited, one with a like name included
+    for u in ("https://github.com/acme/app/security/advisories/GHSA-aaaa-bbbb-cccc", "https://github.com/acme/cvelistV5/blob/main/x",
+              f"https://github.com/{path}-tools/blob/main/x", "https://raw.githubusercontent.com/acme/app/main/SECURITY.md"):
+        assert _judge(cr.check_blocked_sources, [_citing(u)], _CITING) == ([], []), u
+
+
+def test_the_cve_record_never_counts_as_a_source():
+    for u in (_CVE_PAGE, *_CVE_PAGE_VARIANTS):
+        fails, warns = _judge(cr.check_single_source_flags, [_citing(u, verification="multi-source")])
+        assert not warns and len(fails) == 1 and "never counts as a source" in fails[0], (u, fails, warns)
+    e = _citing(verification="multi-source")
+    e["sources"].append({"url": "https://lab.example/2", "role": "corroborating"})
+    assert _judge(cr.check_single_source_flags, [e]) == ([], [])
+    assert _judge(cr.check_single_source_flags, [_citing(verification="multi-source", closed_sources=[{"title": "T"}])]) == ([], [])
+    # the national-CERT hint reads the one real source
+    e = _citing(verification="single-source")
+    e["sources"][0]["url"] = "https://www.cert.ssi.gouv.fr/avis/CERTFR-2026-AVI-0001/"
+    fails, warns = _judge(cr.check_single_source_flags, [e])
+    assert not fails and len(warns) == 1 and "should this be single-source-national-cert" in warns[0], warns
+    # two news sites and the record are still two news sites
+    e = _citing(verification="multi-source")
+    e["sources"][0]["url"] = "https://www.bleepingcomputer.com/news/security/x/"
+    e["sources"].append({"url": "https://www.securityweek.com/x/", "role": "corroborating"})
+    fails, warns = _judge(cr.check_aggregator_only, [e])
+    assert len(warns) == 1 and "2 sources, all news-aggregator hosts" in warns[0], warns
+
+
+def test_a_kev_status_never_rests_on_the_cve_record():
+    saved = cr._cached_page_names_kev
+    try:
+        cr._cached_page_names_kev = lambda url, run, cve: "psirt" not in url
+        for u in (_CVE_PAGE, *_CVE_PAGE_VARIANTS):
+            e = _citing(u)
+            e["cves"][0]["status"] = ["exploited", "cisa-kev"]
+            fails, warns = _judge(cr.check_kev_tags, [e], "new")
+            assert len(warns) == 1 and "carries cisa-kev" in warns[0], (u, warns)
+    finally:
+        cr._cached_page_names_kev = saved
+
+
+def test_the_gate_asks_corrections_for_a_line_from_v4163_on():
+    import entry_record as er
+    run = "2026-12-27T0355Z-intel"
+    e = {"id": "2026-12-20/x", "updates": [{"at": "2026-12-27T05:00:00Z", "run_id": run, "type": "correction", "fields": ["actions"]}]}
+    saved, asked = er.record_problems, []
+    try:
+        er.record_problems = lambda *a, corrections, **k: asked.append(corrections) or []
+        for version in ("4.162", "4.163"):
+            assert _judge(cr.check_change_lines, {"prompt_version": version}, [e], run) == ([], [])
+        assert asked == [False, True], asked
+    finally:
+        er.record_problems = saved
+
+
+def test_the_gate_refuses_the_line_of_a_correction_on_an_old_entry():
+    # C3a: the entry tool and the gate read one age limit, on the entry's own diff
+    run, line = "2026-12-27T0355Z-intel", "    change:\n      kind: action\n      line: \"Block 8443, not 443.\"\n"
+    base = ("---\npriority: high\ndiscovered_at: \"{0}\"\nrun_id: 2026-11-20T0355Z-intel\nupdates: []\n"
+            "actions:\n  - \"Block 443.\"\n---\n\nText.\n")
+    rec = (f"updates:\n  - at: \"2026-12-27T05:00:00Z\"\n    run_id: {run}\n    type: correction\n"
+           "{0}    summary: \"S.\"\n    fields: [actions]\n")
+    for first, lined, want in (("2026-11-28T05:00:00Z", True, ""), ("2026-11-28T05:00:00Z", False, "carries no change line"),
+                               ("2026-11-26T05:00:00Z", False, ""), ("2026-11-26T05:00:00Z", True, "more than 30 days before")):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            p = root / "entries" / first[:10] / "x.md"
+            p.parent.mkdir(parents=True)
+            p.write_text(base.replace("{0}", first), encoding="utf-8")
+            for cmd in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "base"]):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *cmd], cwd=root, check=True)
+            p.write_text(p.read_text().replace("updates: []\n", rec.replace("{0}", line if lined else ""))
+                         .replace("Block 443", "Block 8443"), encoding="utf-8")
+            e = cr.cm.load_entry(p, root)
+            fails, warns = _judge(cr.check_change_lines, {"prompt_version": "4.163"}, [e], run, root)
+            assert not warns and len(fails) == bool(want) and want in "".join(fails), (first, lined, fails, warns)
+
+
+def test_notification_rows_are_well_formed_and_do_not_stay_owed():
+    now = cr.datetime(2026, 12, 28, 12, 0, 0, tzinfo=cr.timezone.utc)
+    ok_row = {"about": "2026-12-27/some-entry", "outcome": "sent", "at": "2026-12-27T05:10:00Z"}
+
+    def judge(rows, started="2026-12-27T03:55:00Z"):
+        return cr.notification_problems({"run_id": "R", "started": started, "publish_notifications": rows}, now)
+    assert cr.notification_problems({"run_id": "R", "started": "2026-12-01T00:00:00Z"}, now) == ([], []), "no key, no rule"
+    assert judge([]) == ([], []) and judge([ok_row, dict(ok_row, about="pipeline", outcome="failed", reason="no tool")]) == ([], [])
+    for rows, why in ((None, "no list"), ({"about": "pipeline"}, "no list"), (["x"], "no mapping"),
+                      ([dict(ok_row, about="some-entry")], "no entry id"), ([dict(ok_row, outcome="done")], "is not one of"),
+                      ([dict(ok_row, at="yesterday")], "no UTC timestamp"), ([dict(ok_row, outcome="withheld")], "needs its reason"),
+                      ([dict(ok_row, outcome="failed", reason=" ")], "needs its reason")):
+        fails, warns = judge(rows)
+        assert len(fails) == 1 and why in fails[0] and not warns, (rows, fails, warns)
+    owed = [dict(ok_row, outcome="owed")]
+    assert judge(owed) == ([], ["R: the notification for 2026-12-27/some-entry is still owed, no outcome was recorded"])
+    assert judge(owed, started="2026-12-28T03:55:00Z") == ([], []), "a fire of today still has time"
+    # the store gate reports both
+    fails, warns = _judge(cr.check_all_run_records, [{"run_id": "R", "started": "2026-12-01T00:00:00Z", "prompt_version": "4.163",
+                                                      "publish_notifications": owed + ["x"]}])
+    assert any("is no mapping" in f for f in fails) and any("still owed" in w for w in warns), (fails, warns)
 
 
 if __name__ == "__main__":

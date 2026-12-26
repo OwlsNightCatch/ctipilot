@@ -188,15 +188,14 @@ CHANGELOG_HEAD_RE = re.compile(r"^##\s+(\d+\.\d+)\s+—", re.MULTILINE)
 _BODY_LINK_RE = re.compile(r"\]\((https?://[^)\s]+)\)")
 
 BLOCKED_SOURCE_PATTERNS: list[tuple[str, str, str]] = [
-    # (host fragment, path regex, reason)
-    ("nvd.nist.gov", r"^/vuln/detail/CVE-",
+    # (host fragment, path regex, reason). Without regard to case: the block is on
+    # the page, not on one spelling of its address (v4.163).
+    ("nvd.nist.gov", r"(?i)^/vuln/detail/CVE-",
      "NVD per-CVE pages are derived data sheets — cite the vendor advisory or research blog instead"),
-    ("cve.mitre.org", r"^/cgi-bin/cvename\.cgi",
+    ("cve.mitre.org", r"(?i)^/cgi-bin/cvename\.cgi",
      "MITRE per-CVE pages are derived data sheets — cite the vendor advisory or research blog instead"),
-    ("cve.org", r"^/CVERecord",
-     "cve.org per-CVE pages are derived data sheets — cite the vendor advisory or research blog instead"),
     # v4.11: the SAME two databases, reached through their machine-readable
-    # APIs. The three patterns above match only the human-facing URL forms, so
+    # APIs. The patterns above match only the human-facing URL forms, so
     # the CVE Services record endpoint and the NVD REST query sailed through a
     # check whose whole point is that a derived data sheet is not a source. The
     # 2026-09-20 audit measured 21 entries citing one of these in `sources[]`,
@@ -207,13 +206,69 @@ BLOCKED_SOURCE_PATTERNS: list[tuple[str, str, str]] = [
     # reads it — and nothing told them it is still not the way to CITE one.
     # Reading a CVE record to verify an id or a score stays correct and
     # encouraged; what this blocks is putting that endpoint in `sources[]`.
-    ("cveawg.mitre.org", r"^/api/cve/CVE-",
+    ("cveawg.mitre.org", r"(?i)^/api/cve/CVE-",
      "the CVE Services API record is the MITRE per-CVE data sheet in JSON — read it to verify, "
      "but cite the vendor advisory or research blog as the source"),
-    ("services.nvd.nist.gov", r"^/rest/json/cves",
+    ("services.nvd.nist.gov", r"(?i)^/rest/json/cves",
      "the NVD REST API is the NVD per-CVE data sheet in JSON — read it to verify, "
      "but cite the vendor advisory or research blog as the source"),
+    # v4.163: the same records as files of the CVE list repository.
+    ("github.com", r"(?i)^/CVEProject/cvelistV5(?:/|$)",
+     "the CVE list repository holds the CVE records, derived data sheets, as files — read it to verify, "
+     "but cite the vendor advisory or research blog as the source"),
+    ("raw.githubusercontent.com", r"(?i)^/CVEProject/cvelistV5(?:/|$)",
+     "the CVE list repository holds the CVE records, derived data sheets, as files — read it to verify, "
+     "but cite the vendor advisory or research blog as the source"),
 ]
+
+# v4.163 (docs/adr/0055): one form of the CVE record may be cited, for fix data. The fixed builds
+# of a flaw sometimes stand only there, and an entry then said they need a login
+# (Evidian, 2026-12-23). The page corroborates a fixed version or a workaround
+# beside a primary source and counts as no source of its own. What a claim takes
+# from it is the verifier's to check.
+CVE_RECORD_REFUSED = ("cve.org per-CVE pages are derived data sheets \u2014 cite the vendor advisory or research blog "
+                      "instead")
+
+
+def _cve_record_page(url: object) -> str | None:
+    """The citable form of a CVE record page's address in any spelling, None for
+    every other page. The fetch tool decides it, so what `extract` reads as the
+    page is what the gate judges as the page."""
+    return _fetch_source_tool().cve_record_page(url)
+
+
+def _is_cve_record(url: object) -> bool:
+    return _cve_record_page(url) is not None
+
+
+def counted_sources(entry: dict) -> list[dict]:
+    """The sources[] rows that count as a source of the finding: every row but a
+    CVE record page, which is a data sheet drawn from the others."""
+    return [s for s in entry.get("sources") or [] if isinstance(s, dict) and not _is_cve_record(s.get("url"))]
+
+
+def _cve_record_form_defect(url: object) -> str | None:
+    """Why this address of a CVE record page is not the one citable form of it."""
+    page = _cve_record_page(url)
+    if str(url) == page and _fetch_source_tool().cve_page_id(url):
+        return None
+    return f"the only form to cite is {page}, spelled exactly so and with nothing after the id"
+
+
+def cve_record_defect(entry: dict, src: dict) -> str | None:
+    """Why this sources[] row may not cite the CVE record, else None."""
+    form = _cve_record_form_defect(src.get("url"))
+    if form:
+        return form
+    if src.get("role") != "corroborating":
+        return "its role is `corroborating`, never primary"
+    if not any(s.get("role") == "primary" for s in counted_sources(entry)):
+        return "the entry needs another source that is primary"
+    cve = _fetch_source_tool().cve_page_id(src.get("url"))
+    if cve not in _entry_cve_ids(entry):
+        return f"{cve} is not in the entry's cves[]"
+    return None
+
 
 # v2 origin: check_brief.py BLOCKED_LANDING_PATTERNS (~line 690).
 # Generic landing / category / index pages — never an acceptable source.
@@ -2142,7 +2197,7 @@ def check_no_iocs(run_entries: list[dict]) -> None:
            "no obvious IOC patterns detected (version-string false positives skipped)")
 
 
-def check_blocked_sources(run_entries: list[dict]) -> None:
+def check_blocked_sources(run_entries: list[dict], runs_by_id: dict[str, dict] | None = None) -> None:
     """Hard FAIL when any entry's sources[].url matches a known-bad pattern:
     NVD/MITRE/cve.org per-CVE pages (always derived, never the disclosing
     party) or generic landing / category / index URLs that point at
@@ -2156,9 +2211,18 @@ def check_blocked_sources(run_entries: list[dict]) -> None:
     NVD REST endpoints from one entry's `sources[]`, the gate went green, and
     all three were still cited inline in the analysis, attributed to a
     publisher the entry no longer listed. That run's own Phase 5.7 verifier
-    caught what the gate had just passed."""
+    caught what the gate had just passed.
+
+    **v4.163: the CVE record may be cited for fix data**, under the conditions of
+    `cve_record_defect`, in an entry first published by a run from
+    ARCH_REVIEW_FROM on (`runs_by_id` says which). The body may cite it when
+    `sources[]` holds the row."""
     blocked: list[str] = []
     for e in run_entries:
+        first = _prompt_version_tuple(((runs_by_id or {}).get(str(e.get("run_id"))) or {}).get("prompt_version"))
+        may_cite = first is not None and first >= ARCH_REVIEW_FROM
+        records = {str(s.get("url")): cve_record_defect(e, s) for s in e.get("sources") or []
+                   if may_cite and isinstance(s, dict) and _is_cve_record(s.get("url"))}
         srcs: list = [s for s in (e.get("sources") or []) if isinstance(s, dict)]
         srcs += [{"url": u, "inline": True}
                  for u in _BODY_LINK_RE.findall(e.get("body") or "")]
@@ -2167,6 +2231,14 @@ def check_blocked_sources(run_entries: list[dict]) -> None:
                 continue
             url = src.get("url", "") or ""
             where = "in the body" if src.get("inline") else "in sources[]"
+            if _is_cve_record(url):
+                why = records.get(url) if url in records else _cve_record_form_defect(url) or "it is not in sources[]"
+                if not may_cite:
+                    blocked.append(f"{e['id']} cites {url} {where} \u2014 {CVE_RECORD_REFUSED}")
+                elif why:
+                    blocked.append(f"{e['id']} cites {url} {where} \u2014 the CVE record may be cited for a fixed version "
+                                   f"or a workaround only, and {why}")
+                continue
             host, path = _host_path(url)
             matched = False
             for h_frag, p_re, reason in BLOCKED_SOURCE_PATTERNS:
@@ -2277,10 +2349,51 @@ def cvss_format_defect(value: object) -> str | None:
         return f"{text!r} is not a score: null when no record scores the CVE"
     lead = re.match(r"\s*(\d{1,2}\.\d)(?!\d)", text)
     if lead and float(lead.group(1)) <= 10:
-        return (f"{text!r} carries a note: the field holds \"{lead.group(1)}\" alone, the "
-                "CVSS version, scorer or a second score go in the body where they are cited")
+        return (f"{text!r} carries a note: the field holds \"{lead.group(1)}\" alone, the version goes in "
+                "`cvss_version`, the scorer or a second score in the body where they are cited")
     return (f"{text!r} is not a CVSS base score: null, with a vendor rating "
             "stated in the body where it is cited")
+
+
+CVSS_VERSIONS = ("4.0", "3.1", "3.0", "2.0")
+_NO_CVSS_VERSION = ("a score without its CVSS version: add `cvss_version` beside `cvss` (\"3.1\", \"4.0\"), as the cited "
+                    "page or the vector of the CVE record gives it (`CVSS:3.1/...`, `fetch_source.py cve-record <CVE>`)")
+
+
+def cvss_version_defect(row: dict) -> str | None:
+    """Why a cves[] row does not say which CVSS version scored it, else None.
+    `cvss` stays a bare number: every consumer reads the leading decimal, so
+    "4.0/9.3" would be read as 4.0."""
+    value, score = row.get("cvss_version"), row.get("cvss")
+    if value is None:
+        if score is None:
+            return None
+        return _NO_CVSS_VERSION
+    if value in CVSS_VERSIONS:
+        return None if score is not None else (
+            f"`cvss_version` {value!r} stands without a score: drop it, or add the score it belongs to")
+    return (f"`cvss_version` {value!r} is none of {', '.join(CVSS_VERSIONS)}: write the version alone, as a quoted "
+            "string (\"3.1\")")
+
+
+def check_cvss_version(new_entries: list[dict], *, enforce: bool) -> None:
+    """WARN when a scored CVE row of the fire's own new entries does not say
+    which CVSS version its score is on (v4.163). A 9.3 on 4.0 and a 9.3 on 3.1
+    are different statements. Older entries say it in prose and stay so."""
+    if not enforce:
+        ok("cvss-version", "run predates the cvss_version key (informational)")
+        return
+    by_defect: dict[tuple[str, str], list[str]] = {}
+    for e in new_entries:
+        for c in e.get("cves") or []:
+            why = cvss_version_defect(c) if isinstance(c, dict) else None
+            if why:
+                by_defect.setdefault((e["id"], why), []).append(str(c.get("id") or "?"))
+    hits = [f"{eid} {', '.join(ids)}: {why}" for (eid, why), ids in by_defect.items()]  # one line per entry
+    for h in hits:
+        warn("cvss-version", h)
+    if not hits:
+        ok("cvss-version", "every score in a new entry names its CVSS version")
 
 
 def check_cvss_format(new_entries: list[dict], *, store_mode: bool = False) -> None:
@@ -2708,6 +2821,8 @@ _JS_RENDERED_HOSTS = {"wid.cert-bund.de", "advisories.ncsc.nl", "msrc.microsoft.
                       # EUVD is an Angular app; git.kernel.org and lore.kernel.org
                       # answer with an Anubis proof-of-work page (2026-09-29 triage).
                       "euvd.enisa.europa.eu", "git.kernel.org", "lore.kernel.org",
+                      # a script shell of 170 characters, whose record the CVE API holds
+                      "www.cve.org",
                       # Salesforce support portals: 600 to 740 K of markup and no
                       # text to every transport, WebFetch included (2026-12-02).
                       "my.f5.com", "supportportal.juniper.net",
@@ -3939,10 +4054,16 @@ def check_single_source_flags(run_entries: list[dict]) -> None:
       - `single-source-national-cert` whose (first) source host is NOT a
         national-CERT host → the carve-out is claimed but unearned.
     The impossible combination (multi-source with < 2 sources) is a
-    validate_entry FAIL and not re-checked here."""
+    validate_entry FAIL and not re-checked here, but for one case it cannot
+    see: a CVE record page is no second source (v4.163), a FAIL too."""
     flagged: list[str] = []
+    short = [e["id"] for e in run_entries if e.get("verification") == "multi-source" and not e.get("closed_sources")
+             and len(counted_sources(e)) < 2 <= len(e.get("sources") or [])]
+    for eid in short:
+        fail("single-source-flag", f"{eid}: `multi-source`, but a CVE record never counts as a source and fewer than two "
+             "others stand beside it: add a second independent source, or label the entry `single-source`")
     for e in run_entries:
-        sources = [s for s in (e.get("sources") or []) if isinstance(s, dict)]
+        sources = counted_sources(e)
         ver = e.get("verification")
         host = _host_path(sources[0].get("url", ""))[0] if sources else ""
         if ver == "single-source" and len(sources) == 1 and not e.get("closed_sources") \
@@ -3957,7 +4078,7 @@ def check_single_source_flags(run_entries: list[dict]) -> None:
     if flagged:
         for f_ in flagged:
             warn("single-source-flag", f_)
-    else:
+    elif not short:
         ok("single-source-flag",
            "verification values consistent with the national-CERT carve-out list")
 
@@ -3970,7 +4091,7 @@ def check_aggregator_only(run_entries: list[dict]) -> None:
     accepting. v2 origin: check_aggregator_only_sourcing (~line 915)."""
     flagged: list[str] = []
     for e in run_entries:
-        sources = [s for s in (e.get("sources") or []) if isinstance(s, dict)]
+        sources = counted_sources(e)
         if len(sources) < 2:
             continue
         hosts = [_host_path(s.get("url", ""))[0] for s in sources]
@@ -4071,6 +4192,8 @@ _LABEL_LINE_RE = re.compile(r"^\*\*(Exposure|Detection|Triage|Defender takeaway)
 LABEL_SENTENCES_FROM = (4, 122)
 # Runs composed before v4.157 are never re-judged by the rules below.
 REVIEW_2026_12_25_FROM = (4, 157)
+# The checks of the 2026-12-26 architecture review judge runs of this version on.
+ARCH_REVIEW_FROM = (4, 163)
 # the word budget and the change line (docs/adr/0042, 0043)
 SHORT_ENTRY_FROM = (4, 159)
 # a Detection line whose first clause says what no source gives ("the advisory
@@ -4817,6 +4940,26 @@ def check_classification(run_entries: list[dict], profile: dict[str, Any] | None
             ok("classification", "no intel-classification scheme configured and no classification values present")
         else:
             ok("classification", f"{found} entr{'y' if found == 1 else 'ies'} carry a valid Admiralty classification")
+
+
+def check_source_label(new_entries: list[dict], *, enforce: bool) -> None:
+    """WARN when a new entry is `multi-source` with credibility 2, "not
+    independently confirmed": 85 of 108 multi-source entries said both. A WARN
+    and never a FAIL, because a hard fail pushed composers up to credibility 1
+    (audit of 2026-08-02). Only the fire's own new entries, never the store."""
+    if not enforce:
+        ok("source-label", "run predates the source-label check (informational)")
+        return
+    hits = [e["id"] for e in new_entries if e.get("verification") == "multi-source"
+            and isinstance(e.get("classification"), dict)
+            and str(e["classification"].get("credibility")) == "2"]
+    for eid in hits:
+        warn("source-label", f"{eid}: `multi-source` with credibility 2 (\"not independently confirmed\") contradicts "
+             "itself. When every fact traces back to one observer, relabel it `single-source` (keep the other pages "
+             "as citations). When a second party observed or assessed it itself, name that party in the body, and "
+             "credibility 1 is right. Never raise the number alone to end this warning")
+    if not hits:
+        ok("source-label", "no new entry is multi-source and unconfirmed at once")
 
 
 def check_store_ratings(entries: list[dict], runs: list[dict],
@@ -5811,7 +5954,8 @@ def check_kev_tags(run_entries: list[dict], run_id: str | None = None) -> None:
         if not is_new and not any(str(f).split("[")[0].split(".")[0] == "cves"
                                   for r in own for f in (r.get("fields") or [])):
             continue
-        urls = [str(x.get("url") or "") for x in (e.get("sources") or []) if isinstance(x, dict)]
+        # a CVE record names the listing too, but it is cited for fix data only
+        urls = [str(x.get("url") or "") for x in counted_sources(e)]
         if any(re.match(r"https://(?:www\.)?cisa\.gov/", u) for u in urls):
             continue
         for c in e.get("cves") or []:
@@ -5948,7 +6092,9 @@ def check_cve_epss(entries: list[dict], store_mode: bool = False) -> None:
     """`cves[].epss` is the FIRST.org EPSS *probability* — a number in [0, 1].
 
     Not a percentage, not the EPSS percentile, not a string, and never carrying
-    a provenance suffix. The store publishes itself as a machine-readable base
+    a provenance suffix. New entries carry none (v4.163): the value moves daily and
+    a stored one is stale the next day. The check stays for the entries that have it
+    and never asks for one. The store publishes itself as a machine-readable base
     for automated triage, and a consumer reading `epss: 55.85` as a probability,
     or `epss: "0.27 (EUVD)"` as a number, gets nonsense out.
 
@@ -6172,6 +6318,40 @@ def check_references_resolve(entries: list[dict], entries_by_id: dict[str, dict]
         ok("references", "all references[] links resolve to existing entries")
 
 
+NOTIFY_OUTCOMES = ("owed", "sent", "withheld", "failed")
+
+
+def notification_problems(run: dict, now: datetime) -> tuple[list[str], list[str]]:
+    """(FAILs, WARNs) of a record's `publish_notifications` (v4.163): one row per
+    message to the operator, written by `publish_run.py live` as `owed` and closed
+    by `notified`. A record without the key passes. What was due is not derived
+    from the entries here: a later run can raise one, and `live` wrote the set."""
+    if "publish_notifications" not in run:
+        return [], []
+    rid, rows = run.get("run_id"), run["publish_notifications"]
+    if not isinstance(rows, list):
+        return [f"{rid}: publish_notifications is no list of rows"], []
+    fails, warns = [], []
+    started = _parse_iso_utc(run.get("started"))
+    for i, row in enumerate(rows):
+        where = f"{rid}: publish_notifications[{i}]"
+        if not isinstance(row, dict):
+            fails.append(f"{where} is no mapping with about, outcome and at")
+            continue
+        about, outcome = str(row.get("about") or ""), row.get("outcome")
+        if about != "pipeline" and not cm.ENTRY_ID_RE.match(about):
+            fails.append(f"{where}.about {row.get('about')!r} is no entry id and not `pipeline`")
+        if outcome not in NOTIFY_OUTCOMES:
+            fails.append(f"{where}.outcome {outcome!r} is not one of {', '.join(NOTIFY_OUTCOMES)}")
+        if _parse_iso_utc(row.get("at")) is None:
+            fails.append(f"{where}.at {row.get('at')!r} is no UTC timestamp")
+        if outcome in ("withheld", "failed") and not str(row.get("reason") or "").strip():
+            fails.append(f"{where}: a {outcome} notification needs its reason")
+        if outcome == "owed" and started is not None and (now - started).total_seconds() > 86400:
+            warns.append(f"{rid}: the notification for {about} is still owed, no outcome was recorded")
+    return fails, warns
+
+
 def check_all_run_records(runs: list[dict]) -> None:
     """--all: strict validate_run_record on every record EXCEPT those
     carrying `migrated_from` — migrated v2 records predate the v3 telemetry
@@ -6236,6 +6416,12 @@ def check_all_run_records(runs: list[dict]) -> None:
                      f"{r.get('run_id')}: no publish_status >24 h after the run "
                      "started — the Phase 7 publish-status amendment never landed; "
                      "verify the run reached main and the site, then amend the record")
+        bad, late = notification_problems(r, now)
+        n_err += len(bad)
+        for m in bad:
+            fail("run-record", m)
+        for m in late:
+            warn("run-record", m)
         dur = r.get("duration_seconds")
         if isinstance(dur, (int, float)) and dur > RUNAWAY_RUN_SECONDS:
             warn("run-record",
@@ -6865,7 +7051,8 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
 
 
 
-_DROP_LINE_RE = re.compile(r"\b(?:borderline-drop|out-of-window):\s*(.+)")
+# one paragraph may log several drops, so a drop ends where the next marker starts
+_DROP_LINE_RE = re.compile(r"\b(borderline-drop|out-of-window):\s*(.+?)(?=\s*\b(?:borderline-drop|out-of-window):|$)", re.M)
 _SCOPE_REASON_RE = re.compile(r"(?<!of )\bscope:([A-Za-z0-9][A-Za-z0-9_-]*)")  # no space: "out of scope: no ..." is prose
 # "outside OpenSSH's threat model" is a finding's own reason, ours is none
 _MODEL_REASON_RE = re.compile(r"(?<!'s )(?<!\u2019s )(?<!\bits )(?<!\btheir )(?<!\bvendor )(?<!\bproject )"
@@ -7039,23 +7226,96 @@ def _never_scoped_out(run_id: str, content_root: Path) -> list[tuple[str, str, s
     return out
 
 
-def check_drop_reasons(run: dict[str, Any] | None, run_id: str, content_root: Path) -> None:
-    """The reasons a fire logs for its dropped items (v4.157). A
-    `scope:<rule-id>` reason names an active rule of the profile's
-    `scope_exclusions`, and never covers an item the fire's own findings mark
-    critical, or exploited at high severity (the rule's first safeguard). The
-    threat model raises a match and never excludes, so no reason cites it."""
-    v = _prompt_version_tuple((run or {}).get("prompt_version"))
-    if v is None or v < REVIEW_2026_12_25_FROM:
-        ok("drop-reasons", "pre-v4.157 run, drop-reason checks not yet in force (informational)")
-        return
-    lines = [m.group(1) for m in _DROP_LINE_RE.finditer(str(run.get("body") or ""))]
+# 2026-12-26 review (F2): whether a flaw with reported exploitation may be dropped
+# because nobody knows of a use in the constituency. It may not: an unlisted
+# product is "unknown, never excluded" (ADR 0030, 0054), so
+# such a drop line is questioned. The switch covers the gate (runs from
+# ARCH_REVIEW_FROM on) and `--drops` alike.
+QUESTION_ESTATE_GUESS_DROPS = True
+_HOME = r"(?:Swiss|Switzerland|constituency|home[- ]region|public[- ](?:sector|body|bodies)|public administrations?)"
+_USE = r"(?:us(?:e|es|ed|age|ers?)|deploy\w*|expos\w*|install\w*|customers?|footprint|estates?|nexus|runs?|running|bod(?:y|ies))"
+# A missing victim is no guess about the estate, and neither is "niche product".
+# This knows wordings and no meanings: "no constituency nexus" and "no
+# constituency path" passed on two KEV-listed flaws (2026-11-14, 2026-12-10).
+_ESTATE_GUESS_RE = re.compile(
+    rf"\b(?:no|not|nor|without|nobody|neither)\b[^.;]{{0,80}}\b{_HOME}\b[^.;,]{{0,40}}\b{_USE}\b"
+    rf"|\b(?:no|not|nor|without)\b[^.;]{{0,60}}\b{_USE}\b[^.;,]{{0,30}}\b{_HOME}\b"
+    rf"|\b(?:no|without)\b[^.;,]{{0,30}}\b{_HOME} path\b"
+    r"|\b(?:no|without)(?: (?:known|local|stated|evidenced|shown|established))* (?:deployments?|installations?|use|usage)\b"
+    rf"|\b{_HOME}\b[^.;,]{{0,30}}\b{_USE}\b[^.;,]{{0,20}}\b(?:unknown|unclear|unproven|not (?:known|shown|established|evidenced))\b", re.I)
+_NOT_EXPLOITED_RE = re.compile(
+    r"\b(?:no|not|none|without|nor|neither|lacks?)\b[^.;()]{0,60}\b(?:exploit\w*|KEV|attacks?|scanning)\b|\bunexploited\b"
+    r"|\bexploitation (?:is )?(?:(?:less|more) likely|unlikely|requires|needs|not|unproven)\b"
+    r"|\b(?:likelihood|risk|chance|possibility) of exploitation\b", re.I)
+_SAYS_EXPLOITED_RE = re.compile(
+    r"\bexploit(?:ed|ation)\b|\bKEV\b|\battacks? (?:observed|reported|seen|confirmed)|\b(?:observed|reported|confirmed|active) attacks?\b",
+    re.I)
+_FLAW_RE = re.compile(r"\bCVEs?\b|\bGHSA-|\bflaws?\b|\bvulnerabilit|\bzero-day", re.I)
+
+
+def _says_exploited(text: str) -> bool:
+    """Whether a text reports exploitation, denials cut first. A contested
+    report counts: the drop has to face it."""
+    return bool(_SAYS_EXPLOITED_RE.search(_NOT_EXPLOITED_RE.sub(" ", text)))
+
+
+def _exploited_rows(run_id: str, content_root: Path) -> dict[str, str]:
+    """CVE id -> what the fire's own findings say of its exploitation, for the
+    ids they call exploited or KEV-listed."""
+    out: dict[str, str] = {}
+    for path in sorted((content_root / "work" / run_id).glob("findings.[SG]*.yaml")):
+        doc = _findings_doc(path.read_text(encoding="utf-8"))
+        items = [i for i in doc.get("items") or [] if isinstance(i, dict)]
+        for row in [*(doc.get("cve_table") or []), *(r for i in items for r in i.get("cve_table") or [])]:
+            if not isinstance(row, dict) or not row.get("cve"):
+                continue
+            listed = row.get("kev") is True or re.match(r"\W*(?:yes|true)\b", str(row.get("kev") or ""), re.I)
+            said = str(row.get("exploited") or "")
+            denied = re.match(r"\W*(?:no|none|not|unknown)\b", said, re.I)
+            if listed or not denied and (_EXPLOITED_TEXT_RE.search(said) or _says_exploited(said)):
+                out.setdefault(str(row["cve"]).upper(), "KEV-listed" if listed else f"exploited: {said[:60]}")
+    return out
+
+
+def _estate_guess_drops(lines: list[str], run_id: str, content_root: Path) -> list[str]:
+    """One message per drop line of an exploited flaw that rests on no known use
+    in the constituency. A configured scope rule is the organization's own
+    statement and a named precondition is a reason of its own, so neither is
+    questioned."""
+    out: list[str] = []
+    rows = None
+    for line in lines:
+        subject, _, reason = line.partition(" \u2014 ")
+        stated = re.split(r"\bre-?open\b", line, maxsplit=1, flags=re.I)[0]
+        reason = re.split(r"\bre-?open\b", reason or line, maxsplit=1, flags=re.I)[0]
+        guess = _ESTATE_GUESS_RE.search(reason)
+        if not guess or _SCOPE_REASON_RE.search(reason) or not _FLAW_RE.search(stated) \
+                or _PRECONDITION_RE.search(_NO_PRECONDITION_RE.sub(" ", stated)):
+            continue
+        rows = _exploited_rows(run_id, content_root) if rows is None else rows
+        hit = next((f"the findings mark {c} {rows[c]}" for c in
+                    re.findall(r"CVE-\d{4}-\d+", stated.upper()) if c in rows), None)
+        if not hit and _says_exploited(stated):
+            hit = "the line itself reports exploitation"
+        if hit:
+            out.append(f"{subject[:90]!r} is dropped on {guess.group(0)[:80]!r}, but {hit}: an unlisted product is unknown, "
+                       "never excluded, so judge the flaw against PD-11 again, name the precondition that stops it "
+                       "or another reason that holds alone, or publish")
+    return out
+
+
+def drop_problems(drops: list[tuple[str, str]], run_id: str, content_root: Path, *,
+                  estate_guess: bool | None = None) -> list[str]:
+    """Every drop line of a fire that rests on a reason the rules refuse.
+    `drops` holds (kind, "<subject> \u2014 <reason>. Reopen on <condition>") with
+    kind `borderline-drop` or `out-of-window`. The gate and `--drops` both come
+    through here, so what a fire hears in Phase 2 is what the gate says later."""
     problems: list[str] = []
     if _yaml is None and any((content_root / "work" / run_id).glob("findings.[SG]*.yaml")):
         problems.append("PyYAML is not installed, so the fire's findings files were not read and no drop was "
                         "checked against them: `pip install -r tools/requirements.txt`, then re-run the gate")
     active = severe = None
-    for line in lines:
+    for _kind, line in drops:
         subject, _, reason = line.partition(" \u2014 ")
         reason = reason or line
         if _MODEL_REASON_RE.search(reason):
@@ -7079,12 +7339,134 @@ def check_drop_reasons(run: dict[str, Any] | None, run_id: str, content_root: Pa
                                 f"{cve} {why}: a scope rule never covers a critical finding or an exploited "
                                 "high one, so it goes through the normal gate")
                 break
-    problems += _generic_critical_drops(re.findall(r"\bborderline-drop:\s*(.+)", str(run.get("body") or "")),
-                                        run_id, content_root)
+    borderline = [line for kind, line in drops if kind == "borderline-drop"]
+    problems += _generic_critical_drops(borderline, run_id, content_root)
+    if QUESTION_ESTATE_GUESS_DROPS if estate_guess is None else estate_guess:
+        problems += _estate_guess_drops(borderline, run_id, content_root)
+    return problems
+
+
+def record_drops(body: str) -> list[tuple[str, str]]:
+    """The logged drops of a run record's notes, one per marker."""
+    return [(m.group(1), m.group(2)) for m in _DROP_LINE_RE.finditer(body or "")]
+
+
+_ITEM_REF_RE = re.compile(r"\b(S\d|G\d*)[#.](\d+)\b")
+
+
+def triage_drops(run_id: str, content_root: Path) -> list[tuple[str, str]]:
+    """The drops of `work/<run-id>/triage.json` in the form of a logged drop
+    line. The file has no fixed shape: a fire keeps its drops under a key that
+    says so (`drops`, `borderline_drops`, `dropped`) as texts, records or a map
+    from item to reason, or marks them by `disposition` in its candidate list.
+    A drop that states no reason comes back as its subject alone.
+    An item named only by its reference (`S1#5`) takes its title and CVE ids
+    from the findings file."""
+    try:
+        doc = json.loads((content_root / "work" / run_id / "triage.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    found: dict[str, list] = {}
+
+    def item(ref: str, n: int) -> dict:
+        if ref not in found:
+            path = content_root / "work" / run_id / f"findings.{ref}.yaml"
+            found[ref] = (_findings_doc(path.read_text(encoding="utf-8")).get("items") or []) if path.is_file() else []
+        row = found[ref][n - 1] if 0 < n <= len(found[ref]) else None
+        return row if isinstance(row, dict) else {}
+
+    def text(v: object) -> str:
+        return " ".join(str(v or "").split())
+
+    out: list[tuple[str, str]] = []
+
+    def add(name: object, row: object) -> None:
+        reopen = ""
+        if isinstance(row, dict):
+            name = " ".join(filter(None, [text(name), *(text(row.get(k)) for k in ("item", "id", "src", "title"))]))
+            reason = text(next((row[k] for k in ("reason", "why", "note") if row.get(k)), ""))
+            reopen = text(row.get("reopen"))
+        else:
+            name, reason = text(name), text(row)
+        kind = "out-of-window" if re.search(r"\bout[- ]of[- ]window\b|\boutside (?:the )?(?:\d+ h )?window\b", reason, re.I) \
+            else "borderline-drop"
+        reason = re.sub(r"^(?:borderline-drop|out-of-window):\s*", "", reason)
+        if not name or _ITEM_REF_RE.fullmatch(name.split("+")[0].strip()):
+            # "<subject> \u2014 <reason>", "<subject>: <reason>" or "<subject> (<reason>)"
+            head = next(filter(None, (re.match(rf"(.{{3,160}}?){sep}(.+)$", reason) for sep in (
+                r"\s+[\u2014\u2013]\s+", r":\s+", r"\s+-\s+", r"\s+(?=\((?!S\d))"))), None)
+            name, reason = (f"{name} {head.group(1)}".strip(), head.group(2)) if head else \
+                (name, reason) if name else (reason, "")
+        refs = [item(r, int(n)) for r, n in _ITEM_REF_RE.findall(f"{name} {reason}")]
+        if refs and not re.search(r"CVE-\d{4}-\d+", f"{name} {reason}", re.I):
+            name += "".join(f" {text(i.get('title'))} {' '.join(str(c) for c in i.get('cves') or [])}".rstrip() for i in refs)
+        out.append((kind, name + (f" \u2014 {reason}" if reason else "") + (f". Reopen on {reopen}" if reopen else "")))
+
+    def walk(node: object) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if "drop" not in str(key).lower():
+                    walk(value)
+                elif isinstance(value, dict):
+                    for name, row in value.items():
+                        add(name, row)
+                else:
+                    for row in value if isinstance(value, list) else []:
+                        add("", row)
+        elif isinstance(node, list):
+            for row in node:
+                if isinstance(row, dict) and str(row.get("disposition") or row.get("decision") or "").lower().startswith("drop"):
+                    add("", row)
+    walk(doc)
+    return out
+
+
+def report_drops(run_id: str, content_root: Path = ROOT) -> int:
+    """`--drops`: the gate's drop check on the fire's drops as they stand now, so
+    a fire hears the question before it writes. Exit 2 when there is nothing to
+    read, since silence would look like a pass."""
+    m = re.match(r"\d{4}-\d\d-\d\d", run_id)
+    record = content_root / "runs" / (m.group(0) if m else "") / f"{run_id}.md"
+    logged = record_drops(record.read_text(encoding="utf-8")) if record.is_file() else []
+    # a logged line is the later wording of the same drop
+    settled = {c for _kind, line in logged for c in re.findall(r"CVE-\d{4}-\d+", line.upper())}
+    drops = [(kind, line) for kind, line in triage_drops(run_id, content_root)
+             if not settled & set(re.findall(r"CVE-\d{4}-\d+", line.upper()))]
+    bare = [line for _kind, line in drops if " \u2014 " not in line]
+    drops += logged
+    if not drops:
+        print(f"no drop found: work/{run_id}/triage.json is missing, unreadable or names none (keep them under "
+              '`drops`, as "<item>": "<subject>: <reason>"), and the run record logs none')
+        return 2
+    problems = list(dict.fromkeys(drop_problems(drops, run_id, content_root)))
+    for p in problems:
+        print(f"QUESTION {p}")
+    if bare:
+        print(f"NO REASON for {len(bare)} drop(s), so nothing could judge them. Add it in triage.json: "
+              + " | ".join(line[:60] for line in bare))
+    print(f"{len(drops)} drop(s) read, {len(problems)} questioned, {len(bare)} without a reason"
+          + (". Judge each questioned flaw against PD-11 again, then name what stops it, or publish" if problems else ""))
+    return 0
+
+
+def check_drop_reasons(run: dict[str, Any] | None, run_id: str, content_root: Path) -> None:
+    """The reasons a fire logs for its dropped items (v4.157). A
+    `scope:<rule-id>` reason names an active rule of the profile's
+    `scope_exclusions`, and never covers an item the fire's own findings mark
+    critical, or exploited at high severity (the rule's first safeguard). The
+    threat model raises a match and never excludes, so no reason cites it. The
+    rules are in `drop_problems`, which `--drops` runs in Phase 2."""
+    v = _prompt_version_tuple((run or {}).get("prompt_version"))
+    if v is None or v < REVIEW_2026_12_25_FROM:
+        ok("drop-reasons", "pre-v4.157 run, drop-reason checks not yet in force (informational)")
+        return
+    drops = record_drops(str((run or {}).get("body") or ""))
+    problems = drop_problems(drops, run_id, content_root,
+                             estate_guess=QUESTION_ESTATE_GUESS_DROPS and v >= ARCH_REVIEW_FROM)
     for m in problems:
         warn("drop-reasons", m)
     if not problems:
-        ok("drop-reasons", f"{len(lines)} logged drop(s), every scope reason an active rule, none rests on "
+        ok("drop-reasons", f"{len(drops)} logged drop(s), every scope reason an active rule, none rests on "
                            "the threat model and no unauthenticated critical on a generic phrase")
 
 
@@ -7279,13 +7661,17 @@ def check_word_budget(run_entries: list[dict], run_id: str, short_ids: set[str])
 def check_change_lines(run: dict[str, Any] | None, run_entries: list[dict], run_id: str,
                        content_root: Path = ROOT) -> None:
     """A fire's changelog records and the live feed (v4.159, docs/adr/0042). An
-    update returns its entry to the feed only with a `change` block. FAIL: one
-    of the four moves without it (newly exploited, priority raised, a fix, a new
-    action), a kind the entry's diff against HEAD does not show, a block on a
-    correction, improvement or internal record, an internal record that makes one
-    of the four moves, a malformed line. WARN: a line over its bound. NOTE,
-    which counts as nothing: a correction or improvement that makes one of the
-    four moves. The same rules `entry_record.py` refuses on. Records of earlier versions are not judged."""
+    update returns its entry to the feed only with a `change` block, and from
+    v4.163 on so does a correction that changes a task or the priority of a
+    critical or high entry first published at most
+    `entry_record.CORRECTION_RETURN_DAYS` before it. FAIL: such a correction, or
+    an update that makes one of the four moves (newly exploited, priority raised,
+    a fix, a new action), without the block, a kind the entry's diff against HEAD
+    does not show, a block on any other correction, an improvement or an internal
+    record, an internal record that makes one of the four moves, a malformed line.
+    WARN: a line over its bound. NOTE, which counts as nothing: a correction or
+    improvement that makes one of the four moves. The same rules
+    `entry_record.py` refuses on. Records of earlier versions are not judged."""
     v = _prompt_version_tuple((run or {}).get("prompt_version"))
     if v is None or v < SHORT_ENTRY_FROM:
         ok("change-line", "pre-v4.159 run, change lines not yet in force (informational)")
@@ -7294,7 +7680,7 @@ def check_change_lines(run: dict[str, Any] | None, run_entries: list[dict], run_
     returned = quiet = bad = 0
     for e in run_entries:
         for rec in _entry_update_records(e, run_id):
-            for msg in er.record_problems(content_root, e["id"], run_id, rec=rec):
+            for msg in er.record_problems(content_root, e["id"], run_id, rec=rec, corrections=v >= ARCH_REVIEW_FROM):
                 if isinstance(msg, er.Soft):
                     note("change-line", f"{e['id']}: {msg}")
                     continue
@@ -7304,7 +7690,7 @@ def check_change_lines(run: dict[str, Any] | None, run_entries: list[dict], run_
             returned += rec.get("change") is not None
             quiet += rec.get("change") is None
     if not bad:
-        ok("change-line", f"{returned} update(s) return to the feed with a change line, {quiet} quiet record(s)")
+        ok("change-line", f"{returned} record(s) return to the feed with a change line, {quiet} quiet record(s)")
 
 
 # --- Driver ------------------------------------------------------------------
@@ -7495,7 +7881,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     print("\n== word budget of entries first published from v4.159 on ==")
     check_word_budget(run_entries, run_id, short_ids)
 
-    print("\n== updates that return to the live feed say what changed ==")
+    print("\n== records that return to the live feed say what changed ==")
     check_change_lines(run, updated_entries, run_id, content_root)
 
     print("\n== v4 shape (retired weekly fields / run kind) ==")
@@ -7509,9 +7895,10 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     check_no_iocs(run_entries)
 
     print("\n== blocked source patterns (NVD per-CVE / generic landings / indexes) ==")
-    check_blocked_sources(run_entries)
+    check_blocked_sources(run_entries, runs_by_id)
     check_record_api_citations(new_entries, earlier_entries=entries)
     check_cvss_format(new_entries)
+    check_cvss_version(new_entries, enforce=pv is not None and pv >= ARCH_REVIEW_FROM)
 
     print("\n== evidence binding ==")
     check_evidence_binding(run_entries)
@@ -7546,6 +7933,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
 
     print("\n== classification (NATO Admiralty) ==")
     check_classification(run_entries, profile, enforce=enforce_ratings)
+    check_source_label(new_entries, enforce=pv is not None and pv >= ARCH_REVIEW_FROM)
 
     print("\n== CVE sync ==")
     check_cve_sync(run_entries, parsed_state.get("cves_seen.json"))
@@ -7861,6 +8249,10 @@ def main() -> int:
                    help="the in-loop gate: no build/tool test suites, no live URL check, and the "
                         "page checks read only the per-run body cache (never fetch). Use between "
                         "fix iterations; run the full gate (no flag) once before commit")
+    p.add_argument("--drops", action="store_true",
+                   help="Phase 2, right after triage.json is written: run the gate's drop-reasons "
+                        "check on this run's drops (triage.json plus the lines its run record logs), "
+                        "print each questioned drop and stop. Exit 0, 2 when no drop is found")
     p.add_argument("--root", default=None, metavar="PATH",
                    help="resolve entries/, runs/ and entities/registry.yaml under PATH "
                         "instead of the repo root (self-test fixtures); state, sources, "
@@ -7885,6 +8277,11 @@ def main() -> int:
         print("FATAL: --pre-verify applies to a single run's pre-Phase-5.7 gate, not --all")
         return 2
     content_root = Path(args.root).resolve() if args.root else ROOT
+    if args.drops:
+        if not args.run_id:
+            print("FATAL: --drops needs a run id")
+            return 2
+        return report_drops(args.run_id, content_root)
     if args.fast:
         global _CACHE_ONLY
         _CACHE_ONLY = True

@@ -200,6 +200,22 @@ def _ssvc(content: dict) -> dict:
             "impact": pick("technical impact", "total", "partial"), "at": _day(content.get("timestamp"))}
 
 
+TEXT_FIELDS = ("solutions", "workarounds", "configurations")  # what the author of a record says in words beside its version ranges
+TEXT_MAX = 1500  # 90% of the texts are shorter than 450 characters
+_NO_TEXT = re.compile(r"[\W_]*(none|n/?a|null|tb[ad]|unknown|not (applicable|available|provided))?[\W_]*", re.I)
+
+
+def said(rows) -> str:
+    """One text field of a record as one line, the English text when there is one. "" when it says nothing, such as "none".
+    A line break becomes " / ", because many authors write one product or branch on each line."""
+    rows = [r for r in rows if isinstance(r, dict) and isinstance(r.get("value"), str)] if isinstance(rows, list) else []
+    rows = [r for r in rows if str(r.get("lang", "")).lower().startswith("en")] or rows
+    text = " / ".join(re.sub(r"</?[a-z][^<>]*>", " ", r["value"].replace("\\n", "\n"), flags=re.I) for r in rows)
+    text = re.sub(r"(?: / )+", " / ", re.sub(r"\s*\n\s*", " / ", text))
+    text = " ".join(UNSAFE.sub(" ", text).split()).strip(" /")
+    return "" if _NO_TEXT.fullmatch(text) else text if len(text) <= TEXT_MAX else text[:TEXT_MAX - 1].rstrip() + "…"
+
+
 def trim(raw: dict) -> dict:
     """The fields of a CVE record the layer uses, `affected` as its author wrote it. The text
     fields are data from outside: they are shown shortened and never acted on."""
@@ -230,7 +246,8 @@ def trim(raw: dict) -> dict:
     ref = next((u for u, tags in refs if "vendor-advisory" in tags), "") or next((u for u, _ in refs if any(w in u.split("/")[2].lower() for w in firm)), "")
     return {"cve": meta["cveId"], "state": meta["state"], "published": _day(meta.get("datePublished")),
             "updated": _day(meta.get("dateUpdated")), "assigner": meta.get("assignerShortName") or "",
-            "title": plain(cna.get("title") or text, 160), "text": plain(text, 1500), "ssvc": ssvc, "kev": kev, "cvss": cvss, "ref": ref, "affected": affected}
+            "title": plain(cna.get("title") or text, 160), "text": plain(text, 1500), "ssvc": ssvc, "kev": kev, "cvss": cvss, "ref": ref, "affected": affected,
+            **{k: text for k in TEXT_FIELDS if (text := said(cna.get(k)))}}
 
 
 class CveList:

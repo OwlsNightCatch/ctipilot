@@ -101,8 +101,38 @@ def flaw(cve: str, fact: dict, severity: dict | None = None) -> dict:
 
 # --- computed advisories -----------------------------------------------------
 
+QUOTE_MAX = 450  # characters of a record's own text in one sentence
+
+
+def quoted(text: str, version: str, depth: int) -> str:
+    """A record's own words, short enough for one sentence. Of a long list with a line for each branch only the lines that name ours."""
+    if len(text) > QUOTE_MAX:
+        ours = re.compile(r"(?<![\d.])" + r"\.".join(re.findall(r"\d+", version)[:depth]) + r"(?!\d)") if depth and re.search(r"\d", version) else None
+        lines = [t for t in text.split(" / ") if ours and ours.search(t)]
+        text = "… " + " … ".join(lines) + " …" if lines else text
+    text = text.replace('"', "'")
+    return text if len(text) <= QUOTE_MAX else text[:QUOTE_MAX - 1].rstrip() + "…"
+
+
+def own_words(cves: list[tuple[str, dict]], version: str, depth: int) -> list[str]:
+    """What the records say in words about the fix and a workaround, marked as their words. `cves`: (whose text it is,
+    the CVE). Those with the same text share a sentence."""
+    out = []
+    for field in ("solutions", "workarounds"):
+        same: dict[tuple, list[str]] = {}
+        for who, c in cves:
+            if c.get(field):
+                same.setdefault((who, quoted(c[field], version, depth)), []).append(c["id"])
+        out += [f'{", ".join(ids)}: {who} says under "{field}", in its own words: "{text}"' for (who, text), ids in same.items()]
+    return out
+
+
+def _whose(r: dict) -> str:
+    return "the vendor's advisory" if r.get("match") == "vendor-list" else "the CVE record"
+
+
 def _sentences(r: dict, one: dict, version: str, component: dict, product: str) -> list[str]:
-    """Only what a field of a record states. Nothing here may say not affected, not exploited or safe."""
+    """Only what a field of a record states. Nothing here may say not affected, not exploited or safe in the platform's own words."""
     cve, by, out = r["cve"], component.get("patched_through"), []
     if r["reason"] == "answered-by-person":
         out.append(f"{cve}: a person of the organization answered that {component['name']} is affected.")
@@ -115,11 +145,13 @@ def _sentences(r: dict, one: dict, version: str, component: dict, product: str) 
         out.append(f"{cve}: the vendor's list names version {version} of {product} as affected.")
         out.append(f"{cve}: the list names {one['fixed']} as fixed." if one["fixed"] else f"{cve}: the list names no fixed version above {version}.")
     else:
-        what = "the vendor's advisory" if r.get("match") == "vendor-list" else "the CVE record"
+        what = _whose(r)
         out.append(f"{cve}: {what} lists version {version} of {product} as affected.")
         last = re.fullmatch(r"after (.+)", one["fixed"] or "")
-        out.append(f"{cve}: the record lists versions through {last[1]} as affected and names no fixed version for the branch of {version}." if last
-                   else f"{cve}: the record names {one['fixed']} as the fixed version for the branch of {version}." if one["fixed"]
+        told = "What it says about the fix is quoted below." if one.get("solutions") else ""  # then "names no fixed version" could be false
+        out.append(f"{cve}: the record names {one['fixed']} as the fixed version for the branch of {version}." if one["fixed"] and not last
+                   else f"{cve}: the record lists versions through {last[1]} as affected" + (f". {told}" if told else f" and names no fixed version for the branch of {version}.") if last
+                   else f"{cve}: the version ranges of the record end without a fix for the branch of {version}. {told}" if told
                    else f"{cve}: the record names no fixed version for the branch of {version}.")
     hit = one["exploited"] or {"by": []}
     if "kev" in hit["by"]:
@@ -139,7 +171,7 @@ def advisories(rows: list[dict], updates: list[dict], estate, facts: dict, stamp
     of, out = {(r["component"], r["cve"]): r for r in rows if r["outcome"] == "advisory"}, []
     order = [r["text"] for r in effective(estate.policy)]
     for t in updates:
-        mine = [of[t["component"], c] for c in t["cves"] if (t["component"], c) in of]
+        mine = sorted((of[t["component"], c] for c in t["cves"] if (t["component"], c) in of), key=lambda r: (not r["severity"]["exploited"], r["cve"]))
         if not mine:
             continue
         component = next(c for c in estate.components if c["name"] == t["component"])
@@ -147,18 +179,20 @@ def advisories(rows: list[dict], updates: list[dict], estate, facts: dict, stamp
         version = t["version"] or ", ".join(component["versions"])
         update = None if t["target"] == "no fix named" else t["target"]
         cves, said = [], []
-        for r in sorted(mine, key=lambda r: (not r["severity"]["exploited"], r["cve"])):
+        for r in mine:
             f = facts[r["cve"], r["product"]]
             own = next((v for v in r["versions"] if v["version"] == t["version"]), r)
             one = {**flaw(r["cve"], f, r["severity"]), "answer": r["answer"], "vex_status": r["vex_status"], "reason": own["reason"], "detail": own["detail"], "evidence": r["evidence"],
-                   "fixed": own["fix"], "vendor_url": f.get("ref") or None, "entry": r["entries"][-1] if r["entries"] else None}
+                   "fixed": own["fix"], "vendor_url": f.get("ref") or None, "entry": r["entries"][-1] if r["entries"] else None,
+                   **{k: f[k] for k in vs.TEXT_FIELDS if f.get(k)}}
             cves.append(one)
             said += _sentences({**r, "reason": own["reason"]}, one, version, component, rule["name"])
+        said += own_words([(_whose(r), c) for r, c in zip(mine, cves)], version, int(rule["branch"]))
         entries = [c["entry"] for c in cves if c["entry"]]
         won = min((r["rule"] for r in mine), key=lambda x: order.index(x) if x in order else 99)
         more = [c["id"] for c in cves if ve.more_than_update(c["id"], rule)[0]]
         said += [f"{c}: the vendor asks for more than the update, see {ve.more_than_update(c, rule)[1]}" for c in more]
-        said += ["The record does not say whether the vendor asks for more than the update."] if len(more) < len(cves) else []
+        said += [f"{ve.FIXED_NOTE}."] if len(more) < len(cves) else []
         said += [f"A published entry exists: {e}." for e in dict.fromkeys(entries)] or ["No published entry exists."]
         out.append({"id": "adv-" + hashlib.sha256(f"{t['component']}|{t['version']}|{update}|{t['if_installed']}".encode()).hexdigest()[:8],
                     "component": t["component"], "vendor_id": rule.get("vendor") or None, "product_id": rule.get("registry") or None,

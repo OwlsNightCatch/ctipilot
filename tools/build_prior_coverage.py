@@ -2,10 +2,11 @@
 """Build the per-run dedup index from the entry store (v3).
 
 Scans `entries/` for every entry whose ACTIVITY falls within the window —
-folder date (first publication) OR its `updated_at`, which only a
-non-internal `update` record moves (v4.0: one living entry per finding; an
+folder date (first publication) OR its last activity
+(`content_model.entry_activity_ts`), which a non-internal `update` moves, and
+a correction that returned the entry (v4.0: one living entry per finding. An
 entry first published 40 days ago but updated 3 days ago is in-window
-coverage, while a correction or improvement alone does not re-enter it) —
+coverage, while an improvement or any other correction does not re-enter it) —
 including entries published or updated by EARLIER RUNS TODAY (multiple fires
 per day are first-class) and emits two artefacts under `work/<run-id>/`:
 

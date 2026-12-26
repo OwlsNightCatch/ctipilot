@@ -8,8 +8,9 @@ signature page is **the landing page itself** — the live rolling brief
 renders at `/` (the retired `/live/` URL is a redirect stub), and the
 brief is a *query*: the reader picks a time window (default last 24 h, up to
 7 days) and the page shows what is new or changed in it, grouped by priority.
-An earlier finding returns only when an update changes what a team does (see
-"How an update reaches the reader"). It then leads with that change. Smaller
+An earlier finding returns only when an update changes what a team does, or a
+correction says that a task or the priority was wrong (see "How an update
+reaches the reader"). It then leads with that change. Smaller
 updates wait in a closed list under the feed. The do-now tasks of the window
 stand on their own tab, one click from the top. Under Filter the reader finds
 the chips, the order (priority or by run, where a run that published nothing
@@ -85,9 +86,15 @@ closest rows and says so. An empty result says that it is no all-clear.
 |---|---|
 | `type: update` with `change: {kind, line}` | the finding returns, `line` leads its row |
 | `type: update` without `change` | one line in the closed list |
-| `correction` that moved `actions` or `priority` | one line in the closed list |
+| `type: correction` with `change: {kind, line}` (from v4.163: a task or the priority of a critical or high entry was wrong) | the finding returns at the record's `at`, `line` leads its row. The word in front says that it is a correction ("Tasks corrected", "Priority corrected") |
+| `correction` without `change` that moved `actions` or `priority` | one line in the closed list |
 | other `correction`, `improvement` | not on the brief, on `/changes/` and in the entry's history |
 | an `update` of a run before v4.159 | derived: it returns when its `fields` moved `priority`, `actions` or `immediate_action`, or moved `cves` and its summary reports exploitation, a released fix or a public proof of concept (a clause that negates it does not count). The line is the first sentence of its summary, or the one that gives that reason, without an opening such as "X revised its advisory on D:", cut at the end of a clause at 25 words at most (`reader_view.clip`) |
+
+`updated_at` does not move for a correction, so `content_model.entry_activity_ts`
+reads the returning record itself. The landing page, the day pages, the JSON
+files and `stix/recent.json` follow it. In the JSON, the `change` or
+`latest_change` of such a record has `type: "correction"`, which no update has.
 
 The same module splits an entry's text for its page: a short analysis shows
 whole, a longer one shows the summary with the full text behind a fold. Each
@@ -130,8 +137,10 @@ site/
 ├── test_build.py          # Stdlib-only smoke tests (Markdown render, content-
 │                          # model round-trip, section assembly, briefbook/
 │                          # alerts shape, feeds, branding contract).
-├── browser_check.js       # Layout and filters of a built site in Chromium, no
-│                          # network: `node site/browser_check.js site/_site`.
+├── test_exports_guidance.py  # Tests of what the STIX and MISP exports tell a platform that
+│                          # reads only core fields. test_build.py runs it too.
+├── browser_check.js       # Layout, filters and the analytics script of a built site in
+│                          # Chromium, no network and no page view sent: `node site/browser_check.js site/_site`.
 │                          # test_build.py runs it on its small repository and
 │                          # says "skip" where Playwright is not installed.
 ├── test_cve_pages.py      # Tests of the two CVE modules on the fixtures of
@@ -151,6 +160,8 @@ site/
     │                      # whole-row click, Summaries / Headlines switch
     └── vendor/
         ├── HASHES         # SHA-256 + SHA-384 known-good hashes; build aborts on mismatch
+        ├── umami.js       # The analytics tracker, third-party (MIT, umami.LICENSE.txt).
+        │                  # See "The analytics script"
         └── filter.min.js  # First-party in-page filter UI for day pages (under 4 KB)
 ```
 
@@ -186,7 +197,9 @@ _site/
 ├── entities/{index.html,<key>/…}         # unified entity pages (registry + CVEs): facts, the tasks and
 │                                         #   guidance of the finding that changed last, every finding as
 │                                         #   a feed row (mentions folded), pivots, ATT&CK (collapsed),
-│                                         #   attack-layer.json (Navigator layer, score = entry count)
+│                                         #   attack-layer.json (Navigator layer, score = entry count). A CVE that
+│                                         #   several findings fix in their own way lists each finding's product, fix
+│                                         #   and affected versions (`cve_statements`), never the newest one alone
 ├── attack/{index.html,layer-*.json}     # ATT&CK coverage matrix + entity overlap picker, and the
 │                                         #   brief's coverage as Navigator layers (7d, 30d, all)
 ├── hunt/index.html                       # hunt backlog: Detection + Triage lines of the last 30 days, by priority,
@@ -220,7 +233,9 @@ _site/
 ├── feed.xml                              # one item per completed day page (last 14)
 ├── feed-items.xml                        # one item per ENTRY (pubDate = discovered_at) + one item per
 │                                         #   changelog record (guid <url>#update-<at>, pubDate = at) (last 50);
-│                                         #   an entry item's content adds its Exposure/Detection/Triage/takeaway lines
+│                                         #   an entry item's content adds its Exposure/Detection/Triage/takeaway lines.
+│                                         #   The first category of an item is its finding's priority
+│                                         #   (priority:critical, :high, :notable, :routine): filter on it, not on the title
 ├── feed-<sector>.xml ×8                  # sector slices of the per-entry feed
 ├── feed-signal.xml                       # act-now slice: critical, high or exploited entries and their updates
 ├── misp/                                 # MISP feed (site/misp_model.py): manifest.json, one
@@ -239,8 +254,10 @@ _site/
     ├── actions.json                      # do-now tasks (actions[] / immediate_action) of every entry whose
     │                                     #   last_changed_at is in the last 14 days, priority-ranked, with
     │                                     #   CVEs (fixed versions), products, exploited/kev: the agent poll surface
-    ├── cves.json                         # every analysed CVE: cvss, status_union, exploited, kev, affected,
-    │                                     #   fixed (newest citing entry), products, max_priority, entry_ids
+    ├── cves.json                         # every analysed CVE: cvss, cvss_version, status_union, exploited, kev,
+    │                                     #   affected, fixed, products, max_priority, entry_ids. by_entry[] holds each
+    │                                     #   entry's products, affected and fixed where the entries differ. affected and
+    │                                     #   fixed then read "<product>: <text> | <product>: <text>"
     │                                     #   + mentions: CVEs entries only name in their text → entry ids
     │                                     #   + triage: state, since, came_back
     ├── cves.csv                          # the same records as one CSV row per CVE (lists joined with "|"),
@@ -304,8 +321,15 @@ OpenCTI rejects between a pair collapse to `related-to` with the original
 type preserved). Admiralty credibility drives `confidence` (STIX 2.1
 Appendix A); reliability/verification/kind/priority/permanent ids and the
 entry's exposure, detection, triage and takeaway lines travel in one
-property extension (no `x_` custom properties). Everything is
+property extension and, with the tasks, in the report's `description`
+(no `x_` custom properties). Everything is
 TLP:WHITE.
+
+The label `not-re-verified` marks a report whose entry no audit has
+re-verified (`status: pending` in `state/legacy_review.json`). When an audit
+clears it, the label goes and `modified` moves to the end of that audit, which
+also brings the report into `recent.json`. A MISP event does the same with its
+tag.
 
 Every id is uuid5 over the permanent store key under a namespace derived
 from the canonical branding URL (`stix.id_namespace` overrides) — never
@@ -327,7 +351,7 @@ attribute value and its event uuid). A MISP instance adds
 `<site>/misp/` as a feed with source format "MISP Feed". The event uuid is
 the uuid of the entry's STIX report id, so one finding has one id in both
 exports. Attributes are `vulnerability` (each CVE), `link` (permalink and
-cited sources) and `text` (summary, Exposure, Detection, Triage and
+cited sources) and `text` (summary, tasks, Exposure, Detection, Triage and
 takeaway lines), all `to_ids: false`. Tags are `type:OSINT`, the
 `admiralty-scale` taxonomy, the `mitre-attack-pattern` galaxy in its
 `"<name> - <id>"` value format, and plain `ctipilot:` tags. The event
@@ -387,10 +411,23 @@ scraping and no state-file joining:
 | Entity → entries | explicit `entities:` registry keys, plus word-boundary name/alias phrase matching against titles/bodies (short all-caps acronyms match case-sensitively, and a record's `ambiguous_labels` never phrase-match) |
 | Entity ↔ entity | curated typed `relations[]` (registry; each edge cites its establishing entry) + derived same-entry co-occurrence — rendered on entity pages and `/graph/` |
 | CVE → entries | `cves[].id` frontmatter records (+ `state/cves_seen.json` for historical context) |
-| Source → entries | longest-prefix URL match between `sources.json#url` and `sources[]` records |
+| Source → entries | longest-prefix URL match between `sources.json#url` and `sources[]` records, the CVE record page left out |
+| Source count | `content_model.counted_sources`: every `sources[]` row but a CVE record page (`is_cve_record`), which every list still links as "CVE record, fix data" |
 | Tag / Region | `tags:` / `regions:` frontmatter (taxonomy-validated) |
 | Changelog | `updates[]` records paired with `## <Type> — <at>` body sections (`content_model.split_update_sections`); as blocks on cards, as the History of an entry page, as rows on `/changes/`, on day pages and (when it returns the finding) on the live brief, as extra feed items |
 | Run → entries | `run_id` frontmatter (published) + `updates[].run_id` (updated); the run detail page lists both |
+
+## Size
+
+The build ends with `site size: <MiB> MiB in <n> files`. GitHub Pages takes a
+site of at most 1 GB, so above `SITE_SIZE_WARN_MIB` (700, in `build.py`) the
+self-check prints a warning. It never blocks the build.
+
+## Phone layout
+
+Up to 720 px a finding page shows its tasks ("Do now") above the fact grid. The
+stylesheet does this alone (`.entry-layout:has(.edo)`), the HTML keeps facts
+first, and a finding without tasks keeps the order of the desktop.
 
 ## Determinism
 
@@ -446,11 +483,42 @@ Source: **Deploy from a branch** → **gh-pages** / **/ (root)**.
   its CSP allows none. A link to a repository file without a page of its own
   then goes to `/about/`.
 - **Privacy-by-design analytics only.** Umami Cloud (no cookies, no
-  fingerprinting). Documented at `/about/docs/analytics/`.
+  fingerprinting). The script is a file of this site with an integrity hash,
+  so no other host runs code on a page. Documented at `/about/docs/analytics/`.
 - **Defence in depth at the sink.** Strict CSP (JSON data islands only —
   no executable inline scripts). Build-time Markdown rendering allowlists
   tags + URI schemes; no `<script>`, no `<iframe>`, no `javascript:` /
   `data:` URIs survive.
+
+## The analytics script
+
+`analytics.umami.script_file` in `config/branding.yaml` names a file in
+`site/assets/vendor/`. Every page loads it from this site with the sha384 line
+of `HASHES` there as its `integrity`. The build stops when the file, its copy in
+the output and that line do not agree. The Content-Security-Policy then allows
+scripts from this site alone, and calls to `beacon_host`. The script takes its
+collector from `data-host-url` on its tag, which the build sets to
+`beacon_host`. With an empty `script_file` the pages load
+`<script_host>/script.js` without a hash, as they did before.
+
+To refresh the file:
+
+1. `curl -sS -o /tmp/umami.js https://cloud.umami.is/script.js` (a plain GET of
+   the public file).
+2. Read the difference to `site/assets/vendor/umami.js`, both passed through
+   `fold -w 200`. It has to stay the tracker: no other host than the collector,
+   no code loaded from elsewhere, and `host-url` still read from the tag.
+3. Copy it over the old file. Put `sha384sum` and `sha256sum` of it into
+   `HASHES`, and the date and release into `HASHES` and `umami.LICENSE.txt`.
+4. Run `python3 site/test_build.py`, then a build and
+   `node site/browser_check.js site/_site`. It proves that the script passes its
+   hash, that a changed one does not run, and that it calls the collector and
+   nothing else. It aborts that call, so a test is never counted as a view.
+
+The file does not follow upstream by itself. When Umami changes the address or
+the format its collector takes, page views stop being counted and nothing else
+happens: the pages stay whole and no check here fails, because none reaches the
+collector. So look at the script again when the dashboard goes quiet.
 
 ## Adding a new view
 

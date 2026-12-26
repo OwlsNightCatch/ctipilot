@@ -101,9 +101,14 @@ analytics:
 removes the Umami snippet from every page and its hosts from the
 Content-Security-Policy (the build's self-check then asserts zero analytics
 tags). `fork_sync.py init` sets this in a new instance. To keep Umami but use
-your own Umami server, set `website_id`, `script_host`, and `beacon_host` under `analytics.umami:` — script host and
-beacon host are different origins on Umami Cloud; read the maintainer note
-in [docs/analytics.md](analytics.md) before changing the beacon host.
+your own Umami server, set `website_id`, `script_host` and `beacon_host` under
+`analytics.umami:`. `script_file` names the tracker that the site serves
+itself, a file in `site/assets/vendor/` with its hash in `HASHES` there. Leave
+it empty and the pages load `<script_host>/script.js` instead, without a hash,
+which is the right choice when your server runs another Umami release than the
+committed file. Script host and beacon host are different origins on Umami
+Cloud: read the maintainer notes in [docs/analytics.md](analytics.md) before
+you change the beacon host.
 
 ### Change the intelligence lens (org / sector / region)
 

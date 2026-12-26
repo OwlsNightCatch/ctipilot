@@ -42,7 +42,7 @@ feature branch  ─── git push ───▶  auto-merge-claude.yml
 
 The redundancy: the routine's local clone may be staleness-biased (network proxy mirrors github.com on a schedule, not per-pull), so the auto-merge workflow runs the same merge logic against the live `main` tip on a github-hosted runner. Two passes catch races the local routine missed.
 
-**Direct push to `main` is forbidden** by the `main-protect` ruleset. Do not try it from a routine or a worktree. Your own changes go through a pull request, or through a `claude/**` branch, which merges by itself.
+**Nobody pushes to `main` directly.** This is a convention that every session follows. GitHub does not enforce it: the `main-protect` ruleset stops only the deletion of `main` and a force push, and it lets a normal push through. [operator-patches.md](operator-patches.md#7-a-rule-against-direct-pushes-to-main) shows how to make it a rule. Your own changes go through a pull request, or through a `claude/**` branch, which merges by itself.
 
 **A change to a workflow file** takes neither path from a session. It waits as a patch for you: [operator-patches.md](operator-patches.md).
 

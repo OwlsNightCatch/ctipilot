@@ -66,7 +66,7 @@ import vuln_vendor as vv  # noqa: E402
 OUT = Path(os.environ.get("VULN_ROOT") or ROOT)
 TABLE, STATE, CACHE = ROOT / "config" / "product-names.yaml", OUT / "state" / "vuln", OUT / ".cache" / "vuln"
 ALL = "1999-01-01"     # "from the first CVE record"
-RULES = 3              # a higher number makes the next update read every record again
+RULES = 4              # a higher number makes the next update read every record again
 LOOKBACK = "all"       # how far back the first update of a product reads: "all" or days. Measured in docs/vulnerability-layer.md
 WHOLE_DAYS = 400       # a longer look back takes the whole list in one transfer, which costs less than record by record
 ESTATE_MAX = 300       # seconds a fire waits for the products of the profile. Red Hat's file alone takes about 30 to 60
@@ -337,7 +337,8 @@ def read_records(estate: Estate, facts: dict, records, start: dict[str, str], ke
                 continue
             fact = {"cve": cve, "product": key, "match": kind, "affected": _rows(rows), "kev": listed,
                     **({"beside": [dict(t) for t in sorted({tuple(b.items()) for b in beside}, key=str)]} if beside else {}),
-                    **{k: rec.get(k) for k in ("published", "updated", "assigner", "title", "ssvc", "cvss", "ref")}}
+                    **{k: rec.get(k) for k in ("published", "updated", "assigner", "title", "ssvc", "cvss", "ref")},
+                    **{k: rec[k] for k in vs.TEXT_FIELDS if rec.get(k)}}
             for k in ("list", "vendor_exploited"):
                 if old and old.get(k):
                     fact[k] = old[k]
@@ -570,6 +571,11 @@ def kept_advisories(where: Path | None = None) -> list[dict]:
     return rows
 
 
+def goal(a: dict) -> str:
+    """The update of an advisory in words. "No fix named" would be false when a record names one in its text."""
+    return a["update"] or ("no fix in the version ranges, the record's own text on it is quoted in the advisory" if any(c.get("solutions") for c in a["cves"]) else "no fix named")
+
+
 def advise(estate: Estate, state: State, now: datetime, entries, write: bool = True) -> list[dict]:
     """The computed advisories of now, one for each component and update. `update` writes them for the site and the fire.
     A text that waits for a source keeps its note as long as the advisory has the same id."""
@@ -623,7 +629,7 @@ def advisories_command(run_id: str, entries: list[dict], now: datetime, say=prin
     vt._write(OUT / "work" / run_id / "advisories.json", {"computed_at": max(a["computed_at"] for a in rows), "advisories": rows})
     for a in rows:
         ids = [c["id"] for c in a["cves"]]
-        say(line(f"{a['id']}  {a['state']}  {a['priority']}  {a['component']} {a['version'] or ''} -> {a['update'] or 'no fix named'}: {some(ids, 6)}"
+        say(line(f"{a['id']}  {a['state']}  {a['priority']}  {a['component']} {a['version'] or ''} -> {goal(a)}: {some(ids, 6)}"
                  + (f"  entry {a['entry']}" if a["entry"] else "")
                  + (f"  held by {', '.join(sorted(set(a['held_by'].values())))}" if a["held_by"] and not a["entry"] else "") + (f"  references {', '.join(a['references'])}" if a["references"] and not a["entry"] else "") + (f"  waits since {a['wait']['run']}: {a['wait']['tried']}" if a["wait"] else ""), 400))
     return 0
@@ -830,7 +836,7 @@ def show(estate: Estate, state: State, now: datetime, entries, all_: bool = Fals
     out.append(f"\nCOMPUTED ADVISORIES ({len(advice)}, {sum(len(a['cves']) for a in advice)} CVEs)")
     for a in advice:
         hot = sum(1 for c in a["cves"] if c["exploited"])
-        out.append(line(f"  {a['component']} {a['version'] or ''} -> {a['update'] or 'no fix named'}{', only where the package is installed' if a['if_installed'] else ''}: "
+        out.append(line(f"  {a['component']} {a['version'] or ''} -> {goal(a)}{', only where the package is installed' if a['if_installed'] else ''}: "
                         f"{some([c['id'] for c in a['cves']], 6)}. {f'{hot} exploited. ' if hot else ''}Rule: {a['rule']}. Entries that hold one: {', '.join(sorted({c['entry'] for c in a['cves'] if c['entry']})) or 'none'}", 400))
     out.append(f"\nFOR AN AGENT TO ANALYSE ({len(analyse)})")
     out += [line(f"  {r['cve']}  {r['component']}: {ve.WORDS[r['answer']]}, {ve.REASONS[r['reason']][1]}. Rule: {r['rule']}. Entry: {', '.join(r['entries']) or 'none'}", 320) for r in analyse]
@@ -854,6 +860,8 @@ def show(estate: Estate, state: State, now: datetime, entries, all_: bool = Fals
     for t in todo:
         several = sum(len(c["versions"]) > 1 for c in estate.components if c["name"] == t["component"])
         extra = [f"the vendor asks for more than the update: {', '.join(t['more_than_update'])}"] if t["more_than_update"] else []
+        told = sum("solutions" in state.facts[c, next(x["key"] for x in estate.components if x["name"] == t["component"])] for c in t["cves"]) if t["target"] == "no fix named" else 0
+        extra += [f"{told} with a text on the fix in the record, `explain` quotes it"] if told else []
         extra += [f"{t[k]} {k}" for k in ("urgent", "exploited") if t[k]] + ([f"due {t['deadline']}"] if t["deadline"] else [])
         out.append(line(f"  {t['component']}{' ' + t['version'] if several else ''} -> {t['target']}{', only where the package is installed' if t['if_installed'] else ''}: "
                         f"{'concerns' if t['target'] == 'no fix named' or t['if_installed'] else 'holds the fix for'} {len(t['cves'])} CVEs ({some(t['cves'], 3)}). {', '.join(extra)}", 400))
@@ -875,14 +883,34 @@ def show(estate: Estate, state: State, now: datetime, entries, all_: bool = Fals
     return "\n".join(out)
 
 
+def why_no_row(estate: Estate, state: State, cve: str, product: str) -> list[str]:
+    """What is known about a CVE without a row. Nothing of its record is stored, so most reasons cannot be told."""
+    own, out, rest = [c for c in estate.components if not product or ve.fold(product) in (ve.fold(c["name"]), c["key"])], [], []
+    if not own:
+        return [f"{product} is no monitored component of the profile"]
+    for key, cs in {c["key"]: [x for x in own if x["key"] == c["key"]] for c in own}.items():
+        name, rule, day = ", ".join(c["name"] for c in cs), estate.rules[key], computed_from(estate, state, key)
+        kind, release = vv.reader_of(rule)
+        if not day:
+            out.append(f"{name}: not computed yet, or its names changed. Run the update")
+        elif kind == "redhat-oval":
+            every = [c for c in estate.components if c["key"] == key]  # as `vv.attach` reads them
+            out.append(f"{name}: " + vv.no_row(cve, rule["name"], vv.kept_oval(release, CACHE / "vendor"), min((c.get("patched_through") or "" for c in every), default=""),
+                                               sorted({p for c in every for p in c.get("packages") or []})))
+        elif day != ALL:
+            out.append(f"{name}: computed from {day}. An older CVE record has no row, and whether this is one is not stored")
+        else:
+            rest.append(name + (" (updates itself, only exploited flaws get a row)" if estate.managed(key) else ""))
+    return out + ([f"{some(rest, 4)}: cannot tell why. The layer stores nothing of a CVE without a row. Its record says which products it names"] if rest else [])
+
+
 def explain(estate: Estate, state: State, now: datetime, entries, cve: str, product: str = "") -> str:
     rows = [r for r in compute(estate, state, now, entries) if r["cve"] == cve
             and (not product or ve.fold(product) in (ve.fold(r["component"]), r["product"]))]
     record = f"https://www.cve.org/CVERecord?id={cve}"
     if not rows:
-        return (f"{cve}: no row{f' for {product}' if product else ''}. That is no all-clear. Either its record names none of the configured products, "
-                f"or it is older than the day the product is computed from (`check` names it), or the product updates itself and nobody exploits the flaw.\n"
-                f"Record: {record}")
+        return "\n".join([f"{cve}: no row{f' for {product}' if product else ''}. That is no all-clear.",
+                          *(line(f"  {w}", 600) for w in why_no_row(estate, state, cve, product)), f"Record: {record}"])
     epss, out = _epss(), [HEAD]
     for r in rows:
         f, s = state.facts[cve, r["product"]], r["severity"]
@@ -903,6 +931,9 @@ def explain(estate: Estate, state: State, now: datetime, entries, cve: str, prod
             later = _own_changes(row, comp, estate.rules[r["product"]])
             if later:
                 out.append(line(f"  In our branch it goes on: {'; '.join(later)}", 600))
+        for k in vs.TEXT_FIELDS:
+            if f.get(k):
+                out.append(line(f"  {'The vendor' if f['match'] == 'vendor-list' else 'The record'}, in its own words under \"{k}\": \"{f[k]}\"", vs.TEXT_MAX + 100))
         if f.get("list"):
             out.append(line(f"  The vendor's list says: {len(f['list']['affected'])} versions affected, fixed in {', '.join(f['list']['fixed'][-8:]) or 'none'}", 400))
         if f.get("beside"):

@@ -21,6 +21,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
@@ -248,6 +249,39 @@ def test_kev_tag_writes_one_internal_record():
         assert len(s.entry()["updates"]) == n
     finally:
         s.close()
+
+
+def test_cvss_version_passes_through_every_write():
+    # v4.163: an optional key beside the score. The tool edits rows as text, so
+    # it must neither lose the key nor take it for a reader's news.
+    s = Store(KEV.replace('    cvss: "9.8"\n', '    cvss: "9.8"\n    cvss_version: "3.1"\n', 1))
+    try:
+        er.kev_tag(s.dir, s.id, RUN, ["CVE-2026-1"])
+        row = s.entry()["cves"][0]
+        assert (row["cvss"], row["cvss_version"]) == ("9.8", "3.1") and "cisa-kev" in row["status"], row
+        assert '    cvss: "9.8"\n    cvss_version: "3.1"\n' in s.text()
+    finally:
+        s.close()
+    s = Store(KEV)  # a batch writes the key on an entry that had none, and declares `cves`
+    try:
+        er.apply_batch(s.dir, RUN, f'''=== entry {s.id}
+type: improvement
+internal: true
+--- replace
+    cvss: "9.8"
+--- with
+    cvss: "9.8"
+    cvss_version: "3.1"
+--- summary
+The score names its CVSS version.
+''', check_published=False)
+        e = s.entry()
+        assert e["cves"][0]["cvss_version"] == "3.1" and e["updates"][-1]["fields"] == ["cves"], e["updates"][-1]
+    finally:
+        s.close()
+    before = {"priority": "high", "cves": [{"id": "CVE-2026-1", "cvss": "9.8", "status": ["exploited"]}]}
+    after = {"priority": "high", "cves": [{"id": "CVE-2026-1", "cvss": "9.8", "cvss_version": "3.1", "status": ["exploited"]}]}
+    assert er.change_moves(before, after) == ([], []), "no change line for a version"
 
 
 KEV_SOURCED = KEV.replace("tags: [vulnerability]\n", """tags: [vulnerability]
@@ -949,7 +983,7 @@ def test_add_requires_and_refuses_a_change_line():
 
         _raises(add, "moves fix and carries no change line")
         _raises(lambda: add(change={"kind": "check", "line": "Look again."}), "`check` is not in this record's diff")
-        _raises(lambda: add("correction", change={"kind": "fix", "line": "Fixed."}), "only on a reader-facing `update`")
+        _raises(lambda: add("correction", change={"kind": "fix", "line": "Fixed."}), "stands only on a reader-facing `update`")
         _raises(lambda: add(internal=True, change={"kind": "fix", "line": "Fixed."}), "only on a reader-facing")
         _raises(lambda: add(change={"kind": "fix", "line": "w " * 26}), "26 words (bound 25)")
         _raises(lambda: add(change={"kind": "fix", "line": "See [V](https://x.example)."}), "plain text")
@@ -971,6 +1005,159 @@ def test_add_requires_and_refuses_a_change_line():
         _raises(lambda: er.amend(s.dir, s.id, RUN, "New.", None, None, check_published=False), "not in this record's diff")
         er.amend(s.dir, s.id, RUN, None, None, None, check_published=False, change={"kind": "none"})
         assert "change" not in s.entry()["updates"][-1]
+    finally:
+        s.close()
+
+
+def _aged(text: str, days: float = 5) -> str:
+    """The entry first published this many days ago (v4.163: age decides whether a correction returns it)."""
+    at = datetime.now(timezone.utc) - timedelta(days=days)
+    assert 'discovered_at: "2026-05-10T04:00:00Z"' in text
+    return text.replace('discovered_at: "2026-05-10T04:00:00Z"', f'discovered_at: "{at:%Y-%m-%dT%H:%M:%SZ}"')
+
+
+def test_a_correction_of_a_task_or_priority_returns_a_critical_or_high_entry():
+    # v4.163: whoever acted on the wrong task or priority must see the correction
+    line = {"kind": "action", "line": "The port to block was wrong: block 8443, not 443."}
+    task = ("Block the port.", "Block the management port.")
+    quiet = VULN.replace("priority: high", "priority: notable")
+    # (entry at HEAD, swaps, the kinds that return it)
+    cases = [(VULN, [task], ["action"]), (VULN, [("priority: high", "priority: notable")], ["priority"]),
+             (VULN, [("priority: high", "priority: critical"), task], ["priority", "action"]),
+             (quiet, [("priority: notable", "priority: high")], ["priority"]),
+             (quiet, [("priority: notable", "priority: routine")], []), (quiet, [task], []),
+             (VULN, [("before 2.0", "before 2.1")], []), (VULN, [("status: [no-patch]", "status: [exploited]")], [])]
+    for old, swaps, want in cases:
+        new = old
+        for a, b in swaps:
+            new = new.replace(a, b)
+        assert er.correction_moves(er._entry_of(old), er._entry_of(new)) == want, (swaps, want)
+        old, new = _aged(old), _aged(new)
+        s = _git_store(old)
+        try:
+            s.path.write_text(new, encoding="utf-8")
+
+            def add(change=None, rtype="correction"):
+                return er.add(s.dir, s.id, rtype, RUN, ["body"], None, SEC, False, change=change)
+            if not want:
+                _raises(lambda: add(line), "stands only on a reader-facing `update`")
+                add()
+                continue
+            _raises(add, "the correction changes " + " and ".join({"priority": "the priority", "action": "a task"}[k] for k in want))
+            _raises(lambda: add({"kind": "check", "line": "Look again."}), "`check` is not in this record's diff")
+            _raises(lambda: add({"kind": want[0], "line": "w " * 26}), "26 words (bound 25)")
+            assert s.text() == new, "a refused record leaves the file as it was"
+            stamp = s.entry()["updated_at"]
+            add({"kind": want[0], "line": "It was wrong. Do this instead."})
+            assert s.entry()["updates"][-1]["change"]["kind"] == want[0] and s.entry()["updated_at"] == stamp, "no new date"
+            _raises(lambda: er.amend(s.dir, s.id, RUN, None, None, None, check_published=False, change={"kind": "none"}),
+                    "carries no change line")
+        finally:
+            s.close()
+
+
+def test_a_correction_line_stays_off_every_other_record():
+    s = _git_store(_aged(VULN))
+    try:
+        s.path.write_text(s.text().replace("Block the port.", "Block the management port."), encoding="utf-8")
+        line = {"kind": "action", "line": "Block the management port."}
+        _raises(lambda: er.add(s.dir, s.id, "improvement", RUN, ["actions"], None, SEC, False, change=line), "stands only on")
+        _raises(lambda: er.add(s.dir, s.id, "correction", RUN, ["actions"], "S.", None, True, change=line), "stands only on")
+        er.add(s.dir, s.id, "correction", RUN, ["actions"], None, SEC, False, change=line)
+        assert er.record_problems(s.dir, s.id, RUN) == []
+        assert "stands only on" in er.record_problems(s.dir, s.id, RUN, corrections=False)[0], "a run before v4.163"
+        # the record is part of a commit: its own fields say whether it may carry a line
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-qam", "fire"], cwd=s.dir, check=True)
+        rec = s.entry()["updates"][-1]
+        assert er.record_problems(s.dir, s.id, RUN, rec=rec) == []
+        assert "stands only on" in er.record_problems(s.dir, s.id, RUN, rec={**rec, "fields": ["cves"]})[0]
+        assert er.record_problems(s.dir, s.id, RUN, rec={**rec, "change": None}) == [], "its diff is gone, so nothing is asked"
+    finally:
+        s.close()
+
+
+def test_a_correction_returns_only_an_entry_of_the_last_thirty_days():
+    # C3a: on two review days in October 59 old entries would have come back at once
+    line = {"kind": "action", "line": "Wrong port: block the management port."}
+    task = ("Block the port.", "Block the management port.")
+    lower = ("priority: high", "priority: notable")
+    at = "2026-12-27T05:00:00Z"
+    # (first published, swap, does it return)
+    cases = [("2026-11-28T05:00:00Z", task, True), ("2026-11-26T05:00:00Z", task, False),
+             ("2026-11-27T05:00:00Z", task, True), ("2026-11-27T04:59:59Z", task, False),
+             ("2026-11-28T05:00:00Z", lower, True), ("2026-08-01T05:00:00Z", lower, False)]
+    assert er.CORRECTION_RETURN_DAYS == 30
+    for first, swap, returns in cases:
+        s = _git_store(VULN.replace("2026-05-10T04:00:00Z", first))
+        try:
+            new = s.text().replace(*swap)
+            s.path.write_text(new, encoding="utf-8")
+            change = dict(line, kind="priority") if swap is lower else line
+
+            def add(c=None):
+                return er.add(s.dir, s.id, "correction", RUN, ["body"], None, SEC, False, at=at, change=c)
+            _raises(add if returns else lambda: add(change), "carries no change line" if returns else "more than 30 days before")
+            assert s.text() == new, "a refused record leaves the file as it was"
+            add(change if returns else None)
+            assert er.record_problems(s.dir, s.id, RUN) == [], (first, swap)
+
+            def amend(c):
+                er.amend(s.dir, s.id, RUN, None, None, None, check_published=False, change=c)
+            _raises(lambda: amend({"kind": "none"} if returns else change),
+                    "carries no change line" if returns else "Leave the change line out")
+            # the gate's view of a record someone typed, and of one that is part of a commit
+            rec = s.entry()["updates"][-1]
+            typed = {**rec, "change": change}
+            assert (er.record_problems(s.dir, s.id, RUN, rec=typed) == []) is returns
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-qam", "fire"], cwd=s.dir, check=True)
+            typed["fields"] = ["actions", "priority"]
+            assert (er.record_problems(s.dir, s.id, RUN, rec=typed) == []) is returns
+        finally:
+            s.close()
+
+
+def test_the_age_limit_leaves_updates_and_raised_priorities_alone():
+    # an old entry: an update still needs its line, a correction that raises the priority is a note as before v4.163
+    s = _git_store(_aged(VULN, 200))
+    try:
+        s.path.write_text(s.text().replace("priority: high", "priority: critical"), encoding="utf-8")
+        _raises(lambda: er.add(s.dir, s.id, "update", RUN, ["priority"], None, SEC, False), "moves priority and carries no change line")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            er.add(s.dir, s.id, "correction", RUN, ["priority"], None, SEC, False)
+        assert "this is an update" in err.getvalue(), err.getvalue()
+    finally:
+        s.close()
+
+
+def test_apply_takes_the_line_of_a_correction():
+    s = _git_store(_aged(VULN))
+    try:
+        batch = f"""=== entry {s.id}
+type: correction
+{{change}}--- replace
+Block the port.
+--- with
+Block the management port.
+--- section
+{SEC}
+"""
+        _raises(lambda: er.apply_batch(s.dir, RUN, batch.replace("{change}", ""), check_published=False), "changes a task of a critical")
+        er.apply_batch(s.dir, RUN, batch.replace("{change}", "change-kind: action\nchange-line: Wrong port: block the management port.\n"),
+                       check_published=False)
+        rec = s.entry()["updates"][-1]
+        assert rec["change"]["kind"] == "action" and rec["fields"] == ["actions", "body"] and not s.entry()["updated_at"], rec
+    finally:
+        s.close()
+    s = _git_store(_aged(VULN, 31))
+    try:
+        lined = batch.replace("{change}", "change-kind: action\nchange-line: Wrong port: block the management port.\n")
+        for check in (True, False):
+            _raises(lambda: er.apply_batch(s.dir, RUN, lined, check_only=check, check_published=False), "more than 30 days before")
+        er.apply_batch(s.dir, RUN, batch.replace("{change}", ""), check_published=False)
+        assert "change" not in s.entry()["updates"][-1]
+        _raises(lambda: er.apply_batch(s.dir, RUN, f"=== entry {s.id}\nchange-kind: action\nchange-line: Block it.\n",
+                                       check_published=False), "more than 30 days before")
     finally:
         s.close()
 

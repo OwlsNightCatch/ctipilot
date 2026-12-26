@@ -257,7 +257,7 @@ charts:
 # Analytics — reader analytics on the published site.
 #
 # provider: "umami" → the Umami snippet below is injected on every page and
-#           the CSP allows exactly its two hosts. See docs/analytics.md.
+#           the CSP allows exactly the hosts it needs. See docs/analytics.md.
 #           "none"  → NO analytics: no snippet, no third-party host in the
 #           CSP. This is the one-line off switch.
 # ─────────────────────────────────────────────────────────────────────────────
@@ -266,10 +266,17 @@ analytics:
   provider: "umami"
   umami:
     website_id: "abe09860-85be-4b06-8383-002f2e598061"
-    # script_host serves script.js (CSP script-src); beacon_host receives
-    # the /api/send pageview POSTs (CSP connect-src). They are DIFFERENT
-    # hosts on Umami Cloud — re-derive beacon_host from the live script
-    # before changing it (see docs/analytics.md, maintainer note).
+    # script_file is the tracker as a file of this site, in
+    # site/assets/vendor/ with its hash in HASHES there: every page loads it
+    # with an integrity hash and no other host can run code. Empty means that
+    # the pages load <script_host>/script.js, without a hash. How to refresh
+    # the file: site/README.md, "The analytics script".
+    script_file: "umami.js"
+    # script_host is where script_file was taken from, and serves the script
+    # when script_file is empty (CSP script-src). beacon_host receives the
+    # /api/send pageview POSTs (CSP connect-src). They are DIFFERENT hosts on
+    # Umami Cloud. Re-derive beacon_host from the live script before changing
+    # it (see docs/analytics.md, maintainer note).
     script_host: "https://cloud.umami.is"
     beacon_host: "https://gateway.umami.is"
 

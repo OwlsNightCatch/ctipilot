@@ -479,10 +479,12 @@ def test_questions_rest_and_catch_up_by_the_shared_clock():
         for run in ("2026-08-10T0355Z-intel", "2026-08-11T1406Z-audit"):
             (t.WORK / run).mkdir(parents=True)
             (t.WORK / run / "probe.json").write_text(json.dumps({"threat_tasks": ["PIR-001"]}))
+            (t.WORK / run / "findings.S1.yaml").write_text('source_ledger:\n  - { id: a, note: "PIR-001: nothing found, searched x" }\n')
         (root / "runs" / "2026-08-10").mkdir(parents=True)
         (root / "runs" / "2026-08-10" / "2026-08-10T0355Z-intel.md").write_text('---\nstarted: "2026-08-10T03:55:00Z"\n---\n')
-        got = t.asked_tasks("2026-12-25T0355Z-intel")  # 137 days later, past the 100 day memory
-        assert got == {"PIR-001": "2026-08-10T03:55:00Z"}, got
+        rows = tr.tasks([pir], t.moment("2026-12-25T03:55:00Z"))
+        got = t.task_memory("2026-12-25T0355Z-intel", rows, [pir])  # 137 days later, past the 100 day memory
+        assert got == ({"PIR-001": "2026-08-10T03:55:00Z"}, {}), got
     finally:
         t.WORK = old
 
@@ -1007,6 +1009,7 @@ def test_a_fire_gets_its_questions_by_domain_and_remembers_them():
         for run, doc in (("2026-12-24T0355Z-intel", {"threat_tasks": ["PIR-001#2"]}), ("2026-12-24T0900Z-replay", {"threat_tasks": ["PIR-001#1"]})):
             (t.WORK / run).mkdir(parents=True)
             (t.WORK / run / "probe.json").write_text(json.dumps(doc))
+            (t.WORK / run / "findings.S3.yaml").write_text("items:\n  - title: x\n    requirements: [PIR-001]\n")
         code, out, _ = _run("tasks", INTEL)
         assert code == 0 and "PIR-001** (high, not asked before): Which VPN gateway" in out and "stolen accounts" not in out, out
         assert "RFI-2026-001: the store names its search terms in 2026-12-24/gateway" in out, out
@@ -1022,6 +1025,47 @@ def test_a_fire_gets_its_questions_by_domain_and_remembers_them():
         assert "→ SCN-edge (T1190, network-edge): `evidence SCN-edge 2026-12-24/gateway`" in out and "→ RFI-2026-001" in out, out
         assert "none matches" in _run("match", "2026-12-23/sso-flaw")[1]
     _with_state(body)
+
+
+def test_a_printed_question_is_asked_only_when_its_fire_left_a_trace():
+    """The planner writes `threat_tasks` before an agent starts. A weekly
+    question that an agent skipped rested for a week as if it was asked."""
+    def body():
+        _put(OPERATOR)
+        folder = t.WORK / "2026-12-24T0355Z-intel"
+        folder.mkdir(parents=True)
+        keys = ["PIR-001#1", "PIR-001#2", "RFI-2026-001", "EVT-2027-vote"]
+        (folder / "probe.json").write_text(json.dumps({"threat_tasks": keys}))
+        since = lambda: {x["key"]: (x["since"] or "")[:10] for x in t.fire_tasks("2026-12-24T0900Z-intel")}  # noqa: E731
+        assert since() == dict.fromkeys(keys, ""), "nobody searched: all come back within the day, none claims it was asked"
+        code, out, _ = _run("tasks", "2026-12-24T0900Z-intel")
+        assert code == 0 and "PIR-001#2: printed 2026-12-24 with no trace of a search" in out and "last asked" not in out, out
+        # one domain's trace speaks for its own question, another record's id for none
+        (folder / "findings.S1.yaml").write_text('  - { id: a, note: "PIR-001: nothing found, searched gateways" }\n')
+        (folder / "findings.S3.yaml").write_text('  - { id: b, note: "PIR-0011 and XPIR-001 are other ids" }\n')
+        assert set(since()) == {"PIR-001#2", "RFI-2026-001", "EVT-2027-vote"}, since()
+        (folder / "findings.S3.yaml").write_text('  - { id: b, note: "PIR-001: not searched, the reader was down" }\n')
+        assert "PIR-001#2" in since()
+        (folder / "findings.S3.yaml").write_text("items:\n  - requirements: [PIR-001]\n")
+        assert set(since()) == {"RFI-2026-001", "EVT-2027-vote"}, since()
+        # what the fire's main agent wrote into the record counts, what another run wrote does not
+        note = 'changes:\n  - at: "2026-12-24T05:00:00Z"\n    by: {}\n    summary: "Evidence: 2026-12-20/council."\n---\n'
+        for by, due in (("2026-12-23T0355Z-intel", True), ("2026-12-24T0355Z-intel", False)):
+            _put({"events/EVT-2027-vote.md": OPERATOR["events/EVT-2027-vote.md"][:-4] + note.format(by)})
+            assert ("EVT-2027-vote" in since()) is due, (by, since())
+        # a later fire that only printed it does not renew what an earlier one asked
+        late = t.WORK / "2026-12-31T0355Z-intel"
+        late.mkdir()
+        (late / "probe.json").write_text(json.dumps({"threat_tasks": ["PIR-001#2"]}))
+        row = next(x for x in t.fire_tasks("2026-12-31T0900Z-intel") if x["key"] == "PIR-001#2")
+        assert (row["since"], row["printed"]) == ("2026-12-24T03:55:00Z", "2026-12-31T03:55:00Z"), row
+    _with_state(body)
+
+
+def test_the_slice_says_what_makes_a_question_asked():
+    rows = tr.tasks([], NOW, None, SURFACE)
+    text = t.task_section("S1", rows)
+    assert "leaves its id in your findings file" in text and "not searched" in text and "each `ORG-` id" in text, text
 
 
 def test_a_broken_record_costs_a_fire_that_record_alone():

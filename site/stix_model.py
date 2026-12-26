@@ -19,7 +19,9 @@ Design contract:
   - Pure STIX 2.1. Pipeline metadata with no core property (Admiralty
     reliability, verification, kind, priority, the entry id) travels in
     a property extension under one extension-definition; no x_ custom
-    properties.
+    properties. Most platforms skip a foreign extension, so what a reader
+    acts on (the tasks, the guidance lines) also stands in the report's
+    description.
   - Knowledge products only. The store carries no IOCs (hard gate), so
     there are no indicators, observables or sightings — reports,
     intrusion sets, malware, tools, campaigns, incidents, groupings,
@@ -233,31 +235,97 @@ def _entity_page_url(site_url: str, key: str) -> str:
     return f"{site_url}entities/{urllib.parse.quote(key, safe='')}/"
 
 
-GUIDANCE_KEYS = ("exposure", "detection", "triage", "takeaway")
+GUIDANCE_LABELS = (
+    ("exposure", "Exposure"),
+    ("detection", "Detection"),
+    ("triage", "Triage"),
+    ("takeaway", "Defender takeaway"),
+)
+GUIDANCE_KEYS = tuple(k for k, _label in GUIDANCE_LABELS)
+
+# When the form of the exported text last changed. A consumer re-reads an
+# object only when `modified` moves, and a change of this module leaves no
+# changelog record. So an object whose text has the new form is never dated
+# earlier than this moment. Raise it when the form changes again: later than
+# the newest changelog record in the store, and not after the publish.
+# 2026-12-26: tasks and guidance in the report description, affected and fix
+# per finding on a vulnerability, tasks in the MISP event, the label
+# NOT_REVERIFIED on a report.
+TEXT_FORMAT_AT = "2026-12-26T16:30:00Z"
+
+
+# The caveat of an entry no audit has re-verified. It stands in the report's
+# `labels`, because most platforms skip the extension that carries it too.
+NOT_REVERIFIED = "not-re-verified"
+
+
+def last_change(entry: dict) -> str:
+    """discovered_at or the `at` of the latest changelog record of any type,
+    whichever is later."""
+    return max([str(entry.get("discovered_at") or "")]
+               + [str(r["at"]) for r in entry.get("updates") or []
+                  if isinstance(r, dict) and r.get("at")])
+
+
+def exported_change(entry: dict) -> str:
+    """`last_change`, or the end of the audit that re-verified a migrated
+    entry (`legacy_reviewed_at`, set by build.py), whichever is later. The
+    audit takes the caveat away and can leave no changelog record, so without
+    its date a platform would keep the label for ever."""
+    return max(last_change(entry), str(entry.get("legacy_reviewed_at") or ""))
+
+
+def task_text(entry: dict) -> str:
+    """The entry's do-now tasks as a numbered list. A critical entry's
+    immediate action leads it as a line of its own, unnumbered, because the
+    tasks below usually repeat its first step. "" when the entry asks for
+    nothing."""
+    ia = entry.get("immediate_action")
+    ia = ia if isinstance(ia, dict) else {}
+    lead = ": ".join(v for v in (str(ia.get(k) or "").strip() for k in ("title", "action")) if v)
+    tasks = [a.strip() for a in entry.get("actions") or [] if isinstance(a, str) and a.strip()]
+    return "\n".join([lead] * bool(lead) + [f"{n}. {t}" for n, t in enumerate(tasks, 1)])
+
+
+def entry_permalink(entry: dict, site_url: str) -> str:
+    return f"{site_url}entries/{entry['date']}/{entry['slug']}/"
 
 
 def entry_report(entry: dict, *, ns: uuid.UUID, ctx: dict) -> dict:
     """One entry → one report SDO. `modified` follows the latest
     changelog record of ANY type (STIX versioning: any change bumps
-    modified — deliberately broader than the store's updated_at float
-    rule, which only `type: update` records move)."""
+    modified, deliberately broader than the store's updated_at float
+    rule, which only `type: update` records move), the audit that
+    re-verified the entry, and TEXT_FORMAT_AT where the description carries
+    tasks or guidance or the labels carry NOT_REVERIFIED."""
     created = stix_ts(entry["discovered_at"])
-    record_ts = [str(r.get("at")) for r in entry.get("updates") or []
-                 if isinstance(r, dict) and r.get("at")]
-    modified = stix_ts(max(record_ts)) if record_ts else created
+    modified = stix_ts(exported_change(entry))
+    guidance = {k: v.strip() for k, v in (
+        (ctx["guidance_of"](entry) or {}) if ctx.get("guidance_of") else {}).items()
+        if k in GUIDANCE_KEYS and isinstance(v, str) and v.strip()}
+    # One plain form for every report: "Label: text", a blank line between
+    # parts, tasks numbered. The labels are the ones the entry uses.
+    tasks = task_text(entry)
+    advice = [f"Tasks:\n{tasks}"] if tasks else []
+    advice += [f"{label}: {guidance[k]}" for k, label in GUIDANCE_LABELS if k in guidance]
+    if advice or entry.get("legacy_unverified"):
+        modified = max(modified, stix_ts(TEXT_FORMAT_AT))
     labels = sorted({str(v) for v in (
         [entry.get("kind"), entry.get("priority")]
         + list(entry.get("tags") or [])
         + list(entry.get("sectors") or [])
         + list(entry.get("regions") or [])
+        + ([NOT_REVERIFIED] if entry.get("legacy_unverified") else [])
     ) if v})
     refs = [{"source_name": ctx["publisher_name"],
-             "url": ctx["site_url"] + f"entries/{entry['date']}/{entry['slug']}/"}]
+             "url": entry_permalink(entry, ctx["site_url"])}]
     for s in entry.get("sources") or []:
         if isinstance(s, dict) and s.get("url"):
             ref = {"source_name": str(s.get("publisher") or "source"),
                    "url": str(s["url"])}
-            if s.get("role"):
+            if content_model.is_cve_record(s["url"]):
+                ref["description"] = content_model.CVE_RECORD_LABEL
+            elif s.get("role"):
                 ref["description"] = f"{s['role']} source"
             refs.append(ref)
 
@@ -290,7 +358,7 @@ def entry_report(entry: dict, *, ns: uuid.UUID, ctx: dict) -> dict:
         "published": created,
         "name": str(entry.get("title") or entry["id"]),
         "description": "\n\n".join(
-            p.strip() for p in (entry.get("headline"), entry.get("summary")) if p
+            [p.strip() for p in (entry.get("headline"), entry.get("summary")) if p] + advice
         ),
         "report_types": ["vulnerability"] if entry.get("kind") == "vulnerability"
         else ["threat-report"],
@@ -315,12 +383,9 @@ def entry_report(entry: dict, *, ns: uuid.UUID, ctx: dict) -> dict:
         payload["reliability"] = str(cls["reliability"])
     if cls.get("credibility") is not None:
         payload["credibility"] = str(cls["credibility"])
-    if ctx.get("guidance_of"):
-        # The entry's labelled guidance lines (Markdown), each only where the
-        # entry carries it: a triage agent reads them field by field.
-        for k, v in (ctx["guidance_of"](entry) or {}).items():
-            if k in GUIDANCE_KEYS and isinstance(v, str) and v.strip():
-                payload[k] = v.strip()
+    # The labelled guidance lines (Markdown) again as fields of their own, each
+    # only where the entry carries it: a triage agent reads them field by field.
+    payload.update(guidance)
     report.update(_ext(ctx["ext_def_id"], payload))
     return _common(report, created_by=ctx["identity_id"])
 
@@ -414,8 +479,7 @@ def entity_relationships(registry: dict, *, ns: uuid.UUID, ctx: dict) -> list[di
         if source_entry:
             sro["external_references"] = [{
                 "source_name": ctx["publisher_name"],
-                "url": ctx["site_url"]
-                + f"entries/{source_entry['date']}/{source_entry['slug']}/",
+                "url": entry_permalink(source_entry, ctx["site_url"]),
             }]
         out.append(_common(sro, created_by=ctx["identity_id"]))
     out.sort(key=lambda o: o["id"])
@@ -424,8 +488,14 @@ def entity_relationships(registry: dict, *, ns: uuid.UUID, ctx: dict) -> list[di
 
 def cve_vulnerability(cid: str, *, ns: uuid.UUID, ctx: dict) -> dict:
     """One CVE → one vulnerability SDO shared by every citing report.
-    Details come from the newest citing entry's cves[] record; lifecycle
-    dates from state/cves_seen.json when present."""
+    Type, vector and auth come from the newest citing entry's cves[] record.
+    Affected and fix stand per entry when several entries state the CVE,
+    because each writes about its own product (a PHP flaw and the printer
+    that ships PHP have different fixes). `created` comes from
+    state/cves_seen.json when present. `modified` is the latest of its
+    last_seen, the last change of a citing entry (last_seen is a day and
+    misses a second change on it) and, for the per-entry form,
+    TEXT_FORMAT_AT."""
     seen = ctx["cves_seen"].get(cid) or {}
     citing = ctx["entries_by_cve"].get(cid) or []
     if seen.get("first_seen"):
@@ -434,7 +504,9 @@ def cve_vulnerability(cid: str, *, ns: uuid.UUID, ctx: dict) -> dict:
         created = stix_ts(min(str(e["discovered_at"]) for e in citing))
     else:
         created = stix_ts(ctx["anchor_ts"])
-    modified = max(created, stix_ts(seen["last_seen"])) if seen.get("last_seen") else created
+    modified = max([created] + [stix_ts(last_change(e)) for e in citing])
+    if seen.get("last_seen"):
+        modified = max(modified, stix_ts(seen["last_seen"]))
 
     statuses: set[str] = set()
     newest_rec: dict = {}
@@ -455,6 +527,10 @@ def cve_vulnerability(cid: str, *, ns: uuid.UUID, ctx: dict) -> dict:
     if scored:
         raw = scored[-1].get("cvss")
         cvss_text = content_model.cvss_note(raw) or content_model.cvss_score(raw)
+        # The row's own version key, unless the scorer's note names it already.
+        version = content_model.cvss_version(scored[-1])
+        if version and not re.search(rf"\b(?:CVSS ?|v){re.escape(version)}\b", cvss_text, re.I):
+            cvss_text += f" (CVSS {version})"
     else:
         cvss_text = next((content_model.cvss_note(r.get("cvss")) for r in reversed(recs)
                           if content_model.cvss_note(r.get("cvss"))), None)
@@ -466,14 +542,30 @@ def cve_vulnerability(cid: str, *, ns: uuid.UUID, ctx: dict) -> dict:
     )
     if detail:
         lines.append(detail)
-    for label, k in (("Affected", "affected"), ("Fixed", "fixed")):
-        if newest_rec.get(k):
-            lines.append(f"{label}: {newest_rec[k]}")
+
+    def patch_lines(e: dict) -> list[str]:
+        return [f"{label}: {rec[k]}" for rec in e.get("cves") or []
+                if isinstance(rec, dict) and rec.get("id") == cid
+                for label, k in (("Affected", "affected"), ("Fixed", "fixed")) if rec.get(k)]
+
+    if len(citing) == 1:
+        lines += patch_lines(citing[0])
+    else:
+        per_entry = []
+        for e in reversed(citing):
+            if found := patch_lines(e):
+                per_entry.append(f"- {e.get('title') or e['id']} ({entry_permalink(e, ctx['site_url'])})")
+                per_entry += [f"  {ln}" for ln in found]
+        if per_entry:
+            lines += ["Affected and fixed per finding, newest first:"] + per_entry
+            modified = max(modified, stix_ts(TEXT_FORMAT_AT))
 
     refs = [{"source_name": "cve", "external_id": cid}]
     if seen.get("primary_source_url"):
         refs.append({"source_name": "advisory", "url": str(seen["primary_source_url"]),
-                     "description": "primary source of first coverage"})
+                     "description": content_model.CVE_RECORD_LABEL
+                     if content_model.is_cve_record(seen["primary_source_url"])
+                     else "primary source of first coverage"})
     obj = {
         "type": "vulnerability",
         "id": ctx["cve_ids"][cid],

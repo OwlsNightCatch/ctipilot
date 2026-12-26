@@ -49,8 +49,7 @@ title: "CVE-YYYY-NNNNN, {Vendor} {Product}: {weakness class, e.g. OS command inj
 headline: "{Vendor} patches {an actively-exploited pre-auth RCE} in {Product}"
 summary: >
   First sentence alone: what happens, and to whom (it is the row on the live
-  brief). Then who is exposed and what to do. Also the feed description and
-  the notification text.
+  brief). Then who is exposed and what to do. Also the feed description.
 discovered_at: "YYYY-MM-DDTHH:MM:SSZ"   # first publication — never changes
 updated_at: null                         # == at of the last non-internal `type: update` record; null otherwise
 event_date: "YYYY-MM-DD"
@@ -73,9 +72,7 @@ affected_products: ["{Vendor} {Product}"]   # official product names; [] when no
 cves:
   - id: CVE-YYYY-NNNNN
     cvss: "9.8"
-    epss: null          # FIRST.org EPSS probability, quoted decimal in [0,1]
-                        # ("0.0047") — never a percentage, never the percentile,
-                        # never a provenance suffix; null when not looked up
+    cvss_version: "3.1" # the version of that score, quoted. null without a score
     type: rce
     vector: zero-click
     auth: pre-auth
@@ -212,9 +209,7 @@ priority: high                             # moved from notable by the 07-05 rec
 cves:
   - id: CVE-YYYY-NNNNN
     cvss: "9.8"
-    epss: null          # FIRST.org EPSS probability, quoted decimal in [0,1]
-                        # ("0.0047") — never a percentage, never the percentile,
-                        # never a provenance suffix; null when not looked up
+    cvss_version: "3.1"
     type: rce
     vector: zero-click
     auth: pre-auth
@@ -241,6 +236,9 @@ updates:
     summary: >
       The first fixed release is 4.2.2, as the vendor advisory's fix table names it, not 4.3.0
       as first published.
+    change:                                # required: a correction that moves a task of a high entry at most 30 days old (step 3a)
+      kind: action
+      line: "The first fixed release is 4.2.2, not 4.3.0. Systems on 4.2.2 need no further update."
     fields: [cves, actions, body]
   - at: "2026-07-12T04:31:02Z"
     run_id: 2026-07-12T0409Z-intel

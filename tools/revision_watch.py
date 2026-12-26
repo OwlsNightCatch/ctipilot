@@ -481,8 +481,9 @@ def standing_negative(fm: dict) -> bool:
 
 def watched_pages(now: datetime, days: int, hot: set | None = None) -> tuple[dict, set]:
     """({url: [entry ids]}, victim urls): every advisory page that revises in
-    place (`watched`) cited by an entry whose latest activity (updated_at,
-    else discovered_at) is within DAYS or that still marks a CVE `no-patch`
+    place (`watched`) cited by an entry whose latest activity
+    (`content_model.entry_activity_ts`, which a returned correction moves too)
+    is within DAYS or that still marks a CVE `no-patch`
     (any age, v4.88), plus every first-party page an active `incident` entry
     cites, plus every page on the vendor's own site an active critical or high
     entry cites. The last group follows the host and no path shape: on
@@ -491,7 +492,7 @@ def watched_pages(now: datetime, days: int, hot: set | None = None) -> tuple[dic
     and the note that only hotfix 15.1.2.2 closes the flaw reached no fire.
     `hot`, when given, collects the pages every fire re-reads: those of a
     critical, high or incident entry that moved in the last HOT_HOURS."""
-    from content_model import entry_product_keys, load_entry  # site/content_model.py
+    from content_model import entry_activity_ts, entry_product_keys, load_entry  # site/content_model.py
     cutoff = now - timedelta(days=days)
     pages: dict = {}
     victim: set = set()
@@ -500,7 +501,7 @@ def watched_pages(now: datetime, days: int, hot: set | None = None) -> tuple[dic
             fm = load_entry(path)
         except Exception:  # noqa: BLE001 — a broken entry is the gate's business
             continue
-        act = _dt(fm.get("updated_at") or fm.get("discovered_at"))
+        act = _dt(entry_activity_ts(fm))
         if act is None or act > now + timedelta(hours=1):
             continue
         active = act >= cutoff

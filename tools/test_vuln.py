@@ -1126,7 +1126,7 @@ def test_a_computed_advisory_says_only_what_the_records_say():
     assert gate["cves"][0]["vendor_url"] == "https://vendor.example.org/1" and gate["cves"][0]["exploited"] == {"by": ["kev"], "since": "2026-12-20"} and gate["cves"][1]["cvss"]["by"] == "cisa"
     assert gate["sentences"] == ["CVE-2099-10001: the CVE record lists version 7.4.5 of Product as affected.", "CVE-2099-10001: the record names 7.4.9 as the fixed version for the branch of 7.4.5.",
                                  "CVE-2099-10001: CISA lists the flaw as exploited, in its KEV catalogue since 2026-12-20.", "CVE-2099-10002: the CVE record lists version 7.4.5 of Product as affected.",
-                                 "CVE-2099-10002: the record names 7.4.8 as the fixed version for the branch of 7.4.5.", "The record does not say whether the vendor asks for more than the update.",
+                                 "CVE-2099-10002: the record names 7.4.8 as the fixed version for the branch of 7.4.5.", f"{ve.FIXED_NOTE}.",
                                  "A published entry exists: 2026-12-11/example."]
     assert linux["if_installed"] and linux["update"] is None and "if the package is installed" in linux["sentences"][0] and linux["sentences"][-1] == "No published entry exists."
     for a in got:
@@ -2320,6 +2320,206 @@ def test_one_cve_is_told_from_the_real_state_files():
         given = next(((c["id"], u) for e in entries for u in e.get("updates") or [] if "cves" in (u.get("fields") or []) for c in e.get("cves") or []
                       if (json.loads((vuln.ROOT / "state" / "cves_seen.json").read_text(encoding="utf-8")) and c.get("first_seen") == str(u["at"])[:10])), None)
         assert given is None or page.WHAT_WORDS["added"] in vh.timeline(given[0], root, entries)
+
+
+# --- an open end, a platform, a branch in the name, the record's own words ----
+
+def said_by(cve: str, version: str, r: dict, row: int = 0) -> tuple:
+    """The answer of one row of a real record under a rule, before anything that depends on the author."""
+    return ve._by_version(RECORDS[cve]["affected"][row], version, r)
+
+
+def test_an_open_range_holds_only_its_own_branch_when_the_record_names_a_higher_one():
+    """F5 writes a row for each branch, and "13.1.0 to *" says that 13.1 gets no fix. CVE-2025-35995 calls 17.5 unaffected in the same row."""
+    big = lambda cve, v, **k: ve.compute(stored(cve, "f5-big-ip"), component("f5-big-ip", v), {**TABLE["f5-big-ip"], **k}, TODAY)  # noqa: E731
+    assert big("CVE-2025-35995", "17.5.1.3")[:2] == ("cannot-tell", "open-elsewhere"), "the record contradicts itself only for a reader who takes * for every later version"
+    assert big("CVE-2023-22281", "17.5.1.3")[:2] == ("cannot-tell", "branch-not-listed") and "13.1.0 to before *" in big("CVE-2023-22281", "17.5.1.3")[2]
+    assert big("CVE-2023-28406", "17.1.1")[:2] == ("cannot-tell", "open-elsewhere")
+    for cve, own in (("CVE-2023-22281", "13.1.5"), ("CVE-2023-28406", "13.1.5"), ("CVE-2023-28406", "17.0.0.2")):
+        assert big(cve, own)[:2] == ("affected", "open-range"), (cve, own, "its own branch stays affected")
+    assert big("CVE-2023-22281", "17.0.0")[:2] == ("affected", "in-range")
+    # two open ranges with a hotfix each: the hotfix of our own branch, not of the older one
+    assert "16.1.5.2" in big("CVE-2025-24312", "16.1.5")[2] and "15.1.10.6" in big("CVE-2025-24312", "15.1.10")[2]
+    two = [{"status": "affected", "version": b, "lessThan": "*", "changes": [{"at": f"{h}-EHF", "status": "unaffected"}]} for b, h in (("15.1.0", "15.1.9.1"), ("16.1.0", "16.1.5.1"))]
+    assert answer(fact(*two), "16.1.5")[3] == answer(fact(*two[::-1]), "16.1.5")[3] == "hotfix 16.1.5.1-EHF"
+    # Whatever the rule may be allowed to clear, a range that is set aside never opens the way to an all-clear.
+    trusted = {"tested": "2026-12-25", "assigners": ["f5"], "default_affected": "ok"}
+    for cve in ("CVE-2025-35995", "CVE-2023-22281", "CVE-2023-28406", "CVE-2025-24312", "CVE-2026-41225"):
+        for branch in ("13.1", "14.1", "15.1", "16.1", "17.0", "17.1", "17.5", "18.0", "21.0", "21.1"):
+            for last in ("0", "1.99", "9.9"):
+                assert big(cve, f"{branch}.{last}", **trusted)[0] not in ve.CLEARED, (cve, branch, last)
+
+
+def test_an_open_range_of_other_vendors_keeps_its_meaning():
+    two, three = rule(branch="2"), rule(branch="1")
+    # WatchGuard: 11.0 without an end, 12.0 to 12.12.1, 2025.1 to 2026.2.1
+    assert said_by("CVE-2026-13050", "11.8.4", two)[:2] == ("affected", "open-range") and said_by("CVE-2026-13050", "12.5.3", two)[0] == "affected"
+    assert said_by("CVE-2026-13050", "12.13.0", two)[0] == "cannot-tell", "it lies after the fix, only the open 11.8 made it affected"
+    # Vaadin: "15.0.0 to *" and the single version 19.0.0. A single version ends nothing: 17 is affected and 20 stays so
+    for v in ("17.0.0", "20.0.0"):
+        assert said_by("CVE-2021-31406", v, three)[:2] == ("affected", "open-range"), v
+    # ISPConfig: 3.2.0 and 3.3.0, both through *. The last open range reaches on
+    assert said_by("CVE-2026-61518", "3.3.4", two)[0] == said_by("CVE-2026-61518", "3.4.0", two)[0] == said_by("CVE-2026-61518", "3.2.9", two)[0] == "affected"
+    # Red Hat's ModemManager: one open range alone means every later version
+    assert said_by("CVE-2026-95622", "1.26.0", two)[:2] == said_by("CVE-2026-95622", "2.0", two)[:2] == ("affected", "open-range")
+    assert said_by("CVE-2026-89208", "2.5", two)[0] == "cannot-tell", "Siemens writes V2.3, which the scheme cannot read"
+    # Fortinet ends a branch with 7.4.*, which is no open range
+    assert ve.compute(stored("CVE-2026-142391", "fortinet-fortios"), component("fortinet-fortios", "7.4.12"), TABLE["fortinet-fortios"], TODAY)[:2] == ("affected", "no-fix-in-branch")
+    good = {"status": "unaffected", "version": "3.0", "lessThan": "*"}
+    assert answer(fact(("1.0", "*"), good), "2.5")[:2] == ("affected", "open-range"), "the next branch it names is unaffected: the range reaches to there"
+    assert answer(fact(("1.0", "*"), good), "3.0.4")[:2] == ("cannot-tell", "open-elsewhere") and answer(fact(("0", "*"), good), "3.0.4")[0] == "affected"
+    assert answer(fact(("1", "*"), ("1.4.0", "1.4.5")), "1.6.0")[0] == "affected", "\"1 to *\" names no branch of two numbers"
+    assert answer(fact(("1.0", "*"), ("2.0", "2.4")), "2.5", three)[:2] == ("cannot-tell", "ranges-overlap"), "at the fix of our branch the open range still keeps it a question"
+
+
+def test_the_open_range_rule_changes_no_other_products_answer():
+    """Every product of the table but BIG-IP, over every stored record and the versions next to its bounds."""
+    asked, seen = 0, set()
+    for cve in RECORDS:
+        for key, r in TABLE.items():
+            f = stored(cve, key)
+            if key == "f5-big-ip" or not f or f["match"] != "name" or r["scheme"] in ("rpm", "list", "words"):
+                continue
+            seen.add(r["vendor"])
+            bounds = {str(e.get(k)) for row in f["affected"] for e in row.get("versions") or [] for k in ("version", "lessThan", "lessThanOrEqual") if e.get(k)}
+            for v in sorted({n for b in bounds if ve.parse(r["scheme"], b) for n in vuln._near(b)}):
+                asked, now = asked + 1, ve.compute(f, component(key, v), r, TODAY)
+                keep, ve._only_its_branch = ve._only_its_branch, lambda *_: False
+                try:
+                    assert ve.compute(f, component(key, v), r, TODAY) == now, (cve, key, v, now)
+                finally:
+                    ve._only_its_branch = keep
+    assert asked > 500 and len(seen) >= 8, (asked, seen)
+
+
+def test_a_platform_counts_with_the_vendors_longer_name_and_no_other_edition_does():
+    key = "microsoft-windows-11-24h2"
+    f = stored("CVE-2026-70354", key)  # it names only "… for x64-based Systems" and "… for ARM64-based Systems"
+    assert f and f["match"] == "part" and ve.compute(f, component(key, "10.0.26100.1"), TABLE[key], TODAY)[:2] == ("cannot-tell", "bundled-part")
+    on = lambda key, platform: ve.matches({"affected": [{"vendor": "Microsoft", "product": "Microsoft .NET Framework 4.8", "platforms": [platform]}]}, TABLE[key])  # noqa: E731
+    for platform in ("Windows 11 version 24H2", "Windows 11 Version 24H2 for x64-based Systems", "Windows 11 Version 24H2 for ARM64-based Systems"):
+        assert on(key, platform)[0] == "part", platform
+    for platform in ("Windows 11 Version 25H2 for x64-based Systems", "Windows 11 Version 24H2 Preview", "Windows 11", "Windows 10 Version 22H2 for x64-based Systems", "Windows 11 HLK 24H2", "Windows Server 2025"):
+        assert on(key, platform) is None, platform
+    for key, yes, no in (("microsoft-windows-server-2022", ("Windows Server 2022", "Windows Server 2022 (Server Core installation)"),
+                          ("Windows Server 2022, 23H2 Edition (Server Core installation)", "Windows Server 2022 Datacenter: Azure Edition", "Windows Server 2025", "Windows Server 2019")),
+                         ("microsoft-windows-server-2019", ("Windows Server 2019 (Server Core installation)",), ("Windows Server 2016", "Windows Server 2012 R2", "Windows Server 2019 R2"))):
+        assert all(on(key, p)[0] == "part" for p in yes) and not any(on(key, p) for p in no), key
+
+
+def test_a_record_that_names_only_another_branch_is_a_question():
+    key = "red-hat-build-of-keycloak-26-4"
+    f = stored("CVE-2026-97846", key)  # it names only 26.6.8
+    assert f and f["match"] == "branch" and "26.6.8" in ve.compute(f, component(key, "26.4.16"), TABLE[key], TODAY)[2]
+    assert ve.compute(f, component(key, "26.4.16"), TABLE[key], TODAY)[:2] == ("cannot-tell", "branch-not-listed")
+    names = lambda *n, key=key: (ve.matches({"affected": [{"vendor": "Red Hat", "product": p, "versions": []} for p in n]}, TABLE[key]) or [None])[0]  # noqa: E731
+    assert names("Red Hat build of Keycloak 26.4.17") == names("Red Hat build of Keycloak 26.6", "Red Hat build of Keycloak 26.4") == "name"
+    assert names("Red Hat build of Keycloak 26.2") == names("Red Hat build of Keycloak 24") == "branch"
+    assert names("Red Hat Single Sign-On 7") is None and names("Red Hat Enterprise Linux 8", key=RHEL) is None, "a whole number in our own name is another product"
+
+
+def test_csaf_has_no_word_for_cannot_tell():
+    assert "under_investigation" not in ve.VEX.values(), "it would promise an investigation that nobody runs"
+    ask = lambda v: ve.evaluate(fact(("7.4.0", "7.4.5")), component(version=v), rule(), TODAY)  # noqa: E731
+    assert ask("7.6.1")["answer"] == "cannot-tell" and ask("7.6.1")["vex_status"] is None and ask("7.4.1")["vex_status"] == "known_affected"
+
+
+def test_the_words_of_a_record_are_kept_as_one_plain_line():
+    text = RECORDS["CVE-2026-126253"]["solutions"]
+    assert text.split(" / ")[2] == "Upgrade to FortiOS version 7.4.13 or above", text
+    raw = raw_record("CVE-2099-10001")
+    raw["containers"]["cna"].update(solutions=[{"lang": "de", "value": "Auf 7.4.13 heben"}, {"lang": "en", "value": "Upgrade\u202e to <b>7.4.13</b>\\n\n  if a < b\x1b[2J"}],
+                                    workarounds=[{"lang": "en", "value": " None. "}], configurations=[{"lang": "en", "value": "x " * 2000}])
+    got = vs.trim(raw)
+    assert got["solutions"] == "Upgrade to 7.4.13 / if a < b [2J" and "workarounds" not in got and len(got["configurations"]) == vs.TEXT_MAX and got["configurations"].endswith("…"), got
+    for nothing in ("none", "N/A", "n/a.", "-", "", "null", "Not available", None, 7):
+        assert vs.said([{"lang": "en", "value": nothing}]) == "", nothing
+    assert vs.said("text") == vs.said(None) == vs.said([None]) == "" and vs.said([{"value": "No fix is planned"}]) == "No fix is planned"
+    assert vs.said([{"lang": "de", "value": "Auf 7.4.13 heben"}]) == "Auf 7.4.13 heben", "another language is better than nothing"
+
+
+def test_the_words_of_a_record_reach_the_advisory_and_explain():
+    """CVE-2026-126253: the ranges end with "through 7.4.12", and only `solutions` names 7.4.13."""
+    key = "fortinet-fortios"
+    e = estate({**PRODUCT, "name": "FortiGate", "product": key, "versions": ["7.4.12"]}, table={key: {**{k: [] for k in vuln.TABLE_LISTS}, **TABLE[key]}})
+    note = "Limit access / to the management interface"
+    f = {**stored("CVE-2026-126253", key), "product": key, "kev": "2026-12-20", "workarounds": note, "configurations": "Only with SSL-VPN"}
+    twin = {**f, "cve": "CVE-2099-10002"}
+    bare = {**{k: v for k, v in f.items() if k not in vs.TEXT_FIELDS}, "cve": "CVE-2099-10003"}
+    with tempfile.TemporaryDirectory() as d:
+        state = _state(e, [f, twin, bare])
+        state.dir = Path(d)
+        (a,) = vuln.advise(e, state, NOW, {})
+    by = {c: [s for s in a["sentences"] if s.startswith(c)] for c in ("CVE-2026-126253", "CVE-2099-10002", "CVE-2099-10003")}
+    assert not any("names no fixed version" in s for s in by["CVE-2026-126253"] + by["CVE-2099-10002"]) and any("names no fixed version" in s for s in by["CVE-2099-10003"]), a["sentences"]
+    quotes = [s for s in a["sentences"] if "in its own words" in s]
+    assert len(quotes) == 2 and "7.4.13 or above" in quotes[0] and 'the CVE record says under "solutions", in its own words: "' in quotes[0] and note in quotes[1], quotes
+    assert all(s.startswith("CVE-2026-126253, CVE-2099-10002: ") or s.startswith("CVE-2099-10002, CVE-2026-126253: ") for s in quotes), "one sentence for the same text"
+    assert next(c for c in a["cves"] if c["id"] == "CVE-2026-126253")["solutions"] == f["solutions"] and "solutions" not in next(c for c in a["cves"] if c["id"] == "CVE-2099-10003")
+    why = vuln.explain(e, state, NOW, {}, "CVE-2026-126253")
+    assert 'The record, in its own words under "solutions": "Upgrade to FortiOS version 8.0.2' in why and 'under "configurations": "Only with SSL-VPN"' in why, why
+
+
+def test_an_update_without_a_fix_says_when_the_record_has_a_text_on_it():
+    e = estate({**PRODUCT, "versions": ["7.4.5"]})
+    f = {**fact(("7.4.0", "7.4.*"), kev="2026-12-20"), "product": "example-product", "published": "2026-12-10", "updated": "2026-12-10"}
+    told = {**f, "cve": "CVE-2099-10002", "solutions": "Move to 7.6.1"}
+    text = vuln.show(e, _state(e, [f, told]), NOW, {})
+    assert "Gateway 7.4.5 -> no fix in the version ranges" in text and "1 with a text on the fix in the record" in text and "Move to 7.6.1" not in text, text
+    said = vr._sentences({"cve": f["cve"], "reason": "no-fix-in-branch"}, {"fixed": None, "exploited": None, "entry": None, "solutions": "x"}, "7.4.5", PRODUCT, "Product")
+    assert said[1] == "CVE-2099-10001: the version ranges of the record end without a fix for the branch of 7.4.5. What it says about the fix is quoted below.", said
+    assert "no fix named" in vuln.show(e, _state(e, [f]), NOW, {})
+
+
+def test_a_long_text_is_quoted_by_the_lines_of_our_branch():
+    table = "VERSION MINOR SUGGESTED / " + " / ".join(f"PAN-OS {b} {b}.0 through {b}.9 Upgrade to {b}.10 or later. {'x' * 60}" for b in ("12.2", "12.1", "11.2", "11.1", "10.2", "111.1"))
+    got = vr.quoted(table, "11.1.13-h5", 2)
+    assert got.startswith("… PAN-OS 11.1 ") and got.count("PAN-OS") == 1 and got.endswith("…") and len(got) <= vr.QUOTE_MAX, got
+    assert vr.quoted(table, "9.0.1", 2).startswith("VERSION") and len(vr.quoted(table, "9.0.1", 2)) <= vr.QUOTE_MAX
+    assert vr.quoted('say "yes"', "1.0", 2) == "say 'yes'"
+
+
+def test_the_words_of_an_open_source_record_do_not_count_for_the_product_that_ships_it():
+    """A row that only the vendor's list gives: the CVE record speaks about the part."""
+    with fetching(pan_answer):
+        rows, _ = vv.read_paloalto("PAN-OS", {"CVE-2026-0322"}, {}, "2026-09-26")
+    f = {**fact(match="vendor-list"), "cve": "CVE-2026-109618", "product": PANOS, "solutions": "Upgrade to PHP 8.5.1"}
+    rows["CVE-2026-109618"]["texts"] = {"workarounds": "Restrict the interface"}
+    vv.fold_in(f, "paloalto", rows["CVE-2026-109618"], "2026-12-25")
+    assert "solutions" not in f and f["workarounds"] == "Restrict the interface"
+    assert vr.own_words([("the vendor's advisory", {"id": f["cve"], **f})], "11.1.13", 2) == ['CVE-2026-109618: the vendor\'s advisory says under "workarounds", in its own words: "Restrict the interface"']
+
+
+def test_explain_gives_the_true_reason_for_a_flaw_without_a_row():
+    rows = {k: {**{x: [] for x in vuln.TABLE_LISTS}, **TABLE[k]} for k in (RHEL,)}
+    linux = {**PRODUCT, "name": "Servers", "product": RHEL, "versions": ["9.8"], "patched_through": "2026-12-10"}
+    said = vv.parse_oval(bz2.compress(OVAL))["rows"]
+    of = lambda s: next(c for c, r in sorted(said.items()) if r["state"] == s)  # noqa: E731
+    ask = lambda e, cve, product="": vuln.explain(e, SimpleNamespace(facts={}, answers={}, names={}, cursor={"rules": e.fingerprints(), "from": {k: vuln.ALL for k in e.rules}}), NOW, {}, cve, product)  # noqa: E731
+    e, before = estate(linux, table=rows), vuln.CACHE
+    with tempfile.TemporaryDirectory() as d:
+        vuln.CACHE = Path(d)
+        try:
+            assert "cannot tell why. Red Hat's file" in ask(e, "CVE-2026-97229"), "without a copy of the file nothing is guessed"
+            stamp = datetime.fromisoformat(vv.parse_oval(bz2.compress(OVAL))["stamp"]).replace(tzinfo=timezone.utc)
+            with fetching(lambda url, h: (200, {}, bz2.compress(OVAL))):
+                vv.read_oval("RHEL9/rhel-9", Path(d) / "vendor", stamp)
+            fixed = ask(e, "CVE-2026-97229")
+            assert "RHSA-2026:96120 of 2026-11-09" in fixed and "before the last full update of 2026-12-10" in fixed and "Either its record" not in fixed, fixed
+            assert "calls its packages unaffected" in ask(e, of("not-affected")) and "ties this flaw to it" in ask(e, "CVE-2099-4444")
+            waits = ask(e, of("investigating"))
+            assert '"Under investigation"' in waits and "rated moderate by Red Hat" in waits, waits
+            assert "By Red Hat's file" in ask(e, of("open")) and "a row is due" in ask(e, of("open")), "important and open: the update would have kept it"
+            assert "states no `patched_through`" in ask(estate({**linux, "patched_through": ""}, table=rows), "CVE-2026-97229")
+            for text in (fixed, waits, ask(e, of("not-affected"))):
+                assert "no all-clear" in text and "CVERecord?id=CVE" in text
+        finally:
+            vuln.CACHE = before
+    both = estate(PRODUCT, {**PRODUCT, "name": "Browser", "versions": ["automatic"], "product": "example-linux"})
+    text = ask(both, "CVE-2099-4444")
+    assert "cannot tell why" in text and "Gateway, Browser (updates itself" in text and "is no monitored component" in ask(both, "CVE-2099-4444", "Toaster")
+    late = vuln.explain(both, SimpleNamespace(facts={}, answers={}, names={}, cursor={"rules": both.fingerprints(), "from": {k: "2026-09-26" for k in both.rules}}), NOW, {}, "CVE-2099-4444")
+    assert "computed from 2026-09-26" in late and "not computed yet" in vuln.explain(both, SimpleNamespace(facts={}, answers={}, names={}, cursor={}), NOW, {}, "CVE-2099-4444")
 
 
 def main() -> int:

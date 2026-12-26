@@ -113,4 +113,15 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0051](0051-the-vendor-s-own-list-is-read-where-the-cve-record-is-silent.md) | The vendor's own list is read where the CVE record is silent | accepted | 2026-12-26 |
 | [0052](0052-a-computed-run-between-two-fires-commits-its-state-to-main.md) | A computed run between two fires commits its state to main | accepted | 2026-12-26 |
 | [0053](0053-the-store-cleanup-program-is-retired.md) | The store cleanup program is retired | accepted | 2026-12-26 |
+| [0054](0054-a-guess-about-the-estate-never-decides-the-drop-of-an.md) | A guess about the estate never decides the drop of an exploited flaw | accepted | 2026-12-26 |
+| [0055](0055-the-cve-record-may-be-cited-for-fixed-versions-and.md) | The CVE record may be cited for fixed versions and workarounds only | accepted | 2026-12-26 |
+| [0056](0056-the-computed-layer-keeps-the-record-s-own-words-on-the-fix.md) | The computed layer keeps the record's own words on the fix and quotes them | accepted | 2026-12-26 |
+| [0057](0057-every-notification-leaves-a-record.md) | Every notification leaves a record | accepted | 2026-12-26 |
+| [0058](0058-latency-runs-from-timestamps-and-the-audit-s-error-count-is.md) | Latency runs from timestamps, and the audit's error count is a field | accepted | 2026-12-26 |
+| [0059](0059-the-ruleset-of-main-stops-deletion-and-force-pushes-the-rest.md) | The ruleset of main stops deletion and force pushes, the rest is convention | accepted | 2026-12-26 |
+| [0060](0060-a-correction-that-moves-a-task-or-the-priority-of-a-critical.md) | A correction that moves a task or the priority of a critical or high entry returns to the brief | accepted | 2026-12-26 |
+| [0061](0061-the-site-serves-the-analytics-script-itself-with-a-hash.md) | The site serves the analytics script itself, with a hash | accepted | 2026-12-26 |
+| [0062](0062-the-exports-carry-tasks-and-guidance-in-core-fields-and-a.md) | The exports carry tasks and guidance in core fields, and a new form moves their date | accepted | 2026-12-26 |
+| [0063](0063-fetched-pages-carry-two-marks-that-are-printed-and-never.md) | Fetched pages carry two marks that are printed and never cached | accepted | 2026-12-26 |
+| [0064](0064-incident-press-search-stays-on-one-news-engine.md) | Incident press search stays on one news engine | accepted | 2026-12-26 |
 <!-- adr-index:end -->

@@ -170,7 +170,7 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 | `cadence.py` | The one clock: which window the next fire takes, and what is due after which gap | Most tools, operator | Nothing |
 | `build_prior_coverage.py` | Indexes the entries of the last 14 days, longer after a pause | Intel, audit (Phase 0) | `work/` |
 | `coverage_lookup.py` | Says whether a candidate, a name or a URL is covered, and prints the matching entry | Intel, audit, both agents | `work/` (coverage brief) |
-| `run_summary.py` | One page of state for Phase 0. For the audit also: fires without a confirmed CLEAN, stretches nobody swept, entries over their word bound | Intel, audit | `work/` |
+| `run_summary.py` | One page of state for Phase 0. For the audit also: fires without a confirmed CLEAN, stretches nobody swept, entries over their word bound, the rate of factual errors per audit | Intel, audit | `work/` |
 | `kev_window_diff.py` | Every addition to CISA KEV in the window, with its coverage | Intel, audit | `work/` |
 | `plan_sweep.py` | Gives each source to one research domain, reads every feed once and writes the four slices, see [below](#what-the-sweep-planner-does) | Intel, audit | `work/` |
 | `revision_watch.py` | Finds cited advisories and victim pages that changed, see [below](#what-the-revision-watch-does) | `plan_sweep.py`, `publish_run.py`, audit | `work/` |
@@ -207,16 +207,16 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 | `state_edit.py` | The only writer of the CVE index and the source list | Intel, audit, `publish_run.py` | `state/cves_seen.json`, `sources/sources.json` |
 | `sync_products.py` | Gives every product named in an entry one record in the registry | Intel (Phase 5) | `entities/registry.yaml` |
 | `attack_data.py` | Checks, updates and looks up the ATT&CK pin | Intel (lookup), audit (check, update) | `attack/enterprise-attack.json` |
-| `run_record.py` | Creates the run record and fills counts, clocks and the verification block | Intel, audit, `publish_run.py` | `runs/`, `work/` |
+| `run_record.py` | Creates the run record and fills counts, clocks, the verification block, the notifications and an audit's error count | Intel, audit, `publish_run.py` | `runs/`, `work/` |
 
 **Check and publish**
 
 | Tool | What it does | Called by | Writes |
 |---|---|---|---|
-| `check_run.py` | The gate. Reads only. Exit 0 is required before every commit with entries or a run record. Its checks: [pipeline.md](pipeline.md#the-mechanical-gate) | Intel, audit, `publish_run.py` | `work/` (gate log) |
+| `check_run.py` | The gate. Reads only. Exit 0 is required before every commit with entries or a run record. With `--drops` it checks the reasons of a fire's drops alone, in Phase 2. Its checks: [pipeline.md](pipeline.md#the-mechanical-gate) | Intel, audit, `publish_run.py` | `work/` (gate log) |
 | `claim_ledger.py` | Lists every claim a verifier pass must answer, see [below](#how-verification-is-scoped) | Intel, audit | `work/` |
 | `verify_close.py` | Closes a verifier pass: every claim needs a verdict, every failure a finding | `cti-verification` | `work/` |
-| `publish_run.py` | Closes, commits, pushes and confirms a fire in three calls: `close`, `push`, `live` | Intel, audit | `runs/`, `work/`, git |
+| `publish_run.py` | Closes, commits, pushes and confirms a fire in three calls: `close`, `push`, `live`. `live` also prints the operator's notifications, and a fourth call, `notified`, records what became of them | Intel, audit | `runs/`, `work/`, git |
 | `merge_state.py` | Merges the shared state files record by record | `publish_run.py`, `auto-merge-claude.yml`, `fork_sync.py` | Conflicted files |
 | `session_usage.py` | Measures the tokens and estimated cost of a fire from its transcripts | `publish_run.py` | `work/` |
 | `retro.py` | Writes the retrospective's frame, checks it, lists open suggestions, records decisions | Intel, audit, `publish_run.py` | `retros/` |
@@ -226,7 +226,7 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 | Tool | What it does | Called by | Writes |
 |---|---|---|---|
 | `window_review.py` | Facts and lists about the entries of a window: priorities, ratings, techniques, long analyses | Audit | Nothing, or a file you name |
-| `fire_review.py` | What the verifier loops of a window say about the platform | Audit | Nothing, or a file you name |
+| `fire_review.py` | What the verifier loops of a window say about the platform, and the hours from a CVE record to its entry, read from the public CVE API | Audit | Nothing, or a file you name |
 | `recall_check.py` | Which high-rated advisories of NCSC-NL and CERT-EU the store misses | Audit | Nothing |
 | `legacy_review.py` | The two queues of entries to verify again | Audit | `state/legacy_review.json` |
 | `source_health.py` | Reads every source through its own recipe and says whether it still delivers | Intel (Phase 5), weekly workflow | `state/source_health.json` |
@@ -384,14 +384,14 @@ Internals and tests: [`site/README.md`](../site/README.md).
 |---|---|---|---|
 | 0 Preflight | Run id and window, coverage index, state on one page, KEV additions, CVE leads, computed advisories, sweep plan | `build_prior_coverage`, `coverage_lookup`, `run_summary`, `kev_window_diff`, `vuln stream`, `vuln advisories`, `threat_model sweep`, `plan_sweep` | `work/<run-id>/`, the record's skeleton |
 | 1 Research | Four agents read in parallel, a fifth when documents were dropped, a sixth and seventh when a rule of the profile asks for advisories | `claim`, `fetch_source`, `findings_close`, `wait_agents` | `findings.S1.yaml` to `findings.S4.yaml` |
-| 2 Triage | Check URLs, sources and CVEs. New entry, update or drop. Relevance and priority. Advisories of a rule are not triaged | `findings_digest`, `coverage_lookup`, `vuln stream-drop` | Decisions with reasons |
+| 2 Triage | Check URLs, sources and CVEs. New entry, update or drop. Relevance and priority. Advisories of a rule are not triaged | `findings_digest`, `coverage_lookup`, `vuln stream-drop`, `check_run --drops` | `triage.json`, each drop with its reason |
 | 3 Deep dive | Choose the rare item that earns the long form | | |
 | 4 Compose | One file per new finding, one changelog record per development, matches with the threat model | `entry_record`, `threat_model`, `run_record` | `entries/`, `runs/`, `threat-model/` |
 | 5 State | Entities, products, CVE index, sources, stream, source health | `sync_products`, `state_edit`, `vuln stream-close`, `source_health` | `entities/`, `state/`, `sources/` |
 | 5.5 Gate | Exit 0 or fix | `check_run` | `gate.log` |
 | 5.7 Verify | Cold readers answer for every claim until two passes in a row are clean, at most eight | `claim_ledger`, `verify_close`, `run_record verification` | Verifier reports, fixes |
 | 6 Publish | Retrospective, gate and site build again, commit, merge `main`, push the branch | `publish_run close` and `push`, `retro` | `retros/`, one commit |
-| 7 Confirm | Wait until the record is on `main` and the run is on the site | `publish_run live` | `publish_status` in the record |
+| 7 Confirm | Wait until the record is on `main` and the run is on the site. Notify the operator of a new critical finding | `publish_run live` and `notified` | `publish_status` and `publish_notifications` in the record |
 
 No phase is skipped. The run record is written even when everything else
 fails. Terms, limits and exceptions stand in `prompts/cti-run.md`.

@@ -39,6 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # instance, whose own names and colors are not what the suite tests.
 BRANDING_PATH = Path(os.environ.get("BRANDING_YAML") or ROOT / "config" / "branding.yaml")
 BRANDING_ASSETS_DIR = Path(__file__).resolve().parent / "branding"
+VENDOR_DIR = Path(__file__).resolve().parent / "assets" / "vendor"
 
 
 class BrandingError(Exception):
@@ -144,6 +145,7 @@ DEFAULTS: dict[str, Any] = {
         "provider": "umami",
         "umami": {
             "website_id": "abe09860-85be-4b06-8383-002f2e598061",
+            "script_file": "",
             "script_host": "https://cloud.umami.is",
             "beacon_host": "https://gateway.umami.is",
         },
@@ -257,6 +259,13 @@ def _validate(b: dict[str, Any]) -> None:
                 raise BrandingError(
                     f"config/branding.yaml: analytics.umami.{k} must be an https:// origin"
                 )
+        script = um["script_file"].strip()
+        if script and (not re.fullmatch(r"[\w-][\w.-]*\.js", script) or not (VENDOR_DIR / script).is_file()):
+            raise BrandingError(
+                f"config/branding.yaml: analytics.umami.script_file {script!r} must "
+                "name a .js file in site/assets/vendor/ (or be empty to load the "
+                "script from script_host)"
+            )
     for k in ("name", "wordmark_strong", "url", "lang", "locale"):   # an empty github_repo means none
         if not b["site"][k].strip():
             raise BrandingError(f"config/branding.yaml: site.{k} must not be empty")

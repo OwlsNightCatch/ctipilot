@@ -15,9 +15,9 @@ Design contract:
   - Knowledge only. The store carries no IOCs (hard gate), so every
     attribute is `to_ids: false` and of a non-indicator type:
     `vulnerability` (one per CVE the entry analyses), `link` (the entry's
-    permalink and each cited source) and `text` (the summary and the
-    entry's Exposure, Detection, Triage and takeaway lines, each only
-    where the entry carries it).
+    permalink and each cited source) and `text` (the summary, the tasks
+    as one numbered list, and the entry's Exposure, Detection, Triage and
+    takeaway lines, each only where the entry carries it).
   - Tags use MISP's own taxonomies and galaxies where one fits:
     `type:OSINT`, `admiralty-scale` for the entry's NATO Admiralty rating
     and `misp-galaxy:mitre-attack-pattern="<name> - <id>"` per mapped
@@ -26,7 +26,11 @@ Design contract:
     label).
   - Versioning. The event timestamp follows the entry's latest changelog
     record of any type, as the STIX report's `modified` does, so MISP
-    refreshes an event after a correction too.
+    refreshes an event after a correction too. It also follows the audit
+    that re-verified a migrated entry, because that takes a tag away. An
+    event that carries tasks
+    is never dated before stix_model.TEXT_FORMAT_AT, so a subscriber that
+    pulled it before the feed had tasks reads it again.
   - Fields follow PyMISP's reference feed generator (examples/feed-generator)
     and what MISP's Feed.php reads (checked 2026-12-06). The event carries
     distribution 3, because without one a subscriber whose feed inherits
@@ -47,6 +51,9 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Callable
 
+import content_model
+from stix_model import GUIDANCE_LABELS, TEXT_FORMAT_AT, exported_change, task_text
+
 THREAT_LEVEL = {"critical": 1, "high": 1, "notable": 2, "routine": 3}
 UNDEFINED_THREAT_LEVEL = 4
 ANALYSIS_COMPLETED = 2
@@ -63,13 +70,6 @@ TAG_COLOURS = {
     "ctipilot": "#3a3a3a",
 }
 
-GUIDANCE_LABELS = (
-    ("exposure", "Exposure"),
-    ("detection", "Detection"),
-    ("triage", "Triage"),
-    ("takeaway", "Defender takeaway"),
-)
-
 ENTITY_TAG_TYPES = ("actor", "campaign", "malware", "tool", "incident")
 
 
@@ -82,14 +82,6 @@ def epoch(ts: Any) -> int:
     except ValueError:
         return 0
     return int(dt.replace(tzinfo=timezone.utc).timestamp())
-
-
-def last_change(entry: dict) -> str:
-    """discovered_at or the latest changelog record's `at`, whichever is later."""
-    stamps = [str(entry.get("discovered_at") or "")]
-    stamps += [str(r.get("at")) for r in entry.get("updates") or []
-               if isinstance(r, dict) and r.get("at")]
-    return max(stamps)
 
 
 def tag(name: str) -> dict:
@@ -137,7 +129,8 @@ def entry_event(entry: dict, *, event_uuid: str, org: dict, permalink: str,
                 technique_names: dict[str, str], entity_tags: list[str],
                 guidance: dict[str, Any]) -> dict:
     """One entry as a MISP event document ({"Event": {...}})."""
-    ts = str(epoch(last_change(entry)))
+    tasks = task_text(entry)
+    ts = str(epoch(max(exported_change(entry), TEXT_FORMAT_AT) if tasks else exported_change(entry)))
     ev_uuid = uuid.UUID(event_uuid)
     attributes: list[dict] = []
     by_value: dict[tuple[str, str], dict] = {}
@@ -172,6 +165,7 @@ def entry_event(entry: dict, *, event_uuid: str, org: dict, permalink: str,
     summary = "\n\n".join(p.strip() for p in (entry.get("headline"), entry.get("summary"))
                           if isinstance(p, str) and p.strip())
     add("text", summary, "Summary")
+    add("text", tasks, "Tasks")
     for key, label in GUIDANCE_LABELS:
         v = guidance.get(key)
         if isinstance(v, str):
@@ -182,7 +176,8 @@ def entry_event(entry: dict, *, event_uuid: str, org: dict, permalink: str,
     for s in entry.get("sources") or []:
         if isinstance(s, dict) and s.get("url"):
             who = str(s.get("publisher") or "source")
-            role = f" ({s['role']} source)" if s.get("role") else ""
+            role = (f" ({content_model.CVE_RECORD_LABEL})" if content_model.is_cve_record(s["url"])
+                    else f" ({s['role']} source)" if s.get("role") else "")
             add("link", str(s["url"]), f"{who}{role}")
 
     return {"Event": {

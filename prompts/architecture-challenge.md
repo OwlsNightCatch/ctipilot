@@ -1,6 +1,6 @@
 # Architecture Challenge
 
-> **Prompt version:** v4.162 (tracked in `prompts/CHANGELOG.md` with the master prompts). **Status:** ready, run on demand.
+> **Prompt version:** v4.163 (tracked in `prompts/CHANGELOG.md` with the master prompts). **Status:** ready, run on demand.
 >
 > **How it runs:** a fresh interactive Claude Code session on the most capable model available, started on `main` with "Read `prompts/architecture-challenge.md` and run the architecture challenge." The session is the **commander**, as in `prompts/platform-review.md`. This program judges and proposes. It changes no tool, prompt, rule or entry. What the operator approves is built afterwards by a platform review.
 
@@ -36,11 +36,12 @@ The rules of `prompts/platform-review.md` § 6 bind this program too. On top of 
 1. **Evidence, not taste.** Every finding carries a `path:line`, a command with its output line, or a number from a replay of past fires. A finding that rests on "a good platform would" is cut.
 2. **Measure before you judge.** Where a claim can be tested against the store, test it. The store holds every entry, run record, retrospective, drop line and triage event since the start. Tools: `python3 tools/fire_review.py --since YYYY-MM-DD`, `python3 tools/window_review.py --since YYYY-MM-DD`, `python3 tools/retro.py digest --since YYYY-MM-DD --prompt`, `python3 tools/run_summary.py --unconfirmed-since YYYY-MM-DD`, `python3 tools/vuln.py stream --review --since YYYY-MM-DD`, `python3 tools/vuln.py history <CVE>`, `python3 tools/threat_model.py digest`, `python3 tools/lookup.py "<query>"`.
 3. **The hard invariants and the operator's standing orders may be questioned, never changed.** The list is in `CLAUDE.md` § Self-evolution and § Hard rules. If the evidence speaks against one, write it as a question to the operator with the evidence and the cost of both answers. Three orders are not open at all: nobody scans, probes or enumerates the organization or its suppliers. Nothing about the operator or a real organization goes to an outside service. The platform does not become a copy of a CVE database.
-4. **Every proposal names what it replaces or removes.** A proposal that only adds a step, a field, a rule or a page is incomplete. The fires read the prompts on every run, and readers are overloaded fast.
-5. **Every proposal names its cost and its test.** Tokens or calls for each fire, work to build, what it could break, and the one fire or replay that would show whether it works.
-6. **No rework of past content.** Old entries are evidence. They are not corrected here.
-7. **Outside research reads public pages only.** Search by standard, product class or CVE id. Never send the organization's name, the operator's name or a configured product list to a search or a service.
-8. **Never push while a routine runs.** Check the clock against the fire and audit windows before the push.
+4. **Every proposal passes the three checks of `prompts/platform-review.md` § 6 first:** the reopen condition of the record that covers it, the prompt version of the fires measured, the base rate. In the challenge of 2026-12-26, 7 of 24 findings fell in the cold review, four of them on one of the first two.
+5. **Every proposal names what it replaces or removes.** A proposal that only adds a step, a field, a rule or a page is incomplete. The fires read the prompts on every run, and readers are overloaded fast.
+6. **Every proposal names its cost and its test.** Tokens or calls for each fire, work to build, what it could break, and the one fire or replay that would show whether it works.
+7. **No rework of past content.** Old entries are evidence. They are not corrected here.
+8. **Outside research reads public pages only.** Search by standard, product class or CVE id. Never send the organization's name, the operator's name or a configured product list to a search or a service.
+9. **Never push while a routine runs.** Check the clock against the fire and audit windows before the push.
 
 ## 4. Phase 1: the information step ledger
 

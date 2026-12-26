@@ -162,6 +162,11 @@ def test_entity_mode_prints_the_entries_that_carry_the_key_with_their_paths():
     out = "\n".join(cl.check_name(idx, "Old Alias Crew", with_window=False))
     assert "  ENTRY entries/2026-11-28/acme-gateway-rce.md · 2026-11-29 · Acme Gateway pre-auth RCE" in out, out
     assert "old-widget-flaw" not in out, out
+    # a correction that returned its entry is its newest activity, though `updated_at` stays
+    idx._entries[1].update(entities=["actor:canon-crew"], updates=[
+        {"at": "2026-12-01T04:00:00Z", "type": "correction", "change": {"kind": "priority", "line": "Raised to high"}}])
+    rows = [ln for ln in cl.check_name(idx, "Old Alias Crew", with_window=False) if "  ENTRY " in ln]
+    assert ["old-widget-flaw.md · 2026-12-01" in rows[0], "acme-gateway-rce.md · 2026-11-29" in rows[1]] == [True, True], rows
 
 
 def test_a_product_key_finds_entries_that_carry_it_only_in_affected_products():

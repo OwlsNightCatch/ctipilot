@@ -22,6 +22,13 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
     python3 tools/entry_record.py add <entry-id> update --run-id <run-id> \\
         --fields cves,body --section-file sec.md --change-kind fix --change-line "<at most 25 words>"
 
+    # a correction that changes a task or the priority of a critical or high entry
+    # returns the entry too (v4.163) while the entry is at most 30 days old, so it
+    # needs the same line. Any other correction takes none. `updated_at` stays, only
+    # an update moves it
+    python3 tools/entry_record.py add <entry-id> correction --run-id <run-id> \\
+        --fields immediate_action,body --section-file sec.md --change-kind action --change-line "<what was wrong, what to do instead>"
+
     # replace the summary / fields / change line of THIS fire's own record before it is published
     python3 tools/entry_record.py amend <entry-id> --run-id <run-id> \\
         [--summary-file s.txt] [--fields cves,body | --add-fields tags] \\
@@ -75,7 +82,7 @@ import re
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -232,23 +239,36 @@ def _change_lines(change: dict) -> list[str]:
 
 
 def record_problems(root: Path, entry_id: str, run_id: str, text: str | None = None,
-                    rec: dict | None = None) -> list[str]:
+                    rec: dict | None = None, corrections: bool = True) -> list[str]:
     """`change_problems` of this fire's record on an entry, its diff taken
     against HEAD. Form only where HEAD has no copy to compare with, or already
     holds this fire's record (its diff is part of a commit). `text` and
-    `rec` judge a planned state that is not written yet."""
+    `rec` judge a planned state that is not written yet. `corrections` is False
+    for a record of a run before v4.163, whose corrections never returned."""
     path = entry_path(root, entry_id)
     now = _entry_of(path.read_text(encoding="utf-8") if text is None else text)
     if rec is None:
         rec = next((u for u in reversed(now.get("updates") or []) if str(u.get("run_id")) == run_id), None)
     if rec is None:
         return []
+    returnable = corrections and str(rec.get("type")) == "correction" and not rec.get("internal")
+    late = _past_return(now, rec) if returnable else ""
     show = subprocess.run(["git", "show", f"HEAD:{path.relative_to(root).as_posix()}"], capture_output=True,
                           text=True, cwd=root, timeout=15)
     before = _entry_of(show.stdout) if show.returncode == 0 else None
     if before is None or any(str(u.get("run_id")) == run_id for u in before.get("updates") or []):
-        return change_form(rec["change"]) if rec.get("change") is not None else []
-    out = change_problems(rec, *change_moves(before, now, home_region(root)))
+        if rec.get("change") is None:
+            return []
+        if str(rec.get("type")) == "correction" and not (
+                returnable and set(rec.get("fields") or []) & {"priority", *TASK_FIELDS}):
+            return [_NO_LINE_HERE]
+        return [late] if late else change_form(rec["change"])
+    returning = correction_moves(before, now) if returnable else []
+    if late and returning:
+        if rec.get("change") is not None:
+            return [late]
+        returning = []
+    out = change_problems(rec, *change_moves(before, now, home_region(root)), returning)
     stale = [str(c.get("id")) for c in now.get("cves") or [] if isinstance(c, dict)
              and str(c.get("id")) in first_fixes(before, now)
              and "no-patch" in (c.get("status") or []) and "patch-available" not in (c.get("status") or [])]
@@ -483,7 +503,8 @@ def _cite_kev(lines: list[str], tagged: list[str], listing: dict) -> bool:
 # Updates took 61% of the live feed (201 positions in 30 days) and 45% of them
 # changed nothing a defender does. An update returns its entry to the feed only
 # with a change line. The entry's own diff decides which records must carry one
-# (`required`) and which kinds a record may claim (`allowed`).
+# (`required`) and which kinds a record may claim (`allowed`). A correction
+# returns on one condition of its own (v4.163, docs/adr/0060, `correction_moves`).
 CHANGE_KINDS = cm.CHANGE_KINDS
 _EXPLOITED = {"exploited", "cisa-kev"}
 _PRIORITY_RANK = {"critical": 0, "high": 1, "notable": 2, "routine": 3}
@@ -647,11 +668,53 @@ def change_moves(before: dict, after: dict, home: str = "") -> tuple[list[str], 
     return sorted(need, key=order), sorted(need | may, key=order)
 
 
-def change_problems(rec: dict, required: list[str], allowed: list[str]) -> list[str]:
+TASK_FIELDS = ("actions", "immediate_action")
+_RETURN_PRIORITIES = {"critical", "high"}
+_NO_LINE_HERE = ("a change line stands only on a reader-facing `update` record, or on a `correction` that changes a task "
+                 "or the priority of a critical or high entry: no other record returns an entry to the feed")
+# A review day re-rates old entries by the dozen. Replayed since 2026-10-01, 59 of
+# the 80 corrections that would have returned an entry fell on two such days, so
+# the operator set a limit (2026-12-26). The gate judges with this module too.
+CORRECTION_RETURN_DAYS = 30
+
+
+def _past_return(entry: dict, rec: dict) -> str:
+    """Why a correction may not return its entry for its age, or ''. The age runs
+    from the entry's `discovered_at` to the record's `at`, the limit included."""
+    first, at = (cm.parse_ts(str(x)) for x in (entry.get("discovered_at"), rec.get("at")))
+    if first and at and at - first <= timedelta(days=CORRECTION_RETURN_DAYS):
+        return ""
+    return (f"the entry was first published {entry.get('discovered_at')}, more than {CORRECTION_RETURN_DAYS} days before "
+            f"this correction ({rec.get('at')}): a correction of an entry that old does not return it to the feed. "
+            "Leave the change line out (`amend --change-kind none` removes one)")
+
+
+def correction_moves(before: dict, after: dict) -> list[str]:
+    """Kinds for which a reader-facing correction returns its entry to the feed
+    (v4.163): it changed the priority or a task, and the entry is critical or
+    high before or after. Its age is judged apart (`_past_return`). Whoever acted on the wrong task has to learn of it. The
+    diff is read and not the record's `fields`, which the gate holds to the same
+    diff, so a field named without a change asks for nothing."""
+    if not {str(before.get("priority")), str(after.get("priority"))} & _RETURN_PRIORITIES:
+        return []
+    out = ["priority"] if before.get("priority") != after.get("priority") else []
+    return out + (["action"] if any((before.get(f) or None) != (after.get(f) or None) for f in TASK_FIELDS) else [])
+
+
+def change_problems(rec: dict, required: list[str], allowed: list[str], returning: list[str] | None = None) -> list[str]:
     """What is wrong with one record's `change` block, given what its entry's
-    diff requires and supports. The tool refuses on any, the gate FAILs."""
+    diff requires and supports. `returning` holds the kinds of a correction that
+    returns its entry (`correction_moves`). The tool refuses on any, the gate
+    FAILs."""
     change = rec.get("change")
     facing = str(rec.get("type")) == "update" and not rec.get("internal")
+    if returning and not rec.get("internal"):
+        if change is None:
+            return [f"the correction changes {' and '.join('the priority' if k == 'priority' else 'a task' for k in returning)} "
+                    f"of a critical or high entry and carries no change line: a reader who acted on the wrong one must "
+                    f"see it. Give --change-kind {returning[0]} --change-line \"what was wrong and what to do instead\" "
+                    f"(at most {wb.CHANGE_LINE} words)"]
+        facing, allowed = True, sorted({*allowed, *returning}, key=CHANGE_KINDS.index)
     if change is None:
         if facing and required:
             return [f"the record moves {', '.join(required)} and carries no change line: a reader who already "
@@ -665,8 +728,7 @@ def change_problems(rec: dict, required: list[str], allowed: list[str]) -> list[
                          "changed and not the entry, this is an update")]
         return []
     if not facing:
-        return ["a change line stands only on a reader-facing `update` record: corrections, improvements and "
-                "internal records do not return an entry to the feed"]
+        return [_NO_LINE_HERE]
     out = change_form(change)
     kind = change.get("kind") if isinstance(change, dict) else None
     if kind in CHANGE_KINDS and kind not in allowed:
@@ -1146,7 +1208,9 @@ def parse_batch(text: str) -> list[dict]:
         type: correction            (add: the record type, amend: optional)
         internal: true              (optional)
         fields: cves, body          (optional: the tool writes what the diff says)
-        change-kind: fix            (an update that returns the entry to the feed)
+        change-kind: fix            (an update that returns the entry to the feed, or a
+                                     correction of a task or the priority, critical and high,
+                                     entry at most 30 days old)
         change-line: <what changed and what to do differently, at most 25 words>
         --- replace
         <exact text in the entry, any number of lines>
@@ -1358,8 +1422,11 @@ def _plan_block(root: Path, b: dict, run_id: str, check_published: bool) -> dict
             raise RecordError(f"{eid}: a reader-facing record needs its `--- section` (or `internal: true`)")
     if text != original:
         cm.parse_yaml_subset(cm.split_frontmatter(text)[0])  # a broken frontmatter fails here, before any write
+    at = None
     if mode != "own":
-        rec = recs[-1] if mode == "amend" else {"type": b["type"], "internal": b["internal"]}
+        # the moment judged here is the one written, a correction's return depends on it
+        at = str(recs[-1].get("at")) if mode == "amend" else _next_at(entry, None)
+        rec = recs[-1] if mode == "amend" else {"type": b["type"], "internal": b["internal"], "at": at}
         change = {**(rec.get("change") or {}), **b["change"]}
         if change.get("kind") == "none":
             change = {}
@@ -1367,7 +1434,7 @@ def _plan_block(root: Path, b: dict, run_id: str, check_published: bool) -> dict
         if problems:
             raise RecordError(f"{eid}: " + "; ".join(problems))
     return {"id": eid, "path": path, "original": original, "text": text, "mode": mode,
-            "block": b, "notes": notes, "internal": bool(b["internal"]) or bool(recs and recs[-1].get("internal"))}
+            "block": b, "notes": notes, "at": at, "internal": bool(b["internal"]) or bool(recs and recs[-1].get("internal"))}
 
 
 def _final_fields(root: Path, plan: dict, run_id: str, declared: list[str] | None) -> tuple[list[str], str | None]:
@@ -1420,7 +1487,7 @@ def apply_batch(root: Path, run_id: str, text: str, check_only: bool = False,
             if p["mode"] == "add":
                 provisional = b["fields"] or _fields_between(p["original"], p["text"], run_id) or ["body"]
                 at = add(root, p["id"], b["type"], run_id, provisional, b["summary"], b["section"],
-                         p["internal"], change=b["change"] or None, check_change=False)
+                         p["internal"], at=p["at"], change=b["change"] or None, check_change=False)
                 verb = f"{b['type']}{' (internal)' if p['internal'] else ''} at {at}"
             else:
                 at = amend(root, p["id"], run_id, b["summary"], None, None, check_published=False,

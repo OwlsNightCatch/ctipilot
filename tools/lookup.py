@@ -210,7 +210,8 @@ def search(store: Store, query: str, kind: str = "auto", since: str = "") -> dic
 def record(store: Store, e: dict, matched: str) -> dict:
     """The triage fields of one entry, all of them the entry's own."""
     ins = build.entry_insights(e)
-    cves = [{k: c.get(k) for k in ("id", "cvss", "status", "affected", "fixed")}
+    cves = [{"id": c.get("id"), "cvss": c.get("cvss"), "cvss_version": cm.cvss_version(c),
+             **{k: c.get(k) for k in ("status", "affected", "fixed")}}
             for c in e.get("cves") or [] if isinstance(c, dict)]
     out = {
         "id": e["id"], "url_path": build.entry_url_path(e), "title": plain(e.get("title")),
@@ -238,7 +239,8 @@ def _cve_lines(cves: list, asked: list[str]) -> list[str]:
     asked = [a.upper() for a in asked]
     for c in sorted(cves, key=lambda c: str(c["id"]).upper() not in asked):
         key = (", ".join(c.get("status") or []), str(c.get("affected") or ""), str(c.get("fixed") or ""))
-        groups.setdefault(key, []).append(f"{c['id']}" + (f" ({c['cvss']})" if c.get("cvss") else ""))
+        score = f"CVSS {c['cvss_version']}: {c['cvss']}" if c.get("cvss_version") else c.get("cvss")
+        groups.setdefault(key, []).append(f"{c['id']}" + (f" ({score})" if score else ""))
     out = []
     for (status, affected, fixed), ids in list(groups.items())[:CVE_GROUPS]:
         more = f" +{len(ids) - CVES_PER_GROUP} more" if len(ids) > CVES_PER_GROUP else ""

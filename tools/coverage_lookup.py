@@ -807,9 +807,9 @@ def check_name(idx: Index, name: str, with_window: bool = True,
                 cm.product_key(str(x), aliases) in canon for x in e.get("affected_products") or [])
 
         hits = [e for e in idx.entries if carries(e)]
-        hits.sort(key=lambda e: str(e.get("updated_at") or e.get("discovered_at") or ""), reverse=True)
+        hits.sort(key=lambda e: cm.entry_activity_ts(e) or "", reverse=True)
         for e in hits[:5]:
-            out.append(f"  ENTRY {e.get('path')} · {str(e.get('updated_at') or e.get('discovered_at') or '')[:10]}"
+            out.append(f"  ENTRY {e.get('path')} · {(cm.entry_activity_ts(e) or '')[:10]}"
                        f" · {_clip(e.get('title'), 120)}")
         if len(hits) > 5:
             out.append(f"  … {len(hits) - 5} older entries carry it")

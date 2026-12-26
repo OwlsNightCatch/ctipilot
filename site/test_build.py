@@ -25,8 +25,10 @@ Tests cover:
     - umami/CSP consistency + the branding profile contract
 """
 
+import base64
 import contextlib
 import copy
+import hashlib
 import io
 import json
 import os
@@ -67,6 +69,7 @@ trends:
 sys.path.insert(0, str(SITE))
 import build  # noqa: E402
 import content_model  # noqa: E402
+import cve_history  # noqa: E402
 import cve_stream  # noqa: E402
 import reader_view  # noqa: E402
 from build import (  # noqa: E402
@@ -721,7 +724,7 @@ assert_eq("reported exploitation returns the entry without claiming a kind",
           (_c["kind"], _c["label"], _c["returns"]), (None, "Update", True))
 assert_eq("an older record that only added text is quiet",
           (reader_view.change_of(_rec())["returns"], reader_view.change_of(_rec())["label"]), (False, "Detail"))
-assert_eq("a correction never returns an entry, even one that moved the tasks",
+assert_eq("a correction without a change line never returns an entry, even one that moved the tasks",
           (reader_view.change_of(_rec(typ="correction", fields=["actions"]))["returns"],
            reader_view.change_of(_rec(typ="correction"))["label"]), (False, "Correction"))
 # A derived line: at most 25 words, cut at the end of a clause.
@@ -804,6 +807,51 @@ assert_eq("a correction that moved the tasks is a smaller update", _state(F_CORR
 assert_eq("one that moved the priority too", _state(dict(F_CORR_T, updates=[_rec(typ="correction", fields=["priority"])])), "quiet")
 assert_eq("the payload carries it", [u["returns"] for u in build.feed_payload(F_CORR_T, prefix="../")["updates"]], [True, False])
 assert_eq("and no other correction", build.feed_payload(F_CORR, prefix="../")["updates"], [])
+# Contract C3 (v4.163): a correction with a change line returns its entry. `updated_at` stays, the record is enough.
+_CLINE = {"kind": "action", "line": "The workaround does not stop the attack. Install 9.2 instead."}
+F_BACK = mk_entry("f-back", day="2026-05-01", ts="2026-05-01T04:00:00Z", priority="critical", updated_at=None,
+                  actions=["Install 9.2."], updates=[_rec(rid="new", typ="correction", fields=["actions"], change=_CLINE,
+                                                          summary="The workaround was wrong. It does not stop the attack.")],
+                  body="Main.\n\n## Correction — 2026-07-03T08:00:00Z\n\nThe workaround was wrong.\n")
+_back = reader_view.change_of(F_BACK["updates"][0])
+assert_eq("C3: a correction with a change line returns the entry and says that it is one",
+          (_back["returns"], _back["label"], _back["kind"], _back["line"], _back["derived"]),
+          (True, "Tasks corrected", "action", _CLINE["line"], False))
+assert_eq("C3: every kind has a word of its own for a correction",
+          (set(reader_view.CORRECTED_LABEL), [w for w in reader_view.CORRECTED_LABEL.values() if "corrected" not in w]),
+          (set(content_model.CHANGE_KINDS), []))
+assert_eq("C3: the entry is back at the time of the record", (_state(F_BACK), reader_view.feed_at(F_BACK)),
+          ("changed", "2026-07-03T08:00:00Z"))
+assert_eq("C3: its activity is that time too, so every window of the site holds it",
+          (content_model.entry_activity_ts(F_BACK), build.entry_activity(F_BACK)["is_update"],
+           len(content_model.entries_in_window([F_BACK], _since, _until, activity=True))), ("2026-07-03T08:00:00Z", True, 1))
+for _name, _over in (("internal", {"internal": True}), ("of the wrong type", {"type": "improvement"}), ("without a line", {"change": None})):
+    _e = dict(F_BACK, updates=[dict(F_BACK["updates"][0], **_over)])
+    assert_eq(f"C3: a record {_name} moves nothing", (_state(_e) in (None, "quiet"), content_model.entry_activity_ts(_e)),
+              (True, "2026-05-01T04:00:00Z"))
+assert_eq("C3: the model takes the record and wants no updated_at for it",
+          [p for p in content_model.validate_entry(dict(F_BACK, updates=[dict(F_BACK["updates"][0], run_id=RUN2_ID)]), TAXONOMY) if "updates" in p or "updated_at" in p], [])
+_row = build.render_feed_row(F_BACK, "changed", rec=F_BACK["updates"][0], change=_back)
+assert_in("C3: the feed row says so", '<span class="ck ck--correction">Tasks corrected</span> The workaround does not stop', _row)
+_pl = build.feed_payload(F_BACK, prefix="../")["updates"]
+assert_eq("C3: brief.js gets the same row", [(u["returns"], "Tasks corrected" in u["html"], "row--changed" in u["html"]) for u in _pl],
+          [(True, True, True)])
+_bk = build.build_briefbook([F_BACK], [], ref_ts=_until, prefix="../", site_url="https://x.test/")["entries"]
+assert_eq("C3: briefbook.json holds it at that time, updated_at still null",
+          [(e["activity_at"], e["activity_is_update"], e["updated_at"], e["updates"][0]["change"]) for e in _bk],
+          [("2026-07-03T08:00:00Z", True, None, {**_CLINE, "derived": False, "type": "correction"})])
+_al = build.build_alerts([F_BACK], ref_ts=_until, site_url="https://x.test/")["alerts"][0]
+assert_eq("C3: alerts.json names it as the latest change and as a correction",
+          (_al["last_changed_at"], _al["latest_change"]["type"], _al["latest_change"]["line"]),
+          ("2026-07-03T08:00:00Z", "correction", _CLINE["line"]))
+_ch = build.build_changes([F_BACK], ref_ts=_until, site_url="https://x.test/")["items"][0]
+assert_eq("C3: changes.json too", (_ch["type"], _ch["returns"], _ch["kind"], _ch["line"]), ("correction", True, "action", _CLINE["line"]))
+_rss = build._update_feed_item(F_BACK, F_BACK["updates"][0], site_url="https://x.test/")
+assert_in("C3: the feed item is titled as a correction", "<title>Correction: ", _rss)
+assert_in("C3: and opens with the change line", "<strong>Tasks corrected:</strong> The workaround does not stop", _rss)
+assert_eq("C3: an update leaves the field as it was", build._change_field(_rec(rid="new", change=_CLINE)), {**_CLINE, "derived": False})
+_hist3 = cve_history._entry_events("CVE-2026-1", F_BACK, "2026-05-01", "https://x.test/")[-1]
+assert_eq("C3: the triage history of a CVE says what was corrected", (_hist3["what"], _hist3["why"]), ("corrected", "Tasks corrected"))
 
 # Review R5, S3 and S6: the reasons an older record returns its entry, read from `cves` and the summary.
 for _name, _sum, _want in (
@@ -1141,6 +1189,16 @@ assert_match("S5: a correction newer than the shown change stands next to it in 
 _older = dict(F_CORR_T, updates=[_rec("2026-07-01T08:00:00Z", typ="correction", summary="Old slip."),
                                  _rec(fields=["actions"], summary="A fix is out.")])
 assert_not_in("an older one stays in the history", "Old slip", _head(_older))
+assert_match("C3: the page of a returned entry leads with the correction and links it",
+             r'^>?<p class="row-c"><span class="ck ck--correction">Tasks corrected</span> The workaround.*#update-2026-07-03T08:00:00Z',
+             _head(F_BACK).lstrip('"'))
+_both = dict(F_BACK, updates=[_rec("2026-06-30T08:00:00Z", rid="new", change={"kind": "exploited", "line": "Attacks began."}),
+                              F_BACK["updates"][0], _rec("2026-07-03T09:00:00Z", rid="new", typ="correction", summary="A typing slip.")])
+assert_match("C3: an update before it keeps its line, a smaller correction after it does not take its place",
+             r"Now exploited</span> Attacks began\..*Tasks corrected</span> The workaround", _head(_both))
+assert_not_in("C3: the small one waits in the history", "typing slip", _head(_both))
+assert_in("C3: the history marks the record as one that returned the entry", 'hist--hot" id="update-2026-07-03T08:00:00Z"',
+          build.render_history(F_BACK, prefix=""))
 _ups9 = "## Update — 2026-07-03T08:00:00Z\n\nThe hosts were counted again.\n"
 _h9 = lambda s, sec=_ups9: build.render_history(mk_entry("s9", body="Body.\n\n" + sec, updated_at=UPD_AT, updates=[_rec(summary=s)]), prefix="")  # noqa: E731
 _body9 = lambda h: h.split('class="ebody"', 1)[1]  # noqa: E731
@@ -1555,6 +1613,18 @@ assert_in("feed item carries the takeaway", "<strong>Defender takeaway:</strong>
 assert_not_in("feed item invents no Triage line", "Triage:", _fi)
 _cats = re.findall(r"<category>(.*?)</category>", _fi)
 assert_eq("feed item categories each once", len(_cats), len(set(_cats)))
+# On-call filters a feed to the critical findings by category, never by title.
+_fu = {"at": "2026-07-03T10:00:00Z", "run_id": "r", "type": "update", "summary": "Now exploited."}
+_many_tags = dict(_g_entry, id="2026-07-03/a", priority="critical", tags=[f"tag-{i}" for i in range(30)], updates=[_fu])
+assert_eq("a feed item leads with its priority, and no tag list cuts it off", [re.findall(r"<category>(.*?)</category>", x)[0] for x in (
+    _b._entry_feed_item(_many_tags, site_url="https://x.example/"), _b._update_feed_item(_many_tags, _fu, site_url="https://x.example/"))],
+    ["priority:critical"] * 2)
+_sig = _b.build_signal_feed([_many_tags, dict(_g_entry, id="2026-07-03/b", priority="high", updates=[])],
+                            site_url="https://x.example/", ref_ts=REF_TS)[1]
+_sig_items = _sig.split("<item>")[1:]
+assert_eq("the category separates the critical items of the signal feed", (
+    len(_sig_items), sum("<category>priority:critical</category>" in i for i in _sig_items)), (3, 2))
+assert_in("the title stays the headline", f"<title>{_b._escape(_many_tags['headline'])}</title>", _sig)
 _tk = _b.entry_ticket_md(dict(_g_entry, title="CVE-2026-1 Example appliance RCE", headline="Example appliance exploited",
                               priority="high", classification={"reliability": "A", "credibility": 2},
                               cves=[{"id": "CVE-2026-1", "cvss": "9.8", "status": ["exploited"], "fixed": "2.0"}],
@@ -1904,6 +1974,51 @@ src = annotate_sources(SOURCES_RAW, ALL_ENTRIES)["sources"][0]
 assert_true("source appearances carry dates", "2026-07-03" in src["appearances"])
 assert_true("source entry_refs carry entry ids",
             any(r["id"] == E_CRIT["id"] for r in src["entry_refs"]))
+
+# The CVE record page is never counted as a source, whatever its spelling, and
+# is named for what it is wherever the sources are listed (docs/adr/0055).
+_REC = "https://www.cve.org/CVERecord?id=CVE-2026-1"
+for _u in (_REC, "https://www.cve.org/cverecord?id=CVE-2026-1", "https://www.cve.org/%43VERecord?id=CVE-2026-1",
+           "http://cve.org/CVERecord/?id=CVE-2026-1#x", "HTTPS://WWW.CVE.ORG/CVERecord?id=CVE-2026-1&lang=en",
+           "https://www.cve.org//CVERecord?id=CVE-2026-1", "https://www.cve.org/#/CVERecord?id=CVE-2026-1"):
+    assert_true(f"a CVE record page: {_u}", content_model.is_cve_record(_u))
+for _u in ("https://www.cve.org/Media/News/item/1", "https://notcve.org/CVERecord?id=CVE-2026-1", "", None, "https://[bad/",
+           "https://v.example/CVERecord?id=CVE-2026-1", "https://nvd.nist.gov/vuln/detail/CVE-2026-1"):
+    assert_true(f"no CVE record page: {_u}", not content_model.is_cve_record(_u))
+_adv = {"url": "https://example.com/advisory", "publisher": "Acme", "date": "2026-07-02", "role": "primary"}
+# The vendor is also the numbering authority here, so both rows carry its name.
+_E_REC = mk_entry("rec", body="Text.", verification="", cves=[{"id": "CVE-2026-1", "status": ["patch-available"]}], sources=[
+    _adv, {"url": _REC, "publisher": "Acme", "date": "2026-07-03", "role": "corroborating"}])
+_MARK = "CVE record, fix data"
+_rp = _page(_E_REC)
+assert_in("the Sources row leaves the CVE record out", '<a href="#sources">1</a>', _rp)
+assert_in("and so does the count of the source fold", 'Sources <span class="muted">1</span>', _rp)
+assert_in("the list keeps the link, its number and its mark",
+          f'<li value="2"><a href="{_REC}" target="_blank" rel="noopener noreferrer">Acme</a> '
+          f'<span class="muted">{_MARK}, 2026-07-03</span></li>', _rp)
+assert_eq("one source beside the record is no second source", build._verif_meta(_E_REC), ("p-warn", "single-source"))
+_rl = build.render_source_line(_E_REC)
+assert_in("the card row names the record beside the advisory of the same publisher", f">Acme ({_MARK})</a>", _rl)
+assert_in("and keeps the advisory", ">Acme</a>", _rl)
+_rb = build_briefbook([_E_REC], [], ref_ts=REF_TS, prefix="../")["entries"][0]
+assert_eq("briefbook counts the advisory alone", (_rb["source_count"], _rb["verification_label"]), (1, "single-source"))
+assert_eq("and lists the record with a note", _rb["sources_min"],
+          [{"publisher": "Acme", "url": _adv["url"]}, {"publisher": "Acme", "url": _REC, "note": _MARK}])
+_rt = build.entry_ticket_md(dict(_E_REC, sources=[_E_REC["sources"][1]] + [dict(_adv, url=f"https://p{i}.example/") for i in range(7)]),
+                            "https://x.example/").split("**Sources:**")[1]
+assert_in("the ticket marks the record", f"]({_REC}) ({_MARK})", _rt)
+assert_eq("which takes no source's place", _rt.count("(https://p"), build.TICKET_ITEMS)
+assert_in("nor counts among the rest", f"{7 - build.TICKET_ITEMS} more source", _rt)
+_rs = annotate_sources({"sources": [{"id": "cve", "publisher": "CVE", "url": "https://www.cve.org/"}]}, [_E_REC])["sources"][0]
+assert_eq("a record is no citation of a catalogue source", (_rs["appearances"], _rs["entry_refs"]), ([], []))
+_re = {e["key"]: e for e in build_entities({}, [_E_REC], {"cves": [
+    {"id": "CVE-2026-1", "primary_source_url": "https://www.cve.org/"}]}, SOURCES_RAW, set())[0]}["CVE-2026-1"]
+assert_eq("the CVE page ranks the hosts without it", _re["source_distribution"], {"example.com": 1})
+_rc = _cpage(_re, [_E_REC])
+assert_in("its cited sources are counted without it", '>All cited sources <span class="verif-count">(1)</span>', _rc)
+_rc_li = next(x for x in _rc.split('<li class="cite">') if _REC in x and "cite-link" in x)
+assert_in("and list it with its mark", f'<span class="badge">{_MARK}</span>', _rc_li)
+assert_not_in("never as primary", ">primary<", _rc_li)
 _gh_prefixes = build._source_prefix_index({"sources": [
     {"id": "gh-research", "url": "https://github.com/acme/research/tree/main/reports"}]})
 assert_true("a shared host falls back only on the same owner",
@@ -1924,20 +2039,36 @@ assert_true("another owner's repository on a shared host is no citation of the s
 # ---------------------------------------------------------------------
 # Umami / CSP consistency
 # ---------------------------------------------------------------------
-# The loader served from UMAMI_SCRIPT_HOST POSTs its pageview beacon to
-# UMAMI_BEACON_HOST/api/send. If the CSP connect-src omits the beacon host
+# The tracker POSTs its pageview beacon to UMAMI_BEACON_HOST/api/send. If the CSP connect-src omits the beacon host
 # (or re-lists a retired one), the browser silently blocks every beacon and
 # analytics record nothing while the script appears to load fine. This is
 # exactly the 2026-06-20 regression — it shipped from the first commit
 # because nothing tied the CSP to the loader's real beacon endpoint.
 print("== umami CSP ==")
 if build.ANALYTICS_ENABLED:
-    assert_in(
-        "snippet loads from the script host",
-        f'src="{build.UMAMI_SCRIPT_HOST}/script.js"',
-        build.UMAMI_SNIPPET,
-    )
-    assert_in("CSP permits the script host", build.UMAMI_SCRIPT_HOST, build.CSP_META)
+    _snip = build.umami_snippet(pfx="../../", cachebust="abc")
+    _want_src = (f'src="../../assets/vendor/{build.UMAMI_SCRIPT_FILE}?v=abc"' if build.UMAMI_SCRIPT_FILE
+                 else f'src="{build.UMAMI_SCRIPT_HOST}/script.js"')
+    assert_in("snippet loads the script from the configured place", _want_src, _snip)
+    if build.UMAMI_SCRIPT_FILE:
+        _js = (SITE / "assets" / "vendor" / build.UMAMI_SCRIPT_FILE).read_bytes()
+        assert_eq("a self-hosted script carries the hash of the committed file, and names its collector",
+                  re.findall(r'integrity="([^"]*)" crossorigin="anonymous" data-host-url="([^"]*)"', _snip),
+                  [("sha384-" + base64.b64encode(hashlib.sha384(_js).digest()).decode(), build.UMAMI_BEACON_HOST)])
+        assert_true("the file reads that attribute and posts to its /api/send", b'"host-url"' in _js and b"/api/send" in _js)
+        assert_eq("it sends with fetch alone, to that one address, and loads no other code",
+                  (_js.count(b"fetch("), [w for w in (b"XMLHttpRequest", b"sendBeacon", b"WebSocket", b"eval(", b"Function(",
+                                                      b"createElement", b"importScripts", b"document.cookie") if w in _js]), (2, []))
+        assert_match("no other host can run code", r"script-src 'self';", build.CSP_META)
+        assert_not_in("nor does the CSP name the host the file came from", build.UMAMI_SCRIPT_HOST, build.CSP_META)
+        assert_true("its licence ships with it", "MIT License" in (SITE / "assets" / "vendor" / "umami.LICENSE.txt").read_text(encoding="utf-8"))
+        try:
+            build.vendor_integrity("unpinned.js")
+            assert_true("a file without a pinned hash stops the build", False)
+        except SystemExit as _exc:
+            assert_in("a file without a pinned hash stops the build", "no sha384 line for unpinned.js", str(_exc))
+    else:
+        assert_in("CSP permits the script host", build.UMAMI_SCRIPT_HOST, build.CSP_META)
     assert_in("CSP connect-src permits the beacon host", build.UMAMI_BEACON_HOST, build.CSP_META)
     assert_match(
         "beacon host is inside connect-src (not some other directive)",
@@ -1949,7 +2080,7 @@ if build.ANALYTICS_ENABLED:
 else:
     # analytics.provider "none" — the off switch must strip every
     # third-party origin from both the snippet and the CSP.
-    assert_eq("analytics off: snippet empty", build.UMAMI_SNIPPET, "")
+    assert_eq("analytics off: snippet empty", build.umami_snippet(pfx="", cachebust=""), "")
     assert_not_in("analytics off: no umami host in CSP", "umami", build.CSP_META)
     assert_match(
         "analytics off: connect-src is first-party only",
@@ -2061,6 +2192,9 @@ _shipped = branding_config.load_branding()
 _shipped_cmp = copy.deepcopy(_shipped)
 _shipped_cmp["feeds"]["sector_slices"] = []
 _shipped_cmp["trends"]["cohorts"] = []
+# The tracker file is this deployment's choice. Without the key the pages load
+# the script from script_host, so an older config builds as before.
+_shipped_cmp["analytics"]["umami"]["script_file"] = ""
 assert_eq(
     "shipped config/branding.yaml equals upstream DEFAULTS "
     "(byte-identical default site; deployment-scoped lists excluded)",
@@ -2111,6 +2245,15 @@ with tempfile.TemporaryDirectory() as _td:
     except branding_config.BrandingError:
         print("  ok  unsupported analytics provider fails loud")
 
+    # A self-hosted tracker is a file of site/assets/vendor/, nothing else.
+    for _bad in ("missing.js", "../js/app.js", "HASHES"):
+        _tmp.write_text(f'analytics:\n  umami:\n    script_file: "{_bad}"\n', encoding="utf-8")
+        try:
+            branding_config.load_branding(_tmp)
+            assert_true(f"script_file {_bad} fails loud", False)
+        except branding_config.BrandingError as _exc:
+            assert_in(f"script_file {_bad} fails loud", "script_file", str(_exc))
+
     # Referenced logo file must exist under site/branding/.
     _tmp.write_text('logo:\n  header_mark: "missing.svg"\n', encoding="utf-8")
     try:
@@ -2119,6 +2262,16 @@ with tempfile.TemporaryDirectory() as _td:
         print("  FAIL branding: missing logo file accepted")
     except branding_config.BrandingError:
         print("  ok  missing logo file fails loud")
+
+    # A config without script_file loads the script from script_host, as before the key existed.
+    _tmp.write_text('analytics:\n  umami:\n    script_host: "https://stats.example"\n    beacon_host: "https://in.example"\n', encoding="utf-8")
+    _old = subprocess.run([sys.executable, "-c", "import build; print(build.umami_snippet(pfx='', cachebust='x')); print(build.CSP_META)"],
+                          capture_output=True, text=True, cwd=SITE, env={**os.environ, "BRANDING_YAML": str(_tmp)})
+    _tag, _, _csp = _old.stdout.partition("\n")
+    assert_match("without a local file the tag loads from script_host, with no hash",
+                 r'^<script defer src="https://stats\.example/script\.js" data-website-id="[\w-]+" data-exclude-search="true"></script>$', _tag)
+    assert_true("and the CSP allows both hosts", "script-src 'self' https://stats.example;" in _csp
+                and re.search(r"connect-src [^;]*https://stats\.example https://in\.example;", _csp) is not None)
 
     # Partial override: unset keys inherit defaults; theme overrides emit
     # the two light-theme selector shapes styles.css uses.
@@ -2196,7 +2349,7 @@ with tempfile.TemporaryDirectory() as _td:
 # analytics enabled; branding constants derive from the shipped config.
 assert_eq(
     "build: snippet presence matches ANALYTICS_ENABLED",
-    bool(build.UMAMI_SNIPPET), build.ANALYTICS_ENABLED,
+    bool(build.umami_snippet(pfx="", cachebust="")), build.ANALYTICS_ENABLED,
 )
 assert_eq("build: SITE_NAME from config", build.SITE_NAME, _shipped["site"]["name"])
 # The slice/cohort sets come ONLY from config (no in-code default constant).
@@ -2715,6 +2868,25 @@ assert_true("closure adds SROs whose endpoints landed inside",
 _bundle = stix_model.make_bundle(_ns, "test", list(_objs.values()))
 _order = [(o.get("created") or "", o["id"]) for o in _bundle["objects"]]
 assert_eq("bundle sorted ascending by (created, id)", _order, sorted(_order))
+# recent.json is the file a platform polls: an entry returns to it when a
+# correction returned it to the brief, and when an audit took its caveat away.
+with tempfile.TemporaryDirectory() as _td:
+    _out0, build.OUT = build.OUT, Path(_td)
+    _cleared = mk_entry("s-cleared", day="2026-05-01", ts="2026-05-01T04:00:00Z")
+    _rows = [F_BACK, dict(_cleared, legacy_reviewed_at="2026-06-28T09:00:00Z"), dict(_cleared, id="2026-05-01/s-still", slug="s-still", title="Still", legacy_unverified=True)]
+    try:
+        for _e in _rows:
+            (build.OUT / "entries" / _e["date"] / _e["slug"]).mkdir(parents=True, exist_ok=True)
+        with contextlib.redirect_stdout(io.StringIO()):
+            build.write_stix_outputs(_rows, {}, {"cves": []}, site_url="https://x.test/", ref=datetime(2026, 7, 20, tzinfo=timezone.utc))
+        _rec_b = json.loads((build.OUT / "stix" / "recent.json").read_text(encoding="utf-8"))
+        _all_b = json.loads((build.OUT / "stix" / "bundle.json").read_text(encoding="utf-8"))
+    finally:
+        build.OUT = _out0
+assert_eq("recent.json holds the returned and the re-verified entry, not the untouched old ones",
+          sorted(o["name"] for o in _rec_b["objects"] if o["type"] == "report"), ["Title f-back", "Title s-cleared"])
+assert_eq("the caveat is a label in the full bundle", [stix_model.NOT_REVERIFIED in o["labels"] for o in _all_b["objects"]
+                                                       if o["type"] == "report" and o["external_references"][0]["url"].endswith("/s-still/")], [True])
 _again = stix_model.compile_stix(
     [_e_rich, _e_bare], _STIX_REG, cves_seen_records=[
         {"id": "CVE-2026-1111", "first_seen": "2026-07-03", "last_seen": "2026-07-05",
@@ -2878,7 +3050,7 @@ assert_true("_entry_exploited: cisa-kev status counts",
             build._entry_exploited(mk_entry("kev-only", tags=[], cves=[{"id": "CVE-2026-1", "status": ["cisa-kev"]}])))
 assert_true("_entry_kev", build._entry_kev(E_CRIT) and not build._entry_kev(E_HIGH))
 assert_eq("_cve_min_record", build._cve_min_record(E_CRIT["cves"][0]),
-          {"id": "CVE-2026-34038", "cvss": "9.9", "cvss_note": None,
+          {"id": "CVE-2026-34038", "cvss": "9.9", "cvss_note": None, "cvss_version": None,
            "status": ["exploited", "patch-available", "cisa-kev"],
            "affected": "≤ v4.0.0-beta.420", "fixed": "v4.0.0-beta.469"})
 for _raw, _want in (("9.8", ("9.8", None)),
@@ -2988,8 +3160,89 @@ _old98 = {"discovered_at": "2026-07-01T09:00:00Z", "cves": [{"id": "CVE-2026-340
 assert_eq("cve_facts: a later n/a never hides an earlier score",
           (build.cve_facts("CVE-2026-34038", [_old98, _na])["cvss"],
            build.cve_facts("CVE-2026-34038", [_old98, _na])["cvss_note"]), ("9.8", "9.8 (CVSS 3.1)"))
-assert_eq("cves.json: details from the newest citing entry", (_c["cvss"], _c["fixed"]),
-          ("9.9", "v4.0.0-beta.469"))
+assert_eq("cves.json: the score comes from the newest citing entry", _c["cvss"], "9.9")
+# Fix and Affected are per finding: the newest entry never speaks for another product.
+_PHP = mk_entry("php-flaw", day="2026-06-01", ts="2026-06-01T09:00:00Z", priority="high", headline="PHP flaw exploited",
+                cves=[{"id": "CVE-2026-7", "status": ["patch-available"], "affected": "PHP 8.5 before 8.5.12", "fixed": "8.5.12"}],
+                affected_products=["PHP"])
+_XRX = mk_entry("printer-fix", day="2026-07-02", ts="2026-07-02T09:00:00Z", priority="notable", headline="Printers get the PHP fix",
+                cves=[{"id": "CVE-2026-7", "status": ["patch-available"], "affected": "Example AltaPrint on 122 builds", "fixed": "release 123"}],
+                affected_products=["Example AltaPrint", "Example Unrelated Suite"])
+_SAY = mk_entry("campaign", day="2026-07-03", ts="2026-07-03T09:00:00Z", priority="critical", headline="A campaign uses the flaw",
+                cves=[{"id": "CVE-2026-7", "status": ["exploited"]}], affected_products=["Something Else"])
+_multi = build.cve_facts("CVE-2026-7", [_PHP, _XRX, _SAY])
+assert_eq("cve_facts: one row per finding that states a fix or a version, the highest priority first",
+          [(r["entry_id"], r["products"], r["affected"], r["fixed"]) for r in _multi["by_entry"]],
+          [(_PHP["id"], ["PHP"], "PHP 8.5 before 8.5.12", "8.5.12"),
+           (_XRX["id"], ["Example AltaPrint"], "Example AltaPrint on 122 builds", "release 123")])
+assert_eq("cve_facts: where findings differ, each fix names its product", _multi["fixed"],
+          "PHP: 8.5.12 | Example AltaPrint: release 123")
+assert_eq("cve_facts: one entry reads as before", {k: build.cve_facts("CVE-2026-7", [_PHP])[k] for k in ("affected", "fixed", "by_entry")},
+          {"affected": "PHP 8.5 before 8.5.12", "fixed": "8.5.12", "by_entry": []})
+assert_eq("cve_facts: an entry that states neither changes nothing", build.cve_facts("CVE-2026-7", [_PHP, _SAY])["by_entry"], [])
+_twin = dict(_XRX, cves=[dict(_PHP["cves"][0])])
+assert_eq("cve_facts: two findings that say the same need no list",
+          (build.cve_facts("CVE-2026-7", [_PHP, _twin])["by_entry"], build.cve_facts("CVE-2026-7", [_PHP, _twin])["fixed"]), ([], "8.5.12"))
+_nofix = dict(_XRX, cves=[{"id": "CVE-2026-7", "status": ["no-patch"], "affected": "Example AltaPrint on 122 builds"}])
+assert_eq("cve_facts: the fix of one product never stands unnamed when another has none",
+          build.cve_facts("CVE-2026-7", [_PHP, _nofix])["fixed"], "PHP: 8.5.12")
+_nolabel = dict(_XRX, affected_products=["Vendor Gadget", "Vendor Widget"])
+assert_eq("cve_facts: a product the record does not name is not guessed, the finding's title stands in",
+          (build.cve_facts("CVE-2026-7", [_PHP, _nolabel])["by_entry"][1]["products"], build.cve_facts("CVE-2026-7", [_PHP, _nolabel])["fixed"]),
+          ([], "PHP: 8.5.12 | Printers get the PHP fix: release 123"))
+assert_eq("products a row names: vendor names of two words, and no match on a common last word", build._products_named(
+    {"affected_products": ["Palo Alto Networks PAN-OS", "Citrix NetScaler ADC", "Microsoft Windows Server", "Example Gateway Suite"]},
+    {"affected": "PAN-OS 12.2", "fixed": "NetScaler ADC 14.1 on any server"}), ["Palo Alto Networks PAN-OS", "Citrix NetScaler ADC"])
+_same = dict(_XRX, cves=[dict(_XRX["cves"][0], fixed="8.5.12")])
+assert_eq("CVE page: a fix the findings share stands in the facts, the versions in the list",
+          [v for k, v, _s in build.entity_facts({"key": "CVE-2026-7", "type": "cve"}, [_PHP, _same], prefix="") if k in ("Fix", "Affected")],
+          ["8.5.12", '<a href="#by-finding">Listed per finding</a>'])
+_mp = build.build_cves_payload([_PHP, _XRX, _SAY], ref_ts=REF_TS, registry=_preg)
+assert_eq("cves.json carries the rows", [r["entry_id"] for r in _mp["cves"]["CVE-2026-7"]["by_entry"]], [_PHP["id"], _XRX["id"]])
+assert_in("cves.json documents them", "by_entry[]", _mp["_comment"])
+assert_in("cves.csv labels each fix", "PHP: 8.5.12 | Example AltaPrint: release 123", build.cves_csv(_mp, site_url="https://x.example/"))
+_cve_ent = {"key": "CVE-2026-7", "type": "cve", "title": "CVE-2026-7", "appearances": [{}, {}, {}]}
+_mrows = {label: value for label, value, _s in build.entity_facts(_cve_ent, [_SAY, _XRX, _PHP], prefix="../../")}
+assert_eq("CVE page: Fix and Affected point at the list", [_mrows[k] for k in ("Fix", "Affected")],
+          ['Fix available, <a href="#by-finding">listed per finding</a>', '<a href="#by-finding">Listed per finding</a>'])
+_mh = build.render_cve_by_finding(_multi["by_entry"], prefix="../../")
+assert_eq("CVE page: every finding with its product, fix and link", [w for w in (
+    'id="by-finding"', f'href="../../entries/{_PHP["id"]}/"', f'href="../../entries/{_XRX["id"]}/"', "PHP 8.5 before 8.5.12", "release 123",
+    "Example AltaPrint") if w not in _mh], [])
+_todo = dict(_XRX, actions=["Install release 123."])
+assert_match("CVE page: the facts link the list, and the list stands after the tasks", r'(?s)href="#by-finding".*<h2>Do now</h2>.*id="by-finding".*id="findings"',
+             build.render_entity_page(_cve_ent, matching_entries=[_PHP, _todo], entries_by_id={e["id"]: e for e in (_PHP, _todo)}, registry={},
+                                      site_url="https://x.example/", cachebust="t", prefix="../../", canonical="https://x.example/entities/CVE-2026-7/"))
+assert_eq("CVE page: a CVE with one statement has no list", build.render_cve_by_finding([], prefix="../../"), "")
+assert_in("CVE page: a finding without a fix says so", "None stated",
+          build.render_cve_by_finding(build.cve_facts("CVE-2026-7", [_PHP, _nofix])["by_entry"], prefix="../../"))
+_long = build.render_cve_by_finding([dict(_multi["by_entry"][0], entry_id=f"2026-06-01/e{i}", products=[f"Product {i}"]) for i in range(9)], prefix="../../")
+assert_eq("CVE page: a long list folds, and the fold names what it holds",
+          (_long.split("<details", 1)[0].count('href="../../entries/'), _long.count('href="../../entries/'),
+           "Product 8" in re.search(r'<details class="fold[^>]*><summary>(.*?)</summary>', _long).group(1)), (build.CVE_FINDINGS_OPEN, 9, True))
+assert_eq("CVE page: one finding shows its fix as before", [v for k, v, _s in build.entity_facts(_cve_ent, [_PHP], prefix="../../") if k in ("Fix", "Affected")],
+          ["8.5.12", "PHP 8.5 before 8.5.12"])
+_lrow = lambda es: build.render_cve_list_page([{"id": "CVE-2026-7", "title": "x", "entry_count": len(es), "cve_facts": build.cve_facts("CVE-2026-7", es)}],  # noqa: E731
+                                              site_url="https://x.example/", cachebust="t", prefix="../", canonical="https://x.example/cves/")
+assert_in("/cves/: a fix that differs is counted, not picked", "Differs, 2 findings", _lrow([_PHP, _XRX]))
+assert_in("/cves/: one fix shows as before", '<span title="8.5.12">8.5.12</span>', _lrow([_PHP]))
+# The CVSS version stands beside the score, where the row names it.
+_V4 = mk_entry("scored-v4", headline="Scored", cves=[{"id": "CVE-2026-8", "cvss": 9.3, "cvss_version": 4.0, "status": []}])
+assert_eq("cvss_version: a string, and only beside a score", [content_model.cvss_version(r) for r in (
+    {"cvss": 9.3, "cvss_version": 4.0}, {"cvss": "9.8", "cvss_version": "3.1"}, {"cvss": "9.8"}, {"cvss": "n/a", "cvss_version": "3.1"},
+    {"cvss": "9.8", "cvss_version": "vendor"})], ["4.0", "3.1", None, None, None])
+assert_eq("rail chip names the version", build._cvss_chip("9.3", "x", "4.0"), ['<span class="mono x">CVSS 4.0: 9.3</span>'])
+assert_in("rail card names it", "CVSS 4.0: 9.3", build.render_entry_rail(_V4, prefix="../../../", registry={}, entries_by_id={}))
+assert_in("fact strip names it", "CVSS 4.0: 9.3", {k: v for k, v, _s in build.entry_facts(_V4, prefix="", registry={})}["CVE"])
+assert_in("ticket names it", "CVSS 4.0: 9.3", build.entry_ticket_md(_V4, "https://x.example/"))
+_v4p = build.build_cves_payload([_V4], ref_ts=REF_TS, registry={})
+assert_eq("the data files carry the version beside a bare score",
+          [(r["cvss"], r["cvss_version"]) for r in (build._cve_min_record(_V4["cves"][0]), _v4p["cves"]["CVE-2026-8"])], [("9.3", "4.0")] * 2)
+assert_true("cves.csv has it as its last column", build.cves_csv(_v4p, site_url="https://x.example/").splitlines()[1].endswith(",4.0"))
+_two = build.cve_facts("CVE-2026-8", [_V4, dict(_V4, cves=[{"id": "CVE-2026-8", "cvss": "9.8"}])])
+assert_eq("the version is the one of the score that shows", (_two["cvss"], _two["cvss_version"]), ("9.8", None))
+assert_eq("CVE page: the version is in the label", [(k, v) for k, v, _s in build.entity_facts(
+    {"key": "CVE-2026-8", "type": "cve"}, [_V4], prefix="") if k.startswith("CVSS")], [("CVSS 4.0", "9.3")])
 assert_eq("cves.json: status union across citing records", _c["status_union"],
           ["cisa-kev", "exploited", "patch-available"])
 assert_eq("cves.json: exploited + kev", (_c["exploited"], _c["kev"]), (True, True))
@@ -3901,6 +4154,8 @@ assert_in("the CVEs page links the stream", 'href="../stream/"', build.render_cv
 
 _pages = subprocess.run([sys.executable, str(ROOT / "site" / "test_cve_pages.py")], capture_output=True, text=True)
 assert_eq("site/test_cve_pages.py passes", (_pages.returncode, _pages.stdout[-900:] if _pages.returncode else ""), (0, ""))
+_exports = subprocess.run([sys.executable, str(ROOT / "site" / "test_exports_guidance.py")], capture_output=True, text=True)
+assert_eq("site/test_exports_guidance.py passes", (_exports.returncode, _exports.stdout[-900:] if _exports.returncode else ""), (0, ""))
 with tempfile.TemporaryDirectory() as _td:
     (Path(_td) / "p.yaml").write_text("products:\n\t- key: x\n", encoding="utf-8")
     with contextlib.redirect_stderr(io.StringIO()) as _er:
@@ -4036,6 +4291,7 @@ zebra_block_nobody_knows:
     _res = subprocess.run([sys.executable, str(_r / "site" / "build.py")], capture_output=True, text=True, env=_env)
     assert_eq("the small repository builds", (_res.returncode, _res.stderr[-600:] if _res.returncode else ""), (0, ""))
     _site = _r / "site" / "_site"
+    assert_match("the build prints its size and file count", r"(?m)^site size: \d+\.\d MiB in \d+ files$", _res.stdout)
     _files = {p.relative_to(_site).as_posix(): p.read_text(encoding="utf-8", errors="replace")
               for p in _site.rglob("*") if p.is_file()} if _site.is_dir() else {}
     assert_true("it wrote the page and its JSON",
@@ -4083,7 +4339,7 @@ zebra_block_nobody_knows:
     assert_eq("the landing page lists open leads, below the findings and hidden with them", (
         "Leads, not reviewed" in _files.get("index.html", ""), 'id="leads" data-panel="findings"' in _files.get("index.html", ""),
         _files.get("index.html", "").find('id="leads"') > _files.get("index.html", "").find("data-window-end") > 0), (True, True, True))
-    assert_in("cves.csv gained its columns at the end", ",latest_entry_url,state,came_back,kev_since\n", _files.get("data/cves.csv", ""))
+    assert_in("cves.csv gained its columns at the end", ",latest_entry_url,state,came_back,kev_since,cvss_version\n", _files.get("data/cves.csv", ""))
     _cx, _cj = _files.get("cves/index.html", ""), json.loads(_files.get("data/cves.json", "{}"))
     _kp = {c: _files.get(f"entities/{c}/index.html", "") for c in _KEV_IDS}
     _kp = {c: h for c, h in _kp.items() if "<dt>Exploited</dt>" in h}
@@ -4112,6 +4368,15 @@ zebra_block_nobody_knows:
         print("  skip browser check: " + (_bc.stdout.strip() if _bc else "node is not installed"))
     else:
         assert_eq("site/browser_check.js passes on the small repository", (_bc.returncode, (_bc.stdout + _bc.stderr)[-1500:] if _bc.returncode else ""), (0, ""))
+    # The next build of the repository stops at a changed script file. The output of the first stays.
+    if build.UMAMI_SCRIPT_FILE:
+        _vf = _r / "site" / "assets" / "vendor" / build.UMAMI_SCRIPT_FILE
+        _good = _vf.read_bytes()
+        _vf.write_bytes(_good + b"//")
+        _bad = subprocess.run([sys.executable, str(_r / "site" / "build.py")], capture_output=True, text=True, env=_env)
+        _vf.write_bytes(_good)
+        assert_eq("a script that does not match its pinned hash stops the build",
+                  (_bad.returncode != 0, f"{build.UMAMI_SCRIPT_FILE}: sha384 mismatch" in _bad.stderr), (True, True))
     _src = (_r / "entries" / "2026-05-20" / "tm-old.md").read_text(encoding="utf-8")
     assert_eq("the raw twin is the source file", _files.get("entries/2026-05-20/tm-old/index.md"), _src)
     for _id in ("PIR-001", "RFI-2026-002"):
@@ -4206,6 +4471,14 @@ _lg_dir = Path(_tf.mkdtemp())
 (_lg_dir / "legacy_review.json").write_text(json.dumps({"entries": {
     "2026-06-01/a": {"status": "pending"}, "2026-06-01/b": {"status": "reviewed"},
     "2026-06-01/c": {"status": "folded"}}}), encoding="utf-8")
+(_lg_dir / "reviewed.json").write_text(json.dumps({"entries": {
+    "2026-06-01/a": {"status": "pending"}, "2026-06-01/b": {"status": "reviewed", "run_id": "2026-10-11T1307Z-audit"},
+    "2026-06-01/c": {"status": "reviewed", "run_id": "2026-10-20T0835Z-audit"}, "2026-06-01/d": {"status": "reviewed"},
+    "2026-06-01/e": {"status": "unaudited", "run_id": "2026-10-11T1307Z-audit"}}}), encoding="utf-8")
+assert_eq("a re-verified entry is dated with the end of its audit, or with the run id where the record is gone",
+          _b.load_legacy_reviewed(_lg_dir / "reviewed.json", [{"run_id": "2026-10-11T1307Z-audit", "completed": "2026-10-19T19:19:00Z"}]),
+          {"2026-06-01/b": "2026-10-19T19:19:00Z", "2026-06-01/c": "2026-10-20T08:35:00Z"})
+assert_eq("no state file, no date", _b.load_legacy_reviewed(_lg_dir / "none.json", []), {})
 assert_eq("legacy pending ids", _b.load_legacy_pending(_lg_dir / "legacy_review.json"), {"2026-06-01/a"})
 assert_eq("legacy file absent flags nothing", _b.load_legacy_pending(_lg_dir / "missing.json"), set())
 _LG = {"id": "2026-06-01/a", "kind": "threat", "priority": "notable", "legacy_unverified": True,
@@ -4331,6 +4604,28 @@ assert_eq("misp event uuid is the uuid of the entry's STIX report id",
 # ---------------------------------------------------------------------
 # data/cves.csv (SIEM lookup table)
 # ---------------------------------------------------------------------
+print("== site size ==")
+with tempfile.TemporaryDirectory() as _sd:
+    (Path(_sd) / "a").mkdir()
+    (Path(_sd) / "a" / "x.html").write_bytes(b"x" * 1000)
+    (Path(_sd) / "y.json").write_bytes(b"y" * 24)
+    assert_eq("site_size counts every file", _b.site_size(Path(_sd)), (1024, 2))
+_mib = 1024 * 1024
+assert_eq("no warning at the threshold", _b.size_warnings(_b.SITE_SIZE_WARN_MIB * _mib), [])
+assert_match("a warning above it, with the size and the limit", r"701\.0 MiB.*700 MiB.*1 GB",
+             " ".join(_b.size_warnings((_b.SITE_SIZE_WARN_MIB + 1) * _mib)))
+
+# On a phone the tasks of a finding come before its facts.
+print("== phone order ==")
+_css = (ROOT / "site" / "assets" / "css" / "styles.css").read_text(encoding="utf-8")
+assert_match("a finding with tasks reorders its blocks on a narrow screen",
+             r"(?s)@media \(max-width: 720px\) \{\s*\.entry-layout:has\(\.edo\) \{ display: flex; flex-direction: column; \}", _css)
+_dnh = build.render_entry_page(
+    mk_entry("do-now", actions=["Patch now."], cves=[{"id": "CVE-2026-1", "cvss": "9.8"}]), entries_by_id={}, registry={}, runs_by_id={},
+    day_pages=set(), site_url="https://x.example/", cachebust="t", prefix="../../../", canonical="https://x.example/e/")
+assert_match("the blocks it orders are children of the two boxes it opens",
+             r'(?s)<header class="ehead">.*<dl class="fstrip">.*</header>\s*<div class="entry-main">\s*<section class="edo"', _dnh)
+
 print("== cves.csv ==")
 import csv as _csv  # noqa: E402
 _cp = {"cves": {

@@ -173,6 +173,71 @@ def test_latency_and_dropped_first_over_the_new_high_entries():
         assert "no new critical or high entry" in fr.render_outcomes(fr.outcomes("2027-01-01", root))
 
 
+def test_latency_runs_from_the_cve_record_and_day_only_values_stay_out():
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+
+        def entry(slug, *cves, found="2026-12-26T04:00:00Z"):
+            p = root / "entries" / "2026-12-26" / f"{slug}.md"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(f"---\ntitle: {slug}\nevent_date: 2026-12-25\ndiscovered_at: {found}\n"
+                         "run_id: 2026-12-26T0355Z-intel\npriority: high\n"
+                         + ("cves:\n" + "".join(f"  - id: {c}\n" for c in cves) if cves else "") + "---\nText.\n",
+                         encoding="utf-8")
+        said = {"CVE-2026-1001": "2026-12-25T16:00:00.123Z", "CVE-2026-1002": "2026-12-20T00:00:01Z",
+                "CVE-2026-1003": "2026-12-25", "CVE-2026-1004": "2026-12-25T00:00:00.000Z",
+                "CVE-2026-1005": "", "CVE-2026-1006": "2026-12-27T00:30:00Z", "CVE-2020-1007": "2020-01-01T01:00:00Z",
+                "CVE-2026-1008": "2026-12-26T00:00:01Z"}
+        entry("twelve", "CVE-2026-1002", "CVE-2026-1001")   # the newest record counts
+        entry("four", "CVE-2026-1008")
+        entry("day", "CVE-2026-1003")
+        entry("midnight", "CVE-2026-1004")
+        entry("norecord", "CVE-2026-1005")
+        entry("nocve")
+        entry("early", "CVE-2026-1006")
+        entry("old", "CVE-2020-1007")
+        entry("unread", "CVE-2026-1001", "CVE-2026-9999")
+        asked = []
+
+        def published(ids):
+            asked.extend(ids)
+            return {i: said[i] for i in ids if i in said}
+        got = fr.outcomes("2026-12-26", root, published)
+        c = got["cve"]
+        assert [h for h, _ in c["hours"]] == [12.0, 4.0] and c["median_hours"] == 8.0, c
+        assert (c["day_only"], c["no_cve"], c["no_record"], c["early"], c["over"], c["unread"]) == (2, 1, 1, 1, 1, 1), c
+        assert len(asked) == len(set(asked)) == 9, asked
+        text = fr.render_outcomes(got)
+        assert "median 8.0 h from the CVE record's first published timestamp to discovered_at over 2 of 9" in text, text
+        assert "2 with a day but no time in the record" in text and "1 on the site before the record" in text, text
+        assert "Latency, day precision (the old figure" in text and "median 28.0 h from event_date" in text, text
+        # nothing is asked, and nothing is claimed, without a reader
+        off = fr.render_outcomes(fr.outcomes("2026-12-26", root))
+        assert "Latency from CVE records: not measured" in off, off
+
+
+def test_the_cve_calls_are_bounded_and_a_dead_api_stops_them():
+    calls = []
+
+    def fetch(url, **kw):
+        calls.append(url)
+        if url.endswith("CVE-2026-2"):
+            return 404, b"{}", {}
+        return 200, b'{"cveMetadata": {"datePublished": "2026-12-25T16:00:00Z"}}', {}
+    r = fr.CveDates(fetch=fetch, limit=3)
+    assert r(["CVE-2026-1", "CVE-2026-2", "CVE-2026-3", "CVE-2026-4"]) == \
+        {"CVE-2026-1": "2026-12-25T16:00:00Z", "CVE-2026-2": "", "CVE-2026-3": "2026-12-25T16:00:00Z"}
+    assert len(calls) == 3 and r.calls == 3, calls
+    assert all(u.startswith("https://cveawg.mitre.org/api/cve/CVE-") for u in calls), calls
+    calls.clear()
+
+    def dead(url, **kw):
+        calls.append(url)
+        raise RuntimeError("transport")
+    r = fr.CveDates(fetch=dead)
+    assert r([f"CVE-2026-{n}" for n in range(50)]) == {} and len(calls) == fr.CVE_FAILS, calls
+
+
 def test_no_fire_in_the_window():
     with tempfile.TemporaryDirectory() as d:
         assert fr.fires("2026-12-26", Path(d)) == [] if (Path(d) / "work").mkdir() is None else False
@@ -211,14 +276,18 @@ def test_updates_print_with_their_change_lines():
         p.write_text("---\nrun_id: 2026-12-20T0355Z-intel\npriority: high\nupdates:\n" + rec.format(5, "update")
                      + rec.format(6, "update") + "    change:\n      kind: fix\n      line: \"Install 2.0.\"\n"
                      + rec.format(7, "update") + rec.format(8, "correction")
+                     + rec.format(9, "correction").replace("-29T05", "-29T04")
+                     + "    change:\n      kind: action\n      line: \"Block 8443, not 443.\"\n"
                      + rec.format(9, "update") + "    internal: true\n---\n\nText.\n", encoding="utf-8")
         for n, v in ((5, "4.158"), (6, "4.159"), (7, "4.159"), (8, "4.159"), (9, "4.159")):
             r = root / "runs" / f"2026-12-2{n}" / f"2026-12-2{n}T0355Z-intel.md"
             r.parent.mkdir(parents=True)
             r.write_text(f"---\nprompt_version: \"{v}\"\n---\n")
         text = fr.render_updates(fr.updates("2026-12-25", root))
-        assert "1 returned to the feed, 1 quiet" in text, text
-        assert "- returned [fix] 2026-12-20/e (high): Install 2.0." in text, text
+        assert "2 returned to the feed, 1 of them corrections, 1 quiet" in text, text
+        assert "- returned [correction, action] 2026-12-20/e (high): Block 8443, not 443." in text, text
+        assert "Summary 8" not in text, "a quiet correction never asked to return"
+        assert "- returned [update, fix] 2026-12-20/e (high): Install 2.0." in text, text
         assert "- quiet 2026-12-20/e (high): Summary 7." in text and "Summary 5" not in text, text
         assert "No update" in fr.render_updates(fr.updates("2027-01-01", root))
 

@@ -166,7 +166,10 @@ def _field_claims(e: dict, fields: set[str] | None) -> list[dict]:
         for c in e.get("cves") or []:
             if isinstance(c, dict):
                 add(f"cves[{c.get('id')}]", json.dumps(
-                    {k: c.get(k) for k in ("id", "cvss", "status", "affected", "fixed", "auth", "vector")},
+                    # `cvss_version` only where the row has one: a null key would give every
+                    # older row a new claim id, and a settled claim is known by its id
+                    {k: c.get(k) for k in ("id", "cvss", "cvss_version", "status", "affected", "fixed", "auth", "vector")
+                     if k != "cvss_version" or c.get(k)},
                     ensure_ascii=False))
     # v4.87: the entry's ratings as one claim, so a fix to any of them changes a
     # claim id and a post-fix or fix-check pass re-reads it (a priority or
@@ -1337,7 +1340,8 @@ def cve_passages(cve_id: str, claim_text: str, pages: dict[str, str | None],
     the record's keys (cvss, affected, fixed) sit in every table header, and
     four verifier passes of the 2026-12-06 audit looked every row up by hand."""
     cid = cve_id.lower()
-    toks = {t.lower() for t in _TOKEN_RE.findall(claim_text)
+    # the tokenizer splits `cvss_version`, and "version" stands in every advisory
+    toks = {t.lower() for t in _TOKEN_RE.findall(claim_text.replace('"cvss_version"', ""))
             if t.lower() not in _STOP and t.lower() not in _CVE_KEYS and t.lower() != cid}
     ranked = []
     for u, page in pages.items():

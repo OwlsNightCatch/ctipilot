@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Close, commit, publish and confirm one fire in three commands (v4.44).
+"""Close, commit, publish and confirm one fire in three commands (v4.44), and
+record its notifications in a fourth.
 
     python3 tools/publish_run.py <run-id> close   # Phase 6 step 0: counters, clock, facts, page trace,
                                                  # revision snapshot, measured token use,
@@ -7,7 +8,11 @@
     python3 tools/publish_run.py <run-id> push    # retro check + full gate, stage the fire's paths,
                                                  # commit (message generated from disk), sync, push
     python3 tools/publish_run.py <run-id> live    # Phase 7: poll main and the site, amend
-                                                 # publish_status, commit and push the amendment
+                                                 # publish_status, commit and push the amendment,
+                                                 # print the notification each new critical finding needs
+    python3 tools/publish_run.py <run-id> notified --sent <entry-id>
+                                                 # what became of them (--withheld or --failed with a
+                                                 # reason, `pipeline` for a broken-pipeline message)
 
 Why one tool: the close-out runs on the fire's largest context. On the
 2026-12-02 16:11Z fire every main-agent call after the gate re-read about
@@ -53,6 +58,7 @@ passes with warnings (nothing committed: fix them, or re-run with
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -645,6 +651,154 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
     return 3
 
 
+# --------------------------------------------------------------------------- notifications
+
+def load_run(root: Path, run_id: str) -> dict:
+    """The run record as the content model reads it, the body included."""
+    sys.path.insert(0, str(ROOT / "site"))
+    import content_model as cm  # noqa: PLC0415
+    return cm.load_run_record(root / "runs" / run_date(run_id) / f"{run_id}.md", root)
+
+
+def _base(root: Path, run_id: str) -> str:
+    """The commit the store stood at before the fire, empty when unknown."""
+    try:
+        sha = (root / "work" / run_id / "base.sha").read_text(encoding="utf-8").strip()
+    except OSError:
+        sha = ""
+    if not re.fullmatch(r"[0-9a-f]{7,40}", sha):
+        rel = f"runs/{run_date(run_id)}/{run_id}.md"
+        added = sh(["git", "log", "--diff-filter=A", "--format=%H", "-1", "--", rel], root).stdout.strip()
+        sha = f"{added}^" if added else ""
+    return sha
+
+
+def critical_news(root: Path, run_id: str) -> list[tuple[dict, str]]:
+    """[(entry, "new" | "raised")] of the critical entries this run published or
+    raised to critical. An update on an entry that was critical already is no news
+    for the channel."""
+    sys.path.insert(0, str(ROOT / "site"))
+    import content_model as cm  # noqa: PLC0415
+    out, base = [], None
+    for path in sorted((root / "entries").glob("*/*.md")):
+        text = path.read_text(encoding="utf-8")
+        if run_id not in text or not re.search(r"^priority:\s*[\"']?critical\b", text, re.M):
+            continue
+        entry = cm.load_entry(path, root)
+        if entry.get("priority") != "critical":
+            continue
+        if str(entry.get("run_id") or "") == run_id:
+            out.append((entry, "new"))
+            continue
+        # The record names the priority as moved. An entry another fire raised
+        # in the same hours was only touched here, and that fire announces it.
+        if not any(isinstance(u, dict) and str(u.get("run_id") or "") == run_id and "priority" in (u.get("fields") or [])
+                   for u in entry.get("updates") or []):
+            continue
+        base = _base(root, run_id) if base is None else base
+        old = sh(["git", "show", f"{base}:{path.relative_to(root).as_posix()}"], root) if base else None
+        if old is None or old.returncode != 0 or not re.search(r"^priority:\s*[\"']?critical\b", old.stdout, re.M):
+            out.append((entry, "raised"))
+    return out
+
+
+TITLE_MAX = 120   # characters of the title: a phone shows little of a long message, and the link comes last
+DO_MAX = 140
+
+
+NEWS_WORDS = {"new": "New critical finding", "raised": "Raised to critical"}
+
+
+def notification_text(entry: dict, site: str, why: str = "new") -> str:
+    """One line: what, what to do, where. Only fields the gate has already held
+    to the no-indicator rule go in. The operator reads it as it stands, so it
+    says in words what `critical_news` found and carries no mark of the tool."""
+    def cut(text, limit: int) -> str:
+        s = " ".join(str(text or "").split())
+        s = s if len(s) <= limit else s[:limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:") + "\u2026"
+        return s if s.endswith((".", "!", "?", "\u2026")) else s + "."
+    ia = entry.get("immediate_action") if isinstance(entry.get("immediate_action"), dict) else {}
+    do = ia.get("title") or next(iter(entry.get("actions") or []), "")
+    where = f"{site.rstrip('/')}/entries/{entry['id']}/" if site else f"entries/{entry['id']}.md"
+    return f"{NEWS_WORDS[why]}: {cut(entry.get('title'), TITLE_MAX)} " + (f"Do now: {cut(do, DO_MAX)} " if do else "") + where
+
+
+def announce(root: Path, run_id: str) -> str:
+    """What this run has to notify, as the text `live` prints. Each finding is
+    written into the record as `owed` first, so a fire that stops here still
+    leaves a trace. A defect in here never costs the fire its publish status."""
+    try:
+        rec = load_run(root, run_id)
+        done = {str(n.get("about")) for n in rec.get("publish_notifications") or []
+                if isinstance(n, dict) and n.get("outcome") != "owed"}
+        news = critical_news(root, run_id)
+        due = [(e, why) for e, why in news if e["id"] not in done]
+        if not due:
+            return ("live: nothing left to notify: every critical finding of this run has its outcome on record" if news else
+                    "live: nothing to notify: this run published no new and no newly raised critical finding")
+        p = tool(root, "run_record.py", "notify", run_id, *[x for e, _ in due for x in ("--owed", e["id"])])
+        # The hint stands above the heading: below it, it read as one more text to send.
+        lines = ["live: this run is not on main yet, so a link below does not open until the merge. "
+                 "Not part of a text to send."] if rec.get("publish_status") == "pending" else []
+        lines += [f"live: {len(due)} critical finding(s) to notify (CLAUDE.md, Operator notification policy). "
+                  "Send each finding line as it stands with the PushNotification tool:"]
+        site = _deployment(root)["site_url"]
+        lines += [f"  {notification_text(e, site, why)}" for e, why in due]
+        lines += ["then record what happened in one call (it commits and pushes, give it `timeout: 600000`):",
+                  f"  python3 tools/publish_run.py {run_id} notified " + " ".join(f"--sent {e['id']}" for e, _ in due),
+                  "  A text not sent: `--withheld <id> \"<reason>\"` or `--failed <id> \"<reason>\"` in place of its --sent."]
+        if p.returncode != 0:
+            lines.append(f"  (not written as owed: {_tail(p.stderr or p.stdout, 2)})")
+        return "\n".join(lines)
+    except Exception as exc:  # noqa: BLE001
+        return (f"live: the notification text could not be computed ({type(exc).__name__}: {exc}). Look for a new "
+                f"critical entry of this run yourself, and record the outcome with `publish_run.py {run_id} notified`")
+
+
+def _git_marker(root: Path, name: str) -> Path:
+    """A file in the git directory: never staged, never a dirty tree."""
+    gp = sh(["git", "rev-parse", "--git-path", name], root).stdout.strip()
+    return (root / gp) if gp else root / ".git" / name
+
+
+def cmd_notified(root: Path, run_id: str, a: argparse.Namespace) -> int:
+    """Record what became of the notifications, then commit and push the record
+    alone. Like the publish status, this is an amendment by the fire itself."""
+    end = time.monotonic() + PUSH_MAX
+    branch = _branch(root)
+    if on_main_branch(root, branch):
+        print(f"notified: on {branch or 'no branch'}: nothing recorded. Go back to the feature branch of the run")
+        return 2
+    if any(mask_keys(why) != why for _, why in a.withheld + a.failed):
+        print("notified: a reason carries the value of a key variable, nothing recorded: say it without the value")
+        return 2
+    # A call that wrote its rows and did not reach the remote is made again as it
+    # was. Its rows stand then, and a message about the pipeline would get a second.
+    call, marker = json.dumps([a.sent, a.withheld, a.failed]), _git_marker(root, f"ctipilot-notified-{run_id}")
+    if marker.exists() and marker.read_text(encoding="utf-8") == call:
+        print("notified: the same call again, its rows are on the record")
+    else:
+        p = tool(root, "run_record.py", "notify", run_id, *[x for eid in a.sent for x in ("--sent", eid)],
+                 *[x for how in ("withheld", "failed") for row in getattr(a, how) for x in (f"--{how}", *row)])
+        print(_tail(p.stdout + p.stderr, 6))
+        if p.returncode != 0:
+            return 2
+        marker.write_text(call, encoding="utf-8")
+    rel = f"runs/{run_date(run_id)}/{run_id}.md"
+    sh(["git", "add", rel], root)
+    if sh(["git", "diff", "--cached", "--quiet", "--", rel], root).returncode != 0:
+        c = sh(["git", "commit", "-q", "-m", f"run: {run_id} notifications", "--", rel], root)
+        if c.returncode != 0:
+            print(f"notified: commit failed\n{_tail(c.stdout + c.stderr)}")
+            return 2
+    if push(root, branch, end=end):
+        marker.unlink(missing_ok=True)
+        print("notified: recorded and pushed")
+        return 0
+    print("notified: recorded and committed, not pushed: run the same call once more")
+    return 3
+
+
 # --------------------------------------------------------------------------- live
 
 def cmd_live(root: Path, run_id: str, deadline: int) -> int:
@@ -658,9 +812,7 @@ def cmd_live(root: Path, run_id: str, deadline: int) -> int:
     if on_main_branch(root, branch):
         print(f"live: on {branch or 'no branch'}: nothing polled or committed. Go back to the feature branch of the run")
         return 2
-    # The marker sits in the git directory: never staged, never a dirty tree.
-    gp = sh(["git", "rev-parse", "--git-path", f"ctipilot-publish-{run_id}"], root).stdout.strip()
-    marker = (root / gp) if gp else root / ".git" / f"ctipilot-publish-{run_id}"
+    marker = _git_marker(root, f"ctipilot-publish-{run_id}")
     first = not marker.exists()
     # what the calls above took comes off the poll, so the amendment push keeps its share
     poll = max(1, min(deadline, int(end - time.monotonic() - (LIVE_MAX - 540))))
@@ -676,6 +828,7 @@ def cmd_live(root: Path, run_id: str, deadline: int) -> int:
         print("live: not landed yet, call `publish_run.py <run-id> live` once more (that call is final)")
         return 3
     rel = f"runs/{run_date(run_id)}/{run_id}.md"
+    notice = announce(root, run_id)  # before the commit, so the amendment carries what is owed
     sh(["git", "add", rel], root)
     if _staged(root):
         sh(["git", "commit", "-q", "-m", f"run: {run_id} publish-status"], root)
@@ -686,13 +839,14 @@ def cmd_live(root: Path, run_id: str, deadline: int) -> int:
     added = sh(["git", "log", "--diff-filter=A", "--format=%h", "-1", "--", rel], root).stdout.strip()
     dirty = bool(sh(["git", "status", "--porcelain"], root).stdout.strip())
     print(f"live: run commit {added or 'not found'} · working tree {'dirty' if dirty else 'clean'}")
+    print(notice)
     return 0 if p.returncode == 0 else 1
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("run_id")
-    ap.add_argument("step", choices=["close", "push", "live"])
+    ap.add_argument("step", choices=["close", "push", "live", "notified"])
     ap.add_argument("--message-file", help="push: use this commit message instead of the generated one")
     ap.add_argument("--trailer", action="append", default=[],
                     help="push: a line appended after the message (the harness's attribution lines), repeatable")
@@ -701,6 +855,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--deadline-seconds", type=int, default=540,
                     help="live: the poll bound of one call (default 540 s, inside one 10-minute Bash call). "
                          "A first call that misses exits 3: call once more, the second call is final")
+    import run_record  # noqa: PLC0415
+    run_record.notification_options(ap.add_argument_group("notified"))
     ap.add_argument("--root", default=str(ROOT), help=argparse.SUPPRESS)
     ap.add_argument("--skip-checks", action="store_true", help=argparse.SUPPRESS)  # tests only
     a = ap.parse_args(argv)
@@ -710,6 +866,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_close(root, a.run_id)
     if a.step == "push":
         return cmd_push(root, a.run_id, a.message_file, a.skip_checks, a.trailer, a.accept_warnings)
+    if a.step == "notified":
+        return cmd_notified(root, a.run_id, a)
     return cmd_live(root, a.run_id, a.deadline_seconds)
 
 

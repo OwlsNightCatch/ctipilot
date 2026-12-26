@@ -570,7 +570,8 @@ def test_run_reads_print_a_bounded_head_with_the_grep_path():
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
             fs.main(["--run", run, "extract", "https://x.example/long"])
         text = out.getvalue()
-        assert len(text) < fs.DEFAULT_PRINT_CHARS + 300, len(text)
+        # the slack holds the trailer and the two header marks
+        assert len(text) < fs.DEFAULT_PRINT_CHARS + 500, len(text)
         assert "truncated at 20000 of 50000 chars; cached at work/" in text, text[-200:]
         full = io.StringIO()
         with contextlib.redirect_stdout(full), contextlib.redirect_stderr(io.StringIO()):
@@ -1413,7 +1414,9 @@ def test_cve_record_lines_put_the_vendor_advisory_and_cisa_adp_first():
                                     {"other": {"type": "kev", "content": {"dateAdded": "2026-12-02"}}}]}]}}
     lines = fs.cve_record_lines(doc)
     assert lines[0].startswith("# CVE-2026-1 · PUBLISHED · CNA acme · published 2026-12-01 · updated 2026-12-03"), lines
-    assert "never cve.org" in lines[0]
+    # what the record may be cited for is the operator's decision of 2026-12-26 (ADR 0055)
+    assert "never cve.org" not in lines[0] and "never as the source of a finding" in lines[0], lines[0]
+    assert "for a fixed version or a workaround only" in lines[0] and "never this API" in lines[0], lines[0]
     assert "title: Widget RCE" in lines and "description: A flaw in Widget." in lines
     assert "CNA cvssV3_1: 9.8 CRITICAL CVSS:3.1/AV:N" in lines
     assert "ADP CISA-ADP SSVC: Exploitation active, Automatable yes (as of 2026-12-02)" in lines
@@ -1422,6 +1425,142 @@ def test_cve_record_lines_put_the_vendor_advisory_and_cisa_adp_first():
     refs = [x for x in lines if x.startswith("ref: ")]
     assert refs == ["ref: https://acme.example/psirt/1 [vendor-advisory]", "ref: https://blog.example/x"], refs
     assert fs.CVE_ID_RE.match("CVE-2026-142748") and not fs.CVE_ID_RE.match("GHSA-x")
+
+def test_cve_record_lines_print_the_records_own_fix_and_workaround_text():
+    # The Evidian entry of 2026-12-23 said the fixed builds need a login while
+    # the record listed five of them in `solutions`, a field nothing printed.
+    builds = ["9.0.10.8 Evolution 10 HotFix 2", "9.0.10.9 Evolution 10 PL1 HotFix 4",
+              "9.0.10.12 Evolution 10 PL2 HotFix 8", "9.0.10.14 Evolution 10 PL3 HotFix 6",
+              "9.0.10.15 Evolution 10 PL4 HotFix 2"]
+    doc = {"cveMetadata": {"cveId": "CVE-2026-2", "state": "PUBLISHED"},
+           "containers": {
+               "cna": {"providerMetadata": {"shortName": "OCD"},
+                       "affected": [{"vendor": "Evidian", "product": "WAM"}],
+                       "solutions": [{"lang": "fr", "value": "Texte en double."},
+                                     {"lang": "en", "value": "\n".join(builds)}],
+                       "workarounds": [{"lang": "en", "value": "Lock the service.\n\n" + "x" * 5000}],
+                       "references": [{"url": "https://vendor.example/a"}]},
+               "adp": [{"providerMetadata": {"shortName": "ADP-1"},
+                        "workarounds": [{"value": "Block the path."}]}]}}
+    lines = fs.cve_record_lines(doc)
+    fix = [x for x in lines if x.startswith("solution")]
+    assert fix == ["solution (the record's own text, CNA OCD): " + " / ".join(builds)], fix
+    work = [x for x in lines if x.startswith("workaround")]
+    assert work[0].startswith("workaround (the record's own text, CNA OCD): Lock the service. / xxx"), work[0][:90]
+    assert len(work[0]) < 1800 and "[cut at 1500 of 5020 characters" in work[0], work[0][-160:]
+    assert work[1] == "workaround (the record's own text, ADP ADP-1): Block the path.", work
+    # a record without either field prints neither line, and a text in another
+    # language is printed when the record has no English one
+    cna = doc["containers"]["cna"]
+    del cna["workarounds"], doc["containers"]["adp"]
+    cna["solutions"] = cna["solutions"][:1]
+    lines = fs.cve_record_lines(doc)
+    assert "solution (the record's own text, CNA OCD): Texte en double." in lines, lines
+    del cna["solutions"]
+    assert not [x for x in fs.cve_record_lines(doc) if x.startswith(("solution", "workaround"))]
+
+
+def _long_cve_record() -> dict:
+    """A record that the lookup view cuts in every list it has."""
+    return {"cveMetadata": {"cveId": "CVE-2026-146670", "state": "PUBLISHED", "datePublished": "2026-12-20T08:00:00Z"},
+            "containers": {
+                "cna": {"providerMetadata": {"shortName": "OCD"},
+                        "descriptions": [{"lang": "en", "value": "A flaw. " * 100 + "End of the description."}],
+                        "affected": [{"vendor": "Evidian", "product": f"WAM {i}",
+                                      "versions": [{"version": f"{i}.{n}", "status": "affected"} for n in range(9)]}
+                                     for i in range(10)],
+                        "solutions": [{"lang": "en", "value": "9.0.10.8 HotFix 2\n" + "filler " * 300 + "\n9.0.10.15 HotFix 2"}],
+                        "workarounds": [{"lang": "en", "value": "Close port 9764."}],
+                        "references": [{"url": f"https://vendor.example/{i}"} for i in range(10)]},
+                "adp": [{"providerMetadata": {"shortName": "CISA-ADP"},
+                         "affected": [{"vendor": "Evidian", "product": "WAM", "versions": [
+                             {"version": "0", "lessThan": "9.0.10.8", "status": "affected"}]}]}]}}
+
+
+def test_a_cve_record_page_reads_whole_through_its_api_record():
+    asked, old = [], fs.fetch_json
+    fs.fetch_json = lambda u: asked.append(u) or _long_cve_record()
+    try:
+        text, how = fs.structured_page("https://www.cve.org/CVERecord?id=cve-2026-146670")
+        # no other page of the site, nor the hosts that stay refused
+        for other in ("https://www.cve.org/", "https://www.cve.org/CVERecord/SearchResults?query=x",
+                      "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-146670",
+                      "https://nvd.nist.gov/vuln/detail/CVE-2026-146670", fs.CVE_API + "CVE-2026-146670"):
+            assert fs.structured_page(other) is None and not fs.has_structured_read(other), other
+    finally:
+        fs.fetch_json = old
+    assert how == "cve-api" and asked == [fs.CVE_API + "CVE-2026-146670"], (how, asked)
+    # the gate reads the page through `extract` only when this says so
+    for u in ("https://www.cve.org/CVERecord?id=CVE-2026-146670", "http://cve.org/%43verecord/?x=1&id=cve-2026-146670#top"):
+        assert fs.has_structured_read(u) and fs.cve_record_page(u) == fs.CVE_PAGE + "CVE-2026-146670", u
+    # a page of the family without a readable id is known, and has no record to read
+    for u in ("https://www.cve.org/CVERecord", "https://www.cve.org/CVERecord?id=x", "https://www.cve.org/CVERecord/SearchResults"):
+        assert fs.cve_record_page(u) == fs.CVE_PAGE + "CVE-..." and fs.cve_page_id(u) is None, u
+    for u in ("https://www.cve.org/", "https://notcve.org/CVERecord?id=CVE-2026-1", "https://[broken/CVERecord", "", None):
+        assert fs.cve_record_page(u) is None and fs.cve_page_id(u) is None, u
+    # A quote from the end of the record has to be found, so nothing is cut
+    for want in ("End of the description.", "affected: Evidian WAM 9: ", "9.8 affected", "9.0.10.15 HotFix 2",
+                 "affected (ADP CISA-ADP): Evidian WAM: 0 < 9.0.10.8 affected", "ref: https://vendor.example/9"):
+        assert want in text, want
+    assert "[cut at" not in text and "more" not in text, text
+    # the body is the record's text: the tool's own advice is no part of it
+    assert "cite" not in text and text.startswith("# CVE-2026-146670 · PUBLISHED · CNA OCD"), text[:200]
+
+
+def test_a_cve_record_page_is_cached_under_the_url_an_entry_cites():
+    import contextlib, io, tempfile
+    url, run = "https://www.cve.org/CVERecord?id=CVE-2026-146670", "2026-12-26T0000Z-intel"
+
+    def cli(*argv) -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = fs.main(list(argv))
+        return code, out.getvalue(), err.getvalue()
+
+    saved = {n: getattr(fs, n) for n in ("fetch_json", "body_cache_path", "extract_page", "_CACHE_RUN", "_GREP")}
+    fs.fetch_json = lambda u: _long_cve_record()
+    fs.extract_page = lambda u, _hops=0: (_ for _ in ()).throw(AssertionError("the page is a script shell"))
+    try:
+        for argv in (("extract", url), ("extract", url.replace("www.", "")), ("cve-record", "CVE-2026-146670")):
+            with tempfile.TemporaryDirectory() as tmp:
+                fs.body_cache_path = lambda u, mode, run_id=None, tmp=tmp: (
+                    Path(tmp) / "work" / run / "quote-bodies" / f"{fs.hashlib.sha1(u.encode()).hexdigest()[:16]}.{mode}.txt"
+                    if run_id or fs._CACHE_RUN else None)
+                code, out, err = cli("--run", run, *argv)
+                assert code == 0 and "9.0.10.8 HotFix 2" in out, (argv, out[:300], err)
+                if argv[0] == "extract":
+                    # the normal header first, then the record
+                    assert out.startswith("---\nhost_known: ") and "\n---\n# CVE-2026-146670" in out, out[:300]
+                    assert "for a fixed version or a workaround only" in err, err
+                else:
+                    assert f"cached under {url}" in err, err
+                # another spelling reads the same body and names the form to cite
+                code, out, err = cli("--run", run, "cached", url.replace("CVERecord", "cverecord") + "&x=1")
+                assert code == 0 and out.strip().endswith(".extract.txt") and f"is read as {url}, the only form" in err, (out, err)
+                code, out, _ = cli("--run", run, "cached", url)
+                assert code == 0 and out.strip().endswith(".extract.txt"), out
+                code, out, _ = cli("--run", run, "--grep", "9764|10\\.15", "cached", url)
+                assert code == 0 and "Close port 9764." in out and "9.0.10.15 HotFix 2" in out, (argv, out)
+    finally:
+        for n, v in saved.items():
+            setattr(fs, n, v)
+
+
+def test_spaces_around_an_address_are_no_other_spelling():
+    import contextlib, io
+    seen, saved = [], fs.extract_page
+    fs.extract_page = lambda u, _hops=0: seen.append(u) or (_ for _ in ()).throw(RuntimeError("stop"))
+    try:
+        for cmd in ("extract", "cached"):
+            err = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(err), \
+                    contextlib.suppress(RuntimeError, SystemExit):
+                fs.main([cmd, " https://example.org/a "])
+            assert "is read as" not in err.getvalue(), (cmd, err.getvalue())
+        assert seen == ["https://example.org/a"] and "no cached body for https://example.org/a\n" in out.getvalue(), (seen, out.getvalue())
+    finally:
+        fs.extract_page = saved
+
 
 def test_broadcom_listing_rows_lines_and_feed():
     from datetime import datetime, timezone

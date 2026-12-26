@@ -41,7 +41,7 @@ The site rebuilds after every run. See [`site/README.md`](site/README.md) for in
 - **Per-entry permalinks.** Every finding is a first-class page at `/entries/<date>/<slug>/`: the last change, the facts and what to do first, then the analysis, its history, its sources, and a link to the run record that produced it.
 - **Notification surface.** `data/alerts.json` carries the last 7 days (by activity moment) of `critical`/`high` entries with headline, summary, immediate-action block, entities, CVEs, `updated_at` and a compact changelog — machine-readable input for paging hooks and chat integrations, including on an update to an already-alerted entry. A `priority: critical` entry always carries a structured `immediate_action` block; the bar for `critical` is deliberately extreme — reserved for genuine stop-and-act items, so criticals stay rare by construction, not by a count cap.
 - **Entity registry pages.** Every actor, campaign, malware family, tool, incident and report the pipeline tracks is canonical in [`entities/registry.yaml`](entities/registry.yaml) and rendered at `/entities/<key>/` with its facts, the tasks and guidance of the finding that changed last, every finding about it and co-occurrence links; aliases resolve to one page ("UNC6240" and "ShinyHunters" are the same entity, mechanically).
-- **One living entry per finding, with a changelog.** Developments, corrections and improvements are appended to the finding's own entry as timestamped `updates[]` records with matching `## Update / Correction / Improvement — <timestamp>` sections. The metadata always shows the current state, the changelog how it got there. `discovered_at` is the first publication, `updated_at` the last `update` a reader sees. Only an update with a change line returns the entry to the brief. The permalink of the original *is* the story's whole evolution.
+- **One living entry per finding, with a changelog.** Developments, corrections and improvements are appended to the finding's own entry as timestamped `updates[]` records with matching `## Update / Correction / Improvement — <timestamp>` sections. The metadata always shows the current state, the changelog how it got there. `discovered_at` is the first publication, `updated_at` the last `update` a reader sees. Only a record with a change line returns the entry to the brief: an update, or a correction of a task or the priority of a critical or high entry at most 30 days old. The permalink of the original *is* the story's whole evolution.
 - **Static HTML.** Every page contains its full content on first paint. JavaScript only enhances: window re-rendering on the landing page, search autocomplete, filter chips, theme cycle, copy-link.
 - **Topbar search** across day pages, entries, entities (every type) and sources — press `/` anywhere. CVE ids match as a single token.
 - **Verification badges.** Single-source entries carry their `verification` value (`single-source`, `single-source-national-cert`, `single-source-victim`, `contradicted`) as reader-visible badges, auditable across the site.
@@ -169,7 +169,7 @@ About 390 records: Swiss and European national CERTs, CISA, vendor PSIRTs, vendo
 
 ## Reader engagement (privacy-by-design)
 
-The site counts page views with Umami Cloud: no cookies, no fingerprinting, no personal data, totals only. To opt out, block `cloud.umami.is`. The site works without it. What is measured and what is not: [`docs/analytics.md`](docs/analytics.md).
+The site counts page views with Umami Cloud: no cookies, no fingerprinting, no personal data, totals only. To opt out, block `gateway.umami.is`. The site works without it. What is measured and what is not: [`docs/analytics.md`](docs/analytics.md).
 
 The pipeline's Phase 0 does **not** consume any engagement signal. Editorial weighting is purely verification + home-region/coverage-focus nexus + novelty per [`prompts/verification.md`](prompts/verification.md); what is read is not reflected in what is written.
 
@@ -182,9 +182,9 @@ This is a fully autonomous, self-evolving system: the agent edits its own prompt
 - **No silent edits.** A published entry changes only through a dated, attributed `updates[]` changelog record. What a reader should know gets a section of its own, a mere metadata fix is marked `internal`. `discovered_at`, `run_id` and the entry id never change, and the gate FAILs any edit without a record for the editing run, so the published record cannot be silently rewritten. Git carries the exact diff of every correction.
 - **Feature-branch-only publishing.** Nothing an agent writes reaches `main` except through the auto-merge workflow. Every routine commit is a reviewable diff.
 - **Vendored library integrity.** `site/build.py` aborts on SHA-256 mismatch against [`site/assets/vendor/HASHES`](site/assets/vendor/HASHES).
-- **Strict CSP** delivered via meta tag — no inline scripts; `script-src` / `connect-src` restricted to `'self'` plus the two Umami origins; no inline frames or forms.
+- **Strict CSP** delivered via meta tag — no inline scripts; `script-src` is `'self'` alone, `connect-src` adds the analytics collector and the GitHub API; no inline frames or forms.
 - **Build-side Markdown sanitisation** with a pinned tag/URI-scheme allowlist. The build refuses any rendered output that would carry an event handler, a `javascript:` / `data:` URI, or a forbidden tag.
-- **Site privacy guarantees:** no cookies, no fingerprinting, no third-party scripts other than Umami's privacy-by-design tracker.
+- **Site privacy guarantees:** no cookies, no fingerprinting, no script from another host: the site serves Umami's tracker itself, with an integrity hash.
 
 ## Verification policy
 

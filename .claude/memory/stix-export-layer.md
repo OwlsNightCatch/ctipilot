@@ -44,6 +44,15 @@ Non-obvious invariants a later session could silently break:
   only for a pin written without the field.
 - Report `modified` follows the latest changelog record of ANY type —
   deliberately broader than [[entry-lifecycle-v4]]'s updated_at float
-  rule (STIX semantics: any change bumps modified).
+  rule (STIX semantics: any change bumps modified). A change of the
+  exported text's FORM leaves no changelog record: raise `TEXT_FORMAT_AT`
+  in stix_model.py in the same commit (after the newest record, not after
+  the publish). MISP events with tasks use it too.
+- An audit that re-verifies a migrated entry (`state/legacy_review.json`)
+  can leave no record either, so `modified`, the MISP timestamp and
+  `recent.json` also follow the end of that audit
+  (`build.load_legacy_reviewed`). It takes the label `not-re-verified`
+  (`stix_model.NOT_REVERIFIED`) off the report. Without the date a
+  platform keeps the label for ever.
 - stix2-validator is dev-only, never CI (build stays stdlib); pypi is
   blocked in the sandbox — validation there is the manual lint pattern.

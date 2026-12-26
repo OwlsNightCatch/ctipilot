@@ -165,7 +165,7 @@ def _entry_events(cid: str, e: dict[str, Any], first_seen: str, site_url: str) -
         named = set(_CVE.findall(f"{r.get('summary') or ''} {ch['line']}"))
         if cid not in named and named & others:
             continue  # the record is about another flaw of the same entry
-        out.append(_event(r.get("at"), r.get("run_id"), what, why=ch["label"] if ch["label"] in reader_view.CHANGE_LABEL.values() else None, note=ch["line"], **where))
+        out.append(_event(r.get("at"), r.get("run_id"), what, why=ch["label"] if ch["label"] in {*reader_view.CHANGE_LABEL.values(), *reader_view.CORRECTED_LABEL.values()} else None, note=ch["line"], **where))
     return out
 
 

@@ -107,6 +107,41 @@ def test_new_cve_needs_title_and_source():
         assert se.main(["cve", "not-a-cve", "--title", "x", "--source", "y"]) == 2
 
 
+def test_a_source_that_is_no_url_is_refused_and_writes_nothing():
+    # 2026-12-22: a fire passed the entry id, twice. The STIX export carried it
+    # as a reference URL and failed the OASIS validator for four days.
+    import contextlib, io
+    with Sandbox() as sb:
+        before = sb.cves.read_text(encoding="utf-8")
+        for bad in ("2026-12-22/cve-2026-2000-beta", "b.example/y", "ftp://b.example/y", "https://", "https:///y",
+                    "https://b.example/a b", "https://[b.example/y"):
+            for argv in (["CVE-2026-2000", "--title", "Beta"], ["CVE-2026-1000", "--replace"], ["CVE-2026-1000"]):
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    assert se.main(["cve", *argv, "--source", bad, "--date", "2026-12-03"]) == 2, (bad, argv)
+                assert "sources[].url" in err.getvalue() and "http" in err.getvalue(), err.getvalue()
+        assert sb.cves.read_text(encoding="utf-8") == before
+        assert se.main(["cve", "CVE-2026-1000", "--source", "http://c.example/z?a=1#b", "--replace"]) == 0
+
+
+def test_check_names_a_stored_source_that_is_no_url():
+    import contextlib, io
+    with Sandbox() as sb:
+        saved, se.ROOT = se.ROOT, Path(sb.tmp.name)
+        try:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                assert se.main(["check"]) == 0
+            data = json.loads(sb.cves.read_text(encoding="utf-8"))
+            data["cves"][0]["primary_source_url"] = "2026-12-22/cve-2026-1000-alpha"
+            sb.cves.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+            with contextlib.redirect_stdout(out):
+                assert se.main(["check"]) == 1
+            assert "CVE-2026-1000: primary_source_url" in out.getvalue() and "--replace" in out.getvalue(), out.getvalue()
+        finally:
+            se.ROOT = saved
+
+
 def test_bump_never_moves_last_seen_backwards():
     with Sandbox() as sb:
         se.main(["cve", "CVE-2026-1000", "--date", "2026-10-01"])

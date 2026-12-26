@@ -20,7 +20,7 @@ Two kinds of reader rank equally ([0008](adr/0008-triage-ready-vendor-neutral-en
 3. **True.** Every claim is supported by a source that the reader can open. What is uncertain is shown as uncertain.
 4. **Actionable.** An entry says who is exposed, what the behaviour looks like in telemetry, and which decision changes. It is short enough to decide from in a minute ([0043](adr/0043-every-part-of-an-entry-has-a-word-bound.md)).
 5. **Early.** The time from the first public report to an entry is short. The operator sets the cadence, and the pipeline works at any cadence and fills gaps by itself ([0035](adr/0035-work-is-due-by-elapsed-time.md)).
-6. **Current.** A finding has one entry that shows today's state and its history. It returns to the feed only when an update changes what a defender does ([0042](adr/0042-an-update-returns-to-the-feed-only-with-a-change-line.md)).
+6. **Current.** A finding has one entry that shows today's state and its history. It returns to the feed only when an update changes what a defender does ([0042](adr/0042-an-update-returns-to-the-feed-only-with-a-change-line.md)), or when a correction does so on a recent critical or high entry ([0060](adr/0060-a-correction-that-moves-a-task-or-the-priority-of-a-critical.md)).
 7. **Adaptable.** An organization changes the focus in configuration, without editing prompts or code. A fork receives improvements and never this repository's intelligence ([0036](adr/0036-forks-pull-the-platform-never-the-intelligence.md)).
 8. **Learning at a bounded cost.** Each fire leaves its lessons, the audit decides them, and a change is measured before and after.
 

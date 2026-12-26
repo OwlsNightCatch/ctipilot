@@ -86,6 +86,7 @@ render gracefully with em-dash cells.
 from __future__ import annotations
 
 import csv
+import base64
 import hashlib
 import io
 import itertools
@@ -1829,10 +1830,16 @@ def prune_orphans(out: Path) -> None:
 
 # Umami analytics — config-driven via config/branding.yaml `analytics:`.
 # `provider: "umami"` injects the snippet on every page and allows exactly
-# its two hosts in the CSP; `provider: "none"` is the one-line off switch —
-# no snippet, first-party-only CSP. UMAMI_SNIPPET and CSP_META below are
+# the hosts it needs in the CSP; `provider: "none"` is the one-line off switch —
+# no snippet, first-party-only CSP. umami_snippet and CSP_META below are
 # BUILT from the same constants so the script's loader host and the CSP's
 # allowed hosts can never silently drift apart again.
+#
+# With `script_file` the tracker is a file of this site (site/assets/vendor/),
+# loaded with the sha384 of vendor/HASHES as its integrity attribute. No other
+# host can then run code in a reader's browser. The script takes its collector
+# from `data-host-url` on its own tag, so the snippet names the beacon host
+# there and nothing depends on the default built into the file.
 #
 # REGRESSION GUARD (2026-06-20). The loader served from UMAMI_SCRIPT_HOST
 # (`cloud.umami.is/script.js`) POSTs its pageview beacon to a *different*
@@ -1857,15 +1864,36 @@ _FOOTER_PRIVACY = (
     else "no cookies · no tracking"
 )
 UMAMI_WEBSITE_ID = BRANDING["analytics"]["umami"]["website_id"].strip()
+UMAMI_SCRIPT_FILE = BRANDING["analytics"]["umami"]["script_file"].strip() if ANALYTICS_ENABLED else ""
 UMAMI_SCRIPT_HOST = BRANDING["analytics"]["umami"]["script_host"].strip().rstrip("/")
 UMAMI_BEACON_HOST = BRANDING["analytics"]["umami"]["beacon_host"].strip().rstrip("/")
 UMAMI_RETIRED_HOSTS = ("https://api-gateway.umami.dev",)  # NEVER reintroduce
 
-UMAMI_SNIPPET = (
-    f'<script defer src="{UMAMI_SCRIPT_HOST}/script.js" '
-    f'data-website-id="{UMAMI_WEBSITE_ID}" '
-    'data-exclude-search="true"></script>'
-) if ANALYTICS_ENABLED else ""
+
+def vendor_integrity(fname: str) -> str:
+    """The `integrity` value of a file in site/assets/vendor/, from its sha384
+    line in HASHES. `verify_vendored_hashes` holds the file to that line and
+    the self-check holds the copy in the output to it. No line, no build: a
+    page never names a file nobody pinned."""
+    text = (SITE / "assets" / "vendor" / "HASHES").read_text(encoding="utf-8")
+    m = re.search(rf"^sha384\s+{re.escape(fname)}\s+([0-9a-f]{{96}})\s*$", text, re.M)
+    if not m:
+        raise SystemExit(f"site/assets/vendor/HASHES has no sha384 line for {fname}")
+    return "sha384-" + base64.b64encode(bytes.fromhex(m.group(1))).decode("ascii")
+
+
+UMAMI_INTEGRITY = vendor_integrity(UMAMI_SCRIPT_FILE) if UMAMI_SCRIPT_FILE else ""
+
+
+def umami_snippet(*, pfx: str, cachebust: str) -> str:
+    """The analytics tag of one page, "" with analytics off."""
+    if not ANALYTICS_ENABLED:
+        return ""
+    src = (f'src="{pfx}assets/vendor/{UMAMI_SCRIPT_FILE}?v={cachebust}" integrity="{UMAMI_INTEGRITY}" '
+           f'crossorigin="anonymous" data-host-url="{UMAMI_BEACON_HOST}" ' if UMAMI_SCRIPT_FILE
+           else f'src="{UMAMI_SCRIPT_HOST}/script.js" ')
+    return f'<script defer {src}data-website-id="{UMAMI_WEBSITE_ID}" data-exclude-search="true"></script>'
+
 
 # api.github.com is allowed in connect-src so the topbar GitHub badge can
 # fetch the live star count client-side when the build-time fetch had no
@@ -1873,9 +1901,10 @@ UMAMI_SNIPPET = (
 # unauthenticated, read-only endpoint; no analytics or tracking concern.
 # A deployment without a GitHub repository allows no such call.
 _CSP_GITHUB_API = " https://api.github.com" if github_repo() else ""
-_CSP_SCRIPT_SRC = "'self'" + (f" {UMAMI_SCRIPT_HOST}" if ANALYTICS_ENABLED else "")
-_CSP_CONNECT_SRC = "'self'" + _CSP_GITHUB_API + (
-    f" {UMAMI_SCRIPT_HOST} {UMAMI_BEACON_HOST}" if ANALYTICS_ENABLED else ""
+_CSP_UMAMI_SCRIPT = f" {UMAMI_SCRIPT_HOST}" if ANALYTICS_ENABLED and not UMAMI_SCRIPT_FILE else ""
+_CSP_SCRIPT_SRC = "'self'" + _CSP_UMAMI_SCRIPT
+_CSP_CONNECT_SRC = "'self'" + _CSP_GITHUB_API + _CSP_UMAMI_SCRIPT + (
+    f" {UMAMI_BEACON_HOST}" if ANALYTICS_ENABLED else ""
 )
 CSP_META = (
     '<meta http-equiv="Content-Security-Policy" content='
@@ -1892,7 +1921,7 @@ CSP_META = (
 # function of the constants above, never of brief content, so it can never
 # false-positive on editorial drift.
 if ANALYTICS_ENABLED:
-    assert UMAMI_SCRIPT_HOST in CSP_META, "CSP is missing the Umami script host (script-src/connect-src)"
+    assert UMAMI_SCRIPT_FILE or UMAMI_SCRIPT_HOST in CSP_META, "CSP is missing the Umami script host (script-src/connect-src)"
     assert UMAMI_BEACON_HOST in CSP_META, (
         f"CSP connect-src is missing the Umami beacon host {UMAMI_BEACON_HOST!r}; "
         "the loader POSTs pageviews to <beacon-host>/api/send and the browser blocks "
@@ -1904,7 +1933,7 @@ if ANALYTICS_ENABLED:
             f"receives beacons; the live host is {UMAMI_BEACON_HOST!r}. See UMAMI_RETIRED_HOSTS."
         )
 else:
-    assert UMAMI_SNIPPET == "" and "umami" not in CSP_META, (
+    assert umami_snippet(pfx="", cachebust="") == "" and "umami" not in CSP_META, (
         "analytics.provider is 'none' but an analytics host survived into the "
         "snippet or CSP · the off switch must remove every third-party origin"
     )
@@ -2361,7 +2390,7 @@ def base_template(
 <link rel="sitemap" type="application/xml" href="{pfx}sitemap.xml" />
 <link rel="icon" href="{_favicon_href(pfx=pfx, cachebust=cachebust)}" />
 {alt_links}
-{UMAMI_SNIPPET}
+{umami_snippet(pfx=pfx, cachebust=cachebust)}
 <!-- Path prefix back to the site root, used by app.js to build URLs. -->
 <meta name="cti-site-prefix" content="{pfx}" />
 <script src="{pfx}assets/js/theme.js?v={cachebust}"></script>
@@ -2809,8 +2838,7 @@ def entry_last_changed_at(entry: dict[str, Any]) -> str:
     """The moment the entry last changed for a reader: `max(discovered_at,
     every non-internal updates[].at)`, a fixed-width UTC Z string ("" when
     the entry has no timestamp at all). Unlike `updated_at` (which only a
-    `type: update` record moves, so corrections never re-float an entry in
-    the live brief) this also moves on a correction or an improvement: it is
+    `type: update` record moves) this also moves on a correction or an improvement: it is
     the change signal a poller alerts on (alerts.json, actions.json) and the
     "last covered" date of an entity. Same definition as
     tools/build_prior_coverage.py."""
@@ -2844,16 +2872,22 @@ def _entry_kev(entry: dict[str, Any]) -> bool:
 # One rule for the score across the site, data/cves.json and the STIX bundle.
 _cvss_score = content_model.cvss_score
 _cvss_note = content_model.cvss_note
+_cvss_version = content_model.cvss_version
 
 
-def _cvss_chip(value: Any, cls: str) -> list[str]:
+def _cvss_words(score: str, version: str | None) -> str:
+    """"CVSS 4.0: 9.3", or "CVSS 9.3" where the row names no version."""
+    return f"CVSS {version}: {score}" if version else f"CVSS {score}"
+
+
+def _cvss_chip(value: Any, cls: str, version: str | None = None) -> list[str]:
     """The rail's CVSS chip: the score, the full scoring note as its tooltip.
     A value without a score shows the note unlabelled ("medium (nginx.org
     rating)"), "n/a" shows nothing."""
     score, note = _cvss_score(value), _cvss_note(value)
     title = f' title="{_escape(note)}"' if note else ""
     if score:
-        return [f'<span class="mono {cls}"{title}>CVSS {_escape(score)}</span>']
+        return [f'<span class="mono {cls}"{title}>{_escape(_cvss_words(score, version))}</span>']
     if note:
         return [f'<span class="{cls}">{_escape(_clip_words(note, 60))}</span>']
     return []
@@ -2865,6 +2899,7 @@ def _cve_min_record(cv: dict[str, Any]) -> dict[str, Any]:
         "id": str(cv.get("id") or ""),
         "cvss": _cvss_score(cv.get("cvss")),
         "cvss_note": _cvss_note(cv.get("cvss")),
+        "cvss_version": _cvss_version(cv),
         "status": [str(s) for s in (cv.get("status") or [])],
         "affected": str(cv.get("affected") or "") or None,
         "fixed": str(cv.get("fixed") or "") or None,
@@ -2874,8 +2909,8 @@ def _cve_min_record(cv: dict[str, Any]) -> dict[str, Any]:
 def entry_activity(entry: dict[str, Any]) -> dict[str, Any]:
     """The entry's latest activity: `{at, run_id, is_update, record}`.
 
-    `at` is `max(discovered_at, updated_at)` (content_model.entry_activity_ts);
-    when that moment is an update, `run_id` is the updating fire's id and
+    `at` is `content_model.entry_activity_ts`: published, updated, or returned
+    by a correction with a change line. When that moment is a record, `run_id` is the updating fire's id and
     `record` the changelog record — the live brief, ordered by run, groups the entry under
     THAT run and flags it UPD (docs/pipeline.md § Entry lifecycle)."""
     at = content_model.entry_activity_ts(entry) or ""
@@ -3305,7 +3340,7 @@ def _verif_meta(entry: dict[str, Any]) -> tuple[str, str]:
         return ("p-warn", LEGACY_UNVERIFIED_LABEL)
     if ver in VERIFICATION_BADGE_LABEL:
         return ("p-warn", VERIFICATION_BADGE_LABEL[ver])
-    n = sum(1 for s in (entry.get("sources") or []) if isinstance(s, dict))
+    n = _source_count(entry)
     return ("p-ok", "multi-source") if n >= 2 else ("p-warn", "single-source")
 
 
@@ -3335,7 +3370,7 @@ def _cve_label(entry: dict[str, Any]) -> str:
 
 
 def _source_count(entry: dict[str, Any]) -> int:
-    return sum(1 for s in (entry.get("sources") or []) if isinstance(s, dict))
+    return len(content_model.counted_sources(entry))
 
 
 def _fmt_stamp(ts_str: str | None) -> str:
@@ -3425,6 +3460,8 @@ def render_source_line(entry: dict[str, Any], *, prefix: str = "") -> str:
             continue
         url = _escape(_safe_url(str(s.get("url") or "")))
         raw_label = str(s.get("publisher") or s.get("url") or "source")
+        if content_model.is_cve_record(s.get("url")):
+            raw_label += f" ({content_model.CVE_RECORD_LABEL})"
         # Two articles from the same publisher collapse to one link — a
         # compact footer row, not a citation list (the entry page has that).
         if raw_label in seen_pubs:
@@ -3472,7 +3509,10 @@ def entry_tasks(entry: dict[str, Any]) -> list[str]:
 
 
 def _change_class(change: dict[str, Any]) -> str:
-    """The color follows the word: a line labelled "Update" has none of its own."""
+    """The color follows the word: a line labelled "Update" has none of its
+    own, and a corrected fact never gets the color of a new one."""
+    if change["label"] in reader_view.CORRECTED_LABEL.values():
+        return "correction"
     return "update" if change["label"] == "Update" else _escape(change["kind"] or "update")
 
 
@@ -4273,7 +4313,8 @@ def render_live_brief_page(
 ) -> str:
     """/ · the landing page IS the live brief: what is new or changed in the
     default window, grouped by priority, with the do-now tasks one click
-    away. An earlier finding returns only when an update changes what to do
+    away. An earlier finding returns only when an update changes what to do,
+    or a correction says that a task or the priority was wrong
     (`reader_view.change_of`). The smaller updates wait in a closed list.
     brief.js picks the rows of any other window from data/timeline.json, so
     client and server never render the same row twice in two ways.
@@ -4836,7 +4877,7 @@ def render_entry_rail(
         head_bits = [
             f'<a class="mono erail-cve__id" href="{prefix}entities/{_escape(cid)}/">{_escape(cid)}</a>'
         ]
-        head_bits.extend(_cvss_chip(cv.get("cvss"), "erail-cve__cvss"))
+        head_bits.extend(_cvss_chip(cv.get("cvss"), "erail-cve__cvss", _cvss_version(cv)))
         st_chips = "".join(
             f'<span class="b{" exp" if str(st) in ("exploited", "cisa-kev") else ""}">'
             f"{_escape(str(st))}</span>"
@@ -4868,7 +4909,7 @@ def render_entry_rail(
     def _cve_line(cv: dict[str, Any]) -> str:
         cid = str(cv["id"])
         bits = [f'<a class="mono erail-cve__id" href="{prefix}entities/{_escape(cid)}/">{_escape(cid)}</a>']
-        bits.extend(_cvss_chip(cv.get("cvss"), "muted"))
+        bits.extend(_cvss_chip(cv.get("cvss"), "muted", _cvss_version(cv)))
         if cv.get("type"):
             bits.append(f'<span class="muted">{_inline_text(str(cv["type"]))}</span>')
         if _hot(cv):
@@ -5068,7 +5109,7 @@ def entry_facts(entry: dict[str, Any], *, prefix: str, registry: dict[str, dict[
         score = _cvss_score(lead.get("cvss"))
         cid = _escape(str(lead["id"]))
         rows.append(("CVE", f'<a href="{prefix}entities/{cid}/">{cid}</a>'
-                     + (f' <span class="muted">CVSS {_escape(score)}</span>' if score else "") + more(len(cves) - 1), ""))
+                     + (f' <span class="muted">{_escape(_cvss_words(score, _cvss_version(lead)))}</span>' if score else "") + more(len(cves) - 1), ""))
         # Per CVE when they differ: the flag of one flaw never stands on
         # another (review RU1 B2, RSA Authentication Manager).
         hot = [c for c in cves if reader_view.is_exploited(c) or str(c["id"]) in _KEV["listed"]]
@@ -5252,13 +5293,15 @@ def render_history(entry: dict[str, Any], *, prefix: str, base_url: str | None =
 
 def render_source_list(entry: dict[str, Any]) -> str:
     """The numbered source list. The numbers are the ones `cite_numbers`
-    puts in the text: the source's place in `sources[]`. Closed sources
-    follow, cited and never linked."""
+    puts in the text: the source's place in `sources[]`. A CVE record page
+    keeps its number and is named for what it is. Closed sources follow,
+    cited and never linked."""
     rows = []
     for i, s in enumerate(entry.get("sources") or []):
         if not isinstance(s, dict):
             continue
-        role = str(s.get("role") or ("primary" if i == 0 else "corroborating"))
+        role = (content_model.CVE_RECORD_LABEL if content_model.is_cve_record(s.get("url"))
+                else str(s.get("role") or ("primary" if i == 0 else "corroborating")))
         meta = ", ".join(x for x in (role, str(s.get("date") or "").strip()) if x)
         rows.append(f'<li value="{i + 1}"><a href="{_escape(_safe_url(str(s.get("url") or "")))}" target="_blank" '
                     f'rel="noopener noreferrer">{_escape(str(s.get("publisher") or s.get("url") or "source"))}</a> '
@@ -5321,9 +5364,10 @@ def render_entry_page(
         status.append(f'<a href="#updates"><time datetime="{_escape(upd)}" title="{_escape(_fmt_long_stamp(upd))}">'
                       f'updated {_escape(upd[:10])}</time></a>')
     change_html = ""
-    hit = reader_view.latest_change(entry)
+    hit = reader_view.latest_change(entry, corrections=False)
     for rec, ch in filter(None, (hit, reader_view.later_correction(entry))):
         at = str(rec.get("at") or "")
+        # A correction that moved a task or the priority counts like the change above it.
         change_html += (f'<div class="echg{" echg--corr" if ch["label"] == "Correction" else ""}">{_change_html(ch)}'
                         f'<a class="mono" href="#update-{_escape(at)}">{_escape(at[:10])}</a></div>')
     parts = reader_view.split_analysis(entry)
@@ -5331,6 +5375,7 @@ def render_entry_page(
     evidence = render_entry_evidence(entry)
     n_quotes = sum(1 for q in entry.get("evidence") or [] if isinstance(q, dict) and q.get("quote"))
     sources = render_source_list(entry)
+    n_sources = _source_count(entry) + sum(1 for c in entry.get("closed_sources") or [] if isinstance(c, dict))
     body = f"""
 <a class="back" href="{_escape(parent_url)}" data-back-link>← Back to {_escape(parent_label)}</a>
 <div class="entry-layout entry-layout--rail">
@@ -5346,7 +5391,7 @@ def render_entry_page(
 <textarea hidden readonly aria-hidden="true" data-nosnippet data-ticket>{_escape(entry_ticket_md(entry, site_url))}</textarea></div>
 {render_history(entry, run_ids=set(runs_by_id), **kw)}
 {_fold(f'Quoted evidence <span class="muted">{n_quotes}</span>', evidence, "fold--sec") if evidence else ""}
-{_fold(f'Sources <span class="muted">{sources.count("<li")}</span>', sources, "fold--sec", anchor="sources") if sources else ""}
+{_fold(f'Sources <span class="muted">{n_sources}</span>', sources, "fold--sec", anchor="sources") if sources else ""}
 <p class="eprov muted">AI-generated, no human review. Check operationally critical claims against the linked primary source.</p>
 </div>
 {render_entry_rail(entry, prefix=prefix, registry=registry, entries_by_id=entries_by_id,
@@ -5412,9 +5457,10 @@ def change_records(entries: list[dict[str, Any]], since: str = "") -> list[dict[
 
 CHANGES_COMMENT = (
     "Every reader-facing changelog record of the last 35 days, newest first. "
-    "returns = the update brought its finding back to the live brief, because "
-    "it changes what a team does. A record with returns false added detail, or "
-    "corrected or improved the entry. kind is what moved (exploited | priority "
+    "returns = the record brought its finding back to the live brief, because "
+    "it changes what a team does. With type correction the earlier task or "
+    "priority was wrong, the threat did not move. A record with returns false "
+    "added detail, or corrected or improved the entry. kind is what moved (exploited | priority "
     "| fix | action | affected | check), null when the record does not say. "
     "line is the change in one sentence. derived = the pipeline did not write "
     "kind and line: the build read them from the record's fields and summary "
@@ -5463,7 +5509,7 @@ def render_changes_page(
     max_records: int = 400,
 ) -> str:
     """/changes/ · every reader-facing changelog record, newest day first.
-    The updates that returned a finding to the live brief stand open, the
+    The records that returned a finding to the live brief stand open, the
     added detail, corrections and improvements of each day behind one fold.
     Every row opens its record on the finding's page."""
     recs = change_records(entries)
@@ -5541,9 +5587,14 @@ def render_changes_page(
 
 def _change_field(rec: dict[str, Any]) -> dict[str, Any] | None:
     """`{kind|null, line, derived}` of a changelog record that returned its
-    finding to the live brief, null for every other record."""
+    finding to the live brief, null for every other record. A correction adds
+    `type`, so that a reader of this field alone sees that the earlier text
+    was wrong."""
     c = reader_view.change_of(rec)
-    return {"kind": c["kind"], "line": c["line"], "derived": c["derived"]} if c["returns"] else None
+    if not c["returns"]:
+        return None
+    return {"kind": c["kind"], "line": c["line"], "derived": c["derived"],
+            **({"type": "correction"} if content_model.returning_correction(rec) else {})}
 
 
 def _latest_change_field(entry: dict[str, Any]) -> dict[str, Any] | None:
@@ -5574,7 +5625,7 @@ def build_briefbook(
     site_url: str = "",
 ) -> dict[str, Any]:
     """data/briefbook.json · the last BRIEFBOOK_WINDOW_DAYS days of
-    entries BY ACTIVITY (max(discovered_at, updated_at)) and runs, each
+    entries BY ACTIVITY (content_model.entry_activity_ts) and runs, each
     entry carrying its full card HTML plus its changelog (`updates` with
     the `change` that returned it to the live brief, `updated_at`,
     `activity_at`, `activity_run_id`, `activity_is_update`). `prefix` is the
@@ -5616,15 +5667,17 @@ def build_briefbook(
         # Sources deduped by publisher (first occurrence wins), as in
         # render_source_line.
         sources_min: list[dict[str, str]] = []
-        _seen_pubs: set[str] = set()
+        _seen_pubs: set[tuple[str, bool]] = set()
         for s in e.get("sources") or []:
             if not isinstance(s, dict):
                 continue
             pub = str(s.get("publisher") or s.get("url") or "source")
-            if pub in _seen_pubs:
+            record = content_model.is_cve_record(s.get("url"))
+            if (pub, record) in _seen_pubs:
                 continue
-            _seen_pubs.add(pub)
-            sources_min.append({"publisher": pub, "url": _safe_url(str(s.get("url") or ""))})
+            _seen_pubs.add((pub, record))
+            sources_min.append({"publisher": pub, "url": _safe_url(str(s.get("url") or "")),
+                                **({"note": content_model.CVE_RECORD_LABEL} if record else {})})
         out_entries.append({
             "id": e["id"],
             "url": prefix + entry_url_path(e),
@@ -5736,12 +5789,13 @@ ALERTS_COMMENT = (
     "last_changed_at, latest_change:{at,kind|null,line,derived}|null, "
     "updates[{at,type,summary}], "
     "immediate_action:{title,action}|null, actions[], exploited, kev, "
-    "cve_ids[], cves[{id,cvss|null,cvss_note|null,status[],affected|null,"
+    "cve_ids[], cves[{id,cvss|null,cvss_note|null,cvss_version|null,status[],affected|null,"
     "fixed|null}], "
     "affected_products[], entities[], techniques[], tags[], sectors[], "
     "regions[], verification, classification|null, "
-    "org_triage:{category,rationale}|null, latest_change = the newest update "
-    "that changed what to do, in one line (fields as in data/changes.json), "
+    "org_triage:{category,rationale}|null, latest_change = the newest record "
+    "that changed what to do, in one line (fields as in data/changes.json, plus "
+    "type:correction where the earlier task or priority was wrong), "
     "guidance:{exposure,detection,"
     "triage,takeaway,latest_update_takeaway:{at,md}|null}}. guidance holds the "
     "entry's labelled lines from its main analysis as Markdown, each null where "
@@ -5766,8 +5820,9 @@ def build_alerts(
     """data/alerts.json · the critical/high entries whose last reader-facing
     change (`entry_last_changed_at`) falls in the last ALERTS_WINDOW_DAYS
     days; the notification-hook surface. Keyed on the change signal, not
-    on `updated_at`: a correction to a critical entry never re-floats it in
-    the live brief, but a poller acting on the old text has to hear of it."""
+    on `updated_at`: a smaller correction to a critical entry does not return
+    it to the live brief, but a poller acting on the old text has to hear of
+    it."""
     since = (ref_ts - timedelta(days=ALERTS_WINDOW_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     stamped = [(entry_last_changed_at(e), e) for e in entries
                if e.get("priority") in ("critical", "high")]
@@ -5925,9 +5980,10 @@ ACTIONS_COMMENT = (
     "Poll and act on a new `id` or a changed `last_changed_at`. Schema: {id, "
     "permalink, markdown_url, priority, kind, headline, summary, "
     "last_changed_at, change, latest_change:{at,kind|null,line,derived}|null "
-    "(the newest update that changed what to do, in one line), "
+    "(the newest record that changed what to do, in one line, plus "
+    "type:correction where the earlier task or priority was wrong), "
     "immediate_action:{title,action}|null, "
-    "actions[], exploited, kev, cves[{id,cvss|null,cvss_note|null,status[],"
+    "actions[], exploited, kev, cves[{id,cvss|null,cvss_note|null,cvss_version|null,status[],"
     "affected|null,fixed|null}], affected_products[], product_keys[], techniques[], "
     "classification|null, verification}. product_keys[] are the registry "
     "product entities the affected_products[] strings resolve to (page: "
@@ -6023,28 +6079,80 @@ def build_actions(
     }
 
 
+def _products_named(entry: dict[str, Any], cv: dict[str, Any]) -> list[str]:
+    """The entry's products that this CVE row is about: the only one, or
+    those its Affected and Fixed text names, with or without the vendor's
+    name. A vendor can have more than one word, but a single last word counts
+    only when it reads as a name of its own ("PAN-OS", never "Server"). A round-up also lists products of its other CVEs, so a product
+    the row does not name is left out, never guessed."""
+    prods = [str(p) for p in entry.get("affected_products") or [] if p]
+    if len(prods) < 2:
+        return prods
+    text = f'{cv.get("affected") or ""} {cv.get("fixed") or ""}'
+
+    def named(p: str) -> bool:
+        words = p.split()
+        names = [" ".join(words[i:]) for i in range(min(len(words), 4))]
+        return any(re.search(rf"(?<!\w){re.escape(n)}(?!\w)", text, re.I) for i, n in enumerate(names)
+                   if i < 1 or " " in n or len(words) == 2 or re.search(r"[A-Z].*[A-Z]", n) and len(n) > 2)
+    return [p for p in prods if named(p)]
+
+
+def cve_statements(cid: str, citing: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """What each entry says is affected and fixed for one CVE, where they
+    differ: `[{entry_id, title, priority, products, affected, fixed}]`, the
+    highest priority first, then the entry published first (it is most often
+    the one about the flaw itself). [] when the entries with a statement say
+    the same, so the caller shows that one statement."""
+    rows = []
+    for e in sorted(citing, key=lambda e: (PRIORITY_RANK.get(_pri_of(e), len(PRIORITY_RANK)), str(e.get("discovered_at") or ""))):
+        for cv in e.get("cves") or []:
+            if not isinstance(cv, dict) or str(cv.get("id") or "") != cid or not (cv.get("affected") or cv.get("fixed")):
+                continue
+            rows.append({
+                "entry_id": str(e.get("id") or ""),
+                "title": _strip_md_emphasis(str(e.get("headline") or e.get("title") or e.get("id") or "")),
+                "priority": _pri_of(e),
+                "products": _products_named(e, cv),
+                "affected": str(cv.get("affected") or "") or None,
+                "fixed": str(cv.get("fixed") or "") or None,
+            })
+    return rows if len({(r["affected"], r["fixed"]) for r in rows}) > 1 else []
+
+
+def _statement_label(row: dict[str, Any], limit: int) -> str:
+    """Whose fix a row is: its first `limit` products, else the finding."""
+    prods = row["products"]
+    more = f" and {len(prods) - limit} more" if len(prods) > limit else ""
+    return ", ".join(prods[:limit]) + more if prods else row["title"]
+
+
 def cve_facts(cid: str, citing: list[dict[str, Any]]) -> dict[str, Any]:
     """The patch-relevant facts of one CVE across the entries citing it
-    (`citing` sorted ascending by discovered_at): cvss / affected / fixed
-    from the newest citing record (an empty field falls back to the next
-    newest), the status union, and the exploited / KEV flags. The same rule
-    `stix_model.cve_vulnerability` applies, so the site, data/cves.json and
-    the STIX bundle agree on a CVE."""
+    (`citing` sorted ascending by discovered_at): the score of the newest
+    record that states one with its CVSS version, the status union, and the
+    exploited / KEV flags.
+
+    `affected` and `fixed` are never one entry's text when the entries
+    differ: a flaw in a library has another fix in each product, and the
+    newest entry once put a printer's release on the page of a PHP flaw.
+    `by_entry` then holds each entry's statement, and the two fields join
+    them as "<product>: <text> | <product>: <text>"."""
     recs = [cv for e in citing for cv in (e.get("cves") or [])
             if isinstance(cv, dict) and str(cv.get("id") or "") == cid]
+    by_entry = cve_statements(cid, citing)
 
-    def newest(key: str) -> Any:
-        for cv in reversed(recs):
-            if cv.get(key) not in (None, ""):
-                return cv.get(key)
-        return None
+    def said(key: str) -> str | None:
+        if len({r[key] for r in by_entry}) > 1:
+            return " | ".join(f"{_statement_label(r, 2)}: {r[key]}" for r in by_entry if r[key])
+        return next((str(cv[key]) for cv in reversed(recs) if cv.get(key)), None)
 
     # The score comes from the newest record that states one, so a later
     # "n/a" or vendor rating never hides an earlier base score.
-    cvss, cvss_note = None, None
+    cvss, cvss_note, cvss_version = None, None, None
     for cv in reversed(recs):
         if _cvss_score(cv.get("cvss")):
-            cvss, cvss_note = _cvss_score(cv.get("cvss")), _cvss_note(cv.get("cvss"))
+            cvss, cvss_note, cvss_version = _cvss_score(cv.get("cvss")), _cvss_note(cv.get("cvss")), _cvss_version(cv)
             break
     else:
         cvss_note = next((_cvss_note(cv.get("cvss")) for cv in reversed(recs)
@@ -6053,20 +6161,30 @@ def cve_facts(cid: str, citing: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "cvss": cvss,
         "cvss_note": cvss_note,
+        "cvss_version": cvss_version,
         "status_union": statuses,
         "exploited": any(_cve_record_exploited(cv) for cv in recs),
         "kev": "cisa-kev" in (st.lower() for st in statuses),
-        "affected": str(newest("affected") or "") or None,
-        "fixed": str(newest("fixed") or "") or None,
+        "affected": said("affected"),
+        "fixed": said("fixed"),
+        "by_entry": by_entry,
     }
 
 
 CVES_COMMENT = (
     "Every CVE the entry store analyses (an entry's cves[] record), keyed by "
     "id. cvss is the base score as a string (\"9.8\") or null, cvss_note "
-    "the scorer, CVSS version or vendor rating when the record states one. "
-    "cvss/affected/fixed come from the newest citing entry's record (by "
-    "discovered_at; an empty field falls back to the next newest), "
+    "the scorer, CVSS version or vendor rating when the record states one, "
+    "cvss_version the CVSS version (\"4.0\") where the record has it as a "
+    "field, else null. The score comes from the newest citing entry that "
+    "states one. affected and fixed are free text. Where the citing entries "
+    "differ (a library flaw is fixed in another release of each product), "
+    "by_entry[] holds each statement {entry_id, title, priority, products[], "
+    "affected|null, fixed|null}, highest priority first, and affected and "
+    "fixed join them as \"<product>: <text> | <product>: <text>\", so read "
+    "by_entry[] for a version. products[] there are the entry's products the "
+    "statement names, empty when it names none. by_entry is [] when there is "
+    "one statement. "
     "status_union[] is every status any citing record carries, exploited = "
     "a status of exploited or cisa-kev, kev = cisa-kev. products[] are the "
     "registry product entities the citing entries' affected_products[] "
@@ -6100,9 +6218,7 @@ def build_cves_payload(
     """data/cves.json (main() adds `triage` from the history, and the KEV days) · one record per CVE the store analyses: the
     patch-relevant facts (CVSS, affected and fixed versions, exploitation
     and KEV state), the products it touches and the entries that cover it.
-    Details come from the newest citing entry, the same rule the STIX
-    vulnerability object follows (`stix_model.cve_vulnerability`), so the
-    two machine surfaces never disagree on a CVE."""
+    `cve_facts` holds the rule for a CVE that several entries analyse."""
     if prod_aliases is None:
         prod_aliases = content_model.product_alias_index(registry)
     citing: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -6141,7 +6257,7 @@ def build_cves_payload(
 CVES_CSV_COLUMNS = (
     "cve", "cvss", "exploited", "kev", "max_priority", "status", "products",
     "affected", "fixed", "entry_count", "last_changed_at", "latest_entry_url",
-    "state", "came_back", "kev_since",  # appended, so no column of an existing lookup moved
+    "state", "came_back", "kev_since", "cvss_version",  # appended, so no column of an existing lookup moved
 )
 
 
@@ -6176,6 +6292,7 @@ def cves_csv(payload: dict[str, Any], *, site_url: str) -> str:
             _flat((rec.get("triage") or {}).get("state")),
             _flat((rec.get("triage") or {}).get("came_back")),
             _flat(rec.get("kev_since")),
+            _flat(rec.get("cvss_version")),
         ])
     return buf.getvalue()
 
@@ -6255,10 +6372,12 @@ def render_cve_list_page(
         cvss_raw = str(facts.get("cvss") or "").strip()
         cvss_score = _cvss_score(cvss_raw)
         cvss_title = str(facts.get("cvss_note") or "") or cvss_raw
-        cvss_html = (f'<span class="mono" title="{_escape(cvss_title)}">{_escape(cvss_score)}</span>' if cvss_score
+        cvss_html = (f'<span class="mono" title="{_escape(cvss_title)}">{_escape(cvss_score)}</span>'
+                     + (f' <span class="muted">v{_escape(facts["cvss_version"])}</span>' if facts.get("cvss_version") else "") if cvss_score
                      else f'<span class="muted" title="{_escape(cvss_title or "No score on file")}">No score</span>')
         fixed = str(facts.get("fixed") or "").strip()
-        fixed_html = (f'<span title="{_escape(fixed)}">{_inline_text(_clip_words(fixed, 60))}</span>'
+        fixes = {r["fixed"] for r in facts.get("by_entry") or [] if r["fixed"]}
+        fixed_html = (none(f'Differs, {len(facts["by_entry"])} findings') if len(fixes) > 1 else f'<span title="{_escape(fixed)}">{_inline_text(_clip_words(fixed, 60))}</span>'
                       if fixed else none("No fix on file"))
         year = _cve_year(c["id"])
         if year:
@@ -7794,7 +7913,7 @@ def render_feeds_page(*, site_url: str, cachebust: str,
 
 <section style="margin-top:1.6rem" id="misp">
   <h2 class="section-head">MISP feed</h2>
-  <p>A MISP instance subscribes to the knowledge base as a feed: Sync Actions, Feeds, add a feed with source format <strong>MISP Feed</strong> and the URL <a class="mono" href="{prefix}misp/manifest.json">{_escape(site_url)}misp/</a>. One event per entry (the event uuid is the uuid of the entry's STIX report id), carrying a <code>vulnerability</code> attribute per CVE, <code>link</code> attributes for the permalink and every cited source, and <code>text</code> attributes for the summary and the Exposure, Detection, Triage and takeaway lines. Tags use the <code>admiralty-scale</code> taxonomy for the entry's rating and the <code>mitre-attack-pattern</code> galaxy for its techniques. Every attribute is <code>to_ids: false</code>, because the store is IOC-free: the feed correlates CVEs and sources with your other events and puts the guidance beside them, it never feeds a blocklist. An event's timestamp moves with every changelog record, so a pull refreshes corrected entries.</p>
+  <p>A MISP instance subscribes to the knowledge base as a feed: Sync Actions, Feeds, add a feed with source format <strong>MISP Feed</strong> and the URL <a class="mono" href="{prefix}misp/manifest.json">{_escape(site_url)}misp/</a>. One event per entry (the event uuid is the uuid of the entry's STIX report id), carrying a <code>vulnerability</code> attribute per CVE, <code>link</code> attributes for the permalink and every cited source, and <code>text</code> attributes for the summary, the tasks and the Exposure, Detection, Triage and takeaway lines. Tags use the <code>admiralty-scale</code> taxonomy for the entry's rating and the <code>mitre-attack-pattern</code> galaxy for its techniques. Every attribute is <code>to_ids: false</code>, because the store is IOC-free: the feed correlates CVEs and sources with your other events and puts the guidance beside them, it never feeds a blocklist. An event's timestamp moves with every changelog record, so a pull refreshes corrected entries.</p>
 </section>
 {data_section}"""
     return base_template(
@@ -8225,9 +8344,10 @@ def render_trends_page(entries: list[dict[str, Any]], *,
 # The Ops page renders directly from runs/** (content_model.collect_runs)
 # and sources/sources.json.
 # It is read-only — no JavaScript chart libraries — so every visualisation is
-# built as inline SVG. CSP is `script-src 'self' https://cloud.umami.is` which
-# excludes 'unsafe-inline'; charts must therefore be static SVG with no event
-# handlers.
+# built as inline SVG. The CSP allows scripts from the site itself (`script-src
+# 'self'`, plus the analytics script host only where the branding sets no local
+# `script_file`) and never 'unsafe-inline', so charts are static SVG with no
+# event handlers.
 #
 # Every helper below returns a str of HTML (or SVG) that goes straight into
 # render_ops_page.
@@ -10699,13 +10819,21 @@ def build_daily_feed(
     return feed, most_recent
 
 
+def _feed_priority(entry: dict[str, Any]) -> list[str]:
+    """The priority as a feed category ("priority:critical"), first in the
+    item so the cap on categories never drops it. The prefix keeps it apart
+    from tags. It is not in the title: chat and ticket readers match on
+    titles, and a changed priority would show an old item as a new one."""
+    return [f"priority:{_pri_of(entry)}"]
+
+
 def _entry_feed_item(entry: dict[str, Any], *, site_url: str,
                      entries_by_id: dict[str, dict[str, Any]] | None = None) -> str:
     """One RSS <item> for an entry: title = headline, description =
     summary, content = the entry card plus its Exposure, Detection, Triage
     and Defender takeaway lines (a reader in a feed client works the item
-    without opening the site), pubDate = discovered_at, categories = tags +
-    regions + CVE status + CVE ids, each once."""
+    without opening the site), pubDate = discovered_at, categories =
+    priority + tags + regions + CVE status + CVE ids, each once."""
     url = site_url + entry_url_path(entry)
     ts = parse_ts(entry.get("discovered_at")) or datetime(2000, 1, 1, tzinfo=timezone.utc)
     body_html = (
@@ -10714,7 +10842,8 @@ def _entry_feed_item(entry: dict[str, Any], *, site_url: str,
         + _feed_guidance_html(entry, site_url)
     )
     cat_parts = _unique(
-        list(entry.get("tags") or [])
+        _feed_priority(entry)
+        + list(entry.get("tags") or [])
         + list(entry.get("regions") or [])
         + entry_cve_status_union(entry)
         + entry_cve_ids(entry)
@@ -10778,7 +10907,7 @@ def _update_feed_item(entry: dict[str, Any], record: dict[str, Any], *,
     opening = f"<p><strong>{_escape(ch['label'])}:</strong> {_escape(ch['line'])}</p>" if ch["returns"] else ""
     body_html = opening + render_update_block(entry, record, section, prefix=site_url, base_url=url,
                                               with_summary=True, entry_link=True)
-    cat_parts = _unique(["update", rtype] + list(entry.get("tags") or []) + entry_cve_ids(entry))
+    cat_parts = _unique(_feed_priority(entry) + ["update", rtype] + list(entry.get("tags") or []) + entry_cve_ids(entry))
     cats = "".join(f"<category>{_escape(c)}</category>" for c in cat_parts[:16])
     desc_html = opening + f"<p>{_inline_text(str(record.get('summary') or ''))}</p>"
     headline = entry.get("headline") or entry.get("title") or entry["id"]
@@ -10885,7 +11014,8 @@ SIGNAL_FEED = (
     "High signal · critical, high and exploited findings",
     "Entries rated critical or high, or naming a CVE that is exploited or in CISA's KEV, "
     "and every update to one, newest first, last 50. The slice an on-shift team pipes into "
-    "its chat or ticket queue. Routine and notable findings without exploitation stay out.",
+    "its chat or ticket queue. Routine and notable findings without exploitation stay out. "
+    "The first category of an item is its priority, such as priority:critical.",
 )
 _SIGNAL_PRIORITIES = frozenset({"critical", "high"})
 _SIGNAL_STATUSES = frozenset({"exploited", "cisa-kev"})
@@ -10993,7 +11123,8 @@ def write_stix_outputs(
     cutoff = (ref - timedelta(days=BRIEFBOOK_WINDOW_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     recent_ids = {
         report_ids[e["id"]] for e in entries
-        if (content_model.entry_activity_ts(e) or "") >= cutoff
+        # An entry that lost its caveat has to reach a platform that polls this file.
+        if max(content_model.entry_activity_ts(e) or "", str(e.get("legacy_reviewed_at") or "")) >= cutoff
     }
     bundle, n = _closure_bundle("recent", recent_ids)
     _emit(
@@ -11159,15 +11290,15 @@ def render_stix_page(rows: list[tuple[str, str, str, int]], *, site_url: str,
   <h2 class="section-head">Identity &amp; versioning guarantees</h2>
   <ul>
     <li><strong>Stable ids.</strong> Every STIX id is UUIDv5 over the permanent store key (entry id, registry key, CVE id), so one finding / entity / CVE keeps one id forever and re-ingestion is idempotent. Two reports touching the same actor or CVE reference the same object; that shared-object graph is how a consuming platform connects coverage across briefs without duplicates.</li>
-    <li><strong>Versioning.</strong> A report's <code>modified</code> follows the entry's changelog (every update, correction or improvement); corrections additionally ship as <code>note</code> objects attached to the report. Objects are never deleted; superseded registry entities are merged into their canonical object.</li>
-    <li><strong>Confidence.</strong> <code>confidence</code> maps the entry's NATO Admiralty credibility digit per STIX 2.1 Appendix A (1→90, 2→70, 3→50, 4→30, 5→10; 6 and unrated → omitted). The reliability letter, verification tier, kind, priority, permanent ids and the entry's exposure, detection, triage and takeaway lines travel in a property extension (schema: <a class="mono" href="{prefix}stix/extension-schema.json">/stix/extension-schema.json</a>).</li>
+    <li><strong>Versioning.</strong> A report's <code>modified</code> follows the entry's changelog (every update, correction or improvement); corrections additionally ship as <code>note</code> objects attached to the report. The label <code>{_escape(stix_model.NOT_REVERIFIED)}</code> marks a report that no audit has re-verified yet, and <code>modified</code> moves when an audit takes it away. Objects are never deleted; superseded registry entities are merged into their canonical object.</li>
+    <li><strong>Confidence.</strong> <code>confidence</code> maps the entry's NATO Admiralty credibility digit per STIX 2.1 Appendix A (1→90, 2→70, 3→50, 4→30, 5→10; 6 and unrated → omitted). The reliability letter, verification tier, kind, priority, permanent ids and the entry's exposure, detection, triage and takeaway lines travel in a property extension (schema: <a class="mono" href="{prefix}stix/extension-schema.json">/stix/extension-schema.json</a>). The tasks and those lines also stand in the report's <code>description</code>, so a platform that skips the extension still shows them.</li>
     <li><strong>Marking.</strong> Everything is TLP:WHITE.</li>
   </ul>
 </section>
 
 <section style="margin-top:1.6rem">
   <h2 class="section-head">Ingesting</h2>
-  <p>Poll <a class="mono" href="{prefix}stix/recent.json">/stix/recent.json</a> (reference-closed · never a dangling ref) on your schedule and import it as a standard STIX 2.1 bundle; seed once from <a class="mono" href="{prefix}stix/bundle.json">/stix/bundle.json</a>. For OpenCTI, a minimal external-import connector fetching the URL and pushing the bundle via pycti is all that's needed; deterministic ids make every re-import an upsert. To import a single finding by hand, append <span class="mono">stix.json</span> to its permalink (linked in every entry's Record group): its report and every object the report references, the same ids as here. These are plain JSON files on a static host: there is <strong>no TAXII server</strong> here (a static host cannot satisfy the TAXII 2.1 media-type and header requirements), and no authentication.</p>
+  <p>Poll <a class="mono" href="{prefix}stix/recent.json">/stix/recent.json</a> (reference-closed · never a dangling ref) on your schedule and import it as a standard STIX 2.1 bundle; seed once from <a class="mono" href="{prefix}stix/bundle.json">/stix/bundle.json</a>. For OpenCTI, a minimal external-import connector fetching the URL and pushing the bundle via pycti is all that's needed; deterministic ids make every re-import an upsert. To import a single finding by hand, append <span class="mono">stix.json</span> to its permalink (linked in every entry's Record group): its report and every object the report references, the same ids as here. When the form of the exported text changes, the affected objects get a new <code>modified</code>. Import <code>bundle.json</code> once more then, because <code>recent.json</code> carries only its window. The last such change was on {_escape(stix_model.TEXT_FORMAT_AT[:10])}. These are plain JSON files on a static host: there is <strong>no TAXII server</strong> here (a static host cannot satisfy the TAXII 2.1 media-type and header requirements), and no authentication.</p>
 </section>
 """
     return base_template(
@@ -11757,6 +11888,8 @@ def annotate_sources(sources_raw: dict[str, Any],
     refs: dict[str, dict[str, dict[str, str]]] = defaultdict(dict)
     for e in entries:
         for link in _entry_link_records(e):
+            if content_model.is_cve_record(link["url"]):
+                continue
             sid = _resolve_source_id(prefixes, link["host"], link["prefix"])
             if not sid:
                 continue
@@ -12000,7 +12133,7 @@ def build_entities(
         host_counts: dict[str, int] = {}
         for c in citations:
             h = (c.get("host") or "").strip()
-            if h:
+            if h and not content_model.is_cve_record(c["url"]):
                 host_counts[h] = host_counts.get(h, 0) + 1
         # The TTP profile is evidence-bound to entries ABOUT the entity: an
         # entry that mentions an actor in passing documents someone else's
@@ -12282,7 +12415,7 @@ def entry_ticket_md(entry: dict[str, Any], site_url: str) -> str:
             continue
         bits = []
         if cv.get("cvss"):
-            bits.append(f"CVSS {cv['cvss']}")
+            bits.append(_cvss_words(str(cv["cvss"]), _cvss_version(cv)))
         status = cv.get("status") or []
         if isinstance(status, list) and status:
             bits.append(", ".join(str(x) for x in status))
@@ -12305,8 +12438,10 @@ def entry_ticket_md(entry: dict[str, Any], site_url: str) -> str:
     for kind, label in _FEED_GUIDANCE:
         if ins.get(kind):
             out += [f"**{label}:** {ins[kind]}", ""]
-    srcs = [(i, x) for i, x in enumerate(entry.get("sources") or [])
-            if isinstance(x, dict) and x.get("url")]
+    cited = [(i, x) for i, x in enumerate(entry.get("sources") or [])
+             if isinstance(x, dict) and x.get("url")]
+    srcs = [ix for ix in cited if not content_model.is_cve_record(ix[1]["url"])]
+    records = [ix for ix in cited if content_model.is_cve_record(ix[1]["url"])]
     more: list[tuple[int, dict[str, Any]]] = []
     # A long-lived entry cites dozens of pages (Danfoss: 64), which buries
     # the ticket under its own reading list. The ticket keeps the first
@@ -12317,13 +12452,14 @@ def entry_ticket_md(entry: dict[str, Any], site_url: str) -> str:
             return str(x.get("role") or ("primary" if i == 0 else "")).startswith("primary")
         srcs = sorted(srcs, key=lambda ix: not _is_primary(ix))
         srcs, more = srcs[:TICKET_ITEMS], srcs[TICKET_ITEMS:]
-    if srcs:
+    if srcs or records:
         out.append("**Sources:**")
-        for _i, x in srcs:
+        for _i, x in srcs + records:
             who = str(x.get("publisher") or "").strip()
             when = str(x.get("date") or "").strip()
             label = ", ".join(b for b in (who, when) if b) or x["url"]
-            out.append(f"- [{label}]({x['url']})")
+            mark = f" ({content_model.CVE_RECORD_LABEL})" if content_model.is_cve_record(x["url"]) else ""
+            out.append(f"- [{label}]({x['url']}){mark}")
         if more:
             k = sum(1 for ix in more if str(ix[1].get("role") or "").startswith("primary"))
             out.append(f"- {len(more)} more source{'' if len(more) == 1 else 's'} ({k} primary) on the entry page: {url}#sources")
@@ -12365,12 +12501,23 @@ def entity_facts(entity: dict[str, Any], subjects: list[dict[str, Any]], *,
         recs = [c for e in subjects for c in e.get("cves") or []
                 if isinstance(c, dict) and str(c.get("id")) == cid]
         fix, state = reader_view.fix_state({"cves": [{"status": f["status_union"]}]})
+        if f["by_entry"]:
+            # One product's version in this cell would read as the fix of the
+            # flaw, so the state stands here and the versions in the list.
+            fix, state = reader_view.fix_state({"cves": [c for c in recs if c.get("affected") or c.get("fixed")]})
+        differs = {k: len({r[k] for r in f["by_entry"]}) > 1 for k in ("fixed", "affected")}
+        words = _escape(fix[:1].upper() + fix[1:])
+        to_list = '<a href="#by-finding">{}isted per finding</a>'
+        if differs["fixed"]:
+            fix_row = ("Fix", f'{words}, {to_list.format("l")}' if words else to_list.format("L"), state)
+        else:
+            fix_row = ("Fix", _long_fact(f["fixed"]) if f["fixed"] else words or "No fix on file",
+                       "" if len(f["fixed"] or "") > FACT_BOLD_CHARS else state)
         rows += [
             ("Exploited", *cve_history.exploited(cid, triage, kev=_KEV, stated=f if recs else None)),
-            ("Fix", _long_fact(f["fixed"]) if f["fixed"] else _escape(fix[:1].upper() + fix[1:]) or "No fix on file",
-             "" if len(f["fixed"] or "") > FACT_BOLD_CHARS else state),
-            ("CVSS", _escape(f["cvss"] or f["cvss_note"] or "No score on file"), ""),
-            ("Affected", _long_fact(f["affected"] or ""), ""),
+            fix_row,
+            (f'CVSS {f["cvss_version"]}' if f["cvss_version"] else "CVSS", _escape(f["cvss"] or f["cvss_note"] or "No score on file"), ""),
+            ("Affected", to_list.format("L") if differs["affected"] else _long_fact(f["affected"] or ""), ""),
             ("Attacker needs", _escape(next((n for n in map(reader_view.attacker_needs, recs) if n), "")), ""),
             *([cve_history.fact_row(triage)] if triage else []),
         ]
@@ -12386,6 +12533,38 @@ def entity_facts(entity: dict[str, Any], subjects: list[dict[str, Any]], *,
     if subjects:
         rows.append(("Changed", _escape(max(entry_last_changed_at(e) for e in subjects)[:10]), ""))
     return rows
+
+
+CVE_FINDINGS_OPEN = 4
+
+
+def render_cve_by_finding(rows: list[dict[str, Any]], *, prefix: str) -> str:
+    """The list on the page of a CVE that several findings fix in their own
+    way, after the tasks, linked from the facts: each finding's product, affected versions and fix, with a link.
+    `rows` are `cve_statements`, "" for none. The first CVE_FINDINGS_OPEN
+    stand open, and the fold over the others names their products, so a
+    reader sees whether theirs is in it."""
+    if not rows:
+        return ""
+
+    def table(part: list[dict[str, Any]]) -> str:
+        def cell(label: str, text: str | None) -> str:
+            return (f'<td data-l="{label}">' + (_long_fact(text, _RAIL_FACT_CHARS) if text else '<span class="muted">None stated</span>') + "</td>")
+        return (
+            '<div class="data-wrap"><table class="data stack stack--phone cve-by">'
+            '<caption class="visually-hidden">Fix and affected versions, one row per finding</caption>'
+            '<thead><tr><th scope="col">Finding</th><th scope="col">Fix</th><th scope="col">Affected</th></tr></thead><tbody>'
+            + "".join(
+                f'<tr><td>{f"<b>{_escape(_statement_label(r, 3))}</b> " if r["products"] else ""}'
+                f'<a href="{prefix}entries/{_escape(r["entry_id"])}/">{_escape(r["title"])}</a></td>'
+                + cell("Fix", r["fixed"]) + cell("Affected", r["affected"]) + "</tr>" for r in part)
+            + "</tbody></table></div>")
+    head, rest = rows[:CVE_FINDINGS_OPEN], rows[CVE_FINDINGS_OPEN:]
+    named = ", ".join(_unique([_statement_label(r, 1) for r in rest]))
+    return (
+        '<section class="esec" aria-labelledby="by-finding"><h2 class="esec-h" id="by-finding">Fix and affected versions per finding '
+        f'<span class="esec-n">{len(rows)}</span></h2>{table(head)}'
+        + (_fold(f'{len(rest)} more: <span class="muted">{_escape(named)}</span>', table(rest)) if rest else "") + "</section>")
 
 
 ENTITY_ROWS_OPEN = 6
@@ -12680,7 +12859,8 @@ def render_entity_page(
     for c in sorted(citations, key=lambda c: ((c.get("host") or "") != primary_host,
                                               c.get("host") or "", c.get("url") or "")):
         h = c.get("host") or ""
-        is_primary = bool(primary_host) and h == primary_host
+        record = content_model.is_cve_record(c.get("url"))
+        is_primary = bool(primary_host) and h == primary_host and not record
         source_id = c.get("source_id")
         cite_url = _safe_url(c.get("url", ""))
         eids = c.get("entry_ids") or []
@@ -12693,6 +12873,7 @@ def render_entity_page(
             f'<a class="cite-link" href="{_escape(cite_url)}" target="_blank" rel="noopener noreferrer">'
             f'<span class="cite-host">{_escape(h)}</span>'
             + ('<span class="badge badge--accent" title="Primary source recorded by the agent">primary</span>' if is_primary else "")
+            + (f'<span class="badge">{_escape(content_model.CVE_RECORD_LABEL)}</span>' if record else "")
             + f'<span class="cite-label">{_escape(c.get("label") or c.get("url", ""))}</span>'
             f'<span class="cite-url muted">{_escape(c.get("url", ""))}</span>'
             "</a>"
@@ -12704,9 +12885,10 @@ def render_entity_page(
         )
     citations_block = ""
     if cite_items:
+        n_cited = sum(1 for c in citations if not content_model.is_cve_record(c.get("url")))
         citations_block = (
             '<details class="cite-details">'
-            f'<summary class="section-head">All cited sources <span class="verif-count">({len(citations)})</span></summary>'
+            f'<summary class="section-head">All cited sources <span class="verif-count">({n_cited})</span></summary>'
             f'<ul class="cite-list">{"".join(cite_items)}</ul>'
             "</details>"
         )
@@ -12906,6 +13088,7 @@ def render_entity_page(
 {render_fact_strip(entity_facts(entity, subject_entries, prefix=prefix, triage=triage))}
 {"" if covered else triage_block}
 {(how_block + relations_block) if actor_like else intel_html}
+{render_cve_by_finding(cve_statements(key, subject_entries), prefix=prefix) if is_cve else ""}
 {triage_block if covered else ""}
 
 {render_entity_findings(
@@ -13995,7 +14178,8 @@ def copy_assets() -> None:
                 f"exceeds cap of {MAX_VENDOR_BYTES}"
             )
         body = src_path.read_bytes()
-        if src_path.suffix == ".js" and src_path.parent.name == "vendor":
+        # A file with an integrity attribute reaches the browser byte for byte.
+        if src_path.suffix == ".js" and src_path.parent.name == "vendor" and src_path.name != UMAMI_SCRIPT_FILE:
             cleaned = sourcemap_re.sub(b"", body)
             if cleaned != body:
                 body = cleaned
@@ -14140,31 +14324,50 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 
 ## Machine endpoints (prefer these over scraping HTML)
 
-- [actions.json]({site_url}data/actions.json): START HERE for "what do I do now". Every entry with a do-now task (actions[] or an immediate_action) changed in the last 14 days, any priority, critical first. Per item: id, permalink, markdown_url, priority, kind, headline, summary, last_changed_at, change (new|update|correction|improvement), immediate_action, actions[], exploited, kev, cves[{{id,cvss,cvss_note,status[],affected,fixed}}], affected_products[], product_keys[], techniques[], classification, verification. Act on a new id or a changed last_changed_at
-- [cves.json]({site_url}data/cves.json): every CVE the store analyses, keyed by id: cvss (the base score as a string such as "9.8", or null), cvss_note (the scorer, CVSS version or a vendor rating, when stated), status_union[], exploited, kev, affected, fixed, products[], max_priority, entry_ids[], last_changed_at, triage, kev_since (the day of the CISA KEV listing, computed from the catalogue. exploited and kev are what the entries say). `kev_catalogue` has that day for every CVE on file. Its `mentions` map gives each CVE an entry only names in its text (no cves[] record) the ids of those entries: context, look there second
+- [actions.json]({site_url}data/actions.json): START HERE for "what do I do now". Every entry with a do-now task (actions[] or an immediate_action) changed in the last 14 days, any priority, critical first. Per item: id, permalink, markdown_url, priority, kind, headline, summary, last_changed_at, change (new|update|correction|improvement), immediate_action, actions[], exploited, kev, cves[{{id,cvss,cvss_note,cvss_version,status[],affected,fixed}}], affected_products[], product_keys[], techniques[], classification, verification. Act on a new id or a changed last_changed_at
+- [cves.json]({site_url}data/cves.json): every CVE the store analyses, keyed by id: cvss (the base score as a string such as "9.8", or null), cvss_note (the scorer, CVSS version or a vendor rating, when stated), cvss_version (such as "4.0", or null), status_union[], exploited, kev, affected, fixed, by_entry[] (each entry's products, affected and fixed when the entries differ. affected and fixed then name each product before its text), products[], max_priority, entry_ids[], last_changed_at, triage, kev_since (the day of the CISA KEV listing, computed from the catalogue. exploited and kev are what the entries say). `kev_catalogue` has that day for every CVE on file. Its `mentions` map gives each CVE an entry only names in its text (no cves[] record) the ids of those entries: context, look there second
 - [cve-stream.json]({site_url}data/cve-stream.json): NOT REVIEWED. Leads that rules raised from public CVE records in the last 14 days: last_read, status (ok|source-unread|not-read|unreadable), unread_sources[], leads[] (one per vendor, product, day and rule: vendor, vendor_id, product, product_id, rule, cves[{{id,title,cvss,exploited,automatable,impact}}], disposition, outcome {{reviewed, entries[]}}), carried_over, holes[], unknown_vendors[]. Null means the public record does not say, and a CVE that is absent here is not cleared
 - [cve-history.json]({site_url}data/cve-history.json): the triage history of every CVE, keyed by id: state (entry|lead|dropped|named), since, reason (why it was dropped), came_back (when a dropped one returned), events[{{at,what,why,note,facts,entry,url,run,name}}] (what covered: a report was left out while an entry held the CVE, which is no drop). entry is the only published state. A drop is a decision about publishing, not about risk, and a CVE that is missing here is not cleared
-- [cves.csv]({site_url}data/cves.csv): the same CVE records as one CSV row each (cve, cvss, exploited, kev, max_priority, status, products, affected, fixed, entry_count, last_changed_at, latest_entry_url, state, came_back, kev_since), lists joined with "|", for a SIEM lookup table
+- [cves.csv]({site_url}data/cves.csv): the same CVE records as one CSV row each (cve, cvss, exploited, kev, max_priority, status, products, affected, fixed, entry_count, last_changed_at, latest_entry_url, state, came_back, kev_since, cvss_version), lists joined with "|", for a SIEM lookup table
 - [hunts.json]({site_url}data/hunts.json): the hunt backlog as JSON, every entry with a Detection line changed in the last 30 days: priority, techniques[], product_keys[], layer_url, detection and triage as Markdown
 - [alerts.json]({site_url}data/alerts.json): critical/high entries changed in the last 7 days (alert on a new id or a changed last_changed_at), with actions, CVEs, affected products, exploitation flags and each entry's exposure, detection, triage and takeaway lines as separate fields
-- [changes.json]({site_url}data/changes.json): every changelog record of the last 35 days, newest first: at, id, permalink (opens the record), priority, type (update|correction|improvement), returns (true: the update changes what a team does and brought the finding back to the live brief), kind (exploited|priority|fix|action|affected|check, or null), line (the change in one sentence), derived (true: kind and line were read from the record's fields and summary), summary, fields[]. The newest such change of an entry is `latest_change` in actions.json and alerts.json
+- [changes.json]({site_url}data/changes.json): every changelog record of the last 35 days, newest first: at, id, permalink (opens the record), priority, type (update|correction|improvement), returns (true: the record changes what a team does and brought the finding back to the live brief. With type correction the earlier task or priority was wrong), kind (exploited|priority|fix|action|affected|check, or null), line (the change in one sentence), derived (true: kind and line were read from the record's fields and summary), summary, fields[]. The newest such change of an entry is `latest_change` in actions.json and alerts.json
 - [threat-model.json]({site_url}data/threat-model.json): the organization's threat model, "what matters most to us and why". organization (surface: components, suppliers and services in use, exclusions: what is not in use), requirements[] (pir and rfi: question, state, entries[] that answer it, answer: the one that stands or null, replaced_answers[]: history, never current), events[] (starts, ends, why, hypotheses[], actions[]), scenarios[] (actors[], vectors[], techniques[], product_classes[], impact, evidence[]), each with state and live. landscape.rows{{exposure,sector_technique,incident,vector,product_class,technique,actor}}[] with rank, weight, confidence, entries, here (home region), here_sector, trend and evidence[] entry ids, plus patterns, hit_rate, off_map, new_names and pins. It ranks and never filters: absence or a low rank is no reason to drop an alert
 - [briefbook.json]({site_url}data/briefbook.json): last 35 days of entries + runs; each entry carries `permalink` and `markdown_permalink` (absolute), `last_changed_at`, the labelled lines of every priority as `guidance` {{exposure, detection, triage, takeaway, latest_update_takeaway:{{at,md}}}} (Markdown, null where the entry has none, same fields as alerts.json), and the card HTML
 - Raw entry Markdown: append `index.md` to any entry permalink ({site_url}entries/YYYY-MM-DD/slug/index.md) for the exact source file, frontmatter + body
 - One entry as STIX 2.1: append `stix.json` to any entry permalink for a bundle of its report and every object the report references
-- [MISP feed]({site_url}misp/manifest.json): add {site_url}misp/ as a feed of format "MISP Feed". One event per entry ({site_url}misp/<uuid>.json, the uuid of its STIX report id) with CVE, link and guidance-text attributes, all to_ids false, Admiralty and ATT&CK galaxy tags, plus hashes.csv
+- [MISP feed]({site_url}misp/manifest.json): add {site_url}misp/ as a feed of format "MISP Feed". One event per entry ({site_url}misp/<uuid>.json, the uuid of its STIX report id) with CVE, link, task and guidance-text attributes, all to_ids false, Admiralty and ATT&CK galaxy tags, plus hashes.csv
 - [search.json]({site_url}data/search.json): site-wide search index (days, entries, entities, techniques, sources)
 - [graph.json]({site_url}data/graph.json): the entity graph, typed and sourced relationships plus derived co-occurrence
 - [attack.json]({site_url}data/attack.json): ATT&CK technique usage per entity, evidence-bound to entries
 - [STIX 2.1]({site_url}stix/): [bundle.json]({site_url}stix/bundle.json) (full), [recent.json]({site_url}stix/recent.json), [entities.json]({site_url}stix/entities.json) (entity graph) and per-sector bundles, stable ids
 - ATT&CK Navigator layers: {site_url}entities/<key>/attack-layer.json for every entity with mapped techniques, and <entry permalink>attack-layer.json for every entry that maps one, plus {site_url}attack/layer-7d.json, layer-30d.json and layer-all.json (the brief's coverage by window, score = entry count)
-- [RSS]({site_url}feeds/): daily digest, per-entry (one item per changelog record too), an act-now slice ({site_url}feed-signal.xml: critical, high or exploited findings and their updates), and sector-sliced feeds
+- [RSS]({site_url}feeds/): daily digest, per-entry (one item per changelog record too), an act-now slice ({site_url}feed-signal.xml: critical, high or exploited findings and their updates), and sector-sliced feeds. Each per-entry item carries its finding's priority as a category (priority:critical, priority:high, priority:notable, priority:routine)
 - [sitemap.xml]({site_url}sitemap.xml)
 """
     atomic_write_text(out_path, body)
 
 
 # === SELF-CHECK =========================================================
+
+# The build warns at this size of the output. GitHub Pages, the host, takes a
+# site of at most 1 GB. The output was 382 MiB on 2026-12-26 and grows by 41 to
+# 56 MiB a month, so 700 MiB leaves four to six months to make it smaller.
+SITE_SIZE_WARN_MIB = 700
+
+
+def site_size(out: Path) -> tuple[int, int]:
+    """(bytes, files) of the output tree."""
+    sizes = [p.stat().st_size for p in out.rglob("*") if p.is_file()]
+    return sum(sizes), len(sizes)
+
+
+def size_warnings(n_bytes: int) -> list[str]:
+    """The self-check warning of a site that nears its host's limit."""
+    mib = n_bytes / 1024 ** 2
+    return [] if mib <= SITE_SIZE_WARN_MIB else [
+        f"the site is {mib:.1f} MiB, above {SITE_SIZE_WARN_MIB} MiB: GitHub Pages stops at 1 GB, so make pages smaller or fewer"]
+
 
 def self_check(
     *,
@@ -14228,11 +14431,20 @@ def self_check(
     # analytics setup). Host comes from config/branding.yaml; with
     # analytics off, every page must carry ZERO analytics tags.
     expected_umami_count = 1 if ANALYTICS_ENABLED else 0
+    # A self-hosted script counts only with its integrity attribute.
     umami_script_host = UMAMI_SCRIPT_HOST or "https://cloud.umami.is"
     umami_tag_re = re.compile(
+        rf'<script[^>]*\bsrc="[^"]*assets/vendor/{re.escape(UMAMI_SCRIPT_FILE)}\?[^>]*\bintegrity="{re.escape(UMAMI_INTEGRITY)}"'
+        if UMAMI_SCRIPT_FILE else
         r'<script[^>]*\bsrc=(?:"|&quot;)' + re.escape(umami_script_host) + r'/script\.js',
         re.IGNORECASE,
     )
+    if UMAMI_SCRIPT_FILE:
+        served = OUT / "assets" / "vendor" / UMAMI_SCRIPT_FILE
+        got = base64.b64encode(hashlib.sha384(served.read_bytes()).digest()).decode("ascii") if served.is_file() else "no file"
+        if f"sha384-{got}" != UMAMI_INTEGRITY:
+            errors.append(f"assets/vendor/{UMAMI_SCRIPT_FILE} does not match the integrity hash in the pages · "
+                          "every browser would refuse the script")
     # Pages with a `meta http-equiv="refresh"` redirect are intentionally
     # minimal stubs (e.g. /cves/<id>/ → /entities/<key>/ back-compat
     # redirects). Skip them — they're noindex'd, don't load the navbar,
@@ -14415,6 +14627,26 @@ def load_legacy_pending(path: Path) -> set[str]:
             if isinstance(v, dict) and v.get("status") == "pending"}
 
 
+def load_legacy_reviewed(path: Path, runs: list[dict[str, Any]]) -> dict[str, str]:
+    """`{entry id: UTC timestamp}` of the migrated entries an audit has
+    re-verified. The state file names the audit and no date, so the date is
+    the end of that run, and the minute in its id where the run record is
+    missing. The STIX and MISP exports date the lost caveat with it. A bad
+    file is announced by `load_legacy_pending`."""
+    try:
+        rows = json.loads(_read_text_capped(path, MAX_STATE_BYTES)).get("entries")
+    except (AttributeError, OSError, RuntimeError, ValueError):
+        return {}
+    ended = {str(r.get("run_id")): str(r.get("completed") or r.get("started") or "") for r in runs}
+    out: dict[str, str] = {}
+    for eid, row in rows.items() if isinstance(rows, dict) else ():
+        rid = str(row.get("run_id") or "") if isinstance(row, dict) and row.get("status") == "reviewed" else ""
+        at = ended.get(rid) or re.sub(r"^(\d{4}-\d\d-\d\dT\d\d)(\d\d)Z.*$", r"\1:\2:00Z", rid)
+        if parse_ts(at):
+            out[str(eid)] = at
+    return out
+
+
 def load_source_health(path: Path) -> dict[str, Any] | None:
     """state/source_health.json, or None when it is absent or unreadable.
     The file is optional (the /ops/ source-health panel renders without
@@ -14514,9 +14746,12 @@ def main() -> int:
     )
     source_health = load_source_health(ROOT / "state" / "source_health.json")
     legacy_pending = load_legacy_pending(ROOT / "state" / "legacy_review.json")
+    legacy_reviewed = load_legacy_reviewed(ROOT / "state" / "legacy_review.json", runs)
     for e in entries:
         if e.get("id") in legacy_pending:
             e["legacy_unverified"] = True
+        elif e.get("id") in legacy_reviewed:
+            e["legacy_reviewed_at"] = legacy_reviewed[e["id"]]
     # The state files carry rendered prose too (CVE titles on /cves/, source
     # notes on /sources/), so they take the same normalisation as entries.
     cves_raw = normalise_entry_text(cves_raw)
@@ -15518,6 +15753,8 @@ def main() -> int:
         OUT / fname for fname, _xml, _ts in sector_feed_results
     ]
     errors, warnings = self_check(manifest=manifest, feed_files=feed_files, site_url=site_url)
+    n_bytes, n_files = site_size(OUT)
+    warnings += size_warnings(n_bytes)
     if warnings:
         print("SELF-CHECK WARNINGS (non-blocking):", file=sys.stderr)
         for w in warnings:
@@ -15538,6 +15775,7 @@ def main() -> int:
         f"cachebust={cachebust} "
         f"· writes={_WRITE_COUNTER['writes']} skips={_WRITE_COUNTER['skips']}"
     )
+    print(f"site size: {n_bytes / 1024 ** 2:.1f} MiB in {n_files} files")
     return 0
 
 

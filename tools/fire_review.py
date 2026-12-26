@@ -21,9 +21,12 @@ fire, and its fixes (most of v4.87 to v4.154) came from three of them:
 - findings the main agent declined because the gate demanded the opposite
   (on 2026-12-25 the dedup warning forced two unrelated `references[]`),
 - two outcome numbers over the new critical and high entries of the window:
-  the hours from `event_date` to `discovered_at`, and the entries an earlier
-  fire had dropped first (`borderline-drop:` lines naming one of their CVEs).
-  `event_date` is mostly a day and counts from its start, so read the trend,
+  the hours from the first published timestamp of the newest CVE record to
+  `discovered_at`, and the entries an earlier fire had dropped first
+  (`borderline-drop:` lines naming one of their CVEs). The hours are a floor: a
+  vendor can publish before the CVE record, and an incident has no record. The
+  figure from `event_date` stands beside it for one release. That field holds a
+  day, so it moves in steps of 24 hours and decides nothing about cadence,
 - the word budget: how many new entries (first published by a fire of v4.159 or
   later) stand above a bound inside the margin of 1.25, and how many past it.
   The margin is for facts that are never cut. A share that grows from audit to
@@ -32,6 +35,7 @@ fire, and its fixes (most of v4.87 to v4.154) came from three of them:
 - the updates of the window that returned an entry to the feed, with their
   change lines, and the quiet ones with their summaries (docs/adr/0042): was a
   returned one worth the reader's second look, should a quiet one have returned?
+  A correction that returned its entry is listed with them (docs/adr/0060),
 
     python3 tools/fire_review.py --since 2026-12-20 [--out work/<run-id>/fire-review.md]
 
@@ -39,15 +43,22 @@ Advisory findings (F11, low confidence, pre-existing) are counted on their own
 and reach no other count but the last. A fire left out of the review is named with the
 reason.
 
-Stdlib only, read-only. A fire before v4.154 has no committed advisory lists
+Read-only. The CVE timestamps are the only thing read from the network: one GET
+per CVE to the public CVE API, at most CVE_CALLS per review, about 0.2 s each,
+nothing but the CVE id in the request. `--no-cve-records` leaves them out. The
+vulnerability layer's own copy of the CVE list is no source for them: it is not
+committed, so a fresh container has none, and its trimmed record keeps the day
+only. A fire before v4.154 has no committed advisory lists
 and says so.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import statistics
 import sys
+import time
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -251,9 +262,82 @@ def _moment(value) -> datetime | None:
     return at if at.tzinfo else at.replace(tzinfo=timezone.utc)
 
 
-def outcomes(since: str, root: Path = ROOT) -> dict:
+CVE_CALLS = 150     # requests per review: the 44 entries of 2026-11-27 to 12-26 carry 104 CVEs
+CVE_FAILS = 3       # transport failures in a row before the API counts as down
+LATE_HOURS = 168    # a record older than a week: the news was something else, mostly exploitation
+
+
+class CveDates:
+    """{CVE id: first published timestamp} from the public CVE API. An empty
+    value means the API has no such record, a missing id was not read."""
+
+    def __init__(self, fetch=None, limit: int = CVE_CALLS):
+        self.fetch, self.limit, self.calls, self.seconds = fetch, limit, 0, 0.0
+
+    def __call__(self, ids) -> dict[str, str]:
+        import fetch_source as fs  # noqa: PLC0415 (heavy, and not needed offline)
+        fetch, out, failed, t0 = self.fetch or fs.fetch, {}, 0, time.monotonic()
+        for cve in ids:
+            if self.calls >= self.limit or failed >= CVE_FAILS:
+                break
+            self.calls += 1
+            try:
+                code, body, _ = fetch(fs.CVE_API + cve, accept="application/json")
+                if code == 200:
+                    out[cve] = str(json.loads(body)["cveMetadata"].get("datePublished") or "")
+                elif code == 404:
+                    out[cve] = ""
+                failed = 0 if code in (200, 404) else failed + 1
+            except (RuntimeError, OSError, ValueError, KeyError, TypeError, AttributeError):
+                failed += 1
+        self.seconds += time.monotonic() - t0
+        return out
+
+
+def _day_only(stamp: str) -> bool:
+    """A date without a time, or midnight to the millisecond, which is a date
+    somebody converted."""
+    return len(stamp) <= 10 or bool(re.match(r".{10}T00:00:00(?:\.0+)?(?:Z|[+-]00:?00)?$", stamp))
+
+
+def cve_latency(entries: list[dict], published) -> dict:
+    """Hours from the newest CVE record of an entry to `discovered_at`. The
+    newest, because an older CVE beside it is background. What cannot be given
+    in hours is counted by its reason and stays out of the median."""
+    ids = {e["id"]: list(dict.fromkeys(str(c.get("id")).upper() for c in e.get("cves") or []
+                                       if isinstance(c, dict) and c.get("id"))) for e in entries}
+    said = published(list(dict.fromkeys(c for row in ids.values() for c in row)))
+    out = {"hours": [], "no_cve": 0, "no_record": 0, "day_only": 0, "early": 0, "over": 0, "unread": 0,
+           "calls": getattr(published, "calls", None), "seconds": getattr(published, "seconds", None)}
+    for e in entries:
+        found, row = _moment(e.get("discovered_at")), ids[e["id"]]
+        stamps = [(at, said[c]) for c in row if (at := _moment(said.get(c)))]
+        if not row:
+            out["no_cve"] += 1
+        elif any(c not in said for c in row):
+            out["unread"] += 1
+        elif not stamps or not found:
+            out["no_record"] += 1
+        else:
+            at, stamp = max(stamps)
+            hours = round((found - at).total_seconds() / 3600, 1)
+            if _day_only(stamp):
+                out["day_only"] += 1
+            elif hours < 0:
+                out["early"] += 1
+            elif hours > LATE_HOURS:
+                out["over"] += 1
+            else:
+                out["hours"].append((hours, e["id"]))
+    out["hours"].sort(reverse=True)
+    out["median_hours"] = statistics.median(h for h, _ in out["hours"]) if out["hours"] else None
+    return out
+
+
+def outcomes(since: str, root: Path = ROOT, published=None) -> dict:
     """Latency and "dropped first" over the critical and high entries filed
-    since a date, by any run."""
+    since a date, by any run. `published` reads the CVE records (CveDates).
+    Without it that figure is not measured."""
     entries = [cl.cm.load_entry(p, root) for day in sorted((root / "entries").glob("*-*-*")) if day.name >= since
                for p in sorted(day.glob("*.md"))]
     entries = [e for e in entries if e.get("priority") in ("critical", "high")]
@@ -277,7 +361,8 @@ def outcomes(since: str, root: Path = ROOT) -> dict:
                 break  # the newest of them: a later drop repeats the earlier one
     return {"entries": len(entries), "dated": len(hours),
             "median_hours": statistics.median(h for h, _ in hours) if hours else None,
-            "slowest": sorted(hours, reverse=True)[:3], "dropped": dropped}
+            "slowest": sorted(hours, reverse=True)[:3], "dropped": dropped,
+            "cve": cve_latency(entries, published) if published and entries else None}
 
 
 def _versions(since: str, root: Path) -> dict[str, tuple[int, int]]:
@@ -292,29 +377,34 @@ def _versions(since: str, root: Path) -> dict[str, tuple[int, int]]:
 
 
 def updates(since: str, root: Path = ROOT) -> list[tuple]:
-    """[(kind or "", entry, priority, change line or summary)] of the reader-facing
-    updates by fires under the change line rule since a date, returned ones first."""
+    """[(type, kind or "", entry, priority, change line or summary)] of the
+    reader-facing updates by fires under the change line rule since a date, and of
+    the corrections that returned their entry (v4.163), returned ones first. A
+    quiet correction is the normal case and stays out."""
     versions, out = _versions(since, root), []
     if not any(v >= wb.SINCE for v in versions.values()):
         return out
     for p in sorted((root / "entries").glob("*/*.md")):
         e = cl.cm.load_entry(p, root)
         for u in e.get("updates") or []:
-            if versions.get(str(u.get("run_id")), (0, 0)) < wb.SINCE or u.get("type") != "update" or u.get("internal"):
+            if versions.get(str(u.get("run_id")), (0, 0)) < wb.SINCE or u.get("internal"):
                 continue
-            c = u.get("change") or {}
-            out.append((str(c.get("kind") or ""), e["id"], str(e.get("priority")),
+            c, rtype = u.get("change") or {}, str(u.get("type"))
+            if rtype != "update" and not (rtype == "correction" and c):
+                continue
+            out.append((rtype, str(c.get("kind") or ""), e["id"], str(e.get("priority")),
                         " ".join(str(c.get("line") or u.get("summary") or "").split())[:220]))
-    return sorted(out, key=lambda r: (not r[0], r[1]))
+    return sorted(out, key=lambda r: (not r[1], r[2]))
 
 
 def render_updates(rows: list[tuple]) -> str:
     out = ["", "## Updates and the feed", ""]
     if not rows:
         return "\n".join(out + ["No update of a fire under the change line rule (v4.159) in the window"]) + "\n"
-    back = sum(bool(r[0]) for r in rows)
-    out.append(f"{back} returned to the feed, {len(rows) - back} quiet")
-    out += [f"- {f'returned [{kind}]' if kind else 'quiet'} {eid} ({prio}): {text}" for kind, eid, prio, text in rows]
+    back = sum(bool(r[1]) for r in rows)
+    wrong = sum(r[0] == "correction" for r in rows)
+    out.append(f"{back} returned to the feed" + (f", {wrong} of them corrections" if wrong else "") + f", {len(rows) - back} quiet")
+    out += [f"- {f'returned [{rtype}, {kind}]' if kind else 'quiet'} {eid} ({prio}): {text}" for rtype, kind, eid, prio, text in rows]
     return "\n".join(out) + "\n"
 
 
@@ -361,14 +451,32 @@ def render_budget(b: dict) -> str:
     return "\n".join(out) + "\n"
 
 
+def render_cve_latency(c: dict | None, entries: int) -> str:
+    if c is None:
+        return "Latency from CVE records: not measured (--no-cve-records)"
+    n = len(c["hours"])
+    head = (f"Latency: median {c['median_hours']:.1f} h from the CVE record's first published timestamp to discovered_at "
+            f"over {n} of {entries} new critical and high entries. Slowest: "
+            + ", ".join(f"{e} ({h:.0f} h)" for h, e in c["hours"][:3])) if n else \
+        f"Latency: none of {entries} new critical and high entries has a CVE record that gives hours"
+    left = [f"{c[k]} {why}" for k, why in (
+        ("no_cve", "without a CVE"), ("no_record", "whose CVEs have no public record"),
+        ("day_only", "with a day but no time in the record"), ("early", "on the site before the record"),
+        ("over", f"more than {LATE_HOURS} h after it"), ("unread", "with a record not read (API down or call limit)")) if c[k]]
+    return (head + (". Left out: " + ", ".join(left) if left else "")
+            + (f". Cost: {c['calls']} calls to the CVE API in {c['seconds']:.0f} s" if c["calls"] is not None else ""))
+
+
 def render_outcomes(o: dict) -> str:
     out = ["", "## Outcomes", ""]
     if not o["entries"]:
         return "\n".join(out + ["Latency and first drops: no new critical or high entry in the window"]) + "\n"
-    out.append(f"Latency: median {o['median_hours']:.1f} h from event_date to discovered_at over {o['dated']} of "
+    out.append(render_cve_latency(o.get("cve"), o["entries"]))
+    out.append(f"Latency, day precision (the old figure, steps of 24 h, printed for one release): median "
+               f"{o['median_hours']:.1f} h from event_date to discovered_at over {o['dated']} of "
                f"{o['entries']} new critical and high entries. Slowest: "
                + ", ".join(f"{e} ({h:.0f} h)" for h, e in o["slowest"]) if o["dated"]
-               else f"Latency: none of {o['entries']} new critical and high entries has an event_date")
+               else f"Latency, day precision: none of {o['entries']} new critical and high entries has an event_date")
     out.append(f"Dropped first: {len(o['dropped'])} of {o['entries']} were dropped by an earlier fire first, by CVE"
                + (":" if o["dropped"] else ""))
     out += [f"- {eid} ({cve}): {run} dropped it for: {why}" for eid, cve, run, why in o["dropped"]]
@@ -444,13 +552,15 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--since", required=True, help="first fire date, YYYY-MM-DD")
     ap.add_argument("--out", help="also write the review to this file")
+    ap.add_argument("--no-cve-records", action="store_true",
+                    help=f"do not ask the public CVE API for the timestamps (at most {CVE_CALLS} calls)")
     a = ap.parse_args(argv)
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", a.since):
         ap.error("--since takes YYYY-MM-DD")
     rows, left_out = [review(r) for r in fires(a.since)], omitted(a.since)
     text = render(rows, left_out) if rows or left_out else \
         f"fire_review: no intel fire since {a.since}\n"
-    text += render_outcomes(outcomes(a.since)) + render_updates(updates(a.since)) + render_budget(budget(a.since))
+    text += render_outcomes(outcomes(a.since, published=None if a.no_cve_records else CveDates())) + render_updates(updates(a.since)) + render_budget(budget(a.since))
     if a.out:
         Path(a.out).write_text(text, encoding="utf-8")
     print(text, end="")

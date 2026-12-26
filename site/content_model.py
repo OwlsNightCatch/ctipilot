@@ -23,7 +23,9 @@ from __future__ import annotations
 
 import copy
 import json
+import posixpath
 import re
+import urllib.parse
 from typing import Any
 from datetime import datetime, timezone
 from pathlib import Path
@@ -76,7 +78,8 @@ ACTIVE_RUN_KINDS = ("intel", "audit")
 # record (v4.2) documents a pipeline-internal fix (metadata/frontmatter
 # hygiene) in the changelog only — no reader-facing section, never rendered.
 # `updated_at` mirrors the last `type: update` non-internal record (v4.2:
-# corrections and improvements never re-float the entry in the live brief).
+# corrections and improvements never move it). The live brief reads the
+# change line of an update (v4.159) or of a correction (v4.163).
 _CVSS_SCORE_RE = re.compile(r"\s*(\d{1,2}(?:\.\d)?)(?!\d)")
 
 
@@ -103,9 +106,22 @@ def cvss_note(value: Any) -> str | None:
     return None if raw == cvss_score(raw) else raw
 
 
+def cvss_version(record: Any) -> str | None:
+    """The CVSS version of a cves[] row's score ("4.0"), or None.
+
+    It has its own key because the score field is read as a bare number:
+    `cvss_score("4.0/9.3")` would return 4.0. A version without a score says
+    nothing, so it is left out."""
+    if not isinstance(record, dict) or not cvss_score(record.get("cvss")):
+        return None
+    m = re.fullmatch(r"\s*([2-4](?:\.\d)?)\s*", str(record.get("cvss_version") or ""))
+    return m.group(1) if m else None
+
+
 UPDATE_TYPES = ("update", "correction", "improvement")
 UPDATE_TYPE_HEADINGS = {"update": "Update", "correction": "Correction", "improvement": "Improvement"}
-# An update returns to the live feed only with a change block:
+# An update, or a correction of a task or the priority (docs/adr/0060), returns
+# its entry to the live feed only with a change block:
 # `updates[].change: {kind, line}` (docs/pipeline.md § Entry lifecycle).
 CHANGE_KINDS = ("exploited", "priority", "fix", "action", "affected", "check")
 UPDATE_HEADING_RE = re.compile(
@@ -115,6 +131,34 @@ UPDATE_HEADING_RE = re.compile(
 ENTITY_TYPES = ("actor", "campaign", "malware", "tool", "incident", "report",
                 "trend", "policy", "product")
 SOURCE_ROLES = ("primary", "corroborating")
+
+# The CVE record may stand beside a primary source, for a fixed version or a
+# workaround (docs/adr/0055). It is drawn from the other sources, so it counts
+# as none, and every list of references names it for what it is.
+CVE_RECORD_LABEL = "CVE record, fix data"
+
+
+def is_cve_record(url: Any) -> bool:
+    """True for the CVE record page on cve.org, in any spelling. The gate decides
+    the same with `cve_record_page` in tools/fetch_source.py. The two must agree,
+    or a page the gate leaves out would count as a source here."""
+    try:
+        u = urllib.parse.urlsplit(str(url or "").strip())
+        host = urllib.parse.unquote(u.hostname or "").lower().rstrip(".")
+    except ValueError:
+        return False
+    path = urllib.parse.unquote(u.path)
+    if path in ("", "/") and u.fragment.startswith("/"):  # the hash-route form of the page
+        path = urllib.parse.unquote(u.fragment).partition("?")[0]
+    path = "/" + posixpath.normpath(path).strip("/").lower()
+    return (host == "cve.org" or host.endswith(".cve.org")) and path.startswith("/cverecord")
+
+
+def counted_sources(entry: dict[str, Any]) -> list[dict[str, Any]]:
+    """The `sources[]` rows that count as a source of the finding: every row
+    but a CVE record page."""
+    return [s for s in entry.get("sources") or []
+            if isinstance(s, dict) and not is_cve_record(s.get("url"))]
 
 # Typed entity relationships — the registry's curated threat-graph edges
 # (docs/pipeline.md § Relationships, normative). Directed types read
@@ -834,7 +878,7 @@ def entries_in_window(entries: list, since: datetime, until: datetime | None = N
     """Filter entries whose discovered_at falls in [since, until).
 
     With `activity=True` the window keys on the entry's ACTIVITY moment —
-    `max(discovered_at, updated_at)` — so an entry that received a
+    `entry_activity_ts` — so an entry that received a
     changelog record inside the window is in the window even when it was
     first published long before it (v4.0: an update floats the entry back
     to the top of the live brief)."""
@@ -848,16 +892,25 @@ def entries_in_window(entries: list, since: datetime, until: datetime | None = N
     return out
 
 
+def returning_correction(rec: object) -> bool:
+    """True for a correction that returns its entry to the brief: a task or
+    the priority of a critical or high entry was wrong, and the record says
+    so in a change line (v4.163). `updated_at` does not move for it, so the
+    record alone says when the entry returned."""
+    change = rec.get("change") if isinstance(rec, dict) else None
+    return (isinstance(change, dict) and rec.get("type") == "correction" and not rec.get("internal")
+            and bool(str(change.get("line") or "").strip()))
+
+
 def entry_activity_ts(entry: dict) -> str | None:
-    """The entry's latest activity timestamp as a string: `updated_at`
-    when it is later than `discovered_at`, else `discovered_at`. Both are
-    fixed-width UTC ISO-8601 Z strings, so a lexical max is a temporal
-    max. This is the sort key of the live brief and the feed order (v4.0)."""
-    disc = entry.get("discovered_at")
-    upd = entry.get("updated_at")
-    if isinstance(upd, str) and upd and (not isinstance(disc, str) or upd > disc):
-        return upd
-    return disc if isinstance(disc, str) and disc else None
+    """The entry's latest activity timestamp as a string: the latest of
+    `discovered_at`, `updated_at` and the `at` of a correction that returned
+    the entry. All are fixed-width UTC ISO-8601 Z strings, so a lexical max
+    is a temporal max. This is the sort key of the live brief and the feed
+    order (v4.0)."""
+    stamps = [entry.get("discovered_at"), entry.get("updated_at")]
+    stamps += [r.get("at") for r in entry.get("updates") or [] if returning_correction(r)]
+    return max((s for s in stamps if isinstance(s, str) and s), default=None)
 
 
 def split_update_sections(body: str) -> tuple[str, list]:
@@ -1491,7 +1544,8 @@ def validate_entry(entry: dict, taxonomy: dict, registry_keys=None) -> list:
         if updated_at != float_ats[-1]:
             err(f"updated_at {updated_at!r} must equal the last floating changelog record's at "
                 f"({float_ats[-1]}) — only `type: update` records (not internal) move updated_at; "
-                "corrections/improvements and internal records never re-float the entry")
+                "corrections, improvements and internal records never move it, and a correction "
+                "returns the entry through its change line alone")
     elif updated_at is not None:
         err("updated_at set but no floating changelog record — updated_at mirrors the last "
             "`type: update` (non-internal) record and is null when there is none")

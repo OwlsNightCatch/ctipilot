@@ -25,15 +25,16 @@ import vuln_readback as rb
 ANSWERS = ("affected", "cannot-tell", "fixed-installed", "not-affected")  # the worst first: several rows, the worst counts
 WORDS = {"affected": "affected", "cannot-tell": "cannot tell", "fixed-installed": "fixed version installed, by the record", "not-affected": "not affected"}
 # The same answers in the words of CSAF, for other tools. "Fixed" says less there than FIXED_NOTE does here.
-VEX = {"affected": "known_affected", "cannot-tell": "under_investigation", "fixed-installed": "fixed", "not-affected": "known_not_affected"}
-FIXED_NOTE = "The record does not say whether the vendor asks for more than the update"
+# CSAF has no word for "cannot tell": `under_investigation` promises that somebody looks into it and will publish the result.
+VEX = {"affected": "known_affected", "fixed-installed": "fixed", "not-affected": "known_not_affected"}
+FIXED_NOTE = "A comparison of versions does not say whether the vendor asks for more than the update"
 
 # reason -> (the answer it belongs to, what it means and what settles it)
 REASONS = {
     "version-listed": ("affected", "the record lists this version"),
     "in-range": ("affected", "the version lies below the fix of its own branch"),
-    "no-fix-in-branch": ("affected", "the version is in the range and its own branch has no fix"),
-    "open-range": ("affected", "the record names no fixed version for this branch"),
+    "no-fix-in-branch": ("affected", "the version is in the range, and the ranges of the record name no fix in its own branch"),
+    "open-range": ("affected", "the version is in a range without an end: the ranges of the record name no fix for this branch"),
     "erratum-after-patch-date": ("affected", "if the package is installed: its erratum is not older than the last full update, or nobody stated that day"),
     "no-fix-if-installed": ("affected", "if the package is installed: the vendor has no fix yet for the package that is open"),
     "fixed-in-branch": ("fixed-installed", "at or above the fix the record names for its own branch"),
@@ -56,6 +57,7 @@ REASONS = {
     "package-not-listed": ("cannot-tell", "the package is not in the profile's `packages`: check whether it is installed"),
     "bundled-part": ("cannot-tell", "the flaw is in a part shipped with the product: check the part's own version"),
     "branch-not-listed": ("cannot-tell", "the record does not name this branch: the vendor's advisory settles it"),
+    "open-elsewhere": ("cannot-tell", "the record calls our branch unaffected and leaves the range of an older branch without an end: the vendor's advisory settles it"),
     "single-versions": ("cannot-tell", "the record names single versions without an end: the vendor's advisory settles it"),
     "list-without-ranges": ("cannot-tell", "the record is a list of versions and ours is not in it: the vendor's advisory or checker settles it"),
     "version-form": ("cannot-tell", "a version is written in a form the rule cannot read: the vendor's advisory settles it"),
@@ -119,25 +121,47 @@ def _similar(rule: dict, text: str) -> bool:
     return any(n and re.search(r"(?<!\w)" + re.escape(n) + r"(?!\w)", text) for n in names)
 
 
+# What a vendor adds to the name of a platform without meaning another one. "Windows Server 2022, 23H2 Edition" is another one.
+_SAME_PLATFORM = re.compile(r"( for (x64|x86|arm64|32-bit|64-bit)(-based)? systems)?( \(server core installation\))?")
+_IN_NAME = re.compile(r"(.*\D) (\d+(?:\.\d+)*)(?:\.\*)?")  # "red hat build of keycloak 26.4"
+
+
+def _on(platform: str, names: set[str]) -> bool:
+    """Whether a platform of a record is one of `names`, whole or with an ending of `_SAME_PLATFORM`."""
+    return any(platform.startswith(n) and _SAME_PLATFORM.fullmatch(platform[len(n):]) for n in names)
+
+
+def _other_branch(name: tuple[str, str], ok: list[tuple[str, str]]) -> bool:
+    """The product, with another branch than ours in its name: "… Keycloak 26.6.8" when the rule names 26.4.
+    A whole number in our own name ("Windows Server 2019") is another product and no branch."""
+    said = _IN_NAME.fullmatch(name[1])
+    return said is not None and any(v == name[0] and (m := _IN_NAME.fullmatch(p)) and "." in m[2] and m[1] == said[1] for v, p in ok)
+
+
 def matches(record: dict, rule: dict) -> tuple[str, list[dict], list[dict]] | None:
     """(kind, rows, beside) or None. Kinds: `name` the vendor's exact strings, `part` something the
-    product ships, `like` only a similar name, `text` a record without a product name whose
-    text mentions the product. The last two never decide, they are shown. `beside`: parts and
-    similar names in the same record. They keep a named row from being cleared."""
+    product ships, `branch` only another branch of a product that has the branch in its name, `like`
+    only a similar name, `text` a record without a product name whose text mentions the product.
+    The last three never decide, they are shown. `beside`: parts and similar names in the same
+    record. They keep a named row from being cleared."""
     ok, part, other = ([pair(n) for n in rule.get(k) or []] for k in ("cve", "parts", "other"))
     own = {p for _, p in ok}
-    hit, parts, like, nameless = [], [], [], True
+    hit, parts, branch, like, nameless = [], [], [], [], True
     for i, row in enumerate(record["affected"]):
         name = (fold(row.get("vendor")), fold(row.get("product")))
         nameless &= name[1] in ("", "n/a", "unknown", "unspecified")
         row = {**row, "at": f"affected[{i}]"}
         if any(_is(name, p) for p in ok):
             hit.append(row)
-        elif any(_is(name, p) for p in part) and any(fold(x) in own for x in row.get("platforms") or []):
+        elif any(_is(name, p) for p in part) and any(_on(fold(x), own) for x in row.get("platforms") or []):
             parts.append(row)
-        elif not any(_is(name, p) for p in other) and (_similar(rule, name[1]) or _similar(rule, " ".join(name))):
+        elif any(_is(name, p) for p in other):
+            continue
+        elif _other_branch(name, ok):
+            branch.append(row)
+        elif _similar(rule, name[1]) or _similar(rule, " ".join(name)):
             like.append(row)
-    for kind, rows in (("name", hit), ("part", parts), ("like", like)):
+    for kind, rows in (("name", hit), ("part", parts), ("branch", branch), ("like", like)):
         if rows:
             seen = [("part", r) for r in parts if kind != "part"] + [("like", r) for r in like if kind != "like"]
             return kind, rows, [{"kind": k, "vendor": r.get("vendor"), "product": r.get("product")} for k, r in seen]
@@ -264,7 +288,7 @@ def _by_version(row: dict, ours: str, rule: dict) -> tuple:
         return "cannot-tell", "version-form", f"our version {ours!r}", None
 
     # What cannot be read stays as a doubt: (reason, detail, whether it concerns our branch or may).
-    ranges, doubts = [], []
+    ranges, doubts, named = [], [], []  # named: (branch, status) of every row with an end, also one whose end cannot be read
     for e in entries:
         lo_text, closed = str(e.get("version") or ""), "lessThanOrEqual" in e
         hi_text = e.get("lessThan") or e.get("lessThanOrEqual")
@@ -274,11 +298,13 @@ def _by_version(row: dict, ours: str, rule: dict) -> tuple:
         lo = (0,) if fold(lo_text) in _OPEN else parse(scheme, x[1] if x else lo_text) or (_numbers(x[1]) if x else None)
         if not hi_text and x and lo is not None:  # "9.0.x.x" alone is that whole branch
             ranges.append(_Range(_numbers(x[1]), _numbers(x[1]) + (BRANCH_END,), True, {**e, "lessThanOrEqual": lo_text}))
+            named.append((branch(lo), e.get("status")))
             continue
         ours_or_open = lo is None or lo == (0,) or not depth or branch(lo) == branch(v)
         if not hi_text:
             doubts.append(("single-versions", lo_text[:40] or "no version stated", ours_or_open))
             continue
+        named += [(branch(lo), e.get("status"))] if lo else []
         hi = None if hi_text == "*" else _upper(scheme, hi_text)
         if hi_text != "*" and hi is None:
             if lo is None or le(lo, v):  # a range that starts above us cannot concern us
@@ -332,6 +358,9 @@ def _by_version(row: dict, ours: str, rule: dict) -> tuple:
         r = max((r for r in own if r.ended(v)), key=lambda r: _pad(r.hi, (0,) * 6)[0])
         return "fixed-installed", "fixed-in-branch", f"{ours} {'>' if r.closed else '>='} {r.hi_text}", r.fix
 
+    # F5 writes one row a branch, and "13.1.0 to *" says that 13.1 gets no fix. It says nothing about 17.5.
+    elsewhere = [r for r in inside if _only_its_branch(r, v, branch, depth, named)]
+    inside = [r for r in inside if r not in elsewhere]
     if inside:
         ends = [r for r in affected if not depth and r.ended(v)]
         if ends:
@@ -350,10 +379,21 @@ def _by_version(row: dict, ours: str, rule: dict) -> tuple:
     # An open range that starts in an older branch ("13.4.42 to *") was written before ours existed.
     good = next((r for r in ranges if r.status == "unaffected" and not r.changes and r.holds(v)
                  and (r.lo == (0,) or not depth or branch(r.lo) == branch(v))), None)
+    if good and elsewhere:  # two readings of one record, and the false one could be the all-clear
+        return "cannot-tell", "open-elsewhere", f"unaffected {good}, affected {elsewhere[0]}", None
     if good:
         return "fixed-installed", "vendor-range", str(good), None
-    named = ", ".join(r.hi_text for r in affected)[:80]
-    return "cannot-tell", "branch-not-listed", f"named: {named or 'nothing for our branch'}", None
+    ends = ", ".join(str(r) if r in elsewhere else r.hi_text for r in affected)[:80]
+    return "cannot-tell", "branch-not-listed", f"named: {ends or 'nothing for our branch'}", None
+
+
+def _only_its_branch(r: _Range, v: tuple, branch, depth: int, named: list[tuple]) -> bool:
+    """Whether an affected range without an end is about its own branch and not about ours: the same row names a
+    higher branch. When the next one it names is unaffected and lies above us, the range reaches to there."""
+    if r.hi is not None or not depth or len(r.lo) < depth or not any(r.lo) or branch(r.lo) == branch(v):
+        return False
+    after = sorted((b, status != "unaffected") for b, status in named if b > branch(r.lo))
+    return bool(after) and (after[0][1] or after[0][0] <= branch(v))
 
 
 def _by_hotfix(own: list[_Range], v: tuple, ours: str, blocking, elsewhere: list[_Range]) -> tuple:
@@ -563,6 +603,8 @@ def compute_each(fact: dict, component: dict, rule: dict, today: date, sources_o
     if fact["match"] in ("like", "text"):
         named = sorted({f"{r.get('vendor')} | {r.get('product')}" for r in fact["affected"]})
         return one("cannot-tell", "name-unconfirmed", "; ".join(named)[:120] or "no product name, the text mentions it", None)
+    if fact["match"] == "branch":
+        return one("cannot-tell", "branch-not-listed", f"named: {'; '.join(sorted({str(r['product']) for r in fact['affected']}))}"[:120], None)
     if versions and versions[0] in SELF_MANAGED:
         return one("cannot-tell", SELF_MANAGED[versions[0]], "", None)
     if fact["match"] == "part":
@@ -728,7 +770,7 @@ def evaluate(fact: dict, component: dict, rule: dict, today: date, *, answers=()
         source = f"the vendor's advisory {fact['vendor_page']}"
     else:
         source = ", ".join(sorted({r["at"] for r in fact["affected"]})) + f", written by {fact.get('assigner')}"
-    return {**out, "answer": answer, "vex_status": VEX[answer], "reason": reason, "detail": detail, "fix": fix, "class": cls, "deadline": due, "match": fact["match"],
+    return {**out, "answer": answer, "vex_status": VEX.get(answer), "reason": reason, "detail": detail, "fix": fix, "class": cls, "deadline": due, "match": fact["match"],
             "evidence": source if source.startswith(("Red Hat", "the vendor")) else f"CVE record {fact['cve']}, {source}", "severity": sev, "notes": notes,
             "versions": [dict(zip(("version", "answer", "reason", "detail", "fix"), r)) for r in each],
             # Somebody exploits it, and only a comparison cleared it: a person reads the advisory once.

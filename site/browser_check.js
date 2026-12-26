@@ -4,7 +4,7 @@
    node site/browser_check.js <built site directory>
 
    Serves the directory on a free port of 127.0.0.1 and blocks every other
-   host, so it needs no network. Exit 0: all pass. Exit 1: a failure, named.
+   host, so it needs no network and sends no page view. Exit 0: all pass. Exit 1: a failure, named.
    Exit 77: no Playwright or no browser here, nothing was checked.
    site/test_build.py runs it on its small repository.
 
@@ -153,6 +153,47 @@ async function main() {
       .filter((k) => { const a = k.getBoundingClientRect(), b = k.nextElementSibling.getClientRects()[0]; return b.top < a.bottom && b.left - a.right < 4; })
       .map((k) => k.parentNode.textContent).slice(0, 3)));
     await done(page);
+  }
+
+  // ── on a phone the tasks of a finding stand above its facts ──
+  const tasked = pageWith('entries', 'class="edo"');
+  if (tasked) for (const [width, first] of [[390, 'tasks'], [1440, 'facts']]) {
+    const page = await open(tasked, width, width < 700);
+    check(`the ${first} do not come first on /${tasked} at ${width}`, await page.evaluate((want) => {
+      const y = (q) => document.querySelector(q).getBoundingClientRect().top;
+      return (y('.edo') < y('.fstrip') ? 'tasks' : 'facts') === want ? [] : [y('.edo'), y('.fstrip')];
+    }, first));
+    await done(page);
+  }
+
+  // ── a self-hosted analytics script passes its integrity check and calls its collector alone ──
+  // The call is aborted here, so no test ever counts as a view.
+  const tag = (fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/<script[^>]*\bdata-website-id=[^>]*>/) || [''])[0];
+  const attr = (name) => (tag.match(new RegExp(`\\b${name}="([^"]*)"`)) || [])[1];
+  if (attr('integrity')) for (const changed of [false, true]) {
+    const ctx = await browser.newContext({ serviceWorkers: 'block' });
+    const calls = [], refused = [];
+    await ctx.route((u) => u.hostname !== '127.0.0.1', (r) => {
+      calls.push(`${r.request().method()} ${r.request().url()}`);
+      return r.abort();
+    });
+    if (changed) await ctx.route((u) => u.pathname.slice(1) === attr('src').split('?')[0], async (r) => {
+      const got = await r.fetch();
+      await r.fulfill({ response: got, body: await got.text() + '\n//' });
+    });
+    const page = await ctx.newPage();
+    page.on('console', (m) => { if (/integrity|Content Security Policy/i.test(m.text())) refused.push(m.text().slice(0, 200)); });
+    await page.goto(base, { waitUntil: 'load' });
+    await page.waitForTimeout(500);
+    const runs = await page.evaluate(() => typeof window.umami === 'object');
+    const beacons = calls.filter((c) => !c.includes('api.github.com'));
+    if (changed) check('a changed analytics script still runs', !runs && !beacons.length ? [] : [runs, beacons]);
+    else {
+      check('the analytics script does not load', runs && !refused.length ? [] : [runs, refused]);
+      check('the analytics script does not call its collector, and only that',
+        beacons.length && beacons.every((c) => c === `POST ${attr('data-host-url')}/api/send`) ? [] : [attr('data-host-url'), beacons]);
+    }
+    await ctx.close();
   }
 
   // ── a list keeps its filter: in the address, after a reload, after "back" ──

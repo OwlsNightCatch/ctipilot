@@ -38,8 +38,9 @@ content, first-class AI-agent readability, mobile-friendly.
 - **The alarm follows the reading window (2026-09-30).** A site sub-agent
   widened it to every critical changed in the last 7 days (6 rows that
   week); reverted the same day because the directive asks for a very short
-  alarm. The 7-day span lives in `data/alerts.json` (`open_criticals`) for
-  notification hooks only.
+  alarm. The 7-day span lives only in `data/alerts.json` (`open_criticals`).
+  No notification hook exists: `publish_run.py live` builds the operator's
+  notification text, and consumers poll the feeds and data files.
 - **Critical alarm (`render_alarm`, `.alarm` / `.alarm-row`)**: one compact
   row per `priority: critical` entry in the window: CRITICAL tag,
   `immediate_action.title` (short imperative; headline fallback via

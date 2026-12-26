@@ -300,6 +300,31 @@ def test_sweep_gaps_names_the_tail_and_a_stretch_no_fire_swept():
     assert covered["unswept"][0]["hours"] == 0.1 and covered["unswept"][0]["tail"], covered
 
 
+def test_the_error_rate_reads_the_fields_and_says_na_for_a_record_without_them():
+    def audit(rid, **extra):
+        return {"run_id": rid, "kind": "audit", "started": rid[:13] + ":06:00Z", **extra}
+    runs = [audit("2026-12-13T1406Z-audit"),
+            audit("2026-12-20T1406Z-audit"),
+            audit("2026-12-27T1406Z-audit", truth_entries_read=50, truth_entries_factual_error=3),
+            audit("2027-01-03T1406Z-audit", truth_entries_read=30, truth_entries_factual_error=0),
+            audit("2027-01-04T1406Z-audit", stood_down="a second audit"),
+            audit("2026-12-06T1406Z-audit", truth_entries_read=9, truth_entries_factual_error=9),
+            _run("2026-12-28T0355Z-intel", "CC")]
+    files = {"2026-12-13T1406Z-audit": {"clean": 15, "factual-error": 5}}
+    rows = rs.error_rates("2026-12-13", runs, lambda rid: (files.get(rid, {}), {}))
+    assert [(r["run_id"][:10], r["read"], r["wrong"], r["from"]) for r in rows] == [
+        ("2026-12-13", 20, 5, "files"), ("2026-12-20", None, None, None),
+        ("2026-12-27", 50, 3, "record"), ("2027-01-03", 30, 0, "record")], rows
+    text = rs.render_error_rates(rows, "2026-12-13")
+    assert "- 2026-12-27T1406Z-audit: 3 of 50 entries (6.0%)" in text, text
+    assert "- 2026-12-13T1406Z-audit: n/a in the record, its truth pass files give 5 of 20 (25.0%)" in text, text
+    assert "- 2026-12-20T1406Z-audit: n/a" in text, text
+    assert "By the record's fields: 3 of 80 entries (3.8%) over 2 of 4 audits" in text, text
+    assert "With the truth pass files of the others: 8 of 100 entries (8.0%) over 3 of 4 audits" in text, text
+    none = rs.render_error_rates(rs.error_rates("2027-02-01", runs, lambda rid: ({}, {})), "2027-02-01")
+    assert "no audit" in none, none
+
+
 def test_over_budget_lists_critical_and_high_entries_of_the_window():
     def e(eid, priority, words, at="2026-12-20T05:00:00Z", updates=()):
         return {"id": eid, "priority": priority, "discovered_at": at, "updates": list(updates), "summary": "S.",

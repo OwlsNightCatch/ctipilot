@@ -34,6 +34,12 @@ CHANGE_LABEL = {
     "exploited": "Now exploited", "priority": "Priority changed", "fix": "Fix changed",
     "action": "Tasks changed", "affected": "Scope changed", "check": "New check",
 }
+# The same for a correction that returns its entry: the reader must see that
+# the earlier text was wrong, not that the threat moved.
+CORRECTED_LABEL = {
+    "exploited": "Exploitation corrected", "priority": "Priority corrected", "fix": "Fix corrected",
+    "action": "Tasks corrected", "affected": "Scope corrected", "check": "Check corrected",
+}
 _QUIET_LABEL = {"update": "Detail", "correction": "Correction", "improvement": "Improvement"}
 LINE_WORDS = wb.CHANGE_LINE   # a line taken from a record's summary, as long as a written one
 _ACTION_FIELDS = {"actions", "immediate_action"}
@@ -127,28 +133,31 @@ def _derived_kind(rec: dict[str, Any]) -> tuple[str, str] | None:
 
 
 def _moves_tasks(rec: dict[str, Any]) -> bool:
-    """A correction a team must see, although it never returns the entry."""
+    """A correction a team must see, although one without a change line does
+    not return the entry."""
     top = {re.split(r"[.\[]", str(f), maxsplit=1)[0] for f in rec.get("fields") or []}
     return str(rec.get("type")) == "correction" and bool(top & (_ACTION_FIELDS | {"priority"}))
 
 
 def feed_updates(entry: dict[str, Any]) -> list[dict[str, Any]]:
     """The records a feed reads: every update, and the corrections that moved
-    the tasks or the priority."""
-    return [r for r in visible_updates(entry) if str(r.get("type") or "update") == "update" or _moves_tasks(r)]
+    the tasks or the priority or that return the entry."""
+    return [r for r in visible_updates(entry)
+            if str(r.get("type") or "update") == "update" or _moves_tasks(r) or content_model.returning_correction(r)]
 
 
 def later_correction(entry: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]] | None:
-    """`(record, change)` of the newest correction, when it is newer than the
-    change the page leads with. Without such a change it counts only when it
-    moved the tasks or the priority."""
-    hit = latest_change(entry)
-    for rec in reversed(visible_updates(entry)):
-        if hit and str(rec.get("at") or "") <= str(hit[0].get("at") or ""):
-            return None
-        if str(rec.get("type")) == "correction" and (hit or _moves_tasks(rec)):
-            return rec, change_of(rec)
-    return None
+    """`(record, change)` of the correction the page shows beside the update
+    it leads with (`latest_change` with `corrections=False`): the newest one
+    after that update, and one that returned the entry before a smaller one.
+    Without such an update a smaller one counts only when it moved the tasks
+    or the priority."""
+    hit = latest_change(entry, corrections=False)
+    after = [r for r in reversed(visible_updates(entry)) if str(r.get("type")) == "correction"
+             and not (hit and str(r.get("at") or "") <= str(hit[0].get("at") or ""))]
+    rec = next(filter(content_model.returning_correction, after), None) or next(
+        (r for r in after if hit or _moves_tasks(r)), None)
+    return (rec, change_of(rec)) if rec else None
 
 
 def change_of(rec: dict[str, Any]) -> dict[str, Any]:
@@ -156,9 +165,10 @@ def change_of(rec: dict[str, Any]) -> dict[str, Any]:
     `returns` is True when the record brings the entry back to the feed."""
     rtype = str(rec.get("type") or "update")
     block = rec.get("change")
-    if rtype == "update" and isinstance(block, dict) and str(block.get("line") or "").strip():
+    if rtype in ("update", "correction") and isinstance(block, dict) and str(block.get("line") or "").strip():
         kind = str(block.get("kind") or "")
-        return {"kind": kind or None, "label": CHANGE_LABEL.get(kind, "Update"),
+        label = CHANGE_LABEL.get(kind, "Update") if rtype == "update" else CORRECTED_LABEL.get(kind, "Correction")
+        return {"kind": kind or None, "label": label,
                 "line": wb.plain_prose(str(block["line"])), "returns": True, "derived": False}
     found = None
     if rtype == "update" and _RUN_VERSIONS.get(str(rec.get("run_id") or ""), (0,)) < wb.SINCE:
@@ -173,9 +183,12 @@ def change_of(rec: dict[str, Any]) -> dict[str, Any]:
             "returns": True, "derived": True}
 
 
-def latest_change(entry: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]] | None:
-    """`(record, change)` of the newest record that returns the entry."""
+def latest_change(entry: dict[str, Any], *, corrections: bool = True) -> tuple[dict[str, Any], dict[str, Any]] | None:
+    """`(record, change)` of the newest record that returns the entry, an
+    update or a correction. `corrections=False` reads the updates only."""
     for rec in reversed(visible_updates(entry)):
+        if not corrections and str(rec.get("type")) == "correction":
+            continue
         ch = change_of(rec)
         if ch["returns"]:
             return rec, ch
@@ -192,7 +205,7 @@ def feed_state(entry: dict[str, Any], since: datetime, until: datetime
                ) -> tuple[str, dict[str, Any] | None, dict[str, Any] | None] | None:
     """`(state, record, change)` for one window, None outside it. "new": first
     published inside it (with the newest returning change, if one followed).
-    "changed": a returning update falls in it. "quiet": only smaller updates."""
+    "changed": a returning record falls in it. "quiet": only smaller updates."""
     def inside(ts: Any) -> bool:
         t = content_model.parse_ts(ts)
         return bool(t and since <= t <= until)

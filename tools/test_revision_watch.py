@@ -63,6 +63,22 @@ def test_only_living_pages_of_active_entries_are_watched():
     assert pages[ADV] == ["2026-11-28/widget-server-rce"]
 
 
+def test_a_returned_correction_keeps_the_pages_of_its_entry_watched():
+    # it does not move `updated_at` (ADR 0060), so the record alone says that the entry is active again
+    root = _store()
+    now = datetime(2026, 12, 20, 4, 0, tzinfo=timezone.utc)
+    path = root / "entries" / "2026-11-28" / "widget-server-rce.md"
+    text = path.read_text()
+    record = ("updates:\n  - at: 2026-12-19T04:00:00Z\n    run_id: 2026-12-19T0400Z-intel\n    type: correction\n"
+              "    summary: The fix is 5.4.2.\n    fields: [actions]\n")
+    change = "    change:\n      kind: fix\n      line: Patch to 5.4.2, not 5.4.1.\n"
+    for updates, want in ((record + change, [ADV]), (record, []), (record.replace("correction", "improvement") + change, [])):
+        path.write_text(text.replace("sources:\n", updates + "sources:\n", 1))
+        hot = set()
+        pages, _ = rw.watched_pages(now, 14, hot)
+        assert list(pages) == want and hot == set(want), (updates, pages, hot)
+
+
 def test_a_vendors_own_pages_behind_a_critical_or_high_entry_are_watched():
     # 2026-12-25: the critical SEPPmail entry's status incident, notice and
     # revision history matched no pattern, and the hotfix note was missed
@@ -78,6 +94,10 @@ def test_a_vendors_own_pages_behind_a_critical_or_high_entry_are_watched():
     path.write_text(text)
     pages, victim = rw.watched_pages(now, 14)
     assert set(own) <= set(pages) and not set(other) & set(pages) and not victim, pages
+    # a cited CVE record (ADR 0055) changes for reasons beside the fix and stays out of the watch
+    record = "https://www.cve.org/CVERecord?id=CVE-2026-1111"
+    path.write_text(text.replace(own[0], record))
+    assert record in path.read_text() and record not in rw.watched_pages(now, 14)[0]
     path.write_text(text.replace("priority: high", "priority: notable"))
     assert list(rw.active_pages(now, 14)) == [ADV]
     path.write_text(text)

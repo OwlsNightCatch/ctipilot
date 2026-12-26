@@ -143,6 +143,18 @@ def test_the_text_answer_holds_the_triage_fields():
     assert out.index("CVE-2026-1112 (7.0)") < out.index("CVE-2026-1111 (9.8)"), "the asked CVE comes first"
 
 
+def test_a_score_names_its_cvss_version_when_the_row_has_one():
+    # 9.3 on the 4.0 scale is not 9.3 on the 3.1 scale
+    e = entry("2026-12-20/x", cves=[{"id": "CVE-2026-2221", "cvss": "9.3", "cvss_version": "4.0"},
+                                    {"id": "CVE-2026-2222", "cvss": "9.8", "fixed": "2"},
+                                    {"id": "CVE-2026-2223", "cvss_version": "4.0", "fixed": "3"}])
+    rec = lookup.record(store(), e, "")
+    assert rec["cves"][0]["cvss_version"] == "4.0" and rec["cves"][1]["cvss_version"] is None, rec["cves"]
+    out = lookup.render(rec)
+    assert "CVE-2026-2221 (CVSS 4.0: 9.3)" in out and "CVE-2026-2222 (9.8)" in out, out
+    assert "CVE-2026-2223 |" in out, "a version without a score says nothing"
+
+
 def test_json_carries_the_same_fields():
     _, out = run("SMA1000", "--json")
     doc = json.loads(out)

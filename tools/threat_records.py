@@ -721,9 +721,10 @@ def tasks(records: list, now: datetime, asked: dict | None = None, surface: dict
     """The questions this fire's research domains get, the urgent first: every
     question of an open request and of an active requirement that is due, and
     every event inside its lead window. `asked` maps a key to the time a fire
-    last carried it. A question is due by elapsed time, so a fire after a gap
-    asks what the missed ones would have, and looks back to `since`. The
-    organization's `surface` adds its own duties by the same clock."""
+    last asked it, which takes a trace of a search. A question is due by elapsed
+    time, so a fire after a gap asks what the missed ones would have, and looks
+    back to `since`. The organization's `surface` adds its own duties by the same
+    clock."""
     asked, out = asked or {}, []
 
     def add(row, **more):

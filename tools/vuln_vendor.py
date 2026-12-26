@@ -139,13 +139,21 @@ def _said(r: dict) -> dict:
     return out
 
 
+def _kept_file(name: str, cache: Path) -> Path:
+    return cache / f"oval-{name.partition('/')[0].lower()}.json.gz"
+
+
+def kept_oval(name: str, cache: Path) -> dict:
+    """What the last good read of a release said, {} when there is no copy on this machine."""
+    with contextlib.suppress(OSError, EOFError, ValueError):
+        return json.loads(gzip.decompress(_kept_file(name, cache).read_bytes()))
+    return {}
+
+
 def read_oval(name: str, cache: Path, now: datetime, before: int = 0, url: str = OVAL_URL, limit: int = OVAL_MAX) -> dict:
     """The file of one release (`RHEL9/rhel-9`), from the copy of the last read when it did not change.
     `before`: how many definitions the last read had."""
-    end, kept = time.monotonic() + limit, cache / f"oval-{name.partition('/')[0].lower()}.json.gz"
-    had = {}
-    with contextlib.suppress(OSError, EOFError, ValueError):
-        had = json.loads(gzip.decompress(kept.read_bytes()))
+    end, kept, had = time.monotonic() + limit, _kept_file(name, cache), kept_oval(name, cache)
     status, said, body = vs.fetch(f"{url}{name}-including-unpatched.oval.xml.bz2", limit, {"If-Modified-Since": had["modified"]} if had.get("modified") else None)
     if status == 304 and had.get("rows"):
         got = had
@@ -175,6 +183,26 @@ def oval_wanted(said: dict, through: str, packages, exploited: bool) -> str:
     if exploited or fixed and through and fixed["last"] >= through or hot and (said["state"] != "fixed" or not through):
         return ""
     return (said["fix_states"] or ["fixed, no patched_through stated" if not through else "fixed before the last full update"])[0]
+
+
+def no_row(cve: str, product: str, got: dict, through: str, packages) -> str:
+    """Why a CVE has no row for a release, in the words of the copy of Red Hat's file. One sentence, never a guess."""
+    if not got.get("rows"):
+        return f"cannot tell why. Red Hat's file for {product} is not on this machine, the update reads it"
+    file, said = f"Red Hat's file of {str(got.get('stamp'))[:10]}", got["rows"].get(cve)
+    if not said or said["state"] == "none":
+        return f"neither the CVE record nor {file} ties this flaw to it. Silence is no statement"
+    if said["state"] == "not-affected":
+        return f"{file} calls its packages unaffected"
+    if not oval_wanted(said, through, packages, False):
+        return f"cannot tell why. By {file} a row is due. The CVE record was withdrawn or not readable, or the profile changed since the last update"
+    rated = f"rated {said['impact']} by Red Hat" if said.get("impact") else "without a rating by Red Hat"
+    if said["state"] == "fixed" and through:
+        return f"{file} says fixed in {ve._errata(said)}, before the last full update of {through}. Only an exploited flaw, or one whose own record names the product, keeps a row then"
+    if said["state"] == "fixed":
+        return f"{file} says fixed in {ve._errata(said)}, {rated}, and the profile states no `patched_through`. It is counted under what `show` does not see"
+    return f"{file} says \"{', '.join(said['fix_states'])}\" for {ve._some(said['packages'])}, {rated}. " \
+           "Such a flaw is counted and gets a row only when somebody exploits it, when it is important or critical, or when the profile names the package"
 
 
 # --- Atlassian ---------------------------------------------------------------
@@ -250,7 +278,8 @@ def read_paloalto(name: str, known: set[str], pages: dict[str, str], start: str,
         for cve in {i} if i.startswith("CVE-") else set(vs.CVE_ID.findall(json.dumps(cna))) - known:
             out[cve] = {"affected": [] if bulletin else mine, "bulletin": bulletin, "since": day, "page": f"{url.removesuffix('json/')}{i}", "id": i,
                         "attacked": not bulletin and any(isinstance(v, dict) and v.get("exploitMaturity") == "ATTACKED" for m in cna.get("metrics") or [] for v in m.values()),
-                        "scores": [[r[0], r[1], "vendor"] for r in rec["cvss"]] if not bulletin else []}
+                        "scores": [[r[0], r[1], "vendor"] for r in rec["cvss"]] if not bulletin else [],
+                        "texts": {k: rec[k] for k in vs.TEXT_FIELDS if rec.get(k)}}
         seen[i] = changed
     return out, seen
 
@@ -277,6 +306,9 @@ def fold_in(fact: dict, kind: str, row: dict, read: str, packages=()) -> None:
         fact.update({k: row[v] for k, v in (("vendor_page", "page"), ("vendor_since", "since")) if row[v]})
     else:
         fact.update(affected=row["affected"], vendor_page=row["page"], vendor_since=row["since"], bulletin=row["bulletin"], vendor_exploited=row["attacked"], cvss=row["scores"] + record)
+        for k in vs.TEXT_FIELDS:  # the page is about the product, the CVE record about a part of it
+            fact.pop(k, None)
+        fact.update(row["texts"])
     if fact["match"] == "vendor-list" and fact.get("vendor_page"):
         fact["ref"] = fact["vendor_page"]
 
