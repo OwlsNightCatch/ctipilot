@@ -1,0 +1,1 @@
+Ubuntu's fix for openjdk-17 on 18.04 and 20.04, and for openjdk-21 on 20.04, is offered only with Ubuntu Pro (ESM Apps), so hosts on those releases without Pro have no fixed package from Ubuntu as of 26 December ([Ubuntu, 2026-11-18](https://ubuntu.com/security/CVE-2026-114938)).

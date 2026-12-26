@@ -1,0 +1,311 @@
+# run_id: 2026-12-26T0355Z-intel
+# claims: 243
+# by_kind: {"change-line": 5, "cited": 100, "covered": 7, "derived": 21, "frontmatter": 102, "record-summary": 5, "registry": 2, "uncited": 1}
+# base: f55a481b5f06b4880e0759331a3fcb67f524048e
+# iteration: 3
+# role: post-fix
+# in_scope: 86
+# why: {"changed": 24, "class-sweep": 20, "random-sample": 5, "remediated-entry": 37}
+# defect_classes: actions,attribution,count,exploitation,fix,modality,revision,scope,version
+# cached_pages: 64/67
+# shard: 2/3
+# in_shard: 29
+# entries: 5
+claims:
+  - claim_id: "76608f07b9"
+    entry: 2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw
+    surface: "headline"
+    kind: frontmatter
+    text: "Proxmox VE: update now; one flaw may issue PAM login tickets; no VE 8 console fix in no-subscription repo"
+    tags: [modality, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878896 :: …ot affected. These issues were found and privately reported by John JEAN (Wargan). **Fixed in**: \\- spiceterm >= 3.4.3 \\- vncterm >= 1.9.3 **References**: \\- [https://johnjean.io/advisories/proxmox-ve-hypervisor-takeover-from-console/](https://johnjean.io/advisories/proxmox-ve-hypervisor-takeover-from-console/) \\- [https://github.com/LibVNC/libvncserver/secu…"
+      - "https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root :: …as affected. If only trusted administrators can log in to Proxmox VE, nobody is in a position to use this flaw. Stolen credentials for a console-only account would change that. The same two updates fix four more flaws. **CVE-2026-157866 also gives root on the host and is easier to reach**: according to the advisory, it needs only port 8006 and no login insid…"
+  - claim_id: "8cebf5d44f"
+    surface: "summary"
+    kind: frontmatter
+    text: "Proxmox's advisories of 21 and 22 December fix PAM flaws (possible login tickets, passwordless accounts) and console flaws giving users with console access root; none reports exploitation. StepSecurity found no fixed VE 8 or 7 console packages in pve-no-subscription on 24 December."
+    tags: [date, scope, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878896 :: …ted attacker with access to such consoles to run arbitrary code as root user on the host. xterm.js-based consoles were not affected. These issues were found and privately reported by John JEAN (Wargan). **Fixed in**: \\- spiceterm >= 3.4.3 \\- vncterm >= 1.9.3 **References**: \\- [https://johnjean.io/advisories/proxmox-ve-hypervisor-takeover-from-console/](http…"
+      - "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878881 :: Proxmox Virtual Environment - Security Advisories | Page 7 | Proxmox Support Forum (post 878881 of the thread alone, as the link names it, 2026-12-22T13:14:00+0100) ### Subject: PSA-2026-00140-1: Handling of passwordless or expired PAM accounts **Advisory date**: 2026-12-22 **Packages**: libpve-access-control, pmg-api, librust-proxmox-auth-api-dev, proxmox-b…"
+  - claim_id: "0ad3c4b6e1"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Install the packages fixed by Proxmox's advisories of 21 and 22 December on every Proxmox VE 9 node, then close consoles opened before the upgrade; patch Backup Server, Mail Gateway and Datacenter Manager (PSA-2026-00140-1, plus libpmg-rs-perl on Mail Gateway); check that no enabled PAM account is passwordless, or PAM-expired on Backup Server and Datacenter Manager."
+    tags: [date, scope, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878881 :: …the link names it, 2026-12-22T13:14:00+0100) ### Subject: PSA-2026-00140-1: Handling of passwordless or expired PAM accounts **Advisory date**: 2026-12-22 **Packages**: libpve-access-control, pmg-api, librust-proxmox-auth-api-dev, proxmox-backup-server, proxmox-datacenter-manager **Details**: Proxmox VE, Proxmox Backup Server, Proxmox Mailgateway and Proxmox…"
+      - "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878886 :: …ng conversions **Advisory date**: 2026-12-22 **Packages**: librust-perlmod-dev, libpve-rs-perl, libpmg-rs-perl **Details**: The perlmod library used for integrating Rust code into perl applications, which is used by Proxmox VE and Proxmox Mailgateway, passed perl UTF-8 strings to Rust's `std::rs::from_utf8_unchecked`. perl's internal UTF-8 representation all…"
+  - claim_id: "ba19ec3e50"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "Move Proxmox VE 8 and 7 nodes to VE 9: no fixed spiceterm or vncterm was found for them in pve-no-subscription. Until then keep VM.Console and Sys.Console with accounts trusted with the host, and block port 3128 from untrusted users and networks (SPICE path only)."
+    tags: [scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root :: …MUser` does. The other two show who holds those roles. Until a host is patched, keep those privileges with people you would trust with root on it. ### 5. If you cannot upgrade today Block port 3128 from untrusted networks and users. This cuts off the SPICE path used by CVE-2026-157312 and CVE-2026-157313. It also blocks SPICE access to virtual machines. It d…"
+      - "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878896 :: same passage as claim 8cebf5d44f"
+  - claim_id: "67be0101b7"
+    surface: "body"
+    kind: cited
+    text: "**Detection:** console task logs under `/var/log/pve/tasks/`: in pre-upgrade logs, a `spiceterm_resize` line with width times height above one billion pixels, far beyond any real window ("
+    urls: ["https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root"]
+    tags: [fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root :: …en them on a compromised host. **Very large resize requests.** `spiceterm` logs each resize to the console's task log. This command lists only requests above one billion pixels, far beyond any real window. Run it on each node: `grep -r 'spiceterm_resize:' /var/log/pve/tasks/ | awk -F'width=|height=' '$2 * $3 > 1000000000'` The advisory's successful run left…"
+  - claim_id: "3b326db670"
+    surface: "body"
+    kind: cited
+    text: "), or a VNC proxy task ending `failed: got signal 11`, while a crashing spiceterm run shows only in the system log; successful runs end `TASK OK` and `dpkg -V` reports no change, so a clean log does not clear a node ("
+    urls: ["https://johnjean.io/advisories/proxmox-ve-hypervisor-takeover-from-console/"]
+    tags: [scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://johnjean.io/advisories/proxmox-ve-hypervisor-takeover-from-console/ :: …gs left out: ``` uid=0(root) gid=0(root) groups=0(root) RCE-6b231b5b parent: spiceterm /usr/bin/spiceterm host file system: yes listening on 'localhost:61000' (TLS) spiceterm_resize: width=768 height=384 spiceterm_resize: width=784 height=16 spiceterm_resize: width=563714472 height=1024 TASK OK ``` - `dpkg -V spiceterm` reports no change on these hosts. - Th…"
+  - claim_id: "74cb589746"
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** update now, PAM fixes first on nodes whose web interface others can reach."
+    tags: [fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root :: …redentials for a console-only account would change that. The same two updates fix four more flaws. **CVE-2026-157866 also gives root on the host and is easier to reach**: according to the advisory, it needs only port 8006 and no login inside the container. It also works on virtual machines whose display is a serial terminal. A user with the `PVEVMAdmin` role…"
+  - claim_id: "167e351268"
+    surface: "section 2026-12-26T04:33:43Z"
+    kind: cited
+    text: "It advises treating VE 8 as affected, moving to VE 9 and keeping console rights with trusted accounts until patched ("
+    urls: ["https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root"]
+    tags: [fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root :: …t pveum acl list pveum user list ``` The first command shows which roles include `VM.Console` or `Sys.Console`, as `PVEVMUser` does. The other two show who holds those roles. Until a host is patched, keep those privileges with people you would trust with root on it. ### 5. If you cannot upgrade today Block port 3128 from untrusted networks and users. This cu…"
+  - claim_id: "5b43588685"
+    surface: "section 2026-12-26T04:33:43Z"
+    kind: cited
+    text: "Consoles opened before an upgrade keep the old code until closed; blocking port 3128 covers only SPICE, and the xterm.js default is no mitigation, since users with VM.Console can request SPICE through the API ("
+    urls: ["https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root"]
+    tags: [scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root :: …these itself and never starts `spiceterm`. - **xterm.js consoles.** Proxmox says these are not affected. xterm.js is the default viewer for containers, but that is not a mitigation: a user with `VM.Console` can request a SPICE console directly through the API. - **noVNC consoles.** These use `vncterm`, which does not take its size from the client. `vncterm`…"
+  - claim_id: "7b8f98456d"
+    surface: "section 2026-12-26T04:33:43Z"
+    kind: covered
+    text: "StepSecurity found no fixed console packages for unsupported Proxmox VE 8, or VE 7, in pve-no-subscription on 24 December; it could not check pve-enterprise."
+    urls: ["https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root"]
+    tags: [date, modality, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root :: …ry through the clipboard | 6.4 / 5.3 | ## Affected and Fixed Versions We checked the `pve-no-subscription` package indexes on December 24, 2026. The `pve-enterprise` repository needs a subscription, so we could not check it. | Product | Affected | Fixed | |---|---|---| | `spiceterm` | Before 3.4.3 | 3.4.3 | | `vncterm` | Before 1.9.3 | 1.9.3, including the f…"
+      - "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878896 :: same passage as claim 76608f07b9"
+  - claim_id: "b3601d41ec"
+    surface: "record 2026-12-26T04:33:43Z"
+    kind: change-line
+    text: "No fixed VE 8 or 7 console packages found in pve-no-subscription; keep console rights with trusted accounts and move to VE 9."
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://johnjean.io/advisories/proxmox-ve-hypervisor-takeover-from-console/ :: …3.4.2 with the flags of its Makefile and were not run. Until fixed packages are out, the console right (`VM.Console`, `Sys.Console`) should stay with accounts that are trusted with the host. ## \\[V\\] Timeline 2026/12/04: Research started 2026/12/13: First vulnerabilities found 2026/12/16: Vulnerabilities of spiceterm found, command execution reproduced on tw…"
+      - "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878896 :: same passage as claim 76608f07b9"
+  - claim_id: "817f141c7d"
+    surface: "record 2026-12-26T04:33:43Z"
+    kind: record-summary
+    text: "StepSecurity found no fixed console packages for Proxmox VE 8 or 7 in pve-no-subscription; open consoles keep old code until closed, blocking port 3128 covers only SPICE, and the xterm.js default is no mitigation."
+    tags: [scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878896 :: same passage as claim 8cebf5d44f"
+      - "https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root :: …uch as `;` or `$` in that name, treat every node in the cluster as compromised. On Proxmox VE 8, we found no fixed package to install. Apply steps 4 and 5, and move to Proxmox VE 9, because Proxmox VE 8 is no longer supported. ### 3. Close consoles that were already open A console that was open during the upgrade keeps running the old code until it is closed…"
+  - claim_id: "e3dc97e216"
+    entry: 2026-12-26/cve-2026-108172-docusnap-server-unauthenticated-command
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-108172, Docusnap Server: unauthenticated snapshot upload with insecure deserialisation, proof of concept public (CVSS 9.6)"
+    tags: [cvss, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167270 :: # EUVD-2026-167270 (CVE-2026-108172, GHSA-8m9f-mvh7-x552) Assigner: mitre. Published Dec 25, 2026, 10:41:15 PM, updated Dec 25, 2026, 10:41:15 PM. CVSS 3.1 base score 9.6, vector CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:N. EPSS: 0.0. Affected products: Docusnap Docusnap <14.0.2895.26300; Docusnap Docusnap 15 <15.0.528.26302. Docusnap Server 15 before 15.0.…"
+      - "https://www.docusnap.com/de/on-premises/docs/release-notes/2026-10-27/ :: …chlossen**: Dieser Patch schließt eine kritische Sicherheitslücke im Docusnap Server (CVE-2026-108172) und sichert die Kommunikation zwischen Docusnap Server und Discovery-Clients umfassend ab. Betroffen sind alle Versionen von Docusnap 15 vor 15.0.528.26302, einschließlich SP1. - **PHP-Installationen identifizieren (php2shell)**: Für die kritische PHP-Schwa…"
+  - claim_id: "05f43ec725"
+    surface: "headline"
+    kind: frontmatter
+    text: "Docusnap Server flaw with public proof of concept lets attackers run commands without login: patch, restrict port 9001"
+    tags: [exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.redteam-pentesting.de/advisories/rt-sa-2026-002 :: …1-111111111111 to server... [!] Exploit successfully sent off! ``` ### Workaround Restrict access to port 9001 via the firewall, permitting only authorized users and servers. ### Fix Update to Docusnap 14.0.2895.26300 or 15.0.517.26300. ### Security Risk Because attackers only need network access to port 9001 of the Docusnap server, this finding is rated as…"
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167270 :: …ves the passwords of the discovery clients using a static salt. Consequently, unauthenticated attackers with network access to the Docusnap HTTPS API could send malicious snapshots to run arbitrary system commands. ## References https://www.redteam-pentesting.de/advisories/rt-sa-2026-002 https://www.docusnap.com/en/on-premises/download https://www.docusnap.c…"
+  - claim_id: "5e934de161"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "RedTeam Pentesting names 15.0.517.26300 as the fixed Docusnap 15 build. Docusnap's release notes and the CVE record name 15.0.528.26302."
+    tags: [version, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167270 :: ….redteam-pentesting.de/advisories/rt-sa-2026-002 https://www.docusnap.com/en/on-premises/download https://www.docusnap.com/de/on-premises/docs/release-notes/2026-10-27/ https://blog.redteam-pentesting.de/2026/docusnap-deserialization/…"
+      - "https://www.docusnap.com/de/on-premises/docs/release-notes/2026-10-27/ :: …6 › 12.08.2026 › Sicherheitshinweise\" # Release Notes - 27.10.2026 2 Minuten Lesezeit - **Versionsnummer:** 15.0.528.26302 - [Sicherheit](https://www.docusnap.com/de/on-premises/docs/release-notes/2026-10-27/#sicherheit) - [Weitere Verbesserungen und Fehlerbehebungen](https://www.docusnap.com/de/on-premises/docs/release-notes/2026-10-27/#weitere-verbesserung…"
+  - claim_id: "f95107ca0b"
+    surface: "summary"
+    kind: frontmatter
+    text: "Unauthenticated attackers who reach the Docusnap Server HTTPS API can run system commands, and a proof of concept is public. Upgrade to 15.0.528.26302 or 14.0.2895.26300."
+    tags: [version, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167270 :: …Dec 25, 2026, 10:41:15 PM. CVSS 3.1 base score 9.6, vector CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:N. EPSS: 0.0. Affected products: Docusnap Docusnap <14.0.2895.26300; Docusnap Docusnap 15 <15.0.528.26302. Docusnap Server 15 before 15.0.528.26302 used an insecure JSON deserialization setting for processing snapshots supplied by discovery clients, and deri…"
+      - "https://www.redteam-pentesting.de/advisories/rt-sa-2026-002 :: …the passwords of the discovery clients using a static salt. Consequently, unauthenticated attackers with network access to the Docusnap HTTPS API can send malicious snapshots to run arbitrary system commands. ### Details - Product: Docusnap - Affected Versions: \\<14.0.2895.26300, \\<15.0.517.26300 - Fixed Versions: 14.0.2895.26300, 15.0.517.26300 - Vulnerabi…"
+  - claim_id: "ebb43f662d"
+    surface: "cves[CVE-2026-108172]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-108172\", \"cvss\": \"9.6\", \"status\": [\"poc-public\", \"patch-available\"], \"affected\": \"Docusnap 15 before 15.0.528.26302, including SP1; all releases before 14.0.2895.26300\", \"fixed\": \"15.0.528.26302; 14.0.2895.26300\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, scope, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167270 :: same passage as claim e3dc97e216"
+      - "https://www.docusnap.com/de/on-premises/docs/release-notes/2026-10-27/ :: …rheitslücke im Docusnap Server geschlossen**: Dieser Patch schließt eine kritische Sicherheitslücke im Docusnap Server (CVE-2026-108172) und sichert die Kommunikation zwischen Docusnap Server und Discovery-Clients umfassend ab. Betroffen sind alle Versionen von Docusnap 15 vor 15.0.528.26302, einschließlich SP1. - **PHP-Installationen identifizieren (php2she…"
+  - claim_id: "40f8b8dbe9"
+    surface: "body"
+    kind: cited
+    text: "), and releases before 14.0.2895.26300, older major versions included; the upload endpoint is on the HTTPS API, port 9001 ("
+    urls: ["https://www.redteam-pentesting.de/advisories/rt-sa-2026-002"]
+    tags: [version]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.redteam-pentesting.de/advisories/rt-sa-2026-002 :: …p - Affected Versions: \\<14.0.2895.26300, \\<15.0.517.26300 - Fixed Versions: 14.0.2895.26300, 15.0.517.26300 - Vulnerability Type: Deserialization of Untrusted Data - Security Risk: high - Vendor URL: [https://www.docusnap.com](https://www.docusnap.com) - Vendor Status: fixed version released - Advisory URL: [https://www.redteam-pentesting.de/advisories/rt-s…"
+  - claim_id: "c4e172a083"
+    surface: "body"
+    kind: derived
+    text: "**Detection:** requests to `/Discovery/UploadSnapshot/` on port 9001 from hosts that are not discovery clients, and command interpreters started by the Docusnap server process."
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167270 :: …528.26302 used an insecure JSON deserialization setting for processing snapshots supplied by discovery clients, and derives the passwords of the discovery clients using a static salt. Consequently, unauthenticated attackers with network access to the Docusnap HTTPS API could send malicious snapshots to run arbitrary system commands. ## References https://www…"
+      - "https://www.docusnap.com/de/on-premises/docs/release-notes/2026-10-27/ :: same passage as claim e3dc97e216"
+  - claim_id: "687eb049b2"
+    surface: "body"
+    kind: derived
+    text: "Neither RedTeam Pentesting, Docusnap nor the CVE record reports exploitation."
+    tags: [exploitation]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167270 :: same passage as claim 5e934de161"
+  - claim_id: "6e4143372a"
+    entry: 2026-12-24/cve-2026-125351-ibm-verify-identity-access-unauthenticated
+    surface: "headline"
+    kind: frontmatter
+    text: "NCSC-NL expects attacks on IBM Verify Identity Access flaws: upgrade ahead of the regular cycle"
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "c804350df7"
+    surface: "summary"
+    kind: frontmatter
+    text: "NCSC-NL expects exploitation attempts against flaws in IBM Verify Identity Access and Security Verify Access that need no login, among them CVE-2026-17205. Another flaw, CVE-2026-125351, could let unauthenticated attackers run commands. Upgrade to 11.0.4 or 10.0.9.5."
+    tags: [version, modality, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0597 :: …eurige bestanden en verstoring van de dienstverlening. ## Oplossingen IBM heeft de kwetsbaarheden verholpen in IBM Security Verify Access versie 10.0.9.5 en in IBM Verify Identity Access versie 11.0.4. Voor containerinstallaties heeft IBM afzonderlijke beveiligingsupdates beschikbaar gesteld. Zie bijgevoegde referentie voor meer informatie. ## Kans high ## S…"
+      - "https://www.ibm.com/support/pages/node/7301977 :: …pport/fixcentral/swg/selectFixes?product=ibm%2FTivoli%2FIBM+Verify+Identity+Access&fixids=11.0.4-ISS-IVIA-FP0000&source=SAR&function=fixId&parent=IBM%20Security) | | IBM Security Verify Access | [Download IBM Security Verify Access v10.0.9.5](https://www.ibm.com/support/fixcentral/swg/selectFixes?product=ibm%2FTivoli%2FIBM+Security+Verify+Access&fixids=10.0.…"
+  - claim_id: "29ab8336ff"
+    surface: "record 2026-12-26T04:31:53Z"
+    kind: change-line
+    text: "Raised to high: NCSC-NL expects exploitation attempts on flaws that need no login. Upgrade ahead of the regular cycle."
+    tags: [exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "ceee442885"
+    surface: "record 2026-12-26T04:31:53Z"
+    kind: record-summary
+    text: "NCSC-NL expects exploitation attempts against the second bulletin's flaws and rates likelihood and damage high, citing the product's role in authentication and unauthenticated remote reach. IBM reports no observed exploitation or attempts."
+    tags: [exploitation]
+    why: changed
+    fetch: cache
+  - claim_id: "236aaa5448"
+    entry: 2026-12-25/cve-2026-159651-backdoor-in-debian-anacron-since-december
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** on affected hosts and images, update or remove anacron, starting with hosts where untrusted users have shell access, and do not read a clean temporary directory as proof it was never used ("
+    urls: ["https://seclists.org/oss-sec/2026/q4/1324"]
+    tags: [scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://seclists.org/oss-sec/2026/q4/1324 :: …esting also ships an affected 2.3-53 (armhf). Shmulik Apiiro ### Current thread: - **Re: backdoor in upstream anacron since Dec 2025**, *(continued)* - [Re: backdoor in upstream anacron since Dec 2025](https://seclists.org/oss-sec/2026/q4/1325) *Collin Funk (Dec 24)* - [Re: backdoor in upstream anacron since Dec 2025](https://seclists.org/oss-sec/2026/q4/133…"
+  - claim_id: "26910ac049"
+    surface: "section 2026-12-26T04:31:03Z"
+    kind: cited
+    text: "Ubuntu 26.10 now has a fixed build, 2.3-50ubuntu1.1, published on 25 December ("
+    urls: ["https://ubuntu.com/security/notices/USN-9926-1"]
+    tags: [date, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://ubuntu.com/security/notices/USN-9926-1 :: …following package versions: | Ubuntu Release | Package Version | | | |---|---|---|---| | 26.10 stonking | [anacron](https://launchpad.net/ubuntu/+source/anacron) – [2.3-50ubuntu1.1](https://launchpad.net/ubuntu/+source/anacron/2.3-50ubuntu1.1) | | | ### Reduce your security exposure Ubuntu Pro provides ten-year security coverage to 25,000+ packages in Main…"
+  - claim_id: "bba8c1c18e"
+    surface: "record 2026-12-26T04:31:03Z"
+    kind: record-summary
+    text: "Ubuntu 26.10 now has a fix, 2.3-50ubuntu1.1, and 2.3-53.1 reached Debian testing and Kali rolling; a version-range check still flags the patched Ubuntu host."
+    tags: [fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-166916 :: …Dec 25, 2026, 5:45:07 PM. CVSS 3.1 base score 7.0, vector CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H. EPSS: 0.0. Affected products: itzur Anacron 2.3-46 <2.3-53.1. anacron 2.3-46 through 2.3-53, including 2.3-50ubuntu1 in Ubuntu 26.10 (Stonking), has a local code-execution backdoor, exploitable by a user able to create /tmp content that matches a specific…"
+      - "https://seclists.org/oss-sec/2026/q4/1324 :: …n-\\* The attacker owns the file and can delete it, so no match does not rule out use. 2. The Ubuntu 26.10 desktop manifest and the 27.04 daily desktop manifest both list anacron 2.3-50ubuntu1, so it is installed by default there. Raspbian testing also ships an affected 2.3-53 (armhf). Shmulik Apiiro ### Current thread: - **Re: backdoor in upstream anacron si…"
+  - claim_id: "1a4aae6b50"
+    entry: 2026-08-28/elementor-pro-unauth-file-upload-rce-validator-desync
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Patchstack disclosed the flaw; BleepingComputer and SecurityWeek relay Wordfence on exploitation, and Censys observed one operator. SecurityWeek prints CVSS 9.8; 9.0 is Patchstack's score as assigning authority."
+    tags: [cvss, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/08/elementor-pro-flaw-could-let.html :: …2026-32475)**, carries a CVSS score of 9.0 out of 10.0. It has been described as a case of unrestricted upload of a file with a dangerous type. \"The flaw lives in the Forms module's File Upload field, where the extension check and the file-move step run in two separate loops with different handling of empty file entries,\" Patchstack [said](https://patchstack…"
+      - "https://www.securityweek.com/elementor-pro-wordpress-plugin-vulnerability-exploited-to-hack-sites/ :: …10 million installations. Elementor Pro is the paid version that offers additional features, including a Form widget with support for File Upload fields. The bug, tracked as **CVE-2026-32475** (CVSS score of 9.8), is described as an arbitrary file upload issue in the function that handles form submissions. While submissions are passed through the plugin’s v…"
+  - claim_id: "02ec5d4014"
+    surface: "record 2026-12-26T04:32:26Z"
+    kind: record-summary
+    text: "Attackers have exploited CVE-2026-32475 since 19 August, the day 4.2.2 shipped, according to Wordfence. One operator sent the exploit to 90 sites in December and 13 forms accepted it."
+    tags: [date, version, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.securityweek.com/elementor-pro-wordpress-plugin-vulnerability-exploited-to-hack-sites/ :: …ched-in-elementor-pro-wordpress-plugin/), noting that this could lead to full site compromise. CVE-2026-32475 impacts all Elementor Pro plugin versions up to 4.2.1 and was patched in version 4.2.2 on August 19. Site owners should update to the fixed iteration as soon as possible. According to Defiant, threat actors [started exploiting](https://www.wordfence.…"
+      - "https://www.bleepingcomputer.com/news/security/critical-elementor-pro-flaw-exploited-to-take-over-wordpress-sites/ :: …orm widget containing at least one File Upload field, a common configuration. Yesterday, Wordfence alerted that activity exploiting CVE-2026-32475 started on August 19, the same day Elementor released version 4.2.2 that addressed the vulnerability. “The attacker submits the form’s File Upload field as an array, where the first element is empty and the second…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/f97e61c545ad606f.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/f97e61c545ad606f.html.txt], claims: [67be0101b7, 167e351268, 5b43588685, 7b8f98456d], also: [ba19ec3e50, 74cb589746]}
+  "https://johnjean.io/advisories/proxmox-ve-hypervisor-takeover-from-console/": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/9c1d3cd63c6342a5.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/9c1d3cd63c6342a5.html.txt], dates: "published 2026-12-22, modified 2026-12-22", claims: [3b326db670], also: [b3601d41ec]}
+  "https://www.redteam-pentesting.de/advisories/rt-sa-2026-002": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/8564a30ae7f5df6a.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/8564a30ae7f5df6a.html.txt], claims: [40f8b8dbe9], also: [05f43ec725]}
+  "https://seclists.org/oss-sec/2026/q4/1324": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/e5dbd450779e4acf.extract.txt, claims: [236aaa5448]}
+  "https://ubuntu.com/security/notices/USN-9926-1": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/e22f0ee3011d0137.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/e22f0ee3011d0137.html.txt], claims: [26910ac049]}
+  "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878896": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/004e2df0c2d455e8.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/004e2df0c2d455e8.html.txt], also: [76608f07b9, 8cebf5d44f, 817f141c7d]}
+  "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878881": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/5a9585b068f18b63.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/5a9585b068f18b63.html.txt], also: [0ad3c4b6e1]}
+  "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167270": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/a488e8e413a2c384.extract.txt, dates: "prints \"updated Dec 25, 2026\"", also: [e3dc97e216, 5e934de161, f95107ca0b, ebb43f662d, c4e172a083, 687eb049b2]}
+  "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0597": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/c29fccc39789cdf6.extract.txt, also: [c804350df7]}
+  "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-166916": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/47272631bf7ae797.extract.txt, dates: "prints \"updated Dec 25, 2026\"", also: [bba8c1c18e]}
+  "https://thehackernews.com/2026/08/elementor-pro-flaw-could-let.html": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/eb1eddbec7764cde.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/eb1eddbec7764cde.html.txt], dates: "published 2026-08-20, modified 2026-08-20", also: [1a4aae6b50]}
+  "https://www.securityweek.com/elementor-pro-wordpress-plugin-vulnerability-exploited-to-hack-sites/": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/c131a8c620ce99fa.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/c131a8c620ce99fa.html.txt], dates: "published 2026-09-05, modified 2026-09-05", also: [02ec5d4014]}

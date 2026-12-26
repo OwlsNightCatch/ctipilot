@@ -1,0 +1,27 @@
+# State digest 2026-12-26T03:55:53Z
+
+- last intel run: 2026-12-25T0355Z-intel started 2026-12-25T03:55:52Z (publish_status main-only)
+- window (PD-7): gap_hours 24 from 2026-12-25T0355Z-intel, window_hours 26, developing_window_hours 72
+- store: 1967 CVEs in cves_seen (163 seen in the last 14 days); sources 257 active, 118 candidate, 15 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): ag-ch-medienmitteilungen ×4 (473), ico-uk ×3 (403)
+- last 24 h: 10 new entries {'vulnerability': 5, 'incident': 5}, 5 updated, critical 2, high 1, deep dives today 0
+- borderline drops of the last intel fire: 8 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - Webmin CVE-2026-158983 and CVE-2026-159154
+  - France Interior Ministry HESPERIS
+  - amendes.gouv.fr claimed data leak
+  - SOCRadar ARTEX server findings
+  - PartyLine skimmer
+  - NoSpamProxy Cloud notice
+  - Spain DGT intrusion
+  - NHG Health Singapore
+- open backlog rows: 9
+  - 2026-12-26 (queued by the 2026-12-25 platform review (CVE stream replay)): Rocket Terminal Emulator Web Edition (RTE Web) CVE-2026-155261: an unauthenticated remote party opens WebSocket TCP connections to any address the RTE Web application can reach. The CVE record… — held until no expiry
+  - 2026-12-25 (2026-12-25T0355Z-intel (revision watch, queued by the 2026-12-25 platform review)): Java4Shell (CVE-2026-114938): Ubuntu's OpenJDK fixes for 18.04 and 20.04 need Ubuntu Pro. Ubuntu's page now reads "Fix available with Ubuntu Pro via ESM Apps" on the openjdk-17 rows for 18.04 and… — held until no expiry
+  - 2026-12-25 (2026-12-24T0355Z-intel (dropped, queued by the 2026-12-25 platform review)): MongoDB Ops Manager CVE-2026-155101 (vendor score 9.3): an unauthenticated party sets the password of any local user, the Global Owner included, where self-registration is on, which is the default.… — held until no expiry
+  - 2026-12-25 (queued by the 2026-12-25 platform review): ZeroTier: unauthorised access to its systems between 18 and 22 December 2026. The vendor says the actor could have accessed keys of ZeroTier-hosted controllers, cannot confirm that they were accessed… — held until no expiry
+  - 2026-12-25 (queued by the 2026-12-25 platform review): SEPPmail: only hotfix 15.1.2.2 closes the GINA flaw, 15.1.2.1 does not. The vendor states it on 2026-12-25 and expected the release at about 15:00 local time. The entry… — held until no expiry
+  - 2026-12-25 (queued by the 2026-12-25 platform review): Censys: one operator mass-exploits WordPress file-upload plugins from a university firewall. No hold condition: publish candidate at `notable`, short. Fold the Elementor Pro (CVE-2026-32475) and… — held until no expiry
+  - 2026-12-25 (2026-12-25T0355Z-intel (dropped, queued by the 2026-12-25 platform review)): amendes.gouv.fr (ANTAI, France): compromise confirmed. The Paris prosecutor told Le Monde that ANSSI confirmed the compromise and that an inquiry opened on 2026-12-24. That meets the reopen condition… — held until no expiry
+  - 2026-12-25 (recall check of the 2026-12-25 platform review (`python3 tools/recall_check.py --since 2026-12-11`)): IBM Verify Identity Access (CVE-2026-125351 and further CVEs) is rated `[H/H]` by NCSC-NL and `notable` here. The authority marks likelihood and impact both high in NCSC-2026-0597: it expects… — held until no expiry
+  - 2026-12-25 (recall check of the 2026-12-25 platform review (`python3 tools/recall_check.py --since 2026-12-11`)): CVE-2026-127506 (Oracle Text, CVSS 9.9, needs a low-privileged account) is named only in the text of the Oracle entry and is absent from its `cves[]`. The entry is… — held until no expiry

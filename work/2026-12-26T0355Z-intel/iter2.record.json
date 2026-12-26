@@ -1,0 +1,152 @@
+{
+ "n": 2,
+ "role": "post-fix",
+ "model": "Sonnet 5.6",
+ "model_id": "claude-sonnet-5-6",
+ "subagent_type": "cti-verification",
+ "shards": 6,
+ "started_at": "2026-12-26T05:09:22Z",
+ "ended_at": "2026-12-26T05:14:09Z",
+ "duration_seconds": 287,
+ "verdict": "NEEDS_FIXES",
+ "truth": 6,
+ "editorial": 7,
+ "advisory": 8,
+ "claims_in_scope": 237,
+ "claims_checked": 237,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "The fix changed \"including\" to \"with\", so the hunt is now limited to the three fallback extensions. Censys: \"The scripts retry uploads as .PHTML, .php7, and .php. when a site rejects .php.\" Its webshell records for sites 1, 3 and 4 are plain .php files (site 2 used .PHTML), so this search misses most of them. Write e.g. \"PHP files (.php, and .PHTML, .php7 or .php. where .php is rejected) anywhere under /wp-content/, including /wp-content/cache/podlove/\".",
+   "entry": "2026-12-26/one-operator-mass-exploits-wordpress-file-upload-plugins",
+   "remediation_applied": "Detection lists .php and the fallback extensions for sites rejecting .php"
+  },
+  {
+   "code": "F14",
+   "summary": "The rewording made in this remediation is false. The Censys page also lists no CVE for File Manager (\"**File Manager, no CVE.**\"), and its table gives \"None\" for File Manager, WP Event Aggregator, Bricksforge and Product Input Fields for WooCommerce. Write \"Censys lists no CVE for the Locate and Filter flaw\" (the preceding sentence does not even list that plugin).",
+   "entry": "2026-12-26/one-operator-mass-exploits-wordpress-file-upload-plugins",
+   "remediation_applied": "says Censys lists no CVE for the Locate and Filter flaw"
+  },
+  {
+   "code": "F8",
+   "summary": "The outbound sign is given to Podlove only, and the Locate and Filter process sign is missing. Censys: \"The Locate and Filter scripts run id; uname -a and pwd; id -u on the site. They then download the webshell with wget or curl.\" A hunter needs this to catch that path (the only one with no fix). Replace the parenthesis with \"(Podlove, Locate and Filter) and the web server spawning id, uname, wget or curl (Locate and Filter)\".",
+   "entry": "2026-12-26/one-operator-mass-exploits-wordpress-file-upload-plugins",
+   "remediation_applied": "outbound and spawned-process signs given to Locate and Filter"
+  },
+  {
+   "code": "F3",
+   "summary": "The previous finding is recorded as 'applied: names the 22 December update', but the text names no date. The fix and version come only from the page's 'UPDATE 12/22/2026'; the 16 December text under the same label says 'fixes are in development'. Write 'Rocket's notice, updated 22 December, says ...' (this also dates 'RTE Desktop itself needs no upgrade' in Exposure, which the same update states).",
+   "entry": "2026-12-26/cve-2026-155261-rocket-terminal-emulator-web-edition",
+   "remediation_applied": "names the 12/22/2026 update as the page writes it"
+  },
+  {
+   "code": "F11",
+   "summary": "Untranslated German quote added by this run; it renders in the reader-facing 'Quoted from the reporting' block and has no original field. The status page the entry already cites says it in English: 'Only this version closes the vulnerability in GINA; 15.1.2.1 does not yet contain the fix.' Quote that (publisher 'SEPPmail status page', source_url https://seppmail.statuspal.eu/incidents/260837), or translate and move the German to original.",
+   "entry": "2026-12-25/seppmail-gina-self-registration-flaw-exploited-disable-gina",
+   "remediation_applied": "evidence quote replaced with the status page English sentence"
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) 'alone' overstates: the CVE record for CVE-2026-155261 also carries CISA's SSVC decision 'Exploitation: active' (role CISA Coordinator, 2026-12-17), and Rocket's own wording is 'reported exploitation'. It may rest on Rocket's notice, which I cannot tell. Drop 'alone' ('Rocket reports the exploitation; ...').",
+   "entry": "2026-12-26/cve-2026-155261-rocket-terminal-emulator-web-edition",
+   "remediation_applied": "\"alone\" dropped"
+  },
+  {
+   "code": "F3",
+   "summary": "The cited page does not say the driver is enough. It says 'The published attack needs four things to be true: the pdo_pgsql driver is present, the web server can open a connection out ..., the temporary directory allows programs to run, and OpenSSL 3.x with engine support is in use', and the next sentence of the Exposure line lists the same four, so the line contradicts itself. The page's point is only that a MySQL-only user can still have the driver ('Whether the driver is present depends on the PHP runtime, not on which database the team uses'). Write e.g. 'The database in use does not matter: an installation used only for MySQL can still have the driver.'",
+   "entry": "2026-12-26/adminer-unauthenticated-remote-code-execution-through",
+   "remediation_applied": "driver can be present on MySQL-only installs; no claim it is sufficient"
+  },
+  {
+   "code": "F11",
+   "summary": "'it' reads as the Web Tier, the nearest noun; RSA-2026-21 puts the check on the proxy ('Enforce the structural validation in the WAF or reverse proxy'). Write 'have the WAF or proxy validate requests against the CtkipService WSDL'.",
+   "entry": "2026-12-26/cve-2026-103052-rsa-authentication-manager-ct-kip",
+   "remediation_applied": "names the WAF or proxy"
+  },
+  {
+   "code": "F11",
+   "summary": "The body never names CVE-2026-103052, and the sentence before it describes one flaw caused by bundled Axis, so 'this flaw and the Axis flaw' is unreadable as two ids; RSA's 'CVE Identier(s)' line gives 'CVE-2026-103052, CVE-2026-90436'. Write 'RSA's advisory lists CVE-2026-103052 together with the Axis flaw CVE-2026-90436'.",
+   "entry": "2026-12-26/cve-2026-103052-rsa-authentication-manager-ct-kip",
+   "remediation_applied": "both CVE ids named on the EUVD clause; RSA lists both"
+  },
+  {
+   "code": "F11",
+   "summary": "Access logs do not normally hold request bodies, and the condition 'where request bodies are logged' sits after the citation, so it reads as attached to CISA's description. Lead with the runnable sign: 'process starts under the web application server and, where a WAF or proxy logs request bodies, CT-KIP requests carrying a SOAP fault', keeping the citation on the SOAP clause.",
+   "entry": "2026-12-26/cve-2026-103052-rsa-authentication-manager-ct-kip",
+   "remediation_applied": "process sign first, SOAP fault where a WAF or proxy logs bodies"
+  },
+  {
+   "code": "F11",
+   "summary": "As written the flaw itself runs the commands; RedTeam says 'unauthenticated attackers with network access to the Docusnap HTTPS API can send malicious snapshots to run arbitrary system commands'. Write 'Docusnap Server flaw with public proof of concept lets attackers run commands without login: patch, restrict port 9001'.",
+   "entry": "2026-12-26/cve-2026-108172-docusnap-server-unauthenticated-command",
+   "remediation_applied": "headline says lets attackers run commands"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary leaves out the section's bound, 'IBM reports no observed exploitation or attempts' (NCSC: 'IBM maakt in het beveiligingsadvies geen melding van waargenomen misbruik of pogingen daartoe'). Append it to the summary so the timeline line cannot read as observed activity.",
+   "entry": "2026-12-24/cve-2026-125351-ibm-verify-identity-access-unauthenticated",
+   "remediation_applied": "record summary states no observed exploitation or attempts"
+  },
+  {
+   "code": "F3",
+   "summary": "The John JEAN advisory never mentions PAM (no match in its text or raw page); it covers only the spiceterm and vncterm console flaws. This fire cut the half of the takeaway the page did support ('console right ... should stay with accounts that are trusted with the host') and left its citation on the PAM advice. Delete the takeaway (actions[0] already says to update), or keep it without this citation.",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "PAM takeaway kept as our advice without the John JEAN citation"
+  },
+  {
+   "code": "F3",
+   "summary": "The change line is wider than its section: the Update section says neither 'keep console rights with trusted accounts' nor 'move to VE 9' (only actions[1] does). StepSecurity carries both ('move to Proxmox VE 9, because Proxmox VE 8 is no longer supported'; 'keep those privileges with people you would trust with root'). Add that one cited sentence to the section.",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "section now states move to VE 9 and keep console rights, cited to StepSecurity"
+  },
+  {
+   "code": "F8",
+   "summary": "VE 7 was added to the section, change line and actions[1] but not to the summary, so a VE 7 operator reads it as not concerned. StepSecurity's table: 'Proxmox VE 7 (bullseye) | spiceterm 3.2-2, vncterm 1.7-1 | No fixed package found', as of December 24. Replace the sentence with 'StepSecurity found no fixed console packages for VE 8 or 7 in pve-no-subscription on 24 December.'",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "summary names VE 8 and 7"
+  },
+  {
+   "code": "F8",
+   "summary": "The rewritten summary dropped who can use the console flaws. Proxmox: they 'allowed an authenticated attacker with access to such consoles to run arbitrary code as root user on the host'. Write 'console flaws that let users with console access run code as root'.",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "summary says users with console access"
+  },
+  {
+   "code": "F8",
+   "summary": "27.5 billion is StepSecurity's threshold for the buffer to come out too small, not its sign to hunt for. Its command lists requests 'above one billion pixels, far beyond any real window', and 'From about 13.7 billion ... the allocation fails, which crashes the console instead', so attempts in that range are missed. Replace with 'width times height above one billion (StepSecurity's hunting filter)'; keep 27.5 billion, if wanted, as the size that overflows.",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "Detection threshold is one billion pixels, StepSecurity filter"
+  },
+  {
+   "code": "F8",
+   "summary": "Dropped condition. StepSecurity says 'Block port 3128 from untrusted networks and users' and 'It also blocks SPICE access to virtual machines'; a flat block cuts SPICE for administrators too. Write 'block port 3128 from untrusted users and networks (SPICE path only)'.",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "port 3128 block limited to untrusted users and networks"
+  },
+  {
+   "code": "F8",
+   "summary": "7.0.23 is a dead end. The cited release notes say 'This is the final release of Ops Manager 7.0 ... reached end of life (EOL) ... Upgrade to at least Ops Manager 8.0 immediately', and the cited alerts page lists 7.0.23 itself as affected by further flaws (CVE-2026-87110, unauthenticated: '7.0.0 affects 7.0.23 and prior versions'). Write 'and move 7.0 installations (end of life) to 8.0.29 or later; 7.0.23 closes CVE-2026-159120 only as a stopgap'.",
+   "entry": "2026-12-26/cve-2026-155101-mongodb-ops-manager-unauthenticated-password",
+   "remediation_applied": "action moves 7.0 installations to 8.0.29 or later; 7.0.23 named a stopgap"
+  },
+  {
+   "code": "F8",
+   "summary": "The fix for the earlier 'unexpected' wording narrowed the sign to administrators. The flaw resets any local user (BleepingComputer: 'reset the password of any local user'; its log check says 'unexpected password reset events' without that limit; the entry's own summary says 'another local user's password'). Write 'for password resets on any local account that its holder did not request'.",
+   "entry": "2026-12-26/cve-2026-155101-mongodb-ops-manager-unauthenticated-password",
+   "remediation_applied": "reset sign covers any local account"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary states less than its section: it omits that consoles opened before an upgrade keep the old code until closed, that blocking port 3128 covers only SPICE, and that the xterm.js default is no mitigation. Add a clause for them.",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "record summary carries the console, port and xterm.js points"
+  }
+ ],
+ "subagent_tokens": 844798,
+ "telemetry": {
+  "webfetch_calls": 3,
+  "websearch_calls": 1,
+  "bridge_fetches": 33
+ }
+}

@@ -1,0 +1,55 @@
+- code: F3
+  category: claim-not-supported
+  class: attribution
+  entry: 2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw
+  claim_id: "8cdcb8a323"
+  url_or_quote: "**Defender takeaway:** update now, PAM fixes first on nodes whose web interface others can reach ([John JEAN, 2026-12-22](https://johnjean.io/advisories/proxmox-ve-hypervisor-takeover-from-console/))."
+  summary: "The John JEAN advisory never mentions PAM (no match in its text or raw page); it covers only the spiceterm and vncterm console flaws. This fire cut the half of the takeaway the page did support ('console right ... should stay with accounts that are trusted with the host') and left its citation on the PAM advice. Delete the takeaway (actions[0] already says to update), or keep it without this citation."
+- code: F3
+  category: claim-not-supported
+  class: fix
+  entry: 2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw
+  claim_id: "b3601d41ec"
+  url_or_quote: "No fixed VE 8 or 7 console packages found in pve-no-subscription; keep console rights with trusted accounts and move to VE 9. (change.line)"
+  summary: "The change line is wider than its section: the Update section says neither 'keep console rights with trusted accounts' nor 'move to VE 9' (only actions[1] does). StepSecurity carries both ('move to Proxmox VE 9, because Proxmox VE 8 is no longer supported'; 'keep those privileges with people you would trust with root'). Add that one cited sentence to the section."
+- code: F8
+  category: needs-more-research
+  class: scope
+  entry: 2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw
+  url_or_quote: "StepSecurity found no fixed VE 8 console packages in pve-no-subscription. (summary; headline: 'no VE 8 console fix in no-subscription repo')"
+  summary: "VE 7 was added to the section, change line and actions[1] but not to the summary, so a VE 7 operator reads it as not concerned. StepSecurity's table: 'Proxmox VE 7 (bullseye) | spiceterm 3.2-2, vncterm 1.7-1 | No fixed package found', as of December 24. Replace the sentence with 'StepSecurity found no fixed console packages for VE 8 or 7 in pve-no-subscription on 24 December.'"
+- code: F8
+  category: needs-more-research
+  class: scope
+  entry: 2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw
+  url_or_quote: "and console flaws giving root; none reports exploitation. (summary)"
+  summary: "The rewritten summary dropped who can use the console flaws. Proxmox: they 'allowed an authenticated attacker with access to such consoles to run arbitrary code as root user on the host'. Write 'console flaws that let users with console access run code as root'."
+- code: F8
+  category: needs-more-research
+  class: scope
+  entry: 2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw
+  url_or_quote: "a `spiceterm_resize` line with width times height above about 27.5 billion (Detection line)"
+  summary: "27.5 billion is StepSecurity's threshold for the buffer to come out too small, not its sign to hunt for. Its command lists requests 'above one billion pixels, far beyond any real window', and 'From about 13.7 billion ... the allocation fails, which crashes the console instead', so attempts in that range are missed. Replace with 'width times height above one billion (StepSecurity's hunting filter)'; keep 27.5 billion, if wanted, as the size that overflows."
+- code: F8
+  category: needs-more-research
+  class: actions
+  entry: 2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw
+  url_or_quote: "and block port 3128 (SPICE path only). (actions[1])"
+  summary: "Dropped condition. StepSecurity says 'Block port 3128 from untrusted networks and users' and 'It also blocks SPICE access to virtual machines'; a flat block cuts SPICE for administrators too. Write 'block port 3128 from untrusted users and networks (SPICE path only)'."
+- code: F8
+  category: needs-more-research
+  class: fix
+  entry: 2026-12-26/cve-2026-155101-mongodb-ops-manager-unauthenticated-password
+  url_or_quote: "Upgrade Ops Manager to 8.0.29 or 9.0.3, and 7.0 installations to 7.0.23. (actions[0])"
+  summary: "7.0.23 is a dead end. The cited release notes say 'This is the final release of Ops Manager 7.0 ... reached end of life (EOL) ... Upgrade to at least Ops Manager 8.0 immediately', and the cited alerts page lists 7.0.23 itself as affected by further flaws (CVE-2026-87110, unauthenticated: '7.0.0 affects 7.0.23 and prior versions'). Write 'and move 7.0 installations (end of life) to 8.0.29 or later; 7.0.23 closes CVE-2026-159120 only as a stopgap'."
+- code: F8
+  category: needs-more-research
+  class: scope
+  entry: 2026-12-26/cve-2026-155101-mongodb-ops-manager-unauthenticated-password
+  url_or_quote: "for password resets on administrator accounts that their holders did not request (Detection line)"
+  summary: "The fix for the earlier 'unexpected' wording narrowed the sign to administrators. The flaw resets any local user (BleepingComputer: 'reset the password of any local user'; its log check says 'unexpected password reset events' without that limit; the entry's own summary says 'another local user's password'). Write 'for password resets on any local account that its holder did not request'."
+- code: F11
+  category: editorial-advisory
+  entry: 2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw
+  url_or_quote: "StepSecurity found no fixed console packages for Proxmox VE 8 or 7 in the pve-no-subscription repository as of 24 December. (updates[] record summary)"
+  summary: "The record summary states less than its section: it omits that consoles opened before an upgrade keep the old code until closed, that blocking port 3128 covers only SPICE, and that the xterm.js default is no mitigation. Add a clause for them."

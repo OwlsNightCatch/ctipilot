@@ -117,6 +117,15 @@ cves:
     status: [exploited, cisa-kev, patch-available]
     affected: "JD Edwards EnterpriseOne Tools 9.2.0.0 to 9.2.26.6 (One-Click Provisioning) and Communications Performance Intelligence Center 10.4.0.4.1 to 10.4.0.4.4, 10.5.0.3.0 (Security), both reachable over HTTP"
     fixed: "December 2026 Critical Security Patch Update"
+  - id: CVE-2026-127506
+    cvss: "9.9"
+    epss: null
+    type: null
+    vector: zero-click
+    auth: post-auth
+    status: [patch-available]
+    affected: "Oracle Database Server 19.3 to 19.33, 21.3 to 21.24, 23.4.0 to 23.26.4, Oracle Text component, reachable over Oracle Net with Create Session"
+    fixed: "December 2026 Critical Security Patch Update"
 sources:
   - url: "https://www.oracle.com/security-alerts/cspudec2026.html"
     publisher: "Oracle Critical Security Patch Update Advisory, December 2026 (risk matrices)"
@@ -146,8 +155,15 @@ sources:
     publisher: "Datadog Security Labs"
     date: "2026-12-18"
     role: corroborating
+  - url: "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0570"
+    publisher: "NCSC-NL (NCSC-2026-0570)"
+    date: "2026-12-16"
+    role: corroborating
 closed_sources: []
 evidence:
+  - quote: "A critical vulnerability in Oracle Text component of Oracle Database Server (versions 19.3-19.33, 21.3-21.24, and 23.4.0-23.26.4) allows low-privileged attackers with Create Session privilege and network access to fully compromise the component, rated CVSS 3.1 9.9."
+    publisher: "NCSC-NL (NCSC-2026-0570)"
+    source_url: "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0570"
   - quote: "This Critical Security Patch Update contains 305 new security patches across the product families listed below."
     publisher: "Oracle"
     source_url: "https://www.oracle.com/security-alerts/cspudec2026.html"
@@ -193,6 +209,14 @@ updates:
       operating-system user through the Database XML DB flaw CVE-2026-127507 and saw no exploitation as of
       2026-12-17, but Lupovis reports scanning with the public exploit has started.
     fields: [actions, body, evidence, headline, sources, sourcing_note, summary]
+  - at: "2026-12-26T04:32:06Z"
+    run_id: 2026-12-26T0355Z-intel
+    type: improvement
+    internal: true
+    summary: >
+      Added the CVE record for CVE-2026-127506 (Oracle Text, CVSS 9.9, needs Create Session), which the
+      analysis already named, with the NCSC-NL advisory that describes it.
+    fields: [cves, sources, evidence]
 migrated_from: null
 ---
 

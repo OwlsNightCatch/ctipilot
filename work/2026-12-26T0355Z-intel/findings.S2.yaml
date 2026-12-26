@@ -1,0 +1,104 @@
+domain: S2
+run_id: 2026-12-26T0355Z-intel
+model: "Sonnet 5.6"
+model_id: claude-sonnet-5-6
+started_at: 2026-12-26T03:58:33Z
+ended_at: 2026-12-26T04:08:08Z
+duration_seconds: 575
+self_telemetry: { webfetch_calls: 4, websearch_calls: 6, bridge_fetches: 34 }
+items:
+  - title: "Chaos Computer Club: unprotected Request Tracker API endpoint used to mail fake threat warnings to 5,144 addresses"
+    sources:
+      - { url: "https://www.ccc.de/disclosure/2026-12-25-request-tracker-incident", publisher: "Chaos Computer Club", date: "2026-12-25", role: "primary" }
+      - { url: "https://www.heise.de/news/Fehlwarnung-vor-40C3-Hamburg-verlassen-stammt-von-einem-Troll-11571861.html", publisher: "heise online (relays the CCC statement)", date: "2026-12-26", role: "corroborating" }
+    discovery_trace: "first seen at: heise-sec (feed probe), URL https://www.heise.de/news/Fehlwarnung-vor-40C3-Hamburg-verlassen-stammt-von-einem-Troll-11571861.html -> primary: Chaos Computer Club disclosure, URL https://www.ccc.de/disclosure/2026-12-25-request-tracker-incident"
+    summary: |
+      On 2026-12-25, between 15:56 and 16:15 CET, an unknown actor used the Request Tracker (RT) ticket system of the CCC event company to send mass e-mail in the names of 40C3 and earlier event teams, carrying a false threat warning to the recipients. CCC says, on its current knowledge, that the route was an unprotected API endpoint that only sends messages: 5,144 addresses received the mail (some more than once) and the sending of a further 82,849 mails was stopped. CCC says it found only outbound sending and no access to communication content, addresses or other sensitive data, and it advises operators of web applications such as Request Tracker to review their API authentication. Neither CCC nor heise names a flaw in the RT software, an affected version or the endpoint. Transferable check for ticket and helpdesk systems that can send mail: whether any API or mail-gateway route accepts unauthenticated requests.
+    claims:
+      - { text: "According to CCC's current knowledge, Request Tracker was used through an unprotected API endpoint to send e-mail in the names of 40C3 and earlier event teams", kind: claim, owner: "Chaos Computer Club",
+          source_url: "https://www.ccc.de/disclosure/2026-12-25-request-tracker-incident",
+          passage: "Nach unserem bisherigen Kenntnisstand wurde der Request-Tracker über einen nicht geschützten API-Endpunkt dazu verwendet, E-Mails im Namen verschiedener Teams des 40C3 und vorangegangener Veranstaltungen zu verschicken." }
+      - { text: "5,144 addresses were written to, some repeatedly, and 82,849 further mails were prevented", kind: claim, owner: "Chaos Computer Club",
+          source_url: "https://www.ccc.de/disclosure/2026-12-25-request-tracker-incident",
+          passage: "In diesem Zeitraum wurden automatisiert insgesamt 5.144 E-Mail-Adressen angeschrieben, teilweise mehrfach mit identischem Inhalt. Den Versand von weiteren 82.849 E-Mails konnten wir verhindern." }
+      - { text: "Sending took place between 15:56 and 16:15 CET on 2026-12-25", kind: fact, owner: "Chaos Computer Club",
+          source_url: "https://www.ccc.de/disclosure/2026-12-25-request-tracker-incident",
+          passage: "Versandzeitraum:** zwischen 15:56 und 16:15 Uhr (MEZ) am 25.12.2026" }
+      - { text: "The endpoint only sends messages; CCC found no access to content, addresses or other sensitive data", kind: claim, owner: "Chaos Computer Club",
+          source_url: "https://www.ccc.de/disclosure/2026-12-25-request-tracker-incident",
+          passage: "Nach aktuellem Stand erfolgte ausschließlich ausgehender Versand, und ein Zugriff auf Kommunikationsinhalte, E-Mail-Adressen oder sonstige sensible Daten war nicht möglich." }
+      - { text: "CCC advises operators of web applications such as Request Tracker to check the authentication of their APIs", kind: interim-mitigation, owner: "Chaos Computer Club",
+          source_url: "https://www.ccc.de/disclosure/2026-12-25-request-tracker-incident",
+          passage: "Aus aktuellem Anlass raten wir außerdem allen Betreibern von Web-Applikationen wie Request Tracker, die Authentifizierung ihrer APIs zu überprüfen." }
+      - { text: "heise: the mails went through the CCC event company's server, specifically its Request Tracker", kind: claim, owner: "heise online",
+          source_url: "https://www.heise.de/news/Fehlwarnung-vor-40C3-Hamburg-verlassen-stammt-von-einem-Troll-11571861.html",
+          passage: "Übermittelt wurden die E-Mails allerdings über einen Server der Chaos Computer Club Veranstaltungsgesellschaft mbH (CCCV), konkret deren Request Tracker (RT)" }
+    evidence:
+      - { quote: "Nach unserem bisherigen Kenntnisstand wurde der Request-Tracker über einen nicht geschützten API-Endpunkt dazu verwendet", attribution: "Chaos Computer Club", source_url: "https://www.ccc.de/disclosure/2026-12-25-request-tracker-incident" }
+    region_nexus: "German event organiser; Request Tracker is a widely used ticket system in IT and incident-response teams; no Swiss or public-sector victim named"
+    primary_sector_nexus: "indirect"
+    sector: "technology"
+    cves: []
+    techniques: [T1190, T1684.001]
+    affected_products: ["Request Tracker (CCC event company instance)"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:ccc-request-tracker-abuse-2026-12", type: incident, name: "Chaos Computer Club Request Tracker abuse (2026-12-25)", aliases: [],
+          summary: "Mass sending of false warning e-mails on 2026-12-25 through an unprotected API endpoint of the CCC event company's Request Tracker (CCC, 2026-12-25)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-VICTIM
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "victim is an event organiser, no Swiss or public-sector nexus, and the cause may be a local configuration error rather than an RT flaw. Upgrade if CCC or Best Practical names an RT flaw or a default that leaves the route open."
+watchlist_sweep: { duty: sector-lens, products_checked: 0, suppliers_checked: 0, hits: 0, note: "Policy watch: news-search DE, FR and IT (2 days) plus NCSC-CH security hub, EDPB, Press Corner and Europol showed no new obligation or enforcement step; the only new BACS item (2026-12-24 AI-agent holiday measures) is already covered. No authority threat advisory found for a coming dated event." }
+candidate_sources: []
+coverage_gaps:
+  - { source_id: threat-model, reason: "WEF Annual Meeting 2027 in Davos-Klosters, 18-22 January 2027, not in the model and no authority threat advisory for it found this fire, https://www.weforum.org/meetings/world-economic-forum-annual-meeting-2027/ : 'The World Economic Forum Annual Meeting returns to Davos-Klosters, Switzerland, from 18 to 22 January 2027.'" }
+  - { source_id: govcert-at, reason: "extract and url fail (connection reset, reader credit exhausted); WebFetch reads https://www.govcert.gv.at/en/ (page carries no dated items)" }
+  - { source_id: latele-ch, reason: "extract fails (connection reset, reader credit exhausted); WebFetch reads https://latele.ch/articles with dated headlines" }
+  - { source_id: bfv-verfassungsschutz-de, reason: "extract fails (connection reset); WebFetch reads the RSS feed (newest item 2026-12-21)" }
+  - { source_id: nospamproxy-recheck, reason: "No vendor statement or second report found (news-search 7 d, WebSearch, BornCity feed: the only post is BornCity's own of 2026-12-24); the 2026-12-25 drop stands" }
+fetch_failures:
+  - id: ag-ch-medienmitteilungen
+    url_tried: "https://www.ag.ch/content/export/api/v1/xml/medienmitteilungen"
+    fetch_method: "bridge:sitemap"
+    status_code: 473
+    error_class: other
+    error_message: "fetch_source: upstream HTTP 473 for https://www.ag.ch/content/export/api/v1/xml/medienmitteilungen"
+    attempted_methods: [sitemap]
+    mitigation_applied: "none - coverage gap; the record's 2026-12-20 note says the canton's applications are unavailable over the holidays, re-probe from 2027-01-05"
+    covered_anyway: false
+source_ledger:
+  - { id: cert-at, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest item 2026-12-10" }
+  - { id: enisa, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest item 2026-12-18" }
+  - { id: heise-sec, tier: essential, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 3, returned: 1, note: "CCC item returned as borderline; KFC Japan out of nexus; Linux backdoor covered (anacron entry)" }
+  - { id: inside-it-ch, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest item 2026-12-23" }
+  - { id: ncsc-ch-focus, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, no page new to the sitemap" }
+  - { id: ncsc-ch-incidents, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, no page new to the sitemap" }
+  - { id: bacs-press, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "the one new page is an old release on 2021 research spending, off-topic on title" }
+  - { id: dcod-ch, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "SMB and Akira items covered; 8Base indictment and Sector16 sentencing are earlier drops; NSA PQC and bank-AI items off-scope" }
+  - { id: le-monde-info, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "French wave: ANTAI and HESPERIS claimed_by: S4; Extenso parking suppliers (Versailles, Lyon, Dijon), Suez portals, Isoskele/Nice airport dropped (no vector, no Swiss nexus); MGEN unconfirmed; TotalEnergies BE, BNP Factor, FlexiSpot private; C4 note CERTFR-2026-CTI-011 already in ARTEX entry" }
+  - { id: nl-times, tier: standard, attempted: true, transport: "probe+url+extract", horizon_hours: 26, in_horizon_items: 11, returned: 0, note: "KLM uniform-supplier breach dropped (private airline, no vector); substation fire and others not cyber" }
+  - { id: europol-newsroom, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "undated items: fugitives, organised-crime finance and photo competition dropped on titles" }
+  - { id: rts-info-regions-rss, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 5, returned: 0, note: "all off-topic on titles" }
+  - { id: swissinfo-ger, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "off-topic on titles" }
+  - { id: cash-ch-awp, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 8, returned: 0, note: "Micasa checked: insolvency, not cyber; others off-topic (AI compute-theft feature no event)" }
+  - { id: bs-ch-medienmitteilungen, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "burglary arrest, off-topic" }
+  - { id: vrt-nws, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 45, returned: 0, note: "titles general news; Belgian defence-firm threat level is a physical arson plot, not cyber" }
+  - { id: watson-ch-digital, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "off-topic on titles" }
+  - { id: cdt-ch-ticino, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "speed-radar notice, off-topic" }
+  - { id: ag-ch-medienmitteilungen, tier: standard, attempted: true, transport: "bridge:sitemap", horizon_hours: 74, in_horizon_items: 0, returned: 0, note: "HTTP 473, holiday unavailability, see fetch_failures" }
+  - { id: prodaft, tier: standard, attempted: true, transport: "websearch", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "no December report found" }
+  - { id: asd-acsc-alerts, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest alert 2026-12-17" }
+  - { id: bfv-verfassungsschutz-de, tier: standard, attempted: true, transport: "webfetch", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest item 2026-12-21" }
+  - { id: cyberattaque-org, tier: standard, attempted: true, transport: "webfetch", horizon_hours: 26, in_horizon_items: 10, returned: 0, note: "French private-sector leaks and the parking, Suez and Nice stories handled under le-monde-info; no item adds a vector" }
+  - { id: ec-presscorner-api, tier: standard, attempted: true, transport: "url", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "2026-12-25 airspace statement, not cyber" }
+  - { id: edpb, tier: standard, attempted: true, transport: "url", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest news 2026-12-18" }
+  - { id: govcert-at, tier: standard, attempted: true, transport: "webfetch", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "no dated items on page" }
+  - { id: latele-ch, tier: standard, attempted: true, transport: "webfetch", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "no cyber headline in the latest 20" }
+  - { id: lupa-cz, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "nothing cyber in window; NUKIB director dismissal of 2026-12-22 is out of window and changes no defender action" }
+retro:
+  friction: "Reader credit was exhausted, so govcert-at, latele-ch and bfv needed WebFetch; news-search OR lists split quoted phrases unless the whole phrase is quoted."
+  cost: "Triage of the French Christmas incident wave (Extenso, Suez, Isoskele) and the Flowbird nexus check took about a fifth of the calls and returned nothing."
+  suggestion: "Say in the spawn brief which of S2 and S4 owns foreign incident waves that reach S2 through a slice record: S4 claimed two of the stories in the le-monde-info article before S2 could."

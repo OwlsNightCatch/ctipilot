@@ -1,0 +1,398 @@
+{
+ "n": 1,
+ "role": "first",
+ "model": "Sonnet 5.6",
+ "model_id": "claude-sonnet-5-6",
+ "subagent_type": "cti-verification",
+ "shards": 6,
+ "started_at": "2026-12-26T04:49:35Z",
+ "ended_at": "2026-12-26T04:57:33Z",
+ "duration_seconds": 478,
+ "verdict": "NEEDS_FIXES",
+ "truth": 18,
+ "editorial": 29,
+ "advisory": 15,
+ "claims_in_scope": 235,
+ "claims_checked": 235,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F8",
+   "summary": "The fix target leaves an unauthenticated RCE open. The entry's own cited changelog (https://wordpress.org/plugins/drag-and-drop-multiple-file-upload-contact-form-7/) lists under 1.3.9.9 'Security – Fixed unauthenticated remote code execution via filename' (CVE record lookup: CVE-2026-18781, before 1.3.9.9), and 1.4.1 and 1.4.2 add further upload-check security fixes. Change the action (and the Exposure line's 'fixed in 1.3.9.8') so the target is 1.4.2 or later, keeping 1.3.9.8 only as the fix for CVE-2026-5718; say 'Podlove 4.5.2 or later' (its changelog is at 4.5.11).",
+   "entry": "2026-12-26/one-operator-mass-exploits-wordpress-file-upload-plugins",
+   "remediation_applied": "action targets Contact Form 7 uploader 1.4.2+, Podlove 4.5.2+; Exposure names the 1.3.9.9 and 1.4.2 fixes"
+  },
+  {
+   "code": "F8",
+   "summary": "3.3.27 fixes CVE-2026-0740 only. Patchstack pages read this pass (not cited by the entry) list later unauthenticated flaws: arbitrary file upload <= 3.3.34, CVE-2026-92820, fixed 3.3.35 (https://patchstack.com/database/wordpress/plugin/ninja-forms-uploads/vulnerability/wordpress-ninja-forms-file-uploads-plugin-3-3-34-unauthenticated-arbitrary-file-upload-vulnerability), and arbitrary file deletion <= 3.3.36, CVE-2026-126537, fixed 3.3.37 (https://patchstack.com/database/wordpress/plugin/ninja-forms-uploads/vulnerability/wordpress-ninja-forms-file-uploads-plugin-3-3-36-unauthenticated-arbitrary-file-deletion-vulnerability; read via WebFetch). Make the action target 3.3.37 or later and cite that page.",
+   "entry": "2026-12-26/one-operator-mass-exploits-wordpress-file-upload-plugins",
+   "remediation_applied": "action targets 3.3.37+; Exposure cites both Patchstack pages"
+  },
+  {
+   "code": "F8",
+   "summary": "A hunter following this misses the Podlove webshell. Censys's file table puts it outside upload folders, under /wp-content/cache/podlove/<2 hex>/<30 hex>/, and Ninja Forms drops also land directly in /wp-content/. The Podlove attack is not an upload request: 'One request makes the site download an image from the operator's server', so the sign there is an outbound fetch by the web server. Also '12 December' is only this operator's window: the cited SecurityWeek page reported thousands of Ninja Forms exploitation attempts in April. Replace 'upload folders' with 'anywhere under /wp-content/, including /wp-content/cache/podlove/' (headline, summary, first bullet) and scope the date to this operator.",
+   "entry": "2026-12-26/one-operator-mass-exploits-wordpress-file-upload-plugins",
+   "remediation_applied": "headline, summary and Detection say anywhere under /wp-content/; date scoped to this operator; Podlove outbound fetch added"
+  },
+  {
+   "code": "F8",
+   "summary": "Dropped condition: LocateAndFilter has no patch (the body cites Patchstack 'No official patch available'), so patching is not enough for one of the plugins. Say 'patch, and remove LocateAndFilter, which has no fix'.",
+   "entry": "2026-12-26/one-operator-mass-exploits-wordpress-file-upload-plugins",
+   "remediation_applied": "summary names LocateAndFilter has no fix"
+  },
+  {
+   "code": "F4",
+   "summary": "The unpatched one is LocateAndFilter, a map plugin, not an upload plugin: WordPress.org says 'Create Maps exactly the way you want', Censys says the attack 'stores PHP code in a map preview setting', and EUVD describes a cache-file include. A reader auditing upload plugins would not look at it. Write 'WordPress plugins' in the headline.",
+   "entry": "2026-12-26/one-operator-mass-exploits-wordpress-file-upload-plugins",
+   "remediation_applied": "title and headline say WordPress plugins"
+  },
+  {
+   "code": "F4",
+   "summary": "The linked advisory is by Julien Ahrens of RCE Security GmbH ('discovered and researched by Julien Ahrens from RCE Security GmbH'), not RedTeam: the page names no RedTeam anywhere (RedTeam Pentesting is the discoverer of the Docusnap item). Label it 'RCE Security advisory'.",
+   "entry": "runs/2026-12-26/2026-12-26T0355Z-intel.md",
+   "remediation_applied": "link label is RCE Security advisory"
+  },
+  {
+   "code": "F9",
+   "summary": "This contradicts the entry's main analysis, silently. Wordfence (https://malware.news/t/600-000-wordpress-sites-affected-by-arbitrary-file-upload-vulnerability-in-forminator-forms-wordpress-plugin/124864) says the forged record is carried by a Select field on a form that also has a File Upload field, and NCSC-CH states that precondition; only Censys says 'text field'. A reader may think any form with a text field is exposed, against the form-level triage above. Cut the sentence (the mechanism is already described) or state that Censys's wording differs from Wordfence's.",
+   "entry": "2026-08-19/cve-2026-15748-forminator-forms-unauth-file-upload-rce",
+   "remediation_applied": "cut the text-field sentence"
+  },
+  {
+   "code": "F11",
+   "summary": "'for which Censys lists no CVE' can be read as covering Elementor Pro and Forminator too, while Censys lists CVE-2026-32475 and CVE-2026-15748 for them. Give those two ids in parentheses, and write 'targeted' for 'used'.",
+   "entry": "2026-12-26/one-operator-mass-exploits-wordpress-file-upload-plugins",
+   "remediation_applied": "Elementor and Forminator CVE ids added; targeted for used"
+  },
+  {
+   "code": "F8",
+   "summary": "This update removed the only statement that attackers also try already-fixed flaws in older versions (the old action 3 and the closing sentence of the old takeaway), and nothing in the entry says it now; an operator whose appliance ran below 15.1.2 would check only for the self-registration flaw. Add one sentence, for example in place of the Defender takeaway (which repeats action 1): 'SEPPmail also reports attempts against already-fixed flaws in older versions', cited to the vendor notice.",
+   "entry": "2026-12-25/seppmail-gina-self-registration-flaw-exploited-disable-gina",
+   "remediation_applied": "takeaway states attempts against already-fixed older flaws"
+  },
+  {
+   "code": "F8",
+   "summary": "The rewrite dropped how a SEPPmail.cloud tenant tells whether it was hit (the vendor contacts the affected ones directly) and the vendor's data-exposure view for appliances (very unlikely that attackers reached data); the body now states data status for cloud instances only, so appliance operators and cloud tenants lose the basis for their breach assessment. Append both as short clauses, e.g. after the cloud-instance count, paid for by cutting the CVSS sentence the update section repeats.",
+   "entry": "2026-12-25/seppmail-gina-self-registration-flaw-exploited-disable-gina",
+   "remediation_applied": "added direct contact with cloud customers and vendor view on appliance data"
+  },
+  {
+   "code": "F8",
+   "summary": "The rewrite removed the only date for the start of exposure, so no line of the entry now says the backdoor has been shipping since December 2025, which sets how far back a responder looks on testing and unstable hosts and images (tracker.debian.org/pkg/anacron lists 2.3-46 accepted into unstable 2025-12-18, migrated to testing 2025-12-22). Restore it in the Exposure line, e.g. 'anacron 2.3-46 (in Debian unstable since 18 December 2025) through 2.3-53'. The same rewrite also dropped 'on any host or image with an affected version' from the takeaway's 'update or remove anacron'.",
+   "entry": "2026-12-25/cve-2026-159651-backdoor-in-debian-anacron-since-december",
+   "remediation_applied": "18 December 2025 restored in Exposure; takeaway scoped to affected hosts and images"
+  },
+  {
+   "code": "F8",
+   "summary": "The update carries no change line although the section tells a team that already worked the entry to do something new: before this run the 26.10 backport was only in preparation, now 26.10 hosts can be patched and a version-range check still flags them. Add change {kind: fix, line: 'Ubuntu 26.10 now has a fix, 2.3-50ubuntu1.1: install it, and note that a version-range check still flags the patched host.'}.",
+   "entry": "2026-12-25/cve-2026-159651-backdoor-in-debian-anacron-since-december",
+   "remediation_applied": "Declined: change line not allowed: entry is notable and its diff requires no kind (entry_record change_problems refuses kind fix); the section and record summary carry the news"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary is narrower than its section, which also reports 2.3-53.1 in Debian testing and Kali rolling and the version-range trap; 'Fixed builds ... for Ubuntu 26.10' also reads as a leftover plural. Name testing and Kali in the summary.",
+   "entry": "2026-12-25/cve-2026-159651-backdoor-in-debian-anacron-since-december",
+   "remediation_applied": "record summary names testing and Kali rolling"
+  },
+  {
+   "code": "F11",
+   "summary": "The rewritten main analysis and the update section state the same facts twice (only 15.1.2.2 fixes the flaw, 15.1.2.1 does not, CVSS 8.6 with CVE pending), and the takeaway repeats action 1. Cutting the repeats frees the words for the two dropped-fact findings.",
+   "entry": "2026-12-25/seppmail-gina-self-registration-flaw-exploited-disable-gina",
+   "remediation_applied": "cut the repeated CVSS sentence and the repeated takeaway"
+  },
+  {
+   "code": "F3",
+   "summary": "The summary offers disabling CT-KIP as an equal alternative to patching. RSA's advisory heads it as a temporary mitigation ('Apply a Temporary Mitigation'; 'If you cannot upgrade immediately, implement one of the two mitigation options outlined below'). Fix: 'Patch the primary, every replica and every Web Tier; if that must wait, disable CT-KIP or filter it as RSA describes.' (https://community.rsa.com/s/article/RSA-2026-21-Critical-Security-Update-for-RSA-Authentication-Manager, read via WebFetch)",
+   "entry": "2026-12-26/cve-2026-103052-rsa-authentication-manager-ct-kip",
+   "remediation_applied": "summary: disabling or filtering only if patching must wait"
+  },
+  {
+   "code": "F3",
+   "summary": "Dropped conditions that decide whether the mitigation works. RSA's WAF option applies only to 'customers who already have a Web Application Firewall (WAF) or a reverse proxy' and requires 'Block the ingress of CT-KIP network traffic directed towards the Web Tier' and 'Ensure the ingress of CT-KIP network traffic reaches only the WAF or reverse proxy'. Validation alone leaves the direct path open. Fix: 'or, where a WAF or reverse proxy already exists, block all direct CT-KIP traffic to the Web Tier and have the WAF validate requests against the CtkipService WSDL.'",
+   "entry": "2026-12-26/cve-2026-103052-rsa-authentication-manager-ct-kip",
+   "remediation_applied": "WAF option only where one exists, direct CT-KIP traffic blocked"
+  },
+  {
+   "code": "F3",
+   "summary": "2026-12-25 is the CVE record's publication date. The primary, RSA-2026-21, shows 'Last Modified: 2026-11-16' and already names both CVEs and the fixed releases, so disclosure and patch are at least 39 days older than the entry presents. Fix: event_date 2026-11-16, and say in the body that RSA's advisory (last modified 16 November) predates the CVE record published on 25 December, so a reader who patched then knows it.",
+   "entry": "2026-12-26/cve-2026-103052-rsa-authentication-manager-ct-kip",
+   "remediation_applied": "event_date 2026-11-16; body says advisory predates the CVE record; late-coverage note"
+  },
+  {
+   "code": "F5",
+   "summary": "No cited page scores CVE-2026-90436: RSA's advisory gives no CVSS value (only 'Critical'), the KEV row has none, and the 9.8 on EUVD-2026-167280 belongs to CVE-2026-103052. The 9.8 matches CISA-ADP in the CVE record, which is not citable (the store's Confluence entry uses Atlassian's CVSS 4.0 9.3). Fix: set cvss to null, or cite a page that carries the score.",
+   "entry": "2026-12-26/cve-2026-103052-rsa-authentication-manager-ct-kip",
+   "remediation_applied": "CVE-2026-90436 cvss null"
+  },
+  {
+   "code": "F14",
+   "summary": "An absolute no cited page carries, and it reads against the entry's own record: CVE-2026-90436 (bundled here) is marked exploited, and the cited KEV row describes how it is delivered ('via a crafted SOAP fault message'). Fix: cut the sentence (the first paragraph already says RSA's advisory says nothing about exploitation), or write 'Neither RSA nor the CVE record of CVE-2026-103052 reports exploitation of Authentication Manager.'",
+   "entry": "2026-12-26/cve-2026-103052-rsa-authentication-manager-ct-kip",
+   "remediation_applied": "sentence cut"
+  },
+  {
+   "code": "F8",
+   "summary": "A detection a reader cannot run: CT-KIP 'is designed to face untrusted networks' (CVE record), so there is no baseline of sources that should not provision. The cited KEV row gives a concrete sign for the Axis flaw: 'execute arbitrary code via a crafted SOAP fault message that causes Axis to load and instantiate an attacker-specified class'. Replace the source condition with 'CT-KIP requests carrying a SOAP fault, the delivery CISA describes for the Axis flaw' (https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json).",
+   "entry": "2026-12-26/cve-2026-103052-rsa-authentication-manager-ct-kip",
+   "remediation_applied": "Detection looks for CT-KIP requests carrying a SOAP fault"
+  },
+  {
+   "code": "F8",
+   "summary": "The body never says RSA itself lists the KEV-exploited CVE: the advisory reads 'CVE-2026-103052, CVE-2026-90436' and 'The exposure is caused by a flaw in the Apache Axis 1.x bundled with the service', so the reader cannot tell that Authentication Manager is covered for the exploited CVE and not just a related one. Replace this sentence with 'RSA's advisory lists both CVE-2026-103052 and the Axis flaw CVE-2026-90436', cited to https://community.rsa.com/s/article/RSA-2026-21-Critical-Security-Update-for-RSA-Authentication-Manager.",
+   "entry": "2026-12-26/cve-2026-103052-rsa-authentication-manager-ct-kip",
+   "remediation_applied": "body states RSA advisory lists both CVEs"
+  },
+  {
+   "code": "F3",
+   "summary": "The fix and version come from the page's 'UPDATE 12/22/2026'. The 2026-12-16 text the label dates said 'fixes are in development'. The clause names no revision, so it dates the fix six days early. Fix: 'Rocket's notice, updated 22 December, says ...' (keep the 2026-12-16 citation label).",
+   "entry": "2026-12-26/cve-2026-155261-rocket-terminal-emulator-web-edition",
+   "remediation_applied": "names the 22 December update"
+  },
+  {
+   "code": "F8",
+   "summary": "'Unexpected clients' has no baseline and no cited fact gives one, so that half of the Detection line cannot be run. Cut it and keep the runnable sign: connections from the RTE Web host to internal addresses that are not configured hosts.",
+   "entry": "2026-12-26/cve-2026-155261-rocket-terminal-emulator-web-edition",
+   "remediation_applied": "unexpected-clients clause cut"
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) The CVE record says 'All 10.* versions of RTE Web are affected', while Rocket's first notice on the cited page says 'security vulnerabilities affecting all releases of RTE Web'. That section is marked 'the update above replaces this information' but the update states no affected range, and I could not tell whether pre-10 releases exist. Fix if kept: add that Rocket's first notice said all releases, so older installs should upgrade too.",
+   "entry": "2026-12-26/cve-2026-155261-rocket-terminal-emulator-web-edition",
+   "remediation_applied": "adds that the first notice said all releases"
+  },
+  {
+   "code": "F16",
+   "summary": "(low confidence) Exploitation is vendor-reported, the flaw is unauthenticated and network-reachable, and Rocket asks for an immediate upgrade plus mainframe credential changes. For anyone running it that is a decision within 7 days beyond the regular cycle, which is the high bar. Notable is defensible only on the product being niche in this constituency.",
+   "entry": "2026-12-26/cve-2026-155261-rocket-terminal-emulator-web-edition",
+   "remediation_applied": "Declined: niche product and no confirmed constituency exposure; doubt resolves to notable"
+  },
+  {
+   "code": "F11",
+   "summary": "Repeats actions[1] ('Change every mainframe credential ... whether or not the upgrade is done') and the summary. Cut the takeaway.",
+   "entry": "2026-12-26/cve-2026-155261-rocket-terminal-emulator-web-edition",
+   "remediation_applied": "takeaway cut"
+  },
+  {
+   "code": "F11",
+   "summary": "The evidence record this fire added carries untranslated Dutch in quote and no original. Fix: quote: 'the NCSC considers it likely that malicious actors will attempt exploitation. (translated from Dutch)' with the Dutch sentence moved to original.",
+   "entry": "2026-12-24/cve-2026-125351-ibm-verify-identity-access-unauthenticated",
+   "remediation_applied": "quote translated, Dutch moved to original"
+  },
+  {
+   "code": "F12",
+   "summary": "Every source restates MongoDB: EUVD is the CNA's own record (Assigner: mongodb), CERT-FR cites MongoDB bulletin CLOUDP-483114, BleepingComputer writes 'MongoDB says ...', the release notes are MongoDB's. No independent look. Set verification: single-source and make sourcing_note name MongoDB as sole originator (keep the CERT-FR 'affected' conflict as the second sentence).",
+   "entry": "2026-12-26/cve-2026-155101-mongodb-ops-manager-unauthenticated-password",
+   "remediation_applied": "verification single-source; sourcing_note names MongoDB as sole originator"
+  },
+  {
+   "code": "F3",
+   "summary": "EUVD (and BleepingComputer) limit it to 'another local user account' / 'any local user'; the summary drops 'local', so LDAP/SAML/OIDC-only installations read as exposed. Write 'another local user's password' as the body and title do.",
+   "entry": "2026-12-26/cve-2026-155101-mongodb-ops-manager-unauthenticated-password",
+   "remediation_applied": "summary and headline say local"
+  },
+  {
+   "code": "F8",
+   "summary": "Detection line: 'unexpected' has no baseline (BleepingComputer's own words). The cited mechanics give one: a password reset on a Global Owner or other administrator account that its holder did not request, after a new look-alike registration. Replace the word with that, or cut the second sign.",
+   "entry": "2026-12-26/cve-2026-155101-mongodb-ops-manager-unauthenticated-password",
+   "remediation_applied": "reset on administrator account the holder did not request"
+  },
+  {
+   "code": "F7",
+   "summary": "French incident with no access vector, no actor and no behavior beyond impact, and the body names no relevance ground (no clause on a shared threat, actor, TTP or global significance); it runs four sentences plus a takeaway where the rule allows two plus the ground. Drop it, or cut to two sentences and name a ground (e.g. fake fine-payment messages quoting real fine numbers), stated only as far as the sources carry it.",
+   "entry": "2026-12-26/amendes-gouv-fr-anssi-confirms-compromise-of-french-fine",
+   "remediation_applied": "entry dropped: no access route, actor, behaviour or constituency link"
+  },
+  {
+   "code": "F3",
+   "summary": "States as fact that the compromise happened at the provider. franceinfo: 'D'apres le ministere de l'Interieur, la fuite proviendrait d'un prestataire de l'ANTAI' (conditional); the ministry in Le Monde says only where the data is hosted; the prosecutor's 'ANSSI confirmed the compromise' names no provider. E.g. 'ministry says data was hosted by ANTAI's payment provider'.",
+   "entry": "2026-12-26/amendes-gouv-fr-anssi-confirms-compromise-of-french-fine",
+   "remediation_applied": "moot, entry dropped"
+  },
+  {
+   "code": "F3",
+   "summary": "Le Monde's quote is bounded: 'a ce stade [et] sous reserve d'investigations toujours en cours, les elements disponibles ne permettent pas d'etablir ...'. The bound is dropped, so a preliminary finding reads as settled. Add 'at this stage, with investigations ongoing'.",
+   "entry": "2026-12-26/amendes-gouv-fr-anssi-confirms-compromise-of-french-fine",
+   "remediation_applied": "moot, entry dropped"
+  },
+  {
+   "code": "F11",
+   "summary": "The evidence quote is untranslated French: give the English with '(translated from French)' and move the original to original:. The summary states a changeable status without a date: add 'as of 25 December'.",
+   "entry": "2026-12-26/amendes-gouv-fr-anssi-confirms-compromise-of-french-fine",
+   "remediation_applied": "moot, entry dropped"
+  },
+  {
+   "code": "F3",
+   "summary": "The page limits this to one repository: 'The newest packages in its pve-no-subscription repository on December 24 were ...', and says it 'could not check' pve-enterprise. Add 'in the public pve-no-subscription repository'.",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "repository named"
+  },
+  {
+   "code": "F3",
+   "summary": "StepSecurity: 'no fixed package for it in the pve-no-subscription repository as of December 24, 2026'; enterprise repository not checked. An enterprise subscriber reads a search of all packages. Name the repository in this sentence (record summary, summary, change line and actions[1] restate it).",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "repository named in summary, change line, record summary, section, action"
+  },
+  {
+   "code": "F18",
+   "summary": "Superseded by this fire's section: StepSecurity found no fixed spiceterm/vncterm for VE 8 (or VE 7), so 'every Proxmox VE node' cannot be done; the advisories' fixed versions are VE 9 builds, and actions[1] names only the consoles as unfixed on VE 8. Scope action 0 to VE 9 nodes. (Checked today: the bookworm pve-no-subscription index shows no newer libpve-access-control (8.2.3, April) or qemu-server (8.4.10, August) either, so VE 8 should not be read as having the PAM or snapshot fixes.)",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "action 0 scoped to VE 9"
+  },
+  {
+   "code": "F8",
+   "summary": "StepSecurity's table also lists Proxmox VE 7 (bullseye: spiceterm 3.2-2, vncterm 1.7-1) as 'No fixed package found'. A VE 7 operator reads only VE 8 as unfixed. Widen the section, change line and actions[1] to 'VE 8 and 7'. For nodes that cannot move yet, the same page's partial workaround is blocking port 3128 (SPICE path only).",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "VE 7 added; port 3128 block noted"
+  },
+  {
+   "code": "F8",
+   "summary": "Upgrade is not enough on its own: StepSecurity says 'A console that was open during the upgrade keeps running the old code until it is closed.' Add 'then close console sessions started before the upgrade' to the action or takeaway.",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "close consoles opened before the upgrade"
+  },
+  {
+   "code": "F8",
+   "summary": "The newly added StepSecurity source holds the benign lookalike: 'A size slightly above 2560 by 1440 is not proof of an attack ... ordinary large client windows also went past that limit'; the overflow needs width times height above about 27.5 billion, and after upgrading the log shows only the clamped size. The threshold as written flags ordinary 4K windows. Say so, or raise the threshold, and hunt pre-upgrade logs.",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "Detection states the overflow threshold, benign large windows and pre-upgrade logs"
+  },
+  {
+   "code": "F11",
+   "summary": "The sentence parses as the PAM flaw issuing console paths; the rewrite also dropped 'passwordless PAM accounts accepted any password' and 'no exploitation is reported'. E.g. 'fix PAM flaws (login tickets, passwordless accounts) and console flaws giving root; no exploitation is reported.'",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "summary rewritten"
+  },
+  {
+   "code": "F3",
+   "summary": "RedTeam gives 'Affected Versions: <14.0.2895.26300, <15.0.517.26300' and the CVE record (EUVD-2026-167270) 'Docusnap Docusnap <14.0.2895.26300' (CNA range starts at 0), with no lower bound of 14.0. '14.x before' tells a team on Docusnap 13 or older (both listed on the vendor's site) that it is not affected. Fix: 'and releases before 14.0.2895.26300, older major versions included'.",
+   "entry": "2026-12-26/cve-2026-108172-docusnap-server-unauthenticated-command",
+   "remediation_applied": "all releases before 14.0.2895.26300"
+  },
+  {
+   "code": "F3",
+   "summary": "Same narrowing in the CVE row: RedTeam and EUVD say all versions below 14.0.2895.26300, not only 14.x. Fix: '...; all releases before 14.0.2895.26300'.",
+   "entry": "2026-12-26/cve-2026-108172-docusnap-server-unauthenticated-command",
+   "remediation_applied": "cves affected likewise"
+  },
+  {
+   "code": "F3",
+   "summary": "As written, 'up to 2026.8.6' covers everything below 2026.8.7, so the fixed 2026.5.9 reads as affected, against the upgrade advice. The cached EUVD-2026-167330 says 'before 2026.5.9 and 2026.8.0 before 2026.8.7' (the cves[] rows already say so). Fix: 'releases before 2026.5.9, and 2026.8.0 to 2026.8.6', citing the EUVD record beside the advisory.",
+   "entry": "2026-12-26/cve-2026-160086-and-cve-2026-160087-authentik-authentication",
+   "remediation_applied": "before 2026.5.9 and 2026.8.0 to 2026.8.6, EUVD cited"
+  },
+  {
+   "code": "F3",
+   "summary": "GHSA-6v2c says 'Anyone who can get such a source to issue a JWT with a username of their choice can act as any existing user wherever that provider's tokens are accepted'. The summary drops the attacker's precondition, so it reads as open to anyone once federated JWTs are accepted. Fix: 'impersonation of any existing user by whoever can get such a source to issue a chosen username'.",
+   "entry": "2026-12-26/cve-2026-160086-and-cve-2026-160087-authentik-authentication",
+   "remediation_applied": "summary states attacker precondition"
+  },
+  {
+   "code": "F3",
+   "summary": "The advisory bounds the impersonation: 'can act as any existing user wherever that provider's tokens are accepted'. The sentence drops that bound, which is what tells a defender which applications are exposed. Fix: 'can act as that user wherever that provider's tokens are accepted'.",
+   "entry": "2026-12-26/cve-2026-160086-and-cve-2026-160087-authentik-authentication",
+   "remediation_applied": "bounded to where the provider tokens are accepted"
+  },
+  {
+   "code": "F12",
+   "summary": "Both primaries are authentik's own advisories and the two EUVD records restate the VulnCheck CVE entries ('Assigner: VulnCheck', referencing the GHSA pages); VulnCheck's forward-auth advisory, read in this pass, credits the same reporters and states no own test. That is one independent look. Set verification: single-source and a sourcing_note such as 'Both flaws are documented by authentik's own security advisories. The ENISA EUVD records restate the CVE entries assigned by VulnCheck and add no independent confirmation.'",
+   "entry": "2026-12-26/cve-2026-160086-and-cve-2026-160087-authentik-authentication",
+   "remediation_applied": "single-source with sourcing_note"
+  },
+  {
+   "code": "F8",
+   "summary": "The detection leans on 'unexpectedly' with no baseline. The cited GHSA-6v2c gives the sign: exploitation 'turns that user's account into a service account'. Replace with 'a person's user account that has turned into a service account' (no cited page names an authentik event that records it, so do not promise one).",
+   "entry": "2026-12-26/cve-2026-160086-and-cve-2026-160087-authentik-authentication",
+   "remediation_applied": "person account turned into service account"
+  },
+  {
+   "code": "F8",
+   "summary": "The cited RedTeam advisory names the path a rule needs ('https://docusnap:9001/Discovery/UploadSnapshot/{MD5}'). Replace 'the discovery snapshot upload endpoint' with '`/Discovery/UploadSnapshot/`' (same length, product path, not an indicator).",
+   "entry": "2026-12-26/cve-2026-108172-docusnap-server-unauthenticated-command",
+   "remediation_applied": "names /Discovery/UploadSnapshot/"
+  },
+  {
+   "code": "F11",
+   "summary": "'used here' is composition rationale in a reader-facing field. Fix: 'RedTeam Pentesting names 15.0.517.26300 as the fixed Docusnap 15 build. Docusnap's release notes and the CVE record name 15.0.528.26302.'",
+   "entry": "2026-12-26/cve-2026-108172-docusnap-server-unauthenticated-command",
+   "remediation_applied": "composition wording removed"
+  },
+  {
+   "code": "F11",
+   "summary": "A universal negative that no cited page states and the run cannot establish. Narrow to what was read: 'Neither RedTeam Pentesting, Docusnap nor the CVE record reports exploitation.'",
+   "entry": "2026-12-26/cve-2026-108172-docusnap-server-unauthenticated-command",
+   "remediation_applied": "narrowed to RedTeam, Docusnap and CVE record"
+  },
+  {
+   "code": "F3",
+   "summary": "25 December is when the notice was posted. The primary dates the event itself: 'On December 21, 2026, we detected unauthorized access' and 'unauthorized access between December 18 and December 22, 2026'. Set event_date to the incident date (2026-12-21, or 2026-12-18 for the start of the window).",
+   "entry": "2026-12-26/zerotier-unauthorised-access-hosted-controller-keys-may-be",
+   "remediation_applied": "event_date 2026-12-21"
+  },
+  {
+   "code": "F17",
+   "summary": "The only source is ZeroTier's statement about an intrusion into its own systems ('we detected unauthorized access to ZeroTier systems'); CyberInsider relays it. No tampered product is reported. A victim statement is reliability B, credibility stays 2.",
+   "entry": "2026-12-26/zerotier-unauthorised-access-hosted-controller-keys-may-be",
+   "remediation_applied": "reliability B"
+  },
+  {
+   "code": "F12",
+   "summary": "The flaw has one source, the maintainer's advisory. The Hacker News restates it ('according to the security advisory', 'the advisory says', 'The advisory reports the attack shown on...'); its own check covers only the Docker image tags. Set verification to single-source with a sourcing_note such as: 'The flaw is described by Adminer's own advisory. The Hacker News restates it and checked the Docker image tags itself.'",
+   "entry": "2026-12-26/adminer-unauthenticated-remote-code-execution-through",
+   "remediation_applied": "single-source with sourcing_note"
+  },
+  {
+   "code": "F8",
+   "summary": "Who is exposed is unclear: a team using Adminer only for MySQL will read these as not applying. The Hacker News says 'An organization that uses Adminer only for MySQL can still have the PostgreSQL driver installed. Whether the driver is present depends on the PHP runtime, not on which database the team uses' and 'Both official 6.x Docker builds install that driver'. Say in the Exposure line (cited to The Hacker News) that the driver being installed is enough, whichever database Adminer is used for.",
+   "entry": "2026-12-26/adminer-unauthenticated-remote-code-execution-through",
+   "remediation_applied": "driver installed is enough; headline, title and summary reworded"
+  },
+  {
+   "code": "F8",
+   "summary": "The compromise check misses the persistence the sources name. Advisory: 'In the Docker image that user owns the web root, so the attacker can change Adminer itself and collect the database logins of everyone who uses it'. The Hacker News: 'Patching does not undo earlier tampering, so compare the deployed files with known-good copies and change database logins' (the latter for possibly tampered installations). A tampered adminer.php keeps harvesting logins and starts no process. Replace the process clause, or add to it: compare the Adminer files with known-good copies and, if changed, rotate the database logins entered through it.",
+   "entry": "2026-12-26/adminer-unauthenticated-remote-code-execution-through",
+   "remediation_applied": "known-good comparison and login rotation added"
+  },
+  {
+   "code": "F8",
+   "summary": "The log check cannot be run: every WordPress site logs requests to admin-ajax.php and the sentence gives no sign to look for. It also never says to check the folder, so 'also' and 'either' have nothing to refer to. SecurityWeek says 'check the directory for the presence of any PHP file, which is a strong indicator of compromise'. Rewrite as: any PHP file in that folder is a sign of compromise; if one is there, look for backdoors. Cut the admin-ajax.php clause or give it the delivery shape the Triage line already states.",
+   "entry": "2026-08-28/elementor-pro-unauth-file-upload-rce-validator-desync",
+   "remediation_applied": "folder check sentence rewritten"
+  },
+  {
+   "code": "F9",
+   "summary": "SecurityWeek, added by this update, gives 'CVE-2026-32475 (CVSS score of 9.8)'; the entry says 9.0 and does not mention the difference. 9.0 is right (CNA Patchstack record), so keep the score and, if wanted, add one sentence to sourcing_note: SecurityWeek prints 9.8, the 9.0 is Patchstack's as assigning authority.",
+   "entry": "2026-08-28/elementor-pro-unauth-file-upload-rce-validator-desync",
+   "remediation_applied": "sourcing_note records the 9.8 versus 9.0 difference"
+  },
+  {
+   "code": "F11",
+   "summary": "Fetch-transport narration in a reader-facing field (the cited address in fact serves JSON). Cut the sentence and keep 'Only ZeroTier's own account.'",
+   "entry": "2026-12-26/zerotier-unauthorised-access-hosted-controller-keys-may-be",
+   "remediation_applied": "fetch narration cut"
+  },
+  {
+   "code": "F11",
+   "summary": "Changes nothing: the headline, summary and first action already have every network recreated. The second half of actions[1] also repeats the Detection line. Cut the clause and keep the check in one of the two places.",
+   "entry": "2026-12-26/zerotier-unauthorised-access-hosted-controller-keys-may-be",
+   "remediation_applied": "Partial: recreate clause cut from Detection; action keeps the bounded compromise check"
+  },
+  {
+   "code": "F11",
+   "summary": "Unclear wording that can read as 'search first, patch later'. Say 'also search logs from before the update'.",
+   "entry": "2026-12-26/adminer-unauthenticated-remote-code-execution-through",
+   "remediation_applied": "wording changed"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary states less than its section: it omits the newest fact, Censys's operator sending the exploit to 90 sites in December with 13 forms accepting it. Add that clause to the summary.",
+   "entry": "2026-08-28/elementor-pro-unauth-file-upload-rce-validator-desync",
+   "remediation_applied": "record summary names the Censys December figures"
+  }
+ ],
+ "subagent_tokens": 986303,
+ "telemetry": {
+  "webfetch_calls": 7,
+  "websearch_calls": 11,
+  "bridge_fetches": 45
+ }
+}

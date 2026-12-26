@@ -1,0 +1,382 @@
+domain: S3
+run_id: 2026-12-26T0355Z-intel
+model: Sonnet 5.6
+model_id: claude-sonnet-5-6
+started_at: 2026-12-26T03:58:32Z
+ended_at: 2026-12-26T04:14:15Z
+duration_seconds: 943
+self_telemetry: { webfetch_calls: 6, websearch_calls: 6, bridge_fetches: 75 }
+items:
+  - title: "One operator scripted mass exploitation of WordPress file-upload plugins from a university firewall (Censys); one of its two 'no CVE' plugins does have a CVE, with no patch"
+    sources:
+      - { url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", publisher: "Censys", date: "2026-12-23", role: primary }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-152448", publisher: "ENISA EUVD", date: "2026-12-10", role: corroborating }
+      - { url: "https://patchstack.com/database/wordpress/plugin/locateandfilter/vulnerability/wordpress-locateandfilter-plugin-1-7-1-unauthenticated-remote-code-execution-vulnerability", publisher: "Patchstack", date: "2026-12-09", role: corroborating }
+      - { url: "https://wordpress.org/plugins/locateandfilter/", publisher: "WordPress.org plugin directory", date: "2026-12-04", role: corroborating }
+      - { url: "https://wordpress.org/plugins/podlove-podcasting-plugin-for-wordpress/", publisher: "Podlove plugin changelog (WordPress.org)", date: "2026-12-25", role: corroborating }
+      - { url: "https://wordpress.org/plugins/drag-and-drop-multiple-file-upload-contact-form-7/", publisher: "Drag and Drop Multiple File Upload changelog (WordPress.org)", date: "2026-11-22", role: corroborating }
+      - { url: "https://www.securityweek.com/hackers-targeting-critical-ninja-forms-bug-that-exposes-wordpress-sites-to-takeover/", publisher: "SecurityWeek", date: "2026-04-08", role: corroborating }
+    discovery_trace: "first seen at: hackernews (slice probe), URL https://thehackernews.com/2026/12/attacker-abuses-universitys-firewall-in.html and state/coverage_backlog.md row of 2026-12-25 -> primary: Censys, URL https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/ -> pivot: WebSearch (\"\\\"Locate and Filter\\\" WordPress plugin map filter vulnerability unauthenticated code execution 2026 wordpress.org\") -> Patchstack and ENISA EUVD-2026-152448"
+    summary: |
+      Censys reports that an operator ran a WordPress exploitation campaign between 2026-12-12 and 12-23 from an OPNsense firewall of an Indonesian university, and left its working directory (1,103 files) exposed. The scripts name 14 CVEs of 2026 in 13 plugins and WordPress core; every attack is an unauthenticated request to a public plugin endpoint (Ninja Forms File Uploads CVE-2026-0740, Drag and Drop Multiple File Upload for Contact Form 7 CVE-2026-5718, Podlove CVE-2026-13001, Elementor Pro CVE-2026-32475, Forminator CVE-2026-15748, Locate and Filter and a File Manager plugin). Yield was small: a webshell answered on six sites of five organisations (one healthcare DNA-testing company, one Ukrainian site), a test file ran on one healthcare development site and twelve more host names stored a file without running it. Persistence seen: a second webshell copy outside folders a plugin cleans, re-upload after hourly cleanup, an .htaccess file that re-enables PHP in the upload folder, extension fallbacks (.PHTML, .php7, .php.) and per-run hash changes. Censys assesses that the tooling carries marks of the OpenCode AI coding agent. Correction: Censys lists Locate and Filter as having no CVE, but Wordfence's CVE-2026-116625 (CVSS 9.8, LocateAndFilter <= 1.7.1, two unauthenticated POST requests) is on record; Patchstack lists no official patch and WordPress.org closed the plugin on 2026-12-04 (the match to Censys's description is this agent's assessment). Fixed versions: Ninja Forms File Uploads 3.3.27, Contact Form 7 uploader first release after 1.3.9.7 (changelog of 1.3.9.8 lists an unauthenticated upload fix; current 1.4.2), Podlove 4.5.2, Elementor Pro 4.2.2, Forminator 1.56.2. None of the CVEs except WordPress core CVE-2026-87902 is in CISA KEV (catalogue 2026.12.23). No Swiss victim is named.
+    claims:
+      - { text: "Censys observed the operator campaign from 12 to 23 December 2026", kind: fact, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "Observation period:** December 12 to December 23, 2026" }
+      - { text: "the two operator addresses belong to an Indonesian university network and are one OPNsense firewall", kind: claim, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "belong to an Indonesian university network and are one FreeBSD-based OPNsense firewall" }
+      - { text: "the scripts name 14 CVEs from 2026 in 13 WordPress plugins and WordPress core, plus plugins with no CVE label", kind: claim, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "The scripts name 14 CVEs from 2026 in 13 WordPress plugins and WordPress core. Other scripts attack plugins that have no CVE label." }
+      - { text: "every attack is an unauthenticated request to a public plugin endpoint", kind: claim, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "Each attack sends unauthenticated requests to a public plugin endpoint. No attack needs a login." }
+      - { text: "Ninja Forms File Uploads: upload token requested, then a file is uploaded under an attacker-chosen name that can leave the temporary folder", kind: claim, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "The name can point outside the plugin’s temporary folder." }
+      - { text: "Contact Form 7 uploader: an .htaccess file is uploaded, then the webshell under a name that passes the filter", kind: claim, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "The script uploads an .htaccess file into the upload folder, then uploads the webshell under a name that passes the plugin’s filter." }
+      - { text: "Podlove: one request makes the site download an image from the operator's server that the plugin stores as .php", kind: claim, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "The file is a GIF header followed by the webshell, and the plugin stores it with a .php extension." }
+      - { text: "Locate and Filter: one request stores PHP in a map preview setting, a second makes the plugin run it", kind: claim, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "One request stores PHP code in a map preview setting, and a second request makes the plugin run it." }
+      - { text: "scan breadth: 325,000 ranked sites fetched, WordPress on 32,040, one plugin scan recorded 351,366 sites", kind: claim, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "The operator fetched 325,000 ranked sites and found WordPress on 32,040. One plugin scan recorded results for 351,366 sites." }
+      - { text: "a webshell answered on six sites of five organisations, one of them Ukrainian", kind: claim, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "A webshell answered on six sites.** The six sites belong to five organizations: a DNA testing company, a workplace consulting firm, a science communication project, a software company with two demo sites, and one Ukrainian site." }
+      - { text: "twelve more host names stored an uploaded file without running it", kind: claim, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "Twelve more host names stored an uploaded file without running it." }
+      - { text: "many targets already ran patched versions", kind: claim, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "Of 187 Podlove sites with a version, 182 ran a version above the affected range. Of 23 Forminator sites that received the exploit, 12 ran version 1.56.2 or later." }
+      - { text: "post-compromise: webshell copy placed outside the auto-cleaned folder, and re-uploaded after the plugin's hourly cleanup", kind: post-compromise-check, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "On site 2, the operator uploaded the webshell again after the plugin’s hourly cleanup removed the first file." }
+      - { text: "post-compromise: on Contact Form 7 sites an uploaded .htaccess turns PHP execution back on in the upload folder", kind: post-compromise-check, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "On Contact Form 7 sites, the operator uploads an .htaccess file that turns PHP execution back on in the upload folder." }
+      - { text: "extension fallbacks to look for", kind: detection, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "The scripts retry uploads as .PHTML, .php7, and .php. when a site rejects .php." }
+      - { text: "the tooling carries marks of an AI coding agent (OpenCode build paths)", kind: assessment, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "The tooling carries marks of an AI coding agent. Seven of the 15 compiled scanners embed source paths under the temporary directory of OpenCode, an open-source AI coding agent" }
+      - { text: "Censys lists Locate and Filter without a CVE", kind: claim, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "Locate and Filter | None | 150 probed | Webshell on 2 demo sites" }
+      - { text: "LocateAndFilter <= 1.7.1 is vulnerable to unauthenticated remote code execution in two POST requests (CVE-2026-116625)", kind: fact, owner: "ENISA EUVD (Wordfence as CNA)", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-152448", passage: "This is exploitable in two unauthenticated POST requests with no cookie or nonce required, as the only guards on both the preview partial and the getMarkers AJAX handler were commented out before release." }
+      - { text: "Patchstack lists no official patch for LocateAndFilter <= 1.7.1", kind: fact, owner: "Patchstack", source_url: "https://patchstack.com/database/wordpress/plugin/locateandfilter/vulnerability/wordpress-locateandfilter-plugin-1-7-1-unauthenticated-remote-code-execution-vulnerability", passage: "No official patch available" }
+      - { text: "WordPress.org closed the LocateAndFilter plugin on 4 December 2026, pending review", kind: interim-mitigation, owner: "WordPress.org", source_url: "https://wordpress.org/plugins/locateandfilter/", passage: "This plugin has been closed as of December 4, 2026 and is not available for download. This closure is temporary, pending a full review." }
+      - { text: "Podlove 4.5.2 fixes CVE-2026-13001", kind: fact, owner: "Podlove", source_url: "https://wordpress.org/plugins/podlove-podcasting-plugin-for-wordpress/", passage: "security: Fixed CVE-2026-13001, a remote code execution vulnerability in the image cache caused by unsafe handling of cached image file extensions." }
+      - { text: "Contact Form 7 uploader 1.3.9.8 lists an unauthenticated arbitrary file upload fix", kind: fact, owner: "plugin changelog", source_url: "https://wordpress.org/plugins/drag-and-drop-multiple-file-upload-contact-form-7/", passage: "Security Fix – Fixed Unauthenticated Arbitrary File Upload (Thanks to “Nguyen Dinh Hung (Mitchell)”)" }
+      - { text: "Ninja Forms File Uploads is fixed in 3.3.27", kind: fact, owner: "Defiant, via SecurityWeek", source_url: "https://www.securityweek.com/hackers-targeting-critical-ninja-forms-bug-that-exposes-wordpress-sites-to-takeover/", passage: "Users are advised to upgrade to Ninja Forms – File Uploads version 3.3.27 as soon as possible, as all previous iterations are affected by the bug." }
+    evidence:
+      - { quote: "Each attack sends unauthenticated requests to a public plugin endpoint. No attack needs a login.", attribution: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/" }
+      - { quote: "A webshell answered on six sites.", attribution: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/" }
+    region_nexus: "global; no Swiss victim named; one Ukrainian site"
+    primary_sector_nexus: "indirect: WordPress sites of public bodies using these plugins; healthcare among the sites where attacker code ran"
+    sector: "technology"
+    cves: [CVE-2026-0740, CVE-2026-5718, CVE-2026-13001, CVE-2026-32475, CVE-2026-15748, CVE-2026-116625, CVE-2026-106125, CVE-2026-87902, CVE-2026-81780, CVE-2026-18351, CVE-2026-118423, CVE-2026-123751, CVE-2026-14282, CVE-2026-3891, CVE-2026-115867]
+    cve_table:
+      - { cve: CVE-2026-0740, product: "Ninja Forms - File Uploads", cvss: "9.8", epss: null, kev: false, exploited: "used (webshell on 2 sites; SecurityWeek April 2026 reports thousands of attempts)", affected: "<= 3.3.26", fixed: "3.3.27", type: "file upload to RCE", vector: "network", auth: "none", source: "Censys; SecurityWeek; CNA Wordfence record" }
+      - { cve: CVE-2026-5718, product: "Drag and Drop Multiple File Upload for Contact Form 7", cvss: "8.1", epss: null, kev: false, exploited: "used (webshell on 1 site)", affected: "<= 1.3.9.7", fixed: "1.3.9.8 per changelog; current 1.4.2", type: "file upload to RCE", vector: "network", auth: "none", source: "Censys; plugin changelog; CNA Wordfence record" }
+      - { cve: CVE-2026-13001, product: "Podlove Podcast Publisher", cvss: "9.8", epss: null, kev: false, exploited: "used (webshell on 1 site)", affected: "<= 4.5.1", fixed: "4.5.2", type: "file upload to RCE", vector: "network", auth: "none", source: "Censys; plugin changelog; CNA Wordfence record" }
+      - { cve: CVE-2026-32475, product: "Elementor Pro", cvss: "9.0", epss: null, kev: false, exploited: "used (90 sites sent the exploit, 13 forms accepted); Wordfence reports exploitation since 2026-08-19", affected: "<= 4.2.1", fixed: "4.2.2", type: "file upload to RCE", vector: "network", auth: "none", source: "Censys; BleepingComputer; CNA Patchstack record" }
+      - { cve: CVE-2026-15748, product: "Forminator Forms", cvss: "9.8", epss: null, kev: false, exploited: "attempted (23 sites; webshell file stored on 2)", affected: "<= 1.56.1", fixed: "1.56.2", type: "file upload to RCE", vector: "network", auth: "none", source: "Censys; CNA Wordfence record" }
+      - { cve: CVE-2026-116625, product: "LocateAndFilter", cvss: "9.8", epss: null, kev: false, exploited: "used per Censys's description of Locate and Filter (webshell on 2 demo sites); CVE match is an assessment, Censys lists no CVE", affected: "<= 1.7.1", fixed: "no official patch; plugin closed on WordPress.org 2026-12-04", type: "unauthenticated RCE", vector: "network", auth: "none", source: "ENISA EUVD-2026-152448; Patchstack" }
+      - { cve: CVE-2026-106125, product: "Sneeit Framework", cvss: "9.8", epss: null, kev: false, exploited: "attempted (1 site; operator login failed)", affected: "<= 8.7", fixed: "unknown (record lists no fixed version)", type: "unauthenticated RCE", vector: "network", auth: "none", source: "Censys; CNA Wordfence record" }
+      - { cve: CVE-2026-87902, product: "WordPress core", cvss: "8.1 (CISA-ADP)", epss: null, kev: true, exploited: "probed (41 sites flagged); already KEV", affected: "< 7.1.2", fixed: "7.1.2", type: "page-template traversal to RCE", vector: "network", auth: "none", source: "Censys; CVE record" }
+      - { cve: CVE-2026-81780, product: "Hash Form", cvss: "10.0", epss: null, kev: false, exploited: "probed (174 sites flagged)", affected: "<= 1.4.2", fixed: "1.4.3", type: "file upload", vector: "network", auth: "none", source: "Censys; CNA Patchstack record" }
+      - { cve: CVE-2026-18351, product: "Drag and Drop File Upload for Elementor Forms", cvss: "9.8", epss: null, kev: false, exploited: "probed (2 sites flagged)", affected: "<= 1.6.0", fixed: "unknown", type: "file upload", vector: "network", auth: "none", source: "Censys; CNA Wordfence record" }
+      - { cve: CVE-2026-118423, product: "WP Libre Form", cvss: "10.0", epss: null, kev: false, exploited: "plugin detection only", affected: "1.5.0.1", fixed: "unknown", type: "file upload to RCE", vector: "network", auth: "none", source: "Censys; CNA WPScan record" }
+      - { cve: CVE-2026-123751, product: "WP Duplicate", cvss: "9.8 (CISA-ADP)", epss: null, kev: false, exploited: "plugin detection only", affected: "<= 1.1.11", fixed: "unknown", type: "auth bypass to file upload", vector: "network", auth: "none", source: "Censys; CNA WPScan record" }
+      - { cve: CVE-2026-14282, product: "GoDAM", cvss: "9.8", epss: null, kev: false, exploited: "plugin detection only", affected: "<= 1.12.2", fixed: "unknown", type: "file upload", vector: "network", auth: "none", source: "Censys; CNA Wordfence record" }
+      - { cve: CVE-2026-3891, product: "Pix for WooCommerce", cvss: "9.8", epss: null, kev: false, exploited: "plugin detection only", affected: "<= 1.5.0", fixed: "unknown", type: "file upload", vector: "network", auth: "none", source: "Censys; CNA Wordfence record" }
+      - { cve: CVE-2026-115867, product: "Database for Contact Form 7, WPforms, Elementor forms", cvss: "9.8", epss: null, kev: false, exploited: "plugin detection only", affected: "<= 1.5.5", fixed: "unknown", type: "file upload", vector: "network", auth: "none", source: "Censys; CNA Wordfence record" }
+    techniques: [T1595.002, T1190, T1505.003, T1105, T1036.008]
+    affected_products: ["Ninja Forms File Uploads (WordPress)", "Drag and Drop Multiple File Upload for Contact Form 7", "Podlove Podcast Publisher", "Elementor Pro (WordPress plugin)", "Forminator Forms", "LocateAndFilter"]
+    entity_keys: ["product:wordpress", "product:elementor-pro-wordpress-plugin", "product:forminator"]
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      Single source for the campaign: Censys's analysis of the exposed directory; The Hacker News and Cyber Press relay it. The backlog row of 2026-12-25 asked for this item at notable, short. File Manager is the only no-login plugin left without a CVE (Censys does not identify which File Manager plugin). Censys's IOC appendix (addresses, hashes, file names) is deliberately not carried.
+
+  - title: "Elementor Pro CVE-2026-32475 is being exploited: Wordfence reported attacks from the patch day (19 August), and the store never recorded it"
+    sources:
+      - { url: "https://www.bleepingcomputer.com/news/security/critical-elementor-pro-flaw-exploited-to-take-over-wordpress-sites/", publisher: "BleepingComputer", date: "2026-09-03", role: primary }
+      - { url: "https://www.securityweek.com/elementor-pro-wordpress-plugin-vulnerability-exploited-to-hack-sites/", publisher: "SecurityWeek", date: "2026-09-05", role: corroborating }
+      - { url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", publisher: "Censys", date: "2026-12-23", role: corroborating }
+    discovery_trace: "first seen at: state/coverage_backlog.md (Censys row) -> pivot: WebSearch (\"CVE-2026-32475 Elementor Pro actively exploited in the wild attacks Patchstack Wordfence October November 2026\") -> BleepingComputer and SecurityWeek; Wordfence's own blog refused every transport (HTTP 202 challenge, WebFetch empty)"
+    summary: |
+      Delta to the 2026-08-28 entry, which carries the flaw as patch-available only: Wordfence says exploitation of CVE-2026-32475 (Elementor Pro <= 4.2.1, fixed 4.2.2) started on 2026-08-19, the day the fix shipped, and reported almost 200,000 blocked attempts by early September (BleepingComputer 09-03, SecurityWeek 09-05, both relaying Wordfence). The uploaded PHP lands in the Elementor forms upload directory and is requested directly to run commands. SecurityWeek relays the compromise check: any .php file in wp-content/uploads/elementor/forms/, admin-ajax.php requests in the logs, and a backdoor sweep if found. In December Censys recorded one operator sending the exploit to 90 sites, 13 of whose forms accepted the request. Not in CISA KEV (catalogue 2026.12.23).
+    claims:
+      - { text: "CVE-2026-32475 is being exploited in attacks that deliver a webshell and run commands", kind: claim, owner: "Wordfence, via BleepingComputer", source_url: "https://www.bleepingcomputer.com/news/security/critical-elementor-pro-flaw-exploited-to-take-over-wordpress-sites/", passage: "A recently patched critical vulnerability (CVE-2026-32475) in the Elementor Pro plugin for WordPress is being exploited in attacks that deliver a webshell payload and execute arbitrary commands on the server." }
+      - { text: "exploitation started on 19 August 2026, the day 4.2.2 was released", kind: claim, owner: "Wordfence, via BleepingComputer", source_url: "https://www.bleepingcomputer.com/news/security/critical-elementor-pro-flaw-exploited-to-take-over-wordpress-sites/", passage: "activity exploiting CVE-2026-32475 started on August 19, the same day Elementor released version 4.2.2 that addressed the vulnerability" }
+      - { text: "Wordfence blocked more than 190,000 exploitation attempts", kind: claim, owner: "Wordfence, via SecurityWeek", source_url: "https://www.securityweek.com/elementor-pro-wordpress-plugin-vulnerability-exploited-to-hack-sites/", passage: "The security firm has blocked over 190,000 exploit attempts to date." }
+      - { text: "compromise check: PHP files in the forms upload directory and admin-ajax.php requests", kind: post-compromise-check, owner: "SecurityWeek relaying Defiant", source_url: "https://www.securityweek.com/elementor-pro-wordpress-plugin-vulnerability-exploited-to-hack-sites/", passage: "Site administrators are advised to check the directory for the presence of any PHP file, which is a strong indicator of compromise (IoC). They should also check logs for requests to /wp-admin/admin-ajax.php and check their sites for backdoors if any evidence of compromise is discovered." }
+      - { text: "Censys: the operator sent the exploit to 90 sites and 13 forms accepted it", kind: claim, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "Elementor Pro | CVE-2026-32475 | 11,856 listed; exploit sent to 90 | 13 forms accepted the request" }
+    evidence:
+      - { quote: "activity exploiting CVE-2026-32475 started on August 19, the same day Elementor released version 4.2.2", attribution: "BleepingComputer, citing Wordfence", source_url: "https://www.bleepingcomputer.com/news/security/critical-elementor-pro-flaw-exploited-to-take-over-wordpress-sites/" }
+      - { quote: "The security firm has blocked over 190,000 exploit attempts to date.", attribution: "SecurityWeek", source_url: "https://www.securityweek.com/elementor-pro-wordpress-plugin-vulnerability-exploited-to-hack-sites/" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect: public-body sites with Elementor Pro forms with a file upload field"
+    sector: "public-sector"
+    cves: [CVE-2026-32475]
+    cve_table:
+      - { cve: CVE-2026-32475, product: "Elementor Pro", cvss: "9.0", epss: null, kev: false, exploited: "yes per Wordfence since 2026-08-19", affected: "<= 4.2.1", fixed: "4.2.2", type: "file upload to RCE", vector: "network", auth: "none", source: "BleepingComputer 2026-09-03; SecurityWeek 2026-09-05" }
+    techniques: [T1190, T1505.003]
+    affected_products: ["Elementor Pro (WordPress plugin)"]
+    entity_keys: ["product:elementor-pro-wordpress-plugin"]
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-08-28/elementor-pro-unauth-file-upload-rce-validator-desync"
+    late: true
+    extended_notes: |
+      The two September outlets relay one assessor (Wordfence); Censys is independent observation of attempts, not of success. The entry's actions already ask for the upload-directory check, so the change is the status (exploited) and the urgency.
+
+  - title: "Forminator CVE-2026-15748: Censys shows one campaign sending the exploit and storing webshell files"
+    sources:
+      - { url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", publisher: "Censys", date: "2026-12-23", role: primary }
+    discovery_trace: "first seen at: state/coverage_backlog.md (Censys row) -> primary: Censys, URL https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/"
+    summary: |
+      Delta to the 2026-08-19 entry, which reports no observed exploitation: Censys's operator logs show the exploit for CVE-2026-15748 sent to 23 sites (54,029 listed) with a webshell file stored on 2; Censys counts those host names as storing a file without running it, and 12 of the 23 already ran 1.56.2 or later. No news-search hit reports exploitation by any other party (checked this run). Not in CISA KEV.
+    claims:
+      - { text: "exploit sent to 23 Forminator sites; webshell file stored on 2", kind: claim, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "Forminator | CVE-2026-15748 | 54,029 listed; exploit sent to 23 | Webshell file stored on 2 sites" }
+      - { text: "12 of the 23 sites already ran 1.56.2 or later", kind: claim, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "Of 23 Forminator sites that received the exploit, 12 ran version 1.56.2 or later." }
+      - { text: "the script forges field settings so a text field becomes an upload field that accepts PHP", kind: detection, owner: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/", passage: "The script submits a public form with forged field settings that turn a text field into an upload field that accepts PHP." }
+    evidence:
+      - { quote: "Of 23 Forminator sites that received the exploit, 12 ran version 1.56.2 or later.", attribution: "Censys", source_url: "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-15748]
+    cve_table:
+      - { cve: CVE-2026-15748, product: "Forminator Forms", cvss: "9.8", epss: null, kev: false, exploited: "attempted (Censys); no confirmed execution", affected: "<= 1.56.1", fixed: "1.56.2", type: "file upload to RCE", vector: "network", auth: "none", source: "Censys" }
+    techniques: [T1190]
+    affected_products: ["Forminator Forms"]
+    entity_keys: ["product:forminator"]
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: "update-of:2026-08-19/cve-2026-15748-forminator-forms-unauth-file-upload-rce"
+    borderline: true
+    borderline_reason: "attempts only, no confirmed execution; the NCSC-CH-primary entry says no exploitation reported, so this moves its status from none to attempted. Fold into the Censys item if a separate record is not wanted."
+
+  - title: "Adminer 6.3.4 fixes an unauthenticated RCE through the login page (PDO PostgreSQL, no CVE); public PoC, official Docker 'latest' still vulnerable"
+    sources:
+      - { url: "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p", publisher: "Adminer (GitHub security advisory)", date: "2026-12-25", role: primary }
+      - { url: "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html", publisher: "The Hacker News", date: "2026-12-25", role: corroborating }
+    discovery_trace: "first seen at: hackernews (slice probe), URL https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html -> primary: Adminer advisory, URL https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p"
+    summary: |
+      Adminer (database management tool) before 6.3.4 lets a visitor without an account run code on the web server through the login page: the PDO PostgreSQL driver quotes the database name from ?db= but accepts a NUL byte, so the typed user name is read as libpq options, one of which loads an uploaded file as an OpenSSL engine library. The maintainer rates it critical (CVSS 9.8, GHSA-ppcf-545x-q33p, no CVE) and publishes a working proof of concept. Preconditions: pdo_pgsql installed, the web server able to open a connection to an attacker host, a temp directory not mounted noexec, OpenSSL 3.x with engine support; the password is checked only after the connection, and the login-ip plugin does not stop it. The official Docker image is affected; The Hacker News saw the latest tag still on 6.3.2 on 25 December (Docker Hub's tag list on 26 December 04:00 UTC still dates latest to 21 December, the 6.3.2 build). 5.x is in range with no fixed 5.x release listed. No attacks on real installations are reported.
+    claims:
+      - { text: "an unauthenticated visitor can run code on the web server through the Adminer login page", kind: fact, owner: "Adminer", source_url: "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p", passage: "A visitor without an account can run code on the web server through the login page." }
+      - { text: "affected <= 6.3.3, patched 6.3.4", kind: fact, owner: "Adminer", source_url: "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p", passage: "Package: composer vrana/adminer · affected <= 6.3.3 · patched 6.3.4" }
+      - { text: "severity critical, no CVE assigned", kind: fact, owner: "Adminer", source_url: "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p", passage: "CVE ID: No known CVE" }
+      - { text: "preconditions: pdo_pgsql, outbound connection to attacker host, temp dir not noexec, OpenSSL 3.x engines", kind: exposure, owner: "Adminer", source_url: "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p", passage: "It needs `pdo_pgsql`, a connection from the web server to a host of the attacker, a temporary directory that is not mounted `noexec`, and an OpenSSL with engines (3.x). The password rule does not help, because it is checked after the connection." }
+      - { text: "the official Docker image is affected as published", kind: exposure, owner: "Adminer", source_url: "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p", passage: "The official Docker image is affected as published." }
+      - { text: "access-log signature of an attempt", kind: detection, owner: "Adminer", source_url: "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p", passage: "An attack shows in the access log as `db=...%00` with `sslkey` in `username`." }
+      - { text: "untested interim measures: HTTP authentication in front, or refuse %00 in the query string; login-ip plugin does not stop it", kind: interim-mitigation, owner: "Adminer", source_url: "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p", passage: "**Until then** (not tested): put HTTP authentication in front of Adminer, or refuse requests with `%00` in the query string." }
+      - { text: "no attacks reported at publication; advisory includes a working PoC", kind: fact, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html", passage: "No attacks on real installations had been publicly reported by publication time, though the advisory includes a working proof of concept." }
+      - { text: "Docker latest tag still pointed at 6.3.2 on 25 December", kind: exposure, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html", passage: "Shortly after 3:30 p.m. UTC today, the image's latest tag still pointed at 6.3.2, an affected release whose standard build installs the driver the attack needs." }
+      - { text: "5.x is affected with no fixed 5.x release", kind: fact, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html", passage: "The 5.x line is inside the affected range, and the project listed no fixed 5.x release at publication time." }
+    evidence:
+      - { quote: "A visitor without an account can run code on the web server through the login page.", attribution: "Adminer advisory", source_url: "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect: web database administration tool, often internet-reachable or in containers"
+    sector: "technology"
+    cves: []
+    techniques: [T1190]
+    affected_products: ["Adminer"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:adminer", type: product, name: "Adminer", aliases: [], summary: "Single-file PHP database management tool by Jakub Vrana (Adminer, 2026-12-25)." }
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      The same release fixes GHSA-g58q-jvwr-x3pg (High): importing a database dump can run text from a table row as the administrator's SQL on MySQL and MariaDB. The PoC is published in the advisory; it is not reproduced here.
+
+  - title: "Proxmox VE 8 has no fixed spiceterm package for the console root flaw CVE-2026-157312 (StepSecurity)"
+    sources:
+      - { url: "https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root", publisher: "StepSecurity", date: "2026-12-24", role: primary }
+      - { url: "https://download.proxmox.com/debian/pve/dists/bookworm/pve-no-subscription/binary-amd64/", publisher: "Proxmox download server (bookworm package listing)", date: "2026-12-26", role: corroborating }
+    discovery_trace: "first seen at: stepsecurity-blog (slice probe), URL https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root -> check: Proxmox bookworm package listing, URL https://download.proxmox.com/debian/pve/dists/bookworm/pve-no-subscription/binary-amd64/"
+    summary: |
+      Delta to the 2026-12-23 entry, which says fixed packages are out: the fix for CVE-2026-157312 (spiceterm, root on the host from one container's console) is spiceterm 3.4.3 for Proxmox VE 9 only. StepSecurity found no fixed package for Proxmox VE 8 (support ended August 2026) and says Proxmox's advisory does not mention VE 8, so treat it as affected. The bookworm no-subscription listing read this run shows spiceterm up to 3.3.1 (built September 2025) and vncterm up to 1.8.2 (April 2026). On VE 8, StepSecurity says to keep VM.Console and Sys.Console with people trusted with root and to move to VE 9. It adds that the xterm.js default viewer is no mitigation, because a VM.Console user can request a SPICE console through the API, and that a successful run can end with TASK OK. No exploitation reported as of 25 December; not in CISA KEV.
+    claims:
+      - { text: "spiceterm 3.4.3 fixes VE 9 only; no fixed package for VE 8, which is end of support", kind: claim, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root", passage: "Proxmox VE 8 reached end of support in August 2026, and we found no fixed package for it in the `pve-no-subscription` repository as of December 24, 2026." }
+      - { text: "Proxmox's advisory does not mention VE 8; treat it as affected", kind: assessment, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root", passage: "Proxmox's advisory does not mention Proxmox VE 8. Treat it as affected." }
+      - { text: "bookworm listing shows spiceterm 3.3.1 as newest build, September 2025", kind: fact, owner: "Proxmox download server", source_url: "https://download.proxmox.com/debian/pve/dists/bookworm/pve-no-subscription/binary-amd64/", passage: "spiceterm_3.3.1_amd64.deb 17-Sep-2025 15:18" }
+      - { text: "on VE 8, keep VM.Console and Sys.Console with trusted people and move to VE 9", kind: interim-mitigation, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root", passage: "On Proxmox VE 8, we found no fixed package to install. Apply steps 4 and 5, and move to Proxmox VE 9, because Proxmox VE 8 is no longer supported." }
+      - { text: "xterm.js as default viewer is not a mitigation", kind: interim-mitigation, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root", passage: "that is not a mitigation: a user with `VM.Console` can request a SPICE console directly through the API." }
+      - { text: "do not rely on task status", kind: detection, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root", passage: "**Do not rely on the task status.** The successful run in the advisory ended with `TASK OK`." }
+    evidence:
+      - { quote: "Proxmox VE 8 reached end of support in August 2026, and we found no fixed package for it", attribution: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect: virtualisation platform"
+    sector: "public-sector"
+    cves: [CVE-2026-157312]
+    cve_table:
+      - { cve: CVE-2026-157312, product: "Proxmox VE spiceterm", cvss: "9.9 (VulnCheck)", epss: null, kev: false, exploited: "no report as of 2026-12-25 (StepSecurity)", affected: "spiceterm < 3.4.3 (VE 9); VE 8 3.3.x, no fixed package", fixed: "spiceterm 3.4.3 (VE 9 only)", type: "integer overflow to root code execution", vector: "network", auth: "VM.Console on a container", source: "StepSecurity" }
+    techniques: [T1068]
+    affected_products: ["Proxmox VE"]
+    entity_keys: ["product:proxmox-ve"]
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: "update-of:2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw"
+    extended_notes: |
+      The listing read is the pve-no-subscription component only; an enterprise-repository backport was not checked.
+
+  - title: "Adoptium says it rotated all affected secrets and took its API offline; no all-clear for builds and releases yet"
+    sources:
+      - { url: "https://thehackernews.com/2026/12/leaked-adoptium-key-used-to-sign.html", publisher: "The Hacker News", date: "2026-12-25", role: primary }
+    discovery_trace: "first seen at: hackernews (slice probe), URL https://thehackernews.com/2026/12/leaked-adoptium-key-used-to-sign.html -> Adoptium's statement is only on X (https://x.com/adoptium/status/2136177602809225510), quoted by The Hacker News; not fetched"
+    summary: |
+      Delta to the 2026-12-25 entry: The Hacker News quotes an Adoptium statement posted on X at 19:10 UTC on 24 December that all affected secrets are rotated and the API was taken offline as a precaution; integrity checks on builds and releases were still running with no all-clear, and Adoptium's news and status pages carried no incident entry. Rotation is half of what the entry's apt pause waits for (rotation and repository review). At 04:00 UTC on 26 December api.adoptium.net answered ordinary release queries again (observed this run; no announcement found).
+    claims:
+      - { text: "Adoptium states it rotated all affected secrets and took the API offline", kind: claim, owner: "Adoptium (X post), relayed by The Hacker News", source_url: "https://thehackernews.com/2026/12/leaked-adoptium-key-used-to-sign.html", passage: "\"We've rotated all affected secrets and taken the Adoptium API offline as a precaution while we investigate,\" the project said." }
+      - { text: "integrity checks still running, no all-clear", kind: fact, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/leaked-adoptium-key-used-to-sign.html", passage: "The project says all affected secrets are rotated; its integrity checks on builds and releases are still running, with no all-clear yet." }
+      - { text: "the apt precaution still stands because the repository review is not claimed", kind: assessment, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/leaked-adoptium-key-used-to-sign.html", passage: "The rotation is now claimed; the repository review is not yet, so the precaution stands." }
+    evidence:
+      - { quote: "The project says all affected secrets are rotated; its integrity checks on builds and releases are still running, with no all-clear yet.", attribution: "The Hacker News", source_url: "https://thehackernews.com/2026/12/leaked-adoptium-key-used-to-sign.html" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect: Java runtime used by public-sector applications"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1195.002]
+    affected_products: ["Eclipse Temurin"]
+    entity_keys: ["incident:adoptium-ci-compromise-2026-12", "product:eclipse-temurin"]
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-12-25/eclipse-temurin-adoptium-build-project-compromise-exposed"
+    borderline: true
+    borderline_reason: "the rotation statement predates the entry (not in it) and only half-meets the entry's condition. Reopen on an Adoptium news or status entry with a repository review result."
+
+  - title: "Lazarus rewrote BLINDINGCAN and ran it with side-loaders and browser-key theft tools (Gen Digital, Japan and Philippines)"
+    sources:
+      - { url: "https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain", publisher: "Gen Digital (Gen Threat Labs)", date: "2026-12-23", role: primary }
+      - { url: "https://thehackernews.com/2026/12/lazarus-deploys-rewritten-blindingcan.html", publisher: "The Hacker News", date: "2026-12-25", role: corroborating }
+    discovery_trace: "first seen at: hackernews (slice probe), URL https://thehackernews.com/2026/12/lazarus-deploys-rewritten-blindingcan.html -> primary: Gen Digital, URL https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain"
+    summary: |
+      Gen Threat Labs observed a Lazarus intrusion on a machine in Japan in November 2026 and captured the toolchain; the initial access vector predates the data. A service-hosted stager in svchost.exe loads a rewritten BLINDINGCAN (X25519, ChaCha20, LZMA, libcurl, indirect system calls, T1106). Persistence is either a service under an unregistered netsvcs name (T1543.003) or a DLL appended to the LSA Security Packages value (T1547.005), in which case the stager moves itself from lsass.exe into the WMI service host (T1055). The backdoor implements schtasks, reg, net, netsh, sc, whoami and other tool functions itself instead of spawning them, and can set a spoofed parent PID (T1134.004). It wrote three proxy-DLL loaders next to signed Microsoft executables in folders under %LOCALAPPDATA% (T1574.001), a keylogger (T1056.001), and tools that recover Chrome and Edge App-Bound Encryption keys through the browser's elevation service (T1555.003), plus ChromElevator. The same loader family was found on two further machines in Japan and the Philippines. No European victim or sector is named.
+    claims:
+      - { text: "Gen observed a Lazarus intrusion on a machine in Japan in November 2026", kind: claim, owner: "Gen Digital", source_url: "https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain", passage: "In November 2026, Gen Threat Labs observed a Lazarus intrusion on a machine in Japan and captured almost the entire toolchain" }
+      - { text: "the rewritten BLINDINGCAN uses X25519, ChaCha20, LZMA, libcurl and indirect system calls", kind: fact, owner: "Gen Digital", source_url: "https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain", passage: "its code is rewritten from scratch and now uses X25519 key agreement, ChaCha20 encryption, LZMA compression, libcurl for transport and indirect system calls." }
+      - { text: "LSA security package persistence appends to the Security Packages value", kind: detection, owner: "Gen Digital", source_url: "https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain", passage: "appends it to the `Security Packages` value under `HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa`, so that `lsass.exe` loads `<name>.dll` at the next boot." }
+      - { text: "service persistence under a random, unregistered netsvcs name", kind: detection, owner: "Gen Digital", source_url: "https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain", passage: "service persistence under a random, unregistered `netsvcs` name" }
+      - { text: "built-in commands replace monitored Windows tools, so no child processes appear for them", kind: detection, owner: "Gen Digital", source_url: "https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain", passage: "Instead of launching the real Windows tools, which are commonly monitored, the backdoor implements their functionality itself and returns the output as text." }
+      - { text: "process creation can use a spoofed parent via PROC_THREAD_ATTRIBUTE_PARENT_PROCESS", kind: detection, owner: "Gen Digital", source_url: "https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain", passage: "the backdoor opens that process and passes it as `PROC_THREAD_ATTRIBUTE_PARENT_PROCESS`" }
+      - { text: "footholds are signed Microsoft executables copied into LOCALAPPDATA folders with a malicious system DLL beside them", kind: detection, owner: "Gen Digital", source_url: "https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain", passage: "a signed Microsoft executable copied into a folder under `%LOCALAPPDATA%` named after legitimate software, with a malicious copy of a system DLL that the executable imports placed next to it." }
+      - { text: "browser key theft goes through the elevation service from inside the browser", kind: fact, owner: "Gen Digital", source_url: "https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain", passage: "Only the browser's elevation service can decrypt it, and the service checks that the request comes from the browser itself." }
+      - { text: "initial access is unknown", kind: fact, owner: "Gen Digital", source_url: "https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain", passage: "Only the initial access vector is missing" }
+    evidence:
+      - { quote: "In November 2026, Gen Threat Labs observed a Lazarus intrusion on a machine in Japan and captured almost the entire toolchain", attribution: "Gen Digital", source_url: "https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain" }
+    region_nexus: "Japan and Philippines"
+    primary_sector_nexus: "none stated; Lazarus is a standing state threat"
+    sector: "technology"
+    cves: []
+    techniques: [T1547.005, T1543.003, T1055, T1134.004, T1574.001, T1056.001, T1555.003, T1106]
+    affected_products: []
+    entity_keys: ["actor:lazarus-group"]
+    new_entities:
+      - { key: "malware:blindingcan", type: malware, name: "BLINDINGCAN", aliases: ["AIRDRY", "ZetaNile"], summary: "Lazarus backdoor; Gen Digital reported a code-rewritten generation on 2026-12-23." }
+    relation_suggestions:
+      - { subject: "actor:lazarus-group", object: "malware:blindingcan", basis: "Gen Threat Labs observed a Lazarus intrusion using a rewritten BLINDINGCAN (Gen Digital, 2026-12-23)" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "no European victim or targeted sector; value is detection-relevant behaviour. Primary dated 23 December, carried in the window by The Hacker News of 25 December. Reopen on a European or public-sector victim."
+
+  - title: "Three wolfSSL client-certificate authentication bypasses in nginx builds, fixed in 5.9.4 and 5.9.6 without CVEs"
+    sources:
+      - { url: "https://seclists.org/oss-sec/2026/q4/1329", publisher: "oss-security (Abhinav Agarwal)", date: "2026-12-24", role: primary }
+      - { url: "https://thehackernews.com/2026/12/researcher-finds-3-wolfssl-client.html", publisher: "The Hacker News", date: "2026-12-25", role: corroborating }
+    discovery_trace: "first seen at: hackernews (slice probe), URL https://thehackernews.com/2026/12/researcher-finds-3-wolfssl-client.html -> primary: oss-security, URL https://seclists.org/oss-sec/2026/q4/1329"
+    summary: |
+      A researcher reports three client-certificate authentication bypasses reproduced with nginx 1.28.1 built on wolfSSL with ssl_verify_client on: (A) a CA certificate sent by a client stays trusted until the worker is replaced (4.2.0 to 5.9.4, fixed 5.9.6); (B) the server's own chain certificates become trusted client issuers (3.11.0 to 5.9.2, fixed 5.9.4); (C) a resumed TLS 1.3 session accepts a client certificate without CertificateVerify (5.2.0 to 5.9.2, fixed 5.9.4). The researcher proposes CVSS 9.1 for each; wolfSSL does not issue CVEs for issues already fixed on master, so CVE-based tracking misses them. No attacks reported.
+    claims:
+      - { text: "three bypasses reproduced with nginx and ssl_verify_client on", kind: claim, owner: "Abhinav Agarwal", source_url: "https://seclists.org/oss-sec/2026/q4/1329", passage: "Reproduced with nginx 1.28.1, an --enable-nginx build and" }
+      - { text: "flaw A affects 4.2.0 to 5.9.4, fixed in 5.9.6", kind: fact, owner: "Abhinav Agarwal", source_url: "https://seclists.org/oss-sec/2026/q4/1329", passage: "Affected: v4.2.0 to v5.9.4" }
+      - { text: "flaw A needs no certificate or key from the trusted CA", kind: claim, owner: "Abhinav Agarwal", source_url: "https://seclists.org/oss-sec/2026/q4/1329", passage: "It needs no certificate or key from the\ntrusted CA." }
+      - { text: "flaw C: TLS 1.3 resumption accepts another user's certificate without proof of the key; 5.2.0 to 5.9.2, fixed 5.9.4", kind: claim, owner: "Abhinav Agarwal", source_url: "https://seclists.org/oss-sec/2026/q4/1329", passage: "Affected: v5.2.0 to v5.9.2" }
+      - { text: "wolfSSL does not issue CVEs for issues fixed on master", kind: claim, owner: "Abhinav Agarwal quoting wolfSSL", source_url: "https://seclists.org/oss-sec/2026/q4/1329", passage: "we generally do not issue a CVE for" }
+    evidence:
+      - { quote: "wolfSSL does not consider an issue that is already fixed on master to be", attribution: "oss-security, Abhinav Agarwal", source_url: "https://seclists.org/oss-sec/2026/q4/1329" }
+    region_nexus: "global"
+    primary_sector_nexus: "none stated; embedded and server TLS library"
+    sector: "technology"
+    cves: []
+    techniques: [T1190]
+    affected_products: ["wolfSSL"]
+    entity_keys: ["product:wolfssl"]
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "authentication bypass without CVE in a library, but only mTLS with wolfSSL-built servers; no constituency product named and no exploitation. Reopen if a product in the estate (edge appliance, embedded device) confirms wolfSSL client verification."
+
+  - title: "ARTEX agents test infostealer credentials against mail servers over SMTP AUTH (Hudson Rock)"
+    sources:
+      - { url: "https://www.infostealers.com/article/how-infostealer-credentials-fuel-artex-attacks/", publisher: "Hudson Rock (InfoStealers)", date: "2026-12-25", role: primary }
+    discovery_trace: "first seen at: malware-news (slice probe), URL https://malware.news/t/how-infostealer-credentials-fuel-artex-attacks/128673 -> primary: InfoStealers feed link, URL https://www.infostealers.com/article/how-infostealer-credentials-fuel-artex-attacks/"
+    summary: |
+      Delta to the ARTEX entry (credential stuffing against mail protocols, T1110.004): Hudson Rock, reading two exposed ARTEX servers on Hunt.io, says agents coordinated automated SMTP login attempts with 181,899 distinct login and password pairs from infostealer logs; mail servers confirmed logins on 344 email domains, among them academic, research and one public-sector domain, and Hudson Rock traced a success to a RedLine log of a webmail password. A second server held files of records sorted by bank and wallet. Hudson Rock's advice: review authentication logs on every service accepting the same password, reset exposed passwords, revoke sessions and prioritise accounts that sign in without a second factor. Vendor telemetry and product (Cavalier) promotion; no independent corroboration.
+    claims:
+      - { text: "agents coordinated automated login attempts against mail servers", kind: claim, owner: "Hudson Rock", source_url: "https://www.infostealers.com/article/how-infostealer-credentials-fuel-artex-attacks/", passage: "On the first, AI agents coordinated automated login attempts against mail servers." }
+      - { text: "181,899 distinct login and password combinations", kind: claim, owner: "Hudson Rock", source_url: "https://www.infostealers.com/article/how-infostealer-credentials-fuel-artex-attacks/", passage: "181,899 distinct login and password combinations" }
+      - { text: "successful logins on 344 distinct email domains including public agencies", kind: claim, owner: "Hudson Rock", source_url: "https://www.infostealers.com/article/how-infostealer-credentials-fuel-artex-attacks/", passage: "The results covered **344 distinct email domains**, including domains reserved for universities, research institutions and public agencies." }
+      - { text: "one success traced to a RedLine log and used over SMTP", kind: claim, owner: "Hudson Rock", source_url: "https://www.infostealers.com/article/how-infostealer-credentials-fuel-artex-attacks/", passage: "The user had saved the password on a webmail page. The operator used it to authenticate over SMTP." }
+      - { text: "review authentication logs on every service accepting the same credentials, reset and revoke, prioritise accounts without a second factor", kind: interim-mitigation, owner: "Hudson Rock", source_url: "https://www.infostealers.com/article/how-infostealer-credentials-fuel-artex-attacks/", passage: "Review their sign-in history, reset exposed passwords and revoke active sessions. Prioritize accounts that can sign in without a second factor." }
+    evidence:
+      - { quote: "cybercriminals are using ARTEX to test credentials stolen by infostealers at scale", attribution: "Hudson Rock", source_url: "https://www.infostealers.com/article/how-infostealer-credentials-fuel-artex-attacks/" }
+    region_nexus: "global; includes Austrian, German and UK mail domains"
+    primary_sector_nexus: "one public-sector mail domain among 344"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1110.004, T1078]
+    affected_products: []
+    entity_keys: ["tool:artex"]
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse"
+    borderline: true
+    borderline_reason: "vendor telemetry on a credential-stuffing behaviour the entry's spraying already approaches; the SMTP AUTH check is the new defender step. Reopen on a Swiss or public-body mail domain named."
+
+  - title: "US hospital network Orlando Health takes systems offline and says it is defending against ARTEX"
+    sources:
+      - { url: "https://www.fox35orlando.com/news/orlando-health-restores-some-patient-portal-services-after-cyberattack", publisher: "FOX 35 Orlando", date: "2026-12-25", role: primary }
+      - { url: "https://www.positivelyosceola.com/orlando-health-confirms-cyberattack-involving-ai-powered-hacking-tool-works-to-restore-affected-systems/", publisher: "Positively Osceola", date: "2026-12-25", role: corroborating }
+    discovery_trace: "first seen at: Active-threat press watch (ARTEX line: 'Orlando Health Says It Is Still Containing Artex Cyberattack') -> news-search -> FOX 35 Orlando and Positively Osceola; Orlando Health's own statement page not reached"
+    summary: |
+      Orlando Health says it took select IT systems offline on the evening of 20 December after a cyberattack, that it is defending its infrastructure against ARTEX, that emergency rooms stay open while some electronic systems and phone lines remain affected, and it has begun restoring parts of the patient portal; no restoration timeline. No technical detail, vector or data-theft statement. First named victim organisation in this run's reading that itself names ARTEX.
+    claims:
+      - { text: "Orlando Health says it is defending against ARTEX", kind: claim, owner: "Orlando Health, via FOX 35", source_url: "https://www.fox35orlando.com/news/orlando-health-restores-some-patient-portal-services-after-cyberattack", passage: "Orlando Health said it is defending against an AI-enabled hacking tool known as Artex." }
+      - { text: "systems taken offline on 20 December as a precaution", kind: claim, owner: "Orlando Health, via FOX 35", source_url: "https://www.fox35orlando.com/news/orlando-health-restores-some-patient-portal-services-after-cyberattack", passage: "The organization said it took certain systems offline Dec. 20 as a precaution to protect patients, employees and hospital operations." }
+      - { text: "statement quote on precautionary shutdown", kind: claim, owner: "Orlando Health, via Positively Osceola", source_url: "https://www.positivelyosceola.com/orlando-health-confirms-cyberattack-involving-ai-powered-hacking-tool-works-to-restore-affected-systems/", passage: "Orlando Health made the purposeful and proactive decision to take offline select information technology systems out of an abundance of caution to protect our patients, team members and organization following a recent cyberattack" }
+    evidence:
+      - { quote: "Orlando Health said it is defending against an AI-enabled hacking tool known as Artex.", attribution: "FOX 35 Orlando", source_url: "https://www.fox35orlando.com/news/orlando-health-restores-some-patient-portal-services-after-cyberattack" }
+    region_nexus: "United States (Florida, Alabama affiliates)"
+    primary_sector_nexus: "healthcare incl. emergency care; no Swiss nexus"
+    sector: "healthcare"
+    cves: []
+    techniques: []
+    affected_products: []
+    entity_keys: ["tool:artex"]
+    new_entities:
+      - { key: "incident:orlando-health-cyberattack-2026-12", type: incident, name: "Orlando Health cyberattack (December 2026)", aliases: [], summary: "US health system Orlando Health took systems offline on 2026-12-20 and says it is defending against ARTEX (FOX 35 Orlando, 2026-12-25)." }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse"
+    borderline: true
+    borderline_reason: "US victim, no technical detail; adds a named victim that names ARTEX and a precautionary disconnect. Reopen on a technical account or a European victim."
+watchlist_sweep: { duty: none, products_checked: 0, suppliers_checked: 0, hits: 0, note: "no watchlist duty for S3" }
+candidate_sources:
+  - { id: gendigital-threat-labs, publisher: "Gen Digital (Gen Threat Labs research blog)", url: "https://www.gendigital.com/blog/insights/research", category: research, why: "first-hand APT telemetry (Lazarus toolchain, 2026-12-23), reads with extract" }
+  - { id: infostealers-hudson-rock, publisher: "InfoStealers (Hudson Rock)", url: "https://www.infostealers.com/feed/", category: research, why: "infostealer telemetry feeding credential-abuse research (ARTEX SMTP testing 2026-12-25); feed with dates; vendor promotion, treat as C" }
+coverage_gaps:
+  - { source_id: wordfence, reason: "wordfence.com blog and threat-intel pages answer the container with an HTTP 202 challenge and WebFetch returns an empty body; jina pool exhausted (402/401). Exploitation and fix facts were taken from BleepingComputer, SecurityWeek, plugin changelogs, Patchstack and ENISA EUVD." }
+  - { source_id: malware-news, reason: "latest.rss reaches back only to 2026-12-25T03:25Z for a 26 h lookback; page=1 read covers the gap (RedWire and Booba leak claims only)" }
+  - { source_id: threat-model, reason: "nothing to add: the ARTEX, ShinyHunters and The Gentlemen press-watch lines beyond those in items added no new vector (ShinyHunters indictment: no Swiss or public-body victim; The Gentlemen lines are profile pages)" }
+fetch_failures: []
+source_ledger:
+  - { id: csa-labs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 7, returned: 0, note: "daily briefings and R&D-brakes note off-scope; Trellix note carried; ARTEX synthesis repackaging; Censys download-site hijack note led to https://censys.com/blog/agentic-offensive-framework-rom-game-mod-malware/ (2026-12-23), dropped: consumer download sites, no Swiss or public-body nexus (claim released)" }
+  - { id: hackernews, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 9, returned: 4, note: "Adminer, Adoptium, BLINDINGCAN, wolfSSL returned; WordPress story folded into the Censys item; iOS AirDrop and anacron carried; INTERPOL fraud sweep and Coinbase deposit bug off-scope" }
+  - { id: malware-news, tier: standard, attempted: true, transport: "probe+feed page1", horizon_hours: 26, in_horizon_items: 30, returned: 1, note: "leak-site claims (scope: no constituency nexus), Seoul hospital and South Korea traveller items dropped (nexus); ARTEX Air Force self-registration relay = SOCRadar findings (dropped 12-25, no European victim, behaviour carried); Hudson Rock ARTEX post returned" }
+  - { id: sans-isc, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Wireshark feature tip: not security news" }
+  - { id: securityaffairs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "Nexi breach read: Italian card data, about 42,000 transactions, no Swiss or public-body nexus (claim released); PaperCut carried; Coinbase and RBN history off-scope" }
+  - { id: securityweek, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "recap: all items carried or previously dropped (Orlen/Tauron, USPS, SUOMIRAT); LimoLane LastPass phishing not drilled" }
+  - { id: socradar, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "PaperCut post adds nothing to the 12-25 entry (revision watch holds the vendor page); AI-agents top-10 off-scope; The Gentlemen profile page not a development" }
+  - { id: stepsecurity-blog, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1 }
+  - { id: blick-ch, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 11, returned: 0, note: "all local traffic and crime headlines" }
+  - { id: nau-ch, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "consumer pieces (Windows 11 update, DAZN, Spotify)" }
+  - { id: kaspersky-securelist, tier: standard, attempted: true, transport: "webfetch:feed", horizon_hours: 49, in_horizon_items: 1, returned: 0, note: "12-24 OS-vulnerability-management product article; 12-23 Verus-Ethereum DFIR before lookback and off-scope" }
+  - { id: kela-cyber, tier: standard, attempted: true, transport: "extract", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "newest post 2026-12-22 (The Cabal)" }
+  - { id: lava-security, tier: standard, attempted: true, transport: "extract", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "newest 2026-12-16" }
+  - { id: mozilla-ca-compliance-bugzilla, tier: standard, attempted: true, transport: "url:rest", horizon_hours: 49, in_horizon_items: 10, returned: 0, note: "rows are compliance items (CRL publication, FIPS HSM firmware, audit timing); no CA compromise or distrust" }
+  - { id: nomios-uk-cdoc, tier: standard, attempted: true, transport: "extract", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "advisory unchanged since 2026-12-21" }
+  - { id: spycloud-labs, tier: standard, attempted: true, transport: "extract+sitemap", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "newest posts predate the lookback; its ARTEX analysis is already cited by the entry" }
+  - { id: striga-research, tier: standard, attempted: true, transport: "sitemap", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "newest 2026-12-10" }
+  - { id: ahnlab-asec, tier: standard, attempted: true, transport: "webfetch:feed", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-12-22" }
+  - { id: blackfield-ch, tier: standard, attempted: true, transport: "feed", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "feed newest 2026-10-21" }
+  - { id: eaton-works, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-12-10" }
+  - { id: threat-press-watch, tier: standard, attempted: true, transport: "news-search", horizon_hours: 26, in_horizon_items: 8, returned: 1, note: "Orlando Health returned; SOCRadar ARTEX re-check: no European victim (news-search empty), stays dropped; PartyLine re-check: Guardio names eight countries (US, Guatemala, Costa Rica, Colombia, Australia, New Zealand, El Salvador, Canada), no European public portal, stays dropped; ShinyHunters lines: no Swiss or public-body victim; The Gentlemen: profiles only" }
+retro:
+  friction: "Wordfence pages are walled for extract, jina and WebFetch, so the primary for every WordPress exploitation fact is a relay; Censys's 'no CVE' claim was wrong and only a WebSearch on the plugin name caught it"
+  cost: "the Censys item with fixed versions and the two plugin deltas took about a third of the calls and paid off (four items, including a missed exploitation status); the ten small rotation blogs cost little and returned nothing"
+  suggestion: "add a store-side check that asks, for every entry with status patch-available on a WordPress or other mass-scanned product, whether later exploitation reporting exists (Elementor Pro stayed patch-available for three months after Wordfence reported exploitation)"

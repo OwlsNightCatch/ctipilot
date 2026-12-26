@@ -1,0 +1,447 @@
+# run_id: 2026-12-26T0355Z-intel
+# claims: 241
+# by_kind: {"change-line": 5, "cited": 100, "covered": 7, "derived": 20, "frontmatter": 102, "record-summary": 4, "registry": 2, "uncited": 1}
+# base: f55a481b5f06b4880e0759331a3fcb67f524048e
+# iteration: 2
+# role: post-fix
+# in_scope: 237
+# why: {"changed": 78, "class-sweep": 66, "random-sample": 2, "remediated-entry": 91}
+# defect_classes: actions,attribution,count,cvss,date,exploitation,fix,modality,revision,scope,uncited,version
+# cached_pages: 77/81
+# shard: 4/6
+# in_shard: 44
+# entries: 3
+claims:
+  - claim_id: "3a4e0eb0d6"
+    entry: 2026-12-26/adminer-unauthenticated-remote-code-execution-through
+    surface: "title"
+    kind: frontmatter
+    text: "Adminer: argument injection on the login page lets visitors without an account run code where the PDO PostgreSQL driver is installed (CVSS 9.8, no CVE)"
+    tags: [cvss]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html :: …ed version 6.3.4 to close a critical flaw that allowed a visitor without an account to run code on the web server via the login page. The attack goes through the database management tool's PostgreSQL connection code. Its maintainer rates the flaw 9.8 out of 10 in a security advisory published today and says the official Docker image is affected as it ships.…"
+      - "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p :: …and php-fpm (6.3.3). ### Severity `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` (9.8), the vector of [GHSA-r4x9-5m63-3vxw](https://github.com/vrana/adminer/security/advisories/GHSA-r4x9-5m63-3vxw) ## Summary A visitor without an account can run code on the web server through the login page. The PDO PostgreSQL driver puts the database name from `?db=` in qu…"
+  - claim_id: "fd7debef65"
+    surface: "headline"
+    kind: frontmatter
+    text: "Adminer flaw with public proof of concept runs code without login where PDO PostgreSQL is installed: update to 6.3.4"
+    tags: [version, exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p :: …AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H - CVE ID: No known CVE - Package: composer vrana/adminer · affected <= 6.3.3 · patched 6.3.4 - Weaknesses: CWE-88, CWE-158 - Credits: thecasual (reporter) ### Summary A visitor without an account can run code on the web server through the login page. The PDO PostgreSQL driver puts the database name from `?db=` in quotes in the…"
+      - "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html :: date_published: \"2026-12-25\" # meta datepublished date_modified: \"2026-12-25\" # meta datemodified **Adminer** has released version 6.3.4 to close a critical flaw that allowed a visitor without an account to run code on the web server via the login page. The attack goes through the database management tool's PostgreSQL connection code. Its maintainer rates th…"
+  - claim_id: "a1e76f5d4b"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "The flaw is described by Adminer's own advisory. The Hacker News restates it and checked the Docker image tags itself."
+    why: changed
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html :: …web server's account, not as root. In the Docker image, that account owns the web directory, so an attacker could change Adminer itself and collect the database logins entered into it, the advisory says. No escape to the Docker host has been demonstrated. The flaw had no CVE number as of publication time. It is tracked as **GHSA-ppcf-545x-q33p** and, on the…"
+  - claim_id: "f1c520bccc"
+    surface: "summary"
+    kind: frontmatter
+    text: "A visitor without an account can run code on servers running Adminer through 6.3.3 with the PDO PostgreSQL driver installed, and a proof of concept is public. Update to 6.3.4."
+    tags: [version, exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p :: same passage as claim fd7debef65"
+      - "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html :: …adminer account inside the official image. Version 6.3.1 added a NUL check to the plain pgsql driver, but the PDO variant had none. A request parameter lets a visitor pick the PDO path even where both are installed. Version 6.3.4 puts the check in the shared PDO code, which the advisory says covers every PDO driver. Every Adminer release through 6.3.3 is in…"
+  - claim_id: "ba164af8b7"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Update Adminer to 6.3.4 everywhere it is deployed, and for containers check that the running image contains 6.3.4: on 25 December the latest tag still pointed at 6.3.2."
+    tags: [date, version]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html :: …tags) and the official [build manifest](https://github.com/docker-library/official-images/blob/master/library/adminer) still mapped latest to 6.3.2 at the time of the check. 4. Search web access logs for requests where the db parameter carries %00 and the user name carries sslkey, then trace the maintainer's own tests left. 5. Treat the update as a first ste…"
+      - "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p :: …- Advisory: GHSA-ppcf-545x-q33p - Published: 2026-12-25T10:24:24Z - Severity: Critical - CVSS v3 vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H - CVE ID: No known CVE - Package: composer vrana/adminer · affected <= 6.3.3 · patched 6.3.4 - Weaknesses: CWE-88, CWE-158 - Credits: thecasual (reporter) ### Summary A visitor without an account can run code…"
+  - claim_id: "3ee4a758b6"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "Until updated, put HTTP authentication in front of Adminer or refuse requests with %00 in the query string (the maintainer has tested neither); the login-ip plugin does not stop the attack."
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html :: …til the update is in place, limit who can access the login page at the network or web server level. \"The login-ip plugin does not stop it,\" the advisory says, and it lists HTTP authentication in front of Adminer and blocking requests with %00 in the query string as options it has not tested. 3. On Docker, confirm the application version inside the running co…"
+      - "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p :: …**Until then** (not tested): put HTTP authentication in front of Adminer, or refuse requests with `%00` in the query string. An attack shows in the access log as `db=...%00` with `sslkey` in `username`. The `login-ip` plugin does not stop it: with only 127.0.0.1 allowed, the code still ran (tested on the image adminer:6.3.2). ## Proof of concept Needs Docke…"
+  - claim_id: "bcde29d11b"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"A\"}, \"event_date\": \"2026-12-25\", \"priority\": \"high\", \"techniques\": [\"T1190\"], \"verification\": \"single-source\"}"
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html :: same passage as claim fd7debef65"
+      - "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p :: …ate is the one its title or document table names - \"2026-12-25: GHSA-ppcf-545x-q33p › Dec 25, 2026 › Package\" date_published: \"2026-12-25\" # the advisory's published time ## Advisory record (the page's sidebar and header, from GitHub's API) - Advisory: GHSA-ppcf-545x-q33p - Published: 2026-12-25T10:24:24Z - Severity: Critical - CVSS v3 vector: CVSS:3.1/AV:N/…"
+  - claim_id: "01aeeb31aa"
+    surface: "body"
+    kind: cited
+    text: "In the PDO PostgreSQL driver a NUL byte in the database name drops the closing quote, so the user name is read as libpq options, one of which makes OpenSSL load a file the visitor uploaded in the same request ("
+    urls: ["https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p :: …on the web server through the login page. The PDO PostgreSQL driver puts the database name from `?db=` in quotes in the connection string but accepts a NUL byte. PHP cuts the string there, the closing quote is lost, and the user name is then read as libpq options. One of them makes OpenSSL load a file as a library, and the visitor sends that file in the same…"
+  - claim_id: "224464d01f"
+    surface: "body"
+    kind: cited
+    text: "The maintainer publishes a working proof of concept, and no attacks on real installations had been publicly reported as of 25 December ("
+    urls: ["https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html"]
+    tags: [date, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html :: …nloads rather than running copies. No attacks on real installations had been publicly reported by publication time, though the advisory includes a working proof of concept. The flaw lies in the order in which Adminer does its work. It opens a connection to the database server that a visitor names before checking the login, and the password is checked only af…"
+  - claim_id: "be968dd33c"
+    surface: "body"
+    kind: cited
+    text: "The flaw has no CVE id ("
+    urls: ["https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "a3a19a1617"
+    surface: "body"
+    kind: cited
+    text: "Having the pdo_pgsql driver installed is enough, whichever database Adminer is used for ("
+    urls: ["https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html :: …nt had none. A request parameter lets a visitor pick the PDO path even where both are installed. Version 6.3.4 puts the check in the shared PDO code, which the advisory says covers every PDO driver. Every Adminer release through 6.3.3 is in the affected range. The published attack needs four things to be true: the pdo\\_pgsql driver is present, the web server…"
+  - claim_id: "eba6b71d3b"
+    surface: "body"
+    kind: cited
+    text: "The attack needs the pdo_pgsql driver, an outbound connection from the web server to the attacker, a temporary directory not mounted noexec and OpenSSL 3.x with engines ("
+    urls: ["https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p :: …Apache, the same every time. A wrong guess gives a different error, so it can be tried out within the login limit. It needs `pdo_pgsql`, a connection from the web server to a host of the attacker, a temporary directory that is not mounted `noexec`, and an OpenSSL with engines (3.x). The password rule does not help, because it is checked after the connection.…"
+  - claim_id: "8412270a37"
+    surface: "body"
+    kind: cited
+    text: "The 5.x line is affected and no fixed 5.x release was listed ("
+    urls: ["https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html"]
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html :: …PHP file with the [6.3.4 release](https://www.adminer.org/) or later, and look for any old copies kept under other filenames. The 5.x line is inside the affected range, and the project listed no fixed 5.x release at publication time. 2. Until the update is in place, limit who can access the login page at the network or web server level. \"The login-ip plugin…"
+  - claim_id: "0b3c6deff5"
+    surface: "body"
+    kind: cited
+    text: "**Detection:** access logs for a `db` parameter containing `%00` together with `sslkey` in `username` ("
+    urls: ["https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p :: same passage as claim 3ee4a758b6"
+  - claim_id: "ca733dce29"
+    surface: "body"
+    kind: cited
+    text: "Compare the Adminer files with known-good copies and, if they changed, rotate the database logins entered through them ("
+    urls: ["https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html :: …p where a login page was exposed. Patching does not undo earlier tampering, so compare the deployed files with known-good copies and change database logins that were created during an installation that may have been tampered with. Flaws that fire before Adminer's login check have piled up this year. July brought an unauthenticated code execution flaw through…"
+  - claim_id: "3cc9ebb8aa"
+    surface: "body"
+    kind: covered
+    text: "Adminer, a single-file PHP database management tool, connects to whatever server a visitor names before it checks the login."
+    urls: ["https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p :: …### Details 1. `auth.inc.php` connects before any login check ([line 252](https://github.com/vrana/adminer/blob/v6.3.3/adminer/include/auth.inc.php#L248-L253)), to a server the visitor names. 2. `PgsqlDb::attach()` escapes quotes and backslashes in the database name, not NUL ([pgsql.inc.php#L173-L187](https://github.com/vrana/adminer/blob/v6.3.3/adminer/driv…"
+      - "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html :: same passage as claim fd7debef65"
+  - claim_id: "e9975bf4d9"
+    surface: "body"
+    kind: derived
+    text: "**Exposure:** Adminer through 6.3.3, including the official Docker image."
+    urls: ["https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html"]
+    tags: [version]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html :: …3.x with engine support is in use. Both official 6.x Docker builds install that driver. The advisory reports the attack shown on the 6.3.3, 6.3.2, 5.4.2, and 5.0.6 images and, with 6.3.3, on Debian 13 under Apache with mod\\_php and under nginx with PHP-FPM. An organization that uses Adminer only for MySQL can still have the PostgreSQL driver installed. Wheth…"
+      - "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p :: …it: with only 127.0.0.1 allowed, the code still ran (tested on the image adminer:6.3.2). ## Proof of concept Needs Docker (about 1 GB free) and curl; no port is used. It does the whole test itself on a private Docker network: it starts the official image with the 6.3.3 file, then sends the same requests without and with the NUL byte. The library only runs `i…"
+  - claim_id: "b50535b97b"
+    surface: "body"
+    kind: derived
+    text: "also search logs from before the update."
+    urls: ["https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p", "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html :: …till mapped latest to 6.3.2 at the time of the check. 4. Search web access logs for requests where the db parameter carries %00 and the user name carries sslkey, then trace the maintainer's own tests left. 5. Treat the update as a first step where a login page was exposed. Patching does not undo earlier tampering, so compare the deployed files with known-goo…"
+  - claim_id: "d419ac0733"
+    surface: "body"
+    kind: derived
+    text: "and check the host for processes started by the web server."
+    why: changed
+    fetch: cache
+  - claim_id: "12e16efb7b"
+    entry: 2026-12-25/cve-2026-159651-backdoor-in-debian-anacron-since-december
+    surface: "headline"
+    kind: frontmatter
+    text: "anacron backdoor fixed in Debian testing, Kali and Ubuntu 26.10: update, and check hosts that ran it"
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://seclists.org/oss-sec/2026/q4/1324 :: …n-\\* The attacker owns the file and can delete it, so no match does not rule out use. 2. The Ubuntu 26.10 desktop manifest and the 27.04 daily desktop manifest both list anacron 2.3-50ubuntu1, so it is installed by default there. Raspbian testing also ships an affected 2.3-53 (armhf). Shmulik Apiiro ### Current thread: - **Re: backdoor in upstream anacron si…"
+      - "https://ubuntu.com/security/notices/USN-9926-1 :: …ate instructions In general, a standard system update will make all the necessary changes. [Learn more about how to get the fixes.](https://ubuntu.com/security/cves/about#security) The problem can be corrected by updating your system to the following package versions: | Ubuntu Release | Package Version | | | |---|---|---|---| | 26.10 stonking | [anacron](htt…"
+  - claim_id: "c509fe6036"
+    surface: "summary"
+    kind: frontmatter
+    text: "Google researchers found a backdoor in anacron 2.3-46 through 2.3-53 that can run one specific payload as root. Fixed builds are out for Debian testing and unstable, Kali and Ubuntu 26.10."
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-166916 :: …ted products: itzur Anacron 2.3-46 <2.3-53.1. anacron 2.3-46 through 2.3-53, including 2.3-50ubuntu1 in Ubuntu 26.10 (Stonking), has a local code-execution backdoor, exploitable by a user able to create /tmp content that matches a specific SHA-256 hash. This backdoored software executes by default, as root, in a current production non-LTS Linux desktop distr…"
+      - "https://seclists.org/oss-sec/2026/q4/1324 :: same passage as claim 12e16efb7b"
+  - claim_id: "39f0513e05"
+    surface: "cves[CVE-2026-159651]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-159651\", \"cvss\": \"7.0\", \"status\": [\"patch-available\"], \"affected\": \"anacron 2.3-46 through 2.3-53, including 2.3-50ubuntu1 but not the fixed 2.3-50ubuntu1.1\", \"fixed\": \"2.3-53.1 (Debian unstable and testing, Kali); 2.3-50ubuntu1.1 (Ubuntu 26.10)\", \"auth\": \"post-auth\", \"vector\": \"local\"}"
+    tags: [cvss, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.tenable.com/blog/cve-2026-159651-frequently-asked-questions-about-the-anacron-supply-chain-backdoor :: …as never used. | December 25, 2026 | | Is there a CVE? | Yes, [<u>CVE-2026-159651</u>](https://www.cve.org/CVERecord?id=CVE-2026-159651), with a CVSSv3.1 score of 7.0. | December 25, 2026 | | Is a fix available? | Yes, for most of the affected distributions we checked. Debian (testing and unstable) and Kali Linux have 2.3-53.1. Ubuntu 26.10 has [<u>2.3-50ubu…"
+      - "https://www.tenable.com/blog/cve-2026-159651-frequently-asked-questions-about-the-anacron-supply-chain-backdoor :: …distributions we checked. Debian (testing and unstable) and Kali Linux have 2.3-53.1. Ubuntu 26.10 has [<u>2.3-50ubuntu1.1</u>](https://ubuntu.com/security/notices/USN-9926-1), and Ubuntu 27.04 has 2.3-53.1ubuntu1. Raspbian testing still lists an affected version. See the distribution table below for others. | December 25, 2026 | | Which systems should I ch…"
+  - claim_id: "a007648164"
+    surface: "body"
+    kind: cited
+    text: "), except Ubuntu's fixed 2.3-50ubuntu1.1 ("
+    urls: ["https://www.tenable.com/blog/cve-2026-159651-frequently-asked-questions-about-the-anacron-supply-chain-backdoor"]
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.tenable.com/blog/cve-2026-159651-frequently-asked-questions-about-the-anacron-supply-chain-backdoor :: …affected version. See the distribution table below for others. | December 25, 2026 | | Which systems should I check? | Any system running anacron 2.3-46 through 2.3-53, except the fixed 2.3-50ubuntu1.1 from Ubuntu. See the distribution table below. | December 25, 2026 | | How has Tenable Research classified the anacron backdoor in [<u>Vulnerability Watch</u…"
+      - "https://www.tenable.com/blog/cve-2026-159651-frequently-asked-questions-about-the-anacron-supply-chain-backdoor :: revision note: Update December 25:** The blog has been updated to include the fixed packages for Kali Linux and for Ubuntu 26.10 and 27.04. The fixed version for Ubuntu 26.10, 2.3-50ubuntu1.1, falls within the affected version range, so we have also updated the steps for checking your version. ## **Click here to r…"
+  - claim_id: "e2275bfab4"
+    surface: "body"
+    kind: cited
+    text: "); 2.3-46 reached Debian unstable on 18 December 2025 ("
+    urls: ["https://tracker.debian.org/pkg/anacron"]
+    tags: [date]
+    why: changed
+    fetch: cache
+  - claim_id: "7886b3f172"
+    surface: "body"
+    kind: cited
+    text: "Ubuntu 26.10 desktop installs it by default ("
+    urls: ["https://seclists.org/oss-sec/2026/q4/1324"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://seclists.org/oss-sec/2026/q4/1324 :: same passage as claim 12e16efb7b"
+  - claim_id: "219e06f5f6"
+    surface: "body"
+    kind: cited
+    text: "); 26.04 LTS and older are not affected ("
+    urls: ["https://seclists.org/oss-sec/2026/q4/1327"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://seclists.org/oss-sec/2026/q4/1327 :: …2026 01:01:14 +0000 On Thu, Dec 24, 2026 at 11:01 PM Sebastian Pipping \\<sebastian () pipping org> wrote: > Has anyone talked tu Ubuntu Security? Yes. Resolute 26.04 LTS and older are not affected. Upload to development series is done, and backport for 26.10 is being prepared. [https://bugs.launchpad.net/ubuntu/+source/anacron/+bug/2194102](https://bugs.lau…"
+  - claim_id: "62f8853781"
+    surface: "body"
+    kind: cited
+    text: "The Debian stable releases ship versions below the range ("
+    urls: ["https://tracker.debian.org/pkg/anacron"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "236aaa5448"
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** on affected hosts and images, update or remove anacron, starting with hosts where untrusted users have shell access, and do not read a clean temporary directory as proof it was never used ("
+    urls: ["https://seclists.org/oss-sec/2026/q4/1324"]
+    tags: [scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://seclists.org/oss-sec/2026/q4/1324 :: …esting also ships an affected 2.3-53 (armhf). Shmulik Apiiro ### Current thread: - **Re: backdoor in upstream anacron since Dec 2025**, *(continued)* - [Re: backdoor in upstream anacron since Dec 2025](https://seclists.org/oss-sec/2026/q4/1325) *Collin Funk (Dec 24)* - [Re: backdoor in upstream anacron since Dec 2025](https://seclists.org/oss-sec/2026/q4/133…"
+  - claim_id: "74ac6ee856"
+    surface: "body"
+    kind: derived
+    text: "Read the installed version with `apt-cache policy anacron`."
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.tenable.com/blog/cve-2026-159651-frequently-asked-questions-about-the-anacron-supply-chain-backdoor :: …o I check if my system is affected?** Check each Debian-based system: `apt-cache policy anacron` Read the \"Installed\" line. If it says \"(none)\", anacron is not installed. On Ubuntu 26.10, 2.3-50ubuntu1 contains the backdoor and 2.3-50ubuntu1.1 is the fixed version. The two differ only by the \".1\" at the end, so read the full version number. The same applies…"
+      - "https://seclists.org/oss-sec/2026/q4/1324 :: …st and the 27.04 daily desktop manifest both list anacron 2.3-50ubuntu1, so it is installed by default there. Raspbian testing also ships an affected 2.3-53 (armhf). Shmulik Apiiro ### Current thread: - **Re: backdoor in upstream anacron since Dec 2025**, *(continued)* - [Re: backdoor in upstream anacron since Dec 2025](https://seclists.org/oss-sec/2026/q4/1…"
+  - claim_id: "26910ac049"
+    surface: "section 2026-12-26T04:31:03Z"
+    kind: cited
+    text: "Ubuntu 26.10 now has a fixed build, 2.3-50ubuntu1.1, published on 25 December ("
+    urls: ["https://ubuntu.com/security/notices/USN-9926-1"]
+    tags: [date, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://ubuntu.com/security/notices/USN-9926-1 :: …following package versions: | Ubuntu Release | Package Version | | | |---|---|---|---| | 26.10 stonking | [anacron](https://launchpad.net/ubuntu/+source/anacron) – [2.3-50ubuntu1.1](https://launchpad.net/ubuntu/+source/anacron/2.3-50ubuntu1.1) | | | ### Reduce your security exposure Ubuntu Pro provides ten-year security coverage to 25,000+ packages in Main…"
+  - claim_id: "655354e533"
+    surface: "section 2026-12-26T04:31:03Z"
+    kind: cited
+    text: "). 2.3-53.1 also reached Debian testing ("
+    urls: ["https://tracker.debian.org/news/1842923/anacron-23-531-migrated-to-testing/"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://tracker.debian.org/news/1842923/anacron-23-531-migrated-to-testing/ :: …: 2.3-53 Current version: 2.3-53.1 -- This email is automatically generated once a day. As the installation of new packages into testing happens multiple times a day you will receive later changes on the next day. See [https://release.debian.org/testing-watch/](https://release.debian.org/testing-watch/) for more information.…"
+  - claim_id: "c68bf474b0"
+    surface: "section 2026-12-26T04:31:03Z"
+    kind: cited
+    text: ") and Kali rolling ("
+    urls: ["https://pkg.kali.org/news/733449/anacron-23-531-imported-into-kali-rolling/"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "4481e56a66"
+    surface: "section 2026-12-26T04:31:03Z"
+    kind: cited
+    text: "Ubuntu's fixed build lies inside the affected range, so a version-range check still flags a patched host ("
+    urls: ["https://www.tenable.com/blog/cve-2026-159651-frequently-asked-questions-about-the-anacron-supply-chain-backdoor"]
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.tenable.com/blog/cve-2026-159651-frequently-asked-questions-about-the-anacron-supply-chain-backdoor :: …untu 26.10 and 27.04. The fixed version for Ubuntu 26.10, 2.3-50ubuntu1.1, falls within the affected version range, so we have also updated the steps for checking your version. **December 25:** Original publication. ## Key takeaways 1. CVE-2026-159651 is a backdoor added to Debian’s anacron package in December 2025. It can run one specific payload as root. G…"
+      - "https://www.tenable.com/blog/cve-2026-159651-frequently-asked-questions-about-the-anacron-supply-chain-backdoor :: same passage as claim a007648164"
+  - claim_id: "bba8c1c18e"
+    surface: "record 2026-12-26T04:31:03Z"
+    kind: record-summary
+    text: "Ubuntu 26.10 now has a fix, 2.3-50ubuntu1.1, and 2.3-53.1 reached Debian testing and Kali rolling; a version-range check still flags the patched Ubuntu host."
+    tags: [fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-166916 :: …Dec 25, 2026, 5:45:07 PM. CVSS 3.1 base score 7.0, vector CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H. EPSS: 0.0. Affected products: itzur Anacron 2.3-46 <2.3-53.1. anacron 2.3-46 through 2.3-53, including 2.3-50ubuntu1 in Ubuntu 26.10 (Stonking), has a local code-execution backdoor, exploitable by a user able to create /tmp content that matches a specific…"
+      - "https://seclists.org/oss-sec/2026/q4/1324 :: same passage as claim 12e16efb7b"
+  - claim_id: "9464d9c942"
+    entry: 2026-08-28/elementor-pro-unauth-file-upload-rce-validator-desync
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-32475, Elementor Pro (WordPress): unauthenticated file upload to code execution through the Forms File Upload field (CVSS 9.0)"
+    tags: [cvss]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://patchstack.com/articles/critical-unauthenticated-file-upload-to-rce-in-elementor-pro-plugin/ :: …nauthenticated Arbitrary File Upload to Remote Code Execution CVE-2026-32475 CVSS 9.0](https://patchstack.com/database/wordpress/plugin/elementor-pro/vulnerability/wordpress-elementor-pro-plugin-4-2-1-arbitrary-file-upload-vulnerability) This blog post is about an unauthenticated arbitrary file upload vulnerability in the Elementor Pro plugin that leads to r…"
+      - "https://thehackernews.com/2026/08/elementor-pro-flaw-could-let.html :: …ld lead to remote code execution. The vulnerability, tracked as **[CVE-2026-32475](https://www.cve.org/CVERecord?id=CVE-2026-32475)**, carries a CVSS score of 9.0 out of 10.0. It has been described as a case of unrestricted upload of a file with a dangerous type. \"The flaw lives in the Forms module's File Upload field, where the extension check and the file-…"
+  - claim_id: "0d8b0b204f"
+    surface: "headline"
+    kind: frontmatter
+    text: "Elementor Pro upload flaw exploited since August: upgrade to 4.2.2 and check the upload folder for PHP"
+    tags: [version, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/08/elementor-pro-flaw-could-let.html :: …needed.\" Security researcher Tin Pham (aka TF1T) has been credited with discovering and reporting the flaw under the Patchstack Bug Bounty Program. After the issue was reported to Elementor Pro on July 16, 2026, a patch (version 4.2.2) was released on August 19. The release comes a little over a week after WordPress [released 7.0.4](https://wordpress.org/new…"
+      - "https://www.securityweek.com/elementor-pro-wordpress-plugin-vulnerability-exploited-to-hack-sites/ :: …the server,” Defiant [explains](https://www.wordfence.com/blog/2026/08/critical-arbitrary-file-upload-vulnerability-patched-in-elementor-pro-wordpress-plugin/), noting that this could lead to full site compromise. CVE-2026-32475 impacts all Elementor Pro plugin versions up to 4.2.1 and was patched in version 4.2.2 on August 19. Site owners should update to…"
+  - claim_id: "1a4aae6b50"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Patchstack disclosed the flaw; BleepingComputer and SecurityWeek relay Wordfence on exploitation, and Censys observed one operator. SecurityWeek prints CVSS 9.8; 9.0 is Patchstack's score as assigning authority."
+    tags: [cvss, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/08/elementor-pro-flaw-could-let.html :: …2026-32475)**, carries a CVSS score of 9.0 out of 10.0. It has been described as a case of unrestricted upload of a file with a dangerous type. \"The flaw lives in the Forms module's File Upload field, where the extension check and the file-move step run in two separate loops with different handling of empty file entries,\" Patchstack [said](https://patchstack…"
+      - "https://www.securityweek.com/elementor-pro-wordpress-plugin-vulnerability-exploited-to-hack-sites/ :: …10 million installations. Elementor Pro is the paid version that offers additional features, including a Form widget with support for File Upload fields. The bug, tracked as **CVE-2026-32475** (CVSS score of 9.8), is described as an arbitrary file upload issue in the function that handles form submissions. While submissions are passed through the plugin’s v…"
+  - claim_id: "a11e3428f7"
+    surface: "summary"
+    kind: frontmatter
+    text: "Attackers have exploited CVE-2026-32475, unauthenticated PHP upload through Elementor Pro's form file field, since 19 August. Upgrade to 4.2.2 and check wp-content/uploads/elementor/forms/ for PHP files."
+    tags: [date, version, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.bleepingcomputer.com/news/security/critical-elementor-pro-flaw-exploited-to-take-over-wordpress-sites/ :: …attacks is also provided so that defenders can add them to their blocklists. Administrators should upgrade to Elementor Pro 4.2.2 or later immediately and inspect the /wp-content/uploads/elementor/forms/ directory for rogue PHP files. Since this location is used to store uploaded form submissions, the presence of a PHP file is a strong indicator of compromi…"
+      - "https://www.securityweek.com/elementor-pro-wordpress-plugin-vulnerability-exploited-to-hack-sites/ :: same passage as claim 0d8b0b204f"
+  - claim_id: "5b9ef118ff"
+    surface: "cves[CVE-2026-32475]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-32475\", \"cvss\": \"9.0\", \"status\": [\"exploited\", \"patch-available\"], \"affected\": \"Elementor Pro ≤4.2.1\", \"fixed\": \"4.2.2\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.securityweek.com/elementor-pro-wordpress-plugin-vulnerability-exploited-to-hack-sites/ :: …-upload-vulnerability-patched-in-elementor-pro-wordpress-plugin/), noting that this could lead to full site compromise. CVE-2026-32475 impacts all Elementor Pro plugin versions up to 4.2.1 and was patched in version 4.2.2 on August 19. Site owners should update to the fixed iteration as soon as possible. According to Defiant, threat actors [started exploitin…"
+      - "https://www.bleepingcomputer.com/news/security/critical-elementor-pro-flaw-exploited-to-take-over-wordpress-sites/ :: …ontaining at least one File Upload field, a common configuration. Yesterday, Wordfence alerted that activity exploiting CVE-2026-32475 started on August 19, the same day Elementor released version 4.2.2 that addressed the vulnerability. “The attacker submits the form’s File Upload field as an array, where the first element is empty and the second element car…"
+  - claim_id: "e58f9804cc"
+    surface: "section 2026-12-26T04:32:26Z"
+    kind: cited
+    text: "Attackers have exploited CVE-2026-32475 since 19 August, the day 4.2.2 shipped, according to Wordfence ("
+    urls: ["https://www.bleepingcomputer.com/news/security/critical-elementor-pro-flaw-exploited-to-take-over-wordpress-sites/"]
+    tags: [date, version, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.bleepingcomputer.com/news/security/critical-elementor-pro-flaw-exploited-to-take-over-wordpress-sites/ :: …orm widget containing at least one File Upload field, a common configuration. Yesterday, Wordfence alerted that activity exploiting CVE-2026-32475 started on August 19, the same day Elementor released version 4.2.2 that addressed the vulnerability. “The attacker submits the form’s File Upload field as an array, where the first element is empty and the second…"
+  - claim_id: "6d125f5dd9"
+    surface: "section 2026-12-26T04:32:26Z"
+    kind: cited
+    text: "Any PHP file in `/wp-content/uploads/elementor/forms/` is a strong sign of compromise; if one is there, look for backdoors ("
+    urls: ["https://www.securityweek.com/elementor-pro-wordpress-plugin-vulnerability-exploited-to-hack-sites/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.securityweek.com/elementor-pro-wordpress-plugin-vulnerability-exploited-to-hack-sites/ :: …diately after the fixes landed. The security firm has blocked over 190,000 exploit attempts to date. Successful exploitation of the vulnerability results in a PHP file being written to the /wp-content/uploads/elementor/forms/ directory, which stores uploaded form submissions. Site administrators are advised to check the directory for the presence of any PHP…"
+  - claim_id: "c3ba121f66"
+    surface: "section 2026-12-26T04:32:26Z"
+    kind: cited
+    text: "One operator sent the exploit to 90 sites in December and 13 forms accepted it ("
+    urls: ["https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/"]
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/ :: …to 23 | Webshell file stored on 2 sites | | Elementor Pro | CVE-2026-32475 | 11,856 listed; exploit sent to 90 | 13 forms accepted the request | | File Manager | None | Upload request sent to 24,995; plugin found on 7 | Upload requests sent | | WP Event Aggregator | None | Plugin found on 25; 20 tested | 9 sites flagged vulnerable | | Sneeit Framework | CVE-…"
+  - claim_id: "45a261d779"
+    surface: "record 2026-12-26T04:32:26Z"
+    kind: change-line
+    text: "Exploited since 19 August. Upgrade to 4.2.2 and check the Elementor forms upload folder for PHP files."
+    tags: [date, version, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.bleepingcomputer.com/news/security/critical-elementor-pro-flaw-exploited-to-take-over-wordpress-sites/ :: same passage as claim a11e3428f7"
+      - "https://www.securityweek.com/elementor-pro-wordpress-plugin-vulnerability-exploited-to-hack-sites/ :: same passage as claim 0d8b0b204f"
+  - claim_id: "02ec5d4014"
+    surface: "record 2026-12-26T04:32:26Z"
+    kind: record-summary
+    text: "Attackers have exploited CVE-2026-32475 since 19 August, the day 4.2.2 shipped, according to Wordfence. One operator sent the exploit to 90 sites in December and 13 forms accepted it."
+    tags: [date, version, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.securityweek.com/elementor-pro-wordpress-plugin-vulnerability-exploited-to-hack-sites/ :: …ched-in-elementor-pro-wordpress-plugin/), noting that this could lead to full site compromise. CVE-2026-32475 impacts all Elementor Pro plugin versions up to 4.2.1 and was patched in version 4.2.2 on August 19. Site owners should update to the fixed iteration as soon as possible. According to Defiant, threat actors [started exploiting](https://www.wordfence.…"
+      - "https://www.bleepingcomputer.com/news/security/critical-elementor-pro-flaw-exploited-to-take-over-wordpress-sites/ :: same passage as claim e58f9804cc"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/38333405787a10ed.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/38333405787a10ed.html.txt], dates: "published 2026-12-25", claims: [01aeeb31aa, be968dd33c, eba6b71d3b, 0b3c6deff5, 3cc9ebb8aa, b50535b97b], also: [fd7debef65, f1c520bccc]}
+  "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/e0673355fb327aed.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/e0673355fb327aed.html.txt], dates: "published 2026-12-25, modified 2026-12-25", claims: [224464d01f, a3a19a1617, 8412270a37, ca733dce29, e9975bf4d9, b50535b97b], also: [3a4e0eb0d6, a1e76f5d4b, ba164af8b7, 3ee4a758b6, bcde29d11b]}
+  "https://www.tenable.com/blog/cve-2026-159651-frequently-asked-questions-about-the-anacron-supply-chain-backdoor": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/36d6f03385fa58d8.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/36d6f03385fa58d8.html.txt], dates: "published 2026-12-25, modified 2026-12-25", claims: [a007648164, 4481e56a66], also: [39f0513e05, 74ac6ee856]}
+  "https://tracker.debian.org/pkg/anacron": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/fc379cfa91266c29.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/fc379cfa91266c29.html.txt, work/2026-12-26T0355Z-intel/quote-bodies/fc379cfa91266c29.url.txt], claims: [e2275bfab4, 62f8853781]}
+  "https://seclists.org/oss-sec/2026/q4/1324": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/e5dbd450779e4acf.extract.txt, claims: [7886b3f172, 236aaa5448], also: [12e16efb7b]}
+  "https://seclists.org/oss-sec/2026/q4/1327": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/d15f92b9c1cf03b2.extract.txt, claims: [219e06f5f6]}
+  "https://ubuntu.com/security/notices/USN-9926-1": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/e22f0ee3011d0137.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/e22f0ee3011d0137.html.txt], claims: [26910ac049]}
+  "https://tracker.debian.org/news/1842923/anacron-23-531-migrated-to-testing/": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/79f4883038d1d112.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/79f4883038d1d112.html.txt], claims: [655354e533]}
+  "https://pkg.kali.org/news/733449/anacron-23-531-imported-into-kali-rolling/": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/10324b173b02e92d.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/10324b173b02e92d.html.txt], claims: [c68bf474b0]}
+  "https://www.bleepingcomputer.com/news/security/critical-elementor-pro-flaw-exploited-to-take-over-wordpress-sites/": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/7e67bf78de99a0fd.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/7e67bf78de99a0fd.html.txt], dates: "published 2026-09-03, modified 2026-09-03", claims: [e58f9804cc], also: [a11e3428f7, 45a261d779]}
+  "https://www.securityweek.com/elementor-pro-wordpress-plugin-vulnerability-exploited-to-hack-sites/": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/c131a8c620ce99fa.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/c131a8c620ce99fa.html.txt], dates: "published 2026-09-05, modified 2026-09-05", claims: [6d125f5dd9], also: [5b9ef118ff, 02ec5d4014]}
+  "https://censys.com/blog/operator-mass-exploits-wordpress-file-upload-plugins-university-firewall/": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/5433d97ab802b45a.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/5433d97ab802b45a.html.txt], dates: "published 2026-12-23, modified 2026-12-23", claims: [c3ba121f66]}
+  "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-166916": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/47272631bf7ae797.extract.txt, dates: "prints \"updated Dec 25, 2026\"", also: [c509fe6036, bba8c1c18e]}
+  "https://patchstack.com/articles/critical-unauthenticated-file-upload-to-rce-in-elementor-pro-plugin/": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/7a69e0ed7a4c3962.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/7a69e0ed7a4c3962.html.txt], dates: "published 2026-08-19, modified 2026-08-28", also: [9464d9c942]}
+  "https://thehackernews.com/2026/08/elementor-pro-flaw-could-let.html": {fetch: cache, body: work/2026-12-26T0355Z-intel/quote-bodies/eb1eddbec7764cde.extract.txt, other: [work/2026-12-26T0355Z-intel/quote-bodies/eb1eddbec7764cde.html.txt], dates: "published 2026-08-20, modified 2026-08-20", also: [0d8b0b204f, 1a4aae6b50]}

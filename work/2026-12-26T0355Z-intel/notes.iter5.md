@@ -1,0 +1,4 @@
+- https://www.mongodb.com/docs/ops-manager/current/tutorial/upgrade-ops-manager/ is an undated living page; the entry dates it with the day it was read (2026-12-26) and its sources[] publisher says "undated".
+- verify_in_this_iteration: the MongoDB 7.0 upgrade path (action and Exposure sentence) against that upgrade guide.
+- verify_in_this_iteration: Docusnap sentences sourced to https://blog.redteam-pentesting.de/2026/docusnap-deserialization/ (privileged AD account, LegacyAuthEnabled) and the new Detection line against the advisory.
+- verify_in_this_iteration: the Proxmox suspend-mode condition against post-878806 and the DHCP condition against post-878807, and the shortened Exposure line for any lost condition.

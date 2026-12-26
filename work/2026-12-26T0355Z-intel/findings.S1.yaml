@@ -1,0 +1,646 @@
+domain: S1
+run_id: 2026-12-26T0355Z-intel
+model: "Sonnet 5.6"
+model_id: claude-sonnet-5-6
+started_at: 2026-12-26T03:58:32Z
+ended_at: 2026-12-26T04:16:00Z
+duration_seconds: 1048
+self_telemetry: { webfetch_calls: 6, websearch_calls: 5, bridge_fetches: 110 }
+items:
+  - title: "RSA Authentication Manager CT-KIP service: unauthenticated remote code execution through bundled Apache Axis 1.x (CVE-2026-103052, with KEV-listed CVE-2026-90436)"
+    sources:
+      - { url: "https://community.rsa.com/s/article/RSA-2026-21-Critical-Security-Update-for-RSA-Authentication-Manager", publisher: "RSA (RSA-2026-21)", date: "2026-11-16", role: "primary" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167280", publisher: "ENISA EUVD", date: "2026-12-25", role: "corroborating" }
+      - { url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", publisher: "CISA Known Exploited Vulnerabilities catalogue", date: "2026-12-23", role: "corroborating" }
+    discovery_trace: "first seen at: enisa-euvd (window rows in slice.S1.md, EUVD-2026-167280) -> CVE record lookup (cve-record CVE-2026-103052) -> primary: RSA advisory RSA-2026-21, URL https://community.rsa.com/s/article/RSA-2026-21-Critical-Security-Update-for-RSA-Authentication-Manager (read with WebFetch: the page is a client-rendered shell for extract and url)"
+    summary: |
+      RSA's advisory RSA-2026-21 fixes a critical flaw in the CT-KIP service of RSA Authentication Manager (the protocol that provisions SecurID token seeds) that could let an unauthenticated remote attacker execute code. RSA says the exposure is caused by a flaw in the Apache Axis 1.x bundled with the service and lists CVE-2026-103052 and CVE-2026-90436. CVE-2026-90436 is the Apache Axis unsafe-reflection flaw that CISA added to KEV on 2026-11-18 (the store tracks it for Confluence and N-central). The CVE record (assigner MITRE, published 2026-12-25, CVSS 3.1 9.8) says the ctkip-ws service is designed to face untrusted networks and requires no authentication by design. Affected: 8.9 through 8.9 P3, 8.8 through 8.8 P4, 8.7 through 8.7 SP2 P7 and all versions earlier than 8.7; fixed in 8.9 P4, 8.8 P5 and 8.7 SP2 P8, applied to the primary, every replica and every Web Tier. Mitigations without the patch: WSDL validation of CT-KIP requests on a WAF or reverse proxy, or turning off Dynamic Seed Provisioning on every Web Tier (tokens are then distributed as CTF or .sdtid files). RSA's advisory does not mention exploitation of CVE-2026-103052, and it is not in KEV (catalogue 2026.12.23). The advisory shows only "Last Modified: 2026-11-16"; the CVE id appeared on 2026-12-25.
+    claims:
+      - { text: "unauthenticated remote code execution chain in the CT-KIP web service of RSA Authentication Manager, related to CVE-2026-90436", kind: fact, owner: "CVE record (assigner MITRE) as served by ENISA EUVD",
+          source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167280",
+          passage: "In RSA Authentication Manager before 8.9 P4, there is an unauthenticated remote code execution chain in the CT-KIP web service, a related issue to CVE-2026-90436." }
+      - { text: "CT-KIP faces untrusted networks and needs no authentication by design", kind: exposure, owner: "CVE record as served by ENISA EUVD",
+          source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167280",
+          passage: "the ctkip-ws service is designed to face untrusted networks and requires no authentication by design." }
+      - { text: "affected: 8.9 before 8.9 P4, 8.8 before 8.8 P5, earlier than 8.7 SP2 P8", kind: fact, owner: "ENISA EUVD",
+          source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167280",
+          passage: "Affected products: RSA Authentication Manager 8.9 <8.9 P4; RSA Authentication Manager <8.7 SP2 P8; RSA Authentication Manager 8.8 <8.8 P5." }
+      - { text: "fixed in 8.9 P4, 8.8 P5, 8.7 SP2 P8", kind: fact, owner: "CVE record as served by ENISA EUVD",
+          source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167280",
+          passage: "The fixed versions are 8.9 P4, 8.8 P5, and 8.7 SP2 P8." }
+      - { text: "CVSS 3.1 9.8", kind: fact, owner: "CNA (MITRE) via ENISA EUVD",
+          source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167280",
+          passage: "CVSS 3.1 base score 9.8, vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H." }
+      - { text: "CVE-2026-90436 is in KEV (Apache Axis, added 2026-11-18)", kind: fact, owner: "CISA",
+          source_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+          passage: "\"cveID\": \"CVE-2026-90436\", \"vendorProject\": \"Apache\", \"product\": \"Axis\", \"vulnerabilityName\": \"Apache Axis Unsafe Reflection Vulnerability\", \"dateAdded\": \"2026-11-18\"" }
+    evidence:
+      - { quote: "there is an unauthenticated remote code execution chain in the CT-KIP web service, a related issue to CVE-2026-90436.", attribution: "CVE record (ENISA EUVD)", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167280" }
+      - { quote: "the ctkip-ws service is designed to face untrusted networks and requires no authentication by design.", attribution: "CVE record (ENISA EUVD)", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167280" }
+    region_nexus: "global; SecurID/Authentication Manager is an identity product used by governments and critical-infrastructure operators (no Swiss user named by any source)"
+    primary_sector_nexus: "identity infrastructure"
+    sector: "public-sector"
+    cves: [CVE-2026-103052, CVE-2026-90436]
+    cve_table:
+      - { cve: CVE-2026-103052, product: "RSA Authentication Manager (CT-KIP service)", cvss: "9.8", epss: "0.0", kev: false, exploited: "not stated by RSA", affected: "8.9 through 8.9 P3; 8.8 through 8.8 P4; 8.7 through 8.7 SP2 P7; all earlier than 8.7", fixed: "8.9 P4 or later, 8.8 P5, 8.7 SP2 P8 (releases below 8.7 SP2 must upgrade first)", type: rce, vector: zero-click, auth: pre-auth, source: "https://community.rsa.com/s/article/RSA-2026-21-Critical-Security-Update-for-RSA-Authentication-Manager" }
+      - { cve: CVE-2026-90436, product: "Apache Axis 1.x as bundled in RSA Authentication Manager", cvss: "9.8 (CISA-ADP; Apache CNA prints none)", epss: null, kev: true, exploited: "in KEV for Apache Axis (added 2026-11-18); RSA states nothing on exploitation of its product", affected: "as above", fixed: "as above", type: rce, vector: zero-click, auth: pre-auth, source: "https://community.rsa.com/s/article/RSA-2026-21-Critical-Security-Update-for-RSA-Authentication-Manager" }
+    techniques: [T1190]
+    affected_products: ["RSA Authentication Manager"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:rsa-authentication-manager", type: product, name: "RSA Authentication Manager", aliases: ["RSA SecurID Authentication Manager"],
+          summary: "RSA's on-premises SecurID authentication server; RSA-2026-21 (last modified 2026-11-16) fixes an unauthenticated code-execution flaw in its CT-KIP token-provisioning service." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    late: true
+    extended_notes: |
+      RSA ADVISORY PASSAGES, HAND-CHECKED ONLY (WebFetch read of RSA-2026-21, the primary; no claim row carries them because the fire's body cache holds a Salesforce JavaScript shell for that URL, which findings_close takes for the page's text). Re-verify with WebFetch before quoting. Verbatim as WebFetch returned them:
+      (a) "RSA has addressed a critical vulnerability in the CT-KIP service of RSA Authentication Manager (AM)"
+      (b) "that could allow an unauthenticated remote attacker to execute code."
+      (c) "The exposure is caused by a flaw in the Apache Axis 1.x bundled with the service."
+      (d) affected: "RSA Authentication Manager 8.7 through 8.7 SP2 P7"
+      (e) fixed: "RSA Authentication Manager 8.9 P4 or later patches"
+      (f) interim mitigation: "Disable the CT-KIP service on the Web Tier and use an alternative token-distribution method,"
+      (g) interim mitigation: "Enforce structural validation of the CT-KIP request payload against the CtkipService WSDL using a WAF or a reverse proxy."
+      Store has no entry for RSA Authentication Manager; CVE-2026-90436 is covered for Confluence DC (2026-11-11/confluence-dc-cve-2026-90436-apache-axis-remote-api-rce) and N-central (2026-11-10 entry): link via references[]. The EUVD record's "related issue to CVE-2026-90436" plus RSA listing both ids is the sibling-of-an-exploited-flaw case. BSI-RSS (720 h) lists no advisory for it. Detection: no vendor guidance; assessment - web-tier requests to the CT-KIP service from unexpected sources and child processes of the Web Tier/appliance application server are the telemetry to watch.
+
+  - title: "Rocket TE Web and Web Deployment Manager: unauthenticated WebSocket relay into internal networks, vendor reports exploitation, fixed in 10.3.1.5 (CVE-2026-155261)"
+    sources:
+      - { url: "https://community.rocketsoftware.com/rocket-host-access-24/rocket-te-web-rte-web-and-rocket-web-deployment-manager-wdm-security-vulnerability-36712", publisher: "Rocket Software", date: "2026-12-22", role: "primary" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-161232", publisher: "ENISA EUVD", date: "2026-12-18", role: "corroborating" }
+    discovery_trace: "first seen at: coverage backlog row (queued by the 2026-12-25 platform review, CVE stream replay) -> primary: Rocket Software community notice, URL https://community.rocketsoftware.com/rocket-host-access-24/rocket-te-web-rte-web-and-rocket-web-deployment-manager-wdm-security-vulnerability-36712 ; EUVD id found through the EUVD search API for CVE-2026-155261"
+    summary: |
+      Rocket Software's notice (published 2026-12-16, updated 2026-12-22) says RTE Web 10.3.1.5 and Web Deployment Manager (WDM) 10.3.1.5 fix the vulnerabilities including CVE-2026-155261, that Rocket is aware of reported exploitation of the RTE Web and WDM vulnerabilities, and that customers should upgrade immediately. RTE Desktop needs no upgrade. Rocket adds a post-patch step that applies whether or not a customer has upgraded: change any mainframe credentials stored in RTE Web or WDM sessions and review access and network logs for unusual activity. Per the CVE record (assigner CISA, CVSS 4.0 6.9, CVSS 3.1 7.2), a remote unauthenticated attacker can open WebSocket TCP connections to any address the RTE Web application can reach and so enumerate and connect to otherwise unreachable hosts; all 10.* versions of RTE Web are affected. Not in KEV (catalogue 2026.12.23); CISA's own SSVC assessment in the record reads exploitation active. The detailed mitigation knowledge-base article is behind a login/JavaScript page and was not readable.
+    claims:
+      - { text: "fixed in RTE Web 10.3.1.5, exploitation reported", kind: fact, owner: "Rocket Software",
+          source_url: "https://community.rocketsoftware.com/rocket-host-access-24/rocket-te-web-rte-web-and-rocket-web-deployment-manager-wdm-security-vulnerability-36712",
+          passage: "RTE Web 10.3.1.5 is available and fixes the RTE Web vulnerabilities, including CVE-2026-155261. Rocket is aware of reported exploitation of these vulnerabilities and strongly recommends that RTE Web customers upgrade to 10.3.1.5 immediately." }
+      - { text: "WDM 10.3.1.5 fixes the WDM vulnerabilities, exploitation reported", kind: fact, owner: "Rocket Software",
+          source_url: "https://community.rocketsoftware.com/rocket-host-access-24/rocket-te-web-rte-web-and-rocket-web-deployment-manager-wdm-security-vulnerability-36712",
+          passage: "WDM 10.3.1.5 is available and fixes the WDM vulnerabilities. Rocket is aware of reported exploitation of these vulnerabilities" }
+      - { text: "rotate stored mainframe credentials and review logs, even after upgrading", kind: post-compromise-check, owner: "Rocket Software",
+          source_url: "https://community.rocketsoftware.com/rocket-host-access-24/rocket-te-web-rte-web-and-rocket-web-deployment-manager-wdm-security-vulnerability-36712",
+          passage: "Whether or not they have upgraded, customers should change any mainframe credentials stored in RTE Web or WDM sessions and review access and network logs for unusual activity." }
+      - { text: "unauthenticated WebSocket TCP connections to any reachable address", kind: fact, owner: "CVE record as served by ENISA EUVD",
+          source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-161232",
+          passage: "allow a remote, unauthenticated attacker to make WebSocket TCP connections to any addresses accessible by a vulnerable RTE Web application." }
+      - { text: "all 10.* versions of RTE Web affected", kind: exposure, owner: "CVE record as served by ENISA EUVD",
+          source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-161232",
+          passage: "All 10.* versions of RTE Web are affected." }
+      - { text: "CVSS 4.0 6.9", kind: fact, owner: "CNA via ENISA EUVD",
+          source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-161232",
+          passage: "CVSS 4.0 base score 6.9" }
+    evidence:
+      - { quote: "Rocket is aware of reported exploitation of these vulnerabilities and strongly recommends that RTE Web customers upgrade to 10.3.1.5 immediately.", attribution: "Rocket Software", source_url: "https://community.rocketsoftware.com/rocket-host-access-24/rocket-te-web-rte-web-and-rocket-web-deployment-manager-wdm-security-vulnerability-36712" }
+    region_nexus: "global; host-access gateway in front of mainframe and midrange systems (no Swiss user named)"
+    primary_sector_nexus: "mainframe access, relevant where administrations front host systems with web terminals"
+    sector: "public-sector"
+    cves: [CVE-2026-155261]
+    cve_table:
+      - { cve: CVE-2026-155261, product: "Rocket Terminal Emulator Web Edition (RTE Web)", cvss: "6.9 (4.0); 7.2 (3.1)", epss: "0.58", kev: false, exploited: "vendor reports exploitation; CISA SSVC exploitation active in the record", affected: "all 10.* versions of RTE Web; Rocket TE Desktop deployments managed through WDM", fixed: "RTE Web 10.3.1.5; WDM 10.3.1.5", type: ssrf, vector: zero-click, auth: pre-auth, source: "https://community.rocketsoftware.com/rocket-host-access-24/rocket-te-web-rte-web-and-rocket-web-deployment-manager-wdm-security-vulnerability-36712" }
+    techniques: [T1190, T1046]
+    affected_products: ["Rocket Terminal Emulator Web Edition", "Rocket Web Deployment Manager"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:rocket-te-web", type: product, name: "Rocket Terminal Emulator Web Edition", aliases: ["RTE Web"],
+          summary: "Rocket Software's browser-based terminal emulator for host access; Rocket reported exploitation of its flaws, including CVE-2026-155261, and fixed them in 10.3.1.5 (notice updated 2026-12-22)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    late: true
+    extended_notes: |
+      EUVD is the CVE record mirrored, so only the vendor attests exploitation. CISA's assessment alone was not used for the gate.
+
+  - title: "MongoDB Ops Manager: unauthenticated takeover of local accounts including Global Owner where self-registration is on (CVE-2026-155101), plus a reset-token leak (CVE-2026-159120)"
+    sources:
+      - { url: "https://www.mongodb.com/resources/products/alerts", publisher: "MongoDB (Alerts)", date: "2026-12-22", role: "primary" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-164823", publisher: "ENISA EUVD", date: "2026-12-22", role: "corroborating" }
+      - { url: "https://www.mongodb.com/docs/ops-manager/current/release-notes/application/", publisher: "MongoDB (Ops Manager release notes)", date: "2026-12-03", role: "corroborating" }
+      - { url: "https://www.bleepingcomputer.com/news/security/critical-mongodb-ops-manager-flaw-lets-hackers-reset-admin-passwords/", publisher: "BleepingComputer", date: "2026-12-24", role: "corroborating" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-166250", publisher: "ENISA EUVD", date: "2026-12-23", role: "corroborating" }
+      - { url: "https://www.cert.ssi.gouv.fr/avis/CERTFR-2026-AVI-1752/", publisher: "CERT-FR", date: "2026-12-23", role: "corroborating" }
+    discovery_trace: "first seen at: coverage backlog row (dropped 2026-12-24, queued by the 2026-12-25 platform review) -> primary: MongoDB alerts page, URL https://www.mongodb.com/resources/products/alerts -> release notes, URL https://www.mongodb.com/docs/ops-manager/current/release-notes/application/"
+    summary: |
+      CVE-2026-155101 (vendor CVSS 4.0 9.3): a Unicode case-handling mismatch in the password reset feature of MongoDB Ops Manager lets an unauthenticated party set the password of another local user, including the Global Owner, on installations with self-registration enabled, which is the default. The result can be full administrative access, reading and changing data in every organization and project, and lockout of the victim. Versions: 8.0.0 to before 8.0.29 and 9.0.0 to before 9.0.3; the fix releases 8.0.29 and 9.0.3 are dated 2026-12-03 and were disclosed on 2026-12-22. CERT-FR's advisory (2026-12-23) instead lists versions "up to or equal to" 8.0.29 and 9.0.3, which contradicts MongoDB, whose release notes for both releases carry the fix. A second flaw the vendor disclosed on 2026-12-23, CVE-2026-159120 (9.2), leaks a valid password-reset credential to an unauthenticated party through an empty-password login error for accounts with no local password (for example after a move from LDAP, SAML or OIDC to local authentication); affected 7.0.0 to before 7.0.23 and 8.0.0 to before 8.0.25. BleepingComputer reports the interim step of setting mms.user.invitationOnly=true, restricting the console to VPN or internal networks, and checking logs for new accounts that resemble administrators' names by Unicode spelling and for unexpected password resets; as of 2026-12-24 it says CVE-2026-155101 is not actively exploited, CISA's SSVC read exploitation "none" (2026-12-22), and neither flaw is in KEV. A WebSearch for a public proof of concept found none (the case-fold method itself is described in MongoDB's title).
+    claims:
+      - { text: "unauthenticated password set for any local user incl. Global Owner where self-registration enabled (default)", kind: fact, owner: "MongoDB (CNA record via ENISA EUVD)",
+          source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-164823",
+          passage: "lets an unauthenticated party, on installations where self-registration is enabled (the default), set the password of another local user account, including the Global Owner." }
+      - { text: "consequence: full administrative access", kind: fact, owner: "MongoDB",
+          source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-164823",
+          passage: "This may result in full administrative access to the Ops Manager installation, unauthorized reading and changing of data in every organization and project, and loss of access for the affected user." }
+      - { text: "affected 9.0.0 to before 9.0.3", kind: fact, owner: "MongoDB",
+          source_url: "https://www.mongodb.com/resources/products/alerts",
+          passage: "9.0.0 affects versions prior to 9.0.3" }
+      - { text: "affected 8.0.0 to before 8.0.29", kind: fact, owner: "MongoDB",
+          source_url: "https://www.mongodb.com/resources/products/alerts",
+          passage: "8.0.0 affects versions prior to 8.0.29" }
+      - { text: "9.0.3 release notes carry the fix", kind: fact, owner: "MongoDB",
+          source_url: "https://www.mongodb.com/docs/ops-manager/current/release-notes/application/",
+          passage: "Fixes a Unicode case-handling mismatch in the password reset feature" }
+      - { text: "CERT-FR lists 8.0.29 and 9.0.3 as affected (contradicts vendor)", kind: claim, owner: "CERT-FR",
+          source_url: "https://www.cert.ssi.gouv.fr/avis/CERTFR-2026-AVI-1752/",
+          passage: "Ops Manager versions 8.0.0 antérieures ou égales à 8.0.29" }
+      - { text: "interim mitigation: disable open self-registration", kind: interim-mitigation, owner: "BleepingComputer",
+          source_url: "https://www.bleepingcomputer.com/news/security/critical-mongodb-ops-manager-flaw-lets-hackers-reset-admin-passwords/",
+          passage: "MongoDB admins who can't immediately apply patches are advised to disable open self-registration by setting" }
+      - { text: "hunt: new accounts resembling admins by Unicode spelling, unexpected resets", kind: detection, owner: "BleepingComputer",
+          source_url: "https://www.bleepingcomputer.com/news/security/critical-mongodb-ops-manager-flaw-lets-hackers-reset-admin-passwords/",
+          passage: "check Ops Manager logs for newly registered accounts with Unicode spellings similar to existing administrators or unexpected password reset events." }
+      - { text: "not actively exploited as of 2026-12-24", kind: claim, owner: "BleepingComputer",
+          source_url: "https://www.bleepingcomputer.com/news/security/critical-mongodb-ops-manager-flaw-lets-hackers-reset-admin-passwords/",
+          passage: "While CVE-2026-155101 is not yet actively exploited in the wild" }
+      - { text: "CVE-2026-159120 reset-credential leak to unauthenticated party", kind: fact, owner: "MongoDB (CNA record via ENISA EUVD)",
+          source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-166250",
+          passage: "A flaw in password reset handling in the Ops Manager login service can expose a valid password reset credential to an unauthenticated party." }
+      - { text: "CVE-2026-159120 precondition: accounts without local password", kind: exposure, owner: "MongoDB (CNA record via ENISA EUVD)",
+          source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-166250",
+          passage: "This affects user accounts that have no local password stored, which can happen after an instance moves from external authentication (LDAP, SAML or OIDC) to local authentication." }
+      - { text: "CVE-2026-159120 affected 8.0.0 before 8.0.25", kind: fact, owner: "MongoDB",
+          source_url: "https://www.mongodb.com/resources/products/alerts",
+          passage: "8.0.0 affects versions prior to 8.0.25" }
+    evidence:
+      - { quote: "lets an unauthenticated party, on installations where self-registration is enabled (the default), set the password of another local user account, including the Global Owner.", attribution: "MongoDB", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-164823" }
+    region_nexus: "global; on-premises database management console"
+    primary_sector_nexus: "management console for self-hosted databases"
+    sector: "public-sector"
+    cves: [CVE-2026-155101, CVE-2026-159120]
+    cve_table:
+      - { cve: CVE-2026-155101, product: "MongoDB Ops Manager", cvss: "9.3 (4.0); 9.8 (3.1)", epss: "0.53", kev: false, exploited: "none reported (BleepingComputer 2026-12-24; CISA SSVC none 2026-12-22)", affected: "9.0.0 to before 9.0.3; 8.0.0 to before 8.0.29 (self-registration enabled, the default)", fixed: "9.0.3; 8.0.29", type: auth-bypass, vector: zero-click, auth: pre-auth, source: "https://www.mongodb.com/resources/products/alerts" }
+      - { cve: CVE-2026-159120, product: "MongoDB Ops Manager", cvss: "9.2 (4.0); 9.4 (3.1)", epss: "0.54", kev: false, exploited: "none reported", affected: "7.0.0 to before 7.0.23; 8.0.0 to before 8.0.25 (accounts without a local password)", fixed: "7.0.23; 8.0.25", type: info-disclosure, vector: zero-click, auth: pre-auth, source: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-166250" }
+    techniques: [T1190, T1098]
+    affected_products: ["MongoDB Ops Manager"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:mongodb-ops-manager", type: product, name: "MongoDB Ops Manager", aliases: [],
+          summary: "MongoDB's on-premises platform to deploy, monitor and back up self-hosted database deployments; CVE-2026-155101 (2026-12-22) allows unauthenticated account takeover in its default configuration." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    late: true
+    extended_notes: |
+      MongoDB's alerts page also lists CVE-2026-155099 (vendor 9.5, bundled Java runtime, Base64 decoding on certain CPUs; same fix releases 8.0.29/9.0.3), and states no released Ops Manager version has been confirmed to include an affected runtime (EUVD-2026-164820). Its mechanics resemble Java4Shell (CVE-2026-114938) but the vendor does not name it: that link would be an assessment, so it was not made. The 2026-12-24 drop reason ("patch cycle") predates BleepingComputer's press coverage; no exploitation or public PoC has appeared since.
+
+  - title: "SEPPmail: GINA self-registration hotfix 15.1.2.2 is out (only this version closes it), with an automated post-update account scan"
+    sources:
+      - { url: "https://www.seppmail.com/de/sicherheitsinformation-gina-vorbergehend-deaktiviert/", publisher: "SEPPmail AG", date: "2026-12-25", role: "primary" }
+      - { url: "https://downloads.seppmail.com/extrelnotes/151/ERN15.1.html", publisher: "SEPPmail AG (extended release notes 15.1)", date: "2026-12-25", role: "primary" }
+      - { url: "https://seppmail.statuspal.eu/incidents/260837", publisher: "SEPPmail status page", date: "2026-12-25", role: "corroborating" }
+    discovery_trace: "first seen at: coverage backlog row (queued 2026-12-25) and seppmail-status, URL https://seppmail.statuspal.eu/ -> primary: SEPPmail notice, URL https://www.seppmail.com/de/sicherheitsinformation-gina-vorbergehend-deaktiviert/ -> release notes linked there"
+    summary: |
+      The hotfix 15.1.2.2 is available: SEPPmail says only this version closes the GINA flaw (the 15.1.2.1 hotfix of 2026-12-21 does not), it has been in the appliance interface since 15:30 local time on 2026-12-25, and SEPPmail.cloud is applying it and bringing systems back up (cloud customers need do nothing). Appliances on 14.x to 15.0.7 may need two update steps; versions below 14.x must contact support. Order: keep all logs, install, check the scan result, re-enable GINA only afterwards. The release notes (CVE id pending, CVSS 8.6 for the self-registration issue) say self-registration is on by default for new GINA domains, that after the update the appliance runs a one-time scan for self-registered GINA accounts in managed domains and shows them on the Admin GUI home page for review, and that "Allow account self-registration in GINA portal without initial mail" should be disabled per domain if not needed. A second fix (CVSS 7.2) now requires every email address in a certificate uploaded by a GINA user to match the account and removes non-matching addresses from existing certificates. Detailed release notes are available from support on request only.
+    claims:
+      - { text: "only 15.1.2.2 closes the flaw, not 15.1.2.1", kind: fact, owner: "SEPPmail",
+          source_url: "https://www.seppmail.com/de/sicherheitsinformation-gina-vorbergehend-deaktiviert/",
+          passage: "Erst mit dem Hotfix 15.1.2.2 ist die Sicherheitslücke in GINA geschlossen. Die bisherige Version 15.1.2.1 vom 21.12. enthält diesen Fix noch nicht." }
+      - { text: "available in the appliance UI since 15:30", kind: fact, owner: "SEPPmail",
+          source_url: "https://www.seppmail.com/de/sicherheitsinformation-gina-vorbergehend-deaktiviert/",
+          passage: "Der Hotfix 15.1.2.2 steht seit 15:30 Uhr in der Oberfläche der Appliance bereit." }
+      - { text: "appliance upgrade path by version", kind: fact, owner: "SEPPmail",
+          source_url: "https://www.seppmail.com/de/sicherheitsinformation-gina-vorbergehend-deaktiviert/",
+          passage: "Bei Versionen 14.x bis 15.0.7 erfolgt das Update möglicherweise in zwei Schritten, bei höheren Versionen direkt. Bei Versionen vor 14.x bitte den Support kontaktieren." }
+      - { text: "scan result and support ticket", kind: post-compromise-check, owner: "SEPPmail",
+          source_url: "https://www.seppmail.com/de/sicherheitsinformation-gina-vorbergehend-deaktiviert/",
+          passage: "Der Hotfix enthält einen automatisierten Scan, welcher sicher Auskunft darüber erteilen kann, dass Sie nicht betroffen waren. In anderen Fällen informiert der Scan ebenfalls" }
+      - { text: "cloud systems being brought back, GINA available shortly", kind: fact, owner: "SEPPmail",
+          source_url: "https://seppmail.statuspal.eu/incidents/260837",
+          passage: "The hotfix is being applied and systems are gradually being brought back up. GINA will be available again shortly." }
+      - { text: "one-time scan for self-registered GINA accounts shown on the admin home page", kind: post-compromise-check, owner: "SEPPmail",
+          source_url: "https://downloads.seppmail.com/extrelnotes/151/ERN15.1.html",
+          passage: "Following the update, the appliance performs a one-time scan for self-registered GINA accounts in managed domains. The results are shown on the Admin GUI home page." }
+      - { text: "self-registration enabled by default for new GINA domains", kind: exposure, owner: "SEPPmail",
+          source_url: "https://downloads.seppmail.com/extrelnotes/151/ERN15.1.html",
+          passage: "Self-registration is enabled by default for new GINA domains." }
+      - { text: "second issue: uploaded S/MIME certificates of GINA users not fully checked", kind: fact, owner: "SEPPmail",
+          source_url: "https://downloads.seppmail.com/extrelnotes/151/ERN15.1.html",
+          passage: "S/MIME certificates uploaded by GINA users were not fully checked." }
+      - { text: "CVE pending, CVSS 8.6 for the self-registration issue", kind: fact, owner: "SEPPmail",
+          source_url: "https://downloads.seppmail.com/extrelnotes/151/ERN15.1.html",
+          passage: "CVSS Score: 8.6" }
+    evidence:
+      - { quote: "Erst mit dem Hotfix 15.1.2.2 ist die Sicherheitslücke in GINA geschlossen.", attribution: "SEPPmail AG", source_url: "https://www.seppmail.com/de/sicherheitsinformation-gina-vorbergehend-deaktiviert/" }
+    region_nexus: "Swiss mail-gateway vendor (GINA secure mail used by Swiss public bodies per the covering entry)"
+    primary_sector_nexus: "direct"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1190]
+    affected_products: ["SEPPmail Secure E-Mail Gateway"]
+    entity_keys: ["product:seppmail-secure-e-mail-gateway", "incident:seppmail-gina-targeted-attacks-2026-12"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-12-25/seppmail-gina-self-registration-flaw-exploited-disable-gina"
+    extended_notes: |
+      The entry still says 12:00 CET and, in actions, "once released" and "the GINA hotfix still to come". Revised entry action: install 15.1.2.2, read the scan, review listed accounts, disable self-registration if not needed, then re-enable GINA. The release notes are dated December 25th, 2026. Attribution to single-vendor first-party sources.
+
+  - title: "anacron backdoor (CVE-2026-159651): fixes now in Debian testing, Ubuntu 26.10 and Kali; the Ubuntu fixed build sits inside the affected version range"
+    sources:
+      - { url: "https://ubuntu.com/security/notices/USN-9926-1", publisher: "Ubuntu (USN-9926-1)", date: "2026-12-25", role: "primary" }
+      - { url: "https://tracker.debian.org/news/1842923/anacron-23-531-migrated-to-testing/", publisher: "Debian package tracker", date: "2026-12-25", role: "corroborating" }
+      - { url: "https://pkg.kali.org/news/733449/anacron-23-531-imported-into-kali-rolling/", publisher: "Kali package tracker", date: "2026-12-25", role: "corroborating" }
+      - { url: "https://www.tenable.com/blog/cve-2026-159651-frequently-asked-questions-about-the-anacron-supply-chain-backdoor", publisher: "Tenable Research", date: "2026-12-25", role: "corroborating" }
+    discovery_trace: "first seen at: ubuntu-usn feed (USN-9926-1) and tenable-research probe -> primary: Ubuntu notice; Debian and Kali tracker news for the migrated builds"
+    summary: |
+      Since the entry: Ubuntu published USN-9926-1 on 2026-12-25 with anacron 2.3-50ubuntu1.1 for 26.10 (the entry says a backport is in preparation), Debian's 2.3-53.1 migrated to testing on 2026-12-25 (the entry says testing still held 2.3-53), and Kali rolling imported 2.3-53.1. Tenable notes that Ubuntu's fixed 2.3-50ubuntu1.1 falls inside the upstream affected version range 2.3-46 to 2.3-53, so a version-range check flags a patched 26.10 host; it lists 2.3-53.1ubuntu1 for Ubuntu 27.04 and says Raspbian testing still lists an affected version. Tenable also says Google's disclosure reports no exploitation. The oss-security follow-ups of 2026-12-25 are maintainer-trust discussion with no operational change.
+    claims:
+      - { text: "a host is backdoored with anacron 2.3-46 through 2.3-53 unless its distribution released a fix under its own version number; read the installed version with apt-cache policy anacron (Ubuntu 26.10: 2.3-50ubuntu1 bad, 2.3-50ubuntu1.1 fixed)", kind: exposure, owner: "Tenable",
+          source_url: "https://www.tenable.com/blog/cve-2026-159651-frequently-asked-questions-about-the-anacron-supply-chain-backdoor",
+          passage: "On other distributions, a version from 2.3-46 through 2.3-53 contains the backdoor, unless your distribution says it has released a fix under its own version number." }
+      - { text: "Ubuntu 26.10: 2.3-50ubuntu1 contains the backdoor, 2.3-50ubuntu1.1 is fixed", kind: exposure, owner: "Tenable",
+          source_url: "https://www.tenable.com/blog/cve-2026-159651-frequently-asked-questions-about-the-anacron-supply-chain-backdoor",
+          passage: "On Ubuntu 26.10, 2.3-50ubuntu1 contains the backdoor and 2.3-50ubuntu1.1 is the fixed version." }
+      - { text: "Ubuntu fixed 26.10 with USN-9926-1", kind: fact, owner: "Ubuntu",
+          source_url: "https://ubuntu.com/security/notices/USN-9926-1",
+          passage: "Charlie Schaezlein discovered that Anacron contained a hidden backdoor" }
+      - { text: "Ubuntu fixed build 2.3-50ubuntu1.1 lies within the affected range", kind: fact, owner: "Tenable",
+          source_url: "https://www.tenable.com/blog/cve-2026-159651-frequently-asked-questions-about-the-anacron-supply-chain-backdoor",
+          passage: "The fixed version for Ubuntu 26.10, 2.3-50ubuntu1.1, falls within the affected version range, so we have also updated the steps for checking your version." }
+      - { text: "Debian testing has a fixed package, Ubuntu 26.10 and Kali too", kind: fact, owner: "Tenable",
+          source_url: "https://www.tenable.com/blog/cve-2026-159651-frequently-asked-questions-about-the-anacron-supply-chain-backdoor",
+          passage: "Debian testing has a fixed package, and Ubuntu 26.10 and Kali Linux now do too." }
+      - { text: "2.3-53.1 migrated to testing", kind: fact, owner: "Debian",
+          source_url: "https://tracker.debian.org/news/1842923/anacron-23-531-migrated-to-testing/",
+          passage: "anacron 2.3-53.1 MIGRATED to testing" }
+      - { text: "Kali rolling has 2.3-53.1", kind: fact, owner: "Kali",
+          source_url: "https://pkg.kali.org/news/733449/anacron-23-531-imported-into-kali-rolling/",
+          passage: "The package anacron 2.3-53.1 has been added to kali-rolling." }
+      - { text: "no exploitation reported", kind: claim, owner: "Tenable",
+          source_url: "https://www.tenable.com/blog/cve-2026-159651-frequently-asked-questions-about-the-anacron-supply-chain-backdoor",
+          passage: "post does not report any exploitation." }
+      - { text: "Raspbian testing still lists an affected version", kind: claim, owner: "Tenable",
+          source_url: "https://www.tenable.com/blog/cve-2026-159651-frequently-asked-questions-about-the-anacron-supply-chain-backdoor",
+          passage: "Raspbian testing still lists an affected version." }
+    region_nexus: "global"
+    primary_sector_nexus: "Linux fleets"
+    sector: "public-sector"
+    cves: [CVE-2026-159651]
+    cve_table:
+      - { cve: CVE-2026-159651, product: "anacron (Debian, Ubuntu, Kali)", cvss: "7.0", epss: null, kev: false, exploited: "none reported", affected: "2.3-46 through 2.3-53, incl. Ubuntu 2.3-50ubuntu1", fixed: "2.3-53.1 (Debian unstable and testing, Kali rolling); 2.3-50ubuntu1.1 (Ubuntu 26.10); 2.3-53.1ubuntu1 (Ubuntu 27.04, per Tenable)", type: lpe, vector: local, auth: post-auth, source: "https://ubuntu.com/security/notices/USN-9926-1" }
+    techniques: [T1195.002, T1554]
+    affected_products: ["Debian GNU/Linux", "Ubuntu", "Kali Linux"]
+    entity_keys: ["product:debian-gnu-linux", "product:ubuntu"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-12-25/cve-2026-159651-backdoor-in-debian-anacron-since-december"
+    extended_notes: |
+      depthfirst (https://depthfirst.com/post/anacron-backdoor-debian-ubuntu, 2026-12-25, not cited here) tabulates the same fixed versions and the development timeline.
+
+  - title: "Java4Shell: Ubuntu 18.04 and 20.04 OpenJDK fixes need Ubuntu Pro (ESM Apps)"
+    sources:
+      - { url: "https://ubuntu.com/security/CVE-2026-114938", publisher: "Ubuntu security", date: "2026-11-18", role: "primary" }
+    discovery_trace: "first seen at: coverage backlog row (revision watch, queued 2026-12-25) -> primary: Ubuntu CVE page, URL https://ubuntu.com/security/CVE-2026-114938 (re-read 2026-12-26)"
+    summary: |
+      Ubuntu's CVE page lists openjdk-17 on 18.04 and 20.04, and openjdk-21 on 20.04, as "Fixed" only with the note "Fix available with Ubuntu Pro via ESM Apps. A community fix might become publicly available in the future". The entry lists openjdk-17 on 18.04 to 26.10 and openjdk-21 on 20.04 to 26.10 as fixed with no condition, so a 18.04 or 20.04 host without Ubuntu Pro may be wrongly counted as patched. All releases from 22.04 on have unconditional fixed packages (17.0.21.1, 21.0.13.1, 25.0.5.1, and 27.0.1.1 on 26.10). The page states no revision date for this change.
+    claims:
+      - { text: "openjdk-17 20.04 fix needs Ubuntu Pro", kind: exposure, owner: "Ubuntu",
+          source_url: "https://ubuntu.com/security/CVE-2026-114938",
+          passage: "20.04 LTS focal | Fixed in 17.0.21.1+2-1\\~20.04.1 (Fix available with Ubuntu Pro via ESM Apps. A community fix might become publicly available in the future)" }
+      - { text: "openjdk-17 18.04 fix needs Ubuntu Pro", kind: exposure, owner: "Ubuntu",
+          source_url: "https://ubuntu.com/security/CVE-2026-114938",
+          passage: "18.04 LTS bionic | Fixed in 17.0.21.1+2-1\\~18.04.1 (Fix available with Ubuntu Pro via ESM Apps. A community fix might become publicly available in the future)" }
+      - { text: "openjdk-21 20.04 fix needs Ubuntu Pro", kind: exposure, owner: "Ubuntu",
+          source_url: "https://ubuntu.com/security/CVE-2026-114938",
+          passage: "20.04 LTS focal | Fixed in 21.0.13.1+2-1\\~20.04.1 (Fix available with Ubuntu Pro via ESM Apps. A community fix might become publicly available in the future)" }
+    region_nexus: "global"
+    primary_sector_nexus: "Linux fleets running Java services"
+    sector: "public-sector"
+    cves: [CVE-2026-114938]
+    cve_table:
+      - { cve: CVE-2026-114938, product: "OpenJDK on Ubuntu", cvss: null, epss: null, kev: false, exploited: "see entry", affected: "openjdk-17 and openjdk-21 packages on 18.04 and 20.04", fixed: "Ubuntu 17.0.21.1+2-1~18.04.1 / ~20.04.1 and 21.0.13.1+2-1~20.04.1 (Ubuntu Pro ESM Apps only)", type: memory-corruption, vector: zero-click, auth: pre-auth, source: "https://ubuntu.com/security/CVE-2026-114938" }
+    techniques: [T1190]
+    affected_products: ["OpenJDK", "Ubuntu"]
+    entity_keys: ["product:openjdk"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: "update-of:2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce"
+    extended_notes: |
+      Single source by nature: the vendor's own package status page.
+
+  - title: "NFS2ROOT: Red Hat lists kpatch live patches for RHEL 8, 10 and several extended-support streams"
+    sources:
+      - { url: "https://access.redhat.com/errata/RHSA-2026:115026", publisher: "Red Hat (RHSA-2026:115026)", date: "2026-12-15", role: "primary" }
+      - { url: "https://access.redhat.com/errata/RHSA-2026:115172", publisher: "Red Hat (RHSA-2026:115172)", date: "2026-12-15", role: "primary" }
+      - { url: "https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-99362.json", publisher: "Red Hat Security Data API", date: "2026-12-15", role: "corroborating" }
+    discovery_trace: "first seen at: revision watch (Red Hat CVE JSON, +166 lines since 2026-12-25T0355Z) -> primary: Red Hat errata RHSA-2026:115026 and 115172"
+    summary: |
+      Red Hat's CVE record for CVE-2026-99362 now carries kpatch-patch entries beyond the RHEL 9 live patch the entry names: RHEL 8 (RHSA-2026:115026, for kernels 4.18.0-553.85.1, 109.1, 125.1, 158.1 and 189.1), RHEL 10 (RHSA-2026:115172, for 6.12.0-264.20.1), 10.2 EUS (RHSA-2026:115082), 8.8 SAP (RHSA-2026:114424) and 9.2, 9.4, 9.6, 9.8 extended-support streams (RHSA-2026:115062, 112665, 112666, 112667), all dated 2026-12-15. A live patch applies only to the listed running kernel builds, so a host on another build still needs the fixed kernel and a reboot.
+    claims:
+      - { text: "RHEL 8 kpatch advisory fixes CVE-2026-99362", kind: fact, owner: "Red Hat",
+          source_url: "https://access.redhat.com/errata/RHSA-2026:115026",
+          passage: "Out-of-bounds write in nfsd via crafted SEQUENCE compound requests (CVE-2026-99362)" }
+      - { text: "RHEL 8 live patch targets listed kernel builds", kind: fact, owner: "Red Hat",
+          source_url: "https://access.redhat.com/errata/RHSA-2026:115026",
+          passage: "An update for kpatch-patch-4\\_18\\_0-553\\_109\\_1, kpatch-patch-4\\_18\\_0-553\\_125\\_1, kpatch-patch-4\\_18\\_0-553\\_158\\_1, kpatch-patch-4\\_18\\_0-553\\_189\\_1, and kpatch-patch-4\\_18\\_0-553\\_85\\_1 is now available for Red Hat Enterprise Linux 8." }
+      - { text: "RHEL 10 live patch targets kernel 6.12.0-264.20.1", kind: fact, owner: "Red Hat",
+          source_url: "https://access.redhat.com/errata/RHSA-2026:115172",
+          passage: "This patch module is targeted for kernel-6.12.0-264.20.1.el10\\_3." }
+      - { text: "10.2 EUS kpatch RHSA-2026:115082", kind: fact, owner: "Red Hat",
+          source_url: "https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-99362.json",
+          passage: "\"product_name\" : \"Red Hat Enterprise Linux 10.2 Extended Update Support\", \"release_date\" : \"2026-12-15T00:00:00Z\", \"advisory\" : \"RHSA-2026:115082\"" }
+    region_nexus: "global"
+    primary_sector_nexus: "Linux NFS servers"
+    sector: "public-sector"
+    cves: [CVE-2026-99362]
+    cve_table:
+      - { cve: CVE-2026-99362, product: "Red Hat Enterprise Linux kernel (nfsd)", cvss: "9.8", epss: null, kev: false, exploited: "no (per entry)", affected: "see entry", fixed: "adds live patches RHSA-2026:115026 (RHEL 8), 115172 (RHEL 10), 115082 (10.2 EUS), 114424 (8.8 SAP), 115062/112665/112666/112667 (9.2/9.4/9.6/9.8)", type: memory-corruption, vector: zero-click, auth: pre-auth, source: "https://access.redhat.com/errata/RHSA-2026:115026" }
+    techniques: [T1190]
+    affected_products: ["Red Hat Enterprise Linux", "Linux kernel"]
+    entity_keys: ["product:red-hat-enterprise-linux", "product:linux-kernel", "trend:nfs2root-linux-nfsd-cve-2026-99362"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-overflow-root"
+    borderline: true
+    borderline_reason: "Adds a reboot-free remediation path only (kpatch), no change in exploitation or severity; the errata are 11 days old and newly listed in the CVE JSON. Drop if the entry should not track live patches."
+    extended_notes: |
+      The watchtowr FAQ and opensec changes on the same CVE add nothing the entry lacks.
+
+  - title: "IBM Verify Identity Access: NCSC-NL rates its flaws likelihood high and impact high and expects exploitation attempts; IBM still reports none"
+    sources:
+      - { url: "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0597", publisher: "NCSC-NL", date: "2026-12-24", role: "corroborating" }
+      - { url: "https://www.ibm.com/support/pages/node/7301977", publisher: "IBM", date: "2026-12-21", role: "primary" }
+      - { url: "https://www.ibm.com/support/pages/node/7301976", publisher: "IBM", date: "2026-12-21", role: "primary" }
+    discovery_trace: "first seen at: coverage backlog row (recall check, 2026-12-25) -> NCSC-NL advisory, URL https://advisories.ncsc.nl/advisory?id=NCSC-2026-0597 -> primary: both IBM bulletins (re-read 2026-12-26)"
+    summary: |
+      NCSC-NL published NCSC-2026-0597 on 2026-12-24 (likelihood high, impact high) for the 27 vulnerabilities of IBM's second bulletin (node 7301977): five score 9.0 or higher and can be exploited remotely without authentication or user interaction, and NCSC-NL considers it likely that attackers will attempt to exploit the authentication-related ones (CVE-2026-17205, CVE-2026-16820, CVE-2026-19495, CVE-2026-16995) given the product's central role in authentication. It does not list the first bulletin's command-execution flaw CVE-2026-125351. Both IBM bulletins still show only their 2026-12-21 initial publication, list no workaround and state no exploitation; none of the CVEs checked is in KEV. Preconditions as published: CVE-2026-125351 and CVE-2026-17205 carry PR:N/AC:L with no configuration stated; CVE-2026-13261 applies "in certain configurations" that IBM does not specify; CVE-2026-16995 has high attack complexity. Fixes unchanged: 10.0.9.5 and 11.0.4, with separate container updates.
+    claims:
+      - { text: "five of 27 CVEs score 9.0+", kind: fact, owner: "NCSC-NL",
+          source_url: "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0597",
+          passage: "Van de 27 kwetsbaarheden hebben er vijf een CVSS-score van 9.0 of hoger." }
+      - { text: "critical ones remote, unauthenticated, no interaction", kind: fact, owner: "NCSC-NL",
+          source_url: "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0597",
+          passage: "De vijf kritieke kwetsbaarheden kunnen op afstand zonder authenticatie en zonder gebruikersinteractie worden misbruikt." }
+      - { text: "NCSC-NL expects exploitation attempts", kind: assessment, owner: "NCSC-NL",
+          source_url: "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0597",
+          passage: "acht het NCSC het aannemelijk dat kwaadwillenden pogingen tot misbruik zullen ondernemen." }
+      - { text: "IBM reports no exploitation", kind: fact, owner: "NCSC-NL",
+          source_url: "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0597",
+          passage: "IBM maakt in het beveiligingsadvies geen melding van waargenomen misbruik of pogingen daartoe." }
+      - { text: "no workaround listed", kind: interim-mitigation, owner: "IBM",
+          source_url: "https://www.ibm.com/support/pages/node/7301977",
+          passage: "Workarounds and Mitigations None" }
+      - { text: "bulletin 7301976 still initial publication only", kind: fact, owner: "IBM",
+          source_url: "https://www.ibm.com/support/pages/node/7301976",
+          passage: "21 Dec 2026: Initial Publication" }
+    region_nexus: "global; access-management appliance"
+    primary_sector_nexus: "identity infrastructure"
+    sector: "public-sector"
+    cves: [CVE-2026-125351, CVE-2026-17205, CVE-2026-16820, CVE-2026-19495, CVE-2026-13261, CVE-2026-16995]
+    cve_table:
+      - { cve: CVE-2026-125351, product: "IBM Verify Identity Access / Security Verify Access", cvss: "9.8", epss: null, kev: false, exploited: "none stated", affected: "see entry", fixed: "10.0.9.5; 11.0.4", type: rce, vector: zero-click, auth: pre-auth, source: "https://www.ibm.com/support/pages/node/7301976" }
+    techniques: [T1190]
+    affected_products: ["IBM Verify Identity Access", "IBM Security Verify Access"]
+    entity_keys: ["product:ibm-verify-identity-access"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-12-24/cve-2026-125351-ibm-verify-identity-access-unauthenticated"
+    extended_notes: |
+      Priority question from the backlog row: no new technical fact, one new authority assessment (NCSC-NL H/H, 2026-12-24) that the entry does not cite. NCSC-NL's scope excludes the headline CVE-2026-125351. Whether that moves notable to high is the composer's call.
+
+  - title: "Oracle December 2026 CSPU: add the CVE-2026-127506 (Oracle Text, CVSS 9.9, needs Create Session) row to the covered entry"
+    sources:
+      - { url: "https://www.oracle.com/security-alerts/cspudec2026.html", publisher: "Oracle", date: "2026-12-15", role: "primary" }
+      - { url: "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0570", publisher: "NCSC-NL", date: "2026-12-16", role: "corroborating" }
+    discovery_trace: "first seen at: coverage backlog row (recall check, 2026-12-25) -> primary: Oracle CSPU December 2026, URL https://www.oracle.com/security-alerts/cspudec2026.html ; NCSC-NL, URL https://advisories.ncsc.nl/advisory?id=NCSC-2026-0570"
+    summary: |
+      CVE-2026-127506 is in the Oracle Text component of Oracle Database Server: CVSS 3.1 9.9 (network, low complexity, low privileges, changed scope, high confidentiality, integrity and availability), reachable over Oracle Net by a user holding Create Session, not remotely exploitable without authentication. Affected: 19.3-19.33, 21.3-21.24 and 23.4.0-23.26.4; fixed by the December 2026 Critical Security Patch Update (Rev 1, 2026-12-15). The NCSC-NL advisory says a public proof of concept exists for CVE-2026-127507 (XML Database, the entry's lead CVE) and names none for CVE-2026-127506; it is not in KEV.
+    claims:
+      - { text: "CVE-2026-127506 risk matrix row", kind: fact, owner: "Oracle",
+          source_url: "https://www.oracle.com/security-alerts/cspudec2026.html",
+          passage: "CVE-2026-127506 | Oracle Text | Create Session | Oracle Net | No | 9.9 | Network | Low | Low | None | Changed | High | High | High | 19.3-19.33, 21.3-21.24, 23.4.0-23.26.4" }
+      - { text: "low-privileged attacker can take over the database via Oracle Net", kind: fact, owner: "NCSC-NL",
+          source_url: "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0570",
+          passage: "Een kwaadwillende met beperkte gebruikersrechten kan de kwetsbaarheid op afstand via Oracle Net misbruiken om Oracle Database Server over te nemen." }
+    region_nexus: "global"
+    primary_sector_nexus: "Oracle Database is widely used in public administration"
+    sector: "public-sector"
+    cves: [CVE-2026-127506]
+    cve_table:
+      - { cve: CVE-2026-127506, product: "Oracle Database Server (Oracle Text)", cvss: "9.9", epss: null, kev: false, exploited: "no; no public PoC named", affected: "19.3-19.33, 21.3-21.24, 23.4.0-23.26.4", fixed: "December 2026 Critical Security Patch Update", type: rce, vector: zero-click, auth: post-auth, source: "https://www.oracle.com/security-alerts/cspudec2026.html" }
+    techniques: [T1068]
+    affected_products: ["Oracle Database Server"]
+    entity_keys: ["product:oracle-database-server"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves"
+    extended_notes: |
+      Improvement record only (a cves[] row), no changed fact for a defender. type "rce" follows the entry convention of takeover; Oracle prints no vulnerability type.
+
+  - title: "Docusnap Server: unauthenticated command execution over the HTTPS API, public proof of concept (CVE-2026-108172)"
+    sources:
+      - { url: "https://www.redteam-pentesting.de/advisories/rt-sa-2026-002", publisher: "RedTeam Pentesting", date: "2026-12-08", role: "primary" }
+      - { url: "https://www.docusnap.com/de/on-premises/docs/release-notes/2026-10-27/", publisher: "Docusnap (vendor release notes)", date: "2026-10-27", role: "corroborating" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167270", publisher: "ENISA EUVD", date: "2026-12-25", role: "corroborating" }
+    discovery_trace: "first seen at: enisa-euvd (window rows, EUVD-2026-167270) -> CVE record lookup -> primary: RedTeam Pentesting advisory rt-sa-2026-002 -> vendor release notes of 2026-10-27"
+    summary: |
+      RedTeam Pentesting reports that Docusnap Server (German IT inventory and documentation product) deserialises JSON snapshots from discovery clients with an insecure type-handling setting and derives the discovery-client passwords with a static salt, so anyone with network access to the server's HTTPS API (port 9001, the discovery snapshot upload endpoint) can send a malicious snapshot and run arbitrary system commands without credentials. The advisory of 2026-12-08 includes a proof of concept. Fixed versions disagree: RedTeam gives 14.0.2895.26300 and 15.0.517.26300, while the vendor's release notes (2026-10-27) and the CVE record give 15.0.528.26302 for Docusnap 15 (all 15 builds before it, including SP1, affected); 14.x is fixed in 14.0.2895.26300 per RedTeam and the CVE record. Workaround: firewall port 9001 to authorised users and servers. The CNA's vector (9.6, PR:L) disagrees with the "unauthenticated" text. No exploitation reported; not in KEV. Telemetry: connections to port 9001 from hosts that are not discovery clients, and command interpreters spawned by the Docusnap server process (assessment).
+    claims:
+      - { text: "unauthenticated command execution through HTTPS API", kind: fact, owner: "RedTeam Pentesting",
+          source_url: "https://www.redteam-pentesting.de/advisories/rt-sa-2026-002",
+          passage: "unauthenticated attackers with network access to the Docusnap HTTPS API can send malicious snapshots to run arbitrary system commands." }
+      - { text: "affected and RedTeam fixed versions", kind: fact, owner: "RedTeam Pentesting",
+          source_url: "https://www.redteam-pentesting.de/advisories/rt-sa-2026-002",
+          passage: "Update to Docusnap 14.0.2895.26300 or 15.0.517.26300." }
+      - { text: "firewall port 9001", kind: interim-mitigation, owner: "RedTeam Pentesting",
+          source_url: "https://www.redteam-pentesting.de/advisories/rt-sa-2026-002",
+          passage: "Restrict access to port 9001 via the firewall, permitting only authorized users and servers." }
+      - { text: "advisory released 2026-12-08", kind: fact, owner: "RedTeam Pentesting",
+          source_url: "https://www.redteam-pentesting.de/advisories/rt-sa-2026-002",
+          passage: "2026-12-08 Advisory released" }
+      - { text: "vendor: all Docusnap 15 before 15.0.528.26302 affected", kind: fact, owner: "Docusnap",
+          source_url: "https://www.docusnap.com/de/on-premises/docs/release-notes/2026-10-27/",
+          passage: "Betroffen sind alle Versionen von Docusnap 15 vor 15.0.528.26302, einschließlich SP1." }
+      - { text: "CNA vector PR:L, 9.6", kind: fact, owner: "CNA via ENISA EUVD",
+          source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167270",
+          passage: "CVSS 3.1 base score 9.6, vector CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:N." }
+    evidence:
+      - { quote: "unauthenticated attackers with network access to the Docusnap HTTPS API can send malicious snapshots to run arbitrary system commands.", attribution: "RedTeam Pentesting", source_url: "https://www.redteam-pentesting.de/advisories/rt-sa-2026-002" }
+    region_nexus: "German vendor serving the DACH market; no Swiss usage evidenced by any source read"
+    primary_sector_nexus: "IT inventory/documentation server holds infrastructure data"
+    sector: "public-sector"
+    cves: [CVE-2026-108172]
+    cve_table:
+      - { cve: CVE-2026-108172, product: "Docusnap Server", cvss: "9.6", epss: "0.0", kev: false, exploited: "none reported", affected: "15.x before 15.0.528.26302 (vendor) / 15.0.517.26300 (RedTeam); 14.x before 14.0.2895.26300", fixed: "15.0.528.26302 (vendor, CVE record); 14.0.2895.26300", type: deserialization, vector: zero-click, auth: pre-auth, source: "https://www.redteam-pentesting.de/advisories/rt-sa-2026-002" }
+    techniques: [T1190, T1059]
+    affected_products: ["Docusnap"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:docusnap", type: product, name: "Docusnap", aliases: ["Docusnap Server"],
+          summary: "German IT inventory and documentation software; CVE-2026-108172 allows unauthenticated command execution through its server HTTPS API (RedTeam Pentesting, 2026-12-08)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    late: true
+
+  - title: "imperia CMS before 11.8.0: unauthenticated template injection to command execution, public one-request proof of concept (CVE-2026-110355)"
+    sources:
+      - { url: "https://www.rcesecurity.com/advisories/cve-2026-110355/", publisher: "RCE Security", date: "2026-10-20", role: "primary" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167275", publisher: "ENISA EUVD", date: "2026-12-25", role: "corroborating" }
+    discovery_trace: "first seen at: enisa-euvd (window rows, EUVD-2026-167275) -> CVE record lookup -> primary: RCE Security advisory"
+    summary: |
+      RCE Security reports that in imperia CMS 11.7.2 and earlier the unauthenticated cgi-bin/site_active.pl endpoint passes the request's TEMPLATE parameter into the CMS's view-template processing, allowing server-side template injection that can trigger the PHPExec converter and run commands when a PHP binary is available. The advisory (published 2026-10-20) prints a proof of concept that is a single GET request. Fixed in 11.8.0 (vendor told the researcher on 2026-08-31). CNA score 9.2 (CVSS 4.0); the discoverer scores it 10.0. No exploitation reported, not in KEV. The CVE id record appeared on 2026-12-25. Detection: web access logs for requests to the site_active.pl endpoint carrying a TEMPLATE parameter, and command interpreters spawned by the web server (assessment).
+    claims:
+      - { text: "unauthenticated endpoint passes parameters into template processing", kind: fact, owner: "RCE Security",
+          source_url: "https://www.rcesecurity.com/advisories/cve-2026-110355/",
+          passage: "The unauthenticated `cgi-bin/site_active.pl` endpoint passes request parameters directly into `Imperia::SiteActive->process`" }
+      - { text: "leads to command execution when PHP binary is available", kind: exposure, owner: "RCE Security",
+          source_url: "https://www.rcesecurity.com/advisories/cve-2026-110355/",
+          passage: "This allows unauthenticated server-side template injection and can trigger the `PHPExec` converter for command execution when a PHP binary is available." }
+      - { text: "fixed in 11.8.0", kind: fact, owner: "RCE Security",
+          source_url: "https://www.rcesecurity.com/advisories/cve-2026-110355/",
+          passage: "Update to version 11.8.0" }
+      - { text: "published 2026-10-20", kind: fact, owner: "RCE Security",
+          source_url: "https://www.rcesecurity.com/advisories/cve-2026-110355/",
+          passage: "**Date published**: 2026-10-20" }
+      - { text: "CNA CVSS 4.0 9.2", kind: fact, owner: "CNA via ENISA EUVD",
+          source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167275",
+          passage: "CVSS 4.0 base score 9.2" }
+    evidence:
+      - { quote: "This allows unauthenticated server-side template injection and can trigger the `PHPExec` converter for command execution when a PHP binary is available.", attribution: "RCE Security", source_url: "https://www.rcesecurity.com/advisories/cve-2026-110355/" }
+    region_nexus: "German CMS; no Swiss public body found running it (one WebSearch)"
+    primary_sector_nexus: "public-sector web content management (DACH), unconfirmed for Switzerland"
+    sector: "public-sector"
+    cves: [CVE-2026-110355]
+    cve_table:
+      - { cve: CVE-2026-110355, product: "pirobase imperia CMS", cvss: "9.2", epss: "0.0", kev: false, exploited: "none reported; public PoC", affected: "11.7.2 and earlier", fixed: "11.8.0", type: rce, vector: zero-click, auth: pre-auth, source: "https://www.rcesecurity.com/advisories/cve-2026-110355/" }
+    techniques: [T1190]
+    affected_products: ["imperia CMS"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:imperia-cms", type: product, name: "imperia CMS", aliases: ["pirobase imperia CMS"],
+          summary: "Enterprise web content management system from pirobase imperia; CVE-2026-110355 gives unauthenticated template injection to command execution (RCE Security, 2026-10-20)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    late: true
+    borderline: true
+    borderline_reason: "Single-request unauthenticated RCE with public PoC, but the fix and disclosure are two to four months old, exploitation is not reported and no Swiss use is evidenced. Reopen (or include) on exploitation or a Swiss public body running imperia."
+
+  - title: "authentik: anonymous access behind nginx forward-auth and account impersonation through federated JWTs (CVE-2026-160086, CVE-2026-160087)"
+    sources:
+      - { url: "https://github.com/goauthentik/authentik/security/advisories/GHSA-55mc-jpww-xm3p", publisher: "authentik (project advisory)", date: "2026-11-25", role: "primary" }
+      - { url: "https://github.com/goauthentik/authentik/security/advisories/GHSA-6v2c-352p-ghmw", publisher: "authentik (project advisory)", date: "2026-11-25", role: "primary" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167330", publisher: "ENISA EUVD", date: "2026-12-26", role: "corroborating" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167329", publisher: "ENISA EUVD", date: "2026-12-26", role: "corroborating" }
+    discovery_trace: "first seen at: enisa-euvd (window rows, EUVD-2026-167330/167329) -> CVE records (VulnCheck) -> primary: the two authentik GitHub security advisories"
+    summary: |
+      Two flaws in the authentik identity provider got CVE ids on 2026-12-26; the project published its fixes on 2026-11-25. CVE-2026-160086 (9.3): in nginx forward-auth mode the proxy outpost exempts its own internal paths from authentication, and because nginx and the outpost resolve request paths differently, a crafted path under /outpost.goauthentik.io with encoded traversal is served as a protected resource, giving anonymous read and modify access; only the nginx forward-auth integration is affected and there is no workaround short of not using it. CVE-2026-160087 (9.4): where an OAuth2 provider accepts JWTs from federated OIDC sources, users are matched by username alone, so whoever can get such a source to issue a chosen username can act as any existing user, which also turns that account into a service account. Affected: below 2026.5.9, and 2026.8.0 to below 2026.8.7. No exploitation reported; not in KEV.
+    claims:
+      - { text: "forward-auth bypass mechanism", kind: fact, owner: "authentik",
+          source_url: "https://github.com/goauthentik/authentik/security/advisories/GHSA-55mc-jpww-xm3p",
+          passage: "In nginx forward-auth mode, the outpost exempts its own internal endpoints from authentication." }
+      - { text: "only nginx forward-auth affected, anonymous read and modify", kind: exposure, owner: "authentik",
+          source_url: "https://github.com/goauthentik/authentik/security/advisories/GHSA-55mc-jpww-xm3p",
+          passage: "Only the nginx forward-auth integration is affected." }
+      - { text: "fixed in 2026.5.9 and 2026.8.7", kind: fact, owner: "authentik",
+          source_url: "https://github.com/goauthentik/authentik/security/advisories/GHSA-55mc-jpww-xm3p",
+          passage: "authentik 2026.5.9 and 2026.8.7 fix this issue." }
+      - { text: "no workaround, do not use nginx forward-auth until upgraded", kind: interim-mitigation, owner: "authentik",
+          source_url: "https://github.com/goauthentik/authentik/security/advisories/GHSA-55mc-jpww-xm3p",
+          passage: "None. We recommend not using the nginx forward-auth integration until upgrading." }
+      - { text: "federated-JWT precondition", kind: exposure, owner: "authentik",
+          source_url: "https://github.com/goauthentik/authentik/security/advisories/GHSA-6v2c-352p-ghmw",
+          passage: "Only deployments where an OAuth2 provider accepts JWTs from federated OIDC sources are affected." }
+      - { text: "CVE-2026-160086 9.3", kind: fact, owner: "VulnCheck via ENISA EUVD",
+          source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167330",
+          passage: "CVSS 4.0 base score 9.3" }
+      - { text: "CVE-2026-160087 9.4", kind: fact, owner: "VulnCheck via ENISA EUVD",
+          source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167329",
+          passage: "CVSS 4.0 base score 9.4" }
+    region_nexus: "global; self-hosted identity provider (no Swiss public user named)"
+    primary_sector_nexus: "identity"
+    sector: "public-sector"
+    cves: [CVE-2026-160086, CVE-2026-160087]
+    cve_table:
+      - { cve: CVE-2026-160086, product: "authentik (proxy outpost, nginx forward-auth)", cvss: "9.3", epss: "0.0", kev: false, exploited: "none reported", affected: "before 2026.5.9; 2026.8.0 to before 2026.8.7", fixed: "2026.5.9; 2026.8.7", type: auth-bypass, vector: zero-click, auth: pre-auth, source: "https://github.com/goauthentik/authentik/security/advisories/GHSA-55mc-jpww-xm3p" }
+      - { cve: CVE-2026-160087, product: "authentik (OAuth2 federated JWT)", cvss: "9.4", epss: "0.0", kev: false, exploited: "none reported", affected: "before 2026.5.9; 2026.8.0 to before 2026.8.7", fixed: "2026.5.9; 2026.8.7", type: auth-bypass, vector: zero-click, auth: pre-auth, source: "https://github.com/goauthentik/authentik/security/advisories/GHSA-6v2c-352p-ghmw" }
+    techniques: [T1190, T1078]
+    affected_products: ["authentik"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:authentik", type: product, name: "authentik", aliases: ["goauthentik"],
+          summary: "Open-source self-hosted identity provider; releases 2026.5.9 and 2026.8.7 (2026-11-25) fix two authentication bypasses given CVE ids on 2026-12-26." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    late: true
+    borderline: true
+    borderline_reason: "Authentication bypasses in an identity product, but fixes are a month old, exploitation and PoC are not reported and only the CVE ids are new. Reopen on exploitation or a public PoC."
+    extended_notes: |
+      The advisories link the fix commits and vulnerable code lines, so the technique is public. GitHub rates the forward-auth flaw Critical and the JWT flaw High.
+
+watchlist_sweep: { duty: products, products_checked: 0, suppliers_checked: 0, hits: 0, note: "product watchlist is empty: no-op" }
+candidate_sources:
+  - { id: redteam-pentesting, publisher: "RedTeam Pentesting GmbH advisories", url: "https://www.redteam-pentesting.de/advisories/", category: research, why: "primary for CVE-2026-108172 (Docusnap, German IT-management software); DACH vulnerability disclosures" }
+coverage_gaps:
+  - { source_id: mysites-guru, reason: "Adminer 6.3.4 pre-auth RCE claimed by S3; URLs S3 may lack: https://mysites.guru/blog/adminer-6-3-4-pre-auth-rce/ (read) and the Adminer GHSA it links, https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p (link seen, not fetched)" }
+  - { source_id: vendor-watch, reason: "Webmin re-check (CVE-2026-158983 / -159154): news-search returned nothing in 7 days; the CVE record still lists Webmin through 2.680 as affected with patch commits and CISA SSVC exploitation none (2026-12-24). No change." }
+  - { source_id: revision-watch, reason: "unreadable pages not re-opened: n-able release notes (3), danfoss advisories (2), drupal.org psa-2026-12-21 and sa-core-2026-020, upwind, w3.org incident page" }
+  - { source_id: bleepingcomputer-jina, reason: "jina reader pool exhausted (HTTP 402, anonymous tier 401); Salesforce community pages (community.rsa.com) read only through WebFetch, InfoScale KB not readable at all" }
+  - { source_id: threat-intel-tooling, reason: "The url read of community.rsa.com RSA-2026-21 cached a Salesforce JavaScript shell (quote-bodies/faad1ebe94048d63.html.txt) that check_run._page_text does not recognise as a shell, so findings_close reports every WebFetch-read quote from that page as not on it, and check_run will compare a published quote the same way. Fix candidate: add the Salesforce Aura shell to _JS_SHELL_RE. The RSA passages are listed in item 1 extended_notes for a hand check." }
+  - { source_id: enisa-euvd, reason: "vendor listing prints no EUVD id: url --direct 'https://euvdservices.enisa.europa.eu/api/search?text=CVE-...&size=2' returns it, then extract https://euvd.enisa.europa.eu/vulnerability/<id>" }
+fetch_failures:
+  - id: unregistered
+    url_tried: "https://supportinfoscale.cloud.com/support-home/kbsearch/article?articleNumber=1000766234&articleTitle=InfoScale_License_Management_Service_LMS_Security_Bulletin_for_CVE_2026_112890"
+    fetch_method: webfetch
+    status_code: 200
+    error_class: other
+    error_message: "client-rendered loading shell on extract and WebFetch; jina reader credit exhausted"
+    attempted_methods: [extract, webfetch, websearch]
+    mitigation_applied: "none; lead dropped"
+    covered_anyway: false
+source_ledger:
+  - { id: advisories-ncsc-nl, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet; NCSC-NL 0597 and 0570 read for backlog rows" }
+  - { id: anssi-fr, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet; CERTFR-2026-AVI-1752 read for the MongoDB item" }
+  - { id: bsi-de, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet; WID-SEC-2026-5540 (MongoDB, 2026-12-24) seen in the 720 h feed" }
+  - { id: cert-eu, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet" }
+  - { id: cisa-advisories, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet" }
+  - { id: cisa-kev, tier: essential, attempted: true, transport: "bridge:cisa-kev", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "catalogue 2026.12.23, no additions since 2026-12-25; membership checked for all candidate CVEs" }
+  - { id: enisa-euvd, tier: essential, attempted: true, transport: "planner window + extract", horizon_hours: 26, in_horizon_items: 16, returned: 4, note: "returned RSA CVE-2026-103052, authentik x2 (borderline), Docusnap, imperia (borderline); dropped: Haivision StreamHub 150061 (needs admin) and 150062 (pre-4.0.0 only); Dokploy 159640 (authenticated); InfoScale 112890 (license service, vendor bulletin unreadable, no exploitation; claim released); NEC SV9100 UC Suite 113346 (PBX add-on, patch cycle); Vestel 143802 (consumer IoT); pgx 160082 (library, patch cycle); OCO-Server 160090 (needs write rights); OpenSign 160093 (niche e-signature, no exploitation); TastyIgniter 159700 (stored XSS); teable 160088 (niche)" }
+  - { id: ncsc-ch-security-hub, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet" }
+  - { id: ncsc-uk, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet" }
+  - { id: fortinet-psirt, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet" }
+  - { id: msrc-update-guide, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet" }
+  - { id: paloalto-psirt, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet" }
+  - { id: watchtowr-intelligence, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet; NFS2ROOT FAQ revision adds nothing the entry lacks" }
+  - { id: aikido-security, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "deception-vendor roundup: marketing" }
+  - { id: depthfirst, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "anacron write-up: same facts as the covering entry plus fix versions folded into the anacron update item" }
+  - { id: mysites-guru, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 7, returned: 0, note: "Adminer 6.3.4 claimed_by: S3; JS Jobs 1.6.0 and 1.5.9, ContentBuilder NG 6.1.23, EasyDiscuss 5.0.19, TZ Portfolio+ 2.7.6, EasyCalcCheck Plus: Joomla extensions, no exploitation reported, patch cycle" }
+  - { id: pwn-ai, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "all three are old posts whose lastmod moved" }
+  - { id: tenable-research, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 1, note: "anacron FAQ cited in the anacron update; PaperCut FAQ recap, older than the entry update" }
+  - { id: ruby-lang-news, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Ruby 4.1.0 feature release, no security line" }
+  - { id: oss-security, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 9, returned: 0, note: "anacron follow-ups: discussion only; wolfSSL claimed_by: S3; figlet OOB read and VotingWorks VxSuite: out of scope" }
+  - { id: picus-security-blog, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "MCP testing, CTEM and Australia recap: marketing or recap" }
+  - { id: ubuntu-usn, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "USN-9926-1 in the anacron update" }
+  - { id: seppmail-status, tier: standard, attempted: true, transport: "extract", horizon_hours: 29, in_horizon_items: 1, returned: 1, note: "incident 260837 updated 2026-12-25 with hotfix 15.1.2.2" }
+  - { id: calif-codex, tier: standard, attempted: true, transport: "extract listing", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest post 2026-12-24 (AirDrop), covered" }
+  - { id: ccb-belgium, tier: standard, attempted: true, transport: "url (reader fallback) + extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "2026-12-24 Forgejo CVE-2026-159194 exploitation: the entry already states exploitation per the CVE record" }
+  - { id: censys-blog, tier: standard, attempted: true, transport: "probe (baseline) + extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "baseline sitemap; recent posts claimed_by: S3" }
+  - { id: ellio-threat-research, tier: standard, attempted: true, transport: "extract listing", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-10-25" }
+  - { id: hivepro-threat-advisories, tier: standard, attempted: true, transport: "extract listing", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-12-24 Trellix HX, covered" }
+  - { id: horizon3-ai, tier: standard, attempted: true, transport: "webfetch listing", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-12-21 Drupal, covered" }
+  - { id: karimi-honeypot-data, tier: standard, attempted: true, transport: "url --direct commits API", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest commit 2026-10-26" }
+  - { id: msrc-blog, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest is the IIS CVE-2026-105519 post, covered" }
+  - { id: vulncheck-advisories, tier: standard, attempted: true, transport: "url listing", horizon_hours: 26, in_horizon_items: 20, returned: 0, note: "newest rows are niche open-source projects (no exploitation, no constituency nexus)" }
+  - { id: revision-watch, tier: standard, attempted: true, transport: "cache + extract", horizon_hours: 26, in_horizon_items: 15, returned: 1, note: "access.redhat.com NFS2ROOT: returned (kpatch); support.servicenow.com: only date_modified 2026-12-22, builds table and exploitation sentence match the entry; papercut.com advance notice: unchanged since 2026-12-24 (page date is the release date); mysites.guru Regular Labs: new dropped-file name variant only, entry's guidance already covers any unrecognised PHP file; hol.org: alerts advert; previdian 145705 and 155121: telemetry counts, the Mitel attempts from 24 December already in the entry; socradar: glossary links; watchtowr: fixed versions already in entry; opensec, xerox x4, ncsc.gov.ie: removed lines only" }
+retro:
+  friction: "jina pool dead (402/401): RSA's Salesforce pages read only through WebFetch (quotes capped at 125 chars), InfoScale KB unreadable; EUVD vendor listing prints no EUVD id; a guessed CSO Online URL returned 404 (not cited); findings_close takes a Salesforce JavaScript shell cached by url for the page's text, which cost one close round and moved the RSA mitigation quotes out of claims."
+  cost: "Six backlog rows cost roughly half the calls and yielded four items that change something (RSA/Rocket/MongoDB/SEPPmail are the value); the Red Hat live-patch and Oracle row items are housekeeping."
+  suggestion: "Have plan_sweep run the EUVD search API per 9.0+ row so the slice carries EUVD ids and the advisory reference's publication date: the four old-fix CVE-record rows (RSA, Docusnap, imperia, authentik) each needed several calls to learn that their fixes predate the window."

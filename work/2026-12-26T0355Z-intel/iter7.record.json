@@ -1,0 +1,56 @@
+{
+ "n": 7,
+ "role": "post-fix",
+ "model": "Sonnet 5.6",
+ "model_id": "claude-sonnet-5-6",
+ "subagent_type": "cti-verification",
+ "shards": 2,
+ "started_at": "2026-12-26T06:05:50Z",
+ "ended_at": "2026-12-26T06:10:07Z",
+ "duration_seconds": 257,
+ "verdict": "NEEDS_FIXES",
+ "truth": 1,
+ "editorial": 1,
+ "advisory": 3,
+ "claims_in_scope": 61,
+ "claims_checked": 61,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F14",
+   "summary": "No page says this of the releases' other flaws, and the analysis itself says they fix 'several security flaws'. The same releases fix GHSA-9r9v-255q-7ffr (25 November, High), which needs none of those: 'Only users who can create or edit Kubernetes outpost integrations can exploit this. Such a user can take over the identity provider and every account it manages.' authentik's advisory list also shows 25 November cross-site scripting, SAML decompression and SMS authenticator flaws. Fix: scope the clause to the flaws described here, e.g. 'the other four described here need ...'. New wording from the last remediation.",
+   "entry": "2026-12-26/cve-2026-160086-and-cve-2026-160087-authentik-authentication",
+   "remediation_applied": "the clause now covers only the four other flaws the entry describes"
+  },
+  {
+   "code": "F8",
+   "summary": "Dropped condition. GHSA-j3px-vjgh-6p6f: 'Only proxy providers with Unauthenticated Paths or Unauthenticated URLs entries that match more than an exact path are affected', and the workaround is to 'limit Unauthenticated Paths and Unauthenticated URLs'. A provider that uses Unauthenticated URLs reads as unaffected and gets no workaround. Fix: 'Unauthenticated Paths and URLs' in actions[1] and in the analysis sentence 'Proxy providers with non-exact Unauthenticated Paths can be bypassed' (claim ac7d005519).",
+   "entry": "2026-12-26/cve-2026-160086-and-cve-2026-160087-authentik-authentication",
+   "remediation_applied": "Unauthenticated URLs added to the sentence and to actions[1]"
+  },
+  {
+   "code": "F11",
+   "summary": "This run's cut of the triage clause left a space before the full stop ('this path .'). Delete the space.",
+   "entry": "2026-08-19/cve-2026-15748-forminator-forms-unauth-file-upload-rce",
+   "remediation_applied": "stray space removed"
+  },
+  {
+   "code": "F11",
+   "summary": "The added parenthesis sits inside the xterm.js clause and splits it from its 'since' reason, so 8006 reads as the answer to the xterm.js point. StepSecurity ties 8006 to the other flaws ('CVE-2026-157866 and CVE-2026-157310 are reached through port 8006'). Fix: move it next to the 3128 clause: 'blocking port 3128 covers only SPICE (restrict port 8006 too), and the xterm.js default is no mitigation, since ...'.",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "port 8006 note moved next to the port 3128 clause"
+  },
+  {
+   "code": "F11",
+   "summary": "Under PHP-FPM these commands are children of php-fpm, not of the web server, so a parent-process rule on nginx or Apache misses them. Censys names no parent ('The Locate and Filter scripts run id; uname -a and pwd; id -u on the site. They then download the webshell with wget or curl.'), and the Adminer entry of this fire already says 'PHP or web-server process'. The first half also gives no baseline for a WordPress server's normal outbound requests. Suggested wording: '`id`, `uname`, `wget` or `curl` started by the PHP or web-server process (Locate and Filter).'",
+   "entry": "2026-12-26/one-operator-mass-exploits-wordpress-file-upload-plugins",
+   "remediation_applied": "bullet names the PHP or web-server process; the unbaselined outbound-fetch half cut"
+  }
+ ],
+ "subagent_tokens": 328526,
+ "telemetry": {
+  "webfetch_calls": 1,
+  "websearch_calls": 0,
+  "bridge_fetches": 14
+ }
+}

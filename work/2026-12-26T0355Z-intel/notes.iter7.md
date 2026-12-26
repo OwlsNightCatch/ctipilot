@@ -1,0 +1,4 @@
+- https://www.mongodb.com/docs/ops-manager/current/tutorial/upgrade-ops-manager/ is an undated living page; the entry dates it with the day it was read (2026-12-26) and its sources[] publisher says "undated".
+- verify_in_this_iteration: every sentence of the authentik entry against the five advisories; the three added ones carry no CVE id.
+- verify_in_this_iteration: the MongoDB statement that the release notes list the reset-token fix under 8.0.27 and show none for 7.0.23.
+- verify_in_this_iteration: the Proxmox port 8006 addition against StepSecurity.
