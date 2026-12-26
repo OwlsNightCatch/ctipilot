@@ -21,6 +21,8 @@ The reasoning: these organisations *are* the authoritative source for advisories
 
 **Everything else single-source** is `verification: single-source` with a `sourcing_note` naming the situation: the renderer surfaces the badge so the reader sees the reduced confidence.
 
+**Computed advisories** (an entry with a `rule_advisory` block): a rule of the organization's profile over its own products decides that the advisory is published, so nobody judges its relevance. This holds only when the ids in the block stand in this fire's `work/<run-id>/advisories.json`. An id this fire added without a row there, or without the file, is F4, and the entry is judged for relevance and priority (F7, F16) like any other. An id the entry carried before this fire needs no row. `work/<run-id>/advisories.json` is the source for the component, the installed version, the computed answer, the rule and the target update. Every other claim follows the rules above. When the vendor's page is the only source, the entry is two or three sentences with `verification: single-source`. When no page can be cited, there is no entry. A source that contradicts the computed answer is cited in the text and noted as `Advisory doubt:` in the run record, and a person settles it in the profile.
+
 **Contradictions** (`verification: contradicted`) are surfaced in the run record's verification notes AND on the entry, never silently resolved by picking a side.
 
 ---

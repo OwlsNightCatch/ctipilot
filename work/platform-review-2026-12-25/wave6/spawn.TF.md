@@ -1,0 +1,14 @@
+# Owner TF: fixes from the tools review (everything under `tools/` except the vulnerability layer)
+
+Read `work/platform-review-2026-12-25/wave6/common.md` first, then the tools review `wave6/RT.md` (4 majors, 17 minors, inventory and proofs).
+
+Your files (exclusive): everything under `tools/` except `tools/vuln*.py`, `tools/test_vuln.py`, `tools/fixtures/vuln/` (a vulnerability-layer owner starts later and takes those, plus `tools/check_run.py` and `tools/merge_state.py` after you report: finish your edits to those two and to `tools/publish_run.py` first and say so in your report). Also `.claude/hooks/*.sh` only for a finding of `wave6/RT.md` about a hook. Not `prompts/`, `.claude/agents/`, `docs/`, `site/`, `config/`, `CLAUDE.md`: where a fix needs a sentence there (a `timeout` on a prompt command, a doc line), write the exact text into your report for the owner of that file.
+
+Do, test first (a test that fails before the fix):
+1. Every major: M1 (`publish_run.py` `sync()` says "merged" when `git merge` refused to start), M2 (the second `live` call can need more than its Bash call allows), M3 (make the long calls cheaper where the code can: for example the gate running its suites one by one. The `timeout` text for the prompt goes into your report), M4 (a time limit on every `git fetch`, `ls-remote` and `push` of the publish path, with a failure the prompt's recipes already cover).
+2. Every minor that is a defect (`claim.py` dropping the URL query, and the others). For each minor you do not fix: one line why.
+3. Not used: remove `source_candidates.py` and the dead names, imports and options the review lists, after you repeat the proof for each (grep the prompts, agent definitions, docs, workflows under `.github/workflows/` (read only), tools, tests and `CLAUDE.md`). An option that a person may pass by hand and that a doc names stays. List every removal.
+4. The ATT&CK pin (v20.1, upstream v20.2): in a scratch copy of the dataset only, check what `python3 tools/attack_data.py --update` would change and whether any technique id the store uses would be revoked or deprecated. If none: do the update and run its test. If some: do not update, and list them for the quality audit.
+5. Anything on the fire path that can hang or exit non-zero without a recipe in `prompts/check-run-fixes.md` or `prompts/cti-run.md`: fix the tool or write the recipe text into your report.
+
+Never change what a gate check accepts unless a finding says the check is wrong. Run every `tools/test_*.py` except `test_vuln.py` at the end, one at a time, plus `python3 tools/test_prompt_commands.py` and `python3 tools/compose_prompts.py --check`. Not `python3 tools/check_run.py --all`, not the site build. Report `wave6/TF.md` as you go: each finding with fixed, not fixed and why, or text for another owner. Commit nothing. Return at most 10 lines.

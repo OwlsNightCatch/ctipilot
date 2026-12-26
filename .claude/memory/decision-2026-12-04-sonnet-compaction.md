@@ -6,7 +6,7 @@ type: project
 
 # Sonnet compaction for the intel main agent (v4.66, 2026-12-04)
 
-**Decision:** `.claude/settings.json` `modelSettings.claude-sonnet-5-5.autoCompactWindow: 400000`, alongside the Opus key from 2026-12-02.
+**Decision:** `.claude/settings.json` `modelSettings.<model>.autoCompactWindow: 400000` for each Sonnet and Opus generation in use. A new generation needs its own key: check the newest run record's `model_id` against the keys.
 
 **Evidence:** the 2026-12-04 03:55Z fire's call table (174 main-agent calls, extracted from the routine session `cse_01L6RbRTQJmLvA36Nv2XbrHw` with `list_events kinds ["assistant"]` by a sub-agent, so the raw events stayed out of the reviewing context). 75 calls ran at 400K to 568K and read 36M of the 62M cache tokens, all of them in the verifier loop and the close-out. A replay with a compaction at the first call at or above 367K (call 88) and a 90K restart reads 24M fewer tokens, about 2.40 USD before the summary and re-reads (roughly 0.50 USD). The 2026-11-29 Opus audit compacted once at 784K and finished cleanly. Smaller fires never reach the threshold (2026-12-03 main peaked at 315K, research agents at 340K, verifiers at 190K).
 

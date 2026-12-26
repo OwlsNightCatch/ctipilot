@@ -83,7 +83,7 @@ def _fetch_kev(kev_file: Path | None) -> dict:
     return json.loads(proc.stdout)
 
 
-RANSOMWARE_SINCE = "2026-01-01"  # older listings are background, not news
+RANSOMWARE_DAYS = 365  # a listing older than this before the window is background, not news
 
 # v4.26: an entry whose text says a CVE is not on KEV, while the catalog lists
 # it and nothing in the entry reports the addition. The 2026-11-28 fire
@@ -302,16 +302,17 @@ def main() -> int:
     # CISA flips `knownRansomwareCampaignUse` from Unknown to Known without a
     # date, long after the listing (CVE-2026-63077, TeamCity: Unknown on the
     # 2026-09-18 catalog, Known by 2026-09-30, found by hand in the 2026-09-30
-    # audit). Any covered CVE listed since RANSOMWARE_SINCE whose KEV record
+    # audit). Any covered CVE listed in the last RANSOMWARE_DAYS whose KEV record
     # says Known while no carrying entry mentions ransomware is a development
     # the reader has not been told about. Store-wide, not windowed, because
     # the flip carries no date.
+    known_since = (since - timedelta(days=RANSOMWARE_DAYS)).isoformat()
     ransomware_rows = []
     for v in vulns:
         cid = str(v.get("cveID") or "").upper()
         cov = covered_map.get(cid)
         if (str(v.get("knownRansomwareCampaignUse") or "").lower() == "known" and cov
-                and not cov["ransomware"] and str(v.get("dateAdded") or "") >= RANSOMWARE_SINCE):
+                and not cov["ransomware"] and str(v.get("dateAdded") or "") >= known_since):
             ransomware_rows.append({"cve": cid, "date_added": v.get("dateAdded"),
                                     "vendor": v.get("vendorProject"), "product": v.get("product"),
                                     "entries": sorted(set(cov["entries"]))})

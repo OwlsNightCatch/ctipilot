@@ -3,13 +3,12 @@
 
     python3 tools/test_prompt_commands.py [-v]
 
-The master prompts, the research missions, the agent definitions, CLAUDE.md and
-the operator runbook (docs/operating.md) tell agents and the operator to run
-about a hundred `python3 tools/<tool>.py …` commands. A renamed flag, a
-dropped subcommand or a new required argument turns one of them into a
-failed turn in an unattended fire, and nothing used to check them. This test
-captures each tool's own argparse parser (it stops `main()` at the first
-`parse_args`, so no tool does any work) and makes it parse every command
+The prompts, the agent definitions, CLAUDE.md, the README files and the
+documentation under docs/ quote more than a hundred `python3 tools/<tool>.py …`
+commands. A renamed flag, a dropped subcommand or a new required argument turns
+one of them into a failed turn in an unattended fire, and nothing used to check
+them. This test captures each tool's own argparse parser (it stops `main()` at
+the first `parse_args`, so no tool does any work) and makes it parse every command
 found in fenced blocks and inline code, with placeholders replaced by
 stand-ins. Documentation shorthand is expanded rather than skipped:
 `[optional]` groups are included, each alternative of `{a | b}` is checked
@@ -34,7 +33,10 @@ SOURCES = ["prompts/cti-run.md", "prompts/quality-audit.md", "prompts/verificati
            "prompts/check-run-fixes.md", "prompts/entry-template.md",
            ".claude/agents/cti-research.md", ".claude/agents/cti-verification.md", "CLAUDE.md",
            "prompts/research-missions.md", "docs/operating.md",
-           "prompts/platform-review.md"]
+           "prompts/platform-review.md", "prompts/computed-advisory.md"]
+# The documentation quotes commands for people. A bare tool name is a mention there.
+DOCS = [p for p in sorted([*(str(f.relative_to(ROOT)) for f in (ROOT / "docs").glob("*.md")), "README.md",
+                           *(str(f.relative_to(ROOT)) for f in ROOT.glob("*/README.md"))]) if p not in SOURCES]
 
 # A command runs to the end of its code span or line, or to a shell operator.
 # `\|` is the escaped alternation of a Markdown table cell, not a pipe.
@@ -147,7 +149,7 @@ def commands() -> list[tuple[str, str, str, bool]]:
     missing required argument is not a defect there; a wrong flag or
     subcommand still is."""
     found, seen = [], set()
-    for rel in SOURCES:
+    for rel in SOURCES + DOCS:
         text = (ROOT / rel).read_text(encoding="utf-8").replace("-->", " ")
         # `<a|b|c>` names a choice of literals: check the first one.
         text = _PH_RE.sub(lambda m: re.split(r"\\?\|", m.group(1))[0].strip() if "|" in m.group(1)
@@ -176,7 +178,8 @@ def commands() -> list[tuple[str, str, str, bool]]:
                 if tool.startswith("test_") or "PH:subcommand" in args:
                     continue
                 # A trailing ellipsis means "and the rest of the arguments".
-                partial = args.endswith(("…", "...", "…}", "...}")) or " … " in args
+                partial = args.endswith(("…", "...", "…}", "...}")) or " … " in args \
+                    or (rel in DOCS and not args)
                 for cmd in expand(args):
                     if (tool, cmd) not in seen:
                         seen.add((tool, cmd))
@@ -253,10 +256,11 @@ def check() -> tuple[int, list[str]]:
     return len(cmds), problems
 
 
-# The five files agents read. Release history belongs in prompts/CHANGELOG.md, and
+# The files agents read. Release history belongs in prompts/CHANGELOG.md, and
 # a tag such as "(v4.88)" in them is text every fire re-reads for nothing.
 VERSION_TAG_LINT = True
 VERSION_TAG_FILES = ["prompts/cti-run.md", "prompts/quality-audit.md", "prompts/verification.md",
+                     "prompts/computed-advisory.md",
                      ".claude/agents/cti-research.md", ".claude/agents/cti-verification.md"]
 VERSION_TAG_CEILING = {"CLAUDE.md": 0}
 _VERSION_TAG_RE = re.compile(r"(?<![A-Za-z0-9.])(?<!CVSS )(?<!CVSS:)v[34]\.\d{1,3}\b(?!\.\d)")

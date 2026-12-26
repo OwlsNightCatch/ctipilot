@@ -167,7 +167,9 @@ def change_of(rec: dict[str, Any]) -> dict[str, Any]:
         return {"kind": None, "label": _QUIET_LABEL.get(rtype, "Detail"),
                 "line": first_sentence(str(rec.get("summary") or "")), "returns": False, "derived": True}
     kind, line = found
-    return {"kind": kind or None, "label": CHANGE_LABEL.get(kind, "Update"), "line": line,
+    # The text of an old record cannot prove what a reader must do differently,
+    # so only a moved priority, which the record itself names, gets its word.
+    return {"kind": kind or None, "label": CHANGE_LABEL[kind] if kind == "priority" else "Update", "line": line,
             "returns": True, "derived": True}
 
 
@@ -436,15 +438,35 @@ def as_bullets(md: str) -> str:
     return "\n\n".join(out)
 
 
-FOLD_MIN = 25            # a fold for fewer words costs more than it saves
+FOLD_MIN = 60            # a fold for fewer words costs more than it saves
+
+
+# A clean-up or evidence step never waits behind a fold.
+_KEEP_RE = re.compile(r"\b(?:delet(?:e|es|ing)|rotat(?:e|es|ing)|restor(?:e|es|ing)|preserv(?:e|es|ing)|evidence)\b", re.I)
 
 
 def cut(md: str, bound: int) -> tuple[str, str]:
     """(what stays open, what folds): whole sentences and list items up to
-    `bound` words, at least one. The text stays whole when less than
-    FOLD_MIN words would fold."""
-    head, rest = _cut(md, bound) if words(md) > bound else (md, "")
+    `bound` words, at least one, and on to the last one that names a clean-up
+    or evidence step. The text stays whole when less than FOLD_MIN words
+    would fold."""
+    if words(md) <= bound:
+        return md, ""
+    head, rest = _cut(md, bound)
+    while _KEEP_RE.search(rest):
+        # The next piece of the text joins the open part, whatever it says.
+        bound = max(bound + 5, words(head) + 5)
+        if words(md) <= bound:
+            return md, ""
+        head, rest = _cut(md, bound)
     return (head, rest) if words(rest) >= FOLD_MIN else (md, "")
+
+
+def fold_label(rest: str, limit: int = 8) -> str:
+    """The first words of what a fold hides, so the reader can decide."""
+    w = re.sub(r"\s*\((?:https?:[^)]*|[^()]*\d{4}-\d\d-\d\d)\)", "", wb.plain_prose(rest)).split()
+    text = " ".join(w[:limit]).rstrip(",;:.")
+    return text + ("…" if len(w) > limit else "")
 
 
 def _cut(md: str, bound: int) -> tuple[str, str]:
@@ -470,6 +492,23 @@ def _cut(md: str, bound: int) -> tuple[str, str]:
 
 
 # === FACTS =============================================================
+
+def cve_records(entry: dict[str, Any]) -> list[dict[str, Any]]:
+    """The entry's CVE records, the one its title names first in front: the
+    page, the row and the strip then lead with the CVE the finding is about."""
+    recs = [c for c in entry.get("cves") or [] if isinstance(c, dict) and c.get("id")]
+    text = f"{entry.get('title') or ''} {entry.get('headline') or ''}"
+    at = {id(c): text.find(str(c["id"])) for c in recs}
+    named = [c for c in recs if at[id(c)] >= 0]
+    lead = min(named, key=lambda c: at[id(c)]) if named else next((c for c in recs if is_exploited(c)), None)
+    return sorted(recs, key=lambda c: c is not lead)
+
+
+def is_exploited(cve: dict[str, Any]) -> bool:
+    """The CVE's own record reports exploitation (`exploited`, `cisa-kev`)."""
+    status = cve.get("status") or []
+    return bool({"exploited", "cisa-kev"} & {str(s) for s in (status if isinstance(status, list) else [status])})
+
 
 def fix_state(entry: dict[str, Any]) -> tuple[str, str]:
     """(words, ok | bad | "") for the fix over all CVEs of the entry. It is

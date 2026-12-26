@@ -24,6 +24,8 @@ import vuln_readback as rb
 
 ANSWERS = ("affected", "cannot-tell", "fixed-installed", "not-affected")  # the worst first: several rows, the worst counts
 WORDS = {"affected": "affected", "cannot-tell": "cannot tell", "fixed-installed": "fixed version installed, by the record", "not-affected": "not affected"}
+# The same answers in the words of CSAF, for other tools. "Fixed" says less there than FIXED_NOTE does here.
+VEX = {"affected": "known_affected", "cannot-tell": "under_investigation", "fixed-installed": "fixed", "not-affected": "known_not_affected"}
 FIXED_NOTE = "The record does not say whether the vendor asks for more than the update"
 
 # reason -> (the answer it belongs to, what it means and what settles it)
@@ -32,12 +34,16 @@ REASONS = {
     "in-range": ("affected", "the version lies below the fix of its own branch"),
     "no-fix-in-branch": ("affected", "the version is in the range and its own branch has no fix"),
     "open-range": ("affected", "the record names no fixed version for this branch"),
-    "erratum-after-patch-date": ("affected", "if the package is installed: its erratum is not older than the last full update"),
-    "no-fix-if-installed": ("affected", "if the package is installed: the vendor has no fix yet"),
+    "erratum-after-patch-date": ("affected", "if the package is installed: its erratum is not older than the last full update, or nobody stated that day"),
+    "no-fix-if-installed": ("affected", "if the package is installed: the vendor has no fix yet for the package that is open"),
     "fixed-in-branch": ("fixed-installed", "at or above the fix the record names for its own branch"),
     "vendor-range": ("fixed-installed", "inside a range the record calls unaffected"),
     "vendor-says-so": ("not-affected", "the vendor states this product as not affected"),
     "errata-installed": ("fixed-installed", "every erratum is older than the last full update"),
+    "vendor-list": (None, "the vendor's own list of affected and fixed versions says so"),
+    "vendor-list-silent": ("cannot-tell", "the vendor's list names the flaw and not this version: its advisory settles it"),
+    "vendor-list-contradicts": ("cannot-tell", "the vendor's list calls the version affected and an older one of the branch fixed: its advisory settles it"),
+    "vendor-bulletin": ("cannot-tell", "a bulletin of the vendor names the flaw and gives no versions as data: read it"),
     "answered-by-person": (None, "a person of the organization answered this"),
     "version-missing": ("cannot-tell", "the profile states no version: add it"),
     "more-than-update": ("cannot-tell", "the vendor asks for more than the update: check that it is done"),
@@ -71,9 +77,12 @@ REASONS = {
     "source-unread": ("cannot-tell", "a source could not be read or its answer is too old: run the update again"),
 }
 SCHEMES = ("dotted", "panos", "netscaler", "vsphere", "esx", "milestone", "plus", "list", "words", "rpm")
+SERIOUS = ("important", "critical")  # Red Hat's own rating of a flaw in its product
 SELF_MANAGED = {"automatic": "updates-itself", "hosted": "hosted-service"}
 CLEARED = ("fixed-installed", "not-affected")  # both have to pass `_guard`
 STATEMENT_DAYS = 7    # an older vendor statement supports neither
+# A record that only cannot be read speaks neither for nor against what the vendor's list says.
+SILENT = ("rule-untested", "single-versions", "list-without-ranges", "branch-not-listed", "version-form", "vendor-list-silent")
 COMPARED = ("fixed-in-branch", "vendor-range")  # `fixed-installed` by comparing versions with a record
 NOTE_DAYS, OLD_DAYS = 60, 180  # an older version is named, then no longer supports `fixed-installed`
 
@@ -389,6 +398,19 @@ def _by_hotfix(own: list[_Range], v: tuple, ours: str, blocking, elsewhere: list
 
 # --- distributions -----------------------------------------------------------
 
+def _some(packages: list[str]) -> str:
+    return ", ".join(packages[:4])[:80] + (" and more" if len(packages) > 4 else "")
+
+
+def _errata(said: dict) -> str:
+    """"kernel (RHSA-2026:1 of 2026-12-16), perf (RHSA-2026:2 of 2026-11-02)": each package under its own erratum."""
+    by: dict[tuple, list] = {}
+    for p in said["packages"]:
+        by.setdefault(tuple((said.get("older") or {}).get(p) or (said["last"], said.get("advisory") or "")), []).append(p)
+    told = [f"{_some(names)} ({advisory or 'erratum'} of {day})" for (day, advisory), names in sorted(by.items(), reverse=True)]
+    return ", ".join(told[:3]) + (" and older errata" if len(told) > 3 else "")
+
+
 def _by_package(fact: dict, component: dict, rule: dict, today: date) -> tuple:
     """A Linux distribution or a build made of packages: the vendor's statement and dates decide."""
     rows, statement = fact["affected"], fact.get("statement")
@@ -405,27 +427,62 @@ def _by_package(fact: dict, component: dict, rule: dict, today: date) -> tuple:
             return "cannot-tell", "no-statement", package, None
         return "cannot-tell", "package-needed", package, ", ".join(sorted(fixed)) or None
     package = ", ".join(statement["packages"])[:80] or package
-    listed = component.get("packages") or []
+    listed, also = component.get("packages") or [], statement.get("also")
+    ours = lambda said: bool({fold(p) for p in listed} & {fold(p) for p in said["packages"]})  # noqa: E731
+    through = component.get("patched_through") or ""
+    still = f"{'under investigation' if statement['state'] == 'investigating' else 'open'} in {_some(statement['packages'])}"
+    if also and ours(also) and not ours(statement):  # open in one package, fixed in ours
+        statement = {**statement, "older": {}, **also, "state": "fixed"}
+    elif also and (not listed or ours(also)) and (not through or also["last"] >= through):  # nobody said which of them we run
+        return "affected", "erratum-after-patch-date", f"fixed in {_errata(also)}, {still}", f"errata of {also['last']}"
+    elif also:
+        still += f", fixed in {_errata(also)}"
     if listed and not {fold(p) for p in listed} & {fold(p) for p in statement["packages"]} and statement["state"] in ("open", "fixed"):
         return "cannot-tell", "package-not-listed", package, None
     if statement["state"] == "investigating":
-        return "cannot-tell", "vendor-investigates", package, None
+        return "cannot-tell", "vendor-investigates", still, None
     if statement["state"] == "open":
-        return "affected", "no-fix-if-installed", package, None
+        return "affected", "no-fix-if-installed", still, None
     read = _day(statement.get("read"))
     fresh = read is not None and 0 <= (today - read).days <= STATEMENT_DAYS
     stale = ("cannot-tell", "source-unread", f"the vendor's statement, last read {statement.get('read') or 'before the record changed'}", None)
     if statement["state"] == "not-affected":
         return ("not-affected", "vendor-says-so", package, None) if fresh else stale
-    through, last = component.get("patched_through") or "", statement["last"]
+    last, told = statement["last"], f"fixed in {_errata(statement)}"
     if not through:
-        return "cannot-tell", "patch-date-missing", f"{package}: erratum of {last}", None
+        return "cannot-tell", "patch-date-missing", told, None
     if last < through:  # an erratum of the same day may have come after the update
-        return ("fixed-installed", "errata-installed", f"{package}: last erratum {last}", None) if fresh else stale
-    return "affected", "erratum-after-patch-date", f"{package}: {statement.get('advisory') or 'erratum'} of {last}", f"errata of {last}"
+        return ("fixed-installed", "errata-installed", told, None) if fresh else stale
+    return "affected", "erratum-after-patch-date", told, f"errata of {last}"
 
 
 # --- the answer --------------------------------------------------------------
+
+def _by_list(said: dict, ours: str, rule: dict) -> tuple:
+    """(answer, reason, detail, fix) from a vendor's list that calls single versions affected or fixed. A version
+    the list does not name is never cleared by that: Atlassian says the list can miss one."""
+    v, depth = _numbers(ours.strip()), int(rule["branch"])
+    if v is None:
+        return "cannot-tell", "version-form", f"our version {ours!r}", None
+    fixed = sorted((n, t) for t in said["fixed"] if (n := _numbers(t)))
+    own = [(n, t) for n, t in fixed if n[:depth] == v[:depth]]
+    below = [t for n, t in own if le(n, v)]
+    if ours.strip() in said["affected"]:
+        if below:
+            return "cannot-tell", "vendor-list-contradicts", f"{ours} is listed as affected and {below[0]} as fixed", None
+        above = [t for n, t in own if lt(v, n)] or [t for n, t in fixed if lt(v, n)]
+        return "affected", "vendor-list", f"{ours} is listed as affected", above[0] if above else None
+    if below:
+        return "fixed-installed", "vendor-list", f"{below[0]} is listed as fixed", below[0]
+    return "cannot-tell", "vendor-list-silent", f"{ours} is not in the list", next((t for n, t in own if lt(v, n)), None)
+
+
+def _settled(record: tuple | None, vendor: tuple) -> tuple:
+    """The record and the vendor's list on one version. When they disagree the worse answer stands."""
+    if record is None or record[1] in SILENT and vendor[1] != "vendor-list-silent":
+        return vendor
+    return vendor if ANSWERS.index(vendor[0]) <= ANSWERS.index(record[0]) and vendor[1] != "vendor-list-silent" else record
+
 
 def _day(text) -> date | None:
     try:
@@ -443,13 +500,15 @@ def _guard(got: tuple, fact: dict, component: dict, rule: dict, today: date, sou
         return "cannot-tell", "source-unread", "the CVE list, so a change to this record may be missing", None
     if got[1] == "errata-installed" or rule["scheme"] == "rpm" and (fact.get("statement") or {}).get("state") == "not-affected":
         return got  # the vendor's own security data, whoever wrote the CVE record
-    if fact.get("assigner") not in rule["assigners"] or got[1] == "vendor-says-so" and rule.get("by_vendor") == "no":
+    if fact["match"] != "vendor-list" and fact.get("assigner") not in rule["assigners"] or got[1] == "vendor-says-so" and rule.get("by_vendor") == "no":
         return "cannot-tell", "not-vendor-record", f"{looks}, written by {fact.get('assigner')}", got[3]
     if got[1] in COMPARED:
         if not rule.get("tested"):
             return "cannot-tell", "rule-untested", looks, got[3]
         if rule.get("default_affected") != "ok" and any(r.get("defaultStatus") == "affected" for r in fact["affected"]):
             return "cannot-tell", "default-affected", looks, got[3]
+    if got[1] == "vendor-list" and not 0 <= (today - (_day(fact["list"].get("read")) or date.min)).days <= STATEMENT_DAYS:
+        return "cannot-tell", "source-unread", f"the vendor's list, last read {fact['list'].get('read') or 'never'}", None
     if got[1] != "vendor-says-so":  # the vendor's word for the whole product needs no version
         stated = _day(component.get("version_as_of"))
         if stated is None or not 0 <= (today - stated).days <= OLD_DAYS:
@@ -508,6 +567,8 @@ def compute_each(fact: dict, component: dict, rule: dict, today: date, sources_o
         return one("cannot-tell", SELF_MANAGED[versions[0]], "", None)
     if fact["match"] == "part":
         return one("cannot-tell", "bundled-part", ", ".join(sorted({r["product"] for r in fact["affected"]}))[:120], None)
+    if fact.get("bulletin"):
+        return one("cannot-tell", "vendor-bulletin", fact.get("vendor_page") or "", None)
     asks, page = more_than_update(fact["cve"], rule)
     more = lambda got: ("cannot-tell", "more-than-update", f"{asks} {page}", got[3]) if asks and got[0] == "fixed-installed" else got  # noqa: E731
     if rule["scheme"] == "rpm":
@@ -520,7 +581,10 @@ def compute_each(fact: dict, component: dict, rule: dict, today: date, sources_o
             out.append((ours, "cannot-tell", "hotpatch-build", ours, None))
             continue
         got = _beside(fact, _corrected(fact, ours, rule, _worst([
-            _guard(_by_version(row, ours, rule), {**fact, "affected": [row]}, component, rule, today, sources_ok) for row in fact["affected"]])))
+            _guard(_by_version(row, ours, rule), {**fact, "affected": [row]}, component, rule, today, sources_ok) for row in fact["affected"]]))) if fact["affected"] else None
+        if fact.get("list"):
+            by_list = _by_list(fact["list"], ours, rule)
+            got = _settled(got, _guard(by_list, {**fact, "match": "vendor-list"}, component, rule, today, sources_ok))
         out.append((ours, *more(got)))
     return out
 
@@ -558,11 +622,12 @@ URGENT_DEFAULT = ("exploited", "exposed + automatable + total")
 
 
 def score(fact: dict) -> dict | None:
-    """The one CVSS score that counts: of the record's author, else of CISA, never the highest of several.
+    """The one CVSS score that counts: of the product's vendor when its own list gives one (the record of an open
+    source part scores the flaw upstream), else of the record's author, else of CISA, never the highest of several.
     Of several by the same hand 3.1 comes before 3.0 and 4.0, because CISA and most records use it."""
     rows = [(r[0], str(r[1] or ""), r[2] if len(r) > 2 else "cna") for r in fact.get("cvss") or [] if isinstance(r[0], (int, float))]
     versions = ("CVSS:3.1", "CVSS:3.0", "CVSS:4.0")
-    for who in ("cna", "cisa"):
+    for who in ("vendor", "cna", "cisa"):
         own = [r for r in rows if r[2] == who]
         if own:
             best = min(own, key=lambda r: next((i for i, v in enumerate(versions) if r[1].startswith(v)), len(versions)))
@@ -576,14 +641,19 @@ def vector_flags(vector: str) -> dict:
     return {"network": "AV:N" in parts, "no-privileges": bool(parts & {"PR:N", "Au:N"}), "no-user": "UI:N" in parts}
 
 
-def severity(fact: dict, entry_exploited: bool = False) -> dict:
+def severity(fact: dict, entry_exploited: bool = False, held: bool = False) -> dict:
     """What public records say about the flaw itself. `basis`: `cisa`, or `vector` when CISA has
     not assessed it yet. A missing flag never means no: `exploited` is None when nothing says yes
-    and the KEV catalogue could not be read."""
-    ssvc, vectors = fact.get("ssvc") or {}, " ".join(r[1] for r in fact.get("cvss") or [] if r[1])
+    and the KEV catalogue could not be read. `held`: the vendor rates the flaw low in its product, so what
+    CISA or a vector says about it upstream does not count here (basis `held`)."""
+    rows = fact.get("cvss") or []
+    rows = [r for r in rows if len(r) > 2 and r[2] == "vendor"] or rows
+    ssvc, vectors = fact.get("ssvc") or {}, " ".join(r[1] for r in rows if r[1])
     says = [w for w, yes in (("KEV " + str(fact.get("kev")), fact.get("kev")),
-                             ("CISA: active", ssvc.get("exploitation") == "active"), ("entry", entry_exploited)) if yes]
+                             ("CISA: active", ssvc.get("exploitation") == "active"), ("vendor: attacked", fact.get("vendor_exploited")), ("entry", entry_exploited)) if yes]
     out = {"exploited": True if says else None if fact.get("kev") is None else False, "exploited_by": says, "kev": bool(fact.get("kev"))}
+    if held:
+        return {**out, "automatable": False, "total": False, "basis": "held"}
     if ssvc.get("automatable") and ssvc.get("impact"):
         return {**out, "automatable": ssvc["automatable"] == "yes", "total": ssvc["impact"] == "total", "basis": "cisa"}
     if vectors:
@@ -606,6 +676,20 @@ def priority(answer: str, sev: dict, component: dict, urgent=URGENT_DEFAULT, dea
     return ("update" if answer == "affected" else "question"), due
 
 
+def named_package(said: dict, packages) -> bool:
+    """Whether the profile names a package of a Red Hat statement."""
+    parts = {fold(p) for p in [*said.get("packages", ()), *(said.get("also") or {}).get("packages", ())]}
+    return bool(parts & {fold(p) for p in packages or ()})
+
+
+def held_back(fact: dict, component: dict) -> bool:
+    """A row that only Red Hat's file gives, rated low or moderate there, in no package the profile names."""
+    said = fact.get("statement") or {}
+    if fact["match"] != "vendor-list" or said.get("source") != "oval" or said.get("impact") in SERIOUS:
+        return False
+    return not named_package(said, component.get("packages"))
+
+
 def evaluate(fact: dict, component: dict, rule: dict, today: date, *, answers=(), sources_ok: bool = True,
              policy: dict | None = None, entry_exploited: bool = False) -> dict:
     """One row of the layer: one CVE for one product of the profile."""
@@ -618,7 +702,7 @@ def evaluate(fact: dict, component: dict, rule: dict, today: date, *, answers=()
     if person:
         out["computed"] = f"{answer} ({reason})"
         each, answer, reason, detail = [], person["answer"], "answered-by-person", f"{person['date']}, until {person['review_by']}: {person['reason']}"
-    sev = severity(fact, entry_exploited)
+    sev = severity(fact, entry_exploited, held_back(fact, component))
     cls, due = priority(answer, sev, component, policy.get("urgent"), policy.get("deadline") or "cisa")
     notes = []
     stated = _day(component.get("version_as_of"))
@@ -637,11 +721,15 @@ def evaluate(fact: dict, component: dict, rule: dict, today: date, *, answers=()
         source = "title and description"
     elif reason in ("no-fix-if-installed", "errata-installed", "erratum-after-patch-date", "vendor-investigates") or \
             reason == "vendor-says-so" and (fact.get("statement") or {}).get("state") == "not-affected":
-        source = f"Red Hat security data, read {fact['statement'].get('read', '')}"
+        source = f"Red Hat security data (CC BY 4.0), read {fact['statement'].get('read', '')}"
+    elif reason.startswith("vendor-list"):
+        source = f"the vendor's list of versions, read {fact['list'].get('read', '')}" + (f", {fact['vendor_page']}" if fact.get("vendor_page") else "")
+    elif fact["match"] == "vendor-list" and fact.get("vendor_page"):
+        source = f"the vendor's advisory {fact['vendor_page']}"
     else:
         source = ", ".join(sorted({r["at"] for r in fact["affected"]})) + f", written by {fact.get('assigner')}"
-    return {**out, "answer": answer, "reason": reason, "detail": detail, "fix": fix, "class": cls, "deadline": due,
-            "evidence": f"CVE record {fact['cve']}, {source}" if not source.startswith("Red Hat") else source, "severity": sev, "notes": notes,
+    return {**out, "answer": answer, "vex_status": VEX[answer], "reason": reason, "detail": detail, "fix": fix, "class": cls, "deadline": due, "match": fact["match"],
+            "evidence": source if source.startswith(("Red Hat", "the vendor")) else f"CVE record {fact['cve']}, {source}", "severity": sev, "notes": notes,
             "versions": [dict(zip(("version", "answer", "reason", "detail", "fix"), r)) for r in each],
             # Somebody exploits it, and only a comparison cleared it: a person reads the advisory once.
             "confirm": answer == "fixed-installed" and sev["exploited"] is True and not all(_advised(fact["cve"], r[0], rule) for r in each)}

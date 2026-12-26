@@ -91,7 +91,7 @@ def test_another_main_branch_is_synced_and_never_pushed_from():
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             assert r.push() == 0
-        assert "push: sync merged" in buf.getvalue(), buf.getvalue()
+        assert "push: sync nothing new on origin/trunk" in buf.getvalue(), buf.getvalue()
         git(r.root, "checkout", "-q", "-b", "trunk")
         with contextlib.redirect_stdout(io.StringIO()):
             assert r.push() == 2, "a push from the main branch"
@@ -435,6 +435,26 @@ def test_push_commits_the_fire_and_what_was_staged_before():
         r.close()
 
 
+def test_the_history_is_written_before_the_commit_and_never_stops_it():
+    import contextlib, io
+    works = ("import sys\nfrom pathlib import Path\nassert sys.argv[1:] == ['history', '%s']\n"
+             "Path(__file__).parents[1].joinpath('state/cve_history.jsonl').write_text('{}\\n')\nprint('History of it: 1 event')\n" % RUN)
+    hangs = "import time\ntime.sleep(30)\n"
+    for code, line, there in ((works, "push: History of it: 1 event", True), ("import sys\nsys.exit('vuln: damaged')\n", "publish goes on: vuln: damaged", False),
+                              (hangs, "publish goes on: TimeoutExpired", False)):
+        r, was, said = Repo(), pr.HISTORY_MAX, io.StringIO()
+        pr.HISTORY_MAX = 1 if code is hangs else was
+        try:
+            (r.root / "tools" / "vuln.py").write_text(code, encoding="utf-8")
+            with contextlib.redirect_stdout(said):
+                assert r.push() == 0
+            assert line in said.getvalue(), said.getvalue()
+            assert ("state/cve_history.jsonl" in git(r.root, "show", "--name-only", "--format=", "HEAD").split()) is there
+        finally:
+            pr.HISTORY_MAX = was
+            r.close()
+
+
 def test_a_second_push_waits_for_the_first_merge():
     # v4.154 (2026-12-25): a push while auto-merge still holds the branch
     # raced the merge, so it waits until the remote branch is gone
@@ -559,6 +579,214 @@ def test_close_prints_the_retro_template_whole():
         assert "## What went well" in out and "suggestions: []" in out, out
         assert "  - id: R1" in out and "confidence: high" in out, out
         assert "paste the facts line" not in out, out
+    finally:
+        r.close()
+
+
+def _other_fire(r: Repo, path: str, text: str) -> None:
+    """Another fire's commit on origin/main."""
+    other = r.tmp / "other"
+    if not other.exists():
+        subprocess.run(["git", "clone", "-q", str(r.remote), str(other)], check=True, env=ENV)
+    (other / path).parent.mkdir(parents=True, exist_ok=True)
+    (other / path).write_text(text, encoding="utf-8")
+    git(other, "add", path)
+    git(other, "commit", "-qm", f"another fire: {path}")
+    git(other, "push", "-q", "origin", "main")
+
+
+def test_a_merge_git_refused_is_never_reported_as_merged():
+    """git refuses to start a merge over a changed, uncommitted file. No path
+    conflicts then, which merge_state.py answered with 0 (v4.161)."""
+    r = Repo()
+    try:
+        _stub(r.root, "merge_state.py", 0)
+        git(r.root, "add", "README")
+        _other_fire(r, "README", "theirs\n")
+        (r.root / "README").write_text("mine, not committed\n", encoding="utf-8")
+        state = pr.sync(r.root, "claude/test-branch")
+        assert state.startswith("not merged") and "overwritten" in state, state
+        assert (r.root / "README").read_text() == "mine, not committed\n"
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 0, "the run itself is still published"
+        assert "push: sync not merged" in buf.getvalue() and "post-sync gate" not in buf.getvalue(), buf.getvalue()
+        assert "README" in buf.getvalue(), buf.getvalue()
+    finally:
+        r.close()
+
+
+def test_a_resolved_merge_whose_commit_fails_is_aborted():
+    r = Repo()
+    try:
+        # a resolver that claims success and leaves the conflict in place
+        _stub(r.root, "merge_state.py", 0)
+        _other_fire(r, "README", "theirs\n")
+        (r.root / "README").write_text("mine\n", encoding="utf-8")
+        git(r.root, "commit", "-qam", "mine")
+        state = pr.sync(r.root, "claude/test-branch")
+        assert state.startswith("not merged"), state
+        assert "MERGE_HEAD" not in os.listdir(r.root / ".git"), "the merge is aborted"
+        assert (r.root / "README").read_text() == "mine\n"
+    finally:
+        r.close()
+
+
+def test_a_sync_that_brought_nothing_runs_no_second_gate():
+    r = Repo()
+    try:
+        (r.root / "tools" / "check_run.py").write_text(
+            "import pathlib\np = pathlib.Path('gate-calls')\n"
+            "p.write_text((p.read_text() if p.exists() else '') + 'x')\n"
+            "print('summary: 6 pass · 0 warn · 0 fail')\n", encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 0
+        assert (r.root / "gate-calls").read_text() == "x" and "nothing new on origin/main" in buf.getvalue(), buf.getvalue()
+        _other_fire(r, "NEWS", "y\n")
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 0
+        assert (r.root / "gate-calls").read_text() == "xxx" and "post-sync gate exit 0" in buf.getvalue()
+    finally:
+        r.close()
+
+
+class Clock:
+    """A clock that only sleeping, waiting git calls and the poll move."""
+
+    def __init__(self):
+        self.now, self.saved = 1000.0, (pr.time.sleep, pr.time.monotonic)
+        pr.time.monotonic = lambda: self.now
+        pr.time.sleep = self.sleep
+
+    def sleep(self, s):
+        if s >= 1:  # subprocess polls a child with short sleeps
+            self.now += s
+
+    def close(self):
+        pr.time.sleep, pr.time.monotonic = self.saved
+
+
+def test_the_final_live_call_ends_inside_its_bash_call():
+    """The run never reached main, so the remote branch stays. The amendment
+    waits for that merge only as long as the 600 s of the call allow, and is
+    pushed, because the push starts the merge again."""
+    r = Repo()
+    saved = pr.tool, pr.net
+    clock = Clock()
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert r.push() == 0
+        start = clock.now
+        rec = r.root / "runs" / "2026-12-03" / f"{RUN}.md"
+
+        def poll(root, name, *args, timeout=None):
+            assert name == "run_record.py" and timeout, (name, timeout)
+            clock.now += float(args[args.index("--deadline-seconds") + 1])
+            if "--provisional" in args:
+                return subprocess.CompletedProcess(args, 3, "publish: not yet pending", "")
+            rec.write_text(rec.read_text() + "publish_status: pending\n", encoding="utf-8")
+            return subprocess.CompletedProcess(args, 0, "publish: pending (x)", "")
+        pr.tool = poll
+        for want in (3, 0):
+            t0 = clock.now
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                assert pr.main([RUN, "live", "--root", str(r.root)]) == want, out.getvalue()
+            assert clock.now - t0 <= 590, clock.now - t0
+        assert "amendment pushed" in out.getvalue(), out.getvalue()
+        assert "publish-status" in git(r.remote, "log", "-1", "--format=%s", "claude/test-branch")
+        # a poll that hangs is no traceback, and the first call still asks for the second
+        rec.write_text(rec.read_text() + "again\n", encoding="utf-8")
+
+        def hangs(root, name, *args, timeout=None):
+            raise subprocess.TimeoutExpired(name, timeout)
+        pr.tool = hangs
+        (r.root / ".git" / f"ctipilot-publish-{RUN}").unlink()
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert pr.main([RUN, "live", "--root", str(r.root)]) == 3
+            assert pr.main([RUN, "live", "--root", str(r.root)]) == 1
+        assert clock.now >= start
+    finally:
+        clock.close()
+        pr.tool, pr.net = saved
+        r.close()
+
+
+def test_a_stalled_connection_ends_in_an_exit_code_not_in_a_hang():
+    r = Repo()
+    saved, calls = pr.net, []
+    clock = Clock()
+    try:
+        def stalled(root, *args, limit=60):
+            calls.append((args[0], limit))
+            clock.now += limit
+            return subprocess.CompletedProcess(args, 124, "", f"git {args[0]} did not end within {limit} s and was stopped")
+        pr.net = stalled
+        t0 = clock.now
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 3, buf.getvalue()
+        assert "fetch failed" in buf.getvalue() and "re-run push" in buf.getvalue(), buf.getvalue()
+        assert {c for c, _ in calls} >= {"fetch", "ls-remote", "push"}, calls
+        assert clock.now - t0 <= 590, clock.now - t0
+        assert f"run: {RUN}" in git(r.root, "log", "-1", "--format=%s"), "the commit stays"
+    finally:
+        clock.close()
+        pr.net = saved
+        r.close()
+    # the real one: git is stopped with everything it started
+    r = Repo()
+    try:
+        git(r.root, "config", "protocol.ext.allow", "always")
+        git(r.root, "remote", "set-url", "origin", "ext::sleep 60")
+        t0 = pr.time.monotonic()
+        p = pr.net(r.root, "fetch", "--quiet", "origin", "main", limit=1)
+        assert p.returncode != 0 and "did not end within 1 s" in p.stderr, p
+        assert pr.time.monotonic() - t0 < 20
+    finally:
+        r.close()
+
+
+def test_a_push_cut_short_says_what_to_do():
+    r = Repo()
+    saved = pr.PUSH_MAX, pr.tool
+    clock = Clock()
+    try:
+        _other_fire(r, "NEWS", "y\n")
+
+        def slow(root, name, *args, timeout=None):
+            if name == "check_run.py" and "--no-link-check" in args:
+                raise subprocess.TimeoutExpired(name, timeout)
+            return saved[1](root, name, *args)
+        pr.tool = slow
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 3
+        assert "re-run push" in buf.getvalue() and "push: pushed" not in buf.getvalue(), buf.getvalue()
+
+        def never(root, name, *args, timeout=None):
+            if name == "check_run.py":
+                raise subprocess.TimeoutExpired(name, timeout)
+            return saved[1](root, name, *args)
+        pr.tool = never
+        head = git(r.root, "rev-parse", "HEAD")
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 1
+        assert git(r.root, "rev-parse", "HEAD") == head and "nothing committed" in buf.getvalue()
+    finally:
+        clock.close()
+        pr.PUSH_MAX, pr.tool = saved
+        r.close()
+
+
+def test_a_large_file_under_work_is_named():
+    r = Repo()
+    try:
+        (r.root / "work" / RUN / "page.json").write_bytes(b"x" * 1_200_000)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 0
+        assert f"over 1 MB under work/: work/{RUN}/page.json (1.2 MB)" in buf.getvalue(), buf.getvalue()
     finally:
         r.close()
 

@@ -61,6 +61,7 @@ sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(ROOT / "site"))
 
 import cadence  # noqa: E402
+import entry_record  # noqa: E402
 from claim_ledger import LIVING_RE  # noqa: E402
 
 SNAPSHOT = "advisory-watch.json"
@@ -551,12 +552,7 @@ def recent_checks(run_id: str, now: datetime) -> list[dict]:
 
 
 def _home_region() -> str:
-    try:
-        text = (ROOT / "config" / "org-profile.yaml").read_text(encoding="utf-8")
-    except OSError:
-        return ""
-    m = re.search(r"^\s*home_region:\s*[\"']?([a-z0-9-]+)", text, re.M)
-    return m.group(1) if m else ""
+    return entry_record.home_region(ROOT)
 
 
 def unfollowed_incidents(now: datetime, hours: int = 72, region: str | None = None) -> list[dict]:

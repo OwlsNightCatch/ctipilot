@@ -48,6 +48,8 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import coverage_lookup  # noqa: E402
 
 CVE_RE = re.compile(r"CVE-\d{4}-\d{4,}", re.I)
 URL_RE = re.compile(r"https?://[^\s<>\"')\]]+", re.I)
@@ -87,18 +89,18 @@ def ledger(run_id: str) -> Path:
     return ROOT / "work" / run_id / "claimed.tsv"
 
 
+_TRACKING_RE = re.compile(r"[?&]utm_[a-z_]+=[^&#]*", re.I)
+
+
 def _norm_url(u: str) -> str:
-    u = u.strip().rstrip(".,;:")
-    u = re.sub(r"^https?://(www\.)?", "", u, flags=re.I)
-    host, _, path = u.partition("/")
-    path, _, frag = path.partition("#")
-    path = path.split("?", 1)[0].rstrip("/")
-    # a route fragment is the page on a hash-router site (v4.114: two agents
-    # claiming different NCSC.ch hub posts shared the URL "host/" and the
-    # second was refused)
-    if frag.startswith(("/", "!/")):
-        path += "#" + frag.lstrip("!").rstrip("/")
-    return f"{host.lower()}/{path}"
+    """The page's identity as `coverage_lookup` keeps it, query included: an
+    advisory portal names its page in `?id=`. A tracking parameter goes, so a
+    link from a feed and the bare link are one page."""
+    u = _TRACKING_RE.sub("", u.strip().rstrip(".,;:"))
+    base, mark, frag = u.partition("#")
+    if "?" not in base:
+        base = base.replace("&", "?", 1)  # the tracking parameter came first
+    return coverage_lookup._norm_url(base + mark + frag).replace("/?", "?", 1)
 
 
 def _fold(text: str) -> str:
@@ -111,7 +113,7 @@ def _url_words(urls) -> set:
     """The story words in a URL's path (slugs name the story: chrome-p-256-certificates)."""
     out = set()
     for u in urls:
-        path = _norm_url(u).partition("/")[2]
+        path = re.sub(r"\?[^#]*", "", _norm_url(u)).partition("/")[2]
         out |= {w for w in WORD_RE.findall(_fold(path)) if w not in URL_STOP}
     return out
 
@@ -211,8 +213,7 @@ def prior_drops(run_id: str, key: str, title: str) -> list[str]:
     lattice-crypto thread and IONOS against reopen conditions an earlier fire
     had written, which only `coverage_lookup.py check` printed)."""
     try:
-        sys.path.insert(0, str(ROOT / "tools"))
-        import coverage_lookup as cov  # noqa: PLC0415
+        cov = coverage_lookup
         old_root, cov.ROOT = cov.ROOT, ROOT
         try:
             drops = cov.recent_drops(run_id[:10], cov.drop_days(run_id, PRIOR_DROP_DAYS))

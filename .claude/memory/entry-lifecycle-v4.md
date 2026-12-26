@@ -18,6 +18,6 @@ Traps:
 - ONE record per fire per entry; `at` strictly later than the entry's last activity — on an overtake re-read the entry on `origin/main` first ([[scheduler-and-workflow-races]]).
 - `actions[]` is the CURRENT do-now set — replace, never accumulate. `headline`/`summary` change only when a summary-only reader must now know something different.
 - A correction fixes the wrong text IN PLACE and adds the dated section; grep the same fact across title/headline/summary/body/evidence/cves after ([[verification-lessons]]).
-- An update to an old entry lives outside `entries/<RUN_DATE>/` — stage with `git add -u entries/` or Phase 6 ships the record without the entry.
+- An update to an old entry lives outside `entries/<RUN_DATE>/` — `publish_run.py push` stages it (`git add -u entries/`). A commit by hand must do the same.
 - Bookkeeping that changes nothing a reader acts on is not a record ([[dedup-store-wide-cve-index]]).
 - `content_model.load_entry` must deep-copy `ENTRY_DEFAULTS` — a shared `updates: []` default once pooled every entry's records into one list.

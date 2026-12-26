@@ -64,7 +64,7 @@ def test_a_shared_cve_or_url_is_held():
     rc, out = _claim("S1", "Django GeoDjango", "Django4Shell CVE-2026-124827 staff RCE")
     assert rc == 3 and "held by S3" in out and "CVE-2026-124827" in out, out
     _claim("S1", "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071", "Vates XOA")
-    rc, out = _claim("S2", "http://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071/?x=1",
+    rc, out = _claim("S2", "http://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071/?utm_source=x",
                      "Xen Orchestra updater")
     assert rc == 3 and "held by S1" in out, out
     # v4.114: two NCSC.ch hub posts are two pages, not one host
@@ -84,6 +84,17 @@ def test_free_text_keys_for_one_story_are_flagged_not_refused():
     rc, out = _claim("S2", "Czech DIA Portal obcana editorial system intrusion (Gothic Panda defacement)",
                      "Czech citizen-portal access path stated by DIA director", force=True)
     assert rc == 0, out
+
+
+def test_two_pages_that_differ_in_the_query_are_two_stories():
+    """The identity of a page includes its query (an advisory portal's
+    `?id=`), a tracking parameter does not."""
+    held = [{"agent": "S2", "key": "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0400", "title": "Acme Gateway", "at": "x"},
+            {"agent": "S2", "key": "https://vendor.example/blog/orchid?utm_source=rss&p=7", "title": "Orchid loader", "at": "x"}]
+    assert cl.match("S1", "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0501", "Zephyr Mail", held)[0] == "free"
+    assert cl.match("S1", "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0400", "Gateway flaw", held)[0] == "held"
+    assert cl.match("S1", "https://www.vendor.example/blog/orchid/?p=7&utm_medium=x", "A stealer", held)[0] == "held"
+    assert cl.match("S1", "https://vendor.example/blog/orchid?p=7", "A stealer", held)[0] == "held"
 
 
 def test_a_url_key_still_matches_a_story_by_its_title():

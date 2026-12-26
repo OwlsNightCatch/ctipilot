@@ -35,6 +35,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import signal
 import sys
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
@@ -42,7 +43,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "site"))
+sys.path.insert(0, str(ROOT / "tools"))
 import content_model as cm  # noqa: E402
+from run_record import load_yaml as _load_yaml  # noqa: E402
 
 RUN_ID_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})T\d{4}Z-[a-z0-9-]+$")
 SUGGESTION_ID_RE = re.compile(r"^R\d{1,3}$")
@@ -86,18 +89,6 @@ def _date_of(run_id: str) -> str:
 
 def retro_path(run_id: str, root: Path | None = None) -> Path:
     return (root or ROOT) / "retros" / _date_of(run_id) / f"{run_id}.md"
-
-
-def _load_yaml(path: Path):
-    text = path.read_text(encoding="utf-8")
-    try:
-        return cm.parse_yaml_subset(text)
-    except Exception as exc:  # noqa: BLE001
-        try:
-            import yaml  # noqa: PLC0415 — optional dependency
-        except ImportError:
-            raise exc
-        return yaml.safe_load(text)
 
 
 # ---------------------------------------------------------------------------
@@ -777,4 +768,5 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)  # `| head` ends the output quietly
     sys.exit(main())

@@ -3,7 +3,7 @@
 This document is the single normative specification of the content model:
 per-finding **entries** (one living record per finding, with a dated
 changelog), the **entity registry**, and per-run **run records**. Every
-producer (the run prompts, the migration tools) and every consumer
+producer (the run prompts and the tools they call) and every consumer
 (`site/build.py`, `tools/check_run.py`, the verifier agents) implements
 exactly this contract. If code and this document disagree, this document
 wins and the code is the bug.
@@ -67,6 +67,7 @@ state/warning_acknowledgments.json  # audit-reviewed ledger of settled-history c
 state/coverage_backlog.md      # verified-but-unpublished items every fire re-gates (v3.31)
 threat-model/                  # requirements, events and scenarios, one file each (§ Threat model)
 state/cve_stream.json          # CVE stream: the leads of the last 14 days and what became of each (§ CVE stream)
+state/cve_history.jsonl        # what a fire decided about each CVE, and what brought it back (§ CVE history)
 state/threat_model.json        # the audits' threat model snapshots and expiring pins (§ Threat model)
 state/legacy_review.json       # re-verification queues: v2-migrated entries (`pending`), and high and critical entries
                                # of July to September 2026 no audit read claim by claim (`unaudited`)
@@ -211,6 +212,7 @@ verification: multi-source     # multi-source | single-source | single-source-na
                                # single-source-victim | contradicted
 sourcing_note: null            # human clause, e.g. "victim-own SEC 8-K disclosure carve-out"
 confidence: high               # high | medium | low
+rule_advisory: null            # only on kind vulnerability: a rule of the profile admitted this entry (§ Rule advisory)
 references: []                 # entry ids this entry builds on (a distinct finding that shares a CVE
                                # with an older entry MUST list it here — the explicit, gate-checked
                                # statement that it is not a duplicate; see § Dedup)
@@ -472,6 +474,57 @@ readable entry on its own.
 entry in place, and its section renders on the entry page and in the day
 page's § Updates.
 
+| `type` | when | what changes |
+|---|---|---|
+| `update` | a **material new development** on the finding — new actor, victim, CVE in the chain, patch shipped, exploitation-status change (incl. a KEV listing of a not-yet-exploited CVE), confirmed law-enforcement action | the section states the development; the frontmatter moves to the **new current state**: `cves[].status`/`fixed`, `affected_products`, `entities`, `techniques`, `tags`, `actions[]` (replace, never accumulate — the list is the *current* do-now set), and `priority`/`immediate_action` when the bar changes in either direction; `headline`/`summary` are revised only when a reader who sees only the summary must now know something different (e.g. now exploited) |
+| `correction` | the entry **stated something wrong** — a claim its source does not support, an inverted mechanism, a wrong version/date/score/id, a mis-attributed quote | the wrong statement is **fixed where it stands** (frontmatter and/or body — `fields` names them, `"body"` included) so the entry never asserts something known to be false, AND the section records what was wrong, what is right, and the ground-truth source. The reader can see both the corrected text and the correction note; git carries the exact diff |
+| `improvement` | precision or depth added **without reversing a claim** — a second independent source, a technique mapped that the body already described, a `**Triage:**` line the mechanism supports, a fixed version stated to vendor precision, a Background paragraph | the section states what was added and on what basis; touched frontmatter listed in `fields` |
+
+Rules, all enforced by `tools/check_run.py` (`entry-updates`, `silent-edit`, and `entry-schema` for the record shape, the section pairing and the `updated_at` mirror) unless noted:
+
+1. **Provenance never moves.** The entry id/path, `discovered_at`, `run_id`
+   and `migrated_from` are never edited. Folder date == `discovered_at` date
+   forever, whatever `updated_at` says.
+2. **No silent edits.** Every change to a published entry's file — any field,
+   any prose — ships with a changelog record whose `run_id` is the editing
+   fire. At the gate, an entry modified in the working tree relative to
+   `HEAD` that carries neither `run_id == <this run>` (new) nor an
+   `updates[]` record with `run_id == <this run>` FAILs (`silent-edit`).
+3. **One record per fire per entry.** A fire that changes an entry in
+   several ways writes one record covering all of them; two fires write two
+   records. Records are append-only and strictly increasing in `at`; a
+   record is never edited or removed by a later fire — the changelog is
+   the audit trail. The entry's *content* carries no such immutability
+   (operator directive 2026-08-28): a later fire may revise the
+   frontmatter, the main analysis, and the text of earlier `## <Type> —
+   <at>` sections alike — a wrong earlier update is fixed where it stands —
+   provided the fire's own record cleanly declares the change (a further
+   `correction` record whose `fields` name what moved, `body` included).
+4. **Sources travel with the change.** A section's inline citations are
+   `sources[]` records like any other claim's — new sources are appended to
+   `sources[]` (the first record stays the original primary), new verbatim
+   quotes to `evidence[]`. The verifier reads the whole entry and checks the
+   new section and every changed field against them.
+5. **The main analysis stays current.** An `update` that supersedes a
+   statement in the main analysis (a "no patch" claim after the patch
+   shipped, "PoC only" after exploitation) edits that statement too — a
+   minimal, `fields: [body]`-declared edit — so the entry never contradicts
+   itself; the section explains the change. Developments are never
+   *absorbed* into the analysis silently: the section is where the reader
+   learns what happened when.
+6. **Who may update.** Any intel run (its own dedup decision, PD-8) and the
+   quality audit (soundness corrections, completeness improvements). The
+   audit's former "immutability-exception ledger" is retired — the
+   changelog *is* the ledger, and it lives with the entry.
+7. **Cadence discipline.** A long-running campaign's routine drip is
+   consolidated, typically about one `update` record a week, and every
+   material development ships when it lands; bookkeeping
+   that changes nothing a reader would act on (a `cisa-kev` flag on a CVE
+   the entry already calls exploited) is never a reader-facing record. Since
+   v4.88 that flag is still written, through one internal record
+   (`tools/entry_record.py kev-tag`), because `data/cves.json` and the site's
+   KEV filters read it.
+
 #### The change line
 
 `updated_at` says when the finding last moved. The **feed moment** says when
@@ -544,57 +597,6 @@ the facts that are never cut.
 A `threat` or `incident` entry with at least four Detection list items gets
 80 words more for the main analysis and for Detection.
 
-| `type` | when | what changes |
-|---|---|---|
-| `update` | a **material new development** on the finding — new actor, victim, CVE in the chain, patch shipped, exploitation-status change (incl. a KEV listing of a not-yet-exploited CVE), confirmed law-enforcement action | the section states the development; the frontmatter moves to the **new current state**: `cves[].status`/`fixed`, `affected_products`, `entities`, `techniques`, `tags`, `actions[]` (replace, never accumulate — the list is the *current* do-now set), and `priority`/`immediate_action` when the bar changes in either direction; `headline`/`summary` are revised only when a reader who sees only the summary must now know something different (e.g. now exploited) |
-| `correction` | the entry **stated something wrong** — a claim its source does not support, an inverted mechanism, a wrong version/date/score/id, a mis-attributed quote | the wrong statement is **fixed where it stands** (frontmatter and/or body — `fields` names them, `"body"` included) so the entry never asserts something known to be false, AND the section records what was wrong, what is right, and the ground-truth source. The reader can see both the corrected text and the correction note; git carries the exact diff |
-| `improvement` | precision or depth added **without reversing a claim** — a second independent source, a technique mapped that the body already described, a `**Triage:**` line the mechanism supports, a fixed version stated to vendor precision, a Background paragraph | the section states what was added and on what basis; touched frontmatter listed in `fields` |
-
-Rules, all enforced by `tools/check_run.py` (`entry-updates`, `silent-edit`, and `entry-schema` for the record shape, the section pairing and the `updated_at` mirror) unless noted:
-
-1. **Provenance never moves.** The entry id/path, `discovered_at`, `run_id`
-   and `migrated_from` are never edited. Folder date == `discovered_at` date
-   forever, whatever `updated_at` says.
-2. **No silent edits.** Every change to a published entry's file — any field,
-   any prose — ships with a changelog record whose `run_id` is the editing
-   fire. At the gate, an entry modified in the working tree relative to
-   `HEAD` that carries neither `run_id == <this run>` (new) nor an
-   `updates[]` record with `run_id == <this run>` FAILs (`silent-edit`).
-3. **One record per fire per entry.** A fire that changes an entry in
-   several ways writes one record covering all of them; two fires write two
-   records. Records are append-only and strictly increasing in `at`; a
-   record is never edited or removed by a later fire — the changelog is
-   the audit trail. The entry's *content* carries no such immutability
-   (operator directive 2026-08-28): a later fire may revise the
-   frontmatter, the main analysis, and the text of earlier `## <Type> —
-   <at>` sections alike — a wrong earlier update is fixed where it stands —
-   provided the fire's own record cleanly declares the change (a further
-   `correction` record whose `fields` name what moved, `body` included).
-4. **Sources travel with the change.** A section's inline citations are
-   `sources[]` records like any other claim's — new sources are appended to
-   `sources[]` (the first record stays the original primary), new verbatim
-   quotes to `evidence[]`. The verifier reads the whole entry and checks the
-   new section and every changed field against them.
-5. **The main analysis stays current.** An `update` that supersedes a
-   statement in the main analysis (a "no patch" claim after the patch
-   shipped, "PoC only" after exploitation) edits that statement too — a
-   minimal, `fields: [body]`-declared edit — so the entry never contradicts
-   itself; the section explains the change. Developments are never
-   *absorbed* into the analysis silently: the section is where the reader
-   learns what happened when.
-6. **Who may update.** Any intel run (its own dedup decision, PD-8) and the
-   quality audit (soundness corrections, completeness improvements). The
-   audit's former "immutability-exception ledger" is retired — the
-   changelog *is* the ledger, and it lives with the entry.
-7. **Cadence discipline.** A long-running campaign's routine drip is
-   consolidated, typically about one `update` record a week, and every
-   material development ships when it lands; bookkeeping
-   that changes nothing a reader would act on (a `cisa-kev` flag on a CVE
-   the entry already calls exploited) is never a reader-facing record. Since
-   v4.88 that flag is still written, through one internal record
-   (`tools/entry_record.py kev-tag`), because `data/cves.json` and the site's
-   KEV filters read it.
-
 ### How the pipeline reacts to an update
 
 - **Live brief** (the landing page `/`, `data/briefbook.json`, brief.js):
@@ -602,12 +604,11 @@ Rules, all enforced by `tools/check_run.py` (`entry-updates`, `silent-edit`, and
   shows its change line and the finding's name, never its whole card again.
   Quiet updates of the window stand in one closed list under the feed. An
   entry appears once.
-- **Day pages** (`/daily/<date>/`): § Updates to Prior Coverage lists every
-  entry with a record dated that UTC day. An update that returned its entry
-  to the feed renders as a row that leads with the change. Quiet updates,
-  corrections and improvements follow under "Smaller changes", one line
-  each. Every row links the record on the entry page. The entry's kind
-  section still shows it only on its `discovered_at` day.
+- **Day pages** (`/daily/<date>/`): the layout of the live brief over one UTC
+  day. An update that returned its entry to the feed is a row that leads with
+  the change, in the entry's priority group. Quiet updates, and corrections and
+  improvements, stand in closed lists below, one line each. Every row links the
+  record on the entry page.
 - **Entry permalink**: "published" and "updated" dates in the status line,
   then the last change that returned the entry and a correction newer than
   it, each with a link to its record.
@@ -627,6 +628,9 @@ Rules, all enforced by `tools/check_run.py` (`entry-updates`, `silent-edit`, and
   list), the build emits a meta-refresh stub at the folded entry's old
   permalink pointing at the living entry, anchored to the record's section
   (the entry top for an internal record); noindex, excluded from the sitemap.
+- **Run records**: `entries_updated` counts the entries a fire appended a
+  record to and `updated_entry_ids[]` names them (§ Run records); the run's
+  detail page and the ops dashboard list them beside its new entries.
 
 **Duplicate folding (v4.19).** A second entry for a finding that already has
 one is folded, never left standing: legacy "UPDATE (originally covered …)"
@@ -641,14 +645,10 @@ record for the fire gains `references`) and registry `relations[].source`,
 and deletes the duplicate files. `check_run.py` `silent-edit` FAILs any other
 deleted entry file. The quality audit owns consolidation (Phase 3 item 13,
 for pairs touching its window) and the legacy re-verification queue
-(`state/legacy_review.json`, `tools/legacy_review.py`); the queue and the
-store-wide duplicate scan run only in operator-directed partial audits
-(`prompts/quality-audit.md` § Secondary work, v4.21), and from v4.22 in the
-one-time store cleanup program (`prompts/cleanup-coordinator.md`, tracker
-`docs/cleanup/STATUS.md`), which retires them when it ends.
-- **Run records**: `entries_updated` counts the entries a fire appended a
-  record to and `updated_entry_ids[]` names them (§ Run records); the run's
-  detail page and the ops dashboard list them beside its new entries.
+(`state/legacy_review.json`, `tools/legacy_review.py`). The queue and the
+store-wide duplicate scan run only in partial audits that the operator orders
+(`prompts/quality-audit.md` § Secondary work). Until then legacy entries keep
+their label ([0026](adr/0026-legacy-entries-stay-labelled.md)).
 
 ## Relevance discipline — volume follows relevance, not cadence or a count
 
@@ -965,7 +965,8 @@ exactly the subgraph the analyst has grown from those seeds — the direct
 neighbourhood by default (`?hops=` widens to 2 hops or the full connected
 component), extended node by node via expand — and nothing else: nodes
 outside the grown view are not drawn at all, not even dimmed; with no
-seed, nothing is drawn. Within the view:
+seed, nothing is drawn. The page searches `data/graph-names.json` (id, label,
+type, connections) and loads `data/graph.json` with the first pick. Within the view:
 type-filtering (entities / CVEs / techniques as a toggleable layer),
 curated/derived edge toggles (both also bound reachability), hover
 neighborhoods, a node detail panel (summary, typed relations, supporting
@@ -1113,7 +1114,7 @@ Fixed rules over the public CVE records give every fire leads, beside the vendor
 | File | Written by | Holds |
 |---|---|---|
 | `work/<run-id>/cve-stream.json` | `tools/vuln.py stream` (Phase 0), `stream-drop` (Phase 2), `stream-close` (Phase 5) | this fire's leads, the state of each source, the carried leads, the known holes |
-| `state/cve_stream.json` | `stream-close` | the leads of the last 14 days with their `run_id`, read by the site. Nothing from the profile |
+| `state/cve_stream.json` | `stream-close`, `tools/vuln.py watch` | the leads of the last 14 days with their `run_id`, what is carried over, how far was read, and `reads[]`. Read by the next fire and the site. Nothing from the profile |
 
 Every lead ends with one disposition, and the gate WARNs `stream-leads` on one without:
 
@@ -1126,7 +1127,70 @@ Every lead ends with one disposition, and the gate WARNs `stream-leads` on one w
 
 The tool fills the first three, `covered` already in Phase 0, and the fire sets the drops. A source that cannot be read gives `status: source-unread`, the fire goes on, and the next one reads from the last good read. The audit reads the leads without an entry (`stream --review`).
 
-**The computed layer stays apart from the entries.** The stream and an instance's computed advisories (`state/vuln/advisories.json`) are marked computed and not reviewed. They never become an entry by themselves and never enter the feed. Leads and advisories that rest on the profile's products stay under `state/vuln/`, never in `state/cve_stream.json`. A flaw without a CVE id is invisible to the stream.
+Fields of `state/cve_stream.json` that other tools may read:
+
+| Field | Meaning |
+|---|---|
+| `leads[].rule` | The rule the CVE met, or `public-exploit` for a CVE that came back |
+| `leads[].product_id`, `vendor_id` | The ids of this platform, null when unknown |
+| `leads[].cpe`, `purl`, `vendor_cpe` | The standard names, lists and one word. Never used to match |
+| `leads[].found_at` | When a run between two fires found it (`run_id` ends with `-watch`, id `W01` and up), else null |
+| `leads[].returned`, `history` | Why a dropped CVE came back, with up to five of its earlier events, the last drop first. Such a lead holds one CVE |
+| `reads[]` | One row a read for 90 days: `at`, `by` (the run), `read`, `met`, `leads`, `unknown` |
+| `kev` | `read_at` is the last full read of the KEV catalogue. `listed` maps each CVE that an entry or `state/cve_history.jsonl` names to the day CISA added it. A failed read leaves both as they were. A CVE that is missing there was not in the catalogue at that time, which does not say that nobody exploits it |
+| `unknown_vendors[]` | Critical flaws at vendors that neither the store nor KEV names: `day`, `vendor`, `count`, and up to ten ids in `cves` |
+
+When two branches changed the file, the merge keeps the leads of both sides, the decision over the open copy, every row of `reads[]`, and carries over no id that one side has decided.
+
+**The computed layer stays apart from the entries.** The stream and an instance's computed advisories (`state/vuln/advisories.json`) are marked computed and not reviewed. They enter the feed only as an entry: a lead after the relevance gate, an advisory through its rule (§ Rule advisory). Leads and advisories that rest on the profile's products stay under `state/vuln/`, never in `state/cve_stream.json`. A flaw without a CVE id is invisible to the stream.
+
+### CVE history
+
+`state/cve_history.jsonl` keeps what was decided about a CVE, one CVE a line, sorted by id. What it is for, and when a dropped CVE returns: [vulnerability-layer.md](vulnerability-layer.md#the-history-of-a-cve). The decision is [0050](adr/0050-a-dropped-cve-keeps-its-history-and-returns-on-a-new-fact.md).
+
+```json
+{"id": "CVE-2026-1234", "events": [
+  {"at": "2026-12-18T04:31Z", "run": "2026-12-18T0355Z-intel", "what": "dropped", "why": "gate",
+   "note": "Needs an administrator login.",
+   "facts": {"score": 8.6, "by": "cna", "cisa": "none", "auto": "no", "impact": "partial", "kev": null, "scored": false}}]}
+```
+
+| `what` | Written when | `why` | By |
+|---|---|---|---|
+| `lead` | A rule raised the CVE for the first time | `exploited`, `critical` | `stream-close`, `watch` |
+| `dropped` | A fire dropped its lead for good, or the entry that came from the lead does not name it (`not-in-entry`, the note holds the entry id), or a `borderline-drop:` line of the run record names it in its subject | `gate`, `scope`, `no-detail`, `duplicate`, `not-in-entry` or `borderline` | Leads: `stream-close`. Lines of the notes: `history <run-id>`, called by `publish_run.py push` |
+| `returned` | A dropped CVE met a new fact | `exploited`, `public-exploit`, `critical` | `stream-close`, `watch` |
+| `exploited` | It is exploited now and an entry says so already, so no lead was due | `kev`, `cisa` | `stream-close`, `watch` |
+
+- `at`, `run` and `what` identify an event. A second call for the same run adds nothing, and an event is never edited or removed.
+- `facts` is the public record at that moment. `by` says who gave the score, `scored` whether the second rule of the stream held as a whole. It is null for drops built from old run records (`history --backfill`).
+- `name`, optional, is the product as the public record or the drop line writes it, never a component of the profile.
+- A lead that is carried over is no event. An entry that was published, updated or corrected is not stored either: the site derives it from the entry.
+- **The state** of a CVE is the first that holds: `entry` (an entry has it in `cves[]`), `lead` (the last of `lead`, `returned` and `dropped` is one of the first two), `dropped`, `named` (only a text or `state/cves_seen.json` has it). An `exploited` event changes no state.
+- Two branches merge by CVE and event. Leads that rest on the profile's products have the same file under `state/vuln/`.
+- `publish_run.py push` writes it before the gate, the build and the commit, so all three see it. A failure prints a line and never stops a publish. `state/cves_seen.json` stays the index the gate checks.
+
+On the site the history gives the state on `/cves/`, the block "Triage history" on the page of a CVE, a page for a CVE that was only a lead or a drop, and `data/cve-history.json` (every CVE with its state and events, `status: incomplete` when a part of the state file could not be read). In `data/cves.json` each CVE has `triage` with `state`, `since` and `came_back`. `data/cves.csv` has `state` and `came_back` as its last columns. It holds only CVEs that an entry carries, so its `state` is always `entry`.
+
+### Rule advisory
+
+A rule of the organization's profile can admit a flaw of its own products without triage ([0049](adr/0049-a-rule-of-the-organization-admits-an-advisory-as-a-verified.md)). `tools/vuln.py advisories` lists what is to be written, a research agent reads the sources, and the main agent composes a normal entry ([`prompts/computed-advisory.md`](../prompts/computed-advisory.md), in words: [vulnerability-layer.md](vulnerability-layer.md#from-a-rule-to-an-entry)). The entry carries:
+
+```yaml
+rule_advisory:
+  ids: ["adv-1a2b3c4d"]              # append only: a new target update gives a new id
+  component: "Example Gateway"       # the name in the profile
+  product_id: "product:example-gateway"   # or null
+  rule: "advisory: exposed + cvss > 9"
+  computed_at: "2026-12-26T03:57Z"
+```
+
+- Optional, on `kind: vulnerability` only. It replaces the relevance decision and nothing else: sources, citations, rating, verification and the changelog are those of every entry.
+- `work/<run-id>/advisories.json` holds the fire's list. It exists only when there is one. `state` is `new` (no entry has its id), `changed` (an entry of the component has some of its CVEs under another id), `written` or `waiting` (no page could be cited, set by `advisory-wait`). `priority` comes from the tool, `held_by` names the entries about the product that hold its CVEs, `references` the other entries on them.
+- An entry that holds all its CVEs gets an `update` with the block. A changed advisory gets an `update` on its own entry. Otherwise it is a new entry that names the entries in `held_by` and `references` under `references[]`.
+- In that file `entry` is only the advisory's own entry.
+- The gate WARNs `rule-advisories` when one of the first ten advisories that are not `written` has neither an entry or update of this fire nor a note of this fire on what was tried. It FAILs the same check when an entry this fire wrote or updated has an id in `rule_advisory.ids` that this fire's `advisories.json` does not have.
+- The block names a component of the organization. An instance with real values stays private.
 
 ## Run records — `runs/YYYY-MM-DD/<run-id>.md`
 
@@ -1173,7 +1237,7 @@ entries_updated: 1             # existing entries this run appended an updates[]
 updated_entry_ids:             # v4.0: their ids — len == entries_updated; [] when none
   - 2026-07-01/some-earlier-entry
 deep_dive: null                # entry id of a deep-dive entry published this run, or null
-sub_agents:                    # S1–S4 (+S5); audit fires: truth-pass and re-sweep workers
+sub_agents:                    # S1 to S4, S5 to S7 when there is work for them. Audit fires: truth-pass and re-sweep workers
   S1:
     model: "…"
     model_id: "…"
@@ -1256,6 +1320,43 @@ verification:
       findings: []
 ---
 
+## Verification & coverage notes
+
+The v2 § 7 content, per run: borderline drops with reasons, single-source
+items and their carve-outs, reduced-confidence inclusions, contradictions,
+out-of-window drops, stalled sub-agents, and the parseable lines —
+`Coverage gaps: …`, `Watchlist: …`, `Closed-source intake: …`,
+`Essential-coverage: …`.
+```
+
+Since v4.122 a note records a decision, not the facts behind it: it names
+the entry it concerns by id and says what was decided, a dropped or held
+item gives the rule it failed and the one fact the decision turns on, and
+no note retells what an entry or its sources say. The generated facts line
+already lists every new entry and record. A finding on the notes is fixed by
+cutting the note and never on its own keeps the verifier loop going
+(`prompts/cti-run.md` Phase 5.7 § Decision rules).
+
+Since v4.26 every count, clock and id in the record is generated, never
+typed: `tools/run_record.py fill` writes the counters (`entries_published`,
+`entries_updated`, `updated_entry_ids`, `entities_added`), `restamp` the
+clock (`completed`, `duration_seconds` from `main.started_at`), `subagent`
+each `sub_agents` block from the agent's own header lines, `verification
+ingest` / `render` the iteration records and the `verification` block, and
+`publish` the Phase 7 amendment. `facts` prints a `- Facts (generated): …`
+line (records by type, internal count, updated ids, registry keys added,
+`cves_seen` adds and bumps, KEV-window dispositions, open backlog rows with
+hold dates, probe stats, `CVE stream: read <n> records, <n> leads, <n> dropped`
+also at zero, and on audits the G-sweep and truth-pass counts),
+and `fill` writes that line under the notes heading and refreshes it on
+every run (v4.50: never pasted). `check_run.py` WARNs (`run-facts`) when the
+line drifts from disk.
+
+Each day page ends with the notes of that day's runs, folded, newest first,
+and `/runs/<run-id>/` shows one run's notes whole. The landing page shows
+none. The run tables of the Ops dashboard are built from `runs/**`
+frontmatter, its cost rows from `retros/**`.
+
 ## Run retrospectives — `retros/YYYY-MM-DD/<run-id>.md` (v4.30)
 
 Every intel fire and every audit ends with the agent's own account of the
@@ -1304,41 +1405,6 @@ with `--prompt` prints a brief for an improvement agent. The gate FAILs a
 v4.30+ intel or audit run without a well-formed retro (full gate only, not
 `--pre-verify`), WARNs a facts block that drifted from the run record, and
 under `--all` WARNs every suggestion undecided after 21 days.
-
-## Verification & coverage notes
-
-The v2 § 7 content, per run: borderline drops with reasons, single-source
-items and their carve-outs, reduced-confidence inclusions, contradictions,
-out-of-window drops, stalled sub-agents, and the parseable lines —
-`Coverage gaps: …`, `Watchlist: …`, `Closed-source intake: …`,
-`Essential-coverage: …`.
-```
-
-Since v4.122 a note records a decision, not the facts behind it: it names
-the entry it concerns by id and says what was decided, a dropped or held
-item gives the rule it failed and the one fact the decision turns on, and
-no note retells what an entry or its sources say. The generated facts line
-already lists every new entry and record. A finding on the notes is fixed by
-cutting the note and never on its own keeps the verifier loop going
-(`prompts/cti-run.md` Phase 5.7 § Decision rules).
-
-Since v4.26 every count, clock and id in the record is generated, never
-typed: `tools/run_record.py fill` writes the counters (`entries_published`,
-`entries_updated`, `updated_entry_ids`, `entities_added`), `restamp` the
-clock (`completed`, `duration_seconds` from `main.started_at`), `subagent`
-each `sub_agents` block from the agent's own header lines, `verification
-ingest` / `render` the iteration records and the `verification` block, and
-`publish` the Phase 7 amendment. `facts` prints a `- Facts (generated): …`
-line (records by type, internal count, updated ids, registry keys added,
-`cves_seen` adds and bumps, KEV-window dispositions, open backlog rows with
-hold dates, probe stats, and on audits the G-sweep and truth-pass counts),
-and `fill` writes that line under the notes heading and refreshes it on
-every run (v4.50: never pasted). `check_run.py` WARNs (`run-facts`) when the
-line drifts from disk.
-
-The rendered window brief concatenates the run-record bodies of every run
-in the window as its § Verification Notes, newest first. The Ops dashboard
-is built entirely from `runs/**` frontmatter.
 
 ## Dedup across runs — how overlap is prevented
 
@@ -1390,7 +1456,7 @@ is built entirely from `runs/**` frontmatter.
    relation between two different flaws). Entries updated by the run are
    exempt (the record IS the dedup decision).
 
-## Rendering — the brief is a query
+## Rendering: the brief is a query
 
 - **`/` (the landing page)**: the live rolling brief, grouped by
   **priority**. A finding stands in it when it was first published in the
@@ -1418,11 +1484,10 @@ is built entirely from `runs/**` frontmatter.
   `returns`, `kind`, `line` and `derived` (true when the build read kind and
   line from an older record's fields and summary).
 - **`/daily/YYYY-MM-DD/`** — one settled page per **completed** UTC day
-  (the still-rolling day lives only in the landing-page brief), in the classic editorial
-  section order: TL;DR → Active Threats → Trending Vulnerabilities →
-  Research, Reports & Policy → Updates to Prior Coverage (every entry with a
-  changelog record dated that day, rendered from the record) → Deep Dive →
-  Action Items, with a collapsible Verification block. `/daily/` is the
+  (the still-rolling day lives only in the landing-page brief), in the layout of the
+  live brief: the rows by priority, the critical group first, smaller updates and
+  corrections behind folds, the tasks on their own tab, and the notes of that
+  day's runs folded at the end. `/daily/` is the
   newest-first archive; daily RSS keys on these.
 - **`/entries/YYYY-MM-DD/<slug>/`**: the entry permalink, decision first.
   Title and last change, the facts a responder checks first (product, CVE,
@@ -1467,8 +1532,8 @@ is built entirely from `runs/**` frontmatter.
   verification label "not re-verified" on every card and a caveat on its
   page, and carries `legacy_unverified: true` in `data/briefbook.json`,
   `data/alerts.json`, `data/actions.json` and the STIX property extension.
-  The store text is untouched. The first build after an audit or a cleanup
-  wave marks the entry reviewed drops the flag.
+  The store text is untouched. The first build after an audit marks the
+  entry reviewed drops the flag.
 - **`/attack/` + `data/attack.json` + `entities/<key>/attack-layer.json`**
   — the ATT&CK coverage matrix, its client-side overlap dataset, and the
   per-entity, per-entry and per-window Navigator layer exports (§ The
@@ -1517,9 +1582,9 @@ is built entirely from `runs/**` frontmatter.
   collapsed ATT&CK profile, coverage statistics and the cited sources
   follow. Covered techniques are searchable.
 
-## The mechanical gate — `tools/check_run.py`
+## The mechanical gate
 
-Replaces `tools/check_brief.py`. Read-only, stdlib-only, exit 0 required
+`tools/check_run.py` replaces `tools/check_brief.py`. Read-only, stdlib-only, exit 0 required
 before the verifier spawns and before every commit. Validates: frontmatter
 parses and every field is schema- and taxonomy-valid; folder-date/
 discovered_at/slug consistency; source-URL block-list + liveness (honouring
@@ -1582,8 +1647,11 @@ wrote it, and WARNs when it did not, so an operator's typo never costs a fire),
 `entry-requirements` (FAIL on an id that names no record) and
 `threat-model-state`.
 
-CVE stream check: `stream-leads` (WARN on a lead without a disposition, § CVE
-stream). A run without the stream file gets nothing.
+CVE stream checks, all WARN: `stream-leads` (a lead without a disposition, § CVE
+stream) and `rule-advisories` (an advisory nobody wrote or explained, § Rule
+advisory). A run without the file gets nothing. `backlog-ids` warns when a row
+that this fire closed in `state/coverage_backlog.md` names an entry id that does
+not exist.
 
 v4.26 additions: `citation-tokens` (WARN when a date, version or CVSS score
 in a cited clause the run added or changed is absent from that clause's

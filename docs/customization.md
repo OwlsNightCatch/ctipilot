@@ -8,12 +8,13 @@ only and keeps taking upstream's improvements. How to create one, run it and
 keep it current stands in [docs/private-deployment.md](private-deployment.md).
 This page explains the configuration.
 
-## The two-config model
+## The config files
 
 | Config | Owns | Consumed by |
 |---|---|---|
-| [`config/org-profile.yaml`](../config/org-profile.yaml) | The **intelligence lens**: org name, sector, home region, constituency, audience register, product/supplier watchlists, `attack_surface` ("we run this") and `scope_exclusions` ("we do not run this"), org-triage scheme, the NATO Admiralty classification scheme + triage-kind split, national-CERT carve-out list, policy/regulatory watch, deployment site URL | `tools/compose_prompts.py` → rendered into the `ORG-PROFILE` managed blocks of the intel-run master prompt (`prompts/cti-run.md` — mission, org data, and the `org-policy-watch` block that tasks the S2 worker), `prompts/verification.md`, and both agent definitions (`cti-research`, `cti-verification`). `site/build.py` additionally reads the `classification:` block at build time so the rating badges, tooltips and the entry-detail assessment panel always describe the same scheme the agents were instructed to assess (NATO doctrine fallback when the profile is absent) |
+| [`config/org-profile.yaml`](../config/org-profile.yaml) | The **intelligence lens**: org name, sector, home region, constituency, audience register, product/supplier watchlists, `attack_surface` ("we run this") and `scope_exclusions` ("we do not run this"), org-triage scheme, the NATO Admiralty classification scheme + triage-kind split, national-CERT carve-out list, policy/regulatory watch, local press, settings of the computed vulnerability layer (`vulnerability_layer`), publishing (`deployment`) | `tools/compose_prompts.py` → rendered into the `ORG-PROFILE` managed blocks of the intel-run master prompt (`prompts/cti-run.md` — mission, org data, and the `org-policy-watch` block, which also stands in the research agent), `prompts/verification.md`, and both agent definitions (`cti-research`, `cti-verification`). `site/build.py` additionally reads the `classification:` block at build time so the rating badges, tooltips and the entry-detail assessment panel always describe the same scheme the agents were instructed to assess (NATO doctrine fallback when the profile is absent) |
 | [`config/branding.yaml`](../config/branding.yaml) | The **published site**: name, wordmark, taglines, footer copy, logos, favicon, theme colors, fonts, chart palettes, RSS feed identity, sector feed slices, trend cohorts, analytics | `site/build.py` (via `site/branding_config.py`) at build time |
+| [`config/product-names.yaml`](../config/product-names.yaml) | How CVE records spell a product, one id per product and vendor, their standard names (`cpe`, `purl`) and the vendor list to read. Belongs to the platform. A product it lacks goes into the `names` of your component in the profile ([how](vulnerability-layer.md#fill-the-profile)) | `tools/vuln.py` |
 
 Plus one asset directory:
 

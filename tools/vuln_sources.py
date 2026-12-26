@@ -77,24 +77,38 @@ def run_git(cwd: Path, args: tuple[str, ...], data: bytes | None = None, limit: 
     return out
 
 
-def get(url: str, limit: int = HTTP_MAX, missing_ok: bool = False) -> bytes | None:
-    """One page within `limit` seconds in all, not per read. None for a 404 with `missing_ok`."""
+def fetch(url: str, limit: int = HTTP_MAX, headers: dict[str, str] | None = None) -> tuple[int, dict[str, str], bytes]:
+    """(status, headers in lower case, body) of one page within `limit` seconds in all, not per read.
+    A 304 and a 404 are answers, everything else that is no 200 raises. A transfer that broke off is tried again, twice at most."""
+    end = time.monotonic() + limit
+    for last in (False, False, True):
+        try:
+            return _fetch_once(url, max(1, int(end - time.monotonic())), headers)
+        except SourceError as exc:
+            if last or "cut off after" not in str(exc) or end - time.monotonic() < 5:
+                raise
+
+
+def _fetch_once(url: str, limit: int, headers: dict[str, str] | None) -> tuple[int, dict[str, str], bytes]:
     end, got = time.monotonic() + limit, []
 
-    def fetch() -> None:
+    def work() -> None:
         out = bytearray()
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": AGENT}), timeout=min(30, limit)) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": AGENT, **(headers or {})}), timeout=min(30, limit)) as r:
                 while chunk := r.read1(1 << 16):  # what has arrived. `read` would wait for a full block and never look at the clock
                     out += chunk
                     if len(out) > BYTES_MAX or time.monotonic() > end:
                         raise SourceError(f"{url}: too large or too slow")
-            got.append(bytes(out))
+                said = {k.lower(): v for k, v in r.headers.items()}
+                if said.get("content-length", "").isdigit() and int(said["content-length"]) != len(out):
+                    raise SourceError(f"{url}: cut off after {len(out)} of {said['content-length']} bytes")
+            got.append((200, said, bytes(out)))
         except Exception as exc:  # noqa: BLE001, raised again below, in the thread that asked
             got.append(exc)
     # The name lookup and the headers have no limit of their own: a header that drips resets the timeout
     # with each byte. So the caller waits for the clock. A thread left behind ends with the program.
-    worker = threading.Thread(target=fetch, daemon=True)
+    worker = threading.Thread(target=work, daemon=True)
     worker.start()
     worker.join(limit)
     try:
@@ -104,11 +118,21 @@ def get(url: str, limit: int = HTTP_MAX, missing_ok: bool = False) -> bytes | No
             raise got[0]
         return got[0]
     except urllib.error.HTTPError as exc:
-        if exc.code == 404 and missing_ok:
-            return None
+        if exc.code in (304, 404):
+            return exc.code, {}, b""
         raise SourceError(f"{url}: HTTP {exc.code}") from None
     except (OSError, ValueError, urllib.error.URLError) as exc:
         raise SourceError(f"{url}: {exc}") from None
+
+
+def get(url: str, limit: int = HTTP_MAX, missing_ok: bool = False) -> bytes | None:
+    """One page. None for a 404 with `missing_ok`."""
+    status, _, body = fetch(url, limit)
+    if status == 200:
+        return body
+    if status == 404 and missing_ok:
+        return None
+    raise SourceError(f"{url}: HTTP {status}")
 
 
 # --- the CVE list ------------------------------------------------------------
@@ -374,7 +398,8 @@ def read_epss(url: str = EPSS_URL) -> tuple[str, dict[str, float]]:
 
 def redhat_statement(doc, product: str) -> dict:
     """Red Hat's word on one product: {state, packages, last, advisory}. States: open (affected,
-    no fix), fixed, not-affected, investigating, none."""
+    no fix), fixed, not-affected, investigating, none. When one package is open and another has an
+    erratum, `also` has the erratum."""
     doc = json.loads(doc) if isinstance(doc, str) else doc  # some answers arrive encoded twice
     rows = lambda k: [r for r in ([doc[k]] if isinstance(doc.get(k), dict) else doc.get(k) or [])  # noqa: E731
                       if fold_same(r.get("product_name"), product)]
@@ -382,16 +407,28 @@ def redhat_statement(doc, product: str) -> dict:
     states = {s.get("fix_state") for s in said}
     name = lambda r: re.sub(r"-(?:\d+:)?\d[^/]*$", "", r.get("package") or r.get("package_name") or "?")  # noqa: E731
     out = {"state": "none", "packages": sorted({name(r) for r in said + fixed}), "last": "", "advisory": ""}
-    if fixed:
-        newest = max(fixed, key=lambda r: r.get("release_date") or "9999")
-        out.update(state="fixed", last=(newest.get("release_date") or "9999-12-31")[:10], advisory=newest.get("advisory") or "")
-    if "Under investigation" in states:
-        out["state"] = "investigating"
-    elif states - {"Not affected"}:  # any other word means there is something without a fix
-        out.update(state="open", packages=sorted({name(s) for s in said if s.get("fix_state") != "Not affected"}))
-    elif states and not fixed:
+    errata = newest_errata([((r.get("release_date") or "9999-12-31")[:10], r.get("advisory") or "", [name(r)]) for r in fixed])
+    if states - {"Not affected"}:  # any other word means there is something without a fix
+        out.update(state="investigating" if "Under investigation" in states else "open", packages=sorted({name(s) for s in said if s.get("fix_state") != "Not affected"}))
+        out.update({"also": errata} if fixed else {})
+    elif fixed:
+        out.update(state="fixed", **errata)
+    elif states:
         out["state"] = "not-affected"
     return out
+
+
+def newest_errata(rows: list[tuple]) -> dict:
+    """{last, advisory, packages} of (day, erratum, packages) rows. A package whose own newest erratum is another
+    one than the last stands in `older`, so that nobody reads its fix under the wrong number."""
+    if not rows:
+        return {}
+    own: dict[str, list] = {}
+    for day, advisory, packages in sorted(rows, key=lambda r: r[:2]):
+        own.update({p: [day, advisory] for p in packages})
+    last = max(r[:2] for r in rows)
+    older = {p: v for p, v in sorted(own.items()) if v != [*last]}
+    return {"last": last[0], "advisory": last[1], "packages": sorted(own), **({"older": older} if older else {})}
 
 
 def fold_same(a, b) -> bool:

@@ -523,6 +523,16 @@ def test_every_address_of_upstream_is_recognized():
         assert not fs.same_repo(url, base), url
 
 
+def test_the_readmes_of_the_content_folders_flow():
+    """Checked on the real manifest: without a line of its own a README falls
+    under its folder, which is the instance's, and no pull brings it."""
+    man = fs.Manifest((ROOT / fs.MANIFEST).read_text(encoding="utf-8"))
+    for folder in ("entries", "runs", "entities", "intel", "threat-model"):
+        assert man.cls(f"{folder}/README.md") == "platform", folder
+    for path in ("entries/2026-12-20/x.md", "runs/2026-12-20/r.md", "entities/registry.yaml"):
+        assert man.cls(path) == "instance", path
+
+
 def test_no_manifest_opens_the_intelligence():
     text = 'paths:\n' + "".join(f'  - path: "{x}"\n    class: "platform"\n' for x in (
         "entries/", "runs/", "state/", "threat-model/", "entities/", "intel/", "retros/", "docs/audits/"))

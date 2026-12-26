@@ -30,7 +30,7 @@ fire that swept (an audit record never anchors it), so missed fires catch up aut
 ([`docs/operating.md` § Set up the routines](operating.md#4-set-up-the-routines) says what a change of cadence means).
 More fires mean lower latency, never more content — dedup republishes only the new delta.
 
-### 1b. Quality audit — operator-chosen cadence (weekly is typical)
+### 1b. Quality audit: operator-chosen cadence (weekly is typical)
 
 ```
 Read prompts/quality-audit.md and execute it.
@@ -88,10 +88,10 @@ the CHANGELOG head.
 | [`prompts/quality-audit.md`](../prompts/quality-audit.md) | **Quality-audit run.** *Builds on* `cti-run.md` — it `Read`s that file at runtime and defines only the audit lens: retrospective truth passes over the window's published entries, independent coverage re-sweeps, systemic review, watch-item carry-forward, fix-effectiveness checks, the ATT&CK-pin freshness check, and the monthly priority-calibration review (Phase 3b, first fire of each calendar month). Root-causes every confirmed defect and ships the fix; corrections and improvements to published entries land as changelog records on those entries; report under `docs/audits/`. Shared machinery is never copied here, so the two prompts cannot drift. |
 | [`prompts/verification.md`](../prompts/verification.md) | **Two-source / fake-news verification policy.** The sourcing rules and the `verification` frontmatter enum that surfaces every entry's sourcing status. Referenced by both master prompts and by the verifier sub-agents. |
 | [`prompts/entry-template.md`](../prompts/entry-template.md) | **Canonical entry + run-record skeletons.** The frontmatter contract (incl. `updated_at` / `updates[]`) and section shape the main agent composes against, plus the worked example of appending a changelog record to an existing entry. |
-| [`prompts/check-run-fixes.md`](../prompts/check-run-fixes.md) | **Fix recipes for common `tools/check_run.py` FAILs.** Consulted when the Phase 5.5 gate does not exit 0. |
+| [`prompts/check-run-fixes.md`](../prompts/check-run-fixes.md) | **Fix recipes for common `tools/check_run.py` FAILs,** consulted when the Phase 5.5 gate does not exit 0, and the way by hand when a tool breaks. |
 | [`prompts/research-missions.md`](../prompts/research-missions.md) | **The four research domains' missions.** `tools/plan_sweep.py` puts each at the top of its domain's slice. |
 | [`prompts/platform-review.md`](../prompts/platform-review.md) | **On-demand platform review.** An interactive session, not a routine: a commander delegates the reading and editing to sub-agents. |
-| [`prompts/cleanup-coordinator.md`](../prompts/cleanup-coordinator.md) | **Store cleanup program.** On hold by operator order of 2026-12-04. |
+| [`prompts/computed-advisory.md`](../prompts/computed-advisory.md) | **Composing a computed advisory.** How a fire writes an advisory that a rule of the profile asks for. Read only when there is one. |
 | [`prompts/CHANGELOG.md`](../prompts/CHANGELOG.md) | **Editorial-policy audit trail.** One entry per prompt edit; its head version must match the banner of the edited prompt and the `prompt_version` recorded in run records. Not itself a prompt the routine executes. |
 
 The org-specific values inside these prompts live in `ORG-PROFILE` managed blocks generated from
@@ -108,18 +108,12 @@ versioning rule applies.
 
 | Sub-agent | Role |
 |---|---|
-| [`.claude/agents/cti-research.md`](../.claude/agents/cti-research.md) | **Research worker.** One spawned per domain — intel run S1–S4 (+ conditional S5 closed-source intake); the audit's G1–G3 coverage re-sweeps. Reads the compact coverage brief before fetching and checks candidates and names through `tools/coverage_lookup.py` (never the index or the registry whole); returns findings YAMLs (a covered finding comes back as `novelty: update-of:<entry-id>` so the main agent appends a changelog record instead of a second entry), never composes entries. |
+| [`.claude/agents/cti-research.md`](../.claude/agents/cti-research.md) | **Research worker.** One spawned per domain: S1 to S4 of an intel run, S5 for closed-source documents when there are any, G1 to G3 for the audit's coverage re-sweeps. S6 and S7 research computed advisories, up to five each. They return one item for every advisory and never judge its relevance. Reads the compact coverage brief before fetching and checks candidates and names through `tools/coverage_lookup.py` (never the index or the registry whole); returns findings YAMLs (a covered finding comes back as `novelty: update-of:<entry-id>` so the main agent appends a changelog record instead of a second entry), never composes entries. |
 | [`.claude/agents/cti-verification.md`](../.claude/agents/cti-verification.md) | **Cold-reader verifier (generic `sonnet` pin).** Phase 5.7. Scope: the run's new entries, every existing entry it appended a changelog record to (whole entry — new section and changed fields against the sources), + the run record. Read-only; spawned fresh on every iteration until a confirmed CLEAN (two consecutive CLEAN verdicts from independent cold passes), a low-residual early exit whose fixes a `fix-check` pass re-read (v4.60), or the 8-iteration cap. Two concerns — URL truth and editorial quality (finding categories F1–F18). Each pass answers for the exact claim scope `tools/claim_ledger.py` writes for its role (`first` and `confirmation` every claim, `post-fix` the changed claims, remediated surfaces, the previous pass's defect classes and a seeded quarter, `fix-check` the changed claims and the fields that restate them, every role from the fire's cached bodies and fresh only for living advisories and uncached pages), sharded by entry when large (v4.26). The `cti-verification-alt` rotation variant was retired in v4.1. |
 
-Self-identification for every agent (main + sub-agents) comes primarily from the model line the
-harness injects into that agent's own system prompt (`You are powered by the model named … The
-exact model ID is …`) — generated per-agent at spawn time, it reflects the definition's `model:`
-pin (verified empirically 2026-07-09). Fallback: the `CLAUDE_FRIENDLY_NAME` / `CLAUDE_MODEL_ID` env
-vars set in the routine container. The env vars are **container-scoped**: they carry the main-agent
-default and cannot see a definition's `model:` pin, so an env-fallback report (marked
-`— container default, env fallback` on the `**Model:**` line) shows the container default even
-when the harness runs the agent on its pinned model — uniformity among such fallback reports is a
-measurement limitation, not evidence the pinning failed. Never spawn
+Every agent names its model from its own system prompt. The two variables `CLAUDE_FRIENDLY_NAME` and
+`CLAUDE_MODEL_ID` are only the fallback, and they describe the main agent, not a sub-agent
+(`CLAUDE.md` § Custom sub-agents). Never spawn
 `general-purpose` for research or verification — use the named sub-agents; keep the live routine
 allow-list matched to these definitions (see [`docs/operating.md` § Sub-agent capability ceiling](operating.md#sub-agent-capability-ceiling)).
 

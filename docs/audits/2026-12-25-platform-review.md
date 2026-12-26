@@ -579,3 +579,68 @@ Review: one cold review (`work/platform-review-2026-12-25/wave5/R7.md`), the fir
 - No fire has run on v4.160. What the leads cost and how many become entries is unknown. The weekly audit reports both.
 - An advisory is as right as the CVE record and the version in the profile. No real estate was tried.
 - **Decide:** whether Red Hat's list is the next step, whether you want a workflow for runs between fires, and whether an instance may keep product versions in its profile. The other questions of wave 4 stand, except the first use by a fire and on the site, which this order settled.
+
+## Wave 6 (v4.161): composed advisories, CVE history, vendor lists, review of everything
+
+**The order.** You asked for step three (vendor lists and a run between fires), for advisories of a rule that an agent researches and writes without triage, for leads and CVEs whose triage is visible over the years, for names that fit industry standards, and for a review of all prompts, tools, documents and the site, on desktop and phone. You add the workflow patches yourself.
+
+### What the reviews found
+
+| Review | Blocker or broken | Major | Minor |
+|---|---|---|---|
+| Prompts, agents, memory (`RP.md`) | 0 | 8 | 37 |
+| Tools (`RT.md`) | 0 | 4 | 17 |
+| Documents (`RD.md`) | 0 | 8 | 21 |
+| Site: desktop reading, phone and tablet, reference pages (`RU1.md` to `RU3.md`) | 4, 3, 3 | 10, 9, 13 | 13, 10, 13 |
+
+The owners worked on every broken and major finding. The cold review then found one of them still open (the filter panel on a phone is cut) and one half done (tasks of other products on a product page): the review line below says what became of these. What was left of the minor ones stands with its reason in the owners' reports (`work/platform-review-2026-12-25/wave6/`). The worst were: "Copy for ticket" gave program code on all 43 entries with an immediate action, RSA's new flaw was shown as exploited although only its older one is, and most filters of the landing page could not be reached on a phone.
+
+### What ships
+
+- **An advisory of a rule is researched, written and verified, and nobody asks whether it matters** (record 0049). The entry says that a rule admitted it. It needs a product in the profile, so here nothing changes.
+- **Every CVE that was a lead or was dropped keeps its history** (record 0050), and a dropped one comes back when it is exploited, when a public exploit appears or when it becomes critical. 2,236 CVEs have a state on `/cves/`: 1,645 published, 268 dropped, 323 named, no open lead. 32 came back after a drop. 258 have a small page of their own.
+- **Leads are on the landing page**, at most five, marked as not reviewed. `/stream/` shows 14 days of reads.
+- **Vendor lists** for RHEL 9, Jira and PAN-OS, read when the profile names them (record 0051). RHEL 9: 4,748 CVEs in 90 days, the CVE records name it for 524.
+- **A run between two fires** as a command, with its workflow as patch 3 (record 0052).
+- **CPE, package URL and the status words of CSAF** beside the platform's own ids.
+- **The site:** search finds findings first, one page frame and type scale. The landing page loads 86 KB on a phone instead of 2,081 KB.
+- **The tools:** a publish call ends inside its time limit and says when a merge did not happen. The gate's suites take 28 seconds instead of 113.
+- **Removed:** the store cleanup program (record 0053) and one tool that nothing called. The ATT&CK pin is v20.2, which changed no technique.
+
+### What does not ship, and why
+
+- **Microsoft's files.** The records named the product in 1,077 of 1,077 CVEs of December, and all 6 flaws Microsoft called exploited stood in KEV by the next day.
+- **Vendor feeds as an alarm.** They lead the CVE record by 0.3 to 1.6 hours.
+- **Red Hat's list for RHEL 10.** No such file exists, the other format means about 400 files a day.
+- **A list of all records read**, about 830 a day. OpenCVE does that.
+- **A shorter `feed.xml`** (1.9 MB). Subscribers read the full text from it.
+
+### Limits, and what nobody tested
+
+- No fire has run on v4.161. One ran on v4.160 (`2026-12-26T0355Z-intel`, 8 new entries, 8 updates, eight verifier passes): the stream read all sources and gave no lead, so what leads cost is still unknown. The path for advisories ran with fixtures and three made-up products only: 4 advisories, 22 CVEs, 143 rows for an agent.
+- No patch has run on GitHub: neither the pull request nor the push of the CVE watch through the ruleset nor its start of the site build.
+- The history of old drops was built from 195 run records. 1,043 of 1,365 drop lines name no CVE and are not in it. It holds 430 events on 331 CVEs. The old drops carry no facts of the day, some have no reason because their line gave the CVE none of its own, and a few carry an odd product name.
+- One test of `tools/test_vuln.py` failed once and its name was not kept. V7 did not see it again in 60 runs, and 30 more runs during the integration passed (104 of 104 tests each, while other files of the tool still changed). The cause is not known.
+- One screenshot run sent about 20 page views from `127.0.0.1` to the site's own analytics on 2026-12-26. It held no organization data.
+
+Review: three cold passes. The first read the fire path, the tools and the prompts (`work/platform-review-2026-12-25/wave6/R8.md`): no blocker, 5 majors, among them drop lines with several CVEs that gave every CVE the last product's reason, 48 history rows that said "Dropped" for a CVE that already had an entry, and a gate that passed an invented `rule_advisory` block. The second read the site on a phone and a desktop (`wave6/R9.md`): 2 broken, 6 major, 14 minor. 91 CVEs of the CISA KEV catalogue printed "Exploited: Not reported", and the filter panel on a phone was still cut although it was reported as fixed. Of 42 broken or major findings of the first three site reviews it found 37 fixed. All were fixed by their owners with a test each. The store now keeps the KEV listings of its own CVEs (384 on 2026-12-26), and an absence reads "Not assessed here". A browser check that measures the panel, the tables and the filters runs with the site tests where node and Playwright exist. The third pass re-ran every case (`wave6/R10.md`): release, every finding fixed except one partly (the side column of an entry page is longer than its text on about a third of the December entries). It found one more major that only an instance can meet (an advisory was placed on the newest entry that holds the CVE, not on the one about the product), fixed after it, and four minors. Not checked by anyone: a whole fire with agents working a lead or an advisory, a merge and site build after a real push of this release before it shipped, any workflow patch on GitHub, colour contrast after the last fixes.
+
+### What is left to you
+
+This list replaces the operator actions and open decisions of all earlier sections. **To do:** the three workflow patches, the reader key and two old branches stand in [`docs/operator-patches.md`](../operator-patches.md) with commands, checks and undo. The proposal for a shorter `CLAUDE.md` is closed. **To decide:**
+
+| # | Question | Advice given so far |
+|---|---|---|
+| 1 | May a private instance keep product versions in its profile? | Without them the computed layer lists CVEs and decides nothing |
+| 2 | Vendor terms: may advisories of Microsoft, Cisco, Fortinet, Broadcom and Citrix, or the OpenCVE knowledge base, feed the public site? | Nothing of them goes there before somebody has read the terms |
+| 3 | Do you want to run an OpenCVE instance of your own? | Only when somebody works on lists in it |
+| 4 | Deadlines: the table of CISA, or your own classes? | None |
+| 5 | A phone message for a row that is affected, exposed and exploited and has no entry? | Only in a private instance, after four weeks of clean numbers |
+| 6 | May build numbers of Microsoft's update guide settle the Windows rows of the list to confirm? | The guide for the version, a person only for flaws on record that need a setting |
+| 7 | How long does `work/` keep its bulk? About 189 MB of it are raw page bodies of past runs that git tracks | None. Nothing was deleted |
+| 8 | A way for readers to send feedback? | None |
+| 9 | Do verifier passes stay outside the audit's cap of 20 spawns? | They do today |
+| 10 | A second daily fire? | It would cut the median latency of 28.8 hours |
+| 11 | May the site keep a page for every CVE that was ever a lead? | Yes for now. The site has 472 MB, these pages add about 70 MB a year, and GitHub Pages names 1 GB as the limit |
+
+**For the next audit.** 16 of the 474 technique ids named in the store, the registry and the threat model are not active, in v20.1 and in v20.2: 7 are revoked (T1562, T1562.001, T1562.004, T1562.006, T1562.008, T1574.002, T1656) and 9 are not in the Enterprise dataset (T0814, T0866, T1417, T1453, T1512, T1516, T1541, T1626, T7250). The count is a text search, so it includes body text and old changelog records.

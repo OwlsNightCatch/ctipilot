@@ -15,7 +15,10 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import io
+import os
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
@@ -40,6 +43,33 @@ def test_compose_prompts_selftest():
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
         rc = _load("compose_prompts").selftest()
     assert rc == 0, "\n".join(l for l in out.getvalue().splitlines() if "FAIL" in l)[-2000:]
+
+
+def test_resolve_without_a_merge_is_no_success():
+    """`git merge` that refused to start leaves no conflicted path. The hand
+    recipe and the workflow go on to `git commit` after a 0 (v4.161)."""
+    ms = _load("merge_state")
+    here = os.getcwd()
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            os.chdir(d)
+            git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *a],  # noqa: E731
+                                            check=True, capture_output=True, text=True).stdout.strip()
+            git("init", "-q", "-b", "main")
+            git("commit", "-q", "--allow-empty", "-m", "a")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                assert ms.cmd_resolve() != 0
+            assert "no merge in progress" in out.getvalue(), out.getvalue()
+            # a merge in progress whose paths are all resolved stays a success
+            git("checkout", "-q", "-b", "b")
+            git("commit", "-q", "--allow-empty", "-m", "b")
+            git("checkout", "-q", "main")
+            git("merge", "--no-ff", "--no-commit", "b")
+            with contextlib.redirect_stdout(out):
+                assert ms.cmd_resolve() == 0
+        finally:
+            os.chdir(here)
 
 
 def main() -> int:

@@ -23,6 +23,7 @@
   }
 
   async function init() {
+    foldOnPhone();
     wireMenus();
     wireDrawer();
     wireSearchModal();
@@ -32,19 +33,23 @@
     wireBackLink();
     wireWatch();
     wireHuntFilter();
+    wireTabs();
     wireFindingFilters();
     wireOpsRunPicker();
     wireOpsPagers();
+    wireListFilters();
+    wirePagedLists();
     wireTableOverflow();
-    foldOnPhone();
     wireFoldedUpdates();
-    await Promise.all([wireGlobalSearch(), wireGithubBadge(), wireListFilters()]);
+    wireMissingCve();
+    await Promise.all([wireGlobalSearch(), wireGithubBadge()]);
   }
 
   // ── entry back link ────────────────────────────────────────────────
   // The server links an entry back to its discovery day. A reader who came
   // from the live brief (an update floats an old entry into it) goes back
   // there instead, to the place they left (site review 2026-12-06).
+  // The menu marks the view the reader came from by the same rule.
   function wireBackLink() {
     var back = document.querySelector('[data-back-link]');
     if (!back || !document.referrer) return;
@@ -52,9 +57,50 @@
     try { ref = new URL(document.referrer); } catch (_) { return; }
     if (ref.origin !== location.origin) return;
     var root = new URL(sitePrefix() || './', location.href).pathname;
-    if (ref.pathname !== root && ref.pathname !== root + 'live/') return;
+    if (ref.pathname.indexOf(root) !== 0) return;
+    var path = ref.pathname.slice(root.length), day = path.match(/^daily\/(?:(\d{4}-\d{2}-\d{2})\/)?$/), view = -1;
+    if (path === '' || path === 'live/') { view = 0; back.textContent = '\u2190 Back to the live brief'; }
+    else if (day) { view = 1; back.textContent = '\u2190 Back to ' + (day[1] ? 'the brief of ' + day[1] : 'the day archive'); }
+    else if (path === 'changes/') { view = 2; back.textContent = '\u2190 Back to the changes'; }
+    if (view < 0) return;
     back.href = document.referrer;
-    back.textContent = '\u2190 Back to the live brief';
+    document.querySelectorAll('.topbar .seg').forEach(function (s) {
+      var a = s.querySelectorAll('.seg-btn')[view];
+      if (a) a.classList.add('active');
+    });
+  }
+
+  // ── Findings | Tasks (live brief and day pages) ────────────────────
+  // Without JS both parts show, one under the other.
+  function wireTabs() {
+    var tabs = document.querySelector('[data-tabs]'), tasks = document.getElementById('action-items');
+    if (!tabs || !tasks) return;
+    function show(t, push) {
+      document.body.classList.toggle('show-tasks', t === 'tasks');
+      tabs.querySelectorAll('[data-tab]').forEach(function (b) {
+        var on = b.getAttribute('data-tab') === t;
+        b.setAttribute('aria-selected', String(on));
+        b.tabIndex = on ? 0 : -1;
+      });
+      if (push) history.replaceState(history.state, '', t === 'tasks' ? '#action-items' : location.pathname + location.search);
+    }
+    document.body.classList.add('has-tabs');
+    tabs.querySelectorAll('[data-tab]').forEach(function (b) {
+      document.getElementById(b.getAttribute('aria-controls')).setAttribute('role', 'tabpanel');
+    });
+    tasks.setAttribute('aria-labelledby', 'tab-tasks');
+    show(location.hash === '#action-items' ? 'tasks' : 'findings', false);
+    tabs.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-tab]');
+      if (b) show(b.getAttribute('data-tab'), true);
+    });
+    tabs.addEventListener('keydown', function (ev) {
+      if (!ev.target.closest('[data-tab]') || (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft')) return;
+      var next = document.body.classList.contains('show-tasks') ? 'findings' : 'tasks';
+      show(next, true);
+      tabs.querySelector('[data-tab="' + next + '"]').focus();
+    });
+    window.addEventListener('hashchange', function () { if (location.hash === '#action-items') show('tasks', false); });
   }
 
   // ── topbar dropdown menus (More + display/accessibility) ───────────
@@ -319,6 +365,24 @@
     });
   }
 
+  // ── a view in the address ──────────────────────────────────────────
+  // Filters stand in the address, so a reload, "back" and a shared link show
+  // the same list. An empty value leaves it. `state` goes with this step of
+  // the browser's history and is never part of the link.
+  function writeAddress(values, state) {
+    var p = new URLSearchParams(location.search);
+    Object.keys(values).forEach(function (k) { if (values[k]) p.set(k, values[k]); else p.delete(k); });
+    var qs = p.toString().replace(/%2C/g, ',');
+    history.replaceState(Object.assign({}, history.state, state), '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+  }
+  function readAddress(key) { return new URLSearchParams(location.search).get(key) || ''; }
+  /** Runs `fn` once typing pauses, and at the latest when the page is left. */
+  function whenIdle(fn) {
+    var t = 0;
+    window.addEventListener('pagehide', function () { if (t) { clearTimeout(t); t = 0; fn(); } });
+    return function () { clearTimeout(t); t = setTimeout(function () { t = 0; fn(); }, 250); };
+  }
+
   // ── /hunt/ filter: a text filter over each item's text and keys, and a
   // watched-only toggle when the reader has a watch list. Groups that
   // empty out hide with their heading, and their counts follow.
@@ -335,18 +399,19 @@
     var hay = items.map(function (el) {
       return (el.textContent + ' ' + (el.getAttribute('data-entities') || '')).toLowerCase();
     });
+    function remember() { writeAddress({ q: q.value.trim(), only: watchedOnly ? 'watched' : '' }); }
+    function setWatched(on) {
+      watchedOnly = on;
+      wbtn.classList.toggle('on', on);
+      wbtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
     if (wbtn && Object.keys(keys).length) {
       wbtn.hidden = false;
-      wbtn.addEventListener('click', function () {
-        watchedOnly = !watchedOnly;
-        wbtn.classList.toggle('on', watchedOnly);
-        wbtn.setAttribute('aria-pressed', watchedOnly ? 'true' : 'false');
-        apply();
-      });
+      wbtn.addEventListener('click', function () { setWatched(!watchedOnly); apply(); remember(); });
     }
     function apply() {
       var terms = (q.value || '').toLowerCase().split(/\s+/).filter(Boolean);
-      var shown = 0;
+      var shown = 0, narrow = terms.length > 0 || watchedOnly;
       items.forEach(function (el, i) {
         var ok = terms.every(function (t) { return hay[i].indexOf(t) >= 0; });
         if (ok && watchedOnly) ok = watchedLabels(el, keys).length > 0;
@@ -356,12 +421,27 @@
       document.querySelectorAll('.hunt-group').forEach(function (g) {
         var n = g.querySelectorAll('.hunt-item:not([hidden])').length;
         g.hidden = n === 0;
-        var c = g.querySelector('.verif-count');
-        if (c) c.textContent = '(' + n + ')';
+        var c = g.querySelector('.tier-n');
+        if (c) c.textContent = n;
+        // A match inside a closed group must be seen.
+        if (narrow) { if (!g.hasAttribute('data-was')) g.setAttribute('data-was', g.open ? 'open' : ''); g.open = true; }
+        else if (g.hasAttribute('data-was')) { g.open = g.getAttribute('data-was') === 'open'; g.removeAttribute('data-was'); }
       });
-      countEl.textContent = (terms.length || watchedOnly) ? shown + ' of ' + items.length + ' shown' : '';
+      countEl.textContent = narrow ? shown + ' of ' + items.length : '';
+      var none = document.querySelector('[data-hunt-empty]');
+      if (none) none.hidden = shown > 0;
     }
-    q.addEventListener('input', apply);
+    function openHash() {
+      var g = document.getElementById(location.hash.slice(1));
+      if (g && g.matches('.hunt-group')) g.open = true;
+    }
+    window.addEventListener('hashchange', openHash);
+    openHash();
+    var later = whenIdle(remember);
+    q.addEventListener('input', function () { apply(); later(); });
+    q.value = readAddress('q');
+    if (wbtn && !wbtn.hidden && readAddress('only') === 'watched') setWatched(true);
+    if (q.value || watchedOnly) apply();
     bar.hidden = false;
   }
 
@@ -427,7 +507,7 @@
     });
     function done() {
       box.hidden = true;
-      if (history.replaceState) history.replaceState(null, '', location.pathname + location.hash);
+      writeAddress({ watch: '' });
     }
     if (!offer.length) { done(); toast('Everything in that shared watch list is already on yours'); return; }
     box.querySelector('[data-watch-import-text]').textContent = 'A shared watch list adds ' + offer.length
@@ -485,8 +565,29 @@
       return sets;
     }
 
+    // Every page keeps its filters in the address. The live brief keeps them
+    // for this tab too, like its window.
+    var KEEP = document.getElementById('brief-config') ? 'cti-brief-filters' : null;
+    var PARAM = { priority: 'p', kind: 'k', tag: 't', region: 'r', watch: 'only' };
+    function remember(sets) {
+      if (KEEP) try { sessionStorage.setItem(KEEP, JSON.stringify(sets)); } catch (_) { /* storage blocked */ }
+      var values = {};
+      Object.keys(PARAM).forEach(function (k) { values[PARAM[k]] = sets[k].join(','); });
+      writeAddress(values);
+    }
+    function recall() {
+      var sets = {}, any = false;
+      Object.keys(PARAM).forEach(function (k) {
+        sets[k] = readAddress(PARAM[k]).split(',').filter(Boolean);
+        any = any || sets[k].length > 0;
+      });
+      if (any || !KEEP) return any ? sets : null;
+      try { return JSON.parse(sessionStorage.getItem(KEEP) || 'null'); } catch (_) { return null; }
+    }
+
     function refresh() {
       var sets = activeSets();
+      remember(sets);
       var count = sets.priority.length + sets.kind.length + sets.tag.length + sets.region.length + sets.watch.length;
       var badge = document.querySelector('[data-filter-count]');
       if (badge) { badge.textContent = String(count); badge.hidden = count === 0; }
@@ -503,6 +604,17 @@
         refresh();
       });
     });
+    var before = recall();
+    if (before) {
+      var hit = false;
+      chips.forEach(function (c) {
+        if ((before[c.getAttribute('data-fk')] || []).indexOf(c.getAttribute('data-fv')) < 0 || c.closest('[data-watch-group][hidden]')) return;
+        c.classList.add('on');
+        c.setAttribute('aria-pressed', 'true');
+        hit = true;
+      });
+      if (hit) refresh();
+    }
     var clear = document.querySelector('[data-filter-clear]');
     if (clear) clear.addEventListener('click', function () {
       chips.forEach(function (c) { c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); });
@@ -528,10 +640,9 @@
   }
 
   // Day pages: the filter applies to the whole page, not just the cards.
-  // Everything that points at a finding (TL;DR line, alarm row, action
-  // item) follows that finding; a section with nothing left disappears,
-  // the jump chips follow their sections, and a filter that matches
-  // nothing says so instead of leaving a blank page.
+  // Everything that points at a finding (a task group) follows that
+  // finding, a group with nothing left disappears, and a filter that
+  // matches nothing says so instead of leaving a blank page.
   function applyToFindings(sets, activeCount) {
     var findings = document.querySelectorAll('.finding[data-entry-id]');
     if (!findings.length) return;
@@ -548,29 +659,15 @@
       var id = el.getAttribute('data-entry-id');
       if (id in shown) el.style.display = shown[id] ? '' : 'none';
     });
-    document.querySelectorAll('.sect').forEach(function (sect) {
-      var linked = 0, visible = 0, n = sect.nextElementSibling;
-      while (n && !n.classList.contains('sect')) {
-        var ids = n.matches('[data-entry-id]') ? [n] : Array.prototype.slice.call(n.querySelectorAll('[data-entry-id]'));
-        ids.forEach(function (x) {
-          // A task group counts its tasks, as the section's own number does.
-          var k = x.querySelectorAll('.action-list__item').length || 1;
-          linked += k;
-          if (x.style.display !== 'none') visible += k;
-        });
-        n = n.nextElementSibling;
-      }
-      sect.style.display = (!linked || visible) ? '' : 'none';
-      var c = sect.querySelector('.c');
-      if (c && linked) {
-        if (!c.hasAttribute('data-total')) c.setAttribute('data-total', c.textContent);
-        c.textContent = activeCount ? (visible + ' of ' + c.getAttribute('data-total')) : c.getAttribute('data-total');
-      }
-    });
-    document.querySelectorAll('.secnav-chip').forEach(function (chip) {
-      var id = (chip.getAttribute('href') || '').slice(1);
-      var target = id ? document.getElementById(id) : null;
-      chip.style.display = (target && target.style.display === 'none') ? 'none' : '';
+    // A group, a day or a fold with nothing left goes with its findings.
+    document.querySelectorAll('.tier, .quiet, .chg-day').forEach(function (g) {
+      var own = Array.prototype.slice.call(g.querySelectorAll('.finding[data-entry-id]'));
+      var left = own.filter(function (x) { return x.style.display !== 'none'; }).length;
+      g.style.display = !own.length || left ? '' : 'none';
+      var c = g.matches('.tier') && g.querySelector('.tier-n');
+      if (!c) return;
+      if (!c.hasAttribute('data-total')) c.setAttribute('data-total', c.textContent);
+      c.textContent = (activeCount ? left + ' of ' : '') + c.getAttribute('data-total');
     });
     var empty = document.querySelector('[data-filter-empty-findings]');
     if (!empty) {
@@ -584,6 +681,16 @@
       bar.parentNode.insertBefore(empty, bar.nextSibling);
     }
     empty.hidden = nShown > 0;
+  }
+
+  /* The 404 page of an unknown CVE says so and names the public record. */
+  function wireMissingCve() {
+    var p = document.querySelector('[data-404-cve]');
+    var m = p && location.pathname.match(/CVE-\d{4}-\d{4,7}/i);
+    if (!m) return;
+    var id = m[0].toUpperCase();
+    p.innerHTML = 'No finding here names ' + id + '. That is not an all-clear. '
+      + '<a href="https://www.cve.org/CVERecord?id=' + id + '" target="_blank" rel="noopener noreferrer">Public CVE record</a>';
   }
 
   // ── search autocomplete (inside the modal) ─────────────────────────
@@ -602,7 +709,7 @@
     emptyEl.className = 'search-empty';
     emptyEl.setAttribute('role', 'status');
     emptyEl.hidden = true;
-    ul.parentNode.insertBefore(emptyEl, ul.nextSibling);
+    ul.parentNode.insertBefore(emptyEl, ul);
 
     var index = null, loading = null;
     function ensureIndex() {
@@ -621,20 +728,21 @@
       input.setAttribute('aria-expanded', 'false');
       input.removeAttribute('aria-activedescendant');
     }
+    var KIND = { entry: 'Finding', day: 'Day' };
     function open(results, q) {
       current = results; active = -1;
-      emptyEl.hidden = !!results.length;
+      emptyEl.hidden = results.length > 0 && !results.near;
       if (!results.length) {
-        emptyEl.textContent = 'No match for “' + q + '”. Try a CVE id, an actor, a product or a vendor.';
+        emptyEl.textContent = 'Nothing here matches “' + q + '”. No match is not an all-clear.';
         close();
         return;
       }
+      if (results.near) emptyEl.textContent = 'No exact match. Closest:';
       ul.innerHTML = results.map(function (r, i) {
-        return '<li role="option" id="sugg-' + i + '" aria-selected="false" data-route="' + escapeAttr(r.route) + '" data-idx="' + i + '">'
-          + '<span class="kind-pill">' + escapeHtml(r.kind) + '</span>'
-          + '<div class="s-row"><span class="s-title">' + (window.Search ? Search.highlight(r.title, q) : escapeHtml(r.title)) + '</span>'
-          + (r.hint ? '<span class="s-hint">' + (window.Search ? Search.highlight(r.hint, q) : escapeHtml(r.hint)) + '</span>' : '')
-          + '</div></li>';
+        // A real link, so a middle click opens a new tab.
+        return '<li role="option" id="sugg-' + i + '" aria-selected="false">'
+          + '<a tabindex="-1" href="' + escapeAttr(sitePrefix() + r.route) + '"><span class="s-title">' + Search.highlight(r.title, q) + '</span>'
+          + '<span class="s-hint">' + escapeHtml((KIND[r.kind] ? KIND[r.kind] + (r.meta ? ', ' : '') : '') + (r.meta || '')) + '</span></a></li>';
       }).join('');
       ul.hidden = false;
       input.setAttribute('aria-expanded', 'true');
@@ -656,7 +764,7 @@
       var idx = await ensureIndex();
       if (!window.Search) { close(); return; }
       if (input.value.trim() !== q) return;
-      open(window.Search.query(idx, q, { limit: 10 }), q);
+      open(window.Search.query(idx, q, { limit: 12 }), q);
     });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown') { e.preventDefault(); if (current.length) setActive(Math.min(active + 1, current.length - 1)); return; }
@@ -666,12 +774,6 @@
         if (active >= 0 && current[active]) navigate(current[active].route);
         else if (current[0]) navigate(current[0].route);
       }
-    });
-    ul.addEventListener('mousedown', function (e) {
-      var li = e.target.closest('li[data-route]');
-      if (!li) return;
-      e.preventDefault();
-      navigate(li.dataset.route);
     });
   }
 
@@ -769,17 +871,43 @@
     }
   }
 
-  // ── list-page filters (briefs / cves / topics / sources / entities) ─
-  // Chips are buttons with aria-pressed; every list says so when a
-  // filter leaves it empty.
+  // ── list-page filters (briefs / cves / sources / entities) ─
+  // Chips are buttons with aria-pressed. Every list says so when a filter
+  // leaves it empty. The filter stands in the address: `q` for the text, and
+  // each chip row under its own name (`?state=dropped&q=plex`).
+  var chipKey = function (c) { return c.dataset.filterChip.replace(/^[a-z]+-/, ''); };
+  var chipWord = function (c) {  // "2021 2020 ... 1999" is written 2021-1999
+    var v = c.dataset.value.split(' ');
+    return v[0] === 'all' ? '' : v.length > 1 ? v[0] + '-' + v[v.length - 1] : v[0];
+  };
+  function rememberList() {
+    var values = {}, input = document.querySelector('[data-filter-input]');
+    if (input) values.q = input.value.trim();
+    document.querySelectorAll('[data-filter-chip]').forEach(function (c) {
+      values[chipKey(c)] = values[chipKey(c)] || (c.classList.contains('active') ? chipWord(c) : '');
+    });
+    writeAddress(values, { shown: 0 });
+  }
+  function recallList(chips) {
+    var input = document.querySelector('[data-filter-input]');
+    if (input) input.value = readAddress('q');
+    chips.forEach(function (c) {
+      var want = readAddress(chipKey(c));
+      if (!want || chipWord(c) !== want) return;
+      document.querySelectorAll('[data-filter-chip="' + c.dataset.filterChip + '"]').forEach(function (x) { x.classList.remove('active'); });
+      c.classList.add('active');
+    });
+  }
   function wireListFilters() {
+    var later = whenIdle(rememberList);
     document.querySelectorAll('[data-filter-input]').forEach(function (input) {
-      input.addEventListener('input', function () { applyListFilters(input.dataset.filterInput); });
+      input.addEventListener('input', function () { applyListFilters(input.dataset.filterInput); later(); });
     });
     var chips = document.querySelectorAll('[data-filter-chip]');
     function syncPressed() {
       chips.forEach(function (c) { c.setAttribute('aria-pressed', c.classList.contains('active') ? 'true' : 'false'); });
     }
+    recallList(chips);
     syncPressed();
     chips.forEach(function (chip) {
       chip.addEventListener('click', function () {
@@ -791,86 +919,106 @@
         else { siblings.forEach(function (c) { c.classList.remove('active'); }); chip.classList.add('active'); }
         syncPressed();
         var scope = facet.startsWith('brief-') ? 'briefs'
-          : facet.startsWith('topic-') ? 'topics'
           : facet.startsWith('source-') ? 'sources'
           : facet.startsWith('cve-') ? 'cves'
           : facet.startsWith('entity-') ? 'entities' : null;
         if (scope) applyListFilters(scope);
+        rememberList();
       });
     });
   }
 
-  function listEmpty(scope, container, nVisible) {
-    if (!container) return;
-    var msg = document.querySelector('[data-filter-empty="' + scope + '"]');
-    if (!msg) {
-      msg = document.createElement('p');
-      msg.className = 'filter-empty';
-      msg.setAttribute('data-filter-empty', scope);
-      msg.setAttribute('role', 'status');
-      msg.textContent = 'Nothing matches this filter.';
-      container.parentNode.insertBefore(msg, container.nextSibling);
+  // The rows of one list. A row matches or not. Of the matching ones the
+  // list shows the first `data-page-size`, a button adds the next portion,
+  // and the count line says "N of M". Without JS every row shows.
+  function listOf(scope) {
+    var box = document.querySelector('[data-filter-table="' + scope + '"], [data-filter-list="' + scope + '"]');
+    return box && {
+      box: box,
+      after: box.closest('.data-wrap') || box,
+      rows: Array.prototype.slice.call(box.matches('table') ? box.tBodies[0].rows : box.children),
+    };
+  }
+  function paintList(list, scope, matches) {
+    var size = Number(list.box.getAttribute('data-page-size')) || Infinity;
+    var limit = Number(list.box.getAttribute('data-shown')) || size;
+    list.rows.forEach(function (r) { r.style.display = 'none'; });
+    matches.slice(0, limit).forEach(function (r) { r.style.display = ''; });
+    var next = list.after.nextElementSibling;
+    if (!next || !next.matches('.list-end')) {
+      next = document.createElement('div');
+      next.className = 'list-end';
+      next.innerHTML = '<p class="filter-empty" role="status" hidden>Nothing here matches.</p>'
+        + '<button type="button" class="loadbtn" hidden></button>';
+      list.after.parentNode.insertBefore(next, list.after.nextSibling);
+      next.lastChild.addEventListener('click', function () {
+        var from = Number(list.box.getAttribute('data-shown')) || size, all = list.matches;
+        list.box.setAttribute('data-shown', from + size);
+        paintList(list, scope, all);
+        if (scope) writeAddress({}, { shown: from + size });
+        var link = all[from] && all[from].querySelector('a');
+        if (link) link.focus({ preventScroll: true });
+      });
     }
-    msg.hidden = nVisible > 0;
+    list.matches = matches;
+    var left = matches.length - limit;
+    next.firstChild.hidden = matches.length > 0;
+    next.lastChild.hidden = !(left > 0);
+    next.lastChild.textContent = 'Show ' + Math.min(left, size) + ' more';
+    var count = scope && document.querySelector('[data-list-count="' + scope + '"]');
+    if (count) {
+      count.textContent = (limit < matches.length ? 'First ' + limit + ' of ' : '') + matches.length
+        + (matches.length < list.rows.length ? ' that match, of ' + list.rows.length : '');
+    }
+  }
+  var LISTS = {};
+  // Lists that only need portions (tag, region, sector pages).
+  function wirePagedLists() {
+    // "Back" and a reload also find the portions that were open.
+    var shown = (history.state || {}).shown;
+    ['cves', 'sources', 'entities', 'briefs'].forEach(function (scope) {
+      applyListFilters(scope);
+      if (!shown || !LISTS[scope]) return;
+      LISTS[scope].box.setAttribute('data-shown', shown);
+      paintList(LISTS[scope], scope, LISTS[scope].matches);
+    });
+    document.querySelectorAll('[data-paged]').forEach(function (box) {
+      box.setAttribute('data-page-size', box.getAttribute('data-paged'));
+      var rows = Array.prototype.slice.call(box.children);
+      paintList({ box: box, after: box, rows: rows }, '', rows);
+    });
   }
 
   function applyListFilters(scope) {
-    var q = '';
+    var list = LISTS[scope] || (LISTS[scope] = listOf(scope));
+    if (!list) return;
     var input = document.querySelector('[data-filter-input="' + scope + '"]');
-    if (input) q = (input.value || '').toLowerCase().trim();
-    function chipValue(facet) {
+    var terms = ((input && input.value) || '').toLowerCase().split(/\s+/).filter(Boolean);
+    function chip(facet) {
       var c = document.querySelector('[data-filter-chip="' + facet + '"].active');
-      return c ? c.dataset.value : 'all';
+      return c && c.dataset.value !== 'all' ? c.dataset.value : '';
     }
-    function hay(el, extra) { return ((extra || '') + ' ' + el.textContent).toLowerCase(); }
-    var n = 0;
-    function show(el, ok) { el.style.display = ok ? '' : 'none'; if (ok) n++; }
-    if (scope === 'briefs') {
-      document.querySelectorAll('[data-filter-list="briefs"] .arc').forEach(function (a) {
-        show(a, !q || hay(a, a.dataset.briefHaystack).indexOf(q) >= 0);
-      });
-      listEmpty(scope, document.querySelector('[data-filter-list="briefs"]'), n);
-    } else if (scope === 'cves') {
-      var cveYear = chipValue('cve-year');
-      document.querySelectorAll('[data-filter-table="cves"] tbody tr').forEach(function (tr) {
-        var matchYear = cveYear === 'all' || (tr.dataset.cveYear || '') === cveYear;
-        show(tr, matchYear && (!q || hay(tr, tr.dataset.cveHaystack).indexOf(q) >= 0));
-      });
-      var t = document.querySelector('[data-filter-table="cves"]');
-      listEmpty(scope, t && (t.closest('.data-wrap') || t), n);
-    } else if (scope === 'topics') {
-      var ttype = chipValue('topic-type'), tflag = chipValue('topic-flag');
-      document.querySelectorAll('[data-filter-list="topics"] li').forEach(function (li) {
-        var typ = li.dataset.topicType || '';
-        var flags = (li.dataset.topicFlags || '').split(',').filter(Boolean);
-        var matchType = ttype === 'all' || typ === ttype;
-        var matchFlag = (tflag === 'all')
-          || (tflag === 'multi' && !flags.some(function (f) { return f.indexOf('SINGLE-SOURCE') === 0; }))
-          || (tflag !== 'multi' && tflag !== 'all' && flags.indexOf(tflag) >= 0);
-        show(li, matchType && matchFlag && (!q || hay(li, li.dataset.aliases).indexOf(q) >= 0));
-      });
-      listEmpty(scope, document.querySelector('[data-filter-list="topics"]'), n);
-    } else if (scope === 'sources') {
-      var cat = chipValue('source-cat'), stat = chipValue('source-status'), rel = chipValue('source-rel');
-      var staleOnly = !!document.querySelector('[data-filter-chip="source-stale"].active');
-      document.querySelectorAll('[data-filter-table="sources"] tbody tr').forEach(function (tr) {
-        var cats = (tr.dataset.sourceCats || '').split(',').filter(Boolean);
-        var matchCat = cat === 'all' || cats.indexOf(cat) >= 0;
-        var matchStat = stat === 'all' || (tr.dataset.sourceStatus || '') === stat;
-        var matchRel = !rel || rel === 'all' || (tr.dataset.sourceRel || '') === rel;
-        var matchStale = !staleOnly || (tr.dataset.sourceStale || 'no') === 'yes';
-        show(tr, matchCat && matchStat && matchRel && matchStale && (!q || hay(tr).indexOf(q) >= 0));
-      });
-      var st = document.querySelector('[data-filter-table="sources"]');
-      listEmpty(scope, st && (st.closest('.data-wrap') || st), n);
-    } else if (scope === 'entities') {
-      var etype = chipValue('entity-type');
-      document.querySelectorAll('[data-filter-list="entities"] li').forEach(function (li) {
-        var matchType = etype === 'all' || (li.dataset.entityType || '') === etype;
-        show(li, matchType && (!q || hay(li, li.dataset.aliases).indexOf(q) >= 0));
-      });
-      listEmpty(scope, document.querySelector('[data-filter-list="entities"]'), n);
-    }
+    // [chip facet, dataset key of the row]. A chip value or a row value can be a list.
+    var facets = {
+      cves: [['cve-year', 'cveYear'], ['cve-exploited', 'cveExploited'], ['cve-state', 'cveState']],
+      sources: [['source-cat', 'sourceCats'], ['source-status', 'sourceStatus'], ['source-rel', 'sourceRel'], ['source-stale', 'sourceStale']],
+      entities: [['entity-type', 'entityType']],
+      briefs: [],
+    }[scope] || [];
+    var on = facets.map(function (f) { return [chip(f[0]).split(' '), f[1]]; }).filter(function (f) { return f[0][0]; });
+    var matches = list.rows.filter(function (r) {
+      if (!on.every(function (f) {
+        var own = (r.dataset[f[1]] || '').split(',');
+        return f[0].some(function (v) { return own.indexOf(v) >= 0; });
+      })) return false;
+      if (!terms.length) return true;
+      if (!r._hay) {
+        r._hay = [r.textContent, r.dataset.cveHaystack, r.dataset.aliases, r.dataset.sourceId, r.dataset.briefHaystack].join(' ').toLowerCase();
+      }
+      return terms.every(function (t) { return r._hay.indexOf(t) >= 0; });
+    });
+    list.box.removeAttribute('data-shown');
+    paintList(list, scope, matches);
   }
 
   // ── folded reference parts of a long-lived entry ───────────────────

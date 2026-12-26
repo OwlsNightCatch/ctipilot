@@ -34,6 +34,28 @@ def test_negative_kev_statements():
     assert not _stale("Exploitation is confirmed by the vendor.")
 
 
+def test_the_ransomware_flag_is_checked_over_a_rolling_year():
+    """A fixed start date let this look grow for ever."""
+    import contextlib
+    import io
+    import json
+    saved, argv = kw._store_cve_ids, sys.argv
+    cov = {"entry": "2026-01-01/x", "entries": ["2026-01-01/x"], "stale": [], "ransomware": False}
+    kev = {"vulnerabilities": [{"cveID": c, "dateAdded": d, "knownRansomwareCampaignUse": "Known"}
+                               for c, d in (("CVE-2026-0001", "2026-01-20"), ("CVE-2027-0001", "2027-01-20"))]}
+    kw._store_cve_ids = lambda: ({c: dict(cov) for c in ("CVE-2026-0001", "CVE-2027-0001")}, set())
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "kev.json").write_text(json.dumps(kev))
+            sys.argv = ["kev_window_diff.py", "--since", "2027-02-01", "--json", "--kev-file", f"{d}/kev.json"]
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                assert kw.main() == 0
+    finally:
+        kw._store_cve_ids, sys.argv = saved, argv
+    assert [r["cve"] for r in json.loads(out.getvalue())["ransomware_unreflected"]] == ["CVE-2027-0001"], out.getvalue()
+
+
 def test_a_negative_about_another_cve_is_not_a_contradiction():
     text = ("CVE-2026-142748 lets an unauthenticated attacker run code; CISA's KEV catalogue flags known "
             "ransomware campaign use. For the separate IIS2Bleed flaw (CVE-2026-145705), Previdian says "

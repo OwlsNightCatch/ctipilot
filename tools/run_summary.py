@@ -42,8 +42,7 @@ Phase 0 needs into one small JSON:
     }
 
 Usage:
-    python3 tools/run_summary.py [--out PATH] [--recent-days N] \
-        [--gap-runs N] [--gap-window N] [--now ISO8601Z]
+    python3 tools/run_summary.py [--out PATH] [--brief PATH] [--now ISO8601Z]
 """
 
 from __future__ import annotations
@@ -128,46 +127,13 @@ def _promotion_due(srcs: list, promote_after: int) -> list:
     ]
 
 
-def _recent_attempts(runs: list, attempt_runs: int) -> dict:
-    """Source ids the last `attempt_runs` INTEL fires already handed to a
-    sub-agent, as {"runs": [run_id, ...], "ids": [source_id, ...]}.
-
-    The staleness rotation (tools/plan_sweep.py, cti-run.md Phase 0 step 10) ranks
-    standard-tier sources oldest-`last_successful_fetch` first, and that field
-    moves only when a source is fetched AND used. A source swept every fire
-    that yields nothing publishable therefore keeps its stale date, stays
-    pinned to the head of a stable ranking, and is re-selected indefinitely
-    while everything below it starves. Over 2026-09-13 to 09-20 six
-    consecutive fires drew an almost identical S3 slice and four research
-    publishers that published in-window were allocated to no fire at all; the
-    audit recovered six publishable items from them. This list is what the
-    rotation subtracts so the ranking can actually advance.
-
-    Audit records are excluded: the audit's own re-sweeps are not the
-    rotation's work and must not suppress a source for the next intel fire.
-    """
-    ids: set = set()
-    used: list = []
-    for run in reversed(runs):
-        if run.get("kind") != "intel":
-            continue
-        if len(used) >= attempt_runs:
-            break
-        used.append(run.get("run_id"))
-        for sa in (run.get("sub_agents") or {}).values():
-            if not isinstance(sa, dict):
-                continue
-            ids.update(_attempted_ids(sa))
-    return {"runs": list(reversed(used)), "ids": sorted(ids)}
-
-
 def _attempted_ids(sa: dict) -> list:
     """`sources_attempted` as a list of ids, tolerating the older shapes.
 
     Early run records recorded this as a COUNT (int) and a few as a
     comma-separated string; both carry no ids and contribute nothing here.
-    Reading them without this guard raises, which is how a latent crash sat in
-    `_recent_attempts` until the rotation ranking walked the whole history.
+    Reading them without this guard raises, which the rotation ranking hit
+    when it first walked the whole history.
     """
     v = sa.get("sources_attempted")
     if isinstance(v, list):
@@ -329,16 +295,20 @@ def pd7_window(now: datetime, last_intel: dict | None) -> dict:
     return cadence.window(now, last_intel)
 
 
-def build_summary(now: datetime, recent_days: int, gap_runs: int,
-                  gap_window: int, promote_after: int = 3,
-                  attempt_runs: int = 2) -> dict:
+RECENT_DAYS = 14    # a CVE seen in the last days is listed with its title
+GAP_WINDOW = 7      # how many of the newest runs are looked at for fetch failures
+GAP_RUNS = 2        # in how many of them a source has failed before it is a gap
+PROMOTE_AFTER = 3   # distinct days with a contributing run before a candidate is due
+
+
+def build_summary(now: datetime) -> dict:
     today = now.strftime("%Y-%m-%d")
     out: dict = {"today": today, "now": now.strftime("%Y-%m-%dT%H:%M:%SZ")}
 
     # --- CVEs -------------------------------------------------------------
     cves_doc = _load_json(ROOT / "state" / "cves_seen.json") or {}
     cves = cves_doc.get("cves") or []
-    cutoff = (now - timedelta(days=recent_days)).strftime("%Y-%m-%d")
+    cutoff = (now - timedelta(days=RECENT_DAYS)).strftime("%Y-%m-%d")
     out["cves"] = {
         "count": len(cves),
         "ids": sorted({c.get("id") for c in cves if c.get("id")}),
@@ -359,7 +329,7 @@ def build_summary(now: datetime, recent_days: int, gap_runs: int,
         "active_ids": sorted(i for i in by_status["active"] if i),
         "demoted_ids": sorted(i for i in by_status["demoted"] if i),
         "candidate_ids": sorted(i for i in by_status["candidate"] if i),
-        "promotion_due": _promotion_due(srcs, promote_after),
+        "promotion_due": _promotion_due(srcs, PROMOTE_AFTER),
     }
 
     # --- Runs (runs/** via content_model) ----------------------------------
@@ -375,7 +345,7 @@ def build_summary(now: datetime, recent_days: int, gap_runs: int,
     last_intel = intel_runs[-1] if intel_runs else None
     out["window"] = pd7_window(now, last_intel)
     gap_counter: dict = {}
-    for run in runs[-gap_window:]:
+    for run in runs[-GAP_WINDOW:]:
         for f in run.get("fetch_failures") or []:
             if not isinstance(f, dict) or not f.get("id"):
                 continue
@@ -398,14 +368,13 @@ def build_summary(now: datetime, recent_days: int, gap_runs: int,
         "fetch_gaps_in_window": [
             {"id": sid, **rec}
             for sid, rec in sorted(gap_counter.items())
-            if rec["runs_failing"] >= gap_runs and sid in known_ids
+            if rec["runs_failing"] >= GAP_RUNS and sid in known_ids
         ],
         # v4.26: fetch_failures ids that name no sources.json record
         # (baselland-ch, f5-k-articles, juniper-support-portal circulated as
         # rotation priorities for a week). Listed so they can be fixed, never
         # allocated.
         "unregistered_failure_ids": _unregistered_ids(gap_counter, known_ids),
-        "recent_attempts": _recent_attempts(runs, attempt_runs),
     }
     # Needs `runs`, so it is filled in after the run collection above.
     out["sources"]["rotation"] = _rotation(srcs, runs, now)
@@ -810,24 +779,6 @@ def render_over_budget(rows: list, since: str, limit: int = 0) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", help="write JSON here instead of stdout")
-    ap.add_argument("--recent-days", type=int, default=14)
-    ap.add_argument("--gap-runs", type=int, default=2)
-    ap.add_argument("--gap-window", type=int, default=7)
-    ap.add_argument("--promote-after", type=int, default=3,
-                    help="distinct days with a contributing run after which a candidate source is "
-                         "listed under sources.promotion_due (default 3)")
-    ap.add_argument("--attempt-runs", type=int, default=2,
-                    help="how many previous INTEL fires' sources_attempted lists feed "
-                         "runs.recent_attempts, the anti-starvation exclusion set the "
-                         "rotation subtracts (default 2)")
-    ap.add_argument("--recent-attempts", action="store_true",
-                    help="print only the recent-attempts source ids, one per line, and exit")
-    ap.add_argument("--rotation", metavar="CATEGORY", nargs="?", const="",
-                    help="print the rotation ranking (oldest cursor first) and exit; "
-                         "give a category (research, vulns, breaches, ch-eu, ...) to "
-                         "restrict it to that domain's pool")
-    ap.add_argument("--rotation-top", type=int, default=20,
-                    help="how many rotation rows --rotation prints (default 20; 0 = all)")
     ap.add_argument("--now", help="override 'now' (UTC ISO 8601 Z) for testing")
     ap.add_argument("--unconfirmed-since", metavar="YYYY-MM-DD[THH:MMZ]",
                     help="print the fires since that date that published or updated entries "
@@ -888,27 +839,7 @@ def main() -> int:
                                     "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
     if now is None:
         now = datetime.now(timezone.utc)
-    summary = build_summary(now, args.recent_days, args.gap_runs,
-                            args.gap_window, args.promote_after, args.attempt_runs)
-    if args.rotation is not None:
-        rows = summary["sources"]["rotation"]
-        if args.rotation:
-            rows = [r for r in rows if args.rotation in (r.get("category") or [])]
-        limit = len(rows) if args.rotation_top in (0, None) else args.rotation_top
-        print(f"# rotation ranking (oldest cursor first) — {len(rows)} source(s)"
-              f"{f' in category {args.rotation}' if args.rotation else ''}, showing {min(limit, len(rows))}")
-        print(f"# {'id':<28} {'cursor':<17} {'last_success':<13} {'last_attempted':<15} lookback_h  due")
-        for r in rows[:limit]:
-            print(f"{r['id']:<30} {str(r['rotation_key'] or '-')[:16]:<17} "
-                  f"{str(r['last_successful_fetch'] or '-'):<13} {str(r['last_attempted'] or '-'):<15} "
-                  f"{r['lookback_hours']:<10}  {'yes' if r['due'] else 'no'}")
-        return 0
-    if args.recent_attempts:
-        ra = summary['runs']['recent_attempts']
-        print(f"# attempted by {len(ra['runs'])} previous intel fire(s): {', '.join(ra['runs']) or 'none'}")
-        for sid in ra['ids']:
-            print(sid)
-        return 0
+    summary = build_summary(now)
     if args.brief:
         Path(args.brief).parent.mkdir(parents=True, exist_ok=True)
         text = brief(summary)

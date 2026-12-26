@@ -367,6 +367,19 @@ def _yaml_items(path: Path) -> list:
     return doc if isinstance(doc, list) else []
 
 
+def stream_counts(run_id: str) -> dict | None:
+    """What the fire read of the CVE stream and what became of it, also at zero. None without a stream file, or
+    with one from before the file kept its count."""
+    try:
+        doc = json.loads((WORK / run_id / "cve-stream.json").read_text(encoding="utf-8"))
+        if not isinstance(doc.get("reads"), list):
+            return None
+        return {"read": sum(r["read"] for r in doc["reads"]), "unread": not doc["reads"], "leads": len(doc["leads"]),
+                "dropped": sum(str(x.get("disposition") or "").startswith("dropped:") and x["disposition"] != "dropped:carried" for x in doc["leads"])}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
 def facts(run_id: str) -> dict:
     _BASE["rev"] = base_rev(run_id)
     new, updated, records = _run_entries(run_id)
@@ -401,6 +414,8 @@ def facts(run_id: str) -> dict:
         plan = doc.get("plan") or {}
         out["probe_plan"] = {"left_out": len({sid for d in plan.values() for sid in d.get("quiet") or []}),
                              "new_items": sum(len(d.get("new") or []) for d in plan.values())}
+    if stream := stream_counts(run_id):
+        out["cve_stream"] = stream
     gs = {}
     for f in sorted((WORK / run_id).glob("findings.G*.yaml")):
         items = [i for i in _yaml_items(f) if isinstance(i, dict)]
@@ -492,6 +507,9 @@ def facts_line(f: dict) -> str:
             return f"{k} {v}"
         parts.append(f"probe of {sum(f['probe'].values())} sources: "
                      + ", ".join(_state(k, v) for k, v in sorted(f["probe"].items())))
+    if (cs := f.get("cve_stream")) is not None:
+        parts.append(("CVE stream: not read" if cs["unread"] else f"CVE stream: read {cs['read']} records")
+                     + f", {cs['leads']} lead{'s' if cs['leads'] != 1 else ''}, {cs['dropped']} dropped")
     if f.get("resweep_items"):
         parts.append("re-sweep items " + ", ".join(
             f"{k} {v['items']} ({v['borderline']} borderline)" for k, v in f["resweep_items"].items()))
@@ -723,7 +741,12 @@ def cmd_init(args) -> int:
     window, gap = args.window_hours, args.gap_hours
     if kind == "intel":
         now = _parse_iso(args.started)
-        own = cadence.window(now, cadence.last_sweep(now, root=ROOT))
+        try:
+            own = cadence.window(now, cadence.last_sweep(now, root=ROOT))
+        except Exception as exc:  # noqa: BLE001 (the mandatory record never waits for the window)
+            own = {"window_hours": 26, "gap_hours": 24, "anchor": "unknown"}
+            print(f"init: WARNING the last sweep could not be read ({type(exc).__name__}: {exc}): 26 h window and 24 h "
+                  "gap assumed where none is given. Check runs/ and re-run with --force and both hours", file=sys.stderr)
         window = own["window_hours"] if window is None else window
         gap = own["gap_hours"] if gap is None else gap
         if window < own["gap_hours"]:
@@ -1308,11 +1331,14 @@ def cmd_render(args) -> int:
 # publish (Phase 7)
 # ---------------------------------------------------------------------------
 
+POLL_STEP = 20  # seconds between two looks
+
+
 def _poll_main(rel: str, deadline: float, interval: int, main: str = "main") -> bool:
     import time  # noqa: PLC0415
+    from publish_run import NET_MAX, net  # noqa: PLC0415
     while True:
-        subprocess.run(["git", "fetch", "--quiet", "origin", main], cwd=ROOT,
-                       capture_output=True)
+        net(ROOT, "fetch", "--quiet", "origin", main, limit=min(NET_MAX, max(5, deadline - time.time())))
         if subprocess.run(["git", "cat-file", "-e", f"origin/{main}:{rel}"], cwd=ROOT,
                           capture_output=True).returncode == 0:
             return True
@@ -1349,11 +1375,11 @@ def cmd_publish(args) -> int:
         site, main, confirm = dep["site_url"], dep["main_branch"], dep["confirm"]
         if confirm == "none":
             status, note = "ok", "branch pushed, nothing polled (deployment.confirm: none)"
-        elif not _poll_main(rel, deadline, args.interval, main):
+        elif not _poll_main(rel, deadline, POLL_STEP, main):
             status, note = "pending", f"run record not on origin/{main} at the poll deadline"
         elif confirm == "main":
             status, note = "ok", f"run record on origin/{main}, no site poll (deployment.confirm: main)"
-        elif _poll_site(site, run_id, deadline, args.interval):
+        elif _poll_site(site, run_id, deadline, POLL_STEP):
             status, note = "ok", f"run record on origin/{main} and run id in the live briefbook.json"
         else:
             status, note = "main-only", f"run record on origin/{main}; site rebuild not confirmed by the deadline"
@@ -1411,7 +1437,6 @@ def main(argv=None) -> int:
                    help="amend without polling (default: poll main, then the site)")
     p.add_argument("--note")
     p.add_argument("--deadline-seconds", type=int, default=600)
-    p.add_argument("--interval", type=int, default=20)
     p.add_argument("--provisional", action="store_true",
                    help="a first poll: exit 3 and write nothing unless the status is ok")
     v = sub.add_parser("verification")

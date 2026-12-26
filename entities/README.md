@@ -5,9 +5,9 @@ named things the pipeline tracks — threat actors, campaigns, malware
 families, offensive tools, named incidents, and recurring threat reports.
 
 Its purpose is **canonical linkage**: every entry in `entries/` references
-entities by registry key (e.g. `actor:shinyhunters`), research agents read
-the registry (keys + aliases) before naming anything, and the dedup gate
-matches candidate items against keys *and aliases* — so "UNC6240" and
+entities by registry key (e.g. `actor:shinyhunters`), agents look a name up
+with `python3 tools/coverage_lookup.py entity "<name>"` before they use it
+(never by reading the file, which is large), and the dedup gate matches candidate items against keys *and aliases* — so "UNC6240" and
 "ShinyHunters" can never become two separately-tracked things.
 
 Contract (normative version in [`docs/pipeline.md`](../docs/pipeline.md)):

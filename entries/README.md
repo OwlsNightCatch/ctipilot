@@ -18,11 +18,11 @@ Ground rules (see the spec for the rest):
 - **One living entry per finding.** New information on a covered story is
   appended to the *same* entry as a timestamped `updates[]` changelog
   record (`type: update | correction | improvement`, `at`, `run_id`,
-  `summary`) paired with a `## <Type> — <at>` body section; the frontmatter
-  is brought to the current state and `updated_at` mirrors the last
-  non-internal `type: update` record (an update with a change line
-  returns the entry to the live brief, corrections and improvements
-  do not). A correction
+  `summary`) paired with a `## <Type> — <at>` body section. A record marked
+  `internal: true` has no section and no reader sees it. The frontmatter is
+  brought to the current state. `updated_at` is the time of the last
+  `type: update` record a reader sees. Only an update with a change line
+  returns the entry to the live brief. A correction
   fixes the wrong statement where it stands *and* records what changed.
   Never a second entry, never a silent edit — `discovered_at`, `run_id` and
   the entry id are fixed forever, and `tools/check_run.py` FAILs an edit

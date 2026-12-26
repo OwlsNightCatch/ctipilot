@@ -12,7 +12,8 @@ work/<run-id>/:
   quote-bodies/          the fire's body cache
 
 It checks that the findings file parses and carries `items`, `source_ledger`
-and `retro`, that every slice record has a ledger row, that a row resting on
+and `retro`, that every item has a source (only an item of S6 or S7 on a computed advisory
+may say instead what was tried), that every slice record has a ledger row, that a row resting on
 the planner's probe has one in `probe.json`, that every id an item names in
 `requirements` is a record of the threat model, and that every
 `claims:` passage and `evidence` quote is on the cached body of the page it
@@ -213,6 +214,28 @@ def _slices(work: Path, name: str) -> list[Path]:
     return [p for p in (work / f"slice.{n}.json" for n in dict.fromkeys(names)) if p.is_file()]
 
 
+_ADV_RE = re.compile(r"\W*(adv-[0-9a-f]{8})\b")
+
+
+def unsourced_advisories(work: Path, name: str, items: list[dict]) -> dict[int, str]:
+    """{item number: advisory id} of the items S6 and S7 return without a source on purpose: a computed advisory for
+    which no page can be cited. The title starts with an id of the fire's advisories.json, and the item says in
+    `tried`, `summary`, `extended_notes` or `discovery_trace` what was tried."""
+    if name not in ("S6", "S7"):
+        return {}
+    try:
+        known = {a["id"] for a in json.loads((work / "advisories.json").read_text(encoding="utf-8"))["advisories"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        known = None  # the main agent's file, no reason to hold the agent back
+    out = {}
+    for i, it in enumerate(items, 1):
+        m = _ADV_RE.match(str(it.get("title") or ""))
+        told = any(len(str(it.get(k) or "").split()) >= 3 for k in ("tried", "summary", "extended_notes", "discovery_trace"))
+        if m and told and not it.get("sources") and not it.get("claims") and not it.get("evidence") and (known is None or m[1] in known):
+            out[i] = m[1]
+    return out
+
+
 def check(work: Path, name: str) -> tuple[list[str], dict]:
     problems: list[str] = []
     path = work / f"findings.{name}.yaml"
@@ -233,9 +256,12 @@ def check(work: Path, name: str) -> tuple[list[str], dict]:
     ledger = [r for r in doc.get("source_ledger") or [] if isinstance(r, dict)]
     if not isinstance(doc.get("retro"), dict):
         problems.append("retro: missing (friction, cost, suggestion: one or two lines each)")
+    unsourced = unsourced_advisories(work, name, items)
     for i, it in enumerate(items, 1):
-        if not it.get("sources"):
-            problems.append(f"item {i} ({str(it.get('title') or '')[:60]}): no sources")
+        if not it.get("sources") and i not in unsourced:
+            problems.append(f"item {i} ({str(it.get('title') or '')[:60]}): no sources"
+                            + (". Without a page to cite, the title starts with the id from advisories.json, `summary` says what was tried, "
+                               "and the item has no claims" if name in ("S6", "S7") else ""))
     slice_ids: list[str] = []
     for sj in _slices(work, name):
         try:
@@ -286,7 +312,7 @@ def check(work: Path, name: str) -> tuple[list[str], dict]:
             url = str(src.get("url") or "") if isinstance(src, dict) else str(src or "")
             if url.startswith("http") and url not in live and url not in by_hand and not _bodies(work, url):
                 by_hand.append(url)
-    return problems, {"missing_kinds": missing_kinds(work, items), "doc": doc, "items": items, "ledger": ledger, "slice_ids": slice_ids,
+    return problems, {"missing_kinds": missing_kinds(work, items), "doc": doc, "items": items, "unsourced": list(unsourced.values()), "ledger": ledger, "slice_ids": slice_ids,
                       "found": found, "by_hand": sorted(set(by_hand)),
                       "no_row": sorted({u for u in by_hand if u.startswith("http") and u not in live})}
 
@@ -335,6 +361,8 @@ def report(run_id: str, name: str, d: dict, started: str, ended: str) -> list[st
            + (f", plus {extra} row(s) for records outside the slice" if extra else ""),
            f"**Candidate sources:** {len(doc.get('candidate_sources') or []) or 'none'}",
            f"**Coverage gaps:** {len(doc.get('coverage_gaps') or []) or 'none'}"]
+    if d.get("unsourced"):
+        out.append(f"**No page to cite:** {', '.join(d['unsourced'])}. No entry this fire: `vuln.py advisory-wait {run_id} <id> \"<what was tried>\"`")
     ws = doc.get("watchlist_sweep")
     if isinstance(ws, dict) and ws.get("duty") not in (None, "none"):
         checked = ws.get("products_checked", 0) or 0

@@ -41,11 +41,12 @@ segmented **Live / Daily / Changes** control plus a search modal, a display
 & accessibility popover (light / dark / system theme, dyslexia-friendly
 font, comfortable spacing), and a GitHub-stars badge; a second
 **knowledge-base subnav** row (desktop) links every pivot surface exactly
-once — Entities · CVEs · ATT&CK · Sources · Trends · Operations on the
-left, Feeds · About right-aligned — with the active surface highlighted
+once — Entities · Graph · CVEs · CVE stream · ATT&CK · Threat model · Hunt ·
+Sources · Trends · Operations on the left, Feeds · About right-aligned — with the active surface highlighted
 (there is no desktop "More" menu; the mobile drawer carries the same
 links); the footer is a single minimal row. JavaScript is progressive enhancement only
-(search modal + autocomplete, GitHub-stars fetch, finding chip filters,
+(search modal, GitHub-stars fetch, finding chip filters, long lists in
+portions with a "Show more" button,
 theme / accessibility toggles, AI-bar dismiss, copy-link, the watch list, an entry page's
 "Copy for ticket" (a case-ready Markdown summary the build writes into a
 hidden textarea: priority, title, permalink, rating, CVEs, products, ATT&CK
@@ -56,6 +57,25 @@ marks on tasks and "Copy as checklist", a Markdown checklist of the tasks shown
 with each one's finding link, for shift handover). With JS disabled the site is
 fully readable: the landing page serves its default 24 h feed with the tasks
 under it. Only other windows, the order and the chip filters need JS.
+Every filter stands in the address, so a reload, "back" and a shared link
+show the same list: `q` is the text, a chip row goes by its own name
+(`/cves/?state=dropped&q=plex`), a brief uses `p`, `k`, `t`, `r` and `w`
+(`/?w=72&p=high`), and `only=watched` applies the reader's own watch list.
+
+Layout rules, all at the end of `assets/css/styles.css` ("One frame for every page"):
+
+- Six font sizes, defined once as `--fs-12` to `--fs-28`, plus `--fs-title` for the
+  h1. `test_build.py` FAILs on any other size.
+- One column below 640 px. A table with the class `stack` turns into one block per
+  row below 1,000 px (`stack--phone`: below 640 px), each value after its `data-l` label.
+- A page opens with its h1 and one sentence. How to read it stands in a closed
+  fold (`_page_help()`), what a reader comes for stands above it.
+- The site says "finding". "Entry" names the file, the record and the data field.
+- Days read `2026-12-26`, times `2026-12-26 04:30 UTC`.
+
+Search (`assets/js/search.js` over `data/search.json`) ranks a finding before a CVE, a
+product, a name, a technique, a day and a source. Without a full match it shows the
+closest rows and says so. An empty result says that it is no all-clear.
 
 ### How an update reaches the reader
 
@@ -85,6 +105,16 @@ site/
 ├── reader_view.py         # What a reader sees first: does an update return the
 │                          # finding, the parts of an analysis, what folds, the
 │                          # citation numbers. Pure functions, no HTML page.
+├── cve_stream.py          # The page stream/ and data/cve-stream.json: leads, reads by
+│                          # day, an instance's computed advisories. Also the CPE and
+│                          # package URL line of a product page and the line on an entry
+│                          # that a rule admitted.
+├── cve_history.py         # The triage history of a CVE: one state (published entry, open
+│                          # lead, dropped, named), its events from state/cve_history.jsonl
+│                          # and from the entries. Makes the timeline of a CVE page, the
+│                          # small page of a CVE without an entry, the State column of
+│                          # cves/ and the leads block of the landing page. tools/vuln.py
+│                          # prints the same history through this module.
 ├── branding_config.py     # Loader for config/branding.yaml — site identity,
 │                          # theme overrides, logos, chart palettes, feeds,
 │                          # analytics. Fail-loud on unknown keys; the shipped
@@ -100,6 +130,12 @@ site/
 ├── test_build.py          # Stdlib-only smoke tests (Markdown render, content-
 │                          # model round-trip, section assembly, briefbook/
 │                          # alerts shape, feeds, branding contract).
+├── browser_check.js       # Layout and filters of a built site in Chromium, no
+│                          # network: `node site/browser_check.js site/_site`.
+│                          # test_build.py runs it on its small repository and
+│                          # says "skip" where Playwright is not installed.
+├── test_cve_pages.py      # Tests of the two CVE modules on the fixtures of
+│                          # tools/fixtures/vuln/. test_build.py runs it too.
 ├── README.md              # this file
 └── assets/
     ├── css/styles.css     # Dark-first stylesheet: light/dark/system theme,
@@ -134,9 +170,8 @@ _site/
 ├── llms.txt                              # AI-agent site map: what this is + the machine endpoints
 ├── daily/
 │   ├── index.html                        # day archive, grouped by month
-│   └── YYYY-MM-DD/index.html             # static day page — that UTC day's operational entries in
-│                                         #   the canonical structure + § Updates to Prior Coverage
-│                                         #   (every changelog record dated that day) + run notes
+│   └── YYYY-MM-DD/index.html             # static day page in the layout of the live brief: findings by
+│                                         #   priority, tasks, corrections and improvements folded, run notes
 ├── entries/YYYY-MM-DD/<slug>/index.html  # per-entry permalink: title, last change, facts, Do now, what
 │                                         #   happened, Affected / Detect / Rule out / Decide, the
 │                                         #   History (one fold per record, #update-<at>), then quotes
@@ -154,25 +189,31 @@ _site/
 │                                         #   attack-layer.json (Navigator layer, score = entry count)
 ├── attack/{index.html,layer-*.json}     # ATT&CK coverage matrix + entity overlap picker, and the
 │                                         #   brief's coverage as Navigator layers (7d, 30d, all)
-├── hunt/index.html                       # hunt backlog: Detection + Triage lines of the last 30 days, by priority
+├── hunt/index.html                       # hunt backlog: Detection + Triage lines of the last 30 days, by priority,
+│                                         #   notable and routine folded
 │                                         #   (items carry data-entities, so the watch list marks them, and
 │                                         #   app.js filters them by text and by watched-only)
-├── threat-model/index.html               # the threat model in five parts: organization, intelligence
-│                                         #   requirements, events, scenarios (threat-model/**, read with
-│                                         #   tools/threat_records.py) and the ranked landscape
-│                                         #   (site/threat_landscape.py). See "Everything is shown" below
+├── threat-model/index.html               # the threat model: events, the ranked landscape
+│                                         #   (site/threat_landscape.py), scenarios, requirements (threat-model/**,
+│                                         #   read with tools/threat_records.py), the organization. Empty parts
+│                                         #   share one list at the end. See "Everything is shown" below
 ├── threat-map/index.html                 # redirect stub to threat-model/
 ├── stream/index.html                     # the CVE stream (site/cve_stream.py): leads that rules raised from public
-│                                         #   CVE records, last 7 days, each with its reviewed entry or why it has
+│                                         #   CVE records, last 7 days, each with its published entry or why it has
 │                                         #   none, and what the stream cannot see. Computed, not reviewed. An
 │                                         #   instance's computed advisories stand above. Linked from cves/ and feeds/
-├── graph/index.html                      # interactive threat graph (canvas, assets/js/graph.js)
-├── cves/ · topics/                       # type-filtered views + legacy redirect stubs
+├── graph/index.html                      # interactive threat graph (canvas, assets/js/graph.js): searches
+│                                         #   data/graph-names.json, loads data/graph.json with the first pick
+├── cves/                                 # the CVE index with each CVE's triage state (+ legacy redirect stubs
+│                                         #   cves/<id>/). A CVE that was only a lead or a drop has a row for a year
+│                                         #   after its last event and a small page entities/<id>/ for good: noindex,
+│                                         #   not in the sitemap, the graph or the entity lists
+├── topics/                               # redirect to entities/
 ├── sources/{index.html,<id>/…}           # source list + detail (entry-based citations)
 ├── tags/ · regions/                      # index of every tag / region with entry counts
 ├── tags/<tag>/ · regions/<region>/ · sectors/<sector>/  # per-tag / region / sector entry lists, latest activity first
-├── trends/index.html                     # momentum analysis: cohort tiles (complete-week deltas),
-│                                         #   cohort×week matrix, entity + ATT&CK technique momentum
+├── trends/index.html                     # findings per full week and theme, week by week,
+│                                         #   most active and new names, techniques
 ├── ops/index.html                        # operations dashboard, built from runs/** frontmatter
 │                                         #   (+ § Cost: measured usage per fire from retros/** facts.usage)
 ├── feeds/index.html                      # feed discovery
@@ -201,8 +242,12 @@ _site/
     ├── cves.json                         # every analysed CVE: cvss, status_union, exploited, kev, affected,
     │                                     #   fixed (newest citing entry), products, max_priority, entry_ids
     │                                     #   + mentions: CVEs entries only name in their text → entry ids
+    │                                     #   + triage: state, since, came_back
     ├── cves.csv                          # the same records as one CSV row per CVE (lists joined with "|"),
     │                                     #   for a SIEM lookup table (Splunk lookup, Elastic enrich upload)
+    ├── cve-history.json                  # every CVE: its triage state and events[] (raised, dropped and why,
+    │                                     #   returned, published, updated). status is incomplete when a part of
+    │                                     #   state/cve_history.jsonl could not be read
     ├── changes.json                      # every visible updates[] record of the last ~35 days, newest first:
     │                                     #   at, permalink, type, returns, kind, line, derived, summary, fields
     ├── timeline.json                     # briefbook.json without the card HTML and `guidance`, plus `feed`:
@@ -233,6 +278,7 @@ _site/
     ├── graph.json                        # the threat graph: entity/CVE/technique nodes +
     │                                     #   curated typed edges (with source entries) +
     │                                     #   derived co-occurrence/CVE/technique edges
+    ├── graph-names.json                  # [id, label, type, connections] of every node, for the graph's search
     ├── search.json · site.json · build_manifest.json
 ```
 
@@ -318,7 +364,8 @@ rebrands from `config/branding.yaml`. Breadcrumb trails are explicit
 (not URL-derived) so every crumb points at a page that exists.
 `sitemap.xml` lists only canonical, indexable URLs: the legacy
 `noindex` meta-refresh redirect stubs (`/cves/<id>/`, `/topics/<key>/`)
-are written for back-compat but excluded (`emit_html(..., index=False)`).
+are written for back-compat but excluded (`emit_html(..., index=False)`),
+and so are the pages of CVEs that no entry holds.
 `robots.txt` is fully permissive (`Allow: /` for every crawler, including
 AI agents) and points at the sitemap. No `og:image` ships by default (the
 site is deliberately image-free); the `seo["image"]` hook lets a fork add
@@ -360,7 +407,7 @@ partial output.
 
 ```bash
 python3 site/build.py          # generate the bundle
-python3 site/test_build.py     # run the unit tests
+python3 site/test_build.py     # run the unit tests (with test_cve_pages.py)
 python3 -m http.server 8765 --directory site/_site
 ```
 

@@ -4,6 +4,74 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.161 — 2026-12-26 (an advisory made by a rule is composed and not triaged, every CVE keeps its triage history, vendor lists, a run between fires, a review of everything)
+
+### Why
+
+The operator ordered that an advisory made by a rule goes to an agent that researches and composes it and does not triage it, that the leads and the triage of each CVE are visible, and that a CVE dropped once can visibly come back, also years later. Names have to work with industry standards, and prompts, tools, documents and site were to be reviewed. The first fire with the CVE stream needed eight verifier passes, mostly for errors its own fixes had added, a stale backlog row and a release read only in part.
+
+### What changed
+
+**In a fire**
+
+- **Phase 0** calls `vuln.py advisories`. Without a product in the profile it prints one line, and nothing below on advisories happens.
+- **Phases 1, 2 and 4:** S6 and S7 research the advisories of the profile's rules, up to five each. Phase 2 never triages them. The new `prompts/computed-advisory.md` says how to compose one: where the text goes, the `rule_advisory` block, the priority the tool sets, a contradicting source, no citable page (`advisory-wait`). Record 0049, which supersedes 0047.
+- **A returned lead is researched**, not dropped as seen (record 0050). A borderline drop of a flaw puts its CVE ids first, because the history reads them there.
+- **Phase 4** reads the whole advisory list of a release first. **Phase 5.7** prints the restating sheet again after a fix round, confirms each applied fix in the file, corrects every line that names a dropped entry, and gives the lead of a dropped entry its reason with `stream-drop`.
+- **Phase 6** gives the exit codes of `push` as a table. `check-run-fixes.md` has recipes for the new checks `rule-advisories` (FAIL for an id that no rule made) and `backlog-ids`, and § When a tool breaks with the way by hand.
+- `cti-research.md`: the brief for computed advisories. `cti-verification.md` and `verification.md`: `advisories.json` is the source for component, version, answer, rule and target, and "not relevant" is no finding there. A block without a row in that file is one.
+- `quality-audit.md` item 19 reads returned leads, waiting advisories and `Advisory doubt:` lines.
+
+**In the tools**
+
+- `state/cve_history.jsonl` keeps when a CVE was a lead, when and why it was dropped, what brought it back. `stream-close`, `watch` and `publish_run.py push` write it. `vuln.py history <CVE>` prints it. `state/cve_stream.json` keeps the KEV date of every CVE on file.
+- The lists of Red Hat (RHEL 9), Atlassian and Palo Alto Networks are read when the profile names the product (record 0051).
+- `vuln.py watch` reads between two fires without an agent (record 0052). Its workflow is a patch for the operator, `docs/operator-patches.md`.
+- `cpe`, `purl` and the CSAF status words (`vex_status`) stand beside the platform's own ids, for other tools and never to match.
+- `publish_run.py`: one deadline for each call, a limit on each git call, a sync that did not merge is no longer reported as merged. The gate runs its suites four at a time (113 s before, 28 s now). `plan_sweep.py` and `source_health.py --if-older-than` stop by themselves. The ATT&CK pin moves to v20.2, which changed no technique.
+
+**On the site**
+
+- Each CVE has one state (Published entry, Open lead, Dropped, Named in an entry) and the block "Triage history". A CVE that was only a lead or a drop has a small page. `/cves/` filters by state, the landing page shows up to five open leads, `/stream/` a table of 14 days, `data/cve-history.json` all of it.
+- Three visual reviews are worked in: search, the ticket text, the filter on a phone, the CVE table, one page frame, one type scale. What was left and why: `wave6/SU.md` under `work/platform-review-2026-12-25/`.
+
+**Removed:** the store cleanup program (`prompts/cleanup-coordinator.md`, its tracker, plan, merger and two memory notes, record 0053), `tools/source_candidates.py`, options and code nobody used.
+
+**What each new rule replaced.** The exit table replaced the paragraph on `push`. The cleanup sentences and 20 stories of past fires are gone. The rules on advisories and returned leads replace nothing, because the platform had no such path.
+
+### Measured, with the limits
+
+| What | Result | Limit |
+|---|---|---|
+| Red Hat's file, 90 days | 4,748 CVEs concern RHEL 9, the records name it for 524 | RHEL 9 only. RHEL 8 is not in the naming table, RHEL 10 has no such file |
+| Atlassian, Palo Alto Networks, 90 days | 38 Jira CVEs against 7 by name. 4 more for PAN-OS, one exploited | The connection cut Palo Alto's list off in 2 of 6 reads. It is tried three times now |
+| Three made-up products, 90 days | First update 81 s, a later one 5.6 s. 4 advisories with 22 CVEs, 143 rows for an agent | Not a real estate |
+| Dropped CVEs over 161 days | Of 379, 32 later got an entry and 9 entered KEV | Counted by how a drop line is read |
+| History built from 195 run records | 430 events on 331 CVEs | 1,043 of 1,365 drop lines name no CVE. No facts of the day, 15 events without a reason, a few odd product names |
+| Site on the real store | 2,236 CVEs with a state: 1,645 published, 268 dropped, 323 named, no open lead. 258 small pages of 14 to 18 KB | An estimated 70 MB of pages a year |
+| Landing page on a phone, first load | 86 KB of body, 2,081 KB before | Browser check with other hosts blocked |
+
+### What stays
+
+- PD-11 for everything a rule of the profile did not admit. A score alone admits nothing (record 0028).
+- The verifier loop and its cap, the two-source rule with its carve-outs, all hard invariants.
+- Not built, each with its number in `docs/vulnerability-layer.md`: Microsoft's files, vendor feeds as an alarm, a list of all records read.
+- No fire has run on this version. The path for advisories has been tried with fixtures and made-up products only.
+
+**Bytes against v4.160**
+
+| File | Before | After |
+|---|---|---|
+| `prompts/cti-run.md` | 165,875 | 171,654 |
+| `prompts/computed-advisory.md` | 0 | 3,038 |
+| `prompts/quality-audit.md` | 78,193 | 77,608 |
+| `prompts/check-run-fixes.md` | 23,315 | 26,747 |
+| `prompts/verification.md` | 6,777 | 7,775 |
+| `prompts/cleanup-coordinator.md` | 21,735 | 0 |
+| `.claude/agents/cti-research.md` | 69,510 | 69,615 |
+| `.claude/agents/cti-verification.md` | 59,587 | 60,700 |
+| `docs/pipeline.md` | 112,437 | 119,700 |
+
 ## 4.160 — 2026-12-26 (a stream of public CVE records feeds the fires, rules for an organization's products, one id for a product and a vendor)
 
 ### Why

@@ -163,7 +163,7 @@ def test_home_region_incidents_without_a_victim_page_are_listed_for_s4():
     # the provider's 12 December status reached no fire
     root = _store()
     (root / "config").mkdir()
-    (root / "config" / "org-profile.yaml").write_text('profile:\n  home_region: "switzerland"\n', encoding="utf-8")
+    (root / "config" / "org-profile.yaml").write_text('organization:\n  home_region: "switzerland"\n', encoding="utf-8")
     d = root / "entries" / "2026-12-12"
     d.mkdir(parents=True, exist_ok=True)
 

@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import signal
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -404,4 +405,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)  # `| head` ends the output quietly
     raise SystemExit(main())

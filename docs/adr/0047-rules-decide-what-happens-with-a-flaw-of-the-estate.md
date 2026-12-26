@@ -1,6 +1,6 @@
 # 0047. Rules decide what happens with a flaw of the estate
 
-- **Status:** accepted
+- **Status:** superseded by 0049
 - **Date:** 2026-12-26
 - **Deciders:** operator (request for a deterministic stream, rules and uniform names), session_01L6RbRT2QeEauGKTr7kDpoJ (platform review, design)
 

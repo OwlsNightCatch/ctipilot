@@ -21,20 +21,22 @@ Design rules:
   data, not script errors.
 - SSRF prevention: refuse to follow redirects to loopback / link-local /
   private addresses. Same defence the URL-liveness gate in
-  tools/check_brief.py uses.
+  tools/check_run.py uses.
 
 Usage:
     python3 tools/source_health.py                # health-check every active source
     python3 tools/source_health.py --dry-run      # print results, don't write state
     python3 tools/source_health.py --timeout 15   # per-request timeout in seconds
     python3 tools/source_health.py --workers 10   # parallel probe workers (default 10)
+    python3 tools/source_health.py --if-older-than 20   # a fire: skip when the last full sweep is
+                                                  # younger, else sweep with a budget of 450 s
     python3 tools/source_health.py --budget 420   # overall wall-clock budget in seconds
-                                                  # (default 420; 0 = unlimited). On
-                                                  # exhaustion the sweep still WRITES a
-                                                  # complete snapshot: un-probed sources
-                                                  # carry the previous snapshot's result
-                                                  # forward (`carried_forward: true`) so
-                                                  # `latest` never silently shrinks.
+                                                  # (default 0 = unlimited). On exhaustion the
+                                                  # sweep still WRITES a complete snapshot:
+                                                  # un-probed sources carry the previous
+                                                  # snapshot's result forward
+                                                  # (`carried_forward: true`) so `latest`
+                                                  # never silently shrinks.
 """
 
 from __future__ import annotations
@@ -75,18 +77,10 @@ KNOWN_UA_BLOCKED_HOSTS: tuple[str, ...] = (
     "ico.org.uk", "www.ico.org.uk",
 )
 
-# Kept in lockstep with tools/fetch_source.py BROWSER_UA / BROWSER_CLIENT_HINTS
-# (Chrome 138 + Sec-CH-UA). The probe must mimic exactly what the
-# bridge sends, so "reachable in the health probe" == "reachable via the bridge".
-DESKTOP_UA = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36"
-)
-BROWSER_CLIENT_HINTS = {
-    "Sec-CH-UA": '"Chromium";v="138", "Google Chrome";v="138", "Not?A_Brand";v="99"',
-    "Sec-CH-UA-Mobile": "?0",
-    "Sec-CH-UA-Platform": '"Windows"',
-}
+# The probe sends exactly what the bridge sends, so "reachable in the health
+# probe" means "reachable via the bridge".
+sys.path.insert(0, str(ROOT / "tools"))
+from fetch_source import BROWSER_CLIENT_HINTS, BROWSER_UA as DESKTOP_UA  # noqa: E402
 
 FETCH_SOURCE = ROOT / "tools" / "fetch_source.py"
 
@@ -1102,20 +1096,23 @@ def dump_state(out: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+FIRE_BUDGET = 450   # seconds: with the last probe's own limit it stays inside a call of 600 s
+HISTORY_CAP = 12    # runs kept per source
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--dry-run", action="store_true",
                    help="print results, do not write state/source_health.json")
     p.add_argument("--timeout", type=float, default=12.0,
                    help="per-request timeout in seconds (default 12)")
-    p.add_argument("--history-cap", type=int, default=12,
-                   help="how many runs to retain per source (default 12)")
     p.add_argument("--workers", type=int, default=10,
                    help="parallel probe workers (default 10)")
-    p.add_argument("--budget", type=float, default=0.0,
-                   help="optional overall wall-clock budget in seconds (default 0 = "
-                        "unlimited: every probe is bounded by its own subprocess "
-                        "timeouts, so the sweep always ends). With a budget, "
+    p.add_argument("--budget", type=float, default=None,
+                   help="overall wall-clock budget in seconds (default "
+                        f"{FIRE_BUDGET} with --if-older-than, which a fire passes, "
+                        "otherwise 0 = unlimited: every probe is bounded by its own "
+                        "subprocess timeouts, so the sweep always ends). With a budget, "
                         "un-probed sources carry the previous snapshot's result "
                         "forward and the snapshot still writes complete.")
     p.add_argument("--only", action="append", default=[], metavar="ID[,ID]",
@@ -1128,6 +1125,8 @@ def main() -> int:
                         "pass 20: one full sweep a day is enough, several fires a day "
                         "re-probed 350 sources each)")
     args = p.parse_args()
+    if args.budget is None:
+        args.budget = FIRE_BUDGET if args.if_older_than > 0 else 0.0
     only = {i.strip() for a in args.only for i in a.split(",") if i.strip()}
 
     if args.if_older_than > 0 and not only and STATE_JSON.exists():
@@ -1514,7 +1513,7 @@ def main() -> int:
                                   "by_class": by_class, "by_action": by_action,
                                   "by_verdict": by_verdict}))
         last_full = fetched_at
-    runs = runs[-args.history_cap :]
+    runs = runs[-HISTORY_CAP :]
     out = {
         "schema_version": 4,
         "schema": ("Periodic source health snapshot (every source, read through its own "
@@ -1529,7 +1528,7 @@ def main() -> int:
                    "floats only non-`none` actions."),
         "last_updated": fetched_at,
         "last_full_sweep": last_full,
-        "history_cap": args.history_cap,
+        "history_cap": HISTORY_CAP,
         "runs": runs,
         "latest": {r["id"]: r for r in results},
     }

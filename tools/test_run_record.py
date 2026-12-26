@@ -13,7 +13,9 @@ clock re-stamp, and the open-backlog parse.
 """
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import sys
 import tempfile
@@ -288,10 +290,45 @@ def test_restamp():
 def test_publish_amend_without_poll():
     with Sandbox() as sb:
         rr.cmd_publish(type("A", (), {"run_id": RUN, "status": "ok", "note": "site polling disabled",
-                                      "deadline_seconds": 1, "interval": 1}))
+                                      "deadline_seconds": 1}))
         run = sb.load()
         assert run["publish_status"] == "ok" and run["publish_note"] == "site polling disabled"
         assert run["publish_checked_at"]
+
+
+def test_init_writes_the_record_when_the_last_sweep_cannot_be_read():
+    def broken(*a, **k):
+        raise ValueError("damaged store")
+    saved = rr.cadence.last_sweep
+    rr.cadence.last_sweep = broken
+    try:
+        with Sandbox() as sb:
+            for run, extra, want in (("2026-12-07T0355Z-intel", [], (26, 24)),
+                                     ("2026-12-08T0355Z-intel", ["--window-hours", "50", "--gap-hours", "48"], (50, 48))):
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                    assert rr.main(["init", run, "--started", f"{run[:10]}T03:55:00Z", "--model", "m",
+                                    "--model-id", "mid", *extra]) == 0
+                rec = cm.parse_yaml_subset(cm.split_frontmatter(
+                    (sb.root / "runs" / run[:10] / f"{run}.md").read_text(encoding="utf-8"))[0])
+                assert (rec["window_hours"], rec["gap_hours"]) == want, rec
+                assert "damaged store" in err.getvalue(), err.getvalue()
+    finally:
+        rr.cadence.last_sweep = saved
+
+
+def test_a_stalled_fetch_never_outlives_the_poll():
+    """The fetch behind the poll is bounded by what the poll has left."""
+    import publish_run as pr  # noqa: PLC0415
+    import time  # noqa: PLC0415
+    saved, limits = pr.net, []
+    pr.net = lambda root, *args, limit=60: limits.append(limit)
+    try:
+        assert rr._poll_main("runs/none.md", time.time() + 12, 30) is False
+        assert len(limits) == 1 and 5 <= limits[0] <= 12, limits
+        assert rr._poll_main("runs/none.md", time.time() - 1, 30) is False and limits[1] == 5, limits
+    finally:
+        pr.net = saved
 
 
 def test_publish_confirms_the_way_the_deployment_says():
@@ -308,7 +345,7 @@ def test_publish_confirms_the_way_the_deployment_says():
             polled.clear()
             with Sandbox() as sb:
                 rr.cmd_publish(type("A", (), {"run_id": RUN, "status": None, "note": None, "provisional": False,
-                                              "deadline_seconds": 1, "interval": 1}))
+                                              "deadline_seconds": 1}))
                 assert (sb.load()["publish_status"], polled) == (status, want), (confirm, landed)
     finally:
         cp.deployment, rr._poll_main, rr._poll_site = saved
@@ -421,6 +458,22 @@ def test_fill_refreshes_the_audit_reports_pasted_facts_line():
             assert rr._refresh_report_facts(RUN, "x") is False, "an intel fire has no report"
         finally:
             rr.facts, rr.facts_line = saved
+
+
+def test_the_facts_line_says_what_the_stream_read_also_at_zero():
+    base = {"new_entries": [], "records": {"total": 0, "by_type": {}, "internal": 0}, "updated_entry_ids": [],
+            "entities_added": [], "cves_seen": {"added": [], "last_seen_bumped": 0}}
+    lead = lambda d: {"id": "L", "disposition": d}  # noqa: E731
+    with Sandbox() as sb:
+        path = rr.WORK / RUN / "cve-stream.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        assert rr.stream_counts(RUN) is None, "no file"
+        for doc, want in (({"reads": [{"read": 812}], "leads": []}, "CVE stream: read 812 records, 0 leads, 0 dropped"),
+                          ({"reads": [{"read": 9}], "leads": [lead("dropped:gate"), lead("dropped:carried"), lead("entry:x"), lead(None)]}, "CVE stream: read 9 records, 4 leads, 1 dropped"),
+                          ({"reads": [], "leads": [lead("dropped:gate")]}, "CVE stream: not read, 1 lead, 1 dropped"), ({"leads": []}, "")):
+            path.write_text(json.dumps(doc), encoding="utf-8")
+            got = rr.stream_counts(RUN)
+            assert want in rr.facts_line({**base, "cve_stream": got}) and (got is None) is (not want), (doc, got)
 
 
 def test_fill_adds_the_facts_line_under_the_notes_heading():

@@ -6,6 +6,8 @@ type: project
 
 # State-file serialization — the procedure, not a constant
 
+**Use `tools/state_edit.py` for `sources/sources.json` and `state/cves_seen.json`** (`cve`, `source`, `source-add`, `ledger`, `promote`, `check`). It edits inside the record and keeps the rest of the file byte for byte. The text edits below are what it does for you. They matter only when you change that tool, or a JSON file it does not cover.
+
 A re-dump of `sources/sources.json` / `state/cves_seen.json` with the wrong `indent`/`ensure_ascii` flips every line (~6700-line churn diff). The canonical format has flipped at least twice on `main`, so **never trust a remembered constant — derive it from the live file every time**:
 
 1. `head -3 <file> | cat -A` — read the indentation; check the last byte for a trailing newline; check whether non-ASCII is escaped.

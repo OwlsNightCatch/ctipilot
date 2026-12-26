@@ -42,7 +42,6 @@ ATTACK_DATASET_PATH = ROOT / "attack" / "enterprise-attack.json"
 
 ENTRY_SCHEMA_VERSION = 1
 RUN_SCHEMA_VERSION = 1
-REGISTRY_SCHEMA_VERSION = 1
 
 KINDS = (
     "threat",
@@ -212,7 +211,6 @@ KIND_DAILY_SECTION = {
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,59}$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9:TZ-]{3,63}$")
 ENTITY_KEY_RE = re.compile(
     r"^(actor|campaign|malware|tool|incident|report|trend|policy|product):"
@@ -787,6 +785,7 @@ ENTRY_DEFAULTS = {
     "deep_dive": False,
     "deep_dive_category": None,
     "org_triage": None,
+    "rule_advisory": None,   # a rule of the organization admitted the entry, not triage (docs/pipeline.md)
     "classification": None,
     "watchlist_hit": False,
     "actions": [],
@@ -1247,6 +1246,33 @@ def merged_ids(rec: object) -> list[str]:
     vals = mf if isinstance(mf, list) else [mf]
     return [str(v) for v in vals if v not in (None, "")]
 
+RULE_ADVISORY_KEYS = ("ids", "component", "product_id", "rule", "computed_at")
+ADVISORY_ID_RE = re.compile(r"^adv-[0-9a-f]{8}$")
+
+
+def rule_advisory_problems(block, kind) -> list:
+    """What is wrong with an entry's `rule_advisory`: the computed advisories
+    (tools/vuln.py) the entry was written for, and the rule that admitted them.
+    Null on every entry that triage admitted."""
+    if block is None:
+        return []
+    if not isinstance(block, dict):
+        return ["rule_advisory must be null or {" + ", ".join(RULE_ADVISORY_KEYS) + "}"]
+    out = [f"rule_advisory has an unknown key {k!r}" for k in block if k not in RULE_ADVISORY_KEYS]
+    if kind != "vulnerability":
+        out.append("rule_advisory is allowed on kind vulnerability only")
+    ids = block.get("ids")
+    if not isinstance(ids, list) or not ids or len(set(map(str, ids))) != len(ids) \
+            or not all(ADVISORY_ID_RE.match(str(i)) for i in ids):
+        out.append("rule_advisory.ids must list each computed advisory once, as adv-<8 hex digits>")
+    out += [f"rule_advisory.{k} missing" for k in ("component", "rule") if not _is_str(block.get(k))]
+    if block.get("product_id") is not None and not str(block["product_id"]).startswith("product:"):
+        out.append("rule_advisory.product_id must be a product: key or null")
+    if not re.match(r"^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?Z$", str(block.get("computed_at"))):
+        out.append("rule_advisory.computed_at must be a UTC time YYYY-MM-DDTHH:MMZ")
+    return out
+
+
 def validate_entry(entry: dict, taxonomy: dict, registry_keys=None) -> list:
     """Return a list of human-readable schema errors (empty = valid)."""
     errs = []
@@ -1493,6 +1519,9 @@ def validate_entry(entry: dict, taxonomy: dict, registry_keys=None) -> list:
     ot = entry.get("org_triage")
     if ot is not None and (not isinstance(ot, dict) or not _is_str(ot.get("category"))):
         err("org_triage must be null or {category, rationale}")
+
+    for problem in rule_advisory_problems(entry.get("rule_advisory"), entry.get("kind")):
+        err(problem)
 
     # classification — structural only (reliability letter + credibility
     # number). Which entry kinds require it and the code vocabulary itself are

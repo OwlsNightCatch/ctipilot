@@ -96,9 +96,9 @@ These bind you and every sub-agent you brief. Each has its reason, so apply the 
 
 ## 7. Phase 2: relevance scoping and exclusion lists
 
-The operator asked for this angle directly. The brief should carry what this organization is exposed to and leave out what it is not. Today the only relevance levers are the prose in `config/org-profile.yaml` (`organization`, `region_focus`, `description`) and an empty `watchlist`. Nothing tells a fire which technologies the organization does not run or does not care about. So the fires spend research, verification and reader attention on items no analyst here acts on.
+The operator asked for this angle directly. The brief should carry what this organization is exposed to and leave out what it is not. The mechanism is built: `scope_exclusions` in `config/org-profile.yaml`, `tools/scope_rules.py` and `cti-run.md` PD-11 § Scope marks (`docs/adr/` 0029 and 0030). The public profile ships it empty.
 
-Brief an `opus` lane (L9) to design and, after your decision, build a scoping mechanism. It answers:
+Brief an `opus` lane (L9) to test it: replay the last two weeks with a filled fixture (`python3 tools/scope_rules.py replay --help`), count what a sample rule set removes, and name every critical or high item it would drop wrongly. The questions below are the yardstick, not a design order:
 
 1. **What to scope.** Candidate dimensions: technologies and products not in use (a mainframe platform, an ERP suite, a cloud provider, a consumer OS), product classes (consumer IoT, gaming platforms), threat classes of no interest (cryptocurrency theft from exchanges, consumer scams), regions and sectors outside the constituency, and source or content types (vendor marketing reports, aggregator rewrites). Recommend which dimensions earn their complexity. The positive lever, a list of products in use, already exists as `watchlist.products` and stays empty by the operator's decision (§ 6), so this lane designs exclusions only.
 2. **What scoping does.** Per dimension: drop, demote to a two-sentence awareness item, or lower the priority. Where it acts: the S1 to S4 sweep plans (`tools/plan_sweep.py`), the research briefs, the composer's relevance gate in `prompts/cti-run.md`, and possibly a reader-side filter on the site.

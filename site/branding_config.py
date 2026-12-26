@@ -176,15 +176,6 @@ DEFAULTS: dict[str, Any] = {
     },
 }
 
-# Keys whose value is a list (of strings or of mappings), everything else
-# in the schema is a string or a nested mapping.
-_LIST_KEYS = {
-    ("charts", "model_palette"),
-    ("charts", "entity_palette"),
-    ("feeds", "sector_slices"),
-    ("trends", "cohorts"),
-}
-
 _SECTOR_SLICE_KEYS = {"filename", "title_suffix", "description", "sectors", "tags"}
 _COHORT_KEYS = {"key", "title", "match", "tags", "sectors", "regions"}
 

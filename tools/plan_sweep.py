@@ -47,7 +47,7 @@ prints a compact plan. Exit 0; a probe failure is data, not an error.
 
 Usage:
     python3 tools/plan_sweep.py <run-id> --window-hours 26 --now 2026-12-02T03:55:52Z \
-        [--size 10] [--workers 16] [--no-probe] [--exclude-recent]
+        [--size 10] [--workers 16] [--no-probe]
     python3 tools/plan_sweep.py <run-id> --attempted S1   # sources_attempted for the run record
 """
 
@@ -57,10 +57,13 @@ import argparse
 import functools
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -74,6 +77,7 @@ import content_model as cm  # noqa: E402
 import run_summary  # noqa: E402
 import revision_watch  # noqa: E402
 import cadence  # noqa: E402
+import entry_record  # noqa: E402
 import coverage_lookup  # noqa: E402
 import threat_landscape  # noqa: E402
 import threat_model  # noqa: E402
@@ -235,19 +239,7 @@ def _parse_date(value: str) -> datetime | None:
     return None
 
 
-def _norm_url(url: str) -> str:
-    """A page's identity: scheme, `www.` and a trailing slash dropped, lower
-    case. A route fragment (`#/posts/13298`, `#!/...`) names the page on a
-    hash-router site and is kept. Any other fragment is an anchor and goes
-    (v4.114: dropping every fragment turned each NCSC.ch security hub post
-    into the bare host, which 91 entries cite, so the hub's new advisories
-    read as cited and the hub as quiet whenever it posted)."""
-    u = re.sub(r"^https?://(www\.)?", "", str(url or "").strip(), flags=re.I)
-    base, _, frag = u.partition("#")
-    base = base.rstrip("/")
-    if frag.startswith(("/", "!/")):
-        base += "#" + frag.lstrip("!").rstrip("/")
-    return base.lower()
+_norm_url = coverage_lookup._norm_url
 
 
 def _is_page(key: str) -> bool:
@@ -355,7 +347,7 @@ _WP_FEED_RE = re.compile(r"/feed/?(?:\?|$)")
 _REFUSED_RE = re.compile(r"HTTP 403|HTTP 429|refus|reset by peer|timed out|timeout after")
 
 
-def listing_fallback(s: dict, argv: list, res: dict, since: datetime) -> tuple[list, dict]:
+def listing_fallback(s: dict, argv: list, res: dict, since: datetime, end: float | None = None) -> tuple[list, dict]:
     """A `sitemap … --prefix P` probe the host refused, read again through the
     record's own listing page with the same prefix, whose links `sitemap`
     parses when the page is HTML (v4.69: Danfoss's sitemap answered 403 to the
@@ -366,18 +358,43 @@ def listing_fallback(s: dict, argv: list, res: dict, since: datetime) -> tuple[l
             and listing.rstrip("/") != str(argv[1]).rstrip("/") and _REFUSED_RE.search(str(res["error"]))):
         return argv, res
     retry = ["sitemap", listing] + list(argv[2:])
-    again = probe_deep(retry, since)
+    again = probe_deep(retry, since, end=end)
     if again.get("error"):
         return argv, res
     return retry, dict(again, fallback=f"sitemap refused ({str(res['error'])[:60]})")
 
 
-def probe_deep(argv: list, since: datetime, max_pages: int = 4) -> dict:
+# What one planner run may take, so that it writes its slices inside the 600 s
+# of the call that waits for it (v4.161: 349 feeds at up to 45 s each had no
+# bound together, a normal read takes about 75 s). Past SWEEP_MAX no feed read
+# starts, and a watch that has not ended LATE_GRACE later is an error.
+SWEEP_MAX = 420
+LATE_GRACE = 60
+OUT_OF_TIME = "not read: the planner's time limit was reached"
+_late = False   # a watch was still running when the slices were written
+
+
+def _result(job, end: float):
+    """A watch's result, or an error once the planner's time is up."""
+    global _late
+    try:
+        return job.result(timeout=max(0.1, end + LATE_GRACE - time.monotonic()))
+    except (TimeoutError, FutureTimeout):
+        if job.done():
+            raise  # the watch's own timeout
+        _late = True
+        raise RuntimeError(OUT_OF_TIME) from None
+
+
+def probe_deep(argv: list, since: datetime, max_pages: int = 4, end: float | None = None) -> dict:
     """`probe_feed`, and where a WordPress feed (`…/feed/`) stops short of the
     lookback start, its `?paged=2…` pages until one reaches back (v4.56). On
     the 2026-12-02 23:29Z fire SecurityWeek's and Help Net Security's feeds
     held ten items each, about eight hours, so both probes came back partial
-    and the agent was told to read the listing by hand."""
+    and the agent was told to read the listing by hand. Nothing is read past
+    `end` (a time.monotonic value)."""
+    if end is not None and time.monotonic() >= end:
+        return {"error": OUT_OF_TIME}
     res = probe_feed(argv)
     if argv[0] != "feed" or "error" in res or not _WP_FEED_RE.search(str(argv[1])):
         return res
@@ -385,7 +402,7 @@ def probe_deep(argv: list, since: datetime, max_pages: int = 4) -> dict:
     seen = {i.get("link") for i in items}
     for page in range(2, max_pages + 1):
         dates = [d for d in (_parse_date(i.get("published", "")) for i in items) if d is not None]
-        if len(items) < 2 or not dates or min(dates) <= since:
+        if len(items) < 2 or not dates or min(dates) <= since or (end is not None and time.monotonic() >= end):
             break
         url = str(argv[1])
         more = probe_feed(["feed", f"{url}{'&' if '?' in url else '?'}paged={page}", *argv[2:]])
@@ -1083,8 +1100,8 @@ def press_errors(press: dict) -> dict:
     return {**(press.get("errors") or {}), **(near.get("errors") or {}), **({"neighbours": near["error"]} if near.get("error") else {})}
 
 
-def take_rotation(ranked: list, size: int, recent: set, catch_up_window: float = 0) -> tuple:
-    """(taken, excluded_recent) from a domain's rotation candidates, oldest
+def take_rotation(ranked: list, size: int, catch_up_window: float = 0) -> list:
+    """What a slice takes of a domain's rotation candidates, oldest
     sweep first. The candidates are the records the probe could not read
     (no probe, failed, stale, an undated sitemap's first read), and each is
     read over its own lookback, so one left out waits for a later fire
@@ -1093,17 +1110,7 @@ def take_rotation(ranked: list, size: int, recent: set, catch_up_window: float =
     (v4.119). A research post of the gap otherwise waited for rotation, and
     the hand sweep of ten research blogs' listing pages that v3.21 added for
     it after a 62 h outage is the probe's work since every one has a feed."""
-    if catch_up_window > CATCH_UP_HOURS:
-        return list(ranked), []
-    taken, excluded = [], []
-    for sid in ranked:
-        if len(taken) >= size:
-            break
-        if sid in recent and len(ranked) - len(excluded) > size:
-            excluded.append(sid)
-            continue
-        taken.append(sid)
-    return taken, excluded
+    return list(ranked if catch_up_window > CATCH_UP_HOURS else ranked[:size])
 
 
 def _probe_recipe(rec: dict) -> str:
@@ -1142,12 +1149,12 @@ def watch_state(doc: dict) -> dict | None:
 
 
 def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int,
-          probe: bool, exclude_recent: bool, revisions: bool = True) -> dict:
+          probe: bool) -> dict:
+    end = time.monotonic() + SWEEP_MAX
     srcs = (json.loads((ROOT / "sources" / "sources.json").read_text(encoding="utf-8"))
             .get("sources") or [])
     runs = [r for r in cm.collect_runs() if r.get("run_id") != run_id]
     rotation = {r["id"]: r for r in run_summary._rotation(srcs, runs, now)}
-    recent = set(run_summary._recent_attempts(runs, 2)["ids"]) if exclude_recent else set()
     pool = [s for s in srcs if s.get("id") and s.get("status") in ("active", "candidate")]
     lookback = run_summary.lookbacks(srcs, runs, now, window_hours)
 
@@ -1187,7 +1194,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         if ours:
             supplier_job = eex.submit(threat_watch, run_id, now, sweep_window(run_id, now, window_hours, "supplier_watch"), names=ours)
         eex.shutdown(wait=False)
-    if probe and revisions:
+    if probe:
         # v4.40: the cited advisories are re-read alongside the feed probes.
         rex = ThreadPoolExecutor(max_workers=1)
         watcher = rex.submit(revision_watch.check, run_id, now)
@@ -1205,10 +1212,10 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         known: dict = {}
         targets = [(s, _span_argv(_probe_argv(s), lookback[s["id"]])) for s in pool if _probe_argv(s)]
         with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
-            results = list(ex.map(lambda t: probe_deep(t[1], now - timedelta(hours=lookback[t[0]["id"]])),
+            results = list(ex.map(lambda t: probe_deep(t[1], now - timedelta(hours=lookback[t[0]["id"]]), end=end),
                                   targets))
         for (s, argv), res in zip(targets, results):
-            argv, res = listing_fallback(s, argv, res, now - timedelta(hours=lookback[s["id"]]))
+            argv, res = listing_fallback(s, argv, res, now - timedelta(hours=lookback[s["id"]]), end=end)
             feed = argv[1] if argv[0] in ("feed", "sitemap") else " ".join(argv[:-1])
             if (argv[0] == "sitemap" and not res.get("error") and res.get("items")
                     and not any(i.get("published") for i in res["items"])):
@@ -1238,17 +1245,17 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                                              general_news=s.get("content_scope") == "general-news")
     if euvd_job is not None:
         try:
-            euvd = euvd_job.result()
+            euvd = _result(euvd_job, end)
         except Exception as exc:  # noqa: BLE001 — the sweep never fails on EUVD
             euvd = {"error": f"{type(exc).__name__}: {exc}"[:200]}
     if press_job is not None:
         try:
-            press = press_job.result() or {}
+            press = _result(press_job, end) or {}
         except Exception as exc:  # noqa: BLE001 (the sweep never fails on the press)
             press = {"error": f"{type(exc).__name__}: {exc}"[:200]}
     if neighbour_job is not None and not press.get("error"):
         try:
-            neighbours = neighbour_job.result() or {}
+            neighbours = _result(neighbour_job, end) or {}
         except Exception as exc:  # noqa: BLE001 (the sweep never fails on the press)
             neighbours = {"error": f"{type(exc).__name__}: {exc}"[:200]}
         if neighbours.get("items") and press.get("items"):
@@ -1259,12 +1266,12 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             press["neighbours"] = neighbours
     if watch_job is not None:
         try:
-            threats = watch_job.result() or {}
+            threats = _result(watch_job, end) or {}
         except Exception as exc:  # noqa: BLE001 (the sweep never fails on the watch)
             threats = {"error": f"{type(exc).__name__}: {exc}"[:200]}
     if supplier_job is not None:
         try:
-            suppliers = supplier_job.result() or {}
+            suppliers = _result(supplier_job, end) or {}
         except Exception as exc:  # noqa: BLE001 (the sweep never fails on the watch)
             suppliers = {"error": f"{type(exc).__name__}: {exc}"[:200]}
     if threats.get("items") and press.get("items"):
@@ -1279,11 +1286,11 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                 other["items"] = [i for i in other["items"] if str(i.get("title") or "").lower() not in both]
     if watcher is not None:
         try:
-            watch = watcher.result()
+            watch = _result(watcher, end)
         except Exception as exc:  # noqa: BLE001 — the sweep never fails on the watch
             watch = {"run_id": run_id, "error": f"{type(exc).__name__}: {exc}"[:200]}
 
-    plan = {d: {"essential": [], "new": [], "rotation": [], "quiet": [], "excluded_recent": []}
+    plan = {d: {"essential": [], "new": [], "rotation": [], "quiet": []}
             for d in DOMAINS}
     rot_candidates = {d: [] for d in DOMAINS}
     for s in pool:
@@ -1305,8 +1312,8 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         # not mean more rotation reads
         rested = [s["id"] for s in ranked if (rotation.get(s["id"]) or {}).get("due") is False]
         plan[d]["rested"] = rested
-        plan[d]["rotation"], plan[d]["excluded_recent"] = take_rotation(
-            [s["id"] for s in ranked if s["id"] not in rested], size, recent, window_hours if d == "S3" else 0)
+        plan[d]["rotation"] = take_rotation(
+            [s["id"] for s in ranked if s["id"] not in rested], size, window_hours if d == "S3" else 0)
 
     euvd_memory = euvd_triaged(run_id, now) if euvd and not euvd.get("error") else {}
     seen_cves = _seen_cves() if euvd and not euvd.get("error") else {}
@@ -1533,12 +1540,7 @@ PRESS_FETCH = 100
 
 
 def _home_region() -> str:
-    try:
-        text = (ROOT / "config" / "org-profile.yaml").read_text(encoding="utf-8")
-    except OSError:
-        return ""
-    m = re.search(r"^\s*home_region:\s*[\"']?([a-z0-9-]+)", text, re.M)
-    return m.group(1) if m else ""
+    return entry_record.home_region(ROOT)
 
 
 # v4.151 (R4 of the 2026-12-22 fire): public-sector incidents in the
@@ -2303,9 +2305,11 @@ def print_plan(doc: dict) -> None:
               f"{len(p['rotation'])} rotation"
               + (" (catch-up: every record the probe could not read)"
                  if d == "S3" and doc.get("window_hours", 0) > CATCH_UP_HOURS and p["rotation"] else "")
-              + f" · {len(p['quiet'])} quiet (probe-swept)"
-              + (f" · {len(p['excluded_recent'])} skipped as attempted by the last two fires"
-                 if p["excluded_recent"] else ""))
+              + f" · {len(p['quiet'])} quiet (probe-swept)")
+    skipped = sum(1 for p in probes.values() if p.get("error") == OUT_OF_TIME)
+    if skipped:
+        print(f"  WARN {skipped} feeds not read, the planner's {SWEEP_MAX} s were over: a slow network, each is "
+              "a failed probe in its slice")
     rv = doc.get("revisions")
     if rv:
         print("  " + (f"revision watch failed: {rv['error']}" if rv.get("error") else
@@ -2414,11 +2418,6 @@ def main(argv=None) -> int:
                     help="rotation records per domain on top of essential + probe-new (a guide)")
     ap.add_argument("--workers", type=int, default=16)
     ap.add_argument("--no-probe", action="store_true", help="allocation only, no feed reads")
-    ap.add_argument("--no-revisions", action="store_true",
-                    help="skip the revision watch (tools/revision_watch.py check) of cited advisories")
-    ap.add_argument("--exclude-recent", action="store_true",
-                    help="skip rotation records the last two fires attempted while the pool "
-                         "still has enough others (belt-and-braces; the cursor already does this)")
     ap.add_argument("--attempted", metavar="DOMAIN",
                     help="print the sources_attempted flow list for sub_agents.<DOMAIN> and exit")
     ap.add_argument("--items", metavar="ID[,ID…]",
@@ -2443,8 +2442,13 @@ def main(argv=None) -> int:
             ap.error("--window-hours is required for an audit")
         args.window_hours = cadence.window(now, cadence.last_sweep(now, root=ROOT))["window_hours"]
     doc = build(args.run_id, args.window_hours, now, args.size, args.workers,
-                not args.no_probe, args.exclude_recent, not args.no_revisions)
+                not args.no_probe)
     print_plan(doc)
+    if _late:
+        # Python would wait at exit for the watch that did not end
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(0)
     return 0
 
 

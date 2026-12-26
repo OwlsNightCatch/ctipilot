@@ -14,14 +14,17 @@ The repository is the single source of truth for the workflow: prompts, source l
 
 - **The brief:** [https://ctipilot.ch/](https://ctipilot.ch/) — the landing page is the current intelligence window, assembled from the per-finding entries. Pick another window (6 / 12 / 24 / 48 / 72 h or 7 days) or load one more day; the default 24 h window is server-rendered and fully readable without JavaScript. The feed is grouped by **priority**, and the do-now tasks stand on their own tab. An earlier finding returns only when an update changes what a team does, and its row leads with that change. Smaller updates wait in a closed list under the feed. Day pages use the classic brief structure: TL;DR (+ Immediate-Action callout when one exists) → Active Threats → Trending Vulnerabilities → Research, Reports & Policy → Updates to Prior Coverage → Deep Dive → Action Items → Verification Notes.
 - **Day archives:** `https://ctipilot.ch/daily/YYYY-MM-DD/` — one static page per completed UTC day, the browsable historical record.
-- **Everything else:** per-entry permalinks (`/entries/<date>/<slug>/`), entity pages (`/entities/<key>/` — actors, campaigns, malware, tools, incidents, reports, plus every CVE), source catalogue (`/sources/`), tag/region indexes, the `/trends/` dashboard and the `/ops/` run-telemetry dashboard.
+- **What changed:** [`/changes/`](https://ctipilot.ch/changes/) lists every update, correction and improvement, newest first.
+- **One finding or one thing:** `/entries/<date>/<slug>/` for a finding, `/entities/<key>/` for an actor, campaign, malware family, product, incident, report or CVE. [`/graph/`](https://ctipilot.ch/graph/) shows how they relate, [`/attack/`](https://ctipilot.ch/attack/) the ATT&CK coverage.
+- **For your work:** [`/hunt/`](https://ctipilot.ch/hunt/) collects detection and triage lines, [`/threat-model/`](https://ctipilot.ch/threat-model/) shows what the organization asks and expects, [`/stream/`](https://ctipilot.ch/stream/) the CVE leads that fixed rules raised and what became of each (computed, not reviewed). [`/cves/`](https://ctipilot.ch/cves/) shows for every CVE whether it has an entry, is an open lead or was dropped, and its page shows why and when that changed.
+- **Behind it:** [`/sources/`](https://ctipilot.ch/sources/), tag, region and sector indexes, [`/trends/`](https://ctipilot.ch/trends/), and [`/ops/`](https://ctipilot.ch/ops/) with the telemetry and cost of every run.
 - **GitHub:** the entries are Markdown files under [`entries/`](entries/) — frontmatter metadata + analysis body, each readable natively on GitHub. Run records live under [`runs/`](runs/).
 
-The site deploys automatically on every push to `main` that touches the content store. See [`site/README.md`](site/README.md) for internals and [`docs/operating.md`](docs/operating.md#3-enable-github-pages) for one-time enablement.
+The site rebuilds after every run. See [`site/README.md`](site/README.md) for internals and [`docs/operating.md`](docs/operating.md#3-enable-github-pages) for one-time enablement.
 
 ## RSS feeds
 
-[`/feeds/`](https://ctipilot.ch/feeds/) is the single discovery page for the RSS feeds and every machine-readable endpoint a SOC integrates (`data/alerts.json`, `data/actions.json`, `data/hunts.json`, `data/cves.csv`, the STIX 2.1 bundle, the MISP feed under `/misp/`, `llms.txt`). Every page advertises the two main feeds via `<link rel="alternate" type="application/rss+xml">` autodiscovery.
+[`/feeds/`](https://ctipilot.ch/feeds/) is the single discovery page for the RSS feeds and every endpoint a machine reads: alerts, tasks, hunts, CVEs and what was decided about them, changes, the CVE stream, the threat model, STIX 2.1 and MISP. Every page advertises the two main feeds via `<link rel="alternate" type="application/rss+xml">` autodiscovery.
 
 | URL | Contents | Truncation |
 |-----|----------|------------|
@@ -38,7 +41,7 @@ The site deploys automatically on every push to `main` that touches the content 
 - **Per-entry permalinks.** Every finding is a first-class page at `/entries/<date>/<slug>/`: the last change, the facts and what to do first, then the analysis, its history, its sources, and a link to the run record that produced it.
 - **Notification surface.** `data/alerts.json` carries the last 7 days (by activity moment) of `critical`/`high` entries with headline, summary, immediate-action block, entities, CVEs, `updated_at` and a compact changelog — machine-readable input for paging hooks and chat integrations, including on an update to an already-alerted entry. A `priority: critical` entry always carries a structured `immediate_action` block; the bar for `critical` is deliberately extreme — reserved for genuine stop-and-act items, so criticals stay rare by construction, not by a count cap.
 - **Entity registry pages.** Every actor, campaign, malware family, tool, incident and report the pipeline tracks is canonical in [`entities/registry.yaml`](entities/registry.yaml) and rendered at `/entities/<key>/` with its facts, the tasks and guidance of the finding that changed last, every finding about it and co-occurrence links; aliases resolve to one page ("UNC6240" and "ShinyHunters" are the same entity, mechanically).
-- **One living entry per finding, with a changelog.** Developments, corrections and improvements are appended to the finding's own entry as timestamped `updates[]` records with matching `## Update / Correction / Improvement — <timestamp>` sections; the frontmatter always reflects the current state, the changelog shows how it got there, and `discovered_at` / `updated_at` carry first publication and the latest material development (only an update with a change line returns the entry to the brief). The permalink of the original *is* the story's whole evolution.
+- **One living entry per finding, with a changelog.** Developments, corrections and improvements are appended to the finding's own entry as timestamped `updates[]` records with matching `## Update / Correction / Improvement — <timestamp>` sections. The metadata always shows the current state, the changelog how it got there. `discovered_at` is the first publication, `updated_at` the last `update` a reader sees. Only an update with a change line returns the entry to the brief. The permalink of the original *is* the story's whole evolution.
 - **Static HTML.** Every page contains its full content on first paint. JavaScript only enhances: window re-rendering on the landing page, search autocomplete, filter chips, theme cycle, copy-link.
 - **Topbar search** across day pages, entries, entities (every type) and sources — press `/` anywhere. CVE ids match as a single token.
 - **Verification badges.** Single-source entries carry their `verification` value (`single-source`, `single-source-national-cert`, `single-source-victim`, `contradicted`) as reader-visible badges, auditable across the site.
@@ -51,126 +54,35 @@ The site deploys automatically on every push to `main` that touches the content 
 
 ## What this repo contains
 
-```
-.
-├── entries/                   # THE content store — one file per verified finding
-│   ├── README.md              # Contract pointer (docs/pipeline.md is normative)
-│   └── YYYY-MM-DD/<slug>.md   # Frontmatter = full metadata (current state); body = analysis + dated update sections
-├── entities/
-│   ├── README.md              # Registry contract pointer
-│   └── registry.yaml          # Global entity registry (actors, campaigns, malware, …)
-├── runs/
-│   ├── README.md              # Run-record contract pointer
-│   └── YYYY-MM-DD/<run-id>.md # One per fire: telemetry frontmatter + verification notes
-├── prompts/                   # Everything the routines load at runtime
-│   ├── cti-run.md             # The intel-run master prompt (fired on the operator's cadence)
-│   ├── quality-audit.md       # The quality-audit run (builds on cti-run.md)
-│   ├── research-missions.md   # The four research domains' missions
-│   ├── cleanup-coordinator.md # Store cleanup program, on hold (tracker: docs/cleanup/STATUS.md)
-│   ├── platform-review.md     # On-demand from-scratch platform review, run by a commander session
-│   ├── CHANGELOG.md           # Editorial-policy audit trail
-│   ├── verification.md        # Fake-news / two-source verification policy
-│   ├── entry-template.md      # Canonical entry + run-record skeletons
-│   └── check-run-fixes.md     # How to fix common check_run.py FAILs
-├── config/
-│   ├── org-profile.yaml       # Organization profile: org/sector/region, watchlists, triage scheme, deployment
-│   ├── branding.yaml          # Site branding: identity, theme, logos, feeds, analytics
-│   ├── product-names.yaml     # How CVE records name a product, and which version rules are tested
-│   └── fork-manifest.yaml     # Which paths are platform and which belong to an instance
-├── threat-model/              # What the organization wants to know and expects: requirements, events, scenarios
-├── intel/
-│   └── README.md              # Closed-source drop folder (intel/<date>/, no TLP gate, cited by reference)
-├── sources/
-│   └── sources.json           # Curated, dynamic CTI source list (about 365 records, tiered)
-├── state/
-│   ├── cves_seen.json         # Flat fast-lookup CVE index (dedup)
-│   ├── cve_stream.json        # Leads of the CVE stream, 14 days, computed and not reviewed (written by the first fire that reads it)
-│   ├── source_health.json     # Bounded source-accessibility history
-│   ├── coverage_backlog.md    # Verified-but-unpublished items every fire re-gates
-│   ├── legacy_review.json     # Re-verification queues of older entries
-│   ├── threat_model.json      # The audits' threat model snapshots and pins (written by the first audit that takes one)
-│   └── warning_acknowledgments.json # Audit-reviewed ledger of settled-history gate warnings
-├── tools/
-│   ├── check_run.py           # Phase 5.5 mechanical gate (must exit 0 before commit)
-│   ├── build_prior_coverage.py# Per-run dedup index from the entry store
-│   ├── run_summary.py         # Compact state digest + source rotation ranking
-│   ├── coverage_lookup.py     # Dedup lookups over the per-run coverage index
-│   ├── cadence.py             # The one clock: what is due after which gap
-│   ├── plan_sweep.py          # S1-S4 source slices plus the mechanical feed probe
-│   ├── threat_model.py        # The threat model's command line
-│   ├── threat_records.py      # Reads and writes the records under threat-model/
-│   ├── scope_rules.py         # Scope exclusions of the organization profile
-│   ├── vuln.py                # The computed vulnerability layer: CVE leads for each fire, public CVEs against the configured products, not reviewed
-│   ├── word_budget.py         # The word bounds of an entry and the one counting function
-│   ├── lookup.py              # Ask the entry store one question from a shell
-│   ├── revision_watch.py      # Changed advisories and victim pages behind recent entries
-│   ├── claim.py               # Research agents claim a story before drilling it
-│   ├── wait_agents.py         # Blocking wait for sub-agents inside one tool call
-│   ├── findings_close.py      # Closes a research agent's sweep against the cached bodies
-│   ├── findings_digest.py     # Phase 2 triage view of the research findings
-│   ├── verify_close.py        # Closes a verifier pass and renders its report
-│   ├── claim_ledger.py        # The claim ledger each verifier pass walks
-│   ├── kev_window_diff.py     # Every KEV addition in the window and its coverage state
-│   ├── entry_record.py        # Appends / amends one fire's changelog record on an entry
-│   ├── fold_entries.py        # Folds duplicate entries of one finding into the survivor
-│   ├── run_record.py          # Run-record plumbing: facts, clocks, verification block
-│   ├── publish_run.py         # Phases 6 and 7: close, commit, push, publish check
-│   ├── retro.py               # Run retrospectives: template, check, digest, dispose
-│   ├── session_usage.py       # Per-agent token use measured from the fire's transcripts
-│   ├── fire_review.py         # What the week's verifier loops say about the platform
-│   ├── recall_check.py        # The audit's outside yardstick for misses
-│   ├── window_review.py       # The audit's window review: facts and lists per entry
-│   ├── state_edit.py          # The one writer of cves_seen.json and sources.json
-│   ├── sync_products.py       # affected_products[] to product entities in the registry
-│   ├── legacy_review.py       # Re-verification queues of older entries
-│   ├── merge_state.py         # Structural three-way merge of the shared state files
-│   ├── attack_data.py         # ATT&CK pin: freshness check, update, invariants
-│   ├── adr.py                 # Creates, indexes and checks decision records
-│   ├── fork_sync.py           # Sets up an instance and pulls the platform's changes into it
-│   ├── prompt_section.py      # Prints one section of a prompt by its heading
-│   ├── compose_prompts.py     # Renders org-profile.yaml into the ORG-PROFILE managed blocks
-│   ├── fetch_source.py        # Bridge fetcher: extract, structured recipes, PDF text, reader
-│   ├── source_candidates.py   # Cited-but-untracked publisher surfacing
-│   ├── source_health.py       # Recipe-level source accessibility and content probe
-│   └── test_*.py              # Offline suites, run by the gate on every fire (test_merge_state.py runs the merge_state and compose_prompts self-tests)
-├── site/                      # GitHub Pages reader (static-site generator, stdlib-only)
-│   ├── build.py               # SSG entrypoint: the live brief at /, day pages, entry pages, feeds, ops
-│   ├── content_model.py       # THE shared parser/validator for entries, registry, runs
-│   ├── reader_view.py         # What a reader sees first, and which update returns a finding
-│   ├── threat_landscape.py    # Ranks the threat model's landscape from the entries
-│   ├── stix_model.py          # STIX 2.1 export of the whole store (/stix/)
-│   ├── branding_config.py     # Loader for config/branding.yaml (site identity)
-│   ├── taxonomy.yaml          # Controlled vocabulary for entry frontmatter
-│   ├── test_build.py          # Stdlib-only smoke tests
-│   └── assets/                # CSS, JS (brief.js window renderer), vendored libs
-├── docs/
-│   ├── goals.md               # What ctipilot is for, for whom, and what it will not do
-│   ├── adr/                   # Architecture decision records
-│   ├── pipeline.md            # NORMATIVE data model (entries + changelog, registry, runs)
-│   ├── architecture.md        # End-to-end map: what reads/writes what
-│   ├── operating.md           # Operator runbook: setup, ops dashboard, troubleshooting
-│   ├── routines.md            # Catalog of every routine + in-repo prompt
-│   ├── audits/                # Quality-audit reports (one per audit fire)
-│   ├── cleanup/               # Store cleanup program tracker (STATUS.md)
-│   ├── customization.md       # Downstream fork / rebrand guide
-│   ├── vulnerability-layer.md # Guide to the computed vulnerability layer
-│   ├── private-deployment.md  # Run your own instance and keep taking upstream's improvements
-│   ├── deploy-examples/       # Deploy files for hosts other than GitHub Pages
-│   ├── measurements/          # Dated cost and quality measurements
-│   └── analytics.md           # What we measure, what we don't
-├── .github/workflows/
-│   ├── auto-merge-claude.yml  # Promotes pushes to claude/** branches onto main
-│   ├── deploy-site.yml        # Build + deploy site/ to GitHub Pages
-│   ├── source-health.yml      # Weekly-cron GitHub Action firing tools/source_health.py
-│   └── compose-profile.yml    # Composes config/org-profile.yaml into the prompts on push
-├── .claude/agents/
-│   ├── cti-research.md        # Parallel research worker (S1–S4 + conditional S5)
-│   └── cti-verification.md    # Cold-reader verifier (generic `sonnet` pin; F1–F18)
-├── work/<run-id>/             # Per-run forensic artefacts, committed with each run
-└── CNAME                      # Custom-domain marker for GitHub Pages → ctipilot.ch
-```
+| Path | What it holds |
+|---|---|
+| [`entries/`](entries/README.md) | The content: one file per verified finding, `YYYY-MM-DD/<slug>.md` |
+| [`entities/`](entities/README.md) | The registry of actors, campaigns, malware, tools, incidents, reports and products |
+| [`runs/`](runs/README.md), `retros/` | One record and one retrospective per run |
+| [`threat-model/`](threat-model/README.md) | What the organization wants to know and expects |
+| [`intel/`](intel/README.md) | Drop folder for closed-source documents, usually empty |
+| `sources/sources.json` | The source list, about 390 records, each with its reading recipe |
+| `state/` | CVE index, CVE stream, what was decided about each CVE, source health, backlog, queues |
+| [`attack/`](attack/README.md) | The pinned MITRE ATT&CK release |
+| `config/` | Organization profile, branding, product names, fork manifest |
+| [`prompts/`](docs/routines.md) | What the two routines execute, with their changelog |
+| `CLAUDE.md`, `.claude/` | Rules for every session, sub-agents, hooks, memory |
+| `tools/` | The gate, the readers, the planners and their tests |
+| [`site/`](site/README.md) | The static site generator |
+| [`docs/`](docs/architecture.md) | Documentation, decision records, audit reports |
+| `.github/workflows/` | Merge, deploy, source check, profile check |
+| `work/` | Working files of every run, kept for review |
 
-What ctipilot is for: [`docs/goals.md`](docs/goals.md). Why it is built this way: [`docs/adr/README.md`](docs/adr/README.md). For an end-to-end map of how every piece reads and writes data, see [`docs/architecture.md`](docs/architecture.md). For operator setup and the runbook, see [`docs/operating.md`](docs/operating.md).
+Every folder, tool and state file with its reader and writer: [`docs/architecture.md`](docs/architecture.md).
+
+| You want to know | Read |
+|---|---|
+| What ctipilot is for | [`docs/goals.md`](docs/goals.md) |
+| Why it is built this way | [`docs/adr/`](docs/adr/README.md) |
+| How to set it up and run it | [`docs/operating.md`](docs/operating.md) |
+| What waits for the operator to apply | [`docs/operator-patches.md`](docs/operator-patches.md) |
+| How to run your own copy | [`docs/private-deployment.md`](docs/private-deployment.md) |
+| Every field and rule | [`docs/pipeline.md`](docs/pipeline.md) |
 
 ## Customizing for your organization
 
@@ -190,7 +102,7 @@ These principles are encoded in the prompts and enforced by quality gates on eac
 4. **No vanity metrics.** Skip "median dwell time", "X% YoY", and similar vendor-marketing numbers. Operational scoring (CVSS, EPSS, KEV status) is fine.
 5. **Always English** (output). Sources may be in German / French / Italian / Polish; entries translate findings and cite originals by their native title with a brief English gloss.
 6. **Two-source verification by default**, with carve-outs for a national CERT / government authority disclosing for its own jurisdiction and a victim's own filing about its own incident. Single-source entries carry a structured `verification` value (`single-source`, `single-source-national-cert`, `single-source-victim`) rendered as a reader-visible badge; contradictions are flagged, never silently resolved.
-7. **No repetition across runs — one entry per finding.** Every run builds a prior-coverage index over the last 14 days of entries — **including entries earlier runs published the same day** — which the main agent reads as a compact one-line-per-entry brief and queries per candidate with `tools/coverage_lookup.py` (full matching records, never the whole index). Coverage older than 14 days is caught by the store-wide CVE index. A covered story never becomes a second entry: a material development is appended to the existing entry as a timestamped `updates[]` record (with its own body section), and the mechanical gate FAILs a new entry whose CVEs any existing entry already carries unless it declares that entry in `references[]`.
+7. **No repetition across runs — one entry per finding.** Every run builds a prior-coverage index over the last 14 days of entries — **including entries earlier runs published the same day** — which the main agent reads as a compact one-line-per-entry brief and queries per candidate with `tools/coverage_lookup.py` (full matching records, never the whole index). Coverage older than 14 days is caught by the store-wide CVE index. A covered story never becomes a second entry: a material development is appended to the existing entry as a timestamped `updates[]` record with its own body section, and the mechanical gate FAILs a new entry whose CVEs any existing entry already carries unless it declares that entry in `references[]`.
 8. **Relevance discipline (no hardcoded volume) — sound *and* complete.** Entry volume follows a strict relevance/actionability gate, not a count — there is no per-run, per-day, or rolling-24 h target or ceiling. The brief is held to two properties whose weight differs by severity: **sound** throughout (only relevant, accurate, actionable content; very low false positives; no marginal items), and **complete** on the critical and high-severity signal (every exploited exposure, active campaign or confirmed incident touching the constituency is published), so a reader relying on ctipilot.ch alone has no blind spot on anything that matters to their job. Below that bar, quality wins over completeness: a marginal item is dropped or held to two sentences. The window carries exactly the entries that clear the gate, however few or many; more runs mean lower latency, never more content (dedup guarantees it). A run that finds nothing publishes only its run record — a healthy outcome.
 9. **Priority is the alert-fatigue control surface.** `critical` ⇔ a structured `immediate_action` block (mechanically enforced) and means "stop reading and act now"; `high` leads the window's TL;DR; `notable` is the standard item; `routine` is kept-for-awareness. A false `critical` trains readers to ignore the channel.
 10. **One entity namespace.** Every named actor / campaign / malware / tool / incident / report resolves to a key in `entities/registry.yaml`; aliases are checked before anything new is registered; keys are permanent.
@@ -203,33 +115,33 @@ These principles are encoded in the prompts and enforced by quality gates on eac
 
 A scheduled Claude Code routine fires on whatever cadence the operator configured. The routine is given exactly one instruction: `Read prompts/cti-run.md and execute it.`
 
-The recency window is **derived from the previous intel fire, not from a hardcoded schedule**: every fire computes `gap_hours` since the `started` of the last intel record that swept (the state digest prints it) and covers at least a full day — the gap plus a 2-hour safety overlap, floored at 24 h (`window_hours = max(24, gap_hours + 2)`). This makes the system **self-healing** for missed fires — the next window simply widens — and **cadence-agnostic** — the operator can change the schedule at any time without touching the prompt, and a pause is caught up by the next fire. Entry-level dedup (the 14-day prior-coverage brief and lookups plus the store-wide CVE index) makes the wide, overlapping window harmless: a sub-daily fire re-scans the same 24 h and republishes only the genuinely new delta.
+The recency window is **derived from the previous intel fire, not from a hardcoded schedule**: every fire computes `gap_hours` since the `started` of the last intel record that swept (the state digest prints it) and covers at least a full day — the gap plus a 2-hour safety overlap, floored at 24 h (`window_hours = max(24, gap_hours + 2)`). This makes the system **self-healing** for missed fires — the next window simply widens — and **cadence-agnostic** — the operator can change the schedule at any time without touching the prompt, and a pause is caught up by the next fire. Dedup (the 14-day prior-coverage brief and lookups plus the store-wide CVE index) makes the wide, overlapping window harmless: a sub-daily fire re-scans the same 24 h and republishes only the genuinely new delta.
 
 > **One-time setup** required for the routine to publish back to this repo: install the Claude GitHub App on the repo, leave **Allow unrestricted branch pushes** *off* (the routine pushes to `claude/**` only — the auto-merge workflow promotes), and enable Pages. Full instructions: [`docs/operating.md`](docs/operating.md).
 
 Each fire walks through:
 
-1. **Phase 0 — Preflight.** Compute the run id (`YYYY-MM-DDTHHMMZ-intel` — minute-precision, so multiple runs per day are first-class and a same-minute retry is idempotent). Build the prior-coverage index over the last 14 days of entries *including earlier runs today* (`tools/build_prior_coverage.py`) and read its compact coverage brief, one line per entry (`tools/coverage_lookup.py brief`), never the index or the entity registry whole: candidates and names are checked through `coverage_lookup.py check` and `entity`. Plan the sweep (`tools/plan_sweep.py`: S1 to S4 source slices plus a mechanical feed probe that skips quiet feeds), read the one-page state digest (`tools/run_summary.py --brief`), let fixed rules pick leads from the public CVE records (`tools/vuln.py stream`) and detect closed-source drops under `intel/`.
+1. **Phase 0 — Preflight.** Compute the run id (`YYYY-MM-DDTHHMMZ-intel` — minute-precision, so multiple runs per day are first-class and a same-minute retry is idempotent). Build the prior-coverage index over the last 14 days of entries *including earlier runs today* (`tools/build_prior_coverage.py`) and read its compact coverage brief, one line per entry (`tools/coverage_lookup.py brief`), never the index or the entity registry whole: candidates and names are checked through `coverage_lookup.py check` and `entity`. Plan the sweep (`tools/plan_sweep.py`: S1 to S4 source slices plus a mechanical feed probe that skips quiet feeds), read the one-page state digest (`tools/run_summary.py --brief`), let fixed rules pick leads from the public CVE records (`tools/vuln.py stream`), list the advisories that a rule of the profile asks for (`tools/vuln.py advisories`, none with an empty profile) and detect closed-source drops under `intel/`.
 2. **Phase 1 — Parallel research.** Spawn four `cti-research` sub-agents with tiered source slices — (S1) Active Threats & Trending Vulnerabilities, (S2) Home Region & Sector, (S3) Research & Investigative Reporting, (S4) Incidents & Disclosures — plus a conditional S5 intake when intel drops exist. Every worker reads the coverage brief *before* fetching and checks each candidate with `coverage_lookup.py`. Essential-tier sources (national CERTs, CISA, ENISA, …) are attempted every run; standard-tier sources rotate by staleness.
 3. **Phase 2 — Verification & triage.** URL spot-checks, two-source / carve-out rule, fake-news guard, CVE verification on NVD/MITRE, the dedup decision (new entry vs update record on the existing entry vs drop), recency re-check, the relevance/actionability gate (drop anything that doesn't clear it, no matter the count), priority assignment.
 4. **Phase 3 — Deep-dive selection.** Deep-dive treatment is reserved for an item that earns the long form (rare by construction, not by quota), with category rotation derived from the last 30 days of `deep_dive: true` entries.
 5. **Phase 4 — Compose.** One `Write` per new finding — `entries/YYYY-MM-DD/<slug>.md`, strictly from the sub-agents' findings files (anti-embellishment rules; no enrichment from memory) — one appended changelog record + `## Update — <at>` section per existing entry with a material development, plus the run record `runs/YYYY-MM-DD/<run-id>.md`: telemetry frontmatter + verification & coverage notes body.
 6. **Phase 5 — State update.** Register new entities (same commit as the entries that need them), sync `state/cves_seen.json`, run the source lifecycle on `sources/sources.json`, refresh `state/source_health.json`.
-7. **Phase 5.5 — Mechanical gate.** `python3 tools/check_run.py <run-id>` must exit 0: schema/taxonomy/registry validation, the entry-lifecycle contract (changelog records ⇔ body sections, no silent edits), store-wide CVE dedup, rolling-24 h composition report (informational — no count is gated), `priority` ⇔ `immediate_action`, evidence binding, URL block-list + liveness, IOC scan, run-record completeness, site smoke tests. Fix recipes: [`prompts/check-run-fixes.md`](prompts/check-run-fixes.md).
-8. **Phase 5.7 — Verifier loop (gatekeeper).** [`cti-verification`](.claude/agents/cti-verification.md) reads the run's new entries, every entry it updated, and the record cold; a **confirmed CLEAN — two consecutive CLEAN verdicts from independent cold passes — gates publish** (a first CLEAN triggers a confirmation pass). NEEDS_FIXES → remediate, re-run the gate, re-spawn fresh. Every pass walks a claim ledger (`tools/claim_ledger.py`) and answers for every claim in its scope, so a CLEAN means every claim was checked, not a sample. First and confirmation passes cover every claim, post-fix passes the changed claims, the remediated surfaces, every defect class the previous pass found and a seeded quarter. Every pass reads the fire's shared body cache (the text the composer read) and fetches fresh only for uncached pages and a living advisory no earlier pass of the fire re-read (v4.85). A NEEDS_FIXES with one or two findings is fixed and published after a small `fix-check` pass re-reads just the changed claims. **8-iteration cap** (every iteration a fresh spawn of the single `sonnet`-pinned definition) and a documented fail-open at the cap. Verification can drop entries; it never blocks the run record.
+7. **Phase 5.5 — Mechanical gate.** `python3 tools/check_run.py <run-id>` must exit 0. It checks schema, vocabulary and registry, the changelog rules, duplicates by CVE across the whole store, quotes, URLs, indicators of compromise, the run record and every test suite. Fix recipes: [`prompts/check-run-fixes.md`](prompts/check-run-fixes.md).
+8. **Phase 5.7 — Verifier loop.** A [fresh reader](.claude/agents/cti-verification.md) compares every claim in its scope (`tools/claim_ledger.py`) with the cited page. Two clean passes in a row release the run. Findings are fixed, the gate runs again and a new reader checks. One or two findings are fixed and re-read by a small last pass. After eight passes the run publishes with what is left named in its record.
 9. **Phase 6 — Commit & push the feature branch**; `auto-merge-claude.yml` promotes to `main` (a conflict on the shared state files is merged record by record by `tools/merge_state.py resolve`), then `deploy-site.yml` rebuilds the site. **Phase 7** polls the run record on `origin/main` and then `data/briefbook.json` for the run id — a pushed feature branch is not a published run.
 
-Full walkthrough lives in the prompt itself ([`prompts/cti-run.md`](prompts/cti-run.md)). Architecture map: [`docs/architecture.md`](docs/architecture.md). Operator runbook: [`docs/operating.md`](docs/operating.md).
+The full text is the prompt itself, [`prompts/cti-run.md`](prompts/cti-run.md).
 
 ## The quality audit
 
-A second routine fires on an operator-chosen cadence (weekly is typical; the prompt is cadence-agnostic and audits the window since its previous record): `Read prompts/quality-audit.md and execute it.` Where the intel run produces intelligence, the audit run audits *it* — institutionalized continuous improvement, modeled on the operator-directed full-store audit of 2026-07-11 ([`docs/audits/2026-07-11-intelligence-quality-audit.md`](docs/audits/2026-07-11-intelligence-quality-audit.md)). The audit prompt **builds on the intel-run prompt** — it `Read`s `cti-run.md` at runtime and defines only the divergent lens, so shared machinery can never copy-drift.
+A second routine, typically weekly, audits what the first one published: `Read prompts/quality-audit.md and execute it.`
 
-> Until 2026-08-27 a third, weekly strategic routine (`prompts/weekly-summary.md`) produced synthesis entries rendered at `/weekly/`. It was retired by operator decision, and on 2026-08-29 its 393 entries were deleted along with the schema that carried them (the `horizon` axis, the `weekly_section` field and the `synthesis`/`outlook` kinds). The ATT&CK-pin freshness duty it carried moved to the audit.
+- **Is it true?** Fresh readers compare the published entries with their sources again.
+- **Is it complete?** Other agents search the same window as if for the first time, and the audit compares what they find with the store.
+- **Does the platform work?** It reviews the runs, the sources, the threat model and the suggestions every run leaves behind.
 
-Each fire covers the window since the previous full audit, the last one that ran coverage re-sweeps (default 7 days, self-healing, and beyond about eight days the last seven are audited and the rest reported as an unaudited span) and asks the two questions of the sound-AND-complete doctrine (soundness throughout, completeness with full force on critical/high signal): **soundness** — retrospective cold-reader truth passes re-fetch the primary sources behind every published entry and re-check every CVE id/CVSS (against the per-CVE authority), exploitation/KEV claim, version boundary, victim statement, attribution, evidence quote, ATT&CK id (against the pinned dataset) and classification; and **completeness** — independent research sub-agents re-research the window as if for the first time (including per-publisher research-blog listing sweeps, the discovery path CVE/KEV channels miss) and the returns are diffed against the store. On top of both: a systemic review (runaway runs, publish follow-through, reachable-but-unreadable sources, `actions[]`/priority/classification drift), re-checks of the previous audit's watch items, and effectiveness checks on its shipped fixes. The **first fire of each calendar month** also runs the priority-calibration review — the store's priority distribution against the verifier loop's F16 (priority-calibration) findings — to keep the notification channel honest.
-
-Every confirmed defect is root-caused to a specific mechanism and the fix ships in the same run (prompts, tools, sources, agent definitions — under the versioning rule) or becomes a numbered operator recommendation. Output per fire: an audit report `docs/audits/<date>-quality-audit.md`, one run record (`-audit` run-id suffix), audit-recovered entries where a missed item still clears the inclusion gate, corrections and improvements (and updates for developments it finds) appended to existing entries, and the fixes themselves. A clean audit is a healthy outcome and is reported as such — findings are never manufactured. A wrong published statement is fixed **in the entry that made it** — the erroneous text is corrected where it stands and a timestamped `correction` record explains what was wrong, what is right and the ground-truth source; added precision or sourcing ships as an `improvement` record. There is no separate exception ledger: the entry's own changelog is the audit trail.
+A wrong statement is corrected in the entry that made it, with a dated `correction` that says what was wrong. The cause is repaired in the same run or becomes a numbered recommendation for the operator. Each audit leaves a report under [`docs/audits/`](docs/audits/). A clean audit is a good result and is reported as such. Details: [`docs/routines.md`](docs/routines.md#1b-quality-audit-operator-chosen-cadence-weekly-is-typical).
 
 ## Source list and CVE index — autonomous
 
@@ -245,24 +157,19 @@ The repository is the agent's working memory. Both `sources/sources.json` and `s
 
 **No source deletion.** Demoted and tier-downgraded sources stay in the file as historical record.
 
-On top of the lifecycle, every source carries a `tier`: the 21 `essential` records (national CERTs, NCSC-CH, CERT-EU, ENISA, BSI, ANSSI, NCSC-UK, NCSC-NL, CERT-PL, CERT-AT, CISA) are attempted on **every** intel run — a miss is disclosed in the run record — while `standard` records rotate on a staleness ranking so nothing silently starves and nothing floods.
+On top of the lifecycle, every source carries a `tier`: the 20 `essential` records (national CERTs and authorities, CISA KEV, three vendor PSIRTs, two news desks and watchTowr) are attempted on **every** intel run, and a miss is named in the run record. `standard` records rotate, the one not read for longest first.
 
 ### CVE index — autonomous
 
 The agent appends new CVE IDs, bumps `last_seen` on subsequent appearances, updates `title` or `primary_source_url` when better information emerges, and **removes** entries that turn out to be invalid (e.g., a CVE ID that does not resolve on NVD/MITRE). Removals are documented in the run's commit body.
 
-The current list (about 365 records) covers: Swiss/EU national CERTs (NCSC-CH, GovCERT.ch, CERT-EU, ENISA, BSI, ANSSI, NCSC-UK, NCSC-NL, CERT.at, GovCERT.at, CERT-PL, AGID, CCN-CERT); Swiss security firms (Compass Security, scip AG, OneConsult, InfoGuard, Kudelski Security, PRODAFT); top-tier vendor TI (Mandiant/GTIG, Microsoft, CrowdStrike, Unit 42, Cisco Talos, Volexity, ESET, Kaspersky Securelist, Trend Micro, Check Point, Sophos X-Ops, Secureworks, Recorded Future Insikt, Sekoia, Group-IB, Elastic Security Labs, Huntress, Red Canary, The DFIR Report, Sygnia, Truesec, NCC Group, WithSecure Labs, IBM X-Force, Akamai, Cloudflare Cloudforce One, Trustwave SpiderLabs, Tenable, Rapid7); vulnerability research (CISA KEV, watchTowr Labs, Project Zero, ZDI, VulnCheck, GreyNoise, Shadowserver); journalism (Krebs, Schneier, Inside IT, Le Monde Informatique, Malwarebytes, The Record, CyberScoop, BleepingComputer, SecurityWeek, Security Affairs, Help Net Security, SANS ISC, Dark Reading); breach trackers (SEC EDGAR 8-K, UK ICO, CNIL FR, EDPB); civil-society research (Citizen Lab); discovery (r/netsec).
+### What the list covers
+
+About 390 records: Swiss and European national CERTs, CISA, vendor PSIRTs, vendor and independent threat research, vulnerability research, Swiss and international security press, breach and sanctions registers, civil society research. The whole list with status and reliability stands on [`/sources/`](https://ctipilot.ch/sources/) and in [`sources/sources.json`](sources/sources.json).
 
 ## Reader engagement (privacy-by-design)
 
-The site uses **Umami Cloud** for aggregate visitor counts so the operator can see whether the pipeline's output is being read. Umami is a privacy-by-design alternative to mainstream analytics:
-
-- No cookies. No fingerprinting. No personal data persisted.
-- Aggregates only: page URL, referrer host, country (IP discarded after lookup), and a daily-rotated hash for unique-visitor counting.
-- Search-string parameters are excluded from collection.
-- Block at the network layer if you don't want to be counted: `cloud.umami.is` in your browser, ad-blocker, or DNS resolver. The site keeps working without it.
-
-The site's strict CSP allows only `'self'`, `https://cloud.umami.is` (the script), and `https://gateway.umami.is` (the beacon endpoint) for `script-src` / `connect-src` — no other third-party origin can run code or receive data from this page. Full disclosure at [`/about/docs/analytics/`](https://ctipilot.ch/about/docs/analytics/).
+The site counts page views with Umami Cloud: no cookies, no fingerprinting, no personal data, totals only. To opt out, block `cloud.umami.is`. The site works without it. What is measured and what is not: [`docs/analytics.md`](docs/analytics.md).
 
 The pipeline's Phase 0 does **not** consume any engagement signal. Editorial weighting is purely verification + home-region/coverage-focus nexus + novelty per [`prompts/verification.md`](prompts/verification.md); what is read is not reflected in what is written.
 
@@ -270,10 +177,10 @@ The pipeline's Phase 0 does **not** consume any engagement signal. Editorial wei
 
 This is a fully autonomous, self-evolving system: the agent edits its own prompts, mutates its own state, and publishes via the feature-branch + auto-merge chain. The defensive frame is "detect and correct", not "prevent at all costs". Highlights:
 
-- **Phase 5.5 mechanical gate.** Before the verifier and before every commit, `tools/check_run.py` must exit 0: every entry's frontmatter parses and is schema- and taxonomy-valid, entity keys resolve in the registry, every changelog record pairs with its body section and `updated_at` mirrors the last one, no entry was edited without a record for the editing run, no store-wide CVE duplicates (unless declared in `references[]`), `priority` ⇔ `immediate_action` holds, evidence quotes are bound, no blocked/dead source URLs, no IOCs, the run record is complete, and the site smoke tests pass.
+- **Phase 5.5 mechanical gate.** Before the verifier and before every commit, `tools/check_run.py` must exit 0: every entry's frontmatter parses and is schema- and taxonomy-valid, entity keys resolve in the registry, every reader-facing changelog record pairs with its body section, `updated_at` is the time of the last `update` a reader sees, no entry was edited without a record for the editing run, no store-wide CVE duplicates (unless declared in `references[]`), `priority` ⇔ `immediate_action` holds, evidence quotes are bound, no blocked/dead source URLs, no IOCs, the run record is complete, and the site smoke tests pass.
 - **Adversarial verification loop.** An independent cold-reader sub-agent (the current Claude Sonnet, fresh spawn per iteration) traces every claim to its cited source before publish (from the fire's cached bodies, fresh reads only for uncached pages and a living advisory no earlier pass of the fire re-read). The commit is gated on two consecutive CLEAN verdicts, or on one or two fixed findings whose fixes a small `fix-check` pass re-read.
-- **No silent edits.** A published entry changes only through a dated, attributed `updates[]` changelog record with a matching body section — `discovered_at`, `run_id` and the entry id never change, and the gate FAILs any edit without a record for the editing run, so the published record cannot be silently rewritten. Git carries the exact diff of every correction.
-- **Feature-branch-only publishing.** Nothing writes to `main` except the auto-merge workflow; every routine commit is a reviewable diff.
+- **No silent edits.** A published entry changes only through a dated, attributed `updates[]` changelog record. What a reader should know gets a section of its own, a mere metadata fix is marked `internal`. `discovered_at`, `run_id` and the entry id never change, and the gate FAILs any edit without a record for the editing run, so the published record cannot be silently rewritten. Git carries the exact diff of every correction.
+- **Feature-branch-only publishing.** Nothing an agent writes reaches `main` except through the auto-merge workflow. Every routine commit is a reviewable diff.
 - **Vendored library integrity.** `site/build.py` aborts on SHA-256 mismatch against [`site/assets/vendor/HASHES`](site/assets/vendor/HASHES).
 - **Strict CSP** delivered via meta tag — no inline scripts; `script-src` / `connect-src` restricted to `'self'` plus the two Umami origins; no inline frames or forms.
 - **Build-side Markdown sanitisation** with a pinned tag/URI-scheme allowlist. The build refuses any rendered output that would carry an event handler, a `javascript:` / `data:` URI, or a forbidden tag.

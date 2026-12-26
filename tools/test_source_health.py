@@ -329,6 +329,45 @@ def test_dump_state_one_record_per_line_round_trips():
     assert len(lines) == 14, len(lines)
 
 
+def test_a_fires_sweep_has_a_budget_and_the_probe_is_the_bridges_browser():
+    """A fire passes --if-older-than and no budget, inside a 600 s call. The
+    workflow and a hand run name their own, or none."""
+    import contextlib
+    import io
+    import tempfile
+    from pathlib import Path
+
+    class Pool:
+        def __init__(self, max_workers):
+            pass
+
+        def submit(self, *a):
+            return object()
+
+        def shutdown(self, **k):
+            pass
+    saved, argv = {k: getattr(sh, k) for k in ("SOURCES_JSON", "STATE_JSON", "ThreadPoolExecutor", "wait")}, sys.argv
+    waits: list = []
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            sh.SOURCES_JSON, sh.STATE_JSON = Path(d) / "sources.json", Path(d) / "health.json"
+            sh.SOURCES_JSON.write_text('{"sources": [{"id": "a", "url": "https://a.example/", "status": "active"}]}')
+            sh.ThreadPoolExecutor = Pool
+            sh.wait = lambda futs, timeout, return_when: waits.append(timeout) or (set(), futs)
+            for flags in (["--if-older-than", "20"], [], ["--if-older-than", "20", "--budget", "9"]):
+                sys.argv = ["source_health.py", "--dry-run", *flags]
+                with contextlib.redirect_stdout(io.StringIO()):
+                    assert sh.main() == 0
+        finally:
+            sys.argv = argv
+            for k, v in saved.items():
+                setattr(sh, k, v)
+    assert sh.FIRE_BUDGET - 5 < waits[0] <= sh.FIRE_BUDGET and waits[1] is None and 4 < waits[2] <= 9, waits
+    assert 300 <= sh.FIRE_BUDGET <= 480, sh.FIRE_BUDGET
+    import fetch_source
+    assert sh.DESKTOP_UA == fetch_source.BROWSER_UA and sh.BROWSER_CLIENT_HINTS == fetch_source.BROWSER_CLIENT_HINTS
+
+
 def test_compact_run_keeps_counts_and_flagged_ids():
     run = {"fetched_at": "t", "by_class": {"ok": 1}, "by_action": {"none": 1, "needs-bridge": 1},
            "by_verdict": {"relevant": 2},

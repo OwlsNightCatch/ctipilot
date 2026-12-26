@@ -33,6 +33,7 @@
   var selected = [];        // ordered entity keys (color = index)
   var mode = 'any';         // any | overlap | all
   var cells = [];           // [{el, tid, subs[]}]
+  var span = 'n';           // n (last 30 days) | all: which count shades the cells
 
   function init() {
     var cfgEl = document.getElementById('attack-config');
@@ -47,6 +48,8 @@
       cells.push({ el: el, tid: el.getAttribute('data-tid'), subs: subs });
     });
     wireAnchors();
+    wireSpan();
+    wireSheet();
 
     fetch(sitePrefix() + cfg.data_url, { credentials: 'omit' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -71,6 +74,56 @@
     }
     window.addEventListener('hashchange', openHash);
     openHash();
+  }
+
+  /* Last 30 days | All findings: both counts stand on the cell, the steps
+     are the server's (1, 2, 8, 32, 128). */
+  function wireSpan() {
+    var seg = document.querySelector('[data-atk-span]');
+    if (!seg) return;
+    seg.hidden = false;
+    function show(s) {
+      span = s;
+      seg.querySelectorAll('[data-span]').forEach(function (b) {
+        var on = b.getAttribute('data-span') === s;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      cells.forEach(function (c) {
+        var n = Number(c.el.getAttribute('data-' + s));
+        c.el.classList.remove('h0', 'h1', 'h2', 'h3', 'h4', 'h5');
+        c.el.classList.add('h' + [1, 2, 8, 32, 128].filter(function (x) { return n >= x; }).length);
+        c.el.querySelector('.atk-count').textContent = n || '';
+      });
+      renderStatus(0, 0);
+      syncUrl();
+    }
+    seg.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-span]');
+      if (b) show(b.getAttribute('data-span'));
+    });
+    if (new URLSearchParams(location.search).get('span') === 'all') show('all');
+  }
+
+  /* A cell opens its technique in a sheet, so the reader keeps the place
+     in the matrix. Without <dialog> the link jumps to the row below. */
+  function wireSheet() {
+    var sheet = document.querySelector('[data-atk-sheet]');
+    if (!sheet || !sheet.showModal) return;
+    var body = sheet.querySelector('[data-atk-sheet-body]');
+    document.querySelector('.atk-matrix').addEventListener('click', function (ev) {
+      var cell = ev.target.closest('a.atk-cell');
+      var row = cell && document.getElementById(cell.getAttribute('data-tid'));
+      if (!row || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+      ev.preventDefault();
+      body.innerHTML = '<h2>' + row.querySelector('.atk-name').innerHTML + ' <span class="mono muted">'
+        + esc(cell.getAttribute('data-tid')) + '</span></h2>' + row.querySelector('.atk-def').innerHTML;
+      sheet.showModal();
+      sheet.scrollTop = 0;
+    });
+    sheet.addEventListener('click', function (ev) {
+      if (ev.target === sheet || ev.target.closest('[data-atk-sheet-close]')) sheet.close();
+    });
   }
 
   // --- selection state -------------------------------------------------
@@ -161,15 +214,14 @@
     if (clr) clr.hidden = !selected.length;
     if (!st) return;
     if (!selected.length) {
-      st.textContent = 'No selection · cells show store-wide coverage heat.';
+      st.textContent = '';
       return;
     }
-    var text = selected.length + ' selected · ' + techniques + ' technique' +
+    var text = selected.length + ' picked: ' + techniques + ' technique' +
       (techniques === 1 ? '' : 's') + ' ' + modeLabel();
     st.textContent = cellCount !== techniques
-      ? text + ', in ' + cellCount + ' cells (a technique appears under each of its tactics; ' +
-        'sub-techniques roll up into their parent).'
-      : text + ' (sub-techniques roll up into their parent cell).';
+      ? text + ', in ' + cellCount + ' cells, because a technique stands under each of its tactics.'
+      : text + '.';
   }
 
   /* One short, polite message line under the chips (selection limit). */
@@ -282,6 +334,7 @@
     var p = new URLSearchParams(location.search);
     if (selected.length) p.set('sel', selected.join(',')); else p.delete('sel');
     if (mode !== 'any') p.set('mode', mode); else p.delete('mode');
+    if (span === 'all') p.set('span', 'all'); else p.delete('span');
     var qs = p.toString();
     history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
   }

@@ -484,7 +484,7 @@ def _cite_kev(lines: list[str], tagged: list[str], listing: dict) -> bool:
 # changed nothing a defender does. An update returns its entry to the feed only
 # with a change line. The entry's own diff decides which records must carry one
 # (`required`) and which kinds a record may claim (`allowed`).
-CHANGE_KINDS = ("exploited", "priority", "fix", "action", "affected", "check")
+CHANGE_KINDS = cm.CHANGE_KINDS
 _EXPLOITED = {"exploited", "cisa-kev"}
 _PRIORITY_RANK = {"critical": 0, "high": 1, "notable": 2, "routine": 3}
 CHANGE_WORDS_MOVED = 5   # words of a labelled line that must differ for `affected` and `check`

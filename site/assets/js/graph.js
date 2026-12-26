@@ -1,6 +1,7 @@
 /* graph.js — the /graph/ interactive threat graph (seeded exploration).
  *
- * Renders data/graph.json (all canonical entities + covered CVEs +
+ * Searches data/graph-names.json, and with the first pick loads and
+ * renders data/graph.json (all canonical entities + covered CVEs +
  * mapped ATT&CK techniques; curated typed edges + derived edges) as a
  * force-directed canvas — but never all at once: the analyst SEEDS the
  * view by naming one or more nodes, and the surface renders exactly the
@@ -46,7 +47,8 @@
   }
 
   // ---- state ----------------------------------------------------------
-  var data = null;
+  var data = null, dataUrl = '', loading = null;
+  var names = [];            // [id, label, type, connections] of every node, for the search
   var nodes = [];            // all nodes: {id,kind,type,label,...,x,y,vx,vy,deg,pinned}
   var nodeById = {};
   var edges = [];            // all edges: {s,t,kind,...} with node refs
@@ -80,16 +82,11 @@
   }
   function hintDefault() {
     return touchUI()
-      ? 'Tap a node for details · double-tap it (or use expand) to pull in its neighbours · ' +
-        'tap the graph once, then drag to pan and pinch to zoom (or use + / − / fit) · ' +
-        'drag a node to pin it · path to… traces the shortest path to a second node · ' +
-        'tap outside the graph to scroll the page again.'
-      : 'Click a node for details · double-click it (or use expand) to pull in its neighbours · ' +
-        'drag to pan · wheel or + / − / fit to zoom · drag a node to pin it · ' +
-        'path to… or shift-click a second node = shortest path · Esc = clear.';
+      ? 'Tap an entity for its connections, double-tap to add its neighbours. ' +
+        'Tap the graph once to move and zoom it.'
+      : 'Click an entity for its connections, double-click to add its neighbours. ' +
+        'Drag to move, wheel to zoom.';
   }
-  var HINT_EMPTY = 'Nothing is drawn until you pick a starting point: search above, or ' +
-    'pick one of the most-connected entities below. The view then shows everything connected to it.';
 
   var TYPE_COLOR_VARS = {
     actor: '--g-actor', campaign: '--g-campaign', malware: '--g-malware',
@@ -126,16 +123,37 @@
       mq.addEventListener('change', function () { readColors(); draw(); });
     }
 
-    fetch(sitePrefix() + cfg.data_url, { credentials: 'omit' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (payload) {
-        data = payload; build(); shell.hidden = false; resize(); wire();
-        if (!restoreFromUrl()) { refreshVisible(); }
-      })
-      .catch(function (err) {
-        if (statusEl) statusEl.textContent = 'Could not load the graph dataset (' + err.message + '); the directory below still works.';
-        shell.hidden = false;
-      });
+    dataUrl = cfg.data_url;
+    shell.hidden = false;
+    // On a phone the stated connections alone make a readable picture.
+    if (shell.clientWidth < 640) setDerived(false);
+    resize(); wire();
+    getJson(cfg.names_url).then(function (p) { names = p.nodes || []; }, failed);
+    if (new URLSearchParams(location.search).get('focus')) whenLoaded(restoreFromUrl);
+    else refreshVisible();
+  }
+
+  function getJson(url) {
+    return fetch(sitePrefix() + url, { credentials: 'omit' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  function failed(err) {
+    if (statusEl) statusEl.textContent = 'The graph could not be loaded (' + err.message + '). The list below still works.';
+  }
+
+  /* The search needs only the names. The connections (several megabytes)
+     load with the first pick. */
+  function whenLoaded(fn) {
+    if (data) { fn(); return; }
+    if (statusEl) statusEl.textContent = 'Loading the connections…';
+    if (!loading) loading = getJson(dataUrl).then(function (payload) { data = payload; build(); });
+    loading.then(fn).catch(function (err) { loading = null; failed(err); });
+  }
+
+  function setDerived(on) {
+    edgeClasses.derived = on;
+    var b = shell.querySelector('[data-graph-edges="derived"]');
+    if (b) b.classList.toggle('active', on);
   }
 
   function readColors() {
@@ -271,17 +289,16 @@
 
   function updateStatus() {
     if (!statusEl) return;
-    if (!seeds.length) { statusEl.textContent = HINT_EMPTY; return; }
-    var reachLabel = reach === Infinity ? 'full connected graph' : reach + ' hop' + (reach === 1 ? '' : 's');
-    statusEl.textContent = visN.length + ' node(s) · ' + visE.length + ' edge(s) · ' +
-      reachLabel + ' from ' + seeds.map(function (id) {
-        return (nodeById[id] || {}).label || id;
-      }).join(', ') + '. ' + hintDefault();
+    if (!seeds.length) { statusEl.textContent = ''; return; }
+    statusEl.textContent = visN.length + (visN.length === 1 ? ' entity, ' : ' entities, ')
+      + visE.length + (visE.length === 1 ? ' connection. ' : ' connections. ') + hintDefault();
   }
 
   function renderSeedChips() {
     if (!seedBox) return;
-    if (!seeds.length) { seedBox.innerHTML = '<span class="muted g-seed-empty">no starting point selected</span>'; return; }
+    var start = shell.querySelector('[data-graph-start]');
+    if (start) start.hidden = seeds.length > 0;
+    if (!seeds.length) { seedBox.innerHTML = ''; return; }
     seedBox.innerHTML = seeds.map(function (id) {
       var n = nodeById[id] || { label: id, type: '' };
       return '<span class="g-seed-chip"><span class="e-tag e-tag--' + esc(n.type || 'none') + '">' +
@@ -291,9 +308,12 @@
   }
 
   // ---- force layout (visible subgraph only) -----------------------------
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function layout(restart) {
     if (restart) alpha = 1;
     if (simTimer) return;
+    // Reduced motion: settle first, then draw once.
+    if (still) { while (alpha > 0.02 && visN.length) { tick(); alpha *= 0.94; } draw(); return; }
     var step = function () {
       tick();
       draw();
@@ -370,20 +390,6 @@
     ctx.clearRect(0, 0, w, h);
 
     if (!visN.length) {
-      ctx.fillStyle = colors.muted;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = '14px -apple-system, BlinkMacSystemFont, sans-serif';
-      var l1 = wrapLines('Pick a starting point: search above or choose an entity below.', w - 32);
-      ctx.font = '12px -apple-system, BlinkMacSystemFont, sans-serif';
-      var l2 = wrapLines('The graph then shows everything connected to it, and nothing else.', w - 32);
-      var y = h / 2 - ((l1.length * 20 + l2.length * 17 + 8) / 2) + 10;
-      ctx.font = '14px -apple-system, BlinkMacSystemFont, sans-serif';
-      l1.forEach(function (ln) { ctx.fillText(ln, w / 2, y); y += 20; });
-      y += 8;
-      ctx.font = '12px -apple-system, BlinkMacSystemFont, sans-serif';
-      l2.forEach(function (ln) { ctx.fillText(ln, w / 2, y); y += 17; });
-      ctx.textAlign = 'left';
       return;
     }
 
@@ -496,17 +502,6 @@
 
   /* Greedy word wrap in the current ctx.font, so the empty-state copy
      fits a phone-width canvas instead of running off both edges. */
-  function wrapLines(text, maxW) {
-    var words = text.split(' '), lines = [], cur = '';
-    words.forEach(function (wd) {
-      var next = cur ? cur + ' ' + wd : wd;
-      if (cur && ctx.measureText(next).width > maxW) { lines.push(cur); cur = wd; }
-      else { cur = next; }
-    });
-    if (cur) lines.push(cur);
-    return lines;
-  }
-
   function drawArrow(e, color) {
     var dx = e.t.x - e.s.x, dy = e.t.y - e.s.y;
     var d = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -579,23 +574,24 @@
       var outgoing = e.s.id === fromId;
       var reading = e.symmetric ? e.label : (outgoing ? e.label : e.inverse);
       var entry = e.entry ? ' · <a class="mono" href="' + pfx + 'entries/' + esc(e.entry) +
-        '/" title="Establishing entry">' + esc(e.entry.split('/')[0]) + '</a>' : '';
+        '/" title="The finding that states it">' + esc(e.entry.split('/')[0]) + '</a>' : '';
       var note = e.note ? '<div class="muted">' + esc(e.note) + '</div>' : '';
       return '<span class="g-rel">' + esc(reading) + '</span>' + entry + note;
     }
     var n = e.count || (e.entries || []).length || 1;
-    var what = e.kind === 'cve' ? 'carried by' : 'co-occurs in';
+    var what = 'both in';
     var links = (e.entries || []).slice(0, 3).map(function (id) {
       return '<a class="mono" href="' + pfx + 'entries/' + esc(id) + '/">' + esc(id.split('/')[0]) + '</a>';
     }).join(', ');
-    if (e.kind === 'technique') { what = 'mapped in'; }
+    if (e.kind === 'technique') { what = 'shown in'; }
     return '<span class="g-rel g-rel--derived">' + what + ' ' + n +
-      ' entr' + (n === 1 ? 'y' : 'ies') + '</span>' + (links ? ' · ' + links : '');
+      ' finding' + (n === 1 ? '' : 's') + '</span>' + (links ? ' · ' + links : '');
   }
 
   function showPanel(n) {
     if (!panel) return;
-    if (!n) { panel.hidden = true; panel.innerHTML = ''; return; }
+    var was = panel.hidden;
+    if (!n) { panel.hidden = true; panel.innerHTML = ''; if (!was) { resize(); draw(); } return; }
     var pfx = sitePrefix();
     var pageUrl = n.kind === 'technique'
       ? pfx + 'attack/#' + encodeURIComponent(n.id)
@@ -627,7 +623,7 @@
     if (n.type) meta.push('<span class="e-tag e-tag--' + esc(n.type) + '">' + esc(n.type) + '</span>');
     if (n.nexus) meta.push('<span class="badge">' + esc(n.nexus) + '</span>');
     if (n.kind === 'cve' && n.exploited) meta.push('<span class="badge badge--accent">exploited</span>');
-    if (n.entries) meta.push('<span class="muted">' + n.entries + ' entr' + (n.entries === 1 ? 'y' : 'ies') + '</span>');
+    if (n.entries) meta.push('<span class="muted">' + n.entries + ' finding' + (n.entries === 1 ? '' : 's') + '</span>');
     if (n.first) meta.push('<span class="mono muted">' + esc(n.first) + (n.last && n.last !== n.first ? ' → ' + esc(n.last) : '') + '</span>');
     var isSeed = seeds.indexOf(n.id) !== -1;
     panel.innerHTML =
@@ -636,37 +632,37 @@
       '<button type="button" class="mini-btn" data-panel-close aria-label="Close">×</button></div>' +
       '<div class="g-panel-meta">' + meta.join(' ') + '</div>' +
       '<div class="g-panel-actions">' +
-      '<a class="mini-btn" href="' + pageUrl + '">open page</a> ' +
+      '<a class="mini-btn" href="' + pageUrl + '">Open page</a> ' +
       (hiddenCount
         ? '<button type="button" class="mini-btn" data-expand="' + esc(n.id) +
-          '" title="Pull this node’s direct neighbours into the view">expand +' + hiddenCount + '</button> '
+          '">Add neighbours +' + hiddenCount + '</button> '
         : '') +
-      '<button type="button" class="mini-btn" data-reseed="' + esc(n.id) + '">re-seed here</button> ' +
+      '<button type="button" class="mini-btn" data-reseed="' + esc(n.id) + '">Start here</button> ' +
       (isSeed
-        ? '<button type="button" class="mini-btn" data-seed-remove="' + esc(n.id) + '">remove seed</button> '
-        : '<button type="button" class="mini-btn" data-seed-add="' + esc(n.id) + '">add as seed</button> ') +
-      '<button type="button" class="mini-btn" data-pin="' + esc(n.id) + '">' + (n.pinned ? 'unpin' : 'pin') + '</button> ' +
+        ? '<button type="button" class="mini-btn" data-seed-remove="' + esc(n.id) + '">Remove as start</button> '
+        : '<button type="button" class="mini-btn" data-seed-add="' + esc(n.id) + '">Add as start</button> ') +
+      '<button type="button" class="mini-btn" data-pin="' + esc(n.id) + '">' + (n.pinned ? 'Unpin' : 'Pin') + '</button> ' +
       '<button type="button" class="mini-btn' + (pathPick ? ' active' : '') + '" data-path-start="' + esc(n.id) +
         '" aria-pressed="' + (pathPick ? 'true' : 'false') +
-        '" title="Trace the shortest path from this node to a second node you pick">' +
-        (pathPick ? 'cancel path' : 'path to…') + '</button>' +
+        '">' +
+        (pathPick ? 'Cancel path' : 'Path to…') + '</button>' +
       '</div>' +
       (pathIds && pathEnd
         ? '<p class="muted g-path-note">Path ' + esc(selected) + ' → ' + esc(pathEnd) + ': ' +
-          (pathIds.size - 1) + ' hop(s). ' +
+          (pathIds.size - 1) + ' steps. ' +
           (touchUI() ? 'Tap empty space to clear.' : 'Esc or a click on empty space clears it.') + '</p>'
         : pathPick
           ? '<p class="muted g-path-note">Now pick the second node, on the graph or in Connections below.</p>'
-          : '<p class="muted g-path-note">Path to… then pick a second node to trace the shortest path from here' +
-            (touchUI() ? '.' : ' (or shift-click it).') + '</p>') +
+          : '') +
       '<h4>Connections <span class="muted">(' + conns.length +
-      (hiddenCount ? ' · ' + hiddenCount + ' not drawn yet' : '') + ')</span></h4>' +
+      (hiddenCount ? ', ' + hiddenCount + ' not drawn' : '') + ')</span></h4>' +
       '<ul class="g-conn">' + (rows || '<li class="muted">none</li>') +
       (conns.length > CONN_CAP
         ? '<li class="muted">… showing the first ' + CONN_CAP + ' of ' + conns.length +
           ': the <a href="' + pageUrl + '">entity page</a> lists them all</li>'
         : '') + '</ul>';
     panel.hidden = false;
+    if (was) { resize(); draw(); }
   }
 
   // ---- interactions ----------------------------------------------------
@@ -954,21 +950,16 @@
     input.addEventListener('input', function () {
       var q = input.value.trim().toLowerCase();
       if (q.length < 2) { sug.hidden = true; sug.innerHTML = ''; return; }
-      var hits = nodes.filter(function (n) {
-        return (n.label || '').toLowerCase().indexOf(q) !== -1 ||
-          (n.title || '').toLowerCase().indexOf(q) !== -1 ||
-          n.id.toLowerCase().indexOf(q) !== -1;
+      var hits = names.filter(function (n) {
+        return n[1].toLowerCase().indexOf(q) !== -1 || n[0].toLowerCase().indexOf(q) !== -1;
       });
-      hits.sort(function (a, b) { return b.deg - a.deg; });
-      hits = hits.slice(0, 12);
-      sug.innerHTML = hits.map(function (n) {
-        return '<li><button type="button" data-seed-pick="' + esc(n.id) + '">' +
-          '<span class="e-tag e-tag--' + esc(n.type) + '">' + esc(n.type) + '</span> ' +
-          esc(n.label) + (n.title && n.title !== n.label ? ' <span class="muted">' + esc(n.title) + '</span>' : '') +
-          ' <span class="muted mono" title="' + n.deg + (n.deg === 1 ? ' connection' : ' connections') + ' in the graph">' +
-          n.deg + (n.deg === 1 ? ' link' : ' links') + '</span></button></li>';
-      }).join('');
-      sug.hidden = hits.length === 0;
+      hits.sort(function (a, b) { return b[3] - a[3]; });
+      sug.innerHTML = hits.slice(0, 12).map(function (n) {
+        return '<li><button type="button" data-seed-pick="' + esc(n[0]) + '">' +
+          '<span class="e-tag e-tag--' + esc(n[2]) + '">' + esc(n[2]) + '</span> ' + esc(n[1]) +
+          ' <span class="muted">' + n[3] + '</span></button></li>';
+      }).join('') || '<li class="muted">Nothing here has that name.</li>';
+      sug.hidden = false;
     });
     input.addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter') {
@@ -983,15 +974,20 @@
     });
     function pickSeed(id) {
       sug.hidden = true; sug.innerHTML = ''; input.value = '';
-      addSeed(id);
-      selectNode(id, true);
+      whenLoaded(function () { addSeed(id); selectNode(id, true); });
     }
+  }
+
+  /* An entity with no stated connection would stand alone. */
+  function needDerived(id) {
+    if (!edgeClasses.derived && !(adj[id] || []).some(function (a) { return a.edge.kind === 'relation'; })) setDerived(true);
   }
 
   // ---- actions ---------------------------------------------------------
   function addSeed(id) {
     if (!nodeById[id]) return;
     if (seeds.indexOf(id) === -1) seeds.push(id);
+    needDerived(id);
     refreshVisible();
     syncUrl();
   }
@@ -1053,13 +1049,13 @@
       pathIds = res.ids; pathEdgeSet = res.edges;
       if (statusEl) statusEl.textContent =
         'Shortest path: ' + (nodeById[a].label) + ' → ' + (nodeById[b].label) + ' = ' +
-        (res.ids.size - 1) + ' hop(s). Every hop is an evidence-backed edge: select nodes along it for details. ' +
+        (res.ids.size - 1) + ' steps. ' +
         (touchUI() ? 'Tap empty space to clear.' : 'Esc to clear.');
     } else {
       pathIds = null; pathEdgeSet = null;
       if (statusEl) statusEl.textContent =
         'No path between ' + (nodeById[a].label) + ' and ' + (nodeById[b].label) +
-        ' inside the current view (layers/edge classes apply).';
+        ' in this view.';
     }
     showPanel(nodeById[selected]);
     syncUrl();
@@ -1109,15 +1105,16 @@
     }
     var focus = (p.get('focus') || '').split(',').filter(function (id) { return nodeById[id]; });
     var to = p.get('to');
-    if (!focus.length) return false;
+    if (!focus.length) { refreshVisible(); return; }
     seeds = focus;
+    needDerived(focus[0]);
+    shell.scrollIntoView({ block: 'start' });
     refreshVisible();
     // let the first layout settle briefly before centering
     setTimeout(function () {
       selectNode(focus[0], true);
       if (to && nodeById[to]) setPath(focus[0], to);
     }, 350);
-    return true;
   }
 
   var lastW = 0;

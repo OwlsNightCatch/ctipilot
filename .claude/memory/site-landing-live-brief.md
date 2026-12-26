@@ -1,11 +1,11 @@
 ---
 name: site-landing-live-brief
-description: "Landing-page structure: / IS the live brief; one-line head, compact critical alarm, feed head with counts, whole-row-clickable timeline with Summaries/Headlines switch (2026-09-29: § Do now + pulse panel removed); positioning at the foot, /changes/, raw-md twins"
+description: "Landing-page structure: / IS the live brief; one-line head, critical group first, open leads below the findings, what was removed and why (§ Do now, pulse panel, critical alarm), positioning at the foot, /changes/, raw-md twins"
 metadata:
   type: project
 ---
 
-**From v4.159 on the feed is grouped by priority, returned findings lead with their change line, and the tasks have their own tab.** What stands below on the run timeline, `UPD` rows, the critical alarm, the pivot band and § Action items under the feed is history ([[operator-directive-2026-12-25-feed-and-vulnerabilities]], `site/README.md`).
+**From v4.159 on the feed is grouped by priority, returned findings lead with their change line, and the tasks have their own tab.** What stands below on the run timeline, `UPD` rows, the critical alarm, the pivot band and § Action items under the feed is history ([[operator-directive-2026-12-25-feed-and-vulnerabilities]], `site/README.md`). The alarm is gone from the code since 2026-12-26: the critical group stands first, on day pages too. Below the findings stands "Leads, not reviewed", at most five open leads of the CVE stream.
 
 Operator directive 2026-08-29: minimize clicks-to-content, maximize landing-page
 content, first-class AI-agent readability, mobile-friendly.
@@ -46,28 +46,6 @@ content, first-class AI-agent readability, mobile-friendly.
   `_alarm_text`), a mono meta line, the whole row a link. Hidden empty
   container when there is none. It follows the WINDOW, never the chip
   filters. Day pages use the same renderer. brief.js `alarmHtml` mirrors it.
-- **Feed head**: h2 + tools (Summaries / Headlines `.viewseg`, Filter) on
-  row one, the window counts (`.feedstats`, `data-window-{total,crit,high,
-  exp,upd}`) on row two, then one `.feedhint` line ("Click/Tap any finding
-  to open its full analysis", Click vs Tap swapped by `(hover: none)`). On
-  phone `.feedhead-tools` is `display: contents` so Filter rides the title
-  row and the density switch gets its own full-width row.
-- **Timeline rows are whole-row links** (`.tl-item[data-card]`): brief.js
-  delegates the click to the title link, skips inner links, never hijacks
-  a text selection, waits one double-click interval on summary prose so
-  double-click-to-copy works, and opens a new tab on ctrl/meta/middle
-  click. Hover/focus-within paints a `.tl-body::before` plate. The meta row
-  (`.tl-meta`) ends in an aria-hidden "Full analysis →" CTA (not "open ↗":
-  ↗ reads as external). Summaries clamp to 6 lines (7 on phone) with CSS
-  only, the full text stays in the DOM for agents. `.tl--compact`
-  (Headlines, remembered in localStorage `cti-brief-view`) hides summary +
-  sources. UPD rows name "first published …" in the meta row.
-- **Phone pass (≤639px, appended last in styles.css).** The timeline drops its
-  96px rail: `.tl-item`/`.tl-run` go single-column, the stamp+flag ride above
-  the badges as one meta line, and a hairline carries the run rhythm.
-  Safe-area insets on `.main`. The
-  empty-window stub no longer hard-codes `margin-left:96px` (build.py AND
-  brief.js).
 - **`/live/` is a noindex meta-refresh stub → `/`** (`index=False`, out of the
   sitemap). Never reintroduce a full page there — one canonical URL for the brief.
 - **`/changes/`** (`render_changes_page`): every visible `updates[]` record

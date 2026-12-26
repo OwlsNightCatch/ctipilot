@@ -1032,13 +1032,13 @@ def test_a_hash_route_page_is_its_own_page():
 
 def test_a_catch_up_window_hands_s3_every_record_the_probe_could_not_read():
     ranked = [f"r{i}" for i in range(14)]
-    taken, excluded = ps.take_rotation(ranked, 10, {"r1"}, 26)
-    assert taken == ["r0"] + [f"r{i}" for i in range(2, 11)] and excluded == ["r1"], (taken, excluded)
+    taken = ps.take_rotation(ranked, 10, 26)
+    assert taken == [f"r{i}" for i in range(10)], taken
     # a gap of more than a day (window over 26 h): none waits for a later fire
-    taken, excluded = ps.take_rotation(ranked, 10, {"r1"}, 50)
-    assert taken == ranked and excluded == [], (taken, excluded)
+    taken = ps.take_rotation(ranked, 10, 50)
+    assert taken == ranked, taken
     # the other domains pass no window and keep the cut
-    assert len(ps.take_rotation(ranked, 10, set(), 0)[0]) == 10
+    assert len(ps.take_rotation(ranked, 10)) == 10
 
 
 def test_a_sweep_that_failed_is_owed_by_the_next_fire():
@@ -1207,7 +1207,7 @@ def test_a_build_stores_the_searched_names_and_says_what_failed():
         ps.revision_watch.check, ps.threat_model.write_digest = broken, lambda *a: None
         ps.threat_model.fire_tasks = lambda *a: [question]
         ps.threat_model.attack_surface = lambda: {"suppliers": [{"name": "Example Hosting AG", "criticality": "high"}]}
-        doc = ps.build("2026-12-02T0355Z-intel", 24, NOW, 12, 2, True, False)
+        doc = ps.build("2026-12-02T0355Z-intel", 24, NOW, 12, 2, True)
         s1, s3 = (out / "slice.S1.md").read_text(), (out / "slice.S3.md").read_text()
     finally:
         for k, v in old.items():
@@ -1227,6 +1227,46 @@ def test_a_build_stores_the_searched_names_and_says_what_failed():
     assert "Ransomware hits Example Hosting" in s4 and "Example Hosting" not in s1 + s3, s4[-900:]
     assert doc["supplier_watch"]["names"] == ["Example Hosting"] and doc["supplier_watch"]["items"] == 1, doc["supplier_watch"]
     assert "example hits hosting ransomware" in (out / "news-seen.tsv").read_text()
+
+
+def test_the_sweep_ends_inside_its_call_and_names_what_it_did_not_read():
+    """A stalled network must not hold the call past the 600 s a Bash call
+    allows: feeds left at the deadline are failed probes, which rotation and
+    the slice carry, and a watch still running is an error of its own."""
+    import tempfile
+    import threading
+    import time
+    root = Path(tempfile.mkdtemp())
+    for p in ps.ROOT.iterdir():
+        if p.name != "work":
+            (root / p.name).symlink_to(p)
+    hold = threading.Event()
+    stubs = {"ROOT": root, "SWEEP_MAX": 1.0, "LATE_GRACE": 0.2, "_late": False,
+             "_probe_argv": lambda s: ["feed", "https://x.example/rss", "5"],
+             "probe_feed": lambda argv, timeout=45: (time.sleep(0.4), {"error": "HTTP 503"})[1],
+             "euvd_window": lambda *a: {}, "press_sweep": lambda *a: hold.wait(30) and {},
+             "neighbour_sweep": lambda *a: {}, "threat_watch_names": lambda *a, **k: [],
+             "threat_watch": lambda *a, **k: {}, "supplier_watch_names": lambda *a: []}
+    old = {k: getattr(ps, k) for k in stubs}
+    check, digest = ps.revision_watch.check, ps.threat_model.write_digest
+    try:
+        for k, v in stubs.items():
+            setattr(ps, k, v)
+        ps.revision_watch.check, ps.threat_model.write_digest = (lambda *a: {}), (lambda *a: None)
+        t0 = time.monotonic()
+        doc = ps.build("2026-12-02T0355Z-intel", 24, NOW, 12, 2, True)
+        took, late = time.monotonic() - t0, ps._late
+        slices = "".join(p.read_text() for p in (root / "work" / "2026-12-02T0355Z-intel").glob("slice.S*.md"))
+    finally:
+        hold.set()
+        for k, v in old.items():
+            setattr(ps, k, v)
+        ps.revision_watch.check, ps.threat_model.write_digest = check, digest
+    assert took < 15 and late, (took, late)
+    skipped = [p for p in doc["probes"].values() if "time limit" in str(p.get("error"))]
+    assert len(skipped) > 100 and all(p["state"] == "failed" for p in skipped), len(skipped)
+    assert "time limit" in doc["press"]["error"], doc["press"]
+    assert "Home-country press sweep: not read" in slices and "time limit" in slices
 
 
 def test_a_failed_neighbour_query_is_owed_to_the_next_fire():

@@ -57,6 +57,7 @@ import re
 import subprocess
 import tempfile
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -1803,8 +1804,8 @@ def check_silent_edits(run: dict[str, Any] | None, run_id: str,
         code, rel = ln[:2], ln[3:].strip().strip('"')
         if " -> " in rel:
             rel = rel.split(" -> ", 1)[1]
-        if not rel.startswith("entries/") or not rel.endswith(".md"):
-            continue
+        if not rel.startswith("entries/") or not rel.endswith(".md") or rel == "entries/README.md":
+            continue  # the folder's README is documentation, no entry
         if "D" in code:
             deleted.append(rel)
             continue
@@ -3748,8 +3749,6 @@ def _visible_page_text(raw_html: str, extract: str | None) -> str:
 
 _STAMP_REV_BEFORE = re.compile(r"(?:last\s+)?(?:updated|modified|revised|revision|aktualisiert|"
                                r"ge(?:ä|ae)ndert|mis\s+(?:à|a)\s+jour|aggiornato)\W*(?:on|am|le|il)?\W*$", re.I)
-_STAMP_REL_BEFORE = re.compile(r"(?:published|posted|released|publi(?:é|e)|ver(?:ö|oe)ffentlicht|"
-                               r"pubblicato|erstellt|date)\W*(?:on|am|le|il)?\W*$", re.I)
 _STAMP_REV_AFTER = re.compile(r"^\W{0,3}(?:\d{1,2}[:.]\d{2}\W*(?:uhr|h)?\W*)?(?:aktualisiert|ge(?:ä|ae)ndert)", re.I)
 
 
@@ -4216,6 +4215,77 @@ def check_stream_leads(run_id: str, content_root: Path) -> None:
                              "and give what stays open a `stream-drop` with its reason")
     else:
         ok("stream-leads", f"{len(leads)} leads, each with a disposition")
+
+
+ADVISORIES_A_FIRE = 10
+
+
+def check_rule_advisories(run_id: str, content_root: Path, entries: list[dict]) -> None:
+    """The first ten computed advisories that are new or changed (`tools/vuln.py advisories`) each have an entry
+    that names them in `rule_advisory.ids`, or a line that says what was tried. And the other way round: an id that
+    this fire put into a `rule_advisory` block stands in this fire's file, because the block takes the entry past
+    the relevance gate. Without a product in the profile there is no file, so no block of this fire can be right."""
+    path = content_root / "work" / run_id / "advisories.json"
+    mine = [e for e in entries if str(e.get("run_id") or "") == run_id or _entry_update_records(e, run_id)]
+    named = {e["id"]: [str(i) for i in block["ids"]] for e in mine if isinstance(block := e.get("rule_advisory"), dict) and isinstance(block.get("ids"), list)}
+    rows, broken = [], ""
+    if path.is_file():
+        try:
+            rows = json.loads(path.read_text(encoding="utf-8"))["advisories"]
+            due = [a for a in rows if a["state"] in ("new", "changed", "waiting")][:ADVISORIES_A_FIRE]
+            # a changed advisory has an entry already: this fire must have written on it
+            have = {i for ids in named.values() for i in ids}
+            left = [f"{a['id']} {a['component']} ({', '.join(c['id'] for c in a['cves'][:3])})" for a in due
+                    if a["id"] not in have and (a.get("wait") or {}).get("run") != run_id]
+            rows = {a["id"] for a in rows}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            rows, broken = [], type(exc).__name__
+    made_up = []
+    for entry_id, ids in named.items():
+        if loose := [i for i in ids if i not in rows]:
+            # an id the entry carried before this fire came from an earlier fire's file, and that fire's gate read it
+            carried = {str(x) for ref in _fire_refs(run_id) if (b := _committed_entry(entry_id, ref)) for x in (b[0].get("rule_advisory") or {}).get("ids") or []} \
+                if content_root == ROOT else set()
+            loose = [i for i in loose if i not in carried]
+        if loose:
+            made_up.append(f"{entry_id} ({', '.join(loose)})")
+    if made_up:
+        why = "which cannot be read" if broken else "which this fire does not have" if not path.is_file() else "and no row there has the id"
+        fail("rule-advisories", f"rule_advisory names what no rule of the profile made: {'; '.join(made_up)}. The ids come from work/{run_id}/advisories.json, {why}. "
+                                "Remove the block and judge the entry like any other")
+    if broken:
+        warn("rule-advisories", f"work/{run_id}/advisories.json cannot be read ({broken}): run `python3 tools/vuln.py advisories {run_id}`")
+    elif path.is_file() and left:
+        warn("rule-advisories", f"{len(left)} computed advisor{'y' if len(left) == 1 else 'ies'} without an entry of this fire: {'; '.join(left)}. Write each by "
+                                f"prompts/computed-advisory.md, or say what was tried: `python3 tools/vuln.py advisory-wait {run_id} <id> \"<tried>\"`")
+    elif path.is_file() and not made_up:
+        ok("rule-advisories", f"{len(due)} due, each with an entry of this fire or a reason to wait")
+
+
+BACKLOG = "state/coverage_backlog.md"
+
+
+def check_backlog_ids(run_id: str, content_root: Path, entries: list[dict], before: str | None) -> None:
+    """A closed backlog row names an entry that exists. Read are the rows this fire closed: they are not in the
+    committed file (`before`), or their last cell names this run."""
+    path = content_root / BACKLOG
+    if not path.is_file():
+        return
+    known = {e["id"] for e in entries} | {str(i) for e in entries for i in e.get("merged_from") or []}
+    closed = path.read_text(encoding="utf-8").partition("\n## Struck")[2]
+    old = set((before or "").splitlines())
+    n, wrong = 0, []
+    for row in (r for r in closed.splitlines() if r.startswith("| 2")):
+        last = row.rstrip().rstrip("|").rsplit(" | ", 1)[-1]
+        if run_id not in last and (before is None or row in old):
+            continue
+        n += 1
+        wrong += [f"`{i}`" for i in re.findall(r"`(\d{4}-\d{2}-\d{2}/[a-z0-9][a-z0-9.-]*)`", last) if i not in known]
+    if wrong:
+        warn("backlog-ids", f"{BACKLOG}: a row this fire closed names {', '.join(sorted(set(wrong)))}, and no such entry exists. "
+                            "Correct the id, or put the row back under ## Open when nothing was published")
+    else:
+        ok("backlog-ids", f"{n} row(s) closed by this fire, each entry id exists")
 
 
 def check_cve_sync(scope_entries: list[dict], cves_seen: dict[str, Any] | None,
@@ -5221,13 +5291,18 @@ def check_test_build(skip: bool) -> None:
          "\n        ".join(tail))
 
 
+SLOW_SUITES = ("test_filled_profile.py", "test_vuln.py", "test_fork_sync.py", "test_publish_run.py")
+SUITE_MAX = 240   # seconds for one suite, which shares the cores with three others and the site build
+
+
 def check_tool_tests(skip: bool) -> None:
     """Run every offline tool suite, tools/test_*.py (the record tool, the
     page checks, the source-health probe, the PDF reader). Until 2026-10-20
     no workflow and no gate ran them, so a regression in a tool surfaced only
-    when a fire hit it. Each suite is stdlib-only and network-free and takes
-    well under a second; a failing suite is a FAIL like a failing
-    site/test_build.py."""
+    when a fire hit it. Each suite is network-free, most take well under a
+    second, and four take 15 to 35 s, so the suites run side by side, one per
+    core and the long ones first (v4.161: 113 s one by one). A failing suite
+    is a FAIL like a failing site/test_build.py."""
     if skip:
         warn("tool-tests", "skipped (--no-build-tests)")
         return
@@ -5235,24 +5310,28 @@ def check_tool_tests(skip: bool) -> None:
     if not suites:
         ok("tool-tests", "no tools/test_*.py suites present")
         return
-    failed: list[str] = []
-    for suite in suites:
+    suites.sort(key=lambda p: (p.name not in SLOW_SUITES, p.name))
+
+    def one(suite: Path) -> str | None:
         try:
             with tempfile.TemporaryDirectory(prefix="gate-tests-", ignore_cleanup_errors=True) as tmp:
                 proc = subprocess.run([sys.executable, str(suite)], cwd=str(ROOT),
-                                      capture_output=True, text=True, timeout=120,
+                                      capture_output=True, text=True, timeout=SUITE_MAX,
                                       env=_suite_env(tmp))
         except subprocess.TimeoutExpired:
-            failed.append(f"{suite.name}: timed out after 120s")
-            continue
+            return f"{suite.name}: timed out after {SUITE_MAX}s"
         if proc.returncode != 0:
             tail = ((proc.stdout or "") + (proc.stderr or "")).strip().splitlines()[-6:]
-            failed.append(f"{suite.name}:\n        " + "\n        ".join(tail))
+            return f"{suite.name}:\n        " + "\n        ".join(tail)
+        return None
+
+    with ThreadPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as pool:
+        failed = [f for f in pool.map(one, suites) if f]
     for f in failed:
         fail("tool-tests", f)
     if not failed:
         ok("tool-tests", f"{len(suites)} offline tool suite(s) passed: "
-           + ", ".join(s.name for s in suites))
+           + ", ".join(sorted(s.name for s in suites)))
 
 
 # --- --all mode (whole-store validation) -------------------------------------
@@ -6844,6 +6923,22 @@ _CONTROL_RE = re.compile(
 _EUVD_ROW_RE = re.compile(r"^\s*- EUVD-\S+ (CVE-\d{4}-\d+) (10\.0|9\.\d)\b(.*)$", re.M)
 
 
+try:  # the subset parser reads no findings file, they are written free-form
+    import yaml as _yaml
+except ImportError:
+    _yaml = None
+
+
+def _findings_doc(text: str) -> dict:
+    """One findings file, or {} where it does not parse (findings_close.py owns
+    its shape) or PyYAML is missing (check_drop_reasons warns once)."""
+    try:
+        doc = _yaml.safe_load(text) if _yaml else None
+    except Exception:  # noqa: BLE001
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
 def _unauthenticated_criticals(run_id: str, content_root: Path) -> tuple[list[tuple[str, str, str]], dict[str, str], dict[str, str]]:
     """What the fire's own files say of flaws scored 9.0 or more that give a
     network attacker control without a login: (CVE, item title, score) for
@@ -6860,12 +6955,7 @@ def _unauthenticated_criticals(run_id: str, content_root: Path) -> tuple[list[tu
         # the words right after the id, up to the next id
         unauth |= {m.group(1): m.group(2) for m in re.finditer(r"(CVE-\d{4}-\d+)((?:(?!CVE-\d)[^\n]){0,100})", text)
                    if _UNAUTH_RE.search(m.group(2))}
-        try:
-            import yaml  # noqa: PLC0415
-            doc = yaml.safe_load(text)
-        except Exception:  # noqa: BLE001 (findings_close.py owns the file's shape)
-            continue
-        doc = doc if isinstance(doc, dict) else {}
+        doc = _findings_doc(text)
         items = [i for i in doc.get("items") or [] if isinstance(i, dict)]
         for row, item in [(r, {}) for r in doc.get("cve_table") or []] + \
                          [(r, i) for i in items for r in i.get("cve_table") or []]:
@@ -6927,12 +7017,7 @@ def _never_scoped_out(run_id: str, content_root: Path) -> list[tuple[str, str, s
     unscored exploited flaw is not known to be minor."""
     out = []
     for path in sorted((content_root / "work" / run_id).glob("findings.[SG]*.yaml")):
-        try:  # the subset parser reads no findings file, they are written free-form
-            import yaml  # noqa: PLC0415 (PyYAML, as in tools/findings_digest.py)
-            doc = yaml.safe_load(path.read_text(encoding="utf-8"))
-        except Exception:  # noqa: BLE001 (findings_close.py owns the file's shape)
-            continue
-        doc = doc if isinstance(doc, dict) else {}
+        doc = _findings_doc(path.read_text(encoding="utf-8"))
         items = [i for i in doc.get("items") or [] if isinstance(i, dict)]
         rows = [(r, "") for r in doc.get("cve_table") or []] + \
                [(r, str(i.get("title") or "")) for i in items for r in i.get("cve_table") or []]
@@ -6966,6 +7051,9 @@ def check_drop_reasons(run: dict[str, Any] | None, run_id: str, content_root: Pa
         return
     lines = [m.group(1) for m in _DROP_LINE_RE.finditer(str(run.get("body") or ""))]
     problems: list[str] = []
+    if _yaml is None and any((content_root / "work" / run_id).glob("findings.[SG]*.yaml")):
+        problems.append("PyYAML is not installed, so the fire's findings files were not read and no drop was "
+                        "checked against them: `pip install -r tools/requirements.txt`, then re-run the gate")
     active = severe = None
     for line in lines:
         subject, _, reason = line.partition(" \u2014 ")
@@ -7375,6 +7463,10 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
 
     print("\n== CVE stream: every lead has a disposition ==")
     check_stream_leads(run_id, content_root)
+    check_rule_advisories(run_id, content_root, entries)
+
+    print("\n== coverage backlog: a closed row names an entry ==")
+    check_backlog_ids(run_id, content_root, entries, _git_out("show", f"HEAD:{BACKLOG}") if content_root == ROOT else None)
 
     print("\n== entry lifecycle — changelog records ==")
     check_entry_updates(run_entries, runs_by_id, run_id, enforce=_lifecycle_enforced(run))

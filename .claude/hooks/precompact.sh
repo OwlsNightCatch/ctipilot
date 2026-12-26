@@ -12,11 +12,23 @@
 REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$REPO_ROOT" || exit 0
 
-# The newest fire this container started today (Phase 0 writes main.started_at).
-RUN_ID=$(ls -t work/*/main.started_at 2>/dev/null | head -1 | cut -d/ -f2)
+# The fire that runs in this container (Phase 0 writes main.started_at). A clone
+# also carries the files of past fires, so an id counts only when its date is one
+# of the last two days and git does not track it yet, or its run record still
+# says the publication is pending. No match prints no line.
+RUN_ID=""
+DAYS="$(date -u +%F) $(date -u -d yesterday +%F 2>/dev/null)"
+for f in $(ls -t work/*T*Z-*/main.started_at 2>/dev/null | head -5); do
+    id=$(echo "$f" | cut -d/ -f2)
+    case " $DAYS " in *" ${id%%T*} "*) ;; *) continue ;; esac
+    if ! git ls-files --error-unmatch "$f" >/dev/null 2>&1 \
+       || grep -q '^publish_status: pending' "runs/${id%%T*}/${id}.md" 2>/dev/null; then
+        RUN_ID=$id; break
+    fi
+done
 
 cat <<'EOF'
-If this session is running a ctipilot pipeline fire (an intel run from prompts/cti-run.md, a quality audit from prompts/quality-audit.md, or a cleanup wave), the summary must keep:
+If this session is running a ctipilot pipeline fire (an intel run from prompts/cti-run.md or a quality audit from prompts/quality-audit.md), the summary must keep:
 - the run id, its kind, RUN_DATE and STARTED, and the branch;
 - the phase in progress and the exact next step, naming the prompt file and section heading that governs it;
 - the entry ids this fire created or appended a changelog record to, and any entry edit made but not yet recorded with tools/entry_record.py;
@@ -27,6 +39,6 @@ Everything else is on disk: work/<run-id>/ (findings, digest, spawn briefs, scop
 The summary must end with this instruction to the agent: before the next action, re-read the governing prompt section from disk with `python3 tools/prompt_section.py <cti-run|quality-audit> "<heading>"` (it prints that section alone, from its heading to the next heading of its level, and `--list` names the headings) and the files the next step depends on, because the prompt text read earlier is not in the context any more.
 EOF
 if [ -n "$RUN_ID" ]; then
-    echo "The newest fire in this container is ${RUN_ID} (work/${RUN_ID}/)."
+    echo "The fire running in this container is ${RUN_ID} (work/${RUN_ID}/)."
 fi
 exit 0

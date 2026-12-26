@@ -43,18 +43,9 @@ Record semantics (keys are permanent, lists are append-mostly):
                          struck; an open row edited on both sides keeps the
                          longer (notes are appended, never rewritten).
 - state/legacy_review.json  union by entry id; `reviewed` beats `pending`
-                         (a review is never undone by a merge), so parallel
-                         cleanup waves that marked different batches both
-                         keep their marks.
-- work/cleanup/plan.json    the cleanup tracker's plan (v4.23, parallel waves):
-                         rows by `id` and waves by `wave`, each field
-                         three-way; a `status` changed on both sides keeps
-                         the one further along (done/declined > in-flight /
-                         in-wave > ready > planned / open); the log keeps
-                         both sides' new lines; totals by `measure`.
-- docs/cleanup/STATUS.md    rendered from plan.json, never line-merged:
-                         `resolve` re-renders it after plan.json is merged.
-
+                         (a review is never undone by a merge), so two
+                         sessions that marked different entries both keep
+                         their marks.
 - threat-model/**/*.md      one record per file: the frontmatter is merged key
                          by key with its comments. `evidence`, `answers` and
                          `changes` only grow, so both sides' new items stay.
@@ -67,7 +58,10 @@ Record semantics (keys are permanent, lists are append-mostly):
                          record its owner deleted stays deleted unless a person
                          edited it on the other side.
 - state/cve_stream.json     the side with the later `last_read`, leads of both sides
-                            by run and lead id, a disposition beats none
+                            by run and lead id, a disposition beats none. What waits
+                            for a fire waits on until either side decided it, and
+                            `reads` and `unknown_vendors` keep both sides' rows
+- state/cve_history.jsonl   union by CVE id, and of its events by run and kind
 - state/threat_model.json   snapshots by run, pins by kind and key.
 
 Stdlib only: this runs inside the routine container and on a bare GitHub
@@ -87,18 +81,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "site"))
 
-KNOWN_PATHS = (
-    "state/cves_seen.json",
-    "sources/sources.json",
-    "state/source_health.json",
-    "entities/registry.yaml",
-    "state/coverage_backlog.md",
-    "state/legacy_review.json",
-    "work/cleanup/plan.json",
-    "docs/cleanup/STATUS.md",
-    "state/threat_model.json",
-    "state/cve_stream.json",
-)
 THREAT_RECORD_RE = re.compile(r"threat-model/(?:requirements|events|scenarios)/[^/]+\.md")
 
 _MISSING = object()
@@ -605,7 +587,7 @@ def merge_backlog(base_text, ours_text, theirs_text) -> str:
 
 def merge_legacy_review(base_text, ours_text, theirs_text) -> str:
     """Legacy re-verification queue: a dict of entry id -> {status, run_id}.
-    Parallel cleanup waves mark disjoint batches; a review recorded on
+    Two sessions mark different entries; a review recorded on
     either side survives, and an entry both sides reviewed keeps ours."""
     base = _load_json(base_text, "legacy_review base") or {}
     ours = _load_json(ours_text, "legacy_review ours")
@@ -638,62 +620,6 @@ def merge_legacy_review(base_text, ours_text, theirs_text) -> str:
     out["entries"] = merged
     order = list(ours.keys()) + [k for k in theirs.keys() if k not in ours]
     return _json_dump({k: out[k] for k in order if k in out}, style)
-
-
-_STATUS_RANK = (("done", 4), ("declined", 4), ("in-flight", 3), ("in-wave", 3),
-                ("ready", 2), ("planned", 1), ("open", 1))
-
-
-def _status_rank(value) -> int:
-    word = str(value or "").split(" ")[0].rstrip(":").lower()
-    return next((r for w, r in _STATUS_RANK if word == w), 0)
-
-
-def _merge_plan_record(base: dict, ours: dict, theirs: dict) -> dict:
-    out = {}
-    for k in list(ours.keys()) + [k for k in theirs.keys() if k not in ours]:
-        b = base.get(k)
-        o = ours.get(k, b)
-        t = theirs.get(k, b)
-        if k == "status" and o != t and o != b and t != b:
-            out[k] = o if _status_rank(o) >= _status_rank(t) else t
-        else:
-            out[k] = _pick3(b, o, t, prefer="theirs")
-    return out
-
-
-def merge_cleanup_plan(base_text, ours_text, theirs_text) -> str:
-    """The cleanup tracker's plan. Parallel waves each change their own rows
-    and wave; the merge keeps every side's row and wave changes, the status
-    further along where both moved one, and both sides' log lines."""
-    base = _load_json(base_text, "plan base") or {}
-    ours = _load_json(ours_text, "plan ours")
-    theirs = _load_json(theirs_text, "plan theirs")
-    if not isinstance(ours, dict) or not isinstance(theirs, dict):
-        raise MergeError("plan.json: a side is not a JSON object")
-    style = _json_style(ours_text)
-    out = {}
-    for k in list(ours.keys()) + [k for k in theirs.keys() if k not in ours]:
-        b, o, t = base.get(k), ours.get(k), theirs.get(k)
-        if k == "rows":
-            out[k] = _merge_records_by_id(b, o, t, _merge_plan_record, id_key="id")
-        elif k == "waves":
-            out[k] = _merge_records_by_id(b, o, t, _merge_plan_record, id_key="wave")
-        elif k == "totals":
-            out[k] = _merge_records_by_id(b, o, t, _merge_plan_record, id_key="measure")
-        elif k == "log":
-            seen, lines = set(), []
-            for line in (b or []) + (o or []) + (t or []):
-                if line not in seen and (line in (o or []) or line in (t or [])):
-                    seen.add(line)
-                    lines.append(line)
-            out[k] = lines
-        else:
-            out[k] = _pick3(b, o, t, prefer="theirs")
-    ids = [r.get("id") for r in out.get("rows") or []]
-    if len(ids) != len(set(ids)):
-        raise MergeError("plan.json: duplicate row ids after merge")
-    return _json_dump(out, style)
 
 
 # ---------------------------------------------------------------------------
@@ -880,30 +806,124 @@ def merge_threat_state(base_text, ours_text, theirs_text) -> str:
     return json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
 
+def join_reads(*lists) -> list:
+    """The rows of `reads[]` by time and reader, the newest first."""
+    rows = {(r["at"], r["by"]): r for part in lists for r in part or []}
+    return [rows[k] for k in sorted(rows, reverse=True)]
+
+
+UNKNOWN_IDS = 10  # CVE ids kept for one unknown vendor and day
+
+
+def join_unknown(*lists) -> list:
+    """Rows of one vendor and day as one, however often a read is written: `count` never adds up twice."""
+    out: dict = {}
+    for r in (r for rows in lists for r in rows or []):
+        had = out.setdefault((r["day"], r["vendor"]), {"day": r["day"], "vendor": r["vendor"], "count": 0})
+        ids = sorted({*had.get("cves", ()), *(r.get("cves") or ())})
+        had["count"] = max(had["count"], r["count"], len(ids))
+        if ids:
+            had["cves"] = ids[:UNKNOWN_IDS]
+    return sorted(out.values(), key=lambda r: (-int(r["day"].replace("-", "")), -r["count"], r["vendor"]))
+
+
+def _lead_ids(lead: dict) -> set:
+    return {c.get("id") for c in lead.get("cves") or [] if isinstance(c, dict)}
+
+
+def join_kev(a: dict | None, b: dict | None) -> dict:
+    """The `kev` block of two sides: the newer read of the catalogue wins, and a CVE that only the store of the other
+    side names keeps its date."""
+    old, new = sorted((a or {}, b or {}), key=lambda x: str(x.get("read_at") or ""))
+    listed = {**(old.get("listed") or {}), **(new.get("listed") or {})}
+    return {"read_at": new.get("read_at"), "listed": {c: listed[c] for c in sorted(listed, key=lambda c: tuple(int(x) for x in c.split("-")[1:3]))}}
+
+
 def merge_cve_stream(base_text, ours_text, theirs_text) -> str:
-    """state/cve_stream.json, written by a fire's `vuln.py stream-close`. The side that read the CVE list later
-    says what was read, carried over and not seen. The leads of both sides stay, by run and lead id, and one
-    with a disposition wins over the same one without. The base holds nothing the two sides do not."""
+    """state/cve_stream.json, written by a fire's `vuln.py stream-close` and by `vuln.py watch`. The side that read
+    the CVE list later says what was read and not seen. The leads of both sides stay, by run and lead id, and one
+    with a disposition wins over the same one without. A CVE that waits for a fire on one side waits on, unless the
+    other side decided it and this one did not know. The base holds nothing the two sides do not."""
     ours = _load_json(ours_text, "cve_stream ours")
     theirs = _load_json(theirs_text, "cve_stream theirs")
     if not isinstance(ours, dict) or not isinstance(theirs, dict):
         raise MergeError("cve_stream: one side is missing or empty")
     newer, older = (theirs, ours) if str(theirs.get("last_read") or "") > str(ours.get("last_read") or "") else (ours, theirs)
     leads: dict = {}
+    final = lambda lead: lead.get("disposition") not in (None, "", "dropped:carried")  # noqa: E731
+    decided: dict = {id(older): {}, id(newer): {}}
     for side in (older, newer):
         for lead in side.get("leads") or []:
             if not isinstance(lead, dict) or not lead.get("run_id") or not lead.get("id"):
                 raise MergeError("cve_stream: a lead without a run_id or an id")
             key = (str(lead["run_id"]), str(lead["id"]))
+            if final(lead):
+                decided[id(side)][key] = lead
             if key not in leads or lead.get("disposition") or not leads[key].get("disposition"):
                 leads[key] = lead
+    waits, since, settled = set(), {}, set()
+    for side, other in ((older, newer), (newer, older)):
+        carry = side.get("carried_over") if isinstance(side.get("carried_over"), dict) else {}
+        news = {c for key, lead in decided[id(other)].items() if key not in decided[id(side)] for c in _lead_ids(lead)}
+        ids = set(carry.get("ids") or [])
+        settled |= ids & news
+        waits |= ids - news
+        since.update(carry.get("since") or {})
+    waits -= settled
+    open_ones = sorted((k for k, lead in leads.items() if not final(lead)), reverse=True)
+    seen: set = set()
+    for key in open_ones:  # the newest open copy of a lead is enough
+        ids = _lead_ids(leads[key])
+        if ids and ids <= settled | seen:
+            del leads[key]
+        seen |= ids
     order = sorted(leads, key=lambda k: k[1])
     order.sort(key=lambda k: k[0], reverse=True)  # the newest run first, as `stream-close` writes them
-    return _json_dump({**newer, "leads": [leads[k] for k in order]}, _json_style(ours_text))
+    out = {**newer, "leads": [leads[k] for k in order]}
+    if waits != set((newer.get("carried_over") or {}).get("ids") or []):  # leads are counted in the file, ids here: nobody knows the groups of the other side
+        out["carried_over"] = {"count": len(waits), "ids": sorted(waits), "since": {c: since[c] for c in sorted(waits) if c in since}}
+    for key, join in (("reads", join_reads), ("unknown_vendors", join_unknown), ("kev", join_kev)):
+        if older.get(key) or newer.get(key):
+            out[key] = join(older.get(key), newer.get(key))
+    return _json_dump(out, _json_style(ours_text))
+
+
+HISTORY_ORDER = {"lead": 0, "returned": 0, "exploited": 1, "dropped": 2}
+
+
+def merge_cve_history(base_text, ours_text, theirs_text) -> str:
+    """state/cve_history.jsonl: one CVE a line. Events only ever get added, so the union of both sides is the
+    whole truth. Two sides with the same run and kind hold the same event, the copy with facts stays. A watch and a
+    fire that raised the same flaw with no drop between them leave the fire's event."""
+    out: dict = {}
+    for side, text in (("ours", ours_text), ("theirs", theirs_text)):
+        for n, line in enumerate((text or "").split("\n"), 1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+                for e in row["events"]:
+                    key = (str(e["run"]), str(e["what"]))
+                    had = out.setdefault(row["id"], {}).get(key)
+                    if had is None or not had.get("facts") and e.get("facts"):
+                        out[row["id"]][key] = e
+            except (ValueError, KeyError, TypeError, AttributeError) as exc:
+                raise MergeError(f"cve_history {side}: line {n} cannot be read ({exc})") from exc
+    order = lambda e: (e["at"], HISTORY_ORDER[e["what"]], e["run"])  # noqa: E731
+    for events in out.values():  # a fire and a watch that did not know of each other both raised the flaw: once is enough
+        row = sorted(events.items(), key=lambda x: order(x[1]))
+        for (k1, a), (k2, b) in zip(row, row[1:]):
+            watch = [k for k in (k1, k2) if k[0].endswith("-watch")]
+            if a["what"] == b["what"] != "dropped" and len(watch) == 1:
+                events.pop(watch[0], None)
+    number = lambda c: tuple(int(x) for x in c.split("-")[1:3])  # noqa: E731
+    rows = ({"id": c, "events": sorted(out[c].values(), key=order)} for c in sorted(out, key=number))
+    return "".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n" for r in rows)
 
 
 MERGERS = {
     "state/cve_stream.json": merge_cve_stream,
+    "state/cve_history.jsonl": merge_cve_history,
     "state/threat_model.json": merge_threat_state,
     "state/cves_seen.json": merge_cves_seen,
     "sources/sources.json": merge_sources,
@@ -911,13 +931,6 @@ MERGERS = {
     "entities/registry.yaml": merge_registry,
     "state/coverage_backlog.md": merge_backlog,
     "state/legacy_review.json": merge_legacy_review,
-    "work/cleanup/plan.json": merge_cleanup_plan,
-}
-
-# Rendered from a merged file, never merged line by line: `resolve`
-# regenerates each after every structured path is merged.
-RENDERED = {
-    "docs/cleanup/STATUS.md": ["python3", "work/cleanup/render_status.py"],
 }
 
 
@@ -948,12 +961,16 @@ def _stage(path: str, n: int) -> str | None:
 def cmd_resolve() -> int:
     conflicted = [p for p in _git("diff", "--name-only", "--diff-filter=U").stdout.splitlines() if p]
     if not conflicted:
+        if not any(_git("rev-parse", "-q", "--verify", ref, check=False).returncode == 0
+                   for ref in ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REBASE_HEAD", "REVERT_HEAD")):
+            # `git merge` can refuse to start (a changed file it would overwrite). A 0 here
+            # sent the caller on to `git commit`, and the merge that never ran read as done.
+            print("merge_state: no conflicted paths and no merge in progress: read what `git merge` said")
+            return 1
         print("merge_state: no conflicted paths")
         return 0
     unresolved = []
     for path in conflicted:
-        if path in RENDERED:
-            continue  # regenerated below, once its source is merged
         if path not in MERGERS and not THREAT_RECORD_RE.fullmatch(path):
             unresolved.append(path)
             continue
@@ -978,19 +995,6 @@ def cmd_resolve() -> int:
         for line in report:
             print(f"merge_state: NOTE {line}")
         print(f"merge_state: {path}: merged structurally")
-    for path in conflicted:
-        if path not in RENDERED:
-            continue
-        if unresolved:
-            unresolved.append(path)  # its source may still be conflicted
-            continue
-        proc = subprocess.run(RENDERED[path], capture_output=True, text=True, cwd=ROOT)
-        if proc.returncode != 0:
-            unresolved.append(path)
-            print(f"merge_state: {path}: re-render failed ({proc.stderr.strip()[:200]}); left unresolved")
-            continue
-        _git("add", "--", path)
-        print(f"merge_state: {path}: re-rendered from its merged source")
     if unresolved:
         print("merge_state: unresolved paths:")
         for p in unresolved:
@@ -1038,7 +1042,8 @@ def _selftest() -> int:
         got = json.loads(merge_cve_stream(None, d2(a), d2(b)))
         check([(r["run_id"][:10], r["id"], r["disposition"]) for r in got["leads"]]
               == [("2026-12-27", "L01", None), ("2026-12-26", "L01", "entry:2026-12-26/a"), ("2026-12-26", "L02", None), ("2026-12-25", "L01", "dropped:gate")]
-              and {k: v for k, v in got.items() if k != "leads"} == {k: v for k, v in two.items() if k != "leads"},
+              and {k: v for k, v in got.items() if k not in ("leads", "carried_over")} == {k: v for k, v in two.items() if k not in ("leads", "carried_over")}
+              and got["carried_over"]["ids"] == ["CVE-2099-10009"],
               "cve_stream: the later read gives the scalars, the leads of both sides stay, a disposition wins")
     for broken in ("", "[]", d2({"leads": [{"id": "L01"}], "last_read": ""})):
         try:
@@ -1046,6 +1051,49 @@ def _selftest() -> int:
             check(False, "cve_stream: a broken side must not merge")
         except MergeError:
             check(True, "cve_stream: a broken side is refused")
+
+    # a fire decided what a watch raised from the same cursor: nothing decided waits, nothing open is lost
+    cve = lambda run, n, done, *ids: {**lead(run, n, done), "cves": [{"id": c} for c in ids]}  # noqa: E731
+    fire = {**one, "last_read": "2026-12-26T09:00:00Z", "carried_over": {"count": 1, "ids": ["CVE-2099-3"], "since": {"CVE-2099-3": "2026-12-26T0855Z-intel"}},
+            "reads": [{"at": "2026-12-26T09:00:00Z", "by": "f", "read": 1}], "unknown_vendors": [{"day": "2026-12-26", "vendor": "X", "count": 1, "cves": ["CVE-2099-8"]}],
+            "leads": [cve("2026-12-26T0855Z-intel", "L01", "dropped:gate", "CVE-2099-1"), cve("2026-12-26T0855Z-intel", "L02", "dropped:carried", "CVE-2099-3")]}
+    look = {**one, "last_read": "2026-12-26T10:17:00Z", "carried_over": {"count": 2, "ids": ["CVE-2099-1", "CVE-2099-2"], "since": {"CVE-2099-1": "2026-12-26T1017Z-watch", "CVE-2099-2": "2026-12-26T1017Z-watch"}},
+            "reads": [{"at": "2026-12-26T10:17:00Z", "by": "w", "read": 2}], "unknown_vendors": [{"day": "2026-12-26", "vendor": "X", "count": 2, "cves": ["CVE-2099-8", "CVE-2099-9"]}],
+            "leads": [cve("2026-12-26T1017Z-watch", "W01", None, "CVE-2099-1"), cve("2026-12-26T1017Z-watch", "W02", None, "CVE-2099-2")]}
+    for a, b in ((fire, look), (look, fire)):
+        got = json.loads(merge_cve_stream(None, d2(a), d2(b)))
+        check(got["carried_over"] == {"count": 2, "ids": ["CVE-2099-2", "CVE-2099-3"], "since": {"CVE-2099-2": "2026-12-26T1017Z-watch", "CVE-2099-3": "2026-12-26T0855Z-intel"}},
+              f"cve_stream: a decided CVE waits no longer: {got['carried_over']}")
+        check([x["id"] for x in got["leads"]] == ["W02", "L01", "L02"] and [r["by"] for r in got["reads"]] == ["w", "f"] and got["unknown_vendors"] == look["unknown_vendors"], f"cve_stream: {got['leads']}")
+    k1, k2 = {"read_at": "2026-12-26T04:00:00Z", "listed": {"CVE-2099-10": "2026-12-01", "CVE-2099-9": "2026-12-02"}}, {"read_at": "2026-12-26T09:00:00Z", "listed": {"CVE-2099-9": "2026-12-03", "CVE-2098-1": "2026-12-04"}}
+    for x, y in ((k1, k2), (k2, k1)):  # the later stream read has the older or the newer catalogue
+        got = json.loads(merge_cve_stream(None, d2({**fire, "kev": x}), d2({**look, "kev": y})))["kev"]
+        check(got == {"read_at": k2["read_at"], "listed": {"CVE-2098-1": "2026-12-04", "CVE-2099-9": "2026-12-03", "CVE-2099-10": "2026-12-01"}} and list(got["listed"]) == ["CVE-2098-1", "CVE-2099-9", "CVE-2099-10"], f"cve_stream: kev: {got}")
+    check(json.loads(merge_cve_stream(None, d2({**fire, "kev": k1}), d2(look)))["kev"]["read_at"] == k1["read_at"], "cve_stream: a kev block of one side stays")
+    # a flaw that both sides know as dropped came back on one side: it waits
+    again = {**fire, "last_read": "2026-12-26T12:00:00Z", "carried_over": {"count": 1, "ids": ["CVE-2099-1"], "since": {}}}
+    check(json.loads(merge_cve_stream(None, d2(fire), d2(again)))["carried_over"]["ids"] == ["CVE-2099-1", "CVE-2099-3"], "cve_stream: a flaw that came back stays")
+
+    # cve_history: the union, whichever side is ours, and the copy with facts
+    ev = lambda at, run, what, had=None: {"at": at, "run": run, "what": what, "why": "gate", "note": "", "facts": had}  # noqa: E731
+    text = lambda rows: "".join(json.dumps({"id": c, "events": e}) + "\n" for c, e in rows.items())  # noqa: E731
+    h1 = text({"CVE-2099-10": [ev("2026-12-25T04:00Z", "a", "lead"), ev("2026-12-25T05:00Z", "a", "dropped")], "CVE-2099-9": [ev("2026-12-25T05:00Z", "a", "dropped", {"kev": None})]})
+    h2 = text({"CVE-2099-10": [ev("2026-12-26T04:00Z", "b", "returned")], "CVE-2099-9": [ev("2026-12-25T05:00Z", "a", "dropped")]})
+    m1 = merge_cve_history(None, h1, h2)
+    check(m1 == merge_cve_history(h1, h2, h1) and [json.loads(x)["id"] for x in m1.splitlines()] == ["CVE-2099-9", "CVE-2099-10"], f"cve_history: order and sides: {m1}")
+    check([e["what"] for e in json.loads(m1.splitlines()[1])["events"]] == ["lead", "dropped", "returned"] and json.loads(m1.splitlines()[0])["events"][0]["facts"] == {"kev": None}, f"cve_history: events: {m1}")
+    for fire_at in ("2026-12-26T04:00Z", "2026-12-26T03:40Z", "2026-12-26T05:10Z"):  # the same minute, before, after
+        w = [ev("2026-12-20T05:00Z", "a", "dropped"), ev("2026-12-26T04:00Z", "2026-12-26T0400Z-watch", "returned")]
+        f = [w[0], ev(fire_at, "b", "returned"), ev("2026-12-26T06:00Z", "b", "dropped")]
+        both = [merge_cve_history(None, text({"CVE-2099-1": x}), text({"CVE-2099-1": y})) for x, y in ((w, f), (f, w))]
+        check(both[0] == both[1] and [(e["run"], e["what"]) for e in json.loads(both[0])["events"]] == [("a", "dropped"), ("b", "returned"), ("b", "dropped")], f"cve_history: one return, not two: {both[0]}")
+    late = [ev("2026-12-26T06:00Z", "b", "lead"), ev("2026-12-26T07:00Z", "b", "dropped"), ev("2026-12-27T04:00Z", "2026-12-27T0400Z-watch", "returned")]
+    check(len(json.loads(merge_cve_history(None, text({"CVE-2099-1": late}), text({"CVE-2099-1": late[:2]})))["events"]) == 3, "cve_history: a watch after a drop stays")
+    try:
+        merge_cve_history(None, h1, "{half")
+        check(False, "cve_history: a broken side must not merge")
+    except MergeError:
+        check(True, "cve_history: a broken side is refused")
 
     # cves_seen: both sides add different CVEs, one bumps last_seen.
     base = {"cves": [{"id": "CVE-1", "first_seen": "2026-01-01", "last_seen": "2026-01-01", "title": "a", "primary_source_url": "u"}],
@@ -1117,24 +1165,6 @@ def _selftest() -> int:
     lt2 = json.loads(json.dumps(lo)); lt2["entries"]["a"] = {"status": "pending", "run_id": None}
     ml2 = json.loads(merge_legacy_review(d(lb), d(lo), d(lt2)))["entries"]
     check(ml2["a"]["status"] == "reviewed", "legacy reviewed beats pending")
-
-    # cleanup plan: main marks wave 02 in flight and wave 03 ready; the wave-02
-    # branch marks its row done, adds a row and a log line; another wave adds its own.
-    pb = {"rows": [{"id": "W1-B", "status": "open", "wave": "02"}, {"id": "W2-01", "status": "open", "wave": "04"}],
-          "waves": [{"wave": "02", "status": "planned"}, {"wave": "04", "status": "planned"}],
-          "totals": [{"measure": "m", "now": 1}], "log": ["l0"], "next_wave": "02"}
-    po = json.loads(json.dumps(pb))
-    po["rows"][0]["status"] = "in-wave 02"; po["waves"][0]["status"] = "in-flight r2"
-    po["rows"][1]["status"] = "in-wave 04"; po["waves"][1]["status"] = "in-flight r4"; po["log"].append("l4")
-    pt = json.loads(json.dumps(pb))
-    pt["rows"][0]["status"] = "done r2"; pt["waves"][0]["status"] = "done r2"
-    pt["rows"].append({"id": "W1-I", "status": "open", "wave": "06"}); pt["log"].append("l2"); pt["totals"][0]["now"] = 2
-    mp = json.loads(merge_cleanup_plan(d(pb), d(po), d(pt)))
-    st = {r["id"]: r["status"] for r in mp["rows"]}
-    check(st == {"W1-B": "done r2", "W2-01": "in-wave 04", "W1-I": "open"}, f"plan rows: {st}")
-    check([w["status"] for w in mp["waves"]] == ["done r2", "in-flight r4"], f"plan waves: {mp['waves']}")
-    check(mp["log"] == ["l0", "l4", "l2"], f"plan log: {mp['log']}")
-    check(mp["totals"][0]["now"] == 2, "plan totals one-sided change")
 
     # a threat model record: two fires append, one side also corrects a comment
     rec = ("---\nid: EVT-2026-op\ntype: event\ntitle: \"Vote\"\nstatus: upcoming\npriority: medium\norigin: operator\n"

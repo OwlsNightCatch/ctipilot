@@ -20,7 +20,7 @@ Two halves (normative contract in [`docs/pipeline.md`](../docs/pipeline.md)):
   `entries_updated` + `updated_entry_ids[]` (the existing entries this
   fire appended an `updates[]` changelog record to) — and the full
   verification-loop breakdown (per-iteration verdicts and findings).
-  The Ops dashboard at `/ops/` is built entirely from these files.
+  The run tables at `/ops/` are built from these files.
 - **Body = the verification & coverage notes** — the human-readable audit
   trail formerly in each brief's § 7: borderline drops with reasons,
   single-source items and carve-outs, reduced-confidence inclusions,
@@ -28,10 +28,8 @@ Two halves (normative contract in [`docs/pipeline.md`](../docs/pipeline.md)):
   parseable `Coverage gaps:` / `Watchlist:` / `Closed-source intake:` /
   `Essential-coverage:` lines the next run's preflight reads.
 
-The rendered window brief (`/live/` and the per-day archive pages)
-concatenates the bodies of every run in the window as its § Verification
-Notes — so the reader always sees the caveats attached to exactly the
-content in view.
+On the site each day page ends with the notes of that day's runs, and
+`/runs/<run-id>/` shows one record whole. The landing page shows no notes.
 
 Records migrated from the v2 `state/run_log.json` keep their historical
 run ids as filenames; consumers treat `run_id` as an opaque sortable string.

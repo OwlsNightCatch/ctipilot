@@ -902,6 +902,29 @@ def test_the_audit_reports_pasted_facts_line_is_checked():
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
 
+def test_the_entries_readme_is_no_silent_edit():
+    root = Path(tempfile.mkdtemp())
+    try:
+        git = lambda *a: subprocess.run(["git", *a], cwd=root, capture_output=True, text=True, check=True)
+        git("init", "-q"); git("config", "user.email", "t@example.invalid"); git("config", "user.name", "t")
+        (root / "entries" / "2026-12-03").mkdir(parents=True)
+        for rel in ("README.md", "2026-12-03/x.md"):
+            (root / "entries" / rel).write_text("a\n", encoding="utf-8")
+        git("add", "-A"); git("commit", "-qm", "base")
+
+        def fails(rel):
+            (root / "entries" / rel).write_text("b\n", encoding="utf-8")
+            cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+            cr.check_silent_edits({"prompt_version": "v4.160"}, "2026-12-04T0355Z-intel", {}, root)
+            return list(cr.FAILS)
+        assert fails("README.md") == []
+        got = fails("2026-12-03/x.md")
+        assert len(got) == 1 and "2026-12-03/x.md" in got[0] and "README" not in got[0], got
+    finally:
+        cr.FAILS.clear(); cr.PASSES.clear()
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def test_changelog_fields_names_only_what_moved():
     import shutil as _sh
     import tempfile as _tf
@@ -1391,6 +1414,49 @@ def test_the_entity_window_grows_by_a_pause():
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
 
+def test_findings_nobody_can_parse_are_named_once():
+    """Without PyYAML both findings checks used to skip every file in silence."""
+    root, saved = Path(tempfile.mkdtemp()), cr._yaml
+    try:
+        (root / "work" / "R").mkdir(parents=True)
+        for n in (1, 2):
+            (root / "work" / "R" / f"findings.S{n}.yaml").write_text("items: []\n", encoding="utf-8")
+
+        def warns():
+            cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+            cr.check_drop_reasons({"prompt_version": "v4.160", "body": ""}, "R", root)
+            return list(cr.WARNS)
+        assert warns() == [], warns()
+        cr._yaml = None
+        got = warns()
+        assert len(got) == 1 and "PyYAML is not installed" in got[0], got
+    finally:
+        cr._yaml = saved
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_the_suites_run_side_by_side_and_every_failure_is_named():
+    import time  # noqa: PLC0415
+    root, saved = Path(tempfile.mkdtemp()), cr.ROOT
+    try:
+        (root / "tools").mkdir()
+        for name, body in (("a", "time.sleep(1.5)"), ("b", "time.sleep(1.5)"), ("c", "print('boom c'); sys.exit(1)"),
+                           ("d", "print('boom d'); sys.exit(1)")):
+            (root / "tools" / f"test_{name}.py").write_text(f"import sys, time\n{body}\n", encoding="utf-8")
+        cr.ROOT = root
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        t0 = time.monotonic()
+        cr.check_tool_tests(False)
+        took = time.monotonic() - t0
+        assert len(cr.FAILS) == 2 and "boom c" in cr.FAILS[0] and "boom d" in cr.FAILS[1] and not cr.PASSES, cr.FAILS
+        assert took < 2.9 or (os.cpu_count() or 1) < 2, took
+        assert all((cr.Path(__file__).parent / n).is_file() for n in cr.SLOW_SUITES), cr.SLOW_SUITES
+    finally:
+        cr.ROOT = saved
+        cr.FAILS.clear(); cr.PASSES.clear()
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def test_drop_reasons_name_active_scope_rules_and_never_the_model():
     import types
     saved = sys.modules.get("scope_rules")
@@ -1869,6 +1935,73 @@ def test_a_stream_lead_without_a_disposition_warns():
             (work / "cve-stream.json").write_text(text, encoding="utf-8")
             fails, warns = _judge(cr.check_stream_leads, "r1", Path(d))
             assert not fails and len(warns) == bool(want) and want in " ".join(warns), (text, warns)
+
+
+def test_a_computed_advisory_needs_an_entry_or_a_reason_to_wait():
+    row = lambda n, state, wait=None: {"id": f"adv-0000000{n}", "component": "Example Gateway", "state": state, "wait": wait, "cves": [{"id": "CVE-2099-10001"}]}  # noqa: E731
+    entry = lambda run, *ids: {"id": "2099-01-01/x", "run_id": run, "updates": [], "rule_advisory": {"ids": list(ids)} if ids else None}  # noqa: E731
+    with tempfile.TemporaryDirectory() as d:
+        work = Path(d) / "work" / "r1"
+        work.mkdir(parents=True)
+        assert _judge(cr.check_rule_advisories, "r1", Path(d), []) == ([], []), "no product, no file"
+        for rows, entries, want in (
+                ([], [], ""), ([row(1, "new")], [entry("r1", "adv-00000001")], ""), ([row(1, "new")], [entry("r1")], "adv-00000001 Example Gateway (CVE-2099-10001)"),
+                ([row(1, "changed")], [entry("r0", "adv-00000001")], "without an entry of this fire"),
+                ([row(1, "changed")], [{**entry("r0", "adv-00000001"), "updates": [{"run_id": "r1", "type": "update"}]}], ""),
+                ([row(1, "waiting", {"run": "r1"}), row(2, "written")], [], ""), ([row(1, "waiting", {"run": "r0"})], [], "adv-00000001"),
+                ([row(n % 10, "new", {"run": "r1"}) for n in range(10)] + [row(1, "new")], [], "")):
+            (work / "advisories.json").write_text(json.dumps({"advisories": rows}), encoding="utf-8")
+            fails, warns = _judge(cr.check_rule_advisories, "r1", Path(d), entries)
+            assert not fails and len(warns) == bool(want) and want in " ".join(warns), (rows, warns)
+        (work / "advisories.json").write_text("{", encoding="utf-8")
+        assert "cannot be read" in _judge(cr.check_rule_advisories, "r1", Path(d), [])[1][0]
+
+
+def test_a_rule_advisory_block_needs_a_row_of_this_fire():
+    # an invented block took an entry past the relevance gate on a profile without products, where no file exists
+    entry = lambda run, *ids, **more: {"id": "2099-01-01/x", "run_id": run, "updates": [], "rule_advisory": {"ids": list(ids)}, **more}  # noqa: E731
+    later = {"updates": [{"run_id": "r1", "type": "update"}]}
+    row = {"id": "adv-00000001", "component": "Example Gateway", "state": "new", "wait": None, "cves": [{"id": "CVE-2099-10001"}]}
+    saved = cr.ROOT, cr._fire_refs, cr._committed_entry
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            work = Path(d) / "work" / "r1"
+            work.mkdir(parents=True)
+            cr.ROOT, cr._fire_refs = Path(d), lambda run: ["base"]
+            before: list = []
+            cr._committed_entry = lambda entry_id, ref="HEAD": ({"rule_advisory": {"ids": before}} if before else {}, "")
+            judge = lambda e: _judge(cr.check_rule_advisories, "r1", Path(d), [e])  # noqa: E731
+            for text, why in ((None, "does not have"), (json.dumps({"advisories": []}), "no row there"), ("{", "cannot be read"), ("[]", "cannot be read"),
+                              (json.dumps({"advisories": [row]}), "no row there")):
+                if text is not None:
+                    (work / "advisories.json").write_text(text, encoding="utf-8")
+                before[:] = []
+                for e in (entry("r1", "adv-0000dead"), entry("r0", "adv-0000dead", **later)):
+                    fails, _ = judge(e)
+                    assert len(fails) == 1 and "adv-0000dead" in fails[0] and why in fails[0], (text, fails)
+                assert not judge(entry("r0", "adv-0000dead"))[0], "an entry this fire did not touch"
+                before[:] = ["adv-0000dead"]
+                assert not judge(entry("r0", "adv-0000dead", **later))[0], "an id an earlier fire's file gave"
+                assert "adv-0000beef" in judge(entry("r0", "adv-0000dead", "adv-0000beef", **later))[0][0]
+            assert _judge(cr.check_rule_advisories, "r1", Path(d), [entry("r1", "adv-00000001")]) == ([], [])
+    finally:
+        cr.ROOT, cr._fire_refs, cr._committed_entry = saved
+
+
+def test_a_closed_backlog_row_names_an_entry_that_exists():
+    old = "| 2026-12-01 | **A.** | ~~published~~ as `2026-12-01/gone` by `r0`. |"
+    text = lambda *rows: "## Open\n\n| 2026-12-26 | r | see `2026-12-01/no-check-here` |\n\n## Struck\n\n" + "\n".join(rows) + "\n"  # noqa: E731
+    entries = [{"id": "2026-12-26/here", "merged_from": ["2026-12-20/folded"]}]
+    with tempfile.TemporaryDirectory() as d:
+        assert _judge(cr.check_backlog_ids, "r1", Path(d), entries, None) == ([], []), "no file"
+        (Path(d) / "state").mkdir()
+        for row, want in (("~~published~~ as `2026-12-26/here`, the other in `2026-12-20/folded` by `r1`.", ""), ("~~struck~~, no entry.", ""),
+                          ("~~published~~ as `2026-12-26/not-here`.", "`2026-12-26/not-here`")):
+            (Path(d) / cr.BACKLOG).write_text(text(f"| 2026-12-26 | **B**, see `2026-12-02/item-cell`. | {row} |", old), encoding="utf-8")
+            fails, warns = _judge(cr.check_backlog_ids, "r1", Path(d), entries, text(old))
+            assert not fails and len(warns) == bool(want) and want in " ".join(warns), (row, warns)
+        assert _judge(cr.check_backlog_ids, "r1", Path(d), entries, None) == ([], []), "without git only rows that name the run"
+        assert "gone" in _judge(cr.check_backlog_ids, "r0", Path(d), entries, None)[1][0]
 
 
 def test_page_checks_read_a_covered_sentence_on_the_page_that_covers_it():

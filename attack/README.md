@@ -30,8 +30,9 @@ rewritten when the pin moves, so a T-id cited in an old entry must still
 resolve after MITRE revokes it. `revoked_by` carries the surviving id; consumers resolve it
 forward via `content_model.resolve_technique_id` — exactly how
 `merged_into` registry tombstones are resolved. New entries reference only
-active ids (`tools/check_run.py` WARNs on revoked/deprecated ids with the
-forward pointer).
+active ids: `tools/check_run.py` FAILs on a revoked or deprecated id in the
+run's own new and updated entries and WARNs on older ones, with the surviving
+id for a revoked one.
 
 ## Updating to a new ATT&CK release
 
@@ -48,9 +49,9 @@ Commit the regenerated JSON on a normal feature branch and put the
 changes) in the commit message body. The quality-audit routine surfaces
 `--check`'s result in its run record so a stale pin never goes unnoticed;
 any session may perform the update. `tools/check_run.py` FAILs when the
-dataset is missing or violates invariants, and WARNs when entry technique
-ids are unknown to the pinned release — the usual signal that the pin is
-older than the ids the sources now use.
+dataset is missing or violates invariants. An id the pinned release does not
+know FAILs in the run's own entries and WARNs in older ones. It is a typo, or
+the pin is older than the ids the sources now use.
 
 ## Consumers
 
@@ -59,7 +60,7 @@ older than the ids the sources now use.
 | `site/content_model.py` | `load_attack_dataset()` / `resolve_technique_id()` — the shared loader every other consumer goes through |
 | `site/build.py` | entity/CVE → TTP aggregation, entity-page ATT&CK sections, the `/attack/` matrix + overlap view, `data/attack.json`, per-entity Navigator layer exports |
 | `site/stix_model.py` | `stix_id` (each technique's upstream MITRE STIX id) → the `/stix/` bundles reference MITRE's canonical `attack-pattern` objects; a pin written before the field existed falls back to a deterministic local id, still consumer-mergeable via the `mitre-attack` external_id |
-| `tools/check_run.py` | dataset presence/invariants; entry `techniques[]` id existence + lifecycle WARNs |
+| `tools/check_run.py` | dataset presence/invariants; entry `techniques[]` id existence and lifecycle (FAIL on the run's own entries, WARN on older ones) |
 | research / verification agents | technique names + definitions when composing and cold-reading entries |
 
 ATT&CK® is a registered trademark of The MITRE Corporation. The dataset is

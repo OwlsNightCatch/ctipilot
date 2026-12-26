@@ -6,7 +6,7 @@ type: reference
 
 # Design system — where it lives and what not to break
 
-Source: the "CTI Pilot Design Modernization" Claude Design project (id `1ca3b2f3-7d01-40ca-8d48-781bbf3c08b9`, via DesignSync MCP). Live implementation: `site/assets/css/styles.css` (component classes `.seg .aibar .alarm .feedhead .tl-* .finding .sect .verif .bcard .erail .rankbar …`), `site/build.py` (`base_template` + renderers), JS `theme.js`/`app.js`/`brief.js` (DOM contract: `data-theme/-font/-density` on `<html>`; `cti:filterchange` links app.js chips → brief.js timeline).
+Source: the "CTI Pilot Design Modernization" Claude Design project (id `1ca3b2f3-7d01-40ca-8d48-781bbf3c08b9`, via DesignSync MCP). Live implementation: `site/assets/css/styles.css` (component classes `.seg .aibar .feedhead .tl-* .finding .sect .verif .bcard .erail .rankbar …`), `site/build.py` (`base_template` + renderers), JS `theme.js`/`app.js`/`brief.js` (DOM contract: `data-theme/-font/-density` on `<html>`; `cti:filterchange` links app.js chips → brief.js timeline).
 
 **Design DNA:** dark-first analyst console (`--bg #0e1116`), one crimson accent, sans/mono split (mono = every machine fact), border-not-shadow, small radii, no emoji, no IOCs.
 
@@ -87,10 +87,9 @@ article -> rail and the phone order comes out right without `order`).
   `body.entry-detail` INSIDE the >=1100px query; `.view` max-width is derived
   from them and `.elede` / `.emeta` borrow `--entry-col` (fallback 100%), so
   header and body share both edges at every width.
-- **Body order is actionable-first:** immediate action, Defender actions,
-  Analysis, Cited evidence, Updates, ATT&CK mapping, Sources, Revision
-  history and provenance, every one an `.esec` with an `h2.esec-h` (count in
-  `.esec-n`), so the page is a sequence of equal sections.
+- **Body order:** `site/README.md` § output tree has it (title, last change,
+  facts, Do now, What happened, then the rest). Every part is an `.esec` with
+  an `h2.esec-h` (count in `.esec-n`).
 - **A quote appears once.** The immediate-action callout carries neither the
   first evidence quote (Cited evidence owns every quote) nor a link to the
   page it is already on. `.entry-cite--inline` is retired.
@@ -105,10 +104,8 @@ article -> rail and the phone order comes out right without `order`).
   `.echip` needs `max-width: 100%`.
 - **Affected-product chips link to the product entity** ([[product-entities]]);
   the entity page's own pivot row does too, minus the page's own product.
-- **Pipeline internals stay out of the reading flow.** `render_update_block`
-  takes `with_provenance`; the permalink passes False, so the run link and the
-  raw changed-field names appear only in the Revision-history panel. Day pages
-  and feeds keep them (no history panel there).
+- **Pipeline internals stay out of the reading flow.** The run link and the
+  raw changed-field names appear only in the entry's History section.
 - **`.erail .erail-h` needs two classes** or `.view h2` steals its size and
   margin, the same trap as everything else in this file.
 
@@ -119,9 +116,9 @@ A laptop + phone review of every template; the fixes live in the
 
 - **Sticky header needs `overflow-x: clip`, never `hidden`, on html/body.**
   `hidden` on both made body the scroll container and silently killed
-  `position: sticky` site-wide. Header is sticky at >=861px only (phones
-  scroll it away); anchors clear it via `html { scroll-padding-top:
-  calc(var(--sticky-h) + 12px) }` (`--sticky-h` 106px desktop, 0 phone).
+  `position: sticky` site-wide. The header is sticky at every width (since
+  2026-12-26 a 56px bar on phones); anchors clear it via `html { scroll-padding-top:
+  calc(var(--sticky-h) + 12px) }` (`--sticky-h` 106px desktop, 56px phone).
 - **One gutter token** `--gutter` (14/18/26px) pads topbar, subnav, AI bar,
   mobile seg, main and footer, so every left edge lines up.
 - **The brand SVG has no intrinsic size**: `.brand-mark svg` must be sized
@@ -140,7 +137,7 @@ A laptop + phone review of every template; the fixes live in the
   icon + label.
 - **List filter chips are `<button aria-pressed>`**, never spans; every
   filtered list shows a `.filter-empty` line when nothing matches. Day
-  page filters also hide TL;DR lines / alarm rows / action items via
+  page filters also hide action items via
   `data-entry-id`, update section counts ("1 of 2 items"), hide jump
   chips of emptied sections, and a closed filter panel is
   `visibility: hidden` (out of the tab order).
@@ -155,9 +152,9 @@ A laptop + phone review of every template; the fixes live in the
   phrase-match prose. Do not reintroduce a frequency guard in build.py.
 - **Entry rail CVEs** collapse past 6: exploited/KEV keep cards, the rest
   are one-line rows in a `<details>`; CVE card facts use a label/value grid.
-- **List pages** (/entities/, /cves/) wrap their charts in
-  `details.kb-stats[data-fold-on-phone]` (app.js folds it on phones); the
-  /cves/ table stacks into cards below 640px. `/changes/` expands the last
+- **List pages** (/entities/, /cves/) open with the filter and the list. The
+  charts stand below in a closed `details.kb-stats`. The /cves/ table stacks
+  into cards up to 1,000px, long lists come in portions (`data-paged`). `/changes/` expands the last
   7 days (`CHANGES_OPEN_DAYS`) and folds older days. `/tags/` and
   `/regions/` index pages exist. Docs under /about/ use the reading
   measure.
@@ -171,6 +168,9 @@ A laptop + phone review of every template; the fixes live in the
   tokens, and a device-neutral "path to…" action (no shift-click only).
 - **Internal links use →, external ↗.** Run records naming a source id
   outside sources.json render plain text (`_source_ref`), never a 404.
+
+- **One type scale (2026-12-26):** every font size is one of the `--fs-*`
+  variables, none under 12px. `site/test_build.py` fails on another value.
 
 Traps: `var(--muted)` is NOT a token (five rules once asked for it and
 silently inherited `--text`); a class rule loses to `.view h2` / `.brief-prose

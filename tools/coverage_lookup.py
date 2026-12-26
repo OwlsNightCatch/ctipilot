@@ -57,7 +57,7 @@ import argparse
 import json
 import re
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -83,9 +83,11 @@ def _norm(text: str) -> str:
 
 
 def _norm_url(url: str) -> str:
-    """As plan_sweep._norm_url: a route fragment (`#/posts/13298`) is the page
-    on a hash-router site and stays, any other fragment goes (v4.114: every
-    NCSC.ch security hub post matched every entry citing any hub post)."""
+    """A page's identity: scheme, `www.` and a trailing slash dropped, lower
+    case, the query kept. A route fragment (`#/posts/13298`, `#!/...`) names
+    the page on a hash-router site and stays, any other fragment is an anchor
+    and goes (v4.114: every NCSC.ch security hub post matched every entry
+    citing any hub post). `plan_sweep` and `claim` use it too."""
     u = str(url or "").strip()
     u = re.sub(r"^https?://(www\.)?", "", u, flags=re.I)
     base, _, frag = u.partition("#")
@@ -191,6 +193,19 @@ def _drop_subject(text: str, limit: int = 160) -> str:
     if cves:
         subject += " [" + ", ".join(cves[:4]) + (f" +{len(cves) - 4}" if len(cves) > 4 else "") + "]"
     return _clip(subject, limit)
+
+
+def earlier_drop(item: str, drops: list) -> list[str]:
+    """The last drop of a CVE that is older than the borderline lines above, from state/cve_history.jsonl."""
+    cve = item.strip().upper()
+    try:
+        rows = (ROOT / "state" / "cve_history.jsonl").read_text(encoding="utf-8").splitlines()
+        events = next((json.loads(r)["events"] for r in rows if r.startswith('{"id":"' + cve + '"')), [])
+        done = [e for e in events if e["what"] == "dropped" and e["run"] not in {rid for rid, _ in drops}]
+        return [f"  DROPPED by {done[-1]['run']} (reason: {done[-1]['why']}, reopen only when it no longer holds): "
+                f"{done[-1]['note']}. All of it: python3 tools/vuln.py history {cve}"] if done else []
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
 
 
 def drop_matches(item: str, drops: list) -> list[str]:
@@ -869,7 +884,8 @@ def cmd_check(args) -> int:
             lines = check_url(idx, item, printed)
         else:
             lines = check_name(idx, item, printed=printed) + scope_line(scope, rules, item)
-        print("\n".join(lines + drop_matches(item, drops)))
+        dropped = drop_matches(item, drops)
+        print("\n".join(lines + (dropped or (earlier_drop(item, drops) if CVE_RE.fullmatch(item.strip()) else []))))
     return 0
 
 

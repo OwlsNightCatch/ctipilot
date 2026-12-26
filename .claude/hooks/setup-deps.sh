@@ -16,7 +16,9 @@
 # for wrapped scalars. The base image carries it only as a dependency of
 # conan, so an image change would break every fire's Phase 2.
 #
-# Versions are pinned in tools/requirements.txt. If the pinned install fails,
+# Versions are pinned in tools/requirements.txt, and the pins hold for what
+# this hook installs. An image that already brings both modules keeps its own
+# versions (this one brings a newer PyYAML than the pin). If the pinned install fails,
 # the hook falls back to the unpinned install so the container still works.
 #
 # Best-effort: failures are logged to stderr but never block the session —

@@ -21,6 +21,10 @@ import vuln_engine as ve  # noqa: E402
 
 NOBODY = {"", "n/a", "n a", "na", "unknown", "unspecified", "none", "various", "multiple"}
 _LEGAL = {"inc", "incorporated", "ltd", "limited", "llc", "gmbh", "ag", "co", "corp", "corporation", "se", "sa", "bv", "plc", "kk"}
+# Names for other tools, never matched here. A CPE of the 2.3 form without a version, a package URL without one.
+CPE = re.compile(r"cpe:2\.3:[aoh]:(?:[a-z0-9._~-]|\\[^\w\s])+:(?:[a-z0-9._~-]|\\[^\w\s])+")
+CPE_VENDOR = re.compile(r"(?:[a-z0-9._~-]|\\[^\w\s])+")
+PURL = re.compile(r"pkg:[a-z][a-z0-9.+-]*(?:/[\w.~%+-]+)+")
 fold = cm._fold_product_label
 
 
@@ -127,6 +131,16 @@ class Names:
         key = next(iter(ids))
         return {**out, "product_id": key, "edition": next(iter(editions)) if len(editions) == 1 else None, "vendor_id": self._vendor_of(key)}
 
+    def standard(self, vendor, product) -> dict:
+        """{vendor_cpe, cpe, purl} of a record's two strings, as the naming table has them, else null and empty."""
+        edition = self.edition(vendor, product)
+        if not edition and (key := self.product_id(vendor, product)):  # the one edition of that product, never one of several
+            of = [k for k, r in self.table.items() if r.get("registry") == key]
+            edition = of[0] if len(of) == 1 else None
+        row = self.table.get(edition or "") or {}
+        return {"vendor_cpe": (self.vendors.get(self.vendor_id(vendor) or row.get("vendor") or "") or {}).get("cpe"),
+                "cpe": list(row.get("cpe") or []), "purl": list(row.get("purl") or [])}
+
     def _vendor_of(self, product_id: str) -> str | None:
         row = next((r for r in self.table.values() if r.get("registry") == product_id and r.get("vendor")), None)
         return row["vendor"] if row else self.leading_vendor((self.registry.get(product_id) or {}).get("name") or "")
@@ -137,16 +151,20 @@ def problems(table: dict[str, dict], vendors: list[dict], registry: dict, instan
     out, seen, spelled = [], set(), {}
     for v in vendors:
         key = str(v.get("key"))
-        if not re.fullmatch(r"vendor:[a-z0-9][a-z0-9-]*", key) or not v.get("name") or set(v) - {"key", "name", "aliases"}:
-            out.append(f"product-names.yaml: vendor {key}: needs `key: \"vendor:<slug>\"` and `name`, and may have `aliases`")
+        if not re.fullmatch(r"vendor:[a-z0-9][a-z0-9-]*", key) or not v.get("name") or set(v) - {"key", "name", "aliases", "cpe"}:
+            out.append(f"product-names.yaml: vendor {key}: needs `key: \"vendor:<slug>\"` and `name`, and may have `aliases` and `cpe`")
             continue
         if key in seen:
             out.append(f"product-names.yaml: vendor {key} stands twice")
         seen.add(key)
+        if v.get("cpe") is not None and not CPE_VENDOR.fullmatch(str(v["cpe"])):
+            out.append(f"product-names.yaml: vendor {key}: cpe {v['cpe']!r} is no vendor part of a CPE name")
         for n in (v["name"], *(v.get("aliases") or [])):
             if spelled.setdefault(vendor_words(n), key) != key:
                 out.append(f"product-names.yaml: {n!r} names {key} and {spelled[vendor_words(n)]}")
     for key, r in table.items():
+        out += [f"product-names.yaml: {key}: {c!r} is no CPE 2.3 name without a version (cpe:2.3:a:vendor:product)" for c in r.get("cpe") or [] if not CPE.fullmatch(c)]
+        out += [f"product-names.yaml: {key}: {u!r} is no package URL without a version (pkg:maven/group/name)" for u in r.get("purl") or [] if not PURL.fullmatch(u)]
         rec = registry.get(r.get("registry"))
         if not (instance and rec is None) and (not isinstance(rec, dict) or rec.get("type") != "product" or rec.get("merged_into")):
             out.append(f"product-names.yaml: {key}: registry {r.get('registry')!r} is no live product of entities/registry.yaml")
@@ -162,4 +180,10 @@ def say(names: Names, text: str) -> str:
         return f"{text}: ambiguous, could be " + ", ".join(map(label, r["candidates"])) + ". Write the vendor in front, or the version"
     lines = [f"product  {label(r['product_id'])}" if r["product_id"] else "product  no id: neither the registry nor the naming table knows it"]
     lines += [f"edition  {r['edition']} (the `product` key of the profile)"] if r["edition"] else []
-    return "\n".join([text, *("  " + x for x in lines), "  vendor   " + (label(r["vendor_id"]) if r["vendor_id"] else "no id")])
+    # One edition is meant, or the product has only one. Several editions have several CPE names.
+    rows = [names.table[r["edition"]]] if r["edition"] else [x for x in names.table.values() if r["product_id"] and x.get("registry") == r["product_id"]]
+    for word in ("cpe", "purl"):
+        said = list(dict.fromkeys(x for row in rows for x in row.get(word) or []))
+        lines += [f"{word:<8} {', '.join(said)}"] if said else []
+    part = (names.vendors.get(r["vendor_id"]) or {}).get("cpe")
+    return "\n".join([text, *("  " + x for x in lines), "  vendor   " + (label(r["vendor_id"]) if r["vendor_id"] else "no id") + (f", CPE vendor {part}" if part else "")])

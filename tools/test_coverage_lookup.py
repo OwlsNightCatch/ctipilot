@@ -12,6 +12,7 @@ tombstones; and the brief line's truncation markers.
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 import tempfile
 from pathlib import Path
@@ -425,6 +426,24 @@ def test_research_drops_keep_the_subject_and_check_prints_the_reason():
     again = drops + [("2026-11-30T0355Z-intel", "SimpleSAMLphp saml2 logout forgery — no exploitation")]
     got = cl.drop_matches("SimpleSAMLphp saml2", again)
     assert len(got) == 3 and got[0].startswith("  DROPPED 2 times") and "2026-11-30T0355Z-intel" in got[0], got
+
+
+def test_a_drop_older_than_the_window_comes_from_the_history():
+    drop = {"at": "2026-08-01T04:00Z", "run": "2026-08-01T0355Z-intel", "what": "dropped", "why": "gate", "note": "needs a login", "facts": None}
+    saved = cl.ROOT
+    with tempfile.TemporaryDirectory() as d:
+        cl.ROOT = Path(d)
+        try:
+            assert cl.earlier_drop("CVE-2026-1422", []) == [], "no history yet"
+            (cl.ROOT / "state").mkdir()
+            (cl.ROOT / "state" / "cve_history.jsonl").write_text("".join(
+                json.dumps({"id": c, "events": e}, separators=(",", ":")) + "\n" for c, e in
+                (("CVE-2026-1422", [drop, {**drop, "what": "returned"}]), ("CVE-2026-14223", [{**drop, "what": "lead"}]))), encoding="utf-8")
+            got = cl.earlier_drop("cve-2026-1422", [])
+            assert len(got) == 1 and "2026-08-01T0355Z-intel (reason: gate" in got[0] and "needs a login" in got[0], got
+            assert cl.earlier_drop("CVE-2026-14223", []) == [] == cl.earlier_drop("CVE-2026-142", [])
+        finally:
+            cl.ROOT = saved
 
 
 def test_unkeyed_lists_designations_two_entries_name_that_no_record_carries():

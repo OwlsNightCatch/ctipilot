@@ -97,6 +97,7 @@ evidence:
   # splicing, no re-hedging; two passages = two records
   - quote: "verbatim exploitation-status quote from a fetched page"
     publisher: "Vendor PSIRT"
+    source_url: "https://vendor.example/psirt/advisory-id"   # the page that holds the words
 verification: multi-source
 sourcing_note: null
 confidence: high
@@ -152,6 +153,8 @@ a single uncorroborated but plausible claim from a reliable source → 2, not 1.
 
 Variants:
 
+- **computed advisory**: the skeleton above plus the `rule_advisory` block
+  of `prompts/computed-advisory.md`. Only for an id in `work/<run-id>/advisories.json`.
 - **threat / incident** — same skeleton with `kind: threat` (campaign /
   actor activity) or `kind: incident` (breach / disclosure), usually
   `cves: []`, `org_triage: null` + a `classification` block (above), and the

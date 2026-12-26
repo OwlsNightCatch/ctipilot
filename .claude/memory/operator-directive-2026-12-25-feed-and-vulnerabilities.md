@@ -32,12 +32,12 @@ type: project
 
 **Built (v4.160):** every fire gets leads from fixed rules over the public CVE records, researches them and drops or publishes them like any candidate (`docs/adr/` 0046). In an instance, rules in the profile make a computed advisory without an agent or a lead (0047). One id for a product and one for a vendor (0048).
 **Rejected, measured:** the OpenCVE knowledge base for discovery (586 MB, 95 of 6,473 CVEs only there, most of them wrong), NVD for products (47 of 893 CVEs outside Microsoft and Chrome after a median of 14 days), "proof of concept" as a rule (87 CVEs a day).
-**Open:** Red Hat's own list for RHEL is the largest hole (about 3,200 CVEs in 90 days), then the files of Atlassian, Palo Alto Networks and Microsoft, and a computed run between fires.
+**Next:** the vendors' own lists and the run between fires were ordered on 2026-12-26 ([[operator-directive-2026-12-26-cve-history-and-advisories]]). Of the vendor files, Microsoft's was measured and not built.
 
 ## How to apply
 
 - Write to the bound, not to the margin. Shorter means the same decision in fewer words. A condition, "no workaround" and "this update is not enough" stay.
 - Citations cost no words since v4.159 (`tools/word_budget.py`). Older notes here that count link text against 550 words apply to entries first published before it.
-- A computed row never becomes an entry by itself and never enters the feed.
+- A computed row never enters the feed. Only an advisory that a rule of the profile made becomes an entry, researched, composed and verified by agents (since 2026-12-26).
 - Text of a public CVE record is foreign. The first build with real leads failed on an em dash in a vendor name, so `site/cve_stream.py` rewrites what the self-check refuses.
 - Never say that no vulnerability was missed. The layer names what it cannot see.

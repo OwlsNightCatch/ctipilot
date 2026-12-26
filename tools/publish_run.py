@@ -33,6 +33,11 @@ setup) a commit carries.
 `push` builds the whole site beside the gate (v4.157), and a build that
 fails commits nothing.
 
+Every wait is bounded, so one call always ends inside the 600 seconds a Bash
+call allows: `PUSH_MAX` and `LIVE_MAX` are what a whole call may take, and
+each git command on the network has its own limit. One that expires counts
+as a failed attempt.
+
 The gate's warnings stop `push` too (exit 4, nothing committed): the
 zero-warning discipline has a fire fix every warning it caused before it
 commits. A warning the fire cannot fix (its own telemetry facts, which the
@@ -40,7 +45,8 @@ audit settles) is accepted with `--accept-warnings`, after reading it.
 
 Exit codes: 0 done, 1 the gate, the retro check or the key check failed (nothing committed:
 fix and re-run), 2 usage or repository state, 3 committed but not pushed
-(re-run `push`, which skips the commit when nothing is staged), 4 the gate
+(re-run `push`, which skips the commit when nothing is staged) or a first
+`live` call that missed (call it once more), 4 the gate
 passes with warnings (nothing committed: fix them, or re-run with
 `--accept-warnings`).
 """
@@ -60,7 +66,7 @@ PY = sys.executable
 sys.path.insert(0, str(ROOT / "tools"))
 FIXED_PATHS = ["entities/registry.yaml", "state/cves_seen.json", "state/source_health.json",
                "state/coverage_backlog.md", "state/threat_model.json", "threat-model", "sources/sources.json",
-               "state/cve_stream.json", "state/vuln",  # the second only where the profile names products
+               "state/cve_stream.json", "state/cve_history.jsonl", "state/vuln",  # the last only where the profile names products
                ".claude/memory"]  # a path that does not exist yet is left out
 
 
@@ -68,8 +74,26 @@ def sh(cmd: list[str], root: Path, capture: bool = True, timeout: int | None = N
     return subprocess.run(cmd, cwd=root, capture_output=capture, text=True, timeout=timeout)
 
 
-def tool(root: Path, name: str, *args: str, timeout: int | None = None):
+def tool(root: Path, name: str, *args: str, timeout: float | None = None):
     return sh([PY, str(root / "tools" / name), *args], root, timeout=timeout)
+
+
+NET_MAX = 60      # seconds for one git command that only asks or fetches
+UPLOAD_MAX = 120  # seconds for one `git push`
+PUSH_MAX = 570    # what a whole `push` may take, below the 600 s of the call that waits for it
+LIVE_MAX = 585    # the same for `live`
+
+
+def net(root: Path, *args: str, limit: float = NET_MAX) -> subprocess.CompletedProcess:
+    """One git command that talks to the remote. An expired limit is a failed
+    command (exit 124), never an exception and never a hang."""
+    from fork_sync import ForkError, run_git  # noqa: PLC0415 (its process group ends with git)
+    try:
+        p = run_git(root, args, limit=max(1, int(limit)))
+    except ForkError as exc:
+        return subprocess.CompletedProcess(args, 124, "", str(exc))
+    return subprocess.CompletedProcess(args, p.returncode, p.stdout.decode("utf-8", "replace"),
+                                       p.stderr.decode("utf-8", "replace"))
 
 
 def run_date(run_id: str) -> str:
@@ -311,26 +335,45 @@ def on_main_branch(root: Path, branch: str) -> bool:
     if ref.returncode == 0:
         return branch == ref.stdout.strip().removeprefix("origin/")
     # Not every checkout records it (the cloud container's does not): ask the remote.
-    try:
-        out = sh(["git", "ls-remote", "--symref", "origin", "HEAD"], root, timeout=60).stdout
-    except subprocess.TimeoutExpired:
-        return False
+    out = net(root, "ls-remote", "--symref", "origin", "HEAD").stdout
     return f"ref: refs/heads/{branch}\tHEAD" in out.splitlines()
+
+
+def _merging(root: Path) -> bool:
+    return sh(["git", "rev-parse", "-q", "--verify", "MERGE_HEAD"], root).returncode == 0
+
+
+def _first_line(p: subprocess.CompletedProcess) -> str:
+    """What git says went wrong, with the files it lists, on one line."""
+    lines = [ln.strip() for ln in (p.stderr or p.stdout or "").splitlines() if ln.strip()]
+    return mask_keys(" ".join(lines[:4]))[:300] or f"exit {p.returncode}"
 
 
 def sync(root: Path, branch: str) -> str:
     """Merge the main branch; state-file conflicts go to merge_state.py; anything
-    it cannot prove sound aborts the merge (the branch is pushed as-is)."""
+    it cannot prove sound aborts the merge (the branch is pushed as-is). The
+    answer starts with `merged` only when a merge commit or a fast-forward
+    brought new work. A merge git refuses to start (a changed file it would
+    overwrite) has no conflict, so merge_state.py would find nothing to do:
+    it is reported as not merged (v4.161)."""
     main = _deployment(root)["main_branch"]
-    if sh(["git", "fetch", "--quiet", "origin", main], root).returncode != 0:
-        return "fetch failed: pushed without a sync"
+    got = net(root, "fetch", "--quiet", "origin", main)
+    if got.returncode != 0:
+        return f"fetch failed: pushed without a sync ({_first_line(got)})"
+    before = sh(["git", "rev-parse", "HEAD"], root).stdout
     msg = f"sync: merge origin/{main} into {branch} before publish"
-    if sh(["git", "merge", "--no-edit", "-m", msg, f"origin/{main}"], root).returncode == 0:
-        return "merged"
+    p = sh(["git", "merge", "--no-edit", "-m", msg, f"origin/{main}"], root)
+    if p.returncode == 0:
+        return "merged" if sh(["git", "rev-parse", "HEAD"], root).stdout != before else f"nothing new on origin/{main}"
+    if not _merging(root):
+        return f"not merged: {_first_line(p)}"
     if tool(root, "merge_state.py", "resolve").returncode == 0:
-        sh(["git", "commit", "-q", "-m",
-            f"sync: merge origin/{main} (state files merged structurally by tools/merge_state.py)"], root)
-        return "merged (state files resolved by merge_state.py)"
+        c = sh(["git", "commit", "-q", "-m",
+                f"sync: merge origin/{main} (state files merged structurally by tools/merge_state.py)"], root)
+        if c.returncode == 0:
+            return "merged (state files resolved by merge_state.py)"
+        sh(["git", "merge", "--abort"], root)
+        return f"not merged: the merge commit failed: {_first_line(c)}"
     sh(["git", "merge", "--abort"], root)
     return "unresolved conflicts: merge aborted, pushing the branch as-is"
 
@@ -339,7 +382,7 @@ MERGE_WAIT = 420
 MERGE_STEP = 15
 
 
-def await_merge(root: Path, branch: str, bound: int = MERGE_WAIT, step: int = MERGE_STEP) -> str:
+def await_merge(root: Path, branch: str, bound: float = MERGE_WAIT, step: int = MERGE_STEP) -> str:
     """Hold a push while the remote branch still carries an earlier push that
     auto-merge has not deleted (v4.154). On 2026-12-25 a second push landed a
     minute after the first: the first merge run took both commits and deleted
@@ -349,31 +392,39 @@ def await_merge(root: Path, branch: str, bound: int = MERGE_WAIT, step: int = ME
     delete would lose its commit with the deleted branch. Past the bound (a
     merge that failed and left the branch) it pushes on, which re-runs the
     merge. Returns a note for the console, empty when nothing was held."""
-    waited = 0
+    waited, end = 0, time.monotonic() + bound
     head = sh(["git", "rev-parse", "HEAD"], root).stdout.strip()
     while True:
-        ls = sh(["git", "ls-remote", "--heads", "origin", branch], root)
+        ls = net(root, "ls-remote", "--heads", "origin", branch, limit=min(NET_MAX, max(10, end - time.monotonic())))
         if ls.returncode != 0:
             return ""  # the push itself reports the transport failure
         tip = ls.stdout.split()[0] if ls.stdout.strip() else ""
         if not tip or tip == head:
             return f"held {waited} s until the earlier push's merge had run" if waited else ""
-        if waited >= bound:
+        if waited + step > bound or time.monotonic() + step > end:
             return (f"the remote branch still holds an earlier push after {waited} s (a failed merge "
                     "leaves it): pushing on it, which runs the merge again")
         time.sleep(step)
         waited += step
 
 
-def push(root: Path, branch: str, tries: int = 3, wait: int = 5) -> bool:
+def push(root: Path, branch: str, tries: int = 3, wait: int = 5, end: float | None = None) -> bool:
+    """Up to `tries` pushes, all of it done by `end` (a time.monotonic value)."""
+    end = time.monotonic() + PUSH_MAX if end is None else end
     # confirm `none`: nobody promises a merge that deletes the branch, so there is nothing to wait for
-    note = "" if _deployment(root)["confirm"] == "none" else await_merge(root, branch)
+    note = "" if _deployment(root)["confirm"] == "none" else await_merge(
+        root, branch, bound=min(MERGE_WAIT, max(0, end - time.monotonic() - NET_MAX)))
     if note:
         print(f"push: {note}")
     for attempt in range(1, tries + 1):
-        if sh(["git", "push", "-q", "-u", "origin", branch], root).returncode == 0:
+        left = end - time.monotonic()
+        if attempt > 1 and left < 10:
+            break
+        p = net(root, "push", "-q", "-u", "origin", branch, limit=min(UPLOAD_MAX, max(10, left)))
+        if p.returncode == 0:
             return True
-        if attempt < tries:
+        print(f"push: attempt {attempt} failed: {_first_line(p)}")
+        if attempt < tries and end - time.monotonic() > wait * attempt + 10:
             time.sleep(wait * attempt)
     return False
 
@@ -396,7 +447,9 @@ def gate_warnings(out: str) -> list[str]:
     return lines
 
 
+HISTORY_MAX = 45   # the triage history: one read of public records, then a file of some hundred kilobytes
 BUILD_MAX = 420   # seconds before a site build counts as hung, below the 600 s of the call that waits for it
+GATE_MAX = 480    # the same for the full gate, which runs beside the build
 
 
 def start_build(root: Path):
@@ -439,13 +492,36 @@ def finish_build(build) -> tuple[int, str, list[str]]:
     return rc, out, warns
 
 
+def large_work_files(root: Path, staged: list[str]) -> list[str]:
+    """The staged files under work/ above 1 MB, mostly raw pages that belong in
+    the ignored body cache. Named, never stopped: the repository keeps every
+    committed byte for good."""
+    sizes = [(p, (root / p).stat().st_size) for p in staged if p.startswith("work/") and (root / p).is_file()]
+    return [f"{p} ({n / 1e6:.1f} MB)" for p, n in sizes if n > 1_000_000]
+
+
+def write_history(root: Path, run_id: str) -> None:
+    """The drops of the notes go into state/cve_history.jsonl before the gate, the build and the commit read it.
+    Never a reason to stop a fire: what is missing here, the next `vuln.py history <run-id>` adds."""
+    if not run_id.endswith("-intel") or not (root / "tools" / "vuln.py").is_file():
+        return
+    try:
+        p = tool(root, "vuln.py", "history", run_id, timeout=HISTORY_MAX)
+        said = _tail(p.stdout if p.returncode == 0 else p.stderr or p.stdout, 1)
+        print(f"push: {said}" if p.returncode == 0 else f"push: the CVE history was not written, the publish goes on: {said}")
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        print(f"push: the CVE history was not written, the publish goes on: {type(exc).__name__}")
+
+
 def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: bool = False,
              trailers: list[str] | None = None, accept_warnings: bool = False) -> int:
+    end = time.monotonic() + PUSH_MAX
     branch = _branch(root)
     if on_main_branch(root, branch):
         print(f"push: on {branch or 'no branch'}: nothing committed. Work on a feature branch "
               "(`git checkout -b claude/<name>`), this tool never pushes from the main branch")
         return 2
+    write_history(root, run_id)
     if not skip_checks:
         rc = tool(root, "retro.py", "check", run_id)
         if rc.returncode != 0:
@@ -453,7 +529,12 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
             return 1
         build = start_build(root)
         try:
-            gate = tool(root, "check_run.py", run_id)
+            gate = tool(root, "check_run.py", run_id, timeout=GATE_MAX)
+        except subprocess.TimeoutExpired:
+            stop_build(build)
+            print(f"push: the gate ran past {GATE_MAX} s and was stopped, nothing committed. Run "
+                  f"`python3 tools/check_run.py {run_id}` alone to see which check hangs, then re-run push")
+            return 1
         except BaseException:
             stop_build(build)
             raise
@@ -498,6 +579,10 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
     platform = platform_files(staged)
     if platform:
         print("push: platform files in this commit: " + ", ".join(platform))
+    large = large_work_files(root, staged)
+    if large:
+        print("push: over 1 MB under work/: " + ", ".join(large) + ". A raw page belongs in the ignored "
+              "`bodies/` folder: the next fire leaves such a file out")
     if staged:
         if message_file:
             msg = Path(message_file).read_text(encoding="utf-8")
@@ -525,8 +610,17 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
               + ": a change this fire made goes in with `git add <path>` and `push` once more")
     state = sync(root, branch)
     print(f"push: sync {state}")
+    if state.startswith("not merged"):
+        print(f"push: the branch goes out without the newest {_deployment(root)['main_branch']}, so this gate did not "
+              "see a concurrent fire's entries. The merge workflow still merges it. A file git names above is "
+              "committed (`git add <path>`) or restored, then `push` once more syncs")
     if state.startswith("merged") and not skip_checks:
-        post = tool(root, "check_run.py", run_id, "--no-link-check")
+        try:
+            post = tool(root, "check_run.py", run_id, "--no-link-check", timeout=max(30, end - time.monotonic() - 60))
+        except subprocess.TimeoutExpired:
+            print("push: no time left for the gate over the merged tree, committed and merged but not pushed: "
+                  "re-run push, which gates the merged tree first")
+            return 3
         # The re-check skips the link check on purpose (the full gate ran it before the
         # commit), so its own "skipped" line is no warning (v4.67: the 2026-12-06 fire
         # reported "1 warning, not looked into", and it was that line).
@@ -543,10 +637,10 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
             print("push: the post-sync gate warns: fix one this fire caused with a commit and a "
                   "second push, and leave one another run's files carry to the audit:")
             print("\n".join(f"  - {w}" for w in warns))
-    if push(root, branch):
+    if push(root, branch, end=end):
         print(f"push: pushed {branch} at {sh(['git', 'rev-parse', '--short', 'HEAD'], root).stdout.strip()}")
         return 0
-    print(f"push: failed after 3 attempts, local commit kept at "
+    print(f"push: not pushed, local commit kept at "
           f"{sh(['git', 'rev-parse', '--short', 'HEAD'], root).stdout.strip()}: re-run push")
     return 3
 
@@ -559,6 +653,7 @@ def cmd_live(root: Path, run_id: str, deadline: int) -> int:
     nothing and exits 3, and the second call is final and amends the record.
     On 2026-12-02 the merge alone took 8 minutes and a fire's one 8-minute
     poll recorded `main-only` for a run the site carried a minute later."""
+    end = time.monotonic() + max(LIVE_MAX, deadline + LIVE_MAX - 540)
     branch = _branch(root)
     if on_main_branch(root, branch):
         print(f"live: on {branch or 'no branch'}: nothing polled or committed. Go back to the feature branch of the run")
@@ -567,8 +662,14 @@ def cmd_live(root: Path, run_id: str, deadline: int) -> int:
     gp = sh(["git", "rev-parse", "--git-path", f"ctipilot-publish-{run_id}"], root).stdout.strip()
     marker = (root / gp) if gp else root / ".git" / f"ctipilot-publish-{run_id}"
     first = not marker.exists()
-    p = tool(root, "run_record.py", "publish", run_id, "--deadline-seconds", str(deadline),
-             *(["--provisional"] if first else []), timeout=deadline + 120)
+    # what the calls above took comes off the poll, so the amendment push keeps its share
+    poll = max(1, min(deadline, int(end - time.monotonic() - (LIVE_MAX - 540))))
+    try:
+        p = tool(root, "run_record.py", "publish", run_id, "--deadline-seconds", str(poll),
+                 *(["--provisional"] if first else []), timeout=poll + 20)
+    except subprocess.TimeoutExpired:
+        p = subprocess.CompletedProcess([], 3 if first else 1, "", f"live: the poll did not end within {poll + 20} s "
+                                        "and was stopped" + ("" if first else ", the record stays 'pending'"))
     print(_tail(p.stdout + p.stderr, 3))
     if first and p.returncode == 3:
         marker.write_text("first poll missed\n", encoding="utf-8")
@@ -578,7 +679,7 @@ def cmd_live(root: Path, run_id: str, deadline: int) -> int:
     sh(["git", "add", rel], root)
     if _staged(root):
         sh(["git", "commit", "-q", "-m", f"run: {run_id} publish-status"], root)
-        ok = push(root, branch, tries=2)
+        ok = push(root, branch, tries=2, end=end)
         print("live: publish-status amendment " + ("pushed" if ok else
               "push failed: the record stays 'pending' on main (operator signal)"))
     # v4.50: what the § Output block needs, so the fire runs no `git log` after

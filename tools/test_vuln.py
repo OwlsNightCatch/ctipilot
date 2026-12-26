@@ -287,7 +287,7 @@ def test_no_row_of_a_comparison_carries_the_old_words():
     assert not [f.name for f in docs if re.search(r"not[ _-]affected", f.read_text(encoding="utf-8").replace("0045-not-affected", ""), re.I)]
     for name in ("docs/vulnerability-layer.md", "docs/adr/0045-not-affected-needs-a-tested-rule-or-the-vendors-word.md"):
         for part in (Path(vuln.ROOT) / name).read_text(encoding="utf-8").splitlines():  # the two that explain the words say whose they are
-            assert not re.search(r"not[ _-]affected", part.replace("0045-not-affected", ""), re.I) or re.search(r"vendor|person|statement", part), (name, part[:160])
+            assert not re.search(r"not[ _-]affected", part.replace("0045-not-affected", ""), re.I) or re.search(r"vendor|person|statement|known_not_affected|never", part), (name, part[:160])
 
 
 def test_a_statement_still_says_not_affected_and_nobody_elses_word_does():
@@ -408,6 +408,36 @@ def test_a_distribution_is_decided_by_the_vendors_statement():
     assert say("none") == ("cannot-tell", "package-needed")
     assert say("fixed", sources_ok=False, **old) == ("cannot-tell", "source-unread")
     assert answer(f, "9.8", r)[:2] == ("cannot-tell", "package-needed"), "without a statement"
+
+
+def test_a_fix_for_one_package_and_an_open_one_beside_it():
+    # CVE-2026-80789 on 2026-12-26: the erratum for `kernel` was out, only `kernel-rt` was open, and the answer was "no fix yet"
+    release = "Red Hat Enterprise Linux 9"
+    doc = {"affected_release": [{"product_name": release, "package": "kernel-0:5.14.0-741.36.1.el9_9", "release_date": "2026-12-16T00:00:00Z", "advisory": "RHSA-2026:116455"},
+                                {"product_name": release, "package": "perf-0:5.14.0-1.el9", "release_date": "2026-11-02T00:00:00Z", "advisory": "RHSA-2026:100"}],
+           "package_state": [{"product_name": release, "fix_state": "Affected", "package_name": "kernel-rt"}]}
+    said = vs.redhat_statement(doc, release)
+    assert said["also"] == {"last": "2026-12-16", "advisory": "RHSA-2026:116455", "packages": ["kernel", "perf"], "older": {"perf": ["2026-11-02", "RHSA-2026:100"]}}
+    oval = vv._said({"open": [("Affected", ["kernel-rt"])], "ask": [], "clean": False, "impact": "important", "score": None,
+                     "fixed": [("2026-12-16", "RHSA-2026:116455", ["kernel"]), ("2026-11-02", "RHSA-2026:100", ["perf"])]})
+    assert oval["also"] == said["also"], "both sources of Red Hat say the same"
+    assert vv._few({**said["also"], "packages": ["perf", *(f"a{n}" for n in range(20))]}, ["perf"])["older"] == {"perf": ["2026-11-02", "RHSA-2026:100"]}
+    r = rule(scheme="rpm", redhat=release)
+    say = lambda state="open", **c: answer({**fact(default="affected"), "statement": {**said, "state": state, "read": "2026-12-20"}}, "9.8", r, **c)  # noqa: E731
+    fixed = "fixed in kernel (RHSA-2026:116455 of 2026-12-16), perf (RHSA-2026:100 of 2026-11-02)"
+    for c in ({"patched_through": "2026-11-30"}, {"patched_through": "2026-12-16"}, {}, {"patched_through": "2026-11-30", "packages": ["kernel", "kernel-rt"]}):
+        assert say(**c) == ("affected", "erratum-after-patch-date", f"{fixed}, open in kernel-rt", "errata of 2026-12-16"), c
+        assert say("investigating", **c)[:3] == ("affected", "erratum-after-patch-date", f"{fixed}, under investigation in kernel-rt"), c
+    # the erratum is installed: what stays open is named, and so is what was fixed
+    assert say(patched_through="2026-12-20") == ("affected", "no-fix-if-installed", f"open in kernel-rt, {fixed}", None)
+    assert say(patched_through="2026-11-30", packages=["kernel-rt"]) == ("affected", "no-fix-if-installed", f"open in kernel-rt, {fixed}", None)
+    assert say(patched_through="2026-11-30", packages=["kernel"]) == ("affected", "erratum-after-patch-date", fixed, "errata of 2026-12-16")
+    assert say(patched_through="2026-11-30", packages=["samba"])[1] == "package-not-listed"
+    # and the sentence of the advisory, which the research agent reads
+    row = lambda reason, detail, fix: vr._sentences({"cve": "CVE-2099-1001", "reason": reason}, {"detail": detail, "fixed": fix, "exploited": None, "entry": None}, "9.8", {"name": "Linux", "patched_through": "2026-11-30"}, release)[0]  # noqa: E731
+    text = row(*say(patched_through="2026-11-30")[1:])
+    assert "RHSA-2026:116455" in text and "open in kernel-rt" in text and "no fix" not in text, text
+    assert "names no fix for the open package: open in kernel-rt" in row(*say(patched_through="2026-12-20")[1:])
 
 
 def test_red_hats_statement_takes_the_worst_word():
@@ -1091,13 +1121,14 @@ def test_a_computed_advisory_says_only_what_the_records_say():
         assert json.loads((Path(d) / "advisories.json").read_text(encoding="utf-8")) == got
     gate, linux = next(a for a in got if a["component"] == "Gateway"), next(a for a in got if a["component"] == "Linux")
     assert len(got) == 2 and [c["id"] for c in gate["cves"]] == ["CVE-2099-10001", "CVE-2099-10002"] and gate["update"] == "7.4.9", gate
-    assert gate["rule"] == "advisory: affected + exploited" and gate["product_id"] == "product:example" and gate["vendor_id"] == "vendor:example" and gate["entry"] == "2026-12-11/example"
+    assert gate["rule"] == "advisory: affected + exploited" and gate["product_id"] == "product:example" and gate["vendor_id"] == "vendor:example" and gate["entry"] is None and gate["cves"][1]["entry"] == "2026-12-11/example"
+    assert gate["priority"] == linux["priority"] == "high" and gate["wait"] is None and gate["cves"][0]["vex_status"] == "known_affected" and gate["cpe"] == [] and "purl" in gate and "vendor_cpe" in gate
     assert gate["cves"][0]["vendor_url"] == "https://vendor.example.org/1" and gate["cves"][0]["exploited"] == {"by": ["kev"], "since": "2026-12-20"} and gate["cves"][1]["cvss"]["by"] == "cisa"
     assert gate["sentences"] == ["CVE-2099-10001: the CVE record lists version 7.4.5 of Product as affected.", "CVE-2099-10001: the record names 7.4.9 as the fixed version for the branch of 7.4.5.",
                                  "CVE-2099-10001: CISA lists the flaw as exploited, in its KEV catalogue since 2026-12-20.", "CVE-2099-10002: the CVE record lists version 7.4.5 of Product as affected.",
                                  "CVE-2099-10002: the record names 7.4.8 as the fixed version for the branch of 7.4.5.", "The record does not say whether the vendor asks for more than the update.",
-                                 "A reviewed entry exists: 2026-12-11/example."]
-    assert linux["if_installed"] and linux["update"] is None and "if the package is installed" in linux["sentences"][0] and linux["sentences"][-1] == "No reviewed entry exists."
+                                 "A published entry exists: 2026-12-11/example."]
+    assert linux["if_installed"] and linux["update"] is None and "if the package is installed" in linux["sentences"][0] and linux["sentences"][-1] == "No published entry exists."
     for a in got:
         assert not any(w in " ".join(a["sentences"]).lower() for w in ("not affected", "not exploited", "safe", "must", "within")), a
     text = vuln.show(e, state, NOW, {})
@@ -1199,7 +1230,7 @@ def test_strings_of_a_record_are_plain_and_short_everywhere():
                     x = stack.pop()
                     stack += [*x, *x.values()] if isinstance(x, dict) else x if isinstance(x, list) else []
                     assert not isinstance(x, str) or not vs.UNSAFE.search(x), (f.name, x)
-                    if isinstance(x, dict) and "cves" in x:
+                    if isinstance(x, dict) and "cves" in x and "rule" in x:
                         assert max(len(str(x[k])) for k in ("vendor", "product", "day")) <= 120 and all(len(c["title"]) <= 160 and len((c["cvss"] or {"vector": ""})["vector"]) <= 200 for c in x["cves"]), x
                     if isinstance(x, dict) and "count" in x and "vendor" in x:
                         assert len(x["vendor"]) <= 120
@@ -1245,7 +1276,7 @@ def stream_world():
 
 
 def run_stream(net, root, entries, run=RUN, now=NOW - timedelta(days=1), **k) -> tuple[dict, str]:
-    said = []
+    said, vt.clock = [], lambda: now + timedelta(hours=1)
     assert vt.stream(run, root, net, NAMES, entries, vt.store_rows(entries), now, root=root, say=said.append, **k) == 0
     return json.loads(vt.path_of(root, run).read_text(encoding="utf-8")), "\n".join(said)
 
@@ -1266,7 +1297,7 @@ def test_the_stream_from_records_to_dispositions():
         stale = leads["CVE-2099-10007"]
         assert stale["disposition"] is None and stale["store"] == {"entry": "2026-12-23/box", "says_exploited": False, "seen_in": []} and "does not say exploited" in said
         assert [x["rule"] for x in doc["leads"]].index(vt.SCORE) == 3, "exploited first"
-        assert doc["unknown_vendors"] == [{"day": "2026-12-24", "vendor": "Nobody", "count": 1}]
+        assert doc["unknown_vendors"] == [{"day": "2026-12-24", "vendor": "Nobody", "count": 1, "cves": ["CVE-2099-10003"]}]
         holes = " ".join(doc["holes"])
         assert "1 flaws of CVSS 9.0 or more at known vendors wait for CISA" in holes and "without a CVE id" in holes and "Nobody (1)" in holes
         # the same fire again reads nothing and keeps what is there
@@ -1571,6 +1602,724 @@ def test_the_profiles_products_add_leads_that_never_reach_the_public_file():
         assert "Secret" not in public and "profile" not in public and "30001" not in public and "estate" not in public
         assert json.loads((root / "state" / "vuln" / "stream.json").read_text(encoding="utf-8"))["raised"] == {"CVE-2099-30001": RUN, "CVE-2099-10001": RUN}
         assert not [x for x in run(NEXT, NOW)["leads"] if x["origin"] == "estate"], "raised once"
+
+
+# --- the vendors' own lists ---------------------------------------------------
+
+import bz2  # noqa: E402
+
+import vuln_history as vh  # noqa: E402
+import vuln_vendor as vv  # noqa: E402
+
+JIRA, PANOS = "atlassian-jira-software-data-center", "palo-alto-networks-pan-os"
+OVAL = (DATA / "vendor-oval.xml").read_bytes()
+PAN = json.loads((DATA / "vendor-paloalto.json").read_text(encoding="utf-8"))
+
+
+@contextlib.contextmanager
+def fetching(answer):
+    """Every page comes from `answer(url, headers)`. Yields the addresses that were asked."""
+    asked, before = [], vs.fetch
+
+    def fetch(url, limit=0, headers=None):
+        asked.append((url, headers or {}))
+        return answer(url, headers or {})
+    vs.fetch = fetch
+    try:
+        yield asked
+    finally:
+        vs.fetch = before
+
+
+def broken(call, *needles):
+    try:
+        call()
+    except vs.SourceError as exc:
+        assert all(n in str(exc) for n in needles), exc
+    else:
+        raise AssertionError("no error")
+
+
+def test_red_hats_file_is_read_without_its_unaffected_components():
+    got = vv.parse_oval(bz2.compress(OVAL))
+    rows = got["rows"]
+    assert got["stamp"].startswith("2026-12-") and got["definitions"] == OVAL.count(b"<definition ") == 5
+    ruby = rows["CVE-2026-97229"]
+    assert (ruby["state"], ruby["last"], ruby["impact"]) == ("fixed", "2026-11-09", "moderate") and "ruby" in ruby["packages"] and ruby["advisory"] == "RHSA-2026:96120", ruby
+    firefox = [c for c, r in rows.items() if r["state"] == "not-affected"]
+    assert firefox and all(not rows[c]["packages"] for c in firefox), "a definition titled Unaffected components is no finding"
+    assert {r["state"] for r in rows.values()} == {"fixed", "not-affected", "open", "investigating"}
+    assert next(r for r in rows.values() if r["state"] == "open")["fix_states"] and next(r for r in rows.values() if r["state"] == "investigating")["fix_states"] == ["Under investigation"]
+    both = OVAL.replace(b"</definitions>", OVAL[OVAL.index(b"<definition "):OVAL.index(b"</definition>") + 13].replace(next(c for c, r in rows.items() if r["state"] == "investigating").encode(), b"CVE-2026-97229") + b"</definitions>")
+    r = vv.parse_oval(bz2.compress(both))["rows"]["CVE-2026-97229"]
+    assert r["state"] == "investigating" and r["also"]["last"] == "2026-11-09", "a package that is still open is not hidden by the fix of another"
+    broken(lambda: vv.parse_oval(bz2.compress(OVAL)[:-400]), "Red Hat OVAL")
+    broken(lambda: vv.parse_oval(bz2.compress(OVAL[:OVAL.rindex(b"</definitions>")])), "ends before")
+    broken(lambda: vv.parse_oval(b"<html>"), "Red Hat OVAL")
+
+
+def test_red_hats_file_is_asked_for_only_when_it_changed_and_fails_closed():
+    packed, now = bz2.compress(OVAL), datetime.fromisoformat(vv.parse_oval(bz2.compress(OVAL))["stamp"]).replace(tzinfo=timezone.utc) + timedelta(hours=3)
+    with tempfile.TemporaryDirectory() as d, fetching(lambda url, h: (304, {}, b"") if h else (200, {"last-modified": "Sat, 26 Dec 2026 07:28:00 GMT"}, packed)) as asked:
+        first = vv.read_oval("RHEL9/rhel-9", Path(d), now)
+        assert vv.read_oval("RHEL9/rhel-9", Path(d), now) == first and [h for _, h in asked] == [{}, {"If-Modified-Since": "Sat, 26 Dec 2026 07:28:00 GMT"}]
+        assert asked[0][0] == "https://security.access.redhat.com/data/oval/v2/RHEL9/rhel-9-including-unpatched.oval.xml.bz2"
+        broken(lambda: vv.read_oval("RHEL9/rhel-9", Path(d), now + timedelta(days=5)), "older than 4 days")
+        broken(lambda: vv.read_oval("RHEL9/rhel-9", Path(d), now, before=11), "only 5 definitions")
+    with tempfile.TemporaryDirectory() as d, fetching(lambda url, h: (404, {}, b"")):
+        broken(lambda: vv.read_oval("RHEL9/rhel-9", Path(d), now), "HTTP 404")
+
+
+def test_which_rows_of_red_hats_file_count():
+    said = lambda **k: {"state": "open", "packages": ["p"], "last": "", "impact": "moderate", "fix_states": ["Fix deferred"], **k}  # noqa: E731
+    assert vv.oval_wanted(said(), "2026-12-01", [], False) == "Fix deferred"
+    for hot in (vv.oval_wanted(said(), "2026-12-01", [], True), vv.oval_wanted(said(impact="critical"), "2026-12-01", [], False), vv.oval_wanted(said(), "2026-12-01", ["p"], False)):
+        assert hot == ""
+    fixed = said(state="fixed", last="2026-12-10", fix_states=[])
+    assert vv.oval_wanted(fixed, "2026-12-01", [], False) == "" and vv.oval_wanted(fixed, "2026-12-11", [], False) == "fixed before the last full update"
+    assert vv.oval_wanted(fixed, "2026-12-11", [], True) == "", "an exploited flaw is shown with its erratum, so that somebody confirms it once"
+
+
+def test_atlassians_list_answers_for_one_version():
+    body = (DATA / "vendor-atlassian.json").read_bytes()
+    with fetching(lambda url, h: (200, {"content-encoding": "gzip"}, gzip.compress(body))) as asked:
+        rows = vv.read_atlassian("Jira Software Data Center")
+        broken(lambda: vv.read_atlassian("Confluence Data Center"), "has no Confluence")
+        assert {u for u, _ in asked} == {vv.ATLASSIAN_URL}, "the whole file, no product in the address"
+    with fetching(lambda url, h: (200, {}, b"{}")):
+        broken(lambda: vv.read_atlassian("Jira Software Data Center"))
+    assert "CVE-2026-21589" in rows and all(r["fixed"] for r in rows.values())
+    r = TABLE[JIRA]
+    row = lambda affected, fixed: {**fact(match="vendor-list"), "affected": [], "assigner": "atlassian", "list": {"affected": affected, "fixed": fixed, "read": "2026-12-25"}}  # noqa: E731
+    say = lambda f, v: tuple(ve.evaluate({**f, "product": JIRA}, component(JIRA, v), r, TODAY, sources_ok=True)[k] for k in ("answer", "reason", "fix"))  # noqa: E731
+    assert say(row(["10.3.20", "10.3.26"], ["10.3.29", "11.3.12"]), "10.3.26") == ("affected", "vendor-list", "10.3.29")
+    assert say(row(["10.3.20"], ["10.3.26"]), "10.3.29")[:2] == ("fixed-installed", "vendor-list")
+    assert say(row(["10.3.29"], ["10.3.26"]), "10.3.29")[:2] == ("cannot-tell", "vendor-list-contradicts")
+    assert say(row(["11.3.1"], ["11.3.12"]), "10.3.29")[:2] == ("cannot-tell", "vendor-list-silent"), "silence is never an all-clear"
+
+
+def pan_answer(url, headers):
+    tail = url.removeprefix(vv.PALOALTO_URL)
+    return 200, {}, json.dumps(PAN["list"] if tail.startswith("?") else PAN["pages"][tail]).encode()
+
+
+def test_palo_altos_pages_are_read_for_what_the_record_does_not_name():
+    with fetching(pan_answer) as asked:
+        rows, seen = vv.read_paloalto("PAN-OS", {"CVE-2026-0322"}, {}, "2026-09-26")
+        assert {u.removeprefix(vv.PALOALTO_URL) for u, _ in asked} == {"?limit=200", "CVE-2026-109618", "CVE-2026-111497", "PAN-SA-2026-0015"}, "no request names the product"
+        del asked[:]
+        assert vv.read_paloalto("PAN-OS", {"CVE-2026-0322"}, seen, "2026-09-26")[0] == {} and len(asked) == 1, "a page is read again only when it changed"
+    assert rows["CVE-2026-109618"]["attacked"] and not rows["CVE-2026-109618"]["bulletin"] and rows["CVE-2026-46300"]["bulletin"] and set(rows) == {"CVE-2026-109618", "CVE-2026-111497", "CVE-2026-46300"}
+    say = {}
+    for cve, row in rows.items():
+        f = {**fact(match="vendor-list"), "cve": cve, "product": PANOS, "assigner": "x"}
+        vv.fold_in(f, "paloalto", row, "2026-12-25")
+        for v in ("11.1.13-h5", "11.1.13-h16", "12.2.4"):
+            r = ve.evaluate(f, component(PANOS, v), TABLE[PANOS], TODAY, sources_ok=True)
+            say[cve, v] = r["answer"], r["reason"], r["fix"]
+    assert say["CVE-2026-109618", "11.1.13-h5"] == ("affected", "in-range", "11.1.13-h16") and say["CVE-2026-109618", "11.1.13-h16"][:2] == ("cannot-tell", "default-affected")
+    assert say["CVE-2026-111497", "12.2.4"] == ("affected", "in-range", "12.2.4-h1"), "a range that starts at 12.2 starts at 12.2.0"
+    assert say["CVE-2026-46300", "12.2.4"][:2] == ("cannot-tell", "vendor-bulletin")
+    with fetching(lambda url, h: (200, {}, b"[]")):
+        broken(lambda: vv.read_paloalto("PAN-OS", set(), {}, "2026-09-26"), "only 0 advisories")
+
+
+def test_a_flaw_whose_record_never_names_the_product_gets_a_row_from_the_vendors_file():
+    rows = {k: {**{x: [] for x in vuln.TABLE_LISTS}, **TABLE[k]} for k in (RHEL,)}
+    e = estate({**PRODUCT, "name": "Servers", "product": RHEL, "versions": ["9.8"], "patched_through": "2026-10-01"}, table=rows)
+    parsed = vv.parse_oval(bz2.compress(OVAL))
+    with world() as (repo, net, folder):
+        _put(repo, flaw("CVE-2026-97229", vendor="GitLab", product="GitLab", exploitation="active", published="2026-12-05"))
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "3", day="2026-12-11")
+        net.oval = lambda name, cache, now, before: parsed
+        net.redhat = lambda cves, product: (_ for _ in ()).throw(AssertionError("the file answers, no request by CVE id"))
+        code, state, said = run_update(e, folder, net)
+        assert code == 0 and ("CVE-2026-97229", RHEL) in state.facts, said
+        row = next(r for r in vuln.compute(e, state, NOW) if r["cve"] == "CVE-2026-97229")
+        assert (row["answer"], row["reason"], row["match"]) == ("affected", "erratum-after-patch-date", "vendor-list") and row["severity"]["exploited"] and row["vex_status"] == "known_affected", row
+        assert state.cursor["vendor"][RHEL]["definitions"] == 5 and "redhat-oval RHEL9" in state.cursor["sources"]
+        kept = (folder / "facts.jsonl").read_bytes()
+
+        def dead(*_):
+            raise vs.SourceError("Red Hat OVAL: HTTP 503")
+        net.oval = dead
+        code, state, said = run_update(e, folder, net, now=NOW + timedelta(hours=20))
+        assert code == 0 and "could not be read" in said and state.cursor["sources"]["redhat-oval RHEL9"]["error"] and (folder / "facts.jsonl").read_bytes() == kept, "nothing is cleared"
+        assert any("Red Hat OVAL" in h for h in vuln.holes(e, state, vuln.compute(e, state, NOW), NOW))
+
+
+def test_a_transfer_that_broke_off_is_tried_again_and_no_other_error():
+    before, asked = vs._fetch_once, []
+
+    def once(url, limit, headers):
+        asked.append(url)
+        if len(asked) <= breaks:
+            raise vs.SourceError(f"{url}: {why}")
+        return 200, {}, b"whole"
+    vs._fetch_once = once
+    try:
+        for why, breaks, times, works in (("cut off after 1 of 5 bytes", 2, 3, True), ("cut off after 1 of 5 bytes", 9, 3, False), ("HTTP 503", 1, 1, False)):
+            del asked[:]
+            if works:
+                assert vs.fetch("https://a.example/x")[2] == b"whole"
+            else:
+                broken(lambda: vs.fetch("https://a.example/x"), why)
+            assert len(asked) == times, (why, asked)
+    finally:
+        vs._fetch_once = before
+
+
+def test_a_vendor_list_that_was_not_read_is_named_to_the_fire():
+    ours = estate({**PRODUCT, "product": PANOS, "versions": ["11.1.13-h5"]}, table={PANOS: TABLE[PANOS]})
+    state = type("S", (), {"cursor": {"sources": {"paloalto": {"read": "2026-12-25T04:00Z", "error": "cut off"}}}})
+    assert len(vuln.vendor_holes(ours, state)) == 1 and "last good read 2026-12-25T04:00Z" in vuln.vendor_holes(ours, state)[0]
+    state.cursor["sources"]["paloalto"]["error"] = ""
+    assert vuln.vendor_holes(ours, state) == [] and vuln.vendor_holes(estate(PRODUCT), state) == []
+
+
+def test_the_empty_profile_and_other_products_ask_no_vendor():
+    asked = []
+    with world() as (repo, net, folder):
+        for name in ("oval", "atlassian", "paloalto", "redhat"):
+            setattr(net, name, lambda *a, name=name: asked.append(name) or {})
+        run_update(estate(PRODUCT), folder, net)
+    assert not asked, asked
+    source = Path(vv.__file__).read_text(encoding="utf-8")
+    assert "urlopen" not in source and "ctipilot" not in source.lower() and "org-profile" not in source
+    with contextlib.redirect_stdout(io.StringIO()) as out, fetching(lambda url, h: (_ for _ in ()).throw(AssertionError(url))):
+        if not vuln.load_estate().components:  # the shipped profile, also with files an earlier profile left behind
+            files = lambda: {str(f): f.read_bytes() for f in (vuln.ROOT / "state" / "vuln").rglob("*") if f.is_file()}  # noqa: E731
+            before = files()
+            assert vuln.main(["update"]) == 0 and vuln.main(["advisories", RUN]) == 0 and "no advisories" in out.getvalue() and files() == before
+
+
+def test_the_table_is_plain_yaml_and_its_standard_names_have_their_form():
+    import yaml
+    text = vuln.TABLE.read_text(encoding="utf-8")
+    ours, theirs = cp.parse_yaml_subset(text, source="t"), yaml.safe_load(text)
+    assert {**theirs, "schema": str(theirs["schema"])} == {**ours, "schema": str(ours["schema"])}, "the site reads the file with another reader"
+    names = [c for r in theirs["products"] for c in r.get("cpe") or []]
+    assert len(names) > 15 and all(vn.CPE.fullmatch(c) for c in names) and all(vn.PURL.fullmatch(u) for r in theirs["products"] for u in r.get("purl") or [])
+    assert all(vn.CPE_VENDOR.fullmatch(v["cpe"]) for v in theirs["vendors"]), "every vendor has its CPE part"
+    assert {r["key"] for r in theirs["products"] if r.get("list")} == {RHEL, JIRA, PANOS}
+    got = NAMES.standard("Apache Software Foundation", "Apache Tomcat")
+    assert got["vendor_cpe"] == "apache" and got["cpe"] == ["cpe:2.3:a:apache:tomcat"] and got["purl"], got
+    assert NAMES.standard("Nobody", "Thing") == {"vendor_cpe": None, "cpe": [], "purl": []}
+
+
+# --- the triage history --------------------------------------------------------
+
+def test_a_drop_line_names_its_cves_in_the_subject_only():
+    record = "\n".join(["- borderline-drop: Example Gate CVE-2099-1001 (S1) \u2014 needs a login, unlike CVE-2099-1002. Reopen on exploitation.",
+                        "- `borderline-drop: S1-12 Shop CVE-2099-1003, CVE-2099-1004: three conditions, see [the page](https://example.org/a_(b))`",
+                        "borderline-drop: Example report \u2014 a different product than CVE-2099-1005.", "Nothing here CVE-2099-1006.",
+                        "borderline-drop: One CVE-2099-1007 - a hyphen with spaces cuts too borderline-drop: Two CVE-2099-1008 \u2013 so does a short dash"])
+    got = vh.drop_lines(record)
+    assert [x["cves"] for x in got] == [["CVE-2099-1001"], ["CVE-2099-1003", "CVE-2099-1004"], [], ["CVE-2099-1007"], ["CVE-2099-1008"]], got
+    assert got[0]["names"] == {"CVE-2099-1001": "Example Gate"} and got[0]["notes"]["CVE-2099-1001"].startswith("needs a login") and got[1]["names"]["CVE-2099-1004"] == "Shop" and "https" not in got[1]["notes"]["CVE-2099-1003"] and got[2]["named_later"]
+
+
+def test_a_line_about_several_products_names_each():
+    for line, want in (("WatchBox AP CVE-2099-1 and CVE-2099-2 (9.3, unused), Mailer 10.1 CVEs CVE-2099-3 and CVE-2099-4 (reserved)", ["WatchBox AP", "WatchBox AP", "Mailer 10.1", "Mailer 10.1"]),
+                       ("Patch Day (CVE-2099-1 App Server memory corruption CVSS 9.9; CVE-2099-2 Commerce)", ["Patch Day", "Patch Day"]),
+                       ("Advisories 13043 (Backup & Restore CVE-2099-1, low-privileged), 13022 (Mailer CVE-2099-2)", ["Backup & Restore", "Mailer"]),
+                       ("Name server release (14 flaws, two crash bugs, CVE-2099-1/CVE-2099-2)", ["Name server release"] * 2), ("Gate (S1) CVE-2099-1 (+ CVE-2099-2)", ["Gate", "Gate"]),
+                       ("CVE-2099-1 Portal ransomware flag, both covered", ["Portal ransomware flag"]), ("CVE-2099-1", [""]),
+                       ("KEV: 51 more CVE-2099-1", [""]), ("Gate CVE-2099-1, the fix is already carried by the CVE-2099-2 entry", ["Gate", "Gate"])):
+        line = line.replace("CVE-2099-", "CVE-2099-100")
+        assert list(vh._names(line).values()) == want, (line, vh._names(line))
+
+
+def test_each_cve_of_a_drop_line_has_its_own_reason():
+    # four real lines: every id had the text behind the last product, so WinRAR carried a reason about LiteLLM
+    def notes(line: str) -> dict:
+        got = vh.drop_lines("- borderline-drop: " + line)
+        return got[0]["notes"]
+
+    got = notes("Veeam KB4934 (authenticated Backup Viewer role), Rejetto HFS CVE-2026-61500 canary attempts (honeypot-only, dropped by the 2026-10-06 fire), LibreOffice and OpenOffice "
+                "CVE-2026-63277 and CVE-2026-59265 (needs Java and a user opening the file), Ghostscript CVE-2026-101258 (local, CVSS 7.8).")
+    assert got == {"CVE-2026-61500": "honeypot-only, dropped by the 2026-10-06 fire", "CVE-2026-63277": "needs Java and a user opening the file",
+                   "CVE-2026-59265": "needs Java and a user opening the file", "CVE-2026-101258": "local, CVSS 7.8"}
+    got = notes("UAT-6275 and TAG-193 (Talos; CIS governments only, a generic WinRAR CVE-2025-8088 Startup-folder chain), Check Point on LiteLLM CVE-2026-35029 and CVE-2026-59823 (fixed 2026-04-17) (S3).")
+    assert got == {"CVE-2025-8088": "", "CVE-2026-35029": "fixed 2026-04-17", "CVE-2026-59823": "fixed 2026-04-17"}
+    got = notes("Red Hat Ruby errata and the Metasploit module for GitLab CVE-2026-97229 (no delta on a covered entry); React Server Components CVE-2026-126187, Rails CVE-2026-126082, MongoDB, OpenSSL (all Low).")
+    assert got == {"CVE-2026-97229": "no delta on a covered entry", "CVE-2026-126187": "", "CVE-2026-126082": ""}, "what follows another product is no reason"
+    got = notes("RabbitMQ (needs a secret); TYPO3 CVE-2026-125160 and Rejetto HFS CVE-2026-61500 KEV listings (bookkeeping); IGEL row (churn: reopen when Atlassian's advisory lands); Wireshark 4.6.")
+    assert got == {"CVE-2026-125160": "", "CVE-2026-61500": "bookkeeping"}
+    # a common reason after a dash or colon outside brackets belongs to the last subject, a semicolon ends the one before
+    assert notes("A CVE-2099-1001 and B CVE-2099-1002 (old) \u2014 no exploitation; reopen on KEV") == dict.fromkeys(("CVE-2099-1001", "CVE-2099-1002"), "no exploitation; reopen on KEV")
+    assert notes("A CVE-2099-1001 (niche); B CVE-2099-1002 \u2014 contradictory record") == {"CVE-2099-1001": "niche", "CVE-2099-1002": "contradictory record"}
+    assert notes("Box (CVE-2099-1001: token theft) \u2014 patched in October") == {"CVE-2099-1001": "patched in October"}
+    assert notes("Box CVE-2099-1001 / 8066 (end of life), Cam (x)") == {"CVE-2099-1001": "end of life"} and notes("Box CVE-2099-1001, niche carrier product") == {"CVE-2099-1001": "niche carrier product"}
+    assert notes("Box (CVE-2099-1001 fixed in 4.61, unused); Blank (Vendor removed 131)") == {"CVE-2099-1001": "fixed in 4.61, unused"} and notes("Box CVE-2099-1001 (open") is not None
+
+
+def test_a_line_of_pairs_gives_each_cve_its_own_reason():
+    # nine events of old run records carried the reasons of the products behind them, and those had no event
+    pairs = lambda line: [(x["names"], x["notes"]) for x in vh.drop_lines("- borderline-drop: " + line)]  # noqa: E731
+    got = pairs("OTRS CE 6 and Znuny CVE-2026-93582 (S1; 9.4) \u2014 needs a backend, 6.x is end of life, no exploitation; AnyDesk CVE-2026-109390 (S1) \u2014 fixed in 8.0.3 on 2026-06-23; "
+                "IBM WebSphere Liberty CVE-2026-93909 and CVE-2026-93895 (S1; 9.1) \u2014 need a feature, not exploited.")
+    assert got == [({"CVE-2026-93582": "OTRS CE 6 and Znuny"}, {"CVE-2026-93582": "needs a backend, 6.x is end of life, no exploitation"}), ({"CVE-2026-109390": "AnyDesk"}, {"CVE-2026-109390": "fixed in 8.0.3 on 2026-06-23"}),
+                   ({"CVE-2026-93909": "IBM WebSphere Liberty", "CVE-2026-93895": "IBM WebSphere Liberty"}, dict.fromkeys(("CVE-2026-93909", "CVE-2026-93895"), "need a feature, not exploited."))]
+    got = pairs("SharePoint CVE-2026-124223 and CVE-2026-124222 added on 2026-11-16 \u2014 authenticated 8.8, not exploited. Zyxel CPE CVE-2026-79614 \u2014 off by default. Splunk SVD-2026-1101 \u2014 advance notice.")
+    assert [n for _, n in got] == [dict.fromkeys(("CVE-2026-124223", "CVE-2026-124222"), "authenticated 8.8, not exploited."), {"CVE-2026-79614": "off by default."}, {}]
+    got = pairs("Citrix XenServer CVE-2026-79610, CVE-2026-102700 (S2) \u2014 needs a privileged guest, exploitation unknown. SAP Patch Day (16 notes), NGINX CVE-2026-97205 (high complexity), Gitea CVE-2026-59774 (fixed).")
+    assert [n for _, n in got] == [dict.fromkeys(("CVE-2026-79610", "CVE-2026-102700"), "needs a privileged guest, exploitation unknown.")]
+    # a reason that names a flaw stays whole, and an id deep in a bracket starts nothing
+    for line, note in (("Box CVE-2099-1001 \u2014 needs an account; reopen on a fix for CVE-2099-1002.", "needs an account; reopen on a fix for CVE-2099-1002."),
+                       ("Box CVE-2099-1001 \u2014 niche. Operation Snow (Labs; Voice XXE CVE-2099-1002, KEV) and CL-STA-1238 \u2014 one victim.", "niche. Operation Snow (Labs; Voice XXE CVE-2099-1002, KEV) and CL-STA-1238 \u2014 one victim.")):
+        assert pairs(line)[0][1] == {"CVE-2099-1001": note} and len(pairs(line)) == 1, pairs(line)
+    assert pairs("Box CVE-2099-1001 \u2014 no exploitation;")[0][1] == {"CVE-2099-1001": "no exploitation"}
+
+
+def test_what_brings_a_dropped_cve_back():
+    old = {"at": "2026-12-10T04:00Z", "facts": {"cisa": "none", "kev": None, "scored": False}}
+    news = lambda was=old, listed="", active="", public=False, scored=False, **f: vh.news({**was, "facts": {**was["facts"], **f}} if was["facts"] else was, listed, active, public, scored)  # noqa: E731
+    assert news() == "" and news(listed="2026-12-20", active="2026-12-20") == "exploited" and news(active="2026-12-20") == "exploited"
+    assert news(public=True) == "public-exploit" and news(public=True, cisa="poc") == "" and news(scored=True) == "critical" and news(scored=True, **{"cisa": "poc"}) == "critical"
+    assert vh.news({"at": old["at"], "facts": {**old["facts"], "scored": True}}, "", "", False, True) == ""
+    assert news(listed="2026-12-20", active="2026-12-20", cisa="active") == "", "the fire knew that somebody exploits it"
+    assert news(listed="2026-11-01", active="2026-11-01") == "" and news(listed="2026-12-07", active="2026-12-07") == "exploited", "a listing reaches the catalogue some days late"
+    bare = {"at": "2026-10-21T02:56Z", "facts": None}
+    assert vh.news(bare, "2026-10-20", "2026-10-20", True, True) == "" and vh.news(bare, "2026-10-21", "2026-10-21", False, False) == "exploited"
+
+
+def test_a_backfill_takes_every_past_drop_once():
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        for run, line in (("2026-12-01T0355Z-intel", "borderline-drop: Gate CVE-2099-1001 \u2014 niche"), ("2026-12-03T0355Z-intel", "borderline-drop: Gate CVE-2099-1001 \u2014 still niche"),
+                          ("2026-12-04T1400Z-audit", "borderline-drop: Gate CVE-2099-1009 \u2014 quoted by an audit")):
+            (root / "runs" / run[:10]).mkdir(parents=True)
+            (root / "runs" / run[:10] / f"{run}.md").write_text(line + "\nborderline-drop: a report \u2014 no CVE\n", encoding="utf-8")
+        n = vh.backfill(root, {})
+        once = (root / vh.PUBLIC).read_bytes()
+        assert (n["lines"], n["taken"], n["names no cve"], n["events"]) == (4, 2, 2, 2) and vh.backfill(root, {})["events"] == 0 and (root / vh.PUBLIC).read_bytes() == once
+        rows = vh.load(root / vh.PUBLIC)
+        assert [e["at"] for e in rows["CVE-2099-1001"]] == ["2026-12-01T03:55Z", "2026-12-03T03:55Z"] and list(rows) == ["CVE-2099-1001"] and rows["CVE-2099-1001"][0]["facts"] is None
+        (root / vh.PUBLIC).write_bytes(once + b"{half a line\n")
+        try:
+            vh.backfill(root, {})
+        except vh.Damaged as exc:
+            assert "kept as it is" in str(exc)
+        else:
+            raise AssertionError("a damaged history was written over")
+        assert (root / vh.PUBLIC).read_bytes().endswith(b"{half a line\n")
+
+
+def settle_run(root, entries, run, notes="", records=None):
+    (root / "runs" / run[:10]).mkdir(parents=True, exist_ok=True)
+    (root / "runs" / run[:10] / f"{run}.md").write_text(f'---\ncompleted: "{run[:10]}T06:00:00Z"\n---\n{notes}\n', encoding="utf-8")
+    return vh.of_run(run, root, vt.store_rows(entries), "2026-12-31T00:00Z", records)
+
+
+def commit(repo, day, *records):
+    for r in records:
+        _put(repo, r)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", day, day=day)
+
+
+def test_a_dropped_flaw_that_enters_kev_comes_back_with_its_old_reason():
+    with stream_world() as (repo, net, root, entries):
+        doc, _ = run_stream(net, root, entries)
+        for x in doc["leads"]:
+            if not x["disposition"]:
+                vt.drop(RUN, root, x["id"], "gate", "needs a setting nobody uses", say=lambda *a: None)
+        vt.close(RUN, root, entries, say=lambda *a: None)
+        asked = []
+        read = lambda ids: asked.extend(ids) or {i: ({"score": 9.8, "by": "cna", "cisa": "none", "auto": "yes", "impact": "partial", "kev": None, "scored": False}, "Cisco Quiet Box") for i in ids}  # noqa: E731
+        n = settle_run(root, entries, RUN, "borderline-drop: Quiet Box CVE-2099-10008 \u2014 partial impact", read)
+        assert asked == ["CVE-2099-10008"], "only what no lead has read"
+        was = vh.load(root / vh.PUBLIC)
+        assert [e["what"] for e in was["CVE-2099-10001"]] == ["lead", "dropped"] and was["CVE-2099-10001"][1] == {
+            "at": "2026-12-24T13:00Z", "run": RUN, "what": "dropped", "why": "gate", "note": "needs a setting nobody uses", "name": "Cisco Example Gateway 7",
+            "facts": {"score": 9.8, "by": "cna", "cisa": "none", "auto": "yes", "impact": "total", "kev": None, "scored": True}}, was["CVE-2099-10001"]
+        assert was["CVE-2099-10008"][0]["why"] == "borderline" and was["CVE-2099-10008"][0]["name"] == "Cisco Quiet Box" and n["borderline"] == 1
+        assert "CVE-2099-10006" not in was, "a covered lead is no event"
+        before = (root / vh.PUBLIC).read_bytes()
+        assert not sum(settle_run(root, entries, RUN, "borderline-drop: Quiet Box CVE-2099-10008 \u2014 partial impact", read).values()) and (root / vh.PUBLIC).read_bytes() == before, "a second call changes nothing"
+        # the next day CISA lists one, knows an exploit for a second, and the third stays as it was
+        commit(repo, "2026-12-25", flaw("CVE-2099-10008", impact="partial", exploitation="poc", at="2026-12-25"))
+        kev = {**net.kev(), "CVE-2099-10001": {"added": "2026-12-25", "vendor": "Cisco", "product": "Example Gateway", "title": "t"}}
+        net.kev = lambda: kev
+        doc, said = run_stream(net, root, entries, NEXT, NOW)
+        got = {x["cves"][0]["id"]: x for x in doc["leads"]}
+        assert set(got) == {"CVE-2099-10001", "CVE-2099-10008"}, got.keys()
+        one, two = got["CVE-2099-10001"], got["CVE-2099-10008"]
+        assert one["returned"] == one["rule"] == "exploited" and len(one["cves"]) == 1 and [e["what"] for e in one["history"]] == ["dropped", "lead"] and one["history"][0]["note"] == "needs a setting nobody uses"
+        assert two["returned"] == two["rule"] == "public-exploit" and doc["leads"][0] is one and "BACK with a new fact, dropped on 2026-12-24" in said and "needs a setting nobody uses" in said
+        # left open: the state is an open lead, and the day after it is still the same return
+        vt.close(NEXT, root, entries, say=lambda *a: None)
+        rows = vh.load(root / vh.PUBLIC)
+        assert [e["what"] for e in rows["CVE-2099-10001"]] == ["lead", "dropped", "returned"] and rows["CVE-2099-10001"][2]["note"] == "CISA KEV since 2026-12-25"
+        third = "2026-12-26T0355Z-intel"
+        doc, _ = run_stream(net, root, entries, third, NOW + timedelta(days=1))
+        assert {x["cves"][0]["id"]: x["returned"] for x in doc["leads"]} == {"CVE-2099-10001": "exploited", "CVE-2099-10008": "public-exploit"} and all(x["carried_from"] == NEXT for x in doc["leads"])
+        for x in doc["leads"]:
+            vt.drop(third, root, x["id"], "scope", "still no", say=lambda *a: None)
+        vt.close(third, root, entries, say=lambda *a: None)
+        assert [e["what"] for e in vh.load(root / vh.PUBLIC)["CVE-2099-10001"]] == ["lead", "dropped", "returned", "dropped"]
+        doc, _ = run_stream(net, root, entries, "2026-12-27T0355Z-intel", NOW + timedelta(days=2))
+        assert not doc["leads"], "nothing new, so nothing comes back"
+        # the site shows the same two rows
+        import cve_history as page
+        stored, ok = page.load(root / vh.PUBLIC)
+        rec = page.build({"CVE-2099-10001": stored["CVE-2099-10001"]}, entries=[], first_seen={}, named=set(), carried=set(), site_url="", mask=lambda t: t)["cves"]["CVE-2099-10001"]
+        text = vh.timeline("CVE-2099-10001", root, [])
+        assert ok and rec["state"] == "dropped" and "Dropped since 2026-12-2" in text and "Back as a lead" in text and len(text.splitlines()) == len(rec["events"]) + 2, text
+
+
+def test_a_long_pause_compares_every_drop_and_an_old_drop_comes_back_years_later():
+    with stream_world() as (repo, net, root, entries):
+        old = {"at": "2024-03-01T04:00Z", "run": "2024-03-01T0400Z-intel", "what": "dropped", "why": "borderline", "note": "niche", "facts": None, "name": "Box"}
+        vh.write(root / vh.PUBLIC, {"CVE-2099-10009": [old], "CVE-2020-0001": [old], "CVE-2099-0001": [old]})
+        doc, _ = run_stream(net, root, entries)
+        got = {c["id"]: x["returned"] for x in doc["leads"] for c in x["cves"] if x["returned"]}
+        assert got == {"CVE-2099-0001": "exploited"}, (got, "listed years after its drop, the one listed in 2020 was known then")
+
+
+def test_a_lead_whose_entry_names_only_a_part_leaves_no_flaw_open():
+    with stream_world() as (repo, net, root, entries):
+        doc, _ = run_stream(net, root, entries)
+        assert len(next(x for x in doc["leads"] if any(c["id"] == "CVE-2099-10001" for c in x["cves"]))["cves"]) == 3
+        mine = [*entries, {"id": "2026-12-24/gateway", "run_id": RUN, "affected_products": [], "cves": [{"id": "CVE-2099-10001", "status": []}]}]
+        vt.close(RUN, root, mine, say=lambda *a: None)
+        rows = vh.load(root / vh.PUBLIC)
+        assert [e["what"] for e in rows["CVE-2099-10001"]] == ["lead"] and [(e["what"], e["why"]) for e in rows["CVE-2099-10002"]] == [("lead", "critical"), ("dropped", "not-in-entry")]
+        assert "2026-12-24/gateway" in rows["CVE-2099-10002"][1]["note"]
+        mine[-1]["cves"].append({"id": "CVE-2099-10002", "status": []})  # the fire adds it before it ends
+        vt.close(RUN, root, mine, say=lambda *a: None)
+        assert [e["what"] for e in vh.load(root / vh.PUBLIC)["CVE-2099-10002"]] == ["lead"]
+
+
+def test_a_covered_flaw_with_a_history_notes_its_exploitation():
+    with stream_world() as (repo, net, root, entries):
+        entries[0]["cves"][1]["status"] = ["exploited"]
+        vh.write(root / vh.PUBLIC, {"CVE-2099-10007": [{"at": "2026-12-20T04:00Z", "run": "2026-12-20T0355Z-intel", "what": "lead", "why": "critical", "note": "", "facts": None}]})
+        run_stream(net, root, entries)
+        vt.close(RUN, root, entries, say=lambda *a: None)
+        got = vh.load(root / vh.PUBLIC)["CVE-2099-10007"]
+        assert [(e["what"], e["why"]) for e in got] == [("lead", "critical"), ("exploited", "kev")] and got[1]["note"] == "CISA KEV since 2026-12-23"
+
+
+def test_a_state_file_that_cannot_be_read_is_never_written_over():
+    with stream_world() as (repo, net, root, entries):
+        path = root / "state" / "cve_stream.json"
+        path.parent.mkdir(parents=True)
+        path.write_text('{"version": 1, <<<<<<< HEAD', encoding="utf-8")
+        doc, said = run_stream(net, root, entries)
+        assert doc["leads"] and "cannot be read" in " ".join(doc["holes"]), "the fire goes on"
+        heard = []
+        assert vt.close(RUN, root, entries, say=heard.append) == 2 and "NOT WRITTEN" in heard[0] and path.read_text(encoding="utf-8").endswith("HEAD")
+        try:
+            vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW, say=heard.append)
+        except vh.Damaged:
+            pass
+        else:
+            raise AssertionError("the watch went on")
+
+
+def test_a_watch_hands_its_lead_to_the_next_fire_once():
+    with stream_world() as (repo, net, root, entries):
+        heard = []
+        look = lambda now: vt.watch(root, net, NAMES, entries, vt.store_rows(entries), now, say=heard.append)  # noqa: E731
+        assert look(NOW) is False and "first read belongs to a fire" in heard[-1] and not (root / "state").exists()
+        doc, _ = run_stream(net, root, entries)
+        for x in doc["leads"]:
+            if not x["disposition"]:
+                vt.drop(RUN, root, x["id"], "gate", "x", say=lambda *a: None)
+        vt.close(RUN, root, entries, say=lambda *a: None)
+        path, history = root / "state" / "cve_stream.json", root / vh.PUBLIC
+        good, kept, net.cve_list = net.cve_list, (path.read_bytes(), history.read_bytes()), vs.CveList(root / "none", "file:///nonexistent")
+        assert look(NOW - timedelta(hours=9)) is False and "nothing was written" in heard[-1] and kept == (path.read_bytes(), history.read_bytes())
+        net.cve_list = good
+        commit(repo, "2026-12-25", flaw("CVE-2099-10012", published="2026-12-24", at="2026-12-24"), flaw("CVE-2099-10013", vendor="Nobody", product="Thing"))
+        assert look(NOW - timedelta(hours=8)) is True
+        state = json.loads(path.read_text(encoding="utf-8"))
+        lead = state["leads"][0]
+        assert (lead["id"], lead["run_id"], lead["disposition"]) == ("W01", "2026-12-25T0400Z-watch", None) and state["carried_over"] == {
+            "count": 1, "ids": ["CVE-2099-10012"], "since": {**state["carried_over"]["since"], "CVE-2099-10012": "2026-12-25T0400Z-watch"}}
+        assert state["reads"][0] == {"at": "2026-12-25T04:00:00Z", "by": "2026-12-25T0400Z-watch", "read": 2, "met": 1, "leads": 1, "unknown": 1} and len(state["reads"]) == 2
+        assert [r["cves"] for r in state["unknown_vendors"]] == [["CVE-2099-10013"], ["CVE-2099-10003"]] and vh.load(history)["CVE-2099-10012"][0]["run"].endswith("-watch")
+        assert look(NOW - timedelta(hours=6)) is True and sum(c["id"] == "CVE-2099-10012" for x in json.loads(path.read_text(encoding="utf-8"))["leads"] for c in x["cves"]) == 1, "a second watch adds no copy"
+        doc, _ = run_stream(net, root, entries, "2026-12-25T1155Z-intel", NOW)
+        assert [(x["cves"][0]["id"], x["found_at"], x["carried_from"]) for x in doc["leads"]] == [("CVE-2099-10012", "2026-12-25T04:00Z", None)], doc["leads"]
+        vt.drop("2026-12-25T1155Z-intel", root, "L01", "gate", "x", say=lambda *a: None)
+        vt.close("2026-12-25T1155Z-intel", root, entries, say=lambda *a: None)
+        state = json.loads(path.read_text(encoding="utf-8"))
+        assert state["carried_over"]["ids"] == [] and sum(c["id"] == "CVE-2099-10012" for x in state["leads"] for c in x["cves"]) == 1 and [e["what"] for e in vh.load(history)["CVE-2099-10012"]] == ["lead", "dropped"]
+        assert not run_stream(net, root, entries, "2026-12-26T0355Z-intel", NOW + timedelta(days=1))[0]["leads"], "once, not twice"
+
+
+def test_reads_and_unknown_vendors_join_without_counting_twice():
+    a, b = [{"day": "2026-12-25", "vendor": "V", "count": 1, "cves": ["CVE-2099-1"]}], [{"day": "2026-12-25", "vendor": "V", "count": 2, "cves": ["CVE-2099-1", "CVE-2099-2"]}, {"day": "2026-12-24", "vendor": "W", "count": 3}]
+    assert vt.join_unknown(a, b) == vt.join_unknown(b, a, b) == [{"day": "2026-12-25", "vendor": "V", "count": 2, "cves": ["CVE-2099-1", "CVE-2099-2"]}, {"day": "2026-12-24", "vendor": "W", "count": 3}]
+    r = {"at": "2026-12-25T04:00:00Z", "by": "x", "read": 1}
+    assert vt.join_reads([r], [r, {**r, "by": "y"}]) == [{**r, "by": "y"}, r]
+
+
+def test_an_advisory_goes_to_an_entry_an_update_or_waits():
+    cve = lambda i, hot=None: {"id": i, "exploited": hot}  # noqa: E731
+    adv = lambda i, *c, component="Gate", priority="notable": {"id": i, "component": component, "cves": list(c), "priority": priority, "computed_at": "2026-12-25T04:00Z"}  # noqa: E731
+    block = {"rule_advisory": {"ids": ["adv-00000001"], "component": "Gate"}, "cves": [{"id": "CVE-2099-1"}]}
+    entries = [{"id": "2026-12-20/own", **block}, {"id": "2026-12-19/other", "cves": [{"id": "CVE-2099-3"}]}]
+    rows = {a["id"]: a for a in vr.placed([adv("adv-00000001", cve("CVE-2099-1")), adv("adv-00000002", cve("CVE-2099-1"), cve("CVE-2099-9")), adv("adv-00000003", cve("CVE-2099-3")),
+                                           adv("adv-00000004", cve("CVE-2099-4", {"by": ["kev"]})), adv("adv-00000005", cve("CVE-2099-1"), component="Else")], entries, {"adv-00000003": {"run": RUN, "at": "x", "tried": "y"}})}
+    assert {i[-1]: (a["state"], a["entry"]) for i, a in rows.items()} == {"1": ("written", "2026-12-20/own"), "2": ("changed", "2026-12-20/own"), "3": ("waiting", None), "4": ("new", None), "5": ("new", None)}
+    assert next(iter(rows)) == "adv-00000004" and rows["adv-00000003"]["held_by"] == {} and rows["adv-00000003"]["references"] == ["2026-12-19/other"] and rows["adv-00000003"]["wait"]["tried"] == "y"
+    for rule_text, want in (("advisory: exposed + cvss >= 9.0", "high"), ("advisory: exposed + cvss > 9", "high"), ("advisory: exposed + cvss >= 7", "notable"), ("advisory: cvss >= 9.0", "notable"), ("advisory: not exposed + cvss >= 9.0", "notable")):
+        assert vr.priority(rule_text, [cve("CVE-2099-1")]) == want, rule_text
+    assert vr.priority("advisory: affected + kev", [cve("CVE-2099-1", {"by": ["kev"]})]) == "high"
+
+
+def test_an_advisory_never_goes_to_another_products_entry():
+    # a PAN-OS advisory was sent to the entry on printers with the same PHP flaw, because that entry was newer
+    ids = {"Example Networks GateOS": "product:gateos", "Example Networks GateOS 11.1": "product:gateos"}.get
+    adv = {"id": "adv-00000001", "component": "Firewalls", "product_id": "product:gateos", "priority": "high", "computed_at": "x", "cves": [{"id": "CVE-2099-1001", "exploited": None}]}
+    entry = lambda i, product, *cves, body="", **k: {"id": i, "affected_products": [product], "cves": [{"id": c} for c in cves], "body": body, **k}  # noqa: E731
+    printer, gate, gate2 = entry("2026-11-02/printer", "Printer", "CVE-2099-1001"), entry("2026-10-22/gate", "Example Networks GateOS", "CVE-2099-1001"), entry("2026-10-25/gate", "Example Networks GateOS 11.1", "CVE-2099-1001")
+    text = entry("2026-12-01/gate-text", "Example Networks GateOS", body="Chained with CVE-2099-1001.")
+    place = lambda *e, **a: vr.placed([{**adv, **a}], list(e), {}, ids)[0]  # noqa: E731
+    for entries, held, others in (((printer, gate), gate, [printer]), ((gate, printer), gate, [printer]), ((printer, gate, gate2), gate2, [gate, printer]),  # its own product, then the newest
+                                  ((printer, gate, text), gate, [printer]), ((printer, text), text, [printer])):  # in `cves[]` before a mention, a mention of the product before another product
+        got = place(*entries)
+        assert got["held_by"] == {"CVE-2099-1001": held["id"]} and got["references"] == [e["id"] for e in others] and (got["state"], got["entry"]) == ("new", None), got
+    got = place(printer, entry("2026-12-02/printer-text", "Printer", body="CVE-2099-1001"))
+    assert got["held_by"] == {} and got["references"] == [printer["id"]] and got["state"] == "new", "nobody is about the product: a new entry that links the others"
+    assert place(entry("2026-12-02/a", "Printer", body="CVE-2099-1001"), entry("2026-12-03/b", "Printer", body="CVE-2099-1001"))["references"] == ["2026-12-03/b"]
+    block = {"rule_advisory": {"ids": ["adv-0000beef"], "component": "Old name", "product_id": "product:gateos"}}
+    assert place(printer, entry("2026-10-01/by-block", "Appliance", "CVE-2099-1001", **block))["held_by"] == {"CVE-2099-1001": "2026-10-01/by-block"}
+    assert place(printer, product_id=None)["held_by"] == {} and place(printer, product_id=None, component="PRINTER")["held_by"] == {"CVE-2099-1001": printer["id"]}, "without an id the name decides"
+    assert place()["references"] == [] and vuln.product_ids()("Palo Alto Networks PAN-OS") == "product:palo-alto-networks-pan-os"
+
+
+def test_advisories_of_an_emptied_profile_are_not_current():
+    before = vuln.OUT, vuln.STATE
+    none, some = SimpleNamespace(components=[]), SimpleNamespace(components=[{"name": "Example Gateway"}])
+    with tempfile.TemporaryDirectory() as d:
+        vuln.OUT, vuln.STATE = Path(d), Path(d) / "state" / "vuln"
+        try:
+            vuln.STATE.mkdir(parents=True)
+            state, work = vuln.STATE / "advisories.json", Path(d) / "work" / RUN / "advisories.json"
+            assert vuln.left_over(none) == ""
+            rows = json.loads((DATA / "advisories.json").read_text(encoding="utf-8"))
+            rows[1]["component"] = "Gone Server"
+            state.write_text(json.dumps(rows), encoding="utf-8")
+            said: list = []
+            assert vuln.advisories_command(RUN, [], NOW, said.append, none) == 0 and not work.exists()
+            assert said[-1] == "no advisories" and "2 advisories of products the profile no longer names" in said[0] and "not current" in said[0] and "git rm -r state/vuln" in said[0], said
+            said.clear()
+            assert vuln.advisories_command(RUN, [], NOW, said.append, some) == 0 and "Gone Server" in said[0] and "git rm" not in said[0]
+            assert [a["component"] for a in json.loads(work.read_text(encoding="utf-8"))["advisories"]] == ["Example Gateway"]
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                vuln.link_advisories([], some)
+                assert [a["component"] for a in json.loads(state.read_text(encoding="utf-8"))] == ["Example Gateway"]
+                vuln.link_advisories([], none)
+            assert json.loads(state.read_text(encoding="utf-8")) == [] and out.getvalue().count("Taken out") == 2, "the site reads this file"
+            state.write_text("{", encoding="utf-8")
+            said.clear()
+            assert vuln.advisories_command(RUN, [], NOW, said.append, none) == 0 and "damaged" in said[0] and said[-1] == "no advisories"
+        finally:
+            vuln.OUT, vuln.STATE = before
+
+
+def test_the_stream_names_an_entry_whose_kev_listing_is_gone():
+    # an entry called two flaws KEV-listed, and three weeks later the catalogue held neither
+    with stream_world() as (_, net, root, entries):
+        entries += [{"id": "2026-12-05/idm", "run_id": "r0", "affected_products": [], "cves": [{"id": "CVE-2099-8001", "status": ["exploited", "cisa-kev"]}, {"id": "CVE-2099-0001", "status": ["cisa-kev"]}, {"id": "CVE-2099-8002", "status": ["exploited"]}]}]
+        doc, said = run_stream(net, root, entries)
+        line = f"check: 2026-12-05/idm says CISA KEV lists CVE-2099-8001, and the catalogue read at {doc['computed_at']} does not"
+        assert line in said and line in doc["said_in_fields"]
+        vt.close(RUN, root, entries, say=lambda *a: None)
+        assert "check:" not in (root / "state" / "cve_stream.json").read_text(encoding="utf-8"), "a line for the fire, not for the public page"
+
+        def dead():
+            raise vs.SourceError("no answer")
+        net.kev = dead
+        assert "check:" not in run_stream(net, root, entries, again=True)[1], "an unread catalogue says nothing"
+
+
+def test_the_advisory_commands_write_the_file_of_the_fire():
+    with tempfile.TemporaryDirectory() as d:
+        before, vuln.OUT, vuln.STATE = (vuln.OUT, vuln.STATE), Path(d), Path(d) / "state" / "vuln"
+        said = []
+        try:
+            assert vuln.advisories_command(RUN, [], NOW, said.append) == 0 and said == ["no advisories"] and not list(Path(d).iterdir())
+            vuln.STATE.mkdir(parents=True)
+            shutil.copy(DATA / "advisories.json", vuln.STATE / "advisories.json")
+            assert vuln.advisories_command(RUN, [], NOW, said.append) == 0
+            work = Path(d) / "work" / RUN / "advisories.json"
+            assert [a["state"] for a in json.loads(work.read_text(encoding="utf-8"))["advisories"]] == ["new", "waiting"] and said[1].startswith("adv-1a2b3c4d  new  high  Example Gateway 9.0.5 -> 9.0.7: CVE-2099-10001")
+            assert vuln.advisory_wait(RUN, "adv-1a2b3c4d", "the vendor's page asks for a login", NOW, said.append) == 0 and vuln.advisory_wait(RUN, "adv-ffffffff", "x", NOW, said.append) == 2 and vuln.advisory_wait(RUN, "adv-1a2b3c4d", " ", NOW, said.append) == 2
+            assert json.loads(work.read_text(encoding="utf-8"))["advisories"][0]["state"] == "waiting" and json.loads((vuln.STATE / "advisories.json").read_text(encoding="utf-8"))[0]["wait"]["run"] == RUN
+            vuln.link_advisories([{"id": "2026-12-25/text", "cves": [], "rule_advisory": {"ids": ["adv-1a2b3c4d"], "component": "Example Gateway"}}])
+            one = json.loads((vuln.STATE / "advisories.json").read_text(encoding="utf-8"))[0]
+            assert one["entry"] == "2026-12-25/text" and one["wait"] is None
+        finally:
+            vuln.OUT, vuln.STATE = before
+
+
+def test_a_damaged_advisory_file_never_reads_as_none():
+    before = vuln.OUT, vuln.STATE, vuln.load_estate
+    with tempfile.TemporaryDirectory() as d:
+        vuln.OUT, vuln.STATE = Path(d), Path(d) / "state" / "vuln"
+        try:
+            vuln.STATE.mkdir(parents=True)
+            vuln.load_estate = lambda: SimpleNamespace(components=[{"name": "Example Gateway"}])
+            state, work = vuln.STATE / "advisories.json", Path(d) / "work" / RUN / "advisories.json"
+            said: list = []
+            for text in ("{", "{}", "null", '["x"]', '[{"id": "adv-1a2b3c4d"}]', '[{"id": "adv-1a2b3c4d", "computed_at": 5, "cves": []}]'):
+                state.write_text(text, encoding="utf-8")
+                for call in (lambda: vuln.advisories_command(RUN, [], NOW, said.append), lambda: vuln.advisory_wait(RUN, "adv-1a2b3c4d", "x", NOW, said.append), lambda: vuln.link_advisories([])):
+                    try:
+                        call()
+                    except vuln.LayerError as exc:
+                        assert "damaged" in str(exc) and "not the same as none" in str(exc)
+                    else:
+                        raise AssertionError(f"{text} was read as no advisories")
+                assert not said and not work.exists() and state.read_text(encoding="utf-8") == text
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                    assert vuln.main(["advisories", RUN]) == 2
+                assert "damaged" in err.getvalue() and "Traceback" not in err.getvalue()
+            shutil.copy(DATA / "advisories.json", state)
+            assert vuln.advisories_command(RUN, [], NOW, said.append) == 0
+            for text in ("{", "[]", '{"advisories": 1}', '{"advisories": ["x"]}'):
+                work.write_text(text, encoding="utf-8")
+                try:
+                    vuln.advisory_wait(RUN, "adv-1a2b3c4d", "asks for a login", NOW, said.append)
+                except vuln.LayerError as exc:
+                    assert "damaged" in str(exc)
+                else:
+                    raise AssertionError(text)
+        finally:
+            vuln.OUT, vuln.STATE, vuln.load_estate = before
+
+
+def test_a_malformed_lead_file_is_an_error_in_words():
+    with stream_world() as (_, net, root, entries):
+        path, said = vt.path_of(root, RUN), []
+        path.parent.mkdir(parents=True, exist_ok=True)
+        good, _ = run_stream(net, root, entries)
+        assert vh.fire_leads(path) and vh.fire_leads(root / "nothing.json") is None
+        for text in ("{", "[]", "null", '{"leads": []}', json.dumps({**good, "leads": ["x"]}), json.dumps({**good, "leads": [{"id": "L01"}]}), json.dumps({**good, "carried_over": []}),
+                     json.dumps({**good, "leads": [{**good["leads"][0], "cves": []}]})):
+            path.write_text(text, encoding="utf-8")
+            for call in (lambda: vt.drop(RUN, root, "L01", "gate", "x", say=said.append), lambda: vt.close(RUN, root, entries, say=said.append), lambda: vh.of_run(RUN, root, {}, "2026-12-26T05:00Z")):
+                try:
+                    call()
+                except vh.Damaged as exc:
+                    assert "stream" in str(exc)
+                else:
+                    raise AssertionError(text)
+            assert not said and path.read_text(encoding="utf-8") == text
+            heard: list = []
+            assert vt.review("2026-12-01", root, say=heard.append) == 0 and "its file cannot be read" in " ".join(heard)
+            doc, out = run_stream(net, root, entries)  # the fire goes on, says what is lost and keeps the damaged file
+            assert doc["leads"] and "dispositions are gone" in out and (path.parent / "cve-stream.damaged.json").read_text(encoding="utf-8") == text
+
+
+def test_one_bound_holds_for_all_reads_of_a_stream_call():
+    assert vt.TOTAL_MAX + 60 < 600, "the Bash tool ends a call after 600 seconds"
+    with vt.at_most(5, time.monotonic() + 100):
+        pass
+    try:
+        with vt.at_most(90, time.monotonic() + 0.5):
+            raise AssertionError("no time was left")
+    except vt.Overdue as exc:
+        assert str(vt.TOTAL_MAX) in str(exc)
+    with stream_world() as (_, net, root, entries):
+        doc, said = run_stream(net, root, entries, end=time.monotonic())
+        assert doc["status"] == "source-unread" and not doc["leads"] and said.count("no time left") >= 3 and doc["cursor"].get("commit") is None
+        doc, _ = run_stream(net, root, entries, again=True, end=time.monotonic() + 60)
+        assert doc["status"] == "ok" and doc["leads"], "the next call goes on from the last good read"
+    text = io.StringIO()
+    with contextlib.redirect_stdout(text), contextlib.suppress(SystemExit):
+        vuln.main(["stream", "--help"])
+    assert f"{vt.TOTAL_MAX} seconds" in " ".join(text.getvalue().split())
+
+
+def test_the_state_file_keeps_the_kev_dates_of_the_cves_on_file():
+    # 91 CVEs of the catalogue read "Exploited: Not reported" on the site, because only entries said who exploits what
+    with stream_world() as (_, net, root, entries):
+        quiet, path = (lambda *a: None), root / "state" / "cve_stream.json"
+        block = lambda: json.loads(path.read_text(encoding="utf-8")).get("kev")  # noqa: E731
+        rows = lambda *ids: {c: {"added": "2021-11-03", "vendor": "Example", "product": "Box", "title": "Listed"} for c in ids}  # noqa: E731
+        entries += [{"id": "2026-12-01/text", "run_id": "r0", "affected_products": [], "cves": [], "body": "The actor also used CVE-2098-20000."}]
+        vh.write(root / vh.PUBLIC, {"CVE-2097-1001": [{"at": "2026-10-19T02:56Z", "run": "2026-10-19T0256Z-intel", "what": "dropped", "why": "borderline", "note": "", "facts": None}]})
+        had = net.kev()
+        net.kev = lambda: {**had, **rows("CVE-2098-20000", "CVE-2098-10003", "CVE-2097-1001", "CVE-2096-9999", "CVE-2099-10006")}
+        run_stream(net, root, entries)
+        entries += [{"id": "2026-12-24/new", "run_id": RUN, "affected_products": [], "cves": [{"id": "CVE-2098-10003", "status": []}]}]  # written after the read
+        vt.close(RUN, root, entries, say=quiet)
+        first = block()
+        named = {"CVE-2097-1001", "CVE-2098-10003", "CVE-2098-20000", "CVE-2099-10006"}
+        assert named <= set(first["listed"]) and "CVE-2096-9999" not in first["listed"] and first["listed"]["CVE-2098-20000"] == "2021-11-03", first
+        assert list(first["listed"]) == sorted(first["listed"], key=vh._number) and first["read_at"] == "2026-12-24T12:00:00Z", first
+        text = path.read_text(encoding="utf-8")
+        vt.close(RUN, root, entries, say=quiet)
+        assert block() == first and path.read_text(encoding="utf-8") == text, "the same call writes the same file"
+
+        def dead():
+            raise vs.SourceError("no answer")
+        net.kev = dead  # a fire and a watch without the catalogue keep the block and its date
+        run_stream(net, root, entries, NEXT, NOW)
+        vt.close(NEXT, root, entries, say=quiet)
+        assert block() == first
+        vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW, say=quiet)
+        assert block() == first
+        net.kev = lambda: {**had, **rows("CVE-2098-20000")}
+        vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW + timedelta(hours=2), say=quiet)
+        now = block()
+        assert now["read_at"] > first["read_at"] and "CVE-2097-1001" not in now["listed"] and "CVE-2098-20000" in now["listed"], "a full read replaces the block"
+        assert vt.remember_kev(root, first, entries) and block()["read_at"] == now["read_at"], "an older read never moves the date back"
+        for bad in (None, {}, {"read_at": "x"}, {"read_at": "2027-01-01T00:00:00Z", "listed": []}):
+            assert vt.remember_kev(root, bad, entries) is None
+
+
+def test_an_entry_dropped_after_the_close_gives_its_lead_back():
+    # Phase 5.7 drops a new entry: `stream-drop` with the reason, then `stream-close`. Nobody edits a state file by hand
+    with stream_world() as (_, net, root, entries):
+        quiet = lambda *a: None  # noqa: E731
+        doc, _ = run_stream(net, root, entries)
+        lead = next(x for x in doc["leads"] if any(c["id"] == "CVE-2099-0001" for c in x["cves"]))
+        for x in doc["leads"]:
+            if x is not lead and not x["disposition"]:
+                vt.drop(RUN, root, x["id"], "gate", "x", say=quiet)
+        gone = {"id": "2026-12-24/catdv", "run_id": RUN, "affected_products": [], "cves": [{"id": "CVE-2099-0001", "status": []}]}
+        assert vt.close(RUN, root, [*entries, gone], say=quiet) == 0
+        files = [root / "state" / "cve_stream.json", root / vh.PUBLIC, vt.path_of(root, RUN)]
+        assert "2026-12-24/catdv" in "".join(f.read_text(encoding="utf-8") for f in files)
+        assert vt.drop(RUN, root, lead["id"], "gate", "the verifier found no source for it", say=quiet) == 0 and vt.close(RUN, root, entries, say=quiet) == 0
+        assert "2026-12-24/catdv" not in "".join(f.read_text(encoding="utf-8") for f in files)
+        event = vh.last(vh.load(files[1])["CVE-2099-0001"])
+        assert (event["what"], event["why"], event["note"]) == ("dropped", "gate", "the verifier found no source for it")
+
+
+def test_the_block_of_a_rule_made_entry_is_checked():
+    import content_model as cm
+    good = {"ids": ["adv-1a2b3c4d"], "component": "Example Gateway", "product_id": None, "rule": "advisory: exposed + cvss > 9", "computed_at": "2026-12-26T03:57Z"}
+    assert cm.ENTRY_DEFAULTS["rule_advisory"] is None and not cm.rule_advisory_problems(good, "vulnerability")
+    for bad, kind in ((good, "threat"), ({**good, "ids": []}, "vulnerability"), ({**good, "ids": ["x"]}, "vulnerability"), ({**good, "more": 1}, "vulnerability"), ({k: v for k, v in good.items() if k != "rule"}, "vulnerability"),
+                      ({**good, "computed_at": "yesterday"}, "vulnerability"), ([], "vulnerability")):
+        assert cm.rule_advisory_problems(bad, kind), (bad, kind)
+
+
+def test_one_cve_is_told_from_the_real_state_files():
+    import content_model as cm
+    import cve_history as page
+    entries = cm.collect_entries()
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        vh.write(root / vh.PUBLIC, {"CVE-2099-1001": [{"at": "2026-10-19T02:56Z", "run": "2026-10-19T0256Z-intel", "what": "dropped", "why": "borderline", "note": "niche", "facts": None, "name": "Box"}]})
+        some = next((c["id"] for e in reversed(entries) for c in e.get("cves") or []), None)  # a new instance has no entry yet
+        assert some is None or f"{page.STATE_WORDS['entry']} since" in vh.timeline(some, root, entries)
+        assert vh.timeline("CVE-2099-1001", root, entries).startswith("CVE-2099-1001  Box: Dropped since 2026-10-19, judged borderline and left out")
+        assert "no all-clear" in vh.timeline("CVE-2099-1002", root, entries)
+        given = next(((c["id"], u) for e in entries for u in e.get("updates") or [] if "cves" in (u.get("fields") or []) for c in e.get("cves") or []
+                      if (json.loads((vuln.ROOT / "state" / "cves_seen.json").read_text(encoding="utf-8")) and c.get("first_seen") == str(u["at"])[:10])), None)
+        assert given is None or page.WHAT_WORDS["added"] in vh.timeline(given[0], root, entries)
 
 
 def main() -> int:

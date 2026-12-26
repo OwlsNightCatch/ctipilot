@@ -106,6 +106,11 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0044](0044-a-computed-vulnerability-layer-beside-the-entries.md) | A computed vulnerability layer stands beside the entries | accepted | 2026-12-25 |
 | [0045](0045-not-affected-needs-a-tested-rule-or-the-vendors-word.md) | Only a statement of the vendor or a person says "not affected", a comparison says "fixed version installed" | accepted | 2026-12-25 |
 | [0046](0046-fixed-rules-over-the-cve-list-give-every-fire-leads.md) | Fixed rules over the CVE list give every fire leads | accepted | 2026-12-26 |
-| [0047](0047-rules-decide-what-happens-with-a-flaw-of-the-estate.md) | Rules decide what happens with a flaw of the estate | accepted | 2026-12-26 |
+| [0047](0047-rules-decide-what-happens-with-a-flaw-of-the-estate.md) | Rules decide what happens with a flaw of the estate | superseded by 0049 | 2026-12-26 |
 | [0048](0048-one-id-for-a-product-and-one-for-a-vendor.md) | One id for a product and one for a vendor | accepted | 2026-12-26 |
+| [0049](0049-a-rule-of-the-organization-admits-an-advisory-as-a-verified.md) | A rule of the organization admits an advisory as a verified entry | accepted | 2026-12-26 |
+| [0050](0050-a-dropped-cve-keeps-its-history-and-returns-on-a-new-fact.md) | A dropped CVE keeps its history and returns on a new fact | accepted | 2026-12-26 |
+| [0051](0051-the-vendor-s-own-list-is-read-where-the-cve-record-is-silent.md) | The vendor's own list is read where the CVE record is silent | accepted | 2026-12-26 |
+| [0052](0052-a-computed-run-between-two-fires-commits-its-state-to-main.md) | A computed run between two fires commits its state to main | accepted | 2026-12-26 |
+| [0053](0053-the-store-cleanup-program-is-retired.md) | The store cleanup program is retired | accepted | 2026-12-26 |
 <!-- adr-index:end -->

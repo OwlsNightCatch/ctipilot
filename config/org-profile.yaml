@@ -40,8 +40,8 @@
 profile_version: 1
 
 organization:
-  # Display name used in the composed mission statements and (short form) in
-  # the rendered "Org triage (<short_name>):" label.
+  # `name` stands in the mission statements of the prompts. `short_name` is the
+  # short form.
   name: "Swiss Government Entities"
   short_name: "SGE"
   # Primary sector lens — MUST be a site/taxonomy.yaml `sectors:` value.
@@ -246,11 +246,12 @@ scope_exclusions: []
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Vulnerability triage — how THIS organization categorizes vulnerabilities.
-# When categories are defined, every CVE-typed item in the briefs carries a
-# bold `**Org triage (<short_name>):**` line mapping the item's cited facts
-# (exposure, auth prerequisite, exploitation status, watchlist membership)
-# onto one of these categories. Leave `categories: []` to disable the line
-# entirely (the default keeps briefs byte-identical to the pre-profile era).
+# When categories are defined, an entry of a kind listed under
+# `classification.triage_kinds` carries an `org_triage` block (`category` and
+# `rationale`) in its frontmatter instead of the Admiralty rating. The agents
+# choose the category from the cited facts: exposure, authentication,
+# exploitation, watchlist match. Leave `categories: []` to use the Admiralty
+# rating for every entry (the default).
 #
 # Example scheme:
 #
@@ -287,12 +288,15 @@ vulnerability_triage:
 # ─────────────────────────────────────────────────────────────────────────────
 # Computed vulnerability layer (tools/vuln.py): which public CVEs concern the
 # products and versions of `attack_surface`. Optional, computed without a model
-# and not reviewed. Without a product above it does nothing.
+# and not reviewed. Without a product above it does nothing. Naming RHEL, Jira or
+# PAN-OS also makes it read that vendor's own public list.
 #
 # rules:       what happens with a flaw of your products, one line each:
-#              `outcome: word + word`. Outcomes: `advisory` (a computed advisory, no
-#              agent), `analyse` (a lead for the next fire's agents), `ignore`. The
-#              strongest wins, and `ignore` never hides an exploited flaw.
+#              `outcome: word + word`. Outcomes: `advisory` (the next fire
+#              publishes one: an agent researches and writes it and does not judge
+#              whether it is relevant), `analyse` (a lead that the next fire's
+#              agents judge), `ignore`. The strongest wins, and `ignore` never
+#              hides an exploited flaw.
 #              Words: affected, cannot-tell, open (either of the two), exposed,
 #              exploited, cvss >= 9.0, automatable, total, poc, network,
 #              no-privileges, no-user, high-criticality, self-updating, epss >= 0.5,
@@ -404,8 +408,8 @@ classification:
 # National-CERT single-source carve-out — the national CERTs / government
 # cybersecurity authorities THIS organization trusts as a single source when
 # they are the primary disclosing party for their own jurisdiction or an
-# advisory they own. Rendered into the research agent, both verifier agents,
-# and prompts/verification.md. REQUIRED key — there is no in-code default;
+# advisory they own. Rendered into the research agent and
+# prompts/verification.md. REQUIRED key — there is no in-code default;
 # this list is the complete set. An explicit empty list `[]` disables the
 # carve-out (two-source verification everywhere, no exceptions).
 

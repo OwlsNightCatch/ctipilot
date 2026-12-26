@@ -11,6 +11,7 @@
 
 | Surfaced | By run | Item | Why it clears the gate | Primary source | Event date |
 |---|---|---|---|---|---|
+| 2026-12-26 | queued by the 2026-12-25 platform review (KEV listings stored for the site) | **PingIDM CVE-2026-80325 and CVE-2026-80326: the entry says both are in CISA KEV, the catalogue read of 2026-12-26T10:47Z holds neither.** The entry `2026-12-05/cve-2026-80325-and-cve-2026-80326-ping-identity-pingidm` states the listing in its title and in `cves[]`, and that fire's KEV window file gave 2026-12-04 as the day added. Either CISA withdrew the listing or the read is wrong. No hold condition: the next fire reads the catalogue and CISA's notice, and if the listing is gone it records that on the entry as a correction (title, `cves[]` status, exploitation wording), with what CISA says about the reason. It changes nothing on the strength of this row alone. | An entry that calls a flaw KEV-listed while the catalogue does not is a wrong statement about exploitation on a published entry. | https://www.cisa.gov/known-exploited-vulnerabilities-catalog | 2026-12-26T10:47Z (catalogue read) |
 
 ## Struck
 

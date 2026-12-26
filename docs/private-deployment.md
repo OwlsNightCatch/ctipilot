@@ -99,7 +99,9 @@ The [threat model](../threat-model/README.md) ranks what matters to your organiz
 
 **Outside search services see some of these names.** The planner of each fire sends supplier names and the watch terms of due events to Google News, and the agents can put product, vendor, supplier and service names into their own web and news searches. Nothing scans or probes your own systems. If you must not reveal a supplier relationship, leave that supplier out.
 
-With a `product` and a `version` on a component, `python3 tools/vuln.py update` also computes which public CVEs concern it ([the computed vulnerability layer](vulnerability-layer.md)). Its advisories then show component names and installed versions on `/stream/` and in `data/cve-stream.json`, and after the first update by hand each fire updates them.
+With a `product` and a `version` on a component, `python3 tools/vuln.py update` also computes which public CVEs concern it ([the computed vulnerability layer](vulnerability-layer.md)). Its advisories then show component names and installed versions on `/stream/` and in `data/cve-stream.json`, and after the first update by hand each fire updates them. When a rule of your profile asks for an advisory, the next fire also publishes it as an entry that names the component and its version ([how](vulnerability-layer.md#from-a-rule-to-an-entry)).
+
+**Expect a full first fire.** Your own products take most of its 15 places for leads. In a trial with three products they took 9, and 13 leads waited for the next fire. That is no fault and settles within a few fires.
 
 ## 4. Choose how a fire confirms its publication
 
@@ -120,7 +122,7 @@ deployment:
 
 - An internal address is usually out of reach for a hosted routine. Use `main`.
 - **With `none`, merge before the next fire.** A fire takes its window and its record of covered stories from the main branch. An unmerged branch is invisible to it, so the next fire researches the same stories again.
-- The shipped workflows name `main`. With another `main_branch` replace them by your own.
+- The shipped workflows name `main`. With another `main_branch` replace them by your own. The same goes for the workflows that wait as patches in [operator-patches.md](operator-patches.md).
 
 ## 5. Publish the site
 

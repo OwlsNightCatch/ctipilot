@@ -16,8 +16,9 @@ endpoints that need post-processing (NCSC CSH discovery + per-advisory
 detail), and prints the result to stdout for the agent to parse.
 
 It is **read-only by design**: no posts, no auth, no cookies, no
-JavaScript execution, no third-party libraries. The whole script is
-stdlib (`urllib`, `json`, `argparse`).
+JavaScript execution. Everything but `extract` is stdlib. `extract` reads
+the article body with trafilatura (tools/requirements.txt, installed by
+.claude/hooks/setup-deps.sh) and falls back to raw HTML without it.
 
 The bridge enforces no host allowlist and is usable on any HTTPS
 publisher (see `_check_url` for the SSRF defences that remain — IP-range
@@ -6370,9 +6371,10 @@ def osv_query(ecosystem: str, package: str, version: str | None = None) -> dict[
 # the agency's own HTML page refused every transport, the PDF mirror served
 # fine, and no tooling in the routine container could turn those bytes into
 # text, so the entry had to be composed from an outlet's reading of it.
-# This container has no pdftotext, no pypdf, no pdfminer and no network
-# budget to install one, so the extractor below is written against the
-# container's actual floor: zlib from the standard library.
+# The extractor below needs only zlib from the standard library, so it works
+# in every container. Some images carry a `pdftotext`, which it never calls:
+# nothing promises the binary on the next image, and one page must read the
+# same on every fire.
 #
 # It handles the shape advisory PDFs actually take — Flate-compressed
 # content streams, simple fonts with byte-per-glyph encodings, and CID
@@ -7422,7 +7424,10 @@ def _hoist_globals(argv: list[str]) -> list[str]:
 
 def main(argv: list[str]) -> int:
     argv = _hoist_globals(_grep_argv(list(argv)))
-    p = argparse.ArgumentParser(prog="fetch_source.py", description=__doc__)
+    p = argparse.ArgumentParser(prog="fetch_source.py", description=__doc__.split("\n\n", 1)[0],
+                                formatter_class=argparse.RawDescriptionHelpFormatter,
+                                epilog="`fetch_source.py <command> --help` prints the arguments of one command. "
+                                       "The head of the file\nhas the usage list with examples and the fetch ladder.")
     p.add_argument("--run", default=os.environ.get("CTI_RUN_ID"),
                    help="run id: cache page bodies under work/<run-id>/quote-bodies/ and reuse them")
     p.add_argument("--fresh", action="store_true",

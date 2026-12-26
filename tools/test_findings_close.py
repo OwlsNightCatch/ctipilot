@@ -81,6 +81,31 @@ def _run(*args: str) -> tuple[int, str]:
     return rc, buf.getvalue()
 
 
+def test_an_advisory_without_a_page_to_cite_closes():
+    # the definition tells S6 to return such an item, and the close refused it: no ended_at, and the fire waited
+    def close(name: str, title: str, more: str = "    summary: No page can be cited. Tried the vendor index and two searches.\n", known='{"advisories": [{"id": "adv-1a2b3c4d"}]}'):
+        work = _work("limited, targeted exploitation of CVE-2026-1111")
+        (work / f"findings.{name}.yaml").write_text(f'domain: {name}\nitems:\n  - title: "{title}"\n{more}source_ledger: []\nretro: {{ friction: none, cost: none, suggestion: none }}\n', encoding="utf-8")
+        if known is not None:
+            (work / "advisories.json").write_text(known, encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = fc.main([RUN, name])
+        assert (rc == 0) == (work / f"{name}.ended_at").is_file()
+        return rc, buf.getvalue()
+
+    for name in ("S6", "S7"):
+        rc, out = close(name, "adv-1a2b3c4d Example Gateway 7.4.12")
+        assert rc == 0 and "**No page to cite:** adv-1a2b3c4d" in out and "advisory-wait" in out, out
+    assert close("S6", "adv-1a2b3c4d Gateway", '    tried: ["vendor index", "web search"]\n    sources: []\n')[0] == 0
+    assert close("S6", "adv-1a2b3c4d Gateway", known=None)[0] == close("S6", "adv-1a2b3c4d Gateway", known="{")[0] == 0
+    for case in (("S6", "Example Gateway 7.4.12"), ("S6", "adv-0000dead Gateway"), ("S6", "adv-1a2b3c4d Gateway", ""),
+                 ("S6", "adv-1a2b3c4d Gateway", '    summary: No page can be cited.\n    claims:\n      - { text: "fixed", kind: fact, owner: Vendor }\n'),
+                 ("S1", "adv-1a2b3c4d Example Gateway")):
+        rc, out = close(*case)
+        assert rc == 1 and "no sources" in out, (case, out)
+
+
 def test_a_complete_sweep_is_stamped_and_returns_the_block():
     work = _work("limited, targeted exploitation of CVE-2026-1111")
     before = (work / "findings.S2.yaml").read_text(encoding="utf-8")
