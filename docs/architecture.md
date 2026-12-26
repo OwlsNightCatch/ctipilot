@@ -401,6 +401,9 @@ history. These remain:
   index (`{id, title, primary_source_url, first_seen, last_seen}`) for
   sub-agent dedup and the CVE-sync check. Kept flat because a CVE-id
   lookup must not require scanning the entry store.
+- `state/cve_stream.json`: the CVE stream's leads of the last 14 days, what is
+  carried over and how far was read ([pipeline.md](pipeline.md#cve-stream)).
+  Written only by `tools/vuln.py stream-close`.
 - `state/warning_acknowledgments.json` — the zero-warning discipline's
   ledger (v3.28): audit-reviewed acknowledgments of `check_run.py` WARNs
   whose subjects are settled history on run records — which stay immutable
@@ -750,8 +753,9 @@ every edit is recorded in the run record's `sources_changed[]`.
   shell (CVE, product, actor, technique, words), for an analyst or a triage
   agent. Read-only.
 - [`tools/vuln.py`](../tools/vuln.py): the computed vulnerability layer, which
-  checks every public CVE against the products in the profile without a model
-  or a review and stays apart from the entries
+  gives each fire leads from the public CVE records (`stream`) and checks every
+  public CVE against the products in the profile, without a model or a review.
+  It stays apart from the entries
   ([vulnerability-layer.md](vulnerability-layer.md)).
 - [`tools/prompt_section.py`](../tools/prompt_section.py): prints one section
   of a prompt by its heading, for the re-read after a compaction.
@@ -954,7 +958,9 @@ A stdlib-only Python static-site generator (`site/build.py`, on top of
 is a query, and the landing page IS the brief**: `/` renders the live
 rolling brief, the findings that are new or changed in the last 24 h, grouped
 by priority. `site/reader_view.py` decides which update returns a finding and
-what an entry page shows first
+what an entry page shows first, and `site/cve_stream.py` renders `/stream/` and
+`data/cve-stream.json` from `state/cve_stream.json` and
+`state/vuln/advisories.json`
 (`/live/` survives only as a noindex redirect stub for legacy inbound
 links). The default window ships
 server-rendered and fully no-JS-readable; `assets/js/brief.js` picks the rows

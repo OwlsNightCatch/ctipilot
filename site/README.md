@@ -162,6 +162,10 @@ _site/
 │                                         #   tools/threat_records.py) and the ranked landscape
 │                                         #   (site/threat_landscape.py). See "Everything is shown" below
 ├── threat-map/index.html                 # redirect stub to threat-model/
+├── stream/index.html                     # the CVE stream (site/cve_stream.py): leads that rules raised from public
+│                                         #   CVE records, last 7 days, each with its reviewed entry or why it has
+│                                         #   none, and what the stream cannot see. Computed, not reviewed. An
+│                                         #   instance's computed advisories stand above. Linked from cves/ and feeds/
 ├── graph/index.html                      # interactive threat graph (canvas, assets/js/graph.js)
 ├── cves/ · topics/                       # type-filtered views + legacy redirect stubs
 ├── sources/{index.html,<id>/…}           # source list + detail (entry-based citations)
@@ -217,6 +221,9 @@ _site/
     │                                     #   immediate_action, actions, CVEs, products and guidance (exposure,
     │                                     #   detection, triage, takeaway lines) and `latest_change`
     │                                     #   (also in actions.json): the notification-hook surface
+    ├── cve-stream.json                   # state/cve_stream.json (14 days of leads) and, in an instance,
+    │                                     #   state/vuln/advisories.json, plus links to entries, CVE and product
+    │                                     #   pages. Exists with no leads and status not-read before the first read
     ├── threat-model.json                 # the /threat-model/ payload: organization, requirements (with the
     │                                     #   entries that answer them), events, scenarios, and landscape (rows
     │                                     #   per ranking with confidence and evidence entry ids, patterns,

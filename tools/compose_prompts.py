@@ -102,8 +102,23 @@ SURFACE_KEYS = {
 # fork_sync.py runs this file from a folder of its own. tools/test_vuln.py compares the two.
 LAYER_SELF_MANAGED = {"automatic", "hosted"}
 LAYER_URGENT_WORDS = {"exploited", "kev", "exposed", "automatable", "total", "high-criticality"}
+# The rules of the layer (`vulnerability_layer.rules[]`), one line each: `outcome: word + word`.
+# tools/vuln_rules.py applies them, this file only reads them.
+LAYER_OUTCOMES = ("advisory", "analyse", "ignore")  # the strongest first
+LAYER_ANSWERS = ("affected", "cannot-tell", "open", "fixed-installed", "not-affected")  # open: affected or cannot-tell
+LAYER_RULE_WORDS = LAYER_URGENT_WORDS | {"poc", "network", "no-privileges", "no-user", "self-updating"}
+LAYER_RULES_DEFAULT = (
+    "advisory: affected + exploited",
+    "advisory: affected + exposed + cvss >= 9.0",
+    "analyse: open + exploited",
+    "analyse: open + exposed + cvss >= 9.0",
+    "analyse: open + exposed + automatable + total",
+    "analyse: open + exposed + poc",
+    "analyse: open + cvss >= 9.0 + automatable + total",
+    "ignore: self-updating + not exploited",
+)
 LAYER_KEYS = {
-    "": {"urgent", "deadline", "opencve_url", "answers"},
+    "": {"rules", "urgent", "deadline", "opencve_url", "answers"},
     "names": {"cve", "scheme", "branch"},
     "answers": {"cve", "component", "answer", "reason", "date", "review_by"},
 }
@@ -477,6 +492,52 @@ def _layer_component(c: dict[str, Any], ctx: str) -> dict[str, Any]:
     return out
 
 
+def layer_rule(line: str, ctx: str = "vulnerability_layer.rules") -> dict[str, Any]:
+    """One rule line as {"text", "outcome", "answer", "terms": [(word, comparison, value, negated)]}.
+    `answer` is "" when the line names none: then an advisory and an analyse rule mean `affected`."""
+    def bad(why: str) -> ProfileError:
+        return ProfileError(f"{ctx} {line!r}: {why}")
+    outcome, colon, rest = line.partition(":")
+    outcome = outcome.strip()
+    if not colon or outcome not in LAYER_OUTCOMES:
+        raise bad(f"starts with one of {list(LAYER_OUTCOMES)} and a colon")
+    answer, terms, words = "", [], []
+    for word in (" ".join(w.split()) for w in rest.split("+")):
+        negated = word.startswith("not ")
+        bare = word[4:] if negated else word
+        compare = re.fullmatch(r"(cvss|epss|age) ?(>=|<=|>|<) ?(\d+(?:\.\d+)?)", bare)
+        is_id = re.fullmatch(r"(product|vendor) ?= ?((?:product|vendor):[a-z0-9][a-z0-9-]*)", bare)
+        if bare in LAYER_ANSWERS:
+            if negated:
+                raise bad(f"{word!r}: name the answer you mean, one of {list(LAYER_ANSWERS)}")
+            if answer:
+                raise bad("names two answers")
+            answer = bare
+        elif bare in LAYER_RULE_WORDS:
+            terms.append((bare, "", True, negated))
+        elif bare == "cvss none":
+            terms.append(("cvss", "none", None, negated))
+        elif compare:
+            value = float(compare[3])
+            if value > {"cvss": 10, "epss": 1, "age": 36500}[compare[1]]:
+                raise bad(f"{bare!r}: the scale is cvss 0 to 10, epss 0 to 1, age in days")
+            terms.append((compare[1], compare[2], value, negated))
+            bare = f"{compare[1]} {compare[2]} {compare[3]}"
+        elif is_id and is_id[2].startswith(is_id[1] + ":"):
+            terms.append((is_id[1], "=", is_id[2], negated))
+            bare = f"{is_id[1]} = {is_id[2]}"
+        else:
+            raise bad(f"{word!r} is no word of a rule. Words: {', '.join(sorted(LAYER_RULE_WORDS) + list(LAYER_ANSWERS))}, "
+                      "`cvss >= 9.0`, `cvss none`, `epss >= 0.5`, `age <= 30`, `product = product:<slug>`, `vendor = vendor:<slug>`, "
+                      "each also with `not ` in front. Join them with ` + `")
+        words.append(("not " if negated else "") + bare)
+    if outcome == "advisory" and answer not in ("", "affected", "open"):
+        raise bad(f"an advisory says that the version is affected, so {answer!r} cannot have one")
+    if not terms:
+        raise bad("needs at least one word besides the answer, or it would take every row")
+    return {"text": f"{outcome}: {' + '.join(words)}", "outcome": outcome, "answer": answer, "terms": terms}
+
+
 def validate_vulnerability_layer(raw: Any, surface: dict[str, Any], raw_surface: Any = None) -> dict[str, Any]:
     """Normalized `vulnerability_layer`: the settings of tools/vuln.py, and under `components`
     the products with their versions. Absent or empty means the defaults. The versions stand
@@ -492,6 +553,7 @@ def validate_vulnerability_layer(raw: Any, surface: dict[str, Any], raw_surface:
             if word.strip() not in LAYER_URGENT_WORDS:
                 raise ProfileError(f"{ctx}.urgent {line!r}: {word.strip()!r} not in {sorted(LAYER_URGENT_WORDS)}. "
                                    "Join words with ` + `")
+    rules = [layer_rule(line, f"{ctx}.rules")["text"] for line in _str_list(raw.get("rules") or [], f"{ctx}.rules")]
     deadline = str(raw.get("deadline") or "").strip()
     if deadline not in ("", "cisa", "none"):
         raise ProfileError(f"{ctx}.deadline {deadline!r} not in ['cisa', 'none']")
@@ -525,7 +587,7 @@ def validate_vulnerability_layer(raw: Any, surface: dict[str, Any], raw_surface:
             raise ProfileError(f"{at}.review_by {review_by} must lie after `date` ({day}) and at most 12 months later")
         answers.append({"cve": cve, "component": _req_str(r, "component", at), "answer": _one_of(r, "answer", {"affected", "not-affected"}, at),
                         "reason": _req_str(r, "reason", at), "date": day.isoformat(), "review_by": review_by.isoformat()})
-    return {"urgent": urgent, "deadline": deadline, "opencve_url": url, "answers": answers,
+    return {"rules": rules, "urgent": urgent, "deadline": deadline, "opencve_url": url, "answers": answers,
             "components": components if layered or any("versions" in c for c in components) else []}
 
 
@@ -1956,8 +2018,11 @@ def selftest() -> int:
         doc["vulnerability_layer"] = layer
         return doc
 
-    check(profile["vulnerability_layer"] == {"urgent": [], "deadline": "", "opencve_url": "", "answers": [], "components": []},
+    check(profile["vulnerability_layer"] == {"rules": [], "urgent": [], "deadline": "", "opencve_url": "", "answers": [], "components": []},
           "an absent vulnerability layer means the defaults")
+    check(validate_profile(layer_doc(rules=["advisory:exposed+cvss>9"]), tax, CLASSES)["vulnerability_layer"]["rules"]
+          == ["advisory: exposed + cvss > 9"] and all(layer_rule(r)["text"] == r for r in LAYER_RULES_DEFAULT),
+          "a rule is one line, and the defaults are readable")
     lp = validate_profile(layer_doc(urgent=["exploited", "exposed + automatable"], deadline="none", answers=[ANSWER],
                                     opencve_url="https://opencve.example.internal/"), tax, CLASSES)
     check(render_blocks(lp) == sb and lp["attack_surface"] == sp["attack_surface"]
@@ -1981,6 +2046,13 @@ def selftest() -> int:
             ({**own, "names": {"cve": ["A | B"], "scheme": "panos"}}, {}, "scheme"),
             ({"class": "identity", "exposure": "internal", "criticality": "high", "product": "x-y"}, {}, "needs a `name`"),
             (None, {"urgent": ["exposed + scary"]}, "'scary'"),
+            (None, {"rules": ["exposed + cvss > 9"]}, "starts with one of"),
+            (None, {"rules": ["advisory: exposed + scary"]}, "'scary'"),
+            (None, {"rules": ["advisory: cannot-tell + exploited"]}, "cannot have one"),
+            (None, {"rules": ["ignore: not affected + poc"]}, "name the answer"),
+            (None, {"rules": ["analyse: open"]}, "at least one word"),
+            (None, {"rules": ["analyse: open + cvss > 90"]}, "the scale is"),
+            (None, {"rules": ["ignore: vendor = product:example"]}, "no word of a rule"),
             (None, {"deadline": "soon"}, "deadline"),
             (None, {"opencve_url": "https://key@opencve.example.internal"}, "without a user"),
             (None, {"opencve_url": "https://app.opencve.io"}, "your own instance"),

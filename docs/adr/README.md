@@ -105,4 +105,7 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0043](0043-every-part-of-an-entry-has-a-word-bound.md) | Every part of an entry has a word bound | accepted | 2026-12-25 |
 | [0044](0044-a-computed-vulnerability-layer-beside-the-entries.md) | A computed vulnerability layer stands beside the entries | accepted | 2026-12-25 |
 | [0045](0045-not-affected-needs-a-tested-rule-or-the-vendors-word.md) | Only a statement of the vendor or a person says "not affected", a comparison says "fixed version installed" | accepted | 2026-12-25 |
+| [0046](0046-fixed-rules-over-the-cve-list-give-every-fire-leads.md) | Fixed rules over the CVE list give every fire leads | accepted | 2026-12-26 |
+| [0047](0047-rules-decide-what-happens-with-a-flaw-of-the-estate.md) | Rules decide what happens with a flaw of the estate | accepted | 2026-12-26 |
+| [0048](0048-one-id-for-a-product-and-one-for-a-vendor.md) | One id for a product and one for a vendor | accepted | 2026-12-26 |
 <!-- adr-index:end -->

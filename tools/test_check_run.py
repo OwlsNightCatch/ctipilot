@@ -1858,6 +1858,19 @@ def test_a_takeaway_is_optional_beside_actions_from_v4159_on():
     assert len(fails) == 1 and any("5 sentences" in w for w in warns), (fails, warns)
 
 
+def test_a_stream_lead_without_a_disposition_warns():
+    lead = lambda n, done: {"id": n, "vendor": "Example", "product": "Box", "cves": [{"id": "CVE-2099-10001"}], "disposition": done}  # noqa: E731
+    with tempfile.TemporaryDirectory() as d:
+        work = Path(d) / "work" / "r1"
+        work.mkdir(parents=True)
+        assert _judge(cr.check_stream_leads, "r1", Path(d)) == ([], []), "a run before the stream has no file"
+        for text, want in ((json.dumps({"leads": [lead("L01", "dropped:gate"), lead("L02", "covered:x")]}), ""), (json.dumps({"leads": []}), ""),
+                           (json.dumps({"leads": [lead("L01", "dropped:gate"), lead("L02", None)]}), "L02 Example Box (CVE-2099-10001)"), ("{", "cannot be read")):
+            (work / "cve-stream.json").write_text(text, encoding="utf-8")
+            fails, warns = _judge(cr.check_stream_leads, "r1", Path(d))
+            assert not fails and len(warns) == bool(want) and want in " ".join(warns), (text, warns)
+
+
 def test_page_checks_read_a_covered_sentence_on_the_page_that_covers_it():
     # R4 M1: one unreadable page among the sources switched the check off, and a
     # value on another page of the entry passed as if its citation carried it

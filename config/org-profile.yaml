@@ -289,10 +289,22 @@ vulnerability_triage:
 # products and versions of `attack_surface`. Optional, computed without a model
 # and not reviewed. Without a product above it does nothing.
 #
-# urgent:      what a person must see at once. Each line joins facts with ` + `,
+# rules:       what happens with a flaw of your products, one line each:
+#              `outcome: word + word`. Outcomes: `advisory` (a computed advisory, no
+#              agent), `analyse` (a lead for the next fire's agents), `ignore`. The
+#              strongest wins, and `ignore` never hides an exploited flaw.
+#              Words: affected, cannot-tell, open (either of the two), exposed,
+#              exploited, cvss >= 9.0, automatable, total, poc, network,
+#              no-privileges, no-user, high-criticality, self-updating, epss >= 0.5,
+#              age <= 30, vendor = vendor:<slug>, product = product:<slug>, each
+#              also with `not ` in front. Without an answer word a rule means
+#              affected. Empty means the default rules of
+#              docs/vulnerability-layer.md, which cover the example below.
+# urgent:      what `show` lists as urgent. Each line joins facts with ` + `,
 #              one matching line is enough. Facts: exploited, kev, exposed,
 #              automatable, total, high-criticality. Empty means the default:
-#              "exploited" and "exposed + automatable + total".
+#              "exploited" and "exposed + automatable + total". Without `rules`
+#              each line also counts as an advisory and an analyse rule.
 # deadline:    "cisa" or empty shows the deadline of CISA BOD 26-04 (binding for
 #              US agencies only), "none" shows none.
 # opencve_url: the address of your own OpenCVE instance, for links. Never a key,
@@ -301,6 +313,10 @@ vulnerability_triage:
 #              later, it is inactive and warns.
 #
 # vulnerability_layer:
+#   rules:
+#     - "advisory: exposed + cvss > 9"
+#     - "analyse: open + exploited"
+#     - "ignore: self-updating + not exploited"
 #   urgent:
 #     - "exploited"
 #     - "exposed + automatable + total"
@@ -315,6 +331,7 @@ vulnerability_triage:
 #       review_by: "2027-03-21"
 
 vulnerability_layer:
+  rules: []
   urgent: []
   deadline: ""
   opencve_url: ""

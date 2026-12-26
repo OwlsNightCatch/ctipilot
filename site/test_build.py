@@ -25,7 +25,9 @@ Tests cover:
     - umami/CSP consistency + the branding profile contract
 """
 
+import contextlib
 import copy
+import io
 import json
 import os
 import re
@@ -65,6 +67,7 @@ trends:
 sys.path.insert(0, str(SITE))
 import build  # noqa: E402
 import content_model  # noqa: E402
+import cve_stream  # noqa: E402
 import reader_view  # noqa: E402
 from build import (  # noqa: E402
     SECTION_EMPTY_STUB,
@@ -3632,6 +3635,170 @@ assert_true("a malformed requirement id is an error",
             all(any("requirement" in x for x in content_model.validate_entry(dict(E_CRIT, requirements=v), _rq_tax))
                 for v in (["PIR-1"], ["SCN-edge"], "PIR-001")))
 
+print("== CVE stream ==")
+_ST_RULE = "cvss >= 9.0 + network + no-privileges + no-user + automatable + total + known-vendor"
+
+
+def _st_lead(n, run, product, disposition, *, cves=None, rule="exploited", **more):
+    row = {"id": f"L{n:02d}", "run_id": run, "origin": "stream", "rule": rule, "vendor": "Example Vendor",
+           "vendor_id": "vendor:example", "product": product, "product_id": None,
+           "cves": cves or [_st_cve(10000 + n)], "store": {"entry": None, "seen_in": []}, "also_kev_window": False,
+           "carried_from": None, "disposition": disposition, "note": "", "day": run[:10]}
+    return row | more
+
+
+def _st_cve(n, score=9.8, by="cna", exploited=("kev",)):
+    return {"id": f"CVE-2099-{n}", "title": f"Flaw {n} <in> a gateway", "published": "2099-01-01T00:00:00Z",
+            "cvss": {"score": score, "vector": "CVSS:3.1/AV:N", "by": by} if score else None,
+            "exploited": {"by": list(exploited), "since": "2026-07-01"} if exploited else None,
+            "automatable": True, "impact": "total", "epss": 0.4}
+
+
+# What public records really hold: an em dash in a vendor name stopped the first build with real leads.
+_ST_ODD = "Odd \u2014 Name CODE7\x00"
+
+
+_ST_ENTRY = dict(E_CRIT, id="2026-07-02/stream-hit", date="2026-07-02", slug="stream-hit", headline="Example Gateway is exploited",
+                 discovered_at="2026-07-02T04:30:00Z", cves=[{"id": "CVE-2099-10001"}, {"id": "CVE-2099-10007"}],
+                 updates=[{"at": "2026-07-02T09:00:00Z", "type": "improvement", "internal": True, "merged_from": ["2026-07-01/folded"]}])
+_R1, _R2, _R0 = "2026-07-02T0355Z-intel", "2026-07-01T0355Z-intel", "2026-06-20T0355Z-intel"
+_ST_STATE = {
+    "version": 1, "last_read": "2026-07-02T03:57:10Z", "status": "ok",
+    "leads": [
+        _st_lead(9, _R0, "Example Oldtimer", "dropped:gate"),
+        _st_lead(3, _R2, "Example Mail", "dropped:gate", rule=_ST_RULE, cves=[_st_cve(10003, exploited=())]),
+        _st_lead(4, _R2, "Example Files", "dropped:scope", cves=[_st_cve(10004, score=None)]),
+        _st_lead(5, _R2, "Example Forms", "dropped:no-detail", cves=[_st_cve(10005, by="cisa", exploited=("cisa",)), _st_cve(10025, exploited=("entry",))]),
+        _st_lead(6, _R2, "Example Twin", "dropped:duplicate"),
+        _st_lead(7, _R2, "Example Pair", "dropped:gate", cves=[_st_cve(10007), _st_cve(10017)]),
+        _st_lead(1, _R1, "Example Gateway", "entry:2026-07-02/stream-hit", product_id="product:example-gateway", carried_from=_R2, day="2026-07-01"),
+        _st_lead(2, _R1, "Example Portal", "covered:2026-07-01/folded"),
+        _st_lead(8, _R1, "Example Queue", "dropped:carried"),
+        _st_lead(10, _R1, "Example Many", "dropped:gate", cves=[_st_cve(10100 + i) for i in range(9)]),
+        _st_lead(11, _R1, _ST_ODD, "dropped:gate", vendor=_ST_ODD, cves=[_st_cve(10011) | {"title": _ST_ODD}]),
+    ],
+    "carried_over": {"count": 1, "ids": ["CVE-2099-10008"], "since": {"CVE-2099-10008": _R1}}, "cursor": {"cve-list": "zebracursor"},
+    "holes": ["This layer cannot see a flaw without a CVE id", "91 leads carried over to the next fire: CVE-2099-10008 and more",
+              "9 critical flaws at 7 vendors that neither the store nor KEV names are no leads: Zebraholevendor (9)", f"critical flaws at {_ST_ODD}"],
+    "unknown_vendors": [{"day": "2026-07-02", "vendor": _ST_ODD, "count": 0}, {"day": "2026-07-02", "vendor": "Nobody Knows", "count": 2}, {"day": "2026-07-01", "vendor": "Someone", "count": 1}],
+}
+_ST_ADV = [
+    {"id": "adv-1a2b3c4d", "component": "Zebragate", "vendor_id": "vendor:example", "product_id": "product:example-gateway",
+     "version": "7.4.9", "version_as_of": "2026-06-01", "update": "7.4.12", "if_installed": False,
+     "cves": [_st_cve(10001) | {"answer": "affected", "reason": "in-range", "detail": "7.4.0 to 7.4.11", "evidence": "affected[0]",
+                                "fixed": "7.4.12", "vendor_url": "https://vendor.example/adv", "entry": "2026-07-02/stream-hit"}],
+     "rule": "advisory: affected + exploited", "sentences": ["The CVE record lists version 7.4.9 of Zebragate as affected."],
+     "entry": "2026-07-02/stream-hit", "computed_at": "2026-07-02T03:58:00Z"},
+    {"id": "adv-2", "component": "Zebramail", "vendor_id": None, "product_id": None, "version": "3.1", "version_as_of": None,
+     "update": None, "if_installed": False, "cves": [_st_cve(10099, exploited=()) | {
+         "answer": "affected", "reason": "in-range", "detail": "", "evidence": "", "fixed": None, "vendor_url": "javascript:x", "entry": None}],
+     "rule": "advisory: affected + exposed + cvss >= 9.0", "sentences": ["The record names no fixed version."],
+     "entry": None, "computed_at": "2026-07-02T03:58:00Z", "zebrafield": "zebravalue"}]
+_st_kw = dict(entries=[_ST_ENTRY], site_url="https://x.example/", cve_pages={"CVE-2099-10001"},
+              product_url=lambda k: f"entities/{k.replace(':', '%3A')}/" if k == "product:example-gateway" else "")
+_st_kw["mask"] = build.mask_secrets
+_st = cve_stream.build(_ST_STATE, _ST_ADV, **_st_kw)
+_stl = {(x["run_id"], x["id"]): x for x in _st["leads"]}
+assert_eq("the data file keeps every lead of the state file, in its order",
+          [(x["run_id"], x["id"]) for x in _st["leads"]], [(x["run_id"], x["id"]) for x in _ST_STATE["leads"]])
+assert_eq("no field of a lead is lost or changed", [{k: x[k] for k in y if k != "cves"} for x, y in zip(_st["leads"], _ST_STATE["leads"])],
+          [{k: v for k, v in y.items() if k != "cves"} for y in _ST_STATE["leads"]])
+assert_eq("a lead links its entry", _stl[_R1, "L01"]["outcome"]["entries"],
+          [{"id": "2026-07-02/stream-hit", "headline": "Example Gateway is exploited",
+            "permalink": "https://x.example/entries/2026-07-02/stream-hit/"}])
+assert_eq("a folded entry resolves to its survivor", _stl[_R1, "L02"]["outcome"]["entries"][0]["id"], "2026-07-02/stream-hit")
+assert_true("a dropped lead whose CVE has an entry names it, never 'no reviewed entry'", _stl[_R2, "L07"]["outcome"]["reviewed"])
+assert_eq("and says how many of its CVEs the entry names", (_stl[_R2, "L07"]["outcome"]["cves_named"], len(_stl[_R2, "L07"]["cves"])), (1, 2))
+assert_eq("a CVE without a page has no link", [c["url"] for c in _stl[_R2, "L03"]["cves"]], [None])
+assert_eq("the input is not changed", "outcome" in _ST_STATE["leads"][0], False)
+_sth = build.render_stream_page(_st, site_url="https://x.example/", cachebust="t", prefix="../", canonical="https://x.example/stream/")
+_stt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", _sth[_sth.index("<main"):_sth.index("</main>")]))
+for _w in ("Computed from public CVE records, not reviewed", "2026-07-02 03:57 UTC", "every source was read",
+           "did not meet the inclusion bar", "outside the scope of the profile", "no source beyond the CVE record",
+           "same finding as another lead", "not yet researched", "no score yet", "9.8 by the record's author", "9.8 by CISA",
+           "exploited: in CISA KEV since 2026-07-01", "exploited: CISA says active, assessed 2026-07-01",
+           "exploited: an entry says so", "by agents, not a human", "Rule: CVSS 9.0 or more, automatable",
+           "CVSS 9.0 or more, over the network, no login, no user action, automatable, total impact, known vendor", "names 1 of 2 CVEs", "6 more",
+           "This layer cannot see a flaw without a CVE id", "1 lead carried over", "3 critical flaws at vendors", "Nobody Knows"):
+    assert_in(f"the page says: {_w}", _w, _sth if "'" in _w and _w in _sth else _stt.replace("&#x27;", "'"))
+assert_eq("days stand newest first, the last 7 only", re.findall(r'id="d-([\d-]+)"', _sth), ["2026-07-02", "2026-07-01"])
+assert_not_in("a lead older than 7 days is in the data file alone", "Example Oldtimer", _sth)
+assert_eq("a lead shows once", _sth.count("Example Gateway</a>"), 1)
+assert_in("a known product links its page", '<a href="../entities/product%3Aexample-gateway/">Example Vendor Example Gateway</a>', _sth)
+assert_in("a CVE with a page links it", '<a class="fx--cve" href="../entities/CVE-2099-10001/">', _sth)
+assert_not_in("one without does not", 'href="../entities/CVE-2099-10003/', _sth)
+assert_in("a title of a record is escaped", "Flaw 10003 &lt;in&gt; a gateway", _sth)
+assert_eq("no character of a record can fail the self-check", ("Odd - Name &#67;ODE7" in _sth, "\u2014" in _sth, "\x00" in _sth, bool(re.search(r"CODE\d", _sth))),
+          (True, False, False, False))
+assert_eq("the data file keeps the record's words", _stl[_R1, "L11"]["vendor"], _ST_ODD)
+assert_eq("reviewed and unreviewed leads differ at a glance", (_sth.count('class="st-out st-out--yes"'), _sth.count('class="st-out"')), (4, 8))
+assert_in("each advisory shows its sentences as the file gives them",
+          "The CVE record lists version 7.4.9 of Zebragate as affected.", _sth)
+assert_true("the advisories stand above the leads", _sth.index("Computed advisories") < _sth.index('id="d-2026-07-02"'))
+assert_in("a field this page does not know still shows", "zebravalue", _stt)
+assert_in("an advisory's fixed version and vendor page stand with its CVE", 'href="https://vendor.example/adv"', _sth)
+assert_not_in("a vendor link is http or nothing", "javascript:", _sth)
+assert_not_in("the reader's place in the sources is not published", "zebracursor", json.dumps(_st))
+assert_eq("the carried leads and the unknown vendors stand once each",
+          (len(re.findall("carried over", _stt)), len(re.findall("critical flaws? at .*?vendors", _stt)), "Zebraholevendor" in _stt), (1, 1, False))
+assert_not_in("a lead may be dropped without research, so the page never says it was", "researched, did not", _stt)
+assert_not_in("a listing day is not the day of the first attack", "exploited since", _stt)
+
+
+def _st_page(state, adv=None):
+    p = cve_stream.build(state, adv, **_st_kw)
+    return p, build.render_stream_page(p, site_url="https://x.example/", cachebust="t", prefix="../", canonical="https://x.example/stream/")
+
+
+_p2, _h2 = _st_page(dict(_ST_STATE, leads=[_st_lead(1, _R1, "Example Twofold", "dropped:gate", cves=[_st_cve(10201)]),
+                                           _st_lead(2, _R1, "Example Twofold", "dropped:carried", rule=_ST_RULE, cves=[_st_cve(10202, exploited=())])]))
+assert_eq("two rules on one product and day are two rows", (_h2.count("Example Twofold"), _h2.count('class="row st-row"'),
+          "Rule: exploited<" in _h2, "Rule: CVSS 9.0 or more, automatable<" in _h2), (2, 2, True, True))
+for _what, _more, _unread in (
+        ("EPSS named by a hole", {"holes": ["epss could not be read (timeout): the leads have no EPSS value"]}, ["EPSS"]),
+        ("EPSS named by sources", {"sources": {"cve-list": {"ok": True}, "kev": {"ok": True}, "epss": {"ok": False}}}, ["EPSS"]),
+        ("KEV and the CVE list", {"status": "source-unread", "sources": {"cve-list": {"ok": False}, "kev": {"ok": False}}}, ["the CVE list", "CISA KEV"])):
+    _p2, _h2 = _st_page(_ST_STATE | _more)
+    assert_eq(f"an unread source is named: {_what}", (_p2["unread_sources"], "every source was read" in _h2,
+              f"{' and '.join(_unread)} {'was' if len(_unread) == 1 else 'were'} not read" in _h2), (_unread, False, True))
+
+# A string in the shape of a key would fail the whole build (self_check), so it never leaves cve_stream.build.
+_ST_KEYS = [_st_lead(50 + i, _R1, f"Product {smp}", "dropped:gate", vendor=f"Vendor {smp}", note=f"Seen {smp}",
+                     cves=[_st_cve(10300 + i) | {"title": f"Flaw {smp}\u00e9 in it"}]) for i, smp in enumerate(_SECRET_SAMPLES.values())]
+_ST_KEYS.append(_st_lead(70, _R1, "PRIVATE  KEY-----", "dropped:gate", vendor="-----BEGIN", cves=[_st_cve(10370) | {
+    "title": "aws_secret_access_key=" + "a" * 40 + '"'}]))
+_ST_KEYED = dict(_ST_STATE, leads=[*_ST_KEYS, *_ST_STATE["leads"]], holes=[f"No lead: {x}" for x in _SECRET_SAMPLES.values()],
+                 unknown_vendors=[{"day": "2026-07-02", "vendor": x, "count": 1} for x in _SECRET_SAMPLES.values()])
+_p2, _h2 = _st_page(_ST_KEYED, [dict(_ST_ADV[0], component=x, sentences=[f"{x} is listed."]) for x in _SECRET_SAMPLES.values()])
+for _what, _text in (("page", _h2), ("data file", json.dumps(_p2, sort_keys=True))):
+    assert_eq(f"no key-shaped string reaches the {_what}", scan_for_secrets(_text), [])
+    assert_in(f"the {_what} says that something was removed", "[removed]", _text)
+assert_eq("the page is whole after the masking", (_h2.count("<article"), _h2.count("</article>")), (22 + 11, 22 + 11))
+assert_eq("a text without one is unchanged", build.mask_secrets("a high-risk-" + "a" * 40 + " finding"), "a high-risk-" + "a" * 40 + " finding")
+for _bad in (r"\bnot affected\b", r"\bnot exploited\b", r"\bsafe\b", r"\bsecure\b"):
+    assert_true(f"the page never says {_bad}", not re.search(_bad, _stt, re.I))
+_st0 = cve_stream.build(None, None, **_st_kw)
+_st0h = build.render_stream_page(_st0, site_url="https://x.example/", cachebust="t", prefix="../", canonical="https://x.example/stream/")
+assert_in("without a state file the page says so", "No fire has read the stream yet", _st0h)
+assert_not_in("and shows no advisories section", "Computed advisories", _st0h)
+assert_eq("the data file then has the same top-level fields and no leads", (set(_st0) == set(_st), _st0["leads"], _st0["status"]), (True, [], "not-read"))
+_stq = build.render_stream_page(cve_stream.build(dict(_ST_STATE, leads=[], status="source-unread", carried_over=None, unknown_vendors=None),
+                                                 [], **_st_kw), site_url="https://x.example/", cachebust="t", prefix="../", canonical="https://x.example/stream/")
+assert_in("an unread source is named", "A source could not be read", _stq)
+assert_in("a read without a lead says so", "No lead in the last 7 days", _stq)
+with tempfile.TemporaryDirectory() as _td:
+    _sp = Path(_td)
+    assert_eq("no file is no state", cve_stream.load(_sp / "x.json"), None)
+    (_sp / "x.json").write_text("{broken", encoding="utf-8")
+    with contextlib.redirect_stderr(io.StringIO()) as _er:
+        assert_eq("a broken file does not stop the build", cve_stream.load(_sp / "x.json"), {"status": "unreadable"})
+    assert_in("and is announced", "x.json", _er.getvalue())
+assert_in("a broken file is not shown as never read", "could not be read by this build", build.render_stream_page(
+    cve_stream.build({"status": "unreadable"}, None, **_st_kw), site_url="https://x.example/", cachebust="t", prefix="../",
+    canonical="https://x.example/stream/"))
+assert_in("the CVEs page links the stream", 'href="../stream/"', build.render_cve_list_page(
+    [], site_url="https://x.example/", cachebust="t", prefix="../", canonical="https://x.example/cves/"))
+
 print("== a whole build: records, an attack surface, no GitHub ==")
 # A small repository as an organization fills it, without a GitHub repository,
 # built as a deployment builds it, then every file read.
@@ -3676,6 +3843,13 @@ with tempfile.TemporaryDirectory() as _td:
     _tr_write(_r / "threat-model")
     (_r / "threat-model" / "requirements" / "RFI-2026-004.md").write_text(
         _RFI_NEW.replace("2026-06-28/tm-home", _TM_ENTRIES[1]["id"]), encoding="utf-8")
+    # What a fire leaves of the CVE stream, and an instance's computed advisories.
+    (_r / "state" / "vuln").mkdir(parents=True)
+    _leads = [dict(x, cves=[dict(c, cvss=c["cvss"] or {"score": None, "vector": None, "by": None},
+                                 exploited=c["exploited"] or {"by": [], "since": None}) for c in x["cves"]]) for x in _ST_KEYED["leads"]]
+    _adv = [dict(a, cves=[dict(c, exploited=c["exploited"] or {"by": [], "since": None}) for c in a["cves"]]) for a in _ST_ADV]
+    (_r / "state" / "cve_stream.json").write_text(json.dumps(dict(_ST_KEYED, leads=_leads)).replace("2026-07-02/stream-hit", "2026-06-30/full-gateway"), encoding="utf-8")
+    (_r / "state" / "vuln" / "advisories.json").write_text(json.dumps(_adv), encoding="utf-8")
     # A made-up profile: the live one holds whatever its organization filled in.
     _prof = (ROOT / "tools" / "fixtures" / "filled-profile.yaml").read_text(encoding="utf-8")
     _at = _prof.index("\nattack_surface:\n")
@@ -3739,6 +3913,14 @@ zebra_block_nobody_knows:
               [(p, k) for p, keys in _want.items() for k in keys.split()
                if p != "site:github" and any(k not in r for r in _shapes.get(p, []))], [])  # no GitHub here
     assert_eq("and the small repository has a record of every type", sorted(set(_want) - set(_shapes)), [])
+    assert_true("the build writes the stream page and its data", {"stream/index.html", "data/cve-stream.json"} <= set(_files))
+    assert_in("a lead of the built page links its entry", 'href="../entries/2026-06-30/full-gateway/"', _files.get("stream/index.html", ""))
+    assert_eq("no key-shaped string of the state file is in the site", [n for n in ("stream/index.html", "data/cve-stream.json")
+                                                                        if any(x in _files.get(n, "") for x in _SECRET_SAMPLES.values())], [])
+    for _w in ("Example Portal", "Zebramail"):
+        assert_in(f"the built page shows {_w}", _w, _files.get("stream/index.html", ""))
+        assert_in(f"and its data file {_w}", _w, _files.get("data/cve-stream.json", ""))
+        assert_not_in(f"{_w} stays out of the feed", _w, _files.get("feed-items.xml", _w) + _files.get("index.html", _w))
     # The surface and three records carry a legacy `publish: false`.
     _shown = ("Zebragate", "Zebravendor", "zebranotes", "Quokka Hosting", "quokkarelation", "llamaportal",
               "No mainframe in the estate", *(Path(n).stem for n in _TR_FILES if "broken" not in n))

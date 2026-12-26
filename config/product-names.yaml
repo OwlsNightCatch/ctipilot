@@ -19,6 +19,11 @@
 # component in the profile. Nobody tested its rule, so a version that looks fixed is a question
 # (cannot-tell). Only a record that calls every version unaffected clears such a product.
 #
+#   registry    the id of the product everywhere: its key in entities/registry.yaml. Several editions
+#               may share it. `key` is the edition below it and only the profile uses it
+#   vendor      the id of the vendor, a `key` of `vendors` below
+#   aliases     what people call it. Only `vuln.py name` reads them, a record is never matched by one
+#   bundles     software it ships whose flaws CVE records do not tie to this product. `show` says so
 #   cve         "Vendor | Product | CVE that shows it", exactly as the record writes it
 #   parts       shipped with the product and patched with it, named in the record's `platforms`
 #   other       similar names that are known to be another product and are not reported
@@ -49,10 +54,303 @@
 
 schema: 1
 
+# One id per vendor, its name as the site shows it, and every other spelling seen in CVE records or
+# in CISA's KEV catalogue. Matching ignores case, punctuation and legal forms (Inc., AG, Corporation),
+# so those need no line. An alias is only for matching. Several vendors under one roof stay apart when
+# their products do (Broadcom and VMware). A vendor that is missing here has no id, nothing else changes.
+vendors:
+  - key: "vendor:abb"
+    name: "ABB"
+  - key: "vendor:acronis"
+    name: "Acronis"
+  - key: "vendor:adobe"
+    name: "Adobe"
+  - key: "vendor:amazon"
+    name: "Amazon"
+    aliases:
+      - "AWS"
+  - key: "vendor:apache"
+    name: "Apache"
+    aliases:
+      - "Apache Software Foundation"
+  - key: "vendor:apple"
+    name: "Apple"
+    aliases:
+      - "Apple Inc."
+  - key: "vendor:arm"
+    name: "Arm"
+  - key: "vendor:asus"
+    name: "ASUS"
+    aliases:
+      - "ASUSTeK Computer Inc."
+  - key: "vendor:atlassian"
+    name: "Atlassian"
+  - key: "vendor:barracuda"
+    name: "Barracuda"
+    aliases:
+      - "Barracuda Networks"
+  - key: "vendor:broadcom"
+    name: "Broadcom"
+    aliases:
+      - "Symantec"
+  - key: "vendor:check-point"
+    name: "Check Point"
+    aliases:
+      - "checkpoint"
+      - "Check Point Software Technologies"
+  - key: "vendor:cisco"
+    name: "Cisco"
+    aliases:
+      - "Cisco Systems"
+  - key: "vendor:citrix"
+    name: "Citrix"
+    aliases:
+      - "NetScaler"
+      - "Cloud Software Group"
+  - key: "vendor:codesys"
+    name: "CODESYS"
+  - key: "vendor:connectwise"
+    name: "ConnectWise"
+  - key: "vendor:d-link"
+    name: "D-Link"
+    aliases:
+      - "D-Link Corporation"
+  - key: "vendor:danfoss"
+    name: "Danfoss"
+  - key: "vendor:dell"
+    name: "Dell"
+    aliases:
+      - "Dell Technologies"
+  - key: "vendor:delta-electronics"
+    name: "Delta Electronics"
+    aliases:
+      - "deltaww"
+  - key: "vendor:docker"
+    name: "Docker"
+  - key: "vendor:draytek"
+    name: "DrayTek"
+  - key: "vendor:drupal"
+    name: "Drupal"
+  - key: "vendor:edimax"
+    name: "Edimax"
+  - key: "vendor:elastic"
+    name: "Elastic"
+  - key: "vendor:f5"
+    name: "F5"
+    aliases:
+      - "F5 Networks"
+      - "NGINX"
+  - key: "vendor:fortinet"
+    name: "Fortinet"
+  - key: "vendor:gitea"
+    name: "Gitea"
+  - key: "vendor:gitlab"
+    name: "GitLab"
+  - key: "vendor:google"
+    name: "Google"
+    aliases:
+      - "Android"
+      - "Google Cloud"
+      - "Chromium"
+  - key: "vendor:grafana"
+    name: "Grafana"
+    aliases:
+      - "Grafana Labs"
+  - key: "vendor:hikvision"
+    name: "Hikvision"
+  - key: "vendor:hp"
+    name: "HP"
+  - key: "vendor:hpe"
+    name: "Hewlett Packard Enterprise"
+    aliases:
+      - "Hewlett Packard Enterprise (HPE)"
+      - "HPE"
+      - "Aruba Networks"
+  - key: "vendor:ibm"
+    name: "IBM"
+  - key: "vendor:ivanti"
+    name: "Ivanti"
+    aliases:
+      - "Pulse Secure"
+  - key: "vendor:jenkins"
+    name: "Jenkins"
+    aliases:
+      - "Jenkins Project"
+  - key: "vendor:jetbrains"
+    name: "JetBrains"
+  - key: "vendor:joomla"
+    name: "Joomla!"
+    aliases:
+      - "Joomla! Project"
+  - key: "vendor:juniper"
+    name: "Juniper"
+    aliases:
+      - "Juniper Networks"
+  - key: "vendor:liferay"
+    name: "Liferay"
+  - key: "vendor:linux"
+    name: "Linux"
+  - key: "vendor:mediatek"
+    name: "MediaTek"
+  - key: "vendor:microsoft"
+    name: "Microsoft"
+  - key: "vendor:misp"
+    name: "MISP"
+  - key: "vendor:mitel"
+    name: "Mitel"
+  - key: "vendor:mongodb"
+    name: "MongoDB"
+  - key: "vendor:mozilla"
+    name: "Mozilla"
+  - key: "vendor:netgear"
+    name: "NETGEAR"
+  - key: "vendor:netis"
+    name: "Netis"
+  - key: "vendor:nlnet-labs"
+    name: "NLnet Labs"
+  - key: "vendor:nvidia"
+    name: "NVIDIA"
+  - key: "vendor:onlyoffice"
+    name: "ONLYOFFICE"
+  - key: "vendor:openssl"
+    name: "OpenSSL"
+    aliases:
+      - "OpenSSL Projects"
+  - key: "vendor:oracle"
+    name: "Oracle"
+  - key: "vendor:palo-alto-networks"
+    name: "Palo Alto Networks"
+    aliases:
+      - "Palo Alto"
+      - "paloaltonetworks"
+      - "palo_alto_networks"
+  - key: "vendor:papercut"
+    name: "PaperCut"
+  - key: "vendor:php-group"
+    name: "PHP Group"
+  - key: "vendor:ping-identity"
+    name: "Ping Identity"
+  - key: "vendor:progress"
+    name: "Progress"
+    aliases:
+      - "Progress Software"
+      - "Telerik"
+  - key: "vendor:qnap"
+    name: "QNAP"
+    aliases:
+      - "QNAP Systems"
+  - key: "vendor:qualcomm"
+    name: "Qualcomm"
+  - key: "vendor:quantum"
+    name: "Quantum"
+  - key: "vendor:red-hat"
+    name: "Red Hat"
+    aliases:
+      - "redhat"
+  - key: "vendor:samsung"
+    name: "Samsung"
+    aliases:
+      - "Samsung Mobile"
+      - "Samsung Semiconductor"
+      - "Samsung Open Source"
+  - key: "vendor:sap"
+    name: "SAP"
+  - key: "vendor:schneider-electric"
+    name: "Schneider Electric"
+    aliases:
+      - "Schneider Electric Software"
+  - key: "vendor:seppmail"
+    name: "SEPPmail"
+  - key: "vendor:servicenow"
+    name: "ServiceNow"
+  - key: "vendor:siemens"
+    name: "Siemens"
+    aliases:
+      - "Siemens AG"
+  - key: "vendor:six-apart"
+    name: "Six Apart"
+  - key: "vendor:solarwinds"
+    name: "SolarWinds"
+  - key: "vendor:sonatype"
+    name: "Sonatype"
+  - key: "vendor:sonicwall"
+    name: "SonicWall"
+  - key: "vendor:sophos"
+    name: "Sophos"
+  - key: "vendor:splunk"
+    name: "Splunk"
+  - key: "vendor:spring"
+    name: "Spring"
+  - key: "vendor:synology"
+    name: "Synology"
+  - key: "vendor:teamviewer"
+    name: "TeamViewer"
+  - key: "vendor:tenda"
+    name: "Tenda"
+    aliases:
+      - "Tenda Technology Co."
+      - "Tenda India"
+  - key: "vendor:thinkphp"
+    name: "ThinkPHP"
+    aliases:
+      - "TopThink"
+  - key: "vendor:tp-link"
+    name: "TP-Link"
+    aliases:
+      - "TP-Link Systems Inc."
+      - "TP-Link System Inc."
+  - key: "vendor:trellix"
+    name: "Trellix"
+  - key: "vendor:trend-micro"
+    name: "Trend Micro"
+  - key: "vendor:trendnet"
+    name: "TRENDnet"
+  - key: "vendor:typo3"
+    name: "TYPO3"
+  - key: "vendor:ubiquiti"
+    name: "Ubiquiti"
+    aliases:
+      - "Ubiquiti Networks"
+  - key: "vendor:vates"
+    name: "Vates"
+    aliases:
+      - "vatesfr"
+  - key: "vendor:vbulletin"
+    name: "vBulletin"
+  - key: "vendor:veeam"
+    name: "Veeam"
+  - key: "vendor:vmware"
+    name: "VMware"
+    aliases:
+      - "VMware by Broadcom"
+      - "VMware Tanzu"
+  - key: "vendor:watchguard"
+    name: "WatchGuard"
+  - key: "vendor:webpros"
+    name: "WebPros"
+  - key: "vendor:xen"
+    name: "Xen"
+  - key: "vendor:xwiki"
+    name: "XWiki"
+  - key: "vendor:zimbra"
+    name: "Zimbra"
+    aliases:
+      - "Synacor"
+  - key: "vendor:zkteco"
+    name: "ZKTeco"
+  - key: "vendor:zoho"
+    name: "Zoho"
+    aliases:
+      - "Zohocorp"
+      - "ManageEngine"
+  - key: "vendor:zyxel"
+    name: "Zyxel"
+
 products:
   - key: "microsoft-windows-server-2019"
     name: "Windows Server 2019"
     registry: "product:microsoft-windows-server"
+    vendor: "vendor:microsoft"
     cve:
       - "Microsoft | Windows Server 2019 | CVE-2026-97844"
       - "Microsoft | Windows Server 2019 (Server Core installation) | CVE-2026-97844"
@@ -77,6 +375,7 @@ products:
   - key: "microsoft-windows-server-2022"
     name: "Windows Server 2022"
     registry: "product:microsoft-windows-server"
+    vendor: "vendor:microsoft"
     cve:
       - "Microsoft | Windows Server 2022 | CVE-2026-97844"
     parts:
@@ -103,6 +402,7 @@ products:
   - key: "microsoft-windows-server-2025"
     name: "Windows Server 2025"
     registry: "product:microsoft-windows-server"
+    vendor: "vendor:microsoft"
     cve:
       - "Microsoft | Windows Server 2025 | CVE-2026-97844"
       - "Microsoft | Windows Server 2025 (Server Core installation) | CVE-2026-97844"
@@ -127,6 +427,7 @@ products:
   - key: "microsoft-windows-11-24h2"
     name: "Windows 11 24H2"
     registry: "product:windows-11"
+    vendor: "vendor:microsoft"
     cve:
       - "Microsoft | Windows 11 Version 24H2 | CVE-2026-97844"
     parts:
@@ -151,6 +452,7 @@ products:
   - key: "microsoft-exchange-server-se"
     name: "Exchange Server Subscription Edition RTM"
     registry: "product:microsoft-exchange-server"
+    vendor: "vendor:microsoft"
     cve:
       - "Microsoft | Microsoft Exchange Server Subscription Edition RTM | CVE-2026-96940"
     other:
@@ -173,6 +475,7 @@ products:
   - key: "microsoft-sharepoint-server-se"
     name: "SharePoint Server Subscription Edition"
     registry: "product:microsoft-sharepoint"
+    vendor: "vendor:microsoft"
     cve:
       - "Microsoft | Microsoft SharePoint Server Subscription Edition | CVE-2026-97783"
     like: "sharepoint server subscription"
@@ -190,6 +493,7 @@ products:
   - key: "microsoft-365-apps"
     name: "Microsoft 365 Apps"
     registry: "product:microsoft-365"
+    vendor: "vendor:microsoft"
     cve:
       - "Microsoft | Microsoft 365 Apps for Enterprise | CVE-2026-97781"
     like: "365 apps for"
@@ -207,6 +511,7 @@ products:
   - key: "google-chrome"
     name: "Chrome"
     registry: "product:google-chrome"
+    vendor: "vendor:google"
     cve:
       - "Google | Chrome | CVE-2026-9999"
     like: "^google chrome"
@@ -224,6 +529,7 @@ products:
   - key: "fortinet-fortios"
     name: "FortiOS (FortiGate)"
     registry: "product:fortinet-fortios"
+    vendor: "vendor:fortinet"
     cve:
       - "Fortinet | FortiOS | CVE-2026-84393"
       - "Fortinet | Fortinet FortiOS | CVE-2022-30307"
@@ -242,6 +548,8 @@ products:
   - key: "palo-alto-networks-pan-os"
     name: "PAN-OS"
     registry: "product:palo-alto-networks-pan-os"
+    vendor: "vendor:palo-alto-networks"
+    bundles: "PHP and NGINX"
     cve:
       - "Palo Alto Networks | PAN-OS | CVE-2026-0343"
       - "Palo Alto Networks | Palo Alto Networks PAN-OS | CVE-2019-1565"
@@ -263,6 +571,7 @@ products:
   - key: "citrix-netscaler"
     name: "NetScaler ADC and Gateway"
     registry: "product:citrix-netscaler"
+    vendor: "vendor:citrix"
     cve:
       - "Citrix | NetScaler ADC | CVE-2026-141121"
       - "Citrix | NetScaler Gateway | CVE-2026-141121"
@@ -291,6 +600,7 @@ products:
   - key: "vmware-vcenter-server"
     name: "vCenter Server"
     registry: "product:vmware-vcenter-server"
+    vendor: "vendor:vmware"
     cve:
       - "VMware | VMware vCenter Server | CVE-2026-123909"
       - "VMware | VMware vCenter | CVE-2026-149567"
@@ -320,6 +630,7 @@ products:
   - key: "vmware-esxi"
     name: "ESX and ESXi"
     registry: "product:vmware-esxi"
+    vendor: "vendor:vmware"
     cve:
       - "VMware | VMware ESX | CVE-2026-149556"
       - "VMware | ESX | CVE-2026-47876"
@@ -345,6 +656,8 @@ products:
   - key: "red-hat-enterprise-linux-9"
     name: "Red Hat Enterprise Linux 9"
     registry: "product:red-hat-enterprise-linux"
+    vendor: "vendor:red-hat"
+    bundles: "glibc, PHP and most of its packages"
     cve:
       - "Red Hat | Red Hat Enterprise Linux 9 | CVE-2026-9150"
     like: "^red hat enterprise linux 9$"
@@ -363,6 +676,7 @@ products:
   - key: "red-hat-build-of-keycloak-26-4"
     name: "Red Hat build of Keycloak 26.4"
     registry: "product:red-hat-build-of-keycloak"
+    vendor: "vendor:red-hat"
     cve:
       - "Red Hat | Red Hat build of Keycloak 26.4 | CVE-2026-9803"
       - "Red Hat | Red Hat Build of Keycloak | CVE-2026-9797"
@@ -384,6 +698,9 @@ products:
   - key: "cisco-secure-firewall-adaptive-security-appliance-asa"
     name: "Cisco Secure Firewall ASA Software"
     registry: "product:cisco-secure-firewall-adaptive-security-appliance-asa"
+    vendor: "vendor:cisco"
+    aliases:
+      - "Cisco ASA"
     cve:
       - "Cisco | Cisco Secure Firewall Adaptive Security Appliance (ASA) Software | CVE-2026-76418"
       - "Cisco | Cisco Adaptive Security Appliance (ASA) Software | CVE-2025-20363"
@@ -403,6 +720,7 @@ products:
   - key: "f5-big-ip"
     name: "BIG-IP"
     registry: "product:f5-big-ip"
+    vendor: "vendor:f5"
     cve:
       - "F5 | BIG-IP | CVE-2026-94127"
       - "n/a | BIG-IP | CVE-2022-23010"
@@ -427,6 +745,7 @@ products:
   - key: "apache-tomcat"
     name: "Apache Tomcat"
     registry: "product:apache-tomcat"
+    vendor: "vendor:apache"
     cve:
       - "Apache Software Foundation | Apache Tomcat | CVE-2026-95517"
       - "Apache | Apache Tomcat | CVE-2020-11996"
@@ -448,6 +767,7 @@ products:
   - key: "typo3-cms"
     name: "TYPO3 CMS"
     registry: "product:typo3-cms"
+    vendor: "vendor:typo3"
     cve:
       - "TYPO3 | TYPO3 CMS | CVE-2026-85400"
       - "TYPO3 | typo3 | CVE-2025-47941"
@@ -468,6 +788,7 @@ products:
   - key: "grafana-oss"
     name: "Grafana OSS"
     registry: "product:grafana-oss"
+    vendor: "vendor:grafana"
     cve:
       - "Grafana | Grafana OSS | CVE-2026-9703"
       - "Grafana | Grafana | CVE-2026-28375"
@@ -487,6 +808,7 @@ products:
   - key: "papercut-mf"
     name: "PaperCut NG and MF"
     registry: "product:papercut-mf"
+    vendor: "vendor:papercut"
     cve:
       - "PaperCut | PaperCut NG/MF | CVE-2026-94182"
       - "PaperCut | PaperCut MF/NG | CVE-2026-82078"
@@ -513,6 +835,8 @@ products:
   - key: "atlassian-jira-software-data-center"
     name: "Jira Software Data Center"
     registry: "product:atlassian-jira-software-data-center"
+    vendor: "vendor:atlassian"
+    bundles: "Tomcat and other Java libraries"
     cve:
       - "Atlassian | Jira Software Data Center | CVE-2026-21608"
       - "Atlassian | Jira Core Data Center | CVE-2026-21603"
@@ -530,6 +854,7 @@ products:
   - key: "seppmail-secure-e-mail-gateway"
     name: "SEPPmail Secure Email Gateway"
     registry: "product:seppmail-secure-e-mail-gateway"
+    vendor: "vendor:seppmail"
     cve:
       - "SEPPmail | Secure Email Gateway | CVE-2026-2748"
       - "SEPPmail AG | Secure Email Gateway | CVE-2026-8811"
@@ -556,6 +881,7 @@ products:
   - key: "veeam-backup-replication"
     name: "Veeam Backup & Replication"
     registry: "product:veeam-backup-replication"
+    vendor: "vendor:veeam"
     cve:
       - "Veeam | Backup and Replication | CVE-2026-93027"
       - "Veeam | Backup & Replication | CVE-2024-40717"

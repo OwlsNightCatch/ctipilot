@@ -4199,6 +4199,25 @@ def check_closed_sources(run_entries: list[dict], profile: dict[str, Any] | None
            else "no closed-source citations in this run's entries")
 
 
+def check_stream_leads(run_id: str, content_root: Path) -> None:
+    """Every lead of the CVE stream (`tools/vuln.py stream`) ends as an entry, an update, covered or
+    dropped with a reason. A run without the stream file gets nothing."""
+    path = content_root / "work" / run_id / "cve-stream.json"
+    if not path.is_file():
+        return
+    try:
+        leads = json.loads(path.read_text(encoding="utf-8"))["leads"]
+        left = [f"{x['id']} {x.get('vendor') or ''} {x.get('product') or ''} ({', '.join(c['id'] for c in x['cves'][:3])})" for x in leads if not x.get("disposition")]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        warn("stream-leads", f"work/{run_id}/cve-stream.json cannot be read ({type(exc).__name__}): run `tools/vuln.py stream {run_id} --again`")
+        return
+    if left:
+        warn("stream-leads", f"{len(left)} lead(s) without a disposition: {'; '.join(left[:15])}. Run `tools/vuln.py stream-close {run_id}`, "
+                             "and give what stays open a `stream-drop` with its reason")
+    else:
+        ok("stream-leads", f"{len(leads)} leads, each with a disposition")
+
+
 def check_cve_sync(scope_entries: list[dict], cves_seen: dict[str, Any] | None,
                    *, scope_label: str = "run") -> None:
     """Every CVE this scope's entries carry — structured cves[].id AND any
@@ -7353,6 +7372,9 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
 
         print("\n== logged drops: scope rules and the threat model ==")
         check_drop_reasons(run, run_id, content_root)
+
+    print("\n== CVE stream: every lead has a disposition ==")
+    check_stream_leads(run_id, content_root)
 
     print("\n== entry lifecycle — changelog records ==")
     check_entry_updates(run_entries, runs_by_id, run_id, enforce=_lifecycle_enforced(run))

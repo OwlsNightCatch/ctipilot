@@ -25,6 +25,8 @@ Outputs (written under site/_site/):
                                    publishes its raw source at <permalink>index.md (advertised
                                    via <link rel="alternate" type="text/markdown">)
     /entities/ /entities/<key>/    unified entity pages (registry + CVE universe)
+    /stream/                       leads that rules raised from public CVE records and what became
+                                   of each (site/cve_stream.py), and an instance's computed advisories
     /cves/ /topics/                type-filtered entity list views (+ legacy redirects)
     /sources/ /sources/<id>/       source catalogue + per-source pages
     /tags/<t>/ /regions/<r>/ /sectors/<s>/  per-tag / region / sector entry indexes
@@ -44,6 +46,7 @@ Outputs (written under site/_site/):
     /data/actions.json             do-now tasks of every entry changed in the last 14 days
                                    (the "what do I do now" poll surface for agents)
     /data/cves.json                every analysed CVE: cvss / exploited / kev / fixed / entries
+    /data/cve-stream.json          the leads of /stream/, 14 days, with their links
     /data/cves.csv                 the same records as CSV rows for a SIEM lookup table
     /data/briefbook.json           last-35-days entries+runs with pre-rendered card HTML
                                    (+ each entry's markdown_url · the raw-source endpoint,
@@ -130,6 +133,7 @@ from content_model import (  # noqa: E402
 import branding_config  # noqa: E402  (sibling module; sys.path[0] is site/)
 import stix_model  # noqa: E402  (sibling module; the STIX 2.1 derived layer)
 import misp_model  # noqa: E402  (sibling module, the MISP feed derived layer)
+import cve_stream  # noqa: E402  (sibling module, the leads of the CVE stream)
 import threat_landscape  # noqa: E402  (sibling module, the threat model's rankings)
 import reader_view  # noqa: E402  (sibling module: feed state, entry parts, word cuts)
 # The threat model's records, state reader, measures and profile reader live
@@ -338,6 +342,23 @@ def scan_for_secrets(text: str) -> list[tuple[str, str]]:
             redacted = sample[:8] + "…" + sample[-4:] if len(sample) > 16 else "***"
             out.append((label, redacted))
     return out
+
+
+_SECRET_MASKS = [re.compile(pat.pattern, pat.flags & ~re.UNICODE | re.ASCII) for _label, pat in _SECRET_PATTERNS]
+
+
+def mask_secrets(text: str) -> str:
+    """`text` without any string `scan_for_secrets` would report. For words
+    of outside records only (cve_stream.build): there a key-shaped string is
+    somebody else's and must not stop a publish. Everywhere else the scan
+    refuses the build. ASCII matching, because JSON writes a letter such as
+    e-acute as an escape, which then ends a word. A closing quote stays, so
+    markup around a match stays whole."""
+    if not any(_secret_anchor_present(text.lower(), lits, False) for lits, _w in _SECRET_ANCHORS.values()):
+        return text
+    for pat in _SECRET_MASKS:
+        text = pat.sub(lambda m: "[removed]" + (m.group(0)[-1] if m.group(0)[-1] in "\"'" else ""), text)
+    return text
 
 
 # === REGEXES ============================================================
@@ -6151,6 +6172,7 @@ def render_cve_list_page(
     body = f"""
 <h1>CVEs</h1>
 <p class="subtitle">{len(cves)} CVE{'' if len(cves) == 1 else 's'} referenced across all briefs. Click an ID for the full appearance trail.</p>
+<p class="muted">New public CVE records that a rule raised, and which of them became a finding: <a href="{prefix}stream/">CVE stream</a>.</p>
 
 {_kb_stats_fold(chart_block)}
 
@@ -6183,6 +6205,27 @@ def render_cve_list_page(
                 )
             ],
         },
+    )
+
+
+# === CVE STREAM (/stream/ + data/cve-stream.json) ======================
+
+def render_stream_page(payload: dict[str, Any], *, site_url: str, cachebust: str,
+                       prefix: str, canonical: str) -> str:
+    """/stream/ · the leads of the CVE stream and, in an instance, its
+    computed advisories (cve_stream.build). Reached from /cves/, whose subnav
+    item it keeps lit."""
+    return base_template(
+        title=f"CVE stream · {SITE_NAME}",
+        active_page="cves",
+        description="Leads that rules raised from public CVE records, and which of them became a reviewed finding. "
+                    "Computed, not reviewed.",
+        # Masked once more: the page joins and rewrites the values the payload masked one by one.
+        body=mask_secrets(cve_stream.render_body(payload, prefix=prefix, site_url=site_url)),
+        canonical=canonical, site_url=site_url, cachebust=cachebust,
+        home_relative_prefix=prefix,
+        body_class="reading",
+        seo={"breadcrumb": [(SITE_NAME, site_url), ("CVEs", site_url + "cves/"), ("CVE stream", canonical)]},
     )
 
 
@@ -7628,6 +7671,9 @@ def render_feeds_page(*, site_url: str, cachebust: str,
          "The organization's intelligence requirements with the entries that answer them, its events and scenarios, "
          "and the landscape: exposures, techniques and incident themes ranked with confidence, trend, home-region "
          "count and evidence entries. It ranks and never filters. Page: <a href=\"{p}threat-model/\">threat model</a>."),
+        ("data/cve-stream.json", "CVE stream",
+         "Leads that rules raised from public CVE records in the last 14 days, not reviewed, each with its outcome and the "
+         "entry it became. It raises candidates and clears nothing. Page: <a href=\"{p}stream/\">CVE stream</a>."),
         ("data/cves.csv", "SIEM lookup table",
          "One row per CVE the store analyses: CVSS, exploited, KEV, highest priority, status, products, "
          "affected and fixed releases, entry count, last change and the latest entry's URL. "
@@ -14036,6 +14082,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 - [Entries]({site_url}entries/YYYY-MM-DD/slug/): one permalink per finding with full changelog and revision history
 - [Entities]({site_url}entities/): actors, campaigns, malware, incidents, with typed, sourced relationships
 - [CVEs]({site_url}cves/): every vulnerability on file with its appearance trail
+- [CVE stream]({site_url}stream/): leads that rules raised from public CVE records in the last 7 days, computed and not reviewed, each with the reviewed entry it became or why it has none
 - [ATT&CK]({site_url}attack/): technique coverage matrix, Navigator-layer exports
 - [Hunt backlog]({site_url}hunt/): the Detection and Triage lines of every entry changed in the last 30 days, by priority
 - [Threat model]({site_url}threat-model/): what the organization asks, what is coming up for it, how it expects to be attacked, and which exposures, techniques and incident themes weigh most for it, with the evidence and what the model does not know
@@ -14046,6 +14093,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 
 - [actions.json]({site_url}data/actions.json): START HERE for "what do I do now". Every entry with a do-now task (actions[] or an immediate_action) changed in the last 14 days, any priority, critical first. Per item: id, permalink, markdown_url, priority, kind, headline, summary, last_changed_at, change (new|update|correction|improvement), immediate_action, actions[], exploited, kev, cves[{{id,cvss,cvss_note,status[],affected,fixed}}], affected_products[], product_keys[], techniques[], classification, verification. Act on a new id or a changed last_changed_at
 - [cves.json]({site_url}data/cves.json): every CVE the store analyses, keyed by id: cvss (the base score as a string such as "9.8", or null), cvss_note (the scorer, CVSS version or a vendor rating, when stated), status_union[], exploited, kev, affected, fixed, products[], max_priority, entry_ids[], last_changed_at. Its `mentions` map gives each CVE an entry only names in its text (no cves[] record) the ids of those entries: context, look there second
+- [cve-stream.json]({site_url}data/cve-stream.json): NOT REVIEWED. Leads that rules raised from public CVE records in the last 14 days: last_read, status (ok|source-unread|not-read|unreadable), unread_sources[], leads[] (one per vendor, product, day and rule: vendor, vendor_id, product, product_id, rule, cves[{{id,title,cvss,exploited,automatable,impact}}], disposition, outcome {{reviewed, entries[]}}), carried_over, holes[], unknown_vendors[]. Null means the public record does not say, and a CVE that is absent here is not cleared
 - [cves.csv]({site_url}data/cves.csv): the same CVE records as one CSV row each (cve, cvss, exploited, kev, max_priority, status, products, affected, fixed, entry_count, last_changed_at, latest_entry_url), lists joined with "|", for a SIEM lookup table
 - [hunts.json]({site_url}data/hunts.json): the hunt backlog as JSON, every entry with a Detection line changed in the last 30 days: priority, techniques[], product_keys[], layer_url, detection and triage as Markdown
 - [alerts.json]({site_url}data/alerts.json): critical/high entries changed in the last 7 days (alert on a new id or a changed last_changed_at), with actions, CVEs, affected products, exploitation flags and each entry's exposure, detection, triage and takeaway lines as separate fields
@@ -14854,6 +14902,23 @@ def main() -> int:
             prefix="../", canonical=site_url + "cves/",
         ),
     )
+    entity_pages = {str(x["key"]) for x in entities_list if is_safe_path_segment(str(x.get("key") or ""))}
+
+    def product_url(key: str) -> str:
+        key = content_model.resolve_entity_key(registry, key) or ""
+        return _entity_url({"key": key}) if key in entity_pages else ""
+
+    stream = cve_stream.build(
+        cve_stream.load(ROOT / "state" / "cve_stream.json"), cve_stream.load(ROOT / "state" / "vuln" / "advisories.json"),
+        entries=entries, site_url=site_url, cve_pages={str(c["key"]) for c in cves_list} & entity_pages, product_url=product_url,
+        mask=mask_secrets)
+    emit_html(
+        "stream/",
+        render_stream_page(stream, site_url=site_url, cachebust=cachebust,
+                           prefix="../", canonical=site_url + "stream/"),
+        lastmod=str(stream["last_read"] or "")[:10],
+    )
+    atomic_write_text(OUT / "data" / "cve-stream.json", json.dumps(stream, sort_keys=True))
     emit_html(
         "topics/",
         render_topic_list_page(

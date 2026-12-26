@@ -4,6 +4,56 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.160 — 2026-12-26 (a stream of public CVE records feeds the fires, rules for an organization's products, one id for a product and a vendor)
+
+### Why
+
+The operator asked for a deterministic way to find relevant vulnerabilities beside the agents that search the web, for another incoming stream so that the pipeline does not rely on vendors and news alone, for advisories without an agent's judgment, and for one way to name vendors and products. Until now a fire learned of a flaw from a feed, a CERT, a news search or the KEV catalogue. No fire read step one of the computed layer (4.159), and with a profile that names no product it had nothing to say.
+
+### What changed
+
+- **Phase 0 runs the CVE stream** after the KEV sweep: `python3 tools/vuln.py stream <run-id>` (record 0046). Two fixed rules pick leads from the public CVE records: exploited (KEV or CISA), or CVSS 9.0 or more over the network without login or user, which CISA calls automatable with total impact, at a vendor an entry or KEV names. At most 15 open leads reach a fire, exploited first, the rest is carried over and counted. A source that cannot be read, or a failed call, is a `Coverage gaps:` line and never stops the fire.
+- **Leads go to S1 in its brief.** The agent finds the vendor advisory, the conditions of an attack and any word on exploitation. It cites the advisory, never the CVE record page.
+- **Phase 2 judges a lead like any candidate.** It passes PD-11 or is dropped with one of five reasons (`stream-drop`). A score alone admits nothing and raises no priority, so record 0028 stands. A lead can be older than the window (PD-7 (d)), because CISA's decision or a carried lead comes after publication.
+- **Phase 5 closes the stream** (`stream-close`), which writes `state/cve_stream.json`. The gate check `stream-leads` WARNs on a lead without a disposition, with a recipe in `check-run-fixes.md`. `publish_run.py` stages the file, `merge_state.py` merges it.
+- **The audit reads the leads without an entry** (Phase 3 item 19) and judges the rules by their load. In an instance it also reads the computed advisories without a reviewed entry.
+- **Rules for an organization's products** (`vulnerability_layer.rules`, record 0047, ships empty). One line a rule, for example `advisory: exposed + cvss > 9`. The outcomes are a computed advisory without an agent, a lead for the next fire, or nothing. An advisory holds only sentences a public record states, never enters the feed and needs an affected version: "cannot tell" goes to the agents.
+- **One id for a product and one for a vendor** (record 0048): `product:<slug>` of the registry, `vendor:<slug>` of `config/product-names.yaml` (97 vendors). No entry was edited.
+- **The site** shows the leads of 7 days at `/stream/`, marked computed and not reviewed, and 14 days in `data/cve-stream.json`. The page rewrites characters of a record that would fail the build, such as an em dash in a vendor name.
+- `docs/pipeline.md` § CVE stream has the files and the dispositions. `docs/goals.md` goal 2 names the stream.
+
+### Measured, with the limits
+
+| What | Result | Limit |
+|---|---|---|
+| Rules on 30 days, vendors of the store alone | 325 CVEs, 85 with an entry, 45 of these earlier than the entry by a median 0.6 days. 47 in no file of any fire | Lead over news not measured. The shipped rule adds KEV's vendors |
+| Critical and high vulnerability entries met | 22 of 36, KEV alone 18 | Flaws with a lower score, a login or no CVE id stay invisible |
+| Replay of 30 days | 9.8 leads a day with carried ones, at most 20 in a fire (15 open), at most 24 carried over, none left after 4 days | No fire has worked through them |
+| First read in a fresh container | About 5 s and 14 MB | A dead line can take 7 minutes, 10 with products |
+| 22 made-up products, 90 days | 9 advisories with 21 CVEs, 48 rows for an agent | Not a real estate |
+| Product names of the store with one id | 1,149 of 1,151 | 269 of 289 replayed leads have a vendor id |
+
+**What each new rule replaced.** No older rule covered this input, so nothing of the same subject could go. The space was paid with cases of past fires, whose rules stay. For whoever needs the case: 2026-12-02 (a Shibboleth SP advisory dropped from its title, two agents on the Ionos story, a denial of exploitation the vendor never wrote, a merge that took 8 minutes), 12-06 (35 calls on a foreign tax portal's outage), 12-10 (two dropped stories drilled again), 12-13 (a quiet fire at $4.61 an entry against $3.44 to $4.49), 12-14 (a hand-written ledger loop that missed two rows), 12-19 (the Samba AD DC overflow dropped as "not internet-facing"), 12-25 (a second push that raced the merge), the GeoServer flaw called unpatched after its fix, the nine entries dropped first (record 0028), 28 of 38 fires without a confirmed CLEAN.
+
+**Bytes against v4.159**
+
+| File | Before | After |
+|---|---|---|
+| `prompts/cti-run.md` | 164,313 | 165,875 |
+| `prompts/quality-audit.md` | 77,512 | 78,193 |
+| `prompts/check-run-fixes.md` | 22,884 | 23,315 |
+| `.claude/agents/cti-research.md` | 69,077 | 69,510 |
+| `docs/pipeline.md` | 109,709 | 112,431 |
+| `docs/goals.md` | 4,791 | 4,925 |
+
+### What stays
+
+- PD-11, PD-2 and the verifier loop. A lead gets no easier way into the store than any other candidate.
+- The KEV sweep and its dispositions. A lead that is also a KEV row is one piece of work.
+- The computed layer stays apart from the entries: marked computed, not reviewed, never in the feed. It says nowhere that no flaw was missed.
+- Not built: Red Hat's own list for RHEL (the largest hole), other vendor files, a computed run between fires. The OpenCVE knowledge base and NVD are not read (`docs/vulnerability-layer.md` § Not built, and why).
+- No fire has run on this version. How many calls the leads cost S1, and how many become entries, is open. Audit item 19 measures it.
+
 ## 4.159 — 2026-12-25 (updates return only with a change line, a word budget, a site that shows the decision first, a computed vulnerability layer)
 
 ### Why

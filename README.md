@@ -84,6 +84,7 @@ The site deploys automatically on every push to `main` that touches the content 
 │   └── sources.json           # Curated, dynamic CTI source list (about 365 records, tiered)
 ├── state/
 │   ├── cves_seen.json         # Flat fast-lookup CVE index (dedup)
+│   ├── cve_stream.json        # Leads of the CVE stream, 14 days, computed and not reviewed (written by the first fire that reads it)
 │   ├── source_health.json     # Bounded source-accessibility history
 │   ├── coverage_backlog.md    # Verified-but-unpublished items every fire re-gates
 │   ├── legacy_review.json     # Re-verification queues of older entries
@@ -99,7 +100,7 @@ The site deploys automatically on every push to `main` that touches the content 
 │   ├── threat_model.py        # The threat model's command line
 │   ├── threat_records.py      # Reads and writes the records under threat-model/
 │   ├── scope_rules.py         # Scope exclusions of the organization profile
-│   ├── vuln.py                # The computed vulnerability layer: public CVEs against the configured products, not reviewed
+│   ├── vuln.py                # The computed vulnerability layer: CVE leads for each fire, public CVEs against the configured products, not reviewed
 │   ├── word_budget.py         # The word bounds of an entry and the one counting function
 │   ├── lookup.py              # Ask the entry store one question from a shell
 │   ├── revision_watch.py      # Changed advisories and victim pages behind recent entries
@@ -208,7 +209,7 @@ The recency window is **derived from the previous intel fire, not from a hardcod
 
 Each fire walks through:
 
-1. **Phase 0 — Preflight.** Compute the run id (`YYYY-MM-DDTHHMMZ-intel` — minute-precision, so multiple runs per day are first-class and a same-minute retry is idempotent). Build the prior-coverage index over the last 14 days of entries *including earlier runs today* (`tools/build_prior_coverage.py`) and read its compact coverage brief, one line per entry (`tools/coverage_lookup.py brief`), never the index or the entity registry whole: candidates and names are checked through `coverage_lookup.py check` and `entity`. Plan the sweep (`tools/plan_sweep.py`: S1 to S4 source slices plus a mechanical feed probe that skips quiet feeds), read the one-page state digest (`tools/run_summary.py --brief`) and detect closed-source drops under `intel/`.
+1. **Phase 0 — Preflight.** Compute the run id (`YYYY-MM-DDTHHMMZ-intel` — minute-precision, so multiple runs per day are first-class and a same-minute retry is idempotent). Build the prior-coverage index over the last 14 days of entries *including earlier runs today* (`tools/build_prior_coverage.py`) and read its compact coverage brief, one line per entry (`tools/coverage_lookup.py brief`), never the index or the entity registry whole: candidates and names are checked through `coverage_lookup.py check` and `entity`. Plan the sweep (`tools/plan_sweep.py`: S1 to S4 source slices plus a mechanical feed probe that skips quiet feeds), read the one-page state digest (`tools/run_summary.py --brief`), let fixed rules pick leads from the public CVE records (`tools/vuln.py stream`) and detect closed-source drops under `intel/`.
 2. **Phase 1 — Parallel research.** Spawn four `cti-research` sub-agents with tiered source slices — (S1) Active Threats & Trending Vulnerabilities, (S2) Home Region & Sector, (S3) Research & Investigative Reporting, (S4) Incidents & Disclosures — plus a conditional S5 intake when intel drops exist. Every worker reads the coverage brief *before* fetching and checks each candidate with `coverage_lookup.py`. Essential-tier sources (national CERTs, CISA, ENISA, …) are attempted every run; standard-tier sources rotate by staleness.
 3. **Phase 2 — Verification & triage.** URL spot-checks, two-source / carve-out rule, fake-news guard, CVE verification on NVD/MITRE, the dedup decision (new entry vs update record on the existing entry vs drop), recency re-check, the relevance/actionability gate (drop anything that doesn't clear it, no matter the count), priority assignment.
 4. **Phase 3 — Deep-dive selection.** Deep-dive treatment is reserved for an item that earns the long form (rare by construction, not by quota), with category rotation derived from the last 30 days of `deep_dive: true` entries.

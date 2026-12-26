@@ -231,7 +231,7 @@ def test_key_variable_names():
 def test_platform_files_are_named_and_threat_model_records_are_staged():
     r = Repo()
     try:
-        for p in ("threat-model/events/EVT-2027-x.md", "state/threat_model.json", "tools/new_tool.py", "docs/x.md"):
+        for p in ("threat-model/events/EVT-2027-x.md", "state/threat_model.json", "state/cve_stream.json", "state/vuln/advisories.json", "tools/new_tool.py", "docs/x.md"):
             (r.root / p).parent.mkdir(parents=True, exist_ok=True)
             (r.root / p).write_text("x\n", encoding="utf-8")
         git(r.root, "add", "tools/new_tool.py", "docs/x.md")
@@ -239,7 +239,7 @@ def test_platform_files_are_named_and_threat_model_records_are_staged():
         with contextlib.redirect_stdout(buf):
             assert r.push() == 0
         files = git(r.root, "ls-tree", "-r", "--name-only", "HEAD")
-        assert "threat-model/events/EVT-2027-x.md" in files and "state/threat_model.json" in files, files
+        assert "threat-model/events/EVT-2027-x.md" in files and all(p in files for p in ("state/threat_model.json", "state/cve_stream.json", "state/vuln/advisories.json")), files
         # the stub tools of Repo() are untracked, so only the staged one is in the commit
         assert "platform files in this commit: tools/new_tool.py\n" in buf.getvalue(), buf.getvalue()
         assert "\n- platform files: tools/x.py, site/y.py\n" in pr.commit_message(RUN, {}, {}, ["tools/x.py", "site/y.py"])

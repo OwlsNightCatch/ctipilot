@@ -60,6 +60,7 @@ PY = sys.executable
 sys.path.insert(0, str(ROOT / "tools"))
 FIXED_PATHS = ["entities/registry.yaml", "state/cves_seen.json", "state/source_health.json",
                "state/coverage_backlog.md", "state/threat_model.json", "threat-model", "sources/sources.json",
+               "state/cve_stream.json", "state/vuln",  # the second only where the profile names products
                ".claude/memory"]  # a path that does not exist yet is left out
 
 

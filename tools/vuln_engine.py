@@ -557,11 +557,30 @@ URGENT_WORDS = ("exploited", "kev", "exposed", "automatable", "total", "high-cri
 URGENT_DEFAULT = ("exploited", "exposed + automatable + total")
 
 
+def score(fact: dict) -> dict | None:
+    """The one CVSS score that counts: of the record's author, else of CISA, never the highest of several.
+    Of several by the same hand 3.1 comes before 3.0 and 4.0, because CISA and most records use it."""
+    rows = [(r[0], str(r[1] or ""), r[2] if len(r) > 2 else "cna") for r in fact.get("cvss") or [] if isinstance(r[0], (int, float))]
+    versions = ("CVSS:3.1", "CVSS:3.0", "CVSS:4.0")
+    for who in ("cna", "cisa"):
+        own = [r for r in rows if r[2] == who]
+        if own:
+            best = min(own, key=lambda r: next((i for i, v in enumerate(versions) if r[1].startswith(v)), len(versions)))
+            return {"score": float(best[0]), "vector": best[1], "by": who}
+    return None
+
+
+def vector_flags(vector: str) -> dict:
+    """What a CVSS vector says about the way in. A vector without the field says no."""
+    parts = set(vector.split("/"))
+    return {"network": "AV:N" in parts, "no-privileges": bool(parts & {"PR:N", "Au:N"}), "no-user": "UI:N" in parts}
+
+
 def severity(fact: dict, entry_exploited: bool = False) -> dict:
     """What public records say about the flaw itself. `basis`: `cisa`, or `vector` when CISA has
     not assessed it yet. A missing flag never means no: `exploited` is None when nothing says yes
     and the KEV catalogue could not be read."""
-    ssvc, vectors = fact.get("ssvc") or {}, " ".join(v for _, v in fact.get("cvss") or [] if v)
+    ssvc, vectors = fact.get("ssvc") or {}, " ".join(r[1] for r in fact.get("cvss") or [] if r[1])
     says = [w for w, yes in (("KEV " + str(fact.get("kev")), fact.get("kev")),
                              ("CISA: active", ssvc.get("exploitation") == "active"), ("entry", entry_exploited)) if yes]
     out = {"exploited": True if says else None if fact.get("kev") is None else False, "exploited_by": says, "kev": bool(fact.get("kev"))}

@@ -66,6 +66,7 @@ state/source_health.json       # source accessibility snapshots (kept from v2)
 state/warning_acknowledgments.json  # audit-reviewed ledger of settled-history check_run.py WARNs (v3.28)
 state/coverage_backlog.md      # verified-but-unpublished items every fire re-gates (v3.31)
 threat-model/                  # requirements, events and scenarios, one file each (§ Threat model)
+state/cve_stream.json          # CVE stream: the leads of the last 14 days and what became of each (§ CVE stream)
 state/threat_model.json        # the audits' threat model snapshots and expiring pins (§ Threat model)
 state/legacy_review.json       # re-verification queues: v2-migrated entries (`pending`), and high and critical entries
                                # of July to September 2026 no audit read claim by claim (`unaudited`)
@@ -1103,6 +1104,30 @@ The headline watch searches ten names a fire (five ranked, three new or rising, 
 
 **What the model does not show.** The landscape describes this pipeline's coverage, not the world, and its home counts follow what victims publish. Agents add only the dates they read, so known dates belong in an operator's event. The review's comparison with KEV additions by product class exists because the store cannot see its own blind spots.
 
+## CVE stream
+
+Fixed rules over the public CVE records give every fire leads, beside the vendor pages and news its agents read. No model picks them, and they need no configured product. The decision is [0046](adr/0046-fixed-rules-over-the-cve-list-give-every-fire-leads.md). The rules, the sources and their limits are in [vulnerability-layer.md](vulnerability-layer.md).
+
+**A lead is not an entry.** It is one vendor, product, day and rule with its CVEs. It goes to research, passes PD-11 and the verifier like any candidate, or is dropped. A score alone never admits one ([0028](adr/0028-a-drop-names-its-precondition.md)). At most 15 open leads reach one fire, exploited ones first. The rest are carried over and counted.
+
+| File | Written by | Holds |
+|---|---|---|
+| `work/<run-id>/cve-stream.json` | `tools/vuln.py stream` (Phase 0), `stream-drop` (Phase 2), `stream-close` (Phase 5) | this fire's leads, the state of each source, the carried leads, the known holes |
+| `state/cve_stream.json` | `stream-close` | the leads of the last 14 days with their `run_id`, read by the site. Nothing from the profile |
+
+Every lead ends with one disposition, and the gate WARNs `stream-leads` on one without:
+
+| Disposition | Meaning |
+|---|---|
+| `entry:<entry-id>` | this fire published it |
+| `update:<entry-id>` | this fire wrote a changelog record for it |
+| `covered:<entry-id>` | earlier entries carry all its CVEs. An exploited lead whose entry does not say so (`store.says_exploited: false`) is still a status change for that entry |
+| `dropped:<reason>` with a `note` | `gate` (fails PD-11), `scope` (a scope rule of the profile), `no-detail` (no source beyond the CVE record), `duplicate` (another lead or candidate carries it), `carried` (not researched, stays for the next fire) |
+
+The tool fills the first three, `covered` already in Phase 0, and the fire sets the drops. A source that cannot be read gives `status: source-unread`, the fire goes on, and the next one reads from the last good read. The audit reads the leads without an entry (`stream --review`).
+
+**The computed layer stays apart from the entries.** The stream and an instance's computed advisories (`state/vuln/advisories.json`) are marked computed and not reviewed. They never become an entry by themselves and never enter the feed. Leads and advisories that rest on the profile's products stay under `state/vuln/`, never in `state/cve_stream.json`. A flaw without a CVE id is invisible to the stream.
+
 ## Run records — `runs/YYYY-MM-DD/<run-id>.md`
 
 One file per fire: `run_record.py init` writes its skeleton before Phase 1, and the tools complete it through Phase 6. Frontmatter is the
@@ -1556,6 +1581,9 @@ Threat model checks: `threat-model-records` (a broken record FAILs when the fire
 wrote it, and WARNs when it did not, so an operator's typo never costs a fire),
 `entry-requirements` (FAIL on an id that names no record) and
 `threat-model-state`.
+
+CVE stream check: `stream-leads` (WARN on a lead without a disposition, § CVE
+stream). A run without the stream file gets nothing.
 
 v4.26 additions: `citation-tokens` (WARN when a date, version or CVSS score
 in a cited clause the run added or changed is absent from that clause's

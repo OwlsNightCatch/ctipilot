@@ -16,7 +16,7 @@ Two kinds of reader rank equally ([0008](adr/0008-triage-ready-vendor-neutral-en
 ## Goals
 
 1. **Relevant.** Every entry matters to the constituency in `config/org-profile.yaml`. The threat model directs what a fire looks for ([0034](adr/0034-threat-model-directs-collection.md)).
-2. **Complete where it counts.** No critical or high finding is missed. Below that bar, quality wins over coverage.
+2. **Complete where it counts.** No critical or high finding is missed. Fixed rules over the public CVE records give every fire leads, so that finding a flaw does not depend on news and vendor pages alone. Below that bar, quality wins over coverage.
 3. **True.** Every claim is supported by a source that the reader can open. What is uncertain is shown as uncertain.
 4. **Actionable.** An entry says who is exposed, what the behaviour looks like in telemetry, and which decision changes. It is short enough to decide from in a minute ([0043](adr/0043-every-part-of-an-entry-has-a-word-bound.md)).
 5. **Early.** The time from the first public report to an entry is short. The operator sets the cadence, and the pipeline works at any cadence and fills gaps by itself ([0035](adr/0035-work-is-due-by-elapsed-time.md)).

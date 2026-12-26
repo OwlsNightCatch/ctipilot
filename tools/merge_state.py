@@ -66,6 +66,8 @@ Record semantics (keys are permanent, lists are append-mostly):
                          changes the later one. Each dropped text is printed. A
                          record its owner deleted stays deleted unless a person
                          edited it on the other side.
+- state/cve_stream.json     the side with the later `last_read`, leads of both sides
+                            by run and lead id, a disposition beats none
 - state/threat_model.json   snapshots by run, pins by kind and key.
 
 Stdlib only: this runs inside the routine container and on a bare GitHub
@@ -95,6 +97,7 @@ KNOWN_PATHS = (
     "work/cleanup/plan.json",
     "docs/cleanup/STATUS.md",
     "state/threat_model.json",
+    "state/cve_stream.json",
 )
 THREAT_RECORD_RE = re.compile(r"threat-model/(?:requirements|events|scenarios)/[^/]+\.md")
 
@@ -877,7 +880,30 @@ def merge_threat_state(base_text, ours_text, theirs_text) -> str:
     return json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
 
+def merge_cve_stream(base_text, ours_text, theirs_text) -> str:
+    """state/cve_stream.json, written by a fire's `vuln.py stream-close`. The side that read the CVE list later
+    says what was read, carried over and not seen. The leads of both sides stay, by run and lead id, and one
+    with a disposition wins over the same one without. The base holds nothing the two sides do not."""
+    ours = _load_json(ours_text, "cve_stream ours")
+    theirs = _load_json(theirs_text, "cve_stream theirs")
+    if not isinstance(ours, dict) or not isinstance(theirs, dict):
+        raise MergeError("cve_stream: one side is missing or empty")
+    newer, older = (theirs, ours) if str(theirs.get("last_read") or "") > str(ours.get("last_read") or "") else (ours, theirs)
+    leads: dict = {}
+    for side in (older, newer):
+        for lead in side.get("leads") or []:
+            if not isinstance(lead, dict) or not lead.get("run_id") or not lead.get("id"):
+                raise MergeError("cve_stream: a lead without a run_id or an id")
+            key = (str(lead["run_id"]), str(lead["id"]))
+            if key not in leads or lead.get("disposition") or not leads[key].get("disposition"):
+                leads[key] = lead
+    order = sorted(leads, key=lambda k: k[1])
+    order.sort(key=lambda k: k[0], reverse=True)  # the newest run first, as `stream-close` writes them
+    return _json_dump({**newer, "leads": [leads[k] for k in order]}, _json_style(ours_text))
+
+
 MERGERS = {
+    "state/cve_stream.json": merge_cve_stream,
     "state/threat_model.json": merge_threat_state,
     "state/cves_seen.json": merge_cves_seen,
     "sources/sources.json": merge_sources,
@@ -1000,6 +1026,26 @@ def _selftest() -> int:
     def check(cond, msg):
         if not cond:
             failures.append(msg)
+
+    # cve_stream: two fires, or a fire that disposed of the leads another branch still shows open
+    lead = lambda run, n, done: {"run_id": run, "id": n, "disposition": done}  # noqa: E731
+    one = {"version": 1, "last_read": "2026-12-26T04:00:00Z", "status": "ok", "holes": ["a"], "sources": {"kev": {"ok": False, "read_at": None}}, "carried_over": {"count": 1, "ids": ["CVE-2099-10009"]},
+           "unknown_vendors": [], "leads": [lead("2026-12-26T0355Z-intel", "L01", None), lead("2026-12-26T0355Z-intel", "L02", None), lead("2026-12-25T0355Z-intel", "L01", "dropped:gate")]}
+    two = {**one, "last_read": "2026-12-27T04:00:00Z", "holes": ["b"], "sources": {"kev": {"ok": True, "read_at": "2026-12-27T04:00:00Z"}}, "carried_over": {"count": 0, "ids": []}, "unknown_vendors": [{"day": "2026-12-27", "vendor": "X", "count": 1}],
+           "leads": [lead("2026-12-27T0355Z-intel", "L01", None), lead("2026-12-26T0355Z-intel", "L01", "entry:2026-12-26/a")]}
+    d2 = lambda x: json.dumps(x, indent=1) + "\n"  # noqa: E731
+    for a, b in ((one, two), (two, one)):
+        got = json.loads(merge_cve_stream(None, d2(a), d2(b)))
+        check([(r["run_id"][:10], r["id"], r["disposition"]) for r in got["leads"]]
+              == [("2026-12-27", "L01", None), ("2026-12-26", "L01", "entry:2026-12-26/a"), ("2026-12-26", "L02", None), ("2026-12-25", "L01", "dropped:gate")]
+              and {k: v for k, v in got.items() if k != "leads"} == {k: v for k, v in two.items() if k != "leads"},
+              "cve_stream: the later read gives the scalars, the leads of both sides stay, a disposition wins")
+    for broken in ("", "[]", d2({"leads": [{"id": "L01"}], "last_read": ""})):
+        try:
+            merge_cve_stream(None, d2(one), broken)
+            check(False, "cve_stream: a broken side must not merge")
+        except MergeError:
+            check(True, "cve_stream: a broken side is refused")
 
     # cves_seen: both sides add different CVEs, one bumps last_seen.
     base = {"cves": [{"id": "CVE-1", "first_seen": "2026-01-01", "last_seen": "2026-01-01", "title": "a", "primary_source_url": "u"}],

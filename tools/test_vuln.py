@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import contextlib
 import gzip
+import importlib
 import io
 import json
 import os
@@ -31,6 +32,9 @@ import compose_prompts as cp  # noqa: E402
 import vuln  # noqa: E402
 import vuln_readback as rb  # noqa: E402
 import vuln_engine as ve  # noqa: E402
+import vuln_names as vn  # noqa: E402
+import vuln_rules as vr  # noqa: E402
+import vuln_stream as vt  # noqa: E402
 import vuln_sources as vs  # noqa: E402
 
 DATA = Path(__file__).resolve().parent / "fixtures" / "vuln"
@@ -1027,6 +1031,546 @@ def test_text_from_a_record_cannot_steer_the_terminal():
     raw = raw_record("CVE-2099-10001")
     raw["containers"]["cna"]["title"] = "a\x1b]8;;x\x07b\u202ec"
     assert vs.trim(raw)["title"] == "a ]8;;x b c"
+
+
+# --- rules, advisories and ids ------------------------------------------------
+
+def outcome(rules=(), urgent=(), answer="affected", **facts) -> str:
+    known = {w: False for w in cp.LAYER_RULE_WORDS} | {"cvss": None, "epss": None, "age": 3, "product": "product:p", "vendor": "vendor:v"}
+    return vr.decide({"answer": answer}, {**known, **{k.replace("_", "-"): v for k, v in facts.items()}}, vr.effective({"rules": list(rules), "urgent": list(urgent)}))[0]
+
+
+def test_the_default_rules_and_the_operators_example():
+    assert [r["text"] for r in vr.effective({})] == list(cp.LAYER_RULES_DEFAULT)
+    for want, answer, facts in (
+            ("advisory", "affected", {"exploited": True}), ("analyse", "cannot-tell", {"exploited": True}), ("", "fixed-installed", {"exploited": True}),
+            ("advisory", "affected", {"exposed": True, "cvss": 9.0}), ("", "affected", {"exposed": True, "cvss": 8.9}), ("", "affected", {"cvss": 9.8}),
+            ("analyse", "cannot-tell", {"exposed": True, "cvss": 9.8}), ("analyse", "affected", {"exposed": True, "automatable": True, "total": True}),
+            ("analyse", "affected", {"exposed": True, "poc": True}), ("", "affected", {"poc": True}), ("analyse", "cannot-tell", {"cvss": 9.1, "automatable": True, "total": True}),
+            ("ignore", "cannot-tell", {"self-updating": True}), ("analyse", "cannot-tell", {"self-updating": True, "exploited": True})):
+        assert outcome(answer=answer, **facts) == want, (want, answer, facts)
+    mine = ["advisory: exposed + cvss > 9"]  # the operator's example is one line
+    assert outcome(mine, exposed=True, cvss=9.1) == "advisory" and not outcome(mine, exposed=True, cvss=9.0) and not outcome(mine, cvss=10.0)
+    assert outcome(mine, answer="cannot-tell", exposed=True, cvss=9.1) == "analyse", "no advisory says affected when nobody can tell"
+    assert not outcome(mine, answer="not-affected", exposed=True, cvss=9.1)
+
+
+def test_the_strongest_outcome_wins_and_ignore_never_hides_an_exploited_flaw():
+    both = ["ignore: vendor = vendor:v", "advisory: product = product:p + cvss >= 9"]
+    assert outcome(both, cvss=9.5) == "advisory" and outcome(both, cvss=5.0) == "ignore"
+    assert not outcome(both, cvss=5.0, exploited=True) and not outcome(both, cvss=5.0, exploited=None), "an unreadable catalogue hides nothing"
+    assert not outcome(["advisory: cvss < 5"]) and not outcome(["advisory: not cvss < 5"]), "an unknown score fires neither way"
+    assert outcome(["analyse: open + cvss none"], answer="cannot-tell") == "analyse" and not outcome(["analyse: exposed + age <= 30"], answer="cannot-tell", exposed=True)
+    assert outcome(["analyse: epss >= 0.5 + age <= 30"], epss=0.6) == "analyse"
+    assert outcome(urgent=["exposed + total"], exposed=True, total=True) == "advisory", "`urgent` of step one maps to rules"
+    assert outcome(urgent=["exposed + total"], answer="cannot-tell", exposed=True, total=True) == "analyse" and not outcome(urgent=["exposed + total"], exploited=True)
+
+
+def test_the_authors_score_counts_and_never_the_highest():
+    assert ve.score({"cvss": [[7.5, "CVSS:3.1/x", "cna"], [9.8, "CVSS:3.1/y", "cisa"]]}) == {"score": 7.5, "vector": "CVSS:3.1/x", "by": "cna"}
+    assert ve.score({"cvss": [[9.9, "CVSS:4.0/x", "cna"], [8.8, "CVSS:3.1/y", "cna"]]})["score"] == 8.8
+    assert ve.score({"cvss": [[9.8, "CVSS:3.1/y", "cisa"]]})["by"] == "cisa" and ve.score({"cvss": [[9.8, "x", "other"]]}) is None and ve.score({}) is None
+    assert ve.score({"cvss": [[9.8, "CVSS:3.1/y"]]})["score"] == 9.8, "a row stored by step one stays readable"
+
+
+def test_a_computed_advisory_says_only_what_the_records_say():
+    e = estate({**PRODUCT, "versions": ["7.4.5"]}, {**PRODUCT, "name": "Linux", "product": "example-linux", "versions": [], "patched_through": "2026-11-01"})
+    e.rules["example-product"].update(registry="product:example", vendor="vendor:example")
+    v31 = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+    facts = [{**fact(("7.4.0", "7.4.9"), kev="2026-12-20"), "product": "example-product", "published": "2026-12-10", "cvss": [[9.8, v31, "cna"]], "ref": "https://vendor.example.org/1"},
+             {**fact(("7.4.0", "7.4.8")), "cve": "CVE-2099-10002", "product": "example-product", "published": "2026-12-10", "cvss": [[9.1, v31, "cisa"]]},
+             {**fact(("7.4.0", "7.4.9")), "cve": "CVE-2099-10003", "product": "example-product", "published": "2026-12-10", "cvss": [[5.0, "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N", "cna"]]},
+             {**fact(("1", "2"), kev="2026-12-21"), "cve": "CVE-2099-10004", "product": "example-linux", "published": "2026-12-10",
+              "statement": {"state": "open", "packages": ["p"], "last": "", "advisory": "", "read": "2026-12-25"}}]
+    for f in facts:
+        f.setdefault("updated", "2026-12-10")
+    state = _state(e, facts)
+    with tempfile.TemporaryDirectory() as d:
+        state.dir = Path(d)
+        got = vuln.advise(e, state, NOW, {"CVE-2099-10002": [("2026-12-11/example", False)]})
+        assert json.loads((Path(d) / "advisories.json").read_text(encoding="utf-8")) == got
+    gate, linux = next(a for a in got if a["component"] == "Gateway"), next(a for a in got if a["component"] == "Linux")
+    assert len(got) == 2 and [c["id"] for c in gate["cves"]] == ["CVE-2099-10001", "CVE-2099-10002"] and gate["update"] == "7.4.9", gate
+    assert gate["rule"] == "advisory: affected + exploited" and gate["product_id"] == "product:example" and gate["vendor_id"] == "vendor:example" and gate["entry"] == "2026-12-11/example"
+    assert gate["cves"][0]["vendor_url"] == "https://vendor.example.org/1" and gate["cves"][0]["exploited"] == {"by": ["kev"], "since": "2026-12-20"} and gate["cves"][1]["cvss"]["by"] == "cisa"
+    assert gate["sentences"] == ["CVE-2099-10001: the CVE record lists version 7.4.5 of Product as affected.", "CVE-2099-10001: the record names 7.4.9 as the fixed version for the branch of 7.4.5.",
+                                 "CVE-2099-10001: CISA lists the flaw as exploited, in its KEV catalogue since 2026-12-20.", "CVE-2099-10002: the CVE record lists version 7.4.5 of Product as affected.",
+                                 "CVE-2099-10002: the record names 7.4.8 as the fixed version for the branch of 7.4.5.", "The record does not say whether the vendor asks for more than the update.",
+                                 "A reviewed entry exists: 2026-12-11/example."]
+    assert linux["if_installed"] and linux["update"] is None and "if the package is installed" in linux["sentences"][0] and linux["sentences"][-1] == "No reviewed entry exists."
+    for a in got:
+        assert not any(w in " ".join(a["sentences"]).lower() for w in ("not affected", "not exploited", "safe", "must", "within")), a
+    text = vuln.show(e, state, NOW, {})
+    assert "COMPUTED ADVISORIES (2, 3 CVEs)" in text and "FOR AN AGENT TO ANALYSE (0)" in text
+
+
+NAMES = vuln.load_names(TABLE)
+
+
+def test_one_id_for_every_spelling():
+    for text, product, vendor in (("NetScaler ADC", "product:citrix-netscaler", "vendor:citrix"), ("Citrix | NetScaler ADC", "product:citrix-netscaler", "vendor:citrix"),
+                                  ("PAN-OS", "product:palo-alto-networks-pan-os", "vendor:palo-alto-networks"), ("paloaltonetworks", None, "vendor:palo-alto-networks"),
+                                  ("Windows Server 2022", "product:microsoft-windows-server", "vendor:microsoft"), ("Example Widget 9", None, None)):
+        got = NAMES.resolve(text)
+        assert (got["product_id"], got["vendor_id"], got["candidates"]) == (product, vendor, []), (text, got)
+    assert NAMES.resolve("Windows Server 2022")["edition"] == "microsoft-windows-server-2022" and NAMES.resolve("Windows Server")["edition"] is None
+    for text, want in (("Cisco ASA", "product:cisco-secure-firewall-adaptive-security-appliance-asa"), ("Palo Alto PAN-OS", "product:palo-alto-networks-pan-os"), ("Nobody Thing", None)):
+        assert NAMES.resolve(text)["product_id"] == want, text
+    small = vn.Names({}, [], {f"product:{k}": {"type": "product", "name": n} for k, n in (("a-access-manager", "Alpha Access Manager"), ("b-access-manager", "Beta Access Manager"))})
+    assert small.resolve("Access Manager")["candidates"] == ["product:a-access-manager", "product:b-access-manager"] and "ambiguous" in vn.say(small, "Access Manager")
+    assert small.product_id("Beta", "Access Manager") == "product:b-access-manager" and small.product_id("Gamma", "Access Manager") is None
+    assert vn.vendor_words("TP-Link Systems Inc.") == "tp link systems" and vn.vendor_words("SAP_SE") == "sap" and NAMES.vendor_id("SEPPmail AG") == "vendor:seppmail"
+
+
+def test_the_vendors_page_comes_from_the_records_references():
+    raw = raw_record("CVE-2099-10001", vendor="Cisco")
+    urls = [{"url": "https://github.com/x"}, {"url": "https://sec.cloudapps.cisco.com/a"}, {"url": "https://other.example.org/b", "tags": ["vendor-advisory"]}]
+    for refs, want in ((urls, urls[2]["url"]), (urls[:2], urls[1]["url"]), (urls[:1], ""), ([{"url": "javascript:alert(1)", "tags": ["vendor-advisory"]}], "")):
+        raw["containers"]["cna"]["references"] = refs
+        assert vs.trim(raw)["ref"] == want, refs
+
+
+def test_the_ids_of_the_table_exist():
+    assert not vuln.name_problems(TABLE), vuln.name_problems(TABLE)
+    bad = {"x": {**TABLES["example-product"], "registry": "product:gone", "vendor": "vendor:gone"}}
+    said = " ".join(vn.problems(bad, [{"key": "vendor:a", "name": "A"}, {"key": "vendor:b", "name": "B", "aliases": ["A Inc."]}, {"key": "oops", "name": "C"}], NAMES.registry))
+    assert not [p for p in vn.problems({"x": {**TABLES["example-product"], "registry": "product:gone", "vendor": "vendor:a"}}, [{"key": "vendor:a", "name": "A"}], {}, instance=True)]
+    assert "no live product" in said and "is no key of `vendors`" in said and "names vendor:b and vendor:a" in said and "vendor oops" in said
+
+
+# --- the stream ----------------------------------------------------------------
+
+REAL = {r["cveMetadata"]["cveId"]: r for r in json.loads((DATA / "stream.json").read_text(encoding="utf-8"))}
+RUN, NEXT = "2026-12-24T0355Z-intel", "2026-12-25T0355Z-intel"
+CRITICAL = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+
+
+def flaw(cve, vendor="Cisco", product="Example Gateway", *, score=9.8, vector=CRITICAL, exploitation="none", automatable="yes", impact="total", at="2026-12-23", published="2026-12-23", ssvc=True) -> dict:
+    raw = raw_record(cve, product, vendor, published=published)
+    raw["containers"]["cna"]["metrics"] = [{"cvssV3_1": {"baseScore": score, "vectorString": vector}}]
+    if ssvc:
+        raw["containers"]["adp"] = [{"providerMetadata": {"shortName": "CISA-ADP"}, "metrics": [{"other": {"type": "ssvc", "content": {
+            "timestamp": at, "options": [{"Exploitation": exploitation}, {"Automatable": automatable}, {"Technical Impact": impact}]}}}]}]
+    return raw
+
+
+def test_the_stream_rules_on_real_records():
+    rec = {c: vs.trim(r) for c, r in REAL.items()}
+    assert vt.exploited(rec["CVE-2026-142119"], "") == "2026-12-15"
+    assert vt.scored(rec["CVE-2026-149307"]) and not vt.exploited(rec["CVE-2026-149307"], ""), "a proof of concept is no exploitation"
+    assert vt.scored(rec["CVE-2022-38649"]) and ve.score(rec["CVE-2022-38649"])["by"] == "cisa"
+    assert not vt.scored(rec["CVE-2022-51022"]), "CISA says partial impact"
+    assert not vt.scored(vs.trim(flaw("CVE-2099-10001", ssvc=False))), "a vector does not stand in for CISA"
+    for vector in ("CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H", "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H", ""):
+        assert not vt.scored(vs.trim(flaw("CVE-2099-10001", vector=vector))), vector
+
+
+def test_cisas_word_counts_when_cisa_wrote_the_record():
+    raw = json.loads(json.dumps(REAL["CVE-2026-155261"]))
+    want = {"exploitation": "active", "automatable": "yes", "impact": "partial", "at": "2026-12-17"}
+    assert "adp" not in raw["containers"] and vs.trim(raw)["ssvc"] == want and vt.exploited(vs.trim(raw), "") == "2026-12-17"
+    adp = flaw("CVE-2026-155261", exploitation="none")["containers"]["adp"]
+    raw["containers"]["adp"] = adp
+    assert vs.trim(raw)["ssvc"]["exploitation"] == "none", "the enrichment is the later word"
+    del raw["containers"]["adp"]
+    raw["cveMetadata"]["assignerShortName"] = raw["containers"]["cna"]["providerMetadata"]["shortName"] = "example"
+    assert vs.trim(raw)["ssvc"] is None, "another author's assessment is not CISA's"
+
+
+def test_strings_of_a_record_are_plain_and_short_everywhere():
+    evil = "Ev\x00il\n\x1b[31m\u202e\u2028\ud800 \u2014 <b>`x`" + "A" * 5000
+    with stream_world() as (repo, net, root, entries):
+        bad = flaw("CVE-2099-10020", vendor=evil, product=evil, exploitation="active", impact=evil, at=evil)
+        bad["containers"]["cna"].update(title=evil, metrics=[{"cvssV3_1": {"baseScore": 9.8, "vectorString": CRITICAL + evil}}, {"cvssV3_0": {"baseScore": float("nan"), "vectorString": evil}}])
+        _put(repo, bad)
+        _put(repo, flaw("CVE-2099-10021", vendor=evil[::-1], product=evil))
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "4", day="2026-12-24")
+        rows = {**net.kev(), "CVE-2099-0001": {"added": "2026-12-23", "vendor": evil, "product": evil, "title": evil}}
+        net.kev = lambda: rows
+        for lists in (vs.CveList(root / "none", "file:///nonexistent"), net.cve_list):  # the catalogue alone, then both
+            net.cve_list = lists
+            doc, _ = run_stream(net, root, entries, again=True)
+            vt.close(RUN, root, entries, say=lambda *a: None)
+            assert ("CVE-2099-10020" in json.dumps(doc["leads"])) == (doc["status"] == "ok") and "CVE-2099-0001" in json.dumps(doc["leads"]), (doc["status"], doc["holes"], [c["id"] for x in doc["leads"] for c in x["cves"]])
+            for f in (vt.path_of(root, RUN), root / "state" / "cve_stream.json"):
+                stack = [json.loads(f.read_text(encoding="utf-8"))]
+                while stack:
+                    x = stack.pop()
+                    stack += [*x, *x.values()] if isinstance(x, dict) else x if isinstance(x, list) else []
+                    assert not isinstance(x, str) or not vs.UNSAFE.search(x), (f.name, x)
+                    if isinstance(x, dict) and "cves" in x:
+                        assert max(len(str(x[k])) for k in ("vendor", "product", "day")) <= 120 and all(len(c["title"]) <= 160 and len((c["cvss"] or {"vector": ""})["vector"]) <= 200 for c in x["cves"]), x
+                    if isinstance(x, dict) and "count" in x and "vendor" in x:
+                        assert len(x["vendor"]) <= 120
+    assert "\u2014" in vs.plain(evil), "a dash is a character like any other"
+
+
+def test_known_vendors_are_computed_and_browsers_and_phones_left_out():
+    known = vt.Known(NAMES, {"CVE-2099-1": {"vendor": "Quantum", "product": "CatDV"}, "CVE-2099-2": {"vendor": "Trend Micro", "product": "x"}},
+                     [{"affected_products": ["Apache Tomcat 10", "Mirth Connect"]}])
+    assert known("Apache Software Foundation", "CXF") and known("Trend Micro, Inc.", "Apex One") and known("Quantum", "Other") and known("n/a", "Mirth Connect") and known("NextGen", "Mirth Connect")
+    both = vt.Known(NAMES, {"CVE-2099-1": {"vendor": "Delta Electronics", "product": "x"}, "CVE-2099-2": {"vendor": "ThinkPHP", "product": "x"}}, [])
+    assert both("deltaww", "DIAView") and both("TopThink", "think") and not known("deltaww", "DIAView"), "the record's own spelling"
+    assert not known("Nobody", "Thing") and not known("n/a", "n/a") and not known("Apa", "x")
+    assert vt.mobile("Google", "Chrome") and vt.mobile("Apple", "iOS and iPadOS") and vt.mobile("Mozilla", "Firefox") and vt.mobile("Samsung Mobile", "Samsung Mobile Devices")
+    assert not vt.mobile("Cisco", "IOS XE") and not vt.mobile("Apple", "macOS") and not vt.mobile("Google", "Cloud SDK")
+
+
+@contextlib.contextmanager
+def stream_world():
+    """A CVE list with a daily tag, a root of its own, and one published entry."""
+    with origin() as (repo, cache):
+        old = flaw("CVE-2099-10009", published="2026-06-01", at="2026-06-02")
+        for r in (old, flaw("CVE-2099-10010", ssvc=False, published="2026-12-01")):
+            _put(repo, r)
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "2", day="2026-12-22")
+        _git(repo, "tag", "cve_2026-12-23_0000Z")
+        old["containers"]["cna"]["title"] = "Only the title changed"
+        for r in (old, flaw("CVE-2099-10010", published="2026-12-01"), flaw("CVE-2099-10001", product="Example Gateway 7", published="2026-12-23"), flaw("CVE-2099-10002", product="Example Gateway 9"),
+                  flaw("CVE-2099-10003", vendor="Nobody", product="Thing"), flaw("CVE-2099-10004", vendor="Nobody", product="Thing", score=4.3, exploitation="active"),
+                  flaw("CVE-2099-10005", vendor="Google", product="Chrome"), flaw("CVE-2099-10006", product="Covered Box"), flaw("CVE-2099-10007", product="Stale Box", exploitation="active"),
+                  flaw("CVE-2099-10008", impact="partial"), flaw("CVE-2099-10011", ssvc=False)):
+            _put(repo, r)
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "3", day="2026-12-24")
+        root = cache.parent / "out"
+        kev = {"CVE-2099-0001": {"added": "2026-12-23", "vendor": "Quantum", "product": "CatDV", "title": "Listed"}, "CVE-2099-10007": {"added": "2026-12-23", "vendor": "Cisco", "product": "Stale Box", "title": "t"},
+               "CVE-2020-0001": {"added": "2020-01-01", "vendor": "Cisco", "product": "Old", "title": "old"}}
+        net = SimpleNamespace(cve_list=vs.CveList(cache, f"file://{repo}"), kev=lambda: kev, epss=lambda: ("2026-12-24", {"CVE-2099-10001": 0.42}))
+        entries = [{"id": "2026-12-23/box", "run_id": "2026-12-23T0355Z-intel", "affected_products": ["Cisco Covered Box"],
+                    "cves": [{"id": "CVE-2099-10006", "status": []}, {"id": "CVE-2099-10007", "status": ["patch-available"]}]}]
+        yield repo, net, root, entries
+
+
+def run_stream(net, root, entries, run=RUN, now=NOW - timedelta(days=1), **k) -> tuple[dict, str]:
+    said = []
+    assert vt.stream(run, root, net, NAMES, entries, vt.store_rows(entries), now, root=root, say=said.append, **k) == 0
+    return json.loads(vt.path_of(root, run).read_text(encoding="utf-8")), "\n".join(said)
+
+
+def test_the_stream_from_records_to_dispositions():
+    with stream_world() as (repo, net, root, entries):
+        doc, said = run_stream(net, root, entries)
+        leads = {c["id"]: x for x in doc["leads"] for c in x["cves"]}
+        assert doc["status"] == "ok" and set(doc) >= {"computed_at", "window", "status", "sources", "rules", "cap", "leads", "carried_over", "holes"}
+        assert set(leads) == {"CVE-2099-0001", "CVE-2099-10001", "CVE-2099-10002", "CVE-2099-10004", "CVE-2099-10006", "CVE-2099-10007", "CVE-2099-10010"}, leads.keys()
+        assert leads["CVE-2099-10001"] is leads["CVE-2099-10002"], "one vendor, product and day is one lead"
+        one = leads["CVE-2099-10001"]
+        assert one["vendor_id"] == "vendor:cisco" and one["product_id"] is None and one["rule"] == vt.SCORE and one["origin"] == "stream" and one["cves"][0]["epss"] == 0.42
+        assert one["cves"][0]["cvss"] == {"score": 9.8, "vector": CRITICAL, "by": "cna"} and one["cves"][0]["automatable"] is True and one["cves"][0]["impact"] == "total"
+        assert leads["CVE-2099-0001"]["cves"][0]["exploited"] == {"by": ["kev"], "since": "2026-12-23"} and leads["CVE-2099-0001"]["also_kev_window"]
+        assert leads["CVE-2099-10004"]["cves"][0]["exploited"]["by"] == ["cisa"], "exploited counts at any vendor and score"
+        assert leads["CVE-2099-10006"]["disposition"] == "covered:2026-12-23/box"
+        stale = leads["CVE-2099-10007"]
+        assert stale["disposition"] is None and stale["store"] == {"entry": "2026-12-23/box", "says_exploited": False, "seen_in": []} and "does not say exploited" in said
+        assert [x["rule"] for x in doc["leads"]].index(vt.SCORE) == 3, "exploited first"
+        assert doc["unknown_vendors"] == [{"day": "2026-12-24", "vendor": "Nobody", "count": 1}]
+        holes = " ".join(doc["holes"])
+        assert "1 flaws of CVSS 9.0 or more at known vendors wait for CISA" in holes and "without a CVE id" in holes and "Nobody (1)" in holes
+        # the same fire again reads nothing and keeps what is there
+        assert vt.drop(RUN, root, one["id"].lower(), "gate", "no exploitation, no exposure", say=lambda *a: None) == 0
+        net.kev = net.epss = None
+        again, text = run_stream(net, root, entries)
+        assert "nothing was read again" in text and next(x for x in again["leads"] if x["id"] == one["id"])["note"] == "no exploitation, no exposure"
+        for bad in ((one["id"], "boring", "x"), ("L99", "gate", "x"), (one["id"], "gate", " ")):
+            assert vt.drop(RUN, root, *bad, say=lambda *a: None) == 2
+        # an entry, an update, and what is left
+        entries += [{"id": "2026-12-24/catdv", "run_id": RUN, "affected_products": [], "cves": [{"id": "CVE-2099-0001", "status": ["exploited"]}]}]
+        entries[0]["updates"] = [{"run_id": RUN, "type": "update"}]
+        heard = []
+        assert vt.close(RUN, root, entries, say=heard.append) == 1 and "NO DISPOSITION" in "\n".join(heard) and "CVE-2099-10004" in "\n".join(heard)
+        done = {c["id"]: x["disposition"] for x in json.loads(vt.path_of(root, RUN).read_text(encoding="utf-8"))["leads"] for c in x["cves"]}
+        assert done["CVE-2099-0001"] == "entry:2026-12-24/catdv" and done["CVE-2099-10007"] == "update:2026-12-23/box" and done["CVE-2099-10001"] == "dropped:gate" and done["CVE-2099-10004"] is None
+        for x in json.loads(vt.path_of(root, RUN).read_text(encoding="utf-8"))["leads"]:
+            if not x["disposition"]:
+                vt.drop(RUN, root, x["id"], "carried", "tomorrow", say=lambda *a: None)
+        assert vt.close(RUN, root, entries, say=lambda *a: None) == 0
+        # an entry the verifier dropped takes its disposition with it
+        assert vt.close(RUN, root, entries[:1], say=lambda *a: None) == 1
+        vt.close(RUN, root, entries, say=lambda *a: None)
+        # the next day: only what is new and what was carried
+        _put(repo, flaw("CVE-2099-10012", published="2026-12-25", at="2026-12-25"))
+        _put(repo, flaw("CVE-2099-10001", product="Example Gateway 7", published="2026-12-23", exploitation="active", at="2026-12-25"))
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "4", day="2026-12-25")
+        net.kev, net.epss = (lambda: {"CVE-2099-0001": {"added": "2026-12-23", "vendor": "Quantum", "product": "CatDV", "title": "Listed"}}), (lambda: ("2026-12-25", {}))
+        doc, said = run_stream(net, root, entries, NEXT, NOW)
+        leads = {c["id"]: x for x in doc["leads"] for c in x["cves"]}
+        assert set(leads) == {"CVE-2099-10001", "CVE-2099-10004", "CVE-2099-10012"}, (leads.keys(), "a score lead that is exploited now comes again")
+        assert leads["CVE-2099-10004"]["carried_from"] == RUN and leads["CVE-2099-10001"]["rule"] == "exploited" and doc["window"]["from"] == "2026-12-24T00:00:00Z"
+        for x in doc["leads"]:
+            vt.drop(NEXT, root, x["id"], "gate", "x", say=lambda *a: None)
+        assert vt.close(NEXT, root, entries, say=lambda *a: None) == 0
+        state = json.loads((root / "state" / "cve_stream.json").read_text(encoding="utf-8"))
+        assert state["version"] == 1 and state["last_read"] == "2026-12-25T12:00:00Z" and state["leads"][0]["run_id"] == NEXT and state["carried_over"]["count"] == 0
+        assert sum(c["id"] == "CVE-2099-10004" for x in state["leads"] for c in x["cves"]) == 1, "a carried lead stands once, under the newest fire"
+        before, heard = (root / "state" / "cve_stream.json").read_bytes(), []
+        assert vt.review("2026-12-24", root, say=heard.append) == 0 and "2 fires" in heard[0] and "gate" in heard[1]
+        assert before == (root / "state" / "cve_stream.json").read_bytes(), "the audit's view writes nothing"
+        assert vt.close("2026-12-26T0355Z-intel", root, entries, say=heard.append) == 0 and "read no stream" in heard[-1]
+
+
+def test_the_cap_carries_the_rest_to_the_next_fire():
+    with stream_world() as (repo, net, root, entries):
+        for i in range(20):
+            _put(repo, flaw(f"CVE-2099-2{i:04}", product=f"Box {chr(97 + i)}"))
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "4", day="2026-12-24")
+        doc, _ = run_stream(net, root, entries)
+        todo = [x for x in doc["leads"] if not x["disposition"]]
+        assert len(todo) == vt.CAP and doc["leads"][-1]["disposition"], "covered leads stand after the 15 and do not count"
+        assert all(any(c["exploited"] for c in x["cves"]) for x in todo[:3])
+        n = doc["carried_over"]
+        assert n["count"] == 9 and len(n["ids"]) == len(set(n["ids"])) and any("9 leads carried over" in h for h in doc["holes"]), n
+        for x in todo:
+            vt.drop(RUN, root, x["id"], "gate", "x", say=lambda *a: None)
+        assert vt.close(RUN, root, entries, say=lambda *a: None) == 0
+        assert json.loads((root / "state" / "cve_stream.json").read_text(encoding="utf-8"))["carried_over"]["ids"] == sorted(n["ids"])
+        # an outage the next day keeps the carried ones waiting, and the day after they come
+        good, net.cve_list = net.cve_list, vs.CveList(root / "none", "file:///nonexistent")
+        doc, _ = run_stream(net, root, entries, NEXT, NOW)
+        assert doc["status"] == "source-unread" and set(doc["carried_over"]["ids"]) == set(n["ids"]) and not doc["leads"]
+        vt.close(NEXT, root, entries, say=lambda *a: None)
+        net.cve_list = good
+        doc, _ = run_stream(net, root, entries, "2026-12-26T0355Z-intel", NOW + timedelta(days=1))
+        assert {c["id"] for x in doc["leads"] for c in x["cves"]} == set(n["ids"]) and all(x["carried_from"] == RUN for x in doc["leads"]) and doc["carried_over"]["count"] == 0
+
+
+def test_a_line_separator_in_a_record_does_not_break_the_facts():
+    state = vuln.State(Path(tempfile.mkdtemp()))
+    try:
+        state.facts, state.answers, state.names, state.cursor = {("CVE-2099-1", "p"): {"cve": "CVE-2099-1", "product": "p", "affected": [{"vendor": "a\u2028b\x85c"}]}}, {}, {}, {}
+        state.write()
+        assert state._lines("facts")[0]["affected"][0]["vendor"] == "a\u2028b\x85c"
+    finally:
+        shutil.rmtree(state.dir)
+
+
+def _site(name: str):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "site"))
+    return importlib.import_module(name)
+
+
+# one string per pattern of site/build.py, built here so that this file holds no token
+KEYS = {"AWS access key id": "AKIA" + "B" * 16, "AWS secret access key (heuristic)": "AWS_Secret_Access_Key = " + "a" * 40, "GitHub fine-grained PAT": "github_pat_" + "A" * 22 + "_" + "B" * 59,
+        "GitHub classic / OAuth token": "ghs_" + "A" * 40, "Anthropic API key": "sk-ant-api03-" + "A" * 30, "OpenAI API key": "sk-proj-" + "A" * 40, "Slack token": "xoxb-" + "1" * 12,
+        "Stripe live key": "rk_live_" + "A" * 24, "Google API key": "AIza" + "A" * 35, "PEM private key block": "-----BEGIN OPENSSH PRIVATE KEY-----", "JWT (eyJ. style)": "eyJ" + "a" * 10 + "." + "b" * 10 + "." + "c" * 10}
+
+
+def test_a_string_in_the_shape_of_a_key_reaches_no_file():
+    build = _site("build")
+    import publish_run as pr
+    assert sorted(KEYS) == sorted(label for label, _ in build._SECRET_PATTERNS), "a new pattern needs a string here"
+    os.environ["EXAMPLE_API_KEY"] = own = "made-up-value-of-this-container-0001"
+    try:
+        with stream_world() as (repo, net, root, entries):
+            for i, key in enumerate([*KEYS.values(), own]):
+                hot = flaw(f"CVE-2099-3{i:04}", vendor=f"Maker {key}", product=f"Box {key}", exploitation="active")
+                hot["containers"]["cna"]["title"] = f"Flaw {key} in {i}"
+                _put(repo, hot)
+                _put(repo, flaw(f"CVE-2099-4{i:04}", vendor=f"Nobody {key}", product="Thing"))
+            _git(repo, "add", "-A")
+            _git(repo, "commit", "-qm", "4", day="2026-12-24")
+            doc, said = run_stream(net, root, entries)
+            for x, key in zip(doc["leads"], [*KEYS.values(), own]):
+                vt.drop(RUN, root, x["id"], "gate", f"a note with {key} in it", say=lambda t: None)
+            vt.close(RUN, root, entries, say=lambda *a: None)
+            files = [vt.path_of(root, RUN), root / "state" / "cve_stream.json"]
+            for text in [said, *(f.read_text(encoding="utf-8") for f in files)]:
+                assert not build.scan_for_secrets(text) and pr.mask_keys(text) == text, build.scan_for_secrets(text)
+            assert "[masked]" in files[1].read_text(encoding="utf-8") and "a note with [masked] in it" in files[1].read_text(encoding="utf-8")
+            _git(root, "init", "-q")
+            _git(root, "add", "-f", "state/cve_stream.json", f"work/{RUN}/cve-stream.json")
+            assert pr.leaked_keys(root) == [], "the check before a push finds nothing"
+        state = vuln.State(Path(tempfile.mkdtemp()))
+        try:
+            state.facts = {("CVE-2099-1", "p"): {"title": KEYS["JWT (eyJ. style)"], "text": own}}
+            state.answers, state.names, state.cursor = {}, {"p": [KEYS["Slack token"]]}, {"rules": {}}
+            state.write()
+            text = "".join(f.read_text(encoding="utf-8") for f in state.dir.iterdir())
+            assert not build.scan_for_secrets(text) and own not in text and text.count("[masked]") == 2, text
+        finally:
+            shutil.rmtree(state.dir)
+    finally:
+        del os.environ["EXAMPLE_API_KEY"]
+    assert vs.safe({"title": "CVE-2026-1234 in a high-risk box"}) == {"title": "CVE-2026-1234 in a high-risk box"}
+
+
+def test_a_read_without_the_catalogue_is_read_again():
+    def dead():
+        raise vs.SourceError("HTTP 503")
+    for first in (True, False):  # the very first read, or one after a good read
+        with stream_world() as (repo, net, root, entries):
+            good = net.kev
+            if not first:
+                run_stream(net, root, entries)
+                for x in json.loads(vt.path_of(root, RUN).read_text(encoding="utf-8"))["leads"]:
+                    vt.drop(RUN, root, x["id"], "gate", "x", say=lambda *a: None)
+                vt.close(RUN, root, entries, say=lambda *a: None)
+            # a vendor only KEV names, one the store names, and a flaw the first fire carried over
+            _put(repo, flaw("CVE-2099-10030", vendor="Quantum", product="Tape", at="2026-12-24"))
+            _put(repo, flaw("CVE-2099-10031", product="New Box", at="2026-12-24"))
+            _git(repo, "add", "-A")
+            _git(repo, "commit", "-qm", "4", day="2026-12-25")
+            net.kev = dead
+            doc, _ = run_stream(net, root, entries, NEXT, NOW)
+            ids = {c["id"] for x in doc["leads"] for c in x["cves"]}
+            assert doc["status"] == "source-unread" and "CVE-2099-10031" in ids and "CVE-2099-10030" not in ids
+            assert not doc["unknown_vendors"], "without the catalogue nobody knows which vendor is unknown"
+            for x in doc["leads"]:
+                vt.drop(NEXT, root, x["id"], "gate", "x", say=lambda *a: None)
+            vt.close(NEXT, root, entries, say=lambda *a: None)
+            net.kev = good
+            doc, _ = run_stream(net, root, entries, "2026-12-26T0355Z-intel", NOW + timedelta(days=1))
+            ids = {c["id"] for x in doc["leads"] for c in x["cves"]}
+            assert doc["status"] == "ok" and "CVE-2099-10030" in ids and "CVE-2099-10031" not in ids, (first, ids)
+
+
+def test_a_carried_flaw_waits_while_the_catalogue_is_not_read():
+    with stream_world() as (repo, net, root, entries):
+        good = net.kev
+        _put(repo, flaw("CVE-2099-10030", vendor="Quantum", product="Tape", at="2026-12-24"))
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "4", day="2026-12-24")
+        doc, _ = run_stream(net, root, entries)
+        for x in doc["leads"]:
+            vt.drop(RUN, root, x["id"], "carried" if x["cves"][0]["id"] == "CVE-2099-10030" else "gate", "x", say=lambda *a: None)
+        vt.close(RUN, root, entries, say=lambda *a: None)
+
+        def dead():
+            raise vs.SourceError("HTTP 503")
+        net.kev = dead
+        doc, _ = run_stream(net, root, entries, NEXT, NOW)
+        assert doc["carried_over"] == {"count": 1, "ids": ["CVE-2099-10030"], "since": {"CVE-2099-10030": RUN}} and "no longer under a rule" not in " ".join(doc["holes"]), doc
+        vt.close(NEXT, root, entries, say=lambda *a: None)
+        net.kev = good
+        doc, _ = run_stream(net, root, entries, "2026-12-26T0355Z-intel", NOW + timedelta(days=1))
+        assert [(x["cves"][0]["id"], x["carried_from"]) for x in doc["leads"]] == [("CVE-2099-10030", RUN)] and doc["carried_over"]["count"] == 0
+
+
+def test_the_state_file_says_what_was_read_and_each_number_once():
+    cs = _site("cve_stream")
+    with stream_world() as (repo, net, root, entries):
+        for i in range(20):
+            _put(repo, flaw(f"CVE-2099-2{i:04}", product=f"Box {chr(97 + i)}"))
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "4", day="2026-12-24")
+        doc, _ = run_stream(net, root, entries)
+        assert sum(bool(cs._OWN_FIELD_RE.match(h)) for h in doc["holes"]) == 2, ("the fire reads both", doc["holes"])
+        vt.close(RUN, root, entries, say=lambda *a: None)
+        state = json.loads((root / "state" / "cve_stream.json").read_text(encoding="utf-8"))
+        assert not [h for h in state["holes"] if cs._OWN_FIELD_RE.match(h)] and state["carried_over"]["count"] and state["unknown_vendors"] and vt.NO_CVE in state["holes"]
+        assert state["sources"] == doc["sources"] and state["sources"]["kev"] == {"read_at": "2026-12-24T12:00:00Z", "ok": True}, state["sources"]
+        assert cs._unread(state) == []
+
+
+def test_records_without_a_name_stay_apart_and_are_counted():
+    with stream_world() as (repo, net, root, entries):
+        for cve, how in (("CVE-2099-10050", "active"), ("CVE-2099-10051", "active"), ("CVE-2099-10052", "none")):
+            _put(repo, flaw(cve, vendor="n/a", product="n/a", exploitation=how))
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "4", day="2026-12-24")
+        doc, said = run_stream(net, root, entries)
+        bare = [[c["id"] for c in x["cves"]] for x in doc["leads"] if not x["product"]]
+        assert sorted(bare) == [["CVE-2099-10050"], ["CVE-2099-10051"]], bare
+        assert any("1 critical flaws whose record names no product" in h and "CVE-2099-10052" in h for h in doc["holes"]), doc["holes"]
+
+
+def test_a_second_try_keeps_the_numbers_of_the_leads():
+    with stream_world() as (repo, net, root, entries):
+        good, net.cve_list = net.cve_list, vs.CveList(root / "none", "file:///nonexistent")
+        ids = lambda d: {x["cves"][0]["id"]: x["id"] for x in d["leads"]}  # noqa: E731
+        first = ids(run_stream(net, root, entries)[0])
+        net.cve_list = good
+        second = ids(run_stream(net, root, entries)[0])
+        assert first and first.items() <= second.items() and len(set(second.values())) == len(second) > len(first), (first, second)
+
+
+def test_the_line_of_a_lead_says_who_says_exploited_and_since_when():
+    with stream_world() as (repo, net, root, entries):
+        _, said = run_stream(net, root, entries)
+        own = {"id": "L01", "vendor": "A", "product": "B", "rule": "analyse: open + exploited", "store": {"entry": None, "says_exploited": None, "seen_in": []}, "also_kev_window": False, "carried_from": None,
+               "disposition": None, "cves": [{"id": "CVE-2099-1", "title": "t", "cvss": None, "exploited": {"by": ["entry"], "since": None}}]}
+        assert "exploited, an entry says so" in vt.show_lead(own)
+        assert "in CISA KEV since 2026-12-23" in said and "CISA says active, assessed 2026-12-23" in said and "exploited since" not in said, said
+
+
+def test_a_range_that_ends_with_an_affected_version_names_no_fix():
+    row = {"cve": "CVE-2099-10001", "reason": "in-range"}
+    said = vr._sentences(row, {"fixed": "after 10.1.61", "exploited": None, "entry": None}, "10.1.50", PRODUCT, "Tomcat")
+    assert said[1] == "CVE-2099-10001: the record lists versions through 10.1.61 as affected and names no fixed version for the branch of 10.1.50.", said
+
+
+def test_an_exploited_flaw_and_fresh_ones_are_two_leads():
+    with stream_world() as (repo, net, root, entries):
+        _put(repo, flaw("CVE-2099-10040", product="Example Gateway 7", score=5.3, exploitation="active", at="2026-12-23"))
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "4", day="2026-12-24")
+        doc, _ = run_stream(net, root, entries)
+        mine = {x["rule"]: [c["id"] for c in x["cves"]] for x in doc["leads"] if x["product"].startswith("Example Gateway") and x["day"] == "2026-12-23"}
+        assert mine == {"exploited": ["CVE-2099-10040"], vt.SCORE: ["CVE-2099-10001", "CVE-2099-10002", "CVE-2099-10010"]}, mine
+        assert all(bool(c["exploited"]) == (x["rule"] == "exploited") for x in doc["leads"] for c in x["cves"])
+
+
+def test_a_dead_source_never_stops_a_fire():
+    def dead():
+        raise vs.SourceError("HTTP 503")
+
+    def hang():
+        time.sleep(30)
+    with stream_world() as (repo, net, root, entries):
+        good_list, good_kev = net.cve_list, net.kev
+        net.epss = dead
+        doc, said = run_stream(net, root, entries, "2026-12-24T0300Z-intel")
+        assert doc["status"] == "ok" and not doc["sources"]["epss"]["ok"] and doc["leads"], "no rule needs EPSS"
+        net.cve_list = vs.CveList(root / "none", "file:///nonexistent")
+        doc, said = run_stream(net, root, entries)
+        assert doc["status"] == "source-unread" and "NOT READ: cve-list" in said and [x["cves"][0]["id"] for x in doc["leads"]] == ["CVE-2099-10007", "CVE-2099-0001"], said
+        net.cve_list, net.kev = good_list, hang
+        before, vt.KEV_MAX = vt.KEV_MAX, 1
+        try:
+            doc, said = run_stream(net, root, entries)  # a read that failed is tried again without --again
+        finally:
+            vt.KEV_MAX = before
+        assert doc["status"] == "source-unread" and doc["sources"]["cve-list"]["ok"] and "not done within 1 seconds" in said and any(x["rule"] == "exploited" for x in doc["leads"])
+        vt.close(RUN, root, entries, say=lambda *a: None)
+        state = json.loads((root / "state" / "cve_stream.json").read_text(encoding="utf-8"))
+        assert state["status"] == "source-unread" and state["last_read"] is None and "kev" not in state["cursor"], "the next fire reads KEV from the last good read"
+        net.kev = good_kev
+        doc, _ = run_stream(net, root, entries, NEXT, NOW)
+        assert "CVE-2099-0001" not in {c["id"] for x in doc["leads"] for c in x["cves"]} or doc["status"] == "ok"
+        for broken in ("[]", "{", '{"leads": [{}], "cursor": {"commit": "gone", "commit_date": "x"}}'):  # a damaged state file
+            (root / "state" / "cve_stream.json").write_text(broken, encoding="utf-8")
+            doc, _ = run_stream(net, root, entries, "2026-12-26T0355Z-intel", NOW, again=True)
+            assert doc["holes"], broken
+        run_stream(net, root, entries, "2026-12-27T0355Z-intel", NOW, estate=lambda: 1 / 0)
+
+
+def test_the_profiles_products_add_leads_that_never_reach_the_public_file():
+    with stream_world() as (repo, net, root, entries):
+        e = estate({**PRODUCT, "name": "Secret Gateway", "versions": []})
+        e.rules["example-product"].update(registry="product:example", vendor="vendor:example")
+        facts = {}
+        for n, day in (("CVE-2099-10001", "2026-12-23"), ("CVE-2099-30001", "2026-12-20"), ("CVE-2099-30002", "2026-01-20")):
+            facts[n, "example-product"] = {**fact(("7.4.0", "7.4.9"), kev=day), "cve": n, "product": "example-product", "published": day, "updated": day}
+        state = _state(e, list(facts.values()))
+        more = ["The products of the profile: a remark"]
+        run = lambda r, now: run_stream(net, root, entries, r, now, estate=lambda: (vuln.compute(e, state, now, {}), e, facts, list(more)))[0]  # noqa: E731
+        doc = run(RUN, NOW - timedelta(days=1))
+        mine = [x for x in doc["leads"] if x["origin"] == "estate"]
+        assert [c["id"] for x in mine for c in x["cves"]] == ["CVE-2099-30001"] and mine[0]["product_id"] == "product:example", "a flaw of the year before is in `show`, not a lead"
+        assert mine[0]["estate"][0]["component"] == "Secret Gateway" and mine[0]["estate"][0]["answer"] == "cannot-tell"
+        assert next(x for x in doc["leads"] if any(c["id"] == "CVE-2099-10001" for c in x["cves"]))["origin"] == "stream", "a CVE of the stream gets the answer and no second lead"
+        for x in doc["leads"]:
+            if not x["disposition"]:
+                vt.drop(RUN, root, x["id"], "gate", "x", say=lambda *a: None)
+        assert vt.close(RUN, root, entries, say=lambda *a: None) == 0
+        public = (root / "state" / "cve_stream.json").read_text(encoding="utf-8")
+        assert "Secret" not in public and "profile" not in public and "30001" not in public and "estate" not in public
+        assert json.loads((root / "state" / "vuln" / "stream.json").read_text(encoding="utf-8"))["raised"] == {"CVE-2099-30001": RUN, "CVE-2099-10001": RUN}
+        assert not [x for x in run(NEXT, NOW)["leads"] if x["origin"] == "estate"], "raised once"
 
 
 def main() -> int:

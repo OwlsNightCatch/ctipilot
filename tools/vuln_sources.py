@@ -11,6 +11,7 @@ contents fetches every missing object by itself, one process each.
 """
 from __future__ import annotations
 
+import functools
 import gzip
 import json
 import os
@@ -18,6 +19,7 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import threading
 import time
 import urllib.error
@@ -111,31 +113,100 @@ def get(url: str, limit: int = HTTP_MAX, missing_ok: bool = False) -> bytes | No
 
 # --- the CVE list ------------------------------------------------------------
 
+# Control, direction and invisible characters and lone surrogates. The last make a file unwritable.
+UNSAFE = re.compile(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff\ud800-\udfff\U000e0000-\U000e007f]+")
+
+
+def plain(text, limit: int = 200) -> str:
+    """A string from outside before it is stored or shown: one line, no unsafe characters, a bound."""
+    return UNSAFE.sub(" ", str(text or "")).strip()[:limit]
+
+
+@functools.cache
+def _guards():
+    """The two checks that would stop a push: key-shaped strings (site/build.py) and the values of this
+    container's own keys (tools/publish_run.py). Read when first needed, a broken site must not stop a fire."""
+    root = str(Path(__file__).resolve().parents[1])
+    sys.path[:0] = [p for p in (f"{root}/tools", f"{root}/site") if p not in sys.path]
+    try:
+        import build
+        import publish_run
+    except Exception:  # noqa: BLE001, the push builds the site and stops there anyway
+        return (lambda text: []), (), (lambda text: text)
+    return build.scan_for_secrets, tuple(p for _, p in build._SECRET_PATTERNS), publish_run.mask_keys
+
+
+def masked(text: str) -> str:
+    """`text` without strings in the shape of a key. A CVE record can hold one, and it would stop the next push."""
+    scan, patterns, _ = _guards()
+    if scan(text):
+        for p in patterns:
+            text = p.sub("[masked]", text)
+    return text
+
+
+def carries_a_key(text: str) -> bool:
+    return masked(text) != text or _guards()[2](text) != text
+
+
+def _each(doc, change):
+    if isinstance(doc, dict):
+        return {change(k) if isinstance(k, str) else k: _each(v, change) for k, v in doc.items()}
+    if isinstance(doc, (list, tuple)):
+        return [_each(v, change) for v in doc]
+    return change(doc) if isinstance(doc, str) else doc
+
+
+def safe(doc, limit: int = 2000):
+    """`doc` as it may be written to a file that git keeps: every string plain, bounded and without a key."""
+    doc = _each(doc, lambda t: masked(plain(t, limit)))
+    text, own = json.dumps(doc, ensure_ascii=False, default=str), _guards()[2]
+    return _each(doc, own) if own(text) != text else doc
+
+
+def _day(text) -> str:
+    return str(text or "")[:10] if re.match(r"\d{4}-\d{2}-\d{2}(?!\d)", str(text or "")) else ""
+
+
+def _ssvc(content: dict) -> dict:
+    """CISA's assessment. A value outside its vocabulary counts as none."""
+    o = {str(k).lower(): str(v).lower() for d in content.get("options") or [] for k, v in d.items()}
+    pick = lambda k, *known: o.get(k, "") if o.get(k) in known else ""  # noqa: E731
+    return {"exploitation": pick("exploitation", "none", "poc", "active"), "automatable": pick("automatable", "yes", "no"),
+            "impact": pick("technical impact", "total", "partial"), "at": _day(content.get("timestamp"))}
+
+
 def trim(raw: dict) -> dict:
     """The fields of a CVE record the layer uses, `affected` as its author wrote it. The text
     fields are data from outside: they are shown shortened and never acted on."""
     meta = raw["cveMetadata"]
     cna, ssvc, kev = raw["containers"].get("cna") or {}, None, ""
-    metrics = list(cna.get("metrics") or [])
+    metrics = [("cna", m) for m in cna.get("metrics") or []]
     for adp in raw["containers"].get("adp") or []:
+        by = "cisa" if str((adp.get("providerMetadata") or {}).get("shortName") or "").upper().startswith("CISA") else "other"
         for m in adp.get("metrics") or []:
             other = m.get("other") or {}
             content = other.get("content") or {}
             if other.get("type") == "ssvc":
-                o = {k.lower(): str(v).lower() for d in content.get("options") or [] for k, v in d.items()}
-                ssvc = {"exploitation": o.get("exploitation", ""), "automatable": o.get("automatable", ""),
-                        "impact": o.get("technical impact", ""), "at": str(content.get("timestamp") or "")[:10]}
+                ssvc = _ssvc(content)
             elif other.get("type") == "kev":
-                kev = str(content.get("dateAdded") or "")[:10]
-            metrics.append(m)
-    cvss = [[v.get("baseScore"), v.get("vectorString")] for m in metrics for k, v in m.items() if k.startswith("cvss") and isinstance(v, dict)]
-    clean = lambda t: re.sub(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u2069]+", " ", str(t or ""))  # noqa: E731
+                kev = _day(content.get("dateAdded"))
+            metrics.append((by, m))
+    if ssvc is None and re.match(r"cisa|icscert$", str(meta.get("assignerShortName") or "").lower()):  # CISA wrote the record itself, so its word stands there
+        ssvc = next((_ssvc(m["other"].get("content") or {}) for m in cna.get("metrics") or [] if (m.get("other") or {}).get("type") == "ssvc"), None)
+    vector = lambda t: t if re.fullmatch(r"[A-Za-z0-9.:/]{1,200}", str(t or "")) else ""  # noqa: E731
+    cvss = [[v.get("baseScore"), vector(v.get("vectorString")), by] for by, m in metrics for k, v in m.items()
+            if k.startswith("cvss") and isinstance(v, dict) and isinstance(v.get("baseScore"), (int, float)) and 0 <= v["baseScore"] <= 10]
     text = next((d.get("value") for d in cna.get("descriptions") or [] if str(d.get("lang", "")).startswith("en")), "")
     keep = ("vendor", "product", "packageName", "platforms", "defaultStatus", "versions")
     affected = [{k: a[k] for k in keep if a.get(k)} for a in cna.get("affected") or []]
-    return {"cve": meta["cveId"], "state": meta["state"], "published": str(meta.get("datePublished") or "")[:10],
-            "updated": str(meta.get("dateUpdated") or "")[:10], "assigner": meta.get("assignerShortName") or "",
-            "title": clean(cna.get("title") or text)[:160], "text": clean(text)[:1500], "ssvc": ssvc, "kev": kev, "cvss": cvss, "affected": affected}
+    affected = json.loads(re.sub("[\ud800-\udfff]+", " ", json.dumps(affected, ensure_ascii=False)))
+    refs = [(str(r.get("url")), r.get("tags") or []) for r in cna.get("references") or [] if re.fullmatch(r"https?://[^\s\"'<>\x00-\x1f]{4,400}", str(r.get("url")))]
+    firm = [w for a in affected for w in re.findall(r"[a-z0-9]{2,}", str(a.get("vendor") or "").lower())[:1]]  # "cisco" in sec.cloudapps.cisco.com
+    ref = next((u for u, tags in refs if "vendor-advisory" in tags), "") or next((u for u, _ in refs if any(w in u.split("/")[2].lower() for w in firm)), "")
+    return {"cve": meta["cveId"], "state": meta["state"], "published": _day(meta.get("datePublished")),
+            "updated": _day(meta.get("dateUpdated")), "assigner": meta.get("assignerShortName") or "",
+            "title": plain(cna.get("title") or text, 160), "text": plain(text, 1500), "ssvc": ssvc, "kev": kev, "cvss": cvss, "ref": ref, "affected": affected}
 
 
 class CveList:
@@ -222,12 +293,12 @@ class CveList:
                 out[m[1]] = meta.split()[3]
         return out
 
-    def blobs(self, cves: list[str]) -> dict[str, str]:
-        """{CVE id: blob} of single records, whenever they changed."""
+    def blobs(self, cves: list[str], at: str = "") -> dict[str, str]:
+        """{CVE id: blob} of single records, whenever they changed, as they stand now or stood `at` a commit."""
         out = {}
         paths = [f"cves/{c.split('-')[1]}/{c.split('-')[2][:-3] or '0'}xxx/{c}.json" for c in cves]
         for i in range(0, len(paths), 1000):
-            for line in run_git(self.dir, ("ls-tree", self.branch, "--", *paths[i:i + 1000])).decode().splitlines():
+            for line in run_git(self.dir, ("ls-tree", at or self.branch, "--", *paths[i:i + 1000])).decode().splitlines():
                 meta, _, path = line.partition("\t")
                 out[RECORD_PATH.fullmatch(path)[1]] = meta.split()[2]
         return out
@@ -269,11 +340,17 @@ class CveList:
 # --- KEV, EPSS, Red Hat ------------------------------------------------------
 
 def read_kev(urls: tuple[str, ...] = KEV_URLS) -> dict[str, str]:
-    """{CVE id: date added}. A catalogue that shrank to nothing is an error, not good news."""
+    """{CVE id: date added}."""
+    return {cve: row["added"] for cve, row in read_kev_rows(urls).items()}
+
+
+def read_kev_rows(urls: tuple[str, ...] = KEV_URLS) -> dict[str, dict]:
+    """{CVE id: {added, vendor, product, title}}. A catalogue that shrank to nothing is an error, not good news."""
     errors = []
     for url in urls:
         try:
-            out = {v["cveID"]: v["dateAdded"][:10] for v in json.loads(get(url))["vulnerabilities"]}
+            out = {v["cveID"]: {"added": v["dateAdded"][:10], "vendor": plain(v.get("vendorProject"), 120), "product": plain(v.get("product"), 120),
+                                "title": plain(v.get("vulnerabilityName"), 160)} for v in json.loads(get(url))["vulnerabilities"]}
             if len(out) < 1000:
                 raise SourceError(f"{url}: only {len(out)} rows")
             return out

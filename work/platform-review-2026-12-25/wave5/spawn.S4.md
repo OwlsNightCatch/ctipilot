@@ -1,0 +1,16 @@
+# Owner S4: the site page for the CVE stream and computed advisories
+
+Read first: `work/platform-review-2026-12-25/wave5/common.md`, `wave5/rulings.md` (binding: ruling 7 and the contract of `state/cve_stream.json` and `state/vuln/advisories.json`), `wave5/V5.md` part C ("What a computed advisory contains") and part D, `site/README.md`, and how `site/build.py` builds an existing page of the same kind (the threat model page and the CVE pages), `site/reader_view.py`, `site/data_keys.json`, `site/test_build.py`.
+
+Your files (exclusive): everything under `site/`. Nothing else.
+
+Build, test first:
+1. One page (propose the address, for example `/stream/`, linked from the CVEs page and the navigation where it fits without a new top-level item if the bar is full). Head line: "Computed from public CVE records, not reviewed", when the stream was last read and its status. Then the leads of the last 7 days, newest first, grouped by day, one compact row each in the visual language of the landing page rows: vendor and product (linked to the product page when `product_id` resolves), CVE ids (linked to the CVE page when the site has one), score with its author or "no score yet", "exploited" with who says so, the rule that raised it, and the outcome: a link to the reviewed entry, or "no reviewed entry" with the drop reason in plain words (`gate`: "researched, did not meet the inclusion bar", `scope`, `no-detail`, `duplicate`, `carried`: "not yet researched"). Then the holes the file lists, and the count of critical flaws at unknown vendors. A reader must see at a glance which leads became reviewed findings and which did not.
+2. When `state/vuln/advisories.json` exists (an instance): a section "Computed advisories" above the stream, one block per advisory with its fields and filled sentences exactly as the file gives them, the entry link or "no reviewed entry". No sentence of the site's own about affectedness.
+3. With no state file: the page exists and says that no fire has read the stream yet. The public repository has no state file until the first fire of this version, so this is what goes live first.
+4. `data/cve-stream.json` for outside readers (the state file's content, plus the resolved links), added to `site/data_keys.json`. No existing address or data field is lost (your test for that exists).
+5. An entry page whose CVE stands in a lead gets nothing new: the stream links to entries, not the reverse (keep the entry page as short as it now is).
+
+Never print "not affected", "safe" or "not exploited" from this data. No site-identity literal in `site/build.py`. Fixtures for the tests: write a state file with made-up leads (ids like CVE-2099-10001) in the test's own small repository, never in the real `state/`.
+
+Checks: `python3 site/test_build.py`, one full `python3 site/build.py` (check `pgrep -f site/build.py` first, never two at once) without a warning, screenshots at 1440 and 390 pixels of the page with a fixture state file and of the empty state, into `work/platform-review-2026-12-25/wave5/shots/` (PNG, each under 600 KB, deviceScaleFactor 2 for the two a person will see). Block every request that is not `127.0.0.1` in the browser script. Report `wave5/S4.md` as you go, with the docs sentences others must change. Return at most 8 lines.

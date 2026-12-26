@@ -16,7 +16,7 @@ Operator directives and decisions:
 - [2026-12-04 legacy and watchlist](operator-directive-2026-12-04-legacy-and-watchlist.md): legacy entries stay labelled only, the watchlist stays empty
 - [2026-12-07 critical bar](operator-directive-2026-12-07-critical-bar.md): exploited unauthenticated edge flaws are critical unless mitigated by default
 - [2026-12-25 threat model, cadence, forks](operator-directive-2026-12-25-threat-model.md): never scan, no cadence assumed, forks get no intel, values stay empty
-- [2026-12-25 feed, short entries, vulnerabilities](operator-directive-2026-12-25-feed-and-vulnerabilities.md): change lines, word bounds, OpenCVE, both orders verbatim
+- [2026-12-25 feed, short entries, vulnerabilities](operator-directive-2026-12-25-feed-and-vulnerabilities.md): change lines, word bounds, OpenCVE, the CVE stream, all orders verbatim
 - [Auto-publish routine fixes](auto-publish-routine-fixes.md): commit to deploy end to end without pausing, permissions pre-authorized
 - [Constituency incident floor](decision-2026-12-06-constituency-incident-floor.md): home public-sector incidents with no stated behavior ship as routine
 - [Sonnet compaction](decision-2026-12-04-sonnet-compaction.md): why the window is set, when to remove it, how to read a session's call table

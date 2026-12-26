@@ -537,3 +537,45 @@ Step two would let the fires and the verifier use the layer, show it on the site
 7. **The list to confirm.** Most of it is Windows. May the build numbers of Microsoft's update guide settle these rows, or does a person read each advisory? Advice: the guide for the version, a person only for flaws on record that need a setting.
 
 Before step two goes live in an instance, one person should compare four weeks of step one with today's way of working.
+
+## Wave 5 (v4.160): CVE stream, rules, ids
+
+**The order.** You asked for a deterministic way to find relevant vulnerabilities beside the agents, rules whose results an agent analyses, rules that make an advisory without an agent, and one way to name products and vendors. You added that OpenCVE is not to be duplicated, and that a second stream of CVEs should stand beside vendors and news.
+
+### What was measured first
+
+| What | Result | Limit |
+|---|---|---|
+| All new CVE records, 30 days | 21,797, or 727 a day | |
+| The two rules of the stream, vendors of the store alone | 325 CVEs, 85 with an entry. 45 of these would have come earlier, by 0.6 days at the median. 47 stood in no file of any fire | Lead over news was not measured. The shipped rule adds the vendors of KEV |
+| Critical and high vulnerability entries the rules meet | 22 of 36, KEV alone 18 | They miss flaws with a login, a lower score or no CVE id |
+| Replay of the shipped rules, 30 days | 9.8 leads a day with carried ones, at most 15 open in a fire and 24 carried over | A replay, no fire |
+| Product names in the entries | 1,149 of 1,151 lead to one id | 269 of 289 replayed leads have a vendor id |
+
+### What ships
+
+- **A stream of leads for every fire** (record 0046), also with an empty profile. A CVE is a lead when it is exploited, or critical and easy to attack at a known vendor. A lead is researched, then published or dropped with a reason. It never becomes an entry by its score.
+- **Rules for an organization's products** (record 0047), empty here. Your example is one line: `advisory: exposed + cvss > 9`. A computed advisory holds only what a public record states and stays out of the feed.
+- **One id for a product and one for a vendor** (record 0048). No entry was edited.
+- **The page `/stream/`** with the leads of 7 days, each with its reviewed entry or the reason it has none, and what the stream cannot see.
+
+### What does not ship, and why
+
+- **Red Hat's own list is the largest hole.** About 3,200 CVEs in 90 days concern RHEL 9 and never name it (from a sample of 150). The records that do name it are 523.
+- **The files of Atlassian, Palo Alto Networks and Microsoft.** Atlassian names 38 CVEs for Jira, the CVE records name 5 of them.
+- **The OpenCVE knowledge base.** 586 MB to clone and 5.3 GB on disk. Of 6,473 CVEs 95 stood only there, and most of those were wrong.
+- **NVD.** Outside Microsoft and Chrome it had product data for 47 of 893 CVEs, after a median of 14 days.
+- **A computed run between fires.** It needs a workflow file, which only you add.
+
+### One real run before release
+
+- In a scratch folder, against the live sources: the first read took 5 seconds and gave no lead for the window of the next fire. A window of 7 days took 10 seconds and gave 25 leads, 15 open, with 19 more carried over.
+- **The first site build with these leads failed** on an em dash in a vendor name. A fire builds the site before it pushes, so it could not have published. The page now rewrites such characters, with a test, and the second build passed.
+
+Review: one cold review (`work/platform-review-2026-12-25/wave5/R7.md`), the fire path first. Verdict: release after named fixes. It found no blocker in the design, 5 majors and 9 minors. Integration found one blocker before it (a vendor name with an em dash failed the site build). The majors: a read without KEV moved the cursor and lost leads for good (28 CVEs in a replay), a lead mixed an exploited flaw with unexploited ones, CISA's assessment was missed where CISA is the assigner, a lone surrogate in a record ended the stream without a file, and a key-shaped string in a record would have failed the site build and the publish check. All are fixed with a test each, and the reviewer re-ran its cases for the first four. The fifth is masked at the source and on the site. Not checked by anyone: a whole fire with agents working leads, and a real merge of two state files.
+
+### Limits, and what is left to you
+
+- No fire has run on v4.160. What the leads cost and how many become entries is unknown. The weekly audit reports both.
+- An advisory is as right as the CVE record and the version in the profile. No real estate was tried.
+- **Decide:** whether Red Hat's list is the next step, whether you want a workflow for runs between fires, and whether an instance may keep product versions in its profile. The other questions of wave 4 stand, except the first use by a fire and on the site, which this order settled.
