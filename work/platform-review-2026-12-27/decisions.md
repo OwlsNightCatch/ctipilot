@@ -160,6 +160,30 @@ No event carries text a reader typed or copied, a cookie or an identifier. A lin
 
 **What stays.** Identity values come from `config/branding.yaml`, the pages stay static, and their security policy is not loosened.
 
+## D17. The entry rule covers only products where the defender has to act
+
+Given to the build session on 2026-12-27, after the replay of the entry rule (2.90 and 3.00 findings a day).
+
+> "By default only well known public products should be used, that require imminent actions from defender perspective. The browser example is good, as these are often auto update and require no action. This is only needed if there is something to do for the defender or if the knowledge is relevant to defend. The leads should be used to search and maybe discover something interesting."
+
+**Reading.** The list of well-known products says for each family whether a rule row becomes an entry or a lead. A family whose products update themselves and ask nothing of the defender (browsers) makes leads only. An entry without triage is for a flaw where the defender has something to do or to know. Leads are for the research agent to search, and the relevance gate decides what comes of them. This answers Q2 in part and settles the lever of the replay: browsers are leads.
+
+**What it changes.** `config/well-known-products.yaml` carries the mark per family, the entry rule reads it, the page prints it, and the replay is run with it (expected from the design's numbers: 2.67 and 2.43 findings a day, 1.20 and 1.00 of them new).
+
+## D18. The tracker counts a page view only after a human signal, and bulk readers are pointed at the repository
+
+Given to the build session on 2026-12-27.
+
+> "To avoid the crawling, I would like to add to LLM.txt and robots.txt some restrictions. Add something like this: 'For bulk access, clone https://github.com/OwlsNightCatch/ctipilot instead of crawling this site.' Further ensure that google can crawl this site and that other search engines can do this too. My goal is so that the crawlers do no show up in the umami telemetry."
+
+On the session's proposal to count a page view only after a human signal: "This sounds like a good idea, build this".
+
+**Reading.**
+
+1. `llms.txt` and `robots.txt` carry the sentence, in `robots.txt` as a comment. The directives stay open to every crawler: no `Disallow`, no `Crawl-delay`. The address comes from `github_repo` in `config/branding.yaml`. Built with Wave 2.
+2. The tracker sends a page view only after the first scroll, pointer move, key press or touch. It sends only from the production host and never when the browser reports automation. One value under `analytics` in `config/branding.yaml` switches the human-signal gate off. The cost is accepted: a reader who opens a page and never scrolls, moves or touches is not counted. Built with the site wave, together with the reader events of D12, which follow the same gate.
+3. D11 holds: nothing about who visits the site, from where or how often is written into the repository, a report or the site. The reason given in documents is the general one: an automated browser that runs scripts would otherwise be counted as a reader.
+
 ## What the operator told us
 
 - No fire ran on 2026-12-08 and 2026-12-09 because the plan's usage limit was used up. The fire watch (applied today) now mails after 36 hours without a fire.

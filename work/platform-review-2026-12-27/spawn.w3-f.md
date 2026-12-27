@@ -1,0 +1,15 @@
+# Lane w3-f: the vulnerability stream, set F site
+
+Read `work/platform-review-2026-12-27/spawn.common.md` first. Then `work/platform-review-2026-12-27/contracts.md`: the commander's amendments at its head, § 0, and § 8 (the site: data files, parts, filters, addresses, which CVEs keep a page), § 1 (the row), § 11. Read other sections only where yours point to them. The contract is the design. Where you find it wrong or impossible, do not redesign: build the nearest thing that keeps the interfaces of § 11 and say what you changed and why. The contract's line numbers predate Waves 1 and 2 (v4.164 and v4.165 are on the tree): match on the quoted text.
+
+**Goal and why.** Operator decisions D1 and D17 (`decisions.md`) turn the CVE layer into one stream: every CVE record a row, two fixed rules, six sources, one page. Seven builders work from the same contract on disjoint files. You build set F site. The sets built before yours stand in the tree: read their returns in `lanes/w3-*.md` for deviations from the contract before you start.
+
+**Build.** One page `/vulnerabilities/` in place of `/cves/` and `/stream/`, with redirects from both old addresses, one line that says what it is, the first row on the first phone screen, filters by status, exploitation, score and time that work from the address, opening on the rows with a decision in the last days and loading the rest in parts (every part under 4 MiB). A page of its own only for a CVE with an entry, a lead or a decision. A row names whose score it is. The page prints both rules and the list of well-known products with the mark `entry` or `lead` per family, from `tools/vuln_known.py` and the config file, never from a copy. Every place that names the two old pages changes (`work/platform-review-2026-12-27/review/vuln.md` § 7 and `review/site.md` § 8 list them: menu, footer, sitemap, llms.txt, exports, links in entry pages). A full redesign of the site follows in the next wave: build this page cleanly from the site's present components and do not restyle other pages. No site-identity literal in `site/build.py`, the pages stay static, the security policy is not loosened. Build against a fixture of rows written with `vuln_rows.write`. `python3 site/build.py` prints no warning: give the size line (394.9 MiB before). Extend `site/browser_check.js` as § 11 says. A browser does not start in this sandbox: the commander runs the check.
+
+**Scope.** Exactly the files § 11 lists for set F site. No other file. Keep every function name and shape of § 11's interfaces.
+
+**Tests.** The row "Must be proved" of § 11 for your set, written first. Keys blanked. No test uses the network. On this machine put `SSL_CERT_FILE=/etc/ssl/cert.pem` in front of a command that reads the network.
+
+**Skills.** `engineering:testing-strategy` before you write tests. `frontend-design:frontend-design` and `design:ux-copy` for the page. `engineering:debug` on a failing test.
+
+**Output.** `lanes/w3-f.md`, return as the common brief says (up to 30 lines), with every deviation from the contract and every change another set needs.

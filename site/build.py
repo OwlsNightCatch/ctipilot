@@ -961,6 +961,24 @@ def github_repo() -> str:
     return os.environ.get("GITHUB_REPO", DEFAULT_GITHUB_REPO).strip()
 
 
+def _feedback_url(path: str) -> str:
+    """A page of the repository's "new issue" form, "" without a repository."""
+    return f"https://github.com/{github_repo()}/issues/new{path}" if github_repo() else ""
+
+
+def entry_feedback_url(entry: dict[str, Any]) -> str:
+    """The form for one finding (.github/ISSUE_TEMPLATE/entry-feedback.yml, its
+    field `entry`). The public entry id is the only value the address carries."""
+    eid = str(entry["id"])
+    return _feedback_url("?" + urllib.parse.urlencode(
+        {"template": "entry-feedback.yml", "title": f"[entry] {eid}", "entry": eid}, quote_via=urllib.parse.quote, safe=""))
+
+
+def _feedback_link(url: str, text: str) -> str:
+    return (f'<a href="{_escape(url)}" target="_blank" rel="noopener noreferrer" title="Opens a public issue form on GitHub">'
+            f"{_escape(text)}</a>" if url else "")
+
+
 def _main_branch() -> str:
     """`deployment.main_branch` of the org profile, `main` unless it names another."""
     try:
@@ -2315,6 +2333,8 @@ def base_template(
     ) if github_repo() else ""
     gh_foot = (f'\n    <a href="https://github.com/{github_repo()}" target="_blank" rel="noopener noreferrer">GitHub</a>'
                if github_repo() else "")
+    feedback = _feedback_link(_feedback_url("/choose"), "Give feedback")
+    feedback = f"\n    {feedback}" if feedback else ""
     segments = _nav_segments_html(pfx, active_nav)
     skip2 = f'\n<a class="skip" href="{_escape(skip[0])}">{_escape(skip[1])}</a>' if skip else ""
 
@@ -2462,7 +2482,7 @@ def base_template(
     <span>© {datetime.now(timezone.utc).year} {_escape(SITE_NAME)}{" · " + _COPYRIGHT_NOTE_HTML if _COPYRIGHT_NOTE_HTML else ""}</span>{_FOOTER_TAGLINE_HTML}
     <a href="{pfx}about/prompts/verification/">Verification policy</a>
     <a href="{pfx}about/">How this works</a>
-    <a href="{pfx}feeds/">RSS</a>{gh_foot}
+    <a href="{pfx}feeds/">RSS</a>{feedback}{gh_foot}
     <span class="foot-end" id="footer-meta">build {_escape(cachebust[:7])} · {_FOOTER_PRIVACY}</span>
   </div>
 </footer>
@@ -2649,7 +2669,7 @@ ORG_LENS_REGIONS = ("switzerland", "dach", "europe")
 # synthesised; the rest bucket entries via `entry_section_key`.
 DAILY_SECTIONS: list[tuple[str, str]] = [
     ("tldr", "0. TL;DR"),
-    ("active-threats", "1. Active Threats, Trending Actors, Notable Incidents & Disclosures"),
+    ("active-threats", "1. Active Threats, Trending Actors, Notable Incidents, Outages & Disclosures"),
     ("trending-vulnerabilities", "2. Trending Vulnerabilities"),
     ("research", "3. Research, Reports & Policy"),
     ("updates", "4. Updates to Prior Coverage"),
@@ -3950,7 +3970,7 @@ def render_run_note(run: dict[str, Any], *, base_url: str | None = None,
 
 # Clean, ordinal-free section titles for the editorial (.sect) headers.
 _NEW_SECT_TITLE = {
-    "active-threats": "Active threats, incidents & disclosures",
+    "active-threats": "Active threats, incidents, outages & disclosures",
     "trending-vulnerabilities": "Trending vulnerabilities",
     "research": "Research, reports & policy",
     "updates": "Updates to prior coverage",
@@ -5376,6 +5396,8 @@ def render_entry_page(
     n_quotes = sum(1 for q in entry.get("evidence") or [] if isinstance(q, dict) and q.get("quote"))
     sources = render_source_list(entry)
     n_sources = _source_count(entry) + sum(1 for c in entry.get("closed_sources") or [] if isinstance(c, dict))
+    report_link = _feedback_link(entry_feedback_url(entry), "Report a problem with this finding")
+    report_link = f" {report_link}" if report_link else ""
     body = f"""
 <a class="back" href="{_escape(parent_url)}" data-back-link>← Back to {_escape(parent_label)}</a>
 <div class="entry-layout entry-layout--rail">
@@ -5392,7 +5414,7 @@ def render_entry_page(
 {render_history(entry, run_ids=set(runs_by_id), **kw)}
 {_fold(f'Quoted evidence <span class="muted">{n_quotes}</span>', evidence, "fold--sec") if evidence else ""}
 {_fold(f'Sources <span class="muted">{n_sources}</span>', sources, "fold--sec", anchor="sources") if sources else ""}
-<p class="eprov muted">AI-generated, no human review. Check operationally critical claims against the linked primary source.</p>
+<p class="eprov muted">AI-generated, no human review. Check operationally critical claims against the linked primary source.{report_link}</p>
 </div>
 {render_entry_rail(entry, prefix=prefix, registry=registry, entries_by_id=entries_by_id,
                    prod_aliases=prod_aliases, run_ids=set(runs_by_id), requirements=requirements)}
@@ -5460,8 +5482,8 @@ CHANGES_COMMENT = (
     "returns = the record brought its finding back to the live brief, because "
     "it changes what a team does. With type correction the earlier task or "
     "priority was wrong, the threat did not move. A record with returns false "
-    "added detail, or corrected or improved the entry. kind is what moved (exploited | priority "
-    "| fix | action | affected | check), null when the record does not say. "
+    "added detail, or corrected or improved the entry. kind is what moved ("
+    + " | ".join(content_model.CHANGE_KINDS) + "), null when the record does not say. "
     "line is the change in one sentence. derived = the pipeline did not write "
     "kind and line: the build read them from the record's fields and summary "
     "(every record from before pipeline v4.159). Schema: {at, id, permalink, "
@@ -5901,8 +5923,8 @@ HUNT_WINDOW_DAYS = 30
 
 HUNTS_COMMENT = (
     "The hunt and detection backlog: every entry with a Detection line whose "
-    "last_changed_at falls in the last 30 days (an incident that maps no "
-    "technique, whose sources state no behaviour, left out), sorted by priority "
+    "last_changed_at falls in the last 30 days (left out: an outage, and an "
+    "incident that maps no technique, whose sources state no behaviour), sorted by priority "
     "(critical, high, notable, routine), then most recently changed first. "
     "detection and triage are the entry's labelled lines as Markdown, from "
     "its main analysis (triage null where no honest benign-lookalike "
@@ -5938,7 +5960,8 @@ def build_hunts(
         # An incident maps no technique only when its sources state no
         # behaviour at all (cti-run.md v4.79), so its Detection line can only
         # say there is nothing to hunt (Bedag, 2026-12-12).
-        if e.get("kind") == "incident" and not tids:
+        # An outage has no attacker, so there is nothing to hunt either.
+        if e.get("kind") == "outage" or (e.get("kind") == "incident" and not tids):
             continue
         permalink = site_url + entry_url_path(e)
         items.append({
@@ -14252,10 +14275,18 @@ def write_sitemap(urls: list[tuple[str, str]], *, out_path: Path) -> None:
     )
 
 
+def bulk_access_note() -> str:
+    """Where an agent that wants everything goes, "" without a repository."""
+    return (f"For bulk access, clone https://github.com/{github_repo()} instead of crawling this site."
+            if github_repo() else "")
+
+
 def write_robots(out_path: Path, *, sitemap_url: str) -> None:
+    """Everything is open to every crawler. The note is a comment, no rule."""
+    note = bulk_access_note()
     atomic_write_text(
         out_path,
-        f"User-agent: *\nAllow: /\nSitemap: {sitemap_url}\n",
+        (f"# {note}\n" if note else "") + f"User-agent: *\nAllow: /\nSitemap: {sitemap_url}\n",
     )
 
 
@@ -14294,10 +14325,12 @@ def write_llms_txt(
     values come from config/branding.yaml; the endpoint map mirrors the
     build's actual outputs (keep in sync with the module docstring)."""
     n = counts or {}
+    note = bulk_access_note()
+    note = f"\n{note}\n" if note else ""
     body = f"""# {SITE_NAME}
 
 > {TAGLINE}. {HOME_META_DESCRIPTION}
-
+{note}
 Fully AI-generated cyber threat intelligence with no human review; every finding
 cites its primary sources and carries a NATO Admiralty reliability/credibility
 rating. Audience: Tier 2/3 incident responders, threat hunters and detection
@@ -14331,7 +14364,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 - [cves.csv]({site_url}data/cves.csv): the same CVE records as one CSV row each (cve, cvss, exploited, kev, max_priority, status, products, affected, fixed, entry_count, last_changed_at, latest_entry_url, state, came_back, kev_since, cvss_version), lists joined with "|", for a SIEM lookup table
 - [hunts.json]({site_url}data/hunts.json): the hunt backlog as JSON, every entry with a Detection line changed in the last 30 days: priority, techniques[], product_keys[], layer_url, detection and triage as Markdown
 - [alerts.json]({site_url}data/alerts.json): critical/high entries changed in the last 7 days (alert on a new id or a changed last_changed_at), with actions, CVEs, affected products, exploitation flags and each entry's exposure, detection, triage and takeaway lines as separate fields
-- [changes.json]({site_url}data/changes.json): every changelog record of the last 35 days, newest first: at, id, permalink (opens the record), priority, type (update|correction|improvement), returns (true: the record changes what a team does and brought the finding back to the live brief. With type correction the earlier task or priority was wrong), kind (exploited|priority|fix|action|affected|check, or null), line (the change in one sentence), derived (true: kind and line were read from the record's fields and summary), summary, fields[]. The newest such change of an entry is `latest_change` in actions.json and alerts.json
+- [changes.json]({site_url}data/changes.json): every changelog record of the last 35 days, newest first: at, id, permalink (opens the record), priority, type (update|correction|improvement), returns (true: the record changes what a team does and brought the finding back to the live brief. With type correction the earlier task or priority was wrong), kind ({"|".join(content_model.CHANGE_KINDS)}, or null), line (the change in one sentence), derived (true: kind and line were read from the record's fields and summary), summary, fields[]. The newest such change of an entry is `latest_change` in actions.json and alerts.json
 - [threat-model.json]({site_url}data/threat-model.json): the organization's threat model, "what matters most to us and why". organization (surface: components, suppliers and services in use, exclusions: what is not in use), requirements[] (pir and rfi: question, state, entries[] that answer it, answer: the one that stands or null, replaced_answers[]: history, never current), events[] (starts, ends, why, hypotheses[], actions[]), scenarios[] (actors[], vectors[], techniques[], product_classes[], impact, evidence[]), each with state and live. landscape.rows{{exposure,sector_technique,incident,vector,product_class,technique,actor}}[] with rank, weight, confidence, entries, here (home region), here_sector, trend and evidence[] entry ids, plus patterns, hit_rate, off_map, new_names and pins. It ranks and never filters: absence or a low rank is no reason to drop an alert
 - [briefbook.json]({site_url}data/briefbook.json): last 35 days of entries + runs; each entry carries `permalink` and `markdown_permalink` (absolute), `last_changed_at`, the labelled lines of every priority as `guidance` {{exposure, detection, triage, takeaway, latest_update_takeaway:{{at,md}}}} (Markdown, null where the entry has none, same fields as alerts.json), and the card HTML
 - Raw entry Markdown: append `index.md` to any entry permalink ({site_url}entries/YYYY-MM-DD/slug/index.md) for the exact source file, frontmatter + body

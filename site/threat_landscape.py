@@ -38,7 +38,7 @@ KINDS = ("actor", "technique", "vector", "product_class")   # single keys: what 
 PATTERNS = ("exposure", "sector_technique", "incident")       # rows that generalize
 ROW_KINDS = PATTERNS + KINDS
 ACTOR_TYPES = ("actor", "campaign", "malware", "tool")
-SKIP_KINDS = ("policy", "annual-report")
+SKIP_KINDS = ("policy", "annual-report", "outage")       # no attack to learn from
 PRIORITY_WEIGHT = {"critical": 4, "high": 3, "notable": 2, "routine": 1}
 HALF_LIFE_DAYS = {"actor": 60, "technique": 90, "vector": 90, "product_class": 45,
                   "exposure": 60, "sector_technique": 90, "incident": 90}

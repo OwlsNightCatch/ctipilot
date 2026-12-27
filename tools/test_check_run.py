@@ -695,6 +695,61 @@ def test_routine_constituency_incident_may_carry_an_empty_mapping():
     finally:
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
+
+def _outage(**kw):
+    return {"id": "2026-12-28/ok", "kind": "outage", "priority": "notable", "techniques": [],
+            "entities": ["product:exchange-online"], "regions": ["switzerland"], "sectors": ["healthcare"],
+            "body": "The hospital's network failed. It rules out an attack.", **kw}
+
+
+def test_an_outage_maps_nothing_and_names_no_attacker():
+    attack = {"attack_version": "18.1", "techniques": {"T1498": {}}}
+
+    def judge(e):
+        fails, warns = _judge(cr.check_outage_form, [e], attack)
+        more = _judge(cr.check_attack_mapping, [e], attack, enforce=True)
+        return fails + more[0], warns + more[1]
+    assert judge(_outage()) == ([], [])
+    assert judge(_outage(entities=[], techniques=None)) == ([], [])
+    for bad, named in ((dict(techniques=["T1498"]), "T1498"), (dict(entities=["actor:noname057"]), "actor:noname057"),
+                       (dict(entities=["campaign:eastwood"]), "campaign:eastwood"),
+                       (dict(entities=["malware:wiper"]), "malware:wiper"), (dict(entities=["tool:ddosia"]), "tool:ddosia")):
+        fails, _ = judge(_outage(**bad))
+        assert len(fails) == 1 and fails[0].startswith("outage-form") and named in fails[0], (bad, fails)
+        assert "source states an attack" in fails[0] and "only suspected, the entry stays an outage" in fails[0], fails
+    # a suspicion alone is no reason for a mapping: the outage passes as it is
+    assert judge(_outage(body="The operator suspects an attack as of 27 December.")) == ([], [])
+    # an id in the prose gets one warning that says take it out, never "mirror it into techniques[]"
+    fails, warns = judge(_outage(body="It resembled T1498."))
+    assert not fails and len(warns) == 1 and warns[0].startswith("outage-form") and "T1498" in warns[0], (fails, warns)
+    assert judge(_outage(body="The switch model T9999 failed.")) == ([], []), "a T-number the dataset lacks is no technique"
+
+
+def test_an_incident_without_techniques_still_fails_and_an_outage_is_no_attack():
+    attack = {"attack_version": "18.1", "techniques": {"T1498": {}}}
+    e = _outage(kind="incident", entities=["actor:noname057"])
+    assert _judge(cr.check_outage_form, [e]) == ([], []), "the check reads outages only"
+    fails, _ = _judge(cr.check_attack_mapping, [e], attack, enforce=True)
+    assert len(fails) == 1 and "incident entry with empty techniques[]" in fails[0], fails
+    assert "outage" not in cr.ATTACK_REQUIRED_KINDS | cr.ATTACK_EXPECTED_KINDS
+    # a CVE an outage names is not one "the actor used"
+    run = "2026-12-28T0355Z-intel"
+    named = dict(run_id=run, cves=[], updates=[], body="The vendor names CVE-2026-1111 as the bug.")
+    assert _judge(cr.check_campaign_cves, [_outage(**named)], run) == ([], [])
+    assert len(_judge(cr.check_campaign_cves, [_outage(kind="incident", **named)], run)[1]) == 1
+
+
+def test_an_outage_is_a_kind_with_a_section():
+    assert "outage" in cr.cm.ACTIVE_KINDS and cr.cm.KIND_DAILY_SECTION["outage"] == "active-threats"
+    assert set(cr.cm.KIND_DAILY_SECTION) == set(cr.cm.KINDS)
+    assert "withdrawn" in cr.cm.CHANGE_KINDS
+    e = {"id": "2026-12-28/x", "kind": "outage"}
+    named = {"techniques": [], "body": "It resembled T1498."}
+    assert cr.cm.entry_technique_ids(dict(named, kind="outage")) == []
+    assert cr.cm.entry_technique_ids(dict(named, kind="incident")) == ["T1498"]
+    assert not any("kind 'outage'" in m for m in cr.cm.validate_entry(e, {}))
+
+
 def main() -> int:
     tests =[v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0
@@ -1010,6 +1065,13 @@ def test_internal_improvement_may_cut_an_over_length_analysis():
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
         cr.check_changelog_declares_diff({"prompt_version": "4.159"}, run_id, root, enforce=True)
         assert not cr.FAILS, cr.FAILS
+        # D4 of 2026-12-27: from v4.165 on the same cut is refused, whatever the length
+        for version, refused in (("v4.164", False), ("v4.165", True)):
+            cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+            cr.check_changelog_declares_diff({"prompt_version": version}, run_id, root, enforce=True)
+            assert len(cr.FAILS) == refused, (version, cr.FAILS)
+        assert "No published entry is shortened for its length" in cr.FAILS[0] and "cut sentences" not in cr.FAILS[0], cr.FAILS
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
         entry.write_text(text(para(320, "k")), encoding="utf-8"); git("add", "-A"); git("commit", "-qm", "near")
         entry.write_text(text(para(250, "k"), "improvement"), encoding="utf-8")
         cr.check_changelog_declares_diff({"prompt_version": "4.159"}, run_id, root, enforce=True)
@@ -1861,11 +1923,61 @@ def test_word_budget_judges_only_entries_of_new_fires_and_the_parts_a_fire_wrote
         assert _judge(cr.check_word_budget, [near], run, {near["id"]}) == ([], [])
     assert "NOTE word-budget: 2026-12-26/new: main analysis is 120 words (bound 100), inside the margin." in out.getvalue()
     assert "PASS word-budget" in out.getvalue(), out.getvalue()
-    # a later fire answers for the part it touched, never for the rest
-    later = dict(new, updates=[{"at": "2026-12-27T05:00:00Z", "run_id": "2026-12-27T0355Z-intel",
-                                "type": "update", "fields": ["summary"]}])
-    _, warns = _judge(cr.check_word_budget, [later], "2026-12-27T0355Z-intel", {later["id"]})
-    assert len(warns) == 1 and "summary is" in warns[0], warns
+
+
+def test_a_later_fire_answers_only_for_what_its_record_made_longer():
+    # docs/adr/0066: no published entry is shortened for its length
+    run = "2026-12-28T0355Z-intel"
+    words = lambda n: " ".join(["Word goes here."] * (n // 3))  # noqa: E731
+    long = "The " + " ".join(["long"] * 54) + " sentence ends."
+    base = {"id": "2026-12-26/x", "run_id": "2026-12-26T0355Z-intel", "kind": "threat", "priority": "routine", "headline": "H",
+            "summary": words(90), "updates": [], "actions": ["Do " + "this " * 90],
+            "body": f"{words(180)}\n\n{long}\n\n**Defender takeaway:** Decide."}
+    section = "\n\n## Correction \u2014 2026-12-28T05:00:00Z\n\n"
+    rec = [{"at": "2026-12-28T05:00:00Z", "run_id": run, "type": "correction", "fields": ["body", "summary", "actions"]}]
+    saved = cr._committed_entry, cr._fire_refs
+
+    def judge(published=base, **kw):
+        e = dict(base, **{"updates": rec, **kw})
+        cr._committed_entry = lambda eid, ref="HEAD": (published, published["body"]) if published else None
+        cr._fire_refs = lambda rid: ["HEAD"]
+        fails, warns = _judge(cr.check_word_budget, [e], run, {e["id"]})
+        assert not fails
+        return [w for w in warns if w.startswith("word-budget")]
+    try:
+        # touched, and no part longer than published: nothing, however long it stands
+        assert judge() == []
+        assert judge(body=base["body"].replace("Word goes here.", "Word went here.", 1)) == []
+        assert judge(body=base["body"].replace("long long", "long", 1), summary=words(60)) == [], "a shorter wording has not grown"
+        assert judge(actions=["Do that.", *base["actions"]]) == [], "a published action that moved down is not new"
+        # grown: one warning that never asks for a cut in the published text
+        # up to 12 words are a note: a necessary correction may find nothing to shorten
+        assert judge(body=words(12) + " " + base["body"]) == []
+        assert judge(actions=[base["actions"][0] + "and that too"]) == []
+        assert judge(body=base["body"].replace("sentence ends", "sentence ends five words later than before")) == []
+        warns = judge(body=words(15) + " " + base["body"])
+        assert len(warns) == 1 and "main analysis is" in warns[0] and "before this fire" in warns[0], warns
+        assert "Shorten what this record added" in warns[0] and "Never cut the published text" in warns[0], warns
+        assert "Cut what changes no decision" not in warns[0], warns
+        # a new long sentence or action is the record's own text, the published ones beside it are not named
+        warns = judge(body=base["body"].replace(words(180), words(90)) + "\n\n" + long.replace("long", "new"))
+        assert len(warns) == 1 and "1 sentence(s)" in warns[0] and "The new new" in warns[0], warns
+        warns = judge(actions=[*base["actions"], "Then " + "that " * 95])
+        assert len(warns) == 1 and "actions[1]" in warns[0], warns
+        # an over-long citation label is named where it replaces a short one, a published one is not
+        cited = lambda n: base["body"] + " Word ([" + "Publisher " * n + ", 2026-12-26](https://v.example/a))."  # noqa: E731
+        warns = judge(dict(base, body=cited(2)), body=cited(20))
+        assert len(warns) == 1 and "citation label of" in warns[0], warns
+        assert judge(dict(base, body=cited(20)), body=cited(20).replace("v.example/a", "v.example/b")) == []
+        # the record's own section is new text, also where the published copy cannot be read
+        for published in (base, None):
+            warns = judge(published, body=base["body"] + section + words(120))
+            assert len(warns) == 1 and "section 2026-12-28T05:00:00Z is 120 words" in warns[0], warns
+        # the same text in a new entry of this fire is judged as before
+        warns = judge(run_id=run, updates=[])
+        assert any("main analysis is" in w and "Cut what changes no decision" in w for w in warns) and len(warns) >= 4, warns
+    finally:
+        cr._committed_entry, cr._fire_refs = saved
 
 
 def test_the_budget_replaces_the_older_length_checks():
@@ -2492,6 +2604,40 @@ def test_the_gate_refuses_the_line_of_a_correction_on_an_old_entry():
             e = cr.cm.load_entry(p, root)
             fails, warns = _judge(cr.check_change_lines, {"prompt_version": "4.163"}, [e], run, root)
             assert not warns and len(fails) == bool(want) and want in "".join(fails), (first, lined, fails, warns)
+
+
+def test_the_gate_holds_an_update_of_an_old_entry_to_three_cases_from_v4165_on():
+    # C2.3: age from discovered_at to the record, 30 days included, on the entry's own diff
+    run = "2026-12-28T0355Z-intel"
+    base = ("---\npriority: high\ndiscovered_at: \"{0}\"\nrun_id: 2026-11-20T0355Z-intel\nupdates: []\n"
+            "cves:\n  - id: CVE-2026-1111\n    status: [patch-available]\n    fixed: \"1.2\"\n"
+            "actions:\n  - \"Block 443.\"\n---\n\nText.\n")
+    young, old = "2026-11-28T05:00:00Z", "2026-11-28T04:59:59Z"
+    task = ("Block 443.", "Rotate every service account key.")
+    exploited = ("status: [patch-available]", "status: [patch-available, exploited]")
+    for version, first, swap, kind, want in (
+            ("4.165", young, task, "action", ""), ("4.165", old, task, "action", "30 days"),
+            ("4.164", old, task, "action", ""), ("4.165", old, task, None, ""), ("4.165", young, task, None, "carries no change line"),
+            ("4.165", old, exploited, "exploited", ""), ("4.165", old, exploited, None, "carries no change line"),
+            ("4.165", old, ("priority: high", "priority: critical"), "priority", ""),
+            ("4.165", old, ('fixed: "1.2"', 'fixed: "1.3"'), "withdrawn", ""),
+            ("4.165", old, ('fixed: "1.2"', 'fixed: "1.3"'), "fix", "30 days")):
+        line = f"    change:\n      kind: {kind}\n      line: \"What changed.\"\n" if kind else ""
+        rec = (f"updates:\n  - at: \"2026-12-28T05:00:00Z\"\n    run_id: {run}\n    type: update\n"
+               f"{line}    summary: \"S.\"\n    fields: [actions, cves, priority]\n")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            p = root / "entries" / first[:10] / "x.md"
+            p.parent.mkdir(parents=True)
+            p.write_text(base.replace("{0}", first), encoding="utf-8")
+            for cmd in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "base"]):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *cmd], cwd=root, check=True)
+            text = p.read_text()
+            assert swap[0] in text
+            p.write_text(text.replace("updates: []\n", rec).replace(*swap), encoding="utf-8")
+            e = cr.cm.load_entry(p, root)
+            fails, warns = _judge(cr.check_change_lines, {"prompt_version": version}, [e], run, root)
+            assert not warns and len(fails) == bool(want) and want in "".join(fails), (version, first, kind, fails, warns)
 
 
 def test_notification_rows_are_well_formed_and_do_not_stay_owed():

@@ -8,7 +8,7 @@ type: project
 
 > "When an entry is update, this has similar attention on the live feed as new entries, try to show the most relevant information on the top. Also like not all updates are relevant on the live feed. Also improve the UI and the overall experience. It should be intuitive to analyse and consume the information. You can rework and improve the UI. Further entries are often a lot of text. Try to cut these down to the absolute essentials. Do no overload readers with AI slop. It must be highly relevant, keep all functionalities and important information but be simple and not overloaded. It must be highest quality and actionable with all relevant information. Do not have large walls of text. It must contain the core essential information and be relevant and actionable. Avoid large walls of text or AI slop. Very concise and to the point information is absolutely crucial. Humans are very fast overloaded."
 
-**Decided (v4.159):** only an update with a change line returns an entry to the feed (`docs/adr/` 0042). Every part of an entry has a word bound, with a margin for facts that are never cut (0043). The site is grouped by priority and shows the decision first. No published entry was rewritten. The audit shortens at most ten a week.
+**Decided (v4.159):** only an update with a change line returns an entry to the feed (`docs/adr/` 0042). Every part of an entry has a word bound, with a margin for facts that are never cut (0043). The site is grouped by priority and shows the decision first. No published entry was rewritten. The audit shortened at most ten a week until v4.165. Since then nobody shortens one ([[operator-directive-2026-12-27-stream-scope-site]]).
 
 ## Order two: OpenCVE and a deterministic vulnerability part
 

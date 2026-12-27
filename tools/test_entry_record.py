@@ -840,13 +840,14 @@ def test_a_first_fixed_version_is_a_fix_whatever_the_status_says():
         for text in (VULN, VULN.replace("priority: high", "priority: notable")):
             text = text.replace("fixed: null", f"fixed: {none}")
             assert _moves(text, (f"fixed: {none}", 'fixed: "8.1.2"')) == (["fix"], ["fix"]), none
-    assert _moves(VULN.replace("fixed: null", 'fixed: "2.0"'), ('fixed: "2.0"', 'fixed: "2.1"')) == ([], ["fix"])
+    assert _moves(VULN.replace("fixed: null", 'fixed: "2.0"'), ('fixed: "2.0"', 'fixed: "2.1"')) == ([], ["fix", "withdrawn"])
     assert _moves(VULN, ("fixed: null", 'fixed: "no fix as of 2026-12-22"')) == ([], ["fix"])
     assert _moves(VULN.replace("fixed: null", 'fixed: "2.0, no fix for 1.x"'), ("2.0, no fix for 1.x", "2.0")) \
-        == ([], ["fix"]), "a value that names a version first did name one"
-    s = _git_store(VULN)
+        == ([], ["fix", "withdrawn"]), "a value that names a version first did name one"
+    young = _aged(VULN)
+    s = _git_store(young)
     try:
-        s.path.write_text(VULN.replace("fixed: null", 'fixed: "2.690"'), encoding="utf-8")
+        s.path.write_text(young.replace("fixed: null", 'fixed: "2.690"'), encoding="utf-8")
         _raises(lambda: er.add(s.dir, s.id, "update", RUN, ["cves", "body"], None, SEC, False),
                 "CVE-2026-1111 still says `no-patch`: correct its status")
     finally:
@@ -900,11 +901,12 @@ def test_a_moved_target_version_may_return_the_entry():
     # a fix withdrawn, or replaced by another build
     fixed = old.replace("fixed: null", 'fixed: "8.0.3"').replace("[no-patch]", "[patch-available]")
     for new in ('"8.0.4"', '"none, 8.0.3 withdrawn"', "null"):
-        assert _moves(fixed, ('fixed: "8.0.3"', f"fixed: {new}")) == ([], ["fix"]), new
-    assert _moves(fixed, ('fixed: "8.0.3"', 'fixed: "8.0.3 and 7.4.2"')) == ([], [])
-    assert _moves(fixed, ("[patch-available]", "[no-patch]")) == ([], ["fix"])
+        assert _moves(fixed, ('fixed: "8.0.3"', f"fixed: {new}")) == ([], ["fix", "withdrawn"]), new
+    assert _moves(fixed, ('fixed: "8.0.3"', 'fixed: "8.0.3 and 7.4.2"')) == ([], ["withdrawn"])
+    assert _moves(fixed, ("[patch-available]", "[no-patch]")) == ([], ["fix", "withdrawn"])
     import contextlib
     import io
+    fixed = _aged(fixed)
     s = _git_store(fixed)
     try:
         s.path.write_text(fixed.replace("Install 8.0.3", "Install 8.0.4").replace('fixed: "8.0.3"', 'fixed: "8.0.4"'),
@@ -972,9 +974,10 @@ SEC = "Fixed in 2.0 ([Vendor, 2026-05-11](https://example.org/advisory))."
 
 
 def test_add_requires_and_refuses_a_change_line():
-    s = _git_store(VULN)
+    young = _aged(VULN)
+    s = _git_store(young)
     try:
-        s.path.write_text(VULN.replace("status: [no-patch]", "status: [patch-available]"), encoding="utf-8")
+        s.path.write_text(young.replace("status: [no-patch]", "status: [patch-available]"), encoding="utf-8")
         before = s.text()
 
         def add(rtype="update", internal=False, change=None):
@@ -1126,6 +1129,128 @@ def test_the_age_limit_leaves_updates_and_raised_priorities_alone():
         with contextlib.redirect_stderr(err):
             er.add(s.dir, s.id, "correction", RUN, ["priority"], None, SEC, False)
         assert "this is an update" in err.getvalue(), err.getvalue()
+    finally:
+        s.close()
+
+
+# The 51 updates that returned an entry older than 30 days in the 60 days to
+# 2026-12-27T09:00Z, as (how many, required, supported) by `change_moves` over git.
+RETURNS_60_DAYS = [
+    (5, "", ""), (4, "", "action"), (2, "", "action affected"), (2, "", "action affected check"), (2, "", "action check"),
+    (1, "", "fix action"), (1, "", "fix affected"), (1, "", "fix withdrawn"), (2, "", "fix withdrawn action"),
+    (3, "", "fix withdrawn action affected"), (3, "", "fix withdrawn action affected check"), (1, "", "withdrawn"),
+    (2, "action", "action affected check"), (1, "action", "withdrawn action"), (1, "fix", "fix action"),
+    (1, "fix", "fix action affected"), (1, "fix", "fix withdrawn"),
+    (1, "exploited", "exploited"),                # Elementor Pro, 2026-12-26
+    (3, "exploited", "exploited action"),         # Forminator, 2026-12-26, is one
+    (1, "exploited", "exploited fix action affected"), (1, "exploited", "exploited fix affected"),
+    (1, "exploited action", "exploited action"), (1, "exploited action", "exploited action affected"),
+    (1, "exploited action", "exploited action affected check"), (1, "exploited action", "exploited fix action affected check"),
+    (1, "exploited fix action", "exploited fix action"), (1, "exploited priority", "exploited priority action"),
+    (1, "exploited priority", "exploited priority action affected check"),
+    (1, "exploited priority action", "exploited priority action affected"),
+    (1, "exploited priority action", "exploited priority action affected check"),
+    (2, "exploited priority action", "exploited priority action check"),
+    (1, "exploited priority action", "exploited priority fix withdrawn action affected check"),
+]
+# Of the quiet ones that support `withdrawn`, read by hand, one was a withdrawn
+# fix: Cisco Secure Email Gateway, reissued under the same number on 2026-11-04.
+WITHDRAWN_60_DAYS = 1
+
+
+def test_of_51_returns_on_old_entries_19_return_under_the_age_rule():
+    assert sum(n for n, _, _ in RETURNS_60_DAYS) == 51 and er.UPDATE_RETURN_DAYS == 30
+    required = declarable = 0
+    for n, need, may in RETURNS_60_DAYS:
+        got_need, got_may = er.returning_moves(need.split(), may.split())
+        assert set(got_may) <= {"exploited", "priority", "withdrawn"} and set(got_need) <= set(got_may), (need, may)
+        required += n * bool(got_need)
+        declarable += n * (got_may == ["withdrawn"])
+    assert required == 18 and declarable == 12, (required, declarable)
+    assert required + WITHDRAWN_60_DAYS == 19
+
+
+def test_an_update_returns_an_old_entry_only_when_exploited_raised_or_its_fix_withdrawn():
+    at, young, old = "2026-12-27T05:00:00Z", "2026-11-27T05:00:00Z", "2026-11-27T04:59:59Z"   # 30 days, and a second more
+    fixed = VULN.replace("fixed: null", 'fixed: "8.0.3"').replace("[no-patch]", "[patch-available]")
+    exploited = VULN.replace("[no-patch]", "[no-patch, exploited]")
+    st = "status: [no-patch]"
+    quiet = "the record is still written, quietly, and shows on the entry and on the changes page"
+    # (entry, first published, swap, kind, None = the line is required, "" = accepted and optional, else the refusal)
+    cases = [
+        (VULN, old, (st, "status: [no-patch, exploited]"), "exploited", None),
+        (VULN, old, ("priority: high", "priority: critical"), "priority", None),
+        (VULN, old, ("priority: high", "priority: notable"), "priority", "supports none: the update is quiet"),
+        (exploited, old, ("no-patch, exploited", "no-patch, exploited, cisa-kev"), "exploited", "supports none"),
+        (VULN, old, ("fixed: null", 'fixed: "2.0"'), "fix", quiet),
+        (VULN, young, ("fixed: null", 'fixed: "2.0"'), "fix", None),
+        (VULN, old, ("Block the port.", "Revoke every connector credential."), "action", quiet),
+        (VULN, young, ("Block the port.", "Revoke every connector credential."), "action", None),
+        (VULN, old, ("before 2.0", "before 2.1"), "affected", quiet),
+        (VULN, young, ("before 2.0", "before 2.1"), "affected", ""),
+        # Cisco Secure Email Gateway: the same number, issued again
+        (fixed, old, ('fixed: "8.0.3"', 'fixed: "8.0.3 (reissued 2026-12-26)"'), "withdrawn", ""),
+        (fixed, young, ('fixed: "8.0.3"', 'fixed: "8.0.3 (reissued 2026-12-26)"'), "withdrawn", ""),
+        (fixed, old, ("[patch-available]", "[no-patch]"), "withdrawn", ""),
+        (VULN, old, ("fixed: null", 'fixed: "2.0"'), "withdrawn", "supports none: the update is quiet"),
+        (fixed, old, ("before 2.0", "before 2.1"), "withdrawn", "supports none: the update is quiet"),
+    ]
+    for text, first, swap, kind, want in cases:
+        s = _git_store(text.replace("2026-05-10T04:00:00Z", first))
+        try:
+            new = s.text().replace(*swap)
+            assert new != s.text(), swap
+            s.path.write_text(new, encoding="utf-8")
+            line = {"kind": kind, "line": "It moved. Act again."}
+
+            def add(change=None):
+                with contextlib.redirect_stderr(io.StringIO()) as err:
+                    er.add(s.dir, s.id, "update", RUN, ["cves", "body"], None, SEC, False, at=at, change=change)
+                return err.getvalue()
+            if want is None:
+                _raises(add, "carries no change line")
+            elif want:
+                _raises(lambda: add(line), want)
+            assert s.text() == new, "a refused record leaves the file as it was"
+            if not want:
+                add(line)
+                assert er.record_problems(s.dir, s.id, RUN) == [], (first, swap, kind)
+                s.path.write_text(new, encoding="utf-8")
+            if want is not None:
+                notes = add()
+                assert s.entry()["updates"][-1].get("change") is None and s.entry()["updated_at"] == at, "quiet, and dated"
+                assert ("was a fix withdrawn or reissued" in notes) == (first == old and kind == "withdrawn" and not want), (swap, notes)
+        finally:
+            s.close()
+
+
+def test_the_age_rule_spares_internal_records_older_runs_and_rule_made_advisories():
+    base = _aged(VULN, 31)
+    task = ("Block the port.", "Revoke every connector credential.")
+    s = _git_store(base)
+    try:
+        # an internal record would hide a first fix or a new task, whatever the age
+        for swap in (("fixed: null", 'fixed: "2.0"'), task):
+            s.path.write_text(base.replace(*swap), encoding="utf-8")
+            _raises(lambda: er.add(s.dir, s.id, "update", RUN, ["cves"], "S.", None, True), "an internal record moves")
+        s.path.write_text(base.replace(*task), encoding="utf-8")
+        er.add(s.dir, s.id, "update", RUN, ["actions", "body"], None, SEC, False)
+        rec = {**s.entry()["updates"][-1], "change": {"kind": "action", "line": "Revoke them."}}
+        assert "more than 30 days before" in er.record_problems(s.dir, s.id, RUN, rec=rec)[0]
+        assert er.record_problems(s.dir, s.id, RUN, rec=rec, aged_updates=False) == [], "a run before v4.165"
+        # an advisory the organization's own rule added keeps its line
+        block = 'rule_advisory:\n  ids: ["adv-1a2b3c4d"]\n  component: "Gate"\n  rule: "advisory: exposed"\nactions:'
+        s.path.write_text(base.replace(*task).replace("actions:", block), encoding="utf-8")
+        er.add(s.dir, s.id, "update", RUN, ["actions", "rule_advisory", "body"], None, SEC, False, change=rec["change"])
+        assert er.record_problems(s.dir, s.id, RUN) == []
+        # part of a commit: the diff is gone, the kind and the record's fields decide
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-qam", "fire"], cwd=s.dir, check=True)
+        rec = s.entry()["updates"][-1]
+        assert er.record_problems(s.dir, s.id, RUN, rec=rec) == []
+        typed = {**rec, "fields": ["actions"]}
+        assert "more than 30 days before" in er.record_problems(s.dir, s.id, RUN, rec=typed)[0]
+        assert er.record_problems(s.dir, s.id, RUN, rec=typed, aged_updates=False) == []
+        assert er.record_problems(s.dir, s.id, RUN, rec={**typed, "change": {"kind": "withdrawn", "line": "Install it again."}}) == []
     finally:
         s.close()
 

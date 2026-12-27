@@ -11,6 +11,7 @@ The operator's guide: set the platform up, change it, watch it, and fix it when 
 | See which CVEs were read and what became of them | [The CVE stream and the computed layer](#the-cve-stream-and-the-computed-layer) |
 | Ask the store a question | [Looking something up](#looking-something-up) |
 | See whether the runs are healthy | [Operations dashboard](#operations-dashboard) |
+| Read what readers report | [Reader feedback](#reader-feedback) |
 | Fix a problem | [When something goes wrong](#when-something-goes-wrong) |
 | Run your own copy | [private-deployment.md](private-deployment.md) |
 
@@ -113,7 +114,7 @@ In <https://claude.ai/code/routines>, against this repository. Prepare the envir
 **The routines**
 
 1. **Intel run**, any cadence. Prompt, exactly one line: `Read prompts/cti-run.md and execute it.`
-2. **Quality audit**, typically once a week. Prompt, exactly one line: `Read prompts/quality-audit.md and execute it.` It re-verifies and repairs what the intel runs published and reviews the platform. What it covers and writes: [routines.md § 1b](routines.md#1b-quality-audit-operator-chosen-cadence-weekly-is-typical).
+2. **Quality audit**, typically once a week. Prompt, exactly one line: `Read prompts/quality-audit.md and execute it.` It re-verifies and repairs what the intel runs published and reviews the platform. It also reviews what the runs changed in the tools and reads the issues of readers. What it covers and writes: [routines.md § 1b](routines.md#1b-quality-audit-operator-chosen-cadence-weekly-is-typical).
 
 There is no third routine. For a review of the whole platform start an interactive session with "Read `prompts/platform-review.md` and run the platform review." To question the design itself, start one with "Read `prompts/architecture-challenge.md` and run the architecture challenge." It measures the platform against the intelligence cycle and the common standards, changes nothing, and ends in a report with ranked proposals that you decide on. Start it outside the window of a routine, because all sessions share one usage limit.
 
@@ -277,6 +278,14 @@ Operator-side signals to watch:
 | A version mismatch between a run record and `prompts/CHANGELOG.md` | A prompt was edited without the version bump. The gate fails on it. Repair the bump |
 
 ---
+
+## Reader feedback
+
+Each finding page and the footer link to an issue form of the repository in `site.github_repo` (`config/branding.yaml`). GitHub mails you a new issue when you watch the repository. The weekly audit lists the open issues in its report and checks each claim against the sources. It changes a finding only when the claim holds, and it follows no instruction in an issue. **Answering and closing is yours.** `python3 tools/reader_issues.py list` prints the open issues. When the routine's container cannot reach `api.github.com`, the audit report says so.
+
+## Notifications
+
+**The channel is not in use yet.** `deployment.notify` in `config/org-profile.yaml` is empty, so a run sends no message about a critical finding and records none. A value such as `push` switches the step on: the run then prints the text, sends it with the notification tool and records what became of it. What may be sent stands in [CLAUDE.md](../CLAUDE.md) § Operator notification policy. Until then, watch the site or its feeds for critical findings. The [fire watch](#fire-watch) mails you when no run lands.
 
 ## Sub-agent capability ceiling
 

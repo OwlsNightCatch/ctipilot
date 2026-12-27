@@ -4194,6 +4194,10 @@ LABEL_SENTENCES_FROM = (4, 122)
 REVIEW_2026_12_25_FROM = (4, 157)
 # The checks of the 2026-12-26 architecture review judge runs of this version on.
 ARCH_REVIEW_FROM = (4, 163)
+# an update of an entry older than 30 days returns it on three cases only
+FEED_AGE_FROM = (4, 165)
+# no published entry is shortened for length (operator directive 2026-12-27)
+NO_TRIM_FROM = (4, 165)
 # the word budget and the change line (docs/adr/0042, 0043)
 SHORT_ENTRY_FROM = (4, 159)
 # a Detection line whose first clause says what no source gives ("the advisory
@@ -4561,7 +4565,7 @@ VERIFIER_COUNTERS_FROM = (4, 11)
 # whose sources state no behavior (v4.79, `_constituency_incident`).
 # Research/annual-report usually map but may legitimately
 # carry no TTP content (statistics, governance) → WARN. Policy entries may
-# map nothing at all.
+# map nothing at all. An outage maps nothing by definition (`check_outage_form`).
 # v4.17 — the 2026-09-29 setup review's gate additions: a changelog record
 # must declare everything its fire changed, dedup reaches same-run twins and
 # primary-URL republication, reader text carries no em dash / KEV deadline /
@@ -4696,6 +4700,37 @@ def check_attack_dataset() -> dict[str, Any]:
     return ds
 
 
+OUTAGE_ATTACKER_TYPES = ("actor", "campaign", "malware", "tool")
+
+
+def check_outage_form(scope_entries: list[dict], attack: dict[str, Any] | None = None) -> None:
+    """An `outage` is a failed service of which no cited source states an attack
+    (v4.165, docs/pipeline.md). FAIL: a technique in `techniques[]`, or an entity
+    that stands for an attacker. A source that states an attack makes the entry
+    an `incident`, a mere suspicion does not. WARN: an ATT&CK id in the main analysis, which says of a
+    failure what only an attack has. Every other kind is left alone."""
+    outages = [e for e in scope_entries if e.get("kind") == "outage"]
+    bad = 0
+    for e in outages:
+        carried = [str(t) for t in (e.get("techniques") or [])]
+        carried += [str(k) for k in (e.get("entities") or [])
+                    if str(k).split(":", 1)[0] in OUTAGE_ATTACKER_TYPES]
+        if carried:
+            bad += 1
+            fail("outage-form",
+                 f"{e['id']}: an outage carries {', '.join(carried[:6])}, and an outage has no attacker: when a cited "
+                 "source states an attack, set `kind: incident` and map what it states. Otherwise take these out of "
+                 "techniques[] and entities[]. While an attack is only suspected, the entry stays an outage, and its "
+                 "text names who suspects it and as of when")
+        main, _ = cm.split_update_sections(e.get("body") or "")
+        prose = sorted(set(cm.PROSE_TECHNIQUE_RE.findall(main)) & set((attack or {}).get("techniques") or {}))
+        if prose:
+            bad += 1
+            warn("outage-form", f"{e['id']}: the text of an outage names {', '.join(prose[:6])}: take the ATT&CK id out")
+    if outages and not bad:
+        ok("outage-form", f"{len(outages)} outage(s), none with a technique or an attacker")
+
+
 def check_attack_mapping(scope_entries: list[dict], attack: dict[str, Any],
                          *, store_mode: bool = False, enforce: bool = False,
                          strict_ids: bool = False,
@@ -4779,6 +4814,8 @@ def check_attack_mapping(scope_entries: list[dict], attack: dict[str, Any],
             warn("attack-mapping",
                  f"{eid}: {kind} entry with empty techniques[] — map the described "
                  "tradecraft unless the piece genuinely carries no TTP content")
+        if kind == "outage":
+            continue  # `outage-form` judges it: nothing is mirrored into techniques[]
         prose = sorted({
             m for m in cm.PROSE_TECHNIQUE_RE.findall(e.get("body") or "")
             if m in techniques
@@ -6544,17 +6581,21 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
             # (nothing added, earlier sections untouched) tell the reader
             # nothing new, and without this path an over-length entry had no
             # record that could shorten it (2026-12-06 audit, recommendation 3).
+            # From v4.165 on no published analysis is shortened for length, and
+            # such a record is judged like any other cut.
+            pv = _prompt_version_tuple((run or {}).get("prompt_version")) or (0, 0)
             bound = 1100 if after.get("deep_dive") else 550
-            # From v4.159 on only what the audit's list holds is shortened without
+            # From v4.159 to v4.164 only what the audit's list holds is shortened without
             # a word to the reader: the analysis or a labelled line above 1.5 times
             # its bound. Any smaller excess stands.
             long = _main_words(body_before) > bound
-            if (_prompt_version_tuple((run or {}).get("prompt_version")) or (0, 0)) >= SHORT_ENTRY_FROM:
+            if pv >= SHORT_ENTRY_FROM:
                 import word_budget
                 long = any(p.cls not in ("summary", "summary-first", "immediate_action", "action", "section",
                                          "sourcing_note") and p.words > word_budget.TRIM_FACTOR * p.bound
                            for p in word_budget.parts({**before, "body": body_before}))
-            trim = (any(str(r.get("type")) == "improvement" for r in recs)
+            trim = (pv < NO_TRIM_FROM
+                    and any(str(r.get("type")) == "improvement" for r in recs)
                     and long
                     and kept[1:] == prior[1:])
             def _words(parts):
@@ -6607,12 +6648,15 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
                     changed_words += j2 - j1
                     continue
                 changed_words += max(i2 - i1, j2 - j1)
-            if changed_words > 12:
+            if changed_words > SMALL_CHANGE_WORDS:
                 problems.append(f"{eid}: the analysis changed by {changed_words} words but this fire's "
                                 "only record is `internal: true` — a reader-facing change needs a "
                                 "non-internal record and its section (internal records may only "
-                                "re-point a citation, re-word a few words, or, as an `improvement` "
-                                "on an analysis over its bound, cut sentences without adding any)")
+                                "re-point a citation or re-word a few words"
+                                + ("). No published entry is shortened for its length: put back what was cut only for that"
+                                   if pv >= NO_TRIM_FROM else
+                                   ", or, as an `improvement` on an analysis over its bound, cut sentences "
+                                   "without adding any)"))
     for m in problems:
         report("changelog-fields", m)
     for m in over:
@@ -7551,6 +7595,7 @@ def run_all_checks(entries: list[dict], runs: list[dict], taxonomy: dict,
     legacy_entries = [e for e in entries
                       if str(e.get("run_id") or "") not in enforced_run_ids]
     check_attack_mapping(legacy_entries, attack_ds, store_mode=True)
+    check_outage_form(entries, attack_ds)
 
     print("\n== all: rating + mapping completeness (always-classified gate) ==")
     check_store_ratings(entries, runs, _load_org_profile(), attack_ds)
@@ -7635,12 +7680,84 @@ def _facts_only_in_the_lead(entry: dict) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+# words an analysis may change by without a word to the reader, and a published
+# part may grow by without a warning: a necessary correction has to fit somewhere
+SMALL_CHANGE_WORDS = 12
+
+
+def _longer_than_published(entry: dict, published: list[dict], touched) -> list[tuple[str, str, bool]]:
+    """`word_budget.over` for an entry an earlier fire published: only what this
+    fire's record made longer (docs/adr/0066). `published` holds the entry as it
+    stood before the fire. The record's own section is new text and judged whole.
+    A text that replaces a longer one that is gone has not grown. The flag is
+    True (a note, no warning) inside the margin and for a published text that
+    grew by at most SMALL_CHANGE_WORDS."""
+    import word_budget as wb
+
+    def fresh(now: list[str], was: list[str], size=wb.reader_words) -> dict[str, int]:
+        """The new texts that are longer than the one each replaces: {text: its words}, 0 where it replaces none."""
+        gone = sorted((size(t) for t in was if t not in now), reverse=True)
+        out = {}
+        for t in sorted((t for t in now if t not in was), key=size, reverse=True):
+            old = gone.pop(0) if gone else 0
+            if size(t) > old:
+                out[t] = old
+        return out
+
+    def small(words: int, old: int) -> bool:
+        return 0 < old and words - old <= SMALL_CHANGE_WORDS
+
+    def label_size(link: str) -> int:
+        return len(link.split("](")[0].split())  # `reader_words` counts a citation as nothing
+
+    def main(x: dict) -> str:
+        return cm.split_update_sections(x.get("body") or "")[0]
+
+    def labels(text: str) -> list[str]:
+        return [m[0] for m in wb._ANY_LINK_RE.finditer(text) if wb._CITE_LABEL_RE.search(m[1])]
+
+    before: dict[str, int] = {}
+    for x in published:
+        for part in wb.parts(x):
+            before[part.name] = max(before.get(part.name, 0), part.words)
+    had = {cls for x in published for cls, _, _ in wb.over(x)}
+    acts = fresh([str(a) for a in entry.get("actions") or []], [str(a) for x in published for a in x.get("actions") or []])
+    grew = {f"{part.name} is {part.words} words (bound {part.bound})": (part.words, before.get(part.name, 0))
+            for part in wb.parts(entry) if part.cls != "action" and part.words > before.get(part.name, 0)}
+    grew |= {f"actions[{i}] is {wb.reader_words(a)} words (bound {wb.ACTION})": (wb.reader_words(a), acts[str(a)])
+             for i, a in enumerate(entry.get("actions") or []) if str(a) in acts}
+    out = []
+    for cls, msg, inside in wb.over(entry, touched):
+        if msg.startswith("section "):
+            out.append((cls, msg, inside))
+        elif not published or cls in ("sentence", "citation-label"):
+            continue  # the second pair is judged below, on the new text alone
+        elif msg in grew:
+            words, old = grew[msg]
+            out.append((cls, msg + (f", {old} before this fire" if old else ""), inside or small(words, old)))
+        elif cls in ("detection-list", "label-after-depth") and cls not in had:
+            out.append((cls, msg, inside))
+    if published:
+        few, many = {}, {}
+        for key, text in (("body", main), ("summary", lambda x: str(x.get("summary") or ""))):
+            olds = [text(x) for x in published]
+            said = fresh(wb.sentences(text(entry)), [t for o in olds for t in wb.sentences(o)])
+            cited = fresh(labels(text(entry)), [k for o in olds for k in labels(o)], label_size)
+            few[key] = "\n\n".join(t for t, old in said.items() if small(wb.reader_words(t), old))
+            many[key] = "\n\n".join([t for t, old in said.items() if not small(wb.reader_words(t), old)] + list(cited))
+        out += [(cls, f"new text: {msg}", inside or new is few) for new in (many, few) for cls, msg, inside in wb.over(new, touched)
+                if cls in ("sentence", "citation-label")]
+    return out
+
+
 def check_word_budget(run_entries: list[dict], run_id: str, short_ids: set[str]) -> None:
     """The word budget of an entry first published from v4.159 on
     (docs/adr/0043): each part a fire wrote stays within its bound of
     `tools/word_budget.py`, counted in reader words without citations. Up to
     1.25 times the bound is a note and no warning, room for the facts that are
-    never cut, and above it a WARN. Also a WARN (`lead-facts`): the
+    never cut, and above it a WARN. On an entry an earlier fire published only
+    what this fire's record made longer counts, and the published text is never
+    cut for its length (docs/adr/0066). Also a WARN (`lead-facts`): the
     headline and summary state no number or CVE id that body and fields lack.
     Entries of earlier fires keep the checks they were written under."""
     import word_budget as wb
@@ -7650,7 +7767,16 @@ def check_word_budget(run_entries: list[dict], run_id: str, short_ids: set[str])
             continue
         n += 1
         touched = _touched_parts(e, run_id)
-        for _, msg, inside in wb.over(e, touched):
+        own = str(e.get("run_id") or "") == str(run_id)
+        if not own:
+            published = [{**b[0], "body": b[1]} for ref in _fire_refs(run_id) if (b := _committed_entry(e["id"], ref))]
+        for _, msg, inside in wb.over(e, touched) if own else _longer_than_published(e, published, touched):
+            if not own and not msg.startswith("section "):
+                near += inside
+                bad += not inside
+                (note if inside else warn)("word-budget", f"{e['id']}: {msg}. {'A note, no warning. ' if inside else ''}Shorten what "
+                                           "this record added, or state it in the record's own section. Never cut the published text")
+                continue
             if inside:
                 near += 1
                 note("word-budget", f"{e['id']}: {msg}, inside the margin. The margin is for facts that are never cut: "
@@ -7677,7 +7803,11 @@ def check_change_lines(run: dict[str, Any] | None, run_entries: list[dict], run_
     update returns its entry to the feed only with a `change` block, and from
     v4.163 on so does a correction that changes a task or the priority of a
     critical or high entry first published at most
-    `entry_record.CORRECTION_RETURN_DAYS` before it. FAIL: such a correction, or
+    `entry_record.CORRECTION_RETURN_DAYS` before it. From v4.165 on an update of an
+    entry older than `entry_record.UPDATE_RETURN_DAYS` returns it only when a CVE
+    is newly exploited, the priority rose (both need the block) or a fix was
+    withdrawn or reissued. An advisory made by a rule of the organization may
+    carry its `action` line at any age. FAIL: such a correction, or
     an update that makes one of the four moves (newly exploited, priority raised,
     a fix, a new action), without the block, a kind the entry's diff against HEAD
     does not show, a block on any other correction, an improvement or an internal
@@ -7693,7 +7823,8 @@ def check_change_lines(run: dict[str, Any] | None, run_entries: list[dict], run_
     returned = quiet = bad = 0
     for e in run_entries:
         for rec in _entry_update_records(e, run_id):
-            for msg in er.record_problems(content_root, e["id"], run_id, rec=rec, corrections=v >= ARCH_REVIEW_FROM):
+            for msg in er.record_problems(content_root, e["id"], run_id, rec=rec, corrections=v >= ARCH_REVIEW_FROM,
+                                          aged_updates=v >= FEED_AGE_FROM):
                 if isinstance(msg, er.Soft):
                     note("change-line", f"{e['id']}: {msg}")
                     continue
@@ -7955,6 +8086,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     attack_ds = check_attack_dataset()
     check_attack_mapping(run_entries, attack_ds, enforce=enforce_ratings,
                          strict_ids=_mapping_ids_strict(run), profile=profile)
+    check_outage_form(run_entries, attack_ds)
 
     if run is not None:
         print("\n== sources.json bookkeeping ==")

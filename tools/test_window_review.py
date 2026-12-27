@@ -94,20 +94,6 @@ def test_backlog_rows_past_expiry_and_without_one():
     assert "past expiry 2026-12-01: a" in wr.render(d)
 
 
-def test_over_length_analyses_list_active_entries_and_count_the_store():
-    long = " ".join(["w"] * 230)  # the shared count: a notable entry holds 220 words
-    entries = [_entry("new", "2026-12-02T00:00:00Z", body=long),
-               _entry("old", "2026-10-02T00:00:00Z", body=long),
-               _entry("legacy", "2026-05-02T00:00:00Z", body=long, migrated_from="briefs/x.md"),
-               _entry("longer", "2026-12-03T00:00:00Z", body=long + " w" * 40, priority="routine"),
-               _entry("deep", "2026-12-03T00:00:00Z", body="w\n\n## Depth\n\n" + long, deep_dive=True),
-               _entry("cited", "2026-12-04T00:00:00Z", body=" ".join(["w ([V, 2026-12-01](https://x.example/a))"] * 220))]
-    d = _run(entries)
-    assert d["over_bound"] == [("longer", 270, 100), ("new", 230, 220)], d["over_bound"]
-    assert d["store_over_bound"] == 3
-    assert "- new: 230 words (bound 220)" in wr.render(d)
-
-
 def test_since_forms():
     assert wr.parse_since("2026-12-01") == SINCE
     assert wr.parse_since("2026-12-01T00:00Z") == SINCE

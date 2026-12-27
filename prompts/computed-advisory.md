@@ -8,7 +8,7 @@ Work the rows whose `state` is `new`, `changed` or `waiting`, in the order of th
 
 1. **Where it goes.** `held_by` names, for each of its CVEs, the entry about this product that holds it. `references` lists the other entries on these CVEs.
    - `entry` names an entry: an `update` on it, with the new id appended to `rule_advisory.ids`.
-   - Else, one entry holds all its CVEs: an `update` on that entry, which gains the block, an action that names the component and the target update, and a change line of kind `action`.
+   - Else, one entry holds all its CVEs: an `update` on that entry, which gains the block, an action that names the component and the target update, and a change line of kind `action`. The added id allows that line at any age of the entry.
    - Otherwise: a new `vulnerability` entry for the component and its update, with all its CVEs in `cves[]` and every entry of `held_by` and of `references` in `references[]`.
 2. **The block**, copied from the file. The gate FAILs an id that has no row there, so an entry that no rule asked for never gets one:
 

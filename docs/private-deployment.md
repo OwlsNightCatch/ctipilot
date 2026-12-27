@@ -99,6 +99,8 @@ The [threat model](../threat-model/README.md) ranks what matters to your organiz
 
 **Outside search services see some of these names.** The planner of each fire sends supplier names and the watch terms of due events to Google News, and the agents can put product, vendor, supplier and service names into their own web and news searches. Nothing scans or probes your own systems. If you must not reveal a supplier relationship, leave that supplier out.
 
+**Judge the terms of your sources yourself.** This project reads Google News and the advisories of vendors, ENISA and GitHub as a personal, non-commercial project ([0069](adr/0069-google-news-and-vendor-advisories-feed-a-personal-non.md)). An organization's own instance is not a personal project, so that reasoning does not cover it.
+
 With a `product` and a `version` on a component, `python3 tools/vuln.py update` also computes which public CVEs concern it ([the computed vulnerability layer](vulnerability-layer.md)). Its advisories then show component names and installed versions on `/stream/` and in `data/cve-stream.json`, and after the first update by hand each fire updates them. When a rule of your profile asks for an advisory, the next fire also publishes it as an entry that names the component and its version ([how](vulnerability-layer.md#from-a-rule-to-an-entry)).
 
 **Expect a full first fire.** Your own products take most of its 15 places for leads. In a trial with three products they took 9, and 13 leads waited for the next fire. That is no fault and settles within a few fires.
@@ -230,10 +232,23 @@ A local prompt edit needs no version bump. The banner and the changelog belong t
 
 The hard invariants in [CLAUDE.md](../CLAUDE.md) § Self-evolution are not configuration. The gate and the verifier enforce them in an instance as well.
 
+## What waits for an instance
+
+These questions make sense only once an organization runs its own instance. No review asks them again before one exists (settled in the platform review of 2026-12-27).
+
+| Question | What it is about |
+|---|---|
+| Versions in a profile | May a private instance keep the versions of its products in its profile? |
+| An own OpenCVE | Does the organization run its own OpenCVE beside this platform? |
+| Deadline classes | Does an advisory follow CISA's table of deadlines, or the organization's own classes? |
+| Microsoft build numbers | May the build numbers of Microsoft's update guide settle which Windows systems are affected? |
+| A sharing label | Does an entry carry a label that says with whom it may be shared? |
+| A webhook | Does a critical finding go to an on-call channel? |
+
 ## Sharp edges
 
 - Give scripts that drop documents into `intel/` a deploy key for this one repository.
 - Going public later publishes the whole history. Review every entry, the profile, the threat model records and everything under `intel/`, and start a new history if anything there must stay inside.
 - Never run `git merge upstream/main`. It brings upstream's entries and its history. If it happened, drop the merge before you push. A fork that did this for a long time adopts, see step 2.
-- With an empty `site.github_repo` in `config/branding.yaml` the built site shows no GitHub link and makes no GitHub API call. `init` fills it from `origin` and leaves it empty when that is not on GitHub. For an internal site, empty it.
+- With an empty `site.github_repo` in `config/branding.yaml` the built site shows no GitHub link and no feedback link, and makes no GitHub API call. `init` fills it from `origin` and leaves it empty when that is not on GitHub. For an internal site, empty it.
 - The site renders the platform's decision records under `docs/adr/` as documentation. It does not render your own under `docs/decisions/`.

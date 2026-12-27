@@ -207,6 +207,16 @@ check("MISP: a later change still moves the event",
       event(dict(full, updates=[{"at": LATER, "type": "correction"}]))["timestamp"],
       str(misp_model.epoch(LATER)))
 
+# --- an outage (kind `outage`): no attack and no vulnerability -------------
+outage = entry("hospital", OLD, kind="outage", priority="notable", techniques=[], tags=["outage"], body="An old note names T1190.")
+r = report(outage)
+check("STIX: an outage is a report of its own type and names no threat", (r["report_types"], "threat-report" in r["labels"], "outage" in r["labels"]),
+      (["outage"], False, True))
+check("STIX: it links nothing of ATT&CK", [o["type"] for o in compiled([outage])["objects"].values() if o["type"] == "attack-pattern"], [])
+check("STIX: the types of the other kinds stay", [report(entry("a", OLD, kind=k))["report_types"] for k in ("vulnerability", "incident", "policy")],
+      [["vulnerability"], ["threat-report"], ["threat-report"]])
+check("MISP: the event carries the kind", 'ctipilot:kind="outage"' in [t["name"] for t in event(outage)["Tag"]])
+
 check("two compilations are byte-identical",
       *[json.dumps(compiled([php, bare, prn, full], {full["id"]: GUIDANCE})["objects"], sort_keys=True)
         for _ in range(2)])

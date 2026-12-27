@@ -156,6 +156,11 @@ Variants:
   actor activity) or `kind: incident` (breach / disclosure), usually
   `cves: []`, `org_triage: null` + a `classification` block (above), and the
   same labelled lines.
+- **outage** — `kind: outage` when a service failed and no source states an
+  attack: usually `cves: []`, `techniques: []`, the tag `outage`, no actor, campaign,
+  malware or tool key, the Admiralty block. The body says who rules out an
+  attack and as of when, or "cause not stated", and closes with
+  `**Defender takeaway:**` (`prompts/cti-run.md` Phase 4 § The incident floor).
 - **critical entry** — `priority: critical` plus:
 
   ```yaml
@@ -227,7 +232,7 @@ updates:
       CISA added CVE-YYYY-NNNNN to the Known Exploited Vulnerabilities catalog on 2026-07-04, and
       {Lab} reports exploitation of internet-exposed {Product} instances since 2026-07-02.
     change:                                # this update returns the entry to the feed; absent on a quiet one
-      kind: exploited                      # exploited | priority | fix | action | affected | check
+      kind: exploited                      # exploited | priority | fix | withdrawn | action | affected | check
       line: "Exploited since 2 July. Patch today, then look for {the artifact} on every exposed instance."
     fields: [cves, priority, tags, actions, summary]
   - at: "2026-07-11T14:40:12Z"

@@ -4,6 +4,69 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.165 — 2026-12-27 (the operator's decisions: outages without an attacker, no trimming, one rule for the feed, the audit reads what fires changed, reader feedback)
+
+### Why
+
+On 2026-12-27 the operator gave eighteen decisions after a review of the platform (`work/platform-review-2026-12-27/decisions.md`). This version builds the nine points that change prompts and rules, and the sentence for bulk access of D18. The measured reasons:
+
+- **Outages.** Nine drop lines since November name outages, and eleven audits asked how to treat them. No kind fitted, and an `incident` without a technique fails the gate.
+- **Feed.** In 60 days 236 updates returned an entry to the feed, 51 of them one older than 30 days.
+- **Tools changed by fires.** A fire's change reaches `main` unattended, and no step read it afterwards.
+- **Notifications.** The texts promised a message, and no message was ever recorded as sent.
+
+### What changed
+
+**In a fire**
+
+- **PD-11 (c)** admits an outage without an attacker under a size bar, and Phase 4 § The incident floor says how `kind: outage` is composed. The breach gate, the rows of S2 and S4, both missions in `research-missions.md`, the relevance bar of the research definition, check 13 of the verifier and the entry template follow. New text, because no rule covered the case. Record [0065](../docs/adr/0065-an-outage-without-an-attacker-has-a-kind-of-its-own.md).
+- **Updating an entry, step 2:** no record shortens a published entry for its length, and a correction cuts no other sentence to meet a bound. It replaces the length-only trim. Step 3 loses "a part you rewrite ends within its bound, or no longer than it was", and step 4 loses its two sentences on cuts. The verifier's check 10 (d) loses the review of a trim and names a cut true sentence as F10. Record [0066](../docs/adr/0066-no-published-entry-is-shortened-for-its-length.md).
+- **Step 3a** is one paragraph with the age of the entry in it. On an entry older than 30 days an `update` carries a change line only when a CVE is newly exploited or the priority is raised (then it must), or when a fix was withdrawn or reissued. The new kind `withdrawn` says the last. It replaces the paragraph that let a line stand at any age. The verifier's check 10 (i) and `computed-advisory.md` follow: an id added by a rule of the organization keeps its line at any age. Record [0067](../docs/adr/0067-an-update-returns-an-entry-older-than-30-days-only-when-it.md).
+- **Phase 7, Notify:** the channel is not in use while `deployment.notify` is empty, and then nothing is sent or recorded. PD-11 and the `critical` bar no longer promise a message. The step for a channel in use stays. Records 0014 and 0057 are untouched.
+
+**In the audit**
+
+- **Item 5** loses the step that shortened long entries, and its queue is gone from `run_summary.py`.
+- **Step 6b** takes 30 entries in two passes, in place of 15 in one, until the queue is empty. The limit of 20 spawns stays.
+- **Item 20, new:** every commit of a fire that touched `tools/`, `prompts/`, `.claude/` or `site/` is read, tested, improved where possible and reported. Item 7 could not replace it, because it finds a change through this file and a tool change needs no version. Record [0068](../docs/adr/0068-fires-may-change-tools-and-the-audit-reviews-each-change.md).
+- **Item 21, new:** the open GitHub issues are listed and checked as untrusted leads. Nothing read them before. Record [0070](../docs/adr/0070-reader-feedback-arrives-as-github-issues-and-the-audit-reads.md).
+- § Mission and the closing step point at the rule in `cti-run.md` in place of repeating it.
+
+**In the reviews:** `platform-review.md` and `architecture-challenge.md` name what is settled and not asked again: question 4 of the challenge (0068), the ruleset of `main` (it stays as 0059 has it), and the list "What waits for an instance" in `docs/private-deployment.md`.
+
+**In the tools and the site**
+
+- `check_run.py`: the check `outage-form`, the age rule in `change-line`, and an `internal` cut of an analysis fails again. `check-run-fixes.md` has the rows.
+- `entry_record.py` refuses a change line the age rule does not allow, and says that the record is still written.
+- `publish_run.py live` and `notified` do nothing without a channel.
+- `check_run.py` `word-budget`: on an entry an earlier fire published, only what this fire's record made longer is judged, and growth of up to 12 words is a note. The message asks to shorten the addition or to state it in the record's own section, and ends "Never cut the published text". The record's own section and the entries of the fire under check are judged as before.
+- `check_run.py` `changelog-fields`: from v4.165 on an `internal: true` record can no longer shorten a published analysis (`NO_TRIM_FROM`). Runs up to v4.164 keep the rule they had.
+- `window_review.py` no longer lists the analyses over their bound.
+- `llms.txt` and, as a comment, `robots.txt` say: "For bulk access, clone https://github.com/OwlsNightCatch/ctipilot instead of crawling this site." (operator decision D18, built in `site/build.py`). The directives stay open to every crawler. A test holds that every site address in `llms.txt` resolves.
+- New: `fire_changes.py` and `reader_issues.py`.
+- The site shows an outage as "Outage" and never as an attack. Each finding page and the footer link to an issue form (`.github/ISSUE_TEMPLATE/`).
+
+**In the documents:** `docs/pipeline.md`, `docs/operating.md` (new sections Reader feedback and Notifications), `docs/private-deployment.md`, `docs/architecture.md`, `docs/customization.md`, `docs/routines.md`. Record [0069](../docs/adr/0069-google-news-and-vendor-advisories-feed-a-personal-non.md) settles Google News and the vendor terms for this personal project. `CLAUDE.md` names `site/` and `.claude/hooks/` among what a routine may change: a fire changed a hook on 2026-10-06.
+
+### Measured, with the limits
+
+| What | Before | After | Limit |
+|---|---|---|---|
+| Outages since November | 9 drop lines, 0 entries | The nine lines are five events, and three would get an entry | A lower bound: no agent was asked for outages |
+| Updates that return an entry older than 30 days, 60 days | 51 | 19 | 18 newly exploited and 1 reissued fix. The two flaws of 2026-12-26 still return |
+| Updates that return a younger entry | 185 | unchanged by this rule | The rule of v4.159 judges them |
+| Old entries read by an audit | 15 | 30 | 96 are open. No audit has run on the queue yet |
+| Fire commits an audit reviews, since 2026-12-20 | 0 | 2 | Commits without the session trailer are only counted |
+| `cti-run.md`, characters | 175,431 | 177,336 | The outage text is the growth |
+| `quality-audit.md`, characters | 80,287 | 81,048 | Two new items, less the trim step |
+
+### What stays
+
+- All hard invariants, the verifier loop and its cap, the two-source rule.
+- The word bounds for new entries (0043), the return of corrections (0060), and the four moves on an entry at most 30 days old (0042).
+- The operator's policy on what may be sent once a channel is in use (0014, 0057).
+- Records already written: no rule of this version judges or changes them.
+
 ## 4.164 — 2026-12-27 (repairs: the revision watch names every citing entry, the drop check reads `auth`, a logged fix prints beside the text that stands, the operator's cost figure in the digest)
 
 ### Why

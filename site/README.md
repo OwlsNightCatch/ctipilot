@@ -292,6 +292,7 @@ _site/
     │                                     #   off_map shares, hit_rate, new names, the audit's pins)
     ├── hunts.json                        # the /hunt/ backlog: every entry with a Detection line changed in the
     │                                     #   last 30 days, by priority (detection, triage, techniques, layer_url)
+    │                                     #   without outages, which have no attacker
     ├── graph.json                        # the threat graph: entity/CVE/technique nodes +
     │                                     #   curated typed edges (with source entries) +
     │                                     #   derived co-occurrence/CVE/technique edges
@@ -391,7 +392,10 @@ rebrands from `config/branding.yaml`. Breadcrumb trails are explicit
 are written for back-compat but excluded (`emit_html(..., index=False)`),
 and so are the pages of CVEs that no entry holds.
 `robots.txt` is fully permissive (`Allow: /` for every crawler, including
-AI agents) and points at the sitemap. No `og:image` ships by default (the
+AI agents) and points at the sitemap. Its first line is a comment, no rule:
+who wants everything clones the repository instead of crawling the site.
+`/llms.txt` carries the same sentence. The address comes from `github_repo`
+in `config/branding.yaml`, and without one neither file has it. No `og:image` ships by default (the
 site is deliberately image-free); the `seo["image"]` hook lets a fork add
 one. `/llms.txt` (operator directive 2026-08-29) gives AI agents a one-fetch
 site map: what the site is, the reading surfaces, and the machine endpoints
@@ -484,6 +488,10 @@ Source: **Deploy from a branch** → **gh-pages** / **/ (root)**.
   file the site has no GitHub link, no star badge and no call to GitHub, and
   its CSP allows none. A link to a repository file without a page of its own
   then goes to `/about/`.
+- **Reader feedback goes to GitHub issues.** The footer links the issue
+  chooser, and each finding page links the form `entry-feedback.yml` with the
+  entry id filled in. The id is the only value in the address. With an empty
+  `site.github_repo` neither link is shown.
 - **Privacy-by-design analytics only.** Umami Cloud (no cookies, no
   fingerprinting). The script is a file of this site with an integrity hash,
   so no other host runs code on a page. Documented at `/about/docs/analytics/`.

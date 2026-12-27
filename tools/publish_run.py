@@ -14,6 +14,10 @@ record its notifications in a fourth.
                                                  # what became of them (--withheld or --failed with a
                                                  # reason, `pipeline` for a broken-pipeline message)
 
+Notifications are sent only while `deployment.notify` in config/org-profile.yaml
+names a channel. While it is empty, `live` prints one line that says so and
+writes no `owed` row, and `notified` accepts the call and writes nothing.
+
 Why one tool: the close-out runs on the fire's largest context. On the
 2026-12-02 16:11Z fire every main-agent call after the gate re-read about
 440 K tokens, and the record, retro, commit, sync, push and publish steps
@@ -723,11 +727,28 @@ def notification_text(entry: dict, site: str, why: str = "new") -> str:
     return f"{NEWS_WORDS[why]}: {cut(entry.get('title'), TITLE_MAX)} " + (f"Do now: {cut(do, DO_MAX)} " if do else "") + where
 
 
+NOTIFY_OFF = "the notification channel is not in use (`deployment.notify` in config/org-profile.yaml is empty)"
+
+
+def notify_channel(root: Path) -> str:
+    """The channel `deployment.notify` names, "" while none is in use (v4.165,
+    operator decision of 2026-12-27). A profile that cannot be read names none:
+    `compose_prompts.py --check` reports it."""
+    import compose_prompts  # noqa: PLC0415
+    try:
+        dep = compose_prompts._parse_config(root / "config" / "org-profile.yaml").get("deployment")
+    except (compose_prompts.ProfileError, OSError):
+        return ""
+    return str((dep if isinstance(dep, dict) else {}).get("notify") or "").strip()
+
+
 def announce(root: Path, run_id: str) -> str:
     """What this run has to notify, as the text `live` prints. Each finding is
     written into the record as `owed` first, so a fire that stops here still
     leaves a trace. A defect in here never costs the fire its publish status."""
     try:
+        if not notify_channel(root):
+            return f"live: {NOTIFY_OFF}: nothing to send or to record"
         rec = load_run(root, run_id)
         done = {str(n.get("about")) for n in rec.get("publish_notifications") or []
                 if isinstance(n, dict) and n.get("outcome") != "owed"}
@@ -764,6 +785,9 @@ def _git_marker(root: Path, name: str) -> Path:
 def cmd_notified(root: Path, run_id: str, a: argparse.Namespace) -> int:
     """Record what became of the notifications, then commit and push the record
     alone. Like the publish status, this is an amendment by the fire itself."""
+    if not notify_channel(root):
+        print(f"notified: {NOTIFY_OFF}: nothing recorded, nothing to do")
+        return 0
     end = time.monotonic() + PUSH_MAX
     branch = _branch(root)
     if on_main_branch(root, branch):

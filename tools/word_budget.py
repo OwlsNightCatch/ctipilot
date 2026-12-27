@@ -14,9 +14,9 @@ so a tight bound would have pushed out sources. Here a citation costs nothing:
 The bound is the number to write to. Up to MARGIN times it a part may hold a
 fact that must not be cut: the gate prints a note there and WARNs above it, on entries
 first published from v4.159 on
-(`check_run.py` `word-budget`), `entry_record.py outline` prints every part
-against its bound, and `run_summary.py --over-budget-since` lists what the
-weekly audit trims. The numbers are the second reader's of the 2026-12-25
+(`check_run.py` `word-budget`), and `entry_record.py outline` prints every part
+against its bound. No published entry is shortened to meet a bound (operator
+decision of 2026-12-27). The numbers are the second reader's of the 2026-12-25
 platform review (ten entries rewritten, docs/adr/0043). Stdlib only, and no
 import from the site build, so the site may use it too.
 """
@@ -37,7 +37,7 @@ LABELS = {"Exposure": 80, "Detection": 110, "Triage": 80, "Defender takeaway": 4
 SUMMARY, SUMMARY_FIRST, SECTION, ACTION, IMMEDIATE, NOTE, SENTENCE, DEPTH = 45, 30, 80, 60, 45, 35, 40, 600
 CHANGE_LINE = 25
 MARGIN = 1.25                          # above the bound: room for never-cut facts only, a note and no WARN
-TRIM_FACTOR = 1.5                      # above it the audit may shorten a high or critical entry (docs/adr/0043)
+TRIM_FACTOR = 1.5                      # runs v4.159 to v4.164 only: above it the audit could shorten (docs/adr/0043). No entry is shortened since
 LABEL_WORDS = 12                       # a citation label: publisher and date
 LIST_FROM = 40                         # a Detection line above this is a list
 # An attack in several stages, or an incident where every tenant must act, has

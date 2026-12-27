@@ -1,5 +1,13 @@
 # Contracts of the vulnerability stream (Wave 3)
 
+> **Commander's amendments, 2026-12-27. They win over the text below.**
+>
+> 1. **Operator decision D17** (`decisions.md`): the entry rule covers only products where the defender has to act. Each family in `config/well-known-products.yaml` carries `admits: entry` or `admits: lead`. `browsers` is `admits: lead`. `entry_rule(row)` returns a value only for a family that admits entries. A row of a lead-only family that would have met the entry rule meets the lead rule instead, with the rule name `known-product`. The page prints the mark beside each family. The builder of set C looks at each other family with the operator's test ("is there something to do for the defender, or knowledge that is relevant to defend") and proposes in the return which further products update themselves and should be leads, with the replay number for each proposal. It changes only `browsers` without the commander's word.
+> 2. **§ 12 question 1:** accepted. A public exploit makes a lead only at a well-known product. As worded it gives about 70 leads a day against a bound of 30 a fire.
+> 3. **§ 12 questions 3 to 8:** accepted as recommended (the `mismatch` disposition, the names left out, the family "management", the bounds of 8 and 30 as guides, the seed of 30 days, GitHub without a token).
+> 4. **§ 12 question 2:** the operator has the numbers. `vuln.py replay` runs on the built code before the release. Above 3.0 findings a day the rule ships switched off.
+> 5. Wave 2 (v4.165) lands before this wave. It adds the kind `outage`, the change kind `withdrawn` and the age rule for change lines, the key `deployment.notify`, and removes the audit's trim step. Match on quoted text, not on line numbers.
+
 Design lane `w3-design`, 2026-12-27. Basis: `brief.md` § 5, `decisions.md` D1 with Q1, Q2, Q3, Q8, Q9, Q10, `review/vuln.md`, and two replays over the live CVE list (§ 10). Implementers build from this file. Where it names a function, that function exists today unless it says **new**.
 
 ## 0. The shape in one picture

@@ -325,19 +325,20 @@ def test_the_error_rate_reads_the_fields_and_says_na_for_a_record_without_them()
     assert "no audit" in none, none
 
 
-def test_over_budget_lists_critical_and_high_entries_of_the_window():
-    def e(eid, priority, words, at="2026-12-20T05:00:00Z", updates=()):
-        return {"id": eid, "priority": priority, "discovered_at": at, "updates": list(updates), "summary": "S.",
-                "body": "w " * words + "\n\n## Update — 2026-12-21T05:00:00Z\n\n" + "w " * 500}
-    old = "2026-12-01T05:00:00Z"
-    rows = rs.over_budget("2026-12-18", [
-        e("a", "high", 430), e("b", "critical", 500), e("fits", "high", 420), e("n", "notable", 900),
-        e("old", "high", 900, old), e("moved", "high", 600, old, [{"at": "2026-12-19T05:00:00Z"}])])
-    assert [r[0] for r in rows] == ["b", "moved", "a"], rows
-    text = rs.render_over_budget(rows, "2026-12-18")
-    assert "active since 2026-12-18 with a part over 1.5 times its bound: 3, showing 3" in text, text
-    assert "a [high] main analysis 430/280. Over: main analysis 430/280" in text and "section" not in text, text
-    assert "a [high]" not in rs.render_over_budget(rows, "2026-12-18", 2)
+def test_no_queue_lists_entries_to_trim():
+    # operator decision D4, 2026-12-27: a published entry is not shortened for its length
+    import contextlib
+    import io
+    assert not hasattr(rs, "over_budget")
+    argv, sys.argv = sys.argv, ["run_summary.py", "--over-budget-since", "2026-12-18"]
+    try:
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            rs.main()
+        raise AssertionError("the option still exists")
+    except SystemExit as exc:
+        assert exc.code == 2 and "unrecognized arguments" in err.getvalue(), err.getvalue()
+    finally:
+        sys.argv = argv
 
 
 def main() -> int:

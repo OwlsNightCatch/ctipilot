@@ -37,7 +37,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.parse
 from datetime import datetime, timedelta, timezone
+from html import unescape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -848,6 +850,34 @@ _ch = build.build_changes([F_BACK], ref_ts=_until, site_url="https://x.test/")["
 assert_eq("C3: changes.json too", (_ch["type"], _ch["returns"], _ch["kind"], _ch["line"]), ("correction", True, "action", _CLINE["line"]))
 _rss = build._update_feed_item(F_BACK, F_BACK["updates"][0], site_url="https://x.test/")
 assert_in("C3: the feed item is titled as a correction", "<title>Correction: ", _rss)
+# Contract 2.3 (v4.165): `withdrawn`, a fix that was withdrawn or reissued. It has its own words and the color of exploitation.
+_WLINE = {"kind": "withdrawn", "line": "Cisco reissued 15.5.5-014. Whoever installed it before must check the build."}
+F_WITHDRAWN = mk_entry("f-withdrawn", day="2026-05-01", ts="2026-05-01T04:00:00Z", priority="critical", updated_at="2026-07-03T08:00:00Z",
+                       updates=[_rec(rid="new", fields=["cves"], change=_WLINE)])
+_wd = reader_view.change_of(F_WITHDRAWN["updates"][0])
+assert_eq("withdrawn: the record returns the entry and says what moved",
+          (_wd["returns"], _wd["kind"], _wd["label"], _wd["line"], _wd["derived"]), (True, "withdrawn", "Fix withdrawn", _WLINE["line"], False))
+assert_eq("withdrawn: every kind has a word of its own for an update", set(reader_view.CHANGE_LABEL), set(content_model.CHANGE_KINDS))
+assert_eq("withdrawn: a correction of one says that it is a correction",
+          reader_view.change_of(_rec(rid="new", typ="correction", fields=["actions"], change=_WLINE))["label"], "Withdrawn fix corrected")
+_row = '<span class="ck ck--withdrawn">Fix withdrawn</span> Cisco reissued 15.5.5-014.'
+assert_in("withdrawn: the feed row and brief.js get the same words", _row, build.feed_payload(F_WITHDRAWN, prefix="../")["updates"][0]["html"])
+assert_in("withdrawn: the finding page leads with it and its history names it", '<span class="hist-k ck--withdrawn">Fix withdrawn</span>',
+          build.render_history(F_WITHDRAWN, prefix="../", base_url="https://x.test/"))
+_ch = build.build_changes([F_WITHDRAWN], ref_ts=_until, site_url="https://x.test/")
+assert_eq("withdrawn: changes.json names the kind", (_ch["items"][0]["returns"], _ch["items"][0]["kind"]), (True, "withdrawn"))
+assert_in("withdrawn: changes.json explains every kind it can carry", " | ".join(content_model.CHANGE_KINDS), " ".join(_ch["_comment"].split()))
+_css = (ROOT / "site" / "assets" / "css" / "styles.css").read_text(encoding="utf-8")
+assert_eq("withdrawn: it has a color on the feed and in the history",
+          [x for x in (".ck--withdrawn {", ".hist-k.ck--withdrawn,") if x not in _css], [])
+# From v4.159 on only the change line returns an entry, at any version since and whatever the record moved or says.
+reader_view.set_run_versions([mk_run(run_id="old", prompt_version="v4.158"), mk_run(run_id="new", prompt_version="v4.159"),
+                              mk_run(run_id="now", prompt_version="v4.165"), RUN, RUN2])
+assert_eq("no return is derived for a record of v4.159 or later without a line",
+          [reader_view.change_of(_rec(rid=r, fields=f, summary="CISA added the flaw to KEV. A fix is now available."))["returns"]
+           for r in ("new", "now") for f in (["priority"], ["actions"], ["immediate_action"], ["cves"])], [False] * 8)
+assert_eq("such a record is a smaller update in the feed", _state(dict(F_WITHDRAWN, updates=[_rec(rid="now", fields=["cves", "priority"])])), "quiet")
+assert_eq("a record from before v4.159 keeps the state it had", reader_view.change_of(_rec(fields=["priority"]))["returns"], True)
 assert_in("C3: and opens with the change line", "<strong>Tasks corrected:</strong> The workaround does not stop", _rss)
 assert_eq("C3: an update leaves the field as it was", build._change_field(_rec(rid="new", change=_CLINE)), {**_CLINE, "derived": False})
 _hist3 = cve_history._entry_events("CVE-2026-1", F_BACK, "2026-05-01", "https://x.test/")[-1]
@@ -1117,6 +1147,28 @@ epage = _page(E_CRIT, {RUN["run_id"]: RUN, RUN2_ID: RUN2}, day_pages={"2026-07-0
 assert_match("status line: priority, kind, published, updated",
              r'class="est">.*Critical</span><span>vulnerability</span>.*>published 2026-07-03</time><a href="#updates">.*updated 2026-07-03', epage)
 assert_in("the last change that matters stands under the title", f'<a class="mono" href="#update-{UPD_AT}">2026-07-03</a>', epage)
+# Contract 2.7: the feedback links. The template name and the field id are those of .github/ISSUE_TEMPLATE/entry-feedback.yml.
+_gh_env = os.environ.get("GITHUB_REPO")
+os.environ["GITHUB_REPO"] = "acme/brief"
+_fb_page = _page(E_CRIT, {RUN["run_id"]: RUN})
+_fb = [unescape(u) for u in re.findall(r'href="([^"]*/issues/new[^"]*)"', _fb_page)]
+assert_eq("a finding page has its own feedback link and the footer has one", _fb, [
+    "https://github.com/acme/brief/issues/new?template=entry-feedback.yml"
+    "&title=%5Bentry%5D%202026-07-03%2Fcoolify-rce&entry=2026-07-03%2Fcoolify-rce",
+    "https://github.com/acme/brief/issues/new/choose"])
+assert_eq("the address opens the form with the entry id and carries nothing else",
+          urllib.parse.parse_qs(urllib.parse.urlsplit(_fb[0]).query),
+          {"template": ["entry-feedback.yml"], "title": [f'[entry] {E_CRIT["id"]}'], "entry": [E_CRIT["id"]]})
+assert_eq("both links open like every link to GitHub and send no referrer",
+          len(re.findall(r'href="[^"]*/issues/new[^"]*" target="_blank" rel="noopener noreferrer"', _fb_page)), 2)
+assert_eq("an id cannot leave its parameter", build.entry_feedback_url({"id": "2026-07-03/a&b=c#d"}).split("entry=")[-1], "2026-07-03%2Fa%26b%3Dc%23d")
+os.environ["GITHUB_REPO"] = ""
+_fb_none = _page(E_CRIT, {RUN["run_id"]: RUN})
+assert_eq("without a repository there is no feedback link and no address",
+          ("issues/new" in _fb_none, "Report a problem" in _fb_none, "Give feedback" in _fb_none, build.entry_feedback_url(E_CRIT)), (False, False, False, ""))
+os.environ.pop("GITHUB_REPO")
+if _gh_env is not None:
+    os.environ["GITHUB_REPO"] = _gh_env
 _order = [epage.find(x) for x in ('class="etitle"', 'class="echg"', 'class="fstrip"', 'class="edo"', 'class="esec esec--what"',
                                   'data-copy-ticket', 'id="updates"', 'Quoted evidence', 'id="sources"')]
 assert_true("order: title, change, facts, do now, what happened, history, quotes, sources",
@@ -3530,6 +3582,27 @@ _hunts = build.build_hunts([_h_hi_old, _h_hi_new, _h_crit, _h_none, _h_stale, _h
 assert_eq("hunt backlog: priority first, newest first within a priority",
           [i["id"].split("/")[-1] for i in _hunts["items"]], ["hunt-crit", "hunt-hi-new", "hunt-hi-old"])
 _h0 = {i["id"].split("/")[-1]: i for i in _hunts["items"]}
+
+# Contract 2.1: an outage without an attacker. It is a finding everywhere a reader looks and an attack nowhere.
+E_OUTAGE = mk_entry("hospital-outage", day="2026-07-02", ts="2026-07-02T06:00:00Z", kind="outage", techniques=[], tags=["outage"],
+                    regions=["switzerland"], sectors=["healthcare", "public-sector"], affected_products=["Microsoft 365"],
+                    body="The hospital lost its network for a day and rules out an attack so far. An old note names T1190.\n\n"
+                         "**Exposure:** Patients were sent elsewhere.\n\n**Detection:** Nothing to hunt.\n\n"
+                         "**Defender takeaway:** Test the failover.")
+assert_eq("outage: the model takes the fixture and its theme", content_model.validate_entry(E_OUTAGE, TAXONOMY), [])
+assert_eq("outage: never on the hunt backlog, even with a Detection line",
+          build.build_hunts([E_OUTAGE], ref_ts=REF_TS, site_url="https://x.example/")["items"], [])
+assert_eq("outage: it stands with threats and incidents, and the section says so",
+          (build.entry_section_key(E_OUTAGE), "outages" in dict(build.DAILY_SECTIONS)["active-threats"].lower(),
+           "outages" in build._sect_title("active-threats", "")), ("active-threats", True, True))
+assert_in("outage: the filter has a chip for it", 'data-fk="kind" data-fv="outage">Outage<', build.render_filter_bar([E_OUTAGE]))
+_o_page = render_entry_page(E_OUTAGE, entries_by_id={}, registry={}, runs_by_id={}, day_pages=set(), site_url="https://x.example/",
+                            cachebust="t", prefix="../../../", canonical=f'https://x.example/entries/{E_OUTAGE["id"]}/')
+assert_in("outage: the finding page names the kind", "<span>outage</span>", _o_page)
+assert_not_in("outage: and shows no technique", "T1190</", _o_page)
+assert_eq("outage: ATT&CK has no layer and no technique for it",
+          (build.entry_navigator_layer(E_OUTAGE),
+           content_model.entry_technique_ids(E_OUTAGE, build.ATTACK_TECHNIQUES)), (None, []))
 assert_true("an incident whose sources state no behaviour is no hunt", "hunt-blind-incident" not in _h0)
 assert_eq("hunt item carries the Detection line", _h0["hunt-hi-old"]["detection"],
           "Proxy logs for the login path.")
@@ -3622,6 +3695,12 @@ def _tm_page(payload):
     return build.render_threat_model_page(payload, {e["id"]: e for e in _TM_ENTRIES}, site_url="https://x.example/",
                                           cachebust="t", prefix="../", canonical="https://x.example/threat-model/",
                                           registry=_TM_REG)
+
+
+_tm_with = [build.threat_landscape.build(es, _TM_REG, lens=_TM_LENS) for es in (
+    _TM_ENTRIES, _TM_ENTRIES + [_tm_entry("tm-outage", "2026-06-20", kind="outage", priority="high", techniques=[], tags=["outage"],
+                                          affected_products=["Fortinet FortiGate"], regions=["switzerland"], sectors=["public-sector"])])]
+assert_eq("outage: the threat model is the same with and without it", _tm_with[1], _tm_with[0])
 
 
 _tm_plain = _tm_map()
@@ -4390,6 +4469,19 @@ zebra_block_nobody_knows:
               [n for n, t in _files.items() if re.search(r"connect-src[^;\"]*github", t)], [])
     assert_eq("and no page links it", [n for n, t in _files.items() if n.endswith((".html", ".txt", ".json"))
                                        and not n.startswith("about/") and re.search(r"github\.com/[\"/]", t)], [])
+    assert_eq("and no page asks for feedback there", [n for n, t in _files.items() if n.endswith(".html") and 'class="footer"' in t
+                                                      and ("/issues/new" in t or "Give feedback" in t)], [])
+    _llms, _base = _files.get("llms.txt", ""), json.loads(_files.get("data/site.json", "{}")).get("site_url") or build.DEFAULT_SITE_URL.rstrip("/") + "/"
+    # An address with a placeholder (`<uuid>`, YYYY-MM-DD) is a pattern, no address.
+    _urls = {u.rstrip(".,:;") for u in re.findall(re.escape(_base) + r"[^\s)\"`]*", _llms) if not re.search(r"<|YYYY", u)}
+    assert_eq("every address in llms.txt that points into the site is a file the build wrote",
+              sorted(u for u in _urls if (lambda f: f + "index.html" if not f or f.endswith("/") else f)(u[len(_base):]) not in _files
+                     and not any(n.startswith("misp/") for n in _files if u == _base + "misp/")), [])
+    assert_eq("llms.txt links the machine-readable sources", [x for x in (
+        "feeds/", "stix/", "misp/manifest.json", "data/cves.csv", *(f"data/{n}.json" for n in ("actions", "alerts", "changes", "hunts", "threat-model")))
+        if f"]({_base}{x})" not in _llms], [])
+    assert_eq("robots.txt allows everything", _files.get("robots.txt", "").splitlines(),
+              ["User-agent: *", "Allow: /", f"Sitemap: {_base}sitemap.xml"])
     assert_not_in("the header badge is gone", "github-link", _files.get("index.html", "github-link"))
     assert_eq("site.json names no repository", json.loads(_files.get("data/site.json", '{"github": 1}'))["github"], {})
     _adr = [p.stem for p in (_r / "docs" / "adr").glob("*.md") if p.stem != "README"]
@@ -4433,6 +4525,26 @@ assert_in("llms.txt lists the threat model page", "[Threat model](https://x.exam
 assert_in("llms.txt names the briefbook guidance fields",
           "`guidance` {exposure, detection, triage, takeaway, latest_update_takeaway:{at,md}}", _mach)
 assert_not_in("llms.txt carries no em dash", "\u2014", _lt)
+
+# Agents that want everything are sent to the repository. Search engines keep full access.
+_BULK = "For bulk access, clone https://github.com/acme/brief instead of crawling this site."
+_DIRECTIVES = ["User-agent: *", "Allow: /", "Sitemap: https://x.example/sitemap.xml"]
+_gh_env = os.environ.get("GITHUB_REPO")
+for _repo in ("acme/brief", ""):
+    os.environ["GITHUB_REPO"] = _repo
+    with tempfile.TemporaryDirectory() as _td:
+        _lp, _rob = Path(_td) / "llms.txt", Path(_td) / "robots.txt"
+        build.write_llms_txt(_lp, site_url="https://x.example/", counts={}, latest_day=None, generated="now")
+        build.write_robots(_rob, sitemap_url="https://x.example/sitemap.xml")
+        _lt, _rl = _lp.read_text(encoding="utf-8"), _rob.read_text(encoding="utf-8").splitlines()
+    _label = "with a repository" if _repo else "without one"
+    assert_eq(f"llms.txt {_label}: the sentence stands above the first section or nowhere",
+              (_BULK in _lt.split("\n## ")[0].splitlines(), "bulk access" in _lt), (bool(_repo), bool(_repo)))
+    assert_eq(f"robots.txt {_label}: one comment line at most, the same directives, nothing disallowed", _rl,
+              ([f"# {_BULK}"] if _repo else []) + _DIRECTIVES)
+os.environ.pop("GITHUB_REPO")
+if _gh_env is not None:
+    os.environ["GITHUB_REPO"] = _gh_env
 
 print("== source_health load warning ==")
 import contextlib  # noqa: E402

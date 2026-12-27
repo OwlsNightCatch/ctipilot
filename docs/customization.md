@@ -74,7 +74,9 @@ key, so you decide.
    `wordmark_accent`, `tagline`, `lede`, `meta_description`,
    `footer_tagline`, `copyright_note`, `url`, `github_repo`. `tagline`
    follows `name` in every page title, so it should say what the site *is*
-   rather than repeat the name. (`footer_lede` is still a valid key but the
+   rather than repeat the name. `github_repo` also switches the feedback
+   links on each finding and in the footer: they open an issue form in that
+   repository, and an empty value hides them. (`footer_lede` is still a valid key but the
    current single-row footer does not render it.)
 2. `theme:` — set any subset of the ~25 documented tokens (dark + light
    palettes, radii, font stacks). Empty = inherit the upstream design. The

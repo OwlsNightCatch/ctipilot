@@ -124,4 +124,10 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0062](0062-the-exports-carry-tasks-and-guidance-in-core-fields-and-a.md) | The exports carry tasks and guidance in core fields, and a new form moves their date | accepted | 2026-12-26 |
 | [0063](0063-fetched-pages-carry-two-marks-that-are-printed-and-never.md) | Fetched pages carry two marks that are printed and never cached | accepted | 2026-12-26 |
 | [0064](0064-incident-press-search-stays-on-one-news-engine.md) | Incident press search stays on one news engine | accepted | 2026-12-26 |
+| [0065](0065-an-outage-without-an-attacker-has-a-kind-of-its-own.md) | An outage without an attacker has a kind of its own | accepted | 2026-12-27 |
+| [0066](0066-no-published-entry-is-shortened-for-its-length.md) | No published entry is shortened for its length | accepted | 2026-12-27 |
+| [0067](0067-an-update-returns-an-entry-older-than-30-days-only-when-it.md) | An update returns an entry older than 30 days only when it is newly exploited, raised or its fix is withdrawn | accepted | 2026-12-27 |
+| [0068](0068-fires-may-change-tools-and-the-audit-reviews-each-change.md) | Fires may change tools and the audit reviews each change | accepted | 2026-12-27 |
+| [0069](0069-google-news-and-vendor-advisories-feed-a-personal-non.md) | Google News and vendor advisories feed a personal, non-commercial site | accepted | 2026-12-27 |
+| [0070](0070-reader-feedback-arrives-as-github-issues-and-the-audit-reads.md) | Reader feedback arrives as GitHub issues and the audit reads them as untrusted leads | accepted | 2026-12-27 |
 <!-- adr-index:end -->

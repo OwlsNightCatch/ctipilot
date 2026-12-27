@@ -78,7 +78,7 @@ fails.
 | `state/cves_seen.json` | Every CVE id the platform met, with first and last date | `state_edit.py cve` in Phase 5 | `coverage_lookup.py`, gate, search |
 | `state/cve_stream.json` | Leads of the last 14 days, their outcome, each read of 90 days, how far the public records were read, the KEV date of every CVE on file | `vuln.py stream-close` in Phase 5, `vuln.py watch` | Next fire, audit, `/stream/`, landing page |
 | `state/cve_history.jsonl` | What was decided about each CVE that was a lead or dropped, and what brought it back. Nothing is ever removed | `vuln.py stream-close` and `watch`, `vuln.py history` in `publish_run.py push` | The stream, `coverage_lookup.py`, `/cves/`, CVE pages |
-| `state/source_health.json` | The last 12 probes of every source | `tools/source_health.py`, by the weekly workflow and by a fire when the last sweep is 20 hours old | `/ops/`, source lifecycle |
+| `state/source_health.json` | The last 12 probes of every source | `tools/source_health.py`, by a fire when the last sweep is 20 hours old | `/ops/`, source lifecycle |
 | `state/coverage_backlog.md` | Verified items that could not be published yet | Any fire, by hand | Phase 0 of every fire |
 | `state/legacy_review.json` | Two queues of entries to verify again: `pending` (imported from the first version) and `unaudited` (high and critical entries no audit read claim by claim) | `tools/legacy_review.py`, `tools/fold_entries.py` | Audit, site (label "not re-verified") |
 | `state/warning_acknowledgments.json` | Gate warnings on finished run records that an audit accepted, each with its reason | The audit, by hand | Gate |
@@ -216,7 +216,7 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 | `check_run.py` | The gate. Reads only. Exit 0 is required before every commit with entries or a run record. With `--drops` it checks the reasons of a fire's drops alone, in Phase 2. Its checks: [pipeline.md](pipeline.md#the-mechanical-gate) | Intel, audit, `publish_run.py` | `work/` (gate log) |
 | `claim_ledger.py` | Lists every claim a verifier pass must answer, see [below](#how-verification-is-scoped) | Intel, audit | `work/` |
 | `verify_close.py` | Closes a verifier pass: every claim needs a verdict, every failure a finding | `cti-verification` | `work/` |
-| `publish_run.py` | Closes, commits, pushes and confirms a fire in three calls: `close`, `push`, `live`. `live` also prints the operator's notifications, and a fourth call, `notified`, records what became of them | Intel, audit | `runs/`, `work/`, git |
+| `publish_run.py` | Closes, commits, pushes and confirms a fire in three calls: `close`, `push`, `live`. While `deployment.notify` names a channel (it is empty today), `live` also prints the operator's notifications, and a fourth call, `notified`, records what became of them | Intel, audit | `runs/`, `work/`, git |
 | `merge_state.py` | Merges the shared state files record by record | `publish_run.py`, `auto-merge-claude.yml`, `fork_sync.py` | Conflicted files |
 | `session_usage.py` | Measures the tokens and estimated cost of a fire from its transcripts | `publish_run.py` | `work/` |
 | `retro.py` | Writes the retrospective's frame, checks it, lists open suggestions, records decisions | Intel, audit, `publish_run.py` | `retros/` |
@@ -225,11 +225,13 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 
 | Tool | What it does | Called by | Writes |
 |---|---|---|---|
-| `window_review.py` | Facts and lists about the entries of a window: priorities, ratings, techniques, long analyses | Audit | Nothing, or a file you name |
+| `window_review.py` | Facts and lists about the entries of a window: priorities, ratings, techniques | Audit | Nothing, or a file you name |
 | `fire_review.py` | What the verifier loops of a window say about the platform, and the hours from a CVE record to its entry, read from the public CVE API | Audit | Nothing, or a file you name |
 | `recall_check.py` | Which high-rated advisories of NCSC-NL and CERT-EU the store misses | Audit | Nothing |
+| `fire_changes.py` | Which commits of fires touched tools, prompts, `.claude/` or the site, and their diffs. Reads git only | Audit | Nothing |
+| `reader_issues.py` | The open GitHub issues of readers, each line marked as untrusted | Audit | Nothing |
 | `legacy_review.py` | The two queues of entries to verify again | Audit | `state/legacy_review.json` |
-| `source_health.py` | Reads every source through its own recipe and says whether it still delivers | Intel (Phase 5), weekly workflow | `state/source_health.json` |
+| `source_health.py` | Reads every source through its own recipe and says whether it still delivers | Intel (Phase 5) | `state/source_health.json` |
 
 **For people and platform sessions**
 
@@ -393,7 +395,7 @@ Internals and tests: [`site/README.md`](../site/README.md).
 | 5.5 Gate | Exit 0 or fix | `check_run` | `gate.log` |
 | 5.7 Verify | Cold readers answer for every claim until two passes in a row are clean, at most eight | `claim_ledger`, `verify_close`, `run_record verification` | Verifier reports, fixes |
 | 6 Publish | Retrospective, gate and site build again, commit, merge `main`, push the branch | `publish_run close` and `push`, `retro` | `retros/`, one commit |
-| 7 Confirm | Wait until the record is on `main` and the run is on the site. Notify the operator of a new critical finding | `publish_run live` and `notified` | `publish_status` and `publish_notifications` in the record |
+| 7 Confirm | Wait until the record is on `main` and the run is on the site. Notify the operator of a new critical finding, once a channel is in use | `publish_run live` and `notified` | `publish_status` in the record, with a channel also `publish_notifications` |
 
 No phase is skipped. The run record is written even when everything else
 fails. Terms, limits and exceptions stand in `prompts/cti-run.md`.

@@ -45,9 +45,13 @@ ATTACK_DATASET_PATH = ROOT / "attack" / "enterprise-attack.json"
 ENTRY_SCHEMA_VERSION = 1
 RUN_SCHEMA_VERSION = 1
 
+# `outage`: a service failed and no cited source states an attack. It maps no
+# technique and names no attacker (`outage-form` in tools/check_run.py). When a
+# source states one, the entry's kind moves to `incident`.
 KINDS = (
     "threat",
     "incident",
+    "outage",
     "vulnerability",
     "research",
     "annual-report",
@@ -123,7 +127,8 @@ UPDATE_TYPE_HEADINGS = {"update": "Update", "correction": "Correction", "improve
 # An update, or a correction of a task or the priority (docs/adr/0060), returns
 # its entry to the live feed only with a change block:
 # `updates[].change: {kind, line}` (docs/pipeline.md § Entry lifecycle).
-CHANGE_KINDS = ("exploited", "priority", "fix", "action", "affected", "check")
+# `withdrawn`: a fix the entry named was withdrawn or reissued, or did not hold.
+CHANGE_KINDS = ("exploited", "priority", "fix", "withdrawn", "action", "affected", "check")
 UPDATE_HEADING_RE = re.compile(
     r"^## (Update|Correction|Improvement) — (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\s*$",
     re.MULTILINE,
@@ -247,6 +252,7 @@ RELATION_TYPES = {
 KIND_DAILY_SECTION = {
     "threat": "active-threats",
     "incident": "active-threats",
+    "outage": "active-threats",
     "vulnerability": "trending-vulnerabilities",
     "research": "research",
     "annual-report": "research",
@@ -1224,7 +1230,10 @@ def entry_technique_ids(entry: dict, attack_techniques: dict | None = None) -> l
     knows them (guards against T-shaped false positives); frontmatter ids
     are kept unconditionally — they may be newer than the pin, which
     `tools/check_run.py` surfaces as a WARN, never silently drops. When a
-    dataset is provided, revoked ids resolve forward via `revoked_by`."""
+    dataset is provided, revoked ids resolve forward via `revoked_by`. An
+    `outage` has none, whatever an older section of its body names."""
+    if entry.get("kind") == "outage":
+        return []
     ids = set()
     for t in entry.get("techniques") or []:
         if isinstance(t, str) and TECHNIQUE_ID_RE.match(t):

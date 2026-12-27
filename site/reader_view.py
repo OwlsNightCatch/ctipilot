@@ -32,13 +32,13 @@ words = wb.reader_words
 # Reader words for `updates[].change.kind`.
 CHANGE_LABEL = {
     "exploited": "Now exploited", "priority": "Priority changed", "fix": "Fix changed",
-    "action": "Tasks changed", "affected": "Scope changed", "check": "New check",
+    "withdrawn": "Fix withdrawn", "action": "Tasks changed", "affected": "Scope changed", "check": "New check",
 }
 # The same for a correction that returns its entry: the reader must see that
 # the earlier text was wrong, not that the threat moved.
 CORRECTED_LABEL = {
     "exploited": "Exploitation corrected", "priority": "Priority corrected", "fix": "Fix corrected",
-    "action": "Tasks corrected", "affected": "Scope corrected", "check": "Check corrected",
+    "withdrawn": "Withdrawn fix corrected", "action": "Tasks corrected", "affected": "Scope corrected", "check": "Check corrected",
 }
 _QUIET_LABEL = {"update": "Detail", "correction": "Correction", "improvement": "Improvement"}
 LINE_WORDS = wb.CHANGE_LINE   # a line taken from a record's summary, as long as a written one

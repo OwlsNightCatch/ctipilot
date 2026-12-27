@@ -46,7 +46,8 @@ against its primary sources, independent coverage re-sweeps diffed against the s
 systemic/operational review (runaway runs, dark-but-green sources, discipline drift), re-check of the
 previous audit's watch items, an effectiveness check on its shipped fixes, the threat model review and
 snapshot (`tools/threat_model.py`), a sample of the drops made under a scope rule
-(`tools/scope_rules.py`), and the ATT&CK-pin freshness check (`tools/attack_data.py --check`). The **first fire of each calendar month**
+(`tools/scope_rules.py`), a review of every change the fires made to tools, prompts or the site
+(`tools/fire_changes.py`), the open issues of readers (`tools/reader_issues.py`), and the ATT&CK-pin freshness check (`tools/attack_data.py --check`). The **first fire of each calendar month**
 additionally runs the priority-calibration review (priority distribution vs verifier F16 drift — the
 monthly review recommended by the 07-11 audit). Output: an audit report
 `docs/audits/<date>-quality-audit.md`, a run record (`run_id` suffix `-audit`, `kind: audit`),

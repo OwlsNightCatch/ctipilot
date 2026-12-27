@@ -360,7 +360,8 @@ def entry_report(entry: dict, *, ns: uuid.UUID, ctx: dict) -> dict:
         "description": "\n\n".join(
             [p.strip() for p in (entry.get("headline"), entry.get("summary")) if p] + advice
         ),
-        "report_types": ["vulnerability"] if entry.get("kind") == "vulnerability"
+        # The vocabulary is open. An outage reports no threat.
+        "report_types": [entry["kind"]] if entry.get("kind") in ("vulnerability", "outage")
         else ["threat-report"],
         "labels": labels,
         "external_references": refs,

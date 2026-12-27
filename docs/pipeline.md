@@ -239,7 +239,7 @@ updates: []                    # the changelog — append-only, oldest first (§
 #       CISA added CVE-2026-34038 to KEV on 2026-07-04; status moved to exploited.   # the history row
 #     change:                             # returns the entry to the feed: on an `update`, and on a
 #                                         # `correction` only as § The change line says
-#       kind: exploited                   # exploited | priority | fix | action | affected | check
+#       kind: exploited                   # exploited | priority | fix | withdrawn | action | affected | check
 #       line: "Exploited since 2 July. Patch today."   # at most 25 words, no citation
 #     fields: [cves, priority, summary]   # optional: frontmatter fields changed in place ("body" for
 #                                         # an edit to the main analysis)
@@ -315,7 +315,8 @@ only. Every part has a word bound (§ The word budget).
   with an empty mapping (FAIL), except a `routine` incident whose victim is
   in the constituency (the profile's home region and sector) and whose
   sources state no behavior at all (v4.79): the incident floor keeps it
-  rather than drop it or invent an access vector. Entries that predate this field (the migrated/early-v3
+  rather than drop it or invent an access vector. An `outage` always has an
+  empty mapping. Entries that predate this field (the migrated/early-v3
   tail) carry their mappings as in-prose T-ids only; consumers derive
   their effective set via `content_model.entry_technique_ids` (frontmatter
   ∪ dataset-known prose ids) — the tail is not bulk-rewritten, so that
@@ -411,7 +412,7 @@ only. Every part has a word bound (§ The word budget).
 
 | value | meaning | rendering |
 |---|---|---|
-| `critical` | "stop reading and act now" — the v2 Immediate-Action bar, unchanged and still intentionally extremely high | callout above TL;DR; `immediate_action` block REQUIRED; the run notifies the operator (below) |
+| `critical` | "stop reading and act now" — the v2 Immediate-Action bar, unchanged and still intentionally extremely high | callout above TL;DR; `immediate_action` block REQUIRED; the operator's notification, once a channel is in use (below) |
 | `high` | leads the window — a reader who reads only the TL;DR must see it | TL;DR bullet (headline + summary) |
 | `notable` | standard item | section body |
 | `routine` | hygiene a responder still acts on, held short (incl. the incident floor for a constituency incident whose sources state no behaviour) | section body, after notable |
@@ -428,15 +429,18 @@ independently clears every element of the bar.
 `tools/publish_run.py live` builds the operator's notification for a critical
 entry the run published or raised, from the title, the title of
 `immediate_action` and the entry's address. The agent sends it, and the run
-record stores the outcome (`publish_notifications`, § Run records). There is no
+record stores the outcome (`publish_notifications`, § Run records). **The channel
+is not in use yet:** while `deployment.notify` in `config/org-profile.yaml` is
+empty, `live` says so in one line, writes no row, and nothing is sent. There is no
 other push: every other consumer polls the feeds and data files.
 
 ### Kinds — what renders where
 
 | `kind` | brief section (`content_model.KIND_DAILY_SECTION`) | writable by v4+ runs |
 |---|---|---|
-| `threat` | § Active Threats, Trending Actors, Notable Incidents & Disclosures | yes |
+| `threat` | § Active Threats, Trending Actors, Notable Incidents, Outages & Disclosures | yes |
 | `incident` | § Active Threats (incident / disclosure flavour) | yes |
+| `outage` | § Active Threats: a service failed and no cited source states an attack. `techniques: []`, no actor, campaign, malware or tool key, the tag `outage` ([0065](adr/0065-an-outage-without-an-attacker-has-a-kind-of-its-own.md)). It never counts as an attack in the threat model, the hunt list or the ATT&CK pages | yes |
 | `vulnerability` | § Trending Vulnerabilities | yes |
 | `research` | § Research, Reports & Policy | yes |
 | `annual-report` | § Research, Reports & Policy (one-time treatment per PD-9) | yes |
@@ -460,9 +464,10 @@ record. This replaces the v3 "immutable entry + `update_of` second entry"
 model (retired 2026-08-27, operator decision): a reader — human or triage
 agent — opens one URL and sees the current state of the finding *and* how
 it got there. An update that changes what a defender does returns the entry to
-the live brief with one line that says so, and so does a correction that moves
-a task or the priority of a critical or high entry at most 30 days old. Every
-other record is quiet.
+the live brief with one line that says so, on an entry older than 30 days only
+when it is newly exploited, raised or its fix is withdrawn. So does a correction
+that moves a task or the priority of a critical or high entry at most 30 days
+old. Every other record is quiet.
 
 ### The changelog record
 
@@ -482,9 +487,8 @@ updates:
                                     # "body" when the main analysis itself was edited (corrections)
     internal: false                 # optional (v4.2): true = a pipeline-internal fix (metadata /
                                     # frontmatter hygiene, structured-field corrections with no
-                                    # reader-facing delta, and from v4.101 an `improvement` that
-                                    # only cuts sentences from an analysis above 1.5 times its
-                                    # bound).
+                                    # reader-facing delta). It never shortens an entry for its
+                                    # length: nobody does (docs/adr/0066).
                                     # Internal records have NO body section,
                                     # are never rendered anywhere on the site, and never move
                                     # updated_at — the changelog documents them for the operator only
@@ -580,10 +584,20 @@ and on `/changes/`.
 | `exploited` | a CVE not marked exploited before gained `exploited` or `cisa-kev`, or an entry without one gained the tag `actively-exploited` |
 | `priority` | the priority went up |
 | `fix` | `cves[].fixed` or the patch status moved |
+| `withdrawn` | a CVE that had a fix has another `fixed` text or lost `patch-available`. The composer declares that the vendor withdrew the fix or reissued it because the earlier one did not hold, and the verifier checks it |
 | `action` | `actions[]` or `immediate_action` moved |
 | `affected` | `cves[].affected`, `affected_products` or the home region moved, or five words of the Exposure line |
 | `check` | five words of the Detection or Triage line moved |
 
+- **The entry's age decides first**
+  ([0067](adr/0067-an-update-returns-an-entry-older-than-30-days-only-when-it.md)).
+  When `discovered_at` lies more than 30 days before the record's `at`
+  (`UPDATE_RETURN_DAYS`), an `update` carries a line in three cases only:
+  `exploited` and a raised `priority`, which require it, and `withdrawn`, which
+  allows it. The tool and the gate refuse any other kind, and the update is
+  written quietly. A record that adds an id to `rule_advisory.ids` keeps its
+  `action` line at any age. The rule judges records from v4.165 on. The points
+  below hold for an `update` on a younger entry.
 - **Required** on four moves: a CVE newly exploited, the priority raised, a
   fix where there was none (a first version in `cves[].fixed` counts), a new
   action. Neither a `cisa-kev` flag on a CVE the entry already calls
@@ -594,8 +608,8 @@ and on `/changes/`.
   share is below the lower one `tools/entry_record.py` sets.
 - A **moved target** allows a line at every priority and requires none: a task
   names another version than the old task closest to it (kind `action`), or a
-  fix the entry named is withdrawn or replaced (kind `fix`). A quiet `update`
-  that moves one gets a NOTE.
+  fix the entry named is replaced (kind `fix`) or withdrawn (kind `withdrawn`).
+  A quiet `update` that moves one gets a NOTE, on an older entry only for the fix.
 - **A correction** carries a change line in one case, and there it is required
   ([0060](adr/0060-a-correction-that-moves-a-task-or-the-priority-of-a-critical.md)):
   the record is not `internal`, the entry is critical or high before or after
@@ -614,7 +628,7 @@ and on `/changes/`.
   That is the composer's duty: the gate FAILs an `internal` record only when it
   makes one of the four moves. An `improvement`, or a correction outside the
   case above, that makes one gets a NOTE, which is no warning.
-- **Allowed** for the six kinds when the diff supports the kind. The composer
+- **Allowed** for each kind the diff supports. The composer
   then decides whether a team that already worked the entry has to do, check
   or conclude something else.
 - A `notable` or `routine` entry returns only on one of the four moves or a
@@ -1266,7 +1280,8 @@ publish-status amendment** — after the publish poll, the fire updates
 (fire-and-forget; auto-merge promotes it). The amendment also covers
 `publish_notifications`: `live` writes it, and `publish_run.py <run-id>
 notified` commits the outcomes as `run: <run-id> notifications`
-([0057](adr/0057-every-notification-leaves-a-record.md)). No other field is ever edited
+([0057](adr/0057-every-notification-leaves-a-record.md)), only while
+`deployment.notify` names a channel. No other field is ever edited
 after commit, and no later fire edits an earlier fire's record.
 
 An optional `stood_down: <reason>` field (non-empty string) marks a fire that
@@ -1332,7 +1347,8 @@ publish_notifications:         # optional: one row per entry, and one per messag
                                # pipeline. `live` writes `owed` in the same amendment,
                                # `publish_run.py <run-id> notified` the outcome, committed as
                                # `run: <run-id> notifications`. Absent when there was nothing to
-                               # notify, and on records before v4.163
+                               # notify, while no channel is in use (`deployment.notify`),
+                               # and on records before v4.163
   - about: 2026-12-25/some-entry   # an entry id, or `pipeline`
     outcome: sent              # owed (printed, no outcome yet) | sent | withheld | failed
     reason: "…"                # on withheld and failed only
@@ -1447,7 +1463,8 @@ The frontmatter carries `retro_of`, `run_kind`, `prompt_version`,
 run record and `work/<run-id>/`: duration, window and gap, entry counts,
 per-agent minutes, tokens, tool uses and web searches, verifier roles and
 verdicts, gate runs, probe counts), an optional `usage.operator` block the
-operator adds from the session's usage report (`retro.py usage`), and
+operator adds from the session's usage report (`retro.py usage`, `retro.py
+digest` prints its figure beside the estimate), and
 `suggestions[]`:
 
 ```yaml
@@ -1721,7 +1738,9 @@ v4.17 additions (run scope, gated on the run's prompt version):
 `changelog-fields` (a record's `fields` must name every frontmatter field
 its fire changed, plus `body` for an analysis edit; an analysis edit of more
 than 12 words carried only by `internal: true` records FAILs, since an
-internal record may only re-point a citation or re-word a few words, or from v4.101 cut sentences from an analysis over its bound as an `improvement`, from v4.159 only where the analysis, the Depth part or a labelled line is above 1.5 times its bound); `dedup-extended` (two new entries
+internal record may only re-point a citation or re-word a few words. Runs from
+v4.101 to v4.164 could also cut an analysis over its bound that way. From v4.165
+on no published entry is shortened for its length); `dedup-extended` (two new entries
 of one fire sharing a CVE, or a new entry sharing another entry's primary
 source URL plus an entity or most of its title, FAIL unless declared in
 `references[]`); `run-integrity` (iteration counter vs iterations listed,
@@ -1791,13 +1810,15 @@ Exposure, Detection, Triage, Defender takeaway order or repeated).
 v4.159 additions: `word-budget` (WARN when a part of an entry first published
 by a fire of v4.159 or later runs past 1.25 times its bound, § The word
 budget, when a labelled line stands below `## Depth`, or when a citation label
-runs past 12 words before its date),
+runs past 12 words before its date. On an entry an earlier fire published, only
+what this fire's record made longer is judged, growth of up to 12 words is a
+note, and the published text is never cut),
 `lead-facts` (WARN when its headline or summary states a number, date,
 version or CVE id that neither the body nor a field holds),
 `change-line` (FAIL when a reader-facing `update` makes one of the four moves
 without a change line or an `internal` record makes one, or a line breaks the
 rules of § The change line, which since v4.163 also hold for a correction that
-returns its entry, WARN above 25 words, NOTE on any other `correction` or
+returns its entry and since v4.165 refuse most lines on an entry older than 30 days, WARN above 25 words, NOTE on any other `correction` or
 `improvement` that makes one of the moves and on a quiet `update` that moves
 a target). The takeaway is optional beside
 `actions[]`. `citation-cve` and `citation-tokens` also read the uncited
@@ -1805,6 +1826,10 @@ sentences a citation covers: first against the covering page, then against the
 entry's other pages (WARN "cite that page"). A labelled line passes when any
 page of the entry states the value, and an unread covering page leaves the
 value to the verifier.
+
+v4.165 addition: `outage-form` (FAIL on an `outage` with a technique in
+`techniques[]` or an `actor:`, `campaign:`, `malware:` or `tool:` key, WARN when
+its main analysis names an ATT&CK id).
 
 v4.79 addition: `incident-floor` (WARN when a `routine` constituency
 incident kept with an empty `techniques[]` runs more than 120 words before

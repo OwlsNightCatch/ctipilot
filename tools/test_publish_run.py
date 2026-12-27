@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
@@ -823,7 +824,7 @@ CRIT = ("---\nschema: 1\nkind: vulnerability\ntitle: \"{title}\"\npriority: {pri
 UPD = "updates:\n  - at: \"2026-12-03T04:00:00Z\"\n    run_id: {run}\n    type: update\n    fields: [{fields}]\n"
 
 
-def _critical_repo() -> Repo:
+def _critical_repo(notify: str = "push") -> Repo:
     """A fire that files one critical entry, raises one, updates one that was
     critical already and files a high one, with the real run_record.py."""
     r = Repo()
@@ -834,7 +835,7 @@ def _critical_repo() -> Repo:
                 shutil.copy(p, r.root / folder / p.name)
     (r.root / "config").mkdir()
     (r.root / "config" / "org-profile.yaml").write_text(
-        "deployment:\n  site_url: \"https://intel.example/\"\n  confirm: main\n", encoding="utf-8")
+        "deployment:\n  site_url: \"https://intel.example/\"\n  confirm: main\n" + notify_line(notify), encoding="utf-8")
     old = "2026-12-01T0355Z-intel"
     (r.root / "entries" / "2026-12-01").mkdir(parents=True)
     (r.root / "entries" / "2026-12-03").mkdir()
@@ -878,6 +879,10 @@ def test_critical_news_is_the_new_and_the_newly_raised():
         assert bare == "New critical finding: T. Do now: Patch it. entries/2026-12-03/new.md", bare
     finally:
         r.close()
+
+
+def notify_line(channel: str | None) -> str:
+    return "" if channel is None else f"  notify: \"{channel}\"\n"
 
 
 def _live(r: Repo, status: str) -> tuple[int, str]:
@@ -938,6 +943,40 @@ def test_live_prints_what_to_send_and_notified_records_it():
         assert "nothing left to notify" in out and _rows(r) == rows, out
     finally:
         r.close()
+
+
+def test_without_a_channel_nothing_is_owed_recorded_or_warned_about():
+    # operator decision D8, 2026-12-27: the channel follows later
+    import check_run as cr
+    for channel in ("", " ", None):
+        r = _critical_repo(channel)
+        try:
+            assert len(pr.critical_news(r.root, RUN)) == 2, "the run has something to say"
+            rc, out = _live(r, "main-only")
+            lines = [ln for ln in out.splitlines() if "notif" in ln]
+            assert rc == 0 and len(lines) == 1 and "channel is not in use" in lines[0], out
+            assert "PushNotification" not in out and "Raised to critical" not in out, out
+            rec, head = r.root / "runs" / "2026-12-03" / f"{RUN}.md", git(r.root, "rev-parse", "HEAD")
+            before = rec.read_text()
+            assert "publish_notifications" not in before and "publish_status: main-only" in before, before
+            for args in (["--sent", "2026-12-03/new"], ["--failed", "pipeline", "no tool"], ["--withheld", "2026-12-01/raised", "x"]):
+                with contextlib.redirect_stdout(io.StringIO()) as buf:
+                    assert pr.main([RUN, "notified", "--root", str(r.root), *args]) == 0, args
+                assert buf.getvalue().count("\n") == 1 and "nothing recorded" in buf.getvalue(), buf.getvalue()
+            assert rec.read_text() == before and git(r.root, "rev-parse", "HEAD") == head
+            # the gate, a week later: a critical finding without a row is no defect
+            later = datetime.now(timezone.utc) + timedelta(days=7)
+            assert cr.notification_problems(pr.load_run(r.root, RUN), later) == ([], [])
+        finally:
+            r.close()
+
+
+def test_the_shipped_profile_names_no_channel():
+    import suite_profile
+    if not suite_profile.only_upstream("test_the_shipped_profile_names_no_channel", "an organization names its own"):
+        return
+    assert pr.notify_channel(pr.ROOT) == ""
+    assert '\n  notify: ""\n' in (pr.ROOT / "config" / "org-profile.yaml").read_text(encoding="utf-8")
 
 
 def test_a_run_without_a_critical_finding_says_so_and_a_dead_publish_is_named():
@@ -1013,7 +1052,10 @@ def test_notified_refuses_what_it_cannot_record():
                 assert pr.main([RUN, "notified", "--root", str(r.root), *args]) == 2, args
         assert "abcdefghij" not in out.getvalue(), out.getvalue()
         assert rec.read_text() == before and git(r.root, "rev-parse", "HEAD") == head
+        profile = (r.root / "config" / "org-profile.yaml").read_text()
         git(r.root, "checkout", "-q", "main")
+        (r.root / "config").mkdir(exist_ok=True)   # the test's main branch holds no profile
+        (r.root / "config" / "org-profile.yaml").write_text(profile)
         with contextlib.redirect_stdout(io.StringIO()):
             assert pr.main([RUN, "notified", "--root", str(r.root), "--sent", "pipeline"]) == 2
     finally:

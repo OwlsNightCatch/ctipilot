@@ -22,6 +22,12 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
     python3 tools/entry_record.py add <entry-id> update --run-id <run-id> \\
         --fields cves,body --section-file sec.md --change-kind fix --change-line "<at most 25 words>"
 
+    # an entry first published more than 30 days ago returns with an update only when
+    # newly exploited (`exploited`), raised (`priority`), both of which need the line,
+    # or when a fix it named was withdrawn or reissued (`withdrawn`, v4.165). Any other
+    # update of it is written without a line. An advisory that a rule of the
+    # organization added keeps its `action` line at any age
+
     # a correction that changes a task or the priority of a critical or high entry
     # returns the entry too (v4.163) while the entry is at most 30 days old, so it
     # needs the same line. Any other correction takes none. `updated_at` stays, only
@@ -239,12 +245,14 @@ def _change_lines(change: dict) -> list[str]:
 
 
 def record_problems(root: Path, entry_id: str, run_id: str, text: str | None = None,
-                    rec: dict | None = None, corrections: bool = True) -> list[str]:
+                    rec: dict | None = None, corrections: bool = True, aged_updates: bool = True) -> list[str]:
     """`change_problems` of this fire's record on an entry, its diff taken
     against HEAD. Form only where HEAD has no copy to compare with, or already
     holds this fire's record (its diff is part of a commit). `text` and
     `rec` judge a planned state that is not written yet. `corrections` is False
-    for a record of a run before v4.163, whose corrections never returned."""
+    for a record of a run before v4.163, whose corrections never returned.
+    `aged_updates` is False for a record of a run before v4.165, whose updates
+    returned an entry of any age."""
     path = entry_path(root, entry_id)
     now = _entry_of(path.read_text(encoding="utf-8") if text is None else text)
     if rec is None:
@@ -253,6 +261,9 @@ def record_problems(root: Path, entry_id: str, run_id: str, text: str | None = N
         return []
     returnable = corrections and str(rec.get("type")) == "correction" and not rec.get("internal")
     late = _past_return(now, rec) if returnable else ""
+    aged = aged_updates and str(rec.get("type")) == "update" and not rec.get("internal") \
+        and _older(now, rec, UPDATE_RETURN_DAYS)
+    kind = rec["change"].get("kind") if isinstance(rec.get("change"), dict) else None
     show = subprocess.run(["git", "show", f"HEAD:{path.relative_to(root).as_posix()}"], capture_output=True,
                           text=True, cwd=root, timeout=15)
     before = _entry_of(show.stdout) if show.returncode == 0 else None
@@ -262,19 +273,31 @@ def record_problems(root: Path, entry_id: str, run_id: str, text: str | None = N
         if str(rec.get("type")) == "correction" and not (
                 returnable and set(rec.get("fields") or []) & {"priority", *TASK_FIELDS}):
             return [_NO_LINE_HERE]
+        if aged and kind in CHANGE_KINDS and kind not in OLD_ENTRY_KINDS and not (
+                kind == "action" and "rule_advisory" in (rec.get("fields") or [])):
+            return [_quiet_when_old(now, rec, [])]
         return [late] if late else change_form(rec["change"])
     returning = correction_moves(before, now) if returnable else []
     if late and returning:
         if rec.get("change") is not None:
             return [late]
         returning = []
-    out = change_problems(rec, *change_moves(before, now, home_region(root)), returning)
+    need, may = change_moves(before, now, home_region(root))
+    if aged:
+        need, may = returning_moves(need, may, advised=_new_advisory(before, now))
+        if kind in CHANGE_KINDS and kind not in may and kind not in OLD_ENTRY_KINDS:
+            return [_quiet_when_old(now, rec, may)]
+    out = change_problems(rec, need, may, returning)
     stale = [str(c.get("id")) for c in now.get("cves") or [] if isinstance(c, dict)
              and str(c.get("id")) in first_fixes(before, now)
              and "no-patch" in (c.get("status") or []) and "patch-available" not in (c.get("status") or [])]
     if out and stale and not isinstance(out[0], Soft):
         out[0] += (f". {', '.join(stale)} still says `no-patch`: correct its status, `fixed` names a version")
-    moved = target_moves(before, now)
+    if aged and not out and rec.get("change") is None and "withdrawn" in may:
+        return [Soft("`fixed` of a CVE that had a fix has changed and the update is quiet: was a fix withdrawn or "
+                     "reissued, so that a reader who installed it must act again? Then give --change-kind withdrawn "
+                     "and a --change-line. A new version alone stays quiet on an entry this old")]
+    moved = [] if aged else target_moves(before, now)
     if not out and moved and str(rec.get("type")) == "update" and rec.get("change") is None:
         out = [Soft(f"a version a task or `fixed` names has moved and the update is quiet: if a reader who already "
                     f"acted must act again, give --change-kind {moved[0]} and a --change-line")]
@@ -504,7 +527,8 @@ def _cite_kev(lines: list[str], tagged: list[str], listing: dict) -> bool:
 # changed nothing a defender does. An update returns its entry to the feed only
 # with a change line. The entry's own diff decides which records must carry one
 # (`required`) and which kinds a record may claim (`allowed`). A correction
-# returns on one condition of its own (v4.163, docs/adr/0060, `correction_moves`).
+# returns on one condition of its own (v4.163, docs/adr/0060, `correction_moves`),
+# and an update of an entry older than 30 days on three (v4.165, `returning_moves`).
 CHANGE_KINDS = cm.CHANGE_KINDS
 _EXPLOITED = {"exploited", "cisa-kev"}
 _PRIORITY_RANK = {"critical": 0, "high": 1, "notable": 2, "routine": 3}
@@ -600,14 +624,31 @@ def first_fixes(before: dict, after: dict) -> list[str]:
             and _names_fix(c.get("fixed")) and not _names_fix(old[cid].get("fixed"))]
 
 
+def withdrawn_fixes(before: dict, after: dict) -> list[str]:
+    """CVEs that had a fix whose `fixed` text changed or that lost
+    `patch-available`: the diff a line of kind `withdrawn` can stand on. It
+    cannot tell a withdrawn fix from a newer version, and Cisco reissued one
+    under the same number (2026-11-04), so the composer declares the kind and
+    the verifier reads the claim."""
+    now = {str(c.get("id")): c for c in after.get("cves") or [] if isinstance(c, dict)}
+    out = []
+    for c in before.get("cves") or []:
+        new = now.get(str(c.get("id"))) if isinstance(c, dict) else None
+        if new and (_names_fix(c.get("fixed")) and str(c["fixed"]).split() != str(new.get("fixed") or "").split()
+                    or "patch-available" in (c.get("status") or []) and "patch-available" not in (new.get("status") or [])):
+            out.append(str(c.get("id")))
+    return out
+
+
 def change_moves(before: dict, after: dict, home: str = "") -> tuple[list[str], list[str]]:
     """(kinds a reader-facing update needs a change line for, kinds its diff
     supports), strongest first. Needed on four moves: a CVE newly exploited, the
     priority raised, a fix where none was, a new action or immediate action. A
     KEV listing on a CVE the entry already calls exploited is none of them, nor
     is the first id of a flaw its tag already calls exploited. A notable or routine
-    entry supports only those four and a moved target (`target_moves`), or every
-    kind its diff shows when it touches the home region."""
+    entry supports only those four, a moved target (`target_moves`) and a withdrawn
+    fix (`withdrawn_fixes`), or every kind its diff shows when it touches the home
+    region. The entry's age is judged apart (`returning_moves`)."""
     def status(e: dict) -> dict[str, set]:
         return {str(c.get("id")): set(c.get("status") if isinstance(c.get("status"), list) else [c.get("status")])
                 for c in e.get("cves") or [] if isinstance(c, dict)}
@@ -663,7 +704,7 @@ def change_moves(before: dict, after: dict, home: str = "") -> tuple[list[str], 
         may.add("check")
     if str(after.get("priority")) not in ("critical", "high") and not touched_home:
         may = set()
-    may |= always | set(target_moves(before, after))
+    may |= always | set(target_moves(before, after)) | ({"withdrawn"} if withdrawn_fixes(before, after) else set())
     order = CHANGE_KINDS.index
     return sorted(need, key=order), sorted(need | may, key=order)
 
@@ -676,13 +717,46 @@ _NO_LINE_HERE = ("a change line stands only on a reader-facing `update` record, 
 # the 80 corrections that would have returned an entry fell on two such days, so
 # the operator set a limit (2026-12-26). The gate judges with this module too.
 CORRECTION_RETURN_DAYS = 30
+# From v4.165 on an update has a limit too (operator, 2026-12-27). In the 60 days
+# before, 51 updates returned an entry older than this, and 19 of them would now.
+UPDATE_RETURN_DAYS = 30
+OLD_ENTRY_KINDS = ("exploited", "priority", "withdrawn")
+
+
+def _older(entry: dict, rec: dict, days: int) -> bool:
+    """Whether the entry is older than this at the record. The age runs from its
+    `discovered_at` to the record's `at`, the limit included. No date is old."""
+    first, at = (cm.parse_ts(str(x)) for x in (entry.get("discovered_at"), rec.get("at")))
+    return not (first and at and at - first <= timedelta(days=days))
+
+
+def _new_advisory(before: dict, after: dict) -> bool:
+    """Whether the record adds an advisory a rule of the organization made (docs/adr/0049)."""
+    old, new = ({str(i) for i in (e.get("rule_advisory") or {}).get("ids") or []} for e in (before, after))
+    return bool(new - old)
+
+
+def returning_moves(need: list[str], may: list[str], advised: bool = False) -> tuple[list[str], list[str]]:
+    """`change_moves` of an update on an entry older than UPDATE_RETURN_DAYS: it
+    returns when newly exploited or raised, which needs the line, or when its fix
+    was withdrawn. An advisory the organization's own rule added (`advised`)
+    keeps its `action` line at any age."""
+    kept = OLD_ENTRY_KINDS + (("action",) if advised else ())
+    return [k for k in need if k in OLD_ENTRY_KINDS], [k for k in may if k in kept]
+
+
+def _quiet_when_old(entry: dict, rec: dict, supported: list[str]) -> str:
+    return (f"the entry was first published {entry.get('discovered_at')}, more than {UPDATE_RETURN_DAYS} days before "
+            f"this update ({rec.get('at')}): an entry that old returns to the feed only when newly exploited "
+            "(`exploited`), raised in priority (`priority`) or when its fix was withdrawn or reissued (`withdrawn`). "
+            + (f"This record's diff supports {', '.join(supported)}. " if supported else "")
+            + "Otherwise leave the change line out (`amend --change-kind none` removes one): the record is still "
+            "written, quietly, and shows on the entry and on the changes page")
 
 
 def _past_return(entry: dict, rec: dict) -> str:
-    """Why a correction may not return its entry for its age, or ''. The age runs
-    from the entry's `discovered_at` to the record's `at`, the limit included."""
-    first, at = (cm.parse_ts(str(x)) for x in (entry.get("discovered_at"), rec.get("at")))
-    if first and at and at - first <= timedelta(days=CORRECTION_RETURN_DAYS):
+    """Why a correction may not return its entry for its age, or ''."""
+    if not _older(entry, rec, CORRECTION_RETURN_DAYS):
         return ""
     return (f"the entry was first published {entry.get('discovered_at')}, more than {CORRECTION_RETURN_DAYS} days before "
             f"this correction ({rec.get('at')}): a correction of an entry that old does not return it to the feed. "
@@ -1527,7 +1601,8 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--section-file")
     a.add_argument("--internal", action="store_true")
     a.add_argument("--at")
-    a.add_argument("--change-kind", choices=CHANGE_KINDS, help="what returns the entry to the feed (v4.159)")
+    a.add_argument("--change-kind", choices=CHANGE_KINDS, help="what returns the entry to the feed. On an entry older "
+                   "than 30 days only exploited, priority (raised) or withdrawn (a fix withdrawn or reissued)")
     a.add_argument("--change-line", help="what changed and what the reader does differently, at most 25 words")
     m = sub.add_parser("amend", help="replace this fire's own unpublished record's summary/fields")
     m.add_argument("entry")

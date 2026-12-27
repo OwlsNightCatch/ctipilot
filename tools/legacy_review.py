@@ -27,10 +27,11 @@ The second queue (v4.158, `--unaudited` with any mode): the high and critical
 entries of July to September 2026 that no audit has read claim by claim. The
 audits of those months gave most of them one verdict per entry, before the
 claim ledger existed (2026-10-18), and later audits still found source misreads
-in entries of that time. The weekly audit takes a batch into its truth passes:
+in entries of that time. The weekly audit takes 30 into its truth passes until
+the queue is empty (operator decision of 2026-12-27, 15 before):
 
     python3 tools/legacy_review.py --unaudited --init       # add the entries, drop the ones an audit has read since
-    python3 tools/legacy_review.py --unaudited --next 15    # entry files: critical first, then no audit verdict at all, then most used
+    python3 tools/legacy_review.py --unaudited --next 30    # entry files: critical first, then no audit verdict at all, then most used
     python3 tools/legacy_review.py --unaudited --done <run-id> [<entry-id> ...]
                                                             # mark reviewed what the run's truth passes answered in full
     python3 tools/legacy_review.py --unaudited --stats
