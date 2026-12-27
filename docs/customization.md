@@ -102,9 +102,27 @@ analytics:
   provider: "none"
 ```
 
-removes the Umami snippet from every page and its hosts from the
-Content-Security-Policy (the build's self-check then asserts zero analytics
-tags). `fork_sync.py init` sets this in a new instance. To keep Umami but use
+removes the tracker and the event script from every page and the Umami hosts
+from the Content-Security-Policy (the build's self-check then asserts zero
+analytics tags). `fork_sync.py init` sets this in a new instance.
+
+With Umami on, two values under `analytics:` say what is counted. Both ship
+`"on"` and take `"on"` or `"off"`:
+
+- `human_signal`: a page view waits for the first pointer move, turn of the
+  wheel, key press or touch. An automated browser that runs scripts would
+  otherwise be counted as a reader. `"off"` sends the view at once.
+- `events`: seven things a reader does are counted beside the page views, such
+  as a copied finding, a download or a click on a link that leaves the site,
+  never typed or copied text. `"off"` leaves the page views alone. Today only
+  the click on an outside link is sent, the other six come with the redesign.
+
+Only the host of `site.url` counts, and never a browser that reports
+automation. Set `site.url` to the address your readers use, or nothing is
+counted. The footer line follows these values by itself. What each event
+carries: [docs/analytics.md](analytics.md#what-readers-do).
+
+To keep Umami but use
 your own Umami server, set `website_id`, `script_host` and `beacon_host` under
 `analytics.umami:`. `script_file` names the tracker that the site serves
 itself, a file in `site/assets/vendor/` with its hash in `HASHES` there. Leave

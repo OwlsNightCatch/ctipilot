@@ -170,7 +170,7 @@ About 390 records: Swiss and European national CERTs, CISA, vendor PSIRTs, vendo
 
 ## Reader engagement (privacy-by-design)
 
-The site counts page views with Umami Cloud: no cookies, no fingerprinting, no personal data, totals only. To opt out, block `gateway.umami.is`. The site works without it. What is measured and what is not: [`docs/analytics.md`](docs/analytics.md).
+The site counts page views and a few kinds of clicks with Umami Cloud: no cookies, no fingerprinting, no personal data, totals only. A view counts only after a person moves, scrolls, types or touches. To opt out, block `gateway.umami.is`. The site works without it. What is measured and what is not: [`docs/analytics.md`](docs/analytics.md).
 
 The pipeline's Phase 0 does **not** consume any engagement signal. Editorial weighting is purely verification + home-region/coverage-focus nexus + novelty per [`prompts/verification.md`](prompts/verification.md); what is read is not reflected in what is written.
 
