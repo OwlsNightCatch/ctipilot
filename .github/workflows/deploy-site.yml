@@ -51,6 +51,7 @@ permissions:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # No `if:` on the auto-merge conclusion: the job always builds the current
     # `main`, so deploying after a failed merge is harmless. A skipped run
     # used to cancel the in-flight deploy and leave the site stale.
@@ -74,6 +75,10 @@ jobs:
           # so the build no longer depends on adding-commit dates.
           git fetch --no-tags origin main
           git checkout -B main origin/main
+          # The build needs no token, so none stays on disk while it runs. The
+          # publish step below brings its own.
+          git remote remove origin
+          rm -f .git/FETCH_HEAD
 
       - name: Build site bundle
         run: python3 site/build.py
