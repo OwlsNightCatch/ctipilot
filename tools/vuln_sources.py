@@ -146,6 +146,34 @@ def plain(text, limit: int = 200) -> str:
     return UNSAFE.sub(" ", str(text or "")).strip()[:limit]
 
 
+# A browser opens a tag where "<" stands directly before a letter, "/", "!" or "?". "<=", "< 2.0" and "<2.0" open none.
+_TAG = re.compile(r"<([a-z/!?][^<>]*)>(?!=)", re.I)
+_OPENS = re.compile(r"<(?=[a-z/!?])", re.I)
+TITLE_MAX = 160
+
+
+def headline(text, limit: int = TITLE_MAX) -> str:
+    """A title from outside: as `plain`, without tags, with its comparison signs. A closing tag, a comment, a tag with an attribute and a
+    pair such as <b>…</b> go. Of a single <id> or <title> only the brackets go, there it is a word of the sentence. What is left never
+    has a "<" that a browser would read as a tag, but whoever writes HTML escapes it all the same. A title over `limit` ends after a
+    whole word with "…"."""
+    text = re.sub(r"<(?=v\d)", "< ", plain(text, 4000).replace("`", " "), flags=re.I)  # "<v2.0" is a version
+    paired = {name.lower() for name in re.findall(r"</\s*([a-z][\w:-]*)", text, flags=re.I)}
+
+    def bare(m) -> str:
+        body = m[1].strip()
+        return " " if body[0] in "/!?" or "=" in body or body[-1] == "/" or body.lower() in paired else f" {body} "
+    while (less := _TAG.sub(bare, text)) != text:  # again, because a tag can stand inside another one
+        text = less
+    text = " ".join(_OPENS.sub(" ", text).split())
+    if len(text) <= limit:
+        return text
+    head = text[:limit - 1]
+    if text[limit - 1] != " " and (at := head.rfind(" ")) >= limit // 2:  # without a space near the end it is one endless word, or a language without spaces
+        head = head[:at]
+    return head.rstrip(" ,;:(-/<>=") + "…"
+
+
 @functools.cache
 def _guards():
     """The two checks that would stop a push: key-shaped strings (site/build.py) and the values of this
@@ -265,7 +293,7 @@ def trim(raw: dict) -> dict:
     ref = next((u for u, tags in refs if "vendor-advisory" in tags), "") or next((u for u, _ in refs if any(w in u.split("/")[2].lower() for w in firm)), "")
     return {"cve": meta["cveId"], "state": meta["state"], "published": _day(meta.get("datePublished")),
             "updated": _day(meta.get("dateUpdated")), "assigner": meta.get("assignerShortName") or "",
-            "title": plain(cna.get("title") or text, 160), "text": plain(text, 1500), "ssvc": ssvc, "kev": kev, "cvss": cvss, "ref": ref, "affected": affected,
+            "title": headline(cna.get("title")) or headline(text), "text": plain(text, 1500), "ssvc": ssvc, "kev": kev, "cvss": cvss, "ref": ref, "affected": affected,
             **({"poc": poc} if (poc := _poc(raw, ssvc)) else {}), **{k: text for k in TEXT_FIELDS if (text := said(cna.get(k)))}}
 
 

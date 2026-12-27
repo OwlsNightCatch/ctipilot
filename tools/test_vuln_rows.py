@@ -6,6 +6,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -133,6 +134,43 @@ def test_hostile_text_is_cut_and_carries_no_markup():
     evil = "<script>`x`\x1b[31m\u202e\n" + "A" * 9000
     r = vw.build(rec(title=evil, affected=[{"vendor": evil, "product": evil}]), [], TODAY, LIST)
     assert len(r["title"]) <= 120 and len(r["vendor"]) <= 60 and len(r["product"]) <= 80 and not any(c in vw.line(r) for c in "<>`\x1b\u202e") and vw.line(r).count("\n") == 1
+
+
+def title_of(text: str) -> str:
+    """The title of the row that a record with this title gets, from the raw record on."""
+    raw = flaw("CVE-2099-1001")
+    raw["containers"]["cna"]["title"] = text
+    return vw.build(vs.trim(raw), [], TODAY, LIST).get("title", "")
+
+
+def test_a_title_keeps_its_comparison_signs():
+    for text in ("LocateAndFilter <= 1.7.1 - SQL Injection", "Thing < 2.0 and >= 1.4", "Thing <2.0 and >=1.4 reads a file", "Settings > Users -> Add", "A short one", "3 << 2 >> 1"):
+        assert title_of(text) == text, title_of(text)
+    assert title_of("Thing <v2.0 and >=v1.4") == "Thing < v2.0 and >=v1.4", "a browser would open a tag at `<v`, so a space goes between"
+    assert title_of("Thing <v2.0 and > v1.4") == "Thing < v2.0 and > v1.4", "a range is no tag"
+
+
+def test_a_title_loses_its_tags_and_no_bracket_can_open_one():
+    assert title_of("XSS <script>alert(1)</script> in Thing") == "XSS alert(1) in Thing"
+    assert title_of("XSS <img src=x onerror=alert(1)> in Thing <= 1.2") == "XSS in Thing <= 1.2"
+    assert title_of("A <b>bold</b> word<br/> and <!-- a remark --> more") == "A bold word and more"
+    assert title_of("Read of /api/<id>/x and Map<String,Object> by `name`") == "Read of /api/ id /x and Map String,Object by name", "a placeholder is a word of the sentence"
+    for evil in ("<scr<script>ipt>alert(1)</scr</script>ipt>", "a <img src=x onerror=alert(1)", "<<script>>x", "</p", "<!x", "<?x", "<svg/onload=alert(1)>", "<v1 onclick=alert(1)>x",
+                 "<a href='>'>x", "<\u200bscript>x</script>", "<\nscript>x", "<" * 300 + "script>", "< script>x</ script>", "<script>=1</script>", "x" * 118 + " <script src=y>"):
+        got = title_of(evil)
+        assert not re.search(r"<[A-Za-z/!?]", got) and len(got) <= 120, (evil[:40], got)
+
+
+def test_a_long_title_ends_on_a_whole_word_and_says_that_it_was_cut():
+    words = "An attacker can use this flaw in the management page of the product to execute arbitrary commands as the user that runs the service"
+    got = title_of(words)
+    assert got == "An attacker can use this flaw in the management page of the product to execute arbitrary commands as the user that runs…" and len(got) <= 120, got
+    assert title_of("a" * 120) == "a" * 120 and title_of("a " * 59 + "bc") == "a " * 59 + "bc", "what fits is not touched"
+    assert title_of("a" * 121) == "a" * 119 + "…" and title_of("Short " + "\u6f0f" * 200) == "Short " + "\u6f0f" * 113 + "…", "one endless word, or a language without spaces"
+    assert title_of("x" * 100 + " versions <= 1.7.1.2.3.4") == "x" * 100 + " versions…", "a sign without its number says nothing"
+    assert title_of("<b x=1>" * 60 + "word " * 60).endswith("word…") and title_of("word " * 20 + "<b x=1>" * 20) == ("word " * 20).strip(), "only words that are missing count"
+    once = title_of(words)
+    assert vw.build(rec(title=once), [], TODAY, LIST)["title"] == once, "cut once, not at every read"
 
 
 # --- when a rule starts ----------------------------------------------------------
@@ -630,6 +668,55 @@ def test_the_seed_brings_rows_and_no_finding_and_the_next_read_goes_on():
         assert vt.seed(root, net, JUDGE, NOW, 2, True, say=said.append) == 0 and gone.read_bytes() == before, "--resume fills the gap"
         doc, _ = run_stream(net, root, entries, NEXT, NOW)
         assert ids(doc) == ["CVE-2099-50001"] and not doc["leads"], "only what changed after the last read"
+
+
+def old_title(text: str) -> str:
+    """As the rows of the seed got it: every sign gone, cut in the middle of a word."""
+    return " ".join(re.sub(r"[<>`]+", " ", text[:160]).split())[:120].strip()
+
+
+def test_the_titles_of_stored_rows_are_read_again_and_nothing_else_moves():
+    long = "A flaw in the management page of Example Gateway before 7.2 lets an attacker without an account send a request that runs arbitrary commands"
+    texts = {"CVE-2099-50001": "Example Gateway <= 1.7.1 reads a file", "CVE-2099-50002": long, "CVE-2099-50003": "A short one"}
+    with stream_world() as (repo, net, root, entries):
+        raws = [flaw(c) for c in texts]
+        for raw, text in zip(raws, texts.values()):
+            raw["containers"]["cna"]["title"] = text
+        commit(repo, "2026-12-24", *raws)
+        doc, _ = run_stream(net, root, entries)
+        quiet(doc, root, RUN, entries)
+        store = root / vw.FOLDER
+        rows = vw.load(store)[0]
+        good = {c: r["title"] for c, r in rows.items()}
+        assert good["CVE-2099-50001"] == texts["CVE-2099-50001"] and good["CVE-2099-50002"].endswith("…")
+        marked = {"exploited": {"by": ["kev"], "since": "2026-12-20"}, "seen": "2026-12-01", "rule": SEVERE, "rule_at": "2026-12-24", "no_action": True}
+        rows["CVE-2099-50001"].update(marked)
+        stale = {c: {**rows[c], "title": old_title(t)} for c, t in texts.items()}
+        assert stale["CVE-2099-50001"]["title"] == "Example Gateway = 1.7.1 reads a file"
+        other = {"id": "GHSA-aaaa-bbbb-cccc", "pub": "2026-12-23", "seen": "2026-12-24", "mod": "2026-12-23", "title": "Thing = 2", "src": ["github"]}
+        vw.write(store, [*stale.values(), other])
+        state, said = (root / "state" / "cve_stream.json").read_bytes(), []
+        # a record that changed after the last read belongs to the next read, its title too
+        raws[2]["containers"]["cna"]["title"] = "Newer words"
+        commit(repo, "2026-12-26", raws[2])
+        assert vuln.retitle(root, net.cve_list, say=said.append) == 0, said
+        now = vw.load(store)[0]
+        assert {c: r["title"] for c, r in now.items() if c in good} == good and now[other["id"]] == other, now
+        assert all({**now[c], "title": ""} == {**stale[c], "title": ""} for c in texts), "the title alone moved"
+        assert "2 titles changed" in said[0] and "1 got a sign back" in said[0] and "1 a clean end" in said[0], said
+        assert (root / "state" / "cve_stream.json").read_bytes() == state and not vw.check(store)
+        before = {p: p.read_bytes() for p in vw.files(store)}
+        assert vuln.retitle(root, net.cve_list, say=said.append) == 0 and "0 titles changed" in said[-1] and before == {p: p.read_bytes() for p in vw.files(store)}, "a second run writes no byte"
+
+
+def test_a_new_title_and_new_facts_of_one_row_meet_in_a_merge():
+    """The titles were read again on one branch while the watch changed the facts on `main`."""
+    base = row(title=old_title("Thing <= 1.7.1"), exploited=None)
+    base = {k: v for k, v in base.items() if v}
+    mine, watch = {**base, "title": "Thing <= 1.7.1"}, {**base, "score": [9.9, "3.1", "cna"], "exploited": {"by": ["kev"], "since": "2026-12-28"}, "src": ["cve", "kev"]}
+    path = f"{vw.FOLDER}/{vw.path_of(base)}"
+    one, two = (json.loads(ms.merge_path(path, vw.line(base), *map(vw.line, pair), [])) for pair in ((mine, watch), (watch, mine)))
+    assert one == two == {**watch, "title": "Thing <= 1.7.1"}, one
 
 
 def test_a_waiting_finding_that_no_longer_meets_the_rule_ends():

@@ -17,6 +17,7 @@
     python3 tools/vuln.py watch [--paths]                   between two fires: what is new waits for the next one. --paths: the files it may write
     python3 tools/vuln.py status <CVE|GHSA>                 its row, its status, the rule that raised it, the rule it meets now and what was decided, reads only
     python3 tools/vuln.py seed --days N [--resume]          the rows of the last weeks, once, without leads and findings
+    python3 tools/vuln.py titles                            the titles of the rows on file again, from the CVE list as the last read saw it, nothing else
     python3 tools/vuln.py replay --days N [--end DATE] [--rules FILE] [--list FILE]   what the rules would have raised, writes nothing into the store
 
     python3 tools/vuln.py history <CVE>                     which fire raised or dropped it, why, and what brought it back, reads only
@@ -1200,11 +1201,53 @@ def rules_text(rules: vr.Rules) -> str:
     return "\n".join(out)
 
 
+def retitle(out: Path, lists: vs.CveList, say=print) -> int:
+    """The titles of the rows on file, made again from their records as the last read saw them. For a change of how a title is cleaned: a
+    row is rewritten only when its record changes, so most would keep the old one. Every other word of a row stays, and
+    a record that is newer than its row is left to the next read. A second run writes no byte."""
+    store = out / vw.FOLDER
+    rows, bad = vw.load(store)
+    cur = vt._state(out / "state" / "cve_stream.json").get("cursor") or {}
+    if not rows or not cur.get("commit"):
+        raise LayerError("no rows on file, or no read of the CVE list on record")
+    mine = [i for i, r in rows.items() if "cve" in (r.get("src") or []) and vs.CVE_ID.fullmatch(i) and not r.get("gone")]
+    if not lists.dir.exists():
+        lists.refresh()
+    blobs = lists.blobs(mine, lists.base(cur["commit"], str(cur.get("commit_date") or "")[:10]))
+    todo, new = dict(blobs), {}
+    for local in (True, False):  # what the copy of the seed holds already is not fetched again
+        lists.whole, left = local, {}
+        for cve, rec in lists.records(todo) if todo else ():
+            if rec is None:
+                left[cve] = todo[cve]
+            elif rec["state"] == "PUBLISHED" and rec["title"] and rec["updated"] <= str(rows[cve].get("mod") or ""):
+                title = vs.safe(vs.headline(rec["title"], vw.TITLE_MAX))
+                if title != rows[cve].get("title"):
+                    new[cve] = title
+        todo = left
+    lists.whole = False
+    signs = lambda t: len(re.findall("[<>]", t or ""))  # noqa: E731
+    back = sum(signs(t) > signs(rows[c].get("title")) for c, t in new.items())
+    end = sum(t.endswith("…") and not str(rows[c].get("title") or "").endswith("…") for c, t in new.items())
+    files = vw.write(store, [{**rows[c], "title": t} for c, t in new.items()])
+    say(f"{len(new)} titles changed in {len(files)} files: {back} got a sign back, {end} a clean end. {len(blobs)} records read, {len(rows) - len(blobs)} rows "
+        f"without a record in the list as it was then, {len(todo)} records could not be read")
+    for x in bad:
+        say(f"  note: {x}")
+    return 0
+
+
 def rows_command(a, now: datetime) -> int:
-    """`seed` and `replay`. Both read many days of the CVE list, so they have a copy of it of their own."""
+    """`seed`, `titles` and `replay`. They read many days of the CVE list, so they have a copy of it of their own."""
     import content_model as cm
     net = vt.Net(CACHE)
     net.cve_list = vs.CveList(CACHE / "days")
+    if a.cmd == "titles":
+        try:
+            with alone():
+                return retitle(OUT, net.cve_list)
+        except (ValueError, OSError, vs.SourceError) as exc:
+            raise LayerError(str(exc)) from None
     if not 1 <= a.days <= REPLAY_DAYS:
         raise LayerError(f"--days {a.days}: 1 to {REPLAY_DAYS}")
     try:
@@ -1373,6 +1416,7 @@ def main(argv: list[str] | None = None) -> int:
     z = sub.add_parser("seed", help="write the rows of the last weeks once, without leads and findings")
     z.add_argument("--days", type=int, default=30)
     z.add_argument("--resume", action="store_true", help="rows exist: add only the missing ones")
+    sub.add_parser("titles", help="make the titles of the rows on file again from the CVE list, and change nothing else")
     y = sub.add_parser("replay", help="what the rules would have raised day by day, writes nothing into the store")
     y.add_argument("--days", type=int, default=30)
     y.add_argument("--end", default="", metavar="YYYY-MM-DD", help="the day after the last one, today by default")
@@ -1411,7 +1455,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if a.cmd == "status":
             return status_command(a.what)
-        if a.cmd in ("seed", "replay"):
+        if a.cmd in ("seed", "titles", "replay"):
             return rows_command(a, now)
         if a.cmd.startswith("stream") or a.cmd == "due":
             return stream_command(a, now)

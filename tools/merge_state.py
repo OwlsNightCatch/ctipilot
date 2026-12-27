@@ -75,7 +75,8 @@ Record semantics (keys are permanent, lists are append-mostly):
                             both sides' rows
 - state/cve_history.jsonl   union by CVE id, and of its events by run and kind
 - state/cves/**/*.jsonl     union by id. The later `mod` gives the text and the score,
-                            on one day the side that moved from the base. What the
+                            on one day the side that moved from the base. A title
+                            that only the earlier side changed stays. What the
                             sources marked (`src`, `exploited`, `poc`) adds up, the
                             first rule stays, `gone` and `same_as` stay once set
 - state/threat_model.json   snapshots by run, pins by kind and key.
@@ -1140,6 +1141,8 @@ def join_row(base: dict | None, a: dict, b: dict) -> dict:
             pick, other = (y, x) if x == z else (x, y)
         else:
             pick, other = sorted((x, y), key=lambda v: (bool(v), json.dumps(v, sort_keys=True)), reverse=True)
+        if unit == ("title",) and base is not None and pick == z:
+            pick = other  # the later record did not touch the words, the other side made them again (`vuln.py titles`)
         if "score" in unit and not pick.get("score") and (other.get("score") or [None])[-1] == "euvd":
             pick = other  # a mark of EUVD, not a word of the record's author
         row.update(pick)

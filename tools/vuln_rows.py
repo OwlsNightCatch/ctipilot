@@ -36,6 +36,7 @@ from merge_state import ROW_KEYS, id_order, in_shape, join_findings as join, joi
 FOLDER = "state/cves"
 FIRST_DAY = "2026-11-27"  # the first day with a file of its own. It never moves, or a row would stand in two files
 FILE_MAX = 4 << 20        # bytes of one file. The largest day has 958 KB
+TITLE_MAX = 120
 KEYS = ROW_KEYS
 SOURCES, SAYS = ("cve", "kev", "epss", "euvd", "msrc", "github"), ("kev", "cisa", "euvd", "msrc")
 ID = re.compile(r"CVE-\d{4}-\d{4,}|GHSA(?:-[0-9a-z]{4}){3}")
@@ -45,6 +46,7 @@ _LINE_ID = re.compile(r'\{"id":"([^"]+)"')
 # --- one row -----------------------------------------------------------------
 
 def _clean(text, limit: int) -> str:
+    """A name. It is compared with other names, so it gets no "…" where it is cut. A title goes through `vuln_sources.headline`."""
     return vs.plain(" ".join(re.sub(r"[<>`]+", " ", vs.plain(text, 4000)).split()), limit).strip()
 
 
@@ -112,7 +114,7 @@ def build(rec: dict, marks: list[dict], today: str, known: vk.Known, old: dict |
     published = old.get("pub") or rec.get("published") or min((m["pub"] for m in marks if m.get("pub")), default="") or rec.get("updated") or today
     row = {
         "id": i, "pub": published, "seen": old.get("seen") or today, "mod": max(rec.get("updated") or "", old.get("mod") or "", changed), **named,
-        "title": _clean((rec.get("title") if read else old.get("title")) or first("title") or old.get("title"), 120),
+        "title": vs.headline((rec.get("title") if read else old.get("title")) or first("title") or old.get("title"), TITLE_MAX),
         "score": score, "way": way, "exploited": _exploited(rec, marks, old, read, today), "poc": [w for w in ("cisa", "cna", "ref") if w in poc],
         "auto": ssvc.get("automatable") if read else old.get("auto"), "impact": ssvc.get("impact") if read else old.get("impact"),
         "ref": str(rec.get("ref") or (old.get("ref") if not read else "") or first("ref") or old.get("ref") or "")[:200],
