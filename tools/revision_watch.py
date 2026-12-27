@@ -17,7 +17,9 @@ the pages that changed, with the lines that were added.
       entry active in the last DAYS cites, plus the advisories behind any
       entry that still marks a CVE no-patch (any age, v4.88), is read
       fresh through the bridge into this run's body cache, normalised, and
-      compared with the newest earlier snapshot (work/*/advisory-watch.json).
+      compared with the newest earlier snapshot (state/watch_snapshots.json,
+      then the advisory-watch.json of each folder still under work/). It first
+      folds the folders of the earlier runs into that state file (v4.167).
       A lead names every entry of the store that cites the page, whatever its
       age: older entries are joined to the pages read, they add none.
       Writes work/<run-id>/revisions.json (the leads) and snapshot rows for
@@ -64,6 +66,7 @@ sys.path.insert(0, str(ROOT / "site"))
 
 import cadence  # noqa: E402
 import entry_record  # noqa: E402
+import work_state  # noqa: E402
 from claim_ledger import LIVING_RE  # noqa: E402
 
 SNAPSHOT = "advisory-watch.json"
@@ -626,14 +629,35 @@ def active_pages(now: datetime, days: int) -> dict:
     return watched_pages(now, cadence.stretch_days(days, now, root=ROOT))[0]
 
 
+def fold_work(folders: list[Path]) -> tuple[dict, dict]:
+    """(state/watch_snapshots.json, the same with these folders' snapshots): the
+    newest row of each page, with the run that read it."""
+    old = work_state.load(ROOT / work_state.WATCH, "pages")
+    pages = dict(old["pages"])
+    for url, row in _folder_snapshots(folders).items():
+        if url not in pages or pages[url]["run_id"] <= row["run_id"]:
+            pages[url] = row
+    return old, {**old, "pages": pages}
+
+
+def save_work(folders: list[Path]) -> bool:
+    return work_state.write(ROOT / work_state.WATCH, work_state.dump(fold_work(folders)[1]))
+
+
 def prior_snapshots(run_id: str) -> dict:
-    """{url: row + run_id} from the newest earlier run's snapshot that has
-    the page. Runs sort by their timestamped directory name."""
+    """{url: row + run_id} from the newest earlier run's snapshot that has the
+    page: the saved rows, and those of the folders still under work/."""
+    rows = {u: r for u, r in work_state.load(ROOT / work_state.WATCH, "pages")["pages"].items() if r["run_id"] < run_id}
+    for url, row in _folder_snapshots(work_state.run_folders(ROOT, run_id)).items():
+        if url not in rows or rows[url]["run_id"] <= row["run_id"]:
+            rows[url] = row
+    return rows
+
+
+def _folder_snapshots(folders: list[Path]) -> dict:
+    """{url: row + run_id} of the newest of these folders that has the page."""
     rows: dict = {}
-    dirs = sorted((p for p in (ROOT / "work").iterdir()
-                   if p.is_dir() and _RUN_RE.match(p.name) and p.name < run_id),
-                  key=lambda p: p.name, reverse=True) if (ROOT / "work").is_dir() else []
-    for d in dirs:
+    for d in sorted(folders, key=lambda p: p.name, reverse=True):
         f = d / SNAPSHOT
         if not f.is_file():
             continue
@@ -871,6 +895,7 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
         out.mkdir(parents=True, exist_ok=True)
         (out / LEADS).write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         _write_snapshot(run_id, rows, replace=False)
+        save_work(work_state.run_folders(ROOT, run_id))
     return doc
 
 

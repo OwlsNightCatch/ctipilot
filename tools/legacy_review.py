@@ -37,7 +37,9 @@ the queue is empty (operator decision of 2026-12-27, 15 before):
     python3 tools/legacy_review.py --unaudited --stats
 
 State: state/legacy_review.json, {"entries": {id: {"status": "pending"|"reviewed"|"folded",
-"run_id": …}}}. An entry that no longer exists (folded into its survivor) is
+"run_id": …}}, "answered": {id: the last audit that answered its whole claim ledger},
+"verdicts": {id: "<audit> <its verdict on the entry>"}}. The last two outlive the
+audits' folders under work/, which keep 14 days (v4.167). An entry that no longer exists (folded into its survivor) is
 marked "folded" by --init. A row of the second queue starts as "unaudited", so
 the site's "not re-verified" label and the legacy counts leave it alone. Stdlib only.
 """
@@ -51,7 +53,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "site"))
+sys.path.insert(0, str(ROOT / "tools"))
 import content_model as cm  # noqa: E402
+import work_state  # noqa: E402
 
 STATE = ROOT / "state" / "legacy_review.json"
 
@@ -63,7 +67,9 @@ def _load() -> dict:
 
 
 def _save(d: dict) -> None:
-    d["entries"] = dict(sorted(d["entries"].items()))
+    for key in ("entries", "answered", "verdicts"):
+        if key in d:
+            d[key] = dict(sorted(d[key].items()))
     STATE.write_text(json.dumps(d, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
@@ -112,15 +118,56 @@ def _answered(work: Path) -> tuple[set[str], set[str]]:
     return done - partly, partly
 
 
+def _newest(*sides: dict[str, str]) -> dict[str, str]:
+    """The value of the later audit per entry. Every value begins with its run id."""
+    out: dict[str, str] = {}
+    for side in sides:
+        for eid, value in side.items():
+            if value[:16] >= out.get(eid, "")[:16]:
+                out[eid] = value
+    return out
+
+
+def fold_work(folders: list[Path]) -> tuple[dict, dict]:
+    """(state/legacy_review.json, the same with what these audits answered and
+    how they judged each entry of the second queue's months)."""
+    old = _load()
+    audits = sorted(f for f in folders if f.name.endswith("-audit"))
+    ids = {e["id"] for e in cm.collect_entries() if UNAUDITED_WINDOW[0] <= e["id"][:10] <= UNAUDITED_WINDOW[1]
+           and not e.get("migrated_from")}
+    return old, {**old, "answered": _newest(old.get("answered") or {},
+                                            {k: v for k, v in _folder_answers(audits).items() if k in ids}),
+                 "verdicts": _newest(old.get("verdicts") or {}, _folder_verdicts(audits, ids))}
+
+
+def save_work(folders: list[Path]) -> bool:
+    old, new = fold_work(folders)
+    if new == old:
+        return False
+    _save(new)
+    return True
+
+
+def _folder_answers(audits: list[Path]) -> dict[str, str]:
+    return {eid: work.name for work in audits for eid in _answered(work)[0]}
+
+
 def _claim_audits() -> dict[str, str]:
     """entry id -> the last audit whose truth pass answered its claim ledger."""
-    return {eid: work.name for work in sorted((ROOT / "work").glob("*-audit")) for eid in _answered(work)[0]}
+    return _newest(_load().get("answered") or {}, _folder_answers(sorted((ROOT / "work").glob("*-audit"))))
 
 
 def _entry_verdicts(ids: set[str]) -> dict[str, str]:
     """entry id -> "<day> <verdict>" of the last audit that judged it as a whole."""
+    got = _newest({k: v for k, v in (_load().get("verdicts") or {}).items() if k in ids},
+                  _folder_verdicts(sorted((ROOT / "work").glob("*-audit")), ids))
+    return {eid: f"{v[:10]} {v.split(' ', 1)[1]}" for eid, v in got.items()}
+
+
+def _folder_verdicts(audits: list[Path], ids: set[str]) -> dict[str, str]:
+    """entry id -> "<run id> <verdict>" of the last of these audits that judged it."""
     out: dict[str, str] = {}
-    for f in sorted((ROOT / "work").glob("*-audit/truth-*.yaml")):
+    for f in (f for work in audits for f in sorted(work.glob("truth-*.yaml"))):
         if f.name.count(".") != 1:
             continue
         text = f.read_text(encoding="utf-8", errors="replace")
@@ -128,7 +175,7 @@ def _entry_verdicts(ids: set[str]) -> dict[str, str]:
             at = text.find(eid)
             if at >= 0:
                 m = re.search(r"""verdict["']?\s*:\s*["']?([\w-]+)""", text[at:at + 1500])
-                out[eid] = f"{f.parent.name[:10]} {m.group(1) if m else 'read'}"
+                out[eid] = f"{f.parent.name} {m.group(1) if m else 'read'}"
     return out
 
 
@@ -166,6 +213,7 @@ def _main_unaudited(a, d: dict) -> int:
                                             f"in no truth ledger of {run_id}"), file=sys.stderr)
         for eid in set(eids) - set(bad):
             rows[eid] = {"status": "reviewed", "run_id": run_id}
+        d.update({k: v for k, v in fold_work([ROOT / "work" / run_id])[1].items() if k in ("answered", "verdicts")})
         _save(d)
         print(f"marked reviewed: {len(set(eids) - set(bad))}")
     open_ids = unaudited(d, entries)

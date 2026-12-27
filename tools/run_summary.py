@@ -58,6 +58,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "site"))
 sys.path.insert(0, str(ROOT / "tools"))
 import cadence  # noqa: E402
+import work_state  # noqa: E402
 import content_model as cm  # noqa: E402
 
 # cti-run.md Phase 6: the fetch_failures id of a failed page no record covers
@@ -673,13 +674,22 @@ def render_unconfirmed(rows: list, since: str, totals: dict | None = None) -> st
                 tail = f" | applied: {ld['applied']}" if ld["applied"] else " | no fix applied"
                 lines.append(f"  - {ld['entry']} {ld['code']}: {ld['finding']}{tail}")
         if "unread" in row and row["unread"] is None:
-            lines.append("- claims no pass has read: not known, the fire's base commit is not in this clone "
-                         "(`git fetch --deepen 100 origin main`, then run this again)")
+            lines.append(f"- claims no pass has read: not known, {_why_unknown(row['run_id'])}")
         elif row.get("unread"):
             lines.append(f"- claims this fire changed that no pass has read since: {len(row['unread'])}")
             for c in row["unread"]:
                 lines.append(f"  - {c['entry']} {c['surface']} [{c['claim_id']}]: {_clip(c['text'], 160)}")
     return "\n".join(lines) + "\n"
+
+
+def _why_unknown(run: str) -> str:
+    work = ROOT / "work" / run
+    if not work.is_dir():
+        return ("its folder left work/ after 14 days and nothing about them was saved before (`git log --oneline -- "
+                f"work/{run}` finds the commits, `git show <commit>:work/{run}/<file>` prints a file)")
+    if not (work / "base.sha").is_file():
+        return "the fire recorded no base commit"
+    return "the fire's base commit is not in this clone (`git fetch --deepen 100 origin main`, then run this again)"
 
 
 LONG_UNSWEPT_HOURS = 30   # PD-7's catch-up class starts here: more than a missed hour or two
@@ -747,14 +757,65 @@ def render_sweep_gaps(doc: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def saved_results() -> dict:
+    """state/audit_results.json, {"audits": {run id: {"verdicts": {verdict: n}, "settled": [read, defects]}},
+    "unread": {run id: [the claims the fire changed that no pass has read since]}}."""
+    return work_state.load(ROOT / work_state.RESULTS, "audits", "unread")
+
+
+_UNREAD: dict = {}      # one state of the disk, so that a prune check of 300 folders reads the claim rows once
+
+
+def _unread_claims(saved: dict) -> dict:
+    """run id -> the ids `attach_unread` starts from, for every fire that
+    published without a confirmed CLEAN and whose claims are known here."""
+    import claim_ledger  # noqa: PLC0415
+    stamps = [(p.name, p.stat().st_mtime_ns) for p in (*(ROOT / "work").glob("*"), *(ROOT / "entries").glob("*/*.md"))]
+    key = (str(ROOT), json.dumps(saved, sort_keys=True), tuple(sorted(stamps)))
+    if key not in _UNREAD:
+        fires = [(r["run_id"], r["published"] + r["updated"]) for r in unconfirmed_fires("", fix_checked=True)]
+        _UNREAD.clear()
+        _UNREAD[key] = {run: sorted({c["claim_id"] for c in claims})
+                        for run, claims in claim_ledger.unread_by_fire(fires, ROOT).items() if claims is not None}
+    return _UNREAD[key]
+
+
+def fold_work(folders: list, unread: bool = True) -> tuple[dict, dict]:
+    """(state/audit_results.json, the same with these folders): the truth pass
+    verdicts of an audit whose record has no count, its settled sample, and of
+    each fire the claims no pass has read."""
+    import claim_ledger  # noqa: PLC0415
+    import run_record  # noqa: PLC0415
+    old = saved_results()
+    audits = dict(old["audits"])
+    counted = {r.get("run_id") for r in cm.collect_runs() if isinstance(r.get("truth_entries_read"), int)
+               and isinstance(r.get("truth_entries_factual_error"), int)}
+    for f in folders:
+        if not f.name.endswith("-audit"):
+            continue
+        n, d = claim_ledger.settled_sample(f)
+        row = {**({"settled": [n, d]} if n else {}),
+               **({"verdicts": got} if f.name not in counted and (got := run_record.truth_pass_counts(f.name)[0]) else {})}
+        if row:
+            audits[f.name] = {**audits.get(f.name, {}), **row}
+    names = {f.name for f in folders} | set(old["unread"])
+    kept = {run: ids for run, ids in _unread_claims(old["unread"]).items() if run in names} if unread else {}
+    return old, {**old, "audits": audits, "unread": {**old["unread"], **kept}}
+
+
+def save_work(folders: list, unread: bool = True) -> bool:
+    return work_state.write(ROOT / work_state.RESULTS, work_state.dump(fold_work(folders, unread)[1]))
+
+
 def error_rates(since: str, runs: list | None = None, counts=None) -> list:
     """The audits since then with how many entries they read and how many held a
     factual error: from the record's fields, else what the committed truth pass
-    files still give, else nothing. A file gives the pass's own verdicts, so a
+    files still give, else what state/audit_results.json kept of them, else nothing. A file gives the pass's own verdicts, so a
     finding the audit declined later still counts there."""
     if counts is None:
         import run_record  # noqa: PLC0415
-        counts = run_record.truth_pass_counts
+        saved = saved_results()["audits"]
+        counts = lambda run: (run_record.truth_pass_counts(run)[0] or (saved.get(run) or {}).get("verdicts") or {}, {})  # noqa: E731
     out = []
     for r in sorted(cm.collect_runs() if runs is None else runs, key=lambda r: str(r.get("run_id"))):
         if r.get("kind") != "audit" or r.get("stood_down") or _before(r.get("started"), since):

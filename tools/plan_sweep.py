@@ -588,7 +588,7 @@ def last_newest(run_id: str, now: datetime, work_root: Path | None = None) -> di
         for sid, pr in (doc.get("probes") or {}).items():
             if not isinstance(pr, dict):
                 continue
-            m = re.match(r"newest item (\d{4}-\d\d-\d\d)", str(pr.get("note") or ""))  # rows without `newest`, before v4.167
+            m = re.match(r"newest item (\d{4}-\d\d-\d\d)", str(pr.get("note") or ""))  # rows without `newest`, before v4.168
             seen = _parse_date(str(pr.get("newest") or "")) or (_parse_date(m.group(1)) if m else None)
             if seen is not None and pr.get("state") in ("new", "quiet", "partial"):
                 out[sid] = seen

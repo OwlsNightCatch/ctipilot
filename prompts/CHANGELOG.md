@@ -4,7 +4,7 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
-## 4.167 — 2026-12-27 (weekly audit: the Triage line is a question the gate asks, a group of products is no drop reason, `extract` renders script pages, posts a feed lists late, a KEV listing CISA takes back)
+## 4.168 — 2026-12-27 (weekly audit: the Triage line is a question the gate asks, a group of products is no drop reason, `extract` renders script pages, posts a feed lists late, a KEV listing CISA takes back)
 
 ### Why
 
@@ -35,7 +35,7 @@ The audit `2026-12-27T1406Z-audit` found, over the week of 2026-12-20 to 12-27 (
 
 **In the tools** (each with a test)
 
-- `check_run.py`: `labelled-lines` prints the Triage question as a NOTE from v4.167 on, `drop-reasons` and `--drops` question a group drop, `translation-marker` is new, and `citation-tokens` reads a date without a year on a page that prints ISO dates. `check-run-fixes.md` has the rows.
+- `check_run.py`: `labelled-lines` prints the Triage question as a NOTE from v4.168 on, `drop-reasons` and `--drops` question a group drop, `translation-marker` is new, and `citation-tokens` reads a date without a year on a page that prints ISO dates. `check-run-fixes.md` has the rows.
 - `fetch_source.py extract` renders an empty script shell with `tools/render_page.js` in the installed Chromium, before the paid reader. It never renders a page that refused the read or shows a challenge, refuses private addresses and loads no images. Without node or a browser nothing changes.
 - `plan_sweep.py` hands over a post that a feed listed late. It compared each date with the lookback only, so Acronis' analysis of 12-21, which the feed did not hold on 12-22 and which was too old on 12-23, never reached an agent: 34 such reads in 23 sources since late November. An item newer than the newest one of the last read (at most 14 days old) is now unseen and marked.
 - `fetch_source.py` decodes a Brotli body that a server sends unasked. Grafana's does now and then, so its advisory page reached the revision watch as binary noise, counted as a new layout on consecutive reads and was never compared.
@@ -45,6 +45,7 @@ The audit `2026-12-27T1406Z-audit` found, over the week of 2026-12-20 to 12-27 (
 - `kev_window_diff.py` prints KEV-REMOVED rows (none today). It stays silent when the catalogue it read looks cut.
 - `claim_ledger.py --sheet` ends with the entries active in the last 14 days on the same product, with their summary and actions.
 - `revision_watch.py` ignores page tokens and issue timestamps, which showed Evidian's and Ivanti's pages as changed on each read.
+- `entry_record.py apply` and `changelog-fields` measure a record's `fields` against the commit the fire started from. Measured against HEAD, a commit in the middle of this audit cut 44 records down to the fields of the second round.
 - `run_record.py keys --shape` follows the two keys. A record that has `bridge_uses` still loads.
 
 ### Measured, with the limits
@@ -60,6 +61,28 @@ The audit `2026-12-27T1406Z-audit` found, over the week of 2026-12-20 to 12-27 (
 
 - Scope, modality and attribution are the largest first-pass classes of the week. No new rule for them: the sheet already addresses them, their number fell with it, and its trial is not over.
 - Every hard invariant, the verifier loop, the word bounds. A Triage line without a basis is still F4, and its absence is still the verifier's call and no warning.
+
+---
+
+## 4.167 — 2026-12-27 (`work/` keeps 14 days, and `state/` keeps what later fires need of the older folders)
+
+### Why
+
+The operator on 2026-12-27: "Clean up the work/ directory after e.g. 14 days, to only keep the work of the last 14 days." `work/` held 308 folders and grew by 140 to 180 MB a month. Nothing ever removed a folder, and several tools read old ones: the revision watch, the audit's queue of unread entries, the error rate per audit, the claim ledger and the memories of the threat model. A plain cleanup would have cut each of them short without a message. Record [0077](../docs/adr/0077-work-folders-keep-14-days-and-state-keeps-what-later-fires.md) amends [0022](../docs/adr/0022-commit-the-reasoning-not-the-page-bodies.md).
+
+### What changed
+
+- **`tools/prune_work.py`** (new) lists the folders of `work/` older than 14 days, and `--apply` stages their removal together with the five saves below, so no commit can hold one without the other. The days count from the newest intel fire that swept and stretch with a pause (`tools/cadence.py`). It never touches anything outside `work/`, an open run, a folder younger than a day or one with uncommitted changes.
+- **Five files under `state/` remember what the folders held:** `watch_snapshots.json`, `claim_readings.json`, `threat_memory.json` and `audit_results.json` are new, `legacy_review.json` has two new keys. The tool that owns a fact writes it (`tools/work_state.py` lists them). `--save` fills all five from the folders that exist, and the prune removes nothing while one lacks a fact. One of the facts is the claims a fire changed that no pass has read since, so `run_summary.py --unconfirmed-since` still names them. Its hint now says why a fire is not known, where it always blamed the clone. `tools/merge_state.py` merges them, `tools/state_edit.py check` checks them, and `tools/publish_run.py push` stages them.
+- **The audit prunes once a week** (`quality-audit.md` Phases 5.5 → 7, before its commit). The step replaces no text and nothing could go for it, because no prompt had a rule on when a folder leaves.
+- **No link into `work/`.** `check_run.py --all` FAILs one in `README.md`, `docs/` or a prompt, and the gate on one run only in a document that run changed (`work-link`, recipe in `check-run-fixes.md`). `platform-review.md` § 9 says that a report states its evidence itself. Item 16 of the audit's Phase 3 now names the ten numbers without a decision, where it pointed at a file under `work/`.
+- **`tools/adr.py new --amends NNNN`** and the status `accepted, amended by NNNN`, for a record that changes a part of an older one.
+
+### What stays
+
+- Every fire commits its whole `work/<run-id>/` (guard #4), and the history of git keeps it.
+- What each reader answers. On a clone, the readers gave the same answers before and after the prune, except the parts of `fire_review.py` and `retro.py digest` about fires older than 14 days.
+- Entries, run records, retrospectives and audit reports are never pruned.
 
 ---
 

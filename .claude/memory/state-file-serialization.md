@@ -14,6 +14,8 @@ A re-dump of `sources/sources.json` / `state/cves_seen.json` with the wrong `ind
 2. Load, mutate in place (bump `last_successful_fetch`, append notes), dump matching what you saw.
 3. `git diff --stat <file>` — a bookkeeping bump touches tens of lines, never the whole file. Whole-file churn ⇒ redump with the right flags. (A 2026-08-28 session caught an 8510-line churn this way and redumped to 8 lines.)
 
+**2026-12-27:** `state/watch_snapshots.json`, `claim_readings.json`, `threat_memory.json` and `audit_results.json` have one format, `dump` in `tools/work_state.py` (sorted keys, one record a line). They hold what tools remember beyond the 14 days of `work/`. Never edit them by hand: `python3 tools/prune_work.py --save` refills them from the folders that exist. A tool that wants to remember more than 14 days needs such a file, because an old folder of `work/` is gone from the tree.
+
 `notes` is append-only (`| YYYY-MM-DD …`). `state/source_health.json` is regenerated wholesale by its tool — a large diff there is expected.
 
 **2026-10-08:** `sources/sources.json` no longer round-trips through any single `json.dumps` setting (some records carry literal non-ASCII, most escaped), so a load/dump rewrites ~1,200 lines. Edit it textually instead: regex a record's `"id": "<id>",` block (keys are alphabetical, so `last_successful_fetch`, `status`, `fetch_method` and `notes` sit after the id within the record) and insert new candidates before `\n ],\n "statuses"`. `state/cves_seen.json` still round-trips exactly at `indent=1, ensure_ascii=True` plus a trailing newline.

@@ -601,6 +601,49 @@ def check_threat_model_state(path: Path) -> None:
         ok("threat-model-state", f"{len(doc['snapshots'])} snapshot(s), {len(doc['pins'])} pin(s)")
 
 
+_CODE_RE = re.compile(r"^(```|~~~).*?^\1|`[^`\n]+`", re.M | re.S)
+_DOC_LINK_RE = re.compile(r"\]\(\s*<?([^)\s>]+)|^ {0,3}\[[^\]\n]+\]:\s*<?([^\s>]+)|\bhref=[\"']([^\"']+)", re.M)
+_REPO_LINK_RE = re.compile(r"https?://github\.com/[^/]+/[^/]+/(?:blob|tree|raw)/(?![0-9a-f]{7,40}/)[^/]+/(work/.*)")
+
+
+def _docs_changed_by(run_id: str) -> set[str]:
+    """The files of README.md, docs/ and prompts/ that a fire wrote or changed."""
+    where = ("--", "README.md", "docs", "prompts")
+    names = [set(got.splitlines()) for ref in _fire_refs(run_id)
+             if (got := _git_out("-c", "core.quotepath=off", "diff", "--name-only", ref, *where)) is not None]
+    new = (_git_out("-c", "core.quotepath=off", "ls-files", "--others", "--exclude-standard", *where) or "").splitlines()
+    return (set.intersection(*names) if names else set()) | set(new)
+
+
+def check_work_links(root: Path = ROOT, run_id: str | None = None) -> None:
+    """No document links into work/ (v4.167). Its folders leave the tree after 14
+    days (tools/prune_work.py), so a link into a young one breaks as surely as one
+    into an old one. A path in backticks is text and stays readable, and a GitHub
+    link that names a commit keeps working. Given a run id, only the documents
+    this fire changed are read: a link that somebody else left must never cost a
+    fire its run record."""
+    bad = []
+    mine = None if run_id is None else _docs_changed_by(run_id)
+    for path in [root / "README.md", *sorted((root / "docs").rglob("*.md")), *sorted((root / "prompts").glob("*.md"))]:
+        if not path.is_file():
+            continue
+        rel = path.relative_to(root).as_posix()
+        if mine is not None and rel not in mine:
+            continue
+        for hit in _DOC_LINK_RE.finditer(_CODE_RE.sub("", path.read_text(encoding="utf-8"))):
+            url = next(filter(None, hit.groups()))
+            repo = _REPO_LINK_RE.match(url)
+            target = repo[1] if repo else "" if "://" in url else os.path.normpath(os.path.join(os.path.dirname(rel), url))
+            if target.startswith("work/"):
+                bad.append(f"{rel} → {target}")
+    for line in bad:
+        fail("work-link", f"{line}: folders under work/ leave after 14 days. State the fact here, or link the commit "
+                          "that holds the file (github.com/<owner>/<repo>/blob/<commit>/work/...)")
+    if not bad:
+        ok("work-link", "no document links into work/" if mine is None else
+           f"none of the {len(mine)} document(s) this fire changed links into work/")
+
+
 def _git_out(*args: str) -> str | None:
     try:
         got = subprocess.run(["git", *args], capture_output=True, text=True, cwd=ROOT, timeout=15)
@@ -4190,7 +4233,7 @@ def check_actions_discipline(run_entries: list[dict], run: dict[str, Any] | None
 
 
 LABELLED_LINES_FROM = (4, 64)
-TRIAGE_QUESTION_FROM = (4, 167)
+TRIAGE_QUESTION_FROM = (4, 168)
 _LABEL_ORDER = ("Exposure", "Detection", "Triage", "Defender takeaway")
 _LABEL_LINE_RE = re.compile(r"^\*\*(Exposure|Detection|Triage|Defender takeaway):\*\*", re.M)
 LABEL_SENTENCES_FROM = (4, 122)
@@ -4288,7 +4331,7 @@ def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
                  f"{e['id']}: labelled lines {seq} out of the contract order "
                  "(Exposure, Detection, Triage, Defender takeaway) or repeated, "
                  "one paragraph each, in that order")
-    # v4.167: the prompt asked for the Triage line and one entry in ten carried
+    # v4.168: the prompt asked for the Triage line and one entry in ten carried
     # it (36% in November). The question, not a duty: some signs have no twin.
     open_ = [e["id"] for e in run_entries if e["id"] in new_ids and v >= TRIAGE_QUESTION_FROM
              and {"Detection", "Triage"} & set(_LABEL_LINE_RE.findall(cm.split_update_sections(e.get("body") or "")[0])) == {"Detection"}]
@@ -6634,14 +6677,16 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
     rewritten analysis and a `cves[].status` moved from exploited to
     patch-available past every check, invisibly: internal records never
     render (reproduced by the 2026-09-29 tooling review on the TeamCity
-    entry). This diffs each modified entry against HEAD and requires every
-    changed top-level frontmatter key (except `updates` / `updated_at`,
+    entry). This diffs each modified entry against the commit the fire
+    started from (`_fire_refs`: against HEAD, a commit in the middle of a run
+    hid what it held) and requires every changed top-level frontmatter key (except `updates` / `updated_at`,
     which the changelog itself moves) to be named in this fire's `fields`,
     plus `body` when the main analysis or an earlier section changed; a body
     change carried only by internal records FAILs. The verifier found 38
     `fields` mismatches by hand in September."""
+    ref = _fire_refs(run_id)[-1] if content_root == ROOT else "HEAD"
     try:
-        proc = subprocess.run(["git", "diff", "--name-only", "HEAD", "--", "entries/"],
+        proc = subprocess.run(["git", "diff", "--name-only", ref, "--", "entries/"],
                               capture_output=True, text=True, cwd=content_root, timeout=15)
     except Exception:
         proc = None
@@ -6653,7 +6698,7 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
     over: list[str] = []
     n = 0
     for rel in [p for p in proc.stdout.split("\n") if p.strip().endswith(".md")]:
-        show = subprocess.run(["git", "show", f"HEAD:{rel}"], capture_output=True, text=True,
+        show = subprocess.run(["git", "show", f"{ref}:{rel}"], capture_output=True, text=True,
                               cwd=content_root, timeout=15)
         path = content_root / rel
         if show.returncode != 0 or not path.is_file():
@@ -6678,7 +6723,7 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
                                    for sec in secs_a if str(sec.get("at")) not in own_ats]
         main_b, secs_b = cm.split_update_sections(body_before)
         prior = [main_b.strip()] + [f"{sec.get('at')}\n{(sec.get('body') or '').strip()}"
-                                    for sec in secs_b]
+                                    for sec in secs_b if str(sec.get("at")) not in own_ats]
         if kept != prior:
             changed.add("body")
         declared = {str(f) for r in recs for f in (r.get("fields") or [])}
@@ -6696,7 +6741,7 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
                        if f in before or f in after)
         if extra:
             over.append(f"{eid}: this fire's record names {extra} in `fields` but the field is "
-                        "unchanged against HEAD (a later fix reverted it?): drop it with "
+                        "unchanged since the fire began (a later fix reverted it?): drop it with "
                         f"`python3 tools/entry_record.py amend {eid} --run-id {run_id} --fields <the rest>`")
         if "body" in changed and all(r.get("internal") for r in recs):
             # A citation re-pointed or a few words re-attributed is a metadata-
@@ -8111,6 +8156,8 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
         ok("store-parse", f"{len(entries)} entry file(s) + {len(runs)} run record(s) parse cleanly")
 
     if all_mode:
+        print("\n== store: links into work/ ==")
+        check_work_links(content_root)
         print("\n== store: threat model records ==")
         check_threat_model_records(None)
         run_all_checks(entries, runs, taxonomy, registry, parsed_state,
@@ -8155,6 +8202,9 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
 
     print("== threat model records ==")
     check_threat_model_records(run_id)
+
+    print("\n== links into work/ ==")
+    check_work_links(content_root, run_id)
 
     print("\n== run record ==")
     check_run_record(run, run_id, content_root, pre_verify=pre_verify)

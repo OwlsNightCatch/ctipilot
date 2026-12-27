@@ -150,7 +150,10 @@ def _need(day: str) -> str:
 
 
 def _text(value, key: str) -> str:
-    """A name or a title as a row holds it: one line, no markup, bounded."""
+    """A name or a title as a row holds it: one line, no markup, bounded. A title keeps its signs and says where it was cut."""
+    if key == "title":
+        text = vs.headline(value, SIZES[key])
+        return "" if text.lower() in NO_NAME else text
     text = re.sub(r"</?[a-z!][^<>]*>", " ", vs.plain(value, 2000), flags=re.I)
     text = " ".join(text.split())[:SIZES[key]].strip()
     return "" if text.lower() in NO_NAME else text
@@ -194,7 +197,7 @@ def _euvd_marks(it: dict):
     refs = [u for u in re.findall(r"https?://\S+", str(it.get("references") or "")) if word and word in u.split("/")[2].lower()]
     marks = {"src": "euvd", "since": row["exploited_since"], "exploited": ["euvd"] if row["exploited_since"] else [],
              **_score(it["baseScore"], it.get("baseScoreVector"), "euvd"), "vendor": vendor, "product": _text(next(iter(names), ""), "product"),
-             "title": _text(row["summary"], "title"), "ref": next(filter(None, map(_url, refs)), ""),
+             "title": _text(it.get("description"), "title"), "ref": next(filter(None, map(_url, refs)), ""),
              "pub": _need(row["published"][:10]), "mod": _need(row["updated"][:10])}
     return [(cve, dict(marks)) for cve in dict.fromkeys(CVE.findall(it["aliases"]))]
 

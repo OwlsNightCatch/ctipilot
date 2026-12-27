@@ -42,7 +42,7 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
 
     # several entries in one call (v4.127): exact replacements and this fire's record on
     # each, all validated before any write and all restored when one fails; `fields`
-    # is written from the diff against HEAD, as the gate's `changelog-fields` reads it
+    # is written from the diff against the fire's start, as the gate's `changelog-fields` reads it
     python3 tools/entry_record.py apply --run-id <run-id> --file work/<run-id>/records/batch.txt [--check]
 
     # the fields this fire changed against a base (default HEAD), as `fields` must name them
@@ -1133,6 +1133,21 @@ def review_base(root: Path, run_id: str) -> str:
     return sha if re.fullmatch(r"[0-9a-f]{7,40}", sha) else "HEAD"
 
 
+def fire_ref(root: Path, run_id: str) -> str:
+    """The commit this fire's changes to an entry are measured against, so that
+    a commit in the middle of a run hides none of them: its start (`review_base`)
+    or, when a merge moved it past that, the point where the branch meets
+    origin/main. The rule of check_run.py `_fire_refs`. HEAD without either."""
+    def git(*a: str) -> str | None:
+        got = subprocess.run(["git", *a], capture_output=True, text=True, cwd=root, timeout=15)
+        return got.stdout.strip() if got.returncode == 0 else None
+    base = review_base(root, run_id)
+    if base == "HEAD" or git("rev-parse", "--verify", "-q", f"{base}^{{commit}}") is None:
+        return "HEAD"
+    main = git("merge-base", "HEAD", "origin/main")
+    return main if main and git("merge-base", "--is-ancestor", base, main) is not None else base
+
+
 _DIFF_SEG_RE = re.compile(r"(\[-.*?-\]|\{\+.*?\+\})", re.S)
 DIFF_CONTEXT_WORDS = 10
 DIFF_LONG_ADD_WORDS = 40
@@ -1512,11 +1527,12 @@ def _plan_block(root: Path, b: dict, run_id: str, check_published: bool) -> dict
 
 
 def _final_fields(root: Path, plan: dict, run_id: str, declared: list[str] | None) -> tuple[list[str], str | None]:
-    """The `fields` the gate will hold the record to: the diff against HEAD
-    (`changelog-fields`), else the declared and local changes; `body` for a
-    reader-facing record whose only change is its section."""
+    """The `fields` the gate will hold the record to: the diff against the
+    commit the fire started from (`changelog-fields`), else the declared and
+    local changes; `body` for a reader-facing record whose only change is its
+    section."""
     try:
-        fields = changed_fields(root, plan["id"], run_id, "HEAD")
+        fields = changed_fields(root, plan["id"], run_id, fire_ref(root, run_id))
         source = "HEAD"
     except Exception:
         local = _fields_between(plan["original"], plan["path"].read_text(encoding="utf-8"), run_id)
@@ -1526,7 +1542,7 @@ def _final_fields(root: Path, plan: dict, run_id: str, declared: list[str] | Non
         fields.append("body")
     note = None
     if declared is not None and set(declared) != set(fields) and source == "HEAD":
-        note = f"declared [{', '.join(declared)}], the diff against HEAD says [{', '.join(fields)}]: wrote the diff's"
+        note = f"declared [{', '.join(declared)}], the diff says [{', '.join(fields)}]: wrote the diff's"
     return fields, note
 
 

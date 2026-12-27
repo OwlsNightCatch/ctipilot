@@ -45,7 +45,17 @@ Record semantics (keys are permanent, lists are append-mostly):
 - state/legacy_review.json  union by entry id; `reviewed` beats `pending`
                          (a review is never undone by a merge), so two
                          sessions that marked different entries both keep
-                         their marks.
+                         their marks. `answered` and `verdicts`: the later
+                         audit's row by entry
+- state/watch_snapshots.json  the later run's snapshot of each page
+- state/audit_results.json  union by audit, and of its two facts. A claim no pass
+                         had read leaves when one side saw it read
+- state/claim_readings.json union by claim and by run, cut again at the newest
+                            run that did not read the claim ok. The page hashes
+                            by page and run. A claim that left the store on one
+                            side stays out
+- state/threat_memory.json  the later time of each name and question. A question
+                            that a side saw asked is no longer only printed
 - threat-model/**/*.md      one record per file: the frontmatter is merged key
                          by key with its comments. `evidence`, `answers` and
                          `changes` only grow, so both sides' new items stay.
@@ -65,7 +75,8 @@ Record semantics (keys are permanent, lists are append-mostly):
                             both sides' rows
 - state/cve_history.jsonl   union by CVE id, and of its events by run and kind
 - state/cves/**/*.jsonl     union by id. The later `mod` gives the text and the score,
-                            on one day the side that moved from the base. What the
+                            on one day the side that moved from the base. A title
+                            that only the earlier side changed stays. What the
                             sources marked (`src`, `exploited`, `poc`) adds up, the
                             first rule stays, `gone` and `same_as` stay once set
 - state/threat_model.json   snapshots by run, pins by kind and key.
@@ -625,6 +636,9 @@ def merge_legacy_review(base_text, ours_text, theirs_text) -> str:
         else:
             merged[eid] = _pick3(b, o, t)
     out["entries"] = merged
+    for key in ("answered", "verdicts"):  # {entry id: a text that begins with the audit's run id}
+        if key in ours or key in theirs:
+            out[key] = dict(sorted(_later_rows(ours.get(key) or {}, theirs.get(key) or {}, lambda v: v[:16]).items()))
     order = list(ours.keys()) + [k for k in theirs.keys() if k not in ours]
     return _json_dump({k: out[k] for k in order if k in out}, style)
 
@@ -811,6 +825,75 @@ def merge_threat_state(base_text, ours_text, theirs_text) -> str:
     out["snapshots"].sort(key=lambda s: (str(s.get("as_of")), str(s.get("run_id"))))
     out["pins"].sort(key=lambda p: (str(p.get("kind")), str(p.get("key"))))
     return json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def _later_rows(ours: dict, theirs: dict, at) -> dict:
+    """Both sides' rows, and of one key the row whose `at` is later."""
+    return {k: ours[k] if k not in theirs or k in ours and at(ours[k]) >= at(theirs[k]) else theirs[k]
+            for k in {**ours, **theirs}}
+
+
+def _saved_sides(ours_text, theirs_text, *names: str) -> tuple[dict, dict]:
+    out = []
+    for text, side in ((ours_text, "ours"), (theirs_text, "theirs")):
+        doc = _load_json(text, side)
+        if not isinstance(doc, dict) or not all(isinstance(doc.get(n, {}), dict) for n in names):
+            raise MergeError(f"{side} is no saved state of tools/work_state.py")
+        out.append({"schema": 1, **{n: {} for n in names}, **doc})
+    return out[0], out[1]
+
+
+def merge_watch_snapshots(base_text, ours_text, theirs_text) -> str:
+    ours, theirs = _saved_sides(ours_text, theirs_text, "pages")
+    return _dump_saved({**ours, "pages": _later_rows(ours["pages"], theirs["pages"], lambda r: str(r.get("run_id")))})
+
+
+def merge_audit_results(base_text, ours_text, theirs_text) -> str:
+    ours, theirs = _saved_sides(ours_text, theirs_text, "audits", "unread")
+    a, b = ours["audits"], theirs["audits"]
+    base = (_load_json(base_text, "base") or {}).get("unread") or {}
+    left, right, unread = ours["unread"], theirs["unread"], {}
+    for run in {**left, **right}:
+        if run in left and run in right:  # a claim that one side dropped was read there
+            x, y, was = set(left[run]), set(right[run]), set(base.get(run) or [])
+            unread[run] = sorted((x & y) | ((x ^ y) - was))
+        else:
+            unread[run] = left.get(run, right.get(run))
+    return _dump_saved({**ours, "audits": {run: {**b.get(run, {}), **a.get(run, {})} for run in {**a, **b}}, "unread": unread})
+
+
+def merge_claim_readings(base_text, ours_text, theirs_text) -> str:
+    cut_readings = _work_state().cut_readings
+    base = (_load_json(base_text, "base") or {}).get("claims") or {}
+    ours, theirs = _saved_sides(ours_text, theirs_text, "claims", "pages")
+    a, b, claims = ours["claims"], theirs["claims"], {}
+    for cid in {**a, **b}:
+        if cid in base and (cid not in a or cid not in b):
+            continue  # its text left the store on that side
+        rows = {r[0]: r for r in b.get(cid, [])}
+        rows.update({r[0]: r for r in a.get(cid, []) if len(rows.get(r[0], [r, r])) > 1})  # a reading that was not ok stands
+        claims[cid] = cut_readings(list(rows.values()))
+    pages = {u: {**theirs["pages"].get(u, {}), **ours["pages"].get(u, {})} for u in {**ours["pages"], **theirs["pages"]}}
+    return _dump_saved({**ours, "claims": claims, "pages": pages})
+
+
+def merge_threat_memory(base_text, ours_text, theirs_text) -> str:
+    names = ("asked", "names", "printed")
+    ours, theirs = _saved_sides(ours_text, theirs_text, *names)
+    out = {n: _later_rows(ours[n], theirs[n], str) for n in names}
+    out["printed"] = {k: at for k, at in out["printed"].items() if at > out["asked"].get(k, "")}
+    return _dump_saved({**ours, **out})
+
+
+def _dump_saved(doc: dict) -> str:
+    return _work_state().dump(doc)
+
+
+def _work_state():
+    if str(ROOT / "tools") not in sys.path:
+        sys.path.insert(0, str(ROOT / "tools"))
+    import work_state  # noqa: PLC0415
+    return work_state
 
 
 def join_reads(*lists) -> list:
@@ -1058,6 +1141,8 @@ def join_row(base: dict | None, a: dict, b: dict) -> dict:
             pick, other = (y, x) if x == z else (x, y)
         else:
             pick, other = sorted((x, y), key=lambda v: (bool(v), json.dumps(v, sort_keys=True)), reverse=True)
+        if unit == ("title",) and base is not None and pick == z:
+            pick = other  # the later record did not touch the words, the other side made them again (`vuln.py titles`)
         if "score" in unit and not pick.get("score") and (other.get("score") or [None])[-1] == "euvd":
             pick = other  # a mark of EUVD, not a word of the record's author
         row.update(pick)
@@ -1116,6 +1201,10 @@ MERGERS = {
     "entities/registry.yaml": merge_registry,
     "state/coverage_backlog.md": merge_backlog,
     "state/legacy_review.json": merge_legacy_review,
+    "state/watch_snapshots.json": merge_watch_snapshots,
+    "state/audit_results.json": merge_audit_results,
+    "state/claim_readings.json": merge_claim_readings,
+    "state/threat_memory.json": merge_threat_memory,
 }
 
 

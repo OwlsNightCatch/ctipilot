@@ -71,7 +71,7 @@ The site rebuilds after every run. See [`site/README.md`](site/README.md) for in
 | [`site/`](site/README.md) | The static site generator |
 | [`docs/`](docs/architecture.md) | Documentation, decision records, audit reports |
 | `.github/workflows/` | Merge, deploy, profile check, fire watch, CVE watch |
-| `work/` | Working files of every run, kept for review |
+| `work/` | Working files of the runs of the last 14 days. Older ones are in the history of git |
 
 Every folder, tool and state file with its reader and writer: [`docs/architecture.md`](docs/architecture.md).
 

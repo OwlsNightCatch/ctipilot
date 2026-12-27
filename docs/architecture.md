@@ -56,8 +56,8 @@ and never writes back.
 | `state/` | Shared state files, see [below](#state-one-writer-per-file) | See below | See below |
 | `sources/sources.json` | The source list, about 390 records. Each record is also its reading recipe | `tools/state_edit.py` | Sweep planner, `source_health.py`, `/sources/` |
 | `attack/enterprise-attack.json` | The pinned MITRE ATT&CK release | `tools/attack_data.py --update` only | Gate, site, `attack_data.py --lookup` |
-| `work/<run-id>/` | Working files of one fire, committed with it: briefs, findings, claim lists, verifier reports, gate log. Raw page bodies stay out of git | The fire, its sub-agents and the tools | Audit, reviews, later fires (memories of the planner and the revision watch) |
-| `work/<name>/` | Working files of reviews and one-time programs | Interactive sessions | People |
+| `work/<run-id>/` | Working files of one fire, committed with it: briefs, findings, claim lists, verifier reports, gate log. Raw page bodies stay out of git. The audit removes a folder after 14 days, see [pipeline.md](pipeline.md#what-work-keeps) | The fire, its sub-agents and the tools | Audit, reviews, later fires |
+| `work/<name>/` | Working files of reviews and one-time programs. They leave 14 days after their last commit | Interactive sessions | People |
 | `config/` | The organization, the branding, product names, the fork manifest, see [below](#config-what-a-deployment-sets) | Operator, platform sessions | Tools, prompts (composed), site |
 | `prompts/` | What the routines load, see [below](#prompts-and-agents) | Platform sessions, routines under the versioning rule | Both routines, `/about/` |
 | `.claude/` | Agents, hooks, rules, memory, settings, see [below](#claude-code-setup) | Platform sessions, memory by every session | Claude Code |
@@ -81,9 +81,13 @@ fails.
 | `state/cve_history.jsonl` | What was decided about each CVE that a rule raised or a fire dropped, and what brought it back. Nothing is ever removed | `vuln.py stream-close` and `watch`, `vuln.py history` in `publish_run.py push` | The stream, `coverage_lookup.py`, `/vulnerabilities/`, CVE pages |
 | `state/source_health.json` | The last 12 probes of every source | `tools/source_health.py`, by a fire when the last sweep is 20 hours old | `/ops/`, source lifecycle |
 | `state/coverage_backlog.md` | Verified items that could not be published yet | Any fire, by hand | Phase 0 of every fire |
-| `state/legacy_review.json` | Two queues of entries to verify again: `pending` (imported from the first version) and `unaudited` (high and critical entries no audit read claim by claim) | `tools/legacy_review.py`, `tools/fold_entries.py` | Audit, site (label "not re-verified") |
+| `state/legacy_review.json` | Two queues of entries to verify again: `pending` (imported from the first version) and `unaudited` (high and critical entries no audit read claim by claim). Also which audit answered an entry, and its verdict | `tools/legacy_review.py`, `tools/fold_entries.py` | Audit, site (label "not re-verified") |
 | `state/warning_acknowledgments.json` | Gate warnings on finished run records that an audit accepted, each with its reason | The audit, by hand | Gate |
 | `state/threat_model.json` | Snapshots of the threat landscape and pins with an end date | `threat_model.py snapshot`, `pin`, `unpin`, by the audit only. The first audit that takes a snapshot creates it | Threat model tools, `/threat-model/` |
+| `state/watch_snapshots.json` | The newest snapshot of each watched page, as hashes | `revision_watch.py check` in every fire | Revision watch |
+| `state/claim_readings.json` | Which run read a claim as correct, against which text of its page | `claim_ledger.py --truth`, by the audit | Claim ledger: a truth pass skips a settled claim |
+| `state/threat_memory.json` | When a fire last searched a name or asked a question of the threat model | `threat_model.py`, called by the planner of every fire | Planner, threat model tools |
+| `state/audit_results.json` | Verdicts of audits whose record has no count, the settled claims each audit sampled, and the claims a fire changed that no pass has read since | `run_summary.py`, called by `claim_ledger.py --truth` and `prune_work.py --save` | `run_summary.py --error-rate-since` and `--unconfirmed-since`, `claim_ledger.py --settled-rate` |
 | `state/vuln/` | What the computed layer found for the products of an instance, and its advisories. Exists only where the profile names a product | `vuln.py update` | `vuln.py show`, `explain` and `advisories`, `/vulnerabilities/` |
 
 Two branches may change the same state file. `tools/merge_state.py` merges
@@ -174,12 +178,12 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 | `cadence.py` | The one clock: which window the next fire takes, and what is due after which gap | Most tools, operator | Nothing |
 | `build_prior_coverage.py` | Indexes the entries of the last 14 days, longer after a pause | Intel, audit (Phase 0) | `work/` |
 | `coverage_lookup.py` | Says whether a candidate, a name or a URL is covered, and prints the matching entry | Intel, audit, both agents | `work/` (coverage brief) |
-| `run_summary.py` | One page of state for Phase 0. For the audit also: fires without a confirmed CLEAN, stretches nobody swept, entries over their word bound, the rate of factual errors per audit | Intel, audit | `work/` |
+| `run_summary.py` | One page of state for Phase 0. For the audit also: fires without a confirmed CLEAN, stretches nobody swept, entries over their word bound, the rate of factual errors per audit | Intel, audit | `work/`, `state/audit_results.json` |
 | `kev_window_diff.py` | Every addition to CISA KEV in the window, with its coverage | Intel, audit | `work/` |
 | `plan_sweep.py` | Gives each source to one research domain, reads every feed once and writes the four slices, see [below](#what-the-sweep-planner-does) | Intel, audit | `work/` |
-| `revision_watch.py` | Finds cited advisories and victim pages that changed, see [below](#what-the-revision-watch-does) | `plan_sweep.py`, `publish_run.py`, audit | `work/` |
+| `revision_watch.py` | Finds cited advisories and victim pages that changed, see [below](#what-the-revision-watch-does) | `plan_sweep.py`, `publish_run.py`, audit | `work/`, `state/watch_snapshots.json` |
 | `scope_rules.py` | Checks the scope exclusions, tests them on products and past fires | Planner, lookup, threat model, audit, operator | Nothing |
-| `threat_model.py` | The command line of the threat model: questions for a fire, matches, answers, review | Intel, audit, planner, operator | `threat-model/`, `state/threat_model.json`, `work/` |
+| `threat_model.py` | The command line of the threat model: questions for a fire, matches, answers, review | Intel, audit, planner, operator | `threat-model/`, `state/threat_model.json`, `state/threat_memory.json`, `work/` |
 | `threat_records.py` | Reads and writes the records under `threat-model/` | `threat_model.py`, gate, site | Library |
 | `fetch_source.py` | Reads the web, see [below](#how-pages-are-read) | Intel, audit, both agents, most tools that read | `work/` (page cache, not in git) |
 | `claim.py` | A research agent claims a story, so that no two agents research the same one | `cti-research` | `work/` |
@@ -221,7 +225,7 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 | Tool | What it does | Called by | Writes |
 |---|---|---|---|
 | `check_run.py` | The gate. Reads only. Exit 0 is required before every commit with entries or a run record. With `--drops` it checks the reasons of a fire's drops alone, in Phase 2. Its checks: [pipeline.md](pipeline.md#the-mechanical-gate) | Intel, audit, `publish_run.py` | `work/` (gate log) |
-| `claim_ledger.py` | Lists every claim a verifier pass must answer, see [below](#how-verification-is-scoped) | Intel, audit | `work/` |
+| `claim_ledger.py` | Lists every claim a verifier pass must answer, see [below](#how-verification-is-scoped) | Intel, audit | `work/`, `state/claim_readings.json` |
 | `verify_close.py` | Closes a verifier pass: every claim needs a verdict, every failure a finding | `cti-verification` | `work/` |
 | `publish_run.py` | Closes, commits, pushes and confirms a fire in three calls: `close`, `push`, `live`. While `deployment.notify` names a channel (it is empty today), `live` also prints the operator's notifications, and a fourth call, `notified`, records what became of them | Intel, audit | `runs/`, `work/`, git |
 | `merge_state.py` | Merges the shared state files record by record | `publish_run.py`, `auto-merge-claude.yml`, `fork_sync.py` | Conflicted files |
@@ -238,6 +242,8 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 | `fire_changes.py` | Which commits of fires touched tools, prompts, `.claude/` or the site, and their diffs. Reads git only | Audit | Nothing |
 | `reader_issues.py` | The open GitHub issues of readers, each line marked as untrusted | Audit | Nothing |
 | `legacy_review.py` | The two queues of entries to verify again | Audit | `state/legacy_review.json` |
+| `prune_work.py` | Folders under `work/` older than 14 days: lists them, saves what later fires need of them (`--save`), removes them (`--apply`) | Audit | `work/`, and with `--save` five files under `state/` |
+| `work_state.py` | The five files under `state/` that remember more than `work/` keeps: their owners, format and completeness check | `prune_work.py`, their owners, `merge_state.py`, `state_edit.py` | Library |
 | `source_health.py` | Reads every source through its own recipe and says whether it still delivers | Intel (Phase 5) | `state/source_health.json` |
 
 **For people and platform sessions**
@@ -295,8 +301,9 @@ read, so that they spend their calls on sources that moved.
   added lines. A new layout is a new baseline, not a change.
 - It names pages that are gone, and pages whose own date is newer than the
   entry's last record.
-- Snapshots hold hashes, never text. They stand in
-  `work/<run-id>/advisory-watch.json`.
+- Snapshots hold hashes, never text. A fire's own stand in
+  `work/<run-id>/advisory-watch.json`, the newest of each page in
+  `state/watch_snapshots.json`.
 
 ### How pages are read
 

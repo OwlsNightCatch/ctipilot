@@ -25,6 +25,7 @@ A bug fix, a new source, a tool flag or a clearer sentence needs none. A rejecte
 |---|---|
 | `proposed` | Written, waits for the operator or the next review |
 | `accepted` | In force |
+| `accepted, amended by NNNN` | In force, except what the later record changes |
 | `superseded by NNNN` | Replaced by a later record |
 | `retired` | No longer applies, and nothing replaced it |
 
@@ -34,7 +35,7 @@ Agents may write and accept records inside their authority (`CLAUDE.md` § Self-
 
 ## How to add one
 
-1. `python3 tools/adr.py new "<the decision as a statement>"`, with `--supersedes NNNN` when it replaces one.
+1. `python3 tools/adr.py new "<the decision as a statement>"`, with `--supersedes NNNN` when it replaces one, or `--amends NNNN` when it changes a part and the rest stays in force.
 2. Fill every section in half a page to one page. State numbers with their source. Where a reason is unknown, write that it is not on record. Never invent one.
 3. Set the status to `accepted`, or leave it `proposed`.
 4. `python3 tools/adr.py index`, then `python3 tools/adr.py check`. The gate runs the check through `tools/test_adr.py`.
@@ -81,7 +82,7 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0019](0019-no-time-limits-structural-termination.md) | No time limits, and structure ends every run | accepted | 2026-09-29 |
 | [0020](0020-extract-first-reading.md) | Read pages with extract first, and WebFetch only where the container is walled out | accepted | 2026-09-30 |
 | [0021](0021-one-audit-at-a-time-over-the-trailing-week.md) | One audit at a time, over the trailing week, inside a budget | superseded by 0037 | 2026-10-19 |
-| [0022](0022-commit-the-reasoning-not-the-page-bodies.md) | Commit each fire's reasoning, and keep raw page bodies out of git | accepted | 2026-12-02 |
+| [0022](0022-commit-the-reasoning-not-the-page-bodies.md) | Commit each fire's reasoning, and keep raw page bodies out of git | accepted, amended by 0077 | 2026-12-02 |
 | [0023](0023-a-retrospective-per-fire.md) | Every fire writes a retrospective, and the audit decides its suggestions | accepted | 2026-12-02 |
 | [0024](0024-tools-set-the-verifier-scope.md) | A tool sets each verifier pass's scope, and passes read cached pages | accepted | 2026-12-02 |
 | [0025](0025-verifier-loop-with-double-clean.md) | An independent verifier loop, two CLEAN verdicts, at most eight iterations | accepted | 2026-12-03 |
@@ -136,4 +137,5 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0074](0074-the-rows-are-files-by-day-of-publication.md) | The rows are files by day of publication | accepted | 2026-12-27 |
 | [0075](0075-the-attack-surface-replaces-the-watchlist.md) | The attack surface replaces the watchlist | accepted | 2026-12-27 |
 | [0076](0076-the-tracker-waits-for-a-person-and-one-function-sends-the.md) | The tracker waits for a person, and one function sends the reader events | accepted | 2026-12-27 |
+| [0077](0077-work-folders-keep-14-days-and-state-keeps-what-later-fires.md) | Work folders keep 14 days, and state keeps what later fires need of them | accepted | 2026-12-27 |
 <!-- adr-index:end -->

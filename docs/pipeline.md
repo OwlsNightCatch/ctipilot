@@ -73,8 +73,12 @@ state/cve_history.jsonl        # what a fire decided about each CVE, and what br
 state/threat_model.json        # the audits' threat model snapshots and expiring pins (§ Threat model)
 state/legacy_review.json       # re-verification queues: v2-migrated entries (`pending`), and high and critical entries
                                # of July to September 2026 no audit read claim by claim (`unaudited`)
+state/watch_snapshots.json     # the newest snapshot of each watched page, as hashes (§ What work/ keeps)
+state/claim_readings.json      # who read each claim ok, against which text of its page (§ What work/ keeps)
+state/threat_memory.json       # when a fire last searched a name or asked a question (§ What work/ keeps)
+state/audit_results.json       # audits: verdicts without a count, settled claims sampled, claims no pass has read (§ What work/ keeps)
 sources/sources.json           # curated source list (kept from v2)
-work/<run-id>/                 # per-run forensic artefacts (kept from v2)
+work/<run-id>/                 # per-run forensic artefacts of the last 14 days (§ What work/ keeps)
 site/content_model.py          # THE shared parser/loader/validator for entries, registry, runs
 site/threat_landscape.py       # ranks the threat model's landscape from the entries (§ Threat model)
 site/product_classes.yaml      # product class vocabulary: what kind of technology a product is
@@ -1175,7 +1179,7 @@ An entry that answers a question names it in its optional `requirements` field.
 | the audit | the audit agent | `review`, then `confirm`, `revise`, `status`, pins and `snapshot` |
 | any time | the operator | adds, changes or ends a record by hand. The next fire picks it up |
 
-A question is due by elapsed time: `probe.json` keeps when a fire last carried it, so two fires on one day ask a daily question once, and a fire after a gap looks back to the last time it was asked.
+A question is due by elapsed time: the fire's `probe.json` and `state/threat_memory.json` keep when a fire last carried it, so two fires on one day ask a daily question once, and a fire after a gap looks back to the last time it was asked.
 
 The configured surface becomes tasks too: `ORG-products` (S1), `ORG-suppliers` and `ORG-services` (S4). A supplier press watch searches up to ten supplier names a fire beside incident words, the longest unsearched in turn.
 
@@ -1212,7 +1216,7 @@ One JSON object a line, sorted by id. A key without a value is left out. A CVE p
 | `pub` | Day of publication. It decides the file |
 | `seen`, `mod` | Day of the first read, and the newest change read. A change of `mod` alone writes nothing |
 | `vendor`, `product`, `more` | One affected product as the record writes it, a listed one first, and how many more there are. An advisory of GitHub has `ecosystem:package` and no vendor |
-| `title` | As the record writes it, without markup, at most 120 characters |
+| `title` | As the record writes it, without tags, with its comparison signs, at most 120 characters. A longer one ends after a whole word with "…" |
 | `score` | `[number, CVSS version, by]`. `by` is `cna` (the record's author), `cisa` or `euvd`, the first of these that gives one, in its newest version (4.0, 3.1, 3.0, 2.0). Never the highest of several |
 | `way` | Three letters of that score's vector: network, login, user. `NNN` needs neither a login nor a user |
 | `exploited` | `{by, since}`. `by` from `kev`, `cisa`, `euvd`, `msrc`. `since` is the first day a source gives, or the day of the read. It is never the day of the first attack |
@@ -1440,7 +1444,7 @@ probe:                         # what `fill` takes from the planner and from the
   failed: []                   # records whose feed failed or is outdated. An agent gets them
 fetch_failures: []             # rich v2 shape: {id, url_tried, fetch_method, status_code,
                                #  error_class, error_message, attempted_methods, mitigation_applied, covered_anyway}
-bridge_uses: []                # {id, method, outcome}. Optional: since v4.167 no fire is asked for it
+bridge_uses: []                # {id, method, outcome}. Optional: since v4.168 no fire is asked for it
 sources_changed: []            # {id, change, from, to, reason}
 entities_added: []             # registry keys added this run
 entries_dropped_by_verification: 0
@@ -1812,6 +1816,26 @@ under `--all` WARNs every suggestion undecided after 21 days.
   collapsed ATT&CK profile, coverage statistics and the cited sources
   follow. Covered techniques are searchable.
 
+## What `work/` keeps
+
+A fire commits its folder `work/<run-id>/`. The weekly audit removes the folders older than 14 days with `tools/prune_work.py` ([0077](adr/0077-work-folders-keep-14-days-and-state-keeps-what-later-fires.md)). The history of git keeps them: `git log --oneline -- work/<folder>` finds the commits, `git show <commit>:work/<folder>/<file>` prints a file. A shallow clone needs `git fetch --deepen` first.
+
+**The bound.** The days count back from the start of the newest intel fire that swept, not from today, and a gap before that fire adds its length. While no fire runs, nothing leaves.
+
+**The age of a folder.** A name that begins with a run id, a day or an ISO week has that date. Any other name (a review, a program) has the later of the day in its name and its last commit. Where a shallow clone does not know that commit, the day in the name counts, and a folder without one stays. No name is kept for good. A run that is still open, a folder younger than a day and one with uncommitted changes always stay.
+
+**What `state/` remembers.** Later fires need five things beyond the 14 days. The tool that owns each one writes it, reads it first and takes the folders of `work/` as the newer addition:
+
+| File | Holds | Written by |
+|---|---|---|
+| `state/watch_snapshots.json` | The newest snapshot of each watched page: hashes, no text | `revision_watch.py check`, every fire |
+| `state/threat_memory.json` | When a fire last searched a name or asked a question (up to 100 days) | `threat_model.py`, called by the planner of every fire |
+| `state/claim_readings.json` | Which run read a claim as correct and the hash of the page it read | `claim_ledger.py --truth`, the audit |
+| `state/audit_results.json` | The verdicts of audits whose run record has no count, the settled claims each audit sampled, and the claims a fire changed that no pass has read since | `claim_ledger.py --truth` through `run_summary.py`, the audit. The unread claims only by `prune_work.py --save` |
+| `state/legacy_review.json` (`answered`, `verdicts`) | Which audit answered an entry's claims, and its verdict on the entry | `legacy_review.py --unaudited --done`, the audit |
+
+`python3 tools/prune_work.py --save` folds every folder into all five and may run again at any time. The prune compares them with the folders that would leave and removes nothing while one fact is missing. `tools/merge_state.py` merges each file record by record.
+
 ## The mechanical gate
 
 `tools/check_run.py` replaces `tools/check_brief.py`. Read-only, stdlib-only, exit 0 required
@@ -1847,7 +1871,10 @@ Admiralty-classification vocabulary/placement; the ATT&CK layer (pinned
 dataset present + invariant-clean — FAIL; `techniques[]` ids unknown /
 revoked / deprecated in the pin — FAIL on the run's own entries (v3.21),
 WARN store-wide; prose-mapped ids missing from the frontmatter — WARN); and
-the site smoke tests (`site/test_build.py`).
+the site smoke tests (`site/test_build.py`). A link into `work/` FAILs, because
+the folder leaves the tree (`work-link`): `--all` reads `README.md`, `docs/` and
+`prompts/`, the gate on one run only the documents among them that this run
+changed.
 
 v4.17 additions (run scope, gated on the run's prompt version):
 `changelog-fields` (a record's `fields` must name every frontmatter field

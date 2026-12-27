@@ -155,6 +155,24 @@ def test_new_takes_the_next_number_and_supersedes():
         _one(d, "template text")   # an unwritten record does not pass the gate
 
 
+def test_an_amended_record_stays_in_force_and_names_every_amendment():
+    with tempfile.TemporaryDirectory() as t:
+        d = _fixture(t)
+        old = d / "0002-a-decision.md"
+        was = old.read_text(encoding="utf-8")
+        adr.new(d, "First change", DAY, amends="0002")
+        adr.new(d, "Second change", DAY, amends="0002")
+        assert old.read_text(encoding="utf-8") == was.replace("**Status:** accepted", "**Status:** accepted, amended by 0004, 0005")
+        assert not [p for p in adr.check(d) if p.startswith("0002")], adr.check(d)
+        adr.new(d, "The end", DAY, supersedes="0002")
+        assert adr.parse(old)["status"] == "superseded by 0006"
+    with tempfile.TemporaryDirectory() as t:
+        d = _fixture(t)
+        (d / "0002-a-decision.md").write_text(_record(2, status="accepted, amended by 0001"), encoding="utf-8")
+        adr.write_index(d)
+        _one(d, "amended by 0001, which is no later record")
+
+
 def test_new_refuses_a_bad_request_and_writes_nothing():
     with tempfile.TemporaryDirectory() as t:
         d = _fixture(t)

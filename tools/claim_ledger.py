@@ -86,6 +86,7 @@ import check_run  # noqa: E402 (one definition of clause, uncited sentence and c
 import content_model as cm  # noqa: E402
 import entry_record  # noqa: E402
 import threat_records  # noqa: E402
+import work_state  # noqa: E402
 
 _LINK_RE = re.compile(r"\[[^\]\n]+\]\((https?://[^)\s]+)\)")
 _SENT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z(*`\"'\[])")
@@ -337,22 +338,122 @@ def _run_readings(work: Path, ids: set[str] | None = None) -> dict[str, list[dic
 def readings(before: str = "", ids: set[str] | None = None,
              root: Path = ROOT) -> dict[str, list[tuple[str, list[dict]]]]:
     """claim_id -> [(run id, that run's readings)], newest run first, over every
-    fire whose claim rows are in work/ and whose id sorts before `before`."""
-    out: dict[str, list[tuple[str, list[dict]]]] = {}
-    for work in sorted((root / "work").iterdir(), reverse=True) if (root / "work").is_dir() else []:
+    fire whose id sorts before `before`: the readings state/claim_readings.json
+    keeps (v4.167), and the claim rows still in work/, which win for their run."""
+    got: dict[str, dict[str, list[dict]]] = {}
+    for cid, rows in _saved(root)["claims"].items():
+        if ids is None or cid in ids:
+            got[cid] = {r[0]: [_unpack(r)] for r in rows if not before or r[0] < before}
+    for work in sorted((root / "work").iterdir()) if (root / "work").is_dir() else []:
         if RUN_ID_RE.match(work.name) and (not before or work.name < before):
             for cid, rows in _run_readings(work, ids).items():
-                out.setdefault(cid, []).append((work.name, rows))
+                got.setdefault(cid, {})[work.name] = rows
+    return {cid: sorted(runs.items(), reverse=True) for cid, runs in got.items() if runs}
+
+
+# --- v4.167: the readings that outlive a fire's folder ----------------------
+# A saved row is what `settled_reason` asks of a reading: [run, pass, pages], where
+# pages is the list the claim cited then, or the one page (a text) an uncited claim
+# was read on. A fourth item marks a reading whose ledger is gone. [run] alone is a
+# run that did not read the claim ok: nothing older counts, so nothing older is kept.
+def _pack(run: str, rows: list[dict], cited: list) -> list | None:
+    """The saved row of one run's readings of a claim that cites `cited` today."""
+    if any(r["verdict"] != "ok" for r in rows):
+        return [run]
+    rows = [r for r in rows if not r["weak"]]
+    if not rows:
+        return None
+    r = rows[-1]
+    return [run, r["pass"], r["url"], "no ledger"] if r["urls"] is None else \
+        [run, r["pass"], cited and list(r["urls"]) or r["url"]]
+
+
+def _unpack(row: list) -> dict:
+    if len(row) == 1:
+        return {"kind": "saved", "pass": "", "verdict": "not ok", "url": "", "urls": None, "weak": False}
+    listed = isinstance(row[2], list)
+    return {"kind": "truth" if row[1].startswith("truth-") else "loop", "pass": row[1], "verdict": "ok",
+            "url": "" if listed else row[2], "weak": False,
+            "urls": tuple(row[2]) if listed else None if len(row) > 3 else ()}
+
+
+_SAVED: dict[tuple, dict] = {}      # one file version each, so that a prune check of 300 folders parses once
+_CLAIMS: dict[tuple, dict[str, dict]] = {}
+
+
+def _saved(root: Path) -> dict:
+    """state/claim_readings.json, parsed once per version of the file."""
+    path = root / work_state.READINGS
+    key = (str(path), path.stat().st_mtime_ns if path.is_file() else 0)
+    if key not in _SAVED:
+        _SAVED.clear()
+        _SAVED[key] = work_state.load(path, "claims", "pages")
+    return _SAVED[key]
+
+
+def _may_settle(root: Path) -> dict[str, dict]:
+    """claim_id -> claim, for the claims of the store `settled_reason` can ever settle."""
+    files = sorted((root / "entries").glob("*/*.md"))
+    key = (root, len(files), max((p.stat().st_mtime_ns for p in files), default=0))
+    if key not in _CLAIMS:
+        _CLAIMS.clear()
+        _CLAIMS[key] = _read_claims(files, root)
+    return _CLAIMS[key]
+
+
+def _read_claims(files: list[Path], root: Path) -> dict[str, dict]:
+    out = {}
+    for path in files:
+        e = cm.load_entry(path, root)
+        labelled = _labelled_texts(e)
+        for c in entry_claims(e):
+            if not (c["surface"].startswith(ALWAYS_READ) or c["kind"] in ("change-line", "derived")
+                    or c["text"] in labelled or any(LIVING_RE.search(u) for u in c["urls"])):
+                out[c["claim_id"]] = c
     return out
+
+
+def fold_work(folders: list[Path], root: Path | None = None) -> tuple[dict, dict]:
+    """(state/claim_readings.json, the same with these folders' readings). A claim
+    whose text no entry has any more is left out. `pages` keeps the hashes of each
+    cited page as each run cached it, which `same_page` compares."""
+    root = root or ROOT
+    old = _saved(root)
+    claims = _may_settle(root)
+    got: dict[str, dict[str, list]] = {cid: {r[0]: r for r in rows} for cid, rows in old["claims"].items() if cid in claims}
+    for work in folders:
+        for cid, rows in _run_readings(work, set(claims)).items():
+            if row := _pack(work.name, rows, claims[cid]["urls"]):
+                got.setdefault(cid, {})[work.name] = row
+    new = {cid: work_state.cut_readings(list(runs.values())) for cid, runs in got.items()}
+    live = {w.name: _page_rows(w.name, root) for w in folders}
+    pages: dict[str, dict] = {}
+    for cid, rows in new.items():
+        read = [r for r in rows if len(r) > 1]
+        cited = set(claims[cid]["urls"]) or {r[2] for r in read if isinstance(r[2], str)}
+        for run, url in ((r[0], u) for r in read for u in cited):
+            hashes = {m: [v.get("text_sha256") or None, v.get("sha256"), str(v.get("chars"))]
+                      for m, v in live[run].get(url, {}).items() if m in _PAGE_MODES} if run in live \
+                else (old["pages"].get(url) or {}).get(run)
+            if hashes:
+                pages.setdefault(url, {})[run] = hashes
+    return old, {**old, "claims": new, "pages": pages}
+
+
+def save_work(folders: list[Path], root: Path | None = None) -> bool:
+    root = root or ROOT
+    return work_state.write(root / work_state.READINGS, work_state.dump(fold_work(folders, root)[1]))
 
 
 def _page_rows(run_id: str, root: Path = ROOT) -> dict[str, dict[str, dict]]:
     """url -> {mode: manifest row} of a run's cached bodies: the live cache of
-    the fire that is still running, or the bodies.tsv it committed."""
+    the fire that is still running, the bodies.tsv it committed, or what
+    state/claim_readings.json keeps of a run whose folder has left work/."""
     tsv = root / "work" / run_id / "bodies.tsv"
     if root != ROOT or not (tsv.parent / "quote-bodies").is_dir():
         if not tsv.is_file():
-            return {}
+            return {url: {m: dict(zip(("text_sha256", "sha256", "chars"), v)) for m, v in runs[run_id].items()}
+                    for url, runs in _saved(root)["pages"].items() if run_id in runs}
         with tsv.open(encoding="utf-8") as fh:
             rows = list(csv.DictReader(fh, delimiter="\t"))
     else:
@@ -440,17 +541,20 @@ def unread_changes(e: dict, run: str, seen: dict[str, list[tuple[str, list[dict]
             ["git", "cat-file", "-e", f"{base}^{{commit}}"], cwd=root, capture_output=True).returncode:
         return None
     old = _base_keys(e, base, root) or set()
-
-    def read(c: dict) -> bool:
-        return any(r["urls"] is None or _same_citation(c, r)
-                   for at, rows in seen.get(c["claim_id"], []) if at >= run for r in rows)
-
-    return [c for c in entry_claims(e) if (c["claim_id"], tuple(c["urls"])) not in old and not read(c)]
+    return [c for c in entry_claims(e) if (c["claim_id"], tuple(c["urls"])) not in old and not _read_since(c, run, seen)]
 
 
-def unread_fixes(fires: list[tuple[str, list[str]]], root: Path = ROOT) -> dict[str, list[dict] | None]:
-    """run id -> the unread changes on its entries, each claim listed once, under
-    the newest fire that made it. None: the run's base is not in this clone."""
+def _read_since(c: dict, run: str, seen: dict[str, list[tuple[str, list[dict]]]]) -> bool:
+    """Whether a pass of `run` or of a later fire read the claim on the pages it cites now."""
+    return any(r["urls"] is None or _same_citation(c, r)
+               for at, rows in seen.get(c["claim_id"], []) if at >= run for r in rows)
+
+
+def unread_by_fire(fires: list[tuple[str, list[str]]], root: Path = ROOT) -> dict[str, list[dict] | None]:
+    """run id -> the unread changes on its entries. A fire whose folder has left
+    work/, or whose base commit is not in this clone, has the claims that
+    state/audit_results.json kept as unread (v4.167), less what a pass has read
+    or a later edit has replaced since. None: neither says it."""
     entries: dict[str, dict] = {}
     for _, eids in fires:
         for eid in eids:
@@ -458,11 +562,28 @@ def unread_fixes(fires: list[tuple[str, list[str]]], root: Path = ROOT) -> dict[
             if eid not in entries and path.is_file():
                 entries[eid] = cm.load_entry(path, root)
     seen = readings(ids={c["claim_id"] for e in entries.values() for c in entry_claims(e)}, root=root)
+    saved = work_state.load(root / work_state.RESULTS, "unread")["unread"]
+    out: dict[str, list[dict] | None] = {}
+    for run, eids in fires:
+        mine = [entries[eid] for eid in eids if eid in entries]
+        got = [unread_changes(e, run, seen, root) for e in mine]
+        if None not in got:
+            out[run] = [c for cl in got for c in cl]
+        elif run in saved:
+            out[run] = [c for e in mine for c in entry_claims(e)
+                        if c["claim_id"] in saved[run] and not _read_since(c, run, seen)]
+        else:
+            out[run] = None
+    return out
+
+
+def unread_fixes(fires: list[tuple[str, list[str]]], root: Path = ROOT) -> dict[str, list[dict] | None]:
+    """`unread_by_fire` with each claim listed once, under the newest fire that made it."""
+    got = unread_by_fire(fires, root)
     out: dict[str, list[dict] | None] = {}
     listed: set[str] = set()
-    for run, eids in sorted(fires, reverse=True):
-        got = [unread_changes(entries[eid], run, seen, root) for eid in eids if eid in entries]
-        out[run] = None if got and None in got else [c for cl in got for c in cl if c["claim_id"] not in listed]
+    for run in sorted(got, reverse=True):
+        out[run] = None if got[run] is None else [c for c in got[run] if c["claim_id"] not in listed]
         listed |= {c["claim_id"] for c in out[run] or []}
     return out
 
@@ -506,20 +627,28 @@ def sort_truth_claims(claims: list[dict], entries: dict[str, dict], run_id: str,
     return [c for c in claims if "read_by" not in c or c.get("why")], settled, kept
 
 
+def settled_sample(work: Path) -> tuple[int, int]:
+    """(settled claims one audit read as a sample, how many were defects)."""
+    n = d = 0
+    for ledger in sorted(work.glob("truth-*.ledger.yaml")):
+        ids = _why_ids(ledger, "settled-sample")
+        rows = ledger.with_name(ledger.name.replace(".ledger.", ".claims."))
+        got = {r["claim_id"]: r.get("verdict") for r in _verdict_rows(rows)} if ids and rows.is_file() else {}
+        n += len(ids & set(got))
+        d += sum(1 for i in ids if got.get(i) not in (None, "ok", "unreadable"))
+    return n, d
+
+
 def settled_rate(root: Path = ROOT) -> str:
-    """What the sampled settled claims turned out to be, per audit and in all."""
+    """What the sampled settled claims turned out to be, per audit and in all:
+    from state/audit_results.json, then from the folders still in work/."""
     lines, total, bad = [], 0, 0
-    for work in sorted((root / "work").glob("*-audit")):
-        n = d = 0
-        for ledger in sorted(work.glob("truth-*.ledger.yaml")):
-            ids = _why_ids(ledger, "settled-sample")
-            rows = ledger.with_name(ledger.name.replace(".ledger.", ".claims."))
-            got = {r["claim_id"]: r.get("verdict") for r in _verdict_rows(rows)} if ids and rows.is_file() else {}
-            n += len(ids & set(got))
-            d += sum(1 for i in ids if got.get(i) not in (None, "ok", "unreadable"))
-        if n:
-            lines.append(f"  {work.name}: {n} read, {d} defect(s)")
-            total, bad = total + n, bad + d
+    rows = {run: tuple(r["settled"]) for run, r in work_state.load(root / work_state.RESULTS, "audits")["audits"].items()
+            if r.get("settled")}
+    rows.update({w.name: got for w in (root / "work").glob("*-audit") if (got := settled_sample(w))[0]})
+    for run, (n, d) in sorted(rows.items()):
+        lines.append(f"  {run}: {n} read, {d} defect(s)")
+        total, bad = total + n, bad + d
     return "\n".join([f"settled sample: {total} read, {bad} defect(s)"
                       + (f" ({100 * bad / total:.1f}%)" if total else "")] + lines)
 
@@ -3018,6 +3147,10 @@ def main(argv=None) -> int:
         if not paths:
             raise SystemExit("claim_ledger: --truth BATCH needs the batch's entry files after it")
         print(truth_ledger(args.run_id, batch, paths, work))
+        import run_summary  # noqa: PLC0415
+        earlier = work_state.run_folders(ROOT, args.run_id)
+        save_work(earlier)
+        run_summary.save_work(earlier, unread=False)   # that part takes long and changes only before a prune
         return 0
     if args.truth_coverage:
         rc, text = truth_coverage(work, "T" + args.truth_coverage.removeprefix("truth-").removeprefix("T"))

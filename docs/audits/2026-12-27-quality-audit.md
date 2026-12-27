@@ -1,6 +1,6 @@
 # Quality audit, 2026-12-27
 
-**Run record:** [runs/2026-12-27/2026-12-27T1406Z-audit.md](../../runs/2026-12-27/2026-12-27T1406Z-audit.md) · **Prompt:** v4.165 executed, v4.167 shipped · **Window:** 2026-12-20T14:06Z to 2026-12-27T14:06Z (168 h, the week since the last audit)
+**Run record:** [runs/2026-12-27/2026-12-27T1406Z-audit.md](../../runs/2026-12-27/2026-12-27T1406Z-audit.md) · **Prompt:** v4.165 executed, v4.168 shipped · **Window:** 2026-12-20T14:06Z to 2026-12-27T14:06Z (168 h, the week since the last audit)
 
 - Facts (generated): 6 new entries (vulnerability/notable, vulnerability/notable, vulnerability/notable, vulnerability/notable, outage/notable, threat/notable) · 75 changelog records on 75 existing entries (correction 44, improvement 20, update 11; 14 internal) · 5 registry keys added · cves_seen +21 new, 2 bumped · KEV window 6 addition(s), 0 not covered, window ending 2026-12-27T14:06Z · 0 open backlog rows · probe of 350 sources: failed 7, new 52 (51 items), partial 1, quiet 285 (269 left out of the slices), stale-feed 5 · re-sweep items G1 9 (7 borderline), G2 4 (2 borderline), G3 4 (2 borderline) · truth passes 134 entries (clean 60, factual-error 30, imprecision 44) · fixes after a last verifier pass 123 (failed 3, held 118, new-defect 2).
 
@@ -192,7 +192,7 @@ Not due: the monthly review ran on 2026-12-06. Item 12 of Phase 3 re-graded the 
 
 **Entries:** 6 new, 75 with a record (section 3). **Registry:** 5 product keys. **Threat model:** one event confirmed, one snapshot.
 
-**Prompts v4.167** (`prompts/CHANGELOG.md` has every replaced text): the Triage line as a question, one drop line for each flaw, a KEV listing that CISA takes back, the translation marker only on quotations, two typed keys less.
+**Prompts v4.168** (`prompts/CHANGELOG.md` has every replaced text): the Triage line as a question, one drop line for each flaw, a KEV listing that CISA takes back, the translation marker only on quotations, two typed keys less.
 
 **Tools, each with a test:**
 
@@ -213,7 +213,7 @@ Not due: the monthly review ran on 2026-12-06. Item 12 of Phase 3 re-graded the 
 
 | Suggestion | Decision | Evidence |
 |---|---|---|
-| 12-26 R1, 12-27 R1, R3, R4, R6 | adopted, v4.167 | Script pages, KEV removals (two), related entries on the sheet, translation markers |
+| 12-26 R1, 12-27 R1, R3, R4, R6 | adopted, v4.168 | Script pages, KEV removals (two), related entries on the sheet, translation markers |
 | 12-26 R2, R3 | adopted earlier, v4.161 | Backlog ids are checked, a release's whole advisory list is read first |
 | 12-26 R4 | rejected | Since v4.166 every new or changed CVE has a row with its date |
 | 12-26 R5 | rejected | G3 read the publisher: one relevant post, already carried by a swept source |
@@ -252,7 +252,7 @@ Settled since the last report: non-adversarial items (operator, v4.165) and the 
 **New**
 
 - *Late feed items:* Resolution: two weeks in which the re-sweeps find no post that a read feed had listed.
-- *Triage lines:* 0 of 12 before v4.167. Resolution: over the next ten new entries with a Detection line, each has the line or a clear reason not to.
+- *Triage lines:* 0 of 12 before v4.168. Resolution: over the next ten new entries with a Detection line, each has the line or a clear reason not to.
 - *The old store:* 65 entries without a claim-by-claim read. Resolution: `legacy_review.py --unaudited` is empty.
 - *Labelled lines on old entries* (one-time task): due after five fires from 12-26.
 - *The sheet's trial:* three more fires.

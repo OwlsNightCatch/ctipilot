@@ -1,6 +1,6 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.167: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.168: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
 > **Reading this file: in three parts, each when the fire reaches it.** Every section you hold is re-read on each later call. `grep -n '^## ' prompts/cti-run.md` prints the section lines. Part 1, now: from the top to the `## Phase 2` line. Part 2, when the research agents have returned: `## Phase 2` to the `## Phase 5` line. Part 3, when the entries are on disk: `## Phase 5` to the end. Read each part in one message of parallel `Read`s of at most 300 lines (the tool refuses a call over 25,000 tokens, about 400 lines here). The end of Phase 1 and the end of Phase 4 say when to read the next part. (The quality audit reads this file by its own rule in `prompts/quality-audit.md`.)
 >
@@ -216,12 +216,13 @@ state/coverage_backlog.md          # items an earlier fire could not publish (Ph
 state/cves/                        # one row for each new or changed CVE (tools/vuln.py)
 state/cve_stream.json              # leads and due findings, what became of them
 state/cve_history.jsonl            # each CVE's triage events: lead, admitted, dropped, returned, exploited (written by tools)
+state/watch_snapshots.json         # and claim_readings, threat_memory, audit_results: what tools remember beyond work/ (written by tools)
 threat-model/                      # threat model records; edit only through tools/threat_model.py
 retros/YYYY-MM-DD/<run-id>.md      # retrospective (exactly one per fire)
 prompts/research-missions.md       # each domain's questions (plan_sweep.py copies them into the slices)
 site/taxonomy.yaml                 # controlled vocabulary for entry frontmatter
 intel/<YYYY-MM-DD>/                # closed-source drops (usually absent; S5 ingests)
-work/<run-id>/                     # per-run artefacts, committed in Phase 6
+work/<run-id>/                     # per-run artefacts, committed in Phase 6. The audit removes a folder after 14 days
 ```
 
 Tools this prompt drives (each has `--help`): `threat_model.py`, `wait_agents.py`, `findings_digest.py`, `publish_run.py`, `retro.py`, `attack_data.py`, `sync_products.py`, `run_summary.py` (state digest), `build_prior_coverage.py` + `coverage_lookup.py` (dedup), `plan_sweep.py` (slices + feed probe), `kev_window_diff.py`, `vuln.py` (vulnerability stream, computed advisories), `fetch_source.py` (bridge, body cache, recipes), `entry_record.py` (changelog records), `state_edit.py` (state files), `claim_ledger.py` (verifier scope), `run_record.py` (run-record telemetry, verification records, publish poll), `check_run.py` (gate), `source_health.py`.
@@ -903,7 +904,7 @@ Give the call `timeout: 600000`. It runs `retro.py check`, the full gate and the
 
 **`--accept-warnings`** passes a warning the fire cannot fix (its own telemetry facts) and a build failure its files did not cause, because a missing run record is the worst outcome. Name each in the notes, a build failure in the retrospective too. It never passes a gate FAIL. Each re-run spends up to 420 seconds on the build, so use the flag at once when the build shows such a traceback or the call has timed out twice.
 
-**What it stages:** `git add -u entries/` for every updated entry in its own date folder, the day's `entries/`, `runs/` and `retros/` folders, `entities/registry.yaml`, `state/cves_seen.json`, `state/cves/`, `state/cve_stream.json`, `state/cve_history.jsonl`, `state/source_health.json`, `state/coverage_backlog.md`, `state/threat_model.json` (only the audit writes it), `threat-model/`, `sources/sources.json`, `.claude/memory/`, in an instance `state/vuln/`, and the whole `work/<run-id>/`, the operator's forensic surface, plus anything you staged before it. Never `git add -A`. A tool or prompt file this fire changed is staged with `git add <path>` before `push` (`push` names any it left out), and the notes name each such file.
+**What it stages:** `git add -u entries/` for every updated entry in its own date folder, the day's `entries/`, `runs/` and `retros/` folders, `entities/registry.yaml`, `state/cves_seen.json`, `state/cves/`, `state/cve_stream.json`, `state/cve_history.jsonl`, `state/source_health.json`, `state/coverage_backlog.md`, `state/threat_model.json` (only the audit writes it), the tools' memories (`state/watch_snapshots.json`, `state/claim_readings.json`, `state/threat_memory.json`, `state/audit_results.json`), `threat-model/`, `sources/sources.json`, `.claude/memory/`, in an instance `state/vuln/`, and the whole `work/<run-id>/`, the operator's forensic surface, plus anything you staged before it. Never `git add -A`. A tool or prompt file this fire changed is staged with `git add <path>` before `push` (`push` names any it left out), and the notes name each such file.
 
 **The commit message** is built from disk. `--message-file F` replaces it.
 

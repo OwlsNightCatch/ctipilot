@@ -1,6 +1,6 @@
 # 0022. Commit each fire's reasoning, and keep raw page bodies out of git
 
-- **Status:** accepted
+- **Status:** accepted, amended by 0077
 - **Date:** 2026-12-02
 - **Deciders:** operator (work directory), the v4.26 session (page bodies)
 

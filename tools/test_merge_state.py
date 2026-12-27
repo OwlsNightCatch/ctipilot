@@ -130,6 +130,18 @@ def test_the_marks_of_both_sides_survive_and_the_later_record_gives_the_text():
     assert _both(None, _lines({**old, "gone": "2026-12-26", "same_as": "CVE-2026-7"}), _lines(_row(1, mod="2026-12-27")))[0]["same_as"] == "CVE-2026-7"
 
 
+def test_a_title_made_again_meets_the_later_facts_of_the_other_side():
+    """`vuln.py titles` on one branch, a read on the other. `_both` tries both orders."""
+    base = _row(1, title="Thing = 1.7.1")
+    again = {**base, "title": "Thing <= 1.7.1"}
+    for mod in ("2026-12-26", "2026-12-28"):
+        facts = {**base, "mod": mod, "score": [9.8, "3.1", "cna"], "way": "NNN", "exploited": {"by": ["kev"], "since": "2026-12-28"}}
+        assert _both(_lines(base), _lines(again), _lines(facts))[0] == {**facts, "title": "Thing <= 1.7.1"}, mod
+    source = {**base, "mod": "2026-12-28", "title": "Thing before 1.7.2 reads a file"}
+    assert _both(_lines(base), _lines(again), _lines(source))[0] == source, "the record's own new title wins"
+    assert _both(None, _lines(again), _lines({**base, "mod": "2026-12-28"}))[0]["title"] == "Thing = 1.7.1", "without a base the later record gives the text"
+
+
 def test_a_merged_file_is_one_the_stream_would_write():
     """Else the next read rewrites every file that was merged once, and `vuln.py check` finds an order it does not know."""
     ms, vuln_rows = _load("merge_state"), _load("vuln_rows")
@@ -321,6 +333,47 @@ def test_the_history_takes_admitted_findings_and_ids_of_github():
     except ms.MergeError:
         return
     raise AssertionError("an event nobody knows was merged")
+
+
+def test_what_two_branches_saved_of_old_folders_becomes_one_file():
+    """The files of tools/work_state.py: each side folded other runs, in its own order."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import merge_state
+    import work_state as ws
+    mine = lambda path, base, a, b: json.loads(merge_state.merge_path(path, ws.dump({"schema": 1, **base}), ws.dump({"schema": 1, **a}), ws.dump({"schema": 1, **b}), []))  # noqa: E731
+
+    def both(path, base, a, b):
+        one, two = mine(path, base, a, b), mine(path, base, b, a)
+        assert one == two, (path, one, two)
+        return one
+    row = lambda day: {"run_id": f"2026-12-{day}T0355Z-intel", "sha": day}  # noqa: E731
+    got = both(ws.WATCH, {"pages": {"u": row("10")}}, {"pages": {"u": row("12"), "v": row("11")}}, {"pages": {"u": row("14")}})
+    assert got["pages"] == {"u": row("14"), "v": row("11")}, got
+    got = both(ws.RESULTS, {"audits": {}}, {"audits": {"a": {"settled": [9, 1]}}}, {"audits": {"a": {"verdicts": {"clean": 2}}, "b": {"settled": [3, 0]}}})
+    assert got["audits"] == {"a": {"settled": [9, 1], "verdicts": {"clean": 2}}, "b": {"settled": [3, 0]}}, got
+    got = both(ws.RESULTS, {"unread": {"r": ["a", "b", "c"]}}, {"unread": {"r": ["b", "c", "new"]}},
+               {"unread": {"r": ["a", "b"], "s": []}})
+    assert got["unread"] == {"r": ["b", "new"], "s": []}, ("what one side saw read leaves, what it added stays", got)
+    ok = lambda day: [f"2026-12-{day}T0355Z-intel", "verification.iter1", ["u"]]  # noqa: E731
+    bad = ["2026-12-12T0355Z-intel"]
+    got = both(ws.READINGS, {"claims": {"gone": [ok("10")], "c": [ok("10")]}, "pages": {}},
+               {"claims": {"c": [ok("11"), ok("10")]}, "pages": {"u": {"r1": {"extract": [None, "aa", "9"]}}}},
+               {"claims": {"gone": [ok("10")], "c": [ok("13"), bad]}, "pages": {"u": {"r2": {"extract": [None, "bb", "9"]}}}})
+    assert got["claims"] == {"c": [ok("13"), bad]}, "one side saw a reading that was not ok: nothing older counts"
+    assert set(got["pages"]["u"]) == {"r1", "r2"}, got
+    got = both(ws.MEMORY, {}, {"asked": {"PIR-1": "2026-12-20"}, "names": {"x": "2026-12-01"}, "printed": {}},
+               {"asked": {}, "names": {"x": "2026-12-09"}, "printed": {"PIR-1": "2026-12-19", "PIR-2": "2026-12-19"}})
+    assert (got["asked"], got["names"], got["printed"]) == ({"PIR-1": "2026-12-20"}, {"x": "2026-12-09"}, {"PIR-2": "2026-12-19"}), got
+    legacy = lambda run, word: json.dumps({"schema": 1, "entries": {}, "answered": {"e": run}, "verdicts": {"e": f"{run} {word}"}}, indent=1) + "\n"  # noqa: E731
+    a, b = legacy("2026-12-13T1406Z-audit", "clean"), legacy("2026-12-20T1406Z-audit", "imprecision")
+    for x, y in ((a, b), (b, a)):
+        got = json.loads(merge_state.merge_path(ws.LEGACY, json.dumps({"entries": {}}), x, y, []))
+        assert got["answered"]["e"].startswith("2026-12-20") and got["verdicts"]["e"].endswith("imprecision"), got
+    try:
+        merge_state.merge_path(ws.WATCH, None, "[]", ws.dump({"pages": {}}), [])
+    except merge_state.MergeError:
+        return
+    raise AssertionError("a side in another shape is left to a person")
 
 
 def main() -> int:
