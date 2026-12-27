@@ -29,13 +29,16 @@ on:
       - "prompts/**"
       - "README.md"
       - "site/**"
+      - "config/**"
+      - "attack/**"
+      - "tools/**"
+      - "threat-model/**"
       - ".github/workflows/deploy-site.yml"
   # Routine pushes go through auto-merge-claude.yml, whose `git push origin
   # main` uses GITHUB_TOKEN — and pushes by GITHUB_TOKEN do not retrigger
   # other workflows. Chain explicitly via workflow_run instead.
   # No `branches:` filter — that would scope to the auto-merge run's branch
-  # (claude/*), but we want any successful auto-merge to trigger us; the
-  # job-level `if:` gates on conclusion=success.
+  # (claude/*), but we want every finished auto-merge to trigger us.
   workflow_run:
     workflows:
       - "Auto-merge claude/* branches to main"
@@ -45,18 +48,17 @@ on:
 permissions:
   contents: write
 
-# Pages allows only one in-flight deploy at a time. Cancel pending runs
-# in favour of the newest commit so the live site converges on `main`.
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    # When chained from auto-merge, only deploy if that run succeeded.
-    # All other triggers (push, workflow_dispatch) always run.
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    # No `if:` on the auto-merge conclusion: the job always builds the current
+    # `main`, so deploying after a failed merge is harmless. A skipped run
+    # used to cancel the in-flight deploy and leave the site stale.
+    # Pages allows only one in-flight deploy at a time. Cancel older runs
+    # in favour of the newest so the live site converges on `main`.
+    concurrency:
+      group: pages
+      cancel-in-progress: true
     steps:
       - name: Clone repo (shell-only, no Actions)
         env:
