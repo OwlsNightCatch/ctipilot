@@ -111,12 +111,14 @@ def collect(root: Path, since: str) -> dict:
         picked = [c for c in commits if c["at"] >= start]
         # Git reads a bare date at the present time of day, so the time stands in full.
         # The margin holds a commit before the range, which shows that the clone reaches it.
-        fetch = f"git fetch --shallow-since={(start - timedelta(days=FETCH_MARGIN)):%Y-%m-%dT%H:%M:%SZ} origin"
+        # The branch is named: a clone of one branch follows only that one, and without the name
+        # the call left `main` as shallow as before (2026-12-27 audit).
+        fetch = f"git fetch --shallow-since={(start - timedelta(days=FETCH_MARGIN)):%Y-%m-%dT%H:%M:%SZ} origin main"
         if shallow and commits and min(c["at"] for c in commits) > start:
             late = f"this shallow clone begins at {min(c['at'] for c in commits):%Y-%m-%dT%H:%MZ}, after {since}"
     else:
         sha = resolve(root, since)
-        fetch = "git fetch --shallow-since=<YYYY-MM-DDTHH:MM:SSZ, before that commit> origin"
+        fetch = "git fetch --shallow-since=<YYYY-MM-DDTHH:MM:SSZ, before that commit> origin main"
         if not sha:
             if not shallow:
                 raise Usage(f"--since {since!r} is no date (YYYY-MM-DD) and no commit of this clone")

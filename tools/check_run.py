@@ -3555,6 +3555,9 @@ def _token_on_pages(kind: str, payload, texts: list[str]) -> bool:
     if kind == "date":
         y, mo, d, _ = payload
         rends = _date_renderings(y, mo, d)
+        # "5 December" in the entry, 2026-12-05 on the page (Unit 42's notes, 2026-12-27 audit)
+        if not y and any(re.search(rf"(?<![\d-])20\d\d-{mo:02d}-{d:02d}(?!\d)", t) for t in texts):
+            return True
         for t in texts:
             for r in rends:
                 for mm in re.finditer(re.escape(r), t):

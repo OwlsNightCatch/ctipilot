@@ -634,6 +634,19 @@ def test_an_euvd_epss_move_is_no_revision_but_an_exploitation_date_is():
     assert rw.diff(fa, c)["added"], rw.diff(fa, c)
 
 
+def test_a_form_token_is_no_revision():
+    # 2026-12-27 audit: Evidian's advisory and Ivanti's status page, read as markup
+    a = ('<meta name="csrf-token" content="Pd9Lm75H">\n<meta name="issued" content="1798381122">\n'
+         '<form id="s" method="post"><input type="hidden" name="authenticity_token" value="8ZwtL5"></form>\nHotfix 3 is out.\n')
+    b = a.replace("Pd9Lm75H", "Zz1").replace("1798381122", "1798385640").replace("8ZwtL5", "mF4pq")
+    fa = rw.fingerprint(a, "2026-12-26T04:00:00Z")
+    assert fa["norm"] == rw.NORM >= 7
+    assert fa["sha"] == rw.fingerprint(b, "2026-12-27T04:00:00Z")["sha"] and not rw.diff(fa, b)["added"]
+    assert rw.diff(fa, b.replace("Hotfix 3", "Hotfix 4"))["added"] == ["Hotfix 4 is out."]
+    # an older snapshot is compared the way it was hashed
+    assert rw.fingerprint_sha(a, 6) != rw.fingerprint_sha(b, 6)
+
+
 def test_an_euvd_updated_stamp_alone_is_no_revision():
     # 2026-12-20 audit: EUVD-2026-141864 was listed as revised on the 12-18 and
     # 12-19 fires with only its record head's "updated" stamp moved.

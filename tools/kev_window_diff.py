@@ -66,6 +66,7 @@ import cadence  # noqa: E402
 import content_model as cm  # noqa: E402
 
 KEV_FILE = "kev-window.txt"
+KEV_MIN_ROWS = 1500  # the catalog held 1867 rows on 2026-12-27
 
 CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}", re.I)
 
@@ -159,12 +160,14 @@ def _store_cve_ids() -> tuple[dict[str, dict], set[str]]:
                     eid = data.get("id", str(path))
                     cur = covered.setdefault(cid, {"entry": eid, "stale": [], "entries": [],
                                                    "ransomware": False, "says_not_kev": [],
-                                                   "untagged": []})
+                                                   "untagged": [], "tagged": []})
                     if says_not_kev(text_all, cid):
                         cur["says_not_kev"].append(eid)
                     cur["entry"] = eid  # newest carrying entry
                     cur["entries"].append(eid)
                     cur["ransomware"] = cur["ransomware"] or says_ransomware
+                    if "cisa-kev" in status:
+                        cur["tagged"].append(eid)
                     if not status & {"exploited", "cisa-kev"}:
                         cur["stale"].append(eid)
                     elif "cisa-kev" not in status and not data.get("migrated_from"):
@@ -199,6 +202,19 @@ def kev_untagged(vulns: list, covered_map: dict) -> list[dict]:
                          "entries": sorted(set(cov["untagged"]))})
     rows.sort(key=lambda r: (str(r["date_added"]), r["cve"]))
     return rows
+
+
+def kev_removed(vulns: list, covered_map: dict) -> list[dict]:
+    """Every CVE an entry marks `cisa-kev` that the catalog no longer holds,
+    store-wide (2026-12-27 audit). CISA took PingIDM's CVE-2026-80325 and
+    CVE-2026-80326 out on 2026-12-17 and the entry kept saying listed for nine
+    days, because every other check starts from the rows the catalog has. A
+    short catalog is a bad read and removes nothing."""
+    if len(vulns) < KEV_MIN_ROWS:
+        return []
+    listed = {str(v.get("cveID") or "").upper() for v in vulns}
+    return [{"cve": cid, "entries": sorted(set(cov["tagged"]))}
+            for cid, cov in sorted(covered_map.items()) if cov.get("tagged") and cid not in listed]
 
 
 def _now_from_args(args: argparse.Namespace) -> datetime:
@@ -328,12 +344,14 @@ def main() -> int:
     contradicted.sort(key=lambda r: (str(r["date_added"]), r["cve"]))
 
     untagged = kev_untagged(vulns, covered_map) if args.store_untagged else []
+    removed = kev_removed(vulns, covered_map)
 
     if args.json:
         payload = json.dumps({"since": since.isoformat(), "total_in_window": len(rows),
                               "uncovered": len(uncovered), "rows": rows,
                               "ransomware_unreflected": ransomware_rows,
                               "kev_contradicted": contradicted,
+                              "kev_removed": removed,
                               **({"kev_untagged": untagged} if args.store_untagged else {})}, indent=2)
         print(payload)
         _persist(args.run_id, payload, args.force)
@@ -385,6 +403,13 @@ def main() -> int:
                     "record on the entry citing the catalog listing (the stale sentence fixed where "
                     "it stands, declared in the record), or a `borderline-drop:` line when the "
                     "sentence is historically dated and already superseded in the entry."]
+    if removed:
+        out += ["", f"KEV-REMOVED: {len(removed)} CVE(s) an entry marks `cisa-kev` that the catalog no longer holds"]
+        for r in removed:
+            out.append(f"  KEV-REMOVED  {r['cve']:18s} in {', '.join(r['entries'])}")
+        out += ["", "Each KEV-REMOVED row is an `update` record on the entry: take `cisa-kev` out of the status, and "
+                    "say what CISA states about the removal. Whether the flaw still counts as exploited follows the "
+                    "entry's other sources, and the priority is judged again (PD-13)."]
     if args.store_untagged:
         out += ["", f"KEV-UNTAGGED (store-wide): {len(untagged)} KEV-listed CVE(s) whose carrying entry "
                     "says exploited but not `cisa-kev`" + ("" if untagged else ": none")]

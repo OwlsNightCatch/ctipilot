@@ -156,6 +156,7 @@ import posixpath
 import re
 import socket
 import ssl
+import subprocess
 import sys
 import warnings
 import time
@@ -2159,7 +2160,7 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
          or the page needs JS to render its content.
 
     Returns `(markdown_text, method)`, method ∈ {pdf, forum-post, forum-thread, trafilatura-direct,
-    trafilatura-fetch, stdlib-direct, stdlib-main, paragraph-run, direct-raw, jina}.
+    trafilatura-fetch, stdlib-direct, stdlib-main, paragraph-run, direct-raw, browser, jina}.
     `paragraph-run` (v4.56) is the page's densest run of paragraphs under
     trafilatura's metadata head, where trafilatura's text missed most of it. `stdlib-direct` is
     the degraded text fallback when trafilatura is not installed. `stdlib-main` is the
@@ -2167,9 +2168,9 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
     reachable but not article-shaped (extraction found no main content):
     the markup is returned through `slim_html`, so its links, dates and
     JSON data survive without the scripts. A client-rendered shell (no
-    visible text, no JSON data) is not returned: it goes to the reader,
-    which renders JavaScript, and fails with a pointer to WebFetch when the
-    reader cannot help."""
+    visible text, no JSON data) is not returned: `browser` renders it with the
+    container's own Chromium, else it goes to the reader, and it fails with a
+    pointer to WebFetch when neither can help."""
     direct_err = ""
     raw: str | None = None
     try:
@@ -2249,6 +2250,10 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
             return slim, "direct-raw"
         shell = (f"a client-rendered shell ({len(raw) // 1024} KB of markup, "
                  f"{visible} characters of visible text)")
+    if shell:
+        rendered = _browser_render(url)
+        if rendered:
+            return rendered, "browser"
     try:
         rendered = _jina_fetch(url)
         if shell and _reader_text_alnum(rendered) < SHELL_TEXT_MIN:
@@ -2271,6 +2276,44 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
             f"all transports failed for {url}: direct=({direct_err}); "
             f"trafilatura=(no readable body); jina=({str(e)[:160]})"
         ) from None
+
+
+RENDER_SCRIPT = Path(__file__).resolve().parent / "render_page.js"
+RENDER_TIMEOUT = 75  # seconds, above the script's own limits (25 to load, 20 to settle)
+
+
+def _browser_render(url: str) -> str | None:
+    """The text of a client-rendered page after its own scripts ran in the
+    browser this container ships (Playwright's Chromium), or None.
+
+    Only `extract_page` calls it, and only for a page that answered the plain
+    GET with an empty shell: never for one that refused the request or served a
+    challenge, and a rendering that turns out to be a challenge or a sign-in
+    page is dropped. Six verifier passes of the 2026-12-26 fire each re-read
+    RSA-2026-21 through a summarising fetch, because no rung had its text.
+    Without Node, Playwright or a browser it returns None and the reader is next."""
+    import shutil
+    node = shutil.which("node")
+    if not node or not RENDER_SCRIPT.is_file():
+        return None
+    _check_url(url)
+    try:
+        proc = subprocess.run([node, str(RENDER_SCRIPT), url], capture_output=True, timeout=RENDER_TIMEOUT)
+        page = json.loads(proc.stdout.decode("utf-8", errors="replace")) if proc.returncode == 0 else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    if not page or int(page.get("status") or 0) >= 400:
+        return None
+    html, text = str(page.get("html") or ""), str(page.get("text") or "").strip()
+    seen = sum(ch.isalnum() for ch in text)
+    if seen < SHELL_TEXT_MIN or _looks_blocked(html) or reader_signin(f"Final URL: {page.get('url')}\n{text}", url):
+        return None
+    body = extract_readable(html, url) or ""
+    kept = sum(ch.isalnum() for ch in re.sub(r"\A---\n.*?\n---\n", "", body, count=1, flags=re.S))
+    if kept < 0.95 * seen:
+        # trafilatura drops short table cells, on RSA's page the advisory id, the CVE ids and the severity
+        body = body.rstrip() + "\n\n## Visible text of the rendered page\n\n" + re.sub(r"\n\s*\n+", "\n\n", text) + "\n"
+    return body
 
 
 _API_URL_RE = re.compile(r"(?:/rest/|/api/|/graphql\b|\.json(?:[?#]|$)|[?&](?:format|output)=json\b)", re.I)
