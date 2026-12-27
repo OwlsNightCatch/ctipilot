@@ -1,0 +1,376 @@
+# run_id: 2026-12-27T0355Z-intel
+# claims: 119
+# by_kind: {"change-line": 2, "cited": 47, "covered": 13, "derived": 8, "frontmatter": 41, "record-summary": 1, "registry": 4, "uncited": 3}
+# base: a524ab42f83f5994aa1fa779d9f8cf4cbb486ee2
+# iteration: 3
+# role: post-fix
+# in_scope: 36
+# why: {"changed": 9, "class-sweep": 2, "random-sample": 6, "remediated-entry": 19}
+# defect_classes: actions,attribution,modality
+# cached_pages: 19/19
+claims:
+  - claim_id: "f9e95129b3"
+    entry: 2026-12-05/cve-2026-80325-and-cve-2026-80326-ping-identity-pingidm
+    surface: "body"
+    kind: cited
+    text: "CISA's alert added both to its Known Exploited Vulnerabilities catalog; an update of 17 December to that alert removed them for insufficient evidence ("
+    urls: ["https://www.cisa.gov/news-events/alerts/2026/12/04/cisa-adds-three-known-exploited-vulnerabilities-catalog"]
+    tags: [date, exploitation]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://www.cisa.gov/news-events/alerts/2026/12/04/cisa-adds-three-known-exploited-vulnerabilities-catalog :: …s to Catalog **Updated December 17, 2026** *Following further review and coordination with government and private sector partners, CISA has determined that there is insufficient evidence to support the continued inclusion of CVE-2026-80325 and CVE-2026-80326 in the Known Exploited Vulnerabilities (KEV) Catalog. Accordingly, CISA has removed these vulnerabili…"
+      - "https://www.cisa.gov/news-events/alerts/2026/12/04/cisa-adds-three-known-exploited-vulnerabilities-catalog :: revision note: Updated December 17, 2026\" # CISA Adds Three Known Exploited Vulnerabilities to Catalog…"
+  - claim_id: "289ec923ab"
+    surface: "body"
+    kind: derived
+    text: "An attacker needs a user identity, authenticated or lower-privileged."
+    urls: ["https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-141864", "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-141867"]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-141864 :: …g Identity PingIDM 8.0.0 ≤8.0.2; Ping Identity PingIDM 7.3.0 ≤7.3.3; Ping Identity PingIDM 8.1.0 ≤8.1.1; Ping Identity PingIDM 7.5.0 ≤7.5.3. Incorrect Permission Assignment for Critical Resource vulnerability in PingIDM allows an authenticated user to use policy object validation to execute arbitrary scripts on the IDM server. This could allow a user to gain…"
+      - "https://ccb.belgium.be/advisories/warning-two-critical-vulnerabilities-pingidm-can-be-exploited-execute-arbitrary-scripts :: …PingIDM Policy module. An authenticated user can use policy object validation to execute arbitrary scripts on the IDM server. Exploitation requires only low privileges and no user interaction. **CVE-2026-80326** comes from improper preservation of permissions for managed object fields. A lower-privileged user can bypass field-level access controls by copying…"
+  - claim_id: "e164432b0f"
+    entry: 2026-12-25/cve-2026-126983-windows-smb-signing-nonce-reuse-with-no
+    surface: "headline"
+    kind: frontmatter
+    text: "SMB signing flaw reported exploited; Windows has no update, so apply the mitigations now"
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb :: …curezza](https://msrc.microsoft.com/update-guide/vulnerability/ADV260003) del vendor, disponibile nella sezione Riferimenti, alla sezione \"*Mitigations*\". | Tabella CVE | | | |---|---|---| | CVE | POC | EXPLOITATION | |---|---|---| | [CVE-2026-126983 : apre una nuova finestra](https://www.cve.org/CVERecord?id=CVE-2026-126983) | Presente | Presente | | Titolo…"
+      - "https://www.samba.org/samba/security/CVE-2026-126983.html :: …ed in [MS-SMB2], so other implementations, including Windows, are affected as well. It was reported to Microsoft. The patches remove AES-128-GMAC signing from the Samba client and server. It's no longer offered or selected, existing configurations that still list it in \"server smb3 signing algorithms\" or \"client smb3 signing algorithms\" ignore it with a warn…"
+  - claim_id: "c51860098b"
+    surface: "summary"
+    kind: frontmatter
+    text: "CSIRT Italia reports active exploitation of CVE-2026-126983, an SMB 3.1.1 AES-GMAC signing flaw that could let an on-path attacker forge signed traffic. Windows has no update as of 27 December; apply Microsoft's mitigations."
+    tags: [date, version, modality, exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003 :: …Likely. Microsoft is aware of CVE-2026-126983 , a nonce reuse weakness in SMB 3.1.1 that impacts many SMB implementations including Windows. An attacker who can intercept a victim's SMB traffic, on a session that negotiated the AES-GMAC signing algorithm, could forge validly signed SMB requests and responses for that session. The attacker could then read, m…"
+      - "https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html :: …present in every release from 4.15.0 up to those fixes. The session-binding nonce reuse is a problem of the SMB 3.1.1 protocol itself, the project said in its [technical advisory](https://www.samba.org/samba/security/CVE-2026-126983.html): \"other implementations, including Windows, are affected as well. It was reported to Microsoft.\" It scores the flaw 8.1,…"
+  - claim_id: "3ee3467f12"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Windows: enforce SMB encryption on servers (Set-SmbServerConfiguration -EncryptData $true) and clients (RequireEncryption), then reboot to cover open sessions; encryption is the only option for SMB over RDMA and shuts out clients without SMB 3.0. Elsewhere, removing AES-GMAC from the client and server signing orders also works, after a reboot."
+    tags: [scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html :: …apply. - **Require SMB encryption.** The change takes effect immediately, and a restart is recommended to cover existing sessions. Both ends need SMB 3.0 or later, so older clients that cannot encrypt lose access to encrypted shares. This is the only option supported with SMB over RDMA. - **Remove AES-GMAC from the signing algorithm order.** Connections the…"
+      - "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003 :: …he meantime systems using SMB over RDMA should use only Option 1 (Enforce SMB encryption). Option What it does Takes effect Main trade-off Suitable for SMB over RDMA 1. Enforce SMB encryption Protects encrypted traffic against forged signatures Immediately; reboot recommended Clients without SMB 3.0 or later cannot connect Yes 2. Remove AES-GMAC from the sig…"
+  - claim_id: "e14109f849"
+    surface: "record 2026-12-27T04:37:35Z"
+    kind: change-line
+    text: "CSIRT Italia reports active exploitation. Apply the Windows SMB mitigations now instead of waiting for the update."
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb :: same passage as claim e164432b0f"
+      - "https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html :: …ublished the advisory, the company said the flaw had been publicly disclosed but had not been exploited, and it rated exploitation as less likely. No reports of attacks have surfaced elsewhere either. The weakness sits in how AES-GMAC builds the one-time value, called a nonce, that each signature depends on. The nonce is derived from the SMB message ID, and…"
+  - claim_id: "a0f12735d8"
+    entry: 2026-12-26/zerotier-unauthorised-access-hosted-controller-keys-may-be
+    surface: "summary"
+    kind: frontmatter
+    text: "ZeroTier says an intruder could have accessed the keys of its hosted network controllers, not those of self-hosted ones. Create new networks, move every device and re-enrol MFA."
+    tags: [scope, modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://status.zerotier.com/api/posts/PEAUZTB :: …eparately from the systems involved in this incident, and are unaffected. - **Self-hosted controllers**: If you run your own controller, your controller keys were never held by ZeroTier, and your networks are unaffected. - **Your encrypted traffic:** Traffic that passes through ZeroTier networks is end-to-end encrypted and cannot be read by ZeroTier or any d…"
+      - "https://cyberinsider.com/zerotier-data-breach-network-security/ :: …f controller keys** Of particular concern is the possible compromise of ZeroTier-hosted controller keys, which could enable attackers to alter network configurations and introduce unauthorized devices into customers’ private networks. ZeroTier has not established whether the attackers obtained these keys and has found no evidence of unauthorized network modi…"
+  - claim_id: "956c7ebce3"
+    surface: "section 2026-12-27T04:38:10Z"
+    kind: cited
+    text: "It also points, in initial analysis, to a previously unknown zero-day in the Legacy Central codebase, now patched ("
+    urls: ["https://status.zerotier.com/api/posts/PEAUZTB"]
+    tags: [exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://status.zerotier.com/api/posts/PEAUZTB :: …* Initial root cause analysis points to a previously unknown zero day vulnerability in the Legacy Central codebase. This is now patched. 6. **Why didn’t you inform users sooner?** We take the trust our users place in us seriously. We disclosed the incident as soon as we could do so responsibly. Once we were aware of unauthorized access, we moved quickly to i…"
+  - claim_id: "8aa474f164"
+    surface: "section 2026-12-27T04:38:10Z"
+    kind: covered
+    text: "The post's second update, a FAQ, says networks on self-hosted controllers are unaffected, because ZeroTier never held their keys."
+    urls: ["https://status.zerotier.com/api/posts/PEAUZTB"]
+    tags: [scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://status.zerotier.com/api/posts/PEAUZTB :: same passage as claim a0f12735d8"
+      - "https://cyberinsider.com/zerotier-data-breach-network-security/ :: …, administrators, or changes to network settings. Networks established after the security notice use newly generated controller keys and are unaffected by the incident. ZeroTier plans to involve external forensic specialists and notify law enforcement authorities. The company is also contacting potentially affected customers directly. The investigation remai…"
+  - claim_id: "97c1cd54ca"
+    surface: "record 2026-12-27T04:38:10Z"
+    kind: change-line
+    text: "Self-hosted controllers are unaffected: only existing networks on ZeroTier-hosted controllers need to be recreated."
+    tags: [scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://status.zerotier.com/api/posts/PEAUZTB :: …f this activity. 3. **What was <u>not</u> affected?** - **ZeroTier-hosted root servers:** Our root servers are managed separately from the systems involved in this incident, and are unaffected. - **Self-hosted controllers**: If you run your own controller, your controller keys were never held by ZeroTier, and your networks are unaffected. - **Your encrypted…"
+  - claim_id: "fccee214de"
+    entry: 2026-12-27/cve-2026-94182-papercut-ng-mf-weak-authentication
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-94182, PaperCut NG/MF: weak authentication on the Release Station XML-RPC interface (CVSS 9.3)"
+    tags: [cvss, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://previdian.com/CVE-2026-94182 :: …revidian.com/vendors/papercut) NG/MF · affected before 26.0.7 CVE-2026-94182 is a weak authentication vulnerability in PaperCut NG/MF’s XML-RPC system that can allow an attacker to obtain a valid token and abuse restricted functionality; its CVSS score is 9.3. It is network-reachable, unauthenticated, low-complexity, and requires no user interaction, affecti…"
+      - "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/ :: …configuration changes in Steps to resolve are also required. | 9.3 (CRITICAL) [CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:L/SC:L/SI:N/SA:N](https://www.first.org/cvss/calculator/4.0#CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:L/SC:L/SI:N/SA:N) | | [**CVE-2026-85099**](https://www.cve.org/CVERecord?id=CVE-2026-85099) PaperCut NG/MF: Site Server authent…"
+  - claim_id: "224a38da6a"
+    surface: "headline"
+    kind: frontmatter
+    text: "PaperCut NG/MF: exploitation attempts reported on an unauthenticated token flaw; the upgrade alone is not enough"
+    tags: [exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://previdian.com/CVE-2026-94182 :: …n obtain a valid token which may then be used to abuse restricted functionality. Vendor Product Affected Status PaperCut Affected PaperCut NG/MF Before 26.0.7 Before 25.0.14 Affected - Published 10 Dec 2026 - Exploitation Attempts Reported 18 Dec 2026 - Attack vector Remote - Complexity Low - Privileges None - User interaction None - Severity CVSS 9.3 · Crit…"
+      - "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/ :: …* | **Notes** | **CVSS rating and vector** | | [**CVE-2026-94182**](https://www.cve.org/CVERecord?id=CVE-2026-94182) PaperCut NG/MF: Improper authorization in XML-RPC endpoint | Under some circumstances an **unauthenticated** attacker with network access to the Application Server can obtain a valid token for the Release Station XML-RPC interface. With it, th…"
+  - claim_id: "87231c116f"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Exploitation attempts rest on Previdian's sensors alone; the flaw, fix and settings rest on PaperCut's bulletin, the wider-attack warning on its 24 December notice."
+    tags: [date, exploitation, fix]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://previdian.com/CVE-2026-94182 :: …VI:H/VA:L/SC:L/SI:N/SA:N` EPSS 0.8% Estimated chance of exploitation in the next 30 days. Previdian's warning comes from evidence, not this score. Recent mention · PaperCut Security Bulletins PaperCut NG/MF Security Bulletin (10 Dec 2026) This page applies to: collapseMenuSize\" id=\"toc-container\" class=\"toc\" :class=\"tocFullyScrolled ? 'toc--bottom' : 'toc--s…"
+  - claim_id: "8a58b54e96"
+    surface: "summary"
+    kind: frontmatter
+    text: "Previdian reports exploitation attempts since 18 December against CVE-2026-94182, a PaperCut NG/MF flaw that can give an unauthenticated attacker a Release Station token. Upgrade, apply PaperCut's two Release Station settings, and block internet access until 26.0.8/25.0.15 against separately reported attacks."
+    tags: [date, version, count, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/ :: …rity focused release of PaperCut NG/MF **26.0.8** and **25.0.15** on **Tuesday, 29 December 2026 at 10:00 AM AEDT (23:00 UTC on Monday, 28 December)**. If you administer PaperCut NG/MF, please ensure you are in a position to update promptly after the release (for example, reserve a maintenance window) even if you have upgraded after the [December 10th bullet…"
+      - "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/ :: same passage as claim 224a38da6a"
+  - claim_id: "b4c1942d7d"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Set auth.release-station.allowed-addresses to your Release Station IPs (127.0.0.1 if none) now; upgrade to 26.0.7 (25.0.14 on 25.x) or later and add security.release-station.legacy-authentication-enabled=N in server/security.properties, upgrading and reconfiguring Release Stations in the same task."
+    tags: [version, scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/ :: …er: 1. Set `auth.release-station.allowed-addresses` (**Options > Actions > Config editor**) to the IP addresses of your Release Stations. If you don’t use Release Stations, set it to `127.0.0.1`. 2. Add `security.release-station.legacy-authentication-enabled=N` to `[install dir]/server/security.properties`. New installations already default to `N`. Upgraded…"
+      - "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/ :: …Q I've just upgraded to 26.0.7 or 25.0.14. Do I need to upgrade again? Yes. Those versions don't include everything in the upcoming release. Until then, take your server off the internet if it can be reached from there. Q I haven't installed the 10 December updates yet. Should I do that now, or wait? In line with best practice, we recommend that customers a…"
+  - claim_id: "a90d7d08c2"
+    surface: "body"
+    kind: derived
+    text: "**Detection:** as far back as the logs go, check PaperCut for internal users nobody created and card PIN resets nobody made, and directory logs for logon failures from the Application Server above its normal level, the actions the token allows."
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/ :: …network access to the Application Server can obtain a valid token for the Release Station XML-RPC interface. With it, they could enumerate users and read user details, reset card PINs, create internal users, control print jobs, and attempt credential-guessing attacks against connected directory services. **Vulnerability Type:** CWE-1390 Weak Authentication *…"
+      - "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/ :: …tries indicating accounts were created and later deleted, or unexpected changes to administrator rights. - Scan actions, Site Servers or configuration changes that your team didn’t make. - Plugin files you didn’t install in `[install dir]/server/lib-ext/`. - A server.log file that is missing, cut short or edited. - Unexplained service restarts. - Network log…"
+  - claim_id: "3825afe78a"
+    entry: 2026-12-27/rhysida-affiliate-built-its-intrusion-framework
+    surface: "body"
+    kind: cited
+    text: "CloudSEK separately assessed with high confidence that a Rhysida affiliate used OpenCode, in a directory that references the same Swiss tax office as Hunt.io's report ("
+    urls: ["https://www.cloudsek.com/blog/rhysida-ransomware-ai-assisted-cyberattacks"]
+    tags: [modality]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.cloudsek.com/blog/rhysida-ransomware-ai-assisted-cyberattacks :: …ayloads. Both collections also reference the same victims, including the US manufacturer and the Swiss tax office described in Hunt.io’s report. This directory adds attribution to that activity. Hunt.io assessed a Chinese-speaking crew running a Russian-authored toolkit. In this directory, Russian goes beyond the tooling: the operator’s own handovers, re-ent…"
+  - claim_id: "5f494a7995"
+    surface: "body"
+    kind: cited
+    text: "); AzCopy running on servers and large transfers to Azure Blob Storage accounts the organisation does not own ("
+    urls: ["https://www.cloudsek.com/blog/rhysida-ransomware-ai-assisted-cyberattacks"]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://www.cloudsek.com/blog/rhysida-ransomware-ai-assisted-cyberattacks :: …duled tasks created over administrative shares. 6. Monitor for AzCopy execution on servers and for large outbound transfers to Azure Blob Storage accounts the organisation does not own. 7. Treat AI coding agents on administrative and security endpoints as privileged software. Log their use, restrict their credentials and review their session stores. <!-- tab…"
+  - claim_id: "329d9f51f4"
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** treat NAS copies as targets in a Rhysida case: the operators added mandatory early NAS inspection after a Synology NAS nearly recovered encrypted data ("
+    urls: ["https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf"]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf :: …xfiltration protocol. A Synology NAS nearly recovered encrypted data during the GMG lockdown (Nov 5), adding mandatory NAS inspection \"in the first minutes, LIKE OUR TLP: CLEAR 23 of 27 Initials Atos Initials FATHER.\" WinRM became the default lateral movement channel after discovering it bypasses UAC filtering for domain accounts (Nov 5). The fleet-sync prot…"
+  - claim_id: "af506c41cc"
+    entry: 2026-12-27/konfipay-cisbox-payment-platform-intrusion-unauthorised
+    surface: "title"
+    kind: frontmatter
+    text: "konfipay (cisbox) payment platform intrusion: unauthorised payments reported, EBICS access to be treated as compromised"
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "1d74af06cc"
+    surface: "headline"
+    kind: frontmatter
+    text: "konfipay: intruders had access from 17 December and submitted some unauthorised payments, report says"
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/ :: …ybervorfällen, die mir die letzten Stunden untergekommen sind (ohne Anspruch auf Vollständigkeit). - Reuters [berichtet hier](https://www.reuters.com/legal/litigation/canadas-rogers-says-cyber-incident-hit-some-internet-tv-customers-data-accessed-2026-12-26/), dass das kanadische Unternehmen Rogers Communications am Samstag (26.12.2026) einen Vorfall im Bere…"
+  - claim_id: "bc654cf38b"
+    surface: "summary"
+    kind: frontmatter
+    text: "Intruders reached the konfipay EBICS payment platform from 17 December and submitted unauthorised payments in some cases, BornCity reports from a cisbox customer e-mail. Customers are told to treat EBICS access as compromised."
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/ :: same passage as claim 1d74af06cc"
+      - "https://s-edv.com/news/konfipay-sicherheitsvorfall-dezember-2026-ebics-konten-pruefen :: …zember durchgehend als offline aus, das Schweizer Portal für einen Teil des Tages. Deutlich mehr steht laut BornCity in der E-Mail, mit der die cisbox GmbH als Betreiberin ihre Kunden informiert hat. Demnach gilt: - Unbefugte hatten ab dem 17. Dezember Zugriff auf Teile der Plattform und riefen Daten ab. - Am 23. Dezember wurde konfipay komplett vom Netz gen…"
+  - claim_id: "840102dd6c"
+    surface: "body"
+    kind: cited
+    text: "The data named is user names and e-mail addresses, bank details and EBICS access, which cisbox treats as compromised; payment data may also be affected ("
+    urls: ["https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/"]
+    tags: [modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/ :: …-Plattform konfipay Ein Blog-Leser hat mich über einen Sicherheitsvorfall bei der Banking-Plattform Konfipay (Nachfolger von WinData) informiert. Administratoren der Plattform bzw. Kunden wurden durch den Anbieter cisbox GmbH aus Bad Waldsee (Betreiberin der Zahlungsplattform konfipay für automatisierten Zahlungsverkehr per EBICS) per Mail über folgendes in…"
+  - claim_id: "6f466b9ff2"
+    surface: "body"
+    kind: cited
+    text: "The operator's status notice of 25 December confirms a security incident, a precautionary shutdown and an investigation, but S-EDV says it does not confirm the period, EBICS or payment details ("
+    urls: ["https://s-edv.com/news/konfipay-sicherheitsvorfall-dezember-2026-ebics-konten-pruefen"]
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://s-edv.com/news/konfipay-sicherheitsvorfall-dezember-2026-ebics-konten-pruefen :: S-EDV ×5: «…LD datePublished date_modified: \"2026-12-26\" # JSON-LD dateModified [← Alle News](https://s-edv.com/news) # konfipay nach Sicherheitsvorfall offline: Firmen sollten Konten und EBICS-Zug…» | «…d die direkten Nachrichten des Anbieters und die Statusseite. ## Passende Anleitungen auf S-EDV - [Ransomware-Notfallplan: die ersten 60 Minuten](https://s-edv.com/anleitungen/ransomwar…» (+3 more: grep the page for them)"
+      - "https://s-edv.com/news/konfipay-sicherheitsvorfall-dezember-2026-ebics-konten-pruefen :: EBICS ×8: «…s://s-edv.com/news) # konfipay nach Sicherheitsvorfall offline: Firmen sollten Konten und EBICS-Zugänge prüfen Die Zahlungsplattform konfipay ist nach einem Sicherheitsvorfall abgeschal…» | «…iner Kundenmitteilung über Zugriffe seit dem 17. Dezember. Firmen sollten Umsätze prüfen, EBICS-Zugänge neu aufsetzen und PayPal-Schlüssel löschen. Die Zahlungsplattform konfipay ist na…» (+6 more: grep the page for them)"
+  - claim_id: "7de407aff2"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** konfipay customers. cisbox's product page, as of 27 December, lists Swiss and Liechtenstein banks among those integrated ("
+    urls: ["https://www.cisbox.com/konfipay/"]
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "1bc0f6d7e6"
+    surface: "body"
+    kind: cited
+    text: "BornCity notes that konfipay processes data on customers' behalf, so an affected customer may have its own notification duty (Art. 33 GDPR, 72 hours from awareness) ("
+    urls: ["https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/"]
+    tags: [modality]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/ :: same passage as claim 1d74af06cc"
+  - claim_id: "23e5fb3589"
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** submit urgent payments directly at the bank after checking konfipay did not already execute them, and expect impersonation of konfipay, cisbox or your bank ("
+    urls: ["https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "f41dd13e6b"
+    surface: "body"
+    kind: cited
+    text: "S-EDV also advises halting scheduled ERP and accounting transfers ("
+    urls: ["https://s-edv.com/news/konfipay-sicherheitsvorfall-dezember-2026-ebics-konten-pruefen"]
+    why: changed
+    fetch: cache
+  - claim_id: "3812f16e80"
+    entry: 2026-12-27/freshworks-intruder-reached-freshdesk-production-databases
+    surface: "title"
+    kind: frontmatter
+    text: "Freshworks: intruder reached Freshdesk production databases; reset agent API keys and passwords"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: …pened, and when did Freshworks become aware of the incident?** On December 20–21, 2026, we became aware that a threat actor gained unauthorized access to production databases in our Freshdesk environment. Upon discovery, we took immediate steps to address the identified vulnerability and launched an investigation, which remains ongoing. 2. **What specific da…"
+  - claim_id: "89bff172ea"
+    surface: "headline"
+    kind: frontmatter
+    text: "Freshworks: Freshdesk databases accessed; treat ticket content and auth data as potentially exfiltrated"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: …n unauthorized party accessed Freshworks production systems and ran queries to retrieve customer information. Based on the observed activity, we suggest that you treat the information accessed as potentially exfiltrated. Our available logs do not capture the full contents of the data returned from such queries, so we cannot independently determine the exact…"
+  - claim_id: "0688f2ebf0"
+    surface: "summary"
+    kind: frontmatter
+    text: "Freshworks says a threat actor gained unauthorised access to Freshdesk production databases; support tickets, customer data and authentication information may have been copied. Reset agent API keys and passwords and enforce 2FA."
+    tags: [modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: same passage as claim 3812f16e80"
+  - claim_id: "d0f9c66bbe"
+    surface: "body"
+    kind: cited
+    text: "It warns of targeted phishing that uses details of real support interactions ("
+    urls: ["https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: …bodies, and associated conversations may have been accessed, threat actors could attempt targeted phishing using details from real support interactions. Advise your agents and end-customers to verify the sender of any unexpected emails or messages referencing support tickets, avoid clicking suspicious links, and never share login credentials or verification…"
+  - claim_id: "18dbd53338"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** organisations running a Freshdesk help desk; what staff and citizens wrote into tickets is in scope, and the FAQ does not say how many accounts are affected ("
+    urls: ["https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: …rticles/50000003252-how-can-an-organization-admin-enforce-2fa-as-a-policy-for-all-or-some-users-in-the-organization-). 8. **What does \"unusual activity\" look like, and where in Freshdesk can I review audit logs?** Unusual activity can include unexpected login locations or times, sudden spikes in API usage, unauthorized changes to agent roles or permissions,…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: FAQ ×1: «…m](mailto:support@freshdesk.com) or your dedicated CSM. Freshdesk Security Notification - FAQ» · the raw page has 3: grep `other` too"
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: Exposure ×2: «…ssociated with your account may have been accessed and copied: 1. **Credential and secret exposure:** Customer data and authentication-related information, requiring specific remediation g…» | «…ormation, requiring specific remediation guidance where applicable. 2. **Customer content exposure:** Primarily support ticket subjects, bodies, and, in some cases, associated conversation…»"
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: Freshdesk ×11: «…ecame aware that a threat actor gained unauthorized access to production databases in our Freshdesk environment. Upon discovery, we took immediate steps to address the identified vulnerabil…» | «…ity and launched an investigation, which remains ongoing. 2. **What specific data from my Freshdesk account may have been accessed?** Based on our investigation to date, two categories of i…» (+9 more: grep the page for them) · the raw page has 15: grep `other` too"
+  - claim_id: "bd20a4ae8b"
+    surface: "body"
+    kind: covered
+    text: "Two kinds of data may have been accessed and copied: customer data and authentication-related information, and customer content, primarily ticket subjects and bodies, in some cases with conversations."
+    urls: ["https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq"]
+    tags: [count, modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: …associated with your account may have been accessed and copied: 1. **Credential and secret exposure:** Customer data and authentication-related information, requiring specific remediation guidance where applicable. 2. **Customer content exposure:** Primarily support ticket subjects, bodies, and, in some cases, associated conversations. 3. **Has our data bee…"
+  - claim_id: "8dd59ffb35"
+    surface: "body"
+    kind: covered
+    text: "Freshworks says it has no evidence of exfiltration or a public leak but, from the observed activity, suggests treating the data as potentially exfiltrated."
+    urls: ["https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq"]
+    tags: [scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: …n exfiltrated or leaked publicly?** We do not have evidence of that at this time. Our investigation has confirmed that an unauthorized party accessed Freshworks production systems and ran queries to retrieve customer information. Based on the observed activity, we suggest that you treat the information accessed as potentially exfiltrated. Our available logs…"
+  - claim_id: "5b3b88a08d"
+    surface: "body"
+    kind: covered
+    text: "Its logs do not capture the full results of the queries, so it cannot tell which records or how many."
+    urls: ["https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: …he observed activity, we suggest that you treat the information accessed as potentially exfiltrated. Our available logs do not capture the full contents of the data returned from such queries, so we cannot independently determine the exact records or volume of information the attacker may have obtained. We will communicate additional findings relevant to you…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://www.cisa.gov/news-events/alerts/2026/12/04/cisa-adds-three-known-exploited-vulnerabilities-catalog": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/e5bffe57f495b981.extract.txt, other: [work/2026-12-27T0355Z-intel/quote-bodies/e5bffe57f495b981.html.txt], dates: "printed 2026-12-17, prints \"Updated December 17, 2026\"", claims: [f9e95129b3]}
+  "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-141864": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/42d8800381729022.extract.txt, dates: "prints \"updated Dec 21, 2026\"", claims: [289ec923ab]}
+  "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-141867": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/bea3d5a09eb120f9.extract.txt, dates: "prints \"updated Dec 21, 2026\"", claims: [289ec923ab]}
+  "https://status.zerotier.com/api/posts/PEAUZTB": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/c6dab9e110ec96b6.extract.txt, other: [work/2026-12-27T0355Z-intel/quote-bodies/c6dab9e110ec96b6.html.txt, work/2026-12-27T0355Z-intel/quote-bodies/c6dab9e110ec96b6.url.txt], claims: [956c7ebce3, 8aa474f164], also: [a0f12735d8, 97c1cd54ca]}
+  "https://www.cloudsek.com/blog/rhysida-ransomware-ai-assisted-cyberattacks": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/26657d34af5eaaf0.extract.txt, other: [work/2026-12-27T0355Z-intel/quote-bodies/26657d34af5eaaf0.html.txt], dates: "published 2026-11-30, modified 2026-11-30", claims: [3825afe78a, 5f494a7995]}
+  "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/190f38889fa6b253.pdf.txt, claims: [329d9f51f4]}
+  "https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/2865dee0e27c7322.extract.txt, other: [work/2026-12-27T0355Z-intel/quote-bodies/2865dee0e27c7322.html.txt], dates: "published 2026-12-25, modified 2026-12-26", claims: [840102dd6c, 1bc0f6d7e6, 23e5fb3589], also: [1d74af06cc, bc654cf38b]}
+  "https://s-edv.com/news/konfipay-sicherheitsvorfall-dezember-2026-ebics-konten-pruefen": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/2359f90a356d4140.extract.txt, other: [work/2026-12-27T0355Z-intel/quote-bodies/2359f90a356d4140.html.txt, work/2026-12-27T0355Z-intel/quote-bodies/2359f90a356d4140.url.txt], dates: "published 2026-12-26, modified 2026-12-26", claims: [6f466b9ff2, f41dd13e6b]}
+  "https://www.cisbox.com/konfipay/": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/794bd2aef1260cf6.extract.txt, other: [work/2026-12-27T0355Z-intel/quote-bodies/794bd2aef1260cf6.html.txt], dates: "published 2025-03-11, modified 2026-12-23", claims: [7de407aff2]}
+  "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/8808f12d1d5b7083.extract.txt, other: [work/2026-12-27T0355Z-intel/quote-bodies/8808f12d1d5b7083.html.txt], claims: [d0f9c66bbe, 18dbd53338, bd20a4ae8b, 8dd59ffb35, 5b3b88a08d], also: [3812f16e80, 89bff172ea, 0688f2ebf0]}
+  "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/578714369e3bfb13.extract.txt, other: [work/2026-12-27T0355Z-intel/quote-bodies/578714369e3bfb13.html.txt], also: [e164432b0f, e14109f849]}
+  "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/fbdcb0aeca40971b.extract.txt, dates: "published 2026-12-23", also: [c51860098b]}
+  "https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/380b317eaf5559ca.extract.txt, other: [work/2026-12-27T0355Z-intel/quote-bodies/380b317eaf5559ca.html.txt], dates: "published 2026-12-24, modified 2026-12-24", also: [3ee3467f12]}
+  "https://previdian.com/CVE-2026-94182": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/85614c180862de9c.extract.txt, other: [work/2026-12-27T0355Z-intel/quote-bodies/85614c180862de9c.html.txt], dates: "published 2026-12-10, modified 2026-12-26, prints \"Updated 27 Dec 2026\"", also: [fccee214de, 224a38da6a, 87231c116f]}
+  "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/1acf6c45938100b6.extract.txt, other: [work/2026-12-27T0355Z-intel/quote-bodies/1acf6c45938100b6.html.txt], dates: "prints \"Last updated December 24, 2026\"", also: [8a58b54e96]}
+  "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/c25a31bf095e5c02.extract.txt, other: [work/2026-12-27T0355Z-intel/quote-bodies/c25a31bf095e5c02.html.txt], dates: "prints \"Last updated December 17, 2026\"", also: [b4c1942d7d, a90d7d08c2]}

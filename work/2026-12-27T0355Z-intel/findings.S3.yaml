@@ -1,0 +1,194 @@
+domain: S3
+run_id: 2026-12-27T0355Z-intel
+model: Sonnet 5.6
+model_id: claude-sonnet-5-6
+started_at: 2026-12-27T03:59:01Z
+ended_at: 2026-12-27T04:09:08Z
+duration_seconds: 607
+self_telemetry: { webfetch_calls: 3, websearch_calls: 5, bridge_fetches: 60 }
+items:
+  - title: "PaperCut NG/MF CVE-2026-94182 (XML-RPC weak authentication): Previdian sensors report exploitation attempts since 18 December; upgrading alone leaves a legacy setting on"
+    sources:
+      - { url: "https://previdian.com/CVE-2026-94182", publisher: "Previdian", date: "2026-12-26", role: "primary" }
+      - { url: "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/", publisher: "PaperCut", date: "2026-12-10", role: "corroborating" }
+    discovery_trace: "first seen at: previdian (slice probe, page new to the sitemap), URL https://previdian.com/CVE-2026-94182 -> primary for the flaw: PaperCut security bulletin (10 Dec 2026, updated 17 Dec), URL https://www.papercut.com/kb/Main/security-bulletin-dec-2026/ (linked from the Previdian record and the CVE record)"
+    summary: |
+      Previdian says its sensors have seen exploitation attempts against CVE-2026-94182 since 2026-12-18; it adds that they do not show that any target was vulnerable or that an attempt succeeded. CVE-2026-94182 (CVSS 9.3, PaperCut's rating, CWE-1390) lets an unauthenticated attacker with network access to the Application Server obtain a valid Release Station XML-RPC token, then enumerate users, reset card PINs, create internal users, control print jobs and try credential guessing against connected directory services; PaperCut lists it as affecting sites that do not use Release Stations while auth.release-station.allowed-addresses is at its default. PaperCut's bulletin said it was not aware of active exploitation, the CVE is not in CISA KEV (catalogue 2026.12.23), and no other public source on exploitation was found. Fixed in 26.0.7 and 25.0.14 (24.x gets no fix for it); PaperCut also requires restricting allowed-addresses and, on upgraded installations, disabling legacy Release Station authentication, which stays enabled by default after an upgrade.
+    claims:
+      - { text: "Previdian sensors observed exploitation attempts targeting CVE-2026-94182", kind: claim, owner: "Previdian", source_url: "https://previdian.com/CVE-2026-94182", passage: "Previdian sensors observed exploitation attempts targeting this vulnerability." }
+      - { text: "First observed 18 December 2026, last observed 27 December 2026", kind: claim, owner: "Previdian", source_url: "https://previdian.com/CVE-2026-94182", passage: "First observed Dec 18, 2026; last observed Dec 27, 2026." }
+      - { text: "Sensor observations do not show the target was vulnerable or the attempt succeeded", kind: fact, owner: "Previdian", source_url: "https://previdian.com/CVE-2026-94182", passage: "They do not show that the target was vulnerable or that the attempt succeeded." }
+      - { text: "PaperCut said it was not aware of active exploitation of any bulletin flaw (bulletin last updated 17 December)", kind: claim, owner: "PaperCut", source_url: "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/", passage: "we are not aware of any of them being actively exploited" }
+      - { text: "An unauthenticated attacker with network access to the Application Server can obtain a valid Release Station XML-RPC token and act with it", kind: fact, owner: "PaperCut", source_url: "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/", passage: "obtain a valid token for the Release Station XML-RPC interface. With it, they could enumerate users and read user details, reset card PINs, create internal users, control print jobs, and attempt credential-guessing attacks against connected directory services." }
+      - { text: "Fixed in 26.0.7 and 25.0.14; the Release Station configuration changes are also required", kind: fact, owner: "PaperCut", source_url: "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/", passage: "The Release Station configuration changes in Steps to resolve are also required." }
+      - { text: "Exposure: below 26.0.7 (25.0.14 on 25.x), Application Server reachable over the network, and allowed-addresses still at default '*'; Release Station use is not required", kind: fact, owner: "PaperCut", kind_note: exposure, source_url: "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/", passage: "the Application Server is reachable over the network, **and** `auth.release-station.allowed-addresses` is still set to its default (`*`). You don’t have to use Release Stations to be affected." }
+      - { text: "Set allowed-addresses to the Release Station IPs, or 127.0.0.1 if none are used", kind: interim-mitigation, owner: "PaperCut", source_url: "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/", passage: "to the IP addresses of your Release Stations. If you don’t use Release Stations, set it to `127.0.0.1`." }
+      - { text: "Upgraded installations keep legacy Release Station authentication on (default Y) unless security.release-station.legacy-authentication-enabled=N is set", kind: fact, owner: "PaperCut", source_url: "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/", passage: "Upgraded installations default to `Y` so existing Release Stations keep working, so this step is needed after an upgrade." }
+      - { text: "Restricting allowed-addresses reduces exposure; upgrade still required", kind: interim-mitigation, owner: "PaperCut", source_url: "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/", passage: "Restrict auth.release-station.allowed-addresses (reduces exposure; upgrade still required)" }
+      - { text: "No further 24.x release is planned for this flaw", kind: fact, owner: "PaperCut", source_url: "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/", passage: "We don’t plan a further 24.x release for the other issues" }
+    evidence:
+      - { quote: "Previdian sensors observed exploitation attempts targeting this vulnerability.", attribution: "Previdian", source_url: "https://previdian.com/CVE-2026-94182" }
+      - { quote: "They do not show that the target was vulnerable or that the attempt succeeded.", attribution: "Previdian", source_url: "https://previdian.com/CVE-2026-94182" }
+      - { quote: "obtain a valid token for the Release Station XML-RPC interface", attribution: "PaperCut", source_url: "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/" }
+    region_nexus: "global; PaperCut NG/MF is a print-management product used by public administrations and schools (general knowledge, not stated by the sources)"
+    primary_sector_nexus: "indirect; no public-sector victim named"
+    sector: "public-sector"
+    cves: [CVE-2026-94182]
+    techniques: [T1190, T1110]
+    affected_products: ["PaperCut NG", "PaperCut MF"]
+    entity_keys: ["product:papercut-ng", "product:papercut-mf"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing"
+    cve_table:
+      - { cve: CVE-2026-94182, product: "PaperCut NG/MF (Release Station XML-RPC interface)", cvss: 9.3, cvss_version: "4.0", kev: false, exploited: "attempts observed by Previdian sensors since 2026-12-18; success not shown", affected: "26.0.0 < 26.0.7; < 25.0.14; 24.x and earlier (no 24.x fix planned)", fixed: "26.0.7 (released 2026-11-23); 25.0.14 (released 2026-12-08); 24.x and earlier: none, move to 26.0.7", type: "CWE-1390 weak authentication (improper authorization in XML-RPC endpoint)", vector: "network", auth: "none", source: "PaperCut security bulletin 10 Dec 2026; CVE record (CNA PaperCut); CISA KEV 2026.12.23" }
+    extended_notes: |
+      CVE-2026-94182 was borderline-dropped by 2026-12-12T0356Z-intel ("no exploitation stated; reopen on exploitation, PoC or KEV"): the Previdian observation is that reopen condition. The 2026-12-25 PaperCut entry covers a different set of unpublished flaws (fixes due 29 December, 23:00 UTC 28 December) and does not mention this CVE or the Release Station settings. Alternative framing for the composer: a new entry linking that one. The vendor's compromise checks for the unpublished chain (unknown admin or user accounts, account creation then deletion in the application log) are on https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/ and are already in the covered entry. Previdian rates C in sources.json and is the only exploitation source.
+
+  - title: "Atos: a Rhysida affiliate turned the OpenCode coding agent into its own intrusion framework, with AD compromise, exfiltration, GPO and backup-platform delivery and EDR-specific loaders"
+    sources:
+      - { url: "https://www.atos.ai/en/news-insights/blog/rhysidas-agentic-offensive-framework-opencode-ransomware-operations", publisher: "Atos Threat Research Center", date: "2026-12-22", role: "primary" }
+      - { url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf", publisher: "Atos Threat Research Center (full report)", date: "2026-12-22", role: "primary" }
+      - { url: "https://www.cloudsek.com/blog/rhysida-ransomware-ai-assisted-cyberattacks", publisher: "CloudSEK TRIAD", date: "2026-11-30", role: "corroborating" }
+    discovery_trace: "first seen at: Active-threat press watch (Atos, 2026-12-22, headline 'Rhysida's agentic offensive framework: from OpenCode to ransomware operations') -> pivot: WebSearch (\"\\\"Rhysida's agentic offensive framework\\\" OpenCode Atos Threat Research Center\") -> primary: Atos blog, URL https://www.atos.ai/en/news-insights/blog/rhysidas-agentic-offensive-framework-opencode-ransomware-operations -> full PDF linked from it, URL https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf"
+    summary: |
+      Atos TRC analysed an exposed workstation backup of a Rhysida ransomware affiliate: a framework built on the open-source OpenCode agent with self-hosted models with safety alignment removed, 20 skill modules and persistent session memory shared across several operators, documenting more than 25 concurrent intrusion threads across six countries over 40 days (Atos also records plans to deploy the encryptor to hosts in UK domains). Humans kept target selection and ransomware deployment; Atos assesses no fundamentally new technique. Detection-relevant behaviour it reports: reflective .NET loading and early-bird APC injection into notepad.exe, LSASS minidump code, scheduled tasks as SYSTEM, a GPO with a startup script in SYSVOL, execution through remote-management and backup-platform pre-command features (a skill documents this for backup software, extending reach into customer environments), WinRM as default lateral channel, exfiltration to cloud storage after checking DLP, EFS and RMS protections, and NAS inspection after a NAS nearly undid an encryption. EDR-specific branches name Microsoft Defender, Bitdefender, FireEye HX, Sophos, Cylance and Symantec; Atos says they show development activity, not confirmed bypass.
+    claims:
+      - { text: "Atos investigated an exposed workstation backup of a Rhysida affiliate and found an agentic offensive framework built on OpenCode", kind: claim, owner: "Atos Threat Research Center", source_url: "https://www.atos.ai/en/news-insights/blog/rhysidas-agentic-offensive-framework-opencode-ransomware-operations", passage: "investigated an exposed workstation backup linked to a Rhysida ransomware affiliate, uncovering an advanced Agentic Offensive Framework (AOF) built around the open-source AI coding agent OpenCode" }
+      - { text: "More than 25 concurrent intrusion threads across six countries over 40 days", kind: claim, owner: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf", passage: "more than 25 concurrent intrusion threads across six countries over 40 days, including credential abuse, Active Directory compromise, and large-scale data exfiltration" }
+      - { text: "Encryptor deployment plans target hosts across four UK domains", kind: claim, owner: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf", passage: "deployment plans targeting 252 hosts across four UK domains" }
+      - { text: "Humans kept control of target selection, priorities and ransomware deployment", kind: claim, owner: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf", passage: "target selection, operational priorities, and ransomware deployment remained under human control" }
+      - { text: "Self-hosted models with safety alignment removed, driven through OpenCode", kind: claim, owner: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf", passage: "configured OpenCode to use abliterated versions of Kimi K3 and DeepSeek V4.1" }
+      - { text: "Atos assesses that AI did not introduce fundamentally new techniques", kind: assessment, owner: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf", passage: "the investigation does not suggest that AI introduced fundamentally new attack techniques" }
+      - { text: "Loaders used reflective .NET loading and early-bird APC injection", kind: detection, owner: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf", passage: "reflective .NET loading, early-bird asynchronous procedure call (APC) injection" }
+      - { text: "The APC implementation used notepad.exe as carrier with RWX memory", kind: detection, owner: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf", passage: "The recovered implementation used notepad.exe as the carrier and allocated read-write-execute memory." }
+      - { text: "Delivery used scheduled tasks, Group Policy, remote-management software and backup-platform pre-command functionality", kind: detection, owner: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf", passage: "Scripts used scheduled tasks, Group Policy, remote management software, and backup-platform pre-command functionality." }
+      - { text: "A script created and linked a GPO with a startup script in SYSVOL", kind: detection, owner: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf", passage: "One script created and linked a Group Policy Object and placed a startup script in SYSVOL" }
+      - { text: "A skill documents code execution through backup software's pre-command feature, extending access to customer environments", kind: claim, owner: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf", passage: "documents code execution through backup software’s pre-command functionality, potentially extending access to customer environments" }
+      - { text: "WinRM became the default lateral-movement channel after it was found to bypass UAC filtering for domain accounts", kind: claim, owner: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf", passage: "WinRM became the default lateral movement channel after discovering it bypasses UAC filtering for domain accounts" }
+      - { text: "A NAS nearly recovered encrypted data, leading to mandatory early NAS inspection", kind: claim, owner: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf", passage: "A Synology NAS nearly recovered encrypted data during the GMG lockdown (Nov 5), adding mandatory NAS inspection" }
+      - { text: "Exfiltration ran to cloud storage after checking for DLP, EFS and RMS protections", kind: detection, owner: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf", passage: "checked for DLP, EFS, and RMS protections first" }
+      - { text: "EDR branches reference Microsoft Defender, Bitdefender, FireEye HX, Sophos, Cylance, Symantec and others", kind: claim, owner: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf", passage: "The recovered material references Microsoft Defender, Bitdefender, FireEye HX, Sophos, Cylance, Symantec, and other products." }
+      - { text: "Those branches show development activity, not confirmed EDR bypass", kind: assessment, owner: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf", passage: "not universal or independently confirmed EDR bypass" }
+      - { text: "Defender indicators: file-signature mismatches, system-like names in writable directories, unexpected service-level SSH tunnels", kind: detection, owner: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf", passage: "File-signature mismatches, system-like filenames in writable directories, and unexpected service-level SSH tunnels are relevant" }
+      - { text: "CloudSEK separately assesses with high confidence that a Rhysida affiliate used OpenCode in its operation", kind: assessment, owner: "CloudSEK TRIAD", source_url: "https://www.cloudsek.com/blog/rhysida-ransomware-ai-assisted-cyberattacks", passage: "We assess with high confidence that the operator used OpenCode as part of the operational workflow." }
+    evidence:
+      - { quote: "more than 25 concurrent intrusion threads across six countries over 40 days", attribution: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf" }
+      - { quote: "target selection, operational priorities, and ransomware deployment remained under human control", attribution: "Atos Threat Research Center", source_url: "https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf" }
+    region_nexus: "six countries (unnamed as a set in what was read; UK domains named); Atos states no Swiss link. CloudSEK and Hunt.io tie a related Rhysida operation to a Swiss tax office (covered)"
+    primary_sector_nexus: "indirect; Rhysida hits public bodies (covered entries); the report's worked example included a student-records system"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1059.001, T1055.004, T1620, T1053.005, T1484.001, T1072, T1003.001, T1003.006, T1021.006, T1567.002, T1036, T1572]
+    affected_products: ["Microsoft Active Directory"]
+    entity_keys: ["actor:rhysida"]
+    new_entities: []
+    relation_suggestions:
+      - { subject: "actor:rhysida", object: "tool:artex", basis: "Atos states the Rhysida affiliate built its framework on OpenCode and did not rely on an existing offensive framework such as ARTEX (Atos TRC, 2026-12-22); this is a contrast, not a use link." }
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-11-28/hunt-io-open-directories-swiss-tax-office-ntds-ifm"
+    lookback: true
+    extended_notes: |
+      Within the Rhysida lookback of the threat watch (from 2026-12-20); no earlier fire saw it. The Atos report does not mention the CloudSEK or Hunt.io findings or any Swiss victim, and it is not established that it is the same operator or server (both involve a Rhysida affiliate using OpenCode and cloud-storage exfiltration). The composer can instead publish it as a standalone research entry with a references link to that entry. CloudSEK corroborates only the OpenCode use by a Rhysida affiliate, not Atos's specifics. The PDF is TLP: CLEAR (and carries a stray internal-use header); the page renders only the summary, the full text is in the PDF.
+
+  - title: "Singapore police and CSA say recent data breaches used AI agentic offensive frameworks (ARTEX among them) against exposed credentials, misconfigurations and apps/APIs"
+    sources:
+      - { url: "https://www.straitstimes.com/singapore/recent-data-breaches-involved-use-of-ai-agentic-offensive-frameworks-such-as-artex-police-csa", publisher: "The Straits Times", date: "2026-12-27", role: "primary" }
+    discovery_trace: "first seen at: Active-threat press watch, URL https://www.straitstimes.com/singapore/recent-data-breaches-involved-use-of-ai-agentic-offensive-frameworks-such-as-artex-police-csa -> searched for the official joint statement (police.gov.sg news, CSA press releases, WebSearch): not listed yet at 2026-12-27T04Z"
+    summary: |
+      The Straits Times reports that the Singapore Police Force and the Cyber Security Agency of Singapore said in a joint statement on 27 December that the recent data breaches at Singapore organisations used AI-enabled tooling including agentic offensive frameworks (examples named: ARTEX, CyberStrikeAI, Cairn) to find and exploit basic weaknesses: exposed credentials or secrets, misconfigured systems and inadequately secured internet-facing applications and APIs. The police say they have identified people who may be linked to some attacks, and the tools are believed to be used by overseas actors. Advice: multi-factor authentication, CAPTCHA, smaller attack surface, offline backups, regular assessment, patching and revoking possibly exposed passwords, API keys and tokens. The official statement text was not found; the content is as relayed by one newspaper.
+    claims:
+      - { text: "Police and CSA said in a joint statement on 27 December that the recent breaches involved AI tools including ARTEX", kind: claim, owner: "Singapore Police Force and CSA (relayed by The Straits Times)", source_url: "https://www.straitstimes.com/singapore/recent-data-breaches-involved-use-of-ai-agentic-offensive-frameworks-such-as-artex-police-csa", passage: "involved the use of AI tools including Artex, the police and the Cyber Security Agency of Singapore (CSA) said in a joint statement on Dec 27." }
+      - { text: "Frameworks used to discover and exploit exposed secrets, misconfigured systems and poorly secured internet-facing applications and APIs", kind: claim, owner: "Singapore Police Force and CSA (relayed)", source_url: "https://www.straitstimes.com/singapore/recent-data-breaches-involved-use-of-ai-agentic-offensive-frameworks-such-as-artex-police-csa", passage: "These AOFs have been used to discover and exploit fundamental security weaknesses, including credentials or secrets exposed in publicly accessible assets, misconfigured systems, and inadequately secured internet-facing applications and application programming interfaces (APIs)." }
+      - { text: "Examples of such frameworks: ARTEX, CyberStrikeAI, Cairn", kind: fact, owner: "Singapore Police Force and CSA (relayed)", source_url: "https://www.straitstimes.com/singapore/recent-data-breaches-involved-use-of-ai-agentic-offensive-frameworks-such-as-artex-police-csa", passage: "Examples of AOFs include Artex, CyberStrikeAI and Cairn." }
+      - { text: "Police say they have identified individuals who may be linked to select attacks", kind: claim, owner: "Singapore Police Force (relayed)", source_url: "https://www.straitstimes.com/singapore/recent-data-breaches-involved-use-of-ai-agentic-offensive-frameworks-such-as-artex-police-csa", passage: "The police said they have established the identity of individuals who may be linked to select attacks." }
+      - { text: "Advised: patch critical vulnerabilities, revoke and replace passwords, API keys and tokens that may have been exposed", kind: interim-mitigation, owner: "Singapore Police Force and CSA (relayed)", source_url: "https://www.straitstimes.com/singapore/recent-data-breaches-involved-use-of-ai-agentic-offensive-frameworks-such-as-artex-police-csa", passage: "patching critical vulnerabilities, revoking and replacing passwords, API keys and access tokens that may have been exposed" }
+    evidence:
+      - { quote: "These AOFs have been used to discover and exploit fundamental security weaknesses, including credentials or secrets exposed in publicly accessible assets", attribution: "Singapore Police Force and CSA, as reported by The Straits Times", source_url: "https://www.straitstimes.com/singapore/recent-data-breaches-involved-use-of-ai-agentic-offensive-frameworks-such-as-artex-police-csa" }
+    region_nexus: "Singapore; no European or Swiss victim"
+    primary_sector_nexus: "none"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1190, T1552.001, T1078]
+    affected_products: []
+    entity_keys: ["tool:artex"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse"
+    borderline: true
+    borderline_reason: "A further government authority statement on ARTEX with no European or constituency victim and no new technique. Reopen/publish if the official statement adds detection guidance or a victim class the entry lacks."
+    extended_notes: |
+      CSA's open letter of 2026-12-23 (https://www.csa.gov.sg/news-events/press-releases/open-letter-from-the-commissioner-of-cybersecurity-to-leaders-of-organisations-in-singapore-on-the-cyber-threat/) says CSA raised its national cyber threat alert level; it does not name ARTEX in the lines read. AsiaOne (https://www.asiaone.com/singapore/data-breaches-ai-tools-police-csa) relays the same statement, so it is not a second source.
+
+  - title: "THE TCP RCE: public PoC gives pre-auth root against a plain TCP listener on old Linux kernels; fixes long exist, EOL distributions stay vulnerable"
+    sources:
+      - { url: "https://v4bel.github.io/linux/2026/12/24/the-tcp-rce.html", publisher: "Hyunwoo Kim (Project V4bel)", date: "2026-12-24", role: "primary" }
+      - { url: "https://github.com/V4bel/THE-TCP-RCE", publisher: "Hyunwoo Kim (PoC repository)", date: "2026-12-24", role: "corroborating" }
+      - { url: "https://securityaffairs.com/206516/security/linux-tcp-exploit-chains-two-old-kernel-bugs-to-gain-remote-root-access.html", publisher: "Security Affairs", date: "2026-12-26", role: "corroborating" }
+    discovery_trace: "first seen at: securityaffairs (slice probe), URL https://securityaffairs.com/206516/security/linux-tcp-exploit-chains-two-old-kernel-bugs-to-gain-remote-root-access.html -> primary: researcher write-up, URL https://v4bel.github.io/linux/2026/12/24/the-tcp-rce.html -> PoC repository, URL https://github.com/V4bel/THE-TCP-RCE"
+    summary: |
+      Researcher Hyunwoo Kim published a public proof of concept that reaches root from the network against a plain TCP listener (nginx default configuration on a Debian 9.1 kernel) with KASLR enabled: an IPv4 Record Route option ownership race in TCP request sockets (fixed upstream in 2017) plus the CVE-2019-10639 IP-ID leak (fixed 2019). He says it is not a new zero-day, that most current distributions carry both fixes, and that EOL releases whose final kernel keeps both bugs (his table lists Alpine 3.4 to 3.6, Ubuntu 16.10 and 17.04, several Fedora releases) should be upgraded; he notes the chain can be ported to other TCP services including routers, which the PoC does not demonstrate. No exploitation is reported in what was read.
+    claims:
+      - { text: "Public PoC demonstrates pre-auth remote root against a plain TCP listener with KASLR enabled", kind: claim, owner: "Hyunwoo Kim", source_url: "https://v4bel.github.io/linux/2026/12/24/the-tcp-rce.html", passage: "As far as the public record shows, this is the first work to demonstrate RCE against a plain TCP listener with KASLR enabled and release a public PoC." }
+      - { text: "Demo target: Debian 4.12.13-1~bpo9+1 kernel with nginx in default configuration", kind: fact, owner: "Hyunwoo Kim", source_url: "https://v4bel.github.io/linux/2026/12/24/the-tcp-rce.html", passage: "The demo uses the Debian `4.12.13-1~bpo9+1` kernel and nginx in its default configuration." }
+      - { text: "The chain combines previously patched kernel bugs; not a new zero-day", kind: fact, owner: "Hyunwoo Kim", source_url: "https://github.com/V4bel/THE-TCP-RCE", passage: "This is not a new 0-day disclosure." }
+      - { text: "Most current distributions have backported fixes for both bugs", kind: fact, owner: "Hyunwoo Kim", source_url: "https://github.com/V4bel/THE-TCP-RCE", passage: "Most current distributions have backported fixes for both vulnerabilities." }
+      - { text: "EOL releases whose final kernel keeps both bugs should be upgraded", kind: interim-mitigation, owner: "Hyunwoo Kim", source_url: "https://github.com/V4bel/THE-TCP-RCE", passage: "If you use an EOL release whose final kernel still contains both vulnerabilities, upgrade to a newer release." }
+      - { text: "The option race fix is kernel commit c92e8c02fe66 (2017)", kind: exposure, owner: "Hyunwoo Kim", source_url: "https://v4bel.github.io/linux/2026/12/24/the-tcp-rce.html", passage: "ownership race fixed by `c92e8c02fe66`" }
+      - { text: "Operators should check whether long-lived Linux boxes such as internal routers still run a vulnerable kernel", kind: claim, owner: "Hyunwoo Kim", source_url: "https://v4bel.github.io/linux/2026/12/24/the-tcp-rce.html", passage: "organizations need to check whether even one long-lived Linux box, such as an internal router, still runs a vulnerable kernel" }
+    evidence:
+      - { quote: "This is not a new 0-day disclosure.", attribution: "Hyunwoo Kim", source_url: "https://github.com/V4bel/THE-TCP-RCE" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect; legacy and appliance Linux"
+    sector: "public-sector"
+    cves: [CVE-2019-10639]
+    techniques: [T1190]
+    affected_products: ["Linux kernel"]
+    entity_keys: ["product:linux-kernel"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "Pre-auth remote root PoC, but it chains 2017/2019 fixes and hits only unpatched or EOL kernels; no exploitation. Reopen on exploitation, or on an appliance or edge vendor stating its shipped kernel is affected."
+    cve_table:
+      - { cve: CVE-2019-10639, product: "Linux kernel (IPv4 IP-ID KASLR leak, one link of the chain)", cvss: "not stated", cvss_version: "not stated", kev: false, exploited: "not reported", affected: "kernels without commit 355b98553789 (fixed 2019)", fixed: "distribution backports; EOL releases unfixed", type: "information leak", vector: "network", auth: "none", source: "Hyunwoo Kim write-up and PoC repository" }
+    extended_notes: |
+      The race fix (commit c92e8c02fe66, 2017-10-21) has no CVE in the sources read. Separate from NoisyTCP (CVE-2026-99288, named in the 2026-11-10 N-central entry, dropped as a panic-only flaw on 2026-11-27).
+
+candidate_sources:
+  - { id: atos-trc, publisher: "Atos Threat Research Center", url: "https://www.atos.ai/en/news-insights/blog", category: research, why: "primary incident-artefact research (Rhysida agentic framework, TLP:CLEAR PDF); the full report is in the PDF linked from the blog page, which extract reads only as a summary" }
+  - { id: v4bel, publisher: "Project V4bel (Hyunwoo Kim)", url: "https://v4bel.github.io", category: research, why: "primary Linux kernel research with public PoCs (NoisyTCP, THE TCP RCE); reads with extract" }
+coverage_gaps:
+  - { source_id: straitstimes, reason: "Singapore police/CSA joint statement of 27 Dec: official page not listed yet on police.gov.sg news or csa.gov.sg press releases at 04:00Z; next fire can cite it instead of the newspaper" }
+  - { source_id: atos, reason: "blog page shows only the summary; working recipe: fetch_source.py pdf https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf" }
+  - { source_id: databreaches, reason: "HTTP 403 direct and reader pool exhausted (HTTP 402); only used to trace a Push Security report, reached at its own page" }
+  - { source_id: threat-watch, reason: "Dispositions: Orlando Health ARTEX claimed by S4; DoD-platform ARTEX (SOCRadar, US) already borderline-dropped 2026-12-25; Singapore statement returned; Rhysida Atos returned; SOCRadar Rhysida profile is a roundup; no new Akira, ShinyHunters, CyberAv3ngers, PHP2Shell, Ven0m or WFX Phantom line" }
+fetch_failures: []
+source_ledger:
+  - { id: csa-labs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 8, returned: 0, note: "daily briefings and ITSM commentary (digests), PaperCut and anacron (covered), PartyLine (borderline-dropped 2026-12-25, no European site), ENISA/CSIRTs/Europol statement rewrite (S2 returned it borderline 2026-12-19, no new fact)" }
+  - { id: hackernews, tier: standard, attempted: true, transport: "feed+extract", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "Nexi breach (incident, S4 domain, no Swiss link stated in title); Supre WebRTC skimmer (Sansec/WebRTC skimmer class already borderline-dropped 2026-12-23, Australian retailer)" }
+  - { id: malware-news, tier: standard, attempted: true, transport: "feed(+page=1)", horizon_hours: 26, in_horizon_items: 30, returned: 0, note: "leak-site claims (unconfirmed, drop), Blackboard claimed_by S4, Charles County/Japan My Number (S4, out of nexus), Push Security breach census (gated vendor report dated 2026-12-17), AI-malware explainer and video (drop); feed gap 02:00-10:10Z on 26 Dec read via page=1: nothing to add" }
+  - { id: securityaffairs, tier: standard, attempted: true, transport: "feed+extract", horizon_hours: 26, in_horizon_items: 4, returned: 1, note: "TCP RCE returned borderline; Chinese payment-firm AI attacks (no European or public-sector nexus); Lazarus BLINDINGCAN (borderline-dropped 2026-12-26, no European victim); anacron covered" }
+  - { id: previdian, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "CVE-2026-94182 exploitation attempts" }
+  - { id: stepsecurity-blog, tier: standard, attempted: true, transport: "feed+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Open Mercato CI secret dump: niche open-source package, no constituency exposure, no malicious release besides attacker preview builds" }
+  - { id: f6-press-releases, tier: standard, attempted: true, transport: "webfetch", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest 2026-12-24 (year-end reviews), all before the lookback" }
+  - { id: forescout-research, tier: standard, attempted: true, transport: "webfetch feed", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest 2026-12-21" }
+  - { id: johnjean, tier: standard, attempted: true, transport: "extract", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest 2026-12-22 (Proxmox, covered)" }
+  - { id: nethemba, tier: standard, attempted: true, transport: "feed", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest 2026-10-19" }
+  - { id: nict-cynex-lettice, tier: standard, attempted: true, transport: "url --direct JSON", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest 2026-10-13" }
+  - { id: onlinereports, tier: standard, attempted: true, transport: "extract", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "front page and a Basel cyber news-search: no security item" }
+  - { id: trellix, tier: standard, attempted: true, transport: "extract", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest 2026-12-08" }
+  - { id: ahnlab-asec, tier: standard, attempted: true, transport: "webfetch feed", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-12-22" }
+  - { id: blackfield-ch, tier: standard, attempted: true, transport: "cached listing extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-10-21" }
+  - { id: eaton-works, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-12-10" }
+retro:
+  friction: "The malware.news probe list is mostly leak-site claim posts and its feed reaches back only to 10:10Z; the Atos blog page renders only a summary, the report is a linked PDF."
+  cost: "The Rhysida PDF and the PaperCut bulletin cost most of the calls and produced the two strongest items; the rotation listings cost about a third and produced nothing."
+  suggestion: "Add the Atos TRC blog to sources.json and let the probe skip or collapse leak-site claim titles from malware.news (30 items, 0 returnable this fire)."

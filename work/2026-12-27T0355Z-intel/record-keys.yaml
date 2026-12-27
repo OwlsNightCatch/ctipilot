@@ -1,0 +1,45 @@
+deep_dive: null
+entries_dropped_by_verification: 0
+fetch_failures:
+  - id: ag-ch-medienmitteilungen
+    url_tried: https://www.ag.ch/content/export/api/v1/xml/medienmitteilungen
+    fetch_method: bridge:sitemap
+    status_code: 473
+    error_class: other
+    attempted_methods: [bridge:sitemap, webfetch]
+    mitigation_applied: none, the source record says to re-probe from 2027-01-05
+    covered_anyway: false
+  - id: vulncheck-advisories
+    url_tried: https://www.vulncheck.com/advisories
+    fetch_method: bridge:extract
+    status_code: 200
+    error_class: other
+    attempted_methods: [bridge:extract, bridge:url, webfetch]
+    mitigation_applied: the CNA records were read through the EUVD window
+    covered_anyway: false
+  - id: unregistered
+    url_tried: https://status.konfipay.de/incidents
+    fetch_method: bridge:extract
+    status_code: 200
+    error_class: other
+    attempted_methods: [bridge:extract, bridge:url, webfetch]
+    mitigation_applied: the operator notice was read through S-EDV's account of the status page
+    covered_anyway: false
+  - id: unregistered
+    url_tried: https://support.pingidentity.com/s/article/PingIDM-SECADV202607
+    fetch_method: bridge:extract
+    status_code: 200
+    error_class: other
+    attempted_methods: [bridge:extract, webfetch]
+    mitigation_applied: the mechanics and versions were read from the vendor's CVE records in EUVD
+    covered_anyway: false
+bridge_uses:
+  - id: cisa-kev
+    method: tools/fetch_source.py cisa-kev
+    outcome: CVE-2026-80325 and CVE-2026-80326 not listed (catalogue 2026.12.23), which fed the PingIDM correction
+  - id: enisa-euvd
+    method: tools/fetch_source.py extract of EUVD records
+    outcome: Ping Identity and TR-CERT CNA records
+sources_changed:
+  - id: atos-trc
+    change: "candidate added (reliability B, webfetch): primary of the Rhysida agent-framework entry"

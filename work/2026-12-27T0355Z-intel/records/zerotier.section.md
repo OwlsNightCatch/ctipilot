@@ -1,0 +1,1 @@
+ZeroTier says networks on self-hosted controllers are unaffected, because it never held their keys. An FAQ it added to the incident page on 27 December also points, in initial analysis, to a previously unknown zero-day in the Legacy Central codebase, now patched ([ZeroTier, 2026-12-25](https://status.zerotier.com/api/posts/PEAUZTB)).

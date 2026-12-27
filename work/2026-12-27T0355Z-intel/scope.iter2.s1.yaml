@@ -1,0 +1,364 @@
+# run_id: 2026-12-27T0355Z-intel
+# claims: 116
+# by_kind: {"change-line": 2, "cited": 46, "covered": 11, "derived": 8, "frontmatter": 41, "record-summary": 1, "registry": 4, "uncited": 3}
+# base: a524ab42f83f5994aa1fa779d9f8cf4cbb486ee2
+# iteration: 2
+# role: post-fix
+# in_scope: 114
+# why: {"changed": 33, "class-sweep": 22, "random-sample": 1, "remediated-entry": 58}
+# defect_classes: actions,attribution,date,exploitation,fix,revision,scope,version
+# cached_pages: 20/20
+# shard: 1/3
+# in_shard: 36
+# entries: 2
+claims:
+  - claim_id: "e164432b0f"
+    entry: 2026-12-25/cve-2026-126983-windows-smb-signing-nonce-reuse-with-no
+    surface: "headline"
+    kind: frontmatter
+    text: "SMB signing flaw reported exploited; Windows has no update, so apply the mitigations now"
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb :: …curezza](https://msrc.microsoft.com/update-guide/vulnerability/ADV260003) del vendor, disponibile nella sezione Riferimenti, alla sezione \"*Mitigations*\". | Tabella CVE | | | |---|---|---| | CVE | POC | EXPLOITATION | |---|---|---| | [CVE-2026-126983 : apre una nuova finestra](https://www.cve.org/CVERecord?id=CVE-2026-126983) | Presente | Presente | | Titolo…"
+      - "https://www.samba.org/samba/security/CVE-2026-126983.html :: …ed in [MS-SMB2], so other implementations, including Windows, are affected as well. It was reported to Microsoft. The patches remove AES-128-GMAC signing from the Samba client and server. It's no longer offered or selected, existing configurations that still list it in \"server smb3 signing algorithms\" or \"client smb3 signing algorithms\" ignore it with a warn…"
+  - claim_id: "36b149308f"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Exploitation rests on CSIRT Italia's alert; Microsoft's advisory records none."
+    tags: [scope, exploitation]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb :: …26: Pubblicato il 26-12-2026 › 26/12/2026 › Impatto sistemico\" ## Rilevato sfruttamento attivo in rete della CVE-2026-126983 presente nel protocollo SMB **Alert** AL01/261226/CSIRT-ITA ## Sintesi Rilevato lo sfruttamento attivo in rete della [CVE-2026-126983](https://www.cve.org/CVERecord?id=CVE-2026-126983), che interessa il protocollo Server Message Bloock…"
+      - "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003 :: …Assigning CNA: None. Max severity: Important. Impact: Spoofing. CVSS base score 7.4, temporal score 7.4, vector CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N. Publicly disclosed: Yes. Exploited: No. Latest software release: Exploitation Less Likely. Microsoft is aware of CVE-2026-126983 , a nonce reuse weakness in SMB 3.1.1 that impacts many SMB implementatio…"
+  - claim_id: "e722c96bde"
+    surface: "summary"
+    kind: frontmatter
+    text: "CSIRT Italia reports active exploitation of CVE-2026-126983, an SMB 3.1.1 AES-GMAC signing flaw that can let an on-path attacker forge signed traffic. Windows has no update as of 27 December; apply Microsoft's mitigations."
+    tags: [date, version, exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003 :: …Likely. Microsoft is aware of CVE-2026-126983 , a nonce reuse weakness in SMB 3.1.1 that impacts many SMB implementations including Windows. An attacker who can intercept a victim's SMB traffic, on a session that negotiated the AES-GMAC signing algorithm, could forge validly signed SMB requests and responses for that session. The attacker could then read, m…"
+      - "https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html :: …present in every release from 4.15.0 up to those fixes. The session-binding nonce reuse is a problem of the SMB 3.1.1 protocol itself, the project said in its [technical advisory](https://www.samba.org/samba/security/CVE-2026-126983.html): \"other implementations, including Windows, are affected as well. It was reported to Microsoft.\" It scores the flaw 8.1,…"
+  - claim_id: "3ee3467f12"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Windows: enforce SMB encryption on servers (Set-SmbServerConfiguration -EncryptData $true) and clients (RequireEncryption), then reboot to cover open sessions; encryption is the only option for SMB over RDMA and shuts out clients without SMB 3.0. Elsewhere, removing AES-GMAC from the client and server signing orders also works, after a reboot."
+    tags: [scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html :: …apply. - **Require SMB encryption.** The change takes effect immediately, and a restart is recommended to cover existing sessions. Both ends need SMB 3.0 or later, so older clients that cannot encrypt lose access to encrypted shares. This is the only option supported with SMB over RDMA. - **Remove AES-GMAC from the signing algorithm order.** Connections the…"
+      - "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003 :: …he meantime systems using SMB over RDMA should use only Option 1 (Enforce SMB encryption). Option What it does Takes effect Main trade-off Suitable for SMB over RDMA 1. Enforce SMB encryption Protects encrypted traffic against forged signatures Immediately; reboot recommended Clients without SMB 3.0 or later cannot connect Yes 2. Remove AES-GMAC from the sig…"
+  - claim_id: "cdf35a6424"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "Upgrade Samba to 4.25.3, 4.24.10 or 4.23.14, or set server smb3 signing algorithms = -AES-128-GMAC with the matching client option."
+    tags: [version, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.samba.org/samba/security/CVE-2026-126983.html :: …rg/samba/security/ Additionally, Samba 4.25.3, 4.24.10 and 4.23.14 have been issued as security releases to correct the defect. Samba administrators are advised to upgrade to these releases or apply the patch as soon as possible. ================== CVSSv3 calculation ================== CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H (8.1) ========== Workaround…"
+      - "https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html :: …rage/file-server/smb-signing). Traffic under enforced SMB encryption stays protected against forgery, the company says. The flaw has been public since December 10, when the Samba project shipped fixes for it in [security releases](https://lists.samba.org/archive/samba-announce/2026/000742.html) 4.25.3, 4.24.10 and 4.23.14, 13 days before the Windows advisory…"
+  - claim_id: "ba4246d951"
+    surface: "cves[CVE-2026-126983]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-126983\", \"cvss\": \"7.4\", \"status\": [\"exploited\", \"poc-public\", \"no-patch\", \"mitigation-only\"], \"affected\": \"Windows 11 24H2 to 26H2 (CSIRT Italia also lists 23H2), Windows Server 2022 and 2025; Samba since 4.15.0\", \"fixed\": \"Samba 4.25.3, 4.24.10, 4.23.14; no Windows update as of 2026-12-27\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [date, version, cvss, scope, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html :: …hrough 26H2, and Windows Server 2022 and 2025, including Server Core installations, as affected. The flaw, tracked as **CVE-2026-126983**, is rated 7.4 on the CVSS scale and classed as spoofing. When it published the advisory, the company said the flaw had been publicly disclosed but had not been exploited, and it rated exploitation as less likely. No report…"
+      - "https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html :: …ct shipped fixes for it in [security releases](https://lists.samba.org/archive/samba-announce/2026/000742.html) 4.25.3, 4.24.10 and 4.23.14, 13 days before the Windows advisory. The project maintains the open-source SMB software that runs on Linux servers and storage appliances, and the flaw is present in every release from 4.15.0 up to those fixes. The sess…"
+  - claim_id: "53c0cc44a4"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 1, \"reliability\": \"A\"}, \"event_date\": \"2026-12-23\", \"priority\": \"high\", \"techniques\": [\"T1557\", \"T1565.002\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003 :: …on) | - | no update listed | - | known_affected Windows Server 2025 | - | no update listed | - | known_affected Windows Server 2025 (Server Core installation) | - | no update listed | - | known_affected ## Revisions 1 2026-12-23: Information published.…"
+  - claim_id: "bd42a50d6e"
+    surface: "body"
+    kind: cited
+    text: "An attacker who intercepts a session that negotiated AES-GMAC could then forge signed requests and responses and read, modify or delete files the user can access, with no server account ("
+    urls: ["https://msrc.microsoft.com/update-guide/vulnerability/ADV260003"]
+    tags: [modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003 :: …ns including Windows. An attacker who can intercept a victim's SMB traffic, on a session that negotiated the AES-GMAC signing algorithm, could forge validly signed SMB requests and responses for that session. The attacker could then read, modify or delete any files the signed-in user can access. No account on the server is required. Systems that do not negot…"
+  - claim_id: "306632823e"
+    surface: "body"
+    kind: cited
+    text: "CSIRT Italia reports active exploitation and names no actor or victim ("
+    urls: ["https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb"]
+    tags: [exploitation]
+    why: changed
+    fetch: cache
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb :: Italia ×0: not on the cached body"
+      - "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb :: CSIRT ×1: «…to attivo in rete della CVE-2026-126983 presente nel protocollo SMB **Alert** AL01/261226/CSIRT-ITA ## Sintesi Rilevato lo sfruttamento attivo in rete della [CVE-2026-126983](https://ww…»"
+  - claim_id: "07618a4093"
+    surface: "body"
+    kind: cited
+    text: "Microsoft's advisory still marks the flaw \"Exploited: No\" and says a security update is in development ("
+    urls: ["https://msrc.microsoft.com/update-guide/vulnerability/ADV260003"]
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "65cc81262b"
+    surface: "body"
+    kind: cited
+    text: "Samba shipped releases without AES-GMAC signing, and a proof of concept was discussed publicly ("
+    urls: ["https://www.samba.org/samba/security/CVE-2026-126983.html"]
+    tags: [exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.samba.org/samba/security/CVE-2026-126983.html :: …The workaround can stay in place after the update, it has no effect anymore then. ======= Credits ======= The problem was discussed in public during the review of patches adding AES-GMAC signing to ksmbd, with a proof of concept by Ian Bridges: https://lore.kernel.org/linux-cifs/20261103171742.18816-1-icb@fastmail.org/ Also reported by OpenAI Security Resea…"
+  - claim_id: "f62fea5d49"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** Microsoft marks Windows 11 24H2, 25H2, 26H1 and 26H2 and Server 2022 and 2025 known affected and lists 23H2 without a status; sessions that do not negotiate AES-GMAC signing are not exposed ("
+    urls: ["https://msrc.microsoft.com/update-guide/vulnerability/ADV260003"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003 :: …odify or delete any files the signed-in user can access. No account on the server is required. Systems that do not negotiate AES-GMAC signing are not exposed to this issue. Microsoft is developing a security update. Until it is released, administrators can apply one of the three mitigations described in this advisory: enforce SMB encryption, remove AES-GMAC…"
+  - claim_id: "b1f3e4740b"
+    surface: "body"
+    kind: cited
+    text: "CSIRT Italia lists 23H2 among versions awaiting a fix ("
+    urls: ["https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb"]
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "db92f69a29"
+    surface: "body"
+    kind: cited
+    text: "**Detection:** an on-path attacker can reset a secondary SMB connection so the client reconnects and binds again, provoking further nonce reuse; look for repeated resets followed by new session binds ("
+    urls: ["https://www.samba.org/samba/security/CVE-2026-126983.html"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.samba.org/samba/security/CVE-2026-126983.html :: …ad and modify files with the privileges of the user. The attacker can also provoke additional binds by resetting a secondary connection, so that the client reconnects. The nonce reuse on session binds is a problem of the protocol as specified in [MS-SMB2], so other implementations, including Windows, are affected as well. It was reported to Microsoft. The pa…"
+  - claim_id: "c9743b43c5"
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** disabling SMB Multichannel also mitigates on Windows, and port 445 should reach only trusted segments ("
+    urls: ["https://msrc.microsoft.com/update-guide/vulnerability/ADV260003"]
+    tags: [scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003 :: …n 1 only. For other systems, apply Option 1 , or Option 2 as per the requirements of the deployment. Restrict SMB traffic (TCP 445) to trusted network segments to make interception harder. This reduces exposure but does not eliminate the vulnerability. Install the Microsoft security update when it is released, then review whether each mitigation should remai…"
+  - claim_id: "4aa26f45f3"
+    surface: "body"
+    kind: cited
+    text: "On Samba, disabling Multichannel does not protect ("
+    urls: ["https://www.samba.org/samba/security/CVE-2026-126983.html"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "d37ed9c129"
+    surface: "body"
+    kind: covered
+    text: "SMB 3.1.1 derives the AES-GMAC signing nonce from the message id, which restarts when a session is bound to another connection under the same signing key, so nonces repeat."
+    urls: ["https://msrc.microsoft.com/update-guide/vulnerability/ADV260003"]
+    tags: [version]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003 :: …g SMB over RDMA. Vulnerability details AES-GMAC is a counter-mode authentication scheme: its security depends on never using the same nonce twice with the same key. In SMB 3.1.1, the GMAC signing nonce is built from the SMB message ID. Message IDs are unique on a single connection, but they start again when a session is bound to a new connection, and the bin…"
+      - "https://www.samba.org/samba/security/CVE-2026-126983.html :: …ions: All versions of Samba since 4.15.0 == == Summary: The AES-128-GMAC signing algorithm, which is == preferred by default with SMB 3.1.1, reuses == nonces when a session is bound to an additional == connection, and Samba signed error responses == with the key of a session of another connection. == This allows an attacker in a man-in-the-middle == position…"
+  - claim_id: "9432db69c8"
+    surface: "body"
+    kind: derived
+    text: "No indicator of the reported exploitation is published."
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html :: …as affected. The flaw, tracked as **CVE-2026-126983**, is rated 7.4 on the CVSS scale and classed as spoofing. When it published the advisory, the company said the flaw had been publicly disclosed but had not been exploited, and it rated exploitation as less likely. No reports of attacks have surfaced elsewhere either. The weakness sits in how AES-GMAC build…"
+  - claim_id: "9f50ae857d"
+    surface: "section 2026-12-27T04:37:35Z"
+    kind: cited
+    text: "CSIRT Italia reports active exploitation of CVE-2026-126983 and names no actor or victim ("
+    urls: ["https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb"]
+    tags: [exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb :: …nti, alla sezione \"*Mitigations*\". | Tabella CVE | | | |---|---|---| | CVE | POC | EXPLOITATION | |---|---|---| | [CVE-2026-126983 : apre una nuova finestra](https://www.cve.org/CVERecord?id=CVE-2026-126983) | Presente | Presente | | Titolo della tabella | | | |---|---|---| | Versione | Note | Data | |---|---|---| | 1.0 | Pubblicato il 26-12-2026 | 26/12/202…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb :: Italia ×0: not on the cached body"
+      - "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb :: CSIRT ×1: «…to attivo in rete della CVE-2026-126983 presente nel protocollo SMB **Alert** AL01/261226/CSIRT-ITA ## Sintesi Rilevato lo sfruttamento attivo in rete della [CVE-2026-126983](https://ww…»"
+      - "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb :: CVE-2026-126983 ×7: «…6-12-2026 › 26/12/2026 › Impatto sistemico\" ## Rilevato sfruttamento attivo in rete della CVE-2026-126983 presente nel protocollo SMB **Alert** AL01/261226/CSIRT-ITA ## Sintesi Rilevato lo sfrutt…» | «…**Alert** AL01/261226/CSIRT-ITA ## Sintesi Rilevato lo sfruttamento attivo in rete della [CVE-2026-126983](https://www.cve.org/CVERecord?id=CVE-2026-126983), che interessa il protocollo Server Me…» (+5 more: grep the page for them)"
+  - claim_id: "12d5afc12e"
+    surface: "section 2026-12-27T04:37:35Z"
+    kind: cited
+    text: "Microsoft's advisory, read on 27 December, still marks it \"Exploited: No\" and lists no Windows update ("
+    urls: ["https://msrc.microsoft.com/update-guide/vulnerability/ADV260003"]
+    tags: [date, exploitation]
+    why: remediated-entry
+    fetch: cache
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003 :: Exploited ×1: «…score 7.4, vector CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N. Publicly disclosed: Yes. Exploited: No. Latest software release: Exploitation Less Likely. Microsoft is aware of CVE-2026-12…»"
+      - "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003 :: Microsoft ×17: «…ublicly disclosed: Yes. Exploited: No. Latest software release: Exploitation Less Likely. Microsoft is aware of CVE-2026-126983 , a nonce reuse weakness in SMB 3.1.1 that impacts many SMB i…» | «…s required. Systems that do not negotiate AES-GMAC signing are not exposed to this issue. Microsoft is developing a security update. Until it is released, administrators can apply one of th…» (+15 more: grep the page for them)"
+      - "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003 :: Windows ×23: «…983 , a nonce reuse weakness in SMB 3.1.1 that impacts many SMB implementations including Windows. An attacker who can intercept a victim's SMB traffic, on a session that negotiated the A…» | «…cy or the equivalent registry value: Client policy path: HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\LanmanWorkstation Server policy path: HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\LanmanServ…» (+21 more: grep the page for them)"
+  - claim_id: "9dca4352c9"
+    surface: "section 2026-12-27T04:37:35Z"
+    kind: uncited
+    text: "Apply the SMB mitigations now instead of waiting for the update."
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb :: same passage as claim e164432b0f"
+  - claim_id: "e14109f849"
+    surface: "record 2026-12-27T04:37:35Z"
+    kind: change-line
+    text: "CSIRT Italia reports active exploitation. Apply the Windows SMB mitigations now instead of waiting for the update."
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb :: same passage as claim e164432b0f"
+      - "https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html :: …ublished the advisory, the company said the flaw had been publicly disclosed but had not been exploited, and it rated exploitation as less likely. No reports of attacks have surfaced elsewhere either. The weakness sits in how AES-GMAC builds the one-time value, called a nonce, that each signature depends on. The nonce is derived from the SMB message ID, and…"
+  - claim_id: "3812f16e80"
+    entry: 2026-12-27/freshworks-intruder-reached-freshdesk-production-databases
+    surface: "title"
+    kind: frontmatter
+    text: "Freshworks: intruder reached Freshdesk production databases; reset agent API keys and passwords"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: …pened, and when did Freshworks become aware of the incident?** On December 20–21, 2026, we became aware that a threat actor gained unauthorized access to production databases in our Freshdesk environment. Upon discovery, we took immediate steps to address the identified vulnerability and launched an investigation, which remains ongoing. 2. **What specific da…"
+  - claim_id: "89bff172ea"
+    surface: "headline"
+    kind: frontmatter
+    text: "Freshworks: Freshdesk databases accessed; treat ticket content and auth data as potentially exfiltrated"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: …n unauthorized party accessed Freshworks production systems and ran queries to retrieve customer information. Based on the observed activity, we suggest that you treat the information accessed as potentially exfiltrated. Our available logs do not capture the full contents of the data returned from such queries, so we cannot independently determine the exact…"
+  - claim_id: "88c47ced4f"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Only Freshworks' own FAQ."
+    tags: [scope]
+    why: class-sweep
+    fetch: cache
+  - claim_id: "0688f2ebf0"
+    surface: "summary"
+    kind: frontmatter
+    text: "Freshworks says a threat actor gained unauthorised access to Freshdesk production databases; support tickets, customer data and authentication information may have been copied. Reset agent API keys and passwords and enforce 2FA."
+    tags: [modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: same passage as claim 3812f16e80"
+  - claim_id: "3ffb240719"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "If you run a Freshdesk help desk: audit integrations and scripts that use API keys, then reset agent API keys (the old key stops working at once) and login passwords, and enforce 2FA for all agent profiles."
+    tags: [scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: …quent logins, and any systems or processes relying on the existing credentials will need to be updated accordingly. 7. **How do I mandate and configure Two-Factor Authentication (2FA) for all agent profiles?** Admins can enforce 2FA for all agent profiles in Freshdesk security settings. Once enabled, agents will be required to complete an additional verifica…"
+  - claim_id: "a30b77a2ce"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"B\"}, \"event_date\": \"2026-12-20\", \"priority\": \"notable\", \"techniques\": [\"T1190\", \"T1213\"], \"verification\": \"single-source-victim\"}"
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+  - claim_id: "83e3cc64f1"
+    surface: "body"
+    kind: cited
+    text: "Freshworks suggests treating it as potentially exfiltrated, because its logs do not capture the full results of the queries, and warns of targeted phishing that uses details of real support interactions ("
+    urls: ["https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: same passage as claim 89bff172ea"
+  - claim_id: "52bf45700b"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** organisations running a Freshdesk help desk, including what staff and citizens wrote into tickets; the FAQ does not say how many accounts are affected ("
+    urls: ["https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: …rticles/50000003252-how-can-an-organization-admin-enforce-2fa-as-a-policy-for-all-or-some-users-in-the-organization-). 8. **What does \"unusual activity\" look like, and where in Freshdesk can I review audit logs?** Unusual activity can include unexpected login locations or times, sudden spikes in API usage, unauthorized changes to agent roles or permissions,…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: FAQ ×1: «…m](mailto:support@freshdesk.com) or your dedicated CSM. Freshdesk Security Notification - FAQ» · the raw page has 3: grep `other` too"
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: Exposure ×2: «…ssociated with your account may have been accessed and copied: 1. **Credential and secret exposure:** Customer data and authentication-related information, requiring specific remediation g…» | «…ormation, requiring specific remediation guidance where applicable. 2. **Customer content exposure:** Primarily support ticket subjects, bodies, and, in some cases, associated conversation…»"
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: Freshdesk ×11: «…ecame aware that a threat actor gained unauthorized access to production databases in our Freshdesk environment. Upon discovery, we took immediate steps to address the identified vulnerabil…» | «…ity and launched an investigation, which remains ongoing. 2. **What specific data from my Freshdesk account may have been accessed?** Based on our investigation to date, two categories of i…» (+9 more: grep the page for them) · the raw page has 15: grep `other` too"
+  - claim_id: "4a549e6c3c"
+    surface: "body"
+    kind: cited
+    text: "**Detection:** unexpected login locations or times, sudden API-usage spikes, unauthorised changes to agent roles or permissions and bulk ticket exports; Enterprise plans can review these under Admin > Account Settings > Audit Logs ("
+    urls: ["https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: …de unexpected login locations or times, sudden spikes in API usage, unauthorized changes to agent roles or permissions, or bulk ticket exports. Please review your admin settings across Admin > Roles. If you’re on the Enterprise plan, you can review account activity in Freshdesk under**Admin > Account Settings > Audit Logs** to check for any unauthorized acti…"
+  - claim_id: "39be074f72"
+    surface: "body"
+    kind: covered
+    text: "Freshworks says that on December 20–21 it became aware that a threat actor had gained unauthorised access to Freshdesk production databases, and that it took steps against the identified vulnerability, which it does not describe."
+    urls: ["https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq"]
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: same passage as claim 3812f16e80"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: Freshworks ×4: «…\"2026-12-23: Modified on: Wed, 23 Dec, 2026 at 5:48 PM\" 1. **What happened, and when did Freshworks become aware of the incident?** On December 20–21, 2026, we became aware that a threat ac…» | «…of that at this time. Our investigation has confirmed that an unauthorized party accessed Freshworks production systems and ran queries to retrieve customer information. Based on the observe…» | «…tication method before enforcing it. You can[follow our setup guide here](https://support.freshworks.com/support/solutions/articles/50000003252-how-can-an-organization-admin-enforce-2fa-as-a…» | «…ing suspicious links, and never share login credentials or verification codes. 10. **Will Freshworks notify us again if the investigation uncovers more details, and who do we contact for hel…»"
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: Freshdesk ×11: «…ecame aware that a threat actor gained unauthorized access to production databases in our Freshdesk environment. Upon discovery, we took immediate steps to address the identified vulnerabil…» | «…ity and launched an investigation, which remains ongoing. 2. **What specific data from my Freshdesk account may have been accessed?** Based on our investigation to date, two categories of i…» (+9 more: grep the page for them) · the raw page has 15: grep `other` too"
+  - claim_id: "bd20a4ae8b"
+    surface: "body"
+    kind: covered
+    text: "Two kinds of data may have been accessed and copied: customer data and authentication-related information, and customer content, primarily ticket subjects and bodies, in some cases with conversations."
+    urls: ["https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq"]
+    tags: [count, modality]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: …associated with your account may have been accessed and copied: 1. **Credential and secret exposure:** Customer data and authentication-related information, requiring specific remediation guidance where applicable. 2. **Customer content exposure:** Primarily support ticket subjects, bodies, and, in some cases, associated conversations. 3. **Has our data bee…"
+  - claim_id: "69f7026cc3"
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** review what your tickets contain (credentials, configuration details, personal data) and treat it as exposed."
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: …messages referencing support tickets, avoid clicking suspicious links, and never share login credentials or verification codes. 10. **Will Freshworks notify us again if the investigation uncovers more details, and who do we contact for help?** Yes. We will continue to share updates as our investigation progresses to help your organization assess any impact a…"
+  - claim_id: "032e4e6614"
+    surface: "registry incident:freshworks-freshdesk-2026-12"
+    kind: registry
+    text: "Unauthorised access to Freshdesk production databases that Freshworks says it became aware of on 20-21 December 2026 (Freshworks FAQ, 2026-12-23)."
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: …ate is the one its title or document table names - \"2026-12-23: Modified on: Wed, 23 Dec, 2026 at 5:48 PM\" 1. **What happened, and when did Freshworks become aware of the incident?** On December 20–21, 2026, we became aware that a threat actor gained unauthorized access to production databases in our Freshdesk environment. Upon discovery, we took immediate s…"
+  - claim_id: "4da5539e17"
+    surface: "registry incident:freshworks-freshdesk-2026-12 affects product:freshworks-freshdesk"
+    kind: registry
+    text: "Freshworks' own FAQ: unauthorised access to Freshdesk production databases"
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq :: same passage as claim 3812f16e80"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/fbdcb0aeca40971b.extract.txt, dates: "published 2026-12-23", claims: [bd42a50d6e, 07618a4093, f62fea5d49, c9743b43c5, d37ed9c129, 12d5afc12e], also: [e722c96bde, 53c0cc44a4]}
+  "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/578714369e3bfb13.extract.txt, other: [work/2026-12-27T0355Z-intel/quote-bodies/578714369e3bfb13.html.txt], claims: [306632823e, b1f3e4740b, 9f50ae857d], also: [e164432b0f, 36b149308f, 9dca4352c9, e14109f849]}
+  "https://www.samba.org/samba/security/CVE-2026-126983.html": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/7ed194600ce8eb63.extract.txt, other: [work/2026-12-27T0355Z-intel/quote-bodies/7ed194600ce8eb63.html.txt], claims: [65cc81262b, db92f69a29, 4aa26f45f3], also: [cdf35a6424]}
+  "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/8808f12d1d5b7083.extract.txt, other: [work/2026-12-27T0355Z-intel/quote-bodies/8808f12d1d5b7083.html.txt], claims: [83e3cc64f1, 52bf45700b, 4a549e6c3c, 39be074f72, bd20a4ae8b], also: [3812f16e80, 89bff172ea, 0688f2ebf0, 3ffb240719, 69f7026cc3, 032e4e6614, 4da5539e17]}
+  "https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html": {fetch: cache, body: work/2026-12-27T0355Z-intel/quote-bodies/380b317eaf5559ca.extract.txt, other: [work/2026-12-27T0355Z-intel/quote-bodies/380b317eaf5559ca.html.txt], dates: "published 2026-12-24, modified 2026-12-24", also: [3ee3467f12, ba4246d951, 9432db69c8]}

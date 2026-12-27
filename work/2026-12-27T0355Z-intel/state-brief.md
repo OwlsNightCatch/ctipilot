@@ -1,0 +1,22 @@
+# State digest 2026-12-27T03:55:56Z
+
+- last intel run: 2026-12-26T0355Z-intel started 2026-12-26T03:55:53Z (publish_status ok)
+- window (PD-7): gap_hours 24 from 2026-12-26T0355Z-intel, window_hours 26, developing_window_hours 72
+- store: 1978 CVEs in cves_seen (170 seen in the last 14 days); sources 257 active, 119 candidate, 15 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): ag-ch-medienmitteilungen ×4 (473), ico-uk ×2 (403)
+- last 24 h: 8 new entries {'vulnerability': 6, 'threat': 1, 'incident': 1}, 8 updated, critical 0, high 4, deep dives today 0
+- borderline drops of the last intel fire: 11 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - imperia CMS CVE-2026-110355
+  - NFS2ROOT kpatch errata
+  - CCC Request Tracker mail abuse
+  - Adoptium secret rotation
+  - Lazarus BLINDINGCAN rewrite
+  - wolfSSL client-certificate bypasses in nginx builds
+  - ARTEX SMTP credential testing
+  - Orlando Health ARTEX claim
+  - Japan Mynaportal intrusion
+  - konfipay (cisbox) intrusion
+  - amendes.gouv.fr fine-payment data compromise (France, 2026-12-24)
+- open backlog rows: 1
+  - 2026-12-26 (queued by the 2026-12-25 platform review (KEV listings stored for the site)): PingIDM CVE-2026-80325 and CVE-2026-80326: the entry says both are in CISA KEV, the catalogue read of 2026-12-26T10:47Z holds neither. The entry… — held until no expiry

@@ -1,0 +1,310 @@
+domain: S4
+run_id: 2026-12-27T0355Z-intel
+model: Sonnet 5.6
+model_id: claude-sonnet-5-6
+started_at: 2026-12-27T03:59:00Z
+ended_at: 2026-12-27T04:24:58Z
+duration_seconds: 1558
+self_telemetry: { webfetch_calls: 2, websearch_calls: 17, bridge_fetches: 98 }
+
+items:
+
+  - title: "ZeroTier update: zero-day in Legacy Central codebase named as root cause, self-hosted controllers unaffected"
+    sources:
+      - { url: "https://status.zerotier.com/api/posts/PEAUZTB", publisher: "ZeroTier (status notice)", date: "2026-12-27", role: "primary" }
+    discovery_trace: "first seen at: revision-watch-victim (S4 victim channels), URL https://status.zerotier.com/api/posts/PEAUZTB -> primary (no pivot needed)"
+    summary: |
+      ZeroTier's incident FAQ, revised 2026-12-27 at 03:00 UTC, adds a first root-cause statement: initial analysis points to a previously unknown zero-day in the Legacy Central codebase, which ZeroTier says is now patched.
+      It states that self-hosted controllers are unaffected because ZeroTier never held their controller keys, which supersedes the store entry's sentence that the notice did not address self-hosted controllers.
+      ZeroTier also says its source code and binaries, root servers and ZeroTier Quantum are unaffected and that this was not a supply chain attack on the ZeroTier One software or protocol.
+      It still cannot confirm whether the hosted controller keys were accessed.
+      For the migration already recommended, ZeroTier has raised network limits so old and new networks can run side by side.
+    claims:
+      - { text: "Initial root cause analysis points to a previously unknown zero-day in the Legacy Central codebase, now patched", kind: claim, owner: "ZeroTier", source_url: "https://status.zerotier.com/api/posts/PEAUZTB", passage: "Initial root cause analysis points to a previously unknown zero day vulnerability in the Legacy Central codebase. This is now patched." }
+      - { text: "Self-hosted controllers are unaffected; ZeroTier never held their controller keys", kind: exposure, owner: "ZeroTier", source_url: "https://status.zerotier.com/api/posts/PEAUZTB", passage: "If you run your own controller, your controller keys were never held by ZeroTier, and your networks are unaffected." }
+      - { text: "Not a supply chain attack on the ZeroTier One software or protocol; source and binaries unaffected", kind: claim, owner: "ZeroTier", source_url: "https://status.zerotier.com/api/posts/PEAUZTB", passage: "ZeroTier source code and binary distributions are unaffected. This was not a supply chain attack on the ZeroTier One software or protocol." }
+      - { text: "ZeroTier-hosted root servers are unaffected", kind: claim, owner: "ZeroTier", source_url: "https://status.zerotier.com/api/posts/PEAUZTB", passage: "Our root servers are managed separately from the systems involved in this incident, and are unaffected." }
+      - { text: "Network limits were raised so old and new networks can run side by side during migration", kind: interim-mitigation, owner: "ZeroTier", source_url: "https://status.zerotier.com/api/posts/PEAUZTB", passage: "We have raised network limits so you can run old and new networks side by side." }
+      - { text: "ZeroTier still cannot confirm whether the hosted controller keys were accessed and has no evidence of it", kind: claim, owner: "ZeroTier", source_url: "https://status.zerotier.com/api/posts/PEAUZTB", passage: "We cannot confirm whether these keys were accessed and we have no evidence of this occurring." }
+    evidence:
+      - { quote: "Initial root cause analysis points to a previously unknown zero day vulnerability in the Legacy Central codebase. This is now patched.", attribution: "ZeroTier", source_url: "https://status.zerotier.com/api/posts/PEAUZTB" }
+      - { quote: "If you run your own controller, your controller keys were never held by ZeroTier, and your networks are unaffected.", attribution: "ZeroTier", source_url: "https://status.zerotier.com/api/posts/PEAUZTB" }
+    region_nexus: "global; any constituency user of ZeroTier-hosted controllers"
+    primary_sector_nexus: "indirect (entry already tagged public-sector)"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1190]
+    affected_products: ["ZeroTier"]
+    entity_keys: ["incident:zerotier-unauthorized-access-2026-12", "product:zerotier"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-VICTIM
+    confidence: HIGH
+    novelty: "update-of:2026-12-26/zerotier-unauthorised-access-hosted-controller-keys-may-be"
+
+  - title: "konfipay (cisbox) EBICS payment platform intrusion with unauthorised payments; Swiss portal among those offline"
+    sources:
+      - { url: "https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/", publisher: "BornCity", date: "2026-12-25", role: "primary" }
+      - { url: "https://s-edv.com/news/konfipay-sicherheitsvorfall-dezember-2026-ebics-konten-pruefen", publisher: "S-EDV", date: "2026-12-26", role: "corroborating" }
+      - { url: "https://www.cisbox.com/konfipay/", publisher: "cisbox (product page)", date: "2025-03-11", role: "corroborating" }
+    discovery_trace: "first seen at: borncity, URL https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/ (reopening the spawn-named borderline drop of 2026-12-26) -> news-search (\"konfipay cisbox Sicherheitsvorfall\") -> pivot: S-EDV, URL https://s-edv.com/news/konfipay-sicherheitsvorfall-dezember-2026-ebics-konten-pruefen ; a Blogspan relay of BornCity was not counted; operator status page https://status.konfipay.de/incidents could not be read (JavaScript app)"
+    summary: |
+      BornCity (2026-12-25, revised 2026-12-26) relays a cisbox customer e-mail: unauthorised parties had access to parts of the konfipay payment platform from 17 December, retrieved data and in some cases submitted unauthorised payments.
+      The same report says cisbox took konfipay offline on 23 December, blocked abused access, began exchanging EBICS keys and informed the banks involved and the Baden-Wuerttemberg state criminal police.
+      The data named is user names and e-mail addresses, bank details and EBICS access; cisbox is quoted as treating EBICS access as compromised and saying payment data may be affected.
+      S-EDV (2026-12-26) reads the operator's status page for the outage (notice of 25 December 14:06; German portal offline all of 24 December, Swiss portal for part of that day) but says period, EBICS and payment details come only from the relayed customer mail.
+      cisbox's product page says konfipay directly integrates banks in Switzerland and Liechtenstein among others; no Swiss public-sector customer is known.
+      Relayed customer actions: review turnover and open orders since 17 December on connected bank and PayPal accounts, delete PayPal API keys linked to konfipay, re-set up EBICS access, and send urgent payments directly to the bank.
+      The intrusion path is not known.
+    claims:
+      - { text: "Intruders accessed parts of the platform from 17 December, retrieved data and in some cases submitted unauthorised payments", kind: claim, owner: "cisbox customer e-mail, relayed by BornCity", source_url: "https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/", passage: "Unbefugte haben sich ab dem 17. Dezember 2026 Zugriff auf Teile der Plattform verschafft, Daten abgerufen und in Einzelfällen nicht autorisierte Zahlungen eingereicht." }
+      - { text: "konfipay taken offline 23 December, abused access blocked, EBICS key exchange started, banks and LKA Baden-Wuerttemberg informed", kind: claim, owner: "cisbox customer e-mail, relayed by BornCity", source_url: "https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/", passage: "Als Reaktion hat das Unternehmen konfipay am 23. Dezember 2026 komplett vom Netz genommen, missbrauchte Zugänge gesperrt, den Austausch der EBICS-Schlüssel eingeleitet sowie beteiligte Banken und das Landeskriminalamt Baden-Württemberg informiert." }
+      - { text: "Data at risk: user names and e-mail addresses, bank details and EBICS access", kind: claim, owner: "cisbox customer e-mail, relayed by BornCity", source_url: "https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/", passage: "Nach aktuellem Kenntnisstand betrifft der Vorfall Namen und E-Mail-Adressen von Benutzern, Bankverbindungen und EBICS-Zugänge, auf die Unbefugte zugreifen konnten." }
+      - { text: "cisbox treats EBICS access as compromised; payment data may also be affected", kind: claim, owner: "cisbox customer e-mail, relayed by BornCity", source_url: "https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/", passage: "EBICS-Zugänge sieht cisbox ausdrücklich als kompromittiert an. Auch Zahlungsdaten können vom Datenabfluss betroffen sein." }
+      - { text: "Review turnover and open orders since 17 December on connected bank and PayPal accounts", kind: post-compromise-check, owner: "cisbox customer e-mail, relayed by BornCity", source_url: "https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/", passage: "Alle Umsätze und offenen Aufträge seit dem 17. Dezember 2026 auf den mit konfipay verbundenen Bank- und PayPal-Konten durchsehen." }
+      - { text: "Delete PayPal API keys linked to konfipay", kind: interim-mitigation, owner: "cisbox customer e-mail, relayed by BornCity", source_url: "https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/", passage: "PayPal-API-Schlüssel löschen, die mit konfipay verbunden sind" }
+      - { text: "Treat EBICS access as compromised and set it up again", kind: interim-mitigation, owner: "cisbox customer e-mail, relayed by BornCity", source_url: "https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/", passage: "EBICS-Zugänge als kompromittiert behandeln und neu aufsetzen." }
+      - { text: "Submit urgent payments directly at the bank", kind: interim-mitigation, owner: "cisbox customer e-mail, relayed by BornCity", source_url: "https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/", passage: "Dringende Zahlungen direkt bei der Bank einreichen" }
+      - { text: "Operator status notice (25 December 14:06) says the platform is offline after a security incident", kind: claim, owner: "S-EDV reading the operator status page", source_url: "https://s-edv.com/news/konfipay-sicherheitsvorfall-dezember-2026-ebics-konten-pruefen", passage: "Die Zahlungsplattform konfipay ist nach einem Sicherheitsvorfall vom Netz. Das teilt der Betreiber auf seiner Statusseite mit, die Meldung stammt vom 25. Dezember 2026, 14:06 Uhr." }
+      - { text: "Status page availability display shows the German portal offline all of 24 December and the Swiss portal for part of the day", kind: claim, owner: "S-EDV", source_url: "https://s-edv.com/news/konfipay-sicherheitsvorfall-dezember-2026-ebics-konten-pruefen", passage: "Die Verfügbarkeitsanzeige der Statusseite weist das deutsche Portal für den 24. Dezember durchgehend als offline aus, das Schweizer Portal für einen Teil des Tages." }
+      - { text: "Attack path, data volume and damage are open", kind: assessment, owner: "S-EDV", source_url: "https://s-edv.com/news/konfipay-sicherheitsvorfall-dezember-2026-ebics-konten-pruefen", passage: "Offen bleiben der Weg der Angreifer, der Umfang der abgeflossenen Daten und die Höhe möglicher Schäden." }
+      - { text: "Period, EBICS and payment details so far rest only on the report about the customer mail; the status page does not confirm them", kind: assessment, owner: "S-EDV", source_url: "https://s-edv.com/news/konfipay-sicherheitsvorfall-dezember-2026-ebics-konten-pruefen", passage: "Die Einzelheiten zu Zeitraum, EBICS und Zahlungen stammen bisher nur aus dem Bericht über die Kundenmitteilung, die Statusseite bestätigt sie nicht." }
+      - { text: "cisbox says konfipay directly integrates banks in Germany, Austria, Switzerland, Liechtenstein, the Netherlands and PayPal", kind: claim, owner: "cisbox", source_url: "https://www.cisbox.com/konfipay/", passage: "Banken in Deutschland, Österreich, der Schweiz, Liechtenstein und den Niederlanden sowie PayPal, direkt integriert." }
+    evidence:
+      - { quote: "Unbefugte haben sich ab dem 17. Dezember 2026 Zugriff auf Teile der Plattform verschafft, Daten abgerufen und in Einzelfällen nicht autorisierte Zahlungen eingereicht.", attribution: "cisbox customer e-mail, relayed by BornCity", source_url: "https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/" }
+      - { quote: "Die Zahlungsplattform konfipay ist nach einem Sicherheitsvorfall vom Netz.", attribution: "S-EDV reading the operator status page", source_url: "https://s-edv.com/news/konfipay-sicherheitsvorfall-dezember-2026-ebics-konten-pruefen" }
+    region_nexus: "Germany-based platform; cisbox lists Swiss and Liechtenstein banks as integrated, Swiss portal offline part of 24 December"
+    primary_sector_nexus: "indirect: finance departments of any organisation that hands EBICS access to a hosted payment platform"
+    sector: "finance"
+    cves: []
+    techniques: [T1657]
+    affected_products: ["konfipay"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:konfipay-cisbox-2026-12", type: incident, name: "konfipay (cisbox) platform intrusion", aliases: [], summary: "Unauthorised access to the konfipay payment platform from 17 December 2026 with unauthorised payments in some cases, per a cisbox customer e-mail relayed by BornCity (2026-12-25)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "Reopen condition of the 2026-12-26 drop (second report) is met, but the incident detail still rests on one relayed customer e-mail and no Swiss public-sector customer is known. Raise on a cisbox statement, a police or BaFin notice, or a named Swiss customer."
+
+  - title: "Freshworks: intruder reached Freshdesk production databases; reset agent API keys and passwords"
+    sources:
+      - { url: "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq", publisher: "Freshworks (Freshdesk security notification FAQ)", date: "2026-12-23", role: "primary" }
+      - { url: "https://www.dpo-partage.fr/incident-securite-freshworks-freshdesk-donnees-potentiellement-exposees-decembre-2026/", publisher: "DPO Partage", date: "2026-12-26", role: "corroborating" }
+    discovery_trace: "first seen at: dpo-partage, URL https://www.dpo-partage.fr/incident-securite-freshworks-freshdesk-donnees-potentiellement-exposees-decembre-2026/ -> primary: Freshworks FAQ, URL https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq"
+    summary: |
+      Freshworks says it became aware on 20-21 December 2026 that a threat actor had gained unauthorised access to production databases in its Freshdesk environment, and that it moved to address the identified vulnerability (not described).
+      The FAQ names support ticket subjects, bodies and in some cases conversations, plus customer data and authentication-related information, and asks customers to treat the accessed information as potentially exfiltrated because its logs do not capture the full contents returned.
+      It advises resetting agent API keys (auditing integrations and scripts first, since the old key stops working immediately) and login passwords, and enforcing 2FA for agent profiles.
+      It lists unusual logins, API spikes, role or permission changes and bulk ticket exports as signals, with audit logs under Admin > Account Settings on the Enterprise plan.
+      Freshworks also warns of targeted phishing using details from real support interactions.
+    claims:
+      - { text: "Freshworks became aware on 20-21 December of unauthorised access to Freshdesk production databases and acted on the identified vulnerability", kind: claim, owner: "Freshworks", source_url: "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq", passage: "On December 20–21, 2026, we became aware that a threat actor gained unauthorized access to production databases in our Freshdesk environment. Upon discovery, we took immediate steps to address the identified vulnerability" }
+      - { text: "Accessed data includes customer data and authentication-related information", kind: claim, owner: "Freshworks", source_url: "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq", passage: "Customer data and authentication-related information, requiring specific remediation guidance where applicable." }
+      - { text: "Primarily ticket subjects, bodies and some conversations", kind: claim, owner: "Freshworks", source_url: "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq", passage: "Primarily support ticket subjects, bodies, and, in some cases, associated conversations." }
+      - { text: "Treat accessed information as potentially exfiltrated; logs do not capture full query results", kind: claim, owner: "Freshworks", source_url: "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq", passage: "we suggest that you treat the information accessed as potentially exfiltrated. Our available logs do not capture the full contents of the data returned from such queries" }
+      - { text: "Audit connected applications, integrations and scripts before resetting the API key", kind: interim-mitigation, owner: "Freshworks", source_url: "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq", passage: "Before resetting your API key, we recommend auditing your connected third-party applications, custom integrations, scripts, automation rules, and scheduled jobs." }
+      - { text: "A new API key invalidates the old one immediately", kind: fact, owner: "Freshworks", source_url: "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq", passage: "When you generate a new API key under Profile Settings, your existing API key becomes invalid immediately." }
+      - { text: "Reset the Freshdesk login password", kind: interim-mitigation, owner: "Freshworks", source_url: "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq", passage: "We recommend resetting the Freshdesk login password to a new, strong, and unique password." }
+      - { text: "Admins can enforce 2FA for all agent profiles", kind: interim-mitigation, owner: "Freshworks", source_url: "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq", passage: "Admins can enforce 2FA for all agent profiles in Freshdesk security settings." }
+      - { text: "Unusual activity signals: unexpected logins, API usage spikes, role or permission changes, bulk ticket exports", kind: detection, owner: "Freshworks", source_url: "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq", passage: "Unusual activity can include unexpected login locations or times, sudden spikes in API usage, unauthorized changes to agent roles or permissions, or bulk ticket exports." }
+      - { text: "Account activity is reviewable under Admin > Account Settings > Audit Logs (Enterprise plan)", kind: detection, owner: "Freshworks", source_url: "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq", passage: "you can review account activity in Freshdesk under Admin > Account Settings > Audit Logs" }
+      - { text: "Targeted phishing using real support-interaction details is possible", kind: assessment, owner: "Freshworks", source_url: "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq", passage: "threat actors could attempt targeted phishing using details from real support interactions." }
+    evidence:
+      - { quote: "On December 20–21, 2026, we became aware that a threat actor gained unauthorized access to production databases in our Freshdesk environment.", attribution: "Freshworks", source_url: "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq" }
+      - { quote: "we suggest that you treat the information accessed as potentially exfiltrated", attribution: "Freshworks", source_url: "https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq" }
+    region_nexus: "global SaaS; no Swiss public body named"
+    primary_sector_nexus: "indirect: any body running a Freshdesk help desk"
+    sector: "technology"
+    cves: []
+    techniques: [T1190, T1213]
+    affected_products: ["Freshdesk"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:freshworks-freshdesk-2026-12", type: incident, name: "Freshworks Freshdesk database access", aliases: [], summary: "Unauthorised access to Freshdesk production databases that Freshworks became aware of on 20-21 December 2026 (Freshworks FAQ, revised 2026-12-23)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-VICTIM
+    confidence: HIGH
+    novelty: new
+    late: true
+
+  - title: "Coupler.io: attacker (likely AI agents, per vendor) ran code in the data pipeline and took stored connector credentials"
+    sources:
+      - { url: "https://blog.coupler.io/security-incident-dec-2026/", publisher: "Coupler.io", date: "2026-12-24", role: "primary" }
+      - { url: "https://www.dpo-partage.fr/incident-securite-coupler-io-identifiants-connexion-decembre-2026/", publisher: "DPO Partage", date: "2026-12-26", role: "corroborating" }
+    discovery_trace: "first seen at: dpo-partage, URL https://www.dpo-partage.fr/incident-securite-coupler-io-identifiants-connexion-decembre-2026/ -> pivot: WebSearch (\"Coupler.io security incident December 2026 Railsware credentials revoke blog\") -> primary: Coupler.io blog, URL https://blog.coupler.io/security-incident-dec-2026/"
+    summary: |
+      Coupler.io (a data-integration SaaS) says it was attacked on 21 December 2026 in a way it believes was carried out with autonomous AI agents: a weakness in how its data transformation pipeline handled user input let the attacker run commands inside the service and take stored connection credentials.
+      It estimates that about 15% of registered organisations were affected and that for about 1.5% the accessed files may include stored connection credentials or data.
+      It reports that first use of stolen credentials shows in an audit log, and tells customers to remove Coupler.io's access in connected apps, replace API tokens and service-account keys, change database passwords (starting with anything that can write or delete) and review connected-system logs from 21 December.
+    claims:
+      - { text: "Attack on 21 December that Coupler.io believes was carried out with autonomous AI agents", kind: assessment, owner: "Coupler.io", source_url: "https://blog.coupler.io/security-incident-dec-2026/", passage: "On December 21, 2026, Coupler.io was the target of a deliberate attack that we believe was carried out using autonomous AI agents." }
+      - { text: "Weaknesses in input handling of the data transformation pipeline were exploited", kind: claim, owner: "Coupler.io", source_url: "https://blog.coupler.io/security-incident-dec-2026/", passage: "The attacker exploited weaknesses in how our data transformation pipeline handled user input." }
+      - { text: "Commands run inside the service and first stored connection credentials taken", kind: claim, owner: "Coupler.io", source_url: "https://blog.coupler.io/security-incident-dec-2026/", passage: "the attacker gets through the data transformation pipeline, starts running commands inside our service, and takes the first stored connection credentials." }
+      - { text: "About 15% of registered organisations affected", kind: claim, owner: "Coupler.io", source_url: "https://blog.coupler.io/security-incident-dec-2026/", passage: "we estimate that the incident affected about 15% of all organizations registered with Coupler.io." }
+      - { text: "About 1.5% may have had stored connection credentials or data among accessed files", kind: claim, owner: "Coupler.io", source_url: "https://blog.coupler.io/security-incident-dec-2026/", passage: "For about 1.5% of all registered organizations, the files accessed may include stored connection credentials or data." }
+      - { text: "First known use of stolen credentials identified from the audit log", kind: claim, owner: "Coupler.io", source_url: "https://blog.coupler.io/security-incident-dec-2026/", passage: "The first known use of the stolen credentials is identified from the audit log." }
+      - { text: "Remove Coupler.io access, replace API tokens and service account keys, change database passwords, write or delete access first", kind: interim-mitigation, owner: "Coupler.io", source_url: "https://blog.coupler.io/security-incident-dec-2026/", passage: "Remove Coupler.io’s access in apps you signed in to, delete and replace API tokens and service account keys, and change database passwords. Start with anything that can write or delete data." }
+      - { text: "Check logs of connected systems from 21 December until credentials were revoked", kind: post-compromise-check, owner: "Coupler.io", source_url: "https://blog.coupler.io/security-incident-dec-2026/", passage: "Check the logs of your connected systems from December 21 until the credentials were revoked." }
+    evidence:
+      - { quote: "the attacker gets through the data transformation pipeline, starts running commands inside our service, and takes the first stored connection credentials.", attribution: "Coupler.io", source_url: "https://blog.coupler.io/security-incident-dec-2026/" }
+    region_nexus: "global SaaS; no Swiss public body known"
+    primary_sector_nexus: "none direct"
+    sector: "technology"
+    cves: []
+    techniques: [T1190, T1059, T1552]
+    affected_products: ["Coupler.io"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:coupler-io-credential-theft-2026-12", type: incident, name: "Coupler.io connector credential theft", aliases: [], summary: "Attack on 21 December 2026 on Coupler.io's data transformation pipeline that exposed stored connector credentials (Coupler.io, 2026-12-24)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-VICTIM
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "Use by the constituency unlikely; included for the transferable AI-driven attack on a SaaS connector store. Raise if a public body or supplier uses it."
+
+  - title: "Blackboard takes its LMS offline worldwide while investigating a security incident"
+    sources:
+      - { url: "https://status.blackboard.com/incidents/c35ypdd8l8zq", publisher: "Blackboard (status page)", date: "2026-12-26", role: "primary" }
+      - { url: "https://www.sudinfo.be/id1245453/article/2026-12-26/les-etudiants-belges-touches-par-une-nouvelle-cyberattaque-luniversite-de-liege", publisher: "Sudinfo", date: "2026-12-26", role: "corroborating" }
+    discovery_trace: "first seen at: databreaches-net, URL https://databreaches.net/2026/12/26/blackboard-takes-its-learning-platform-offline-worldwide-over-security-incident-cutting-off-universities/ (also hn-incident-notices) -> primary: Blackboard status page, URL https://status.blackboard.com/incidents/c35ypdd8l8zq"
+    summary: |
+      On 26 December 2026, from 04:47 EST, Blackboard took its Blackboard LMS SaaS offline as a precaution while it investigates a security incident; the status page lists its US (including a US Gov Cloud), Europe and Asia-Pacific components among others.
+      Blackboard says it believes an isolated subset of LMS customers is affected, will contact them directly, has made progress on the security issue and expects the outage to last at least another 24 hours from its latest scope post.
+      No vector, actor or data impact is stated.
+      Sudinfo reports Belgian universities and higher schools affected; no Swiss institution was found in this run.
+    claims:
+      - { text: "LMS taken offline as a precaution while investigating a security incident", kind: claim, owner: "Blackboard", source_url: "https://status.blackboard.com/incidents/c35ypdd8l8zq", passage: "We are investigating a security incident affecting Blackboard LMS. As a precaution, we are taking Blackboard LMS offline while we investigate and work to restore service safely." }
+      - { text: "Blackboard believes an isolated subset of LMS customers is affected", kind: claim, owner: "Blackboard", source_url: "https://status.blackboard.com/incidents/c35ypdd8l8zq", passage: "we are in the process of identifying impacted customers, which we believe to be an isolated subset of our LMS customers." }
+      - { text: "Affected customers will be contacted directly", kind: claim, owner: "Blackboard", source_url: "https://status.blackboard.com/incidents/c35ypdd8l8zq", passage: "If we determine that a customer's information was affected, or if we learn new information about the scope of customers impacted, we will contact those customers directly." }
+      - { text: "Outage expected to last at least another 24 hours", kind: claim, owner: "Blackboard", source_url: "https://status.blackboard.com/incidents/c35ypdd8l8zq", passage: "We expect this to take a minimum of an additional 24 hours from now." }
+      - { text: "Progress made investigating and remediating the security issue", kind: claim, owner: "Blackboard", source_url: "https://status.blackboard.com/incidents/c35ypdd8l8zq", passage: "We have made progress investigating and remediating the security issue that led us to take Blackboard LMS offline." }
+      - { text: "Used by many Belgian universities and higher schools", kind: claim, owner: "Sudinfo", source_url: "https://www.sudinfo.be/id1245453/article/2026-12-26/les-etudiants-belges-touches-par-une-nouvelle-cyberattaque-luniversite-de-liege", passage: "Ce système est utilisé par de nombreuses universités et Hautes écoles belges pour partager du contenu en ligne avec leurs étudiants." }
+    evidence:
+      - { quote: "We are investigating a security incident affecting Blackboard LMS. As a precaution, we are taking Blackboard LMS offline", attribution: "Blackboard", source_url: "https://status.blackboard.com/incidents/c35ypdd8l8zq" }
+    region_nexus: "global including Europe; no Swiss institution identified"
+    primary_sector_nexus: "indirect: public universities and schools"
+    sector: "education"
+    cves: []
+    techniques: []
+    affected_products: ["Blackboard LMS"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:blackboard-lms-outage-2026-12", type: incident, name: "Blackboard LMS security incident outage", aliases: [], summary: "Blackboard's 26 December 2026 precautionary global shutdown of its LMS while investigating a security incident (status page)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "Global SaaS outage with no vector or data impact, no Swiss institution identified. Reopen or raise on a Swiss institution affected, confirmed data impact or a named vector."
+
+  - title: "Springer Nature investigates a cybersecurity incident; nature.com and SpringerLink reported offline since 24 December"
+    sources:
+      - { url: "https://www.linkedin.com/posts/springernature_springer-nature-is-currently-investigating-activity-7542253444959604736-7dGQ", publisher: "Springer Nature (LinkedIn statement)", date: "2026-12-25", role: "primary" }
+      - { url: "https://thenextweb.com/news/springer-nature-cybersecurity-incident-nature-offline", publisher: "The Next Web", date: "2026-12-26", role: "corroborating" }
+      - { url: "https://casrai.org/news/springer-nature-cybersecurity-incident-nature-websites-offline-2026", publisher: "CASRAI", date: "2026-12-26", role: "corroborating" }
+    discovery_trace: "first seen at: dpo-partage, URL https://www.dpo-partage.fr/incident-cybersecurite-springer-nature-nature-springerlink-hors-ligne-decembre-2026/ -> pivot: CASRAI, URL https://casrai.org/news/springer-nature-cybersecurity-incident-nature-websites-offline-2026 ; The Next Web, URL https://thenextweb.com/news/springer-nature-cybersecurity-incident-nature-offline -> primary: Springer Nature LinkedIn statement"
+    summary: |
+      Springer Nature says it is investigating a cybersecurity incident, has suspended some systems as a precaution and has no evidence so far that customer data has been impacted.
+      The Next Web and CASRAI report that journal sites including nature.com and SpringerLink have been unreachable since 24 December.
+      The statement names no attacker, vector or ransomware.
+      It is an availability event for university and library users of these platforms.
+    claims:
+      - { text: "Springer Nature is investigating a cybersecurity incident", kind: claim, owner: "Springer Nature", source_url: "https://www.linkedin.com/posts/springernature_springer-nature-is-currently-investigating-activity-7542253444959604736-7dGQ", passage: "Springer Nature is currently investigating a cybersecurity incident." }
+      - { text: "Some systems proactively suspended", kind: claim, owner: "Springer Nature", source_url: "https://www.linkedin.com/posts/springernature_springer-nature-is-currently-investigating-activity-7542253444959604736-7dGQ", passage: "The team has proactively suspended some systems for security reasons while they investigate." }
+      - { text: "No evidence so far that customer data has been impacted", kind: claim, owner: "Springer Nature", source_url: "https://www.linkedin.com/posts/springernature_springer-nature-is-currently-investigating-activity-7542253444959604736-7dGQ", passage: "There is currently no evidence that customer data has been impacted." }
+      - { text: "Nature website offline since 24 December", kind: claim, owner: "The Next Web", source_url: "https://thenextweb.com/news/springer-nature-cybersecurity-incident-nature-offline", passage: "The website of Nature, one of the world’s best-known science journals, has been offline since 24 December." }
+      - { text: "Statement names no attacker and does not mention ransomware", kind: fact, owner: "The Next Web", source_url: "https://thenextweb.com/news/springer-nature-cybersecurity-incident-nature-offline", passage: "The statement does not say what happened, or whether anyone broke in. It names no attacker and does not mention ransomware." }
+      - { text: "Journal sites including nature.com and SpringerLink unreachable since 24 December", kind: claim, owner: "CASRAI", source_url: "https://casrai.org/news/springer-nature-cybersecurity-incident-nature-websites-offline-2026", passage: "Its journal sites, including nature.com and SpringerLink, have been unreachable since 24 December 2026" }
+    evidence:
+      - { quote: "Springer Nature is currently investigating a cybersecurity incident.", attribution: "Springer Nature", source_url: "https://www.linkedin.com/posts/springernature_springer-nature-is-currently-investigating-activity-7542253444959604736-7dGQ" }
+    region_nexus: "global; used by Swiss universities and libraries (not stated by the sources)"
+    primary_sector_nexus: "indirect: research and university libraries"
+    sector: "education"
+    cves: []
+    techniques: []
+    affected_products: ["SpringerLink", "nature.com"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:springer-nature-outage-2026-12", type: incident, name: "Springer Nature cybersecurity incident", aliases: [], summary: "Cybersecurity incident Springer Nature said it was investigating on 25 December 2026, with journal platforms reported offline since 24 December." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "Availability event without data impact or vector. Reopen on data impact, vector or attribution."
+
+  - title: "La Ciotat (French commune) website compromised at Christmas; attacker claims ID documents from web forms"
+    sources:
+      - { url: "https://www.lamarseillaise.fr/societe/le-site-de-la-ville-de-la-ciotat-pirate-des-milliers-de-documents-dans-la-nature-JG21059462", publisher: "La Marseillaise", date: "2026-12-26", role: "primary" }
+      - { url: "https://www.clubic.com/actualite-645799-la-ciotat-cyberattaque-mairie-email-kezuraa-ne-pas-ouvrir.html", publisher: "Clubic", date: "2026-12-26", role: "corroborating" }
+      - { url: "https://fuitesinfos.fr/article/2026-12-25-ville-de-la-ciotat", publisher: "Fuites Infos", date: "2026-12-26", role: "corroborating" }
+    discovery_trace: "first seen at: neighbour public-sector sweep (S4 slice) and fuitesinfos -> pivot: news-search (\"La Ciotat piratage site mairie données\") -> La Marseillaise, Clubic, Fuites Infos (no commune page reached; the commune's statement is a social-media post relayed by the press)"
+    summary: |
+      The commune of La Ciotat (Bouches-du-Rhône) confirmed a malicious act against its website on 26 December, and the press reports that the home page was replaced by a Christmas greeting and residents received an e-mail from the attacker.
+      The attacker, calling itself Kezuraa, claims to have taken more than 11 GB including national identity cards; the commune says a data theft is claimed and is being checked.
+      The commune warns people not to send documents or bank details through the link received.
+      No intrusion vector is stated.
+    claims:
+      - { text: "Commune confirmed a malicious act on 26 December", kind: claim, owner: "La Marseillaise relaying the commune", source_url: "https://www.lamarseillaise.fr/societe/le-site-de-la-ville-de-la-ciotat-pirate-des-milliers-de-documents-dans-la-nature-JG21059462", passage: "La ville de La Ciotat a formellement confirmé « l’acte de malveillance», dans un message posté sur les réseaux sociaux samedi après-midi." }
+      - { text: "Data theft is claimed and under verification", kind: claim, owner: "Commune of La Ciotat, via La Marseillaise", source_url: "https://www.lamarseillaise.fr/societe/le-site-de-la-ville-de-la-ciotat-pirate-des-milliers-de-documents-dans-la-nature-JG21059462", passage: "Un vol de données est revendiqué, des vérifications sont en cours" }
+      - { text: "Commune warns not to send documents or bank details through the link received", kind: interim-mitigation, owner: "Commune of La Ciotat, via La Marseillaise", source_url: "https://www.lamarseillaise.fr/societe/le-site-de-la-ville-de-la-ciotat-pirate-des-milliers-de-documents-dans-la-nature-JG21059462", passage: "Ne transmettez ni document, ni coordonnées bancaires par le lien reçu" }
+      - { text: "Home page replaced by a greeting", kind: claim, owner: "Clubic", source_url: "https://www.clubic.com/actualite-645799-la-ciotat-cyberattaque-mairie-email-kezuraa-ne-pas-ouvrir.html", passage: "les mots affichés à la place de la page d'accueil du site de la ville" }
+      - { text: "Commune has not spoken of data theft; the presumed attacker says more than 11 GB taken", kind: claim, owner: "Clubic", source_url: "https://www.clubic.com/actualite-645799-la-ciotat-cyberattaque-mairie-email-kezuraa-ne-pas-ouvrir.html", passage: "La mairie ne parle pas d'un vol de données, mais le pirate présumé dit avoir pris plus de 11 Go." }
+      - { text: "Attacker's post claims more than 11 GB including national identity cards", kind: claim, owner: "attacker claim, relayed by Fuites Infos", source_url: "https://fuitesinfos.fr/article/2026-12-25-ville-de-la-ciotat", passage: "L'auteur de l'annonce affirme détenir plus de 11 Go de données du site laciotat.com, dont des cartes nationales d'identité." }
+      - { text: "Claimed data includes parking subscription requests created in May 2025", kind: claim, owner: "Fuites Infos", source_url: "https://fuitesinfos.fr/article/2026-12-25-ville-de-la-ciotat", passage: "L'annonce affiche aussi les demandes d'abonnement de stationnement de 21 personnes, créées en mai 2025." }
+    evidence:
+      - { quote: "La ville de La Ciotat a formellement confirmé « l’acte de malveillance»", attribution: "La Marseillaise", source_url: "https://www.lamarseillaise.fr/societe/le-site-de-la-ville-de-la-ciotat-pirate-des-milliers-de-documents-dans-la-nature-JG21059462" }
+    region_nexus: "France, neighbour commune"
+    primary_sector_nexus: "public-sector: municipal website and web forms collecting identity documents"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1491.002]
+    affected_products: []
+    entity_keys: []
+    new_entities:
+      - { key: "incident:la-ciotat-website-compromise-2026-12", type: incident, name: "La Ciotat website compromise", aliases: [], summary: "Defacement and claimed data theft from the website of the commune of La Ciotat, France, on 25-26 December 2026." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "No vector and no Swiss nexus; S2 claimed this story and dropped it for that reason (claimed.tsv). Kept here as a commune-website pattern. Reopen on a stated vector or a commune-confirmed data theft."
+
+watchlist_sweep: { duty: suppliers, products_checked: 0, suppliers_checked: 0, hits: 0, note: "no supplier watchlist configured" }
+
+candidate_sources: []
+
+coverage_gaps:
+  - { source_id: konfipay-status, reason: "https://status.konfipay.de/incidents is a JavaScript app; extract, url and WebFetch returned a skeleton or an error state, so the operator's own wording reaches this run only through S-EDV; portal.konfipay.de answered 502" }
+  - { source_id: jina-reader, reason: "reader keys exhausted (402) and anonymous tier refused (401), so orlandohealth.com/updates, news.sbb.ch, dbmilch.ch and tsmsolutions.ch stayed unreadable; alternates carried the stories" }
+  - { source_id: blick, reason: "not returned as an item: https://www.blick.ch/politik/wegen-ki-agriffen-behoerden-schalten-ihre-webseiten-ab/28457cs (2026-12-26) says the Federal Parliament restricted access to its website; the BACS AI-agent entry of 2026-11-25 carries the holiday advice and cantonal restrictions but not the Parliament" }
+  - { source_id: dpo-partage, reason: "recipe: older posts beyond the feed window are reachable with feed https://www.dpo-partage.fr/feed/?paged=N 20" }
+  - { source_id: fuitesinfos, reason: "recipe: older slugs beyond the feed window are listed by url https://fuitesinfos.fr/sitemap.xml" }
+  - { source_id: hn-incident-notices, reason: "planner probe failed (upstream 502); the same feed URL answered on a later direct retry" }
+
+fetch_failures: []
+
+source_ledger:
+  - { id: bleepingcomputer, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "Orlando Health notice confirms the ARTEX event, no access route, earlier borderline reason unchanged; Coinbase exchange bug no nexus; Kali release off-scope" }
+  - { id: databreaches-net, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 4, returned: 1, note: "Blackboard pointer (item); Japan Mynaportal still no vector (dropped 2026-12-26); Charles County/Apptegy US school vendor; breach census is a survey" }
+  - { id: frenchbreaches, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 19, returned: 0, note: "consumer and vendor alerts; Yotpo customers (dropped 2026-12-23: retail); Maileva-linked September intrusion, no vector; Zurich Life Japan confirmed 2026-12-25 (up to 1.5M records, no vector, foreign subsidiary, reopen on vector or Swiss customers); BENU/McDrogerie 2026-12-24 outside window, consumer, no vector; leak-site claims" }
+  - { id: piyolog, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "AOF terminology, Benesse, Kimsuky round-up: no incident for this domain" }
+  - { id: fuitesinfos, tier: standard, attempted: true, transport: "feed+sitemap", horizon_hours: 26, in_horizon_items: 10, returned: 1, note: "La Ciotat; the rest French consumer breaches" }
+  - { id: next-ink, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Flock: off-scope" }
+  - { id: borncity, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 4, returned: 1, note: "konfipay from the 26.12 round-up; 27.12 round-up (Munich private practices, tipico) no nexus; others off-scope" }
+  - { id: tdg-ch-geneve, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "no security headlines" }
+  - { id: dpo-partage, tier: standard, attempted: true, transport: "probe+feed+extract", horizon_hours: 26, in_horizon_items: 48, returned: 3, note: "Freshdesk, Coupler.io, Springer pointers; Gem (US recruiting SaaS, vendor took it offline and revoked integration credentials, no nexus); Dataiku Cloud (affected customers contacted, no action for others); Yodeck (dropped 2026-12-23, reopen unmet); Doppelmayr (2026-12-23, website data, no vector, reopen on a Swiss/Garaventa statement); Loxone relisting and other leak-site claims" }
+  - { id: linformatique-org, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 65, returned: 0, note: "how-to guides; HelloFresh consumer no vector; Canadian banks; PointClickCare US; AirDrop/authentik covered; BLINDINGCAN dropped earlier" }
+  - { id: hn-incident-notices, tier: standard, attempted: true, transport: "feed (retry)", horizon_hours: 53, in_horizon_items: 8, returned: 0, note: "Blackboard also here (credited to databreaches-net); Gem, KFC Japan breach no nexus; NixOS backdoor single user (posted 2026-10-27); ZeroTier covered" }
+  - { id: bluewin-ch-schweiz, tier: standard, attempted: true, transport: "planner press sweep", horizon_hours: 26, in_horizon_items: unknown, returned: 0, note: "RailAway covered, Uni Basel/Axpo/eFJ2 covered, Interdiscount dropped earlier; A2A attempted attack no vector; Nexi 42k transactions no Swiss impact stated; IONOS rehash; Yazio consumer; French law firm, Principal, Spain DGT, Korea, Iberia, Unicamp Brazil: no vector or no nexus; CleverReach AfD angle no new fact" }
+  - { id: revision-watch-victim, tier: standard, attempted: true, transport: "run cache", horizon_hours: 26, in_horizon_items: 3, returned: 1, note: "status.zerotier.com: update; support.cleverreach.com: cosmetic (Stand 26.12, notification-duty line); status.ivanticloud.com: hourly reposts of the same suspension note" }
+  - { id: victim-page, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "dbmilch: none (TSM release already cited; dbmilch.ch and tsmsolutions.ch reset); RailAway: none (news.sbb.ch 403, no statement page found)" }
+
+retro:
+  friction: "Jina keys are exhausted, so several walled hosts stayed unreadable; konfipay's status page is a JavaScript app; DPO Partage and Linformatique are high-noise feeds; progress-file timestamps in S4.progress were typed, not measured."
+  cost: "Most calls went to DPO Partage and the konfipay re-check; both paid off (Freshdesk, Coupler.io, Springer, konfipay). Linformatique, tdg and next-ink produced no items."
+  suggestion: "Have the planner filter Linformatique how-to posts out of the probe list: 65 unseen items this fire, none returned."

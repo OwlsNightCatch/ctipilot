@@ -1,0 +1,120 @@
+domain: S2
+run_id: 2026-12-27T0355Z-intel
+model: Sonnet 5.6
+model_id: claude-sonnet-5-6
+started_at: 2026-12-27T03:59:00Z
+ended_at: 2026-12-27T04:11:38Z
+duration_seconds: 758
+self_telemetry: { webfetch_calls: 2, websearch_calls: 6, bridge_fetches: 50 }
+items:
+  - title: "CSIRT Italia says the unpatched SMB signing flaw CVE-2026-126983 is being exploited; Microsoft's advisory still says it is not"
+    sources:
+      - { url: "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb", publisher: "CSIRT Italia (ACN)", date: "2026-12-26", role: "primary" }
+      - { url: "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003", publisher: "Microsoft Security Response Center", date: "2026-12-23", role: "corroborating" }
+    discovery_trace: "first seen at: csirt-acn-it, URL https://www.acn.gov.it/portale/feedrss/-/journal/rss/20119/723192 (probe item 2026-12-26) → primary (no pivot needed), alert AL01/261226/CSIRT-ITA; vendor status checked at Microsoft ADV260003"
+    summary: |
+      CSIRT Italia's alert of 26 December 2026 (AL01/261226) says it has detected active exploitation of CVE-2026-126983, the nonce reuse in SMB 3.1.1 AES-GMAC signing that affects Windows and Samba, and its CVE table marks both a proof of concept and exploitation as present. It names no actor, victim, observation source or volume. Microsoft's ADV260003 of 23 December still reads "Exploited: No" and "Exploitation Less Likely", and the CVE was not in CISA KEV (catalogue 2026.12.23) when checked, so the exploitation report rests on CSIRT Italia alone. CSIRT Italia lists the Windows fixes (Windows 11 23H2 to 26H2, Windows Server 2022 and 2025) as not yet released and the Samba fixes as 4.23.14, 4.24.10 and 4.25.3. Exploitation needs an on-path position on the traffic of a session that negotiated AES-GMAC signing, and no account on the server (T1557).
+    claims:
+      - { text: "CSIRT Italia says it detected active exploitation of CVE-2026-126983 in SMB", kind: claim, owner: "CSIRT Italia (ACN)",
+          source_url: "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb",
+          passage: "Rilevato lo sfruttamento attivo in rete della CVE-2026-126983, che interessa il protocollo Server Message Bloock (SMB)" }
+      - { text: "CSIRT Italia's alert carries a CVE table with POC and EXPLOITATION columns, both marked present for CVE-2026-126983", kind: claim, owner: "CSIRT Italia (ACN)",
+          source_url: "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb",
+          passage: "Presente | Presente |" }
+      - { text: "Version 1.0 of the alert was published on 26 December 2026", kind: fact, owner: "CSIRT Italia (ACN)",
+          source_url: "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb",
+          passage: "Pubblicato il 26-12-2026" }
+      - { text: "Windows 11 23H2 to 26H2 fixes are not yet released (per CSIRT Italia's table)", kind: fact, owner: "CSIRT Italia (ACN)",
+          source_url: "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb",
+          passage: "Microsoft Windows 11 per x64 e ARM-64 | 23H2 24H2 25H2 26H1 26H2 | in attesa di rilascio" }
+      - { text: "Samba is fixed in 4.23.14, 4.24.10 and 4.25.3", kind: fact, owner: "CSIRT Italia (ACN)",
+          source_url: "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb",
+          passage: "versione 4.23.14 versione 4.24.10 versione 4.25.3" }
+      - { text: "Microsoft's advisory lists the flaw as publicly disclosed, not exploited, exploitation less likely", kind: claim, owner: "Microsoft Security Response Center",
+          source_url: "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003",
+          passage: "Publicly disclosed: Yes. Exploited: No. Latest software release: Exploitation Less Likely." }
+      - { text: "Sessions that do not negotiate AES-GMAC signing are not exposed", kind: exposure, owner: "Microsoft Security Response Center",
+          source_url: "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003",
+          passage: "Systems that do not negotiate AES-GMAC signing are not exposed to this issue." }
+      - { text: "Until the update ships: enforce SMB encryption, remove AES-GMAC from the signing order, or disable SMB Multichannel, each with a performance or functionality cost", kind: interim-mitigation, owner: "Microsoft Security Response Center",
+          source_url: "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003",
+          passage: "Until it is released, administrators can apply one of the three mitigations described in this advisory: enforce SMB encryption, remove AES-GMAC from the signing algorithm order, or disable SMB Multichannel." }
+      - { text: "Systems using SMB over RDMA should use only SMB encryption as the mitigation", kind: interim-mitigation, owner: "Microsoft Security Response Center",
+          source_url: "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003",
+          passage: "in the meantime systems using SMB over RDMA should use only Option 1 (Enforce SMB encryption)" }
+    evidence:
+      - { quote: "Rilevato lo sfruttamento attivo in rete della CVE-2026-126983", attribution: "CSIRT Italia (ACN)", source_url: "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb" }
+      - { quote: "Publicly disclosed: Yes. Exploited: No.", attribution: "Microsoft Security Response Center", source_url: "https://msrc.microsoft.com/update-guide/vulnerability/ADV260003" }
+    region_nexus: "global; a neighbouring state's national CSIRT issued the exploitation alert"
+    primary_sector_nexus: "indirect: Windows file servers and Samba are standard in public administrations"
+    sector: "public-sector"
+    cves: [CVE-2026-126983]
+    techniques: [T1557]
+    affected_products: ["Microsoft Windows", "Samba"]
+    entity_keys: ["product:microsoft-windows", "product:samba"]
+    verification: CONTRADICTED
+    confidence: MEDIUM
+    novelty: update-of:2026-12-25/cve-2026-126983-windows-smb-signing-nonce-reuse-with-no
+    cve_table:
+      - { cve: CVE-2026-126983, product: "Microsoft Windows SMB; Samba", cvss: "7.4", cvss_version: "3.1", kev: false,
+          exploited: "CSIRT Italia: detected active exploitation; Microsoft ADV260003: Exploited No",
+          affected: "Windows 11 23H2 to 26H2, Windows Server 2022 and 2025; Samba 4.15.0 to 4.23.13, 4.24.9 and earlier 4.24.x, 4.25.2 and earlier 4.25.x",
+          fixed: "Samba 4.23.14, 4.24.10, 4.25.3; no Windows update yet", type: "nonce reuse (CWE-323)", vector: "network, on-path",
+          auth: "none", source: "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb" }
+    extended_notes: |
+      The entry says "no exploitation is reported"; this is the only change found. Mitigations are already on the entry. The existing entry's Exposure says Microsoft lists Windows 11 23H2 without a status, while CSIRT Italia's table lists 23H2 among the versions awaiting a fix. A search on 2026-12-27 (news-search IT/EN/DE, 3 days) surfaced no second publisher reporting exploitation; BSI WID-SEC-2026-5532 (24 December) carried no exploitation wording in a grep of its CSAF text.
+watchlist_sweep: { duty: sector-lens, note: "Standing policy watch (BACS, ISG, NIS2/CRA, e-ID, CoE, law enforcement) searched in DE/FR/IT over 2 days: nothing that changes what the constituency's defenders must do. No authority threat advisory for WEF 2027 or a 2027 vote found." }
+candidate_sources: []
+coverage_gaps:
+  - { source_id: ag-ch-medienmitteilungen, reason: "claimed_by S4 (incident:swiss-authorities-websites-offline-holidays-2026-12): the Aargau media-release recipe still answers HTTP 473 on fetch_source and WebFetch; the record note of 2026-12-20 says the canton's notice states its applications are unavailable over the holidays (notice text not read this fire)." }
+  - { source_id: edpb, reason: "rss.xml serves HTML; working recipe: fetch_source.py url https://www.edpb.europa.eu/news/news_en then grep '<time datetime'." }
+  - { source_id: bfv-verfassungsschutz-de, reason: "direct connection reset and reader out of credit; WebFetch of the AlleMeldungen.xml feed works (newest item 2026-12-21)." }
+  - { source_id: privatim-ch, reason: "probe reported the feed as HTML, but fetch_source.py feed https://www.privatim.ch/de/feed/ read directly this fire (8 items, newest 2026-12-03); transient." }
+  - { source_id: borderline-recheck, reason: "CCC Request Tracker: CCC's page says an unprotected API endpoint was used and names no flaw or default; news-search returned no new article. Drop stands." }
+  - { source_id: borderline-recheck, reason: "amendes.gouv.fr: no access route at the payment provider found and no Swiss fine-scam messages found (news-search FR/DE). Drop stands." }
+  - { source_id: jina-reader, reason: "every reader key answered 402 and the anonymous tier 401 this fire." }
+fetch_failures:
+  - id: ag-ch-medienmitteilungen
+    url_tried: https://www.ag.ch/content/export/api/v1/xml/medienmitteilungen
+    fetch_method: bridge:sitemap
+    status_code: 473
+    error_class: other
+    error_message: "upstream HTTP 473; WebFetch of https://www.ag.ch/de/medien/medienmitteilungen: 'The server returned HTTP 473 Unknown Status.'"
+    attempted_methods: [sitemap, webfetch]
+    mitigation_applied: "none - coverage gap; the record note says re-probe from 2027-01-05"
+    covered_anyway: false
+source_ledger:
+  - { id: cert-at, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet, newest 2026-12-10" }
+  - { id: enisa, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet, newest 2026-12-18" }
+  - { id: heise-sec, tier: essential, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Yotpo: heise and Yotpo's notice (2026-12-11, revised 12-14) name no vector; the 2026-12-23 drop (retail, no public body; reopen on vector or phishing wave) stands" }
+  - { id: inside-it-ch, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet" }
+  - { id: ncsc-ch-focus, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet, no page new to the sitemap" }
+  - { id: ncsc-ch-incidents, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet, no page new to the sitemap" }
+  - { id: bacs-press, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet, no page new to the sitemap" }
+  - { id: csirt-acn-it, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "CVE-2026-126983 exploitation alert, update-of item" }
+  - { id: cyberattaque-org, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 7, returned: 0, note: "Sowell, Campanile, Dayuse: private consumer breaches. Agirc-Arrco: outage, no confirmed cause. Card-skimming roundup: PartyLine drop stands (article says nothing shows French tax or fine portals affected); DigiCert confirmation only second-hand, no DigiCert notice found. La Ciotat: town confirms an act of malice and checks a claimed data theft, no vector stated, French commune, no Swiss nexus; reopen on a stated vector. jedeviensenseignant: private Catholic-education portal, account takeover in Oct-Nov. Feed reset in-container, articles read with extract" }
+  - { id: dcod-ch, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "AI-agent banking opinion, eclipse traffic, anacron recap: off or covered. Swiss recap: Interdiscount, Visilab, McDrogerie, Adecco left to S4's home sweep, RailAway covered; Vaud cantonal cybersecurity strategy was adopted 2026-12-18 (out of window, search snippets show coordination and support, no binding duty)" }
+  - { id: nl-times, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 10, returned: 0, note: "10 general-news items off-scope; data-breach and cybersecurity tag listings show nothing between lookback start and feed start (KLM item of 2026-12-25 12:30 is older)" }
+  - { id: golem-security, tier: standard, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "CleverReach covered, title adds nothing; WebGPU fingerprinting off-scope" }
+  - { id: nzz-technologie, tier: standard, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "defence-tech firms essay, off-scope" }
+  - { id: it-connect, tier: standard, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "Kali release and Patch Tuesday year review off-scope; anacron and ZeroTier covered, titles add no development" }
+  - { id: rts-info-regions-rss, tier: standard, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "4 off-topic (holiday cleaning, avalanche, Jura police audit, Lausanne ticket inspectors)" }
+  - { id: swissinfo-ger, tier: standard, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "2 off-topic features" }
+  - { id: cash-ch-awp, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 20, returned: 0, note: "Russian sabotage feature on defence firms read: Reuters background, no authority advisory, nothing actionable; 19 off-topic on titles" }
+  - { id: watson-ch-digital, tier: standard, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "quiz and year-in-review, off-scope" }
+  - { id: cdt-ch-ticino, tier: standard, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 5, returned: 0, note: "5 local non-cyber titles" }
+  - { id: 20min-ch, tier: standard, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 58, returned: 0, note: "58 titles triaged, none cyber-relevant" }
+  - { id: ag-ch-medienmitteilungen, tier: standard, attempted: true, transport: "bridge:sitemap, webfetch", horizon_hours: 98, in_horizon_items: 0, returned: 0, note: "HTTP 473 on both; see fetch_failures; claimed_by: S4 for the holiday shutdown story" }
+  - { id: asd-acsc-alerts, tier: standard, attempted: true, transport: extract, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest alert 2026-12-17" }
+  - { id: bfv-verfassungsschutz-de, tier: standard, attempted: true, transport: webfetch, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest item 2026-12-21" }
+  - { id: ec-presscorner-api, tier: standard, attempted: true, transport: "url (API)", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "no cyber item since 2026-12-25" }
+  - { id: edpb, tier: standard, attempted: true, transport: url, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest dated item 2026-12-18" }
+  - { id: govcert-at, tier: standard, attempted: true, transport: extract, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "static contact page, no dated items" }
+  - { id: latele-ch, tier: standard, attempted: true, transport: extract, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "listing carries general news, no cyber term" }
+  - { id: lupa-cz, tier: standard, attempted: true, transport: extract, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "nothing cyber in window; NUKIB director dismissal (2026-12-21) is older than the window" }
+  - { id: privatim-ch, tier: standard, attempted: true, transport: feed, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest item 2026-12-03" }
+  - { id: prodaft, tier: standard, attempted: true, transport: websearch, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "WebSearch surfaced no December 2026 report" }
+retro:
+  friction: "news-search reads an OR list by words, so two queries returned an empty set until rephrased; the reader pool was fully exhausted, which left the BfV feed to WebFetch and ag.ch unreadable."
+  cost: "Most calls went on general-news records (20min, cash, nl-times, RTS, La Tele, Lupa) and policy searches that produced no item; the one item came from the csirt-acn-it probe line."
+  suggestion: "Let the planner triage general-news press records (20min-ch, cash-ch-awp, cdt-ch-ticino) as quiet when no title carries a security word, and set bfv-verfassungsschutz-de to webfetch while the reader pool is empty."

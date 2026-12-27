@@ -1,0 +1,1393 @@
+[
+ {
+  "id": "cert-at",
+  "publisher": "CERT.at (Austria)",
+  "url": "https://www.cert.at/de/meldungen",
+  "rss_url": "https://www.cert.at/cert-at.de.warnings.rss_2.0.xml",
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "rss",
+  "reliability": "A",
+  "language": [
+   "en",
+   "de"
+  ],
+  "category": [
+   "ch-eu",
+   "gov"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "/www.cert.at/de/services/feeds, all fetch direct with no reader): warnings https://www.cert.at/cert-at.de.warnings.rss_2.0.xml (primary, advisories/active exploitation; article path /de/warnungen/<YYYY>/<M>/<slug>), current https://www.cert.at/cert-at.de.current.rss_2.0.xml (Aktuelles; /de/aktuelles/...), daily https://www.cert.at/cert-at.de.daily.rss_2.0.xml (Tagesberichte digest), blog https://www.cert.at/cert-at.de.blog.rss_2.0.xml. Sweep `warnings` AND `current` each run; drill with `extract <item link>`. Warnings cadence 2-6 weeks so quiet periods are partly real. (2026-09-29T2134Z-audit)",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "https://www.cert.at/cert-at.de.warnings.rss_2.0.xml",
+   "state": "quiet",
+   "note": "newest item 2026-12-10"
+  }
+ },
+ {
+  "id": "enisa",
+  "publisher": "ENISA",
+  "url": "https://www.enisa.europa.eu/news",
+  "rss_url": null,
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "ch-eu",
+   "gov"
+  ],
+  "lookback_hours": 26,
+  "recipe": "sitemap https://www.enisa.europa.eu/sitemap.xml --prefix https://www.enisa.europa.eu/news/",
+  "notes_tail": "6-10-17T0256Z-intel): S2: extract returns the news listing, and extract of each item carries its date. | 2026-12-03 (platform review): the probe reads the site's sitemap under the blog path, slug titles and lastmod dates, so a re-saved old post can show as new (take each post's date from its page). News items live under /news/. | 2026-12-03 (platform review, v4.64): fetch_method webfetch -> bridge: the health check reads it inside the container (health_cmd), and WebFetch's summariser drops detail where extract reads the page whole. WebFetch stays the fallback for a page that comes back walled.",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "https://www.enisa.europa.eu/sitemap.xml",
+   "state": "quiet",
+   "note": "newest item 2026-12-18",
+   "via": "sitemap lastmod (slug titles)"
+  }
+ },
+ {
+  "id": "heise-sec",
+  "publisher": "heise Security",
+  "url": "https://www.heise.de/security/",
+  "rss_url": "https://www.heise.de/security/feed.xml",
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "rss",
+  "reliability": "B",
+  "language": [
+   "de"
+  ],
+  "category": [
+   "ch-eu",
+   "news"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "ntributed 2026-06-20. | 2026-09-29: RECIPE: `feed https://www.heise.de/security/feed.xml N` then `extract <article link>` reads the full article body over the direct transport (verified on heise article 11469864, served via trafilatura-direct). The older 'only jina drill works' note is superseded; the reader is no longer needed for heise bodies. (2026-09-29 operator-directed setup review) | 2026-10-11 quality audit: the feed holds about 20 items (3 days); for longer lookbacks list https://www.heise.de/thema/Cyberangriff (and /thema/Ransomware, /thema/Datenleck) with url, then extract articles.",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "https://www.heise.de/security/feed.xml",
+   "state": "new",
+   "items": [
+    {
+     "title": "Sicherheitsvorfall bei Yotpo betrifft Millionen Onlinekunden weltweit",
+     "link": "https://www.heise.de/news/IKEA-Flaconi-Co-Datenabfluss-bei-Dienstleister-betrifft-Millionen-11571923.html",
+     "published": "2026-12-26T15:02Z"
+    }
+   ],
+   "via": "direct"
+  }
+ },
+ {
+  "id": "inside-it-ch",
+  "publisher": "Inside IT Switzerland",
+  "url": "https://www.inside-it.ch/",
+  "rss_url": "https://www.inside-it.ch/rss.xml",
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "rss",
+  "reliability": "C",
+  "language": [
+   "de"
+  ],
+  "category": [
+   "ch-eu",
+   "news"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "ops.pageProps.post.post.managed.published.elements[0].data.rawState.blocks[*].text. | 2026-11-06 (S2): `extract` of an article returns only the paywall teaser; the full body is in the page's __NEXT_DATA__ JSON. | 2026-11-07 run 2026-11-07T0256Z-intel: article bodies come from `url --direct <article>` (full text in the embedded __NEXT_DATA__ JSON); `extract` cuts the body off at the paywall. | 2026-12-18 platform review: `extract <article>` returns the full article (v4.144 appends the __NEXT_DATA__ text the paywall view cuts). Do not use `url --direct`: it prints thousands of characters of CSS.",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "https://www.inside-it.ch/rss.xml",
+   "state": "quiet",
+   "note": "newest item 2026-12-23"
+  }
+ },
+ {
+  "id": "ncsc-ch-focus",
+  "publisher": "NCSC Switzerland — Im Fokus",
+  "url": "https://www.bacs.admin.ch/de/im-fokus",
+  "rss_url": null,
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "A",
+  "language": [
+   "de"
+  ],
+  "category": [
+   "ch-eu",
+   "gov"
+  ],
+  "lookback_hours": 26,
+  "recipe": "sitemap https://www.bacs.admin.ch/sitemap/de.xml 1500",
+  "notes_tail": "-direct` plus tag-stripping; slugs /de/26-<topic>-de and /de/26wNN-de) remain valid; the BACS AI-agent publication of 2026-11-24 came from it. | 2026-12-03 (platform review, v4.63): the sitemap carries no dates, so the probe compares its pages with the last fire's read and lists the pages added since (slug titles, take each page's date from the page). The first read only records the pages. The whole bacs.admin.ch German sitemap (about 980 pages) also holds the warning pages of ncsc-ch-incidents, so a new page lists under both records. Press releases are on news.admin.ch (newnsb) and not in it.",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "https://www.bacs.admin.ch/sitemap/de.xml",
+   "state": "quiet",
+   "via": "pages new to a sitemap without dates",
+   "note": "sitemap without dates: no page added since an earlier fire's read"
+  }
+ },
+ {
+  "id": "ncsc-ch-incidents",
+  "publisher": "NCSC Switzerland — Aktuelle Vorfälle",
+  "url": "https://www.bacs.admin.ch/de/aktuelle-vorfaelle",
+  "rss_url": null,
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "A",
+  "language": [
+   "de"
+  ],
+  "category": [
+   "ch-eu",
+   "gov"
+  ],
+  "lookback_hours": 26,
+  "recipe": "sitemap https://www.bacs.admin.ch/sitemap/de.xml 1500",
+  "notes_tail": "ipe confirmed: `url --direct https://www.bacs.admin.ch/de/<medienmitteilungen|im-fokus|aktuelle-vorfaelle>`, split on `class=\"card card--default card--clickable`; the card__title regex returns titles again (earlier note said they had vanished). | 2026-12-03 (platform review, v4.63): the sitemap carries no dates, so the probe compares its pages with the last fire's read and lists the pages added since (slug titles, take each page's date from the page). The first read only records the pages. The same sitemap as ncsc-ch-focus (a new page lists under both): warnings live at /de/warnung-<topic>-de.",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "https://www.bacs.admin.ch/sitemap/de.xml",
+   "state": "quiet",
+   "via": "pages new to a sitemap without dates",
+   "note": "sitemap without dates: no page added since an earlier fire's read"
+  }
+ },
+ {
+  "id": "bacs-press",
+  "publisher": "Swiss Federal Office for Cybersecurity (BACS / NCSC.ch), press releases",
+  "url": "https://www.bacs.admin.ch/de/medienmitteilungen",
+  "rss_url": null,
+  "tier": "essential",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "A",
+  "language": [
+   "de",
+   "fr",
+   "it"
+  ],
+  "category": [
+   "ch-eu",
+   "gov"
+  ],
+  "lookback_hours": 26,
+  "recipe": "sitemap https://www.bacs.admin.ch/de/medienmitteilungen --prefix https://www.bacs.admin.ch/de/nsb?id=",
+  "notes_tail": "teilung 2026-11-05. | 2026-12-03 (platform review, v4.64): every BACS press release is also an item of the federal news feed (news-admin-ch, author 'Bundesamt für Cybersicherheit BACS', the same newnsb ids as this listing), so the planner's probe of that feed lists a new release with its date. The feed's keyword parameter filters nothing (an empty result for 'Cyber'), so this record keeps its listing read. | 2026-12-07 (platform review, v4.96): health_cmd set so the planner probes this record mechanically, tested live: the listing's nsb?id= release links read as an undated sitemap (114 items).",
+  "slice_reason": "essential",
+  "probe": {
+   "feed": "https://www.bacs.admin.ch/de/medienmitteilungen",
+   "state": "quiet",
+   "via": "pages new to a sitemap without dates",
+   "note": "sitemap without dates: no page added since an earlier fire's read"
+  }
+ },
+ {
+  "id": "csirt-acn-it",
+  "publisher": "CSIRT Italia (ACN) — Alert e bollettini",
+  "url": "https://www.acn.gov.it/portale/en/csirt-italia/alert-e-bollettini",
+  "rss_url": "https://www.acn.gov.it/portale/feedrss/-/journal/rss/20119/723192",
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "rss",
+  "reliability": "A",
+  "language": [
+   "en",
+   "it"
+  ],
+  "category": [
+   "ch-eu",
+   "gov"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "in the Italian summaries); drill each item with `extract <link>` (/portale/w/<slug>, trafilatura-direct returns the full alert incl. AL-number, Sintesi, Tipologia). The alert-e-bollettini listing itself stays a SPA shell; do not use it for content or health. (2026-09-29T2134Z-audit) | 2026-11-29 intel run (S2): the feed gives dated bulletins, but `extract` drops the CVE and exploitation table; read the raw page with `url --direct` (the bulletin BL01/261123 table carries 81 ids with PoC and exploitation columns). Source of the 2026-11-29 AI-agent bulletin entry and the NoMachine installer item.",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://www.acn.gov.it/portale/feedrss/-/journal/rss/20119/723192",
+   "state": "new",
+   "items": [
+    {
+     "title": "Rilevato sfruttamento attivo in rete della CVE-2026-126983 presente nel protocollo SMB",
+     "link": "https://www.acn.gov.it/portale/w/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb",
+     "published": "2026-12-26T15:15Z",
+     "covered": [
+      "CVE-2026-126983 → 2026-12-25/cve-2026-126983-windows-smb-signing-nonce-reuse-with-no (publisher not cited, dated after its last update)"
+     ]
+    }
+   ],
+   "via": "direct"
+  }
+ },
+ {
+  "id": "cyberattaque-org",
+  "publisher": "Cyberattaque.org",
+  "url": "https://www.cyberattaque.org/feed/",
+  "rss_url": "https://www.cyberattaque.org/feed/",
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "webfetch",
+  "reliability": "C",
+  "language": [
+   "fr"
+  ],
+  "category": [
+   "news",
+   "ch-eu"
+  ],
+  "lookback_hours": 26,
+  "recipe": "url --direct https://www.cyberattaque.org/feed/",
+  "notes_tail": "ookback is flagged in the slice; the listing recipe below still applies for older posts. | 2026-12-11 2026-12-11 (2026-12-11T0355Z-intel): the feed and every article page reset the connection on url --direct and fail on extract; WebFetch with the outbound-links template reads the feed and article pages, so fetch_method is webfetch. | 2026-12-13 2026-12-13 audit: WebFetch read the feed: eight items of 2026-12-12 and 2026-12-13, French incident news, current and on topic. | 2026-12-18 2026-12-18: WebFetch of the feed works (10 items of 2026-12-17); in-container transports reset, recipe unchanged",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://www.cyberattaque.org/feed/",
+   "state": "new",
+   "items": [
+    {
+     "title": "Sowell : des clients ciblés par des escrocs après une cyberattaque",
+     "link": "https://www.cyberattaque.org/sowell-des-clients-cibles-par-des-escrocs-apres-une-cyberattaque/",
+     "published": "2026-12-26T22:06Z"
+    },
+    {
+     "title": "Campanile : les données de réservation de ses clients compromises lors d’une cyberattaque",
+     "link": "https://www.cyberattaque.org/campanile-les-donnees-de-reservation-de-ses-clients-compromises-lors-dune-cyberattaque/",
+     "published": "2026-12-26T12:14Z"
+    },
+    {
+     "title": "Dayuse : ses données volées pour piéger les clients d’hôtel sur WhatsApp",
+     "link": "https://www.cyberattaque.org/dayuse-ses-donnees-volees-pour-pieger-les-clients-dhotel-sur-whatsapp/",
+     "published": "2026-12-26T12:07Z"
+    },
+    {
+     "title": "Agirc-Arrco : le site inaccessible depuis plusieurs jours",
+     "link": "https://www.cyberattaque.org/agirc-arrco-site-inaccessible-cyberattaque/",
+     "published": "2026-12-26T11:22Z"
+    },
+    {
+     "title": "Vol de cartes bancaires : des centaines de sites piégés par des hackers",
+     "link": "https://www.cyberattaque.org/vol-de-cartes-bancaires-des-centaines-de-sites-pieges-par-des-hackers/",
+     "published": "2026-12-26T07:40Z"
+    },
+    {
+     "title": "Cyberattaque à La Ciotat : des cartes d’identité et les données des habitants exposées",
+     "link": "https://www.cyberattaque.org/cyberattaque-a-la-ciotat-des-cartes-didentite-et-les-donnees-des-habitants-exposees/",
+     "published": "2026-12-26T07:23Z"
+    },
+    {
+     "title": "jedeviensenseignant.fr : une cyberattaque expose les pièces d’identité des futurs enseignants",
+     "link": "https://www.cyberattaque.org/jedeviensenseignant-fr-une-cyberattaque-expose-les-pieces-didentite-des-futurs-enseignants/",
+     "published": "2026-12-26T06:52Z"
+    }
+   ],
+   "via": "direct"
+  }
+ },
+ {
+  "id": "dcod-ch",
+  "publisher": "dcod.ch (Décodage — French-language daily cyberattack/incident roundup, Switzerland)",
+  "url": "https://dcod.ch/",
+  "rss_url": "https://dcod.ch/feed/",
+  "tier": "standard",
+  "status": "candidate",
+  "fetch_method": "rss",
+  "reliability": "C",
+  "language": [
+   "fr"
+  ],
+  "category": [
+   "ch-eu",
+   "news"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "weeps, Europe-adjacent framing. Candidate — promote to active after 3 contributing runs. Aggregator, so reliability C; always pivot to the originating primary before citing. | 2026-10-04: S2 verified the dated feed https://dcod.ch/feed/ (15 items); rss_url now pinned. Still an aggregator: pivot to the originating primary before citing. | 2026-10-22 (S2): HTTP 503 on the feed and the homepage on 2026-10-22 (direct and reader); WebSearch found nothing in window. | 2026-10-25 (S2): https://dcod.ch/feed/ is back (HTTP 200 direct, 25 items to 2026-10-23); `extract` reads the daily roundups cleanly.",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://dcod.ch/feed/",
+   "state": "new",
+   "items": [
+    {
+     "title": "Qui répond des erreurs d’un agent IA sur un compte bancaire ?",
+     "link": "https://dcod.ch/2026/12/26/agents-ia-banques-responsabilite-erreurs/",
+     "published": "2026-12-26T12:30Z"
+    },
+    {
+     "title": "L’éclipse de 2026 a fait chuter le trafic internet jusqu’à 47%",
+     "link": "https://dcod.ch/2026/12/26/cloudflare-trafic-internet-eclipse-bots/",
+     "published": "2026-12-26T09:30Z"
+    },
+    {
+     "title": "Récap suisse 26.12 : Interdiscount subit une attaque informatique",
+     "link": "https://dcod.ch/2026/12/26/recap-suisse-26-decembre-2026/",
+     "published": "2026-12-26T08:00Z"
+    },
+    {
+     "title": "Expresso du 26 décembre : Google révèle une backdoor dans anacron",
+     "link": "https://dcod.ch/2026/12/26/expresso-26-decembre-2026/",
+     "published": "2026-12-26T06:00Z"
+    }
+   ],
+   "via": "direct"
+  }
+ },
+ {
+  "id": "nl-times",
+  "publisher": "NL Times",
+  "url": "https://nltimes.nl/tags/data-breach",
+  "rss_url": "https://nltimes.nl/rss.xml",
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "C",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "news",
+   "ch-eu"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "l-news alone still yields 'irrelevant' on a zero-term feed day. Working security-targeted recipe: python3 tools/fetch_source.py extract https://nltimes.nl/tags/data-breach (server-rendered, dated headlines back weeks; breach disclosures) and https://nltimes.nl/tags/cybersecurity (NCSC/AIVD/regulator warnings), then extract the article URL; both read cleanly with trafilatura-direct. fetch_method rss -> bridge, url -> the data-breach tag listing, content_scope general-news, max_staleness_days 90 (data-breach tag cadence has gaps up to ~54 d). rss_url kept as a secondary. (2026-09-29T2134Z-audit)",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://nltimes.nl/rss.xml",
+   "state": "new",
+   "items": [
+    {
+     "title": "Police discover more than 2,700 kilograms of illegal fireworks at Dutch cannabis farm",
+     "link": "https://nltimes.nl/2026/12/26/police-discover-2700-kilograms-illegal-fireworks-dutch-cannabis-farm",
+     "published": "2026-12-26T19:30Z"
+    },
+    {
+     "title": "Record number of Dutch youths seek help to quit vaping",
+     "link": "https://nltimes.nl/2026/12/26/record-number-dutch-youths-seek-help-quit-vaping",
+     "published": "2026-12-26T18:40Z"
+    },
+    {
+     "title": "250 may lose their jobs as Teva's pharmaceutical factory in Haarlem expected to close",
+     "link": "https://nltimes.nl/2026/12/26/250-may-lose-jobs-tevas-pharmaceutical-factory-haarlem-expected-close",
+     "published": "2026-12-26T17:50Z"
+    },
+    {
+     "title": "Police inspect 2 homes in Vlissingen over suspected illegal prostitution",
+     "link": "https://nltimes.nl/2026/12/26/police-inspect-2-homes-vlissingen-suspected-illegal-prostitution",
+     "published": "2026-12-26T17:00Z"
+    },
+    {
+     "title": "Visitors can explore 'Iconic Netherlands' at ice sculpture festival in Biddinghuizen",
+     "link": "https://nltimes.nl/2026/12/26/visitors-can-explore-iconic-netherlands-ice-sculpture-festival-biddinghuizen",
+     "published": "2026-12-26T16:10Z"
+    },
+    {
+     "title": "Three Dutch University Hospitals reach health insurance agreements for 2027",
+     "link": "https://nltimes.nl/2026/12/26/three-dutch-university-hospitals-reach-health-insurance-agreements-2027",
+     "published": "2026-12-26T15:20Z"
+    },
+    {
+     "title": "Curator of controversial, bankrupt au pair agency Nina.care threatens legal action",
+     "link": "https://nltimes.nl/2026/12/26/curator-controversial-bankrupt-au-pair-agency-ninacare-threatens-legal-action",
+     "published": "2026-12-26T14:30Z"
+    },
+    {
+     "title": "Video: 4 injured in stabbing at The Hague home; Arrested suspect among victims",
+     "link": "https://nltimes.nl/2026/12/26/video-4-injured-stabbing-hague-home-arrested-suspect-among-victims",
+     "published": "2026-12-26T13:40Z"
+    },
+    {
+     "title": "Intercity trains partially resume after fire stopped traffic to, from The Hague, Leiden",
+     "link": "https://nltimes.nl/2026/12/26/intercity-trains-partially-resume-fire-stopped-traffic-hague-leiden",
+     "published": "2026-12-26T12:50Z"
+    },
+    {
+     "title": "Amsterdam nonprofit turns offices into shelters for homeless workers",
+     "link": "https://nltimes.nl/2026/12/26/amsterdam-nonprofit-turns-offices-shelters-homeless-workers",
+     "published": "2026-12-26T12:00Z"
+    }
+   ],
+   "via": "direct",
+   "reaches_back_to": "2026-12-26T12:00Z",
+   "shown": 3
+  }
+ },
+ {
+  "id": "golem-security",
+  "publisher": "Golem.de Security",
+  "url": "https://www.golem.de/specials/security/",
+  "rss_url": "https://rss.golem.de/rss.php?tp=sec&feed=RSS2.0",
+  "tier": "standard",
+  "status": "candidate",
+  "fetch_method": "rss",
+  "reliability": "C",
+  "language": [
+   "de"
+  ],
+  "category": [
+   "ch-eu",
+   "news"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "feed https://rss.golem.de/rss.php?tp=sec&feed=RSS2.0 20` (direct; newest 2026-09-29 Kiteworks zero-day at probe) then `extract <link>`. (2026-09-29 operator-directed setup review) | 2026-10-02 (2026-10-02T0404Z-intel): article pages through `extract` return Golem's cookie-consent wall (title 'Willkommen auf Golem.de!'), so only feed titles and dates are usable; heise carries the same stories. | 2026-11-03 (S2): article pages are cookie-walled on extract and WebFetch; take the lead from the feed title and one-line summary and drill the same story at heise, tagesschau.de or the owning authority.",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://rss.golem.de/rss.php?tp=sec&feed=RSS2.0",
+   "state": "new",
+   "items": [
+    {
+     "title": "Datenpanne: Newsletter-Versender CleverReach gehackt",
+     "link": "https://www.golem.de/news/datenpanne-newsletter-versender-cleverreach-gehackt-2612-216737.html",
+     "published": "2026-12-26T17:16Z",
+     "covered": [
+      "cleverreach → 2026-12-25/cleverreach-breach-intruders-exploited-an-unknown-flaw (publisher not cited, dated after its last update)"
+     ]
+    },
+    {
+     "title": "(g+) WebGPU und Datenschutz: Wie die Grafikkarte zum Fingerabdruck wird",
+     "link": "https://www.golem.de/news/webgpu-und-datenschutz-wie-die-grafikkarte-zum-fingerabdruck-wird-2612-216688.html",
+     "published": "2026-12-26T10:00Z"
+    }
+   ],
+   "via": "direct"
+  }
+ },
+ {
+  "id": "nzz-technologie",
+  "publisher": "NZZ Technologie",
+  "url": "https://www.nzz.ch/technologie",
+  "rss_url": "https://www.nzz.ch/technologie.rss",
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "rss",
+  "reliability": "B",
+  "language": [
+   "de"
+  ],
+  "category": [
+   "ch-eu",
+   "news"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "echnologie.rss 20` (direct; newest 2026-09-26 at probe) then `extract <link>`; some articles are paywalled, cite only what the fetched text carries. (2026-09-29 operator-directed setup review) | 2026-11-25 intel fire (v4.25): source_health read the feed as content-irrelevant (a general technology section whose newest items carry no security vocabulary); content_scope general-news keeps the readable, dated and current checks. | 2026-12-24 (2026-12-24T0355Z-intel): promoted candidate to active, cited by published entries from 3 distinct runs (latest 2026-11-25T0356Z-intel; sources.promotion_due)",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://www.nzz.ch/technologie.rss",
+   "state": "new",
+   "items": [
+    {
+     "title": "Die neue Macht von Techfirmen als Rüstungshersteller: «Die Regierung wird immer abhängiger»",
+     "link": "https://www.nzz.ch/wissenschaft/die-neue-macht-von-techfirmen-als-ruestungshersteller-die-regierung-wird-immer-abhaengiger-ld.10055357",
+     "published": "2026-12-26T04:30Z"
+    }
+   ],
+   "via": "direct"
+  }
+ },
+ {
+  "id": "it-connect",
+  "publisher": "IT-Connect (it-connect.fr)",
+  "url": "https://www.it-connect.fr",
+  "rss_url": "https://www.it-connect.fr/feed/",
+  "tier": "standard",
+  "status": "candidate",
+  "fetch_method": "rss",
+  "reliability": "C",
+  "language": [
+   "fr"
+  ],
+  "category": [
+   "news",
+   "ch-eu"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "Added 2026-10-03: French-language security news with a working direct RSS (dated, 15 items) and fast in-language readings of ANSSI/CERT-FR documents; it carried the ANSSI innovation-lab and DINUM Metabase compromises from the REACTIV PDF a day before any English outlet. RECIPE: `feed https://www.it-connect.fr/feed/ 15`, then `extract <article>`. (2026-10-03T0404Z-intel)",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://www.it-connect.fr/feed/",
+   "state": "new",
+   "items": [
+    {
+     "title": "Kali Linux 2026.4 : GNOME 51, cinq nouveaux outils… Découvrez les nouveautés !",
+     "link": "https://www.it-connect.fr/kali-linux-2026-4-nouveautes/",
+     "published": "2026-12-26T22:00Z"
+    },
+    {
+     "title": "Linux : une porte dérobée est restée cachée un an dans Anacron, êtes-vous concerné ?",
+     "link": "https://www.it-connect.fr/anacron-porte-derobee-linux-cve-2026-159651/",
+     "published": "2026-12-26T20:50Z",
+     "covered": [
+      "CVE-2026-159651 → 2026-12-25/cve-2026-159651-backdoor-in-debian-anacron-since-december (publisher not cited, dated after its last update)"
+     ]
+    },
+    {
+     "title": "ZeroTier piraté : pourquoi il faut recréer vos réseaux VPN ?",
+     "link": "https://www.it-connect.fr/zerotier-piratage-cles-controleur/",
+     "published": "2026-12-26T20:08Z",
+     "covered": [
+      "zerotier → 2026-12-26/zerotier-unauthorised-access-hosted-controller-keys-may-be (publisher not cited, dated after its last update)"
+     ]
+    },
+    {
+     "title": "Microsoft Patch Tuesday : retour sur 2026, une année exceptionnelle avec 6 498 failles corrigées",
+     "link": "https://www.it-connect.fr/patch-tuesday-bilan-2026/",
+     "published": "2026-12-26T07:00Z"
+    }
+   ],
+   "via": "direct"
+  }
+ },
+ {
+  "id": "rts-info-regions-rss",
+  "publisher": "RTS Info, Régions (Romandie regional news RSS)",
+  "url": "https://www.rts.ch/info/regions/",
+  "rss_url": "https://www.rts.ch/info/regions/?format=rss/news",
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "rss",
+  "reliability": "B",
+  "language": [
+   "fr"
+  ],
+  "category": [
+   "ch-eu",
+   "news"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": " /info/suisse/ and /info/sciences-tech/ use the same ?format=rss/news suffix. Nothing cyber in the window; promote only if it carries a communal incident within three runs. | 2026-10-06 (main agent): content_scope: general-news, since the feed is a general outlet whose items are legitimately mostly non-security (source_health flagged it needs-content-fix without the scope). | 2026-11-29 (2026-11-29T1406Z-audit): promoted candidate -> active: the state digest's promotion_due counted three contributing runs (last 2026-11-25T0356Z-intel); the four fires since did not act on it, so the audit does.",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://www.rts.ch/info/regions/?format=rss/news",
+   "state": "new",
+   "items": [
+    {
+     "title": "Dans les stations, la course au nettoyage entre deux séjours bat son plein pendant les fêtes",
+     "link": "https://www.rts.ch/info/regions/valais/2026/article/grimentz-la-course-au-nettoyage-entre-noel-et-le-nouvel-an-29459550.html?rts_source=rss_t",
+     "published": "2026-12-26T20:23Z"
+    },
+    {
+     "title": "Un skieur-alpiniste décède dans une avalanche à Evionnaz",
+     "link": "https://www.rts.ch/info/regions/valais/2026/article/evionnaz-un-skieur-alpiniste-decede-dans-une-avalanche-29459515.html?rts_source=rss_t",
+     "published": "2026-12-26T16:35Z"
+    },
+    {
+     "title": "Un député doute de l'indépendance des personnes entendues dans l'audit de la police jurassienne",
+     "link": "https://www.rts.ch/info/regions/jura/2026/article/police-jurassienne-un-depute-doute-de-l-independance-de-l-audit-29459445.html?rts_source=rss_t",
+     "published": "2026-12-26T12:20Z"
+    },
+    {
+     "title": "Des contrôleurs en civil dans les transports publics lausannois, un test jugé concluant",
+     "link": "https://www.rts.ch/info/regions/vaud/2026/article/lausanne-le-test-des-controleurs-en-civil-juge-concluant-29459391.html?rts_source=rss_t",
+     "published": "2026-12-26T08:57Z"
+    }
+   ],
+   "via": "direct",
+   "shown": 3
+  }
+ },
+ {
+  "id": "swissinfo-ger",
+  "publisher": "SWI swissinfo.ch, German edition (Keystone-SDA / AWP wire)",
+  "url": "https://www.swissinfo.ch/ger/",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "B",
+  "language": [
+   "de"
+  ],
+  "category": [
+   "ch-eu",
+   "news"
+  ],
+  "lookback_hours": 26,
+  "recipe": "feed https://www.swissinfo.ch/service/ger/rssxml/top-news/rss",
+  "notes_tail": " working listing recipe is `url --direct https://www.swissinfo.ch/ger/alle-news-in-kuerze/`; the home page returns no article hrefs. | 2026-11-06 (S4): `url --direct https://www.swissinfo.ch/ger/` lists Keystone-SDA headlines with hrefs and `extract` reads each article. | 2026-11-12 (S2): neither listing carries dates; the dated cash.ch news sitemap (https://www.cash.ch/sitemap-news.xml) is the working route to the same Keystone-SDA stories. | 2026-12-06 health_cmd: the German top-news RSS feed reads cleanly and is dated. Prompted by the platform review of 2026-12-06 (unprobed active records).",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://www.swissinfo.ch/service/ger/rssxml/top-news/rss",
+   "state": "new",
+   "items": [
+    {
+     "title": "1965: Barbie erobert die Kinderzimmer",
+     "link": "https://www.swissinfo.ch/ger/die-besten-inhalte-der-srg/1965-barbie-erobert-die-kinderzimmer/92593928?utm_source=multiple&utm_campaign=swi-rss&utm_medium=rss&utm_content=o",
+     "published": "2026-12-26T10:00Z"
+    },
+    {
+     "title": "Nackt oder bedeckt? Der Sauna-Röstigraben in der Schweiz",
+     "link": "https://www.swissinfo.ch/ger/ungewohnliche-schweiz/nackt-oder-angezogen-der-sauna-r%c3%b6stigraben-in-der-schweiz/92395392?utm_source=multiple&utm_campaign=swi-rss&utm_medium=rss&utm_content=o",
+     "published": "2026-12-26T05:00Z"
+    }
+   ],
+   "via": "direct"
+  }
+ },
+ {
+  "id": "cash-ch-awp",
+  "publisher": "cash.ch (AWP wire copy of Swiss corporate disclosures)",
+  "url": "https://www.cash.ch/news",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "B",
+  "language": [
+   "de"
+  ],
+  "category": [
+   "news",
+   "ch-eu"
+  ],
+  "lookback_hours": 26,
+  "recipe": "sitemap https://www.cash.ch/sitemap-news.xml",
+  "notes_tail": " outlet: the news sitemap carries dated titles of which few are security-related, so the health check's relevance test does not apply (`content_scope: general-news`); filter slugs for cyber|hack|datenabfluss|ransomware|erpress as before. | 2026-10-26 (S2): The news sitemap is https://www.cash.ch/sitemap-news.xml (dated items with titles); https://www.cash.ch/sitemaps/news.xml returns 404. | 2026-12-06 health_cmd: the dated news sitemap (148 Keystone-SDA/AWP headlines with news:publication_date) makes the record probeable. Prompted by the platform review of 2026-12-06 (unprobed active records).",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://www.cash.ch/sitemap-news.xml",
+   "state": "new",
+   "items": [
+    {
+     "title": "Todesangst in Rüstungsbranche - Firmen wappnen sich gegen russische Sabotage",
+     "link": "https://www.cash.ch/news/top-news/todesangst-in-rustungsbranche-firmen-wappnen-sich-gegen-russische-sabotage-994306",
+     "published": "2026-12-26T13:00Z"
+    },
+    {
+     "title": "Spuhler kündigt Schliessung von Rieter-Werk in Deutschland an",
+     "link": "https://www.cash.ch/news/spuhler-kundigt-schliessung-von-rieter-werk-in-deutschland-an-994963",
+     "published": "2026-12-27T03:06Z"
+    },
+    {
+     "title": "Barclays-Umfrage: Anleger erwarten Höhepunkt des KI-Investitionsbooms bis 2028",
+     "link": "https://www.cash.ch/news/top-news/barclays-umfrage-anleger-erwarten-hohepunkt-des-ki-investitionsbooms-bis-2028-994590",
+     "published": "2026-12-26T19:00Z"
+    },
+    {
+     "title": "Tidjane Thiams Partei in der Elfenbeinkünste vorläufig kaltgestellt",
+     "link": "https://www.cash.ch/news/tidjane-thiams-partei-in-der-elfenbeinkunste-vorlaufig-kaltgestellt-994954",
+     "published": "2026-12-26T18:25Z"
+    },
+    {
+     "title": "Nach Weihnachtspause schiesst Russland wieder mit Raketen (AF)",
+     "link": "https://www.cash.ch/news/nach-weihnachtspause-schiesst-russland-wieder-mit-raketen-af-994953",
+     "published": "2026-12-26T18:24Z"
+    },
+    {
+     "title": "Spannungen im Irak: Regierung erhöht Sicherheitsvorkehrungen",
+     "link": "https://www.cash.ch/news/spannungen-im-irak-regierung-erhoht-sicherheitsvorkehrungen-994952",
+     "published": "2026-12-26T18:24Z"
+    },
+    {
+     "title": "US-Kriegsschiff vor Kuba: US-Militär hält sich bedeckt",
+     "link": "https://www.cash.ch/news/us-kriegsschiff-vor-kuba-us-militar-halt-sich-bedeckt-994951",
+     "published": "2026-12-26T18:24Z"
+    },
+    {
+     "title": "Tote und Verletzte bei Angriffen im Jemen und Saudi-Arabien",
+     "link": "https://www.cash.ch/news/tote-und-verletzte-bei-angriffen-im-jemen-und-saudi-arabien-994950",
+     "published": "2026-12-26T18:24Z"
+    },
+    {
+     "title": "Neuerungen 2027: Wo das Portemonnaie entlastet wird - und wo nicht",
+     "link": "https://www.cash.ch/news/top-news/neuerungen-2027-wo-das-portemonnaie-entlastet-wird-und-wo-nicht-994927",
+     "published": "2026-12-26T17:00Z"
+    },
+    {
+     "title": "«Vorerst bleibe ich ein Dollar-Bulle» - Rallye der US-Währung könnte 2027 in die Verlängerung gehen",
+     "link": "https://www.cash.ch/news/top-news/vorerst-bleibe-ich-ein-dollar-bulle-rallye-der-us-wahrung-konnte-2027-in-die-verlangerung-gehen-994944",
+     "published": "2026-12-26T16:45Z"
+    },
+    {
+     "title": "KI, Rüstung und Energie - Das treibt 2027 Fusionen und Übernahmen",
+     "link": "https://www.cash.ch/news/ki-rustung-und-energie-das-treibt-2027-fusionen-und-ubernahmen-992692",
+     "published": "2026-12-26T16:00Z"
+    },
+    {
+     "title": "Malediven beruhigen Touristen nach US-Kritik an religiösen Einschränkungen für Weihnachtsfeiern",
+     "link": "https://www.cash.ch/news/top-news/malediven-beruhigen-touristen-nach-us-kritik-an-religiosen-einschrankungen-fur-weihnachtsfeiern-994941",
+     "published": "2026-12-26T14:56Z"
+    },
+    {
+     "title": "US-Kriegsschiff vor Kuba: US-Militär hält sich bedeckt",
+     "link": "https://www.cash.ch/news/us-kriegsschiff-vor-kuba-us-militar-halt-sich-bedeckt-994937",
+     "published": "2026-12-26T13:00Z"
+    },
+    {
+     "title": "Nach Weihnachtspause schiesst Russland wieder mit Raketen",
+     "link": "https://www.cash.ch/news/nach-weihnachtspause-schiesst-russland-wieder-mit-raketen-994938",
+     "published": "2026-12-26T13:00Z"
+    },
+    {
+     "title": "Fleisch und Weihnachtspullover waren Weihnachtsrenner der Migros",
+     "link": "https://www.cash.ch/news/top-news/fleisch-und-weihnachtspullover-waren-weihnachtsrenner-der-migros-994936",
+     "published": "2026-12-26T13:00Z"
+    },
+    {
+     "title": "JPMorgan holt in Frankfurt ehemalige Spitzensportler an Bord",
+     "link": "https://www.cash.ch/news/top-news/jpmorgan-holt-in-frankfurt-ehemalige-spitzensportler-an-bord-994449",
+     "published": "2026-12-26T10:00Z"
+    },
+    {
+     "title": "Eisenkot will Netanjahu regelmässig treffen",
+     "link": "https://www.cash.ch/news/eisenkot-will-netanjahu-regelmassig-treffen-994926",
+     "published": "2026-12-26T08:46Z"
+    },
+    {
+     "title": "Neue Angriffe in der Ukraine kurz nach Ende der Waffenruhe",
+     "link": "https://www.cash.ch/news/neue-angriffe-in-der-ukraine-kurz-nach-ende-der-waffenruhe-994925",
+     "published": "2026-12-26T08:30Z"
+    },
+    {
+     "title": "In Kiew fehlt es nach Luftangriffen an Strom und Fernwärme",
+     "link": "https://www.cash.ch/news/in-kiew-fehlt-es-nach-luftangriffen-an-strom-und-fernwarme-994924",
+     "published": "2026-12-26T08:29Z"
+    },
+    {
+     "title": "Mehr AHV, mehr 3a, höhere Steuerabzüge – und was man 2027 bei Vorsorgeeinkäufen beachten sollte",
+     "link": "https://www.cash.ch/news/top-news/mehr-ahv-mehr-3a-hohere-steuerabzuge-und-was-man-2027-bei-vorsorgeeinkaufen-beachten-sollte-994833",
+     "published": "2026-12-26T07:00Z"
+    }
+   ],
+   "via": "news sitemap (publication dates)",
+   "security_first": 1,
+   "shown": 4
+  }
+ },
+ {
+  "id": "watson-ch-digital",
+  "publisher": "watson.ch Digital / Datenschutz (Swiss news site)",
+  "url": "https://www.watson.ch/digital",
+  "rss_url": "https://www.watson.ch/api/2.0/rss/index.xml?tag=Digital",
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "C",
+  "language": [
+   "de"
+  ],
+  "category": [
+   "news",
+   "ch-eu"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "eanly with `extract`, the listing with `url --direct`. Reliability C: wire re-publisher plus own reporting. Candidate: promote to active after 3 contributing runs. | 2026-11-12: promoted to active, cited by published entries from at least three distinct runs (state digest promotion_due). | 2026-12-02 2026-12-02 (platform review, v4.40): rss_url set from feed autodiscovery, so the probe reads this record every fire instead of waiting for rotation (60 dated items, newest 2026-12-02). A feed shorter than the lookback is flagged in the slice; the listing recipe below still applies for older posts.",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://www.watson.ch/api/2.0/rss/index.xml?tag=Digital",
+   "state": "new",
+   "items": [
+    {
+     "title": "Bist du ein E-Auto-Profi? Wer weniger als 6 Punkte macht, muss weiter Diesel fahren 😉",
+     "link": "https://www.watson.ch/quiz/digital/157913659-bist-du-e-auto-profi-wer-weniger-als-6-punkte-macht-muss-diesel-fahren",
+     "published": "2026-12-26T21:20Z"
+    },
+    {
+     "title": "2026 war ein Jahr der permanenten Überforderung",
+     "link": "https://www.watson.ch/schweiz/digital/252543900-ki-kriege-und-klima-2026-war-ein-jahr-der-permanenten-ueberforderung",
+     "published": "2026-12-26T09:26Z"
+    }
+   ],
+   "via": "direct"
+  }
+ },
+ {
+  "id": "cdt-ch-ticino",
+  "publisher": "Corriere del Ticino (Ticino regional daily)",
+  "url": "https://www.cdt.ch/news/ticino",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "candidate",
+  "fetch_method": "bridge",
+  "reliability": "B",
+  "language": [
+   "it"
+  ],
+  "category": [
+   "ch-eu",
+   "news"
+  ],
+  "lookback_hours": 26,
+  "recipe": "sitemap https://www.cdt.ch/news/ticino --prefix https://www.cdt.ch/news/ticino/",
+  "notes_tail": "te: Carried the USI Lugano communique and the 2026-11-20 interview with USI's chief operating officer (8,000+ people warned, data classes); cdt.ch reads cleanly with `extract`. Italian; translate. | 2026-11-22 run 2026-11-22T0355Z-intel: content_scope set to general-news: a regional daily whose listing is legitimately mostly non-security. | 2026-12-07 (platform review, v4.96): health_cmd set so the planner probes this record mechanically, tested live: the Ticino section's article links read as an undated sitemap. General press: the probe calls it quiet when no headline carries a security word.",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://www.cdt.ch/news/ticino",
+   "state": "new",
+   "via": "pages new to a sitemap without dates",
+   "items": [
+    {
+     "title": "Buone feste con... «Un regalo e mezzo»: il Natale di Christian Vitta",
+     "link": "https://www.cdt.ch/news/ticino/un-regalo-e-mezzo-il-natale-di-christian-vitta-448096"
+    },
+    {
+     "title": "Lugano Autogestiti all'ex Macello, la Polizia: «Circa 250 persone»",
+     "link": "https://www.cdt.ch/news/ticino/autogestiti-allex-macello-la-polizia-circa-250-persone-448100"
+    },
+    {
+     "title": "Ticino Bosco Gurin, dopo la polemica si torna sulle piste: ma il caso è tutt'altro che chiuso",
+     "link": "https://www.cdt.ch/news/ticino/bosco-gurin-dopo-la-polemica-si-torna-sulle-piste-ma-il-caso-e-tuttaltro-che-chiuso-448117"
+    },
+    {
+     "title": "Lugano Tutto esaurito per il Natale Solidale al Cittadella",
+     "link": "https://www.cdt.ch/news/ticino/tutto-esaurito-per-il-natale-solidale-al-cittadella-448112"
+    },
+    {
+     "title": "Ticino Impianti chiusi a Bosco Gurin: la polemica di Santo Stefano è servita",
+     "link": "https://www.cdt.ch/news/ticino/impianti-chiusi-a-bosco-gurin-la-polemica-di-santo-stefano-e-servita-448110"
+    }
+   ],
+   "note": "pages added since an earlier fire read this sitemap, which carries no dates: titles are URL slugs, so take each page's date from the page"
+  }
+ },
+ {
+  "id": "20min-ch",
+  "publisher": "20 Minuten (20min.ch, news)",
+  "url": "https://www.20min.ch",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "C",
+  "language": [
+   "de"
+  ],
+  "category": [
+   "ch-eu",
+   "news"
+  ],
+  "lookback_hours": 26,
+  "recipe": "sitemap https://www.20min.ch/sitemaps/de/news.xml",
+  "notes_tail": "s://www.20min.ch/sitemaps/de/news.xml (url read, --grep on a keyword). | 2026-12-04 (2026-12-04T0355Z-intel): promoted candidate to active, cited by published entries from 6 distinct runs (latest 2026-10-13T0256Z-intel; sources.promotion_due) | 2026-12-06 health_cmd: the dated German news sitemap (119 headlines with news:publication_date) makes the record probeable. Prompted by the platform review of 2026-12-06 (unprobed active records). | 2026-12-06 content_scope general-news: a tabloid's whole news sitemap, so its probe decides quiet on the press vocabulary without bare attack words (v4.68).",
+  "slice_reason": "new",
+  "probe": {
+   "feed": "https://www.20min.ch/sitemaps/de/news.xml",
+   "state": "new",
+   "items": [
+    {
+     "title": "Informatikstudium: KI könnte Hochschulabsolventen arbeitslos machen",
+     "link": "https://www.20min.ch/story/informatikstudium-macht-ki-hochschulabsolventen-schon-jetzt-arbeitslos-103690910",
+     "published": "2026-12-26T07:46Z"
+    },
+    {
+     "title": "Crans-Montana: Brandopfer hadern mit Narben – Traumapsychologin erklärt",
+     "link": "https://www.20min.ch/story/crans-montana-betroffene-hadern-mit-brandnarben-alle-schauen-mich-an-103685369",
+     "published": "2026-12-27T04:54Z"
+    },
+    {
+     "title": "Cannabis-Pilotversuch in St. Gallen: Zwei Frauen berichten",
+     "link": "https://www.20min.ch/story/grosse-cannabis-studie-nicht-im-dunklen-gaessli-warum-zwei-junge-frauen-legal-kiffen-103688141",
+     "published": "2026-12-27T04:54Z"
+    },
+    {
+     "title": "Steuerrechner: Tiefere Steuern und Mehrmiete – wann sich ein Umzug lohnt",
+     "link": "https://www.20min.ch/story/steuerrechner-gleicher-lohn-viermal-so-viel-steuern-wie-ist-es-bei-dir-103685932",
+     "published": "2026-12-27T04:54Z"
+    },
+    {
+     "title": "Absturz der Tante Ju vom August 2018: Verfahren eingestellt",
+     "link": "https://www.20min.ch/story/absturz-tante-ju-52-mit-20-toten-august-2018-bundesanwaltschaft-verfahren-eingestellt-103692125",
+     "published": "2026-12-27T04:23Z"
+    },
+    {
+     "title": "Bluttat am 26. Dezember in Florida: Mann tötet Frau und Kinder",
+     "link": "https://www.20min.ch/story/florida-st-petersburg-familien-bluttat-mann-toetet-frau-und-kinder-an-weihnachten-103692124",
+     "published": "2026-12-27T02:58Z"
+    },
+    {
+     "title": "OSZE: Ignazio Cassis verkündet Einigung",
+     "link": "https://www.20min.ch/story/osze-vorsitz-ignazio-cassis-einigung-103692123",
+     "published": "2026-12-27T02:32Z"
+    },
+    {
+     "title": "Auf Reddit: Dankeschön-Geschenk von Swissport sorgt für Kritik",
+     "link": "https://www.20min.ch/story/reddit-post-kritik-an-swissport-zu-dankeschoen-geschenk-fuer-arbeit-an-weihnachten-neujahr-103692120",
+     "published": "2026-12-27T00:45Z"
+    },
+    {
+     "title": "Wintertourismus: Zürich lockt US-Skigäste an – Graubünden ist geteilter Meinung",
+     "link": "https://www.20min.ch/story/wintertourismus-zuerich-lockt-us-skigaeste-an-das-kommt-nicht-ueberall-gut-an-103692000",
+     "published": "2026-12-26T21:26Z"
+    },
+    {
+     "title": "FDP-Spitze und Westschweiz: Streit ums doppelte Mehr bei Bilateralen III",
+     "link": "https://www.20min.ch/story/streit-um-bilaterale-iii-dicke-luft-zwischen-fdp-spitze-und-westschweizer-sektionen-103692019",
+     "published": "2026-12-26T20:59Z"
+    },
+    {
+     "title": "Spengler Cup aktuell: Frölunda schlägt College Boys im Torfestival",
+     "link": "https://www.20min.ch/story/spengler-cup-verzaubern-die-college-boys-wieder-davos-103691877",
+     "published": "2026-12-26T19:52Z"
+    },
+    {
+     "title": "Stiftung Theodora: News-Scouts spenden 2'500 Franken für Kinder im Spital",
+     "link": "https://www.20min.ch/story/news-scout-spenden-mit-2500-franken-schenkt-ihr-kindern-im-spital-ein-laecheln-103691459",
+     "published": "2026-12-26T19:51Z"
+    },
+    {
+     "title": "Flughafen München: Mutter und Tochter (4) nach sechs Wochen zurück in Syrien",
+     "link": "https://www.20min.ch/story/muenchen-mami-und-tochter-4-nach-wochen-am-flughafen-zurueck-in-syrien-103691977",
+     "published": "2026-12-26T19:05Z"
+    },
+    {
+     "title": "Wiederholter Vorfall: Es ist nicht das erste Mal, dass es passiert",
+     "link": "https://www.20min.ch/story/zug-schon-das-zweite-mal-anwohner-erzaehlen-von-der-ueberflutung-103691985",
+     "published": "2026-12-26T18:31Z"
+    },
+    {
+     "title": "Wanderer folgt ChatGPT-Route am Carson Peak und verletzt sich schwer",
+     "link": "https://www.20min.ch/story/unfall-in-kalifornien-wanderer-folgt-chatgpt-der-abstieg-endet-im-spital-103691989",
+     "published": "2026-12-26T18:01Z"
+    },
+    {
+     "title": "Lawine in Salanfe VS: Skitourengänger (33) stirbt, Begleiter (18) überlebt",
+     "link": "https://www.20min.ch/story/region-salanfe-vs-mann-33-stirbt-bei-lawinenunglueck-18-jaehriger-befreit-sich-103691983",
+     "published": "2026-12-26T17:27Z"
+    },
+    {
+     "title": "Pink und Carey Hart: Weihnachtsfoto mit den Kindern vor dem Christbaum",
+     "link": "https://www.20min.ch/story/sara-leutenegger-pink-weihnachten-gemeinsam-feiern-trotz-trennung-so-geht-es-103691949",
+     "published": "2026-12-26T16:31Z"
+    },
+    {
+     "title": "Finnland: Luftwaffenchef gibt kurz vor Amtsende Feuerbefehl",
+     "link": "https://www.20min.ch/story/russische-rakete-finnlands-luftwaffen-chef-um-1143-uhr-gab-ich-den-feuerbefehl-103691950",
+     "published": "2026-12-26T16:29Z"
+    },
+    {
+     "title": "Fehlendes Porto bei der Post: Empfänger soll 15 Rappen zahlen",
+     "link": "https://www.20min.ch/story/zu-wenig-frankiert-wer-soll-die-15-rappen-fuers-fehlende-porto-zahlen-103691954",
+     "published": "2026-12-26T15:54Z"
+    },
+    {
+     "title": "Zug: Feldstrasse überflutet – Feuerwehr und Polizei im Einsatz",
+     "link": "https://www.20min.ch/story/feuerwehr-im-einsatz-es-wird-einfach-immer-mehr-zuger-quartier-steht-unter-wasser-103691945",
+     "published": "2026-12-26T15:39Z"
+    },
+    {
+     "title": "Aston Villa – Leeds United im Ticker: Kurioses Eigentor hilft beim Sieg",
+     "link": "https://www.20min.ch/sport/football/premier-league/aston-villa-vs-leeds-united-5ffrow0svll0h4kpb0z4e347o/analysis",
+     "published": "2026-12-26T15:30Z"
+    },
+    {
+     "title": "Crans-Montana: Warum Überlebende der Brandnacht Schuldgefühle haben",
+     "link": "https://www.20min.ch/story/crans-montana-mein-trauma-ist-dass-ich-meinen-sohn-nicht-retten-konnte-103685316",
+     "published": "2026-12-26T15:23Z"
+    },
+    {
+     "title": "Patrice Aminati: Angaben zum Artikel fehlen für einen passenden Meta-Titel",
+     "link": "https://www.20min.ch/story/patrice-aminati-angaben-zum-artikel-fehlen-fuer-einen-passenden-meta-titel-103691937",
+     "published": "2026-12-26T15:21Z"
+    },
+    {
+     "title": "Beatrice Egli: Nach Bodyshaming verliess die Sängerin die Schweiz",
+     "link": "https://www.20min.ch/story/beatrice-egli-nach-bodyshaming-verliess-die-saengerin-die-schweiz-103691903",
+     "published": "2026-12-26T15:01Z"
+    },
+    {
+     "title": "Zhang Zhizhen verpasst Australian Open: Agent verschläft die Anmeldung",
+     "link": "https://www.20min.ch/story/weltnummer-160-agent-verschlaeft-anmeldung-tennis-ass-verpasst-australian-open-103691928",
+     "published": "2026-12-26T14:49Z"
+    },
+    {
+     "title": "Schneebericht Schweiz: Schneehöhe, Lifte und Preise der Skigebiete",
+     "link": "https://www.20min.ch/story/skigebiete-live-vergleichen-hier-bekommst-du-am-meisten-piste-und-schnee-fuers-geld-103677095",
+     "published": "2026-12-26T14:49Z"
+    },
+    {
+     "title": "In eigener Sache: Presserat rügt 20 Minuten wegen Berichten über Amokdrohung",
+     "link": "https://www.20min.ch/story/in-eigener-sache-presserat-ruegt-20-minuten-wegen-berichten-ueber-amokdrohung-103691924",
+     "published": "2026-12-26T14:15Z"
+    },
+    {
+     "title": "Landwirt Florian: 27-Jähriger zeigt als Influencer seinen Bauernalltag",
+     "link": "https://www.20min.ch/story/kleinbauer-bauer-florian-27-landet-ausgerechnet-mit-einer-panne-einen-hit-103691843",
+     "published": "2026-12-26T13:34Z"
+    },
+    {
+     "title": "Zwillingsbabys aus Fenster geworfen: Ein Mädchen stirbt",
+     "link": "https://www.20min.ch/story/pantin-f-mann-wirft-zwillingsbabys-seiner-ex-aus-fenster-ein-maedchen-tot-103691904",
+     "published": "2026-12-26T13:34Z"
+    },
+    {
+     "title": "Kim Jong Uns Tochter im Ledermantel auf der Piste: Neue Propaganda-Bilder",
+     "link": "https://www.20min.ch/story/resort-eroeffnet-kims-tochter-zeigt-schon-wieder-ihre-ski-mit-schweizerkreuz-103691895",
+     "published": "2026-12-26T13:02Z"
+    },
+    {
+     "title": "Swiss spart: Weihnachtsessen fällt aus, Prämie schrumpft",
+     "link": "https://www.20min.ch/story/500-statt-2000-franken-erst-faellt-weihnachtsessen-aus-jetzt-spart-swiss-bei-praemien-103691871",
+     "published": "2026-12-26T12:58Z"
+    },
+    {
+     "title": "Schweizer Eier werden knapp: Weshalb Bauern kaum neue Ställe bauen",
+     "link": "https://www.20min.ch/story/importe-steigen-schweizer-eier-werden-knapp-neue-huehnerstaelle-fehlen-103691894",
+     "published": "2026-12-26T12:45Z"
+    },
+    {
+     "title": "Ukraine-Krieg: Waffenruhe vorbei – Moskau lehnt Verlängerung ab",
+     "link": "https://www.20min.ch/story/ukraine-krieg-waffenruhe-moskau-lehnt-verlaengerung-ab-und-beschiesst-kiew-103691864",
+     "published": "2026-12-26T12:28Z"
+    },
+    {
+     "title": "Judith Lefeber gestorben: Dieter Bohlen trauert um DSDS-Sängerin",
+     "link": "https://www.20min.ch/story/judith-lefeber-gestorben-dieter-bohlen-trauert-um-dsds-saengerin-103691885",
+     "published": "2026-12-26T12:20Z"
+    },
+    {
+     "title": "Finnland und Russland: Droht eine Eskalation mit der Nato?",
+     "link": "https://www.20min.ch/story/dafuer-und-dagegen-wollte-moskau-ein-finnisches-munitionsdepot-angreifen-103691886",
+     "published": "2026-12-26T12:15Z"
+    },
+    {
+     "title": "Warum schnurren Katzen weiter, wenn man sie nicht mehr krault?",
+     "link": "https://www.20min.ch/story/warum-schnurren-katzen-weiter-wenn-man-sie-nicht-mehr-krault-studie-103690942",
+     "published": "2026-12-26T11:54Z"
+    },
+    {
+     "title": "Bester Schweizer Käse: Warum Nina Kobelt bei der Suche scheiterte",
+     "link": "https://www.20min.ch/story/nina-kobelt-wollte-den-besten-schweizer-kaese-finden-und-scheiterte-103685914",
+     "published": "2026-12-26T11:52Z"
+    },
+    {
+     "title": "Clarence Munyai gestorben: Olympia-Sprinter wird nur 28 Jahre alt",
+     "link": "https://www.20min.ch/story/clarence-munyai-olympia-sprinter-stirbt-mit-28-an-heiligabend-103691883",
+     "published": "2026-12-26T11:36Z"
+    },
+    {
+     "title": "Enkel von Christoph Blocher: Matteo Martullo über den Namen und Respekt",
+     "link": "https://www.20min.ch/story/matteo-martullo-22-blocher-enkel-den-namen-erbt-man-respekt-muss-man-verdienen-103685924",
+     "published": "2026-12-26T11:24Z"
+    },
+    {
+     "title": "Luka Modric: Weltfussballer verbringt Weihnachten in St. Moritz",
+     "link": "https://www.20min.ch/story/luka-modric-weltfussballer-feiert-weihnachten-in-st-moritz-103691865",
+     "published": "2026-12-26T11:08Z"
+    },
+    {
+     "title": "«Fühle mich machtlos»: Töfffahrer (26) wehrt sich gegen Raservorwurf",
+     "link": "https://www.20min.ch/story/kaiseraugst-ag-fuehle-mich-machtlos-toefffahrer-26-kaempft-gegen-raservorwurf-103691866",
+     "published": "2026-12-26T10:53Z"
+    },
+    {
+     "title": "Artikel «Judith» ohne Lead und Ressort: Mehr Informationen nötig",
+     "link": "https://www.20min.ch/story/judith-lefeber-trauer-um-saengerin-musicalkollege-erinnert-an-judith-lefebers-nachricht-103691851",
+     "published": "2026-12-26T10:42Z"
+    },
+    {
+     "title": "«Drei Haselnüsse für Aschenbrödel»: DDR-Regime griff ins Drehbuch ein",
+     "link": "https://www.20min.ch/story/drei-haselnuesse-fuer-aschenbroedel-ddr-regime-griff-ins-drehbuch-ein-103690208",
+     "published": "2026-12-26T10:42Z"
+    },
+    {
+     "title": "Überraschungsei sieht aus wie echtes Ei – hast du es bemerkt?",
+     "link": "https://www.20min.ch/story/ist-es-dir-aufgefallen-aha-moment-beim-ue-ei-es-hat-mich-30-jahre-gekostet-103691853",
+     "published": "2026-12-26T10:40Z"
+    },
+    {
+     "title": "Hamburger SV: Albert Grønbæk verlobt sich mit Milliarden-Erbin",
+     "link": "https://www.20min.ch/story/jysk-bundesliga-profi-verlobt-sich-mit-milliarden-erbin-103691857",
+     "published": "2026-12-26T10:39Z"
+    },
+    {
+     "title": "Spengler Cup: Team Canada fehlt erstmals seit 1984 – die Gründe",
+     "link": "https://www.20min.ch/story/spengler-cup-zum-ersten-mal-seit-1984-darum-fehlt-team-canada-103691553",
+     "published": "2026-12-26T09:50Z"
+    },
+    {
+     "title": "Spengler Cup 2026 im Ticker: ZSC-Legende verstärkt finnischen Club",
+     "link": "https://www.20min.ch/story/traditionsturnier-zsc-legende-verstaerkt-finnischen-club-am-spengler-cup-103691849",
+     "published": "2026-12-26T09:46Z"
+    },
+    {
+     "title": "Kind beim RAV-Termin: Sarah Wyss kritisiert die Praxis",
+     "link": "https://www.20min.ch/story/kind-beim-rav-termin-sarah-wyss-kritisiert-die-praxis-103690060",
+     "published": "2026-12-26T08:55Z"
+    },
+    {
+     "title": "Nati-Goalie Gregor Kobel über Dortmund: «Es geht immer um Titel»",
+     "link": "https://www.20min.ch/story/nati-goalie-kobel-wenn-man-bei-dortmund-ist-will-man-immer-um-titel-spielen-103691385",
+     "published": "2026-12-26T08:54Z"
+    },
+    {
+     "title": "Kundin bemerkt heimliches Handzeichen – und rettet eine Frau",
+     "link": "https://www.20min.ch/story/england-kundin-bemerkt-handzeichen-und-rettet-frau-vor-ihrem-peiniger-103691842",
+     "published": "2026-12-26T08:53Z"
+    },
+    {
+     "title": "Touristensteuern 2027: Hier werden deine Europa-Ferien teurer",
+     "link": "https://www.20min.ch/story/europa-diese-reiseziele-werden-2027-fuer-dich-teurer-103690787",
+     "published": "2026-12-26T08:45Z"
+    },
+    {
+     "title": "KI-Chatbots: Bei medizinischen Fragen geben sie Nutzern zu schnell nach",
+     "link": "https://www.20min.ch/story/neue-studie-du-willst-nicht-zum-arzt-ki-kann-dich-darin-gefaehrlich-bestaerken-103691831",
+     "published": "2026-12-26T07:16Z"
+    },
+    {
+     "title": "Flugmodus-Streit an Bord: United-Flug 21 Stunden verspätet",
+     "link": "https://www.20min.ch/story/maschine-hebt-nicht-ab-wegen-streit-um-flugmodus-muss-voll-besetzter-flieger-umkehren-103691830",
+     "published": "2026-12-26T06:22Z"
+    },
+    {
+     "title": "Auf und davon: St. Gallerin Jessie leitet einen Tempel in Japan",
+     "link": "https://www.20min.ch/story/auf-und-davon-st-gallerin-jessie-leitet-einen-tempel-in-japan-103690949",
+     "published": "2026-12-26T04:24Z"
+    },
+    {
+     "title": "Steuern sparen 2026: 4 Tipps, die deine Steuerrechnung senken",
+     "link": "https://www.20min.ch/story/letzte-tage-mit-vier-tipps-vor-dem-jahresende-kannst-du-deine-ausgaben-senken-103690844",
+     "published": "2026-12-26T04:24Z"
+    },
+    {
+     "title": "Auswandern nach Kanada: Schweizerin Eva (32) erzählt was sie vermisst",
+     "link": "https://www.20min.ch/story/ausgewandert-eva-32-lebt-in-kanada-ich-vermisse-die-schweiz-jeden-tag-103690149",
+     "published": "2026-12-26T04:24Z"
+    },
+    {
+     "title": "Stellensuche nach der Lehre: Kaufmann (21) schreibt über 300 Bewerbungen",
+     "link": "https://www.20min.ch/story/stellensuche-nach-dem-efz-n-21-bewirbt-sich-ueber-300-mal-nur-eine-ki-interviewt-ihn-103691391",
+     "published": "2026-12-26T04:24Z"
+    },
+    {
+     "title": "Niederlande: Geiselnahme in Massregelvollzugsklinik endet unblutig",
+     "link": "https://www.20min.ch/story/niederlande-geiselnahme-in-klinik-unblutig-beendet-103691827",
+     "published": "2026-12-26T03:37Z"
+    }
+   ],
+   "via": "news sitemap (publication dates)",
+   "security_first": 1,
+   "shown": 4
+  }
+ },
+ {
+  "id": "ag-ch-medienmitteilungen",
+  "publisher": "Kanton Aargau, Medienmitteilungen und Bulletin zur Regierungsratssitzung",
+  "url": "https://www.ag.ch/de/medien/medienmitteilungen",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "candidate",
+  "fetch_method": "bridge",
+  "reliability": "A",
+  "language": [
+   "de"
+  ],
+  "category": [
+   "gov",
+   "ch-eu"
+  ],
+  "lookback_hours": 98,
+  "recipe": "sitemap https://www.ag.ch/content/export/api/v1/xml/medienmitteilungen",
+  "notes_tail": "2-07 (platform review, v4.96): health_cmd set so the planner probes this record mechanically, tested live: the export XML reads as a lastmod sitemap, each release titled from its ?mm= slug. | 2026-12-18 platform review: kept. HTTP 473 on 2026-12-18 after a good read on 2026-12-17, a transient refusal, so the record stays a candidate. | 2026-12-20 S2 on the 12-20 fire: ag.ch answers HTTP 473 on every transport, the canton's own status for unavailability, and its notice says its applications are unavailable over the holidays. Not a fetch defect: re-probe from 2027-01-05 before changing anything.",
+  "slice_reason": "rotation",
+  "probe": {
+   "feed": "https://www.ag.ch/content/export/api/v1/xml/medienmitteilungen",
+   "state": "failed",
+   "error": "upstream HTTP 473",
+   "via": "sitemap lastmod (slug titles)"
+  }
+ },
+ {
+  "id": "asd-acsc-alerts",
+  "publisher": "ASD's Australian Cyber Security Centre (cyber.gov.au), alerts and advisories",
+  "url": "https://www.cyber.gov.au/alerts-and-advisories",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "gov"
+  ],
+  "lookback_hours": 26,
+  "recipe": "extract https://www.cyber.gov.au/alerts-and-advisories",
+  "notes_tail": "ary (Five Eyes) for the 2026-12-03 AI-enabled offensive security tools advisory and for ACSC alerts on the IIS CVEs of 2026-12-10 and 12-11 (S2). The listing reads with extract and prints dated items; the Australian government-sector incidents of this fire (Tasmania, Attorney-General's Department) had no vector, so nothing published from it yet. | 2026-12-13 fetch_method corrected to bridge: read with fetch_source.py extract | 2026-12-13 (2026-12-13T0356Z-intel): promoted candidate to active, cited by published entries from 3 distinct runs (latest 2026-10-09T0255Z-intel; sources.promotion_due)",
+  "slice_reason": "rotation"
+ },
+ {
+  "id": "bfv-verfassungsschutz-de",
+  "publisher": "Bundesamt für Verfassungsschutz (Germany)",
+  "url": "https://www.verfassungsschutz.de/SiteGlobals/Functions/RSSNewsFeed/AlleMeldungen.xml",
+  "rss_url": "https://www.verfassungsschutz.de/SiteGlobals/Functions/RSSNewsFeed/AlleMeldungen.xml",
+  "tier": "standard",
+  "status": "candidate",
+  "fetch_method": "rss",
+  "reliability": "A",
+  "language": [
+   "de"
+  ],
+  "category": [
+   "ch-eu",
+   "gov"
+  ],
+  "lookback_hours": 26,
+  "recipe": "url --direct https://www.verfassungsschutz.de/SiteGlobals/Functions/RSSNewsFeed/AlleMeldungen.xml",
+  "notes_tail": "19, extract trafilatura-direct on the newest article). The 2026-12-03 HTTP 400 was transient. | 2026-12-05 (2026-12-05T0355Z-intel) sweep and re-probe: the tunnel to verfassungsschutz.de closed mid-exchange 8 times; the intermittent in-container TLS drop recorded since 2026-10-31, a transport block that never demotes; no recipe change. | 2026-12-15 2026-12-15 (2026-12-15T0355Z-intel): the daily sweep flagged the feed unreachable (TCP reset on the in-container transport, the intermittent drop recorded since 2026-10-31); an immediate --only re-probe answered, so no demotion and no recipe change.",
+  "slice_reason": "rotation",
+  "probe": {
+   "feed": "https://www.verfassungsschutz.de/SiteGlobals/Functions/RSSNewsFeed/AlleMeldungen.xml",
+   "state": "failed",
+   "error": "feed unreadable via both transports: direct=(Connection reset by peer); jina=(reader proxy failed: key …0xag-P: balance exhausted)"
+  }
+ },
+ {
+  "id": "ec-presscorner-api",
+  "publisher": "European Commission Press Corner (JSON API)",
+  "url": "https://ec.europa.eu/commission/presscorner/api/latestnews?language=en&pagesize=60&pagenumber=1",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "api",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "gov",
+   "ch-eu"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": " news posts are not covered. Verified 2026-10-29: 224 items, newest 2026-10-28, none cyber-relevant in the window. Candidate: promote to active after 3 contributing runs. | 2026-11-07 run 2026-11-07T0256Z-intel: the content-health probe found no security vocabulary because the Commission press corner is a general newsroom whose items are mostly non-cyber; content_scope: general-news set (a NIS2 or CRA item would still appear in it). | 2026-12-03 2026-12-03: working recipe: fetch_source.py url on the API with pagesize=40; JSON fields docuLanguageListResources carry refCode, eventDate and title.",
+  "slice_reason": "rotation"
+ },
+ {
+  "id": "edpb",
+  "publisher": "European Data Protection Board",
+  "url": "https://www.edpb.europa.eu/news/news_en",
+  "rss_url": "https://www.edpb.europa.eu/rss.xml",
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "A",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "ch-eu",
+   "gov"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": " the dated listing with `url` and the items with `extract` this run (the DNS condition of 2026-10-08 did not recur). | 2026-10-17 (2026-10-17T0256Z-intel): S2: extract of the news listing returns only the page header; `url https://www.edpb.europa.eu/news/news_en` returns the dated items. | 2026-12-02 2026-12-02 (platform review, v4.40): rss_url set from feed autodiscovery, so the probe reads this record every fire instead of waiting for rotation (10 dated items, newest 2026-11-26). A feed shorter than the lookback is flagged in the slice; the listing recipe below still applies for older posts.",
+  "slice_reason": "rotation",
+  "probe": {
+   "feed": "https://www.edpb.europa.eu/rss.xml",
+   "state": "failed",
+   "error": "feed unreadable via both transports: direct=(https://www.edpb.europa.eu/rss.xml serves an HTML page, not a feed); jina=(reader proxy failed: key …6zbqpT: balance exhausted (HTTP 402); key …mVChZt: balance exhausted (HTTP )"
+  }
+ },
+ {
+  "id": "govcert-at",
+  "publisher": "GovCERT Austria",
+  "url": "https://www.govcert.gv.at/en/",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "A",
+  "language": [
+   "en",
+   "de"
+  ],
+  "category": [
+   "ch-eu",
+   "gov"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "tutional pages (newest lastmod 2026-01-02) — this host publishes no advisory or news stream; GovCERT Austria's operational advisories reach readers through cert.at, tracked separately as the essential-tier source 'cert-at'. fetch_method corrected to webfetch. Not demoted: a content-model correction, not a transport failure. | 2026-12-03 (platform review, v4.64): fetch_method webfetch -> bridge: the health check reads it inside the container (extract+direct), and WebFetch's summariser drops detail where extract reads the page whole. WebFetch stays the fallback for a page that comes back walled.",
+  "slice_reason": "rotation"
+ },
+ {
+  "id": "latele-ch",
+  "publisher": "La Télé (latele.ch)",
+  "url": "https://latele.ch/articles",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "candidate",
+  "fetch_method": "bridge",
+  "reliability": "C",
+  "language": [
+   "fr"
+  ],
+  "category": [
+   "ch-eu",
+   "news"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "Added 2026-12-12T0356Z-intel: carries Keystone-ATS dispatches and the canton of Neuchâtel's own statements (Neuchâtel shutdown 2026-12-09 and follow-ups); article pages read with extract, some headline URLs do not resolve through news-resolve. | 2026-12-13 general-news regional press: the listing has no security vocabulary by design, scope set to general-news (2026-12-13 health sweep)",
+  "slice_reason": "rotation"
+ },
+ {
+  "id": "lupa-cz",
+  "publisher": "Lupa.cz (Czech IT and security trade press)",
+  "url": "https://www.lupa.cz/aktuality/",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "candidate",
+  "fetch_method": "bridge",
+  "reliability": "C",
+  "language": [
+   "cs"
+  ],
+  "category": [
+   "news",
+   "ch-eu"
+  ],
+  "lookback_hours": 26,
+  "recipe": "extract https://www.lupa.cz/aktuality/",
+  "notes_tail": "intel: first to report the Czech Interior Ministry press conference, the SUKL eRecept outage and the central-bank geo-blocking with primary links (S3); now the primary of the Czech Interior Ministry entry, since the DIA notice it replaced returns 404. Peer-government incident coverage for central Europe, Czech-language article pages read with extract. | 2026-12-13 general-news Czech IT trade press: the content check finds no security vocabulary on the listing, so the scope is general-news (2026-12-13 health sweep) | 2026-12-13 fetch_method corrected to bridge: read with fetch_source.py extract",
+  "slice_reason": "rotation"
+ },
+ {
+  "id": "privatim-ch",
+  "publisher": "privatim (Konferenz der schweizerischen Datenschutzbeauftragten)",
+  "url": "https://www.privatim.ch/de/",
+  "rss_url": "https://www.privatim.ch/de/feed/",
+  "tier": "standard",
+  "status": "candidate",
+  "fetch_method": "rss",
+  "reliability": "A",
+  "language": [
+   "de",
+   "fr"
+  ],
+  "category": [
+   "gov",
+   "ch-eu"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": " WebFetch shows the news listing current (newest 2026-10-13) while the in-container extract reads an older rendering whose newest item is 2026-03-31, so the health check cannot judge freshness from inside; max_staleness_days set to 270 for this low-cadence regulator forum, re-judge when the check can read the live listing. | 2026-12-03 (platform review, v4.64): the WordPress feed https://www.privatim.ch/de/feed/ reads directly with dates (ten items, newest 2026-10-13, the same as WebFetch's listing), so the record reads through its feed and the health check judges it from inside the container.",
+  "slice_reason": "rotation",
+  "probe": {
+   "feed": "https://www.privatim.ch/de/feed/",
+   "state": "failed",
+   "error": "feed unreadable via both transports: direct=(https://www.privatim.ch/de/feed/ serves an HTML page, not a feed); jina=(reader proxy failed: key …0xag-P: balance exhausted (HTTP 402); anonymous free tier: invalid/revoked (H)"
+  }
+ },
+ {
+  "id": "prodaft",
+  "publisher": "PRODAFT — Reports",
+  "url": "https://www.prodaft.com/reports",
+  "rss_url": null,
+  "tier": "standard",
+  "status": "active",
+  "fetch_method": "bridge",
+  "reliability": "B",
+  "language": [
+   "en"
+  ],
+  "category": [
+   "ch-eu",
+   "research"
+  ],
+  "lookback_hours": 26,
+  "notes_tail": "idge. Note the listing is a Next.js render carrying no inline per-post dates, so recency needs a drill into individual resource URLs; no in-window (2026-08-20+) item was identified this run. | 2026-10-13 (S2): no dated listing is reachable on any transport: the resources page returns the marketing home, the /reports \"Latest Report\" is dated 2023-12 and the sitemap stops at 2024-10; sweep by WebSearch only until a feed appears. | 2026-10-18 (S2): no dated listing on any transport; reached by WebSearch only. | 2026-10-22 (S2): no dated listing on any transport; WebSearch found nothing in window.",
+  "slice_reason": "rotation"
+ }
+]
