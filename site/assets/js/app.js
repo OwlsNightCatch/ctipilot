@@ -691,6 +691,13 @@
     var id = m[0].toUpperCase();
     p.innerHTML = 'No finding here names ' + id + '. That is not an all-clear. '
       + '<a href="https://www.cve.org/CVERecord?id=' + id + '" target="_blank" rel="noopener noreferrer">Public CVE record</a>';
+    // Most CVEs have a row and no page of their own.
+    var all = document.querySelector('[data-404-list]');
+    if (!all) return;
+    var row = document.createElement('a');
+    row.href = all.href + '?q=' + id;
+    row.textContent = 'Look for its row';
+    p.append(' · ', row);
   }
 
   // ── search autocomplete (inside the modal) ─────────────────────────

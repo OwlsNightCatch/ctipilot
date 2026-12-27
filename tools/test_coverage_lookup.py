@@ -451,6 +451,36 @@ def test_a_drop_older_than_the_window_comes_from_the_history():
             cl.ROOT = saved
 
 
+def test_an_admitted_flaw_is_no_drop_and_a_row_of_this_fire_is_named():
+    drop = {"at": "2026-08-01T05:00Z", "run": "2026-08-01T0355Z-intel", "what": "dropped", "why": "gate", "note": "needs a login", "facts": None}
+    came = {**drop, "at": "2026-12-28T04:00Z", "run": "2026-12-28T0355Z-intel", "what": "admitted", "why": "score", "note": ""}
+    saved, run = cl.ROOT, "2026-12-28T0355Z-intel"
+    with tempfile.TemporaryDirectory() as d:
+        cl.ROOT = Path(d)
+        try:
+            (cl.ROOT / "state").mkdir()
+            (cl.ROOT / "state" / "cve_history.jsonl").write_text("".join(
+                json.dumps({"id": c, "events": e}, separators=(",", ":")) + "\n" for c, e in
+                (("CVE-2026-1", [drop, came]), ("CVE-2026-2", [came, {**drop, "at": "2026-12-29T04:00Z"}]), ("GHSA-aaaa-bbbb-cccc", [drop]))), encoding="utf-8")
+            got = cl.earlier_drop("CVE-2026-1", [])
+            assert len(got) == 1 and "ADMITTED" in got[0] and "DROPPED" not in got[0] and "rule-admitted.md" in got[0], got
+            assert "DROPPED" in cl.earlier_drop("CVE-2026-2", [])[0], "the later word counts"
+            assert "DROPPED" in cl.earlier_drop("ghsa-aaaa-BBBB-cccc", [])[0], "an advisory of GitHub without a CVE id"
+            assert cl.stream_row(run, "CVE-2026-1") == [], "no stream file"
+            work = cl.ROOT / "work" / run
+            work.mkdir(parents=True)
+            (work / "cve-stream.json").write_text(json.dumps({"due": [{"id": "due-1a2b3c4d", "cves": ["CVE-2026-1"], "rule": "score", "disposition": None}],
+                                                              "leads": [{"id": "L04", "cves": [{"id": "CVE-2026-3"}], "disposition": None}]}), encoding="utf-8")
+            due, lead = cl.stream_row(run, "cve-2026-1"), cl.stream_row(run, "CVE-2026-3")
+            assert len(due) == 1 and "due-1a2b3c4d" in due[0] and "without triage" in due[0], due
+            assert len(lead) == 1 and "L04" in lead[0] and "S8" in lead[0], lead
+            assert cl.stream_row(run, "CVE-2026-4") == []
+            (work / "cve-stream.json").write_text("{", encoding="utf-8")
+            assert cl.stream_row(run, "CVE-2026-1") == []
+        finally:
+            cl.ROOT = saved
+
+
 def test_unkeyed_lists_designations_two_entries_name_that_no_record_carries():
     idx = _index()
     idx._entries = [

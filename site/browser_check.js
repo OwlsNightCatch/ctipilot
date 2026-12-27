@@ -110,7 +110,7 @@ async function main() {
   }
 
   // ── no column of a table is out of reach ──
-  const tables = ['cves/', 'sources/', 'threat-model/', 'trends/', 'feeds/', 'ops/', 'stream/'].filter(has);
+  const tables = ['vulnerabilities/', 'sources/', 'threat-model/', 'trends/', 'feeds/', 'ops/'].filter(has);
   for (const at of tables) {
     for (const width of [360, 680, 1024, 1366, 1440]) {
       const page = await open(at, width, width < 700);
@@ -204,7 +204,7 @@ async function main() {
       on: [...document.querySelectorAll('[data-filter-chip].active:not([data-value="all"])')].map((c) => c.dataset.value),
       q: (document.querySelector('[data-filter-input], [data-hunt-q]') || {}).value, at: location.search };
   });
-  for (const at of ['cves/', 'entities/', 'sources/', 'daily/', 'hunt/'].filter(has)) {
+  for (const at of ['entities/', 'sources/', 'daily/', 'hunt/'].filter(has)) {
     const page = await open(at, 1440);
     if (!await page.$('[data-filter-input], [data-hunt-q]')) { await done(page); continue; }
     const word = await page.evaluate(() => {
@@ -239,6 +239,105 @@ async function main() {
     const bare = await shown(page);
     check(`address of /${at} without a filter`, bare.at === '' ? [] : [bare.at]);
     await done(page);
+  }
+
+  // ── /vulnerabilities/: rows, filters from the address, the two old addresses ──
+  if (has('vulnerabilities/')) {
+    const at = 'vulnerabilities/';
+    const ready = (page) => page.waitForFunction(() => !document.querySelector('[data-vn-rows][aria-busy]') && !/^Loading/.test(document.querySelector('[data-vn-count]').textContent));
+    const ids = (page) => page.evaluate(() => [...document.querySelectorAll('.vn-row')].map((r) => r.dataset.id));
+    const goto = async (query, width = 1440) => { const page = await open(at + query, width, width < 700); await ready(page); return page; };
+    const data = (name) => JSON.parse(fs.readFileSync(path.join(root, 'data', 'vulns', name), 'utf8'));
+    const index = data('index.json');
+    const all = Object.values(Object.fromEntries(index.parts.flatMap((p) => data(p.file).rows).map((x) => [x.id, x])));
+
+    // The first row stands on the first screen of a phone, and nothing is asked for before a filter is.
+    for (const width of [360, 390]) {
+      const page = await open(at, width, true);
+      const got = await page.evaluate(() => {
+        const row = document.querySelector('.vn-row'), rect = row && row.getBoundingClientRect();
+        return { top: rect && Math.round(rect.top + 40), screen: innerHeight, wide: document.scrollingElement.scrollWidth - document.documentElement.clientWidth,
+          loaded: performance.getEntriesByType('resource').filter((e) => e.name.includes('data/vulns/')).length };
+      });
+      check(`the first row of /${at} is below the first screen at ${width}`, got.top && got.top > got.screen ? [got] : []);
+      check(`/${at} is wider than the screen at ${width}`, got.wide > 1 ? [got] : []);
+      check(`/${at} loads data before a filter asks for it`, got.loaded ? [got] : []);
+      await done(page);
+    }
+
+    // The script builds the same row as the page came with.
+    const first = await open(at, 1440);
+    const html = await first.evaluate(() => Object.fromEntries([...document.querySelectorAll('.vn-row')].map((r) => [r.dataset.id, r.innerHTML.replace(/ (target|rel)="[^"]*"/g, '')])));
+    await done(first);
+    const script = await goto('?days=30');
+    check(`the script writes another row than the build on /${at}`, await script.evaluate((was) => [...document.querySelectorAll('.vn-row')]
+      .filter((r) => was[r.dataset.id]).map((r) => [was[r.dataset.id], r.innerHTML.replace(/ (target|rel)="[^"]*"/g, '')]).filter(([a, b]) => a !== b).slice(0, 2), html));
+    await done(script);
+
+    // Each filter works from the address, and keeps only what it names.
+    const from = (days) => { const d = new Date(index.today + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - days + 1); return d.toISOString().slice(0, 10); };
+    const family = (all.find((x) => x.known) || {}).known;
+    for (const [query, keep] of [
+      ['?status=dropped&days=all', (x) => x.status === 'dropped'],
+      ['?status=due&days=all', (x) => x.status === 'due'],
+      ['?status=tracked&days=all', (x) => x.status === 'tracked'],
+      ['?status=all&days=30', (x) => x.day >= from(30)],
+      ['?exploited=any&days=all', (x) => x.status !== 'tracked' && x.exploited],
+      ['?exploited=kev&days=all&status=all', (x) => x.exploited && x.exploited.by.includes('kev')],
+      ['?score=9&days=all&status=all', (x) => x.score && x.score[0] >= 9],
+      ['?score=none&days=all&status=all', (x) => !x.score],
+      ...(family ? [[`?family=${family}&days=all&status=all`, (x) => x.known === family]] : []),
+    ]) {
+      const page = await goto(query);
+      const want = all.filter(keep).length, got = await ids(page);
+      const count = await page.evaluate(() => parseInt(document.querySelector('[data-vn-count]').textContent.replace(/,/g, ''), 10));
+      const wrong = got.filter((id) => !keep(all.find((x) => x.id === id)));
+      check(`/${at}${query} shows another list`, count === want && !wrong.length && got.length === Math.min(want, 50) ? [] : [{ count, want, wrong: wrong.slice(0, 3), rows: got.length }]);
+      check(`/${at}${query} loses its address`, new URL(page.url()).search === query ? [] : [page.url()]);
+      await done(page);
+    }
+
+    // A search finds a row of any status, "back" and a second reader see the same.
+    const one = all.find((x) => x.status === 'dropped') || all[0];
+    if (one) {
+      const page = await goto('');
+      await page.fill('[data-vn-form] [name=q]', one.id);
+      await page.waitForFunction(() => /[?&]q=/.test(location.search));
+      await ready(page);
+      check(`a search on /${at} does not find ${one.id}`, (await ids(page)).includes(one.id) ? [] : [await ids(page)]);
+      const copy = await goto(new URL(page.url()).search);
+      check(`a shared search of /${at} shows another list`, JSON.stringify(await ids(copy)) === JSON.stringify(await ids(page)) ? [] : [await ids(copy)]);
+      await done(copy);
+      await done(page);
+    }
+    const miss = await goto('?q=CVE-1999-99999999');
+    check(`an unknown CVE on /${at} reads as an all-clear`, await miss.evaluate(() => /not an all-clear/.test(document.querySelector('[data-vn-empty]').textContent)
+      && document.querySelector('[data-vn-note] a[href*="cve.org"]') ? [] : [document.querySelector('[data-vn-empty]').textContent]));
+    await done(miss);
+
+    // Without the data the rows of the page stay, and the page says why.
+    const off = await open(at, 1440);
+    await off.route('**/data/vulns/**', (r) => r.abort());
+    const before = await ids(off);
+    await off.click('[data-vn-status=dropped]');
+    await off.waitForFunction(() => /could not be loaded/.test(document.querySelector('[data-vn-count]').textContent));
+    check(`/${at} loses its rows when the data does not load`, JSON.stringify(await ids(off)) === JSON.stringify(before) ? [] : [before.length]);
+    await done(off);
+
+    // The old addresses keep query and fragment, and a fragment opens its closed block.
+    for (const [old, want] of [['cves/?q=gateway', '?q=gateway'], ['cves/?state=dropped&exploited=1', '?status=dropped&exploited=any&days=all'], ['stream/#rules', '#rules']]) {
+      if (!has(old.split(/[?#]/)[0])) continue;
+      const page = await open(old, 1440);
+      await page.waitForURL('**/vulnerabilities/**');
+      const u = new URL(page.url());
+      check(`/${old} does not lead to /${at}${want}`, u.search + u.hash === want ? [] : [page.url()]);
+      if (want === '#rules') {
+        await page.waitForSelector('#rules');
+        check('a link to the rules leaves them closed', await page.evaluate(() => document.getElementById('rules').closest('details').open ? [] : ['closed']));
+      }
+      await done(page);
+    }
+    check(`/${at} stores something in the browser`, /localStorage|sessionStorage|document\.cookie|indexedDB/.test(fs.readFileSync(path.join(root, 'assets/js/vulns.js'), 'utf8')) ? ['vulns.js'] : []);
   }
 
   // ── a brief keeps its finding filters the same way ──

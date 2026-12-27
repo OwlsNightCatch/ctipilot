@@ -532,6 +532,38 @@ def test_the_facts_line_says_what_the_stream_read_also_at_zero():
             assert want in rr.facts_line({**base, "cve_stream": got}) and (got is None) is (not want), (doc, got)
 
 
+def test_the_facts_line_counts_the_due_findings():
+    base = {"new_entries": [], "records": {"total": 0, "by_type": {}, "internal": 0}, "updated_entry_ids": [],
+            "entities_added": [], "cves_seen": {"added": [], "last_seen_bumped": 0}}
+    due = lambda d, wait=None: {"id": "due-00000001", "disposition": d, "wait": wait}  # noqa: E731
+    with Sandbox():
+        path = rr.WORK / RUN / "cve-stream.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        for rows, want in (([], "0 dropped, 0 due findings"), ([due("entry:2026-12-28/a")], "1 due finding (1 with an entry)"),
+                           ([due("entry:2026-12-28/a"), due("update:2026-12-01/b"), due("covered"), due("wait"), due("mismatch"), due("scope"), due(None)],
+                            "7 due findings (2 with an entry, 1 covered, 1 mismatch, 1 open, 1 scope, 1 wait)")):
+            path.write_text(json.dumps({"reads": [{"read": 9}], "leads": [], "due": rows}), encoding="utf-8")
+            line = rr.facts_line({**base, "cve_stream": rr.stream_counts(RUN)})
+            assert want in line and "next fire" not in line, (want, line)
+        path.write_text(json.dumps({"reads": [{"read": 9}], "leads": [], "due": [due("covered")], "due_carried": [due(None)] * 12}), encoding="utf-8")
+        assert "1 due finding (1 covered), 12 more for the next fire" in rr.facts_line({**base, "cve_stream": rr.stream_counts(RUN)})
+
+
+def test_fill_counts_what_the_stream_read_as_swept():
+    """A fire without a lead spawns no S8, and nobody else answers for EUVD and GitHub."""
+    with Sandbox() as sb:
+        work = rr.WORK / RUN
+        work.mkdir(parents=True, exist_ok=True)
+        (work / "probe.json").write_text(json.dumps({"probed": 3, "probes": {}, "plan": {"S1": {"quiet": ["x"], "new": []}}}), encoding="utf-8")
+        for states, want in (({"euvd": {"ok": True}, "github": {"ok": True}}, ["enisa-euvd", "github-advisory", "x"]),
+                             ({"euvd": {"ok": False}, "github": {"ok": True}}, ["github-advisory", "x"]), (None, ["x"])):
+            if states is None:
+                (work / "cve-stream.json").unlink()
+            else:
+                (work / "cve-stream.json").write_text(json.dumps({"sources": states, "leads": [], "due": []}), encoding="utf-8")
+            assert rr.swept_quietly(RUN, json.loads((work / "probe.json").read_text(encoding="utf-8"))) == want
+
+
 def test_fill_adds_the_facts_line_under_the_notes_heading():
     with Sandbox() as sb:
         saved = (rr.facts, rr.facts_line)

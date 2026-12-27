@@ -22,9 +22,11 @@ inline `[a, b]` lists and `{k: v}` mappings of plain scalars only,
 from __future__ import annotations
 
 import copy
+import functools
 import json
 import posixpath
 import re
+import sys
 import urllib.parse
 from typing import Any
 from datetime import datetime, timezone
@@ -836,13 +838,20 @@ ENTRY_DEFAULTS = {
     "deep_dive_category": None,
     "org_triage": None,
     "rule_advisory": None,   # a rule of the organization admitted the entry, not triage (docs/pipeline.md)
+    "rule_admission": None,  # a rule of config/vulnerability-rules.yaml admitted it, not triage (docs/pipeline.md)
     "classification": None,
-    "watchlist_hit": False,
+    "surface_hit": False,
+    "watchlist_hit": False,  # the old name of surface_hit, read on published entries, written by none
     "actions": [],
     "migrated_from": None,
 }
 
 ENTRY_REQUIRED = ("schema", "kind", "title", "headline", "summary", "discovered_at", "run_id")
+
+
+def surface_hit(entry: dict) -> bool:
+    """The entry is in because it names something of the organization's attack surface."""
+    return bool(entry.get("surface_hit") or entry.get("watchlist_hit"))
 
 
 def load_entry(path: Path, root: Path = ROOT) -> dict:
@@ -1335,6 +1344,56 @@ def rule_advisory_problems(block, kind) -> list:
     return out
 
 
+RULE_ADMISSION_KEYS = ("ids", "rule", "family", "computed_at")
+DUE_ID_RE = re.compile(r"^due-[0-9a-f]{8}$")
+
+
+@functools.cache
+def rule_names() -> frozenset | None:
+    """Every name that `rule_admission.rule` can hold: the rules of config/vulnerability-rules.yaml, and the names that events of
+    the CVE history hold, so that an entry stays valid when its rule leaves the file. None when the file cannot be read, which
+    `tools/vuln.py check` reports."""
+    if (tools := str(ROOT / "tools")) not in sys.path:
+        sys.path.append(tools)
+    import vuln_rules  # late: it is needed for an entry with the block only
+    try:
+        names = {r["name"] for r in vuln_rules.load_rules(ROOT / "config" / "vulnerability-rules.yaml").all}
+    except (OSError, ValueError):
+        return None
+    for path in ("state/cve_history.jsonl", "state/vuln/cve_history.jsonl"):
+        if (ROOT / path).is_file():
+            names.update(re.findall(r'"rule": ?"([a-z0-9-]+)"', (ROOT / path).read_text(encoding="utf-8", errors="replace")))
+    return frozenset(names)
+
+
+def rule_admission_problems(fm: dict) -> list:
+    """What is wrong with an entry's `rule_admission`: the due findings of the
+    CVE stream (tools/vuln.py) the entry covers, and the rule that admitted
+    them. Null on every other entry. It has no word on the priority, which the
+    agent sets."""
+    block = fm.get("rule_admission")
+    if block is None:
+        return []
+    if not isinstance(block, dict):
+        return ["rule_admission must be null or {" + ", ".join(RULE_ADMISSION_KEYS) + "}"]
+    out = [f"rule_admission has an unknown key {k!r}" for k in block if k not in RULE_ADMISSION_KEYS]
+    out += [f"rule_admission.{k} missing" for k in RULE_ADMISSION_KEYS if k not in block]
+    ids = block.get("ids")
+    if not isinstance(ids, list) or not ids or len(set(map(str, ids))) != len(ids) \
+            or not all(DUE_ID_RE.match(str(i)) for i in ids):
+        out.append("rule_admission.ids must list each due finding once, as due-<8 hex digits>")
+    rule = str(block.get("rule") or "")
+    if rule not in ("score", "exploited") and (not re.match(r"^[a-z0-9]+(-[a-z0-9]+)*$", rule) or (names := rule_names()) is not None and rule not in names):
+        out.append("rule_admission.rule must be the name of a rule in config/vulnerability-rules.yaml")  # "score" and "exploited" were the two rules before the file
+    if block.get("family") is not None and not re.match(r"^[a-z0-9]+(-[a-z0-9]+)*$", str(block.get("family") or "")):
+        out.append("rule_admission.family must be the key of a group in config/well-known-products.yaml, or null when the product is in none")
+    if not re.match(r"^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?Z$", str(block.get("computed_at"))):
+        out.append("rule_admission.computed_at must be a UTC time YYYY-MM-DDTHH:MMZ")
+    if not fm.get("cves"):
+        out.append("rule_admission needs the CVEs of the finding in cves[]")
+    return out
+
+
 def validate_entry(entry: dict, taxonomy: dict, registry_keys=None) -> list:
     """Return a list of human-readable schema errors (empty = valid)."""
     errs = []
@@ -1583,7 +1642,7 @@ def validate_entry(entry: dict, taxonomy: dict, registry_keys=None) -> list:
     if ot is not None and (not isinstance(ot, dict) or not _is_str(ot.get("category"))):
         err("org_triage must be null or {category, rationale}")
 
-    for problem in rule_advisory_problems(entry.get("rule_advisory"), entry.get("kind")):
+    for problem in rule_advisory_problems(entry.get("rule_advisory"), entry.get("kind")) + rule_admission_problems(entry):
         err(problem)
 
     # classification — structural only (reliability letter + credibility

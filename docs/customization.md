@@ -12,9 +12,11 @@ This page explains the configuration.
 
 | Config | Owns | Consumed by |
 |---|---|---|
-| [`config/org-profile.yaml`](../config/org-profile.yaml) | The **intelligence lens**: org name, sector, home region, constituency, audience register, product/supplier watchlists, `attack_surface` ("we run this") and `scope_exclusions` ("we do not run this"), org-triage scheme, the NATO Admiralty classification scheme + triage-kind split, national-CERT carve-out list, policy/regulatory watch, local press, settings of the computed vulnerability layer (`vulnerability_layer`), publishing (`deployment`) | `tools/compose_prompts.py` → rendered into the `ORG-PROFILE` managed blocks of the intel-run master prompt (`prompts/cti-run.md` — mission, org data, and the `org-policy-watch` block, which also stands in the research agent), `prompts/verification.md`, and both agent definitions (`cti-research`, `cti-verification`). `site/build.py` additionally reads the `classification:` block at build time so the rating badges, tooltips and the entry-detail assessment panel always describe the same scheme the agents were instructed to assess (NATO doctrine fallback when the profile is absent) |
+| [`config/org-profile.yaml`](../config/org-profile.yaml) | The **intelligence lens**: org name, sector, home region, constituency, audience register, `attack_surface` ("we run this") and `scope_exclusions` ("we do not run this"), org-triage scheme, the NATO Admiralty classification scheme + triage-kind split, national-CERT carve-out list, policy/regulatory watch, local press, settings of the computed vulnerability layer (`vulnerability_layer`), publishing (`deployment`) | `tools/compose_prompts.py` → rendered into the `ORG-PROFILE` managed blocks of the intel-run master prompt (`prompts/cti-run.md` — mission, org data, and the `org-policy-watch` block, which also stands in the research agent), `prompts/verification.md`, and both agent definitions (`cti-research`, `cti-verification`). `site/build.py` additionally reads the `classification:` block at build time so the rating badges, tooltips and the entry-detail assessment panel always describe the same scheme the agents were instructed to assess (NATO doctrine fallback when the profile is absent) |
 | [`config/branding.yaml`](../config/branding.yaml) | The **published site**: name, wordmark, taglines, footer copy, logos, favicon, theme colors, fonts, chart palettes, RSS feed identity, sector feed slices, trend cohorts, analytics | `site/build.py` (via `site/branding_config.py`) at build time |
 | [`config/product-names.yaml`](../config/product-names.yaml) | How CVE records spell a product, one id per product and vendor, their standard names (`cpe`, `purl`) and the vendor list to read. Belongs to the platform. A product it lacks goes into the `names` of your component in the profile ([how](vulnerability-layer.md#fill-the-profile)) | `tools/vuln.py` |
+| [`config/well-known-products.yaml`](../config/well-known-products.yaml) | Named groups of products in wide use, for a rule to ask for. It is not what you run: that is `attack_surface`. The operator edits it, after `python3 tools/vuln.py replay --days 30 --list <file>` ([how](vulnerability-rules.md#the-product-groups)) | `tools/vuln.py`, `site/build.py` |
+| [`config/vulnerability-rules.yaml`](../config/vulnerability-rules.yaml) | What happens with a flaw: which one gets an entry without triage, which becomes a lead, which is left alone, and how many reach one fire. You write your own rules here, by score, exploitation, age, product and attack surface ([guide with examples](vulnerability-rules.md)) | `tools/vuln.py`, `tools/check_run.py`, `site/build.py` |
 
 Plus one asset directory:
 
@@ -122,11 +124,12 @@ Everything lives in `config/org-profile.yaml`:
 - `organization.press` names the country and languages of the local press
   searches. Leave it empty when `home_region` is one country, set it when it is
   a region such as `dach`.
-- `watchlist:` — your estate products, suppliers, standing interests.
 - `attack_surface:` and `scope_exclusions:`: what you run and what you do
   not run. Optional, both ship empty. See the next recipe.
 - `vulnerability_layer:`: settings of the computed vulnerability layer
-  ([guide](vulnerability-layer.md)). Optional, ships empty.
+  ([guide](vulnerability-layer.md)). Optional, ships empty. What happens with
+  a flaw is not set here but in `config/vulnerability-rules.yaml`
+  ([guide](vulnerability-rules.md)).
 - `vulnerability_triage:` — your patch-priority scheme; every vulnerability
   entry then carries a structured `org_triage: {category, rationale}`
   frontmatter block in your scheme.
@@ -197,10 +200,16 @@ attack_surface:
   component is also swept every fire.
 - A component needs a `class`, or a `name` with its `vendor`. `class` and
   `depends_on` take class ids of `site/product_classes.yaml`. `exposure` and
-  `criticality` take the watchlist values.
-- Named components and suppliers feed the two watchlist sweeps. The older
-  `watchlist.products` and `watchlist.suppliers` still work. Fill one form,
-  not both. `watchlist.interests` stays where it is.
+  `criticality` take the values the profile's comments list. `notes` is free
+  text on any row.
+- Every fire checks the named components for advisories and exploitation
+  reports, and the suppliers for breach disclosures and compromise claims.
+- A topic you always want to know about is a standing question of the threat
+  model: a `PIR-` record ([threat-model/README.md](../threat-model/README.md)).
+- A profile from before 2026-12-27 may still have a section `watchlist`. Its
+  products and suppliers are read as components and suppliers, its interests
+  are not read. The composer prints one warning that says where each value
+  goes. Move them and delete the section.
 - `reviewed` is required once the block has a row. After 180 days the composer
   prints a warning.
 - The site shows the whole block, like everything else you configure. Host a

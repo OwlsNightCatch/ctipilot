@@ -8,10 +8,11 @@ corrected) is derived here and stored nowhere, so it cannot drift.
 
   load                 the files -> {CVE id: [stored events]} and whether all of it could be read
   build                stored and derived events -> data/cve-history.json, one state for each CVE
-  index_row            a CVE that no entry holds as a row of /cves/
+  index_row            a CVE that no entry holds, for the search index
   kev_block, exploited the KEV dates of state/cve_stream.json, and the one answer to "Exploited"
-  chip_html, state_cell, fact_row, render_block, render_page_body
-                       the pieces of a CVE page and of /cves/
+  chip_html, fact_row, render_block, render_page_body
+                       the pieces of a CVE page
+  short_reason         why a CVE was dropped, for its row on /vulnerabilities/
   landing, render_landing
                        the open leads at the foot of the brief
 
@@ -39,44 +40,49 @@ from cve_stream import DROP_WORDS, SCORER_WORDS, _e, _stamp, rule_words
 ROWS_OPEN = 5          # rows of a timeline before the fold
 CHANGES_OPEN = 3       # updates and corrections of entries in a timeline. The entries show them all
 LANDING_ROWS = 5       # open leads on the landing page
-INDEX_DAYS = 365       # a CVE with a history alone leaves the table of /cves/ after this, never the data file
+INDEX_DAYS = 365       # a CVE with a history alone leaves the search index after this, never the data files
 NOTE_CHARS = 420       # of a note on the page. data/cve-history.json keeps all of it
-CELL_CHARS = 90        # of a note in the State cell of /cves/
+CELL_CHARS = 90        # of a note in a row of /vulnerabilities/
 KEV_URL = "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
 
 STATES = ("entry", "lead", "dropped", "named")  # the first that holds, the order `vuln.py history <CVE>` uses too
 STATE_WORDS = {"entry": "Published entry", "lead": "Open lead", "dropped": "Dropped", "named": "Named in an entry"}
 WHAT_WORDS = {
-    "lead": "New lead", "dropped": "Dropped", "returned": "Back as a lead", "exploited": "Exploited",
+    "lead": "New lead", "admitted": "Admitted by a rule", "dropped": "Dropped", "returned": "Back as a lead", "exploited": "Exploited",
     "published": "Entry published", "added": "Added to an entry",
     "updated": "Entry updated", "corrected": "Entry corrected", "covered": "New report not added",
 }
 WHY_WORDS = {
     "borderline": "judged borderline and left out", "exploited": "exploited", "public-exploit": "a public exploit is known",
-    "critical": "CVSS 9.0 or more, no login, automatable, total impact", "kev": "listed in CISA KEV", "cisa": "CISA says active",
+    "critical": "a score that a rule asks for", "score": "a score that a rule asks for", "rule": "what a rule asks for",
+    "kev": "listed in CISA KEV", "cisa": "CISA says active", "euvd": "ENISA's EUVD says exploited", "msrc": "Microsoft says exploited",
     **{k: v for k, v in DROP_WORDS.items() if k != "carried"},
 }
 CELL_WORDS = {"borderline": "Borderline", "gate": "Below the inclusion bar", "scope": "Outside the scope", "no-detail": "No further source",
-              "duplicate": "Same finding as another lead"}  # before the note in the State cell. Without a note WHY_WORDS stands
-STORED = ("lead", "dropped", "returned", "exploited")  # what the pipeline writes. The rest is derived here
+              "duplicate": "Same finding as another lead"}  # before the note in a row. Without a note WHY_WORDS stands
+STORED = ("lead", "admitted", "dropped", "returned", "exploited")  # what the pipeline writes. The rest is derived here
 _IN_ENTRY = re.compile(r"The entry (\S+) came from this lead")  # the note of a "not-in-entry" drop
-_ORDER = {"lead": 0, "returned": 0, "exploited": 1, "dropped": 2, "published": 3, "added": 3, "covered": 4}  # of events of one minute
+_ORDER = {"lead": 0, "returned": 0, "admitted": 0, "exploited": 1, "dropped": 2, "published": 3, "added": 3, "covered": 4}  # of events of one minute
 _CVE = re.compile(r"CVE-\d{4}-\d{4,}")
+_ID = re.compile(r"CVE-\d{4}-\d{4,}|GHSA(?:-[0-9a-z]{4}){3}")  # GitHub's id stands for an advisory without a CVE
 
 COMMENT = (
-    "The triage history of every CVE this site knows, keyed by id under cves. "
+    "The triage history of every CVE this site knows, keyed by id under cves "
+    "(a GHSA id is an advisory of GitHub without a CVE). "
     "state is the first that holds: entry (a published entry carries it in its "
     "cves[]) | lead (raised from public records, open, not reviewed) | dropped "
     "(a fire decided not to publish it, reason says why) | named (an entry only "
     "names it). since is the time of the event that set the state. came_back is "
     "the time a dropped CVE became a lead or an entry, null when it never did. "
-    "events[] are oldest first. what: lead | dropped | returned | exploited "
+    "events[] are oldest first. what: lead | admitted (a rule with the action entry took it, "
+    "an entry follows without triage) | dropped | returned | exploited "
     "(stored by the pipeline) | published | added | updated | corrected "
     "(derived from the entries, entry and url say which) | covered (a fire left "
     "a report out while the published entry in entry and url held the CVE: no drop "
     "of the CVE, it changes neither state nor came_back). why of dropped: gate | "
     "scope | no-detail | duplicate | borderline | not-in-entry (the entry of its "
-    "lead does not name this CVE, entry and url say which). name is the product "
+    "lead does not name this CVE, entry and url say which) | rule-no-longer-met. "
+    "rule is the name of the rule behind an event, null when none is on record. name is the product "
     "or subject, null when it was not kept. facts is what the public record "
     "said at that moment, null when it was not kept. status is incomplete when a "
     "part of the state file could not be read. A drop is a decision about "
@@ -109,7 +115,7 @@ def load(*paths: Path) -> tuple[dict[str, list[dict[str, Any]]], bool]:
             try:
                 row = json.loads(line)
                 cid, events = row["id"], row["events"]
-                if not _CVE.fullmatch(cid) or not isinstance(events, list):
+                if not _ID.fullmatch(cid) or not isinstance(events, list):
                     raise ValueError
             except (ValueError, KeyError, TypeError):
                 bad += 1
@@ -126,10 +132,16 @@ def load(*paths: Path) -> tuple[dict[str, list[dict[str, Any]]], bool]:
 
 
 def carried_ids(state: Any) -> set[str]:
-    """The CVEs of state/cve_stream.json that wait for a fire."""
-    over = state.get("carried_over") if isinstance(state, dict) else None
+    """The ids of state/cve_stream.json that wait for a fire: carried leads,
+    leads nobody has decided and due findings without an entry."""
+    if not isinstance(state, dict):
+        return set()
+    over = state.get("carried_over")
     ids = over.get("ids") if isinstance(over, dict) else None
-    return {i for i in ids if isinstance(i, str) and _CVE.fullmatch(i)} if isinstance(ids, list) else set()
+    out = {i for i in ids if isinstance(i, str)} if isinstance(ids, list) else set()
+    out |= {str(c.get("id")) for x in cve_stream._dicts(state.get("leads")) if cve_stream._is_open(x) for c in cve_stream._dicts(x.get("cves"))}
+    out |= {str(c) for d in cve_stream.open_due(state) for c in d["cves"]}
+    return {i for i in out if _ID.fullmatch(i)}
 
 
 def _sorted(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -137,10 +149,10 @@ def _sorted(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _event(at: Any, run: Any, what: str, *, why: Any = None, note: Any = "", facts: Any = None,
-           entry: str | None = None, url: str | None = None, name: Any = None) -> dict[str, Any]:
+           entry: str | None = None, url: str | None = None, name: Any = None, rule: Any = None) -> dict[str, Any]:
     return {"at": str(at or ""), "run": str(run or "") or None, "what": what, "why": str(why) if why else None,
             "note": " ".join(str(note or "").split()), "facts": facts if isinstance(facts, dict) else None,
-            "entry": entry, "url": url, "name": str(name) if name else None}
+            "entry": entry, "url": url, "name": str(name) if name else None, "rule": str(rule) if rule else None}
 
 
 def _entry_events(cid: str, e: dict[str, Any], first_seen: str, site_url: str) -> list[dict[str, Any]]:
@@ -175,7 +187,7 @@ def state_of(events: list[dict[str, Any]], *, carried: bool = False) -> tuple[st
     entry = next((ev for ev in events if ev["what"] in ("published", "added")), None)
     if entry:
         return "entry", entry
-    last = next((ev for ev in reversed(events) if ev["what"] in ("lead", "returned", "dropped")), None)
+    last = next((ev for ev in reversed(events) if ev["what"] in ("lead", "returned", "admitted", "dropped")), None)
     if carried or last and last["what"] != "dropped":
         return "lead", last if last and last["what"] != "dropped" else None
     return ("dropped", last) if last else ("named", None)
@@ -186,7 +198,7 @@ def _came_back(events: list[dict[str, Any]], state: str) -> str | None:
     for ev in events:
         if ev["what"] == "dropped":
             dropped = True
-        elif ev["what"] in ("lead", "returned", "published", "added"):
+        elif ev["what"] in ("lead", "returned", "admitted", "published", "added"):
             if dropped:
                 came, dropped = ev["at"], False
             if ev["what"] in ("published", "added"):
@@ -220,7 +232,7 @@ def build(stored: dict[str, list[dict[str, Any]]], *, entries: list[dict[str, An
         hit = _IN_ENTRY.match(str(ev.get("note") or "")) if ev.get("why") == "not-in-entry" else None
         eid = here.get(hit[1]) if hit else None
         return _event(ev["at"], ev.get("run"), str(ev["what"]), why=ev.get("why"), note=ev.get("note"), facts=ev.get("facts"),
-                      name=ev.get("name"), entry=eid, url=f"{site_url}entries/{eid}/" if eid else None)
+                      name=ev.get("name"), rule=ev.get("rule"), entry=eid, url=f"{site_url}entries/{eid}/" if eid else None)
 
     for e in entries:
         for cid in {str(c["id"]) for c in e.get("cves") or [] if isinstance(c, dict) and c.get("id")}:
@@ -244,8 +256,8 @@ def build(stored: dict[str, list[dict[str, Any]]], *, entries: list[dict[str, An
 
 
 def in_index(rec: dict[str, Any], today: str) -> bool:
-    """Whether a CVE that no entry holds or names still stands in the table of
-    /cves/: an open lead always, a dropped one for a year after its last event."""
+    """Whether a CVE that no entry holds or names still stands in the search
+    index: an open lead always, a dropped one for a year after its last event."""
     if rec["state"] != "dropped":
         return True
     try:
@@ -257,42 +269,36 @@ def in_index(rec: dict[str, Any], today: str) -> bool:
 
 def index_row(cid: str, rec: dict[str, Any], lead: dict[str, Any] | None = None) -> dict[str, Any]:
     """A CVE that no entry holds, in the shape of the CVE records build.py puts
-    into the table of /cves/ and the search index."""
-    f = _known(rec)
+    into the search index."""
     return {"id": cid, "key": cid, "type": "cve", "title": _cut(name_of(rec, lead), 160), "history_only": True,
-            "last_covered": max((str(ev["at"]) for ev in rec["events"]), default="")[:10],
-            "cve_facts": {"cvss": None if f.get("score") is None else str(f["score"])}}
+            "last_covered": max((str(ev["at"]) for ev in rec["events"]), default="")[:10]}
 
 
 # === THE STATE OF A CVE ================================================
 
+def is_due(rec: dict[str, Any]) -> bool:
+    """Whether a rule admitted the CVE and its entry is not written yet."""
+    return rec["state"] == "lead" and any(ev["what"] == "admitted" for ev in rec["events"][-1:])
+
+
 def chip_html(rec: dict[str, Any]) -> str:
     state = rec["state"]
-    return f'<span class="b tst tst--{state}">{STATE_WORDS[state]}</span>'
+    return f'<span class="b tst tst--{state}">{cve_stream.STATUS_WORDS["due"] if is_due(rec) else STATE_WORDS[state]}</span>'
 
 
-def _state_note(rec: dict[str, Any]) -> str:
-    bits = [str(rec["reason"])] if rec.get("reason") else []
-    if rec.get("came_back"):
-        bits.append(f"dropped before, back {rec['came_back'][:10]}")
-    return ", ".join(bits)
-
-
-def state_cell(rec: dict[str, Any]) -> str:
-    """The State cell of /cves/: the chip and, where it says more, one short
-    line. A drop gives its own reason: the page of the CVE has the whole note."""
-    note, full = _state_note(rec), ""
+def short_reason(rec: dict[str, Any]) -> str:
+    """Why a CVE was dropped, in one short line. Its page has the whole note."""
     by = state_of(rec.get("events") or [])[1] if rec["state"] == "dropped" else None
     if by and by["note"] and by["why"] in CELL_WORDS:
-        full = f' title="{_e(note)}"'
-        note = f"{CELL_WORDS[by['why']]}: {_cut(_note(by), CELL_CHARS)}"
-    return chip_html(rec) + (f'<span class="tst-n"{full}>{_e(note)}</span>' if note else "")
+        return f"{CELL_WORDS[by['why']]}: {_cut(_note(by), CELL_CHARS)}"
+    words = str(rec.get("reason") or "")
+    return words[:1].upper() + words[1:]
 
 
 def fact_row(rec: dict[str, Any]) -> tuple[str, str, str]:
     """The row "Triage" of a CVE page's fact strip."""
     since = f' <span class="muted tst-d">since {_e(rec["since"][:10])}</span>' if rec.get("since") else ""
-    return ("Triage", _e(STATE_WORDS[rec["state"]]) + since, "ok" if rec["state"] == "entry" else "")
+    return ("Triage", _e(cve_stream.STATUS_WORDS["due"] if is_due(rec) else STATE_WORDS[rec["state"]]) + since, "ok" if rec["state"] == "entry" else "")
 
 
 # === THE TIMELINE ======================================================
@@ -322,6 +328,8 @@ def _facts_line(facts: dict[str, Any] | None) -> str:
         bits.append("no score yet")
     if f.get("kev"):
         bits.append(f"in CISA KEV since {f['kev']}")
+    if isinstance(f.get("exploited"), list) and f["exploited"]:  # who else said so. KEV and CISA stand beside it
+        bits.append(f"exploited, says {cve_stream.and_list([cve_stream.SAYS_WORDS.get(str(w), str(w)) for w in f['exploited']])}")
     # CISA's own terms, so that nobody reads "none" as a statement of this site.
     cisa = [f"{label} {f[k]}" for k, label in (("cisa", "exploitation"), ("auto", "automatable"), ("impact", "impact")) if f.get(k)]
     if cisa:
@@ -337,6 +345,8 @@ def _why(ev: dict[str, Any]) -> str:
     words = ("" if ev["what"] in ("updated", "corrected", "published", "added") and not why else
              "" if ev["what"] == "exploited" and note else  # its note names the source and the day
              WHY_WORDS.get(why) or rule_words(why))
+    if words and ev.get("rule"):
+        words += f", rule {ev['rule']}"
     words = words[:1].upper() + words[1:]
     return ": ".join(x for x in (words, note) if x)
 
@@ -351,7 +361,7 @@ def _row(ev: dict[str, Any], *, prefix: str, site_url: str, run_url: Callable[[s
         # A drop with an entry is a CVE its lead's entry does not name: the reason alone says all of the note.
         text = _e(_why(dict(ev, note=""))) if what == "dropped" else text
         text = f'<a href="{_e(prefix + str(ev["url"]).removeprefix(site_url))}">{text}</a>'
-    facts = _facts_line(ev.get("facts")) if what in ("dropped", "returned") else ""
+    facts = _facts_line(ev.get("facts")) if what in ("dropped", "returned", "admitted") else ""
     if facts:
         text += f'<span class="fx-line"><span>The record then</span>{facts}</span>'
     if run.endswith("-watch"):
@@ -415,11 +425,12 @@ def kev_block(state: Any) -> dict[str, Any]:
 
 
 def exploited(cid: str, rec: dict[str, Any] | None, *, kev: dict[str, Any], stated: dict[str, Any] | None = None,
-              short: bool = False) -> tuple[str, str]:
-    """The one answer to "Exploited" for a CVE, as HTML and class: on its page
-    and, `short`, in the table of /cves/. `stated` is what the entries with the
-    CVE in their cves[] say (build.cve_facts), None when no entry has it. A
-    silent record is never a "no": it says who has not said anything."""
+              row: dict[str, Any] | None = None) -> tuple[str, str]:
+    """The one answer to "Exploited" on the page of a CVE, as HTML and class.
+    `stated` is what the entries with the CVE in their cves[] say
+    (build.cve_facts), None when no entry has it. `row` is the CVE's row
+    (state/cves/). A silent record is never a "no": it says who has not said
+    anything."""
     events = (rec or {}).get("events") or []
     known = next((ev for ev in reversed(events) if ev.get("facts")), None)
     f = known["facts"] if known else {}
@@ -428,37 +439,48 @@ def exploited(cid: str, rec: dict[str, Any] | None, *, kev: dict[str, Any], stat
         day, read = str(f["kev"]), known["at"]
     if day:
         of = f"computed from the catalogue, read {_e(str(read)[:10])}" if read else "computed from the catalogue"
-        return f"Yes, CISA KEV since {_e(day)}" + ("" if short else f' <span class="muted tst-of">{of}</span>'), "bad"
+        return f'Yes, CISA KEV since {_e(day)} <span class="muted tst-of">{of}</span>', "bad"
     if stated and (stated.get("kev") or stated.get("exploited")):
         return "Yes, CISA KEV" if stated.get("kev") else "Yes", "bad"
-    if f.get("cisa") == "active":
-        return "Yes, says CISA", "bad"
+    said = [str(w) for w in ((row or {}).get("exploited") or {}).get("by") or []] or (["cisa"] if f.get("cisa") == "active" else []) + [str(w) for w in f.get("exploited") or []]
+    if said:
+        return f"Yes, says {_e(cve_stream.and_list([cve_stream.SAYS_WORDS.get(w, w) for w in said]))}", "bad"
     told = next((ev for ev in reversed(events) if ev["what"] == "exploited" or ev["why"] == "exploited"), None)
     if told:
         return f"Yes, on file since {_e(told['at'][:10])}", "bad"
     if stated is not None:
-        return "None confirmed by its sources" if short else "None confirmed by the entry's sources", ""
-    poc = f", CISA knew a public exploit on {_e(known['at'][:10])}" if f.get("cisa") == "poc" and not short else ""
+        return "None confirmed by the entry's sources", ""
+    poc = f", CISA knew a public exploit on {_e(known['at'][:10])}" if f.get("cisa") == "poc" else ""
     return f'<a href="{KEV_URL}" target="_blank" rel="noopener noreferrer">Not assessed here</a>{poc}', ""
 
 
 def render_page_body(cid: str, rec: dict[str, Any], *, prefix: str, site_url: str, run_url: Callable[[str], str],
-                     lead: dict[str, Any] | None = None, kev: dict[str, Any] | None = None) -> str:
+                     lead: dict[str, Any] | None = None, kev: dict[str, Any] | None = None, row: dict[str, Any] | None = None) -> str:
     """The whole body of the page of a CVE that has a history and no entry. It
-    leaves out every block that would be empty, because there are thousands."""
+    leaves out every block that would be empty, because there are thousands.
+    `row` is the CVE's row (state/cves/), None for one from before the rows."""
+    row = row or {}
     known = _known(rec)
-    name = name_of(rec, lead)
-    title = next((str(c.get("title") or "") for c in (lead or {}).get("cves") or [] if c.get("id") == cid), "")
-    said, bad = exploited(cid, rec, kev=kev or kev_block(None))
+    name = name_of(rec, lead) or (cve_stream.lead_name(row) if row.get("product") else "")
+    title = next((str(c.get("title") or "") for c in (lead or {}).get("cves") or [] if c.get("id") == cid), "") or str(row.get("title") or "")
+    said, bad = exploited(cid, rec, kev=kev or kev_block(None), row=row)
     facts = [fact_row(rec), ("Exploited", said, bad)]
-    if known.get("score") is not None:
+    if row.get("score"):
+        n, _, whose = cve_stream.score_words(row["score"], cid).partition(" ")
+        facts.append(("CVSS", f'{_e(n)} <span class="muted">{_e(whose)}</span>', ""))
+    elif known.get("score") is not None:
         by = str(known.get("by") or "")
         facts.append(("CVSS", _e(str(known["score"])) + (f' <span class="muted">by {_e(SCORER_WORDS.get(by, by))}</span>' if by else ""), ""))
+    if row.get("poc"):
+        facts.append(("Public exploit", _e("Named by " + cve_stream.and_list([cve_stream.POC_WORDS.get(w, w) for w in row["poc"]])), ""))
+    if row.get("no_action"):
+        facts.append(("Customer action", "None required, says Microsoft", ""))
     strip = "".join(f'<div class="{("fs fs--" + cls) if cls else "fs"}"><dt>{label}</dt><dd>{value}</dd></div>' for label, value, cls in facts)
     close = {"dropped": "No entry covers this CVE. A new fact, such as exploitation, brings it back as a lead.",
              "lead": "No entry covers this CVE yet. A fire researches it next."}.get(rec["state"], "")
-    refs = " · ".join(f'<a href="{u}{cid}" target="_blank" rel="noopener noreferrer">{label}</a>' for label, u in (
-        ("CVE record", "https://www.cve.org/CVERecord?id="), ("NVD", "https://nvd.nist.gov/vuln/detail/")))
+    if is_due(rec):
+        close = "No entry covers this CVE yet. A rule admitted it, so one will be published."
+    refs = " · ".join(f'<a href="{_e(u)}" target="_blank" rel="noopener noreferrer">{label}</a>' for label, u in cve_stream.records_of(cid, row))
     return (f'<div class="ent-head"><h1>{cid}</h1></div>\n'
             + (f'<p class="subtitle">{_e(_cut(name, 160))}' + (f": <q>{_e(_cut(title, 200))}</q>" if title else "") + "</p>\n" if name else "")
             + f'<dl class="fstrip">{strip}</dl>\n'
@@ -489,11 +511,11 @@ def _last_read(d: dict[str, Any]) -> str:
     if d["status"] == "not-read":
         return "No fire has read the public CVE records yet."
     if d["status"] == "unreadable":
-        return "The state file of the CVE stream could not be read by this build."
+        return "The state file of the vulnerability stream could not be read by this build."
     at, r = _e(_stamp(d["last_read"])), d["read"]
     if d["status"] != "ok":
-        return f"A source of the CVE stream could not be read at the last try, so leads can be missing. The last good read was at {at}." if at \
-            else "A source of the CVE stream could not be read, so leads can be missing."
+        return f"A source of the vulnerability stream could not be read at the last try, so leads can be missing. The last good read was at {at}." if at \
+            else "A source of the vulnerability stream could not be read, so leads can be missing."
     head = f"The last read at {at} took " + cve_stream.plural(int(r["read"]), "changed record") if r and r.get("read") is not None \
         else f"The last read was at {at}"
     if not r:
@@ -510,7 +532,7 @@ def render_landing(d: dict[str, Any], *, prefix: str, site_url: str) -> str:
     def href(url: Any) -> str:
         return prefix + str(url or "").removeprefix(site_url)
 
-    every = f'<a href="{prefix}stream/">All leads</a>'
+    every = f'<a href="{prefix}vulnerabilities/?status=lead">All leads</a>'
     count = f' <span class="tier-n">{d["open"]} open</span>' if d["leads"] else ""
     head = f'<section class="tier--run leads" id="leads" data-panel="findings"><h2 class="tier-h">Leads, not reviewed{count}</h2>'
     if not d["leads"]:

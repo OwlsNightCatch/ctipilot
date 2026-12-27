@@ -4,6 +4,110 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.166 — 2026-12-27 (every new or changed CVE is a row, rules in a config file say what becomes an entry, a lead or nothing, the agent sets the priority, and the attack surface replaces the watchlist)
+
+### Why
+
+The operator gave seven decisions on 2026-12-27 that this version builds: D1, D17, D19, D22, D23, D24 and D28 (`work/platform-review-2026-12-27/decisions.md`, quoted in records [0071](../docs/adr/0071-every-cve-is-a-row-and-a-rule-chooses-the-leads.md), [0072](../docs/adr/0072-rules-in-a-config-file-decide-what-becomes-an-entry-and-what.md) and [0075](../docs/adr/0075-the-attack-surface-replaces-the-watchlist.md)). What was wrong before:
+
+- **The stream kept only what met a rule.** A flaw that met none left no trace.
+- **Its score rule waited** for CISA's assessment and for a vendor the store already named. Two fires got no lead while ENISA's EUVD listed 23 flaws of 9.0 and up.
+- **Two tracks judged the same flaws.** The stream read the CVE list, KEV and EPSS. Research agent S1 read EUVD beside it.
+- **The rules stood in code**, so an organization could not set its own, and the tool set the priority of the entries that a rule admitted.
+- **The profile had two sections for one fact**, the watchlist and the attack surface.
+
+### What changed
+
+**The rows**
+
+- **Every new or changed CVE is a row** in `state/cves/`, one file for each day of publication (record [0074](../docs/adr/0074-the-rows-are-files-by-day-of-publication.md)). The status (`entry`, `lead`, `dropped`, `tracked`) is computed from the row, the history and the entries, and is never stored.
+- **Six sources feed it** (record [0073](../docs/adr/0073-six-public-sources-feed-one-row-github-without-a-token.md)): the CVE list, CISA KEV and EPSS as before, and new ENISA's EUVD, Microsoft's update guide and the GitHub Advisory Database. The proxy of the cloud container blocks GitHub's API, so there the fire says "not reachable from this place" without an alarm, and the watch reads it three times a day.
+
+**The rules**
+
+- **`config/vulnerability-rules.yaml` holds every rule:** a name, a query (`when`) and an action (`then`). A query asks for the score, EPSS, age, exploitation, how the attack works, vendor, product, product group and the organization's attack surface. No script holds a rule, a threshold or a product.
+- **Three actions.** `entry`: an entry without triage. `ignore`: no lead. `lead`: an agent looks at it, and PD-11 decides. When several hold, `entry` wins, then `ignore`, then `lead`. An `ignore` rule never applies to an exploited flaw.
+- **As shipped,** an exploited flaw in a well-known product that was published at most 90 days ago gets an entry. Not a service that only the vendor runs, and not a flaw for which Microsoft says that customers have nothing to do. Everything else severe or exploited is a lead. No product has a treatment of its own.
+- **What the entry rule is for: speed.** The watch reads the six sources three times a day, `/vulnerabilities/` shows the flaw as "Entry due" from that read on, and the next fire publishes the entry without waiting for a research agent to find the story. It holds what the public records and the vendor's advisory support at that moment, and later fires enrich it with dated `update` records. `rule-admitted.md` says so: compose now, never hold an entry back for more detail.
+- **The rules over the organization's own products** stand in the same file with the same defaults as before, and hold nothing until the profile names a product. One effect differs: `own-self-updating-and-not-exploited` now sets a self-updating or hosted product aside where a severe, exposed flaw or a public exploit made a lead before, unless the flaw is exploited, or an `entry` rule holds and the version is affected. An `ignore:` line of an older profile gets stronger the same way. Such lines are still read and added to the file, with a warning.
+- **`config/well-known-products.yaml` holds named groups of products** for a rule to ask for. It carries no marks.
+- **Limits** stand in the rules file: 8 due findings and 30 leads a fire (15 before), and `questioned_drop_cvss: 9.0`, the score from which the gate questions a dropped flaw.
+- **The seed admits nothing,** and no fire works off flaws that were public before the rows began (D22).
+- `vuln.py rules` prints the rules, words and actions. `vuln.py check` refuses what it cannot read, with the line. `vuln.py replay --rules <file>` tries a change. The guide is `docs/vulnerability-rules.md`.
+
+**Built and replaced the same day:** a score of 9.0 and up as an entry, marks per product family, and SharePoint Server kept apart.
+
+**The watchlist is gone** (D24). `attack_surface` does its job. An older profile's section is read as attack surface, with one warning.
+
+**What each new prompt text replaces**
+
+| New text | Replaces |
+|---|---|
+| `cti-run.md` PD-11: two exceptions to the gate, both by a rule of the config file | "One exception to the gate", for computed advisories only |
+| Phase 0 step 8: due findings and leads, each with the name of its rule. Rows and marks on exploitation are never complete | "Then the CVE stream", one list of leads |
+| Phase 1: the domain S8, with S9 above 20 rows. A KEV row that the stream carries is S8's | S1's stream leads and its EUVD window |
+| Phase 2: due findings and computed advisories are no candidates. A `mismatch` is recorded at once and becomes a lead | The same paragraph for computed advisories alone |
+| Phase 4: compose each due finding by `prompts/rule-admitted.md` (new file, it names the rules file and repeats no rule) | Nothing. No text covered an entry that a rule about any CVE admits |
+| Phase 5: `stream-close` also settles due findings and writes the rows. Exit 2 wrote nothing | The sentence on exit 1 that knew leads only |
+| Phase 5: one sentence on a lead with several CVEs | Two sentences with the same rule |
+| Phases 5.7 and 6: `state/cves/`, and an entry with a `rule_admission` block is never dropped for relevance | The same sentences without them |
+| `cti-run.md` § Attack surface policy, the S1 and S4 duties, `surface_duty`, `surface_sweep`, `surface_match`, `surface_hit`, the tag `attack-surface` and the line `Attack surface: components checked=N, …` | § Watchlist policy, `watchlist_hit`, the tag `watchlist` and the line `Watchlist: products checked=N, …`, with the same bounds. The line on standing interests went without a successor: they are `PIR-` records of the threat model |
+| `cti-research.md` and `research-missions.md`: the attack surface duty | The watchlist duty |
+| `cti-verification.md`: F11 and F16 on `surface_hit` | The same on `watchlist_hit` |
+| `computed-advisory.md` item 3: the agent sets the priority | "Priority is the file's `priority`" |
+| `cti-research.md`: S8 and S9, with due findings, leads and the ledger | The bullet "CVE stream leads (S1)", moved and widened |
+| `cti-verification.md` and `verification.md`: one rule for both blocks, the priority is judged (F16), and a row is no source for a claim. The list of older material names leads and due findings | "The priority the row sets (F16)" was no finding |
+| `research-missions.md`: a CVE in S8's slice is S8's | EUVD as a source of S1 |
+| `quality-audit.md` item 19 and the row of G1: the audit reads the replay and proposes a rule change with both results. It never edits a rule or a group, a spelling in the product list excepted | "CVE stream", and the EUVD window that G1 read in S1's slice |
+| `check-run-fixes.md`: four rows for `rule-admissions`, and `drop-reasons` for the notes of `stream-drop` | Nothing for the first, the check is new. The old `drop-reasons` row knew `borderline-drop:` lines only |
+| `entry-template.md`: the variant for a due finding | Nothing. The block is new |
+| `platform-review.md`: the attack surface of the shipped profile stays empty, and `attack_surface.components` is the list of products in use | The same two sentences on the watchlist and `watchlist.products` |
+| `architecture-challenge.md`: a CVE without an entry, a lead or a decision has a row of facts and nothing else, no page and no prose | "The platform does not become a copy of a CVE database" |
+
+**In the tools and the site**
+
+- **The block `rule_admission`** on an entry names the due findings it covers and the rule. The check `rule-admissions` FAILs an id that no rule made. It warns about a due finding without an entry or a recorded reason, about an entry that lacks a CVE of the finding, and about a block that names another rule. No word says "not relevant".
+- **A fix round after two reviews:** a finding that waits is asked again at each read, and ends with `rule-no-longer-met` when no `entry` rule holds any more. An entry settles a finding only when every CVE of it stands in an entry. `due … covered` is refused while an exploited CVE is not marked `exploited` in the entry. A changed record that could not be read is read again, up to five times. The rows are written before the place in the list moves. The gate also questions generic notes of `stream-drop`.
+- **A second fix round:** nothing that waits is lost while the rules cannot be read, and the gate (`stream-leads`) and the watch (`RULES NOT READ`) say so. After a merge no flaw is due under two ids. A waiting lead that a changed rule sets aside ends as `rule-no-longer-met`. Where nobody can tell the version of an own product, the lead of an `entry` rule is stopped only by an `ignore` rule that names that case.
+- `vuln.py` gains `rules`, `due`, `status`, `seed` and `replay`. New modules: `vuln_rows.py`, `vuln_feeds.py`, `vuln_known.py`.
+- `plan_sweep.py` takes EUVD out of S1's slice. In 25 fires of December it was 22.5 percent of that slice's text.
+- `merge_state.py` joins the row files row by row and field by field, with the same bytes in both directions. In `cve_stream.json` each source keeps its own last good read, so a fire does not lose what the watch read.
+- One page, `/vulnerabilities/`, replaces `/cves/` and `/stream/`, which redirect to it. It prints the rules and the product groups.
+- `surface_hit` replaces `watchlist_hit` in entries, `briefbook.json` and `timeline.json`. The old key on 1,319 published entries, `false` on all, is still read. No entry was edited.
+
+### Measured, with the limits
+
+A replay with one fire a day:
+
+| What | 2026-11-27 to 12-27 | 2026-10-28 to 11-27 |
+|---|---|---|
+| Findings for an entry, all distinct | 25, 0.83 a day | 17, 0.57 a day |
+| Of these without an entry today | 0 | 0 |
+| Leads a day | 28.7 | 28.9 |
+| Leads waiting at most, and at the end | 100, 45 | 61, 25 |
+| Distinct findings before D22, by score or exploitation | 78 | 73 |
+
+- Against the day of the store's first entry: the rule was earlier for 9 of the 25 findings and for 4 of the 17, each time by one day, on the same day for 6 and 1, and later for 10 and 12. Later means that the store had an entry before one of the six sources marked the flaw as exploited: the entry was published at disclosure, or a fire reported the exploitation before the sources did (one such case is checked, a ServiceNow flaw whose entry of 2026-12-20 reported exploitation two days before CISA listed it). The replay counts in whole days, and the watch reads three times a day, so it does not show a lead of hours.
+- **Leads are the load,** 9.8 a day under the old rules. 807 of 861 in the later window come from the rule `severe-over-the-network-without-a-login`. Flaws that come back and the attack surface are not in the numbers.
+- The seed of 30 days made 22,979 rows in 76 files, 7.7 MB, in the trial. An older flaw gets a row when its record changes.
+- `cti-run.md`: 177,336 bytes before, 179,556 after. `quality-audit.md`: 81,048 before, 82,908 after, most of it item 19. `rule-admitted.md` is a file of its own, read only when a finding is due.
+
+**Not proven yet**
+
+- No fire has run on this version. The trial ran `stream` and `stream-close` in a copy of the tree, without agents, and before the rules moved into the config file.
+- The proxy's refusal of GitHub is recognised by a text taken from a comment in `tools/fetch_source.py`. It is not a recording from a container.
+- No read of GitHub with a token has succeeded yet.
+- The stream does not find everything. Of 73 and 78 entries with a CVE in two windows of 30 days, 16 and 27 met no rule, counted with the wider rules before D22. S1 to S4 stay necessary.
+
+### What stays
+
+- All hard invariants, the verifier loop and its cap, the two-source rule. An entry by rule is verified like every entry.
+- PD-11 for every lead and every other candidate. A score alone admits nothing in the shipped rules (0028). The critical bar (0027), and no count of entries (0017).
+- The rule of an organization over its own products and the wait without a page, as 0049 had them, now in 0072.
+- The product list says nothing about what an organization runs (0030), and only the organization fills its attack surface.
+- The bounds of the attack surface sweep: a sharpening lens, no bypass of a gate, the guideline of one third.
+- `state/cve_history.jsonl` and the return of a dropped CVE on a new fact (0050).
+
 ## 4.165 — 2026-12-27 (the operator's decisions: outages without an attacker, no trimming, one rule for the feed, the audit reads what fires changed, reader feedback)
 
 ### Why

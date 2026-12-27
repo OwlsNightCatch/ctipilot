@@ -216,6 +216,25 @@ def said(rows) -> str:
     return "" if _NO_TEXT.fullmatch(text) else text if len(text) <= TEXT_MAX else text[:TEXT_MAX - 1].rstrip() + "…"
 
 
+# What an author's text about exploits must say to name a public one. Most say that the author knows of none, and
+# "aware of active exploitation" is an attack, not an exploit that anybody can take.
+_EXPLOIT = re.compile(r"proofs?[- ]of[- ]concept|\bpocs?\b|\bpublic(?:ly)?\b[^.]{0,40}\bexploit|\bexploits?\b(?: code)?[^.]{0,40}\b(?:public|published|available)|"
+                      r"\bweaponi[sz]ed\b|\bmetasploit\b|exploit-db\.com|packetstorm", re.I)
+_NOT = re.compile(r"\b(?:no|not|none|never|without|unaware|neither|cannot)\b|n't\b", re.I)
+
+
+def exploit_said(rows) -> bool:
+    """True when the author's own text names a public exploit. A sentence with a "no" in it never does."""
+    return any(_EXPLOIT.search(s) and not _NOT.search(s) for s in re.split(r"(?<=[.!?])\s+| / ", said(rows)))
+
+
+def _poc(raw: dict, ssvc: dict | None) -> list[str]:
+    """Who names a public exploit: `cisa` in its assessment, `cna` in the author's text, `ref` by a reference tagged so."""
+    boxes = [raw["containers"].get("cna") or {}, *(raw["containers"].get("adp") or [])]
+    tagged = any("exploit" in (r.get("tags") or []) for b in boxes for r in b.get("references") or [])
+    return [w for w, yes in (("cisa", (ssvc or {}).get("exploitation") == "poc"), ("cna", exploit_said(boxes[0].get("exploits"))), ("ref", tagged)) if yes]
+
+
 def trim(raw: dict) -> dict:
     """The fields of a CVE record the layer uses, `affected` as its author wrote it. The text
     fields are data from outside: they are shown shortened and never acted on."""
@@ -247,7 +266,7 @@ def trim(raw: dict) -> dict:
     return {"cve": meta["cveId"], "state": meta["state"], "published": _day(meta.get("datePublished")),
             "updated": _day(meta.get("dateUpdated")), "assigner": meta.get("assignerShortName") or "",
             "title": plain(cna.get("title") or text, 160), "text": plain(text, 1500), "ssvc": ssvc, "kev": kev, "cvss": cvss, "ref": ref, "affected": affected,
-            **{k: text for k in TEXT_FIELDS if (text := said(cna.get(k)))}}
+            **({"poc": poc} if (poc := _poc(raw, ssvc)) else {}), **{k: text for k in TEXT_FIELDS if (text := said(cna.get(k)))}}
 
 
 class CveList:

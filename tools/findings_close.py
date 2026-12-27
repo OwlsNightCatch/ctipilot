@@ -12,9 +12,9 @@ work/<run-id>/:
   quote-bodies/          the fire's body cache
 
 It checks that the findings file parses and carries `items`, `source_ledger`
-and `retro`, that every item has a source (only an item of S6 or S7 on a computed advisory
-may say instead what was tried), that every slice record has a ledger row, that a row resting on
-the planner's probe has one in `probe.json`, that every id an item names in
+and `retro`, that every item has a source (only an item of S6 or S7 on a computed advisory,
+or of S8 or S9 on a due finding, may say instead what was tried), that every slice record has a ledger row, that a row resting on
+the planner's probe has one in `probe.json` (or a good read of the CVE stream), that every id an item names in
 `requirements` is a record of the threat model, and that every
 `claims:` passage and `evidence` quote is on the cached body of the page it
 names (the gate's letters-and-digits comparison, so whitespace, quotes and
@@ -165,7 +165,17 @@ _OTHER_READ_RE = re.compile(r"\b(?:extract|web ?fetch|web ?search|bridge|sitemap
 _ON_PROBE_RE = re.compile(r"^probe\s*(?:\([^)]*\))?$", re.I)
 
 
-def unread_probes(plan: dict | None, ledger: list[dict]) -> list[str]:
+def read_by_stream(work: Path) -> set[str]:
+    """The source records whose source this fire's CVE stream read (`plan_sweep.STREAM_SOURCES`)."""
+    import plan_sweep  # noqa: PLC0415
+    try:
+        states = json.loads((work / "cve-stream.json").read_text(encoding="utf-8")).get("sources") or {}
+        return {sid for sid, name in plan_sweep.STREAM_SOURCES.items() if (states.get(name) or {}).get("ok") is True}
+    except (OSError, ValueError, AttributeError):
+        return set()
+
+
+def unread_probes(plan: dict | None, ledger: list[dict], streamed: set[str] = frozenset()) -> list[str]:
     """Attempted ledger rows that rest on a probe nobody made, or one that
     failed. Behind such a row of 2026-12-10 (`ccb-belgium`, "probe quiet") sat
     a warning the store carried two days later."""
@@ -180,7 +190,7 @@ def unread_probes(plan: dict | None, ledger: list[dict]) -> list[str]:
         if r.get("attempted") is not True or not claims or _OTHER_READ_RE.search(note):
             continue
         state = (probes.get(sid) or {}).get("state")
-        if (state and state != "failed") or (sid == "enisa-euvd" and plan.get("euvd")):
+        if (state and state != "failed") or sid in streamed:
             continue
         out.append(f"source_ledger: the row for {sid} rests on the planner's probe, and "
                    + ("that probe failed" if state else "the planner made none")
@@ -214,24 +224,28 @@ def _slices(work: Path, name: str) -> list[Path]:
     return [p for p in (work / f"slice.{n}.json" for n in dict.fromkeys(names)) if p.is_file()]
 
 
-_ADV_RE = re.compile(r"\W*(adv-[0-9a-f]{8})\b")
+_NO_PAGE_RE = re.compile(r"\W*((?:adv|due)-[0-9a-f]{8})\b")
+# what may close without a page to cite: the kind of id, the fire's file that holds it, and its list
+UNSOURCED = {"S6": ("adv-", "advisories.json", "advisories"), "S7": ("adv-", "advisories.json", "advisories"),
+             "S8": ("due-", "cve-stream.json", "due"), "S9": ("due-", "cve-stream.json", "due")}
 
 
 def unsourced_advisories(work: Path, name: str, items: list[dict]) -> dict[int, str]:
-    """{item number: advisory id} of the items S6 and S7 return without a source on purpose: a computed advisory for
-    which no page can be cited. The title starts with an id of the fire's advisories.json, and the item says in
-    `tried`, `summary`, `extended_notes` or `discovery_trace` what was tried."""
-    if name not in ("S6", "S7"):
+    """{item number: id} of the items an agent returns without a source on purpose: a computed advisory (S6, S7) or a
+    due finding of the CVE stream (S8, S9) for which no page can be cited. The title starts with an id of the fire's
+    file, and the item says in `tried`, `summary`, `extended_notes` or `discovery_trace` what was tried."""
+    if name not in UNSOURCED:
         return {}
+    kind, file, rows = UNSOURCED[name]
     try:
-        known = {a["id"] for a in json.loads((work / "advisories.json").read_text(encoding="utf-8"))["advisories"]}
+        known = {a["id"] for a in json.loads((work / file).read_text(encoding="utf-8"))[rows]}
     except (OSError, ValueError, KeyError, TypeError):
         known = None  # the main agent's file, no reason to hold the agent back
     out = {}
     for i, it in enumerate(items, 1):
-        m = _ADV_RE.match(str(it.get("title") or ""))
+        m = _NO_PAGE_RE.match(str(it.get("title") or ""))
         told = any(len(str(it.get(k) or "").split()) >= 3 for k in ("tried", "summary", "extended_notes", "discovery_trace"))
-        if m and told and not it.get("sources") and not it.get("claims") and not it.get("evidence") and (known is None or m[1] in known):
+        if m and m[1].startswith(kind) and told and not it.get("sources") and not it.get("claims") and not it.get("evidence") and (known is None or m[1] in known):
             out[i] = m[1]
     return out
 
@@ -260,8 +274,8 @@ def check(work: Path, name: str) -> tuple[list[str], dict]:
     for i, it in enumerate(items, 1):
         if not it.get("sources") and i not in unsourced:
             problems.append(f"item {i} ({str(it.get('title') or '')[:60]}): no sources"
-                            + (". Without a page to cite, the title starts with the id from advisories.json, `summary` says what was tried, "
-                               "and the item has no claims" if name in ("S6", "S7") else ""))
+                            + (f". Without a page to cite, the title starts with the id from {UNSOURCED[name][1]}, `summary` says what was tried, "
+                               "and the item has no claims" if name in UNSOURCED else ""))
     slice_ids: list[str] = []
     for sj in _slices(work, name):
         try:
@@ -274,7 +288,7 @@ def check(work: Path, name: str) -> tuple[list[str], dict]:
         problems.append(f"source_ledger: no row for slice record {sid}")
     plan = work / "probe.json"
     try:
-        problems += unread_probes(json.loads(plan.read_text(encoding="utf-8")) if plan.is_file() else None, ledger)
+        problems += unread_probes(json.loads(plan.read_text(encoding="utf-8")) if plan.is_file() else None, ledger, read_by_stream(work))
     except ValueError:
         pass  # a broken plan is the planner's finding
     problems += unknown_requirements(items)
@@ -362,12 +376,13 @@ def report(run_id: str, name: str, d: dict, started: str, ended: str) -> list[st
            f"**Candidate sources:** {len(doc.get('candidate_sources') or []) or 'none'}",
            f"**Coverage gaps:** {len(doc.get('coverage_gaps') or []) or 'none'}"]
     if d.get("unsourced"):
-        out.append(f"**No page to cite:** {', '.join(d['unsourced'])}. No entry this fire: `vuln.py advisory-wait {run_id} <id> \"<what was tried>\"`")
-    ws = doc.get("watchlist_sweep")
+        how = f"due {run_id} <id> wait" if d["unsourced"][0].startswith("due-") else f"advisory-wait {run_id} <id>"
+        out.append(f"**No page to cite:** {', '.join(d['unsourced'])}. No entry this fire: `vuln.py {how} \"<what was tried>\"`")
+    ws = doc.get("surface_sweep")
     if isinstance(ws, dict) and ws.get("duty") not in (None, "none"):
         checked = ws.get("products_checked", 0) or 0
         checked = (checked or 0) + (ws.get("suppliers_checked", 0) or 0)
-        out.append(f"**Watchlist sweep:** duty={ws.get('duty')} · checked={checked} · hits={ws.get('hits', 0)}")
+        out.append(f"**Attack surface sweep:** duty={ws.get('duty')} · checked={checked} · hits={ws.get('hits', 0)}")
     out.append(f"**Quotes:** {d['found']} on cached pages"
                + (f", {len(d['by_hand'])} page(s) with no cached body checked by hand: {', '.join(d['by_hand'][:6])}"
                   + (" …" if len(d["by_hand"]) > 6 else "") if d["by_hand"] else ""))

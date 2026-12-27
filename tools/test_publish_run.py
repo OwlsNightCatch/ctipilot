@@ -437,6 +437,19 @@ def test_push_commits_the_fire_and_what_was_staged_before():
         r.close()
 
 
+def test_a_new_row_file_of_the_stream_is_committed():
+    r = Repo()
+    try:
+        day = r.root / "state" / "cves" / "2026" / "2026-12-28.jsonl"
+        day.parent.mkdir(parents=True)
+        day.write_text('{"id":"CVE-2026-1"}\n', encoding="utf-8")
+        assert r.push() == 0
+        files = git(r.root, "show", "--name-only", "--format=", "HEAD").split()
+        assert "state/cves/2026/2026-12-28.jsonl" in files, files
+    finally:
+        r.close()
+
+
 def test_the_history_is_written_before_the_commit_and_never_stops_it():
     import contextlib, io
     works = ("import sys\nfrom pathlib import Path\nassert sys.argv[1:] == ['history', '%s']\n"

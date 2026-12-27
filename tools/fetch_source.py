@@ -3659,22 +3659,23 @@ def parlament_feed(rows: list[dict], source: str = PARLAMENT_ODATA, note: str = 
 GHSA_API = "https://api.github.com/advisories"
 
 
-def ghsa_rows(raw: list) -> list[dict]:
-    """{date, id, cve, severity, cvss, packages, summary, url} per advisory,
-    withdrawn ones left out."""
+def ghsa_rows(raw: list, withdrawn: bool = False) -> list[dict]:
+    """{date, id, cve, severity, cvss, vector, packages, summary, url, updated,
+    withdrawn} per advisory, `vector` the one of the score. Withdrawn ones are
+    left out unless asked for."""
     rows = []
     for x in raw or []:
-        if not isinstance(x, dict) or x.get("withdrawn_at"):
+        if not isinstance(x, dict) or (x.get("withdrawn_at") and not withdrawn):
             continue
         sev = x.get("cvss_severities") or {}
-        score = None
+        score, vector = None, ""
         for key in ("cvss_v4", "cvss_v3"):
             s = (sev.get(key) or {}).get("score") if isinstance(sev.get(key), dict) else None
             if s:
-                score = s
+                score, vector = s, sev[key].get("vector_string")
                 break
         if score is None and isinstance(x.get("cvss"), dict):
-            score = x["cvss"].get("score")
+            score, vector = x["cvss"].get("score"), x["cvss"].get("vector_string")
         pkgs = []
         for v in x.get("vulnerabilities") or []:
             pk = (v or {}).get("package") or {}
@@ -3683,9 +3684,10 @@ def ghsa_rows(raw: list) -> list[dict]:
                 pkgs.append(name)
         rows.append({"date": str(x.get("published_at") or "")[:19], "id": str(x.get("ghsa_id") or ""),
                      "cve": str(x.get("cve_id") or ""), "severity": str(x.get("severity") or ""),
-                     "cvss": score, "packages": pkgs,
+                     "cvss": score, "vector": str(vector or ""), "packages": pkgs,
                      "summary": " ".join(str(x.get("summary") or "").split()),
-                     "url": str(x.get("html_url") or "")})
+                     "url": str(x.get("html_url") or ""), "updated": str(x.get("updated_at") or "")[:19],
+                     "withdrawn": str(x.get("withdrawn_at") or "")[:19]})
     rows.sort(key=lambda r: r["date"], reverse=True)
     return rows
 
@@ -6362,7 +6364,7 @@ def msft_secblog_recent(count: int = 20, topic: str | None = None) -> dict[str, 
 #
 # The brief still cites the human-readable GitHub advisory URL
 # (https://github.com/advisories/<GHSA-ID>) — the bridge supplies the data, not
-# the citation. The routine's watchlist-driven model (research specific
+# the citation. The sweep for the products of the attack surface (specific
 # vendors / products) maps cleanly onto the package-query endpoint; per-id
 # lookup covers drilldown from a GHSA / CVE surfaced by another source.
 OSV_API_BASE = "https://api.osv.dev"

@@ -11,7 +11,7 @@ describes today's state. How it got there stands in
 | Every field, rule and gate check | [pipeline.md](pipeline.md), the normative data model |
 | To set it up or fix it | [operating.md](operating.md) |
 | To run your own copy | [private-deployment.md](private-deployment.md) |
-| How the CVE stream and the computed layer work | [vulnerability-layer.md](vulnerability-layer.md) |
+| How the vulnerability stream and the computed layer work | [vulnerability-layer.md](vulnerability-layer.md) |
 
 If this file and `pipeline.md` disagree on a field or a rule, `pipeline.md` wins.
 
@@ -76,14 +76,15 @@ fails.
 | File | Holds | Written by | Read by |
 |---|---|---|---|
 | `state/cves_seen.json` | Every CVE id the platform met, with first and last date | `state_edit.py cve` in Phase 5 | `coverage_lookup.py`, gate, search |
-| `state/cve_stream.json` | Leads of the last 14 days, their outcome, each read of 90 days, how far the public records were read, the KEV date of every CVE on file | `vuln.py stream-close` in Phase 5, `vuln.py watch` | Next fire, audit, `/stream/`, landing page |
-| `state/cve_history.jsonl` | What was decided about each CVE that was a lead or dropped, and what brought it back. Nothing is ever removed | `vuln.py stream-close` and `watch`, `vuln.py history` in `publish_run.py push` | The stream, `coverage_lookup.py`, `/cves/`, CVE pages |
+| `state/cves/` | One row of public facts for every CVE, in files by day of publication. Computed, not reviewed | `vuln.py stream-close` in Phase 5, `vuln.py watch` | The stream, `vuln.py status`, `/vulnerabilities/` |
+| `state/cve_stream.json` | Leads and due findings of the last 14 days, their outcome, each read of 90 days, how far each source was read, the KEV date of every CVE on file | `vuln.py stream-close` in Phase 5, `vuln.py watch` | Next fire, audit, `/vulnerabilities/`, landing page |
+| `state/cve_history.jsonl` | What was decided about each CVE that a rule raised or a fire dropped, and what brought it back. Nothing is ever removed | `vuln.py stream-close` and `watch`, `vuln.py history` in `publish_run.py push` | The stream, `coverage_lookup.py`, `/vulnerabilities/`, CVE pages |
 | `state/source_health.json` | The last 12 probes of every source | `tools/source_health.py`, by a fire when the last sweep is 20 hours old | `/ops/`, source lifecycle |
 | `state/coverage_backlog.md` | Verified items that could not be published yet | Any fire, by hand | Phase 0 of every fire |
 | `state/legacy_review.json` | Two queues of entries to verify again: `pending` (imported from the first version) and `unaudited` (high and critical entries no audit read claim by claim) | `tools/legacy_review.py`, `tools/fold_entries.py` | Audit, site (label "not re-verified") |
 | `state/warning_acknowledgments.json` | Gate warnings on finished run records that an audit accepted, each with its reason | The audit, by hand | Gate |
 | `state/threat_model.json` | Snapshots of the threat landscape and pins with an end date | `threat_model.py snapshot`, `pin`, `unpin`, by the audit only. The first audit that takes a snapshot creates it | Threat model tools, `/threat-model/` |
-| `state/vuln/` | What the computed layer found for the products of an instance, and its advisories. Exists only where the profile names a product | `vuln.py update` | `vuln.py show`, `explain` and `advisories`, `/stream/` |
+| `state/vuln/` | What the computed layer found for the products of an instance, and its advisories. Exists only where the profile names a product | `vuln.py update` | `vuln.py show`, `explain` and `advisories`, `/vulnerabilities/` |
 
 Two branches may change the same state file. `tools/merge_state.py` merges
 these files record by record, so neither side loses work. Entry, run and
@@ -99,7 +100,8 @@ retrospective files have paths of their own and cannot conflict.
 | [`entry-template.md`](../prompts/entry-template.md) | Skeletons for entries and run records | Phase 4 |
 | [`research-missions.md`](../prompts/research-missions.md) | The mission of each research domain | `plan_sweep.py`, which puts it at the top of the slice |
 | [`check-run-fixes.md`](../prompts/check-run-fixes.md) | How to fix each gate failure, and what to do by hand when a tool breaks | Phase 5.5, and when a tool breaks |
-| [`computed-advisory.md`](../prompts/computed-advisory.md) | How to compose an advisory that a rule of the profile asks for | Phase 4, only when there is one |
+| [`computed-advisory.md`](../prompts/computed-advisory.md) | How to compose an advisory that a rule about the organization's own products asks for | Phase 4, only when there is one |
+| [`rule-admitted.md`](../prompts/rule-admitted.md) | How to compose a due finding: a flaw that a rule with the action `entry` admitted | Phase 4, only when there is one |
 | [`platform-review.md`](../prompts/platform-review.md) | A review of the whole platform, for an interactive session | Operator, by hand |
 | [`architecture-challenge.md`](../prompts/architecture-challenge.md) | A challenge of the architecture and of every information step against the common standards. It judges and proposes, and changes nothing | Operator, by hand |
 | [`CHANGELOG.md`](../prompts/CHANGELOG.md) | The version history of prompts and platform | Gate (version check), people |
@@ -111,7 +113,7 @@ Two sub-agents do the reading, both defined under `.claude/agents/`:
 
 | Agent | Job | May write |
 |---|---|---|
-| [`cti-research`](../.claude/agents/cti-research.md) | The four research domains S1 to S4 of an intel run, the closed-source intake S5 when documents were dropped, computed advisories as S6 and S7 (up to five each, researched and never judged), deep reads, and the coverage re-sweeps G1 to G3 of an audit | `work/<run-id>/` only |
+| [`cti-research`](../.claude/agents/cti-research.md) | The four research domains S1 to S4 of an intel run, the closed-source intake S5 when documents were dropped, computed advisories as S6 and S7 (up to five each, researched and never judged), the vulnerability stream as S8 (S9 with more than 20 rows), deep reads, and the coverage re-sweeps G1 to G3 of an audit | `work/<run-id>/` only |
 | [`cti-verification`](../.claude/agents/cti-verification.md) | The cold reader. Compares every claim in its scope with the cited page, and reports. The audit's truth passes use it too | Its own verdict files, through `Bash` and `tools/verify_close.py` |
 
 Neither touches entries, state or git. The main agent makes every edit.
@@ -134,9 +136,11 @@ An instance puts its own session rules into `.claude/rules/instance-<topic>.md`.
 
 | File | Holds | Reaches |
 |---|---|---|
-| [`org-profile.yaml`](../config/org-profile.yaml) | Who the platform serves, watchlists, attack surface, scope exclusions, triage and rating schemes, trusted national CERTs, policy watch, local press, settings of the computed layer, publishing | The prompts and agents through `tools/compose_prompts.py`, the tools and the site directly |
+| [`org-profile.yaml`](../config/org-profile.yaml) | Who the platform serves, attack surface, scope exclusions, triage and rating schemes, trusted national CERTs, policy watch, local press, settings of the computed layer, publishing | The prompts and agents through `tools/compose_prompts.py`, the tools and the site directly |
 | [`branding.yaml`](../config/branding.yaml) | Name, colours, logos, feed slices, trend groups, analytics | The site, through `site/branding_config.py` |
 | [`product-names.yaml`](../config/product-names.yaml) | How CVE records spell a product, one id per product and vendor, and which version rules were tested | The computed layer |
+| [`well-known-products.yaml`](../config/well-known-products.yaml) | Named groups of products in wide use, for a rule to ask for. Not the attack surface of anyone, and no word on what happens with a flaw | The rules, `/vulnerabilities/` |
+| [`vulnerability-rules.yaml`](../config/vulnerability-rules.yaml) | Every rule that makes an entry without triage, a lead or nothing of a flaw, and the bounds of a fire ([guide](vulnerability-rules.md)) | `tools/vuln.py`, the gate, `/vulnerabilities/` |
 | [`fork-manifest.yaml`](../config/fork-manifest.yaml) | Which paths belong to the platform and which to an instance | `tools/fork_sync.py`, gate |
 
 `python3 tools/compose_prompts.py --write` renders the profile into
@@ -144,14 +148,14 @@ An instance puts its own session rules into `.claude/rules/instance-<topic>.md`.
 
 | File | Blocks |
 |---|---|
-| `prompts/cti-run.md` | Mission and audience, profile and watchlists, `org-policy-watch` |
+| `prompts/cti-run.md` | Mission and audience, profile and attack surface, `org-policy-watch` |
 | `prompts/verification.md` | `org-certs`, the national CERTs trusted as a single source |
-| `.claude/agents/cti-research.md` | Mission and audience, watchlists, `org-certs`, `org-policy-watch` |
+| `.claude/agents/cti-research.md` | Mission and audience, attack surface, `org-certs`, `org-policy-watch` |
 | `.claude/agents/cti-verification.md` | Organization context |
 
 Nobody edits a block by hand. The rules around the blocks name no
 organization. The shipped values are the example profile "Swiss Government
-Entities". Watchlists, attack surface, scope exclusions, triage scheme and
+Entities". Attack surface, scope exclusions, triage scheme and
 layer settings ship empty, and empty means the default. All options:
 [customization.md](customization.md).
 
@@ -187,13 +191,16 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 
 | Tool | What it does | Called by | Writes |
 |---|---|---|---|
-| `vuln.py` | The one command: leads for a fire (`stream`), the same between fires (`watch`), what became of a CVE (`history`), CVEs that concern the configured products (`update`, `show`, `explain`), advisories to write (`advisories`), ids and standard names (`name`) | Intel, audit, operator, `publish_run.py` | `state/cve_stream.json`, `state/cve_history.jsonl`, `state/vuln/`, `work/` |
-| `vuln_stream.py` | Picks the leads from new and changed CVE records and tracks their outcome | `vuln.py` | Through `vuln.py` |
+| `vuln.py` | The one command: rows, leads and due findings for a fire (`stream`, `due`, `stream-drop`, `stream-close`), the same between fires (`watch`), one CVE (`status`, `history`), the rules and what they would raise (`rules`, `replay`), CVEs that concern the configured products (`update`, `show`, `explain`), advisories to write (`advisories`), ids and standard names (`name`) | Intel, audit, operator, `publish_run.py` | `state/cves/`, `state/cve_stream.json`, `state/cve_history.jsonl`, `state/vuln/`, `work/` |
+| `vuln_stream.py` | Reads the six sources, asks the rules about each changed row, carries out their actions, and tracks what became of leads and due findings | `vuln.py` | Through `vuln.py` |
+| `vuln_rows.py` | The rows: their shape, their files, and the status of a CVE | `vuln.py`, `vuln_stream.py`, the site | `state/cves/` through `vuln.py` |
+| `vuln_known.py` | The list of well-known products: which groups a product is in | `vuln_stream.py`, the site | Library |
+| `vuln_feeds.py` | Reads ENISA EUVD, Microsoft's update guide and the GitHub Advisory Database | `vuln_stream.py` | Library |
 | `vuln_history.py` | Remembers what was decided about each CVE and says when a dropped one returns | `vuln.py`, `vuln_stream.py` | `state/cve_history.jsonl` through `vuln.py` |
 | `vuln_engine.py` | Compares a record with an installed version | `vuln.py` | Library |
-| `vuln_rules.py` | The rules that lead to an advisory, a lead or nothing | `vuln.py` | Library |
+| `vuln_rules.py` | Reads the rules file, holds the words of a query and the actions, and asks the rules about a flaw | `vuln.py`, `vuln_stream.py`, the gate, the site | Library |
 | `vuln_names.py` | One id per product and vendor, from any spelling | `vuln.py`, `vuln_stream.py` | Library |
-| `vuln_sources.py` | Reads the public CVE list, CISA KEV, EPSS and Red Hat | `vuln.py`, `vuln_stream.py` | Local cache |
+| `vuln_sources.py` | Reads the public CVE list, CISA KEV, EPSS and Red Hat, and cleans text from records | `vuln.py`, `vuln_stream.py` | Local cache |
 | `vuln_vendor.py` | Reads the lists of Red Hat, Atlassian and Palo Alto Networks, each only when the profile names its product | `vuln.py` | Local cache |
 | `vuln_readback.py` | A second, separate reading of the same records that can veto a "fixed" | `vuln_engine.py`, `vuln.py readback` | Library |
 
@@ -350,8 +357,8 @@ without JavaScript.
 | `site/content_model.py` | The one parser and validator for entries, registry and run records. The gate and the tools use it too, so writer and reader cannot drift |
 | `site/reader_view.py` | Which update returns a finding to the feed, and what an entry page shows first |
 | `site/threat_landscape.py` | Ranks the threat landscape from the entries, also for the tools |
-| `site/cve_stream.py` | `/stream/` and `data/cve-stream.json` |
-| `site/cve_history.py` | The state and the triage history of each CVE, `data/cve-history.json`. Reads `state/cve_history.jsonl`, in an instance also `state/vuln/cve_history.jsonl`, and derives what happened to an entry from the entry. Writes nothing back. Without the files the site builds and shows what the entries say |
+| `site/cve_stream.py` | `/vulnerabilities/` and `data/vulns/` |
+| `site/cve_history.py` | The status and the triage history of each CVE, `data/cve-history.json`. Reads `state/cve_history.jsonl`, in an instance also `state/vuln/cve_history.jsonl`, and derives what happened to an entry from the entry. Writes nothing back. Without the files the site builds and shows what the entries say |
 | `site/stix_model.py`, `site/misp_model.py` | The STIX 2.1 bundles and the MISP feed |
 | `site/branding_config.py` | Reads `config/branding.yaml` |
 | `site/taxonomy.yaml`, `site/product_classes.yaml` | The allowed values for tags, regions, sectors and CVE fields, and the classes of technology |
@@ -368,8 +375,8 @@ It reads `entries/`, `entities/`, `runs/`, `retros/` (cost), `state/`,
 | `/daily/`, `/daily/<date>/` | One settled page per completed UTC day, with the notes of that day's runs |
 | `/changes/` | Every visible changelog record, newest first |
 | `/entries/<date>/<slug>/` | One finding. Its Markdown source is at `index.md` beside it |
-| `/entities/`, `/cves/`, `/entities/<key>/` | Everything known about one actor, product, CVE and so on. `/cves/` filters by triage state, and a CVE page shows its triage history, also for a CVE that was only a lead or a drop. `/topics/` redirects to `/entities/` |
-| `/stream/` | The CVE leads and what became of each, and an instance's computed advisories |
+| `/entities/`, `/entities/<key>/` | Everything known about one actor, product, CVE and so on. A CVE page shows its triage history, also for a CVE that was only a lead or a drop. `/topics/` redirects to `/entities/` |
+| `/vulnerabilities/` | Every CVE with its status, what was decided in the last days first, the rules and the product groups, and an instance's computed advisories. `/cves/` and `/stream/` redirect here |
 | `/threat-model/` | The organization's questions, events, scenarios and the ranked landscape |
 | `/hunt/` | Detection and triage lines of the last 30 days |
 | `/attack/`, `/graph/` | ATT&CK techniques seen in the last 30 days or in all findings, and the graph of relations |
@@ -386,12 +393,12 @@ Internals and tests: [`site/README.md`](../site/README.md).
 
 | Phase | What happens | Main tools | Leaves |
 |---|---|---|---|
-| 0 Preflight | Run id and window, coverage index, state on one page, KEV additions, CVE leads, computed advisories, sweep plan | `build_prior_coverage`, `coverage_lookup`, `run_summary`, `kev_window_diff`, `vuln stream`, `vuln advisories`, `threat_model sweep`, `plan_sweep` | `work/<run-id>/`, the record's skeleton |
-| 1 Research | Four agents read in parallel, a fifth when documents were dropped, a sixth and seventh when a rule of the profile asks for advisories | `claim`, `fetch_source`, `findings_close`, `wait_agents` | `findings.S1.yaml` to `findings.S4.yaml` |
-| 2 Triage | Check URLs, sources and CVEs. New entry, update or drop. Relevance and priority. Advisories of a rule are not triaged | `findings_digest`, `coverage_lookup`, `vuln stream-drop`, `check_run --drops` | `triage.json`, each drop with its reason |
+| 0 Preflight | Run id and window, coverage index, state on one page, KEV additions, vulnerability stream (rows, leads, due findings), computed advisories, sweep plan | `build_prior_coverage`, `coverage_lookup`, `run_summary`, `kev_window_diff`, `vuln stream`, `vuln advisories`, `threat_model sweep`, `plan_sweep` | `work/<run-id>/`, the record's skeleton |
+| 1 Research | Four agents read in parallel, a fifth when documents were dropped, a sixth and seventh when a rule made an advisory about the organization's own products, an eighth for the rows of the vulnerability stream (a ninth when there are many) | `claim`, `fetch_source`, `findings_close`, `wait_agents` | `findings.S1.yaml` to `findings.S4.yaml` |
+| 2 Triage | Check URLs, sources and CVEs. New entry, update or drop. Relevance and priority. Due findings and advisories of a rule are not triaged | `findings_digest`, `coverage_lookup`, `vuln stream-drop`, `check_run --drops` | `triage.json`, each drop with its reason |
 | 3 Deep dive | Choose the rare item that earns the long form | | |
-| 4 Compose | One file per new finding, one changelog record per development, matches with the threat model | `entry_record`, `threat_model`, `run_record` | `entries/`, `runs/`, `threat-model/` |
-| 5 State | Entities, products, CVE index, sources, stream, source health | `sync_products`, `state_edit`, `vuln stream-close`, `source_health` | `entities/`, `state/`, `sources/` |
+| 4 Compose | One file per new finding, one changelog record per development, matches with the threat model. Due findings, which a rule admitted, are composed here, and the agent sets their priority | `entry_record`, `threat_model`, `run_record` | `entries/`, `runs/`, `threat-model/` |
+| 5 State | Entities, products, CVE index, sources, rows and stream, source health | `sync_products`, `state_edit`, `vuln stream-close`, `source_health` | `entities/`, `state/`, `sources/` |
 | 5.5 Gate | Exit 0 or fix | `check_run` | `gate.log` |
 | 5.7 Verify | Cold readers answer for every claim until two passes in a row are clean, at most eight | `claim_ledger`, `verify_close`, `run_record verification` | Verifier reports, fixes |
 | 6 Publish | Retrospective, gate and site build again, commit, merge `main`, push the branch | `publish_run close` and `push`, `retro` | `retros/`, one commit |

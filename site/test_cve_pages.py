@@ -1,10 +1,11 @@
-"""Tests of site/cve_history.py and of what site/cve_stream.py shows beside the
-leads: the reads by day, returned leads, unknown vendors, standard names.
+"""Tests of site/cve_history.py and site/cve_stream.py: the triage history of a
+CVE, its page, and the rows, parts and page of /vulnerabilities/.
 
     python3 site/test_cve_pages.py
 
 Reads the fixtures the tools write their tests with (tools/fixtures/vuln/), so
-the site and tools/vuln.py cannot drift apart on a shape. Builds nothing.
+the site and tools/vuln.py cannot drift apart on a shape, and writes its rows
+with tools/vuln_rows.py. Builds nothing.
 """
 
 from __future__ import annotations
@@ -23,6 +24,8 @@ sys.path.insert(0, str(ROOT / "site"))
 import build  # noqa: E402  (for mask_secrets, which the callers pass in)
 import cve_history as ch  # noqa: E402
 import cve_stream as cs  # noqa: E402
+import vuln_known as vk  # noqa: E402  (tools/, on the path since cve_stream)
+import vuln_rows as vw  # noqa: E402
 
 FIX = ROOT / "tools" / "fixtures" / "vuln"
 SITE = "https://x.example/"
@@ -201,10 +204,8 @@ check("the page is small: no block without content", (max(len(page(c, r)) for c,
 check("a drop leaves the index after a year, an open lead never", [ch.in_index(H[c], d) for c, d in (
     ("CVE-2099-20003", "2027-12-20"), ("CVE-2099-20003", "2027-12-25"), ("CVE-2099-20002", "2030-01-01"))], [True, False, True])
 _ix = ch.index_row("CVE-2099-20003", H["CVE-2099-20003"], _leads["CVE-2099-20003"])
-check("a row of the index", (_ix["title"], _ix["last_covered"], _ix["cve_facts"]), ("D-Link DIR-868L", "2026-12-24", {"cvss": "9.8"}))
-check("without facts the row claims none", ch.index_row("CVE-2099-20005", H["CVE-2099-20005"])["cve_facts"], {"cvss": None})
-check("the state cell of the index", (text(ch.state_cell(H["CVE-2099-20003"])), text(ch.state_cell(H["CVE-2099-20001"])), text(ch.state_cell(H2["CVE-2099-0009"]))),
-      ("Dropped Below the inclusion bar: A home router, end of life. No constituency exposure", "Open lead dropped before, back 2026-12-22", "Named in an entry"))
+check("a row of the search index", (_ix["title"], _ix["last_covered"]), ("D-Link DIR-868L", "2026-12-24"))
+check("the reason of a drop in one line", ch.short_reason(H["CVE-2099-20003"]), "Below the inclusion bar: A home router, end of life. No constituency exposure")
 check("the fact row", ch.fact_row(H2["CVE-2099-20003"])[0::2], ("Triage", "ok"))
 
 # Review R9: X1 (an absence is no statement), X5 (each drop its own reason), X8 (a later drop is no withdrawal).
@@ -213,7 +214,7 @@ check("the KEV block is read, what is no id or no day is left out", (_kev["read_
 check("without a block nobody has looked", [ch.kev_block(x) for x in (None, {}, {"status": "unreadable"}, {"kev": None}, {"kev": {"listed": []}})], [{"read_at": None, "listed": {}}] * 5)
 _none = {"kev": False, "exploited": False}
 _all = {**H, **H2}
-_said = [text(ch.exploited(c, _all.get(c), kev=_kev, stated=st, short=sh)[0]) for c in _kev["listed"] for st in (None, _none) for sh in (True, False)]
+_said = [text(ch.exploited(c, _all.get(c), kev=_kev, stated=st)[0]) for c in _kev["listed"] for st in (None, _none)]
 check("no CVE of the stored list prints a no", [x for x in _said if re.search(r"\b[Nn]o(t|ne)\b", x) or not x.startswith("Yes, CISA KEV since 20")], [])
 check("the day is marked as computed, with the day of the read", text(ch.exploited("CVE-2099-0009", None, kev=_kev)[0]), "Yes, CISA KEV since 2022-01-02 computed from the catalogue, read 2026-12-26")
 _no = ch.kev_block(None)
@@ -221,13 +222,11 @@ check("what the entries say stays theirs", [ch.exploited("CVE-2099-0001", None, 
       ["Yes, CISA KEV", "Yes", "None confirmed by the entry's sources"])
 check("without an entry nobody has assessed it, and the catalogue is one click away", ch.exploited("CVE-2099-0001", None, kev=_kev),
       (f'<a href="{ch.KEV_URL}" target="_blank" rel="noopener noreferrer">Not assessed here</a>', ""))
-_cells = [text(ch.state_cell(history({"CVE-2099-0031": [ev("2026-12-02T04:00Z", "dropped", w, n)]})["cves"]["CVE-2099-0031"])) for w, n in (
+_cells = [ch.short_reason(history({"CVE-2099-0031": [ev("2026-12-02T04:00Z", "dropped", w, n)]})["cves"]["CVE-2099-0031"]) for w, n in (
     ("borderline", "patch cycle. Reopen on exploitation"), ("borderline", ""), ("scope", "word " * 60))]
-check("a row of the index gives its own reason", _cells[:2], ["Dropped Borderline: patch cycle. Reopen on exploitation", "Dropped judged borderline and left out"])
+check("a row gives its own reason", _cells[:2], ["Borderline: patch cycle. Reopen on exploitation", "Judged borderline and left out"])
 check("cut at a word", (len(_cells[2]) < 125, _cells[2].endswith("word ...")), (True, True))
 check("the state stands above a report that was left out later", (_b21.index("tst--entry") < _b21.index("tl--covered"), "Published entry since 2026-11-01" in text(_b21)), (True, True))
-check("a dropped lead reads as dropped on the stream page too", "Dropped did not meet the inclusion bar" in text(cs.render_body(cs.build(
-    STATE, None, entries=[], site_url=SITE, cve_pages=set(), product_url=lambda k: "", mask=build.mask_secrets), prefix="", site_url=SITE)))
 _pub = "".join([_b21, P3, B, *ch.STATE_WORDS.values(), *ch.WHAT_WORDS.values(), *ch.WHY_WORDS.values()])
 check("nothing calls an entry reviewed", re.search(r"reviewed entry", _pub, re.I), None)
 
@@ -241,53 +240,223 @@ check("a renderer placeholder is broken up", re.search(r"CODE\d", _oh), None)
 _unknown = history({"CVE-2099-0004": [ev("2026-12-01T00:00Z", "re-scored", "new-word", "n")]})["cves"]["CVE-2099-0004"]
 check("a word this site does not know still shows", (_unknown["state"], "Re scored new-word: n" in text(block(_unknown)).replace("New-word", "new-word")), ("named", True))
 
-print("== the stream page ==")
+print("== words of the new sources and of the rules ==")
+_adm1 = history({"CVE-2099-0040": [ev("2026-12-26T04:00Z", "admitted", "score", facts={"score": 9.1, "by": "cisa", "exploited": ["euvd", "msrc"]})],
+                 "GHSA-aaaa-bbbb-cccc": [ev("2026-12-26T04:00Z", "dropped", "gate", "no use here")]})["cves"]
+check("an admitted finding is an open lead until its entry stands", _adm1["CVE-2099-0040"]["state"], "lead")
+_a40 = page("CVE-2099-0040", _adm1["CVE-2099-0040"])
+check("its page says that an entry follows", all(w in text(_a40) for w in ("Triage Entry due since", "Admitted by a rule", "A score that a rule asks for", "so one will be published",
+      "exploited, says ENISA's EUVD and Microsoft", "Exploited Yes, says ENISA's EUVD and Microsoft")))
+_gh = page("GHSA-aaaa-bbbb-cccc", _adm1["GHSA-aaaa-bbbb-cccc"])
+check("an advisory without a CVE has GitHub's id and address, and no CVE record", ("<h1>GHSA-aaaa-bbbb-cccc</h1>" in _gh, "https://github.com/advisories/GHSA-aaaa-bbbb-cccc" in _gh, "cve.org" in _gh), (True, True, False))
+check("a finding that waits for its entry is carried", ch.carried_ids({"due": [{"id": "due-1", "cves": ["CVE-2099-0041"], "disposition": None}, {"id": "due-2", "cves": ["CVE-2099-0042"], "disposition": "entry:x"}]}), {"CVE-2099-0041"})
+
+print("== the rows of /vulnerabilities/ ==")
 KW = {"entries": [entry("2026-12-24/example-gateway-9-0-7", ["CVE-2099-10001"], "2026-12-24T04:30:00Z")], "site_url": SITE,
       "cve_pages": set(STORED), "product_url": lambda k: f"entities/{k}/", "mask": build.mask_secrets}
+TODAY = "2026-12-26"
 
 
-def stream(state: object, adv: object = None) -> tuple[dict, str]:
-    p = cs.build(state, adv, **KW)
-    return p, cs.render_body(p, prefix="../", site_url=SITE)
+def row(rid: str, pub: str = "2026-12-20", **more) -> dict:
+    return {"id": rid, "pub": pub, "seen": pub, "mod": pub, "vendor": "Example", "product": "Gateway", "more": 0, "title": f"Flaw of {rid}", "score": [9.8, "3.1", "cna"], "way": "",
+            "exploited": None, "poc": [], "auto": None, "impact": None, "ref": "", "src": ["cve"], **more}
 
 
-S, SH = stream(STATE, ADV)
-ST = text(SH)
+ROWS = [
+    row("CVE-2099-10001", exploited={"by": ["kev", "euvd"], "since": "2026-12-23"}, rule="exploited-in-a-well-known-product", rule_at="2026-12-23", known="network-edge", src=["cve", "kev", "euvd"]),
+    row("CVE-2099-20001", title="Bad \u2014 <b>title</b> CODE7", rule="came-back", poc=["ref", "cisa"]),
+    row("CVE-2099-20003", score=[9.8, "3.1", "cisa"], rule="severe-in-a-well-known-product"),
+    row("CVE-2099-30001", score=[5.0, "4.0", "cna"], no_action=True, more=2, ref="https://vendor.example/adv"),
+    row("CVE-2099-30002", score=None, title="No score yet", ref="javascript:alert(1)"),
+    row("GHSA-aaaa-bbbb-dddd", vendor="npm", product="left-pad", src=["github"]),
+    row("GHSA-aaaa-bbbb-eeee", same_as="CVE-2099-30001", src=["github"]),
+    row("CVE-2099-30003", pub="2026-08-01", mod="2026-12-25", title="An old one that changed"),
+    row("CVE-2099-30004", pub="2026-08-01", mod="2026-08-02", title="An old one that did not"),
+    row("CVE-2099-40001", rule="exploited-in-a-well-known-product", known="mail"),
+]
+DUE = {"id": "due-1", "rule": "exploited-in-a-well-known-product", "family": "mail", "cves": ["CVE-2099-40001"], "facts": {}, "first_day": "2026-12-26", "disposition": "wait", "wait": {"tried": "the vendor's page answers 404"}}
+RSTATE = dict(STATE, due=[DUE], reads=[dict(STATE["reads"][0], rows=44, due=3), *STATE["reads"][1:]])
+
+
+def view(state: object = RSTATE, rows: list[dict] = ROWS, spoil=None, today: str = TODAY, entries: list[dict] = KW["entries"], products: dict | None = None, names: dict | None = None) -> tuple[dict, str]:
+    """(the view, the page) of rows that vuln_rows.write put on disk."""
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td) / "cves"
+        vw.write(root, rows)
+        if spoil:
+            spoil(root)
+        got, lost = cs.load_rows(root, today, {*STORED, *(c["id"] for e in entries for c in e["cves"])})
+    kev = ch.kev_block(state)
+    stored = cs.with_aliases(STORED, got)
+    hist = history(stored, entries, carried=ch.carried_ids(state), named={"CVE-2099-0009"})["cves"]
+    cves = {c["id"]: {"cvss": "9.1", "exploited": False, "entry_ids": [e["id"]]} for e in entries for c in e["cves"]}
+    v = cs.build_rows(got, lost, stored=stored, history=hist, state=state, cves=cves, mentions={"CVE-2099-0009": [e["id"] for e in entries]}, entries=entries,
+                      names={"CVE-2099-0009": ("A named flaw", "Example Mail"), **(names or {})}, kev=kev, reason=ch.short_reason, pages=set(STORED) | set(cves), products=products or PRODUCTS,
+                      today=today, built=f"{today}T12:00:00Z", mask=build.mask_secrets)
+    return v, cs.render_body(v, cs.build(state, None, **KW), prefix="../", site_url=SITE)
+
+
+def quiet(fn, *a, **kw):
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        return fn(*a, **kw), err.getvalue()
+
+
+PRODUCTS = cs.known_products()
+V, VH = view()
+R, VT = V["rows"], text(VH)
+check("one status for each row, from entries, open leads and decisions", {i: r["status"] for i, r in R.items() if i.startswith(("CVE-2099-1", "CVE-2099-3", "CVE-2099-4", "GHSA"))
+      or i in ("CVE-2099-20001", "CVE-2099-20003")}, {
+    "CVE-2099-10001": "entry", "CVE-2099-20001": "lead", "CVE-2099-20003": "dropped", "CVE-2099-30001": "tracked", "CVE-2099-30002": "tracked", "CVE-2099-30003": "tracked",
+    "CVE-2099-30004": "tracked", "CVE-2099-40001": "due", "GHSA-aaaa-bbbb-dddd": "tracked"})
+check("a tracked CVE has no page here, a dropped one has", (R["CVE-2099-30001"].get("page"), R["CVE-2099-20003"].get("page")), (None, True))
+_r = {i: cs.row_html(R[i], prefix="../") for i in R}
+check("so its row opens the public record, and that of the dropped one the page", ('href="https://www.cve.org/CVERecord?id=CVE-2099-30001" target="_blank"' in _r["CVE-2099-30001"],
+      'href="../entities/CVE-2099-20003/"' in _r["CVE-2099-20003"]), (True, True))
+check("a row names whose score it is", [re.search(r">(\d[^<]*|no score)<", _r[i])[1].replace("&#x27;", "'") for i in ("CVE-2099-10001", "CVE-2099-20003", "CVE-2099-30001", "CVE-2099-30002", "GHSA-aaaa-bbbb-dddd")],
+      ["9.8 (CVSS 3.1, the record's author)", "9.8 (CVSS 3.1, CISA)", "5.0 (CVSS 4.0, the record's author)", "no score", "9.8 (CVSS 3.1, GitHub)"])
+check("and the rule that chose it, its sources, who exploits it", [w for w in ("exploited, says CISA KEV and ENISA's EUVD, on record since 2026-12-22", "Named by the CVE list, CISA KEV and ENISA's EUVD.",
+      "Chosen by: exploited-in-a-well-known-product") if w not in text(_r["CVE-2099-10001"]).replace("2026-12-23", "2026-12-22")], [])
+check("an entry links its headline", '<a href="../entries/2026-12-24/example-gateway-9-0-7/">Headline of example-gateway-9-0-7</a>' in _r["CVE-2099-10001"])
+check("a dropped one gives the reason", "Below the inclusion bar: A home router" in _r["CVE-2099-20003"])
+check("a returned one says so", "Came back on 2026-12-22" in _r["CVE-2099-20001"])
+check("a finding that waits has a label of its own, and says what it waits for", ("Entry due since 2026-12-26 Waits for a page that can be cited. Tried so far: the vendor's page answers 404" in text(_r["CVE-2099-40001"]),
+      "Open lead" in _r["CVE-2099-40001"]), (True, False))
+_carried = view(state=dict(RSTATE, due=[dict(DUE, disposition=None, wait=None)]))[0]["rows"]["CVE-2099-40001"]
+check("one that no fire has looked at is due as well", (_carried["status"], _carried["why"]), ("due", "The next fire writes it"))
+_mis = view(state=dict(RSTATE, due=[dict(DUE, disposition="mismatch")], carried_over={"count": 1, "ids": ["CVE-2099-40001"]}))[0]["rows"]["CVE-2099-40001"]
+check("one that was sent back as a lead is no longer due", (_mis["status"], _mis["why"]), ("lead", "Waits for the next fire"))
+check("the page, the data and the script have the label", (">Entry due</button>" in VH, V["index"]["words"]["status"]["due"], V["index"]["totals"]["due"], V["index"]["counts"][0]["due"]), (True, "Entry due", 1, 1))
+check("no customer action needed is a plain word, further products are counted", ("no customer action required, says Microsoft" in _r["CVE-2099-30001"], "and 2 more" in _r["CVE-2099-30001"]), (True, True))
+check("a tracked one says that no rule chose it", "No rule chose it" in _r["CVE-2099-30001"])
+check("an advisory without a CVE opens GitHub", 'href="https://github.com/advisories/GHSA-aaaa-bbbb-dddd"' in _r["GHSA-aaaa-bbbb-dddd"])
+check("one that got its CVE stands there, and its old id is found", ("GHSA-aaaa-bbbb-eeee" in R, R["CVE-2099-30001"]["also"]), (False, ["GHSA-aaaa-bbbb-eeee"]))
+check("a record's words are never markup", ("<b>title" in _r["CVE-2099-20001"], "\u2014" in _r["CVE-2099-20001"], bool(re.search(r"CODE\d", _r["CVE-2099-20001"])), "javascript:" in _r["CVE-2099-30002"]), (False,) * 4)
+check("the record's own vendor and product win over a name from an entry", cs.lead_name(view(names={"CVE-2099-10001": ("t", "First product of the entry")})[0]["rows"]["CVE-2099-10001"]), "Example Gateway")
+check("a CVE without a row has one from what is on file", (R["CVE-2099-20005"]["status"], R["CVE-2099-0009"]["title"], R["CVE-2099-0009"]["named_in"][0], "Named in" in _r["CVE-2099-0009"]),
+      ("dropped", "A named flaw", "2026-12-24/example-gateway-9-0-7", True))
+
+print("== the parts ==")
+_parts = {p["file"]: p for p in V["index"]["parts"]}
+check("a file for the decisions, those on file, the old ones and each day", list(_parts), ["decided.json", "on-file.json", "older.json", "day/2026-12-20.json"])
+_ids = {n: [x["id"] for x in xs] for n, xs in V["parts"].items()}
+check("an old CVE whose record changed is in older.json, one that did not is nowhere", (_ids["older.json"], "CVE-2099-30004" in str(_ids)), (["CVE-2099-30003"], False))
+check("every row but that one is in a part", set(R) - {i for x in _ids.values() for i in x}, {"CVE-2099-30004"})
+check("decided holds the decisions, exploited first", (_ids["decided.json"][0], {R[i]["status"] for i in _ids["decided.json"]}), ("CVE-2099-10001", {"entry", "due", "lead", "dropped"}))
+check("what is only named waits in on-file.json", _ids["on-file.json"], ["CVE-2099-0009"])
+_out = cs.files(V)
+check("the files say what the index says", [n for n, p in _parts.items() if len(json.loads(_out[n])["rows"]) != p["rows"] or len(_out[n].encode()) != p["bytes"]], [])
+_big, _ = view(rows=[row(f"CVE-2099-{50000 + i}", pub=f"2026-0{1 + i % 3}-05", mod="2026-12-25", title="\u00e9" * 180) for i in range(9000)])
+_bf = {n: len(t.encode()) for n, t in cs.files(_big).items()}
+check("every part is under 4 MiB, 9,000 long rows are cut", (max(_bf.values()) < 4 << 20, "older-2.json" in _bf), (True, True))
+check("and no row is lost by the cut", sum(p["rows"] for p in _big["index"]["parts"] if p["kind"] == "older"), 9000)
+check("the totals and the counts by day agree", (sum(V["index"]["totals"].values()), sum(V["index"]["counts"][0][s] for s in cs.STATUS_WORDS)), (len(R), 7))
+check("every word of a row stands in the index for the script, and every rule in its list", [w for x in R.values() for w in ([x["status"]] if x["status"] not in V["index"]["words"]["status"] else [])
+      + [k for k in [x.get("rule")] if k and k not in [r["name"] for r in V["index"]["rules"]["list"]]]], [])
+
+print("== the page ==")
+_list = VH[VH.index("data-vn-rows"):VH.index("data-vn-empty")]
+check("it opens on the decisions of 7 days, exploited first, then the newest", re.findall(r'data-id="([^"]+)"', _list),
+      ["CVE-2099-10001", "CVE-2099-20002", "CVE-2099-40001", "CVE-2099-20004", "CVE-2099-20003", "CVE-2099-20001"])
+check("one line, then the controls, then the rows, then everything else", [VH.index(x) for x in ("<h1", "data-vn-form", "data-vn-rows", 'id="rules"', 'id="products"')],
+      sorted(VH.index(x) for x in ("<h1", "data-vn-form", "data-vn-rows", 'id="rules"', 'id="products"')))
+check("it says from which day on there are rows, read from the data, and that a missing one clears nothing", (V["index"]["rows_since"],
+      "New and changed CVEs from six public sources" in VT, "Rows start with the CVEs published on 2026-12-20, and a CVE without a row here is not judged safe." in VT), ("2026-12-20", True, True))
+check("it says that nobody reviewed the rows", "Rows come from public records and are not reviewed." in VT)
+check("each filter has its control", sorted(set(re.findall(r'<(?:select|input)[^>]* name="(\w+)"', VH))), ["days", "exploited", "family", "q", "score"])
+check("and the status its chips", re.findall(r'data-vn-status="(\w+)"', VH), ["decided", "entry", "due", "lead", "dropped", "tracked", "all"])
+_rules = vk.vr.described(vk.shipped_rules())
+check("every rule of the file stands on the page with its action and in words", [r["name"] for r in _rules if f"{r['name']} ({r['then']}): {r['words']}." not in VT.replace("&#x27;", "'")], [])
+check("and in the data, beside the two sentences", (V["index"]["rules"]["list"] == _rules, "exploited-in-a-well-known-product" in V["index"]["rules"]["entry"], "exploited-anywhere" in V["index"]["rules"]["lead"]), (True, True, True))
+_fams = vk.shipped().families
+check("the list of products is the file's, with its groups", ([f["name"] for f in _fams if f["name"] not in VT.replace("&amp;", "&")], "Run by the vendor" in VT), ([], True))
+check("no line of the list is lost", sum(len(f["products"]) for f in PRODUCTS["families"]), sum(len(f["products"]) for f in _fams))
+check("rules, products, sources and holes are closed blocks", (VH.count('<details class="fold vn-fold">'), "<details open" in VH), (5, False))
+check("the six sources, each with its last good read", [w for w in ("The CVE list", "CISA KEV", "EPSS", "ENISA's EUVD", "Microsoft", "GitHub") if f"{w} :" not in VT and f"{w}:" not in VT], [])
+check("the reads stand by day, a new field without a value counts as none", ("2026-12-26 2 reads 1,000 44 3 1" in VT, "2026-12-25 774 0 0 0" in VT), (True, True))
+check("without a script the data files are linked", [n for n in ("index.json", "decided.json", "on-file.json", "day/2026-12-20.json") if f'href="../data/vulns/{n}"' not in VH], [])
+check("no advisories section without an advisory file", "Computed advisories" in VH, False)
+_many = [entry(f"2026-12-25/e{i}", [f"CVE-2099-{60000 + i}"], "2026-12-25T04:00:00Z") for i in range(130)]
+_mh = view(entries=_many)[1]
+check("at most 100 rows in the HTML, and the count says so", (_mh.count("<article"), "136 CVEs decided in the last 7 days, 100 shown" in _mh or "135 CVEs decided in the last 7 days, 100 shown" in _mh), (100, True))
+_ADVH = cs.render_body(V, cs.build(RSTATE, ADV, **KW), prefix="../", site_url=SITE)
+check("an instance's advisories follow the rows, with a link above them", (_ADVH.index("data-vn-rows") < _ADVH.index('id="advisories"'), _ADVH.index('href="#advisories"') < _ADVH.index("data-vn-form"),
+      "2 computed advisories for the products" in text(_ADVH)), (True, True, True))
+check("an advisory with a text links it, one that waits says what was tried", all(w in text(_ADVH) for w in (
+    "Published entry Headline of example-gateway-9-0-7", "No text yet No page to cite was found on 2026-12-26: the vendor's advisory page answers 404")))
+
+print("== a repository without rows, and a damaged one ==")
+_none, _nh = view(rows=[], state=STATE)
+check("without a row file the page stands on the history alone, and names no day", (_none["index"]["totals"]["tracked"], _nh.count("<article") > 0 and "A CVE without a row here is not judged safe" in _nh, [p["kind"] for p in _none["index"]["parts"]]),
+      (1, True, ["decided", "on-file", "older"]))  # the one an entry only names
+_zero, _zh = view(rows=[], state=None, entries=[])
+check("and without a state file it says that nothing was read", "No fire has read the public records yet" in _zh)
+check("a damaged state file is not shown as never read", "could not be read by this build" in view(state={"status": "unreadable"})[1])
+check("an unread source is named", "EPSS could not be read at the last try" in text(view(state=dict(RSTATE, status="source-unread", sources=dict(STATE["sources"], epss={"ok": False})))[1]))
+
+
+def _hub(**more) -> tuple[list[str], bool, str]:
+    """(unread sources, whether the page warns, the line of GitHub) when a fire cannot reach GitHub."""
+    v, h = view(state=dict(RSTATE, sources=dict(STATE["sources"], github={"ok": False, "error": "x", **more})))
+    return v["index"]["unread_sources"], "could not be read at the last try" in text(h), re.search(r"GitHub ?: (reviewed .*?(?:UTC|on record))", text(h))[1]
+
+
+check("GitHub that only the watch reads is no unread source", _hub(state="unreachable", read_at="2026-12-24T09:00:00Z"),
+      ([], False, "reviewed advisories, also those without a CVE. Read by the watch between the fires. Last good read 2026-12-24 09:00 UTC"))
+check("after 3 days without the watch it is one", [_hub(state="unreachable", **x)[:2] for x in ({"read_at": "2026-12-23T09:00:00Z"}, {"read_at": None, "unread_since": "2026-12-23T09:00:00Z"},
+      {"read_at": None, "unread_since": "2026-12-26T09:00:00Z"})], [(["GitHub"], True), (["GitHub"], True), ([], False)])
+check("a limit or a failure counts at once", [_hub(state=x, read_at="2026-12-26T09:00:00Z")[0] for x in ("limited", "failed")], [["GitHub"]] * 2)
+_second = view(state=dict(RSTATE, due=[dict(DUE, cves=["CVE-2099-10001"], disposition=None, why="already due on 2026-12-24, marked exploited since: append an update")]))[0]["rows"]["CVE-2099-10001"]
+check("an entry whose flaw is exploited since says that an update follows", (_second["status"], _second["why"]), ("entry", "Reported as exploited since, an update follows"))
+
+
+def _spoil(root: Path) -> None:
+    p = root / "2026" / "2026-12-20.jsonl"
+    p.write_text(p.read_text(encoding="utf-8") + "{broken\n" + json.dumps(row("CVE-2099-70001", score=["high"])) + "\n"
+                 + json.dumps(row("CVE-2099-70002", exploited={"by": "kev"})) + "\n", encoding="utf-8")
+    (root / "2026" / "2026-12-21.jsonl").write_bytes(b"\xff\xfe\x00")
+
+
+(_dv, _dh), _said = quiet(view, spoil=_spoil)
+check("a damaged row file builds with a message", (_said.count("warning: state/cves"), "Some rows on file could not be read" in _dh, sum(h.startswith("Rows on file: ") for h in _dv["index"]["holes"])), (1, True, 4))
+check("every whole row beside it stands", set(_dv["rows"]), set(R))
+check("the page knows which days are damaged", [(p["day"], p["rows"]) for p in _dv["index"]["parts"] if p["damaged"]], [("2026-12-21", 0), ("2026-12-20", 7)])
+with tempfile.TemporaryDirectory() as _td:
+    _y = Path(_td) / "well-known-products.yaml"
+    _y.write_text("families:\n\t- x\n", encoding="utf-8")
+    _pr, _said = quiet(cs.known_products, _y)
+    _y2 = Path(_td) / "vulnerability-rules.yaml"
+    _y2.write_text("schema: 1\nrules:\n  - name: \"a\"\n    when: \"explioted\"\n    then: \"lead\"\n", encoding="utf-8")
+    _pr2, _said2 = quiet(cs.known_products, rules=_y2)
+check("a damaged list of products is announced, and the page says so", (_pr["families"], "warning: well-known-products.yaml" in _said, "could not be read" in view(products=_pr)[1]), ([], True, True))
+check("the rules still show without the list, though a group cannot be checked", len(_pr["rules"]), len(_rules))
+check("damaged rules are announced, and the page shows none and says so", (_pr2["rules"], len(_pr2["families"]) == len(_fams), "warning: vulnerability-rules.yaml" in _said2, cs.NO_RULES in text(view(products=_pr2)[1])), ([], True, True, True))
+_kv, _kh = view(rows=[row("CVE-2099-80001", title=f"Flaw {x}", vendor=x, rule="severe-over-the-network-without-a-login") for x in ["ghp_" + "a1B2" * 9]] + ROWS)
+check("no string in the shape of a key leaves", ("ghp_a1B2" in json.dumps(cs.files(_kv)), "[removed]" in json.dumps(cs.files(_kv))), (False, True))
+for _what, _html in (("page", _ADVH), ("history", "".join(page(c, r) for c, r in H.items())), ("block", B)):
+    for _bad in ("not affected", "not exploited", "safe", "secure", "no vulnerability"):
+        check(f"the {_what} never says {_bad!r}", bool(re.search(rf"\b{_bad}\b", text(re.sub(r'(?s)<div class="vn-in" id="products">.*?</div>', "", _html)).replace("is not judged safe", ""), re.I)), False)
+    check(f"the {_what} has balanced markup", [t for t in ("section", "article", "ol", "li", "p", "div", "details", "table", "tr", "span", "a", "b", "ul", "form", "label", "select", "button")
+                                              if len(re.findall(rf"<{t}[ >]", _html)) != _html.count(f"</{t}>")], [])
+
+print("== data/cve-stream.json, kept for one release ==")
+S = cs.build(STATE, ADV, **KW)
+check("an advisory has no priority, the tool sets none", [a for a in cs.build(STATE, [dict(ADV[0], priority="high")], **KW)["advisories"] if "priority" in a], [])
+check("it says that it goes, and where the rows are", (S["deprecated"], S["page"]), (True, SITE + "vulnerabilities/"))
 check("the reads add up by day, newest first", [(d["day"], d["reads"], d["read"], d["met"], d["leads"], d["unknown"]) for d in S["days"]],
       [("2026-12-26", 2, 1000, 1, 1, 1), ("2026-12-25", 1, 774, 0, 0, 2), ("2026-12-24", 1, 1021, 3, 1, 1)])
-check("the table shows them", "2026-12-26 2 reads 1,000 1 1 1" in ST)
-check("a number leads to its rows", 'href="#d-2026-12-26"' in SH and 'id="d-2026-12-26"' in SH and 'href="#u-2026-12-25"' in SH and 'id="u-2026-12-25"' in SH)
-_gap = dict(STATE, reads=[r for r in STATE["reads"] if r["at"][:10] != "2026-12-25"] + [{"at": "2026-12-01T00:00:00Z", "by": "old", "read": 7, "met": 0, "leads": 0, "unknown": 0}])
-_gp, _gh = stream(_gap)
-check("a day without a read stands as one, and the table ends after 14", (len(_gp["days"]), [d["reads"] for d in _gp["days"][:3]], "no read, the next one covers this day" in _gh, len(_gp["reads"])),
+_gp = cs.build(dict(STATE, reads=[r for r in STATE["reads"] if r["at"][:10] != "2026-12-25"] + [{"at": "2026-12-01T00:00:00Z", "by": "old", "read": 7, "met": 0, "leads": 0}]), None, **KW)
+check("a day without a read stands as one, and the table ends after 14", (len(_gp["days"]), [d["reads"] for d in _gp["days"][:3]], "no read, the next one covers this day" in cs._reads_table(_gp["days"]), len(_gp["reads"])),
       (14, [2, 0, 1], True, 4))
-check("the older days are folded, none is lost", (_gh.count('<th scope="row">'), "10 earlier days" in _gh), (14, True))
-check("critical flaws at unknown vendors stand by day with their ids", all(w in ST for w in (
-    "Critical flaws at unknown vendors 4", "Example CVE-2099-10009", "Example Shop CVE-2099-10010, CVE-2099-10011", "1 flaw, id not kept")))
-check("without a page here the id opens the public record", 'href="https://www.cve.org/CVERecord?id=CVE-2099-10009"' in SH)
-check("a lead of the watch says so and is open", ("Found between two fires on 2026-12-26 10:17 UTC" in ST, "Open lead waits for the next fire" in ST), (True, True))
-check("a returned lead carries the old drop, its reason and its history", all(w in ST for w in (
-    "Came back: now exploited. Dropped on 2026-12-18, judged borderline and left out: hosted instances")) and "entities/CVE-2099-20001/#triage-history" in SH)
-check("a dropped lead says why in the fire's words", "did not meet the inclusion bar: A home router, end of life" in ST)
-check("the counts tell open from dropped", all(w in ST for w in ("0 with a published entry", "2 open", "1 dropped")))
-check("an advisory with a text links it, one that waits says what was tried", all(w in ST for w in (
-    "Published entry Headline of example-gateway-9-0-7", "No text yet No page to cite was found on 2026-12-26: the vendor's advisory page answers 404")))
-check("one that was not written yet is no failure", "one of the next fires" in stream(STATE, [dict(ADV[1], wait=None)])[1])
-check("the rule of an advisory stands in words", "Rule exposed, CVSS above 9" in ST)
-check("standard names pass through to the data file", (S["leads"][0]["cpe"], S["leads"][0]["purl"], S["leads"][0]["vendor_cpe"], S["advisories"][0]["cves"][0]["vex_status"]),
+check("standard names pass through", (S["leads"][0]["cpe"], S["leads"][0]["purl"], S["leads"][0]["vendor_cpe"], S["advisories"][0]["cves"][0]["vex_status"]),
       (["cpe:2.3:a:apache:tomcat"], ["pkg:maven/org.apache.tomcat/tomcat"], "apache", "known_affected"))
 _old = copy.deepcopy(STATE)
 _new_keys = ("cpe", "purl", "vendor_cpe", "found_at", "returned", "history")
 _old["leads"] = [{k: v for k, v in x.items() if k not in _new_keys} for x in _old["leads"]]
-del _old["reads"]
-_op, _oh2 = stream(_old)
-check("a state file from before these fields still gives every key", (all(set(_new_keys) <= set(x) for x in _op["leads"]), set(_op) == set(S), _op["days"], "Public CVE records" in _oh2),
-      (True, True, [], False))
-for _what, _html in (("stream", SH), ("history", "".join(page(c, r) for c, r in H.items())), ("block", B)):
-    for _bad in ("not affected", "not exploited", "safe", "secure", "no vulnerability"):
-        check(f"the {_what} never says {_bad!r}", bool(re.search(rf"\b{_bad}\b", text(_html), re.I)), False)
-    check(f"the {_what} has balanced markup", [t for t in ("section", "article", "ol", "li", "p", "div", "details", "table", "tr", "span", "a", "b")
-                                              if len(re.findall(rf"<{t}[ >]", _html)) != _html.count(f"</{t}>")], [])
+for _k in ("reads", "unknown_vendors"):
+    del _old[_k]
+_op = cs.build(_old, None, **KW)
+check("a state file without these fields still gives every key", (all(set(_new_keys) <= set(x) for x in _op["leads"]), set(_op) == set(S), _op["days"], _op["unknown_vendors"]), (True, True, [], []))
 
 print("== leads on the landing page ==")
 
@@ -298,7 +467,7 @@ def land(state: object) -> str:
 
 LH = land(STATE)
 check("open leads only, exploited first", re.findall(r'<h3 class="row-t">(?:<a [^>]*>)?([^<]+)', LH), ["ServiceNow Now Platform", "Apache Tomcat"])
-check("marked as computed and not reviewed, with a way to all", all(w in text(LH) for w in ("Leads, not reviewed 2 open", "Computed from public records", "All leads")) and 'href="stream/"' in LH)
+check("marked as computed and not reviewed, with a way to all", all(w in text(LH) for w in ("Leads, not reviewed 2 open", "Computed from public records", "All leads")) and 'href="vulnerabilities/?status=lead"' in LH)
 _many = dict(STATE, leads=[dict(STATE["leads"][0], id=f"L{i}", cves=[dict(STATE["leads"][0]["cves"][0], id=f"CVE-2099-3000{i}")]) for i in range(8)])
 check("at most five rows, the rest is counted", (land(_many).count("<article"), "3 more open, 2 CVEs waiting without a row." in text(land(_many))), (5, True))
 _none = dict(STATE, leads=[], carried_over={"count": 0, "ids": []})
@@ -321,8 +490,20 @@ check("the line of a product page", text(cs.names_html(_names["product:x"], ["X 
       "Also known as: X &lt;1&gt;. CPE cpe:2.3:o:v:x_1, cpe:2.3:o:v:x_2 . Package URL pkg:npm/x")
 check("aliases alone, and no name at all", (text(cs.names_html(None, ["X", "Y"])), cs.names_html(None), cs.standard_names(None)), ("Also known as: X, Y", "", {}))
 _adm = cs.rule_advisory_html({"rule_advisory": {"ids": ["adv-1"], "component": "Example <Gateway>", "rule": "advisory: exposed + cvss > 9"}}, prefix="../../../")
-check("an entry says that a rule admitted it, not triage", text(_adm), "Admitted by a rule of the profile for Example &lt;Gateway&gt;, not by triage: exposed, CVSS above 9 . Computed advisories")
+check("an entry says that a rule admitted it, not triage", text(_adm), "Admitted by a rule for Example &lt;Gateway&gt;, not by triage: exposed, CVSS above 9 . Computed advisories")
 check("every other entry says nothing", [cs.rule_advisory_html(x, prefix="") for x in ({}, {"rule_advisory": None})], ["", ""])
+
+_ra = lambda rule, fam="network-edge": text(cs.rule_admission_html({"rule_admission": {"ids": ["due-1"], "rule": rule, "family": fam, "computed_at": "2026-12-26T04:00Z"}}, prefix="../", families=PRODUCTS["families"]))  # noqa: E731
+_NAME = "exploited-in-a-well-known-product"
+check("an entry that a rule admitted names it, with the group of the product", (_ra(_NAME), _ra(_NAME, None), "(Unknown <b>" in _ra(_NAME, "Unknown <b>")),
+      (f"Admitted by a rule, not by triage: {_NAME} (Network edge). How the rules work", f"Admitted by a rule, not by triage: {_NAME} . How the rules work", False))
+_BLK = {"ids": ["due-1"], "rule": _NAME, "family": "network-edge", "computed_at": "2026-12-27T12:33Z"}
+_old_e = entry("2026-12-26/a", ["CVE-2099-0001"], "2026-12-26T04:30:00Z", [upd("2026-12-27T13:00:00Z", "x", fields=["cves", "rule_admission"])])
+_line = lambda e, **b: text(cs.rule_admission_html(dict(e, rule_admission=_BLK | b), prefix="")).split(":")[0]  # noqa: E731
+check("an entry of triage that the rule extended says that, with the day", _line(_old_e), "Extended on 2026-12-27 by the rule")
+check("only one whose own run carried the block was admitted by the rule", [_line(e, computed_at="2026-12-26T03:57Z") for e in (
+    dict(_old_e, updates=[]), _old_e, dict(_old_e, updates=[upd("2026-12-27T13:00:00Z", "x", fields=["cves"])]))], ["Admitted by a rule, not by triage"] * 3)
+check("every other entry has no such line", [cs.rule_admission_html(x, prefix="") for x in ({}, {"rule_admission": None})], ["", ""])
 
 print(f"\n{N - len(FAILED)} of {N} checks passed")
 sys.exit(1 if FAILED else 0)

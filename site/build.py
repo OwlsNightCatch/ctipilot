@@ -7,7 +7,7 @@ Inputs (read-only · the v3 content model, see docs/pipeline.md):
     runs/YYYY-MM-DD/<run-id>.md    per-run records (telemetry + verification notes)
     state/cves_seen.json           flat CVE index
     state/cve_history.jsonl        triage decisions on CVEs, one line each (optional, like
-                                   state/cve_stream.json and state/vuln/)
+                                   state/cve_stream.json, state/cves/ and state/vuln/)
     config/product-names.yaml      CPE and package URL of products, for their pages
     state/source_health.json       source accessibility snapshots (optional)
     sources/sources.json           curated source list
@@ -28,11 +28,12 @@ Outputs (written under site/_site/):
                                    publishes its raw source at <permalink>index.md (advertised
                                    via <link rel="alternate" type="text/markdown">)
     /entities/ /entities/<key>/    unified entity pages (registry + CVE universe)
-    /stream/                       leads that rules raised from public CVE records and what became
-                                   of each (site/cve_stream.py), and an instance's computed advisories
+    /vulnerabilities/              every CVE the pipeline reads, its status and why (site/cve_stream.py),
+                                   and an instance's computed advisories
     /entities/<CVE>/               also a small noindex page for a CVE that was only a lead or a drop
                                    (site/cve_history.py), with its triage history
-    /cves/ /topics/                CVE index · redirect to /entities/ (+ legacy redirects)
+    /cves/ /stream/ /topics/       redirects to /vulnerabilities/ and /entities/ (/cves/<id>/ to the
+                                   page of the CVE)
     /sources/ /sources/<id>/       source catalogue + per-source pages
     /tags/<t>/ /regions/<r>/ /sectors/<s>/  per-tag / region / sector entry indexes
     /threat-model/                 the organization's threat model: requirements, events and scenarios
@@ -51,7 +52,9 @@ Outputs (written under site/_site/):
     /data/actions.json             do-now tasks of every entry changed in the last 14 days
                                    (the "what do I do now" poll surface for agents)
     /data/cves.json                every analysed CVE: cvss / exploited / kev / fixed / entries
-    /data/cve-stream.json          the leads of /stream/, 14 days, with their links
+    /data/vulns/*.json             the rows of /vulnerabilities/ in parts: index, decided, on-file, older
+                                   and one file for each day of publication
+    /data/cve-stream.json          deprecated: the leads of 14 days, with their links
     /data/cve-history.json         every CVE with its state (entry, lead, dropped, named) and its
                                    triage events, stored and derived
     /data/cves.csv                 the same records as CSV rows for a SIEM lookup table
@@ -2047,13 +2050,12 @@ def _subnav_html(pfx: str, active_page: str) -> str:
     knowledge-base surfaces on the left, secondary site links (feeds,
     about) right-aligned. Desktop-only — the mobile drawer carries the
     same links via `_more_menu_links(drawer=True)`. `active_page` marks
-    the current surface ("entities" / "cves" / "attack" / "sources" /
+    the current surface ("entities" / "vulnerabilities" / "attack" / "sources" /
     "threat-model" / "hunt" / "trends" / "ops" / "feeds" / "about" / "")."""
     items = [
         ("entities", "entities/", "Entities"),
         ("graph", "graph/", "Graph"),
-        ("cves", "cves/", "CVEs"),
-        ("stream", "stream/", "CVE stream"),
+        ("vulnerabilities", "vulnerabilities/", "Vulnerabilities"),
         ("attack", "attack/", "ATT&amp;CK"),
         ("threat-model", "threat-model/", "Threat model"),
         ("hunt", "hunt/", "Hunt"),
@@ -2089,15 +2091,14 @@ def _subnav_html(pfx: str, active_page: str) -> str:
 
 def _more_menu_links(pfx: str, active_page: str = "") -> str:
     """Mobile-drawer link set: the desktop subnav (which is hidden on
-    mobile) plus the CVE stream and the site links. `active_page` as in
+    mobile) plus the site links. `active_page` as in
     `_subnav_html`."""
     # No "Archive" here: the daily archive is reached from the Daily view
     # itself (each day page links "All days").
     rows = [
         (f"{pfx}entities/", "Entities", "actors · malware"),
         (f"{pfx}graph/", "Graph", "threat graph"),
-        (f"{pfx}cves/", "CVEs", "tracked"),
-        (f"{pfx}stream/", "CVE stream", "leads, not reviewed"),
+        (f"{pfx}vulnerabilities/", "Vulnerabilities", "new and changed CVEs"),
         (f"{pfx}attack/", "ATT&CK", "matrix"),
         (f"{pfx}threat-model/", "Threat model", "what matters here"),
         (f"{pfx}hunt/", "Hunt", "detections"),
@@ -3437,7 +3438,7 @@ def render_badges(entry: dict[str, Any], *, prefix: str = "", full: bool = False
     reliability rating — the Admiralty classification (or the org-triage
     rating on triage-kind entries) rides on EVERY card so how much to trust
     an item reads at a glance in the live and daily views alike;
-    `full` adds kind / deep-dive / watchlist (entry detail)."""
+    `full` adds kind / deep-dive / attack surface (entry detail)."""
     parts = [f'<span class="b {_pri_badge_class(entry)}">{_escape(_pri_label(entry))}</span>']
     cves = entry_cve_ids(entry)
     if cves:
@@ -3465,8 +3466,8 @@ def render_badges(entry: dict[str, Any], *, prefix: str = "", full: bool = False
         if entry.get("deep_dive"):
             ddc = str(entry.get("deep_dive_category") or "").strip()
             parts.append(f'<span class="b">deep dive{" · " + _escape(ddc) if ddc else ""}</span>')
-        if entry.get("watchlist_hit"):
-            parts.append('<span class="b" title="Included via an org-profile watchlist match">watchlist</span>')
+        if content_model.surface_hit(entry):
+            parts.append('<span class="b" title="Included because it names something the organization runs or depends on">attack surface</span>')
     return '<div class="badges">' + "".join(parts) + "</div>"
 
 
@@ -5375,8 +5376,8 @@ def render_entry_page(
     if entry.get("deep_dive"):
         cat = str(entry.get("deep_dive_category") or "").strip()
         status.append(f'<span>deep dive{", " + _escape(cat) if cat else ""}</span>')
-    if entry.get("watchlist_hit"):
-        status.append('<span title="Included via an org-profile watchlist match">watchlist</span>')
+    if content_model.surface_hit(entry):
+        status.append('<span title="Included because it names something the organization runs or depends on">attack surface</span>')
     disc = str(entry.get("discovered_at") or "")
     status.append(f'<time datetime="{_escape(disc)}" title="{_escape(_fmt_long_stamp(disc))}">published {_escape(disc[:10])}</time>')
     upd = str(entry.get("updated_at") or "")
@@ -5403,7 +5404,7 @@ def render_entry_page(
 <div class="entry-layout entry-layout--rail">
 <header class="ehead"><p class="est">{"".join(status)}</p>
 <h1 class="etitle">{_escape(name)}</h1>
-{f'<p class="etitle-long">{_escape(long_title)}</p>' if long_title and _text_key(long_title) != _text_key(name) else ""}{change_html}{render_fact_strip(entry_facts(entry, prefix=prefix, registry=registry, prod_aliases=prod_aliases))}{cve_stream.rule_advisory_html(entry, prefix=prefix)}</header>
+{f'<p class="etitle-long">{_escape(long_title)}</p>' if long_title and _text_key(long_title) != _text_key(name) else ""}{change_html}{render_fact_strip(entry_facts(entry, prefix=prefix, registry=registry, prod_aliases=prod_aliases))}{cve_stream.rule_advisory_html(entry, prefix=prefix)}{cve_stream.rule_admission_html(entry, prefix=prefix, families=_PRODUCTS["families"])}</header>
 <div class="entry-main">
 {render_legacy_callout(entry)}{render_do_now(entry, **kw)}
 {render_what_happened(entry, parts, **kw)}
@@ -5753,7 +5754,7 @@ def build_briefbook(
                 for a in (e.get("actions") or []) if isinstance(a, str) and a.strip()
             ],
             "action_label": _short_entry_label(e),
-            "watchlist_hit": bool(e.get("watchlist_hit")),
+            "surface_hit": content_model.surface_hit(e),
             "verification": e.get("verification"),
             "legacy_unverified": bool(e.get("legacy_unverified")),
             "classification": content_model.classification_code(e) or None,
@@ -6121,6 +6122,22 @@ def _products_named(entry: dict[str, Any], cv: dict[str, Any]) -> list[str]:
     return [p for p in prods if named(p)]
 
 
+def cve_product(cid: str, citing: list[dict[str, Any]], registry: dict[str, Any], prod_aliases: dict[str, str] | None = None) -> str:
+    """The product of a CVE that has no row of its own (state/cves/), as an entry
+    gives it: those of its products that the CVE's own Affected and Fixed text
+    names, else its only product. The entries in the order of cve_statements,
+    since a later one is often about a product that ships the flawed library.
+    "" when no entry says it, never the first product of a round-up
+    (2026-12-27: two plugins carried a third's name)."""
+    for e in sorted(citing, key=lambda e: (PRIORITY_RANK.get(_pri_of(e), len(PRIORITY_RANK)), str(e.get("discovered_at") or ""))):
+        said = {p for cv in e.get("cves") or [] if isinstance(cv, dict) and str(cv.get("id") or "") == cid for p in _products_named(e, cv)}
+        links = [(p, str((registry.get(k) or {}).get("name") or p)) for p, k in entry_product_links(e, registry, prod_aliases)]
+        names = list(dict.fromkeys(n for p, n in links if p in said)) or (list({n for _p, n in links}) if len({n for _p, n in links}) == 1 else [])
+        if names:
+            return ", ".join(names[:2]) + (f" and {len(names) - 2} more" if len(names) > 2 else "")
+    return ""
+
+
 def cve_statements(cid: str, citing: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """What each entry says is affected and fixed for one CVE, where they
     differ: `[{entry_id, title, priority, products, affected, fixed}]`, the
@@ -6320,11 +6337,7 @@ def cves_csv(payload: dict[str, Any], *, site_url: str) -> str:
     return buf.getvalue()
 
 
-# === CVE LIST (filtered view of /entities/) ===========================
-# CVE detail lives in `render_entity_page` (one renderer for every entity
-# type). This section only owns the type-filtered listing page at
-# /cves/. The legacy /cves/<id>/ URLs are HTML meta-refresh stubs to
-# /entities/CVE-<id>/, emitted by `render_redirect_page`.
+# === LIST PAGES =======================================================
 
 def _kb_stats_fold(chart_html: str) -> str:
     """A list page's statistics, closed under the list."""
@@ -6349,143 +6362,11 @@ def _list_toolbar(scope: str, label: str, chips: str = "") -> str:
     )
 
 
-# The KEV listings of the CVEs on file (cve_history.kev_block), filled by main().
+# Filled by main(): the KEV listings of the CVEs on file (cve_history.kev_block),
+# the row of each CVE (state/cves/) and the list of well-known products.
 _KEV: dict[str, Any] = {"read_at": None, "listed": {}}
-
-
-def render_cve_list_page(
-    cves: list[dict[str, Any]],
-    *,
-    site_url: str,
-    cachebust: str,
-    prefix: str,
-    canonical: str,
-    history: dict[str, dict[str, Any]] | None = None,
-    left_out: int = 0,
-) -> str:
-    """/cves/ · one row per CVE on file, the last change first. The cells
-    carry `data-l`, the label the stacked row of a narrow screen shows. A
-    new column is one more `<th scope="col">` and `<td data-l>`, a new filter row one
-    more `<div class="toolbar">` in `chips` (app.js reads `data-cve-*`).
-    `history` gives each CVE's triage state (cve_history.build). `cves` holds
-    the CVEs of the entries and rows of `cve_history.index_row`, `left_out`
-    counts the drops that are too old for the table."""
-    def _cve_year(cid: str) -> str:
-        m = re.match(r"^CVE-(\d{4})-", cid or "")
-        return m.group(1) if m else ""
-
-    none = lambda words: f'<span class="muted">{words}</span>'  # noqa: E731
-    year_counts: dict[str, int] = {}
-    n_exploited = 0
-    states: Counter[str] = Counter()
-    rows = []
-    for c in cves:
-        facts = c.get("cve_facts") or {}
-        day = str(c.get("last_covered") or "")[:10] or str(c.get("latest_entry_id") or "").split("/", 1)[0]
-        rec = (history or {}).get(str(c["id"])) or {"state": "entry" if c.get("entry_count") else "named"}
-        words, bad = cve_history.exploited(str(c["id"]), rec, kev=_KEV, stated=facts if rec["state"] == "entry" else None, short=True)
-        exploited = bool(bad)
-        n_exploited += exploited
-        exp_html = f'<span class="fx--bad">{words}</span>' if exploited else none(words)
-        state = [rec["state"]] + (["back"] if rec.get("came_back") else [])
-        states.update(state)
-        # A cvss field can carry a whole scoring note ("9.8 (CNA) / 7.0
-        # (NVD re-score)"): the column shows the leading score, the tooltip
-        # the full text.
-        cvss_raw = str(facts.get("cvss") or "").strip()
-        cvss_score = _cvss_score(cvss_raw)
-        cvss_title = str(facts.get("cvss_note") or "") or cvss_raw
-        cvss_html = (f'<span class="mono" title="{_escape(cvss_title)}">{_escape(cvss_score)}</span>'
-                     + (f' <span class="muted">v{_escape(facts["cvss_version"])}</span>' if facts.get("cvss_version") else "") if cvss_score
-                     else f'<span class="muted" title="{_escape(cvss_title or "No score on file")}">No score</span>')
-        fixed = str(facts.get("fixed") or "").strip()
-        fixes = {r["fixed"] for r in facts.get("by_entry") or [] if r["fixed"]}
-        fixed_html = (none(f'Differs, {len(facts["by_entry"])} findings') if len(fixes) > 1 else f'<span title="{_escape(fixed)}">{_inline_text(_clip_words(fixed, 60))}</span>'
-                      if fixed else none("No fix on file"))
-        year = _cve_year(c["id"])
-        if year:
-            year_counts[year] = year_counts.get(year, 0) + 1
-        # a state title can run to several hundred characters (a run once
-        # wrote a whole finding into it): the row shows a clipped title, the
-        # tooltip and the filter keep the whole of it
-        full_title = " ".join(str(c.get("title", "") or "").split())
-        short_title = _clip_words(full_title, CVE_INDEX_TITLE_CHARS)
-        clipped = short_title != full_title
-        title_html = _escape(short_title) or none("Product not on file")
-        rows.append(
-            f'<tr data-cve-year="{_escape(year)}" data-cve-state="{",".join(state)}"'
-            + (' data-cve-exploited="1"' if exploited else "")
-            + (f' data-cve-haystack="{_escape(full_title)}"' if clipped else "")
-            + ">"
-            f'<td class="cve-id"><a href="{prefix}entities/{_escape(c["id"])}/">{_escape(c["id"])}</a></td>'
-            f'<td class="cve-t"' + (f' title="{_escape(full_title)}"' if clipped else "") + f'>{title_html}</td>'
-            f'<td class="cve-st" data-l="State">{cve_history.state_cell(rec)}</td>'
-            f'<td class="cve-cvss num nowrap" data-l="CVSS">{cvss_html}</td>'
-            f'<td class="cve-exp" data-l="Exploited">{exp_html}</td>'
-            f'<td class="cve-fixed" data-l="Fix">{fixed_html}</td>'
-            f'<td class="cve-last mono muted nowrap" data-l="Changed">{_escape(day) or NO_VALUE}</td>'
-            f'</tr>'
-        )
-    table = (
-        '<div class="data-wrap"><table class="data stack" data-filter-table="cves" data-page-size="50">'
-        '<caption class="visually-hidden">CVEs on file, the last change first</caption>'
-        '<thead><tr><th scope="col">CVE</th><th scope="col">Title</th><th scope="col">State</th><th scope="col">CVSS</th><th scope="col">Exploited</th>'
-        '<th scope="col">Fix</th><th scope="col">Changed</th></tr></thead>'
-        '<tbody>' + "".join(rows) + '</tbody>'
-        '</table></div>'
-    ) if rows else '<div class="empty">No CVEs match.</div>'
-
-    # The newest years stand alone, the long tail of old ones is one chip.
-    years = sorted(year_counts, reverse=True)
-    alone, old = (years[:5], years[5:]) if len(years) > 6 else (years, [])
-
-    def chip(facet: str, value: str, label: str, n: int, on: str = "") -> str:
-        return (f'<button type="button" class="chip{on}" data-filter-chip="{facet}" data-value="{_escape(value)}">'
-                f'{_escape(label)} <span class="chip-n">{n}</span></button>')
-    chips = (
-        '<div class="toolbar">'
-        + chip("cve-year", "all", "All", len(cves), " active")
-        + "".join(chip("cve-year", y, y, year_counts[y]) for y in alone)
-        + (chip("cve-year", " ".join(old), f"{old[0]} and older", sum(year_counts[y] for y in old)) if old else "")
-        + chip("cve-exploited", "1", "Exploited", n_exploited) + "</div>"
-        + '<div class="toolbar">' + chip("cve-state", "all", "All states", len(cves), " active")
-        + "".join(chip("cve-state", s, w, states[s]) for s, w in cve_history.STATE_WORDS.items() if states[s])
-        + (chip("cve-state", "back", "Came back", states["back"]) if states["back"] else "") + "</div>")
-    covered = [c for c in cves if not c.get("history_only")]
-    kev_note = (f' Days of a KEV listing are computed from <a href="{cve_history.KEV_URL}" target="_blank" rel="noopener noreferrer">CISA\'s catalogue</a>, '
-                f'read {_escape(str(_KEV["read_at"])[:10])}.' if _KEV["read_at"] else "")
-    older = (f'<p class="muted">{_plural(left_out, "older drop")} of more than a year ago '
-             f'{"stands" if left_out == 1 else "stand"} in <a class="mono" href="{prefix}data/cve-history.json">cve-history.json</a> only.</p>'
-             if left_out else "")
-    body = f"""
-<h1>CVEs</h1>
-<p class="subtitle">Every CVE a finding names, and every one that was raised as a lead or dropped, the last change first. A CVE's page says why. New leads stand in the <a href="{prefix}stream/">CVE stream</a>.{kev_note}</p>
-{_list_toolbar("cves", "Filter by CVE, product or title", chips)}
-{table}
-{older}
-{_kb_stats_fold(render_overview_charts(covered, prefix=prefix, label="CVEs"))}
-"""
-    return base_template(
-        title=f"CVEs · {SITE_NAME}",
-        active_page="cves",
-        description=f"{len(covered)} CVEs named in findings, with score, exploitation, fix and triage state.",
-        body=body,
-        canonical=canonical,
-        site_url=site_url,
-        cachebust=cachebust,
-        home_relative_prefix=prefix,
-        seo={
-            "breadcrumb": [(SITE_NAME, site_url), ("CVEs", canonical)],
-            "json_ld": [
-                _ld_collection(
-                    name=f"CVEs · {SITE_NAME}",
-                    description=f"{len(covered)} CVEs named in findings.",
-                    canonical=canonical,
-                    site_url=site_url,
-                )
-            ],
-        },
-    )
+_ROWS: dict[str, dict[str, Any]] = {}
+_PRODUCTS: dict[str, Any] = {"families": [], "vendor_run": [], "problem": None}
 
 
 def load_product_names(path: Path) -> dict[str, dict[str, list[str]]]:
@@ -6507,33 +6388,34 @@ def render_history_page(cid: str, rec: dict[str, Any], *, lead: dict[str, Any] |
     out of the search engines, the sitemap and the entity records."""
     return base_template(
         title=f"{cid} · {SITE_NAME}",
-        active_page="cves",
+        active_page="vulnerabilities",
         description=f"{cid}: {cve_history.STATE_WORDS[rec['state']].lower()}, no published finding.",
-        # Masked once more, like the stream page.
-        body=mask_secrets(cve_history.render_page_body(cid, rec, prefix=prefix, site_url=site_url, run_url=_run_path, lead=lead, kev=_KEV)),
+        # Masked once more, like the page of the rows.
+        body=mask_secrets(cve_history.render_page_body(cid, rec, prefix=prefix, site_url=site_url, run_url=_run_path, lead=lead, kev=_KEV, row=_ROWS.get(cid))),
         canonical=canonical, site_url=site_url, cachebust=cachebust, home_relative_prefix=prefix,
         seo={"robots": "noindex, follow",
-             "breadcrumb": [(SITE_NAME, site_url), ("CVEs", site_url + "cves/"), (cid, canonical)]},
+             "breadcrumb": [(SITE_NAME, site_url), ("Vulnerabilities", site_url + "vulnerabilities/"), (cid, canonical)]},
     )
 
 
-# === CVE STREAM (/stream/ + data/cve-stream.json) ======================
+# === VULNERABILITIES (/vulnerabilities/ + data/vulns/) =================
 
-def render_stream_page(payload: dict[str, Any], *, site_url: str, cachebust: str,
-                       prefix: str, canonical: str) -> str:
-    """/stream/ · the leads of the CVE stream and, in an instance, its
-    computed advisories (cve_stream.build)."""
+def render_vulnerabilities_page(view: dict[str, Any], stream: dict[str, Any], *, site_url: str, cachebust: str,
+                                prefix: str, canonical: str) -> str:
+    """/vulnerabilities/ · every CVE with its status (cve_stream.build_rows)
+    and, in an instance, the computed advisories (cve_stream.build)."""
+    about = "New and changed CVEs from six public sources, each with its score, its exploitation and what was decided about it. Rows are not reviewed."
     return base_template(
-        title=f"CVE stream · {SITE_NAME}",
-        active_page="stream",
-        description="Leads that rules raised from public CVE records, and which of them became a reviewed finding. "
-                    "Computed, not reviewed.",
+        title=f"Vulnerabilities · {SITE_NAME}",
+        active_page="vulnerabilities",
+        description=about,
         # Masked once more: the page joins and rewrites the values the payload masked one by one.
-        body=mask_secrets(cve_stream.render_body(payload, prefix=prefix, site_url=site_url)),
+        body=mask_secrets(cve_stream.render_body(view, stream, prefix=prefix, site_url=site_url)),
         canonical=canonical, site_url=site_url, cachebust=cachebust,
         home_relative_prefix=prefix,
-        body_class="reading",
-        seo={"breadcrumb": [(SITE_NAME, site_url), ("CVEs", site_url + "cves/"), ("CVE stream", canonical)]},
+        extra_head=f'<script defer src="{prefix}assets/js/vulns.js?v={cachebust}"></script>',
+        seo={"breadcrumb": [(SITE_NAME, site_url), ("Vulnerabilities", canonical)],
+             "json_ld": [_ld_collection(name=f"Vulnerabilities · {SITE_NAME}", description=about, canonical=canonical, site_url=site_url)]},
     )
 
 
@@ -7164,8 +7046,8 @@ def shown_threat_records(records: list[dict[str, Any]], entries: list[dict[str, 
 
 
 def load_organization(now: datetime) -> dict[str, Any]:
-    """The profile's words about the organization: name, description, standing
-    interests and the active scope exclusions with their reasons."""
+    """The profile's words about the organization: name, description and
+    the active scope exclusions with their reasons."""
     try:
         profile = content_model.parse_yaml_subset(ORG_PROFILE_PATH.read_text(encoding="utf-8")) or {}
     except (OSError, content_model.YamlSubsetError):
@@ -7179,7 +7061,6 @@ def load_organization(now: datetime) -> dict[str, Any]:
         rules = []
     return _dedash_value({
         "name": str(org.get("name") or ""), "description": " ".join(str(org.get("description") or "").split()),
-        "interests": [str(i) for i in (profile.get("watchlist") or {}).get("interests") or []],
         "exclusions": [{k: r[k] for k in ("id", "name", "match", "effect", "reason", "added", "review_by") if r.get(k)}
                        for r in rules]})
 
@@ -7574,7 +7455,6 @@ def render_threat_model_page(payload: dict[str, Any], entries_by_id: dict[str, d
         + fact("Constituency", _escape(description + ("" if not description or description.endswith(".") else ".")))
         + fact("Home region", _escape(home) if org.get("home_region") else "")
         + fact("Sector", _escape(sector) if org.get("sectors") else "")
-        + fact("Interests", bullets(org.get("interests") or []))
         + "</dl>" + (f'<h3 class="tm-h" id="attack-surface">Attack surface</h3>{own}' if own else "")
         + (f'<h3 class="tm-h" id="not-in-use">Not in use</h3>{not_used}' if not_used else "") + "</section>")
     not_set = (f'<section class="tm-part" id="not-set"><h2 class="section-head">Not filled in yet</h2>'
@@ -7879,9 +7759,12 @@ def render_feeds_page(*, site_url: str, cachebust: str,
          "The organization's intelligence requirements with the entries that answer them, its events and scenarios, "
          "and the landscape: exposures, techniques and incident themes ranked with confidence, trend, home-region "
          "count and evidence entries. It ranks and never filters. Page: <a href=\"{p}threat-model/\">threat model</a>."),
-        ("data/cve-stream.json", "CVE stream",
-         "Leads that rules raised from public CVE records in the last 14 days, not reviewed, each with its outcome and the "
-         "entry it became. It raises candidates and clears nothing. Page: <a href=\"{p}stream/\">CVE stream</a>."),
+        ("data/vulns/index.json", "Vulnerabilities",
+         "New and changed CVEs from six public sources, each with its status (published entry, entry due, open lead, dropped, tracked), score, exploitation and the rule that "
+         "chose it, not reviewed. The index explains the fields and names the parts to load. A CVE without a row is not judged safe. "
+         "Page: <a href=\"{p}vulnerabilities/\">vulnerabilities</a>."),
+        ("data/cve-stream.json", "Leads of 14 days (deprecated)",
+         "The former CVE stream. It goes with a later release: read <a href=\"{p}data/vulns/index.json\">vulns/index.json</a>."),
         ("data/cve-history.json", "Triage history of every CVE",
          "One state for each CVE (published entry, open lead, dropped, named in an entry) with the events behind it: when a "
          "rule raised it, why a fire dropped it, what brought it back. A drop is a decision about publishing and clears nothing."),
@@ -11402,10 +11285,14 @@ def _fill_weekly_timeline(buckets: list[tuple[str, int]]) -> list[tuple[str, int
 
 
 def render_redirect_page(
-    target_url: str, *, title: str, site_url: str, cachebust: str,
+    target_url: str, *, title: str, site_url: str, cachebust: str, keep_query: str = "",
 ) -> str:
     """Minimal HTML meta-refresh stub. Used at /cves/<id>/ and
     /topics/<key>/ now that the canonical URL is /entities/<key>/.
+
+    A refresh loses the query and the fragment. `keep_query` is the address
+    of assets/js/vulns.js seen from the stub: that script goes to the same
+    target first and takes both along. Without a script the refresh stands.
 
     Plain HTML, not the full base_template · these pages are never
     indexed (canonical points elsewhere), and we don't want the navbar /
@@ -11419,7 +11306,8 @@ def render_redirect_page(
         f'<link rel="canonical" href="{_escape(site_url + target_url.lstrip("/"))}">\n'
         f'<meta http-equiv="refresh" content="0; url={_escape(safe_target)}">\n'
         '<meta name="robots" content="noindex">\n'
-        '</head><body>\n'
+        + (f'<script src="{_escape(keep_query)}" data-moved="{_escape(target_url.lstrip("/"))}"></script>\n' if keep_query else "")
+        + '</head><body>\n'
         f'<p>Redirecting to <a href="{_escape(safe_target)}">{_escape(target_url)}</a>.</p>\n'
         '</body></html>\n'
     )
@@ -11443,7 +11331,7 @@ def render_overview_charts(
     site. Returns an HTML block ready to drop into a page body.
 
     The strip auto-adapts to the entity set passed in:
-      - /cves/ overview filters to type=cve  → Year-distribution bars
+      - a set of type=cve alone → Year-distribution bars
       - /entities/ overview shows everything → Type-distribution donut
                                                 + Coverage activity
                                                   sparkline (per ISO
@@ -11547,7 +11435,7 @@ def render_overview_charts(
         + '</div>'
     )
 
-    # A single-type set (e.g. /cves/) makes the type donut a meaningless
+    # A single-type set makes the type donut a meaningless
     # 100% ring — drop it and let the year bars / sparkline carry the row.
     donut_block = ""
     if len(by_type) > 1:
@@ -12537,7 +12425,7 @@ def entity_facts(entity: dict[str, Any], subjects: list[dict[str, Any]], *,
             fix_row = ("Fix", _long_fact(f["fixed"]) if f["fixed"] else words or "No fix on file",
                        "" if len(f["fixed"] or "") > FACT_BOLD_CHARS else state)
         rows += [
-            ("Exploited", *cve_history.exploited(cid, triage, kev=_KEV, stated=f if recs else None)),
+            ("Exploited", *cve_history.exploited(cid, triage, kev=_KEV, stated=f if recs else None, row=_ROWS.get(cid))),
             fix_row,
             (f'CVSS {f["cvss_version"]}' if f["cvss_version"] else "CVSS", _escape(f["cvss"] or f["cvss_note"] or "No score on file"), ""),
             ("Affected", to_list.format("L") if differs["affected"] else _long_fact(f["affected"] or ""), ""),
@@ -13137,7 +13025,7 @@ def render_entity_page(
     ]
     page_title = (f"{key}: {_clip_words(title, CVE_TITLE_CHARS)}" if title != key else key) if is_cve else title
     page_title += f" · {SITE_NAME}"
-    section = ("CVEs", "cves/") if is_cve else ("Entities", "entities/")
+    section = ("Vulnerabilities", "vulnerabilities/") if is_cve else ("Entities", "entities/")
     return base_template(
         title=page_title,
         active_page=section[1].rstrip("/"),
@@ -14347,8 +14235,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 - [Recent changes]({site_url}changes/): every change to a published finding, newest day first, the ones that change what to do on top
 - [Entries]({site_url}entries/YYYY-MM-DD/slug/): one permalink per finding with full changelog and revision history
 - [Entities]({site_url}entities/): actors, campaigns, malware, incidents, with typed, sourced relationships
-- [CVEs]({site_url}cves/): every vulnerability on file with its appearance trail
-- [CVE stream]({site_url}stream/): leads that rules raised from public CVE records in the last 7 days, computed and not reviewed, each with the published entry it became or why it has none
+- [Vulnerabilities]({site_url}vulnerabilities/): new and changed CVEs from six public sources, each with its status (published entry, entry due, open lead, dropped, tracked), whose score it carries, who reports exploitation and which rule chose it. Rows are computed and not reviewed, only a published entry is researched. Filters stand in the address: status, exploited, score, days, family, q
 - [ATT&CK]({site_url}attack/): technique coverage matrix, Navigator-layer exports
 - [Hunt backlog]({site_url}hunt/): the Detection and Triage lines of every entry changed in the last 30 days, by priority
 - [Threat model]({site_url}threat-model/): what the organization asks, what is coming up for it, how it expects to be attacked, and which exposures, techniques and incident themes weigh most for it, with the evidence and what the model does not know
@@ -14359,7 +14246,8 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 
 - [actions.json]({site_url}data/actions.json): START HERE for "what do I do now". Every entry with a do-now task (actions[] or an immediate_action) changed in the last 14 days, any priority, critical first. Per item: id, permalink, markdown_url, priority, kind, headline, summary, last_changed_at, change (new|update|correction|improvement), immediate_action, actions[], exploited, kev, cves[{{id,cvss,cvss_note,cvss_version,status[],affected,fixed}}], affected_products[], product_keys[], techniques[], classification, verification. Act on a new id or a changed last_changed_at
 - [cves.json]({site_url}data/cves.json): every CVE the store analyses, keyed by id: cvss (the base score as a string such as "9.8", or null), cvss_note (the scorer, CVSS version or a vendor rating, when stated), cvss_version (such as "4.0", or null), status_union[], exploited, kev, affected, fixed, by_entry[] (each entry's products, affected and fixed when the entries differ. affected and fixed then name each product before its text), products[], max_priority, entry_ids[], last_changed_at, triage, kev_since (the day of the CISA KEV listing, computed from the catalogue. exploited and kev are what the entries say). `kev_catalogue` has that day for every CVE on file. Its `mentions` map gives each CVE an entry only names in its text (no cves[] record) the ids of those entries: context, look there second
-- [cve-stream.json]({site_url}data/cve-stream.json): NOT REVIEWED. Leads that rules raised from public CVE records in the last 14 days: last_read, status (ok|source-unread|not-read|unreadable), unread_sources[], leads[] (one per vendor, product, day and rule: vendor, vendor_id, product, product_id, rule, cves[{{id,title,cvss,exploited,automatable,impact}}], disposition, outcome {{reviewed, entries[]}}), carried_over, holes[], unknown_vendors[]. Null means the public record does not say, and a CVE that is absent here is not cleared
+- [vulns/index.json]({site_url}data/vulns/index.json): NOT REVIEWED. Start here for the CVE rows: status and last read of each source, holes[], rules{{lead,entry}}, the list of well-known products, totals, counts[] by day of publication, words, and parts[]{{file,kind,day,rows,bytes}}, each beside this file. [decided.json]({site_url}data/vulns/decided.json) has every row of the last 90 days that is an entry, a due entry, a lead or a drop, and older exploited ones. [on-file.json]({site_url}data/vulns/on-file.json) has the CVEs decided earlier or only named in an entry, [older.json]({site_url}data/vulns/older.json) old CVEs whose record changed, and day/YYYY-MM-DD.json all CVEs published on that day. A row: id, status (entry|due|lead|dropped|tracked), score[number,version,who], exploited{{by[],since}}, poc[], rule, src[], known, no_action, ref, entry[id,headline], why, day. A key without a value is left out, and a CVE that is absent is not cleared
+- [cve-stream.json]({site_url}data/cve-stream.json): DEPRECATED, goes with a later release. The leads of the last 14 days as before. Read vulns/index.json
 - [cve-history.json]({site_url}data/cve-history.json): the triage history of every CVE, keyed by id: state (entry|lead|dropped|named), since, reason (why it was dropped), came_back (when a dropped one returned), events[{{at,what,why,note,facts,entry,url,run,name}}] (what covered: a report was left out while an entry held the CVE, which is no drop). entry is the only published state. A drop is a decision about publishing, not about risk, and a CVE that is missing here is not cleared
 - [cves.csv]({site_url}data/cves.csv): the same CVE records as one CSV row each (cve, cvss, exploited, kev, max_priority, status, products, affected, fixed, entry_count, last_changed_at, latest_entry_url, state, came_back, kev_since, cvss_version), lists joined with "|", for a SIEM lookup table
 - [hunts.json]({site_url}data/hunts.json): the hunt backlog as JSON, every entry with a Detection line changed in the last 30 days: priority, techniques[], product_keys[], layer_url, detection and triage as Markdown
@@ -14606,7 +14494,7 @@ def self_check(
             emdash_pages.append(str(path.relative_to(OUT)))
     for rel in ("assets/css/styles.css", "assets/js/app.js", "assets/js/brief.js",
                 "assets/js/attack.js", "assets/js/graph.js", "assets/js/search.js",
-                "assets/js/theme.js", "assets/js/spa-redirect.js"):
+                "assets/js/theme.js", "assets/js/spa-redirect.js", "assets/js/vulns.js"):
         asset = OUT / rel
         if not asset.exists():
             continue
@@ -14785,7 +14673,7 @@ def main() -> int:
             e["legacy_unverified"] = True
         elif e.get("id") in legacy_reviewed:
             e["legacy_reviewed_at"] = legacy_reviewed[e["id"]]
-    # The state files carry rendered prose too (CVE titles on /cves/, source
+    # The state files carry rendered prose too (CVE titles, source
     # notes on /sources/), so they take the same normalisation as entries.
     cves_raw = normalise_entry_text(cves_raw)
     sources_raw = normalise_entry_text(sources_raw)
@@ -14897,11 +14785,18 @@ def main() -> int:
     cves_list = [e for e in entities_list if e.get("type") == "cve"]
     entity_pages = {str(x["key"]) for x in entities_list if is_safe_path_segment(str(x.get("key") or ""))}
 
-    # ---- CVE stream and triage history (before every page that shows them) --
+    # ---- Rows, leads and triage history (before every page that shows them) --
     stream_state = cve_stream.load(ROOT / "state" / "cve_stream.json")
     _KEV.update(cve_history.kev_block(stream_state))
+    _PRODUCTS.update(cve_stream.known_products(ROOT / "config" / "well-known-products.yaml"))
     stored, history_ok = cve_history.load(ROOT / "state" / "cve_history.jsonl", ROOT / "state" / "vuln" / "cve_history.jsonl")
     cves_payload = build_cves_payload(entries, ref_ts=ref, registry=registry, prod_aliases=prod_aliases)
+    # A read between two fires can be newer than the newest entry and run.
+    rows_day = max(today, str((stream_state or {}).get("last_read") or "")[:10])
+    cve_rows, rows_lost = cve_stream.load_rows(ROOT / "state" / "cves", rows_day, {*cves_payload["cves"], *cves_payload["mentions"], *stored})
+    _ROWS.clear()
+    _ROWS.update(cve_rows)
+    stored = cve_stream.with_aliases(stored, cve_rows)
     history = cve_history.build(
         stored, entries=entries, named=set(cves_payload["mentions"]), carried=cve_history.carried_ids(stream_state),
         first_seen={str(c["id"]): str(c.get("first_seen") or "") for c in cves_raw.get("cves") or []
@@ -14913,18 +14808,28 @@ def main() -> int:
         row["kev_since"] = _KEV["listed"].get(cid)
     cves_payload["kev_catalogue"] = dict(_KEV)
     # A CVE that a fire raised or dropped and no entry record holds gets a
-    # small page of its own, and no entity record.
+    # small page of its own, and no entity record. One that is only tracked
+    # has a row on /vulnerabilities/ and no page.
     history_only = [cid for cid, r in triage.items() if r["state"] in ("lead", "dropped") and cid not in entity_pages]
 
     def product_url(key: str) -> str:
         key = content_model.resolve_entity_key(registry, key) or ""
         return _entity_url({"key": key}) if key in entity_pages else ""
 
+    cve_pages = {str(c["key"]) for c in cves_list} & entity_pages | set(history_only)
     stream = cve_stream.build(
         stream_state, cve_stream.load(ROOT / "state" / "vuln" / "advisories.json"),
-        entries=entries, site_url=site_url, cve_pages={str(c["key"]) for c in cves_list} & entity_pages | set(history_only),
-        product_url=product_url, mask=mask_secrets)
+        entries=entries, site_url=site_url, cve_pages=cve_pages, product_url=product_url, mask=mask_secrets)
     lead_of = {str(c["id"]): x for x in reversed(stream["leads"]) for c in x["cves"] if c.get("id")}
+    by_id = {e["id"]: e for e in entries}
+    cve_names = {str(c["key"]): (_clip_words(" ".join(str(c.get("title") or "").split()), CVE_INDEX_TITLE_CHARS) if c.get("title") != c["key"] else "",
+                                 cve_product(str(c["key"]), [by_id[i] for i in (cves_payload["cves"].get(str(c["key"])) or {}).get("entry_ids") or []], registry, prod_aliases))
+                 for c in cves_list}
+    cve_names.update({cid: ("", cve_history.name_of(triage[cid], lead_of.get(cid))) for cid in history_only})
+    vulns = cve_stream.build_rows(
+        cve_rows, rows_lost, stored=stored, history=triage, state=stream_state, cves=cves_payload["cves"], mentions=cves_payload["mentions"],
+        entries=entries, names=cve_names, kev=_KEV, reason=cve_history.short_reason, pages=cve_pages, products=_PRODUCTS,
+        today=rows_day, built=ref.strftime("%Y-%m-%dT%H:%M:%SZ"), mask=mask_secrets)
     product_names = load_product_names(ROOT / "config" / "product-names.yaml")
 
     # Store-wide ATT&CK usage: {technique id: [entry ids]} — drives the
@@ -15221,13 +15126,14 @@ def main() -> int:
             index=False,  # noindex meta-refresh redirect — not a canonical URL
         )
 
-    for cid in history_only:
+    for cid in history_only:  # a GHSA id among them never had an address below /cves/
         rel_url = f"entities/{cid}/"
         emit_html(rel_url, render_history_page(
             cid, triage[cid], lead=lead_of.get(cid), site_url=site_url, cachebust=cachebust,
             prefix="../../", canonical=site_url + rel_url), index=False)
-        emit_html(f"cves/{cid}/", render_redirect_page(
-            target_url=f"/{rel_url}", title=f"{cid} · moved", site_url=site_url, cachebust=cachebust), index=False)
+        if CVE_RE.fullmatch(cid):
+            emit_html(f"cves/{cid}/", render_redirect_page(
+                target_url=f"/{rel_url}", title=f"{cid} · moved", site_url=site_url, cachebust=cachebust), index=False)
 
     # ---- Source pages ------------------------------------------------------
     for s in sources["sources"]:
@@ -15257,21 +15163,19 @@ def main() -> int:
             prefix="../", canonical=site_url + "entities/",
         ),
     )
-    emit_html(
-        "cves/",
-        render_cve_list_page(
-            sorted(cves_list + history_rows, key=lambda c: str(c.get("last_covered") or "")[:10], reverse=True),
-            site_url=site_url, cachebust=cachebust, prefix="../", canonical=site_url + "cves/",
-            history=triage, left_out=len(history_only) - len(history_rows),
-        ),
-    )
     atomic_write_text(OUT / "data" / "cve-history.json", json.dumps(history, sort_keys=True))
     emit_html(
-        "stream/",
-        render_stream_page(stream, site_url=site_url, cachebust=cachebust,
-                           prefix="../", canonical=site_url + "stream/"),
-        lastmod=str(stream["last_read"] or "")[:10],
+        "vulnerabilities/",
+        render_vulnerabilities_page(vulns, stream, site_url=site_url, cachebust=cachebust,
+                                    prefix="../", canonical=site_url + "vulnerabilities/"),
+        lastmod=rows_day,
     )
+    for old in ("cves/", "stream/"):
+        emit_html(old, render_redirect_page(
+            "/vulnerabilities/", title="Moved to Vulnerabilities", site_url=site_url, cachebust=cachebust,
+            keep_query=f"../assets/js/vulns.js?v={cachebust}"), index=False)
+    for name, part in cve_stream.files(vulns).items():
+        atomic_write_text(OUT / "data" / "vulns" / name, part)
     atomic_write_text(OUT / "data" / "cve-stream.json", json.dumps(stream, sort_keys=True))
     # /topics/ was the entity list without CVEs. Its address stays.
     emit_html("topics/", render_redirect_page(
@@ -15636,7 +15540,7 @@ def main() -> int:
     err_body = f"""
 <h1>This page does not exist</h1>
 <p class="subtitle" data-404-cve>The address may be wrong, or the page moved. Search finds every finding, CVE and name.</p>
-<p><a class="cta" href="{site_base_path}">Live brief</a> <a class="cta cta--secondary" href="{site_base_path}cves/">CVEs</a>
+<p><a class="cta" href="{site_base_path}">Live brief</a> <a class="cta cta--secondary" href="{site_base_path}vulnerabilities/" data-404-list>Vulnerabilities</a>
 <a class="cta cta--secondary" href="{site_base_path}entities/">Entities</a> <a class="cta cta--secondary" href="{site_base_path}daily/">Archive</a></p>
 {latest_entries_html}
 <p class="muted">Did a link on this site bring you here? Please {report_to}.</p>

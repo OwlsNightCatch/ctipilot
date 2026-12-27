@@ -33,7 +33,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 HEADER_KEYS = {"domain", "run_id", "model", "model_id", "started_at", "ended_at", "duration_seconds",
                "self_telemetry", "items", "source_ledger", "retro", "cve_table", "coverage_gaps",
-               "candidate_sources", "fetch_failures", "watchlist_sweep"}
+               "candidate_sources", "fetch_failures", "surface_sweep"}
 WIDTH = 10 ** 6
 
 
@@ -103,8 +103,8 @@ def digest_item(ref: str, it: dict) -> list[str]:
     for k in ("borderline", "lookback", "late"):
         if it.get(k):
             flags.append(k)
-    if it.get("watchlist"):
-        flags.append("watchlist " + _list(it["watchlist"]))
+    if it.get("surface_match"):  # the names of the attack surface that brought it in
+        flags.append("attack surface " + _list(it["surface_match"]))
     if it.get("requirements"):  # the threat model records it answers
         flags.append("answers " + _list(it["requirements"]))
     out = [f"{ref} [{' | '.join(f for f in flags if f)}] {' '.join(str(it.get('title') or '').split())}"]
@@ -217,8 +217,8 @@ def digest(run_id: str, domains: set[str] | None = None) -> str:
         for key in ("coverage_gaps", "candidate_sources", "fetch_failures"):
             for row in doc.get(key) or []:
                 out.append(f"{key}: {_one(row)}")
-        if doc.get("watchlist_sweep"):
-            out.append(f"watchlist_sweep: {_one(doc['watchlist_sweep'])}")
+        if doc.get("surface_sweep"):
+            out.append(f"surface_sweep: {_one(doc['surface_sweep'])}")
         out += unaccounted_claims(run_id, name, doc)
         for key, val in doc.items():
             if key in HEADER_KEYS or val in (None, [], {}, ""):

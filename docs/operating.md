@@ -8,7 +8,7 @@ The operator's guide: set the platform up, change it, watch it, and fix it when 
 | Set up the platform once | [One-time setup](#one-time-setup) |
 | Change the cadence of the runs | [Change the cadence](#change-the-cadence) |
 | Change who the entries are for, what you run, what you want to know | [Customizing the organization profile](#customizing-the-organization-profile), [The threat model](#the-threat-model) |
-| See which CVEs were read and what became of them | [The CVE stream and the computed layer](#the-cve-stream-and-the-computed-layer) |
+| See which CVEs were read and what became of them, or change what gets an entry and what becomes a lead | [The vulnerability stream and the computed layer](#the-vulnerability-stream-and-the-computed-layer) |
 | Ask the store a question | [Looking something up](#looking-something-up) |
 | See whether the runs are healthy | [Operations dashboard](#operations-dashboard) |
 | Read what readers report | [Reader feedback](#reader-feedback) |
@@ -21,7 +21,7 @@ What a run does step by step stands in the prompts, [`prompts/cti-run.md`](../pr
 
 ## Publishing chain: feature branch only
 
-Agent work reaches `main` only through [`.github/workflows/auto-merge-claude.yml`](../.github/workflows/auto-merge-claude.yml). The [CVE watch](#the-cve-stream-and-the-computed-layer) is the one other scheduled writer: [`cve-watch.yml`](../.github/workflows/cve-watch.yml) commits its state files directly. Every Claude Code session in this repo (interactive or routine) operates on a `claude/<adjective>-<name>-<id>` feature branch.
+Agent work reaches `main` only through [`.github/workflows/auto-merge-claude.yml`](../.github/workflows/auto-merge-claude.yml). The [CVE watch](#the-vulnerability-stream-and-the-computed-layer) is the one other scheduled writer: [`cve-watch.yml`](../.github/workflows/cve-watch.yml) commits its state files directly. Every Claude Code session in this repo (interactive or routine) operates on a `claude/<adjective>-<name>-<id>` feature branch.
 
 ```
 routine fires (cloud, scheduled — intel run + quality audit, each on the operator's cadence)
@@ -140,7 +140,7 @@ Change the schedule of the routine. Nothing in the repository stores a cadence, 
 
 ## Customizing the organization profile
 
-Everything about your organization stands in [`config/org-profile.yaml`](../config/org-profile.yaml): who the entries are for, what you run and do not run, which products, suppliers and topics to watch, how you rate vulnerabilities, which national CERTs you trust, which regulators matter, and where the site lives. The file explains its own syntax, and [customization.md](customization.md) explains the options. To change it:
+Everything about your organization stands in [`config/org-profile.yaml`](../config/org-profile.yaml): who the entries are for, what you run and do not run, how you rate vulnerabilities, which national CERTs you trust, which regulators matter, and where the site lives. The file explains its own syntax, and [customization.md](customization.md) explains the options. To change it:
 
 1. Edit the file. Sectors and regions must be values of `site/taxonomy.yaml`.
 2. Run `python3 tools/compose_prompts.py --check`, then `--write`. That renders the values into the `ORG-PROFILE` blocks of two prompts and both agent definitions. **Never edit those blocks by hand.**
@@ -148,7 +148,7 @@ Everything about your organization stands in [`config/org-profile.yaml`](../conf
 
 If you edit the file in the web editor on a branch of your own and forget step 2, the [`compose-profile`](../.github/workflows/compose-profile.yml) workflow composes and commits for you. On `claude/**` branches and on `main` it only checks and fails on a difference. The gate fails (`org-profile`) when the file does not load.
 
-A watchlist match lowers the bar for relevance and nothing else. Recency, sources and verification stay as strict, and such entries stay below about a third of a window, so the general threat landscape comes first. A run without a match writes one `Watchlist:` line into its record.
+A match with the attack surface lowers the bar for relevance and nothing else. Recency, sources and verification stay as strict, and such entries stay below about a third of a window, so the general threat landscape comes first. A run that swept for named products or suppliers writes one `Attack surface:` line into its record, also without a match.
 
 **Scope exclusions and attack surface.** `scope_exclusions` names technology the organization does not run, `attack_surface` what it does run: products, vendors, suppliers and services, which the fires then watch for. Both ship empty. Before you fill it: the fires put product and supplier names into searches, and the supplier watch sends supplier names to Google News from the first fire on, also from a private instance. Leave out a supplier that must not be named there. A scope rule marks an item for the agent, it never drops one by itself, and it never covers a critical item or a high one that is exploited. After an edit, compose as above and test the rules:
 
@@ -162,25 +162,45 @@ The weekly audit samples the drops made under a rule and recommends a review whe
 
 **Your own instance**, for another organization, in a private repository, with another publishing path or without a site: [private-deployment.md](private-deployment.md).
 
-## The CVE stream and the computed layer
+## The vulnerability stream and the computed layer
 
-Each intel run also reads new and changed public CVE records and picks leads by fixed rules. The agents judge every lead like any other candidate. You do nothing for it.
+Each intel run reads six public sources and keeps a row for every CVE. Rules in a config file then say what happens. Most rules make leads, which the agents judge like any other candidate. One makes an entry without that judgement, for a flaw in a well-known product that is exploited and at most 90 days old. The agent sets the priority. You do nothing for it.
 
 | You want to see | Where |
 |---|---|
-| The leads, what became of each, how many records were read, and what the stream cannot see | [`/stream/`](https://ctipilot.ch/stream/) |
+| What was decided in the last days, everything that is tracked, the rules and the product groups | [`/vulnerabilities/`](https://ctipilot.ch/vulnerabilities/) |
+| Why one CVE has an entry, is a lead or neither | `python3 tools/vuln.py status CVE-2026-1234` |
 | What was decided about one CVE, and why, over the years | Its page, block "Triage history", or `python3 tools/vuln.py history CVE-2026-1234` |
-| All dropped CVEs, or those that came back | [`/cves/`](https://ctipilot.ch/cves/), filter by state |
+| All dropped CVEs | [`/vulnerabilities/`](https://ctipilot.ch/vulnerabilities/), filter by status |
 
-A CVE that a run dropped comes back as a lead by itself when it is exploited, when a public exploit appears, or when it becomes critical. That also happens years later. [How](vulnerability-layer.md#the-history-of-a-cve).
+A CVE that a run dropped comes back as a lead by itself when it is exploited, when a public exploit appears, or when its score reaches one that a rule asks for. That also happens years later. [How](vulnerability-layer.md#the-history-of-a-cve).
 
 | You see | It means | You do |
 |---|---|---|
-| "a source was not read" on `/stream/`, `source-unread` in `data/cve-stream.json` | A public source did not answer. The next run reads from the last good read, up to 14 days back | Nothing for one run. Look into it when three runs in a row say so |
-| A `stream-leads` warning of the gate | A lead has no outcome | Nothing. The run or the next audit closes it |
+| "a source was not read" on `/vulnerabilities/`, `source-unread` in a run record | A public source did not answer. The next run reads from the last good read, up to 14 days back | Nothing for one run. Look into it when three runs in a row say so |
+| A `stream-leads` or `rule-admissions` warning of the gate | A lead or a due finding has no outcome | Nothing. The run or the next audit closes it |
+| A `rule-admissions` failure of the gate | An entry names a due finding that this run's stream did not make | Nothing. The run corrects the block before it publishes |
+| A due finding under `Coverage gaps:` | It was carried three times, or no page could be cited for 14 days | Nothing for one. When it stays for a week, give the address of a page of the vendor to an interactive session |
+| Too many entries by rule about flaws nobody acts on | A rule with the action `entry` is too wide | Change the rule, see below |
+| Leads carried over in every run | The rules ask for more leads than the runs take | Narrow a lead rule or raise `leads_per_fire`, see below |
+| No entry by rule and no lead at all, for days | `config/vulnerability-rules.yaml` may be damaged. Then no rule holds, the gate of each run warns (`stream-leads`), and the watch prints `RULES NOT READ` | Run `python3 tools/vuln.py check`. It names the line. What waited is still waiting |
 | No leads | A quiet window | Nothing |
 | A computed advisory that waits, with a note | No page about the flaw could be cited yet | Nothing. Each run tries again. If you know a page of the vendor, give its address to an interactive session |
 | `Advisory doubt:` in a run record | A source contradicts what the layer computed for your version | Read the source, then settle it under `answers` in the profile |
+
+**Change what gets an entry and what becomes a lead.** This is yours, and it stands in one file, [`config/vulnerability-rules.yaml`](../config/vulnerability-rules.yaml). The [guide](vulnerability-rules.md) explains each word and has rules to copy. The product groups that a rule names stand in [`config/well-known-products.yaml`](../config/well-known-products.yaml). Look at the effect before you commit:
+
+```bash
+python3 tools/vuln.py replay --days 30 --rules <file>   # or --list <file> for the product groups
+python3 tools/vuln.py check
+python3 tools/vuln.py rules
+```
+
+An entry by rule is the fast path: the page shows the flaw as "Entry due" from the read on that found it, the next run publishes a first entry, and later runs add details as updates.
+
+The replay prints how many entries and leads a day your rules would have asked for, and names each finding without an entry in the store. As shipped the rule for entries gave 25 findings in the 30 days to 2026-12-27. When you want more, widen it. When leads pile up, narrow the lead rules first: they bring about 29 a day, most from `severe-over-the-network-without-a-login`. To stop entries by rule, set `then: "lead"`.
+
+The audit reads the replay and recommends. It edits neither the rules nor the groups, except a spelling that made a product miss or a vendor-run service match. Above three findings a day over 30 days it brings the numbers to you.
 
 **Your own products.** Name them, with their versions, under `attack_surface` in `config/org-profile.yaml` ([how](vulnerability-layer.md#fill-the-profile)). Without a named product this part stays empty. Then:
 
@@ -188,11 +208,11 @@ A CVE that a run dropped comes back as a lead by itself when it is exploited, wh
 - `python3 tools/vuln.py show` lists what is urgent, which update closes what, and what needs an answer from you.
 - `python3 tools/vuln.py explain CVE-2026-1234` says why, with the evidence.
 
-**Rules decide what is published about them.** A line such as `advisory: exposed + cvss > 9` means: every such flaw gets an advisory. The next run has an agent research and write it, and no agent asks whether it is relevant ([rules](vulnerability-layer.md#rules-for-your-products), [the steps](vulnerability-layer.md#from-a-rule-to-an-entry)). The first run after you filled the profile writes up to ten and costs more than usual, the rest follows in the next runs. In that run your own products also take most of the 15 places for leads, and other leads wait for the next one.
+**Rules decide what is published about them,** in the same file. A rule with `when: "affected + exposed + cvss >= 9.0"` and `then: "entry"` means: every such flaw gets an entry. The next run has an agent research and write it, and no agent asks whether it is relevant ([rules](vulnerability-layer.md#rules-for-your-products), [the steps](vulnerability-layer.md#from-a-rule-to-an-entry)). The first run after you filled the profile writes up to ten and costs more than usual, the rest follows in the next runs. In that run your own products also take many of the 30 places for leads, and other leads can wait for the next one.
 
-Versions then stand in entries and on `/stream/`, so an instance with real values stays private.
+Versions then stand in entries and on `/vulnerabilities/`, so an instance with real values stays private.
 
-**Reading between two runs.** [`cve-watch.yml`](../.github/workflows/cve-watch.yml) runs `python3 tools/vuln.py watch` at 10:17, 16:17 and 22:17 UTC. It reads the public records without an agent and leaves new leads for the next run. Each read that works is a commit and a site build. With one run a day a lead shows up to 18 hours earlier. With four or more runs a day you do not need it: disable it under **Actions**, **CVE watch**, the menu with three dots. When your fire does not start at 03:55 UTC, change the hours in its `cron` line, so that no read starts within two hours before a fire.
+**Reading between two runs.** [`cve-watch.yml`](../.github/workflows/cve-watch.yml) runs `python3 tools/vuln.py watch` at 10:17, 16:17 and 22:17 UTC. It reads all six sources without an agent, writes the rows and leaves new leads and due findings for the next run. Each read that works is a commit and a site build. With one run a day a lead shows up to 18 hours earlier. It is also the only reader of GitHub's advisories, because the network of the cloud runs blocks them. With four or more runs a day that is all it adds. To stop it, disable it under **Actions**, **CVE watch**, the menu with three dots. When your fire does not start at 03:55 UTC, change the hours in its `cron` line, so that no read starts within two hours before a fire.
 
 How all of it works and what it cannot tell: [vulnerability-layer.md](vulnerability-layer.md).
 
@@ -289,7 +309,7 @@ Each finding page and the footer link to an issue form of the repository in `sit
 
 ## Sub-agent capability ceiling
 
-The research sub-agents the runs spawn (S1 to S4 on intel runs, S5 to S7 when there is work for them, G1 to G3 on audit fires) and the cold-reader verifiers are the single most dangerous configuration surface: a sub-agent that follows an injection-laced page could perform writes the parent never intended. The agent definitions in [`.claude/agents/`](../.claude/agents/) pin each role's ceiling — keep the live routine config matched to them:
+The research sub-agents the runs spawn (S1 to S4 on intel runs, S5 to S9 when there is work for them, G1 to G3 on audit fires) and the cold-reader verifiers are the single most dangerous configuration surface: a sub-agent that follows an injection-laced page could perform writes the parent never intended. The agent definitions in [`.claude/agents/`](../.claude/agents/) pin each role's ceiling — keep the live routine config matched to them:
 
 | Role | Toolset |
 |---|---|
@@ -339,9 +359,9 @@ A leaked credential lets the holder push commits as the routine. Because every r
 | `dedup` FAIL — a new entry shares CVE ids with an existing entry | The run tried to publish a repeat as a fresh entry. Correct outcome: delete the new file and append the delta to the existing entry as an `updates[]` changelog record with its `## Update — <at>` section (frontmatter brought to the current state), or drop it; a genuinely distinct finding that builds on the older one declares it in `references[]`. `python3 tools/coverage_lookup.py check <run-id> <CVE…>` prints the conflicting entry's full record (the in-window index and the store-wide CVE index). |
 | `silent-edit` FAIL — an entry file changed without a changelog record | A published entry was edited (or deleted) by this run without an `updates[]` record carrying this run's id. Every change to a published entry ships as a dated `update` / `correction` / `improvement` record plus its body section, or `internal: true` without one for a metadata-only fix (`docs/pipeline.md` § Entry lifecycle). The only sanctioned deletion is a duplicate folded with `tools/fold_entries.py`. |
 | Push succeeded but auto-merge workflow didn't run | GitHub Actions outage or `workflow_run` concurrency conflict. Check **Actions** → **Auto-merge claude/\* branches to main**; manually trigger via `workflow_dispatch` with the branch name. |
-| Auto-merge ran but failed loud (`::error::`) | A merge conflict outside the auto-resolved paths (`MERGERS` in `tools/merge_state.py`: the state files, `entities/registry.yaml`, `sources/sources.json` and the records under `threat-model/`). Workflow logs name the conflicting file; resolve manually and re-trigger. Entry/run-record paths are per-run unique and never conflict. |
+| Auto-merge ran but failed loud (`::error::`) | A merge conflict outside the auto-resolved paths (`MERGERS` in `tools/merge_state.py`: the state files, the rows under `state/cves/`, `entities/registry.yaml`, `sources/sources.json` and the records under `threat-model/`). Workflow logs name the conflicting file; resolve manually and re-trigger. Entry/run-record paths are per-run unique and never conflict. |
 | Auto-merge succeeded but `https://ctipilot.ch/` is stale | `deploy-site.yml` failure. Check **Actions** → **Deploy GitHub Pages site**. Common causes: vendored-library SHA mismatch, taxonomy validation failure, smoke-test failure. The run's Phase 7 reports this as `publish: main-only`. |
-| `/stream/` shows an old date or "a source was not read" | The public CVE list, KEV or EPSS did not answer. No action for one run. See [the CVE stream](#the-cve-stream-and-the-computed-layer). |
+| `/vulnerabilities/` shows an old date or "a source was not read" | One of the six public sources did not answer. No action for one run. See [the vulnerability stream](#the-vulnerability-stream-and-the-computed-layer). |
 | No intel run for longer than your cadence | The routine is paused, deleted or out of usage. Check <https://claude.ai/code/routines>. The next run catches up by itself. The [fire watch](#fire-watch) mails you about this. |
 | A routine fails at once because its prompt file is missing | The configuration still lists the weekly run or its backup (`Read prompts/weekly-summary.md …`), retired on 2026-08-27. Delete that routine. |
 | A red run of **Auto-merge** although the commit is on `main` | Two pushes to one branch crossed. Harmless. |

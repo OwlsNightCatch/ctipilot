@@ -26,7 +26,7 @@ Your lane brief names skills. Invoke each with the Skill tool before you start t
 - **Keys.** Prefix every test and replay with `JINA_API_KEYS= JINA_API_KEY=`. Keys stay in the environment and never reach a file.
 - **Sandbox.** Bash runs in a sandbox on the operator's own machine. Binding a local port fails with "Operation not permitted", and most outside hosts are blocked. A browser (Chromium, WebKit) does not start inside it: a script that needs one is written by you and run by the commander. Do not work around a block. Say what was blocked and go on with what does not need it.
 - **Models** are named by family alias (`opus`, `sonnet`) in any text you write, never by a dated id.
-- **Scratch files** go under `work/platform-review-2026-12-27/` or `$TMPDIR`, as `.md`, `.yaml` or `.json`. Delete what you create elsewhere.
+- **Scratch files** go under `work/platform-review-2026-12-27/` or into ONE folder of your own that you make with `D=$(mktemp -d "$TMPDIR/ctipilot-XXXXXX")`. `$TMPDIR` itself is shared with every other session on this machine: never create a short name directly in it, and never delete anything there but your own `$D` (a sub-agent of this build deleted `$TMPDIR/s`, which held the scratch folders of other sessions). Delete by the full path you created, never by a pattern.
 - **Writing.** Reports, docs and any text a reader sees are in English with no em dashes and no semicolons. Short sentences, active voice, key point first.
 
 ## Working style

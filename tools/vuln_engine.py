@@ -660,20 +660,29 @@ CISA_TABLE = {
     "NNYT": "60 days", "NNYP": "60 days", "NNNT": "next upgrade", "NNNP": "next upgrade"}
 DEADLINES = ("3 days, with a check for traces", "3 days", "14 days", "60 days", "next upgrade", "")
 URGENT_WORDS = ("exploited", "kev", "exposed", "automatable", "total", "high-criticality")
-URGENT_DEFAULT = ("exploited", "exposed + automatable + total")
+
+
+CVSS_ORDER = ("4.0", "3.1", "3.0", "2.0")
+
+
+def version_of(vector) -> str:
+    """The CVSS version of a vector, "" when it does not say. Version 2.0 has no prefix."""
+    vector = str(vector or "")
+    m = re.match(r"CVSS:(\d\.\d)/", vector)
+    return m[1] if m else "2.0" if re.search(r"(?:^|[/(])Au:[NSM]", vector) else ""
 
 
 def score(fact: dict) -> dict | None:
     """The one CVSS score that counts: of the product's vendor when its own list gives one (the record of an open
-    source part scores the flaw upstream), else of the record's author, else of CISA, never the highest of several.
-    Of several by the same hand 3.1 comes before 3.0 and 4.0, because CISA and most records use it."""
-    rows = [(r[0], str(r[1] or ""), r[2] if len(r) > 2 else "cna") for r in fact.get("cvss") or [] if isinstance(r[0], (int, float))]
-    versions = ("CVSS:3.1", "CVSS:3.0", "CVSS:4.0")
-    for who in ("vendor", "cna", "cisa"):
+    source part scores the flaw upstream), else of the record's author, else of CISA, else of ENISA's EUVD, never the highest
+    of several. Of several by the same hand the newest version counts. The answer says whose it is and which version.
+    A row of `cvss` is [number, vector, by], with the version as a fourth value where the vector is not kept."""
+    rows = [(r[0], str(r[1] or ""), r[2] if len(r) > 2 else "cna", r[3] if len(r) > 3 else version_of(r[1])) for r in fact.get("cvss") or [] if isinstance(r[0], (int, float))]
+    for who in ("vendor", "cna", "cisa", "euvd"):
         own = [r for r in rows if r[2] == who]
         if own:
-            best = min(own, key=lambda r: next((i for i, v in enumerate(versions) if r[1].startswith(v)), len(versions)))
-            return {"score": float(best[0]), "vector": best[1], "by": who}
+            best = min(own, key=lambda r: CVSS_ORDER.index(r[3]) if r[3] in CVSS_ORDER else len(CVSS_ORDER))
+            return {"score": float(best[0]), "vector": best[1], "by": who, "version": best[3]}
     return None
 
 
@@ -704,8 +713,9 @@ def severity(fact: dict, entry_exploited: bool = False, held: bool = False) -> d
     return {**out, "automatable": False, "total": False, "basis": "none"}
 
 
-def priority(answer: str, sev: dict, component: dict, urgent=URGENT_DEFAULT, deadline: str = "cisa") -> tuple[str, str]:
-    """(class, deadline). Classes: urgent, update (affected), question (cannot-tell), none."""
+def priority(answer: str, sev: dict, component: dict, urgent=(), deadline: str = "cisa") -> tuple[str, str]:
+    """(class, deadline). Classes: urgent, update (affected), question (cannot-tell), none. `urgent` are the lines of an old
+    profile. A row that a rule takes becomes urgent in `vuln.compute`."""
     if answer in CLEARED:
         return "none", ""
     exposed = component.get("exposure") == "internet-facing"
@@ -713,7 +723,7 @@ def priority(answer: str, sev: dict, component: dict, urgent=URGENT_DEFAULT, dea
              "total": sev["total"], "high-criticality": component.get("criticality") == "high"}
     due = "" if deadline == "none" else CISA_TABLE["".join((
         "Y" if exposed else "N", "Y" if facts["exploited"] else "N", "Y" if facts["automatable"] else "N", "T" if facts["total"] else "P"))]
-    if any(all(facts[w.strip()] for w in line.split("+")) for line in urgent or URGENT_DEFAULT):
+    if any(all(facts[w.strip()] for w in line.split("+")) for line in urgent or ()):
         return "urgent", due
     return ("update" if answer == "affected" else "question"), due
 

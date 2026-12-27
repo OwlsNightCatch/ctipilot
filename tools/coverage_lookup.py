@@ -196,16 +196,38 @@ def _drop_subject(text: str, limit: int = 160) -> str:
 
 
 def earlier_drop(item: str, drops: list) -> list[str]:
-    """The last drop of a CVE that is older than the borderline lines above, from state/cve_history.jsonl."""
+    """The last drop of a CVE that is older than the borderline lines above, from state/cve_history.jsonl, or the
+    fire in which the entry rule of the CVE stream admitted it after that drop."""
     cve = item.strip().upper()
+    if cve.startswith("GHSA-"):
+        cve = "GHSA" + cve[4:].lower()
     try:
         rows = (ROOT / "state" / "cve_history.jsonl").read_text(encoding="utf-8").splitlines()
         events = next((json.loads(r)["events"] for r in rows if r.startswith('{"id":"' + cve + '"')), [])
+        if events and (word := [e for e in events if e["what"] in ("lead", "returned", "admitted", "dropped")]) and word[-1]["what"] == "admitted":
+            return [f"  ADMITTED in {word[-1]['run']} (rule: {word[-1]['why']}): it gets an entry without triage (prompts/rule-admitted.md). "
+                    f"All of it: python3 tools/vuln.py history {cve}"]
         done = [e for e in events if e["what"] == "dropped" and e["run"] not in {rid for rid, _ in drops}]
         return [f"  DROPPED by {done[-1]['run']} (reason: {done[-1]['why']}, reopen only when it no longer holds): "
                 f"{done[-1]['note']}. All of it: python3 tools/vuln.py history {cve}"] if done else []
     except (OSError, ValueError, KeyError, TypeError):
         return []
+
+
+def stream_row(run_id: str, item: str) -> list[str]:
+    """The due finding or the lead of this fire's CVE stream that holds the id: its agent (S8) researches it."""
+    cve = item.strip().upper()
+    try:
+        doc = json.loads((ROOT / "work" / run_id / "cve-stream.json").read_text(encoding="utf-8"))
+        for due in [*(doc.get("due") or []), *(doc.get("due_carried") or [])]:
+            if cve in (str(c).upper() for c in due["cves"]):
+                return [f"  DUE FINDING {due['id']} of this fire's CVE stream: it gets an entry without triage (prompts/rule-admitted.md), S8 researches it"]
+        for lead in doc.get("leads") or []:
+            if cve in (str(c["id"]).upper() for c in lead["cves"]):
+                return [f"  LEAD {lead['id']} of this fire's CVE stream, S8 researches it"]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+    return []
 
 
 def drop_matches(item: str, drops: list) -> list[str]:
@@ -885,7 +907,8 @@ def cmd_check(args) -> int:
         else:
             lines = check_name(idx, item, printed=printed) + scope_line(scope, rules, item)
         dropped = drop_matches(item, drops)
-        print("\n".join(lines + (dropped or (earlier_drop(item, drops) if CVE_RE.fullmatch(item.strip()) else []))))
+        known_id = CVE_RE.fullmatch(item.strip()) or re.fullmatch(r"GHSA(?:-\w{4}){3}", item.strip(), re.I)
+        print("\n".join(lines + (dropped or (earlier_drop(item, drops) if known_id else [])) + (stream_row(args.run_id, item) if known_id else [])))
     return 0
 
 

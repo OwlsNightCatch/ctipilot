@@ -4,15 +4,20 @@
     python3 tools/vuln.py update [--since DATE|all] [--no-vendor]  read what changed, compute, write state/vuln/
     python3 tools/vuln.py show [--all] [--json]             urgent rows, updates, questions, what it cannot see
     python3 tools/vuln.py explain <CVE> [product]           why this answer, with the evidence
-    python3 tools/vuln.py check                             profile, naming table and state are valid
+    python3 tools/vuln.py check                             profile, naming table, rules, list of products and state are valid
+    python3 tools/vuln.py rules                             the rules of config/vulnerability-rules.yaml as read, every word and every action
     python3 tools/vuln.py readback                          every tested rule against every stored record, at every fix
     python3 tools/vuln.py name "<free text>"                the one id of a product and its vendor, or ambiguous
 
-    python3 tools/vuln.py stream <run-id> [--again]         new and changed CVEs as leads for a fire, also with an empty profile
+    python3 tools/vuln.py stream <run-id> [--again]         six sources, a row for every CVE, the due findings and leads of a fire, also with an empty profile
+    python3 tools/vuln.py due <run-id> <due-id> covered|wait|mismatch "<one line>"   why a due finding gets no entry in this fire
     python3 tools/vuln.py stream-drop <run-id> <lead-id> <reason> "<one line>"   why a lead is no finding
-    python3 tools/vuln.py stream-close <run-id>             entries against leads, writes state/cve_stream.json, 1 if a lead is open
-    python3 tools/vuln.py stream --review --since DATE      leads against entries, for the audit, reads only
-    python3 tools/vuln.py watch [--paths]                   between two fires: new leads wait for the next one. --paths: the files it may write
+    python3 tools/vuln.py stream-close <run-id>             entries against both, writes state, history and rows, 1 if one is open
+    python3 tools/vuln.py stream --review --since DATE      due findings and leads against entries, for the audit, reads only
+    python3 tools/vuln.py watch [--paths]                   between two fires: what is new waits for the next one. --paths: the files it may write
+    python3 tools/vuln.py status <CVE|GHSA>                 its row, its status, the rule that raised it, the rule it meets now and what was decided, reads only
+    python3 tools/vuln.py seed --days N [--resume]          the rows of the last weeks, once, without leads and findings
+    python3 tools/vuln.py replay --days N [--end DATE] [--rules FILE] [--list FILE]   what the rules would have raised, writes nothing into the store
 
     python3 tools/vuln.py history <CVE>                     which fire raised or dropped it, why, and what brought it back, reads only
     python3 tools/vuln.py history <run-id>                  what this fire dropped, into state/cve_history.jsonl. `publish_run.py push` calls it
@@ -24,15 +29,15 @@ The answers: `affected`, `fixed-installed` (a comparison with the record found t
 does not say whether the vendor asks for more), `not-affected` (the vendor or a person says so), `cannot-tell`.
 Computed from public records without a model, and not reviewed. It is no entry and no feed.
 Products, versions and exposure come from `attack_surface` in config/org-profile.yaml, never
-from a scan. Without a product there every command but `stream`, `watch`, `history` and `name` says so and ends with 0.
-`show`, `explain`, `check`, `readback`, `history <CVE>` and `name` read only and use no network. Guide:
-docs/vulnerability-layer.md. Answers: tools/vuln_engine.py. Rules and advisories: tools/vuln_rules.py. Stream and watch:
-tools/vuln_stream.py. History: tools/vuln_history.py. Sources: tools/vuln_sources.py, the vendors' lists
+from a scan. Without a product there only the commands of the second block, `history`, `name`, `rules` and `check` have something to do.
+`show`, `explain`, `check`, `rules`, `readback`, `status`, `history <CVE>` and `name` read only and use no network. Guide:
+docs/vulnerability-layer.md. Answers: tools/vuln_engine.py. The rules stand in config/vulnerability-rules.yaml, their reader, the words and
+the actions in tools/vuln_rules.py. Stream and watch: tools/vuln_stream.py. Rows: tools/vuln_rows.py. The list of well-known products: tools/vuln_known.py. History: tools/vuln_history.py. Sources: tools/vuln_sources.py, the vendors' lists
 tools/vuln_vendor.py. Ids: tools/vuln_names.py with config/product-names.yaml.
 
 For a trial VULN_ROOT names another folder for all that is written (work/, state/, .cache/), and VULN_PROFILE another profile.
 
-Exit codes: 0 done, 1 the CVE list could not be read, `check` or `readback` found a problem or a lead has no
+Exit codes: 0 done, 1 the CVE list could not be read, `check` or `readback` found a problem or a lead or due finding has no
 disposition, 2 usage, an invalid profile, another update is running, or a state file that cannot be read, which is
 then kept as it is. `stream`, `watch` and `advisories` end with 0 whatever a source does.
 """
@@ -57,7 +62,9 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "site")]
 import compose_prompts as cp  # noqa: E402
 import vuln_engine as ve  # noqa: E402
 import vuln_history as vh  # noqa: E402
+import vuln_known as vk  # noqa: E402
 import vuln_names as vn  # noqa: E402
+import vuln_rows as vw  # noqa: E402
 import vuln_rules as vr  # noqa: E402
 import vuln_sources as vs  # noqa: E402
 import vuln_stream as vt  # noqa: E402
@@ -66,6 +73,7 @@ import vuln_vendor as vv  # noqa: E402
 OUT = Path(os.environ.get("VULN_ROOT") or ROOT)
 TABLE, STATE, CACHE = ROOT / "config" / "product-names.yaml", OUT / "state" / "vuln", OUT / ".cache" / "vuln"
 ALL = "1999-01-01"     # "from the first CVE record"
+REPLAY_DAYS = 90       # the longest time a replay or a seed goes back
 RULES = 4              # a higher number makes the next update read every record again
 LOOKBACK = "all"       # how far back the first update of a product reads: "all" or days. Measured in docs/vulnerability-layer.md
 WHOLE_DAYS = 400       # a longer look back takes the whole list in one transfer, which costs less than record by record
@@ -168,7 +176,7 @@ class Estate:
         self.rules: dict[str, dict] = {}
         self.components: list[dict] = []
         self.unnamed, self.unknown = [], []
-        for c in self.policy.get("components") or surface["components"] or (profile.get("watchlist") or {}).get("products") or []:
+        for c in self.policy.get("components") or surface["components"]:
             c = {"versions": [], **c}
             if c.get("names"):
                 c["key"] = "own:" + re.sub(r"[^a-z0-9]+", "-", c["name"].lower()).strip("-")
@@ -369,6 +377,7 @@ def first_day(now: datetime, lookback: str | int = "") -> str:
 
 
 def update(estate: Estate, state: State, net, now: datetime, since: str = "", vendor: bool = True, entries=None, say=print) -> int:
+    own_rules(estate)  # before minutes of reading that nobody could use
     cur, stamp, code = state.cursor, now.strftime("%Y-%m-%dT%H:%MZ"), 0
     prints, had = estate.fingerprints(), cur.get("from") or {}
     start = {k: min(had.get(k) or first_day(now, since), first_day(now, since) if since else "9999") for k in prints}
@@ -493,10 +502,18 @@ def list_error(state: State, now: datetime) -> str:
     return f"the last read is {hours:.0f} hours old" if hours > STALE_HOURS else ""
 
 
+def own_rules(estate: Estate) -> list[dict]:
+    """The rules about products of `attack_surface`. A file that cannot be read stops the command: there are no other rules."""
+    try:
+        return vr.effective(estate.policy)
+    except (ValueError, OSError) as exc:
+        raise LayerError(str(exc)) from None
+
+
 def compute(estate: Estate, state: State, now: datetime, entries=None) -> list[dict]:
-    """Every row, from the stored facts and the profile as it stands now."""
+    """Every row, from the stored facts, the rules and the profile as they stand now."""
     entries, ok, out = entries or {}, not list_error(state, now), []
-    rules, epss = vr.effective(estate.policy), _epss()["scores"]
+    rules, epss = own_rules(estate), _epss()["scores"]
     for c in estate.components:
         for (cve, key), f in state.facts.items():
             if key != c["key"]:
@@ -506,6 +523,8 @@ def compute(estate: Estate, state: State, now: datetime, entries=None) -> list[d
                             sources_ok=ok, entry_exploited=any(x for _, x in covered))
             known = max(f["published"], f.get("kev") or "", f.get("vendor_since") or "")
             r["outcome"], r["rule"] = vr.decide(r, vr.facts_of(r, f, c, estate.rules[key], now.date(), epss), rules)
+            if r["outcome"] in ("advisory", "analyse") and r["answer"] in vr.OPEN:
+                r["class"] = "urgent"
             out.append({**r, "title": f["title"], "published": f["published"], "entries": [e for e, _ in covered],
                         "known_since": max(known, (f.get("statement") or {}).get("last") or "") if r["reason"] == "errata-installed" else known,
                         "old_question": r["answer"] == "cannot-tell" and known < (now - timedelta(days=OLD_QUESTION)).strftime("%Y-%m-%d")})
@@ -565,7 +584,7 @@ def kept_advisories(where: Path | None = None) -> list[dict]:
         return []
     rows = vt._json(path, None)
     if not isinstance(rows, list) or not all(isinstance(a, dict) and isinstance(a.get("id"), str) and isinstance(a.get("computed_at"), str) and isinstance(a.get("wait"), dict | None)
-                                             and {"component", "version", "update", "priority"} <= set(a) and isinstance(a.get("cves"), list)
+                                             and {"component", "version", "update"} <= set(a) and isinstance(a.get("cves"), list)
                                              and all(isinstance(c, dict) and isinstance(c.get("id"), str) and "exploited" in c for c in a["cves"]) for a in rows):
         raise LayerError("state/vuln/advisories.json is damaged, so nobody knows which advisories there are. This is not the same as none. Compute it anew: python3 tools/vuln.py update")
     return rows
@@ -629,7 +648,7 @@ def advisories_command(run_id: str, entries: list[dict], now: datetime, say=prin
     vt._write(OUT / "work" / run_id / "advisories.json", {"computed_at": max(a["computed_at"] for a in rows), "advisories": rows})
     for a in rows:
         ids = [c["id"] for c in a["cves"]]
-        say(line(f"{a['id']}  {a['state']}  {a['priority']}  {a['component']} {a['version'] or ''} -> {goal(a)}: {some(ids, 6)}"
+        say(line(f"{a['id']}  {a['state']}  {a['component']} {a['version'] or ''} -> {goal(a)}: {some(ids, 6)}"
                  + (f"  entry {a['entry']}" if a["entry"] else "")
                  + (f"  held by {', '.join(sorted(set(a['held_by'].values())))}" if a["held_by"] and not a["entry"] else "") + (f"  references {', '.join(a['references'])}" if a["references"] and not a["entry"] else "") + (f"  waits since {a['wait']['run']}: {a['wait']['tried']}" if a["wait"] else ""), 400))
     return 0
@@ -1001,13 +1020,22 @@ def readback(estate: Estate, state: State, today: date) -> tuple[int, int, list[
     return tried, cleared, wrong
 
 
+def unknown_ids(rules: list[dict], names: vn.Names, table: dict) -> list[str]:
+    """The vendors and products a rule names that no table has. Such a rule never holds, and nobody would notice."""
+    known = {"product": {*names.registry, *(r.get("registry") for r in table.values())}, "vendor": set(names.vendors)}
+    return [f"the rule {r['name']!r} names {value!r}, which is no {word} id. Find it with: python3 tools/vuln.py name \"<name>\""
+            for r in rules for word, _, value, _ in r["terms"] if word in known and value not in known[word]]
+
+
 def check(estate: Estate, table: dict, state: State, now: datetime, entries) -> tuple[list[str], list[str]]:
     """(problems, remarks)."""
-    problems, remarks = name_problems(table), [f"rule: {r['text']}" for r in vr.effective(estate.policy)]
-    names = load_names(table)
-    for word, _, value, _ in (t for r in vr.effective(estate.policy) for t in r["terms"] if t[0] in ("product", "vendor")):
-        if value not in ({*names.registry, *(r.get("registry") for r in table.values())} if word == "product" else names.vendors):
-            problems.append(f"a rule names {value!r}, which is no {word} id. Find it with: vuln.py name \"<name>\"")
+    problems, remarks, rules = name_problems(table), [], None
+    try:
+        rules = vr.effective(estate.policy)
+        remarks += [f"rule about the attack surface: {r['name']}: {r['text']}" for r in rules]
+        problems += unknown_ids([cp.layer_rule(x) for x in estate.policy.get("rules") or []], load_names(table), table)
+    except (ValueError, OSError):
+        pass  # `stream_problems` says what is wrong with the file
     for c in estate.unknown:
         problems.append(f"{c['name']}: product {c['product']!r} is not in config/product-names.yaml")
     names = {c["name"] for c in estate.components}
@@ -1034,7 +1062,7 @@ def check(estate: Estate, table: dict, state: State, now: datetime, entries) -> 
             remarks.append(f"{c['name']}: no `patched_through`, so no erratum can count as installed")
         if rule["opencve"] and estate.policy["opencve_url"]:
             remarks.append(f"{c['name']}: names in OpenCVE: {', '.join(rule['opencve'])}")
-    rows = compute(estate, state, now, entries) if state.facts else []
+    rows = compute(estate, state, now, entries) if state.facts and rules is not None else []
     moved = sum(1 for r in rows if (state.answers.get((r["cve"], r["component"])) or {}).get("answer") != r["answer"])
     if moved:
         remarks.append(f"{moved} answers differ from the last update, because the profile, the clock or the store moved. Run the update")
@@ -1084,6 +1112,8 @@ def stream_command(a, now: datetime) -> int:
         except (LayerError, OSError, ValueError, KeyError, TypeError) as exc:  # the leads are closed whatever the advisories look like
             print(f"The advisories were not linked with their entries: {str(exc) or type(exc).__name__}")
         return vt.close(a.run_id, OUT, entries)
+    if a.cmd == "due":
+        return vt.settle(a.run_id, OUT, a.due, a.word, a.note, cm.collect_entries(), load_names(load_table()), now)
     end = time.monotonic() + vt.TOTAL_MAX
     try:
         estate = load_estate()
@@ -1094,17 +1124,150 @@ def stream_command(a, now: datetime) -> int:
         def source():
             raise LayerError(text)
     entries = cm.collect_entries()
-    return vt.stream(a.run_id, OUT, vt.Net(CACHE), load_names(load_table()), entries, vt.store_rows(entries), now, source, a.again, end=end)
+    return vt.stream(a.run_id, OUT, vt.Net(CACHE), load_names(load_table()), entries, vt.store_rows(entries), now, source, a.again, end=end, scope=exclusions())
+
+
+def exclusions() -> list[dict]:
+    """The scope exclusions of the profile. None when they cannot be read: then a due finding stays, and the fire judges it."""
+    import scope_rules
+    try:
+        return scope_rules.load_rules()
+    except Exception as exc:  # noqa: BLE001
+        print(f"The scope exclusions of the profile could not be read ({str(exc)[:160]}), so none counts")
+        return []
+
+
+def status_command(what: str) -> int:
+    """One flaw: its row, its status and the rule behind it, and what was decided. From files, without network."""
+    import content_model as cm
+    i = what.strip()
+    i = i.upper() if i.upper().startswith("CVE-") else "GHSA" + i.lower()[4:]
+    if not vw.ID.fullmatch(i):
+        raise LayerError(f"{what!r} is no CVE id and no GHSA id")
+    rows, bad = vw.pick(OUT / vw.FOLDER, lambda x, text: x == i or f'"same_as":"{i}"' in text)
+    state, history, held = vt._state(OUT / "state" / "cve_stream.json"), vh.load(OUT / vh.PUBLIC), vt.store_rows(cm.collect_entries())
+    waits = {c for d in state.get("due") or [] if vt.is_open(d) for c in d["cves"]} | set((state.get("carried_over") or {}).get("ids") or [])
+    row = rows.get(i)
+    word, rule = vw.status(row or {"id": i}, history.get(i, []), held, waits)
+    out = [f"{i}: {word if row or word != 'tracked' else 'no row'}{', raised by the rule ' + rule if rule else ''}" + (f". Entry: {', '.join(e for e, _ in held[i])}" if held.get(i) else "")]
+    if row:
+        hit, more = row.get("exploited"), f" and {row['more']} more products" if row.get("more") else ""
+        out += [f"  {vw.called(row)}{more}: {row.get('title') or 'no title'}", f"  Score: {vt.scored_by(row.get('score'))}{', way ' + row['way'] if row.get('way') else ''}",
+                f"  Exploited: {vt.who_says(hit) + ' (said by ' + ', '.join(hit['by']) + ')' if hit else 'no source says so'}. Public exploit: {', '.join(row.get('poc') or []) or 'none known'}",
+                f"  Published {row['pub']}, changed {row.get('mod') or 'never'}, first read {row['seen']}. Sources: {', '.join(row['src'])}. Group: {', '.join(vk.shipped().groups(row.get('vendor'), row.get('product'))) or 'none'}" + (f". Withdrawn {row['gone']}" if row.get("gone") else ""),
+                f"  {rule_now(row, any(e['what'] == 'dropped' for e in history.get(i, [])))}",
+                *([f"  Advisory: {row['ref']}"] if row.get("ref") else []), *([f"  The same flaw as {row['same_as']}"] if row.get("same_as") else [])]
+    for alias in sorted(set(rows) - {i}):
+        out.append(f"  Also under {alias}")
+    for x in sorted({i, *rows}):
+        out += [f"  {e['at'][:16]}  {e['what']} ({e['why']}) by {e['run']}{': ' + e['note'] if e.get('note') else ''}" for e in history.get(x, [])]
+    out += [f"  note: {b}" for b in bad] + ([] if row else ["  No row is no all-clear. Rows start with the seed, and an older flaw gets one when its record changes"])
+    print("\n".join(line(x, 500) for x in out))
+    return 0
+
+
+def rule_now(row: dict, dropped: bool) -> str:
+    """The rule that decides about a row today, as `status` says it."""
+    try:
+        judge = vr.Judge(vk.shipped_rules(), vk.shipped(), datetime.now(timezone.utc).date(), _epss()["scores"], load_names(load_table()))
+    except (ValueError, OSError) as exc:
+        return f"Today no rule can be asked: {exc}"
+    if got := judge.won(row):
+        return f"Today the rule {got['name']} decides: {got['then']}, because {vr.in_words(got)}"
+    back = judge.won(row, returned=True) if dropped else None
+    return "Today no rule holds for it" + (f". With a new fact it comes back by the rule {back['name']}: {back['then']}" if back else "")
+
+
+def drop_question(rules: vr.Rules) -> str:
+    if rules.drop_cvss is None:
+        return f"`{vr.DROP_CVSS}` is not set under `limits`, so tools/check_run.py questions no dropped flaw by its score."
+    return f"tools/check_run.py questions a flaw of CVSS {rules.drop_cvss} or higher that a fire dropped on a general phrase."
+
+
+def rules_text(rules: vr.Rules) -> str:
+    """What `vuln.py rules` prints, and what docs/vulnerability-rules.md repeats: the rules as read, the words and the actions."""
+    out = [f"One fire is given {rules.due_cap} due findings and {rules.lead_cap} leads, the rest waits for the next one.", drop_question(rules), ""]
+    for kind, title in (("cve", "RULES about every CVE"), ("surface", "RULES about the products of attack_surface")):
+        out += [f"{title}, the strongest action wins, then the first in the file"]
+        out += [f"  {r['name']} (line {r['line']})\n    when  {r['when']}\n    that  {vr.in_words(r)}\n    then  {r['then']}" for r in rules.all if r["asked"] == kind] or ["  none"]
+        out += [""]
+    says = lambda w, x: x.says.format("..." if x.denies else "N or higher" if w in ("cvss", "epss") else "at most N")  # noqa: E731
+    out += ["WORDS, joined with ` + `, each also with `not ` in front. A word whose value nobody knows does not hold, and neither does `not ` with it"]
+    for asked, title in (("any", "about every CVE and about a product of attack_surface"), ("cve", "about every CVE only"), ("surface", "about a product of attack_surface only")):
+        out += [f"  {title}", *(f"    {vr.spelled(w):<24}{says(w, x)}" for w, x in vr.WORDS.items() if x.asked == asked)]
+        out += [f"    {w:<24}{x}" for w, x in vr.ANSWERS.items()] if asked == "surface" else []
+    out += ["", "ACTIONS, the strongest first", *(f"  {k:<8}{x.does}" for k, x in vr.ACTIONS.items())]
+    return "\n".join(out)
+
+
+def rows_command(a, now: datetime) -> int:
+    """`seed` and `replay`. Both read many days of the CVE list, so they have a copy of it of their own."""
+    import content_model as cm
+    net = vt.Net(CACHE)
+    net.cve_list = vs.CveList(CACHE / "days")
+    if not 1 <= a.days <= REPLAY_DAYS:
+        raise LayerError(f"--days {a.days}: 1 to {REPLAY_DAYS}")
+    try:
+        if a.cmd == "seed":
+            with alone():
+                return vt.seed(OUT, net, vr.Judge(vk.shipped_rules(), vk.shipped(), now.date(), names=load_names(load_table())), now, a.days, a.resume)
+        end = a.end or now.strftime("%Y-%m-%d")
+        if not ve._day(end) or len(end) != 10 or end > now.strftime("%Y-%m-%d"):
+            raise LayerError(f"--end {end!r}: a day as YYYY-MM-DD up to today")
+        known, table = vk.load_list(Path(a.list)) if a.list else vk.shipped(), load_table()
+        rules, names = vr.load_rules(Path(a.rules) if a.rules else vr.RULES, known.keys), load_names(table)
+        if wrong := unknown_ids(rules.all, names, table):
+            raise LayerError("; ".join(wrong))
+        vt.replay(net, known, rules, cm.collect_entries(), names, a.days, end, CACHE / "replay")
+        return 0
+    except (ValueError, OSError, vs.SourceError) as exc:
+        raise LayerError(str(exc)) from None
+
+
+def stream_problems() -> list[str]:
+    """The rules, the list of well-known products, the rows, the files beside them and a source that nobody reads. For `check`, whatever the profile holds."""
+    out, groups = [], None
+    try:
+        groups = vk.load_list().keys
+    except (ValueError, OSError) as exc:
+        out.append(str(exc))
+    try:
+        table = load_table()
+        out += unknown_ids(vr.load_rules(groups=groups).all, load_names(table), table)
+    except (ValueError, OSError) as exc:
+        out.append(str(exc))
+    out += vw.check(OUT / vw.FOLDER)
+    for read in (lambda: vt.unread(vt._state(OUT / "state" / "cve_stream.json")), lambda: vh.load(OUT / vh.PUBLIC) and []):
+        try:
+            out += read()
+        except vh.Damaged as exc:
+            out.append(str(exc))
+    return out
+
+
+def stream_remarks() -> list[str]:
+    """What `check` looked at, so that silence about the stream never reads as a check that did not run."""
+    rows, paths = vw.load(OUT / vw.FOLDER)[0], vw.files(OUT / vw.FOLDER)
+    days = [p.stem for p in paths if p.parent.name != "older"]
+    out = [f"The rows: {len(rows)} rows in {len(paths)} file{'' if len(paths) == 1 else 's'}, from {min(days)} on" if days else "The rows: none yet. They start with: python3 tools/vuln.py seed"]
+    with contextlib.suppress(ValueError, OSError):  # `stream_problems` names a damaged file
+        rules, known = vr.load_rules(), vk.load_list()
+        count = Counter(r["then"] for r in rules.all)
+        out.append(f"The rules: {len(rules.all)} in config/{vr.RULES.name}, {', '.join(f'{count[k]} with {k}' for k in vr.ACTIONS)}. See them: python3 tools/vuln.py rules")
+        out.append(drop_question(rules))
+        lines, run = [vk.split(x) for f in known.families for x in f["products"]], sum(len(vk.split(x)[1]) for x in known.vendor_run)
+        out.append(f"The list of well-known products: {len(known.families)} groups, {sum(len(x[1]) for x in lines)} product names of {len({known.vendor(x[0]) for x in lines})} vendors, {run} names of services that are vendor run")
+    return out
 
 
 def watch_command(paths: bool, now: datetime) -> int:
     """Between two fires. Also the products of the profile, when it names some and they were read once."""
     import content_model as cm
     if paths:
-        print("\n".join(p for p in ("state/cve_stream.json", vh.PUBLIC, "state/vuln") if (OUT / p).exists()))
+        print("\n".join(p for p in ("state/cve_stream.json", vh.PUBLIC, vw.FOLDER, "state/vuln") if (OUT / p).exists()))
         return 0
     entries = cm.collect_entries()
-    if not vt.watch(OUT, vt.Net(CACHE), load_names(load_table()), entries, vt.store_rows(entries), now):
+    if not vt.watch(OUT, vt.Net(CACHE), load_names(load_table()), entries, vt.store_rows(entries), now, scope=exclusions()):
         return 0
     try:
         estate = load_estate()
@@ -1126,13 +1289,14 @@ def record_facts(ids: list[str]) -> dict[str, tuple[dict, str]]:
     cannot be read leaves them without: they come back on exploitation alone."""
     out, net = {}, vt.Net(CACHE)
     try:
+        judge = vr.Judge(vk.shipped_rules(), vk.shipped(), datetime.now(timezone.utc).date(), names=load_names(load_table()))
         with vt.at_most(30):
             if not net.cve_list.dir.exists():
                 net.cve_list.refresh()
             for cve, rec in net.cve_list.records(net.cve_list.blobs(ids)):
                 if rec:
-                    names = vt._names(rec, None)
-                    out[cve] = vh.facts(rec, "", vt.scored(rec)), vt.called({"vendor": names[0][0], "product": names[0][1]}) if names else ""
+                    row = vw.build(rec, [], rec["updated"] or rec["published"], judge.products) or {}
+                    out[cve] = vh.facts(rec, "", bool(row) and judge.by_score(row)), vw.called(row) if row.get("product") else ""
     except Exception as exc:  # noqa: BLE001, a history without facts is still a history
         print(f"The records of {len(ids) - len(out)} dropped CVEs were not read ({str(exc)[:120] or type(exc).__name__})")
     return out
@@ -1182,11 +1346,11 @@ def main(argv: list[str] | None = None) -> int:
     e = sub.add_parser("explain", help="why this answer, with the evidence")
     e.add_argument("cve")
     e.add_argument("product", nargs="?", default="", help="the component's name or its product key")
-    sub.add_parser("check", help="profile, naming table and state are valid")
+    sub.add_parser("check", help="profile, naming table, rules, list of products and state are valid")
     sub.add_parser("readback", help="every tested rule against every stored record, at every fix: 1 when the record contradicts an answer")
     n = sub.add_parser("name", help="the one id of a product and of its vendor, from any spelling")
     n.add_argument("text")
-    t = sub.add_parser("stream", help="new and changed CVEs as leads for a fire", description=f"New and changed CVEs as leads for a fire. All reads of one call together get "
+    t = sub.add_parser("stream", help="the due findings and leads of a fire", description=f"The due findings and leads of a fire. All reads of one call together get "
                        f"{vt.TOTAL_MAX} seconds, the products of the profile included. A source that is not done by then is a note, and the next fire goes on from the last good read.")
     t.add_argument("run_id", nargs="?", default="")
     t.add_argument("--again", action="store_true", help="read the sources again and keep the dispositions")
@@ -1197,9 +1361,25 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("lead", help="L01")
     d.add_argument("reason", choices=vt.REASONS)
     d.add_argument("note", help="one line")
-    c = sub.add_parser("stream-close", help="match leads with entries, write state/cve_stream.json, 1 if a lead is open")
+    c = sub.add_parser("stream-close", help="match due findings and leads with entries, write state, history and rows, 1 if one is open")
     c.add_argument("run_id")
-    w = sub.add_parser("watch", help="between two fires: read the stream, new leads wait for the next fire")
+    d = sub.add_parser("due", help="why a due finding gets no entry in this fire")
+    d.add_argument("run_id")
+    d.add_argument("due", help="due-1a2b3c4d")
+    d.add_argument("word", choices=vt.WORDS, help="covered: an entry has every CVE of it. wait: no page can be cited. mismatch: the record is about another product")
+    d.add_argument("note", help="one line")
+    q = sub.add_parser("status", help="one CVE or GHSA id: its row, its status, the rule that raised it, the rule it meets now, what was decided")
+    q.add_argument("what", metavar="CVE|GHSA")
+    z = sub.add_parser("seed", help="write the rows of the last weeks once, without leads and findings")
+    z.add_argument("--days", type=int, default=30)
+    z.add_argument("--resume", action="store_true", help="rows exist: add only the missing ones")
+    y = sub.add_parser("replay", help="what the rules would have raised day by day, writes nothing into the store")
+    y.add_argument("--days", type=int, default=30)
+    y.add_argument("--end", default="", metavar="YYYY-MM-DD", help="the day after the last one, today by default")
+    y.add_argument("--list", default="", metavar="FILE", help="another list than config/well-known-products.yaml")
+    y.add_argument("--rules", default="", metavar="FILE", help="other rules than config/vulnerability-rules.yaml")
+    sub.add_parser("rules", help="the rules as read, every word of a query and every action")
+    w = sub.add_parser("watch", help="between two fires: read the stream, what it finds waits for the next fire")
     w.add_argument("--paths", action="store_true", help="only print the files it may write")
     h = sub.add_parser("history", help="who raised or dropped a CVE and why, or write what one fire dropped")
     h.add_argument("what", nargs="?", default="", metavar="CVE|run-id")
@@ -1223,7 +1403,17 @@ def main(argv: list[str] | None = None) -> int:
             if not cadence.run_time(a.run_id):
                 raise LayerError(f"{a.run_id!r} is no run id (YYYY-MM-DDTHHMMZ-intel)")
             return advisories_command(a.run_id, cm.collect_entries(), now, estate=load_estate()) if a.cmd == "advisories" else advisory_wait(a.run_id, a.advisory, a.tried, now)
-        if a.cmd.startswith("stream"):
+        if a.cmd == "rules":
+            try:
+                print(rules_text(vk.shipped_rules()))
+            except (ValueError, OSError) as exc:
+                raise LayerError(str(exc)) from None
+            return 0
+        if a.cmd == "status":
+            return status_command(a.what)
+        if a.cmd in ("seed", "replay"):
+            return rows_command(a, now)
+        if a.cmd.startswith("stream") or a.cmd == "due":
             return stream_command(a, now)
         table = load_table()
         if a.cmd == "name":
@@ -1235,8 +1425,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if not estate.components:
             print("\n".join(x for x in (NOTHING, left_over(estate)) if x))
-            problems = name_problems(table) + [f"{c['name']}: product {c['product']!r} is not in config/product-names.yaml" for c in estate.unknown]
-            print("\n".join(problems) or (f"The naming table is valid: {len(table)} products." if a.cmd == "check" else ""), end="\n" if problems or a.cmd == "check" else "")
+            problems = name_problems(table) + [f"{c['name']}: product {c['product']!r} is not in config/product-names.yaml" for c in estate.unknown] + (stream_problems() if a.cmd == "check" else [])
+            print("\n".join(problems or ([f"The naming table is valid: {len(table)} products.", *stream_remarks()] if a.cmd == "check" else [])), end="\n" if problems or a.cmd == "check" else "")
             return 1 if a.cmd == "check" and problems else 0
         if a.cmd == "explain" and not vs.CVE_ID.fullmatch(a.cve.upper()):
             raise LayerError(f"{a.cve!r} is no CVE id")
@@ -1248,6 +1438,7 @@ def main(argv: list[str] | None = None) -> int:
                 return update(estate, state, Net(), now, a.since, not a.no_vendor, store_entries())
         if a.cmd == "check":
             problems, remarks = check(estate, table, state, now, store_entries())
+            problems, remarks = problems + stream_problems(), remarks + stream_remarks()
             print("\n".join([f"PROBLEM {x}" for x in problems] + [f"note    {x}" for x in remarks]
                             + [f"{len(problems)} problems, {len(estate.components)} products, {len(state.facts)} stored rows"]))
             return 1 if problems else 0

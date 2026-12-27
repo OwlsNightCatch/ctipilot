@@ -13,3 +13,15 @@ Read `work/platform-review-2026-12-27/spawn.common.md` first. Then `work/platfor
 **Skills.** `engineering:documentation` before you write. `engineering:architecture` for the records.
 
 **Output.** `lanes/w3-g.md`, return as the common brief says (up to 30 lines), with every deviation from the contract and every change another set needs.
+
+## Added by the commander after sets B, C and D returned
+
+- Operator decisions D17, D19 (`decisions.md`) belong in the record on the entry rule, quoted: the marks `entry` and `exploited`, SharePoint Server named as `entry`, vendor-run services never matching, `no_action`.
+- From set D (`lanes/w3-d.md`): `docs/pipeline.md` gets the frontmatter block `rule_admission` and the wider meaning of `probe.quiet` (it also lists what the stream read).
+- From set B (`lanes/w3-b.md`): the limits of each source belong in `docs/vulnerability-layer.md` as they are (EUVD's scores reach back 36 hours at most, Microsoft is read from two days before the cursor, GitHub gives a CVE no score).
+
+## Added by the commander after set A returned
+
+Sets A, B, C and D are built and their tests pass. Read `lanes/w3-a.md` before you start: it lists the commands of `tools/vuln.py` as built, the keys of `work/<run-id>/cve-stream.json`, the rule names, the event `admitted`, the `GHSA-` ids and every deviation from `contracts.md`. Where the code and `contracts.md` differ, the code as built wins, and you say so in your lane report.
+- From set A: `docs/pipeline.md` near line 1212 still describes `unknown_vendors[]`, and `docs/architecture.md` lacks `tools/vuln_rows.py`, `tools/vuln_feeds.py` and `tools/vuln_known.py`.
+- Replay on the built code for the record on the entry rule: 2.83 findings a day and 1.10 new (11-27 to 12-27), 2.47 and 0.93 new (10-28 to 11-27), about 26 leads a day. A flaw that met the rule by score and is marked exploited later is due a second time and ends as an update on its entry.

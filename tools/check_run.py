@@ -4325,22 +4325,39 @@ def check_closed_sources(run_entries: list[dict], profile: dict[str, Any] | None
            else "no closed-source citations in this run's entries")
 
 
+def _rules_unread(doc: dict) -> str:
+    """Why no rule decided in this fire: the loader's text from the fire's own file, else what the files of the configuration say
+    now, else "". Then no lead and no due finding means nothing, and no check calls the fire settled."""
+    if doc.get("rules_error"):
+        return str(doc["rules_error"])
+    import vuln_known  # late: only a run with a stream needs it
+    try:
+        vuln_known.shipped(), vuln_known.shipped_rules()
+    except (OSError, ValueError) as exc:
+        return str(exc) or type(exc).__name__
+    return ""
+
+
 def check_stream_leads(run_id: str, content_root: Path) -> None:
     """Every lead of the CVE stream (`tools/vuln.py stream`) ends as an entry, an update, covered or
-    dropped with a reason. A run without the stream file gets nothing."""
+    dropped with a reason. A run without the stream file gets nothing. A run whose rules could not be read says so."""
     path = content_root / "work" / run_id / "cve-stream.json"
     if not path.is_file():
         return
     try:
-        leads = json.loads(path.read_text(encoding="utf-8"))["leads"]
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        leads, unread = doc["leads"], _rules_unread(doc)
         left = [f"{x['id']} {x.get('vendor') or ''} {x.get('product') or ''} ({', '.join(c['id'] for c in x['cves'][:3])})" for x in leads if not x.get("disposition")]
     except (OSError, ValueError, KeyError, TypeError) as exc:
         warn("stream-leads", f"work/{run_id}/cve-stream.json cannot be read ({type(exc).__name__}): run `tools/vuln.py stream {run_id} --again`")
         return
+    if unread:
+        warn("stream-leads", f"the vulnerability rules could not be read, so no rule made an entry or a lead: {unread}. Repair the file (`python3 tools/vuln.py check` names "
+                             f"what is wrong), then `python3 tools/vuln.py stream {run_id} --again`. What waited is still waiting")
     if left:
         warn("stream-leads", f"{len(left)} lead(s) without a disposition: {'; '.join(left[:15])}. Run `tools/vuln.py stream-close {run_id}`, "
                              "and give what stays open a `stream-drop` with its reason")
-    else:
+    elif not unread:
         ok("stream-leads", f"{len(leads)} leads, each with a disposition")
 
 
@@ -4378,7 +4395,7 @@ def check_rule_advisories(run_id: str, content_root: Path, entries: list[dict]) 
             made_up.append(f"{entry_id} ({', '.join(loose)})")
     if made_up:
         why = "which cannot be read" if broken else "which this fire does not have" if not path.is_file() else "and no row there has the id"
-        fail("rule-advisories", f"rule_advisory names what no rule of the profile made: {'; '.join(made_up)}. The ids come from work/{run_id}/advisories.json, {why}. "
+        fail("rule-advisories", f"rule_advisory names what no rule about the attack surface made: {'; '.join(made_up)}. The ids come from work/{run_id}/advisories.json, {why}. "
                                 "Remove the block and judge the entry like any other")
     if broken:
         warn("rule-advisories", f"work/{run_id}/advisories.json cannot be read ({broken}): run `python3 tools/vuln.py advisories {run_id}`")
@@ -4387,6 +4404,64 @@ def check_rule_advisories(run_id: str, content_root: Path, entries: list[dict]) 
                                 f"prompts/computed-advisory.md, or say what was tried: `python3 tools/vuln.py advisory-wait {run_id} <id> \"<tried>\"`")
     elif path.is_file() and not made_up:
         ok("rule-advisories", f"{len(due)} due, each with an entry of this fire or a reason to wait")
+
+
+def check_rule_admissions(run_id: str, content_root: Path, entries: list[dict]) -> None:
+    """Every due finding of the CVE stream (`tools/vuln.py stream`), which a rule with the action `entry` made, this fire was given ends in an entry of this
+    fire that names it in `rule_admission.ids`, or in a word of `tools/vuln.py due`. The id alone settles nothing: every
+    CVE of the finding stands in `cves[]` of an entry, as `stream-close` asks. And the other way round, as for
+    `rule_advisory`: an id that this fire put into a block stands in this fire's file, because the block takes the
+    entry past the relevance gate. `rule` in the block is the rule of a finding that the block names."""
+    path = content_root / "work" / run_id / "cve-stream.json"
+    mine = [e for e in entries if str(e.get("run_id") or "") == run_id or _entry_update_records(e, run_id)]
+    named = {e["id"]: [str(i) for i in block["ids"]] for e in mine if isinstance(block := e.get("rule_admission"), dict) and isinstance(block.get("ids"), list)}
+    due, rows, left, broken, unread = [], {}, [], "", ""
+    if path.is_file():
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            unread = _rules_unread(doc)  # check_stream_leads says it
+            due = doc.get("due") or []
+            rows = {x["id"]: str(x.get("rule") or "") for x in [*due, *(doc.get("due_carried") or [])]}  # one that waits for the next fire may be written now
+            have, store = {i: entry_id for entry_id, ids in named.items() for i in ids}, {e["id"] for e in entries}
+            held = {str(c.get("id")) for e in entries for c in e.get("cves") or [] if isinstance(c, dict)}
+            for x in due:
+                word, _, target = str(x.get("disposition") or "").partition(":")
+                if word and word not in ("entry", "update"):
+                    continue
+                # a verifier can have dropped the entry since `stream-close` wrote the word
+                by = have.get(x["id"]) or (target if target in store else "")
+                lack = [str(c) for c in x["cves"] if str(c) not in held]
+                if not by or lack:
+                    left.append(f"{x['id']} {x.get('vendor') or ''} {x.get('product') or ''} ({', '.join(map(str, x['cves'][:3]))}{f': {by} lacks ' + ', '.join(lack[:5]) + ' in `cves[]`' if by else ''})")
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            due, rows, left, broken = [], {}, [], type(exc).__name__
+    made_up = []
+    for entry_id, ids in named.items():
+        if loose := [i for i in ids if i not in rows]:
+            # an id the entry carried before this fire came from an earlier fire's file, and that fire's gate read it
+            carried = {str(x) for ref in _fire_refs(run_id) if (b := _committed_entry(entry_id, ref)) for x in (b[0].get("rule_admission") or {}).get("ids") or []} \
+                if content_root == ROOT else set()
+            loose = [i for i in loose if i not in carried]
+        if loose:
+            made_up.append(f"{entry_id} ({', '.join(loose)})")
+    if made_up:
+        why = "which cannot be read" if broken else "which this fire does not have" if not path.is_file() else "and no finding there has the id"
+        fail("rule-admissions", f"rule_admission names what no rule admitted: {'; '.join(made_up)}. The ids come from `due` in work/{run_id}/cve-stream.json, {why}. "
+                                "Remove the block and judge the entry like any other")
+    if broken:
+        warn("rule-admissions", f"the due findings in work/{run_id}/cve-stream.json cannot be read ({broken}): run `python3 tools/vuln.py stream {run_id} --again`")
+    wrong = []
+    for e in mine:
+        rules = {rows.get(i) for i in named.get(e["id"], ())}
+        if rules and rules.isdisjoint({None, ""}) and (said := str(e["rule_admission"].get("rule") or "")) not in rules:  # an id of an earlier fire has no row here, so its rule is not known
+            wrong.append(f"{e['id']} says {said!r}, the finding {', '.join(sorted(rules))!r}")
+    if wrong:
+        warn("rule-admissions", f"rule_admission.rule is not the rule of the due finding: {'; '.join(wrong)}. Copy `rule` from `due` in work/{run_id}/cve-stream.json")
+    if left and not broken:
+        warn("rule-admissions", f"{len(left)} due finding{'' if len(left) == 1 else 's'} without an entry of this fire: {'; '.join(left)}. Compose each by prompts/rule-admitted.md, "
+                                f"or record why not: `python3 tools/vuln.py due {run_id} <due-id> covered|wait|mismatch \"<note>\"`")
+    elif path.is_file() and not made_up and not wrong and not broken and not unread:
+        ok("rule-admissions", f"{len(due)} due, each with an entry of this fire or a recorded reason")
 
 
 BACKLOG = "state/coverage_backlog.md"
@@ -5051,7 +5126,9 @@ def check_sources_touched(run: dict[str, Any], sources_data: dict[str, Any] | No
 def check_essential_coverage(run: dict[str, Any], sources_data: dict[str, Any] | None) -> None:
     """Every active `tier: essential` source (national CERTs / NCSC / CISA /
     ENISA-class authorities) must be *attempted* on every intel run. Reads
-    the union of the record's `sub_agents[*].sources_attempted`. WARN, not
+    the union of the record's `sub_agents[*].sources_attempted` and of
+    `probe.quiet`, what the tools read themselves (the CVE stream reads EUVD,
+    and a fire without a lead has no S8 to say so). WARN, not
     FAIL — the run must publish regardless; the gap is disclosed and the
     next run's rotation self-heals. Audit runs are exempt (their sub-agents
     are retrospective passes, not source slices), as are the legacy weekly
@@ -5086,6 +5163,7 @@ def check_essential_coverage(run: dict[str, Any], sources_data: dict[str, Any] |
     for a in subs.values():
         if isinstance(a, dict):
             attempted |= set(a.get("sources_attempted") or [])
+    attempted |= set((run.get("probe") or {}).get("quiet") or [])
     missed = sorted(essential - attempted)
     if missed:
         warn("essential-coverage",
@@ -7161,7 +7239,7 @@ _CONTROL_RE = re.compile(
     r"|\b(?:missing|weak|improper) (?:authentication|authorization|authorisation)"
     r"|\badmin\w*\b[^.;]{0,25}\b(?:access|account|session|privileges|rights|control)\b|\btakeover\b"
     r"|\bcredentials?\b|\bpassword reset\b", re.I)
-_EUVD_ROW_RE = re.compile(r"^\s*- EUVD-\S+ (CVE-\d{4}-\d+) (10\.0|9\.\d)\b(.*)$", re.M)
+_EUVD_ROW_RE = re.compile(r"^\s*- EUVD-\S+ (CVE-\d{4}-\d+) (10\.0|\d\.\d)\b(.*)$", re.M)
 
 
 try:  # the subset parser reads no findings file, they are written free-form
@@ -7180,17 +7258,47 @@ def _findings_doc(text: str) -> dict:
     return doc if isinstance(doc, dict) else {}
 
 
+def _questioned_score() -> float | None:
+    """The score from which a dropped flaw is questioned: `limits.questioned_drop_cvss` in config/vulnerability-rules.yaml. None
+    without the key, and when the file cannot be read: then nothing is asked, and `tools/vuln.py check` says so."""
+    import vuln_rules  # late: only a run with drops needs it
+    try:
+        return vuln_rules.shipped().drop_cvss
+    except (OSError, ValueError):
+        return None
+
+
+def _stream_criticals(path: Path, bar: float) -> dict[str, str]:
+    """{CVE: "<score> (CVE stream) <product> <title>"} for the leads and due findings scored `bar` or more."""
+    out: dict[str, str] = {}
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        for row in [*(doc.get("leads") or []), *(doc.get("due") or [])]:
+            for c in row.get("cves") or []:
+                c = c if isinstance(c, dict) else {"id": c, **((row.get("facts") or {}).get(c) or {})}
+                score = c.get("score") or (c.get("cvss") or {}).get("score")
+                score = score[0] if isinstance(score, list) else score
+                if isinstance(score, (int, float)) and score >= bar:
+                    out[str(c["id"]).upper()] = f"{float(score)} (CVE stream) {row.get('product') or ''} {c.get('title') or row.get('title') or ''}"
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError):
+        pass  # check_stream_leads names a file that cannot be read
+    return out
+
+
 def _unauthenticated_criticals(run_id: str, content_root: Path) -> tuple[list[tuple[str, str, str]], dict[str, str], dict[str, str]]:
-    """What the fire's own files say of flaws scored 9.0 or more that give a
+    """What the fire's own files say of flaws from the questioned score on (`_questioned_score`) that give a
     network attacker control without a login: (CVE, item title, score) for
-    every findings row that says all of it, then the CVE ids scored 9.0 or
-    more in the slice's EUVD window and the ids a findings file calls
+    every findings row that says all of it, then the CVE ids with such a
+    score in the fire's CVE stream (until v4.165 the slice's EUVD window) and the ids a findings file calls
     unauthenticated in passing, each with the text that says so. The last two cover an item an agent dropped in
     its ledger, which leaves no row (MongoDB Ops Manager, 2026-12-24)."""
     rows, scored, unauth = [], {}, {}
+    if (bar := _questioned_score()) is None:
+        return rows, scored, unauth
     work = content_root / "work" / run_id
     for path in sorted(work.glob("slice.S*.md")):
-        scored |= {m.group(1): m.group(2) + m.group(3) for m in _EUVD_ROW_RE.finditer(path.read_text(encoding="utf-8"))}
+        scored |= {m.group(1): f"{m.group(2)} (EUVD window){m.group(3)}" for m in _EUVD_ROW_RE.finditer(path.read_text(encoding="utf-8")) if float(m.group(2)) >= bar}
+    scored |= _stream_criticals(work / "cve-stream.json", bar)
     for path in sorted(work.glob("findings.[SG]*.yaml")):
         text = path.read_text(encoding="utf-8")
         # the words right after the id, up to the next id
@@ -7206,7 +7314,7 @@ def _unauthenticated_criticals(run_id: str, content_root: Path) -> tuple[list[tu
             item = item or next((i for i in items if cve in [str(c).upper() for c in i.get("cves") or []]), {})
             m = re.search(r"\b(10|\d)\.\d\b", str(row.get("cvss") or ""))
             access = " ".join(str(row.get(k) or "") for k in ("vector", "cvss", "auth", "type"))
-            if not m or float(m.group(0)) < 9.0 or re.search(r"\bAV:[LAP]\b|\bPR:[LH]\b|\badjacent\b|\blocal\b", access):
+            if not m or float(m.group(0)) < bar or re.search(r"\bAV:[LAP]\b|\bPR:[LH]\b|\badjacent\b|\blocal\b", access):
                 continue
             about = f"{access} {item.get('title') or ''} {item.get('summary') or ''}"
             kind = f"{row.get('type') or ''}. {item.get('title') or ''}"
@@ -7243,7 +7351,7 @@ def _generic_critical_drops(lines: list[str], run_id: str, content_root: Path) -
                 " ".join([scored[c] for c in high] + [unauth[c] for c in open_])):
             # the two facts may sit on two ids of one line, so both are named
             hit = high[0]
-            says = (f"score {high[0]} at {scored[high[0]].split()[0]} (EUVD window) and call {open_[0]} "
+            says = (f"score {high[0]} at {scored[high[0]].partition(')')[0]}) and call {open_[0]} "
                     "reachable without a login")
         if _NO_REACH_RE.search(stated) and not _IDENTITY_CORE_RE.search(f"{line} {title}"):
             continue
@@ -7251,6 +7359,37 @@ def _generic_critical_drops(lines: list[str], run_id: str, content_root: Path) -
             out.append(f"{subject[:90]!r} is dropped on {generic.group(0)[:60]!r}, but the fire's own files {says}: "
                        "name the precondition that stops it (a login, a non-default setting, no network path) or put it through the gate again")
     return out
+
+
+def _gate_dropped_leads(run_id: str, content_root: Path) -> list[dict]:
+    """The leads of the fire's CVE stream that `vuln.py stream-drop` dropped at the relevance gate."""
+    try:
+        leads = json.loads((content_root / "work" / run_id / "cve-stream.json").read_text(encoding="utf-8")).get("leads") or []
+        return [x for x in leads if isinstance(x["cves"], list) and x.get("disposition") == "dropped:gate"]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return []  # check_stream_leads names a file that cannot be read
+
+
+def _generic_lead_drops(run_id: str, content_root: Path) -> list[str]:
+    """One message for all leads from the questioned score on (`_questioned_score`), open to the network without a login (`way` of the CVE row), whose
+    note has a generic phrase and names nothing that stops the attack."""
+    ids, phrase, bar = [], "", _questioned_score()
+    for lead in _gate_dropped_leads(run_id, content_root) if bar is not None else ():
+        note = str(lead.get("note") or "")
+        generic = _GENERIC_DROP_RE.search(re.split(r"\breopen\b", note, maxsplit=1, flags=re.I)[0])
+        stated = _NO_PRECONDITION_RE.sub(" ", note)
+        about = f"{lead.get('vendor')} {lead.get('product')} {note}"
+        if not generic or _PRECONDITION_RE.search(stated) or _NO_REACH_RE.search(stated) and not _IDENTITY_CORE_RE.search(about):
+            continue
+        if any(isinstance(c, dict) and str(c.get("way") or "").startswith("NN") and ((c.get("cvss") or {}).get("score") or 0) >= bar for c in lead["cves"]):
+            ids.append(str(lead.get("id")))
+            phrase = phrase or generic.group(0)[:60]
+    if not ids:
+        return []
+    more = f" and {len(ids) - 20} more" if len(ids) > 20 else ""
+    return [f"{len(ids)} lead{' is' if len(ids) == 1 else 's are'} dropped on a phrase like {phrase!r}, though the CVE stream scores each {bar} or more and open to the network without a login: "
+            f"{', '.join(ids[:20])}{more}. Name what stops the attack or which part of PD-11 (b) fails (a non-default setting, a login, a rarely deployed product) with "
+            f"`python3 tools/vuln.py stream-drop {run_id} <lead-id> gate \"<reason>\"`, or put it through the gate again"]
 
 
 def _never_scoped_out(run_id: str, content_root: Path) -> list[tuple[str, str, str]]:
@@ -7397,7 +7536,7 @@ def drop_problems(drops: list[tuple[str, str]], run_id: str, content_root: Path,
                                 "high one, so it goes through the normal gate")
                 break
     borderline = [line for kind, line in drops if kind == "borderline-drop"]
-    problems += _generic_critical_drops(borderline, run_id, content_root)
+    problems += _generic_critical_drops(borderline, run_id, content_root) + _generic_lead_drops(run_id, content_root)
     if QUESTION_ESTATE_GUESS_DROPS if estate_guess is None else estate_guess:
         problems += _estate_guess_drops(borderline, run_id, content_root)
     return problems
@@ -7491,7 +7630,8 @@ def report_drops(run_id: str, content_root: Path = ROOT) -> int:
              if not settled & set(re.findall(r"CVE-\d{4}-\d+", line.upper()))]
     bare = [line for _kind, line in drops if " \u2014 " not in line]
     drops += logged
-    if not drops:
+    leads = len(_gate_dropped_leads(run_id, content_root))
+    if not drops and not leads:
         print(f"no drop found: work/{run_id}/triage.json is missing, unreadable or names none (keep them under "
               '`drops`, as "<item>": "<subject>: <reason>"), and the run record logs none')
         return 2
@@ -7501,7 +7641,7 @@ def report_drops(run_id: str, content_root: Path = ROOT) -> int:
     if bare:
         print(f"NO REASON for {len(bare)} drop(s), so nothing could judge them. Add it in triage.json: "
               + " | ".join(line[:60] for line in bare))
-    print(f"{len(drops)} drop(s) read, {len(problems)} questioned, {len(bare)} without a reason"
+    print(f"{len(drops) + leads} drop(s) read, {len(problems)} questioned, {len(bare)} without a reason"
           + (". Judge each questioned flaw against PD-11 again, then name what stops it, or publish" if problems else ""))
     return 0
 
@@ -7994,6 +8134,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     print("\n== CVE stream: every lead has a disposition ==")
     check_stream_leads(run_id, content_root)
     check_rule_advisories(run_id, content_root, entries)
+    check_rule_admissions(run_id, content_root, entries)
 
     print("\n== coverage backlog: a closed row names an entry ==")
     check_backlog_ids(run_id, content_root, entries, _git_out("show", f"HEAD:{BACKLOG}") if content_root == ROOT else None)

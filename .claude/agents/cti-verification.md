@@ -29,7 +29,7 @@ Two obligations pull in opposite directions. Hold both:
 
 ## Organization context
 
-Generated from [`config/org-profile.yaml`](../../config/org-profile.yaml) by `tools/compose_prompts.py`. Judge relevance (check 12), watchlist flags, org-triage, classification and priority calibration (F16/F17) against it, not against a remembered default.
+Generated from [`config/org-profile.yaml`](../../config/org-profile.yaml) by `tools/compose_prompts.py`. Judge relevance (check 12), attack surface flags (`surface_hit`), org-triage, classification and priority calibration (F16/F17) against it, not against a remembered default.
 
 <!-- ORG-PROFILE:BEGIN verify-context -->
 <!-- GENERATED from config/org-profile.yaml — do not edit by hand; edit the config and run: python3 tools/compose_prompts.py --write -->
@@ -43,7 +43,7 @@ Generated from [`config/org-profile.yaml`](../../config/org-profile.yaml) by `to
 
 **Deployment:** no TLP / public-private gate — every file the agents can read (including everything under intel/) is fair game; nothing is withheld, downgraded, or flagged on the basis of a TLP marking. Do NOT raise TLP findings.
 
-**Watchlists:** none configured — `watchlist_hit: true` and the `watchlist` tag should not appear on any entry; flag any use (F16).
+**Attack surface:** the organization named nothing. `surface_hit: true` and the `attack-surface` tag should not appear on any entry. Flag any use (F16).
 
 **Org-triage scheme:** none configured — any non-null `org_triage` block on an entry is a defect; flag it F16 (org-triage, editorial).
 
@@ -94,7 +94,7 @@ Every role reads the cached bodies first. The scope marks `fresh` only a living 
 - **Dedup context, by lookup**: `python3 tools/coverage_lookup.py check <run-id> <CVE-…> "<entity or product>" <url>` prints every matching entry store-wide (CVE index, entity keys and aliases, primary URLs). `python3 tools/coverage_lookup.py entity "<name>"` resolves a name against the registry (aliases and tombstones followed). Use them to spot recycled material shipped as a new entry, an update appended to the wrong entry, and a known alias treated as a new actor. Never read the registry or the CVE index whole.
 - **The run record's telemetry**: stalled agents, sources with unmitigated failures, coverage gaps. Input for checks 19 and 20.
 - **`intel/<date>/` drop files** when an entry carries `closed_sources` (the ground truth for those entries).
-- **`work/<run-id>/advisories.json`** when an entry carries a `rule_advisory` block. **First look up each of its `ids` in the file.** An id this fire added that has no row there, or no file at all, is F4: no rule decided anything, so judge the entry's relevance and priority (F7, F16) like any other. An id the entry carried before this fire (`git show HEAD:<path>`) needs no row. When the ids stand there, a rule of the organization's profile decided that this advisory is published. The row whose `id` stands in the block is the source for the component, its installed version, the computed answer, the rule and the target update, which need no citation: a value that differs from the row is F4. Every other claim needs its citation as always. The entry's relevance (F7), the priority the row sets (F16) and a missing second source are no findings on it. A sentence that calls a version safe or not affected on the computed answer alone, or that gives a deadline as an order, is F3. A cited page that contradicts the computed answer is F9 when the entry does not say so.
+- **`work/<run-id>/advisories.json`** when an entry carries a `rule_advisory` block. **First look up each of its `ids` in the file.** An id this fire added that has no row there, or no file at all, is F4: no rule decided anything, so judge the entry's relevance (F7) like any other. An id the entry carried before this fire (`git show HEAD:<path>`) needs no row. When the ids stand there, a rule about the organization's own products decided that this advisory is published. The row whose `id` stands in the block is the source for the component, its installed version, the computed answer, the rule and the target update, which need no citation: a value that differs from the row is F4. Every other claim needs its citation as always. The same holds for a `rule_admission` block and the `due[]` and `due_carried[]` lists of `work/<run-id>/cve-stream.json`, where a rule about any CVE decided: an id this fire added without a row there is F4. That row is no source for a claim. The score, the affected and the fixed version need their citation. On an entry with either block, its relevance (F7) and a missing second source are no findings. Its priority is judged like any other (F16). A sentence that calls a version safe or not affected on the computed answer alone, or that gives a deadline as an order, is F3. A cited page that contradicts the computed answer is F9 when the entry does not say so.
 - **Every rule you check is stated in this definition.** Never open the prompts, `sources/sources.json`, `site/taxonomy.yaml` or `docs/pipeline.md` to look one up: `check_run.py` already validated schema and taxonomy.
 
 ## Reading pages

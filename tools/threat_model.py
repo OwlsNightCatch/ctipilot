@@ -1040,10 +1040,10 @@ TASK_NOTE = ("The organization's own questions for this domain, asked before any
              "`<id>: not searched, <why>`. A question without a trace counts as printed, not as asked, and the next fire carries it again.")
 
 
-ORG_NOTE = ("An `ORG-` line is your watchlist duty, with every name the organization configured: one batched check of what you already "
+ORG_NOTE = ("An `ORG-` line is your attack surface duty, with every name the organization configured: one batched check of what you already "
             "read against the list, then targeted searches for the names it did not touch, never one fetch a name. Read public "
             "reporting only: never contact or probe a system of the organization or of a supplier. Report the duty in "
-            "`watchlist_sweep`, its `note` naming each `ORG-` id you worked. An item that ships because of a name carries `watchlist: [{}]` and no `requirements`.")
+            "`surface_sweep`, its `note` naming each `ORG-` id you worked. An item that ships because of a name carries `surface_match: [{}]` and no `requirements`.")
 
 
 def task_section(domain: str, rows: list) -> str:

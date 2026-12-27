@@ -42,7 +42,7 @@ segmented **Live / Daily / Changes** control plus a search modal, a display
 & accessibility popover (light / dark / system theme, dyslexia-friendly
 font, comfortable spacing), and a GitHub-stars badge; a second
 **knowledge-base subnav** row (desktop) links every pivot surface exactly
-once — Entities · Graph · CVEs · CVE stream · ATT&CK · Threat model · Hunt ·
+once — Entities · Graph · Vulnerabilities · ATT&CK · Threat model · Hunt ·
 Sources · Trends · Operations on the left, Feeds · About right-aligned — with the active surface highlighted
 (there is no desktop "More" menu; the mobile drawer carries the same
 links); the footer is a single minimal row. JavaScript is progressive enhancement only
@@ -60,7 +60,7 @@ fully readable: the landing page serves its default 24 h feed with the tasks
 under it. Only other windows, the order and the chip filters need JS.
 Every filter stands in the address, so a reload, "back" and a shared link
 show the same list: `q` is the text, a chip row goes by its own name
-(`/cves/?state=dropped&q=plex`), a brief uses `p`, `k`, `t`, `r` and `w`
+(`/vulnerabilities/?status=dropped&q=plex`), a brief uses `p`, `k`, `t`, `r` and `w`
 (`/?w=72&p=high`), and `only=watched` applies the reader's own watch list.
 
 Layout rules, all at the end of `assets/css/styles.css` ("One frame for every page"):
@@ -112,15 +112,16 @@ site/
 ├── reader_view.py         # What a reader sees first: does an update return the
 │                          # finding, the parts of an analysis, what folds, the
 │                          # citation numbers. Pure functions, no HTML page.
-├── cve_stream.py          # The page stream/ and data/cve-stream.json: leads, reads by
-│                          # day, an instance's computed advisories. Also the CPE and
+├── cve_stream.py          # The page vulnerabilities/ and data/vulns/: the rows of
+│                          # state/cves/ with their status, the rules, the product
+│                          # groups, an instance's computed advisories. Also the CPE and
 │                          # package URL line of a product page and the line on an entry
 │                          # that a rule admitted.
-├── cve_history.py         # The triage history of a CVE: one state (published entry, open
-│                          # lead, dropped, named), its events from state/cve_history.jsonl
+├── cve_history.py         # The triage history of a CVE: one state (entry, lead,
+│                          # dropped, named), its events from state/cve_history.jsonl
 │                          # and from the entries. Makes the timeline of a CVE page, the
-│                          # small page of a CVE without an entry, the State column of
-│                          # cves/ and the leads block of the landing page. tools/vuln.py
+│                          # small page of a CVE without an entry, the status on
+│                          # vulnerabilities/ and the leads block of the landing page. tools/vuln.py
 │                          # prints the same history through this module.
 ├── branding_config.py     # Loader for config/branding.yaml — site identity,
 │                          # theme overrides, logos, chart palettes, feeds,
@@ -155,6 +156,9 @@ site/
     │   ├── search.js      # Token-prefix scoring across data/search.json
     │   ├── app.js         # Topbar menus/drawer/display popover, search modal,
     │   │                  # AI-bar dismiss, copy-link, copy-for-ticket, finding chip filters
+    │   ├── vulns.js       # vulnerabilities/: filters the rows and loads more parts of
+    │   │                  # data/vulns/ from this site. Stores nothing in the browser. The
+    │   │                  # page stays readable without it
     │   └── brief.js       # landing page: picks the rows of any window from
     │                      # data/timeline.json, tabs, order, done marks, keys,
     │                      # whole-row click, Summaries / Headlines switch
@@ -211,16 +215,18 @@ _site/
 │                                         #   read with tools/threat_records.py), the organization. Empty parts
 │                                         #   share one list at the end. See "Everything is shown" below
 ├── threat-map/index.html                 # redirect stub to threat-model/
-├── stream/index.html                     # the CVE stream (site/cve_stream.py): leads that rules raised from public
-│                                         #   CVE records, last 7 days, each with its published entry or why it has
-│                                         #   none, and what the stream cannot see. Computed, not reviewed. An
-│                                         #   instance's computed advisories stand above. Linked from cves/ and feeds/
+├── vulnerabilities/index.html            # every CVE of the stream with its status (site/cve_stream.py). Opens on what
+│                                         #   was decided in the last 7 days, as HTML. The rest loads from data/vulns/.
+│                                         #   Filters stand in the address: status, exploited, score, days, family, q.
+│                                         #   The rules and the product groups in a closed block. Computed, not
+│                                         #   reviewed. An instance's computed advisories stand here too
+├── stream/index.html                     # redirect to vulnerabilities/, query and fragment kept
 ├── graph/index.html                      # interactive threat graph (canvas, assets/js/graph.js): searches
 │                                         #   data/graph-names.json, loads data/graph.json with the first pick
-├── cves/                                 # the CVE index with each CVE's triage state (+ legacy redirect stubs
-│                                         #   cves/<id>/). A CVE that was only a lead or a drop has a row for a year
-│                                         #   after its last event and a small page entities/<id>/ for good: noindex,
-│                                         #   not in the sitemap, the graph or the entity lists
+├── cves/                                 # redirect to vulnerabilities/, query and fragment kept. cves/<id>/ stays the
+│                                         #   short address of a CVE page. A CVE has a page only with an entry, a lead or
+│                                         #   a decision. Without an entry it is a small page entities/<id>/ for good:
+│                                         #   noindex, not in the sitemap, the graph or the entity lists
 ├── topics/                               # redirect to entities/
 ├── sources/{index.html,<id>/…}           # source list + detail (entry-based citations)
 ├── tags/ · regions/                      # index of every tag / region with entry counts
@@ -283,7 +289,13 @@ _site/
     │                                     #   immediate_action, actions, CVEs, products and guidance (exposure,
     │                                     #   detection, triage, takeaway lines) and `latest_change`
     │                                     #   (also in actions.json): the notification-hook surface
-    ├── cve-stream.json                   # state/cve_stream.json (14 days of leads) and, in an instance,
+    ├── vulns/                            # the rows of state/cves/ in parts, each under 4 MiB. index.json: sources, holes,
+    │                                     #   rules, families, counts, list of parts. decided.json: every row of 90 days
+    │                                     #   with an entry, a lead or a drop, and older exploited ones.
+    │                                     #   day/<date>.json: all rows of one day of publication, 90 days.
+    │                                     #   older.json: rows of older CVEs that changed in 90 days
+    │                                     #   on-file.json: CVEs decided earlier, or only named in an entry
+    ├── cve-stream.json                   # deprecated, read data/vulns/ instead: state/cve_stream.json (14 days of leads) and, in an instance,
     │                                     #   state/vuln/advisories.json, plus links to entries, CVE and product
     │                                     #   pages. Exists with no leads and status not-read before the first read
     ├── threat-model.json                 # the /threat-model/ payload: organization, requirements (with the

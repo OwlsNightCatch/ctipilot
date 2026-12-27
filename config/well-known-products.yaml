@@ -1,0 +1,233 @@
+# Well-known products: named groups that a rule of config/vulnerability-rules.yaml can ask for.
+#
+# This is a list of products in wide use in the world. It is NOT what an organization runs, and nothing
+# reads it as that: not the threat model, not the relevance gate, not `attack_surface`. It also does not say
+# what happens with a flaw. That stands in the rules alone. A product that is missing here is judged by an
+# agent, it is never excluded.
+#
+#   key        the name a rule uses: `group = mail`. The word `known-product` means any group of this file,
+#              except for a product that stands under `vendor-run`.
+#   name       the name on the page
+#   products   one line: "<vendor> | <product>, <product>". The vendor is matched in every spelling that
+#              config/product-names.yaml knows, so one spelling is enough. A product matches when the
+#              record's product name, with or without the vendor's name in front, starts with these words.
+#              The longest match wins. `*` is every product of the vendor. Case, punctuation and legal
+#              forms do not count. Where a record names no vendor, the product's name has to start with one.
+#
+# A product can stand in several groups. Write it with the same words in each, because only the longest match
+# counts. Two groups at the end have a meaning a rule can use:
+#
+#   self-updating  the products update themselves, so a defender mostly has nothing to install. No shipped
+#                  rule asks for it. A rule leaves them out with `not group = self-updating`.
+#   vendor-run     services that the vendor runs and patches itself. A product here stands in no other group.
+#
+# Where a record names several listed products, its row takes the product whose last group stands highest in
+# this file, so the two groups above stay at the end and a group of your own goes before them.
+#
+# A change can move how many entries and leads a day there are. Replay it first:
+#   python3 tools/vuln.py replay --days 30 --list <file>
+# The operator edits this list. An instance that wants other products or groups edits it as well. The audit
+# corrects a spelling that made a listed product miss. It never adds or removes a product.
+schema: 1
+groups:
+  - key: "network-edge"
+    name: "Network edge"
+    products:
+      - "Fortinet | fortios, fortiproxy, fortiweb, fortimanager, fortianalyzer, fortiswitchmanager"
+      - "Palo Alto Networks | pan os, panorama"
+      - "Cisco | secure firewall, adaptive security appliance, firepower, ios xe, ios xr, ios, nx os, catalyst sd wan, sd wan, identity services engine"
+      - "Check Point | quantum, security gateway, gaia, spark, cloudguard, multiple products"
+      - "Citrix | netscaler adc, netscaler gateway, netscaler console, netscaler svm, adc, gateway, console, sdx"
+      - "F5 | big ip, big iq"
+      - "Juniper Networks | junos"
+      - "SonicWall | sonicos, sma, sma1000, sma100"
+      - "Sophos | firewall, sophos firewall"
+      - "WatchGuard | fireware os, firebox"
+      - "Barracuda | web application firewall, cloudgen firewall"
+      - "Arista Networks | eos, velocloud"
+      - "Zyxel | usg, atp, zld"
+      - "MikroTik | routeros"
+      - "Ubiquiti | unifi os, unifi network"
+      - "HPE | aruba, arubaos, central on premises, networking management"
+      - "Netgate | pfsense"
+      - "OPNsense | core"
+      - "HAProxy | haproxy"
+  - key: "remote-access"
+    name: "Remote access"
+    products:
+      - "Ivanti | connect secure, policy secure, neurons for zta, endpoint manager mobile, epmm, endpoint manager, epm, sentry, avalanche, virtual traffic manager"
+      - "Citrix | virtual apps, workspace app, storefront, xenmobile, endpoint management"
+      - "ConnectWise | screenconnect"
+      - "BeyondTrust | remote support, privileged remote access"
+      - "TeamViewer | full client, host, remote"
+      - "AnyDesk | anydesk"
+      - "SimpleHelp | simplehelp"
+      - "OpenVPN | openvpn"
+      - "OpenBSD | openssh"
+      - "N-able | n central"
+      - "Kaseya | vsa"
+      - "Progress | moveit transfer, sharefile storage zones controller"
+      - "SolarWinds | serv u"
+  - key: "identity"
+    name: "Identity and secrets"
+    products:
+      - "Microsoft | entra connect, active directory"
+      - "Okta | access gateway, on prem mfa agent, verify"
+      - "Ping Identity | pingfederate, pingaccess, pingam, pingidm, pingid"
+      - "Keycloak | *"
+      - "Red Hat | build of keycloak, single sign on"
+      - "Broadcom | siteminder"
+      - "CyberArk | *"
+      - "CyberArk Software, a Palo Alto Networks Company | *"
+      - "Delinea | secret server"
+      - "HashiCorp | vault"
+      - "Shibboleth | *"
+      - "One Identity | *, onelogin active directory connector"
+      - "OneIdentity | *"
+      - "RSA | authentication manager"
+      - "Samba | samba"
+      - "Fortinet | fortiauthenticator, fortipam"
+      - "IBM | security verify access, verify identity access"
+  - key: "mail"
+    name: "Mail"
+    products:
+      - "Microsoft | exchange server"
+      - "Cisco | secure email"
+      - "Zimbra | zimbra collaboration, collaboration"
+      - "Roundcube | roundcube, webmail"
+      - "Exim | exim"
+      - "Postfix | postfix"
+      - "Open-Xchange | ox dovecot"
+      - "Barracuda | email security gateway"
+      - "SEPPmail | *"
+      - "Proofpoint | *"
+      - "SonicWall | email security"
+      - "Fortinet | fortimail"
+      - "Proxmox | mail gateway, pmg api"
+  - key: "virtualization"
+    name: "Virtualization and containers"
+    products:
+      - "VMware | vcenter, esx, esxi, cloud foundation, nsx, aria, workstation"
+      - "Broadcom | vmware vcenter, vmware esx, vmware esxi"
+      - "Microsoft | hyper v"
+      - "Nutanix | *"
+      - "Proxmox | virtual environment, ve, pve manager"
+      - "Citrix | xenserver, hypervisor"
+      - "Kubernetes | kubernetes, kubelet, kube apiserver, ingress nginx"
+      - "Docker | docker engine, docker desktop, engine, desktop, moby"
+      - "SUSE | rancher"
+      - "Oracle | vm virtualbox"
+  - key: "operating-systems"
+    name: "Operating systems"
+    products:
+      - "Microsoft | windows 10, windows 11, windows server"
+      - "Canonical | ubuntu"
+      - "Debian | debian linux"
+      - "SUSE | linux enterprise"
+      - "Apple | macos, ios and ipados, ios, ipados"
+      - "OpenSSL | openssl"
+  - key: "browsers"
+    name: "Browsers"
+    products:
+      - "Google | chrome"
+      - "Mozilla | firefox, firefox esr"
+      - "Microsoft | edge"
+      - "Apple | safari"
+  - key: "office"
+    name: "Office and collaboration"
+    products:
+      - "Microsoft | 365 apps, outlook for android, outlook for ios, word for android, word for ios"
+      - "Microsoft | office 2016, office 2019, office ltsc, outlook, word, excel, sharepoint"
+      - "Adobe | acrobat, acrobat reader"
+      - "Atlassian | confluence, jira"
+      - "Mitel | micollab, mivoice"
+      - "Cisco | unified communications manager, webex, webex meetings desktop app, webex meetings server"
+      - "Nextcloud | nextcloud server, server"
+      - "PaperCut | papercut ng mf, ng mf, papercut ng, papercut mf"
+      - "Mattermost | mattermost"
+      - "Citrix | sharefile"
+      - "The Document Foundation | libreoffice"
+  - key: "backup"
+    name: "Backup and storage"
+    products:
+      - "Veeam | backup and replication, backup and recovery, backup enterprise manager, one, service provider console"
+      - "Commvault | *"
+      - "Veritas | netbackup, backup exec"
+      - "Cohesity | *"
+      - "Rubrik | *"
+      - "Acronis | cyber protect, cyber backup, backup"
+      - "NetApp | ontap, snapcenter"
+      - "Synology | diskstation manager"
+      - "QNAP | qts, quts hero"
+      - "Dell | powerprotect, idrac, unity, powerscale onefs"
+  - key: "databases"
+    name: "Databases"
+    products:
+      - "Oracle | database server, mysql server"
+      - "Microsoft | sql server"
+      - "PostgreSQL | postgresql"
+      - "MariaDB | *"
+      - "MongoDB | mongodb server, ops manager"
+      - "Redis | redis"
+      - "Elastic | elasticsearch, kibana"
+      - "SAP | hana"
+      - "IBM | db2"
+  - key: "developer-platforms"
+    name: "Developer platforms and web servers"
+    products:
+      - "GitLab | gitlab"
+      - "GitHub | enterprise server"
+      - "Atlassian | bitbucket, bamboo, crowd"
+      - "JetBrains | teamcity"
+      - "Jenkins | jenkins"
+      - "Sonatype | nexus repository"
+      - "JFrog | artifactory"
+      - "Gitea | gitea"
+      - "Argoproj | argo cd"
+      - "Apache | tomcat, http server, struts, activemq"
+      - "F5 | nginx plus, nginx open source"
+      - "PHP Group | php"
+      - "Microsoft | .net framework, internet information services, visual studio 2022"
+      - "Drupal | drupal core"
+      - "TYPO3 | typo3"
+      - "WordPress | wordpress"
+      - "WordPress Foundation | wordpress"
+      - "WordPress.org | wordpress"
+      - "Grafana | grafana, grafana oss, grafana enterprise"
+      - "Oracle | weblogic server"
+  - key: "management"
+    name: "Management, monitoring and business platforms"
+    products:
+      - "SolarWinds | web help desk, platform, orion"
+      - "Zohocorp | *"
+      - "SAP | netweaver, web dispatcher, s 4hana, s 4 hana, commerce cloud"
+      - "Oracle | e business suite, peoplesoft enterprise peopletools, peoplesoft enterprise pt peopletools, identity manager"
+      - "ServiceNow | *"
+      - "Splunk | splunk enterprise"
+      - "Trend Micro | apex one, apex central, trendai apex one"
+      - "Trellix | *"
+      - "Ivanti | it service management, neurons for itsm"
+      - "Zabbix | zabbix"
+      - "Microsoft | configuration manager, system center, defender"
+      - "Adobe | commerce, magento, coldfusion, experience manager"
+      - "HPE | integrated lights out, oneview"
+  - key: "self-updating"
+    name: "Products that update themselves"
+    products:
+      - "Google | chrome"
+      - "Mozilla | firefox, firefox esr"
+      - "Microsoft | edge, 365 apps, outlook for android, outlook for ios, word for android, word for ios"
+      - "Apple | safari, macos, ios and ipados, ios, ipados"
+  - key: "vendor-run"
+    name: "Services the vendor runs and patches itself"
+    products:
+      - "Microsoft | sharepoint online, outlook com, defender for cloud"
+      - "Adobe | experience manager as a cloud service, experience manager cloud service, experience manager aem cloud service, experience manager forms cloud service"
+      - "Atlassian | confluence cloud, jira cloud, jira software cloud, jira service management cloud"
+      - "Trend Micro | apex one as a service, trendai apex one as a service"
+      - "Ivanti | neurons for itsm cloud"
+      - "Splunk | splunk enterprise cloud"
+      - "Palo Alto Networks | cloud ngfw"
+      - "Cisco | webex app, webex teams, webex services, webex meetings, webex contact center"
+      - "CyberArk | identity management"
+      - "One Identity | onelogin"

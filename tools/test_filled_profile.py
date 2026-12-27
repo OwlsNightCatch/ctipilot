@@ -8,8 +8,8 @@ expects the empty public example (no attack surface, no exclusion, the press of
 Switzerland, `main`) stops each fire of an organization that filled its profile.
 This one builds two filled copies in a temporary directory, without entries. The
 first holds tools/fixtures/filled-profile.yaml with a triage scheme, and runs
-every suite, a new one as well. The second holds the older watchlist form, which
-the composer refuses beside an attack surface, and runs the suites that read it.
+every suite, a new one as well. The second still holds the section `watchlist`,
+which the attack surface replaced, and runs the suites that read the surface.
 Both have branding, threat model records and a config/instance.yaml.
 
 In an instance this suite skips: there the gate runs all suites over the real
@@ -35,7 +35,7 @@ import suite_profile  # noqa: E402
 # Left out for their run time, about 20 seconds each. test_publish_run.py works
 # in repositories it makes up. test_fork_sync.py fills the profile by itself.
 SLOW = {"test_publish_run.py", "test_fork_sync.py"}
-# The suites of the tools that read the watchlist.
+# The suites of the tools that read the attack surface.
 SECOND = ("test_threat_model.py", "test_plan_sweep.py", "test_scope_rules.py", "test_run_summary.py", "test_merge_state.py")
 FIXTURE = "tools/fixtures/filled-profile.yaml"
 BRANDING = {("site", "name"): "Example Watch", ("site", "wordmark_strong"): "Example", ("site", "wordmark_accent"): "Watch",
@@ -76,10 +76,10 @@ def swap(text: str, *pairs: tuple[str, str]) -> str:
 
 
 def older_form(text: str) -> str:
-    """The fixture with a watchlist in place of the surface, and other choices."""
+    """The fixture as an instance filled it before the attack surface replaced the watchlist."""
     head, rest = text.split("\nattack_surface:\n")
     head += "\n" + rest[rest.index("scope_exclusions:\n"):]
-    return swap(head, ("watchlist:\n  products: []\n  suppliers: []\n", WATCHLIST),
+    return swap(head, ("scope_exclusions:\n", WATCHLIST + "scope_exclusions:\n"),
                 ('home_region: "dach"', 'home_region: "uk"'), ('country: "AT"', 'country: "BE"'),
                 ('site_url: ""', 'site_url: "https://cti.example.org/"'), ('confirm: "main"', 'confirm: "none"'))
 

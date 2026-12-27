@@ -79,7 +79,7 @@ Every file stays, your entries as well as the upstream entries you took over ear
 
 Edit configuration only:
 
-- `config/org-profile.yaml`: organization, sector, region, watchlists, attack surface, exclusions, trusted CERTs, policy watch.
+- `config/org-profile.yaml`: organization, sector, region, attack surface, exclusions, trusted CERTs, policy watch.
 - `config/branding.yaml`: name, colors, fonts, logos, feeds. Set `site.url` to your address. `init` leaves a placeholder.
 - `site/branding/`: logo and font files, `custom.css`.
 - `README.md`: it becomes the `/about/` page.
@@ -101,9 +101,17 @@ The [threat model](../threat-model/README.md) ranks what matters to your organiz
 
 **Judge the terms of your sources yourself.** This project reads Google News and the advisories of vendors, ENISA and GitHub as a personal, non-commercial project ([0069](adr/0069-google-news-and-vendor-advisories-feed-a-personal-non.md)). An organization's own instance is not a personal project, so that reasoning does not cover it.
 
-With a `product` and a `version` on a component, `python3 tools/vuln.py update` also computes which public CVEs concern it ([the computed vulnerability layer](vulnerability-layer.md)). Its advisories then show component names and installed versions on `/stream/` and in `data/cve-stream.json`, and after the first update by hand each fire updates them. When a rule of your profile asks for an advisory, the next fire also publishes it as an entry that names the component and its version ([how](vulnerability-layer.md#from-a-rule-to-an-entry)).
+With a `product` and a `version` on a component, `python3 tools/vuln.py update` also computes which public CVEs concern it ([the computed vulnerability layer](vulnerability-layer.md)). Its advisories then show component names and installed versions on `/vulnerabilities/` and in the data files of the site, and after the first update by hand each fire updates them. When a rule about your products has the action `entry`, the next fire also publishes it as an entry that names the component and its version ([how](vulnerability-layer.md#from-a-rule-to-an-entry)).
 
-**Expect a full first fire.** Your own products take most of its 15 places for leads. In a trial with three products they took 9, and 13 leads waited for the next fire. That is no fault and settles within a few fires.
+**Expect a full first fire.** Your own products take many of its 30 places for leads, and other leads can wait for the next fire. That is no fault and settles within a few fires.
+
+### Choose what gets an entry and what becomes a lead
+
+[`config/vulnerability-rules.yaml`](../config/vulnerability-rules.yaml) holds rules that say what happens with a flaw: an entry without triage, a lead for an agent, or nothing. Write as many as you need, by score, exploitation, age, product and your own attack surface. The [guide](vulnerability-rules.md) explains every word and has rules to copy. As shipped, an exploited flaw in a well-known product gets an entry when it is at most 90 days old, and other severe or exploited flaws are leads.
+
+The rules about your own products use the words of `attack_surface`, for example `affected + exposed + cvss >= 9.0`. They hold nothing until your profile names a product. [`config/well-known-products.yaml`](../config/well-known-products.yaml) holds groups of products in wide use that a rule can name. It says nothing about your organization, and nothing reads it as what you run.
+
+Both files come from upstream. You may change them: each pull then merges them and can stop on a conflict, and `own_paths` keeps your version for good. Try a change with `python3 tools/vuln.py replay --days 30 --rules <file>`, then run `python3 tools/vuln.py check`.
 
 ## 4. Choose how a fire confirms its publication
 
