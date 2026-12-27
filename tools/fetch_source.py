@@ -2150,6 +2150,26 @@ def _pdf_extract_text(url: str, body: bytes) -> str:
     return f"PDF document: {url}\n({rec['notes']}, {rec['chars']} characters)\n\n" + rec["text"]
 
 
+_GITHUB_COMMIT_RE = re.compile(r"^(https://github\.com/[^/?#]+/[^/?#]+/commit/[0-9a-f]{7,40})/?(?:[?#].*)?$")
+
+
+def github_commit(url: str) -> str | None:
+    """A GitHub commit page as its patch: message, date and changed lines. The
+    page itself loads the diff by script, so its extract held the title and no
+    line of the change, and a research agent logged Unit 42's 2026-12-21 post
+    on HCL Domino, which is published as a commit, as unreadable. None for any
+    other address and when GitHub does not serve the patch."""
+    m = _GITHUB_COMMIT_RE.match(url)
+    if not m:
+        return None
+    try:
+        code, body, _ = fetch(m.group(1) + ".patch", accept="text/plain,*/*;q=0.8")
+    except Exception:  # noqa: BLE001 - the page itself is the fallback
+        return None
+    text = body.decode("utf-8", errors="replace")
+    return text if code == 200 and text.startswith("From ") else None
+
+
 def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
     """Readable-page ladder — the standard way to CAPTURE an article body.
 
@@ -2159,7 +2179,7 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
       3. the r.jina.ai reader (metered)   — only when both direct rungs fail
          or the page needs JS to render its content.
 
-    Returns `(markdown_text, method)`, method ∈ {pdf, forum-post, forum-thread, trafilatura-direct,
+    Returns `(markdown_text, method)`, method ∈ {github-patch, pdf, forum-post, forum-thread, trafilatura-direct,
     trafilatura-fetch, stdlib-direct, stdlib-main, paragraph-run, direct-raw, browser, jina}.
     `paragraph-run` (v4.56) is the page's densest run of paragraphs under
     trafilatura's metadata head, where trafilatura's text missed most of it. `stdlib-direct` is
@@ -2171,6 +2191,9 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
     visible text, no JSON data) is not returned: `browser` renders it with the
     container's own Chromium, else it goes to the reader, and it fails with a
     pointer to WebFetch when neither can help."""
+    patch = github_commit(url)
+    if patch:
+        return patch, "github-patch"
     direct_err = ""
     raw: str | None = None
     try:

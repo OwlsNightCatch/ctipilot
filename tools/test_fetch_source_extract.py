@@ -1992,6 +1992,26 @@ def test_the_euvd_window_reads_a_long_span_whole():
         fs.euvd_json = saved
 
 
+def test_a_github_commit_page_reads_as_its_patch():
+    # the page loads its diff by script: Unit 42's Domino post of 2026-12-21
+    asked = []
+    patch = b"From 0123abc Mon Sep 17 00:00:00 2001\nSubject: [PATCH] Add post\n\n+The server task starts a shell\n"
+
+    def fake(url, **kw):
+        asked.append(url)
+        return 200, patch, {}
+    old, fs.fetch = fs.fetch, fake
+    try:
+        text, method = fs.extract_page("https://github.com/o/r/commit/0123abcdef?diff=split#top")
+        assert method == "github-patch" and "+The server task starts a shell" in text
+        assert asked == ["https://github.com/o/r/commit/0123abcdef.patch"], asked
+        assert fs.github_commit("https://github.com/o/r/blob/main/x.md") is None and len(asked) == 1
+        patch = b"<html>rate limited</html>"
+        assert fs.github_commit("https://github.com/o/r/commit/0123abcdef") is None, "no patch falls back to the page"
+    finally:
+        fs.fetch = old
+
+
 def test_the_manifest_hash_ignores_the_day_of_the_read():
     import contextlib
     import tempfile

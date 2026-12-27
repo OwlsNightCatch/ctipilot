@@ -32,6 +32,12 @@ changes:
   - at: "2026-12-26T04:35:33Z"
     by: 2026-12-26T0355Z-intel
     summary: Created from the sources it cites.
+  - at: "2026-12-27T15:49:43Z"
+    by: 2026-12-27T1406Z-audit
+    summary: >
+      Confirmed, next review by 2027-01-29: The Forum's own page gives 18 to 22 January 2027 in
+      Davos-Klosters:
+      https://events.weforum.org/en/events/world-economic-forum-annual-meeting-2027/home
 ---
 
 

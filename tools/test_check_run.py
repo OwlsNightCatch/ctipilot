@@ -2613,6 +2613,17 @@ def test_a_group_of_products_is_not_dropped_on_one_generic_phrase():
         "A, B and C \u2014 private companies with no vector stated. Reopen on exploitation."])
 
 
+def test_a_drop_gives_its_own_reason_and_names_every_flaw():
+    # the 2026-12-22 line behind XWiki's missed guest code execution
+    got = cr._borrowed_drops(["XWiki CVE-2026-152679 and three siblings \u2014 same reasoning as Xen Orchestra. Reopen on exploitation."])
+    assert len(got) == 2 and "'same reasoning as Xen Orchestra'" in got[0] and "does not name" in got[1], got
+    assert any("same reasoning" in m for m in cr.drop_problems(
+        [("borderline-drop", "XWiki CVE-2026-152679 \u2014 same reasoning as Xen Orchestra.")], "r", Path("/nonexistent")))
+    assert not cr._borrowed_drops([
+        "Xen Orchestra CVE-2026-91974, CVE-2026-91975 and CVE-2026-91976 \u2014 the port is closed by default. Reopen on the same as above.",
+        "Example CVE-2026-1234 \u2014 needs an administrator login, the same product as the 12-02 entry."])
+
+
 def test_a_detection_line_without_a_triage_line_is_a_question_and_no_warning():
     import contextlib
     import io

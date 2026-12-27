@@ -7566,6 +7566,30 @@ def _group_drops(lines: list[str]) -> list[str]:
     return out
 
 
+_BORROWED_REASON_RE = re.compile(r"\bsame (?:reason(?:s|ing)?|grounds?|logic) as\b[^.;]*|\b(?:as|see) above\b", re.I)
+_UNNAMED_REST_RE = re.compile(r"CVE-\d{4}-\d+[^\u2014]*?\b(?:and|plus|\+)\s+(?:its\s+)?(?:\d+|two|three|four|five|six|seven|eight|nine|ten|other|several)\s+"
+                              r"(?:other\s+|more\s+|further\s+)?(?:siblings?|others|flaws?|CVEs?|related)\b", re.I)
+
+
+def _borrowed_drops(lines: list[str]) -> list[str]:
+    """One message per drop line whose reason points at another line, or that
+    drops flaws it does not name. XWiki's guest code execution in a standard
+    setup went out on 2026-12-22 as "CVE-2026-152679 and three siblings \u2014 same
+    reasoning as Xen Orchestra", so no check read a reason and three CVE pages
+    show no decision."""
+    out = []
+    for line in lines:
+        subject, _, reason = line.partition(" \u2014 ")
+        borrowed = _BORROWED_REASON_RE.search(re.split(r"\breopen\b", reason, maxsplit=1, flags=re.I)[0])
+        if borrowed:
+            out.append(f"{subject[:90]!r} gives {borrowed.group(0)[:60]!r} as its reason: name what stops this flaw itself, "
+                       "or put it through the gate")
+        rest = _UNNAMED_REST_RE.search(subject)
+        if rest:
+            out.append(f"{subject[:90]!r} drops flaws it does not name: write each CVE id out, because the tools read the ids there")
+    return out
+
+
 def drop_problems(drops: list[tuple[str, str]], run_id: str, content_root: Path, *,
                   estate_guess: bool | None = None) -> list[str]:
     """Every drop line of a fire that rests on a reason the rules refuse.
@@ -7603,7 +7627,7 @@ def drop_problems(drops: list[tuple[str, str]], run_id: str, content_root: Path,
                 break
     borderline = [line for kind, line in drops if kind == "borderline-drop"]
     problems += _generic_critical_drops(borderline, run_id, content_root) + _generic_lead_drops(run_id, content_root) \
-        + _group_drops(borderline)
+        + _group_drops(borderline) + _borrowed_drops(borderline)
     if QUESTION_ESTATE_GUESS_DROPS if estate_guess is None else estate_guess:
         problems += _estate_guess_drops(borderline, run_id, content_root)
     return problems

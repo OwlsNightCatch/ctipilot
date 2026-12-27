@@ -1094,6 +1094,36 @@ def test_a_pause_lengthens_the_reach_of_a_rotating_name():
     assert asked == [15] and doc["since"]["GT13"].isoformat() == "2026-12-05T02:55:00+00:00", (asked, doc["since"])
 
 
+def test_a_post_the_feed_lists_late_is_unseen_whatever_its_date():
+    # Acronis, 2026-12-21: not in the feed on 12-22, older than the lookback on 12-23
+    import json
+    import tempfile
+    now = datetime(2026, 12, 23, 3, 55, tzinfo=timezone.utc)
+    link = "https://www.acronis.example/en/tru/posts/starling/"
+    feed = {"items": [{"title": "Starling", "link": link, "published": "Mon, 21 Dec 2026 00:00:00 GMT"},
+                      {"title": "Old", "link": "https://www.acronis.example/old/", "published": "Thu, 17 Dec 2026 00:00:00 GMT"},
+                      {"title": "Older", "link": "https://www.acronis.example/older/", "published": "Mon, 02 Nov 2026 00:00:00 GMT"}]}
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        for run, at, row in (
+                ("2026-12-21T0355Z-intel", "2026-12-21T03:55:00Z", {"state": "quiet", "note": "newest item 2026-12-10"}),
+                ("2026-12-22T0355Z-intel", "2026-12-22T03:55:00Z", {"state": "quiet", "note": "newest item 2026-12-17"}),
+                ("2026-12-01T0355Z-intel", "2026-12-01T03:55:00Z", {"state": "quiet", "newest": "2026-11-30T00:00:00Z"})):
+            (root / run).mkdir()
+            (root / run / "probe.json").write_text(json.dumps({"now": at, "window_hours": 26, "probes": {"acronis-tru": row}}))
+        before = ps.last_newest("2026-12-23T0355Z-intel", now, root)
+        assert before["acronis-tru"].date().isoformat() == "2026-12-17", before
+    assert ps.assess({}, 26, now, {}, feed)["state"] == "quiet", "without the last read nothing says it is new"
+    row = ps.assess({}, 26, now, {}, feed, newest_before=before["acronis-tru"])
+    assert row["state"] == "new" and [i["title"] for i in row["items"]] == ["Starling"] and row["items"][0]["late"], row
+    assert row["newest"].startswith("2026-12-21"), row
+    # handed over once: the next fire's last read holds its date
+    again = ps.assess({}, 26, now + timedelta(days=1), {}, feed, newest_before=ps._parse_date(row["newest"]))
+    assert again["state"] == "quiet", again
+    # an item an entry cites or a fire triaged stays seen
+    assert ps.assess({}, 26, now, {ps._norm_url(link): "2026-12-22/x"}, feed, newest_before=before["acronis-tru"])["state"] == "quiet"
+
+
 def test_threat_watch_lines():
     # v4.114: one English query, a line only where the title names a watched name
     names = ["GT13", "ARTEX", "Coruna"]

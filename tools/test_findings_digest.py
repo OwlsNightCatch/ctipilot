@@ -136,6 +136,31 @@ def test_a_claim_no_decision_names_is_surfaced():
         shutil.rmtree(root)
 
 
+def test_a_new_item_on_a_page_an_entry_cites_is_named():
+    # Xen Orchestra, 2026-12-22: published on 12-02 without CVE ids, judged again as new and dropped
+    root = Path(tempfile.mkdtemp())
+    try:
+        def entry(eid: str, run: str, *urls: str) -> None:
+            path = root / "entries" / f"{eid}.md"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f"---\nrun_id: {run}\nsources:\n" + "".join(f'  - url: "{u}"\n' for u in urls)
+                            + "---\n\nBody https://b.example/only-in-the-body\n", encoding="utf-8")
+        kev = "https://kev.example/catalogue"
+        entry("2026-12-02/xo", "2026-12-02T1507Z-intel", "https://www.v.example/GHSA-1/", kev)
+        entry("2026-11-01/a", "x", kev)
+        entry("2026-11-02/b", "x", kev)
+        entry("2026-12-22/own", RUN, "https://v.example/GHSA-2")
+        pages = fd.cited_pages(RUN, root)
+        item = {"title": "XO", "novelty": "new", "sources": [
+            {"url": "https://v.example/GHSA-1"}, {"url": kev}, {"url": "https://v.example/GHSA-2"}]}
+        got = fd.stored_lines(item, pages)
+        assert len(got) == 1 and "STORE: 2026-12-02/xo already cites https://v.example/GHSA-1" in got[0], got
+        assert got[0] in fd.digest_item("S1#1", item, pages)
+        assert not fd.stored_lines({**item, "novelty": "update-of:2026-12-02/xo"}, pages)
+    finally:
+        shutil.rmtree(root)
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0
