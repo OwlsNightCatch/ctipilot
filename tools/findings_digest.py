@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Triage view of a fire's research findings, then the full rows only where needed (v4.43).
+"""Triage view of a fire's research findings, then the full rows only where needed.
 
     python3 tools/findings_digest.py <run-id> [--domains S1,S3]
     python3 tools/findings_digest.py <run-id> --items S1#1,S3#2
@@ -63,7 +63,7 @@ def _one(v) -> str:
     return " ".join(str(v).split())
 
 
-# The triage view shows a summary's head (v4.65). Research summaries run to a
+# The triage view shows a summary's head. Research summaries run to a
 # median of 1,600 characters (163 items, 2026-12-01 to 12-04) and were 50 K of
 # the 2026-12-04 digest's 94 K, re-read on each of the main agent's ~150 later
 # calls. Triage decides on the title, flags, ids, primary, nexus, borderline
@@ -148,7 +148,7 @@ UNDECIDED_KEYS = {"candidate_sources", "retro", "self_telemetry"}
 
 
 def unaccounted_claims(run_id: str, agent: str, doc: dict) -> list[str]:
-    """Live claims of this agent that nothing in its findings names (v4.51).
+    """Live claims of this agent that nothing in its findings names.
     The 2026-12-02 20:49Z S1 claimed a pre-auth telnetd disclosure, read it,
     and returned with no item, no drop row and no release: the lead was lost
     without a decision. A claim counts as named by any of its CVE ids, URLs or
@@ -204,7 +204,7 @@ def digest(run_id: str, domains: set[str] | None = None) -> str:
             head += f" · {len(skipped)} not attempted with a reason"
         if open_rows:
             head += " · OPEN (no reason): " + ", ".join(str(r.get("id")) for r in open_rows)
-        # v4.87: a slice record with no ledger row at all is open work too
+        # A slice record with no ledger row at all is open work too
         no_row = _slice_without_row(run_id, name, {str(r.get("id")) for r in ledger})
         if no_row:
             head += f" · OPEN (no ledger row, {len(no_row)}): " + ", ".join(no_row[:12]) + (

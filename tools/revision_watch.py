@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Revision watch: which advisories behind recent entries changed since a fire last read them (v4.40).
+"""Revision watch: which advisories behind recent entries changed since a fire last read them.
 
 The audits carried one gap for a month: publisher revisions of advisories the
 store already cites (a new exploitation statement, a replaced fix, newly
@@ -12,14 +12,14 @@ the pages that changed, with the lines that were added.
 
   check <run-id> [--now STARTED] [--days 14] [--workers 8] [--dry-run]
       Phase 0 (plan_sweep runs it): every advisory page that revises in place
-      (claim_ledger.LIVING_RE plus WATCH_RE, v4.68) and every first-party page
-      of an incident entry (its victim channel, v4.68, rendered for S4) an
+      (claim_ledger.LIVING_RE plus WATCH_RE) and every first-party page
+      of an incident entry (its victim channel, rendered for S4) an
       entry active in the last DAYS cites, plus the advisories behind any
-      entry that still marks a CVE no-patch (any age, v4.88), is read
+      entry that still marks a CVE no-patch (any age), is read
       fresh through the bridge into this run's body cache, normalised, and
       compared with the newest earlier snapshot (state/watch_snapshots.json,
       then the advisory-watch.json of each folder still under work/). It first
-      folds the folders of the earlier runs into that state file (v4.167).
+      folds the folders of the earlier runs into that state file.
       A lead names every entry of the store that cites the page, whatever its
       age: older entries are joined to the pages read, they add none.
       Writes work/<run-id>/revisions.json (the leads) and snapshot rows for
@@ -80,7 +80,7 @@ SHOWN_LINES = 8
 LINE_CHARS = 220
 _RUN_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{4}Z-[a-z0-9-]+$")
 # Header lines of `extract` output that move without the page moving.
-# `dates_in_text` (v4.46) lists dates from the whole visible page, sidebars
+# `dates_in_text` lists dates from the whole visible page, sidebars
 # included: a "recent posts" list moves with every post, and the block's first
 # appearance would mark every undated advisory as revised.
 _VOLATILE = re.compile(r"^(?:(?:fetched|fingerprint|image|date_guess|hostname|sitename|dates_in_text):"
@@ -92,14 +92,14 @@ _TOKENS = [
     (re.compile(r"(nonce=)\S+", re.I), r"\1"),
     (re.compile(r"([?&](?:v|ver|cb|_|t|ts|hash)=)[0-9a-z]{6,}", re.I), r"\1"),
 ]
-# v4.52 (`norm: 2` snapshots): a session GUID in every navigation link made
+# `norm: 2`: a session GUID in every navigation link made
 # a Quest KB page report +315/-315 lines on each read. A snapshot without
 # `norm` was hashed without these, and is diffed the same way, so the
 # upgrade never reports a page as changed by itself.
 _TOKENS_V2 = _TOKENS + [
     (re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I), "<guid>"),
 ]
-NORM = 6  # 3 (v4.54): multi-line JSON string fields split into lines (_canon); 4: _VOLATILE_V4, list markers; 5: _EPSS; 6: _EUVD_STAMP
+NORM = 6  # 3: multi-line JSON string fields split into lines (_canon); 4: _VOLATILE_V4, list markers; 5: _EPSS; 6: _EUVD_STAMP
 # norm 4 (2026-12-06 audit): lines that come and go with the reader, not the
 # page. The Belgian CCB Danfoss advisory reported a change on four fires in a
 # row from a reader's "Published Time:" header and from its bullets printed as
@@ -122,7 +122,7 @@ _EPSS = re.compile(r"\b(EPSS:\s*)[0-9]+(?:\.[0-9]+)?%?", re.I)
 # fires running). The stamp compares as a placeholder; a changed field still
 # shows on its own line, and stated_update() reads the raw text, not this.
 _EUVD_STAMP = re.compile(r"^(Assigner: .*?\bupdated )[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}:\d{2} [AP]M")
-# GitHub advisories (v4.53): `extract` opens the body with the advisory record
+# GitHub advisories: `extract` opens the body with the advisory record
 # from GitHub's API (severity, CVSS vector, affected and patched ranges). The
 # API allows 60 unauthenticated calls an hour, and a read past the limit comes
 # back without the block (as does one the session's GitHub proxy refuses for
@@ -140,7 +140,7 @@ _SHELL = re.compile(r"<portal-app|<app-root|enable javascript|you need to enable
 SIGNAL = re.compile(
     r"exploit|in the wild|actively|attack|revis|version history|changelog|updated?\b|"
     r"fixed|\bfix\b|patch|hotfix|workaround|mitigat|affected|vulnerable|severity|cvss|"
-    # v4.148: a fixed-build row worded as an instruction ("Upgrade to
+    # A fixed-build row worded as an instruction ("Upgrade to
     # 7.2.2-72806-11 or above", Synology's revision of 2026-12-11) carried no
     # signal word, and the 2026-12-18 fire passed over it
     r"upgrade|update to|or above|or later|or higher|"
@@ -214,7 +214,7 @@ def _dt(value) -> datetime | None:
 def _canon(text: str, norm: int = NORM) -> str:
     """A JSON body (a CSAF document, an API record) pretty-printed with sorted
     keys, so one changed field is one changed line; anything else as is.
-    From `norm` 3 (v4.54) a top-level string field that holds several lines
+    From `norm` 3 a top-level string field that holds several lines
     (an NCSC.ch post's Markdown body) prints as those lines, so a revised
     exploitation line shows as itself, not as the whole body rewritten."""
     body = text
@@ -240,7 +240,7 @@ def _canon(text: str, norm: int = NORM) -> str:
 def normalise(text: str, norm: int = NORM) -> list[str]:
     """Distinct-content lines of a body: JSON pretty-printed, whitespace
     collapsed, blanks and volatile header lines dropped, the cache's url
-    comment too. `norm` 1 is the scrubbing of snapshots written before v4.52."""
+    comment too. `norm` 1 is the scrubbing of the oldest snapshots."""
     out = []
     tokens = _TOKENS_V2 if norm >= 2 else _TOKENS
     for raw in _canon(text, norm).splitlines():
@@ -311,7 +311,7 @@ def completes(url: str, text: str, prior: dict) -> bool:
     return bool(_GHSA_URL.match(url)) and GH_RECORD in text and not has_record(url, prior)
 
 
-# v4.87: a read through the reader carries this constant line, so a snapshot
+# A read through the reader carries this constant line, so a snapshot
 # and a fresh read that disagree on it were taken through different
 # transports. The 2026-12-06 dry run showed a Danfoss advisory read by
 # `extract` at the audit and by the reader at night as +298 added lines, all
@@ -353,7 +353,7 @@ def diff(prior: dict, text: str) -> dict:
     removed = len(old - seen)
     common = len(old & seen)
     if int(prior.get("norm") or 1) < 2:
-        # A pre-v4.52 snapshot hashed each line with its session GUID, so on
+        # A snapshot of norm 1 hashed each line with its session GUID, so on
         # the first comparison every such line reads as replaced (a Quest KB
         # page: +315/-315). An added line that differs only by a GUID pairs
         # with one removed line: neither is a revision.
@@ -378,8 +378,8 @@ def rank(added: list[str]) -> list[str]:
 # ── store side ─────────────────────────────────────────────────
 
 # Pages that revise in place but the verifier need not re-read fresh within a
-# fire (claim_ledger.LIVING_RE stays narrow for that). v4.68: 25 such pages
-# behind entries active on 2026-12-06 were never watched, among them NCSC-NL
+# fire (claim_ledger.LIVING_RE stays narrow for that). Among
+# them are NCSC-NL
 # advisories (versioned, an exploitation line is added as a new version),
 # EUVD records (exploitation fields), CERT-EU and Cyber Centre advisories and
 # every hyphenated "security-advisories" path. GitHub's listing API is left
@@ -425,7 +425,7 @@ def watched(url: str) -> bool:
     return bool((LIVING_RE.search(url) or WATCH_RE.search(url)) and not _NOT_WATCHED.match(url))
 
 
-# Victim channels (v4.68): a first-party page an incident entry cites (status
+# Victim channels: a first-party page an incident entry cites (status
 # page, newsroom notice, customer communique) is revised in place as the
 # victim learns more, and on 2026-12-06 three of S4's four items were such
 # revisions an agent found only by re-reading the primary by hand. A source
@@ -440,7 +440,7 @@ _KEY_STOP = {
     "stealer", "credential", "package", "exploited", "download", "database", "backup", "server",
     "portal", "online", "network", "devices", "device", "personal", "edition", "software",
 }
-# leading three-letter words that name no victim (v4.150)
+# leading three-letter words that name no victim
 _SHORT_STOP = {"the", "new", "big", "web", "app", "api", "via", "and", "for", "eu", "us", "fake",
                "ddos", "isp", "erp", "crm", "vpn", "sms", "ceo", "hr"}
 
@@ -457,7 +457,7 @@ def victim_tokens(entities) -> set:
         toks.update(w for w in words if len(w) >= 4 and not w.isdigit() and w not in _KEY_STOP)
         if typ == "incident" and words and len(words[0]) == 3 and words[0].isalpha() \
                 and words[0] not in _KEY_STOP and words[0] not in _SHORT_STOP:
-            # v4.150: a three-letter victim name that leads the key (SIG, whose
+            # A three-letter victim name that leads the key (SIG, whose
             # notice sits on ww2.sig-ge.ch) matches a whole host label only
             toks.add("=" + words[0])
         toks.update(a + b for a, b in zip(words, words[1:])
@@ -475,7 +475,7 @@ def first_party(url: str, toks: set) -> bool:
 
 
 def standing_negative(fm: dict) -> bool:
-    """An entry still telling its reader a CVE has no fix (v4.88). Its
+    """An entry still telling its reader a CVE has no fix. Its
     advisories are watched whatever the entry's age: the vendor's fix is the
     revision that moves a defender, and on 2026-12-06 27 such entries (the
     oldest from July) sat outside the 14-day watch. Legacy (migrated)
@@ -490,7 +490,7 @@ def watched_pages(now: datetime, days: int, hot: set | None = None,
     place (`watched`) cited by an entry whose latest activity
     (`content_model.entry_activity_ts`, which a returned correction moves too)
     is within DAYS or that still marks a CVE `no-patch`
-    (any age, v4.88), plus every first-party page an active `incident` entry
+    (any age), plus every first-party page an active `incident` entry
     cites, plus every page on the vendor's own site an active critical or high
     entry cites. The last group follows the host and no path shape: on
     2026-12-25 the critical SEPPmail entry cited the vendor's status incident,
@@ -583,7 +583,7 @@ def _home_region() -> str:
 
 def unfollowed_incidents(now: datetime, hours: int = 72, region: str | None = None) -> list[dict]:
     """Home-region incident entries active in the last HOURS that cite no page
-    of the victim's own (v4.126). The watch follows a victim only through its
+    of the victim's own. The watch follows a victim only through its
     statement, incident or status page: the Bedag entry cited press relays
     only, and the provider's 12 December status reached no fire (2026-12-13
     audit)."""
@@ -611,7 +611,7 @@ def unfollowed_incidents(now: datetime, hours: int = 72, region: str | None = No
         prim = next((u for u in urls if isinstance(u, str) and u), "")
         out.append({"entry": fm.get("id") or path.stem,
                     "victim": re.sub(r"-(?:19|20)\d\d(?:-\d\d)?$", "", keys[0]).replace("-", " ") if keys else "",
-                    # v4.150: the host the entry rests on, so S4 sees at once
+                    # The host the entry rests on, so S4 sees at once
                     # whether it is the victim's own under another name
                     "primary": (urlsplit(prim).hostname or "") if prim else ""})
     return out
@@ -691,13 +691,13 @@ _TWINS = [
                 r"(CVE-\d{4}-\d+)/?$", re.I),
      lambda m: f"https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability/{m[1].upper()}",
      ["url", "--direct"]),
-    # v4.88: a CISA ICS advisory page (cisa.gov refuses the container) is
+    # A CISA ICS advisory page (cisa.gov refuses the container) is
     # read as its CSAF record, which CISA revises with each "Update A" when a
     # vendor ships a fix (14 entries cite one, none was watched).
     (re.compile(r"^https://(?:www\.)?cisa\.gov/news-events/ics-advisories/(icsa-\d{2}-\d{3}-\d{2})/?$", re.I),
      lambda m: m[1].upper(),
      ["cisa", "csaf"]),
-    # v4.54: an NCSC.ch Cyber Security Hub post (85 entries cite one) is a
+    # An NCSC.ch Cyber Security Hub post (85 entries cite one) is a
     # script shell. Its API record carries the body and the revision history.
     (re.compile(r"^https://security-hub\.ncsc\.admin\.ch/#/posts/(\d+)/?$"),
      lambda m: f"https://security-hub.ncsc.admin.ch/api/v1/posts/{m[1]}/details",
@@ -742,7 +742,7 @@ _DATED_LINE_RE = re.compile(r'^\s*- "(20\d\d-\d\d-\d\d): (.*)"\s*$', re.M)
 
 
 def stated_update(text: str) -> str:
-    """The latest day the page says it changed (v4.124): the metadata
+    """The latest day the page says it changed: the metadata
     modification date of the extract head, or a `dates_in_text` line that
     names an update, a revision or a modification ("Update log › 30 November,
     2026: Update"). Empty when the page states none."""
@@ -773,7 +773,7 @@ def last_moved(entry_id: str) -> str:
 
 def dated_after(url: str, text: str, entries: list, old: dict | None, moved=last_moved) -> dict | None:
     """A lead when the page says it changed after every citing entry last
-    moved and no earlier fire was shown that date (v4.124). The 2026-12-13
+    moved and no earlier fire was shown that date. The 2026-12-13
     audit found Danfoss's DSA-2026-12-02 revised on 2026-11-30 with the
     exploitation of CVE-2026-127057: the page entered the watch on 2026-12-06,
     after the revision, and a comparison with the first snapshot shows
@@ -811,7 +811,7 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
         if why:
             row = {"url": url, "entries": pages[url], "why": why, "victim": url in victim}
             if GONE.search(why):
-                # v4.89: removed or moved, not a reader failure (2026-12-07: a
+                # Removed or moved, not a reader failure (2026-12-07: a
                 # watchTowr FAQ an entry cites answered 404 after its rename)
                 row.update(gone=True, since=(prior.get(url) or {}).get("run_id"))
             unreadable.append(row)
@@ -848,7 +848,7 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
             unchanged_victim += url in victim
             continue
         if not watched(url) and all(nav_line(x) for x in d["added"]) and d["removed"] <= len(d["added"]):
-            # v4.87: a victim's or vendor's own page (a vendor download page, a newsroom)
+            # A victim's or vendor's own page (a vendor download page, a newsroom)
             # whose link grid or footer moved: no statement changed (2026-12-06
             # dry run: softwareok.com +3/-3, a rotating program list).
             unchanged += 1
@@ -946,7 +946,7 @@ def render(doc: dict, victim: bool = False) -> str:
     nv -= vrest   # `pages` counts the read ones only
     head = (f"# Revised advisories behind covered entries — {len(ch)} changed of {doc.get('pages', 0) - nv + rested} "
             f"watched ({len([u for u in doc.get('seeded') or [] if u not in (doc.get('victim_pages') or [])])} seeded, "
-            # v4.122: a gone page (404/410) is no unreadable one
+            # A gone page (404/410) is no unreadable one
             f"{len([u for u in mine(doc.get('unreadable')) if not u.get('gone')])} unreadable, "
             + (f"{len([u for u in mine(doc.get('unreadable')) if u.get('gone')])} gone, "
                if any(u.get("gone") for u in mine(doc.get("unreadable"))) else "")
@@ -956,7 +956,7 @@ def render(doc: dict, victim: bool = False) -> str:
     out = [head, ""]
     dated = doc.get("dated") or []
     if dated:
-        # v4.124: a revision older than the page's first snapshot shows in no
+        # A revision older than the page's first snapshot shows in no
         # comparison, only in the date the page prints for it
         out += ["Dated after its entry last moved (the page says it changed on a day after the last update of "
                 "every entry that put it on the watch, and no fire compared that revision: its first snapshot "
@@ -1007,7 +1007,7 @@ def render(doc: dict, victim: bool = False) -> str:
         "what it added names that revision and its date, and it is never churn until you have checked every "
         "product and version it names against the entry's wording. "
         "A page whose added lines name a product, a fixed build or an upgrade target is dropped only with "
-        "its own reason (v4.148: the 2026-12-18 and 12-19 fires dropped Cisco ASA v1.1, Siemens SSA-810379 "
+        "its own reason (the 2026-12-18 and 12-19 fires dropped Cisco ASA v1.1, Siemens SSA-810379 "
         "V1.2 and a Barracuda revision in a lumped list, and each had added a product, a configuration or a "
         "changed fix the entries lacked): name the line you checked and where the entry already says it. "
         "A fix counts as already in the entry only when the entry carries its condition too (a paid subscription, "
@@ -1041,7 +1041,7 @@ def render_victim(doc: dict) -> str:
         return ""
     tail = []
     if loose:
-        # v4.126: the watch cannot follow what no entry cites
+        # The watch cannot follow what no entry cites
         tail = ["Home-region incident entries that moved in the last days and cite no page of the victim's own, so no "
                 "status change of theirs reaches this list. For each, look once for the victim's statement, "
                 "incident or status page (its newsroom, or the link the press article gives) and return it as "

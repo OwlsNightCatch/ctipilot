@@ -104,7 +104,7 @@ In <https://claude.ai/code/routines>, against this repository. Prepare the envir
 3. **Model variables.** Set `CLAUDE_FRIENDLY_NAME` (for example `Claude Sonnet <version>`) and `CLAUDE_MODEL_ID` (for example `claude-sonnet-<version>`) to the main agent's model. An agent reads its model from its own system prompt. The variables are only the fallback, and a record that used them says so.
 4. **Reader keys, optional.** `JINA_API_KEYS` holds one or more keys of the paid page reader, the last resort for a page nothing else can read. No source needs it today.
    - Create a key at <https://jina.ai/api-dashboard/>. A page costs roughly 5,000 to 20,000 tokens of its balance.
-   - Several keys are separated by commas and spent in that order. A key that is empty or invalid is skipped. The older variable `JINA_API_KEY` still works and comes last.
+   - Several keys are separated by commas and spent in that order. A key that is empty or invalid is skipped.
    - Keys live in the environment only. Never write one into a file, a prompt or a chat. `publish_run.py push` stops when a staged file holds the value of a key.
    - `python3 tools/fetch_source.py jina-usage` prints what is left and warns below one million tokens in total. The audit checks it too. Replace a key when it is spent, or at once when it was exposed.
    - Without a live key the reader tries the free tier, which often refuses. Treat an empty pool as this one step missing. The runs work without it.
@@ -363,6 +363,5 @@ A leaked credential lets the holder push commits as the routine. Because every r
 | Auto-merge succeeded but `https://ctipilot.ch/` is stale | `deploy-site.yml` failure. Check **Actions** → **Deploy GitHub Pages site**. Common causes: vendored-library SHA mismatch, taxonomy validation failure, smoke-test failure. The run's Phase 7 reports this as `publish: main-only`. |
 | `/vulnerabilities/` shows an old date or "a source was not read" | One of the six public sources did not answer. No action for one run. See [the vulnerability stream](#the-vulnerability-stream-and-the-computed-layer). |
 | No intel run for longer than your cadence | The routine is paused, deleted or out of usage. Check <https://claude.ai/code/routines>. The next run catches up by itself. The [fire watch](#fire-watch) mails you about this. |
-| A routine fails at once because its prompt file is missing | The configuration still lists the weekly run or its backup (`Read prompts/weekly-summary.md …`), retired on 2026-08-27. Delete that routine. |
 | A red run of **Auto-merge** although the commit is on `main` | Two pushes to one branch crossed. Harmless. |
 | Custom domain stops resolving (`ctipilot.ch` fails) | The `CNAME` file at the repo root may have been removed. Restore it (single line: `ctipilot.ch`) and re-deploy. GitHub Pages → repo Settings → Pages should show the custom domain populated. |

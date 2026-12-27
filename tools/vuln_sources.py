@@ -320,7 +320,9 @@ class CveList:
         return sum(f.stat().st_size for f in self.dir.rglob("*") if f.is_file())
 
     def _git(self, *args: str, data: bytes | None = None, limit: int = GIT_MAX) -> bytes:
-        return run_git(self.dir, args, data, limit)
+        """One git command on the copy. It is a bare repository, which git enters only by name where
+        `safe.bareRepository=explicit` is set."""
+        return run_git(self.dir, ("--git-dir=.", *args), data, limit)
 
     def _fetch(self, *args: str, data: bytes | None = None, limit: int = FETCH_MAX) -> None:
         self._git("fetch", "-q", "--no-tags", "--no-write-fetch-head", "--no-auto-gc", *args, data=data, limit=limit)
@@ -385,7 +387,7 @@ class CveList:
     def changed(self, base: str, added: bool = False) -> dict[str, str]:
         """{CVE id: blob} of every record added or changed since `base`, or only the added."""
         out = {}
-        for line in run_git(self.dir, ("diff-tree", "-r", "--raw", "--no-renames", "--no-abbrev", base, self.branch, "--", "cves")).decode().splitlines():
+        for line in self._git("diff-tree", "-r", "--raw", "--no-renames", "--no-abbrev", base, self.branch, "--", "cves").decode().splitlines():
             meta, _, path = line.partition("\t")
             m = RECORD_PATH.fullmatch(path)  # not delta.json and deltaLog.json, 27 MB
             if m and meta.split()[4] in ("A" if added else "AMT"):
@@ -397,7 +399,7 @@ class CveList:
         out = {}
         paths = [f"cves/{c.split('-')[1]}/{c.split('-')[2][:-3] or '0'}xxx/{c}.json" for c in cves]
         for i in range(0, len(paths), 1000):
-            for line in run_git(self.dir, ("ls-tree", at or self.branch, "--", *paths[i:i + 1000])).decode().splitlines():
+            for line in self._git("ls-tree", at or self.branch, "--", *paths[i:i + 1000]).decode().splitlines():
                 meta, _, path = line.partition("\t")
                 out[RECORD_PATH.fullmatch(path)[1]] = meta.split()[2]
         return out
@@ -421,7 +423,7 @@ class CveList:
                         raise
         for i in range(0, len(oids), BLOBS_PER_READ):
             part = oids[i:i + BLOBS_PER_READ]
-            raw, at = run_git(self.dir, ("cat-file", "--batch"), "\n".join(part).encode() + b"\n"), 0
+            raw, at = self._git("cat-file", "--batch", data="\n".join(part).encode() + b"\n"), 0
             for oid in part:
                 end = raw.index(b"\n", at)
                 head, at = raw[at:end].split(), end + 1

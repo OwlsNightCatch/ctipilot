@@ -37,7 +37,7 @@ and the landscape, derived from the entry store on every call
 (site/threat_landscape.py). `state/threat_model.json` keeps the audits' dated
 snapshots and at most five expiring pins. `state/threat_memory.json` keeps when
 a fire last searched a name and asked a question, which outlives the fire's
-folder under work/ (v4.167).
+folder under work/.
 
 The model ranks, explains and directs collection. It never admits an item by
 itself and never excludes or lowers one. Nothing here scans or contacts the
@@ -87,8 +87,7 @@ def attack_surface() -> dict:
         import scope_rules
         return scope_rules.load_attack_surface() or {}
     except (Exception, SystemExit) as exc:  # noqa: BLE001 (a profile error never costs a fire its model)
-        if not isinstance(exc, ImportError):
-            print(f"threat_model: attack surface not read ({type(exc).__name__}: {exc})", file=sys.stderr)
+        print(f"threat_model: attack surface not read ({type(exc).__name__}: {exc})", file=sys.stderr)
         return {}
 
 

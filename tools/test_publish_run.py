@@ -29,7 +29,7 @@ _HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("publish_run_under_test", _HERE / "publish_run.py")
 pr = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pr)
-pr.time.sleep = lambda s: None  # the push retry and the merge wait (v4.154) never really sleep here
+pr.time.sleep = lambda s: None  # the push retry and the merge wait never really sleep here
 
 RUN = "2026-12-03T0355Z-intel"
 ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.org",
@@ -37,7 +37,8 @@ ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.org"
 
 
 def git(root: Path, *args: str) -> str:
-    return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True,
+    bare = ["--git-dir=."] if (root / "HEAD").is_file() else []  # the remote, which git may enter only by name
+    return subprocess.run(["git", *bare, *args], cwd=root, check=True, capture_output=True, text=True,
                           env=ENV).stdout
 
 
@@ -368,7 +369,7 @@ def test_warnings_stop_the_commit_until_accepted():
 
 
 def test_post_sync_gate_drops_its_own_link_skip_and_prints_real_warnings():
-    # v4.67: the re-check after the sync runs --no-link-check, and its "skipped" line
+    # The re-check after the sync runs --no-link-check, and its "skipped" line
     # is no warning; any other one is printed so the fire can name it.
     import io
     from contextlib import redirect_stdout
@@ -673,7 +674,7 @@ def _other_fire(r: Repo, path: str, text: str) -> None:
 
 def test_a_merge_git_refused_is_never_reported_as_merged():
     """git refuses to start a merge over a changed, uncommitted file. No path
-    conflicts then, which merge_state.py answered with 0 (v4.161)."""
+    conflicts then, which merge_state.py answered with 0."""
     r = Repo()
     try:
         _stub(r.root, "merge_state.py", 0)

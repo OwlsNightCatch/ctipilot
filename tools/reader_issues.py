@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The open GitHub issues readers wrote, for the weekly audit (v4.165).
+"""The open GitHub issues readers wrote, for the weekly audit.
 
 Reader feedback arrives as issues of the site's own repository (operator
 decision of 2026-12-27). A routine's container ships no `gh`, so this reads

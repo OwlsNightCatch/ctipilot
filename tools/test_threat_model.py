@@ -256,6 +256,11 @@ def test_a_legacy_publish_key_is_ignored_and_never_an_error():
     assert not hasattr(tm, "published_surface"), "nothing configured is withheld"
 
 
+def test_an_unknown_key_of_a_record_is_named():
+    rec = tr.parse('---\nid: PIR-001\ntype: pir\ntitle: "X"\ncreated_at: "2026-12-01"\nvisibility: x\nquestion: "Which VPN flaws are exploited?"\n---\n')
+    assert tr.unknown(rec) == ["visibility"] and any("unknown field(s) visibility" in p for p in tr.problems_of(rec))
+
+
 def test_the_digest_carries_the_whole_organization_part():
     doc = _build([_e(1, affected_products=["Acme Gateway"])], surface=SURFACE)
     text = t.digest_text(doc, [], NOW, SURFACE)

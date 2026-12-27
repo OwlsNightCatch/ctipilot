@@ -52,7 +52,7 @@ The tracker sends the same technical fields with an event as with a view, such a
 
 Every emitted HTML page on the site loads the tracker and `track.js` exactly once: the landing page (the dynamic brief at `/`), the changes page, every day page, every entry permalink, every entity / source page, every tag and region index, the operations dashboard, the about pages, and the 404 fallback. The build's self-check verifies on every page that the tag stands with its hash and its rules.
 
-Each page a reader opens registers as one Umami pageview because every URL is a real HTML page (the site is a static-site generator, not a SPA). The legacy `#/...` hash-routes from the previous SPA still work via the home page's redirect bootstrap, but the redirect resolves to a clean URL before Umami sees it — so the indexed-old-URL → clean-URL transition is a single normal pageview from Umami's perspective.
+Each page a reader opens registers as one Umami pageview because every URL is a real HTML page (the site is a static-site generator, not a SPA).
 
 ## RSS feeds — deliberate non-tracking
 

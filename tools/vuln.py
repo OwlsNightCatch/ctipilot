@@ -22,7 +22,6 @@
 
     python3 tools/vuln.py history <CVE>                     which fire raised or dropped it, why, and what brought it back, reads only
     python3 tools/vuln.py history <run-id>                  what this fire dropped, into state/cve_history.jsonl. `publish_run.py push` calls it
-    python3 tools/vuln.py history --backfill                the drop lines of every past run record, once
     python3 tools/vuln.py advisories <run-id>               the advisories a rule made, for the agent that writes them
     python3 tools/vuln.py advisory-wait <run-id> <id> "<what was tried>"   no page can be cited: no entry in this fire
 
@@ -636,7 +635,7 @@ def product_ids():
     return functools.lru_cache(None)(lambda label: names.resolve(label)["product_id"])
 
 
-def advisories_command(run_id: str, entries: list[dict], now: datetime, say=print, estate: Estate | None = None) -> int:
+def advisories_command(run_id: str, entries: list[dict], say=print, estate: Estate | None = None) -> int:
     """work/<run-id>/advisories.json: every advisory of the layer with where its text goes. Nothing is computed again.
     `estate`: only the products it names now count."""
     if estate and (text := left_over(estate)):
@@ -1349,11 +1348,6 @@ def history_command(a, now: datetime) -> int:
     import cadence
     import content_model as cm
     what, entries = a.what.strip(), cm.collect_entries()
-    if a.backfill:
-        n = vh.backfill(OUT, vt.store_rows(entries))
-        print(f"{n['records']} run records, {n['lines']} drop lines: {n['taken']} name a CVE in their subject and were taken, {n['cve only in the reason']} name one only in the reason and "
-              f"{n['names no cve']} name none, both skipped. {n['events']} new events, {n['cves']} CVEs in {vh.PUBLIC}")
-        return 0
     if vs.CVE_ID.fullmatch(what.upper()):
         print("\n".join(line(x, 360) for x in vh.timeline(what.upper(), OUT, entries).split("\n")))
         return 0
@@ -1426,8 +1420,7 @@ def main(argv: list[str] | None = None) -> int:
     w = sub.add_parser("watch", help="between two fires: read the stream, what it finds waits for the next fire")
     w.add_argument("--paths", action="store_true", help="only print the files it may write")
     h = sub.add_parser("history", help="who raised or dropped a CVE and why, or write what one fire dropped")
-    h.add_argument("what", nargs="?", default="", metavar="CVE|run-id")
-    h.add_argument("--backfill", action="store_true", help="every past run record, once")
+    h.add_argument("what", metavar="CVE|run-id")
     v = sub.add_parser("advisories", help="the advisories a rule made, for the agent that writes them")
     v.add_argument("run_id")
     x = sub.add_parser("advisory-wait", help="no page can be cited for this advisory: no entry in this fire")
@@ -1446,7 +1439,7 @@ def main(argv: list[str] | None = None) -> int:
             import content_model as cm
             if not cadence.run_time(a.run_id):
                 raise LayerError(f"{a.run_id!r} is no run id (YYYY-MM-DDTHHMMZ-intel)")
-            return advisories_command(a.run_id, cm.collect_entries(), now, estate=load_estate()) if a.cmd == "advisories" else advisory_wait(a.run_id, a.advisory, a.tried, now)
+            return advisories_command(a.run_id, cm.collect_entries(), estate=load_estate()) if a.cmd == "advisories" else advisory_wait(a.run_id, a.advisory, a.tried, now)
         if a.cmd == "rules":
             try:
                 print(rules_text(vk.shipped_rules()))

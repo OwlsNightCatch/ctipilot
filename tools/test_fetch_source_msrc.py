@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline self-test for the Microsoft Security Update Guide recipes (v4.115):
+"""Offline self-test for the Microsoft Security Update Guide recipes:
 `msrc triage`, the ranked probe feed and the paged reader.
 
     python3 tools/test_fetch_source_msrc.py

@@ -1,6 +1,6 @@
 ---
 name: legacy-corpus
-description: Half the store (478 entries, May to July 2026) came from the v2 briefs unverified; how to treat it, the repair queue, and the duplicate-folding mechanism (2026-09-30)
+description: Half the store (478 entries, May to July 2026) came from the v2 briefs unverified; how to treat it, and the duplicate-folding mechanism (2026-09-30)
 type: project
 ---
 
@@ -14,10 +14,10 @@ type: project
 
 **How to apply:**
 - Treat any legacy entry as unverified until `state/legacy_review.json` marks it reviewed. Never build on its claims (references, registry relations, dedup "already covered") without checking the primary.
-- The scheduled audit takes no legacy batch. The queue moves only when the operator directs it (`operator-directive-2026-12-04-legacy-and-watchlist.md`): `python3 tools/legacy_review.py --next 20`, re-verify, correct or rewrite from sources, `--done <run-id> <ids>`. The second queue in the same state file (`--unaudited`, high and critical July to September entries) is the weekly audit's.
+- Nobody re-verifies the legacy entries (operator, 2026-12-27: "The queue can go, we will not recheck those entries"). The 306 `pending` rows of `state/legacy_review.json` stay, because the label "not re-verified" on the site, in STIX, MISP and the data files is read from them. The queue in the same file (`--unaudited`, high and critical July to September entries) is the weekly audit's.
 - Touching a legacy entry pulls it under current gates: it needs a classification and a non-empty `techniques[]` (kind permitting) in the same record.
 - Duplicates (legacy "UPDATE (originally covered ...)" entries, brief/deep-dive twins) are folded with `tools/fold_entries.py` after the survivor's record is written; `merged_from` may be a list; deletion is only legal that way. 24 unfolded UPDATE entries and about 19 same-finding twin groups remained after the Ivanti fold.
 
-**2026-10-11 audit:** 60 of 63 legacy and duplicate entries checked were wrong (20/20 L1, 40/43 consolidation); 27 duplicates folded into 21 survivors; queue 408 pending at that date (`--stats` prints today's count). The CVE-sharing scan is at 0 unlinked pairs, but actor/incident twins with no shared CVE escape it (RoguePlanet 06-19/07-09, the Pwn2Own roundup).
+**2026-10-11 audit:** 60 of 63 legacy and duplicate entries checked were wrong (20/20 L1, 40/43 consolidation); 27 duplicates folded into 21 survivors; 408 pending at that date. The CVE-sharing scan is at 0 unlinked pairs, but actor/incident twins with no shared CVE escape it (RoguePlanet 06-19/07-09, the Pwn2Own roundup).
 - **Link from the compliant side.** Adding a `references[]` link is a record on the entry it lands on, and a record pulls a legacy entry under every current gate (rating, ATT&CK, reader-text, evidence-binding). When one side of a pair is already verified, put the reference there; touching the legacy side means re-verifying it whole.
 - A non-adversarial legacy item (DENIC DNSSEC outage) has no honest ATT&CK mapping: `incident`/`threat` FAIL empty, `research` WARNs, so it went to `policy` as a stopgap (operator recommendation 4 of that audit).

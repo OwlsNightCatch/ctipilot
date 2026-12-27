@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Close, commit, publish and confirm one fire in three commands (v4.44), and
+"""Close, commit, publish and confirm one fire in three commands, and
 record its notifications in a fourth.
 
     python3 tools/publish_run.py <run-id> close   # Phase 6 step 0: counters, clock, facts, page trace,
@@ -40,7 +40,7 @@ variables (exact values) and stops on a hit. It prints the variable and the file
 value. It also names the platform files (tools, prompts, site, config, agent
 setup) a commit carries.
 
-`push` builds the whole site beside the gate (v4.157), and a build that
+`push` builds the whole site beside the gate, and a build that
 fails commits nothing.
 
 Every wait is bounded, so one call always ends inside the 600 seconds a Bash
@@ -136,7 +136,7 @@ def cmd_close(root: Path, run_id: str) -> int:
         if p.returncode != 0:
             print(f"close: {label} failed\n{_tail(p.stdout + p.stderr)}")
             return 1
-    # v4.64: the candidates that earned promotion flip here, not by hand in
+    # The candidates that earned promotion flip here, not by hand in
     # Phase 5 (fires read promotion_due and left it: 20min-ch sat at six runs)
     promo = tool(root, "state_edit.py", "promote", "--run-id", run_id, "--record")
     facts = tool(root, "run_record.py", "facts", run_id)
@@ -147,7 +147,7 @@ def cmd_close(root: Path, run_id: str) -> int:
         # never replace a fuller trace (a re-run in a container without the body cache)
         trace.write_text(man.stdout, encoding="utf-8")
     snap = tool(root, "revision_watch.py", "snapshot", run_id)
-    usage = tool(root, "session_usage.py", run_id, "--write")  # v4.45: before the retro, whose facts carry it
+    usage = tool(root, "session_usage.py", run_id, "--write")  # Before the retro, whose facts carry it
     retro = tool(root, "retro.py", "template", run_id)
     print(_tail(facts.stdout, 40) if facts.returncode == 0 else f"close: facts failed\n{_tail(facts.stderr)}")
     print(f"close: bodies.tsv {'kept (fuller than this container cache)' if kept else 'written' if man.returncode == 0 else 'NOT written: ' + _tail(man.stderr, 2)}"
@@ -157,7 +157,7 @@ def cmd_close(root: Path, run_id: str) -> int:
           else f"close: promotion not applied: {_tail(promo.stderr, 2)}")
     print(_tail(retro.stdout + retro.stderr, 4))
     if retro.returncode == 0:
-        # v4.50: the template whole, so answering it needs no read-back call
+        # The template whole, so answering it needs no read-back call
         # (the 20:49Z fire read it in two calls and an earlier retro in a third,
         # each re-reading 413 K tokens of context).
         path = root / "retros" / run_id[:10] / f"{run_id}.md"
@@ -260,7 +260,7 @@ def _stage(root: Path, run_id: str) -> list[str]:
     date = run_date(run_id)
     paths = [f"entries/{date}", f"runs/{date}", f"retros/{date}", f"work/{run_id}", *FIXED_PATHS]
     present = [p for p in paths if (root / p).exists()]
-    # v4.87: a new entry in another day's folder (a fire past midnight files it
+    # A new entry in another day's folder (a fire past midnight files it
     # under its discovered_at date) is staged when its frontmatter names this run.
     for rel in sh(["git", "ls-files", "--others", "--exclude-standard", "entries/"], root).stdout.split():
         if not rel.endswith(".md") or rel.startswith(f"entries/{date}/"):
@@ -398,7 +398,7 @@ def sync(root: Path, branch: str) -> str:
     answer starts with `merged` only when a merge commit or a fast-forward
     brought new work. A merge git refuses to start (a changed file it would
     overwrite) has no conflict, so merge_state.py would find nothing to do:
-    it is reported as not merged (v4.161)."""
+    it is reported as not merged."""
     main = _deployment(root)["main_branch"]
     got = net(root, "fetch", "--quiet", "origin", main)
     if got.returncode != 0:
@@ -427,7 +427,7 @@ MERGE_STEP = 15
 
 def await_merge(root: Path, branch: str, bound: float = MERGE_WAIT, step: int = MERGE_STEP) -> str:
     """Hold a push while the remote branch still carries an earlier push that
-    auto-merge has not deleted (v4.154). On 2026-12-25 a second push landed a
+    auto-merge has not deleted. On 2026-12-25 a second push landed a
     minute after the first: the first merge run took both commits and deleted
     the branch, the second failed on the missing ref, and the deploy its
     failure triggered cancelled the one in flight, so the site went 20
@@ -508,7 +508,7 @@ GATE_MAX = 480    # the same for the full gate, which runs beside the build
 
 
 def start_build(root: Path):
-    """The site build over the whole store, started beside the gate (v4.157).
+    """The site build over the whole store, started beside the gate.
     The gate runs site/test_build.py, which builds synthetic entries only, so
     an entry that crashes the real build used to show first as a site that
     stopped updating. One build takes about 110 s on one core, so it runs
@@ -668,7 +668,7 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
     left = [ln for ln in sh(["git", "diff", "--name-only"], root).stdout.splitlines()
             if ln.startswith(("tools/", "prompts/", "site/", "docs/", ".claude/agents/", "config/"))]
     if left:
-        # v4.154: the 2026-12-25 fire committed its fetch_source fix apart and
+        # The 2026-12-25 fire committed its fetch_source fix apart and
         # pushed it a minute after the run, which raced the merge
         print("push: changed but left out of the commit: " + ", ".join(left[:6])
               + (f" (+{len(left) - 6} more)" if len(left) > 6 else "")
@@ -687,7 +687,7 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
                   "re-run push, which gates the merged tree first")
             return 3
         # The re-check skips the link check on purpose (the full gate ran it before the
-        # commit), so its own "skipped" line is no warning (v4.67: the 2026-12-06 fire
+        # commit), so its own "skipped" line is no warning (the 2026-12-06 fire
         # reported "1 warning, not looked into", and it was that line).
         warns = [w for w in gate_warnings(post.stdout) if not w.startswith(LINK_SKIP)]
         print(f"push: post-sync gate exit {post.returncode}, {len(warns)} warning(s)"
@@ -696,7 +696,7 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
                  "published (guard #9): nothing pushed, the commit and the merge stay local. Fix it "
                  "(a duplicate is folded or referenced, a conflict re-deduped) and re-run push"))
         if post.returncode != 0:
-            # v4.87: a FAIL the merge brought in was printed and then pushed anyway.
+            # A FAIL the merge brought in was printed and then pushed anyway.
             return 1
         if warns and post.returncode == 0:
             print("push: the post-sync gate warns: fix one this fire caused with a commit and a "
@@ -790,8 +790,8 @@ NOTIFY_OFF = "the notification channel is not in use (`deployment.notify` in con
 
 
 def notify_channel(root: Path) -> str:
-    """The channel `deployment.notify` names, "" while none is in use (v4.165,
-    operator decision of 2026-12-27). A profile that cannot be read names none:
+    """The channel `deployment.notify` names, "" while none is in use (operator decision of
+    2026-12-27). A profile that cannot be read names none:
     `compose_prompts.py --check` reports it."""
     import compose_prompts  # noqa: PLC0415
     try:
@@ -885,7 +885,7 @@ def cmd_notified(root: Path, run_id: str, a: argparse.Namespace) -> int:
 # --------------------------------------------------------------------------- live
 
 def cmd_live(root: Path, run_id: str, deadline: int) -> int:
-    """Poll main, then the site. The first call is provisional (v4.47): when
+    """Poll main, then the site. The first call is provisional: when
     the record or the rebuild has not landed by its deadline it writes
     nothing and exits 3, and the second call is final and amends the record.
     On 2026-12-02 the merge alone took 8 minutes and a fire's one 8-minute
@@ -918,7 +918,7 @@ def cmd_live(root: Path, run_id: str, deadline: int) -> int:
         ok = push(root, branch, tries=2, end=end)
         print("live: publish-status amendment " + ("pushed" if ok else
               "push failed: the record stays 'pending' on main (operator signal)"))
-    # v4.50: what the § Output block needs, so the fire runs no `git log` after
+    # What the § Output block needs, so the fire runs no `git log` after
     added = sh(["git", "log", "--diff-filter=A", "--format=%h", "-1", "--", rel], root).stdout.strip()
     dirty = bool(sh(["git", "status", "--porcelain"], root).stdout.strip())
     print(f"live: run commit {added or 'not found'} · working tree {'dirty' if dirty else 'clean'}")

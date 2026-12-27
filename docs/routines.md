@@ -59,12 +59,6 @@ silent edit — `docs/pipeline.md` § Entry lifecycle), and fixes shipped under 
 audit from running while one is in flight; each audit spawns at most 20 research and truth
 sub-agents, its verifier passes under their own cap (§ Session budget of the prompt). A clean audit is a healthy outcome and is reported as such.
 
-> **Retired routine (2026-08-27).** A weekly strategic run (`Read prompts/weekly-summary.md and
-> execute it.`) and its backup routine used to be the third and fourth entries here. Both were
-> removed by operator decision along with the prompt file, the `/weekly/` pages and the weekly feed;
-> the entries they produced were deleted on 2026-08-29. **If the
-> live routine config still carries either, delete them** — the prompt they `Read` no longer exists.
-
 **Optional: an intel-run backup.** There is no intel backup configured, and one is rarely needed —
 the intel run is cadence-agnostic and the *next* scheduled fire self-heals the missed window from the
 gap since the last run record. If you want one anyway, key it on *recency of the latest intel run

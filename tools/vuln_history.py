@@ -418,28 +418,6 @@ def of_run(run_id: str, out: Path, held: dict, now: str, records=None, only: str
     return counts
 
 
-def backfill(out: Path, held: dict) -> dict[str, int]:
-    """Every intel run record of the past, without network and so without facts. An event that a fire wrote itself stays."""
-    history, count = load(out / PUBLIC), Counter()
-    for path in sorted((out / "runs").glob("*/*-intel.md")):
-        if not RUN.fullmatch(path.stem):
-            continue
-        count["records"] += 1
-        new: dict[str, list[dict]] = {}
-        for x in drop_lines(path.read_text(encoding="utf-8")):
-            count["lines"] += 1
-            count["taken" if x["cves"] else "cve only in the reason" if x["named_later"] else "names no cve"] += 1
-            for c in x["cves"]:
-                if not any(e["run"] == path.stem and e["what"] == "dropped" for e in history.get(c, [])):
-                    new.setdefault(c, [_event(run_minute(path.stem), path.stem, "dropped", "borderline", x["notes"][c], None, x["names"].get(c, ""))])
-        count["events"] += sum(len(e) for e in new.values())
-        for c, events in new.items():
-            history[c] = in_order([*history.get(c, []), *events])
-    count["cves"] = len(history)
-    write(out / PUBLIC, history)
-    return count
-
-
 # --- one CVE -----------------------------------------------------------------
 
 def timeline(cve: str, out: Path, entries: list[dict]) -> str:

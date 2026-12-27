@@ -5,7 +5,7 @@
     python3 tools/claim.py <run-id> <agent> --release "<key>" "<why>"
 
 The ledger is `work/<run-id>/claimed.tsv`, one `agent<TAB>key<TAB>title` row per
-claim (the shape agents appended by hand before v4.40). `key` is the story's CVE
+claim. `key` is the story's CVE
 id, primary URL or entity key; the title says what the story is.
 
 Exit codes and what the agent does with them:
@@ -18,11 +18,11 @@ Exit codes and what the agent does with them:
   2  possible: no shared identifier, but another agent's live claim reads like
      the same story (most of the shorter key's or key-and-title's words, two
      proper names and most of the shorter set of them, or a key that is one
-     proper name the other claim names, v4.122). Read that claim. The same
+     proper name the other claim names). Read that claim. The same
      story: as for 3. A different one: claim it again with --force.
 
 A claim that succeeds also prints any borderline drop of the last 14 days
-that names the story, with its reason (v4.122): drill it only for what that
+that names the story, with its reason: drill it only for what that
 reason says would change.
 
 Why a tool: on the 2026-12-02 15:07Z fire S2 and S4 both drilled the Czech
@@ -74,7 +74,7 @@ OVERLAP = 0.6
 MIN_SHARED = 3
 WIDE_SHARED = 4
 WIDE_OVERLAP = 0.45
-# v4.89: capitalised words that name no particular story (dates, the home
+# Capitalised words that name no particular story (dates, the home
 # country, institution kinds), left out of the name sets below.
 NAME_STOP = set("""
 january february march april may june july august september october november december
@@ -161,7 +161,7 @@ def _alike(a: set, b: set) -> set:
     need = 2 if small <= 3 else MIN_SHARED
     if len(common) >= need and len(common) / small >= OVERLAP:
         return common
-    # v4.154 (2026-12-25 retro R4): S1 and S2 both claimed one NCSC.ch notice
+    # S1 and S2 of the 2026-12-25 fire both claimed one NCSC.ch notice
     # from its hub post and its BACS page, four of eight words shared
     return common if len(common) >= WIDE_SHARED and len(common) / small >= WIDE_OVERLAP else set()
 
@@ -174,7 +174,7 @@ def _lone_name(a: dict, b: dict) -> str:
     return w if len(w) >= 4 and w in a["names"] and (w in b["key_words"] or w in b["names"]) else ""
 
 
-# v4.153: a 2026-12-10 borderline drop (US unemployment portals) came back on
+# A 2026-12-10 borderline drop (US unemployment portals) came back on
 # 2026-12-24, past the seven days this lookup read until then
 PRIOR_DROP_DAYS = 14
 
@@ -188,7 +188,7 @@ cvss csirt cert italia acn anssi enisa europol bacs ncsc bsi cisa epss kev
 
 def _names_the_drop(me: dict, subject: str) -> bool:
     """Whether a claim reads like a dropped story, by the words of the drop's
-    subject (v4.157). A subject may list several stories, so each part between
+    subject. A subject may list several stories, so each part between
     commas is judged alone: most of its words, one of them a proper name, are in
     the claim's key or title. What stands in brackets (the finding agent, the
     labs) names no story, and different CVE ids are different stories."""
@@ -209,7 +209,7 @@ def _names_the_drop(me: dict, subject: str) -> bool:
 
 def prior_drops(run_id: str, key: str, title: str) -> list[str]:
     """Borderline drops of the last PRIOR_DROP_DAYS days (more after a pause)
-    naming the claimed story, with their reasons (v4.122: the 2026-12-10 agents re-drilled the
+    naming the claimed story, with their reasons (the 2026-12-10 agents re-drilled the
     lattice-crypto thread and IONOS against reopen conditions an earlier fire
     had written, which only `coverage_lookup.py check` printed)."""
     try:
@@ -227,7 +227,7 @@ def prior_drops(run_id: str, key: str, title: str) -> list[str]:
         for line in cov.drop_matches(item, drops):
             if line not in out:
                 out.append(line)
-    # v4.157: an entity key ("incident:france-interior-hesperis-...") is in no
+    # An entity key ("incident:france-interior-hesperis-...") is in no
     # drop line as written, and no entity-key claim of 2026-12-25 printed a drop
     me = identifiers(key, title)
     for rid, text in drops:
@@ -279,7 +279,7 @@ def match(agent: str, key: str, title: str, claims: list[dict]) -> tuple[str, li
         if common:
             possible.append((c, "same words: " + ", ".join(sorted(common))))
             continue
-        # v4.89: two names in common read as one story under different keys
+        # Two names in common read as one story under different keys
         # (2026-12-07: S2's "OpenAI and Anthropic find weaknesses in internet
         # encryption" and S3's "Anthropic OpenAI joint statement on
         # cryptography" shared three of twelve words and both agents drilled
@@ -288,7 +288,7 @@ def match(agent: str, key: str, title: str, claims: list[dict]) -> tuple[str, li
         if len(names) >= 2 and not (me["cves"] and them["cves"]):
             possible.append((c, "same names: " + ", ".join(sorted(names))))
             continue
-        # v4.122: a key that is one proper name ("IONOS cyberattack") shares one
+        # A key that is one proper name ("IONOS cyberattack") shares one
         # word with its twin ("IONOS group compromise …"), and S2 and S4 of the
         # 2026-12-10 fire both drilled it
         lone = _lone_name(me, them) or _lone_name(them, me)

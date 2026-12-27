@@ -218,7 +218,7 @@ def test_without_base_scope_is_unchanged():
 
 
 def test_ok_rows_need_their_own_passage():
-    # v4.123: the 2026-12-13 audit's TB and TE truth passes defaulted every claim
+    # The 2026-12-13 audit's TB and TE truth passes defaulted every claim
     # they did not flag to ok by script, with a page note on up to 40 rows or a
     # placeholder in parentheses.
     surfaces = {f"{i:010x}": "body" for i in range(20)}
@@ -255,7 +255,7 @@ def test_a_truth_ledger_holds_every_claim_of_its_entries_and_coverage_checks_the
         line = cl.truth_ledger(RUN, "TA", ["entries/2026-05-10/example-flaw.md"], work, root=root)
         assert "1 entries" in line and "truth-TA.ledger.yaml" in line and "1/" in line, line
         text = (work / "truth-TA.ledger.yaml").read_text(encoding="utf-8")
-        # v4.104: each cited page once, with its cached body and read mode, and no
+        # Each cited page once, with its cached body and read mode, and no
         # per-claim passages (they more than doubled a ledger)
         pages = text[text.index("\npages:"):]
         assert '"https://example.org/statement": {fetch: cache, body: work/' in pages, pages
@@ -570,13 +570,13 @@ def test_post_fix_scope_and_shards():
         assert info["defect_classes"] == ["count", "date"]
         assert sum(1 for c in scope if c["why"] == "random-sample") == 2   # 25% of 8
         changed = next(c for c in scope if c["claim_id"] == "e" * 10)
-        # v4.53: a fix changed the entry, not the page: a static page is read from the cache
+        # A fix changed the entry, not the page: a static page is read from the cache
         assert changed["fetch"] == "cache" and changed.get("passages")
         assert next(c for c in scope if c["claim_id"] == "c" * 10)["fetch"] == "cache"
         again, _ = cl.build_scope([dict(c) for c in new], run_id=run, iteration=2,
                                   role="post-fix", work=work, sample=0.25, root=root)
         assert [c["claim_id"] for c in again] == [c["claim_id"] for c in scope], "seed not stable"
-        # v4.60: a fix-check re-reads the fixes and what restates them, nothing else
+        # A fix-check re-reads the fixes and what restates them, nothing else
         fx, finfo_fx = cl.build_scope([dict(c) for c in new], run_id=run, iteration=2,
                                       role="fix-check", work=work, sample=0.25, root=root)
         assert {c["claim_id"]: c["why"] for c in fx} == {"e" * 10: "changed", "b" * 10: "remediated-entry"}, fx
@@ -586,13 +586,13 @@ def test_post_fix_scope_and_shards():
         assert "fix-check" in cl.ROLE_TEXT
         brief = cl.brief_text(run, 2, "fix-check", "", None, ["E1"], {}, [], ["1 | F14 | E1 | x"])
         assert "## Deltas" in brief and "remediation.iter1.txt" in brief, brief
-        # v4.62: no review file, no whole-run checks, only the entries holding a changed claim
+        # No review file, no whole-run checks, only the entries holding a changed claim
         upd = {"U1": [{"type": "update", "fields": ["body"]}], "U2": [{"type": "improvement", "internal": True}]}
         brief = cl.brief_text(run, 2, "fix-check", "", {"U1"}, [], upd, [], [])
         assert "entries/U1.md" in brief and "entries/U2.md" not in brief, brief
         assert "entry_record.py review" not in brief and "Read no review file" in brief, brief
         assert "No whole-run checks" in brief and "checks 19 and 20)" not in brief, brief
-        # v4.113: iteration 3 sweeps the classes iteration 2 found, not iteration 1's
+        # Iteration 3 sweeps the classes iteration 2 found, not iteration 1's
         # (iteration 2 read every date and count claim cold and found them clean)
         (work / "claims.iter2.yaml").write_text(cl._dump(new, {"run_id": run}), encoding="utf-8")
         (work / "verification.iter2.findings.yaml").write_text(
@@ -614,7 +614,7 @@ def test_post_fix_scope_and_shards():
         full, finfo = cl.build_scope([dict(c) for c in new], run_id=run, iteration=2,
                                      role="confirmation", work=work, root=root)
         assert len(full) == len(new)
-        # v4.134: the sample leaves out claims two passes already read ok
+        # The sample leaves out claims two passes already read ok
         # (block and flow verdict rows alike); a reworded claim has a new id
         plain = [f"{i:010d}" for i in range(8)]
         (work / "verification.iter1.claims.yaml").write_text(
@@ -631,7 +631,7 @@ def test_post_fix_scope_and_shards():
         assert sampled == {"b" * 10, "d" * 10, plain[6], plain[7]}, sampled
         assert i3s["sample_pool"] == (4, 6), i3s
         assert s3s and next(c for c in s3s if c["claim_id"] == "e" * 10)["why"] == "class-sweep"
-        # v4.152: the class sweep leaves out a claim two passes read ok as well
+        # The class sweep leaves out a claim two passes read ok as well
         for p in ("verification.iter1.claims.yaml", "verification.iter2.s1.claims.yaml"):
             with (work / p).open("a", encoding="utf-8") as fh:
                 fh.write(f"- {{claim_id: {'e' * 10}, verdict: ok}}\n" if "iter1" in p
@@ -642,15 +642,15 @@ def test_post_fix_scope_and_shards():
         assert i3k["settled"] == 1, i3k
         for p in ("verification.iter1.claims.yaml", "verification.iter2.s1.claims.yaml"):
             (work / p).unlink()
-        # v4.39: a cold pass reads the cached body; fresh only for a living
+        # A cold pass reads the cached body; fresh only for a living
         # advisory or a page nobody cached
         mode = {c["claim_id"]: c["fetch"] for c in full}
         assert mode["c" * 10] == "cache" and mode["e" * 10] == "cache", mode
         assert finfo["fresh_pages"] == 0 and finfo["cached_pages"] == 1, finfo
-        # v4.42: the scope names each cited page's cached body file
+        # The scope names each cited page's cached body file
         both = (f"work/{run}/quote-bodies/{key}.extract.txt  # also work/{run}/quote-bodies/{key}.html.txt")
         assert finfo["bodies"] == {url: both}, finfo["bodies"]
-        # v4.53: the scope closes with one row per page and the claims on it
+        # The scope closes with one row per page and the claims on it
         dumped = cl._dump(full, {"run_id": run}, finfo["bodies"])
         page_ids = sorted(c["claim_id"] for c in full if url in c["urls"])
         tail = dumped.rstrip().splitlines()[-1]
@@ -666,7 +666,7 @@ def test_post_fix_scope_and_shards():
         first, _ = cl.build_scope(living + [dict(new[2])], run_id=run, iteration=1, role="first",
                                   work=work, root=root)
         assert [c["fetch"] for c in first] == ["fresh", "fresh", "cache"], first
-        # v4.85: once a pass of this fire re-read the living advisory (its
+        # Once a pass of this fire re-read the living advisory (its
         # --fresh read overwrote the cached body after the first pass began),
         # later passes read that copy. Before any pass, or with an older body,
         # it is still fetched fresh.
@@ -688,7 +688,7 @@ def test_post_fix_scope_and_shards():
         older, info3 = cl.build_scope([dict(living[0])], run_id=run, iteration=2, role="confirmation",
                                       work=work, root=root)
         assert older[0]["fetch"] == "fresh" and info3["reread"] == [], older
-        # v4.86: a re-read living page behind a claim's first, uncached page
+        # A re-read living page behind a claim's first, uncached page
         # is still known as re-read, so the pages block reads it from the cache
         _os.utime(abody, (1_800_000_000, 1_800_000_000))
         both = _claim("h" * 10, "E5", "body", "Fixed in 9.1 and seen in the wild.",
@@ -710,7 +710,7 @@ def test_post_fix_scope_and_shards():
 
 
 def test_cache_text_skips_an_empty_app_shell_for_the_reader_copy():
-    # v4.65: an extract that fell back to an empty single-page-app shell is
+    # An extract that fell back to an empty single-page-app shell is
     # markup, not the page. The verifier's passages come from the reader copy.
     import hashlib
     import tempfile as _tf
@@ -871,7 +871,7 @@ def test_uncited_claims_fall_back_to_the_entry_sources():
 
 
 def test_a_cves_row_points_at_its_cve_and_its_fixed_version():
-    # v4.97: word overlap pointed 22 of 26 cves[] rows at a window without
+    # Word overlap pointed 22 of 26 cves[] rows at a window without
     # their id (the record's keys sit in every table header), and the fixed
     # version mostly lives in a shared resolution table
     import hashlib
@@ -924,7 +924,7 @@ def test_a_cves_claim_shows_the_cvss_version_beside_the_score():
 
 
 def test_a_cves_row_points_at_its_fixed_build_not_the_product_version():
-    # v4.122: the 2026-12-10 NemesIIS rows took ".NET Framework 4.8" as the
+    # The 2026-12-10 NemesIIS rows took ".NET Framework 4.8" as the
     # fixed version, found it beside the CVE id and got no fixed-build passage
     page = ("Microsoft .NET Framework 4.8 is affected by CVE-2026-142748. " + "Detail. " * 80
             + "| Windows Server 2016 | KB5137295 | 4.8.4813.0 |" + " End." * 40)
@@ -978,7 +978,7 @@ def test_absence_wording_and_name_suffixes():
 
 
 def test_defect_classes_read_flow_mapping_findings():
-    # v4.122: the 2026-12-10 iteration 2 shard s1 wrote JSON-style findings and
+    # The 2026-12-10 iteration 2 shard s1 wrote JSON-style findings and
     # none of its ten added a class to the next sweep
     import tempfile as _tf
     with _tf.TemporaryDirectory() as d:
@@ -997,13 +997,13 @@ def test_defect_classes_read_flow_mapping_findings():
 
 
 def test_an_audit_claim_budget_bounds_the_loop_not_the_shards():
-    # v4.129: the budget counts claim checks, shards stay automatic
+    # The budget counts claim checks, shards stay automatic
     import tempfile as _tf
     assert cl.budget_claims(300, 1200, 0) == (True, "claim budget 0+300/1200")
     ok, note = cl.budget_claims(290, 1200, 1000)
     assert ok and note.endswith("this pass spends it, the loop ends after it unless it closes"), note
     assert cl.budget_claims(10, 1200, 1200)[0] is False
-    # v4.132: a spent budget still admits one small fix-check, never a larger pass
+    # A spent budget still admits one small fix-check, never a larger pass
     ok, note = cl.budget_claims(12, 1200, 1250, role="fix-check")
     assert ok and "the loop ends after it" in note, note
     assert cl.budget_claims(41, 1200, 1250, role="fix-check")[0] is False
@@ -1022,7 +1022,7 @@ def test_an_audit_claim_budget_bounds_the_loop_not_the_shards():
 
 
 def test_a_fix_check_under_a_spent_budget_reads_its_most_load_bearing_claims():
-    # v4.149: the 2026-12-20 audit's fix-check of 70 claims was refused whole
+    # The 2026-12-20 audit's fix-check of 70 claims was refused whole
     def c(i, entry, why):
         return {"claim_id": f"{i:010x}", "entry": entry, "why": why, "surface": "body", "text": "t"}
     scope = ([c(i, "a", "remediated-entry") for i in range(30)]
@@ -1045,7 +1045,7 @@ def test_a_fix_check_under_a_spent_budget_reads_its_most_load_bearing_claims():
 
 
 def test_findings_print_the_line_and_section_each_finding_names():
-    # v4.149: one call gives every finding's target line, no grep per finding
+    # One call gives every finding's target line, no grep per finding
     import tempfile as _tf
     with _tf.TemporaryDirectory() as d:
         root = Path(d)
@@ -1065,14 +1065,14 @@ def test_findings_print_the_line_and_section_each_finding_names():
             ":6 § updates[] record 2026-12-20T10:00:00Z")
         assert cl.locate(entry, "Vendor fixes the flaw", root).endswith(":2 § frontmatter headline")
         assert cl.locate(entry, "nothing like this appears anywhere", root) == ""
-        # v4.150: a run record named without its suffix is still found
+        # A run record named without its suffix is still found
         rr = root / "runs" / "2026-12-21" / "2026-12-21T0355Z-intel.md"
         rr.parent.mkdir(parents=True)
         rr.write_text("---\nrun_id: 2026-12-21T0355Z-intel\n---\n\n## Notes\n\nThe fire updated three entries.\n",
                       encoding="utf-8")
         assert cl.locate("runs/2026-12-21/2026-12-21T0355Z-intel", "The fire updated three entries", root) == \
             "runs/2026-12-21/2026-12-21T0355Z-intel.md:7 § ## Notes"
-        # v4.151: a finding whose text was fixed since, or quotes a YAML value
+        # A finding whose text was fixed since, or quotes a YAML value
         # as JSON, still names its labelled line or frontmatter key
         f.write_text(f.read_text(encoding="utf-8").replace(
             "---\n\nThe [vendor]", "classification:\n  reliability: B\n---\n\n**Exposure:** any host.\n\nThe [vendor]"),
@@ -1107,7 +1107,7 @@ def test_brief_is_written_from_disk_and_never_overwritten():
             "  PASS citation-tokens: 9 tokens\n"
             "  PASS tool-tests: 20 suites\nsummary: 51 pass · 0 warn · 0 fail\n", encoding="utf-8")
         gate = cl.gate_lines(work)
-        # v4.85: both lines of a check reach the brief, not only the last
+        # Both lines of a check reach the brief, not only the last
         assert gate == ["check_run.py 2026-12-03T0355Z-intel --pre-verify at 2026-12-03T05:20:00Z",
                         "PASS quote-literal: 4 evidence quote(s) found verbatim",
                         "PASS quote-literal: 1 quote(s) not machine-checkable (2026-12-03/a: https://x.example/a)",
@@ -1122,7 +1122,7 @@ def test_brief_is_written_from_disk_and_never_overwritten():
                               {"2026-11-20/c": [{"type": "update", "fields": ["body"]}]}, [])
         assert "entries/2026-11-20/c.md (update, fields body)" in first and "## Deltas" not in first, first
         assert "no logged gate run" in first, first
-        # v4.53: the close tool, one review file per updated entry, and the
+        # The close tool, one review file per updated entry, and the
         # run record read by one shard only
         assert f"verify_close.py {run} iter2.s1" in text and "notes.yaml" in text, text
         assert "(yours: the truth of its notes" in text, text
@@ -1150,7 +1150,7 @@ def test_auto_shards_split_by_entry_and_skip_small_shards():
     assert cl.auto_shards(scope({"E1": 30, "E2": 20, "E3": 15, "E4": 7})) == 2
     # one shard per about 40 claims, capped by the entry count and at eight
     assert cl.auto_shards(scope({"E1": 40, "E2": 40, "E3": 40})) == 3
-    # v4.122: the 2026-12-10 to 12-12 scopes (204 to 280 claims) took six or seven
+    # The 2026-12-10 to 12-12 scopes (204 to 280 claims) took six or seven
     # shards of about 40, where a cap of four left 50 to 71 claims in each
     assert cl.auto_shards(scope({f"E{i}": 30 for i in range(9)})) == 7
     assert cl.auto_shards(scope({f"E{i}": 30 for i in range(14)})) == 8
@@ -1189,7 +1189,7 @@ def test_post_fix_shard_briefs_carry_their_own_deltas():
         assert "1. F8 2026-12-03/a: range wrong on a | applied: range restated" in s1, s1
         assert "score wrong on b" not in s1 and "range wrong on a" not in s2, s2
         assert "3. F9 2026-12-03/b: score wrong on b | declined: the page states 8.1" in s2, s2
-        # a finding on the run record goes to s1, the shard that owns the record (v4.87)
+        # a finding on the run record goes to s1, the shard that owns the record
         assert "note on the record | no decision recorded" in s1 and "note on the record" not in s2
         # a single brief beside a sharded pass is flagged, never spawned
         (work / "spawn.verify.iter3.md").write_text("main agent's own brief\n", encoding="utf-8")
@@ -1326,7 +1326,7 @@ def test_a_new_registry_record_and_relation_note_are_claims_of_the_entry_naming_
 
 
 def test_a_citation_covers_the_uncited_sentences_before_it():
-    # v4.159: one citation after three sentences names the page for all three,
+    # One citation after three sentences names the page for all three,
     # and each sentence stays a claim row of its own
     a, b = "https://a.example/1", "https://b.example/2"
     txt = (f"The flaw sits in the login form of the portal. It needs no account at all. The vendor fixed it in 2.0 "
@@ -1349,7 +1349,7 @@ def test_a_citation_covers_the_uncited_sentences_before_it():
 
 
 def test_short_and_bold_sentences_are_rows():
-    # R4 B1 (v4.159): the shortest facts are the never-cut ones
+    # R4 B1: the shortest facts are the never-cut ones
     a = "https://a.example/1"
     txt = (f"There is no workaround. All data was leaked. **Blocking access alone is not enough.** The vendor says "
            f"\"no fix is planned.\" (Four are critical.) The attacks chain several flaws in NG and MF ([A, 2026-12-01]({a})). "

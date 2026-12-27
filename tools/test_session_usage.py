@@ -92,7 +92,7 @@ def test_one_hour_writes_and_thinking_are_priced_and_counted():
 
 
 def test_the_telemetry_line_is_counted_from_the_tool_calls():
-    # v4.64: WebFetch, WebSearch and every fetch_source.py run in a Bash call
+    # WebFetch, WebSearch and every fetch_source.py run in a Bash call
     usage = {"input_tokens": 1, "cache_creation_input_tokens": 10, "cache_read_input_tokens": 0, "output_tokens": 1}
     blocks = [{"type": "tool_use", "id": "w1", "name": "WebFetch", "input": {"url": "https://x"}},
               {"type": "tool_use", "id": "s1", "name": "WebSearch", "input": {"query": "q"}},

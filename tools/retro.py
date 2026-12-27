@@ -9,7 +9,7 @@
     python3 tools/retro.py usage <run-id> --file <report.txt>   # attach the operator's usage report
 
 Every intel fire and every audit ends with a retrospective (`cti-run.md`
-Phase 6 step 0, v4.30): the agent that ran the fire says what went well,
+Phase 6 step 0): the agent that ran the fire says what went well,
 what broke, what it would have liked to know, what it is unsure about, what
 cost the most and what took long, and turns each improvement it can support
 with evidence into a structured suggestion. Research and verifier sub-agents
@@ -153,7 +153,7 @@ def facts(run_id: str, root: Path | None = None) -> dict:
     if isinstance(probe, dict):
         out["probe"] = {k: (len(v) if isinstance(v, list) else v)
                         for k, v in probe.items() if k in ("probed", "new", "quiet", "failed")}
-    leads = work / "revisions.json"  # v4.40 revision watch (tools/revision_watch.py)
+    leads = work / "revisions.json"  # the revision watch (tools/revision_watch.py)
     if leads.is_file():
         try:
             doc = json.loads(leads.read_text(encoding="utf-8"))
@@ -163,7 +163,7 @@ def facts(run_id: str, root: Path | None = None) -> dict:
                                      "unreadable": len(doc.get("unreadable") or [])}
         except ValueError:
             pass
-    usage = work / "usage.json"  # v4.45 measured token use (tools/session_usage.py, written by close)
+    usage = work / "usage.json"  # measured token use (tools/session_usage.py, written by close)
     if usage.is_file():
         try:
             if str(Path(__file__).resolve().parent) not in sys.path:
@@ -344,7 +344,7 @@ def check_file(path: Path, root: Path | None = None) -> tuple[list[str], list[st
         elif not text or text == PLACEHOLDER or re.search(rf"\b{PLACEHOLDER}\b", text):
             errors.append(f"section `## {title}` is unanswered ({PLACEHOLDER} left)")
     if re.search(r"(?m)^suggestions:|^\s*- id: R\d+\s*$", body):
-        # v4.65: the 2026-12-04 03:55Z retro appended its five suggestions
+        # The 2026-12-04 03:55Z retro appended its five suggestions
         # below the body and left `suggestions: []` in the frontmatter, so
         # digest and dispose saw none and the check passed it
         errors.append("suggestions written in the body: put them in the frontmatter's `suggestions:` "
@@ -584,7 +584,7 @@ COMPACT_WINDOW_ALERT = 450_000
 
 
 def cost_lines(since: str | None = None, root: Path | None = None) -> list[str]:
-    """One line per retro whose facts carry measured usage (v4.45) or that has
+    """One line per retro whose facts carry measured usage or that has
     the operator's usage report, oldest first, with the operator's billed
     figure beside the estimate and the fire's verifier load (verifier_load)
     when it has one."""
@@ -620,7 +620,7 @@ def cost_lines(since: str | None = None, root: Path | None = None) -> list[str]:
                 f"main {main.get('calls', '?')} calls peaking at {(main.get('peak') or 0) // 1000}K")
         if top:
             line += f", costliest sub-agent {top.get('name')} ${top.get('cost_usd_est')}"
-        # v4.132: a fire's total follows its window, so the line carries the cost
+        # A fire's total follows its window, so the line carries the cost
         # per entry it wrote or updated. The 2026-12-13 03:56Z fire cost $23
         # against $63 to $74 the three days before, yet $4.61 an entry against
         # $3.44 to $4.49: five entries touched against 14 to 20.
@@ -646,7 +646,7 @@ def cost_lines(since: str | None = None, root: Path | None = None) -> list[str]:
             line += f", {u['compactions']} compaction(s)"
         over = [a for a in agents if (a.get("peak") or 0) > COMPACT_WINDOW_ALERT]
         if over and not u.get("compactions"):
-            # v4.152: the 2026-12-23 fire ran on a model the settings named no
+            # The 2026-12-23 fire ran on a model the settings named no
             # window for, and its main agent ran to 755K uncompacted ($15)
             line += (f", {', '.join(a.get('name', '?') for a in over)} past {COMPACT_WINDOW_ALERT // 1000}K "
                      "uncompacted: does `.claude/settings.json` modelSettings name the fire's model?")

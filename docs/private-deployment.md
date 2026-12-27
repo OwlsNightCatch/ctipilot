@@ -91,6 +91,8 @@ python3 tools/check_run.py --all
 python3 site/build.py
 ```
 
+The gate needs PyYAML. A Claude session installs it at its start. On your own machine run `python3 -m pip install -r tools/requirements.txt` once, also before `python3 tools/fork_sync.py pull`, which runs the gate.
+
 The recipes stand in [docs/customization.md](customization.md).
 
 ### Make the threat model your own

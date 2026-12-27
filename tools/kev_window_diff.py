@@ -85,7 +85,7 @@ def _fetch_kev(kev_file: Path | None) -> dict:
 
 RANSOMWARE_DAYS = 365  # a listing older than this before the window is background, not news
 
-# v4.26: an entry whose text says a CVE is not on KEV, while the catalog lists
+# An entry whose text says a CVE is not on KEV, while the catalog lists
 # it and nothing in the entry reports the addition. The 2026-11-28 fire
 # classed CISA's Drupal listing as bookkeeping; the entry's 2026-11-26 section
 # still said "not on the list" and only verifier iteration 7 caught it.
@@ -96,7 +96,7 @@ _NOT_KEV_RE = re.compile(
 _KEV_ADDED_RE = re.compile(
     r"\b(?:added|listed|lists|adds|addition)\b[^.]{0,60}\b(?:KEV|Known Exploited)"
     r"|\bKEV\b[^.]{0,40}\b(?:added|lists|listed|since|flags|marks)\b", re.I)
-# v4.121: a "not on KEV" sentence that names other CVE ids and not this one is
+# A "not on KEV" sentence that names other CVE ids and not this one is
 # about another flaw. The 2026-12-13 audit's KEV-CONTRADICTED row on the
 # NemesIIS entry came from Previdian's "not in CISA's catalogue" about the
 # separate IIS2Bleed CVE, in an entry whose summary reports the listing.
@@ -168,7 +168,7 @@ def _store_cve_ids() -> tuple[dict[str, dict], set[str]]:
                     if not status & {"exploited", "cisa-kev"}:
                         cur["stale"].append(eid)
                     elif "cisa-kev" not in status and not data.get("migrated_from"):
-                        # v4.88: exploited but not tagged, so data/cves.json
+                        # Exploited but not tagged, so data/cves.json
                         # says kev false for a listed CVE. Legacy (migrated)
                         # entries stay as they are (operator, 2026-12-04).
                         cur["untagged"].append(eid)
@@ -185,7 +185,7 @@ def _store_cve_ids() -> tuple[dict[str, dict], set[str]]:
 
 def kev_untagged(vulns: list, covered_map: dict) -> list[dict]:
     """Every KEV-listed CVE whose carrying entry says exploited but not
-    `cisa-kev`, store-wide (v4.88). `data/cves.json` documents `kev` as "a
+    `cisa-kev`, store-wide. `data/cves.json` documents `kev` as "a
     CVE on the CISA KEV list", and on 2026-12-06 sixteen listed CVEs read
     false there because the listing came after an entry that already called
     the flaw exploited: PD-13 called the tag bookkeeping and no fire wrote
@@ -251,7 +251,7 @@ def main() -> int:
                         "from --run-id, else the container clock")
     p.add_argument("--store-untagged", action="store_true",
                    help="also list, store-wide, every KEV-listed CVE whose carrying entry says "
-                        "exploited but not cisa-kev (the audit's sweep, v4.88)")
+                        "exploited but not cisa-kev (the audit's sweep)")
     p.add_argument("--force", action="store_true",
                    help="replace an existing work/<run-id>/kev-window.txt")
     p.add_argument("--run-id", metavar="RUN_ID",
@@ -403,18 +403,15 @@ def main() -> int:
 def _persist(run_id: str | None, report: str, force: bool = False) -> None:
     """Write the report to work/<run-id>/kev-window.txt.
 
-    The artefact requirement in `prompts/cti-run.md` Phase 0 step 8 (step 6b before v4.26) was purely
-    attentional through v4.9 — it asked the fire to `tee` the output — and two
-    consecutive audit windows (2026-08-30 → 09-06 and 09-06 → 09-13) found that
-    not one fire of fourteen ever wrote the file, even while most discharged the
-    KEV duty correctly in prose. A duty that depends on remembering a shell
-    redirect is a duty that decays; running the tool now discharges it.
+    The artefact requirement in `prompts/cti-run.md` Phase 0 step 8 is met by
+    running the tool. When the prompt asked the fire to `tee` the output, not one
+    fire of fourteen wrote the file.
     """
     if not run_id:
         return
     dest = ROOT / "work" / run_id / KEV_FILE
     if dest.is_file() and not force:
-        # v4.26: the main agent writes it in Phase 0; a research sub-agent that
+        # The main agent writes it in Phase 0; a research sub-agent that
         # re-runs the tool (2026-12-02 S1) must not replace the run's artefact.
         print(f"\n[kev-window] {dest.relative_to(ROOT)} exists — not overwritten "
               "(the Phase 0 artefact; --force replaces it)", file=sys.stderr)

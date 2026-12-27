@@ -50,7 +50,7 @@ def test_news_search_parses_and_dedups():
     assert first["pointer"].startswith("https://news.google.com/")
     assert "when:3d" in urls[0] and "gl=CH" in urls[0] and "ceid=CH:de" in urls[0], urls[0]
     assert out["errors"] == {"it": "upstream HTTP 503"}, out.get("errors")
-    assert sum("hl=it" in u for u in urls) == 3  # two retries (v4.122), then give up on that language
+    assert sum("hl=it" in u for u in urls) == 3  # two retries, then give up on that language
 
 
 def test_compact_rendering_drops_the_pointer():
@@ -200,7 +200,7 @@ def test_an_older_lead_resolves_by_its_dated_sitemap_slug():
 
 
 def test_news_memory_serves_an_audit_over_its_window():
-    # v4.82: an audit leaves out what the intel fires of its own window
+    # An audit leaves out what the intel fires of its own window
     # listed. An intel fire keeps its 48 h memory
     import tempfile
     with tempfile.TemporaryDirectory() as d:
@@ -335,7 +335,7 @@ def test_a_lead_missing_from_a_full_news_sitemap_is_marked_redated():
 
 
 def test_a_search_with_run_marks_covered_stories():
-    # v4.72: the planner's covered-story marks on the agent's own searches
+    # The planner's covered-story marks on the agent's own searches
     import types
     calls = []
     fake = types.ModuleType("coverage_lookup")

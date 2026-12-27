@@ -165,7 +165,7 @@ def _last_attempted_at(runs: list, include_failed: bool = False) -> dict:
                   if isinstance(f, dict) and f.get("id") and f.get("covered_anyway") is not True}
         ids = [sid for sa in (run.get("sub_agents") or {}).values() if isinstance(sa, dict)
                for sid in _attempted_ids(sa)]
-        # v4.87: a record the probe read as quiet was swept by that read, so its
+        # A record the probe read as quiet was swept by that read, so its
         # cursor moves too (the planner left it out of every slice).
         probe = run.get("probe") if isinstance(run.get("probe"), dict) else {}
         ids += [str(x) for x in probe.get("quiet") or [] if x]
@@ -244,10 +244,9 @@ def _rotation(srcs: list, runs: list, now: datetime | None = None) -> list:
     `last_successful_fetch` alone does not work, because that field moves only
     when a source is fetched AND used (cti-run.md Phase 5): a source swept
     every fire that yields nothing publishable keeps its stale date forever and
-    stays pinned to the head of a ranking that never advances. v4.11 worked
-    around that by subtracting the last two fires' attempts, which stopped
-    consecutive fires from repeating each other but left the ranking itself
-    stable — so the slice cycled with period 3 and everything below the first
+    stays pinned to the head of a ranking that never advances. Subtracting the last two fires' attempts stops
+    consecutive fires from repeating each other but leaves the ranking itself
+    stable, so the slice cycled with period 3 and everything below the first
     three slices was never reached. Measured over 2026-09-21 to 09-27: mean
     lag-3 slice overlap 82-92 % across all four domains, and 64 of 115
     research sources allocated to no fire at all.
@@ -290,8 +289,8 @@ def _rotation(srcs: list, runs: list, now: datetime | None = None) -> list:
 
 
 def pd7_window(now: datetime, last_intel: dict | None) -> dict:
-    """PD-7's three numbers from the previous intel fire's `started` (v4.87:
-    the prompt used `$WINDOW_HOURS` without saying where it came from), from
+    """PD-7's three numbers from the previous intel fire's `started` (the prompt used
+    `$WINDOW_HOURS` without saying where it came from), from
     the shared clock, tools/cadence.py."""
     return cadence.window(now, last_intel)
 
@@ -371,7 +370,7 @@ def build_summary(now: datetime) -> dict:
             for sid, rec in sorted(gap_counter.items())
             if rec["runs_failing"] >= GAP_RUNS and sid in known_ids
         ],
-        # v4.26: fetch_failures ids that name no sources.json record
+        # Fetch_failures ids that name no sources.json record
         # (baselland-ch, f5-k-articles, juniper-support-portal circulated as
         # rotation priorities for a week). Listed so they can be fixed, never
         # allocated.
@@ -380,7 +379,7 @@ def build_summary(now: datetime) -> dict:
     # Needs `runs`, so it is filled in after the run collection above.
     out["sources"]["rotation"] = _rotation(srcs, runs, now)
 
-    # --- Open coverage-backlog rows (v4.26) ----------------------------------
+    # --- Open coverage-backlog rows ----------------------------------
     # Listed explicitly: the 2026-11-29 audit's Phase 0 grep missed the one
     # open row and its report said the backlog had none.
     try:
@@ -390,10 +389,10 @@ def build_summary(now: datetime) -> dict:
     except Exception as exc:  # noqa: BLE001
         out["backlog_open"] = [{"error": str(exc)}]
 
-    # --- The last intel fire's borderline drops (v4.100) ---------------------
+    # --- The last intel fire's borderline drops ---------------------
     # Phase 1 brief item 6 hands a research agent a drop of the last fire worth
     # re-checking, while the coverage brief that lists the drops is read only
-    # in Phase 2 (v4.92), so the state brief carries their subjects.
+    # in Phase 2, so the state brief carries their subjects.
     out["runs"]["last_intel_drops"] = []
     if last_intel:
         try:
@@ -411,7 +410,7 @@ def build_summary(now: datetime) -> dict:
     for e in cm.collect_entries():
         if e.get("deep_dive") and e.get("date") == today:
             deep_dives_today += 1
-        # v4.0 entry lifecycle: an entry counts as UPDATED in the window when
+        # An entry counts as UPDATED in the window when
         # any of its changelog records was made inside it (regardless of
         # when the entry was first published).
         if any(isinstance(u, dict)
@@ -474,7 +473,7 @@ def scope_line() -> list[str]:
 
 
 def brief(summary: dict) -> str:
-    """The digest the main agent reads (v4.26): what Phase 0 decides on,
+    """The digest the main agent reads: what Phase 0 decides on,
     without the 1,700 CVE ids, the source-id lists and the rotation table
     (tools read those from the full JSON; `coverage_lookup.py check` answers a
     CVE question, `plan_sweep.py` builds the slices)."""
@@ -531,7 +530,7 @@ def _clip(text, limit: int) -> str:
 def verification_outcome(run: dict) -> str | None:
     """How a fire's Phase 5.7 loop ended, or None for a confirmed CLEAN
     (two consecutive CLEAN verdicts) or a record with no loop. Anything else
-    published text no second cold pass agreed with (v4.32)."""
+    published text no second cold pass agreed with."""
     ver = run.get("verification") if isinstance(run.get("verification"), dict) else {}
     iters = [i for i in (ver.get("iterations") or []) if isinstance(i, dict)] \
         if isinstance(ver.get("iterations"), list) else []
@@ -560,7 +559,7 @@ FIX_CHECKED = "early exit, fixes re-read by a CLEAN fix-check"
 def _since_key(since: str) -> str:
     """A `--…-since` bound as a comparable key: a day stays a day, a
     timestamp (`2026-12-06T14:06Z`, seconds optional) becomes
-    `YYYY-MM-DDTHH:MM:SSZ` (v4.87: an audit's window starts at the last
+    `YYYY-MM-DDTHH:MM:SSZ` (an audit's window starts at the last
     audit's minute, and a day bound counted that day's earlier fire too)."""
     m = re.fullmatch(r"(\d{4}-\d\d-\d\d)T(\d\d):(\d\d)(?::(\d\d))?Z?", since.strip())
     return f"{m[1]}T{m[2]}:{m[3]}:{m[4] or '00'}Z" if m else since.strip()[:10]
@@ -594,7 +593,7 @@ def unconfirmed_fires(since: str, runs: list | None = None, entries: list | None
             continue
         outcome = verification_outcome(r)
         if outcome is None or (outcome == FIX_CHECKED and not fix_checked):
-            # v4.60: a CLEAN fix-check re-read every fix, so no fix is unread
+            # A CLEAN fix-check re-read every fix, so no fix is unread
             continue
         rid = r.get("run_id")
         published = sorted(by_run.get(rid, []))
@@ -615,8 +614,8 @@ def unconfirmed_fires(since: str, runs: list | None = None, entries: list | None
 
 
 def attach_unread(rows: list, unread=None) -> list:
-    """Each fire with the claims it changed that no pass has read since (v4.158,
-    `claim_ledger.unread_fixes`). A fire whose CLEAN fix-check covered every fix
+    """Each fire with the claims it changed that no pass has read since
+    (`claim_ledger.unread_fixes`). A fire whose CLEAN fix-check covered every fix
     has none and leaves the list. One that edited text after it stays."""
     if unread is None:
         import claim_ledger  # noqa: PLC0415 (tools/ is the script's directory)
@@ -706,7 +705,7 @@ def _utc(raw) -> datetime | None:
 
 
 def sweep_gaps(since: datetime, now: datetime, runs: list | None = None) -> dict:
-    """What of [since, now] the intel fires swept (v4.120). Each intel fire
+    """What of [since, now] the intel fires swept. Each intel fire
     that did not stand down swept [started - window_hours, started]. The rest
     is unswept: the tail after the last fire, which the next fire's window
     covers, and any stretch with no fire at all (the schedule paused, a fire
@@ -857,18 +856,18 @@ def main() -> int:
     ap.add_argument("--unconfirmed-since", metavar="YYYY-MM-DD[THH:MMZ]",
                     help="print the fires since that date that published or updated entries "
                          "without a confirmed CLEAN (early exit, cap, waiver, budget cut), "
-                         "with their entries and final-iteration findings, and exit (v4.32, "
+                         "with their entries and final-iteration findings, and exit ("
                          "the quality audit's truth-pass leads)")
     ap.add_argument("--error-rate-since", metavar="YYYY-MM-DD[THH:MMZ]",
                     help="print, for each audit since then and for the period, how many entries it read and "
                          "how many held a factual error, and exit")
     ap.add_argument("--sweep-gaps", metavar="YYYY-MM-DDTHH:MMZ",
                     help="print the intel fires since then and every stretch to --now that no "
-                         "fire's window swept, LONG past 30 h, and exit (v4.120, the audit's "
+                         "fire's window swept, LONG past 30 h, and exit (the audit's "
                          "re-sweep disposition)")
     ap.add_argument("--brief", metavar="PATH",
                     help="also write the compact markdown digest the main agent reads "
-                         "(v4.26; the full JSON stays the tools' input)")
+                         "(the full JSON stays the tools' input)")
     args = ap.parse_args()
     if args.unconfirmed_since:
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}(T\d\d:\d\d(:\d\d)?Z?)?", args.unconfirmed_since):

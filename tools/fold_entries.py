@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
-"""Fold duplicate entries of one finding into the surviving entry (v4.19).
+"""Fold duplicate entries of one finding into the surviving entry.
 
 One finding has exactly one entry for its whole life (docs/pipeline.md
-§ Entry lifecycle). The v4.0 migration folded every `update_of` entry into
-its root, but the store still holds duplicates it could not see: legacy
-"UPDATE (originally covered …)" entries that never carried `update_of`, and
-same-day twins the v2 brief migration split into a brief item and a deep
-dive. A triage agent that looks a CVE up gets two or three entries that can
+§ Entry lifecycle). The store still holds duplicates, most of them among the
+entries of the first months. A triage agent that looks a CVE up gets two or three entries that can
 disagree (the 2026-09-30 audit found swapped exploitation statuses between
 two CVE-2026-50751 twins). This tool performs the mechanical half of a fold;
 the editorial half stays with the composer:
@@ -218,11 +215,10 @@ def _repoint_refs(text: str, mapping: dict[str, str], self_id: str, run_id: str)
     return fm + rest, True
 
 
-def _mark_folded_in_legacy_queue(dups: list[str], run_id: str) -> None:
-    """A folded id that the legacy re-verification queue still lists as
-    pending is marked folded, so the queue and the site's "not re-verified"
-    label never point at a removed file (two such rows stood from the
-    pre-v4.19 folds until 2026-12-04)."""
+def _drop_label_of_folded(dups: list[str], run_id: str) -> None:
+    """A folded id that still carries the "not re-verified" label
+    (`pending` in state/legacy_review.json) is marked folded, so the label
+    never points at a removed file."""
     import legacy_review  # noqa: PLC0415 (tools/ is the script's directory)
     d = legacy_review._load()
     rows = d.get("entries") or {}
@@ -231,7 +227,7 @@ def _mark_folded_in_legacy_queue(dups: list[str], run_id: str) -> None:
         rows[x] = {"status": "folded", "run_id": run_id}
     if hit:
         legacy_review._save(d)
-        print(f"legacy queue: {len(hit)} folded id(s) marked folded")
+        print(f"legacy_review.json: {len(hit)} folded id(s) marked folded")
 
 
 def main(argv=None) -> int:
@@ -294,7 +290,7 @@ def main(argv=None) -> int:
         return 0
     for p, t in writes.items():
         p.write_text(t, encoding="utf-8")
-    _mark_folded_in_legacy_queue(a.dups, a.run)
+    _drop_label_of_folded(a.dups, a.run)
     for d in a.dups:
         rel = str(_path(d).relative_to(ROOT))
         r = subprocess.run(["git", "rm", "-q", rel], cwd=ROOT, capture_output=True, text=True)

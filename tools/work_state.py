@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What later fires still need from an older folder under work/, kept in state/ (v4.167).
+"""What later fires still need from an older folder under work/, kept in state/.
 
 `work/` keeps 14 days (tools/prune_work.py). Five readers remember longer. Each
 of them keeps what it needs in a file under state/:

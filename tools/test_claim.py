@@ -67,7 +67,7 @@ def test_a_shared_cve_or_url_is_held():
     rc, out = _claim("S2", "http://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071/?utm_source=x",
                      "Xen Orchestra updater")
     assert rc == 3 and "held by S1" in out, out
-    # v4.114: two NCSC.ch hub posts are two pages, not one host
+    # Two NCSC.ch hub posts are two pages, not one host
     rc, out = _claim("S1", "https://security-hub.ncsc.admin.ch/#/posts/13298", "Linux netfilter conntrack")
     assert rc == 0, out
     rc, out = _claim("S2", "https://security-hub.ncsc.admin.ch/#/posts/13304", "TeamViewer remote code execution")
@@ -189,7 +189,7 @@ def test_two_shared_names_ask_even_when_the_words_differ():
 
 
 def test_a_one_name_key_asks_and_a_prior_drop_is_printed():
-    # v4.122: S2 and S4 of the 2026-12-10 fire both drilled IONOS under keys
+    # S2 and S4 of the 2026-12-10 fire both drilled IONOS under keys
     # sharing one word, and agents re-drilled stories an earlier fire dropped
     _fresh()
     _claim("S4", "IONOS cyberattack", "IONOS discloses a cyberattack on its hosting platform")

@@ -160,7 +160,7 @@ class Store:
         return [t for t in have if any(t == i or t.startswith(i + ".") for i in ids)]
 
 
-def kind_of(store: Store, query: str) -> str:
+def kind_of(query: str) -> str:
     if CVE_RE.search(query):
         return "cve"
     if TID_RE.fullmatch(query.split()[0]) and all(TID_RE.fullmatch(w) for w in query.split()):
@@ -172,7 +172,7 @@ def search(store: Store, query: str, kind: str = "auto", since: str = "") -> dic
     """{kind, hits: [(entry, matched)], also: str}, hits newest activity first."""
     pool = [e for e in store.entries if (cm.entry_activity_ts(e) or "") >= since]
     if kind == "auto":
-        kind = kind_of(store, query)
+        kind = kind_of(query)
         if kind == "name" and not any(store.match_name(e, query) for e in pool):
             kind = "technique" if store.technique_ids(query) else "text"
     hits, also = [], ""

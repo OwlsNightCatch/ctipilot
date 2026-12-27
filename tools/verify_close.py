@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Close a verifier pass in one call (v4.53).
+"""Close a verifier pass in one call.
 
     python3 tools/verify_close.py <run-id> <tag>
 
@@ -41,7 +41,7 @@ sys.path.insert(0, str(TOOLS))
 import run_record as rr  # noqa: E402
 
 VERDICTS = {"ok", "unreadable", "F1", "F3", "F4", "F5", "F13", "F14"}
-# v4.93: a rating or action claim carries its own editorial codes, so a
+# A rating or action claim carries its own editorial codes, so a
 # priority, classification or action-item finding names a row that says so
 # instead of one marked ok (the 2026-12-07 verifier had no code for its F16).
 RATING_VERDICTS = {"F12", "F16", "F17"}
@@ -124,7 +124,7 @@ def check(work: Path, tag: str) -> tuple[list[str], dict]:
 
     # An unquoted all-digit id (one in about a hundred) loads as a YAML int,
     # and one with a leading zero as an octal: map each loaded form back to
-    # the scope id it was written as (v4.87).
+    # the scope id it was written as.
     loaded_as: dict[str, str] = {}
     for c in scope_ids:
         if c.isdigit():
@@ -179,7 +179,7 @@ def check(work: Path, tag: str) -> tuple[list[str], dict]:
             problems.append(f"finding {i}: no entry (or item for the run record)")
         if not str(f.get("summary") or "").strip():
             problems.append(f"finding {i}: no summary")
-    import claim_ledger  # noqa: PLC0415 — v4.123 row hygiene
+    import claim_ledger  # noqa: PLC0415, row hygiene
     problems += [f"verification.{tag}.claims.yaml: {h}" for h in claim_ledger.row_hygiene(rows, surfaces)]
     model = _one_line(notes.get("model") or "")
     if not model:

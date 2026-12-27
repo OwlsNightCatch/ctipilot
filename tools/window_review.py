@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """tools/window_review.py: the quality audit's Phase 3 window metrics in one
-print (v4.100).
+print.
 
 Why this exists
 ---------------
@@ -14,7 +14,7 @@ sources no window entry cites (item 3), backlog rows past their expiry
 (item 12) and entries sharing a CVE with no link between them (item 13).
 The 2026-12-06 audit's Opus main agent derived them by hand: 114 grep, 66
 sed and 15 ls calls of its 536, each re-reading a context of about 190K
-tokens, and v4.82 found counts in its report typed from memory. This tool
+tokens, and some counts in its report were typed from memory. This tool
 prints them from the files, the same way every week, so the agent spends its
 calls on judging them.
 
@@ -146,8 +146,7 @@ def review(entries: list, runs: list, sources: list, health: dict, backlog: list
                 if a not in active_ids and b not in active_ids:
                     continue
                 ea, eb = by_id[a], by_id[b]
-                linked = (b in (ea.get("references") or []) or a in (eb.get("references") or [])
-                          or ea.get("update_of") == b or eb.get("update_of") == a)
+                linked = b in (ea.get("references") or []) or a in (eb.get("references") or [])
                 if linked or (a, b) in seen_pairs:
                     continue
                 seen_pairs.add((a, b))
@@ -169,7 +168,7 @@ def review(entries: list, runs: list, sources: list, health: dict, backlog: list
 def render(d: dict) -> str:
     n = d["new"]
     out = [f"# Window review {d['since']:%Y-%m-%dT%H:%MZ} to {d['until']:%Y-%m-%dT%H:%MZ} "
-           "(tools/window_review.py, v4.100)",
+           "(tools/window_review.py)",
            f"{n} new entries, {d['touched']} entries took a changelog record in the window ("
            + (", ".join(f"{k} {v}" for k, v in sorted(d["records"].items())) or "none") + ")", ""]
 

@@ -99,7 +99,7 @@ def _store(entries: dict[str, str]) -> dict:
 
 
 def test_an_exploited_cve_without_the_kev_tag_is_flagged_outside_legacy():
-    # v4.88: on 2026-12-06 sixteen listed CVEs read kev false in data/cves.json
+    # On 2026-12-06 sixteen listed CVEs read kev false in data/cves.json
     # because the entry already said exploited when CISA listed the flaw
     cov = _store({
         "2026-11-25/gt13": "cves:\n  - id: CVE-2026-61500\n    status: [exploited, patch-available]\nmigrated_from: null\n",

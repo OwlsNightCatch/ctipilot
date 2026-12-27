@@ -125,7 +125,7 @@ def test_a_clean_fix_check_leaves_no_unread_fix():
 
 
 def test_the_list_names_the_claims_no_pass_read():
-    # v4.158: the 2026-12-20 audit's last fixes, and text a fire edited after its CLEAN fix-check
+    # The 2026-12-20 audit's last fixes, and text a fire edited after its CLEAN fix-check
     cut, fixed, late = (_run(f"2026-12-0{d}T0355Z-intel", v, verification_residual_count=0)
                         for d, v in ((4, "NN"), (5, "NC"), (6, "NC")))
     for r in (fixed, late):

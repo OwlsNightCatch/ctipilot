@@ -597,6 +597,21 @@ def test_the_cve_list_is_read_by_what_changed():
         assert not again.dir.exists(), "the contents of a backfill do not stay"
 
 
+def test_the_copy_is_read_where_git_enters_a_bare_repository_only_by_name():
+    names = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "safe.bareRepository", "GIT_CONFIG_VALUE_0": "explicit"}
+    saved = {k: os.environ.get(k) for k in names}
+    with origin() as (repo, cache):
+        os.environ.update(names)
+        try:
+            reader = vs.CveList(cache, f"file://{repo}")
+            reader.refresh()
+            assert set(reader.all()) == set(reader.blobs(["CVE-2099-0001"])) == {"CVE-2099-0001"}
+            assert [c for c, r in reader.records(reader.all()) if r] == ["CVE-2099-0001"]
+        finally:
+            for k, v in saved.items():
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+
+
 def test_a_dead_source_raises_and_nothing_hangs():
     def fails(call, *needles):
         try:
@@ -1920,21 +1935,18 @@ def test_what_brings_a_dropped_cve_back():
     assert vh.news(bare, "2026-10-20", "2026-10-20", True, True) == "" and vh.news(bare, "2026-10-21", "2026-10-21", False, False) == "exploited"
 
 
-def test_a_backfill_takes_every_past_drop_once():
+def test_a_damaged_history_is_never_written_over():
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
-        for run, line in (("2026-12-01T0355Z-intel", "borderline-drop: Gate CVE-2099-1001 \u2014 niche"), ("2026-12-03T0355Z-intel", "borderline-drop: Gate CVE-2099-1001 \u2014 still niche"),
-                          ("2026-12-04T1400Z-audit", "borderline-drop: Gate CVE-2099-1009 \u2014 quoted by an audit")):
-            (root / "runs" / run[:10]).mkdir(parents=True)
-            (root / "runs" / run[:10] / f"{run}.md").write_text(line + "\nborderline-drop: a report \u2014 no CVE\n", encoding="utf-8")
-        n = vh.backfill(root, {})
+        line = "borderline-drop: Gate CVE-2099-1001 \u2014 niche\nborderline-drop: a report \u2014 no CVE"
+        n = settle_run(root, [], "2026-12-01T0355Z-intel", line)
         once = (root / vh.PUBLIC).read_bytes()
-        assert (n["lines"], n["taken"], n["names no cve"], n["events"]) == (4, 2, 2, 2) and vh.backfill(root, {})["events"] == 0 and (root / vh.PUBLIC).read_bytes() == once
-        rows = vh.load(root / vh.PUBLIC)
-        assert [e["at"] for e in rows["CVE-2099-1001"]] == ["2026-12-01T03:55Z", "2026-12-03T03:55Z"] and list(rows) == ["CVE-2099-1001"] and rows["CVE-2099-1001"][0]["facts"] is None
+        assert n["borderline"] == 1 and list(vh.load(root / vh.PUBLIC)) == ["CVE-2099-1001"]
+        settle_run(root, [], "2026-12-01T0355Z-intel", line)
+        assert (root / vh.PUBLIC).read_bytes() == once, "a second call adds nothing"
         (root / vh.PUBLIC).write_bytes(once + b"{half a line\n")
         try:
-            vh.backfill(root, {})
+            settle_run(root, [], "2026-12-03T0355Z-intel", line)
         except vh.Damaged as exc:
             assert "kept as it is" in str(exc)
         else:
@@ -2137,10 +2149,10 @@ def test_advisories_of_an_emptied_profile_are_not_current():
             rows[1]["component"] = "Gone Server"
             state.write_text(json.dumps(rows), encoding="utf-8")
             said: list = []
-            assert vuln.advisories_command(RUN, [], NOW, said.append, none) == 0 and not work.exists()
+            assert vuln.advisories_command(RUN, [], said.append, none) == 0 and not work.exists()
             assert said[-1] == "no advisories" and "2 advisories of products the profile no longer names" in said[0] and "not current" in said[0] and "git rm -r state/vuln" in said[0], said
             said.clear()
-            assert vuln.advisories_command(RUN, [], NOW, said.append, some) == 0 and "Gone Server" in said[0] and "git rm" not in said[0]
+            assert vuln.advisories_command(RUN, [], said.append, some) == 0 and "Gone Server" in said[0] and "git rm" not in said[0]
             assert [a["component"] for a in json.loads(work.read_text(encoding="utf-8"))["advisories"]] == ["Example Gateway"]
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 vuln.link_advisories([], some)
@@ -2149,7 +2161,7 @@ def test_advisories_of_an_emptied_profile_are_not_current():
             assert json.loads(state.read_text(encoding="utf-8")) == [] and out.getvalue().count("Taken out") == 2, "the site reads this file"
             state.write_text("{", encoding="utf-8")
             said.clear()
-            assert vuln.advisories_command(RUN, [], NOW, said.append, none) == 0 and "damaged" in said[0] and said[-1] == "no advisories"
+            assert vuln.advisories_command(RUN, [], said.append, none) == 0 and "damaged" in said[0] and said[-1] == "no advisories"
         finally:
             vuln.OUT, vuln.STATE = before
 
@@ -2175,10 +2187,10 @@ def test_the_advisory_commands_write_the_file_of_the_fire():
         before, vuln.OUT, vuln.STATE = (vuln.OUT, vuln.STATE), Path(d), Path(d) / "state" / "vuln"
         said = []
         try:
-            assert vuln.advisories_command(RUN, [], NOW, said.append) == 0 and said == ["no advisories"] and not list(Path(d).iterdir())
+            assert vuln.advisories_command(RUN, [], said.append) == 0 and said == ["no advisories"] and not list(Path(d).iterdir())
             vuln.STATE.mkdir(parents=True)
             shutil.copy(DATA / "advisories.json", vuln.STATE / "advisories.json")
-            assert vuln.advisories_command(RUN, [], NOW, said.append) == 0
+            assert vuln.advisories_command(RUN, [], said.append) == 0
             work = Path(d) / "work" / RUN / "advisories.json"
             assert [a["state"] for a in json.loads(work.read_text(encoding="utf-8"))["advisories"]] == ["new", "waiting"] and said[1].startswith("adv-1a2b3c4d  new  Example Gateway 9.0.5 -> 9.0.7: CVE-2099-10001")
             assert vuln.advisory_wait(RUN, "adv-1a2b3c4d", "the vendor's page asks for a login", NOW, said.append) == 0 and vuln.advisory_wait(RUN, "adv-ffffffff", "x", NOW, said.append) == 2 and vuln.advisory_wait(RUN, "adv-1a2b3c4d", " ", NOW, said.append) == 2
@@ -2201,7 +2213,7 @@ def test_a_damaged_advisory_file_never_reads_as_none():
             said: list = []
             for text in ("{", "{}", "null", '["x"]', '[{"id": "adv-1a2b3c4d"}]', '[{"id": "adv-1a2b3c4d", "computed_at": 5, "cves": []}]'):
                 state.write_text(text, encoding="utf-8")
-                for call in (lambda: vuln.advisories_command(RUN, [], NOW, said.append), lambda: vuln.advisory_wait(RUN, "adv-1a2b3c4d", "x", NOW, said.append), lambda: vuln.link_advisories([])):
+                for call in (lambda: vuln.advisories_command(RUN, [], said.append), lambda: vuln.advisory_wait(RUN, "adv-1a2b3c4d", "x", NOW, said.append), lambda: vuln.link_advisories([])):
                     try:
                         call()
                     except vuln.LayerError as exc:
@@ -2214,7 +2226,7 @@ def test_a_damaged_advisory_file_never_reads_as_none():
                     assert vuln.main(["advisories", RUN]) == 2
                 assert "damaged" in err.getvalue() and "Traceback" not in err.getvalue()
             shutil.copy(DATA / "advisories.json", state)
-            assert vuln.advisories_command(RUN, [], NOW, said.append) == 0
+            assert vuln.advisories_command(RUN, [], said.append) == 0
             for text in ("{", "[]", '{"advisories": 1}', '{"advisories": ["x"]}'):
                 work.write_text(text, encoding="utf-8")
                 try:

@@ -3,19 +3,16 @@
 
 Hits HEAD on every `status: "active"` source in `sources/sources.json`,
 records `(id, status_code, latency_ms, fetched_at)` to
-`state/source_health.json`. Intended to run as a GitHub Action on a weekly
-cron (and on manual `workflow_dispatch`), independently of the intel
-fires, so the source-demotion logic can key off a *consistent*
-failing pattern rather than the luck of the hour one
-fire ran.
+`state/source_health.json`. Every intel fire calls it with `--if-older-than
+20`, so a full sweep runs about once a day, and the source-demotion logic keys
+off a *consistent* failing pattern and not the luck of one hour.
 
-The Ops dashboard surfaces `state/source_health.json` once it exists.
+The Ops dashboard surfaces `state/source_health.json`.
 
 Design rules:
 - Stdlib-only. No third-party deps.
 - Read-only on `sources.json`; write-only on `state/source_health.json`.
-- Bounded history: keep the last 12 runs per source (about 3 months at
-  weekly cadence).
+- Bounded history: keep the last 12 runs per source (about two weeks).
 - Non-zero exit only on script-level error (cannot read sources.json,
   cannot write source_health.json). Per-source HTTP failures are normal
   data, not script errors.
@@ -107,7 +104,7 @@ API_BRIDGE_CMD: dict[str, list[str]] = {
     "cert-eu": ["cert-eu", "recent", "1"],
     "sec-disclosures-edgar": ["sec-edgar", "8k"],
     "ransomware-live": ["url", "https://api.ransomware.live/v2/recentvictims"],
-    # github-advisory: its health_cmd (`ghsa 100 --feed`, v4.102) is the recipe
+    # github-advisory: its health_cmd (`ghsa 100 --feed`) is the recipe
     # The EUVD front page is a JS app; its documented recipe is the JSON API.
     "enisa-euvd": ["enisa-euvd", "recent", "exploited"],
 }
@@ -604,7 +601,7 @@ def _webfetch_reach_wall(fetch_method: str, cls: str, action: str) -> bool:
 def _walled(cls: str, shell_markers) -> bool:
     """True when the container is walled out of the host: a refused UA, a
     blocked bridge, an empty reader pool, or a challenge page. A dead or parked
-    page is not a wall (v4.18)."""
+    page is not a wall."""
     if cls in ("ua-blocked", "bridge-blocked", "reader-quota"):
         return True
     return any(m in _CHALLENGE_MARKERS for m in (shell_markers or ()))
@@ -830,8 +827,8 @@ def _page_backs_feed(s: dict[str, Any], transport: str, min_terms: int,
     return False
 
 
-_QUERY_RECIPES = {"sec-edgar", "osv", "enisa-euvd",  # enisa-euvd: a vendor quiet for a week (v4.64)
-                  # v4.122 (2026-12-13 retro R5): Red Hat's critical CVEs of three days
+_QUERY_RECIPES = {"sec-edgar", "osv", "enisa-euvd",  # enisa-euvd: a vendor quiet for a week
+                  # Red Hat's critical CVEs of three days
                   # are often none, and the feed shape carries no count
                   "redhat-cve"}
 _QUERY_SOURCE_IDS = {"sec-disclosures-edgar"}
@@ -855,7 +852,7 @@ def _content_assess(s: dict[str, Any], *, timeout: float, now: datetime) -> dict
         except ValueError:
             dates.extend(_dates_in(d, now))
     dated = True
-    # v4.96: an HTML listing read as an undated sitemap (`dated_by: none ...`)
+    # An HTML listing read as an undated sitemap (`dated_by: none ...`)
     # carries no item dates. A date in a headline or a link path is not one
     # (rbb24's politics desk read 96 days stale from an older article's URL),
     # so its age stays unjudged, as for any undated page.
@@ -1292,7 +1289,7 @@ def main() -> int:
             # to report the stall instead of being killed first
             walled = _direct_refused(url, timeout=max(args.timeout, 30.0) + 20.0)
         if fetch_method == "webfetch" and verdict in ("unreadable", "shell") and walled:
-            # v4.18 (operator directive 2026-09-30): the record's working reader is
+            # The record's working reader is
             # the agent-side WebFetch tool, which runs outside this container and so
             # reads hosts whose front refuses our egress (cisa.gov's Akamai).
             # This probe cannot exercise it, so the walled
@@ -1302,10 +1299,10 @@ def main() -> int:
             # The in-container 403 is the wall WebFetch goes around, so the
             # reachability class must not float it as needing a bridge either.
             if action in ("needs-bridge", "needs-demote"):
-                action, action_reason = ("none", "read through the agent-side WebFetch (v4.18): "
+                action, action_reason = ("none", "read through the agent-side WebFetch: "
                                          "the container is walled out of this host")
         if _webfetch_reach_wall(fetch_method, cls, action):
-            action, action_reason = ("none", "read through the agent-side WebFetch (v4.18): "
+            action, action_reason = ("none", "read through the agent-side WebFetch: "
                                      "this host refuses the container's browser UA")
         blocked_handled = _blocked_handled(fetch_method, sid, verdict, status,
                                            content.get("content_shell_markers"))
@@ -1524,7 +1521,7 @@ def main() -> int:
                    "and a derived `action` (none | needs-bridge | needs-demote | "
                    "needs-content-fix | stale-content). `runs` keeps one summary per full "
                    "sweep (counts and the flagged ids). One record per line keeps a "
-                   "sweep's diff to the records that changed (v4.26). The Ops dashboard "
+                   "sweep's diff to the records that changed. The Ops dashboard "
                    "floats only non-`none` actions."),
         "last_updated": fetched_at,
         "last_full_sweep": last_full,

@@ -10,8 +10,9 @@ A Claude session does not change a file under `.github/workflows/`: a workflow r
 |---|---|---|---|---|---|---|
 | 4 | [Reader key](#4-reader-key) | None, a setting of the routine | Nothing in the repository | Nothing | None. It costs money | When you want the last resort of the page reader back |
 | 9 | [Time limits, and no token beside the site build](#9-time-limits-and-no-token-beside-the-site-build) | The diff in the section below | `auto-merge-claude.yml`, `compose-profile.yml`, `deploy-site.yml` | Nothing | Low. A job that runs longer than its limit is stopped | Take it |
+| 10 | [No merge that drops one side](#10-no-merge-that-drops-one-side) | The diff in the section below | `auto-merge-claude.yml` | Nothing. It applies before or after item 9 | None known. The removed lines cannot run while `tools/merge_state.py` exists | Take it with item 9 |
 
-Item 9 is the only workflow change that waits. The steps on GitHub's settings that the security review proposes stand in [security.md](security.md#steps-for-the-operator). The other numbers are under [Closed](#closed) and are not used again.
+Items 9 and 10 are the workflow changes that wait. The steps on GitHub's settings that the security review proposes stand in [security.md](security.md#steps-for-the-operator). A number is not used again.
 
 ## Before every patch
 
@@ -111,19 +112,105 @@ index 8e8ee1e7f..e3abfbeb6 100644
 
 **When not:** when a deploy or a merge has taken longer than half of its limit. The durations stand under **Actions**. They were not available when the limits were chosen.
 
-## Closed
+## 10. No merge that drops one side
 
-| Item | Why it is closed |
-|---|---|
-| 1. Publishing without false alarms | Applied on 2026-12-27. See [the workflows](architecture.md#workflows) |
-| 2. Fire watch | Applied on 2026-12-27 as `fire-watch.yml`. How to set it: [operating.md](operating.md#fire-watch) |
-| 3. CVE watch | Applied on 2026-12-27 as `cve-watch.yml`. How to stop it: [operating.md](operating.md#the-vulnerability-stream-and-the-computed-layer) |
-| 5. Two old branches | Applied on 2026-12-27. The old branches are deleted |
-| 6. Remove the weekly source check | Applied on 2026-12-27. Every intel fire does the check |
-| 7. A rule against direct pushes to `main` | Answered with no on 2026-12-27. The `main-protect` ruleset stays as record [0059](adr/0059-the-ruleset-of-main-stops-deletion-and-force-pushes-the-rest.md) has it |
-| 8. GitHub token for the advisory list | Applied on 2026-12-27 in `cve-watch.yml` (commit `3cde4c198`) |
-| The shorter `CLAUDE.md` that the review of 2026-12-25 proposed (in commit `a0e49dc64`) | Overtaken. Its blocks stand in `CLAUDE.md`, some in a newer wording, and the lines its addendum corrects are gone. The compaction setting stands in `.claude/settings.json`. Do not apply it: it would bring back old text |
+**What it does.** When a branch and `main` changed the same state file, the merge workflow calls `tools/merge_state.py`, which keeps the work of both sides. The workflow still holds an older way for the case that this tool is missing: it takes the whole file of one side. The patch removes it. Should the tool ever be missing, the merge stops with an error.
+
+**Why.** The older way throws away what the other side recorded, such as the CVE records of a run. The tool is on `main`, so these lines have no use.
+
+```diff
+diff --git a/.github/workflows/auto-merge-claude.yml b/.github/workflows/auto-merge-claude.yml
+index 346f9b9a8..0fdf83c44 100644
+--- a/.github/workflows/auto-merge-claude.yml
++++ b/.github/workflows/auto-merge-claude.yml
+@@ -38,12 +38,9 @@ name: Auto-merge claude/* branches to main
+ #         - entities/registry.yaml    block merge by entity key (both
+ #                                     sides' new entities survive)
+ #         - state/coverage_backlog.md row merge (struck on either side wins)
+-#      The former whole-file `--ours` / `--theirs` fallback discarded the
+-#      other side's work: a concurrent fire's CVE records, its registered
+-#      entities (leaving its entries pointing at keys that no longer
+-#      existed) and its source-recipe fixes. If merge_state.py is absent
+-#      (a branch cut before it existed AND main without it) the legacy
+-#      rules still apply. After resolution, complete the merge, push main,
++#      A whole side is never taken: that would discard a concurrent fire's
++#      CVE records, entities and source-recipe fixes. After resolution,
++#      complete the merge, push main,
+ #      delete the branch. Any path merge_state.py cannot prove sound, and
+ #      any conflict outside these paths, fails loud with an `::error::`
+ #      annotation so the operator notices and resolves.
+@@ -204,51 +201,14 @@ jobs:
+           # Conflict — resolve the shared state files structurally (see the
+           # header). merge_state.py exits 0 when every conflicted path is
+           # resolved; otherwise it leaves the rest in the index and lists them.
+-          if [ -f tools/merge_state.py ]; then
+-            if python3 tools/merge_state.py resolve; then
+-              git commit -m "Auto-merge $BRANCH into main (state files merged structurally by tools/merge_state.py)"
+-              git push origin main
+-              delete_branch
+-              echo "Merged $BRANCH into main (merge commit + structural state merge); deleted feature branch."
+-              exit 0
+-            fi
+-            echo "::error::Merge conflict that tools/merge_state.py could not resolve; resolve manually."
+-            git diff --name-only --diff-filter=U
+-            git merge --abort || true
+-            exit 1
+-          fi
+-
+-          # Legacy fallback (merge_state.py not present on either side).
+-          UNRESOLVED=""
+-          while IFS= read -r conflict_path; do
+-            [ -z "$conflict_path" ] && continue
+-            case "$conflict_path" in
+-              state/cves_seen.json|state/source_health.json|entities/registry.yaml)
+-                echo "::notice::auto-resolving $conflict_path with --ours (routine's fresh state)"
+-                git checkout --ours -- "$conflict_path"
+-                git add -- "$conflict_path"
+-                ;;
+-              sources/sources.json)
+-                echo "::notice::auto-resolving $conflict_path with --theirs (main's curated sources)"
+-                git checkout --theirs -- "$conflict_path"
+-                git add -- "$conflict_path"
+-                ;;
+-              *)
+-                UNRESOLVED="${UNRESOLVED}${conflict_path}"$'\n'
+-                ;;
+-            esac
+-          done < <(git diff --name-only --diff-filter=U)
+-
+-          if [ -n "$UNRESOLVED" ]; then
+-            echo "::error::Merge conflict in paths outside the auto-resolution rules; resolve manually."
+-            printf '%s' "$UNRESOLVED"
+-            git merge --abort || true
+-            exit 1
++          if python3 tools/merge_state.py resolve; then
++            git commit -m "Auto-merge $BRANCH into main (state files merged structurally by tools/merge_state.py)"
++            git push origin main
++            delete_branch
++            echo "Merged $BRANCH into main (merge commit + structural state merge); deleted feature branch."
++            exit 0
+           fi
+-
+-          # All conflicts auto-resolved — complete the merge.
+-          git commit -m "Auto-merge $BRANCH into main (auto-resolved: state/* → ours, sources/sources.json → theirs)"
+-          git push origin main
+-          delete_branch
+-          echo "Merged $BRANCH into main (merge commit + auto-resolution); deleted feature branch."
+-          exit 0
++          echo "::error::Merge conflict that tools/merge_state.py could not resolve; resolve manually."
++          git diff --name-only --diff-filter=U
++          git merge --abort || true
++          exit 1
+```
+
+**Steps:** copy the diff into a file outside the repository, run `git apply --check <file>` and `git apply <file>`, and bring the change to `main` through a pull request, as in [Before every patch](#before-every-patch).
+
+**Check:** the next run's branch merges, and **Actions** shows a green **Auto-merge**.
+
+**Undo:** revert the pull request.
+
+**When not:** when `tools/merge_state.py` is not on your `main`.
 
 ## For the session that adds or closes an item
 
-Write a workflow change as a file `operator-<name>.patch.md` with one ` ```diff ` block. Test that it applies to the workflow files of `main`. Add a row to the table and a section with the same parts: what it does, why, steps, check, undo, when not. When the change is on `main`, move the row to "Closed" and correct what describes the old state: [operating.md](operating.md), [architecture.md](architecture.md#workflows), `site/README.md` and the notes in `.claude/memory/`.
+Write a workflow change as a file `operator-<name>.patch.md` with one ` ```diff ` block. Test that it applies to the workflow files of `main`. Add a row to the table and a section with the same parts: what it does, why, steps, check, undo, when not. When the change is on `main`, remove the row and the section and correct what describes the old state: [operating.md](operating.md), [architecture.md](architecture.md#workflows), `site/README.md` and the notes in `.claude/memory/`.

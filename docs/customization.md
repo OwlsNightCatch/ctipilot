@@ -224,10 +224,10 @@ attack_surface:
   reports, and the suppliers for breach disclosures and compromise claims.
 - A topic you always want to know about is a standing question of the threat
   model: a `PIR-` record ([threat-model/README.md](../threat-model/README.md)).
-- A profile from before 2026-12-27 may still have a section `watchlist`. Its
-  products and suppliers are read as components and suppliers, its interests
-  are not read. The composer prints one warning that says where each value
-  goes. Move them and delete the section.
+- A key or section nobody reads, such as a typo, is ignored. The composer names
+  it in a warning. A filled section `watchlist` is an error: move its products to
+  `components` and its suppliers to `suppliers`
+  ([0078](adr/0078-an-old-watchlist-section-is-refused-not-read.md)).
 - `reviewed` is required once the block has a row. After 180 days the composer
   prints a warning.
 - The site shows the whole block, like everything else you configure. Host a

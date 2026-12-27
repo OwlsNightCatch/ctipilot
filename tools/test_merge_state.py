@@ -48,7 +48,7 @@ def test_compose_prompts_selftest():
 
 def test_resolve_without_a_merge_is_no_success():
     """`git merge` that refused to start leaves no conflicted path. The hand
-    recipe and the workflow go on to `git commit` after a 0 (v4.161)."""
+    recipe and the workflow go on to `git commit` after a 0."""
     ms = _load("merge_state")
     here = os.getcwd()
     with tempfile.TemporaryDirectory() as d:

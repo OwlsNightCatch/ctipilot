@@ -70,7 +70,7 @@ def load_attack_surface(profile: dict | None = None) -> dict:
     """`{reviewed, components, suppliers, services}` of the profile, whole."""
     if profile is None:
         return cp.load_surface()["attack_surface"]
-    return cp.read_surface(profile, cp.load_product_classes())[1]
+    return cp.validate_attack_surface(profile.get("attack_surface"), cp.load_product_classes())
 
 
 def rule_for(rules: list[dict], product: str) -> dict | None:

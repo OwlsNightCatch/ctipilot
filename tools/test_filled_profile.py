@@ -8,8 +8,8 @@ expects the empty public example (no attack surface, no exclusion, the press of
 Switzerland, `main`) stops each fire of an organization that filled its profile.
 This one builds two filled copies in a temporary directory, without entries. The
 first holds tools/fixtures/filled-profile.yaml with a triage scheme, and runs
-every suite, a new one as well. The second still holds the section `watchlist`,
-which the attack surface replaced, and runs the suites that read the surface.
+every suite, a new one as well. The second is another organization that listed
+nothing it runs, and it runs the suites that read the attack surface.
 Both have branding, threat model records and a config/instance.yaml.
 
 In an instance this suite skips: there the gate runs all suites over the real
@@ -42,17 +42,6 @@ BRANDING = {("site", "name"): "Example Watch", ("site", "wordmark_strong"): "Exa
             ("site", "tagline"): "Example Bank threat intelligence", ("site", "url"): "https://cti.example.org/",
             ("site", "github_repo"): "", ("site", "hero_title"): "Example brief", ("theme", "dark", "accent"): "#006699",
             ("analytics", "provider"): "none"}
-WATCHLIST = '''watchlist:
-  products:
-    - name: "Example Server"
-      vendor: "Example Vendor"
-      exposure: "internal"
-      criticality: "high"
-  suppliers:
-    - name: "Example Hosting AG"
-      relationship: "managed service provider"
-      criticality: "high"
-'''
 TRIAGE = '''vulnerability_triage:
   intro: "Example patch classes."
   default_category: "P3"
@@ -75,12 +64,11 @@ def swap(text: str, *pairs: tuple[str, str]) -> str:
     return text
 
 
-def older_form(text: str) -> str:
-    """The fixture as an instance filled it before the attack surface replaced the watchlist."""
+def without_surface(text: str) -> str:
+    """The fixture of an organization in another region that listed no product, supplier or service."""
     head, rest = text.split("\nattack_surface:\n")
     head += "\n" + rest[rest.index("scope_exclusions:\n"):]
-    return swap(head, ("scope_exclusions:\n", WATCHLIST + "scope_exclusions:\n"),
-                ('home_region: "dach"', 'home_region: "uk"'), ('country: "AT"', 'country: "BE"'),
+    return swap(head, ('home_region: "dach"', 'home_region: "uk"'), ('country: "AT"', 'country: "BE"'),
                 ('site_url: ""', 'site_url: "https://cti.example.org/"'), ('confirm: "main"', 'confirm: "none"'))
 
 
@@ -122,9 +110,9 @@ def main() -> int:
     filled = swap(fixture, ('vulnerability_triage:\n  intro: ""\n  default_category: ""\n  categories: []\n', TRIAGE))
     every = [f"tools/{s.name}" for s in sorted((ROOT / "tools").glob("test_*.py")) if s.name not in SLOW | {Path(__file__).name}]
     every.insert(0, "site/test_build.py")  # the longest first
-    copies = {"filled": (filled, every), "watchlist": (older_form(fixture), [f"tools/{s}" for s in SECOND])}
+    copies = {"filled": (filled, every), "bare": (without_surface(fixture), [f"tools/{s}" for s in SECOND])}
     tmp, t0 = Path(tempfile.mkdtemp(prefix="filled-profile-")), time.monotonic()
-    env = {**os.environ, "TMPDIR": str(tmp), "PYTHONDONTWRITEBYTECODE": "1", "JINA_API_KEYS": "", "JINA_API_KEY": ""}
+    env = {**os.environ, "TMPDIR": str(tmp), "PYTHONDONTWRITEBYTECODE": "1", "JINA_API_KEYS": ""}
 
     def run(name: str, *cmd: str) -> tuple[str, int, str, float]:
         start = time.monotonic()

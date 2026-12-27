@@ -663,7 +663,7 @@ def test_keys_writes_the_fires_own_keys_from_the_shape():
             f = sb.work / "ff.yaml"
             f.write_text(row % (rid, covered), encoding="utf-8")
             assert rr.main(["keys", RUN, "--file", str(f)]) == rc, (rid, covered)
-        # v4.87: an unquoted comma in a flow map leaves a junk key behind, refused
+        # An unquoted comma in a flow map leaves a junk key behind, refused
         cut = sb.work / "cut.yaml"
         cut.write_text("sources_changed:\n  - {id: bsi-de, change: candidate added, reliability A}\n",
                        encoding="utf-8")
@@ -675,7 +675,7 @@ def test_keys_writes_the_fires_own_keys_from_the_shape():
 
 
 def test_the_kev_facts_line_names_unreflected_ransomware_flags():
-    # v4.122: a RANSOMWARE row is a KEV flag no covered entry mentions, a decision
+    # A RANSOMWARE row is a KEV flag no covered entry mentions, a decision
     # the facts line dropped
     with Sandbox() as sb:
         (sb.work / "kev-window.txt").write_text(
@@ -771,7 +771,7 @@ def test_model_and_timestamp_parsers():
     assert rr.parse_model_line("**Model:** Sonnet 5.5 (`claude-sonnet-5-5`)") == ("Sonnet 5.5", "claude-sonnet-5-5")
     m = rr.parse_model_line("**Model:** Opus 5.5 (`claude-opus-5-5` — container default, env fallback)")
     assert m[0] == "Opus 5.5" and "env fallback" in m[1]
-    # v4.62: the harness sentence copied whole parses to the name and the id
+    # The harness sentence copied whole parses to the name and the id
     raw = "You are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5."
     assert rr.parse_model_line("**Model:** " + raw) == ("Sonnet 5.5", "claude-sonnet-5-5")
     assert rr.model_line(raw) == "**Model:** Sonnet 5.5 (`claude-sonnet-5-5`)"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline self-test for the Oracle advisory recipe (v4.117): `oracle triage`
+"""Offline self-test for the Oracle advisory recipe: `oracle triage`
 over a Critical Patch Update or Critical Security Patch Update page.
 
     python3 tools/test_fetch_source_oracle.py

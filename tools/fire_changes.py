@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What fires changed in the platform's own code (v4.165).
+"""What fires changed in the platform's own code.
 
 A fire may change tools, prompts, agent definitions and the site when it needs
 the change, and its branch merges unattended. The weekly audit reads each of

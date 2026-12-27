@@ -82,7 +82,7 @@ fails.
 | `state/cve_history.jsonl` | What was decided about each CVE that a rule raised or a fire dropped, and what brought it back. Nothing is ever removed | `vuln.py stream-close` and `watch`, `vuln.py history` in `publish_run.py push` | The stream, `coverage_lookup.py`, `/vulnerabilities/`, CVE pages |
 | `state/source_health.json` | The last 12 probes of every source | `tools/source_health.py`, by a fire when the last sweep is 20 hours old | `/ops/`, source lifecycle |
 | `state/coverage_backlog.md` | Verified items that could not be published yet | Any fire, by hand | Phase 0 of every fire |
-| `state/legacy_review.json` | Two queues of entries to verify again: `pending` (imported from the first version) and `unaudited` (high and critical entries no audit read claim by claim). Also which audit answered an entry, and its verdict | `tools/legacy_review.py`, `tools/fold_entries.py` | Audit, site (label "not re-verified") |
+| `state/legacy_review.json` | The audit's queue `unaudited` (high and critical entries no audit read claim by claim) and the list `pending`, which gives an entry made from an old daily brief its label. Also which audit answered an entry, and its verdict | `tools/legacy_review.py`, `tools/fold_entries.py` | Audit, site (label "not re-verified") |
 | `state/warning_acknowledgments.json` | Gate warnings on finished run records that an audit accepted, each with its reason | The audit, by hand | Gate |
 | `state/threat_model.json` | Snapshots of the threat landscape and pins with an end date | `threat_model.py snapshot`, `pin`, `unpin`, by the audit only. The first audit that takes a snapshot creates it | Threat model tools, `/threat-model/` |
 | `state/watch_snapshots.json` | The newest snapshot of each watched page, as hashes | `revision_watch.py check` in every fire | Revision watch |
@@ -242,7 +242,7 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 | `recall_check.py` | Which high-rated advisories of NCSC-NL and CERT-EU the store misses | Audit | Nothing |
 | `fire_changes.py` | Which commits of fires touched tools, prompts, `.claude/`, the site, `config/`, workflows or `CLAUDE.md`, which merges carry a change of their own, and their diffs. Reads git only | Audit | Nothing |
 | `reader_issues.py` | The open GitHub issues of readers, each line marked as untrusted | Audit | Nothing |
-| `legacy_review.py` | The two queues of entries to verify again | Audit | `state/legacy_review.json` |
+| `legacy_review.py` | The audit's queue of high and critical entries no audit read claim by claim | Audit | `state/legacy_review.json` |
 | `prune_work.py` | Folders under `work/` older than 14 days: lists them, saves what later fires need of them (`--save`), removes them (`--apply`) | Audit | `work/`, and with `--save` five files under `state/` |
 | `work_state.py` | The five files under `state/` that remember more than `work/` keeps: their owners, format and completeness check | `prune_work.py`, their owners, `merge_state.py`, `state_edit.py` | Library |
 | `source_health.py` | Reads every source through its own recipe and says whether it still delivers | Intel (Phase 5) | `state/source_health.json` |

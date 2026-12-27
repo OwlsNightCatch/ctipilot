@@ -103,7 +103,7 @@ def test_url_normalisation():
     cl.check_url(idx, "https://acme.example/advisories/AS-1", printed)
     again = "\n".join(cl.check_url(idx, "https://acme.example/advisories/AS-1", printed))
     assert "summary:" not in again and "2026-11-28/acme-gateway-rce" in again, again
-    # v4.114: a hash-router page keeps its route, an anchor still goes
+    # A hash-router page keeps its route, an anchor still goes
     hub = cl._norm_url("https://security-hub.ncsc.admin.ch/#/posts/13298")
     assert hub != cl._norm_url("https://security-hub.ncsc.admin.ch/#/posts/12551"), hub
     assert hub == cl._norm_url("http://security-hub.ncsc.admin.ch/#/posts/13298/")
@@ -275,7 +275,7 @@ def test_title_matcher_names_covered_stories_without_generic_words():
 
 
 def test_title_matcher_keeps_descriptive_names_and_platforms_out():
-    """v4.71: an incident alias lends no ordinary word ("Super" of "Super U"
+    """An incident alias lends no ordinary word ("Super" of "Super U"
     marked every Super League headline), a platform an entry merely lists
     (Red Hat Enterprise Linux) points at no entry whose title or headline
     lacks it, and a coined victim name (pCloud) still counts."""
@@ -308,7 +308,7 @@ def test_title_matcher_keeps_descriptive_names_and_platforms_out():
 
 
 def test_title_matcher_needs_a_second_name_word_for_a_trailing_word():
-    """v4.75: a plain word that only follows a vendor in its names
+    """A plain word that only follows a vendor in its names
     ("Conductor" of "Juniper Session Smart Conductor", "Comet" of "GL.iNet
     Comet KVM") marks only beside another word of that name, while a coined
     word (vCenter) and a leading vendor word (Juniper) still stand alone."""
@@ -366,7 +366,7 @@ def test_title_matcher_reads_a_leak_claim_as_its_victim():
 
 
 def test_title_matcher_points_a_cve_at_an_older_entry():
-    """v4.82: a CVE only an entry older than the coverage window carries is
+    """A CVE only an entry older than the coverage window carries is
     marked "(older entry)": a development on it is an update record there
     (the 12-05 fire's S1 left Huntback's Zimbra CVE-2026-73570 analysis
     unmarked)."""
@@ -386,7 +386,7 @@ def test_title_matcher_points_a_cve_at_an_older_entry():
 
 
 def test_title_matcher_counts_platform_words_outside_the_window_only():
-    """v4.73: a word many older entries use is a platform (PowerShell) and
+    """A word many older entries use is a platform (PowerShell) and
     marks nothing, while a story the window's own entries carry many times
     (ARTEX) still marks them, newest activity first."""
     import tempfile

@@ -375,10 +375,8 @@ def selftest(dataset: dict | None) -> list:
                 errs.append(f"{tid}: parent {parent!r} is itself a sub-technique")
         elif t.get("parent") is not None:
             errs.append(f"{tid}: non-subtechnique with parent set")
-        # `stix_id` is optional (absent on pins written before it was
-        # extracted); the STIX export falls back to a deterministic local id.
-        sid = t.get("stix_id")
-        if sid is not None and not re.match(
+        sid = t.get("stix_id")  # the STIX export's object id
+        if not re.match(
             r"^attack-pattern--[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
             str(sid),
         ):

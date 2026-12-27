@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run-record plumbing: the facts, counters, clock and blocks a fire used to
-hand-write (v4.26).
+hand-write.
 
 Hand-maintained run records cost every fire dozens of main-agent turns and
 produced a whole verifier finding class: six of the 28 findings of the
@@ -35,7 +35,7 @@ of those values is on disk. This tool computes them.
                             (an audit: truth_entries_read and
                             truth_entries_factual_error too),
                             and refreshes the notes' facts line if pasted
-                            (v4.45: run it after every remediation).
+                            (run it after every remediation).
   restamp <run-id> [--now]  completed = now, duration_seconds = completed −
                             started (Phase 6, and after any late edit).
   subagent <run-id> <name> --model-line L --timestamps-line T [--telemetry T]
@@ -169,16 +169,13 @@ def load_record(run_id: str) -> dict:
 
 
 def load_yaml(path: Path):
-    """The repo's YAML subset first; full YAML (PyYAML, when installed) for
-    sub-agent files that wrap long scalars. Raises on neither."""
+    """The repo's YAML subset first, full YAML for sub-agent files that wrap
+    long scalars. Raises when neither reads the file."""
     text = path.read_text(encoding="utf-8")
     try:
         return cm.parse_yaml_subset(text)
-    except Exception as exc:  # noqa: BLE001
-        try:
-            import yaml  # noqa: PLC0415 — optional dependency
-        except ImportError:
-            raise exc
+    except Exception:  # noqa: BLE001
+        import yaml  # noqa: PLC0415 (the site build loads this module and installs nothing)
         return yaml.safe_load(text)
 
 
@@ -430,7 +427,7 @@ def facts(run_id: str) -> dict:
         for p in doc.get("probes", {}).values():
             states[p["state"]] = states.get(p["state"], 0) + 1
         out["probe"] = states
-        # v4.56: the record's probe block counts slice records left out as quiet
+        # The record's probe block counts slice records left out as quiet
         # and new ITEMS, the states above count SOURCES. The facts line names
         # both, so the two never read as a contradiction (23:29Z verifier note).
         plan = doc.get("plan") or {}
@@ -469,7 +466,7 @@ def truth_pass_counts(run_id: str) -> tuple[dict, dict]:
             doc = load_yaml(f)
         except Exception:  # noqa: BLE001
             continue
-        # v4.87: a list of rows, {entries: [rows]} or {entries: {id: row}}
+        # A list of rows, {entries: [rows]} or {entries: {id: row}}
         # (a list-shaped file crashed facts, fill and the gate's run-facts).
         rows = doc.get("entries") if isinstance(doc, dict) else doc
         if isinstance(rows, dict):
@@ -567,7 +564,7 @@ def budget_tokens(run_id: str) -> dict:
 
 
 def report_counts(run_id: str, f: dict) -> dict:
-    """The audit report's countable statements beyond the facts line (v4.82):
+    """The audit report's countable statements beyond the facts line:
     the 2026-12-06 audit typed four of them from memory (the page-check WARN
     total, two re-sweep item counts, a main-analysis word count) and its run
     record's sub-agent tokens disagreed with budget.tsv, which cost a post-fix
@@ -595,13 +592,10 @@ def report_counts(run_id: str, f: dict) -> dict:
     if nov:
         out["resweep_novelty"] = nov
     words: dict = {}
-    try:
-        import word_budget as wb
-    except ImportError:  # pragma: no cover
-        wb = None
+    import word_budget as wb
     for eid in f.get("updated_entry_ids") or []:
         path = ROOT / "entries" / f"{eid}.md"
-        if wb is None or not path.is_file():
+        if not path.is_file():
             continue
         fm_text, body = cm.split_frontmatter(path.read_text(encoding="utf-8"))
         words[eid] = wb.main_count({**cm.parse_yaml_subset(fm_text), "body": body})
@@ -685,13 +679,13 @@ def cmd_fill(args) -> int:
 
 
 def refresh_facts_line(run_id: str) -> bool:
-    """Replace the notes' `- Facts (generated):` line with a fresh one (v4.45).
+    """Replace the notes' `- Facts (generated):` line with a fresh one.
 
     A remediation that adds, retypes or drops a record or a registry key left
     the pasted line stale, and the next verifier pass reported it as a false
     statement: 6 of the 19 normal-confidence F4 findings of iterations 2 and
     later from 2026-11-20 to 12-02 were the run record's own notes or lists
-    gone stale after a fix. v4.50: a record without the line gets it as the
+    gone stale after a fix. A record without the line gets it as the
     first line under the notes heading `init` writes, so the agent never
     pastes it (the 20:49Z fire spent two of its costliest calls re-printing
     and regex-pasting it). A record without that heading is left alone."""
@@ -723,7 +717,7 @@ def _refresh_report_facts(run_id: str, fresh: str) -> bool:
     """An audit's report carries the same pasted line (quality-audit.md Phase 5),
     and every fix after the paste left it stale: the 2026-12-13 audit spent
     calls after each verifier pass re-syncing the report's counts. `fill`
-    refreshes the report's line with the record's (v4.128). A report without
+    refreshes the report's line with the record's. A report without
     the line is left alone (the audit pastes it into the header once)."""
     m = re.match(r"^(\d{4}-\d{2}-\d{2})T\d{4}Z-audit$", run_id)
     if not m:
@@ -813,7 +807,7 @@ def cmd_init(args) -> int:
     return 0
 
 
-# The keys only the fire knows (v4.66). The 2026-12-04 03:55Z main agent spent
+# The keys only the fire knows. The 2026-12-04 03:55Z main agent spent
 # eight calls at 405-420 K context looking up their shapes in earlier records
 # and in sources.json before it wrote them by hand.
 HAND_KEYS = ("deep_dive", "entries_dropped_by_verification", "fetch_failures", "bridge_uses",
@@ -901,7 +895,7 @@ def cmd_keys(args) -> int:
             missing = [k for k in need if not isinstance(row, dict) or k not in row]
             if missing:
                 problems.append(f"{key}[{i}] lacks {', '.join(missing)}")
-            # v4.87: an unquoted comma inside a flow map ({id: x, change: a, b})
+            # An unquoted comma inside a flow map ({id: x, change: a, b})
             # splits the value and leaves its tail behind as a junk key.
             extra = [k for k, v in (row.items() if isinstance(row, dict) else ())
                      if k not in need and (v is None or not re.fullmatch(r"[A-Za-z_]+", str(k)))]
@@ -970,7 +964,7 @@ def parse_model_line(line: str | None) -> tuple[str, str]:
     m = re.search(r"\*\*Model:\*\*\s*(.+?)\s*\(`?([^`)]+?)`?(\s*—[^)]*)?\)", line)
     if m:
         return m.group(1).strip(), (m.group(2) + (m.group(3) or "")).strip()
-    # v4.62: the harness sentence copied whole ("You are powered by the model
+    # The harness sentence copied whole ("You are powered by the model
     # named X. The exact model ID is Y."), as the 2026-12-03 03:56Z first
     # verifier wrote it, left the run record's model a sentence and its id unknown.
     m = _HARNESS_MODEL_RE.search(line.replace("**Model:**", "").strip())
@@ -981,7 +975,7 @@ def parse_model_line(line: str | None) -> tuple[str, str]:
 
 def model_line(text: str | None) -> str:
     """A sub-agent's `**Model:**` line, the harness sentence rewritten to
-    `Name (`id`)` (v4.62), every other form kept as written."""
+    `Name (`id`)`, every other form kept as written."""
     body = str(text or "").replace("**Model:**", "", 1).strip()
     m = _HARNESS_MODEL_RE.search(body)
     return f"**Model:** {m.group(1).strip()} (`{m.group(2).strip()}`)" if m else f"**Model:** {body or 'unknown'}"
@@ -1015,10 +1009,10 @@ def _measured_rows(run_id: str, name: str) -> list[dict]:
 def measured(run_id: str, name: str) -> tuple:
     """(final context, tool telemetry) from a sub-agent's transcripts, each
     None where none is found. The context stands in for a missing `--tokens`
-    (v4.62: the task notification that carries the total arrives after the
+    (the task notification that carries the total arrives after the
     wait returns, so the 2026-12-03 03:56Z fire ingested its fix-check
     twice), and the counted WebFetch, WebSearch and fetch_source.py calls
-    replace the agent's own estimate (v4.64), shards summed."""
+    replace the agent's own estimate, shards summed."""
     rows = _measured_rows(run_id, name)
     peaks = [int(a.get("peak") or 0) for a in rows if a.get("peak")]
     teles = [a["telemetry"] for a in rows if isinstance(a.get("telemetry"), dict)]
@@ -1122,7 +1116,7 @@ def is_pre_existing(f: dict) -> bool:
 
 
 def classify(f: dict) -> str:
-    """v4.26: a `(low confidence)` finding is advisory whatever its code — it
+    """A `(low confidence)` finding is advisory whatever its code — it
     never holds the verdict at NEEDS_FIXES and never drives an iteration. The
     main agent still decides each one against the cited passage. An audit's
     `(pre-existing)` finding is advisory too, except an F4 (a pre-existing
@@ -1138,7 +1132,7 @@ def classify(f: dict) -> str:
 
 
 VERIFIER_CAP = 8
-# v4.122: a finding on the run record's notes is fixed by deleting the clause or
+# A finding on the run record's notes is fixed by deleting the clause or
 # cutting it to the decision, and never on its own selects rule 3 or 4. A missed
 # story (F10) still drives: it changes what the fire publishes.
 NOTE_DRIVING_CODES = {"F10"}
@@ -1154,7 +1148,7 @@ def next_step(run_id: str, n: int, role: str, findings: list[dict],
               prev_verdict: str | None, cap: int = VERIFIER_CAP) -> str:
     """The Phase 5.7 decision rule this pass selects (cti-run.md § Decision
     rules), so the fire applies it rather than re-deriving it from the counts.
-    Rules 3 to 5 count the findings on entries (v4.122): on 2026-12-12 two F4
+    Rules 3 to 5 count the findings on entries: on 2026-12-12 two F4
     findings on run-record notes, with every entry clean, held rule 5 off at
     iteration 3 and the loop ran to the cap."""
     counted = [f for f in findings if classify(f) != "advisory"]
@@ -1244,7 +1238,7 @@ def _remediations(path: str | Path | None) -> dict:
 
 
 def repeated_notes(rem: dict) -> str | None:
-    """A decision log that says nothing (v4.157): more than a third of a
+    """A decision log that says nothing: more than a third of a
     pass's remediation notes are one identical sentence. On 2026-12-24 it was
     80 of 84, so neither the confirm-before-reverse rule nor the next pass's
     brief could read what each fix did."""
@@ -1344,7 +1338,7 @@ def cmd_render(args) -> int:
         keep["confirmation_waived"] = args.waived or None
     keep.setdefault("confirmation_waived", None)
     if getattr(args, "budget_cut", None) is not None:
-        # v4.87: an audit's spent verifier budget (claims, v4.129) ends its loop (quality-audit.md
+        # An audit's spent verifier budget (claims) ends its loop (quality-audit.md
         # § Budget, item 4), recorded here instead of typed into the block.
         keep["budget_cut"] = args.budget_cut or None
     iters = []
@@ -1421,7 +1415,7 @@ def cmd_publish(args) -> int:
         else:
             status, note = "main-only", f"run record on origin/{main}; site rebuild not confirmed by the deadline"
         if status != "ok" and args.provisional:
-            # v4.47: the merge queue alone took 8 minutes on 2026-12-02, so a
+            # The merge queue alone took 8 minutes on 2026-12-02, so a
             # first poll that misses is not yet a verdict. Nothing is written.
             print(f"publish: not yet {status} ({note}): call again once, the next call is final")
             return 3
@@ -1497,7 +1491,7 @@ def main(argv=None) -> int:
     p.add_argument("--merge-entities", action="store_true",
                    help="keep entities_added keys already on the record (registry keys the gate "
                         "cannot see as new, e.g. a product upserted by an earlier step)")
-    p = sub.add_parser("keys", help="write the keys only the fire knows from a YAML file (v4.66)")
+    p = sub.add_parser("keys", help="write the keys only the fire knows from a YAML file")
     p.add_argument("run_id", nargs="?")
     p.add_argument("--file", help="YAML with any of: " + ", ".join(HAND_KEYS))
     p.add_argument("--shape", action="store_true", help="print the file's shape and exit")

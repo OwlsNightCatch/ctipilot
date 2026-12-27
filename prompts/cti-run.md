@@ -1,6 +1,6 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.168: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.169: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
 > **Reading this file: in three parts, each when the fire reaches it.** Every section you hold is re-read on each later call. `grep -n '^## ' prompts/cti-run.md` prints the section lines. Part 1, now: from the top to the `## Phase 2` line. Part 2, when the research agents have returned: `## Phase 2` to the `## Phase 5` line. Part 3, when the entries are on disk: `## Phase 5` to the end. Read each part in one message of parallel `Read`s of at most 300 lines (the tool refuses a call over 25,000 tokens, about 400 lines here). The end of Phase 1 and the end of Phase 4 say when to read the next part. (The quality audit reads this file by its own rule in `prompts/quality-audit.md`.)
 >
@@ -284,7 +284,7 @@ Tools: `Read`, `WebSearch`, `WebFetch`, `Agent` (sub-agent spawn), `Bash`, `Writ
    echo "$STARTED" | tee "work/${RUN_ID}/main.started_at"
    echo "$RUN_ID"  | tee "work/${RUN_ID}/run_id"
    git rev-parse HEAD > "work/${RUN_ID}/base.sha"
-   python3 -c "import trafilatura" 2>/dev/null || bash .claude/hooks/setup-deps.sh   # extract's parser
+   python3 -c "import yaml, trafilatura" 2>/dev/null || bash .claude/hooks/setup-deps.sh   # the gate's and extract's parsers
    : > "work/${RUN_ID}/url-liveness.tsv"   # ledger sub-agents append to
    : > "work/${RUN_ID}/claimed.tsv"        # cross-agent claim ledger (Phase 1)
    ```
@@ -605,7 +605,7 @@ A finding has one entry for its whole life. When Phase 2 marked a candidate `upd
        [--change-kind <kind> --change-line "<text>"]
    ```
 
-   It brings a pre-changelog entry to the current keys first (`updated_at`, `updates`, the retired `update_of: null` dropped: about 500 entries predate them), stamps a strictly later `at`, writes the `## <Type> — <at>` heading, moves `updated_at` only for a non-internal `update`, refuses a second record from this fire (use `amend` to change this fire's own unpublished record) and re-parses the file.
+   It brings an old entry to the current keys first (about 500 entries lack `updated_at` and `updates`), stamps a strictly later `at`, writes the `## <Type> — <at>` heading, moves `updated_at` only for a non-internal `update`, refuses a second record from this fire (use `amend` to change this fire's own unpublished record) and re-parses the file.
 
    **Several entries, one call.** When a round changes more than one entry (a verifier pass's fixes, the audit's truth findings), write one batch file and run `python3 tools/entry_record.py apply --run-id "$RUN_ID" --file work/<run-id>/records/batch.<n>.txt`. Each block opens with `=== entry <entry-id>`, then `type:` (and `internal: true`, or `change-kind:` and `change-line:`, where it applies), then `--- replace` / `--- with` pairs carrying the entry's exact text and its replacement (frontmatter or body), and last `--- section`, or `--- summary` for an internal record. The tool checks every block before it writes anything (a replacement that is not in the entry, or occurs twice, stops the batch), writes this fire's record or amends the one it already has, leaves a new entry of this fire without one, writes `fields` from the diff against HEAD as the gate reads it, and prints one line per entry. `--check` prints the plan alone.
 5. **Never touch** the entry id or path, `discovered_at`, `run_id`, `migrated_from` or any earlier `updates[]` record (append-only: the audit trail). Everything else may change when the record declares it, including the text of an earlier `## <Type> — <at>` section a later `correction` fixes in place. One record per fire per entry.

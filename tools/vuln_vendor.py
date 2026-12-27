@@ -39,7 +39,6 @@ OVAL_MAX, OVAL_BYTES = 240, 3 << 30   # seconds for one file with its reading, a
 OVAL_OLD_DAYS = 4                     # Red Hat builds the file every day
 PAGES_MAX, PAGES_SECONDS = 60, 120    # advisory pages in one update
 SERIOUS = ve.SERIOUS
-OPEN_STATES = ("Affected", "Fix deferred", "Will not fix", "Out of support scope")
 UNAFFECTED = b"Unaffected components for"
 
 

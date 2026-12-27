@@ -43,7 +43,7 @@ import vuln_names as vn  # noqa: E402
 import vuln_rows as vw  # noqa: E402
 import vuln_rules as vr  # noqa: E402
 import vuln_sources as vs  # noqa: E402
-from merge_state import join_kev, join_reads  # noqa: E402
+from merge_state import join_findings, join_kev, join_open, join_reads  # noqa: E402
 
 CARRIED_OFTEN, WAIT_DAYS = 3, 14  # from then on the run record names the finding under its coverage gaps
 SLICE_MAX = 40_000  # bytes of slice.S8.md
@@ -708,7 +708,7 @@ def out_of_scope(finding: dict, rules: list[dict]) -> dict | None:
 def findings(got: dict, state: dict, history: dict, products, entries: dict, scope: list[dict] = ()) -> list[dict]:
     """The due findings that are open now: those that wait in the state file and those of this read, in the order of work.
     What entries say already, what the profile excludes and what was withdrawn gets its disposition here."""
-    pool = vw.join_open([{**d, "disposition": None} for d in state.get("due") or [] if is_open(d)])  # a merge can have left one flaw in two
+    pool = join_open([{**d, "disposition": None} for d in state.get("due") or [] if is_open(d)])  # a merge can have left one flaw in two
     news = set()
     for f in vw.group(got["due"], history, products, got["epss"]) if got["due"] else ():
         if not vw.hot(f) and all(entries.get(c) for c in f["cves"]) and not any(set(f["cves"]) & set(d["cves"]) for d in pool):
@@ -719,8 +719,8 @@ def findings(got: dict, state: dict, history: dict, products, entries: dict, sco
         for d in mine:
             pool.remove(d)
         for d in mine[1:]:
-            mine[0] = vw.join(mine[0], d)
-        pool.append(vw.join(mine[0], f) if mine else f)
+            mine[0] = join_findings(mine[0], d)
+        pool.append(join_findings(mine[0], f) if mine else f)
         news.add(pool[-1]["id"])
     for d in list(pool):
         d["facts"].update({c: {**vw.facts(got["rows"][c], got["epss"]), "rule": (d["facts"].get(c) or {}).get("rule") or d["rule"]} for c in d["cves"] if c in got["rows"]})
