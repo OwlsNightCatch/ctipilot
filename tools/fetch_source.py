@@ -156,6 +156,7 @@ import posixpath
 import re
 import socket
 import ssl
+import shutil
 import subprocess
 import sys
 import warnings
@@ -436,13 +437,38 @@ def _read_capped(resp, max_bytes: int) -> bytes:
     return bytes(buf)
 
 
+_UNBROTLI_JS = """const z=require('zlib');const c=[];process.stdin.on('data',d=>c.push(d)).on('end',()=>{
+try{process.stdout.write(z.brotliDecompressSync(Buffer.concat(c),{maxOutputLength:+process.argv[1]}))}
+catch(e){process.stderr.write(e.code==='ERR_BUFFER_TOO_LARGE'?'cap':String(e.message));process.exitCode=1}});"""
+
+
+def _unbrotli(body: bytes, max_bytes: int) -> bytes:
+    """Decode a Brotli body through node's zlib: Python has no decoder of its
+    own. Grafana's site answers now and then in Brotli although the request asks
+    for `identity`, and the raw bytes then reached the caches and the revision
+    watch, which took each such read for a new layout and compared nothing
+    (2026-12-27). Raises when it cannot decode, so the next transport is tried
+    and noise is never handed on as a page."""
+    node = shutil.which("node")
+    if not node:
+        raise RuntimeError("the server sent a Brotli body and node is not installed to decode it")
+    r = subprocess.run([node, "-e", _UNBROTLI_JS, str(max_bytes)], input=body, capture_output=True, timeout=60)
+    if r.returncode:
+        why = r.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(f"refused: decoded response body exceeds cap of {max_bytes} bytes" if why == "cap"
+                           else f"the server sent a Brotli body that does not decode ({why[:120]})")
+    return r.stdout
+
+
 def _inflate_unrequested(body: bytes, headers: dict[str, str], max_bytes: int) -> bytes:
-    """Decode a gzip or deflate body the server sent although the request
+    """Decode a gzip, deflate or Brotli body the server sent although the request
     asked for `identity`. Some publishers ignore the header (kb.cert.org does,
     2026-09-29), and returning the compressed bytes made every CERT/CC note
     look like binary noise to extraction and to the gate's quote check. The
     output is capped at `max_bytes` like any other body."""
     enc = next((v for k, v in headers.items() if k.lower() == "content-encoding"), "").lower()
+    if enc.strip() == "br":
+        return _unbrotli(body, max_bytes)
     if "gzip" in enc or body[:2] == b"\x1f\x8b":
         wbits = 16 + zlib.MAX_WBITS
     elif "deflate" in enc:
@@ -2153,21 +2179,28 @@ def _pdf_extract_text(url: str, body: bytes) -> str:
 _GITHUB_COMMIT_RE = re.compile(r"^(https://github\.com/[^/?#]+/[^/?#]+/commit/[0-9a-f]{7,40})/?(?:[?#].*)?$")
 
 
-def github_commit(url: str) -> str | None:
-    """A GitHub commit page as its patch: message, date and changed lines. The
-    page itself loads the diff by script, so its extract held the title and no
-    line of the change, and a research agent logged Unit 42's 2026-12-21 post
-    on HCL Domino, which is published as a commit, as unreadable. None for any
-    other address and when GitHub does not serve the patch."""
-    m = _GITHUB_COMMIT_RE.match(url)
-    if not m:
+_GITHUB_TEXT_RE = re.compile(r"^https://github\.com/([^/?#]+/[^/?#]+)/blob/([^?#]+\.(?:txt|md))(?:[?#].*)?$", re.I)
+
+
+def github_source(url: str) -> tuple[str, str] | None:
+    """A GitHub commit page as its patch (message, date, changed lines), and
+    the page of a text or Markdown file as that file, each with its method.
+    Both pages load their content by script, so the extract held a title and no
+    line, and a research agent logged Unit 42's 2026-12-21 post on HCL Domino,
+    which is published as a commit, as unreadable. None for any other address
+    and when GitHub does not serve the text."""
+    commit, page = _GITHUB_COMMIT_RE.match(url), _GITHUB_TEXT_RE.match(url)
+    if not commit and not page:
         return None
+    raw = commit.group(1) + ".patch" if commit else "https://raw.githubusercontent.com/" + "/".join(page.groups())
     try:
-        code, body, _ = fetch(m.group(1) + ".patch", accept="text/plain,*/*;q=0.8")
+        code, body, _ = fetch(raw, accept="text/plain,*/*;q=0.8")
     except Exception:  # noqa: BLE001 - the page itself is the fallback
         return None
     text = body.decode("utf-8", errors="replace")
-    return text if code == 200 and text.startswith("From ") else None
+    if code != 200 or not text.strip() or (commit and not text.startswith("From ")):
+        return None
+    return text, "github-patch" if commit else "github-file"
 
 
 def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
@@ -2179,7 +2212,7 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
       3. the r.jina.ai reader (metered)   — only when both direct rungs fail
          or the page needs JS to render its content.
 
-    Returns `(markdown_text, method)`, method ∈ {github-patch, pdf, forum-post, forum-thread, trafilatura-direct,
+    Returns `(markdown_text, method)`, method ∈ {github-patch, github-file, pdf, forum-post, forum-thread, trafilatura-direct,
     trafilatura-fetch, stdlib-direct, stdlib-main, paragraph-run, direct-raw, browser, jina}.
     `paragraph-run` (v4.56) is the page's densest run of paragraphs under
     trafilatura's metadata head, where trafilatura's text missed most of it. `stdlib-direct` is
@@ -2191,9 +2224,9 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
     visible text, no JSON data) is not returned: `browser` renders it with the
     container's own Chromium, else it goes to the reader, and it fails with a
     pointer to WebFetch when neither can help."""
-    patch = github_commit(url)
-    if patch:
-        return patch, "github-patch"
+    hosted = github_source(url)
+    if hosted:
+        return hosted
     direct_err = ""
     raw: str | None = None
     try:

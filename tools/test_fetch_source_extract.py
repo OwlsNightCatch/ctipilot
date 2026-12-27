@@ -1992,7 +1992,26 @@ def test_the_euvd_window_reads_a_long_span_whole():
         fs.euvd_json = saved
 
 
-def test_a_github_commit_page_reads_as_its_patch():
+def test_a_brotli_body_nobody_asked_for_is_decoded_or_refused():
+    # grafana.com, 2026-12-27: `content-encoding: br` on a request for identity
+    import shutil
+    if not shutil.which("node"):
+        return
+    page = b"<html>" + b"advisory " * 400 + b"</html>"
+    packed = subprocess.run(["node", "-e", "process.stdin.pipe(require('zlib').createBrotliCompress()).pipe(process.stdout)"],
+                            input=page, capture_output=True, timeout=60).stdout
+    assert packed and packed != page
+    head = {"Content-Encoding": "br"}
+    assert fs._inflate_unrequested(packed, head, 10_000) == page
+    for body, cap, said in ((packed, 100, "exceeds cap"), (b"not brotli at all", 10_000, "does not decode")):
+        try:
+            fs._inflate_unrequested(body, head, cap)
+            raise AssertionError("no refusal")
+        except RuntimeError as exc:
+            assert said in str(exc), exc
+
+
+def test_a_github_commit_page_reads_as_its_patch_and_a_text_file_as_itself():
     # the page loads its diff by script: Unit 42's Domino post of 2026-12-21
     asked = []
     patch = b"From 0123abc Mon Sep 17 00:00:00 2001\nSubject: [PATCH] Add post\n\n+The server task starts a shell\n"
@@ -2005,9 +2024,12 @@ def test_a_github_commit_page_reads_as_its_patch():
         text, method = fs.extract_page("https://github.com/o/r/commit/0123abcdef?diff=split#top")
         assert method == "github-patch" and "+The server task starts a shell" in text
         assert asked == ["https://github.com/o/r/commit/0123abcdef.patch"], asked
-        assert fs.github_commit("https://github.com/o/r/blob/main/x.md") is None and len(asked) == 1
+        patch = b"A note\n"
+        assert fs.extract_page("https://github.com/o/r/blob/main/d/2026-12-21-x.txt#L3") == ("A note\n", "github-file")
+        assert asked[1:] == ["https://raw.githubusercontent.com/o/r/main/d/2026-12-21-x.txt"], asked
+        assert fs.github_source("https://github.com/o/r/blob/main/x.py") is None and len(asked) == 2
         patch = b"<html>rate limited</html>"
-        assert fs.github_commit("https://github.com/o/r/commit/0123abcdef") is None, "no patch falls back to the page"
+        assert fs.github_source("https://github.com/o/r/commit/0123abcdef") is None, "no patch falls back to the page"
     finally:
         fs.fetch = old
 
