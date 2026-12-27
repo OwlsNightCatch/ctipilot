@@ -402,6 +402,24 @@ def test_any_other_failure_of_github_is_neither():
 
 # --- the cursor ---------------------------------------------------------------
 
+def test_a_title_keeps_its_signs_and_says_that_it_was_cut():
+    long = "Thing <= 1.7.1 lets an attacker without an account send a <b class=x>request</b> to the management page that runs arbitrary commands on the host"
+    want = "Thing <= 1.7.1 lets an attacker without an account send a request to the management page that runs arbitrary commands…"
+    e, m, g = copy.deepcopy(EUVD), copy.deepcopy(MSRC), copy.deepcopy(GITHUB)
+    for page in (e["exploited"], *e["scores"]):
+        for it in page["items"]:
+            it["description"] = long
+    for x in m["value"]:
+        x["cveTitle"] = long
+    for x in g:
+        x["summary"] = long
+    for name, answer in (("euvd", lambda u, q: euvd_page(u, q, e)), ("msrc", lambda u, q: m), ("github", lambda u, q: g)):
+        titles = {r["title"] for r in read(name, answer)[0].values() if r.get("title")}
+        assert titles == {want}, (name, titles)
+    assert vf._text("n/a", "title") == "" and vf._text("Thing <v2.0 and >v1", "title") == "Thing < v2.0 and >v1"
+    assert vf._text("word " * 40, "product") == ("word " * 16).strip(), "a name gets no mark, it is compared"
+
+
 def test_the_cursor_may_be_missing_a_time_or_a_text():
     for cursor in ("", None):
         assert read("github", cursor=cursor)[1][0][1]["modified"] == ">=2026-12-25T10:00:00Z", "two days at the first read"

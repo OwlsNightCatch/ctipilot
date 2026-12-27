@@ -1212,7 +1212,7 @@ One JSON object a line, sorted by id. A key without a value is left out. A CVE p
 | `pub` | Day of publication. It decides the file |
 | `seen`, `mod` | Day of the first read, and the newest change read. A change of `mod` alone writes nothing |
 | `vendor`, `product`, `more` | One affected product as the record writes it, a listed one first, and how many more there are. An advisory of GitHub has `ecosystem:package` and no vendor |
-| `title` | As the record writes it, without markup, at most 120 characters |
+| `title` | As the record writes it, without tags, with its comparison signs, at most 120 characters. A longer one ends after a whole word with "…" |
 | `score` | `[number, CVSS version, by]`. `by` is `cna` (the record's author), `cisa` or `euvd`, the first of these that gives one, in its newest version (4.0, 3.1, 3.0, 2.0). Never the highest of several |
 | `way` | Three letters of that score's vector: network, login, user. `NNN` needs neither a login nor a user |
 | `exploited` | `{by, since}`. `by` from `kev`, `cisa`, `euvd`, `msrc`. `since` is the first day a source gives, or the day of the read. It is never the day of the first attack |

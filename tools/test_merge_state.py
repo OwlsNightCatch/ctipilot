@@ -130,6 +130,18 @@ def test_the_marks_of_both_sides_survive_and_the_later_record_gives_the_text():
     assert _both(None, _lines({**old, "gone": "2026-12-26", "same_as": "CVE-2026-7"}), _lines(_row(1, mod="2026-12-27")))[0]["same_as"] == "CVE-2026-7"
 
 
+def test_a_title_made_again_meets_the_later_facts_of_the_other_side():
+    """`vuln.py titles` on one branch, a read on the other. `_both` tries both orders."""
+    base = _row(1, title="Thing = 1.7.1")
+    again = {**base, "title": "Thing <= 1.7.1"}
+    for mod in ("2026-12-26", "2026-12-28"):
+        facts = {**base, "mod": mod, "score": [9.8, "3.1", "cna"], "way": "NNN", "exploited": {"by": ["kev"], "since": "2026-12-28"}}
+        assert _both(_lines(base), _lines(again), _lines(facts))[0] == {**facts, "title": "Thing <= 1.7.1"}, mod
+    source = {**base, "mod": "2026-12-28", "title": "Thing before 1.7.2 reads a file"}
+    assert _both(_lines(base), _lines(again), _lines(source))[0] == source, "the record's own new title wins"
+    assert _both(None, _lines(again), _lines({**base, "mod": "2026-12-28"}))[0]["title"] == "Thing = 1.7.1", "without a base the later record gives the text"
+
+
 def test_a_merged_file_is_one_the_stream_would_write():
     """Else the next read rewrites every file that was merged once, and `vuln.py check` finds an order it does not know."""
     ms, vuln_rows = _load("merge_state"), _load("vuln_rows")
