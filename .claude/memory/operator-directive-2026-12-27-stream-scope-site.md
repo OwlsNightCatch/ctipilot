@@ -1,0 +1,40 @@
+---
+name: Operator directives 2026-12-27, one vulnerability stream, outages in scope, no trimming, a clean site
+description: The orders of 2026-12-27, verbatim. Every CVE is tracked as a row, one rule gives leads and one admits entries, the agent sets the priority. Outages without an attacker are in scope. Published entries are never trimmed. `work/` keeps 14 days. Feedback through GitHub issues. Only what matters to a defender returns to the feed. Fires may change tools and the audit reviews them. Notifications come later. Analytics details are never published
+type: project
+---
+
+Given in an interactive session after v4.163. **Not built when this was written.** The build brief is `work/platform-review-2026-12-27/brief.md`, the reading of each order and the open questions with their defaults are in `decisions.md` beside it. That folder is pruned after 14 days once the retention rule is built, so the records under `docs/adr/` and the CHANGELOG of the versions that build these orders are the lasting source.
+
+## The orders, verbatim
+
+> "Priority is decided by the agent rendering the vulnerability into an entry. There should be a stream of vulnerabilities with all possible CVE numbers. Then a certain rule should select some for leads for vulnerability research agent, that should check them out. Another rule should select some that lead to entries without triage by an agent. The agent only renders the entry and decides priority and similar. There should be a certain way on how to ensure that e.g. a vulnerability with CVSS above 9.0 gets an entry for certain well known producs. Ensure that all possible vulnerabilities are tracked. Ensure that also ENISA and Microsoft and GitHub pages all relevant information flows into this stream and is parsed. Merge the tabs CVE stream and CVE into one Vulnerability view."
+
+> "Clean up the work/ directory after e.g. 14 days, to only keep the work of the last 14 days."
+
+> "Outages without an attacker are in scope as they are relevant cyber information as availability is impacted."
+
+> "Do not trim the past entries, just leave the as they are."
+
+> "Feedback channel is GitHub issues."
+
+> "I would suggest that corrections and updates are only added to the live feed if they are relevant. If something critically changes or if there is an impact on the defender. Otherwise add the updates for documentation purposes. The last 30 days seem like a good rule to me."
+
+> "Fires are allowed to modify and adopt tools. The audit should then review them or even make them better than the fire could."
+
+> "Notifications are currently not implemented and will follow at a later stage."
+
+> "Still iuse the google news feed as this is a personal project and non-commercial (MIT, no advertisement on the site, ...)"
+
+> "The mobile view looks a little cluttered. Try to keep both views simple and elegant with all relevant information. Ensure all details are perfect. the CVE stream and CVE tabs are confusing, try to merge them into one vulnerability tab. The CVE stream has a lot of text. The threat model also looks cluttered. The trend graphs also are not clean and a little confusing."
+
+> "Further feedback, the live feed looks a little cluttered and should be more clean. Currently there is a little of an overload of information there. Try to keep it simple with all relevant information for triage. It must look structured and clean. The setup should be simple but very professional and clean and structured."
+
+> "Do not publish any details from the analytics report. They are only to be discussed with me."
+
+## What follows for every session
+
+- **Analytics.** No number, place, referrer or page count from the site's analytics goes into the repository, a report or the site. A task that follows from them is written without them. Take screenshots of the site with every request outside `localhost` blocked, so that no test view is counted.
+- **Old entries.** Never shorten a published entry for length. Correct the wrong statement and leave the rest.
+- **No fire ran on 2026-12-08 and 2026-12-09** because the plan's usage limit was used up, not because of a fault in the pipeline. Fires, audits and interactive sessions share that limit.
+- **Applied by the operator on 2026-12-27:** the fire watch, the publishing patch, the CVE watch and the removal of the weekly source check. The ruleset of `main` stops deletion and force pushes and nothing else.

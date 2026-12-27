@@ -17,6 +17,7 @@ Operator directives and decisions:
 - [2026-12-25 threat model, cadence, forks](operator-directive-2026-12-25-threat-model.md): never scan, no cadence assumed, forks get no intel, values stay empty
 - [2026-12-25 feed, short entries, vulnerabilities](operator-directive-2026-12-25-feed-and-vulnerabilities.md): change lines, word bounds, OpenCVE, the CVE stream
 - [2026-12-26 advisories, CVE history](operator-directive-2026-12-26-cve-history-and-advisories.md): rule-made advisories are composed, a dropped CVE can return, patches
+- [2026-12-27 stream, scope, site](operator-directive-2026-12-27-stream-scope-site.md): every CVE a row, a lead rule and an entry rule, outages in scope, no trimming, `work/` keeps 14 days, analytics details never published. Not built when written
 - [Auto-publish routine fixes](auto-publish-routine-fixes.md): commit to deploy end to end without pausing, permissions pre-authorized
 - [Constituency incident floor](decision-2026-12-06-constituency-incident-floor.md): home public-sector incidents with no stated behavior ship as routine
 - [Sonnet compaction](decision-2026-12-04-sonnet-compaction.md): why the window is set, when to remove it, how to read a session's call table

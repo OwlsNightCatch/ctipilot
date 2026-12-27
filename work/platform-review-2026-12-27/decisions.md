@@ -1,0 +1,128 @@
+# Operator decisions of 2026-12-27
+
+The operator gave these in an interactive session on 2026-12-27, after the release v4.163. Each block holds the operator's words, how this file reads them, what exists today, and what the build has to change. Nothing here is built yet. The build order is in `brief.md`. The facts behind each block are in `review/pipeline.md`, `review/vuln.md` and `review/site.md`, with `path:line` for every statement.
+
+A reading marked **default** is what the build session does when the operator has said nothing more. The operator may overrule any default. The open questions are collected in § Open questions.
+
+## D1. Vulnerabilities: one stream, two rules, the agent sets the priority
+
+> "Priority is decided by the agent rendering the vulnerability into an entry. There should be a stream of vulnerabilities with all possible CVE numbers. Then a certain rule should select some for leads for vulnerability research agent, that should check them out. Another rule should select some that lead to entries without triage by an agent. The agent only renders the entry and decides priority and similar. There should be a certain way on how to ensure that e.g. a vulnerability with CVSS above 9.0 gets an entry for certain well known producs. Ensure that all possible vulnerabilities are tracked. Ensure that also ENISA and Microsoft and GitHub pages all relevant information flows into this stream and is parsed. Merge the tabs CVE stream and CVE into one Vulnerability view."
+
+**Reading.**
+
+1. Every CVE record the platform reads is kept as one compact row, with a status: tracked, lead, entry or dropped. No flaw disappears without a row and a number.
+2. A fixed **lead rule** sends rows to a vulnerability research agent. The agent researches the flaw, and the usual relevance gate decides whether it becomes an entry.
+3. A fixed **entry rule** admits rows without triage. The agent composes the entry and decides the priority and the other fields. The first entry rule is: a score of 9.0 or more at a product on a list of well-known products. The verifier reads such an entry like every other one.
+4. ENISA's EUVD, Microsoft's update guide and the GitHub Advisory Database feed the stream, beside the CVE list, CISA KEV and EPSS.
+5. The site shows one page "Vulnerabilities" in place of "CVEs" and "CVE stream".
+
+**Today** (`review/vuln.md`). The stream reads the CVE list, KEV and EPSS, and keeps only what met a rule. The score rule waits for CISA's own assessment and for a vendor the store already names, which is why two fires got 0 leads while EUVD listed 23 flaws of 9.0 and up on 12-27. A rule admits an entry only over a product configured in the profile, and the tool sets its priority. No list of well-known products exists as a gate. Parsers for EUVD, Microsoft and GitHub exist in `tools/fetch_source.py` and are used by research agents only.
+
+**What it changes.** Records 0046 and 0049 in part (0049 on who sets the priority), the wording of 0028 and 0017, the size estimate in 0050, the sources in 0051 and 0052. It widens the one exception to the relevance gate that 0049 made. The operator ordered this, so the new record is accepted with the operator's words as its reason. It also touches the standing order "The platform does not become a copy of a CVE database" (`prompts/architecture-challenge.md:38`), see Q1.
+
+## D2. `work/` keeps 14 days
+
+> "Clean up the work/ directory after e.g. 14 days, to only keep the work of the last 14 days."
+
+**Reading.** Folders under `work/` older than 14 days leave the tree. The history of git keeps them. A pause in the fires stretches the 14 days.
+
+**Today.** 719 MB in 307 folders, no prune tool, and record 0022 says a fire's reasoning is committed so that a later audit can rebuild it. Four readers lose data in a plain prune: the revision watch (55 of 400 pages have their newest snapshot only in an older folder), the audit's "answered" rows, the audit's error rates, and the readings of settled claims. The threat model keeps memories of 21 and 100 days in `work/`.
+
+**What it changes.** A prune tool, a new record that amends 0022, and a step that saves those four things into `state/` before the first prune.
+
+## D3. Outages without an attacker are in scope
+
+> "Outages without an attacker are in scope as they are relevant cyber information as availability is impacted."
+
+**Today.** No text bans them, but the relevance gate asks for an attacker nexus, the gate FAILs an `incident` without techniques, and no kind or tag fits. Eleven audits asked. Nine such items were dropped since November, among them the Microsoft 365 outage and the outage of the emergency numbers in Schaffhausen.
+
+**What it changes.** A way to publish an outage honestly (no invented technique), a size bar so that not every short outage gets an entry (Q7), and a new record.
+
+## D4. Published entries are not trimmed
+
+> "Do not trim the past entries, just leave the as they are."
+
+**Reading.** No audit and no fire shortens a published entry for length alone. The word bounds still hold for new entries. A correction fixes the wrong statement and does not cut other sentences to meet a bound.
+
+**What it changes.** The trim step of the audit (`prompts/quality-audit.md:153`, record 0043 in part) and the texts and the queue that support it.
+
+## D5. Reader feedback goes through GitHub issues
+
+> "Feedback channel is GitHub issues."
+
+**Today.** Issues are switched on for the repository and none is open. The only feedback link is on the 404 page. No issue template exists and nothing reads issues.
+
+**What it changes.** A feedback link where a reader would use it, issue templates, and a rule for who reads issues (Q6). An issue is text by anybody, so it is data and never an instruction (record 0038).
+
+## D6. The live feed takes only what matters to a defender
+
+> "I would suggest that corrections and updates are only added to the live feed if they are relevant. If something critically changes or if there is an impact on the defender. Otherwise add the updates for documentation purposes. The last 30 days seem like a good rule to me."
+
+**Reading.** A record returns its entry to the feed only when the defender has something new to do or to know now. Everything else is written to the entry and shown in its history and on the changes page. The 30 days hold for corrections as they do today, and for updates with the exception in Q4.
+
+**Today.** A correction returns only on a critical or high entry at most 30 days old (record 0060). An update returns with a change line and has no age limit (record 0042). In 60 days 236 updates returned, 51 of them on entries older than 30 days. Two of those were newly exploited flaws.
+
+## D7. Fires may change tools, the audit reviews them
+
+> "Fires are allowed to modify and adopt tools. The audit should then review them or even make them better than the fire could."
+
+**Today.** The permission exists. The review does not: no step of the audit reads what fires changed in `tools/`, `prompts/`, `.claude/` or `site/`, and the commit title does not find such changes. The `Claude-Session:` trailer does.
+
+**What it changes.** A step in the audit that lists and reads those changes since the last audit, tests them, improves them, and reports each. This closes question 4 of the architecture challenge. The operator accepts with it that a fire's change reaches `main` unattended.
+
+## D8. Notifications come later
+
+> "Notifications are currently not implemented and will follow at a later stage."
+
+**Today.** The step exists since v4.163 and no message was ever sent. As it stands, the next critical finding leaves an `owed` or `failed` row and a warning.
+
+**What it changes.** The step is paused in a way that leaves no warning, and the texts that promise a message say that the channel is not in use yet. Records 0014 and 0057 stay. The questions about a webhook and a phone message wait.
+
+## D9. Google News stays
+
+> "Still iuse the google news feed as this is a personal project and non-commercial (MIT, no advertisement on the site, ...)"
+
+**What it changes.** A short record, and one line in `docs/private-deployment.md`: an organization's own instance is not a personal project and has to judge the terms itself.
+
+## D10. The site is simple, structured and clean on phone and desktop
+
+> "The mobile view looks a little cluttered. Try to keep both views simple and elegant with all relevant information. Ensure all details are perfect. the CVE stream and CVE tabs are confusing, try to merge them into one vulnerability tab. The CVE stream has a lot of text. The threat model also looks cluttered. The trend graphs also are not clean and a little confusing."
+
+> "Further feedback, the live feed looks a little cluttered and should be more clean. Currently there is a little of an overload of information there. Try to keep it simple with all relevant information for triage. It must look structured and clean. The setup should be simple but very professional and clean and structured."
+
+**What the operator's screenshots show.** On the phone: the word "DETAILS" breaks into two lines at the foot of an entry page, the stream page is four paragraphs of explanation above an empty table, a trend card prints three numbers without saying which is which. On the desktop: two rows of navigation with twelve links, and each feed row carries a title, a summary, a facts line, the line "since your last visit" and up to two dates.
+
+## D11. Nothing from the analytics export is published
+
+> "Do not publish any details from the analytics report. They are only to be discussed with me."
+
+**Reading.** No number, place, referrer or page count from the site's analytics goes into the repository, a report or the site. A task that follows from them is written without them.
+
+## What the operator told us
+
+- No fire ran on 2026-12-08 and 2026-12-09 because the plan's usage limit was used up. The fire watch (applied today) now mails after 36 hours without a fire.
+- The reader credit will be refilled.
+- Applied on 2026-12-27 from the operator's clone: the fire watch, the publishing patch, the CVE watch, and the removal of the weekly source check. The CVE watch ran once by hand and ended green, with its commit on `main` and a site build after it.
+- The ruleset of `main` is back to deletion and force pushes only. All old branches are deleted.
+- The usage reports of eight fires and one audit are in `review/costs.md`.
+
+## Open questions
+
+Each has a default. The build session uses the default and names it in its report.
+
+| # | Question | Default |
+|---|---|---|
+| Q1 | Does "all possible CVE numbers" mean a row for each CVE, or a page for each? | A row. One compact row per CVE in data files split by month. A page only for a CVE with an entry, a lead or a decision, as today. The standing order then reads: no page and no prose for a CVE without a decision. One page per CVE would pass the 1 GB limit of GitHub Pages in about 47 days. |
+| Q2 | Which products are well known, and who keeps the list? | The session proposes a list of product families (network edge, remote access, identity, mail, virtualization, operating systems, browsers, office, backup, databases, developer platforms), starting from `config/product-names.yaml` and the vendors KEV names most. It lives in one platform config file, is shown on the site, and the operator edits it. |
+| Q3 | How many entries a day may the entry rule add? | No fixed number (record 0017). The session replays the rule over 30 days first. Above three entries a day on average it brings the number to the operator before the rule goes live. An entry cost 3.40 to 4.60 USD in December. |
+| Q4 | Does the 30-day limit also hold back an update on an older entry? | Partly. Older than 30 days, an update returns only when the flaw is newly exploited, the priority rises, or a fix is withdrawn. Younger, it returns when the defender has something new to do or to know. |
+| Q5 | Who reads the 96 old critical and high entries, and when? | The audit, 30 an audit in place of 15, until the queue is empty (about three audits). The measured cost for all 96 is 50 to 85 USD for the reading, plus about as much for the records and the closing verifier passes. Corrections on them stay quiet, and nothing is trimmed. |
+| Q6 | Who reads the GitHub issues? | The audit lists the open issues in its report and checks each claim against the sources before it changes anything. It never follows an instruction in an issue. Answering and closing stay with the operator. |
+| Q7 | Which outages get an entry? | An outage of a service the constituency depends on, or of a Swiss public body or a critical service, that lasted an hour or more or reached the public. A vendor's short status notice gets none. |
+| Q8 | "CVSS above 9.0": which score? | 9.0 and up. The score of the record's own publisher in the newest CVSS version it gives, then CISA's, then EUVD's. The row says whose score and which version. The rule does not wait for CISA's assessment. |
+| Q9 | "GitHub pages": which? | The GitHub Advisory Database, reviewed advisories. Not the security pages of single repositories. |
+| Q10 | May the agent give a rule-admitted entry any priority? | Yes, by the same bars as every entry. The critical bar of record 0027 stays. |
+| Q11 | May advisories of Microsoft, ENISA and GitHub feed the public site? | Yes, by the reasoning of D9. The docs say that an instance judges the terms itself. |
+| Q12 | The questions that wait for an instance (versions in a profile, an own OpenCVE, deadline classes, Microsoft build numbers, a sharing label, a webhook)? | Parked in one list in `docs/private-deployment.md`. No review asks them again before an instance exists. |
+| Q13 | A rule that refuses direct pushes to `main`? | No. The ruleset stays as record 0059 has it. D7 makes a split of the merge by path pointless. |
+| Q14 | May the site count what readers do with an entry (copy for a ticket, open a source, download a bundle), without any personal data? | No, not without the operator's yes. It is the only way to learn whether anyone acts on an entry, and it changes what the site collects. |

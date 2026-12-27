@@ -11,6 +11,7 @@
 
 | Surfaced | By run | Item | Why it clears the gate | Primary source | Event date |
 |---|---|---|---|---|---|
+| 2026-12-27 | operator session 2026-12-27 | **Danfoss AK-SM 800A, CVE-2026-129713: the August entry still says no firmware fixes it, and software 5.5.2 does.** The entry `2026-08-28/claroty-danfoss-ak-sm-800a-code-of-the-day-rce` (high) says in its action and in its takeaway that no released firmware, 5.4.0 included, closes the unauthenticated stack overflow. Danfoss states in DSA-2026-12-01 (revised 2026-12-22) that software version 5.5.2 fixes it, and the entry `2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack` already carries that. The entry also has no `cves[]` row for CVE-2026-129713. | A wrong task on a high entry about an exploited product. No hold condition: read the advisory again and write one `correction` record on the August entry that fixes the action, the takeaway and the CVE row. The entry is older than 30 days, so the record takes no change line. Shorten nothing else. | https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/ | 2026-12-22 |
 
 ## Struck
 
