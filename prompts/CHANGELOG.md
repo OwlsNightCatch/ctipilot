@@ -4,6 +4,62 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.164 — 2026-12-27 (repairs: the revision watch names every citing entry, the drop check reads `auth`, a logged fix prints beside the text that stands, the operator's cost figure in the digest)
+
+### Why
+
+The operator reviewed the platform on 2026-12-27 and ordered a list of repairs before the new decisions are built (`work/platform-review-2026-12-27/`). Each one closes a case that got past a check:
+
+- On 2026-12-23 Danfoss named a fixed version on a page that two entries cite. The lead named only the newer entry, so the older one kept saying that no released firmware closes the flaw.
+- On 2026-12-27 a fire dropped three Apinizer authentication bypasses. The drop check asked nothing, because the rows gave `auth: "none"` and no vector string.
+- Fixes were logged as `applied` that were not made, or only in part. A later verifier pass had to find them again.
+- One of nine runs had no cost line, and none showed the figure from the operator's usage report.
+
+### What changed
+
+**In a fire**
+
+- **Revision watch:** a changed page names every entry that cites it, whatever the entry's age. Older entries add no page to the reading. The text in S1's slice asks for a check of each named entry on its own. It replaces "cited by the named entry". The research definition says the same. It replaces "and the entry". A trailing slash no longer separates two citations of one page.
+- **Drop check:** `check_run.py` reads the field `auth` of a findings row and knows an authentication bypass whose row states no login. It read only the vector string and the words "unauthenticated" or "without login" before. No prompt sentence changed, because Phase 2 already asks for the precondition.
+- **Phase 5.7, rule 9 of the sweep list:** the next pass's ledger call sets each fix logged `applied` beside the text that stands now. The verifier's brief carries them all, the main agent reads every marked one and up to 12 others, with the full list in `deltas.iter<N>.txt`. It marks a fix with `CHECK` when the claim reads as before, or when the log names a date that the entry does not carry. The rule replaces "one `grep -nF` call finds the new wording of every fix you record as `applied`". A second ledger call writes these lines anew in a brief that exists. This adopts retro suggestion `2026-12-24#R3`.
+
+**In the audit**
+
+- **Item 15** names as a cause of a missed revision that no entry inside the 14-day bound cites the page. It replaces "its entry was past the 14-day activity bound", which is no longer a cause when another entry keeps the page on the watch.
+
+**In the tools**
+
+- `retro.py digest` prints the operator's reported figure beside the estimate. The parser reads "Estimated cost" and a thousands comma. The reports of the nine runs since 2026-12-20 are attached.
+- `retro.py template` adds the measured usage to a retrospective that was written before the measurement. `retro.py check` WARNs when a retrospective lacks a usage that stands on disk. `retro.py usage` writes only its own block and leaves the agent's text as it was.
+- Haiku calls stay without a price. They are not in the transcripts that `session_usage.py` reads, so a price would have nothing to multiply. The tool's docstring and `docs/operating.md` say so.
+- `test_prompt_commands.py` reads the choices in an argparse error with and without quotes. Python 3.13.3 prints them without, and the suite failed there. A new test holds both forms.
+- The gate's message about a missing `state/source_health.json` names the source check of a fire. It named the weekly workflow, which is gone.
+
+**In the registry:** `product:microsoft-internet-information-services` is a tombstone that points to `product:microsoft-iis`. Eight entries now stand on one key. Before, six and four stood on two, and two entries carried both.
+
+**In the documents:** the four workflow changes that the operator applied on 2026-12-27 are described as running, and `docs/operator-patches.md` lists only the reader key as open. Seven documents and one memory file changed for this.
+
+**Not done:** the correction of the older Danfoss entry. A changelog record needs a run id that resolves to a run record, and an interactive session has none. The row in `state/coverage_backlog.md` stays open, and the next fire or audit writes the record with a verifier pass.
+
+### Measured, with the limits
+
+| What | Before | After | Limit |
+|---|---|---|---|
+| Entries named by the watch, store of 2026-12-27 | 400 pages read | 400 pages read, 17 more entries named | An old entry is reached only while another entry keeps the page on the watch |
+| The same, 27 December fires, 459 changed pages | 0 older entries named | 16 names on 14 pages | Today's page patterns, applied to every fire |
+| Questions of the drop check, 35 December runs, 568 drops | 23 | 26, none lost | One of the three new ones is arguable (an endpoint agent). A drop is still asked about only when its reason is a generic phrase |
+| Fixes logged `applied` in December, 1,994 | 0 shown with the present text | All shown or stated as absent, 74 marked `CHECK` | Three of four known unmade fixes are marked. Most marks are fixes made in another sentence, so `CHECK` is a question |
+| Runs since 2026-12-20 with a cost line | 8 of 9 | 9 of 9 | The estimate is 2 to 5 percent below the operator's report |
+| The same with the operator's figure | 0 of 9 | 9 of 9 | Only where the operator attaches a report |
+
+`cti-run.md` keeps its 984 lines and `quality-audit.md` its 283.
+
+### What stays
+
+- All hard invariants, the verifier loop and its cap, and the pages the revision watch reads.
+- The rule on a drop that names no precondition (record 0028). Only its check reads more.
+- No decision record is created or reversed.
+
 ## 4.163 — 2026-12-26 (the architecture challenge worked in: drop reasons checked before writing, fix data from the CVE record, corrections that return, a record of every notification)
 
 ### Why

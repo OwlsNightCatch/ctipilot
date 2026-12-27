@@ -20,7 +20,7 @@ What a run does step by step stands in the prompts, [`prompts/cti-run.md`](../pr
 
 ## Publishing chain: feature branch only
 
-Agent work reaches `main` only through [`.github/workflows/auto-merge-claude.yml`](../.github/workflows/auto-merge-claude.yml). The weekly source check is the one other automatic writer: [`source-health.yml`](../.github/workflows/source-health.yml) commits `state/source_health.json` directly. Every Claude Code session in this repo (interactive or routine) operates on a `claude/<adjective>-<name>-<id>` feature branch.
+Agent work reaches `main` only through [`.github/workflows/auto-merge-claude.yml`](../.github/workflows/auto-merge-claude.yml). The [CVE watch](#the-cve-stream-and-the-computed-layer) is the one other scheduled writer: [`cve-watch.yml`](../.github/workflows/cve-watch.yml) commits its state files directly. Every Claude Code session in this repo (interactive or routine) operates on a `claude/<adjective>-<name>-<id>` feature branch.
 
 ```
 routine fires (cloud, scheduled — intel run + quality audit, each on the operator's cadence)
@@ -42,7 +42,7 @@ feature branch  ─── git push ───▶  auto-merge-claude.yml
 
 The redundancy: the routine's local clone may be staleness-biased (network proxy mirrors github.com on a schedule, not per-pull), so the auto-merge workflow runs the same merge logic against the live `main` tip on a github-hosted runner. Two passes catch races the local routine missed.
 
-**Nobody pushes to `main` directly.** This is a convention that every session follows. GitHub does not enforce it: the `main-protect` ruleset stops only the deletion of `main` and a force push, and it lets a normal push through. [operator-patches.md](operator-patches.md#7-a-rule-against-direct-pushes-to-main) shows how to make it a rule. Your own changes go through a pull request, or through a `claude/**` branch, which merges by itself.
+**Nobody pushes to `main` directly.** This is a convention that every session follows. GitHub does not enforce it: the `main-protect` ruleset stops only the deletion of `main` and a force push, and it lets a normal push through. It stays a convention ([0059](adr/0059-the-ruleset-of-main-stops-deletion-and-force-pushes-the-rest.md)). Your own changes go through a pull request, or through a `claude/**` branch, which merges by itself.
 
 **A change to a workflow file** takes neither path from a session. It waits as a patch for you: [operator-patches.md](operator-patches.md).
 
@@ -91,7 +91,7 @@ The site at <https://ctipilot.ch/> is the published reader. Enable Pages once:
 2. Under **Build and deployment**, set **Source** to **Deploy from a branch**, **Branch** to **`gh-pages`**, **Folder** to **`/` (root)**.
 3. Save.
 
-Every merge of a `claude/**` branch then starts [`.github/workflows/deploy-site.yml`](../.github/workflows/deploy-site.yml), which runs `site/build.py` and force-pushes the rendered site to `gh-pages`. So does a direct push to `main` that touches `entries/`, `runs/`, `entities/`, `state/`, `sources/`, `docs/`, `prompts/`, `README.md`, `site/` or the workflow itself. A direct push that changes only `config/`, `attack/`, `tools/` or `threat-model/` does not deploy until [patch 1](operator-patches.md#1-publishing-without-false-alarms) is applied: start **Deploy GitHub Pages site** by hand under **Actions**. The custom domain comes from the `CNAME` file at the repo root (`ctipilot.ch`).
+Every merge of a `claude/**` branch then starts [`.github/workflows/deploy-site.yml`](../.github/workflows/deploy-site.yml), which runs `site/build.py` and force-pushes the rendered site to `gh-pages`. So does a direct push to `main` that touches `entries/`, `runs/`, `entities/`, `state/`, `sources/`, `docs/`, `prompts/`, `README.md`, `site/`, `config/`, `attack/`, `tools/`, `threat-model/` or the workflow itself. The custom domain comes from the `CNAME` file at the repo root (`ctipilot.ch`).
 
 ### 4. Set up the routines
 
@@ -126,7 +126,14 @@ Change the schedule of the routine. Nothing in the repository stores a cadence, 
 - A slow read is repeated only when the last good one is 20 hours old.
 - **One run at a time.** Leave more than the length of a run between two starts. Since November an intel run took up to 5.2 hours, usually two, and an audit three to five.
 - **The audit looks back seven days at most.** After a longer pause it reports the older days as unaudited.
-- If you use the fire watch, change its threshold as well ([operator-patches.md](operator-patches.md#2-fire-watch-an-alarm-when-no-run-lands)).
+- Change the threshold of the [fire watch](#fire-watch) as well.
+
+### Fire watch
+
+[`fire-watch.yml`](../.github/workflows/fire-watch.yml) runs every six hours. It reads the name of the newest intel run record on `main`. When that fire started more than 36 hours ago, the run turns red and GitHub mails you. It only reads and needs no secret.
+
+- **Threshold.** When you do not run once a day, set the variable `FIRE_MAX_AGE_HOURS` (**Settings**, **Secrets and variables**, **Actions**, **Variables**). Take one and a half to two times the time between two fires, for example 12 for four fires a day.
+- **Planned pause.** Raise the variable or disable the workflow (**Actions**, **Fire watch**, the menu with three dots). Otherwise you get up to four mails a day.
 
 ---
 
@@ -184,7 +191,7 @@ A CVE that a run dropped comes back as a lead by itself when it is exploited, wh
 
 Versions then stand in entries and on `/stream/`, so an instance with real values stays private.
 
-**Reading between two runs.** `python3 tools/vuln.py watch` reads the public records without an agent and leaves new leads for the next run. To have it on a schedule, apply [patch 3](operator-patches.md#3-cve-watch-reading-between-two-fires). Each scheduled read is a commit and a site build. With one run a day a lead then shows up to 18 hours earlier. With four runs a day you do not need it.
+**Reading between two runs.** [`cve-watch.yml`](../.github/workflows/cve-watch.yml) runs `python3 tools/vuln.py watch` at 10:17, 16:17 and 22:17 UTC. It reads the public records without an agent and leaves new leads for the next run. Each read that works is a commit and a site build. With one run a day a lead shows up to 18 hours earlier. With four or more runs a day you do not need it: disable it under **Actions**, **CVE watch**, the menu with three dots. When your fire does not start at 03:55 UTC, change the hours in its `cron` line, so that no read starts within two hours before a fire.
 
 How all of it works and what it cannot tell: [vulnerability-layer.md](vulnerability-layer.md).
 
@@ -240,7 +247,7 @@ on it store-wide (`--all`).
 
 ## Source-health snapshot
 
-[`tools/source_health.py`](../tools/source_health.py) is an independent health-check of every source, probed via its *actual recipe* (feed discovery for RSS sources, the documented `tools/fetch_source.py` subcommand for bridge/API sources, browser-UA HEAD→GET for the rest). Records per-source status into `state/source_health.json` (bounded history, 12 runs). Runs as the [`source-health`](../.github/workflows/source-health.yml) GitHub Action on Sundays at 04:30 UTC, on manual `workflow_dispatch`, and in each intel fire's Phase 5 with `--if-older-than 20` (at most one full sweep per 20 h, otherwise it prints the UNSOLVED list only).
+[`tools/source_health.py`](../tools/source_health.py) is an independent health-check of every source, probed via its *actual recipe* (feed discovery for RSS sources, the documented `tools/fetch_source.py` subcommand for bridge/API sources, browser-UA HEAD→GET for the rest). Records per-source status into `state/source_health.json` (bounded history, 12 runs). Runs in each intel fire's Phase 5 with `--if-older-than 20` (at most one full sweep per 20 h, otherwise it prints the UNSOLVED list only). No workflow runs it, so a week without any fire has no check.
 
 The Ops dashboard surfaces this once `state/source_health.json` exists. The signal you're looking for is the **stable** failing pattern (a source that's been unreachable for the last 3+ snapshots) versus one-fire luck (a one-off 503 on the day a run happened to probe). Use it to decide which sources to demote in `sources/sources.json` versus which to leave alone because they recovered.
 
@@ -306,7 +313,7 @@ A leaked credential lets the holder push commits as the routine. Because every r
 - **Tools that no run uses are switched off** under `permissions.deny` in `.claude/settings.json`, because the description of every offered tool is read again on every call. To use one of them in an interactive session, remove its line there.
 - **Compaction.** `.claude/settings.json` sets a window of 400,000 tokens, so a long session is summarized near 300,000 instead of growing to a million at twice the cost. After it, an agent reads the prompt section and its working files again. `python3 tools/retro.py digest --since <date>` names every agent that passed 450,000 without a compaction.
 - **What a run checks before it publishes.** `publish_run.py push` runs the gate and builds the site first. The gate takes about 40 seconds, the build one to two minutes. A failing build or a warning stops the push with nothing committed. When the cause lies outside the run's own files, the run notes it and goes on with `--accept-warnings`, so that its record still lands.
-- **Cost.** `publish_run.py close` measures the tokens of a run from its own transcripts (`tools/session_usage.py`) and writes them to `work/<run-id>/usage.json` and into the retrospective. `/ops/` and `retro.py digest` show one line per run. The amount in dollars is an estimate from the table `PRICES` in that tool. Update the table when prices change. To add the real report of your account: `python3 tools/retro.py usage <run-id> --file <report>`.
+- **Cost.** `publish_run.py close` measures the tokens of a run from its own transcripts (`tools/session_usage.py`) and writes them to `work/<run-id>/usage.json` and into the retrospective. `/ops/` and `retro.py digest` show one line per run. The amount in dollars is an estimate from the table `PRICES` in that tool. Update the table when prices change. To add the real report of your account: `python3 tools/retro.py usage <run-id> --file <report>`. `python3 tools/retro.py digest` then shows your reported figure beside the estimate. Haiku calls are not priced, because they are not in the transcripts, so the estimate is a little low.
 - **Time limits on the network.** `publish_run.py push` ends within 570 seconds and `live` within 585, because a command of a session may run ten minutes. One fetch gets 60 seconds, one push 120. When the time is up the command says what was done and what was not, and the run calls it again. The feed sweep of a fire (`plan_sweep.py`) stops after 420 seconds and names the feeds it did not read. A source check inside a fire stops after 450 seconds.
 - **The clone may be a few minutes old.** The container reads GitHub through a mirror. The merge workflow works on the live state, so a race is settled there.
 
@@ -326,7 +333,7 @@ A leaked credential lets the holder push commits as the routine. Because every r
 | Auto-merge ran but failed loud (`::error::`) | A merge conflict outside the auto-resolved paths (`MERGERS` in `tools/merge_state.py`: the state files, `entities/registry.yaml`, `sources/sources.json` and the records under `threat-model/`). Workflow logs name the conflicting file; resolve manually and re-trigger. Entry/run-record paths are per-run unique and never conflict. |
 | Auto-merge succeeded but `https://ctipilot.ch/` is stale | `deploy-site.yml` failure. Check **Actions** → **Deploy GitHub Pages site**. Common causes: vendored-library SHA mismatch, taxonomy validation failure, smoke-test failure. The run's Phase 7 reports this as `publish: main-only`. |
 | `/stream/` shows an old date or "a source was not read" | The public CVE list, KEV or EPSS did not answer. No action for one run. See [the CVE stream](#the-cve-stream-and-the-computed-layer). |
-| No intel run for longer than your cadence | The routine is paused, deleted or out of usage. Check <https://claude.ai/code/routines>. The next run catches up by itself. The [fire watch](operator-patches.md#2-fire-watch-an-alarm-when-no-run-lands) mails you about this once you apply it. |
+| No intel run for longer than your cadence | The routine is paused, deleted or out of usage. Check <https://claude.ai/code/routines>. The next run catches up by itself. The [fire watch](#fire-watch) mails you about this. |
 | A routine fails at once because its prompt file is missing | The configuration still lists the weekly run or its backup (`Read prompts/weekly-summary.md …`), retired on 2026-08-27. Delete that routine. |
-| A red run of **Auto-merge** although the commit is on `main` | Two pushes to one branch crossed. Harmless. [Patch 1](operator-patches.md#1-publishing-without-false-alarms) ends it. |
+| A red run of **Auto-merge** although the commit is on `main` | Two pushes to one branch crossed. Harmless. |
 | Custom domain stops resolving (`ctipilot.ch` fails) | The `CNAME` file at the repo root may have been removed. Restore it (single line: `ctipilot.ch`) and re-deploy. GitHub Pages → repo Settings → Pages should show the custom domain populated. |

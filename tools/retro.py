@@ -235,9 +235,58 @@ def load(path: Path) -> tuple[dict, str]:
     return fm, body
 
 
+def _splice(path: Path, block: dict, under: str | None = None) -> None:
+    """Write one generated frontmatter block into a retro and leave every other
+    line as the agent wrote it (a dump of the whole frontmatter reflows the
+    suggestions). A top-level block of the same name is replaced. With `under`,
+    the block goes to the end of that top-level mapping."""
+    lines = path.read_text(encoding="utf-8").split("\n")
+    end = lines.index("---", 1)
+
+    def span(key: str) -> tuple[int, int] | None:
+        start = next((i for i in range(1, end) if lines[i].startswith(f"{key}:")), None)
+        if start is None:
+            return None
+        stop = start + 1
+        while stop < end and (not lines[stop] or lines[stop][0] in " -"):
+            stop += 1
+        return start, stop
+
+    if under:
+        at = span(under)
+        if at is None:
+            raise ValueError(f"no `{under}:` block in {path.name}")
+        new = cm.dump_yaml_subset({under: block}).strip("\n").split("\n")[1:]
+        lines[at[1]:at[1]] = new
+    else:
+        new = cm.dump_yaml_subset(block).strip("\n").split("\n")
+        start, stop = span(next(iter(block))) or (end, end)
+        lines[start:stop] = new
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def add_measured_usage(path: Path, run_id: str) -> bool:
+    """Add `facts.usage` to a retro written before `close` measured the fire.
+    The 2026-12-26 fire wrote its template nine seconds too early, so its cost
+    stayed in work/ and the digest had no line for it. Answers and every other
+    fact stay as they are."""
+    fm, _ = load(path)
+    have = fm.get("facts")
+    if not isinstance(have, dict) or have.get("usage"):
+        return False
+    usage = facts(run_id).get("usage")
+    if not usage:
+        return False
+    _splice(path, {"usage": usage}, under="facts")
+    return True
+
+
 def cmd_template(args) -> int:
     path = retro_path(args.run_id)
     if path.exists() and not args.force:
+        if add_measured_usage(path, args.run_id):
+            print(f"retro: {path.relative_to(ROOT)} was written before the usage was measured: "
+                  "facts.usage added, the rest untouched", file=sys.stderr)
         print(f"retro: {path.relative_to(ROOT)} exists (use `refresh` for the facts, --force to start over)",
               file=sys.stderr)
         return 2
@@ -344,6 +393,8 @@ def check_file(path: Path, root: Path | None = None) -> tuple[list[str], list[st
         # (every published fire re-checked later warned on it, 2026-12-02).
         moved = sorted(k for k in set(fresh) | set(have)
                        if k not in SELF_COUNTING and fresh.get(k) != have.get(k))
+        if fresh.get("usage") and not have.get("usage"):
+            moved.append("usage")  # a later measurement is no drift, a missing one is
         if moved:
             drift.append(f"facts differ from disk on {', '.join(moved)}: `python3 tools/retro.py refresh {run_id}`")
     return errors, drift
@@ -533,8 +584,10 @@ COMPACT_WINDOW_ALERT = 450_000
 
 
 def cost_lines(since: str | None = None, root: Path | None = None) -> list[str]:
-    """One line per retro whose facts carry measured usage (v4.45), oldest
-    first, with the fire's verifier load (verifier_load) when it has one."""
+    """One line per retro whose facts carry measured usage (v4.45) or that has
+    the operator's usage report, oldest first, with the operator's billed
+    figure beside the estimate and the fire's verifier load (verifier_load)
+    when it has one."""
     out = []
     for path in all_retros(root, since):
         try:
@@ -542,15 +595,27 @@ def cost_lines(since: str | None = None, root: Path | None = None) -> list[str]:
         except ValueError:
             continue
         u = (fm.get("facts") or {}).get("usage")
+        billed = ((fm.get("usage") or {}).get("operator") or {}).get("cost_usd")
         if not isinstance(u, dict):
+            if billed is not None:
+                out.append(f"- {path.stem} ({fm.get('run_kind')}, {fm.get('prompt_version')}): "
+                           f"not measured, operator's report ${billed:.2f}")
             continue
         agents = [a for a in u.get("by_agent") or [] if isinstance(a, dict)]
         main = next((a for a in agents if a.get("name") == "main"), {})
         top = max((a for a in agents if a.get("name") != "main"),
                   key=lambda a: a.get("cost_usd_est") or 0, default=None)
         cost = u.get("cost_usd_est")
+        report = ""
+        if billed:
+            report = f" operator's report ${billed:.2f}"
+            if isinstance(cost, (int, float)):
+                gap = round(100 * (billed - cost) / billed)
+                report += (f" (estimate {abs(gap)}% {'lower' if gap > 0 else 'higher'})" if gap
+                           else " (estimate within 1%)")
+            report += ","
         line = (f"- {path.stem} ({fm.get('run_kind')}, {fm.get('prompt_version')}): "
-                f"${cost if cost is not None else '?'} est, {u.get('calls')} calls, "
+                f"${cost if cost is not None else '?'} est,{report} {u.get('calls')} calls, "
                 f"{(u.get('cache_read_tokens') or 0) / 1e6:.1f}M cache reads, "
                 f"main {main.get('calls', '?')} calls peaking at {(main.get('peak') or 0) // 1000}K")
         if top:
@@ -685,9 +750,10 @@ def parse_usage(text: str) -> dict:
     """Numbers from a pasted Claude Code usage report. Tolerant: what it does
     not find it leaves out."""
     out: dict = {}
-    m = re.search(r"Cost:?\s*\$\s*([\d.]+)", text)
+    # "Cost: $25.52" until early December, "Estimated cost: $25.46" since
+    m = re.search(r"\bcost:?\s*\$\s*(\d[\d,]*(?:\.\d+)?)", text, re.I)
     if m:
-        out["cost_usd"] = float(m.group(1))
+        out["cost_usd"] = float(m.group(1).replace(",", ""))
     m = re.search(r"\bAPI:?\s*(?:(\d+)h\s*)?(\d+)m\b", text)
     if m:
         out["api_minutes"] = int(m.group(1) or 0) * 60 + int(m.group(2))
@@ -726,11 +792,10 @@ def cmd_usage(args) -> int:
     if not parsed:
         print("retro: no usage numbers found in the report", file=sys.stderr)
         return 2
-    fm, body = load(path)
+    fm, _ = load(path)
     usage = fm.get("usage") if isinstance(fm.get("usage"), dict) else {}
     usage["operator"] = {"added_at": _now(), **parsed}
-    fm["usage"] = usage
-    path.write_text(cm.compose_frontmatter_doc(fm, body), encoding="utf-8")
+    _splice(path, {"usage": usage})
     print(f"retro: operator usage added to {path.relative_to(ROOT)}: "
           + ", ".join(f"{k}={v}" for k, v in parsed.items() if not isinstance(v, dict)))
     return 0

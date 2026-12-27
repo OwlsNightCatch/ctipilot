@@ -1,6 +1,6 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.163: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.164: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
 > **Reading this file: in three parts, each when the fire reaches it.** Every section you hold is re-read on each later call. `grep -n '^## ' prompts/cti-run.md` prints the section lines. Part 1, now: from the top to the `## Phase 2` line. Part 2, when the research agents have returned: `## Phase 2` to the `## Phase 5` line. Part 3, when the entries are on disk: `## Phase 5` to the end. Read each part in one message of parallel `Read`s of at most 300 lines (the tool refuses a call over 25,000 tokens, about 400 lines here). The end of Phase 1 and the end of Phase 4 say when to read the next part. (The quality audit reads this file by its own rule in `prompts/quality-audit.md`.)
 >
@@ -828,7 +828,7 @@ python3 tools/run_record.py verification ingest "$RUN_ID" <N> --role <role> \
 6. A finding that names a class is a sweep, not one sentence: before the next ledger, check every new and updated entry of the fire for the same class, and every surface that restates the text you fixed (headline, `summary`, `immediate_action`, `actions[]`, `sourcing_note`, the record's summary, change line and section, the run record's notes and counts, and the `summary` of a registry record this fire wrote), and fix every instance in the same round. A hedge, condition or label restored on one surface is restored on all of them.
 7. A flaw, product or campaign label a fix writes occurs on the page its clause cites. Where it does not, the clause uses the source's own wording. A fix never adds a sentence about the fetch, the loop or the verifier.
 8. Restatements are written last. After the round's last entry edit, `entry_record.py amend <id> --run-id "$RUN_ID"` takes the record summary from its section again, and you write the registry summaries and the run record's per-entry note lines from the section and fields as they now read (`entry_record.py outline <id>` prints them). A note states only what the entry says.
-9. The fix is in the file: one `grep -nF` call finds the new wording of every fix you record as `applied`.
+9. The fix is in the file: the next pass's ledger call prints the fixes you logged `applied` beside the text that stands now, every doubtful one first and marked `CHECK`, the full list in `deltas.iter<N>.txt`. Make each `CHECK` fix or see that it sits in another sentence, then run the gate and the same ledger call again before the spawn.
 
 Record every decision in `work/<run-id>/remediation.iter<N>.txt`, one line per finding: `<n> | applied|declined|partial | <class or -> | <what was done, or the rebuttal passage>`. The class column (one of the claim classes) tells the next post-fix pass which class to sweep.
 

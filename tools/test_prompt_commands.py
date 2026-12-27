@@ -207,7 +207,8 @@ def tokens(cmd: str) -> tuple[list[str], set[int]]:
     return out, stand
 
 
-_BAD_VALUE_RE = re.compile(r"invalid (?:choice|int value|float value): '([^']*)'(?: \(choose from '([^']*)')?")
+# argparse quotes the listed choices or not, depending on the Python version
+_BAD_VALUE_RE = re.compile(r"invalid (?:choice|int value|float value): '([^']*)'(?: \(choose from '?([^',)]*))?")
 
 
 def parse(parser: argparse.ArgumentParser, toks: list[str], stand: set[int]) -> str | None:
@@ -337,6 +338,14 @@ def test_bare_recipe_spans_are_checked():
     assert parse(parser, *tokens(spans[0])) is None
     assert "invalid choice" in parse(parser, *tokens(spans[1]))
     assert parse(parser, *tokens(spans[2])) is None
+
+
+def test_the_first_choice_is_read_quoted_or_not():
+    for listed in ("'first', 'post-fix'", "first, post-fix", "'first'", "first"):
+        m = _BAD_VALUE_RE.search(f"x.py: error: argument --role: invalid choice: '3' (choose from {listed})")
+        assert m and m.groups() == ("3", "first"), (listed, m and m.groups())
+    m = _BAD_VALUE_RE.search("x.py: error: argument -n: invalid int value: 'x'")
+    assert m and m.groups() == ("x", None), m
 
 
 def test_a_broken_command_is_reported():

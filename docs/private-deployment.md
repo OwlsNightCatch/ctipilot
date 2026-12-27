@@ -122,7 +122,7 @@ deployment:
 
 - An internal address is usually out of reach for a hosted routine. Use `main`.
 - **With `none`, merge before the next fire.** A fire takes its window and its record of covered stories from the main branch. An unmerged branch is invisible to it, so the next fire researches the same stories again.
-- The shipped workflows name `main`. With another `main_branch` replace them by your own. The same goes for the workflows that wait as patches in [operator-patches.md](operator-patches.md).
+- The shipped workflows name `main`. With another `main_branch` replace them by your own. The same goes for any workflow patch in [operator-patches.md](operator-patches.md).
 
 ## 5. Publish the site
 

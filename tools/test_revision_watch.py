@@ -399,6 +399,72 @@ def test_an_entry_still_saying_no_patch_is_watched_at_any_age():
     assert "https://vendor.example/security/advisory/SA-2025-99" not in pages
 
 
+DSA = "https://www.danfoss.com/en/service-and-support/danfoss-security-advisories/dsa-2026-12-01/"
+
+
+def _danfoss_store() -> Path:
+    """The two entries on DSA-2026-12-01 as the fire of 2026-12-23 met them:
+    the October one active, the August one last moved on 11-26."""
+    root = _store()
+    _entry(root, "2026-10-13", "danfoss-ak-sm-supermarket-attack", "2026-12-20T04:00:00Z", [DSA])
+    _entry(root, "2026-08-28", "claroty-danfoss-ak-sm-800a", "2026-11-26T04:00:00Z",
+           [DSA.rstrip("/"), "https://www.danfoss.com/en/security-advisories/dsa-2025-08-01/"])
+    return root
+
+
+def test_a_changed_page_names_every_entry_that_cites_it_whatever_its_age():
+    # 2026-12-23: the page named the fix 5.5.2, only the October entry was listed, and the
+    # August one kept telling its reader that no released firmware closes the flaw
+    _danfoss_store()
+    october, august = "2026-10-13/danfoss-ak-sm-supermarket-attack", "2026-08-28/claroty-danfoss-ak-sm-800a"
+    _check("2026-12-22T0400Z-intel", BASE, now="2026-12-22T04:00:00Z")
+    read = []
+
+    def fetcher(url):
+        read.append(url)
+        return BASE + "\nThis vulnerability has been fixed in software version 5.5.2.", None
+    doc = rw.check("2026-12-23T0400Z-intel", datetime(2026, 12, 23, 4, 0, tzinfo=timezone.utc), workers=1,
+                   fetcher=fetcher)
+    assert [(c["url"], c["entries"]) for c in doc["changed"]] == [(DSA, [october, august])], doc["changed"]
+    # the join reads nothing: neither the entry's own spelling of the URL nor its other advisory
+    assert read == [DSA], read
+    section = rw.render(doc)
+    assert f"entries {october}, {august}" in section and "whatever its age" in section, section
+
+
+def test_an_older_entry_adds_no_page_and_makes_none_hot():
+    root = _danfoss_store()
+    now = datetime(2026, 12, 24, 4, 0, tzinfo=timezone.utc)
+    hot, joined = set(), {}
+    pages, victim = rw.watched_pages(now, 14, hot, joined)
+    assert set(pages) == {DSA} and not victim and hot == set(), (pages, victim, hot)
+    assert joined == {DSA: ["2026-08-28/claroty-danfoss-ak-sm-800a"]}, joined
+    # with the active entry gone the page leaves the watch: the join never starts one
+    (root / "entries" / "2026-10-13" / "danfoss-ak-sm-supermarket-attack.md").unlink()
+    assert rw.watched_pages(now, 14)[0] == {}
+    # a fragment is another page on a single-page site (an NCSC hub post), never the same one
+    hub = "https://security-hub.ncsc.admin.ch/#/posts/"
+    _entry(root, "2026-12-22", "hub-new", "2026-12-22T04:00:00Z", [hub + "13396"])
+    _entry(root, "2026-08-01", "hub-old", "2026-08-01T04:00:00Z", [hub + "12820"])
+    assert rw.watched_pages(now, 14)[0] == {hub + "13396": ["2026-12-22/hub-new"]}
+
+
+def test_an_older_entrys_quiet_correction_hides_no_dated_revision():
+    # `last_moved` counts a correction without a change line, entry activity does not: an entry that
+    # is only joined may have moved after the page's stated date while the active one did not
+    root = _danfoss_store()
+    old = root / "entries" / "2026-08-28" / "claroty-danfoss-ak-sm-800a.md"
+    old.write_text(old.read_text().replace(
+        "sources:\n", "updates:\n  - at: 2026-12-22T04:00:00Z\n    run_id: 2026-12-22T0400Z-intel\n"
+        "    type: correction\n    summary: A date.\n    fields: [body]\nsources:\n", 1))
+    october = root / "entries" / "2026-10-13" / "danfoss-ak-sm-supermarket-attack.md"
+    october.write_text(october.read_text().replace("2026-12-20T04", "2026-12-19T04"))
+    text = BASE.replace("---\n", "---\ndate_modified: 2026-12-21\n", 1)
+    doc = rw.check("2026-12-23T0400Z-intel", datetime(2026, 12, 23, 4, 0, tzinfo=timezone.utc), workers=1,
+                   fetcher=lambda u: (text, None))
+    assert [(d["stated"], len(d["entries"])) for d in doc["dated"]] == [("2026-12-21", 2)], doc["dated"]
+
+
 def test_cisa_ics_advisories_are_read_through_their_csaf_record():
     url = "https://www.cisa.gov/news-events/ics-advisories/icsa-26-190-01"
     assert rw.watched(url)

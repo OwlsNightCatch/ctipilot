@@ -28,6 +28,14 @@ five-minute write (a handful of tokens per call). A model PRICES does not
 know is counted but left unpriced. The operator's usage report (`retro.py usage`) is
 authoritative where one is attached.
 
+Haiku has no row in PRICES on purpose. The app reports 0.4 to 1.4 M Haiku
+input tokens a fire (the summaries `WebFetch` makes), but those calls are not
+in the transcripts: nine runs of 2026-12-20 to 2026-12-27 recorded at most
+8,040 uncached input tokens. A price would have nothing to multiply. The
+estimate is therefore low by their cost, and by the main models' tokens that
+the app counts beyond the measurement (probably the calls after `close`).
+Together that was 2 to 5 percent on those runs.
+
 Scope: the whole session, or only the calls from `work/<run-id>/main.started_at`
 on when the session began more than an hour before that stamp (an
 interactive session that also ran the fire). `--since` overrides both.

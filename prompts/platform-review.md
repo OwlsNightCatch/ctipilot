@@ -1,6 +1,6 @@
 # Platform Review: Commander Program
 
-> **Prompt version:** v4.163 (tracked in `prompts/CHANGELOG.md` with the master prompts). **Status:** ready, run on demand.
+> **Prompt version:** v4.164 (tracked in `prompts/CHANGELOG.md` with the master prompts). **Status:** ready, run on demand.
 >
 > **How it runs:** a fresh interactive Claude Code session on the Fable model, started on `main` with "Read `prompts/platform-review.md` and run the platform review." The session is the **commander**. It plans, briefs, decides and ships. Sub-agents on cheaper models do the reading, measuring, testing and editing. The weekly quality audit carries the routine part of this review from v4.156 (`prompts/quality-audit.md` Phase 3 item 16). This program is the deeper, from-scratch look the audit cannot take in one fire.
 

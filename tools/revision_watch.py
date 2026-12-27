@@ -18,6 +18,8 @@ the pages that changed, with the lines that were added.
       entry that still marks a CVE no-patch (any age, v4.88), is read
       fresh through the bridge into this run's body cache, normalised, and
       compared with the newest earlier snapshot (work/*/advisory-watch.json).
+      A lead names every entry of the store that cites the page, whatever its
+      age: older entries are joined to the pages read, they add none.
       Writes work/<run-id>/revisions.json (the leads) and snapshot rows for
       new and changed pages. A page without an earlier snapshot is seeded
       silently, an unreadable one (error, JS shell, under 600 characters) is
@@ -479,7 +481,8 @@ def standing_negative(fm: dict) -> bool:
             and any("no-patch" in ((c or {}).get("status") or []) for c in fm.get("cves") or []))
 
 
-def watched_pages(now: datetime, days: int, hot: set | None = None) -> tuple[dict, set]:
+def watched_pages(now: datetime, days: int, hot: set | None = None,
+                  joined: dict | None = None) -> tuple[dict, set]:
     """({url: [entry ids]}, victim urls): every advisory page that revises in
     place (`watched`) cited by an entry whose latest activity
     (`content_model.entry_activity_ts`, which a returned correction moves too)
@@ -491,11 +494,19 @@ def watched_pages(now: datetime, days: int, hot: set | None = None) -> tuple[dic
     its GINA notice and its revision history, no pattern knew one of the three,
     and the note that only hotfix 15.1.2.2 closes the flaw reached no fire.
     `hot`, when given, collects the pages every fire re-reads: those of a
-    critical, high or incident entry that moved in the last HOT_HOURS."""
+    critical, high or incident entry that moved in the last HOT_HOURS.
+
+    A second pass names every other entry of the store that cites one of these
+    pages, whatever its age, after the entries that put the page on the watch.
+    It adds no page. On 2026-12-23 Danfoss's DSA-2026-12-01 named the fix 5.5.2,
+    the lead listed the active October entry only, and the August entry kept
+    saying that no released firmware closes the flaw. `joined`, when given,
+    collects {url: [entry ids]} of this pass."""
     from content_model import entry_activity_ts, entry_product_keys, load_entry  # site/content_model.py
     cutoff = now - timedelta(days=days)
     pages: dict = {}
     victim: set = set()
+    cites: list = []
     for path in sorted((ROOT / "entries").glob("*/*.md")):
         try:
             fm = load_entry(path)
@@ -504,20 +515,20 @@ def watched_pages(now: datetime, days: int, hot: set | None = None) -> tuple[dic
         act = _dt(entry_activity_ts(fm))
         if act is None or act > now + timedelta(hours=1):
             continue
+        eid = fm.get("id") or path.stem
+        urls = [s.get("url") if isinstance(s, dict) else s for s in fm.get("sources") or []]
+        urls = [u for u in urls if isinstance(u, str) and u.startswith("http")]
+        cites.append((eid, urls))
         active = act >= cutoff
         if not active and not standing_negative(fm):
             continue
-        eid = fm.get("id") or path.stem
         toks = (victim_tokens(fm.get("entities"))
                 if active and fm.get("kind") == "incident" else set())
         vendor = (victim_tokens(list(fm.get("entities") or []) + entry_product_keys(fm))
                   if active and fm.get("priority") in ("critical", "high") else set())
         fresh = (act >= now - timedelta(hours=HOT_HOURS)
                  and (fm.get("priority") in ("critical", "high") or fm.get("kind") == "incident"))
-        for s in fm.get("sources") or []:
-            url = s.get("url") if isinstance(s, dict) else s
-            if not (isinstance(url, str) and url.startswith("http")):
-                continue
+        for url in urls:
             if watched(url):
                 pass
             elif toks and first_party(url, toks) and not url.lower().split("?")[0].endswith(".pdf"):
@@ -531,6 +542,17 @@ def watched_pages(now: datetime, days: int, hot: set | None = None) -> tuple[dic
                 ids.append(eid)
             if fresh and hot is not None:
                 hot.add(url)
+    # Only a trailing slash is forgiven: a fragment is a page of its own on a
+    # single-page site (security-hub.ncsc.admin.ch/#/posts/…).
+    same: dict = {}
+    for url in pages:
+        same.setdefault(url.rstrip("/"), []).append(url)
+    for eid, urls in cites:
+        for url in (w for u in urls for w in same.get(u.rstrip("/"), [])):
+            if eid not in pages[url]:
+                pages[url].append(eid)
+                if joined is not None:
+                    joined.setdefault(url, []).append(eid)
     return pages, victim
 
 
@@ -745,7 +767,8 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
           fetcher=None) -> dict:
     days = cadence.stretch_days(days, now, root=ROOT)
     hot: set = set()
-    pages, victim = watched_pages(now, days, hot)
+    joined: dict = {}
+    pages, victim = watched_pages(now, days, hot, joined)
     prior = prior_snapshots(run_id)
     fetcher = fetcher or (lambda u: fetch(run_id, u))
     # an audit re-reads everything: it checks what the fires concluded
@@ -776,8 +799,12 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
         fp = fingerprint(text, at)
         if (old or {}).get("shown"):
             fp["shown"] = old["shown"]
-        lead = None if url in victim else dated_after(url, text, pages[url], old)
+        # judged on the entries that put the page on the watch: a quiet
+        # correction of an older one says nothing about them
+        late = joined.get(url, [])
+        lead = None if url in victim else dated_after(url, text, [e for e in pages[url] if e not in late], old)
         if lead:
+            lead["entries"] = pages[url]
             # shown once: the row keeps the date, so the next fire is quiet
             fp["shown"] = lead["stated"]
             rows[url] = fp
@@ -906,9 +933,9 @@ def render(doc: dict, victim: bool = False) -> str:
     if dated:
         # v4.124: a revision older than the page's first snapshot shows in no
         # comparison, only in the date the page prints for it
-        out += ["Dated after its entry last moved (the page says it changed on a day after every citing entry's "
-                "last update, and no fire compared that revision: its first snapshot came later). Read the "
-                "page's update log or revision notes with `--grep` on the cached copy and triage the change "
+        out += ["Dated after its entry last moved (the page says it changed on a day after the last update of "
+                "every entry that put it on the watch, and no fire compared that revision: its first snapshot "
+                "came later). Read the page's update log or revision notes with `--grep` on the cached copy and triage the change "
                 "like a revised advisory below:"]
         out += [f"- {d['url']} ({', '.join(d['entries'])}): the page says {d['stated']}, the entry last moved "
                 f"{d['moved']}" for d in dated[:15]]
@@ -941,7 +968,10 @@ def render(doc: dict, victim: bool = False) -> str:
                    "No cited advisory changed since an earlier fire read it. Nothing to triage here.")
         return "\n".join(out + [""] + tail).rstrip() + "\n"
     out.append(
-        "Each page below is cited by the named entry and changed since the fire named read it. "
+        "Each page below is cited by every entry named under it and changed since the fire named read it. "
+        "An entry that cites a page is named whatever its age, so check each named entry on its own: one may "
+        "already carry the change while an older one still states the opposite. The dedup lookup prints an older "
+        "one as a single STORE line, so read its file `entries/<entry-id>.md`. "
         "The fresh read is in this run's cache: `fetch_source.py --run <run-id> --grep '<term>' cached <URL>` "
         "prints its matching passages without a download (for a page shown `read as` a twin, pass the twin URL). Triage each on its added lines first: return an `update-of:<entry-id>` item "
         "only when the change moves what a defender does (exploitation status or attribution, a fixed "

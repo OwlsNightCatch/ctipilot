@@ -13,8 +13,10 @@ the fire left alone stays out.
 """
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import hashlib
+import io
 import json
 import os
 import re
@@ -1538,6 +1540,206 @@ def test_a_post_fix_brief_lists_only_the_note_lines_the_fixes_changed():
         cl.save_note_snapshot(work, 4, cl.record_note_lines(run, root))
         cl.write_briefs(run, 5, "post-fix", work, None, root)
         assert "No note line changed since iteration 4." in (work / "spawn.verify.iter5.md").read_text(encoding="utf-8")
+
+
+ROCKET = "2026-12-26/cve-2026-155261-rocket-terminal-emulator-web-edition"
+ROCKET_URL = "https://community.rocketsoftware.com/rocket-web-security-vulnerability-36712"
+ROCKET_TAIL = ("RTE Web, its browser-based terminal emulator, and Web Deployment Manager (WDM) have vulnerabilities "
+               "fixed in 10.3.1.5, and that it is aware of reported exploitation of them (")
+
+
+def _fixed(log, before, after, *, entry="2026-12-26/a", quote=None, claim_id=None, decision="applied"):
+    """One logged fix, judged over the ledger before it and the ledger after it.
+    `before` and `after` are (surface, text) or (surface, text, url) rows."""
+    def rows(items):
+        return [{"claim_id": cl._cid(entry, r[0], r[1]), "entry": entry, "surface": r[0], "kind": "cited",
+                 "text": r[1], "urls": list(r[2:])} for r in items]
+    old, new = rows(before), rows(after)
+    f = {"_n": 22, "code": "F3", "entry": entry, "summary": "the finding", "_decision": (decision, log),
+         "url_or_quote": quote or before[0][1], "claim_id": claim_id or old[0]["claim_id"]}
+    return cl.judge_fixes([f], {c["claim_id"]: c for c in old}, new)[0]
+
+
+def test_the_rocket_fix_prints_the_sentence_that_stood_and_is_flagged():
+    # 2026-12-26 iteration 1, finding 22: the log named a date the text never got,
+    # and only the next pass's verifier saw it. The rating row held that date all along.
+    rating = ("rating", '{"event_date": "2026-12-22", "priority": "notable"}')
+    before = [("body", "Rocket Software says " + ROCKET_TAIL, ROCKET_URL), rating]
+    after = [("body", "Rocket Software's updated notice says " + ROCKET_TAIL, ROCKET_URL), rating]
+    f = _fixed("names the 22 December update", before, after, entry=ROCKET,
+               quote="have vulnerabilities fixed in 10.3.1.5, and that it is aware of reported exploitation of "
+                     "them ([Rocket Software, 2026-12-16]")
+    assert "Rocket Software's updated notice says RTE Web" in f["_now"], f["_now"]
+    assert "22 December" in f["_flag"], f["_flag"]
+    # the verifier's delta and the main agent's print carry the same sentence and flag
+    delta = cl.delta_lines([f], None, {ROCKET})[0]
+    said = "\n".join(cl.fix_lines([f]))
+    for text in (delta, said):
+        assert f["_now"] in text and f["_flag"] in text and "names the 22 December update" in text, text
+    # the fix that iteration 2 then made is not flagged, in the page's own date format
+    done = [("body", "In its update of 12/22/2026, Rocket Software says " + ROCKET_TAIL, ROCKET_URL), rating]
+    f = _fixed("names the 22 December update", after, done, entry=ROCKET)
+    assert f["_flag"] == "" and "12/22/2026" in f["_now"], f
+
+
+def test_an_applied_fix_whose_claim_did_not_change_is_flagged():
+    # 2026-12-11 iteration 2, finding 20
+    said = ("record 2026-12-11T04:46:19Z", "It adds signed SAML responses, a forged golden ticket and a device-code "
+            "phishing page against a government entity in North America.")
+    f = _fixed("the victims are separated", [said], [said, ("body", "Another sentence the round changed.")])
+    assert "unchanged" in f["_flag"] and "government entity" in f["_now"], f
+    # 2026-12-24 iteration 1, finding 41: no claim id, and only a comma moved
+    f = _fixed("fixed as the finding proposed",
+               [("sourcing_note", "One source. The only use described is a Forgejo contributor against the Forgejo "
+                                  "organisation on Codeberg.")],
+               [("sourcing_note", "One source. The only use described is a Forgejo contributor, against the Forgejo "
+                                  "organisation on Codeberg.")],
+               quote="the only use described is a Forgejo contributor against the Forgejo organisation on Codeberg",
+               claim_id="none")
+    assert "unchanged" in f["_flag"] and "contributor, against" in f["_now"], f
+
+
+def test_a_fix_that_was_made_is_not_flagged():
+    old = ("body", "Every release of the gateway before 7.2 is affected.", "https://v.example/a")
+    # reworded: the sentence as it stands, no flag
+    f = _fixed("scoped to the 7.x line", [old], [("body", "Every 7.x release of the gateway before 7.2 is affected.",
+                                                  "https://v.example/a")])
+    assert f["_flag"] == "" and "7.x release" in f["_now"], f
+    # same words, citation re-pointed to another page
+    f = _fixed("cites the bulletin", [old], [(*old[:2], "https://v.example/b")])
+    assert f["_flag"] == "", f
+    # a claim row holds no citation label, so a label fix cannot be judged from it
+    f = _fixed("citation relabelled 2026-11-19", [old], [old])
+    assert f["_flag"] == "" and f["_now"], f
+    # cut: nothing left that reads like it, and a date the log says it cut is no missing date
+    f = _fixed("sentence of 3 December cut", [old], [("title", "Something else entirely")])
+    assert f["_flag"] == "" and "no longer" in f["_now"], f
+    # a date that names a section, not the new wording
+    f = _fixed("same in the 2026-12-16 section", [old], [("body", "Some releases of the gateway before 7.2 are affected.")])
+    assert f["_flag"] == "", f
+
+
+def test_only_an_applied_fix_is_judged():
+    old = ("body", "Every release of the gateway before 7.2 is affected.")
+    for decision in ("declined", "partial"):
+        f = _fixed("the page says so", [old], [old], decision=decision)
+        assert "_flag" not in f and "| now:" not in cl.delta_lines([f], None, {"2026-12-26/a"})[0], f
+    assert cl.fix_lines([f]) == []
+    # a finding on something the ledger holds no row for says so, and is not flagged
+    f = _fixed("quote translated", [old], [old], quote="Erst mit dem Hotfix ist die Luecke geschlossen.", claim_id="none")
+    assert f["_flag"] == "" and "no claim row" in f["_now"], f
+
+
+def test_a_rerun_refreshes_the_deltas_of_a_brief_it_keeps():
+    # The main agent makes the flagged fix and runs the ledger again: the brief is kept
+    # with what was added to it, and only its delta lines are written anew.
+    run = "2026-12-26T0355Z-intel"
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        (root / "entries").mkdir()
+        work = root / "work" / run
+        work.mkdir(parents=True)
+        old = _claim("a" * 10, "2026-12-26/a", "body", "Rocket Software says the flaw is fixed in 10.3.")
+        (work / "claims.iter1.yaml").write_text(cl._dump([old], {}), encoding="utf-8")
+        (work / "verification.iter1.findings.yaml").write_text(
+            '- code: F3\n  entry: 2026-12-26/a\n  claim_id: "aaaaaaaaaa"\n  summary: names no revision\n',
+            encoding="utf-8")
+        (work / "remediation.iter1.txt").write_text("1 | applied | revision | names the 22 December update\n",
+                                                    encoding="utf-8")
+        assert cl.write_briefs(run, 2, "post-fix", work, None, root, notes="- my note", claims=[old]) == [
+            "spawn.verify.iter2.md written"]
+        path = work / "spawn.verify.iter2.md"
+        assert "unchanged" in path.read_text(encoding="utf-8")
+        path.write_text(path.read_text(encoding="utf-8") + "- added by hand\n", encoding="utf-8")
+        new = _claim("b" * 10, "2026-12-26/a", "body", "In its 22 December update Rocket says the flaw is fixed in 10.3.")
+        got = cl.write_briefs(run, 2, "post-fix", work, None, root, claims=[new])
+        text = path.read_text(encoding="utf-8")
+        assert got == ["spawn.verify.iter2.md kept, 1 delta line(s) refreshed"], got
+        assert "unchanged" not in text and "In its 22 December update" in text, text
+        assert "- my note" in text and "- added by hand" in text and text.count("- 1. F3") == 1, text
+        # a delta line the main agent edited is not the tool's to write over
+        path.write_text(text.replace("fixed in 10.3.\"", "fixed in 10.3.\" Read the change log first."), encoding="utf-8")
+        got = cl.write_briefs(run, 2, "post-fix", work, None, root, claims=[old])
+        assert got == ["spawn.verify.iter2.md kept, 1 edited by hand left as they are"], got
+        assert "Read the change log first." in path.read_text(encoding="utf-8")
+
+
+def test_a_month_is_a_name_and_a_slash_date_is_one_day():
+    days = lambda t: {tuple(sorted(d)) for d in cl._named_days(t)}  # noqa: E731
+    for text in ("split into 3 separate sentences", "2 decisions restated", "4 novel flaws", "so 3 may apply",
+                 "version 22/13/2026", "December 09:30"):
+        assert days(text) == set(), (text, days(text))
+    for text in ("22 December", "December 22, 2026", "Dec. 22", "22 Dec 2026", "22nd DECEMBER", "2026-12-22",
+                 "12/22/2026", "22/12/2026"):
+        assert days(text) == {((12, 22),)}, (text, days(text))
+    assert days("3 Sept 2026") == {((9, 3),)}
+    assert days("05/06/2026") == {((5, 6), (6, 5))}
+    old = ("body", "The vendor says the gateway flaw is fixed in 7.2.")
+
+    def flag(log, now):
+        return _fixed(log, [old], [("body", now)])["_flag"]
+    assert flag("split into 3 separate sentences", "The gateway flaw is fixed in 7.2, the vendor says.") == ""
+    assert flag("dated 22/12/2026", "On 22 December the vendor says the gateway flaw is fixed in 7.2.") == ""
+    # either reading of an ambiguous date will do, on either side
+    for now in ("On 5 June", "On May 6", "In its update of 06/05/2026"):
+        assert flag("dated 05/06/2026", now + " the vendor says the gateway flaw is fixed in 7.2.") == "", now
+    # and an absent one is named, never an empty list
+    now = "The gateway flaw is fixed in 7.2, the vendor now says."
+    assert "names 22 December," in flag("dated 22/12/2026", now)
+    assert "names 6 May or 5 June," in flag("dated 05/06/2026", now)
+
+
+def test_the_main_agent_reads_every_flagged_fix_and_a_bounded_rest():
+    def one(i, flag=""):
+        return {"_n": i, "code": "F3", "entry": "2026-12-26/a", "summary": "s", "_decision": ("applied", f"log {i}"),
+                "_now": '"text"', "_flag": flag}
+    many = [one(i, "CHECK: this claim is unchanged since the finding" if i > 30 else "") for i in range(1, 51)]
+    lines = cl.fixes_text(many, 3).strip().splitlines()
+    assert "(50, 20 marked CHECK: settle each one first" in lines[0] and "remediation.iter2.txt" in lines[0], lines[0]
+    assert all("CHECK:" in ln for ln in lines[1:21]) and not any("CHECK:" in ln for ln in lines[21:]), lines
+    assert len(lines) == 1 + 20 + cl.FIXES_SHOWN + 1 and "+18 more in deltas.iter3.txt" in lines[-1], lines
+    with tempfile.TemporaryDirectory() as d:
+        cl.save_deltas(Path(d), 3, many)
+        assert len((Path(d) / "deltas.iter3.txt").read_text(encoding="utf-8").splitlines()) == 50
+    few = cl.fixes_text([one(1)], 3)
+    assert "settle" not in few and "more in" not in few and cl.fixes_text([], 3) == "", few
+
+
+def test_a_fix_check_without_a_changed_claim_settles_the_flags_first():
+    if not _git_or_skip("test_a_fix_check_without_a_changed_claim_settles_the_flags_first"):
+        return
+    s, keep = Store(), (cl.ROOT, cl.build, cl.build_scope, cl.write_briefs)
+
+    def ledger(*argv):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            assert cl.main([RUN, *argv, "--base", s.base, "--shards", "1"]) == 0
+        return said.getvalue()
+    try:
+        cl.ROOT = s.dir
+        cl.build = lambda run, base=None, root=s.dir: keep[1](run, base, root)
+        cl.build_scope = lambda claims, **kw: keep[2](claims, **{**kw, "root": s.dir})
+        cl.write_briefs = lambda *a, **kw: keep[3](*a, **{**kw, "root": s.dir})
+        s.fire(earlier_edit=False)
+        ledger("--iteration", "1", "--role", "first")
+        work = s.dir / "work" / RUN
+        claim = next(iter(cl._snapshot_claims(work / "claims.iter1.yaml").values()))
+        (work / "verification.iter1.findings.yaml").write_text(
+            f'- code: F3\n  entry: {claim["entry"]}\n  claim_id: "{claim["claim_id"]}"\n  summary: wrong scope\n',
+            encoding="utf-8")
+        log = work / "remediation.iter1.txt"
+        log.write_text("1 | applied | scope | scoped to one line\n", encoding="utf-8")
+        said = ledger("--iteration", "2", "--role", "fix-check")
+        assert "settle the CHECK lines first, then publish on the early exit" in said, said
+        assert "before the spawn" not in said and "this claim is unchanged" in said, said
+        assert (work / "deltas.iter2.txt").is_file() and not (work / "scope.iter2.yaml").exists()
+        # nothing flagged: the early exit as before
+        log.write_text("1 | declined | - | the page says so\n", encoding="utf-8")
+        said = ledger("--iteration", "2", "--role", "fix-check")
+        assert "re-read: publish on the early exit" in said and "CHECK" not in said, said
+    finally:
+        cl.ROOT, cl.build, cl.build_scope, cl.write_briefs = keep
+        s.close()
 
 
 def main() -> int:

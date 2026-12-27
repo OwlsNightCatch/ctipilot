@@ -310,6 +310,96 @@ def test_usage_report_is_parsed_and_attached():
         assert errors == [] and drift == [], (errors, drift)
 
 
+# the app's format since 2026-12: "Estimated cost", a second model row, no plan or share lines
+USAGE_ESTIMATED = """2026-12-03T0355Z-intel
+- Sonnet 5.6: 10.5K in / 807.7K out / 82.1M cache read / 3M cache write
+- Haiku 5.5: 818.1K in / 191.6K out / 0 cache read / 0 cache write
+- Estimated cost: $25.46 | API 109m | Wall 103m
+"""
+
+MEASURED = {"totals": {"calls": 555, "cache_read": 79_800_000, "cache_write": 2_900_000, "output": 761_550,
+                       "compactions": 0, "cost_usd_est": 24.1},
+            "agents": [{"name": "main", "calls": 166, "single_tool_share": 0.8, "peak": 300_000,
+                        "cache_read": 30_000_000, "cost_usd_est": 8.0, "heavy": []}]}
+
+
+def test_usage_report_estimated_cost_format():
+    u = rt.parse_usage(USAGE_ESTIMATED)
+    assert u["cost_usd"] == 25.46 and u["api_minutes"] == 109 and u["wall_minutes"] == 103, u
+    assert u["models"]["Haiku 5.5"] == {"in": 818100, "out": 191600, "cache_read": 0, "cache_write": 0}, u
+    assert "shares_percent" not in u, u
+    assert rt.parse_usage("Estimated cost: $1,209.78 | API 678m")["cost_usd"] == 1209.78
+
+
+def test_digest_cost_line_carries_the_operator_figure():
+    with store() as root:
+        report = root / "usage.txt"
+        report.write_text(USAGE_ESTIMATED, encoding="utf-8")
+        # a fire nobody measured still gets a line once the operator's report is attached
+        call("template", RUN)
+        fill(root)
+        assert "Measured cost per fire" not in call("digest")[1]
+        assert call("usage", RUN, "--file", str(report))[0] == 0
+        rc, out = call("digest")
+        assert rc == 0 and "not measured, operator's report $25.46" in out, out
+        # a measured fire shows both, and the per-entry figure stays the estimate's
+        (root / "work" / RUN / "usage.json").write_text(json.dumps(MEASURED), encoding="utf-8")
+        assert call("refresh", RUN)[0] == 0
+        rc, out = call("digest")
+        assert rc == 0 and "$24.1 est, operator's report $25.46 (estimate 5% lower), 555 calls" in out, out
+        assert "$4.82 an entry" in out, out
+
+
+def test_attaching_usage_leaves_every_other_line_alone():
+    """The fire's own suggestions keep their wording and their line breaks:
+    re-emitting the frontmatter reflowed them in all nine files of 2026-12-27."""
+    with store() as root:
+        call("template", RUN)
+        path = fill(root)
+        hand = ('suggestions:\n  - id: R1\n    area: sources\n    target: "tools/plan_sweep.py (EUVD print)"\n'
+                "    problem: >\n      A folded line that a dumper\n      would wrap in another place.\n"
+                '    evidence: "x"\n    proposal: >\n      Short.\n    effect: "tokens"\n    confidence: low\n---\n')
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text[:text.index("suggestions:")] + hand + text[text.index("\n---\n", 4) + 5:],
+                        encoding="utf-8")
+        before = path.read_text(encoding="utf-8").splitlines()
+        (root / "work" / RUN / "usage.json").write_text(json.dumps(MEASURED), encoding="utf-8")
+        report = root / "usage.txt"
+        report.write_text(USAGE_ESTIMATED, encoding="utf-8")
+        call("template", RUN)
+        assert call("usage", RUN, "--file", str(report))[0] == 0
+        report.write_text(USAGE_ESTIMATED.replace("25.46", "26.00"), encoding="utf-8")
+        assert call("usage", RUN, "--file", str(report))[0] == 0  # a second report replaces the first
+        after = path.read_text(encoding="utf-8").splitlines()
+        rest = iter(after)
+        assert all(line in rest for line in before), "a line that was there is gone or moved"
+        fm, _ = rt.load(path)
+        assert fm["usage"]["operator"]["cost_usd"] == 26.0 and after.count("usage:") == 1, fm.get("usage")
+        assert fm["facts"]["usage"]["cost_usd_est"] == 24.1 and fm["suggestions"][0]["id"] == "R1", fm
+
+
+def test_usage_measured_after_the_template_reaches_the_facts():
+    """2026-12-26: the fire wrote the template by hand nine seconds before
+    `close` measured, close's own `template` call found the file and stopped,
+    and the costliest fire of the week had no cost line and no warning."""
+    with store() as root:
+        call("template", RUN)
+        fill(root)
+        path = rt.retro_path(RUN)
+        before_fm, before_body = rt.load(path)
+        (root / "work" / RUN / "usage.json").write_text(json.dumps(MEASURED), encoding="utf-8")
+        with (root / "work" / RUN / "gate.log").open("a", encoding="utf-8") as fh:
+            fh.write("=== check_run.py x\n")
+        errors, drift = rt.check_file(path)
+        assert errors == [] and len(drift) == 1 and "usage" in drift[0] and "refresh" in drift[0], (errors, drift)
+        rc, out = call("template", RUN)  # what close runs after it measured
+        assert rc == 2 and "usage" in out, (rc, out)
+        fm, body = rt.load(path)
+        assert fm["facts"].pop("usage")["cost_usd_est"] == 24.1, fm
+        assert fm == before_fm and body == before_body, "only the usage facts are added"
+        assert rt.check_file(path) == ([], [])
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

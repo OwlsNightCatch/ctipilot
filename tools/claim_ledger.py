@@ -71,6 +71,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -1772,7 +1773,7 @@ def _in_class(c: dict, cls: str) -> bool:
 
 
 def _snapshot_claims(path: Path) -> dict[str, dict]:
-    """claim_id -> {text} from a ledger snapshot file (for class lookup)."""
+    """claim_id -> {entry, surface, text, urls} from a ledger snapshot file."""
     out: dict[str, dict] = {}
     if not path.is_file():
         return out
@@ -1783,13 +1784,14 @@ def _snapshot_claims(path: Path) -> dict[str, dict]:
             cur = {"claim_id": m.group(1)}
             out[cur["claim_id"]] = cur
             continue
-        m = re.match(r"\s+text: (.*)$", line)
+        m = re.match(r"    (entry|surface|text|urls): (.*)$", line)
         if m and cur is not None:
             try:
-                cur["text"] = json.loads(m.group(1))
+                cur[m.group(1)] = json.loads(m.group(2))
             except ValueError:
-                cur["text"] = m.group(1)
-            cur["tags"] = tags(cur["text"])
+                cur[m.group(1)] = m.group(2)
+            if m.group(1) == "text":
+                cur["tags"] = tags(cur["text"])
     return out
 
 
@@ -2402,11 +2404,159 @@ def _clip(text: object, limit: int) -> str:
     return t if len(t) <= limit else t[:limit - 1].rstrip() + "…"
 
 
+# v4.164: a remediation line said `applied` and named a date the entry never got
+# (2026-12-26, Rocket), and only the next verifier saw it. The ledger on both sides
+# of a fix shows what each one did to the text.
+_NOW_CHARS = 220
+FIXES_SHOWN = 12        # unflagged fixes the main agent reads, a flagged one always prints
+_MONTHS = ("January February March April May June July August September October November December").split()
+# a full name, its three letters or "Sept", with a capital: "3 separate" and "3 may" are no dates
+_MONTH_RE = "((?:" + "|".join(f"{w}|{w.upper()}" for m in _MONTHS for w in (m, m[:3])) + r"|Sept)\b)\.?"
+# a claim row holds no citation label and no source date, so such a fix is not judged
+_LABEL_FIX_RE = re.compile(r"label|\bcit(?:e[sd]?|ations?|ing)\b|sources?\[|\bsource date|re-?pointed|\blinks?\b", re.I)
+# a date these logs name is one that went, or the name of a section or an entry
+_DATE_GONE_RE = re.compile(r"\b(?:cut|drop\w*|remov\w*|delet\w*|restor\w*|gone|no longer|moot|supersed\w*|"
+                           r"references?)\b", re.I)
+_DATED_THING_RE = re.compile(r"\b20\d\d-\d\d-\d\d(?:T[\d:]+Z)?(?:\s+\w+){0,2}\s+(?:sections?|entry|entries|records?)\b",
+                             re.I)
+
+
+def _words(text: object) -> str:
+    return " ".join(re.findall(r"\w+", _locator_text(text)))
+
+
+def _named_days(text: str) -> set[frozenset[tuple[int, int]]]:
+    """The days a text names, in any order a page writes them, each as the
+    (month, day) pairs it can be read as: two for 05/06/2026, one for 22/12/2026."""
+    def month(name: str) -> int:
+        return next(i for i, m in enumerate(_MONTHS, 1) if m[:3].lower() == name[:3].lower())
+    out = [{(int(m), int(d))} for m, d in re.findall(r"\b20\d\d-(\d\d)-(\d\d)", text)]
+    out += [{(int(a), int(b)), (int(b), int(a))} for a, b in re.findall(r"\b(\d{1,2})/(\d{1,2})/20\d\d\b", text)]
+    out += [{(month(m), int(d))} for d, m in re.findall(rf"\b(\d{{1,2}})(?:\.|st|nd|rd|th)?\s+{_MONTH_RE}", text)]
+    out += [{(month(m), int(d))} for m, d in re.findall(rf"\b{_MONTH_RE}\s+(\d{{1,2}})\b(?!:)", text)]
+    days = {frozenset((m, d) for m, d in readings if 1 <= m <= 12 and 1 <= d <= 31) for readings in out}
+    return days - {frozenset()}
+
+
+def _window(text: str, at: int, limit: int = _NOW_CHARS) -> str:
+    """`limit` characters of a claim around position `at`, whole when it fits."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    start = max(0, min(at - limit // 4, len(text) - limit))
+    if start:
+        start = text.find(" ", start) + 1
+    return ("…" if start else "") + _clip(text[start:], limit)
+
+
+def _reads_like(old: dict, rows: list[dict], before: dict[str, dict]) -> dict | None:
+    """The claim that took the old one's place: the most words in common, one on the
+    same surface and one the round changed first."""
+    want, best, top = set(_words(old["text"]).split()), None, 0.4
+    for c in rows:
+        have = set(_words(c["text"]).split())
+        score = 2 * len(want & have) / max(1, len(want) + len(have))
+        if score < 0.3:
+            continue
+        score += 0.1 * (c["surface"] == old.get("surface")) + 0.1 * (c["claim_id"] not in before)
+        if score > top:
+            best, top = c, score
+    return best
+
+
+def judge_fixes(findings: list[dict], before: dict[str, dict], claims: list[dict]) -> list[dict]:
+    """Give each finding logged `applied` the text that stands now (`_now`) and
+    a `_flag` ("" for none), from the ledger the finding was written on
+    (`before`) and the ledger now (`claims`). Two signs that a fix was not made:
+    the claim it was logged on reads word for word as before on the same pages,
+    or the log names a date that no sentence of the entry carries. Both ask, neither
+    proves: a fix may sit in another sentence. Words the finding quotes that
+    stand in a changed sentence are no sign, most fixes add to a sentence."""
+    for f in findings:
+        decision, log = f.get("_decision") or ("", "")
+        if decision != "applied":
+            continue
+        entry = str(f.get("entry") or f.get("item") or "").strip()
+        rows = [c for c in claims if c["entry"] == entry]
+        f["_flag"] = ""
+        if not rows:
+            f["_now"] = "(no claim row of this entry)"
+            continue
+        # the longest piece of a quote that leaves words out
+        quote = max(re.split(r"\.\.\.|…", _quoted(f.get("url_or_quote"))), key=len)
+        key = _words(quote)
+        old = before.get(str(f.get("claim_id") or "").strip("\"'"))
+        if not old and len(key) >= 20:
+            old = next((c for c in before.values() if c.get("entry") == entry and key in _words(c["text"])), None)
+        if not old:
+            f["_now"] = "(no claim row held the quoted text: check the file)"
+            continue
+        same = next((c for c in rows if _words(c["text"]) == _words(old["text"])), None)
+        now = same or _reads_like(old, rows, before)
+        if not now:
+            f["_now"] = "(the sentence no longer stands)"
+        else:
+            text, was = (" ".join(c["text"].split()) for c in (now, old))
+            at = max(0, text.lower().find(" ".join(quote.split()).lower()[:40])) if same else \
+                len(os.path.commonprefix([text, was]))
+            f["_now"] = f'"{_window(text, at)}"'
+        if _LABEL_FIX_RE.search(log):
+            continue
+        if same:
+            if set(same["urls"]) == set(old.get("urls") or []):
+                f["_flag"] = "CHECK: this claim is unchanged since the finding"
+        elif not _DATE_GONE_RE.search(log):
+            # a rating row carries dates of its own, so it counts only where the round changed it
+            text = " ".join(c["text"] for c in rows if c["surface"] != "rating" or c["claim_id"] not in before)
+            there = {day for readings in _named_days(text) for day in readings}
+            missing = [sorted(day) for day in _named_days(_DATED_THING_RE.sub("", log)) if not day & there]
+            if missing:
+                f["_flag"] = "CHECK: the log names " + ", ".join(
+                    " or ".join(f"{d} {_MONTHS[m - 1]}" for m, d in day) for day in sorted(missing)
+                ) + ", no sentence of the entry does"
+    return findings
+
+
+def fix_lines(findings: list[dict]) -> list[str]:
+    """What the main agent reads before it spawns the next pass: each fix it
+    logged `applied` beside the text that stands now, the flagged ones first."""
+    rows = sorted((f for f in findings if "_flag" in f), key=lambda f: not f["_flag"])
+    return [f"{f['_n']}. {_clip(str(f.get('entry') or f.get('item') or '').rpartition('/')[2], 40)}: "
+            f"{_clip(f['_decision'][1], 120)} | now: {f['_now']}" + (f" | {f['_flag']}" if f["_flag"] else "")
+            for f in rows]
+
+
+def fixes_text(findings: list[dict], n: int) -> str:
+    """`fix_lines` as the ledger call of iteration N prints them: every flagged
+    fix, then up to FIXES_SHOWN others. A long tool result is cut to a preview
+    (the 2026-12-20 audit's 109 fixes made 32K characters)."""
+    lines = fix_lines(findings)
+    if not lines:
+        return ""
+    flagged = sum(bool(f.get("_flag")) for f in findings)
+    shown = lines[:flagged + FIXES_SHOWN]
+    ask = ": settle each one first, make the fix or see that it sits elsewhere" if flagged else ""
+    more = f"\n  (+{len(lines) - len(shown)} more in deltas.iter{n}.txt)" if len(shown) < len(lines) else ""
+    return (f"\nfixes logged applied in remediation.iter{n - 1}.txt beside the text that stands now "
+            f"({len(lines)}, {flagged} marked CHECK{ask}):\n  " + "\n  ".join(shown) + more)
+
+
+def save_deltas(work: Path, n: int, findings: list[dict]) -> None:
+    """Every delta line of iteration N: the full list behind `fixes_text`, and
+    how `write_briefs` knows its own lines from those edited by hand."""
+    path = work / f"deltas.iter{n}.txt"
+    if findings:
+        path.write_text("\n".join(delta_lines(findings, None, set())) + "\n", encoding="utf-8")
+    elif path.is_file():
+        path.unlink()
+
+
 def delta_lines(findings: list[dict], entries: set[str] | None, universe: set[str],
                 owns_record: bool = True) -> list[str]:
     """A post-fix shard's deltas: the previous findings on its own entries,
     plus, for the shard that owns the run record (s1, or an unsharded pass),
-    those on no entry of the scope, with the decision."""
+    those on no entry of the scope, with the decision and, for a fix
+    `judge_fixes` read, the text that stands now."""
     lines = []
     for f in findings:
         ent = str(f.get("entry") or f.get("item") or "").strip()
@@ -2417,8 +2567,9 @@ def delta_lines(findings: list[dict], entries: set[str] | None, universe: set[st
         dec = f.get("_decision")
         decision = (f"{dec[0]}: {_clip(dec[1], 240)}" if dec
                     else "no decision recorded, see the notes below")
+        now = f" | now: {f['_now']}" + (f" | {f['_flag']}" if f["_flag"] else "") if "_flag" in f else ""
         lines.append(f"- {f['_n']}. {f.get('code', '?')} {ent or '(no entry)'}: "
-                     f"{_clip(f.get('summary') or f.get('item'), 240)} | {decision}")
+                     f"{_clip(f.get('summary') or f.get('item'), 240)} | {decision}{now}")
     return lines
 
 
@@ -2527,6 +2678,7 @@ def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str]
         if deltas:
             lines += [f"Iteration {n - 1} findings on this brief's entries, numbered as in "
                       f"remediation.iter{n - 1}.txt, each with the decision recorded there. "
+                      "`now:` is the text that stands. CHECK marks a fix that may not have been made. "
                       "Check every applied fix against its cited passage before you walk the scope.", ""]
             lines += deltas
         else:
@@ -2548,10 +2700,13 @@ def _note_change_lines(note_changes: list[str] | None, n: int) -> list[str]:
 
 def write_briefs(run_id: str, n: int, role: str, work: Path, parts: list[list[dict]] | None,
                  root: Path = ROOT, notes: str | None = None,
-                 scope_entries: set[str] | None = None) -> list[str]:
+                 scope_entries: set[str] | None = None, claims: list[dict] | None = None) -> list[str]:
     """Write spawn.verify.iterN[.sK].md for each shard unless the main agent
-    already did. `scope_entries` narrows an unsharded brief to the entries
-    its scope holds (a fix-check)."""
+    already did: a brief that exists keeps its text and gets the delta lines
+    the tool wrote written anew (a flagged fix made after the first ledger), a
+    line edited by hand stays (`save_deltas` holds the tool's). `scope_entries`
+    narrows an unsharded brief to the entries its scope holds (a fix-check).
+    `claims`, the ledger now, puts the current text beside each applied fix."""
     new, updated = run_entries(run_id, root)
     gate = gate_lines(work)
     out = []
@@ -2565,21 +2720,39 @@ def write_briefs(run_id: str, n: int, role: str, work: Path, parts: list[list[di
         text = scope.read_text(encoding="utf-8") if scope.is_file() else ""
         return sorted(set(re.findall(r"^    entry: (threat-model/\S+)$", text, re.M)))
     prior = prior_findings(work, n - 1) if role in ("post-fix", "fix-check") and n > 1 else []
+    if claims is not None:
+        judge_fixes(prior, _snapshot_claims(work / f"claims.iter{n - 1}.yaml"), claims)
     universe = set(new) | set(updated) | {e for _, ents in targets if ents for e in ents}
     changes = changed_note_lines(work, n, record_note_lines(run_id, root)) \
         if role in ("post-fix", "fix-check") else None
+    written = work / f"deltas.iter{n}.txt"
+    own = set(written.read_text(encoding="utf-8").splitlines()) if written.is_file() else set()
     for tag, ents in targets:
         path = work / f"spawn.verify.iter{n}{tag}.md"
-        if path.exists():
-            out.append(f"{path.name} kept" + (" (the notes were NOT added: edit it)" if notes else ""))
-            continue
         owner = tag in ("", ".s1")
+        deltas = delta_lines(prior, ents, universe, owner)
+        if path.exists():
+            fresh = {ln.split(" ", 2)[1]: ln for ln in deltas}   # "- 22. F3 …" by its number
+            kept, anew, by_hand = path.read_text(encoding="utf-8").split("\n"), [], 0
+            for ln in kept:
+                m = re.match(r"- (\d+\.) F\d+ ", ln)
+                new_ln = fresh.get(m.group(1), ln) if m else ln
+                by_hand += new_ln != ln and ln not in own
+                anew.append(new_ln if ln in own else ln)
+            moved = sum(a != b for a, b in zip(kept, anew))
+            if moved:
+                path.write_text("\n".join(anew), encoding="utf-8")
+            out.append(f"{path.name} kept" + (f", {moved} delta line(s) refreshed" if moved else "")
+                       + (f", {by_hand} edited by hand left as they are" if by_hand else "")
+                       + (" (the notes were NOT added: edit it)" if notes else ""))
+            continue
         path.write_text(brief_text(run_id, n, role, tag, ents, new, updated, gate,
-                                   delta_lines(prior, ents, universe, owner), notes,
+                                   deltas, notes,
                                    changes if owner else None,
                                    records(tag)),
                         encoding="utf-8")
         out.append(f"{path.name} written")
+    save_deltas(work, n, prior)
     # A brief written for another layout names a scope file this pass does not
     # have (the 18:23Z main agent wrote its own single brief, v4.48 shards).
     single = work / f"spawn.verify.iter{n}.md"
@@ -2754,7 +2927,9 @@ def main(argv=None) -> int:
     ap.add_argument("--iteration", type=int, help="snapshot the ledger for verifier iteration N")
     ap.add_argument("--role", choices=["first", "post-fix", "confirmation", "fix-check"],
                     help="with --iteration: write work/<run-id>/scope.iterN.yaml, the exact "
-                         "claim set that pass answers for (v4.26)")
+                         "claim set that pass answers for (v4.26). A post-fix or fix-check role also prints "
+                         "the fixes logged applied beside the text that stands now, with CHECK where the "
+                         "fix may not have been made (v4.164)")
     ap.add_argument("--shards", default="auto",
                     help="split the scope by entry into K parallel verifier shards "
                          "(scope.iterN.sK.yaml). Default auto (v4.48): one shard per about "
@@ -2864,6 +3039,8 @@ def main(argv=None) -> int:
     if args.iteration:
         n = args.iteration
         snap = work / f"claims.iter{n}.yaml"
+        fixes = judge_fixes(prior_findings(work, n - 1), _snapshot_claims(
+            work / f"claims.iter{n - 1}.yaml"), claims) if args.role in ("post-fix", "fix-check") and n > 1 else []
         prev = _load_ids(work / f"claims.iter{n - 1}.yaml") if n > 1 else set()
         if prev:
             changed = [c for c in claims if c["claim_id"] not in prev]
@@ -2913,8 +3090,10 @@ def main(argv=None) -> int:
             if args.role == "fix-check" and not scope:
                 # Nothing a reader sees moved: there is nothing to re-read, and
                 # no iteration N exists, so no claims.iterN snapshot is written.
+                save_deltas(work, n, fixes)
+                first = "settle the CHECK lines first, then " if any(f.get("_flag") for f in fixes) else ""
                 print(msg + f"; fix-check: no claim changed since iteration {n - 1}, nothing to "
-                      "re-read: publish on the early exit (no spawn, no iteration)")
+                      f"re-read: {first}publish on the early exit (no spawn, no iteration)" + fixes_text(fixes, n))
                 return 0
             shead = {**header, "iteration": n, "role": args.role, "in_scope": len(scope),
                      "why": json.dumps(info["why"], sort_keys=True),
@@ -2965,7 +3144,11 @@ def main(argv=None) -> int:
                     notes = Path(args.notes_file).read_text(encoding="utf-8")
                 msg += "; brief: " + ", ".join(write_briefs(
                     args.run_id, n, args.role, work, parts, notes=notes,
-                    scope_entries={c["entry"] for c in scope} if args.role == "fix-check" else None))
+                    scope_entries={c["entry"] for c in scope} if args.role == "fix-check" else None,
+                    claims=claims))
+            else:
+                save_deltas(work, n, fixes)
+            msg += fixes_text(fixes, n)
             # v4.122: the notes as this pass reads them, so the next post-fix
             # brief lists only the lines the fixes changed
             save_note_snapshot(work, n, record_note_lines(args.run_id))

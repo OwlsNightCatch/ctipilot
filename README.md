@@ -70,7 +70,7 @@ The site rebuilds after every run. See [`site/README.md`](site/README.md) for in
 | `tools/` | The gate, the readers, the planners and their tests |
 | [`site/`](site/README.md) | The static site generator |
 | [`docs/`](docs/architecture.md) | Documentation, decision records, audit reports |
-| `.github/workflows/` | Merge, deploy, source check, profile check |
+| `.github/workflows/` | Merge, deploy, profile check, fire watch, CVE watch |
 | `work/` | Working files of every run, kept for review |
 
 Every folder, tool and state file with its reader and writer: [`docs/architecture.md`](docs/architecture.md).

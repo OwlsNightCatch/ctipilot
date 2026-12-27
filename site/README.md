@@ -453,9 +453,11 @@ Open <http://localhost:8765/>. No watcher; rerun `build.py` after editing.
 ## Deployment
 
 Via [`.github/workflows/deploy-site.yml`](../.github/workflows/deploy-site.yml):
-triggers on every push to `main` touching `entries/`, `runs/`, `entities/`,
-`state/`, `sources/`, `docs/`, `prompts/`, `README.md`, or `site/`; runs
-`build.py` and force-pushes the result to `gh-pages`.
+runs after every auto-merge, after a CVE watch that committed, on a direct push
+to `main` touching `entries/`, `runs/`, `entities/`, `state/`, `sources/`,
+`docs/`, `prompts/`, `README.md`, `site/`, `config/`, `attack/`, `tools/`,
+`threat-model/` or the workflow itself, and by hand. It runs `build.py` and
+force-pushes the result to `gh-pages`.
 
 One-time enable: GitHub repo → Settings → Pages → Build and deployment →
 Source: **Deploy from a branch** → **gh-pages** / **/ (root)**.

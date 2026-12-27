@@ -2176,6 +2176,67 @@ def test_the_drop_check_runs_on_triage_before_the_run_record_exists():
             assert len(gate) == 1 and gate[0].split(" is dropped on ")[1] in out, (gate, out)
 
 
+def test_the_drop_check_reads_the_auth_field_and_an_authentication_bypass():
+    """2026-12-27: three authentication bypasses scored 9.1 to 9.8 were dropped
+    unquestioned. Their rows said `auth: "none"` and carried no vector string."""
+    def rows(summary="A flaw.", title="Acme gateway flaw", **row):
+        row = {"cve": "CVE-2026-4001", "cvss": "9.8", "vector": "network", "type": "remote code execution"} | row
+        with tempfile.TemporaryDirectory() as d:
+            work = Path(d) / "work" / "R"
+            work.mkdir(parents=True)
+            (work / "findings.S1.yaml").write_text(json.dumps(
+                {"items": [{"title": title, "summary": summary, "cve_table": [row]}]}), encoding="utf-8")
+            return [r[0] for r in cr._unauthenticated_criticals("R", Path(d))[0]]
+    # the field alone says it, in the wordings of December's findings files
+    for auth in ("none", "None", "no", "none (PR:N)", "none, no user interaction", "none (needs an empty or unset HMAC key)",
+                 "none if modules enabled and externally accessible", "no login", "not required", "not needed", "pre-auth",
+                 "anonymous"):
+        assert rows(auth=auth) == ["CVE-2026-4001"], auth
+    # a field that says a login is needed, or says nothing, is no such statement
+    for auth in ("none stated", "none specified", "none disclosed", "not specified", "not disclosed", "unspecified", "none known", "not stated", "unknown", "n/a", "", None, "low", "required", "authenticated (low privilege)",
+                 "administrator", "valid brokered account", "Viewer role or anonymous Viewer", "no information"):
+        assert rows(auth=auth) == [], auth
+    # a bypass needs no login by its nature, unless its row says that it does
+    for kind in ("authentication bypass", "auth bypass (hard-coded key)", "auth-bypass", "missing authentication (CWE-306)",
+                 "bypass of authentication in the API"):
+        for auth in ("none", "none stated", "none specified", "none disclosed", "not stated", "not specified", "not disclosed", "unspecified", "unknown",
+                     "", None):
+            assert rows(type=kind, auth=auth) == ["CVE-2026-4001"], (kind, auth)
+        for auth in ("low", "required", "valid brokered account", "authenticated (low privilege)", "Backup Viewer"):
+            assert rows(type=kind, auth=auth) == [], (kind, auth)
+    assert rows(title="Acme gateway: three critical authentication bypasses", type="hard-coded key") == ["CVE-2026-4001"]
+    assert rows(type="authorization bypass") == [], "that attacker may hold an account"
+    # the other conditions stand: score, network path, control of the product
+    for row in ({"cvss": "8.9"}, {"vector": "adjacent network"}, {"vector": "AV:L/AC:L/PR:N/UI:N"}, {"vector": "AV:N/AC:L/PR:L/UI:N"},
+                {"vector": "n/s", "type": "code execution"}, {"type": "denial of service"}):
+        assert rows(auth="none", **row) == [], row
+
+    findings = {"items": [{
+        "title": "Apinizer API Gateway before 2027.01.02: three critical authentication bypasses",
+        "summary": "Three flaws, all network-reachable without privileges or user interaction by their CVSS 3.1 vectors.",
+        "cves": [f"CVE-2026-16{n}" for n in ("0189", "0190", "0191")],
+        "cve_table": [{"cve": f"CVE-2026-16{n}", "cvss": score, "type": f"auth bypass ({why})", "vector": "network", "auth": "none"}
+                      for n, score, why in (("0191", "9.8", "hard-coded key"), ("0190", "9.4", "missing authentication"),
+                                            ("0189", "9.1", "signature verification"))]}]}
+    triage = ("CVE-2026-160189 CVE-2026-160190 CVE-2026-160191 Apinizer API gateway: the CNA records name authentication bypass only, "
+              "state no anonymous path to admin control, no precondition or mechanism detail, no proof of concept, no exploitation and "
+              "no vendor release note; niche Turkish product with no known use here. Reopen on exploitation, a public proof of concept "
+              "or a Swiss operator.")
+    logged = ("- borderline-drop: Apinizer API gateway CVE-2026-160189, CVE-2026-160190 and CVE-2026-160191 \u2014 the CNA records name a "
+              "weakness class for each (signature verification, missing authentication, hard-coded key) and versions before 2027.01.02 "
+              "as affected, with no proof of concept, exploitation or vendor note, and no known use here. Reopen on exploitation.")
+    named = "- borderline-drop: Apinizer CVE-2026-160191 \u2014 "
+    for drops, body, count in (({"S1#1": triage}, None, 1), ({}, logged, 1),
+                               ({}, named + "needs the token plugin, a non-default setting, no exploitation.", 0),
+                               ({}, named + "only an install that keeps the default admin password, no exploitation.", 0)):
+        with tempfile.TemporaryDirectory() as d:
+            root, run_id = _drop_store(d, {"drops": drops}, body)
+            (root / "work" / run_id / "findings.S1.yaml").write_text(json.dumps(findings), encoding="utf-8")
+            code, out = _drops_command(root, run_id)
+            assert code == 0 and f"1 drop(s) read, {count} questioned" in out, out
+            assert not count or "CVE-2026-160191 (CVSS 9.8)" in out and "name the precondition" in out, out
+
+
 def test_the_drop_command_names_missing_reasons_and_missing_files():
     with tempfile.TemporaryDirectory() as d:
         root, run_id = _drop_store(d)

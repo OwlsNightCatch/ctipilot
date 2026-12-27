@@ -558,7 +558,7 @@ def check_state_json_valid() -> dict[str, Any]:
     for p in optional:
         rel = p.relative_to(ROOT)
         if not p.exists():
-            warn("json-parse", f"{rel} not present (created by the weekly source-health action)")
+            warn("json-parse", f"{rel} not present (written by the source check of a fire)")
             parsed[p.name] = None
             continue
         try:
@@ -7083,7 +7083,7 @@ _GENERIC_DROP_RE = re.compile(
 _PRECONDITION_RE = re.compile(
     r"\b(?:(?:needs?|requires?)\b(?! no\b)|precondition|prerequisite|provided that|only (?:if|when|with|where|after)|must be|has to be"
     r"|authenticated|post-auth\w*|logged[- ]in|(?:a|valid|captured|existing) (?:login|account|credentials?|session)"
-    r"|non-default|not (?:on |enabled )?by default|default[- ]password|off by default|user interaction|adjacent"
+    r"|non-default|not (?:on |enabled )?by default|default (?:\w+ )?password|default-password|off by default|user interaction|adjacent"
     r"|(?:configuration-)?conditional|local (?:access|attacker|user)|radio range|man-in-the-middle"
     # a named failing part of PD-11 (b)'s own-mechanics test
     r"|rare(?:ly)? deploy\w*"
@@ -7099,10 +7099,20 @@ _NO_REACH_RE = re.compile(r"\binternal\b|\bnot (?:internet|publicly)[- ](?:facin
 _IDENTITY_CORE_RE = re.compile(r"\bdomain controllers?\b|\bAD DC\b|\bKDC\b|\bkerberos\b|\bkrb5\b|\bactive directory\b"
                                r"|\bdirectory (?:service|server)s?\b|\bLDAP server\b", re.I)
 _UNAUTH_RE = re.compile(r"\bunauthenticated|\bpre-?auth|\bwithout (?:any )?(?:authentication|login|logging in|credentials)", re.I)
+# The `auth` field of a findings row (2026-12-27: three bypasses whose rows said
+# `auth: "none"` and had no vector string passed). "none stated" says nothing.
+_AUTH_NONE_RE = re.compile(
+    r"\W*(?:(?:none|not? (?:needed|required))\b(?! (?:stated|known|given|named|specified|disclosed|described))|no\W*$|anonymous\b"
+    r"|no (?:authentication|login|account|credentials?|privileges)\b)", re.I)
+_AUTH_SILENT_RE = re.compile(r"\W*(?:$|(?:none|not) (?:stated|known|given|named|specified|disclosed|described)\b"
+                             r"|un(?:known|clear|mapped|specified|disclosed)\b|n/?[as]\b)", re.I)
+# a bypass of authentication needs no login by its nature. An authorization
+# bypass may need one, so it is not in here.
+_AUTH_BYPASS_RE = re.compile(r"\bauth(?:entication)?[- ]bypass|\bbypass\w*\b[^.;]{0,15}\bauthentication\b|\bmissing authentication\b", re.I)
 # what gives the attacker control of the product, the class the rule covers
 _CONTROL_RE = re.compile(
     r"\bcode execution|\bRCE\b|\b(?:execut|run)\w*\b[^.;]{0,40}\b(?:code|commands?)\b|\bcommand (?:injection|execution)|\bdeseriali[sz]"
-    r"|\b(?:authentication|authorization|authorisation|login|sign-in|session|access[- ]control)\b[^.;]{0,20}\bbypass"
+    r"|\b(?:auth|authentication|authorization|authorisation|login|sign-in|session|access[- ]control)\b[^.;]{0,20}\bbypass"
     r"|\bbypass\w*\b[^.;]{0,30}\b(?:authentication|authorization|authorisation|login|sign-in)\b"
     r"|\b(?:missing|weak|improper) (?:authentication|authorization|authorisation)"
     r"|\badmin\w*\b[^.;]{0,25}\b(?:access|account|session|privileges|rights|control)\b|\btakeover\b"
@@ -7155,9 +7165,12 @@ def _unauthenticated_criticals(run_id: str, content_root: Path) -> tuple[list[tu
             if not m or float(m.group(0)) < 9.0 or re.search(r"\bAV:[LAP]\b|\bPR:[LH]\b|\badjacent\b|\blocal\b", access):
                 continue
             about = f"{access} {item.get('title') or ''} {item.get('summary') or ''}"
-            if (re.search(r"\bPR:N\b", access) or _UNAUTH_RE.search(about)) \
+            kind = f"{row.get('type') or ''}. {item.get('title') or ''}"
+            auth = str(row.get("auth") or "")
+            if (re.search(r"\bPR:N\b", access) or _UNAUTH_RE.search(about) or _AUTH_NONE_RE.match(auth)
+                    or _AUTH_SILENT_RE.match(auth) and _AUTH_BYPASS_RE.search(kind)) \
                     and re.search(r"\bAV:N\b|\bnetwork\b|\bremote", about, re.I) \
-                    and _CONTROL_RE.search(f"{row.get('type') or ''}. {item.get('title') or ''}"):
+                    and _CONTROL_RE.search(kind):
                 rows.append((cve, str(item.get("title") or row.get("product") or ""), m.group(0)))
     return rows, scored, unauth
 
