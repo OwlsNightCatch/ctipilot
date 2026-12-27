@@ -83,7 +83,7 @@ Details: [operating.md](operating.md#4-set-up-the-routines), step 4.
 | 5. Two old branches | Applied on 2026-12-27. The old branches are deleted |
 | 6. Remove the weekly source check | Applied on 2026-12-27. Every intel fire does the check |
 | 7. A rule against direct pushes to `main` | Answered with no on 2026-12-27. The `main-protect` ruleset stays as record [0059](adr/0059-the-ruleset-of-main-stops-deletion-and-force-pushes-the-rest.md) has it |
-| `work/platform-review-2026-12-25/operator-claude-md.proposal.md`, the shorter `CLAUDE.md` | Overtaken. Its blocks stand in `CLAUDE.md`, some in a newer wording, and the lines its addendum corrects are gone. The compaction setting stands in `.claude/settings.json`. Do not apply it: it would bring back old text |
+| The shorter `CLAUDE.md` that the review of 2026-12-25 proposed (in commit `a0e49dc64`) | Overtaken. Its blocks stand in `CLAUDE.md`, some in a newer wording, and the lines its addendum corrects are gone. The compaction setting stands in `.claude/settings.json`. Do not apply it: it would bring back old text |
 
 ## For the session that adds or closes an item
 

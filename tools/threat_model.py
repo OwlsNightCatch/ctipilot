@@ -35,7 +35,9 @@ The model has five parts: the organization (config/org-profile.yaml), its
 requirements, events and scenarios (`threat-model/`, tools/threat_records.py),
 and the landscape, derived from the entry store on every call
 (site/threat_landscape.py). `state/threat_model.json` keeps the audits' dated
-snapshots and at most five expiring pins.
+snapshots and at most five expiring pins. `state/threat_memory.json` keeps when
+a fire last searched a name and asked a question, which outlives the fire's
+folder under work/ (v4.167).
 
 The model ranks, explains and directs collection. It never admits an item by
 itself and never excludes or lowers one. Nothing here scans or contacts the
@@ -60,6 +62,7 @@ import cadence  # noqa: E402
 import content_model as cm  # noqa: E402
 import threat_landscape as tm  # noqa: E402
 import threat_records as tr  # noqa: E402
+import work_state  # noqa: E402
 
 STATE = ROOT / "state" / "threat_model.json"
 WORK = ROOT / "work"
@@ -159,10 +162,64 @@ def _earlier_probes(run_id: str, days: int) -> list:
     return out[::-1]
 
 
+def _since(now: datetime, days: int) -> str:
+    return tr.stamp(now - timedelta(days=cadence.stretch_days(days, now, root=WORK.parent)))
+
+
+def _remembered(name: str, now: datetime, days: int) -> dict:
+    """The rows `name` of state/threat_memory.json of the last `days` before `now`, stretched like the folders."""
+    since = _since(now, days)
+    doc = work_state.load(WORK.parent / work_state.MEMORY, "asked", "names", "printed")
+    return {k: at for k, at in doc[name].items() if since <= at < tr.stamp(now)}
+
+
+def fold_work(folders: list, now: datetime | None = None) -> tuple:
+    """(state/threat_memory.json, the same with what these fires searched and
+    asked). A row leaves once no fire would look back to it."""
+    now = now or datetime.now(timezone.utc)
+    old = work_state.load(WORK.parent / work_state.MEMORY, "asked", "names", "printed")
+    probes = []
+    for folder in sorted(folders):
+        if folder.name.endswith("-intel") and (when := run_time(folder.name)):
+            try:
+                probes.append((when, json.loads((folder / "probe.json").read_text(encoding="utf-8")), folder))
+            except (OSError, ValueError):
+                continue
+    asked, printed = {}, {}
+    if any(doc.get("threat_tasks") for _, doc, _ in probes):
+        recs = records()
+        asked, printed = _task_rows(probes, tr.tasks(recs, now, None, attack_surface()), recs)
+    new = {}
+    for name, rows, days in (("asked", asked, ASKED_MEMORY_DAYS), ("names", _name_rows(probes), SEARCH_MEMORY_DAYS),
+                             ("printed", printed, ASKED_MEMORY_DAYS)):
+        since = _since(now, days)
+        new[name] = {k: at for k, at in _latest(old[name], rows).items() if at >= since}
+    new["printed"] = {k: at for k, at in new["printed"].items() if at > new["asked"].get(k, "")}
+    return old, {**old, **new}
+
+
+def save_work(folders: list, now: datetime | None = None) -> bool:
+    return work_state.write(WORK.parent / work_state.MEMORY, work_state.dump(fold_work(folders, now)[1]))
+
+
+def _latest(*sides: dict) -> dict:
+    out: dict = {}
+    for side in sides:
+        for k, at in side.items():
+            out[k] = max(at, out.get(k, ""))
+    return out
+
+
 def searched_names(run_id: str, days: int = SEARCH_MEMORY_DAYS) -> dict:
     """{lower-case name: when a fire last searched it}."""
+    return _latest(_remembered("names", run_time(run_id) or datetime.now(timezone.utc), days),
+                   _name_rows(_earlier_probes(run_id, days)))
+
+
+def _name_rows(probes: list) -> dict:
+    """{lower-case name: when it was last searched} from these fires, oldest first."""
     out: dict = {}
-    for when, doc, _ in _earlier_probes(run_id, days):
+    for when, doc, _ in probes:
         for watch in (doc.get("threat_watch") or {}, doc.get("supplier_watch") or {}):
             if watch.get("error"):
                 continue  # the search failed: nobody read a headline
@@ -193,9 +250,18 @@ def task_memory(run_id: str, rows: list, recs: list, days: int = ASKED_MEMORY_DA
     carried it with no trace of a search since}). The planner writes
     `threat_tasks` before an agent starts, so that list alone says printed. A
     question an agent skipped would otherwise rest for its whole interval."""
+    now, keys = run_time(run_id) or datetime.now(timezone.utc), {t["key"] for t in rows}
+    asked, printed = _task_rows(_earlier_probes(run_id, days), rows, recs)
+    asked = _latest({k: at for k, at in _remembered("asked", now, days).items() if k in keys}, asked)
+    printed = _latest({k: at for k, at in _remembered("printed", now, days).items() if k in keys}, printed)
+    return asked, {k: at for k, at in printed.items() if at > asked.get(k, "")}
+
+
+def _task_rows(probes: list, rows: list, recs: list) -> tuple:
+    """`task_memory` over these fires alone, oldest first."""
     tasks, by_id = {t["key"]: t for t in rows}, {r["id"]: r for r in recs}
     asked, printed = {}, {}
-    for when, doc, folder in reversed(_earlier_probes(run_id, days)):  # newest first: one trace settles a question
+    for when, doc, folder in reversed(probes):  # newest first: one trace settles a question
         for key in doc.get("threat_tasks") or []:
             if key in tasks and key not in asked:
                 if _searched(folder, tasks[key], by_id.get(tasks[key]["id"])):
@@ -276,10 +342,12 @@ def digest_text(doc: dict, recs: list, now: datetime, surface: dict | None = Non
 
 
 def write_digest(run_id: str, doc: dict, recs: list | None = None) -> Path:
+    """The fire's digest. The same call saves what the fires before this one searched and asked."""
     path = WORK / run_id / "threat-model.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(digest_text(doc, records() if recs is None else recs,
                                 run_time(run_id) or cm.parse_ts(doc["as_of"])), encoding="utf-8")
+    save_work(work_state.run_folders(WORK.parent, run_id), run_time(run_id))
     return path
 
 

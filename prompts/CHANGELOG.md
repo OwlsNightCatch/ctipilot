@@ -4,6 +4,28 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.167 — 2026-12-27 (`work/` keeps 14 days, and `state/` keeps what later fires need of the older folders)
+
+### Why
+
+The operator on 2026-12-27: "Clean up the work/ directory after e.g. 14 days, to only keep the work of the last 14 days." `work/` held 308 folders and grew by 140 to 180 MB a month. Nothing ever removed a folder, and several tools read old ones: the revision watch, the audit's queue of unread entries, the error rate per audit, the claim ledger and the memories of the threat model. A plain cleanup would have cut each of them short without a message. Record [0077](../docs/adr/0077-work-folders-keep-14-days-and-state-keeps-what-later-fires.md) amends [0022](../docs/adr/0022-commit-the-reasoning-not-the-page-bodies.md).
+
+### What changed
+
+- **`tools/prune_work.py`** (new) lists the folders of `work/` older than 14 days, and `--apply` stages their removal together with the five saves below, so no commit can hold one without the other. The days count from the newest intel fire that swept and stretch with a pause (`tools/cadence.py`). It never touches anything outside `work/`, an open run, a folder younger than a day or one with uncommitted changes.
+- **Five files under `state/` remember what the folders held:** `watch_snapshots.json`, `claim_readings.json`, `threat_memory.json` and `audit_results.json` are new, `legacy_review.json` has two new keys. The tool that owns a fact writes it (`tools/work_state.py` lists them). `--save` fills all five from the folders that exist, and the prune removes nothing while one lacks a fact. One of the facts is the claims a fire changed that no pass has read since, so `run_summary.py --unconfirmed-since` still names them. Its hint now says why a fire is not known, where it always blamed the clone. `tools/merge_state.py` merges them, `tools/state_edit.py check` checks them, and `tools/publish_run.py push` stages them.
+- **The audit prunes once a week** (`quality-audit.md` Phases 5.5 → 7, before its commit). The step replaces no text and nothing could go for it, because no prompt had a rule on when a folder leaves.
+- **No link into `work/`.** `check_run.py --all` FAILs one in `README.md`, `docs/` or a prompt, and the gate on one run only in a document that run changed (`work-link`, recipe in `check-run-fixes.md`). `platform-review.md` § 9 says that a report states its evidence itself. Item 16 of the audit's Phase 3 now names the ten numbers without a decision, where it pointed at a file under `work/`.
+- **`tools/adr.py new --amends NNNN`** and the status `accepted, amended by NNNN`, for a record that changes a part of an older one.
+
+### What stays
+
+- Every fire commits its whole `work/<run-id>/` (guard #4), and the history of git keeps it.
+- What each reader answers. On a clone, the readers gave the same answers before and after the prune, except the parts of `fire_review.py` and `retro.py digest` about fires older than 14 days.
+- Entries, run records, retrospectives and audit reports are never pruned.
+
+---
+
 ## 4.166 — 2026-12-27 (every new or changed CVE is a row, rules in a config file say what becomes an entry, a lead or nothing, the agent sets the priority, and the attack surface replaces the watchlist)
 
 ### Why

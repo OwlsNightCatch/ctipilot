@@ -514,6 +514,18 @@ def cmd_check(_args) -> int:
                 bad += 1
                 print(f"{rec.get('id')}: primary_source_url {rec.get('primary_source_url')!r} is no URL. Fix it with "
                       f"`state_edit.py cve {rec.get('id')} --source <primary URL> --replace --date {rec.get('last_seen')}`")
+    sys.path.insert(0, str(ROOT / "tools"))
+    import work_state  # noqa: PLC0415
+    for rel in work_state.FILES:
+        path = ROOT / rel
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        if text != work_state.dump(json.loads(text)):
+            bad += 1
+            print(f"{rel}: NOT canonical. Restore it with `git checkout`, `python3 tools/prune_work.py --save` writes it")
+        else:
+            print(f"{rel}: canonical")
     return 1 if bad else 0
 
 

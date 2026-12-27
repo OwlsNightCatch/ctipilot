@@ -1,6 +1,6 @@
 # Platform Review: Commander Program
 
-> **Prompt version:** v4.166 (tracked in `prompts/CHANGELOG.md` with the master prompts). **Status:** ready, run on demand.
+> **Prompt version:** v4.167 (tracked in `prompts/CHANGELOG.md` with the master prompts). **Status:** ready, run on demand.
 >
 > **How it runs:** a fresh interactive Claude Code session on the Fable model, started on `main` with "Read `prompts/platform-review.md` and run the platform review." The session is the **commander**. It plans, briefs, decides and ships. Sub-agents on cheaper models do the reading, measuring, testing and editing. The weekly quality audit carries the routine part of this review from v4.156 (`prompts/quality-audit.md` Phase 3 item 16). This program is the deeper, from-scratch look the audit cannot take in one fire.
 
@@ -122,7 +122,7 @@ The shipped profile is a generic demo over Swiss government organizations and mu
 
 A `sonnet` sub-agent drafts `docs/audits/<YYYY-MM-DD>-platform-review.md` from the ledger and the lane reports. You edit it. It holds: the findings with their evidence, what shipped (version, files, measured effect), what was deferred or rejected and why, the scoping proposal with its replay numbers, the operator actions (workflow patch, scoping values, any approval from § 6), and what the weekly audit's item 16 should watch to confirm the fixes hold.
 
-Commit the report together with `work/platform-review-<YYYY-MM-DD>/` (ledger, briefs, lane reports), because the container is discarded after the session. Keep those files as `.md`, `.yaml` or `.json`, because `.gitignore` drops `.txt` and `.log` files under `work/`.
+Commit the report together with `work/platform-review-<YYYY-MM-DD>/` (ledger, briefs, lane reports), because the container is discarded after the session. The folder leaves the tree after 14 days (`docs/adr/` 0077), so the report states its evidence itself and links nothing under `work/`. Keep those files as `.md`, `.yaml` or `.json`, because `.gitignore` drops `.txt` and `.log` files under `work/`.
 
 Close with a message to the operator that stands on its own: what you found, what you shipped, what the operator must decide or do, and what comes next.
 

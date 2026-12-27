@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Architecture decision records under docs/adr/.
 
-    python3 tools/adr.py new "<title>" [--date YYYY-MM-DD] [--supersedes NNNN] [--dir DIR]
+    python3 tools/adr.py new "<title>" [--date YYYY-MM-DD] [--supersedes NNNN | --amends NNNN] [--dir DIR]
     python3 tools/adr.py index [--dir DIR]
     python3 tools/adr.py check [--dir DIR]
 
 `new` copies docs/adr/0000-template.md to the next number, and `--supersedes`
-sets the status line of the record it replaces. `index` rewrites the table in
+sets the status line of the record it replaces, `--amends` that of a record that
+stays in force beside the new one. `index` rewrites the table in
 docs/adr/README.md from the records. `check` reads only: numbers run from 0001
 without a gap, every section is present and written, a superseded record names
 an existing later one, links between records resolve, and the table matches.
@@ -37,7 +38,7 @@ FIELDS = ("Status", "Date", "Deciders")
 
 NAME_RE = re.compile(r"^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
 TITLE_RE = re.compile(r"^# (\d{4})\. (\S.*)$", re.M)
-STATUS_RE = re.compile(r"^(?:proposed|accepted|retired|superseded by (\d{4}))$")
+STATUS_RE = re.compile(r"^(?:proposed|accepted|retired|superseded by (\d{4})|accepted, amended by (\d{4}(?:, \d{4})*))$")
 LINK_RE = re.compile(r"\]\(((?:\.\./[\w-]+/)?\d{4}-[^)#\s]+\.md)")
 STATUS_LINE_RE = re.compile(r"^- \*\*Status:\*\* .*$", re.M)
 
@@ -145,9 +146,11 @@ def check(adr_dir: Path) -> list[str]:
         status = STATUS_RE.match(rec["status"])
         if not status:
             problems.append(f"{name}: status {rec['status']!r} is not proposed, accepted, retired "
-                            "or 'superseded by NNNN'")
-        elif status.group(1) and (status.group(1) not in numbers or status.group(1) <= own):
-            problems.append(f"{name}: superseded by {status.group(1)}, which is no later record")
+                            "'superseded by NNNN' or 'accepted, amended by NNNN'")
+        for word, given in (("superseded", status and status.group(1)), ("amended", status and status.group(2))):
+            for later in (given or "").split(", "):
+                if later and (later not in numbers or later <= own):
+                    problems.append(f"{name}: {word} by {later}, which is no later record")
         if not _is_date(rec["date"]):
             problems.append(f"{name}: date {rec['date']!r} is not YYYY-MM-DD")
         if not rec["deciders"]:
@@ -180,7 +183,7 @@ def slugify(title: str) -> str:
     return slug
 
 
-def new(adr_dir: Path, title: str, day: str, supersedes: str | None = None) -> Path:
+def new(adr_dir: Path, title: str, day: str, supersedes: str | None = None, amends: str | None = None) -> Path:
     """Write the next record from the template and refresh the table."""
     title = " ".join(title.split())
     if not slugify(title):
@@ -190,12 +193,14 @@ def new(adr_dir: Path, title: str, day: str, supersedes: str | None = None) -> P
     files = record_files(adr_dir)
     number = f"{max((int(p.name[:4]) for p in files), default=0) + 1:04d}"
     old = None
-    if supersedes:
-        old = next((p for p in files if p.name[:4] == supersedes), None)
+    if supersedes or amends:
+        old = next((p for p in files if p.name[:4] == (supersedes or amends)), None)
         if old is None:
-            raise ValueError(f"no record {supersedes}")
-        if parse(old)["status"] != "accepted":
-            raise ValueError(f"{old.name} is not accepted, so nothing supersedes it")
+            raise ValueError(f"no record {supersedes or amends}")
+        was = parse(old)["status"]
+        if was.split(",")[0] != "accepted":
+            raise ValueError(f"{old.name} is not accepted, so nothing {'supersedes' if supersedes else 'amends'} it")
+        status = f"superseded by {number}" if supersedes else f"{was}, {number}" if "amended" in was else f"{was}, amended by {number}"
     if adr_dir != ADR_DIR and not (adr_dir / README).exists():
         adr_dir.mkdir(parents=True, exist_ok=True)
         (adr_dir / README).write_text(INSTANCE_README, encoding="utf-8")
@@ -206,7 +211,7 @@ def new(adr_dir: Path, title: str, day: str, supersedes: str | None = None) -> P
     path = adr_dir / f"{number}-{slugify(title)}.md"
     path.write_text(text, encoding="utf-8")
     if old is not None:
-        old.write_text(STATUS_LINE_RE.sub(f"- **Status:** superseded by {number}",
+        old.write_text(STATUS_LINE_RE.sub(f"- **Status:** {status}",
                                               old.read_text(encoding="utf-8"), count=1), encoding="utf-8")
     write_index(adr_dir)
     return path
@@ -221,14 +226,16 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("new", parents=[common], help="write the next record from the template")
     p.add_argument("title")
     p.add_argument("--date", default=datetime.now(timezone.utc).date().isoformat())
-    p.add_argument("--supersedes", metavar="NNNN", help="mark this accepted record superseded by the new one")
+    link = p.add_mutually_exclusive_group()
+    link.add_argument("--supersedes", metavar="NNNN", help="mark this accepted record superseded by the new one")
+    link.add_argument("--amends", metavar="NNNN", help="mark this accepted record amended by the new one: the rest of it stays in force")
     sub.add_parser("index", parents=[common], help="rewrite the README table from the records")
     sub.add_parser("check", parents=[common], help="validate numbering, sections, status and the table")
     args = ap.parse_args(argv)
     adr_dir = ROOT / args.dir
     try:
         if args.cmd == "new":
-            print(new(adr_dir, args.title, args.date, args.supersedes))
+            print(new(adr_dir, args.title, args.date, args.supersedes, args.amends))
             return 0
         if args.cmd == "index":
             print("index rewritten" if write_index(adr_dir) else "index already matches")

@@ -938,6 +938,68 @@ def test_an_audits_budget_cut_explains_an_unconfirmed_clean():
 
 
 
+def test_no_document_links_into_a_folder_that_leaves():
+    tmp = Path(tempfile.mkdtemp())
+    commit = "https://github.com/o/r/blob/34380693a/work/x/a.md"
+    try:
+        for rel, text in (("docs/a.md", f"Text `work/x/a.md`, `[x](../work/x/a.md)` and [the commit]({commit}).\n```\n[y](../work/y.md)\n```\n"),
+                          ("docs/audits/b.md", "[r](../../work/platform-review-2026-12-25/)\n[s][1]\n\n[1]: ../../work/x/s.md\n"),
+                          ("prompts/c.md", "[z](https://github.com/o/r/tree/main/work/x) [own](../docs/work/a.md)"),
+                          ("README.md", '<a href="work/x">x</a>')):
+            (tmp / rel).parent.mkdir(parents=True, exist_ok=True)
+            (tmp / rel).write_text(text, encoding="utf-8")
+        cr.FAILS.clear(); cr.PASSES.clear()
+        cr.check_work_links(tmp)
+        got = [f.split(" → ")[0].split(": ")[-1] + " " + f.split(" → ")[1].split(":")[0] for f in cr.FAILS]
+        assert sorted(got) == ["README.md work/x", "docs/audits/b.md work/platform-review-2026-12-25", "docs/audits/b.md work/x/s.md",
+                               "prompts/c.md work/x"], cr.FAILS
+        for rel in ("docs/audits/b.md", "prompts/c.md", "README.md"):
+            (tmp / rel).unlink()
+        cr.FAILS.clear()
+        cr.check_work_links(tmp)
+        assert not cr.FAILS and cr.PASSES, cr.FAILS
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
+def test_a_fire_answers_only_for_the_links_it_wrote():
+    tmp = Path(tempfile.mkdtemp())
+    saved, run = (cr.ROOT, cr.WORK_DIR), "2026-12-27T0400Z-intel"
+
+    def git(*args):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *args], cwd=tmp, check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def gate():
+        cr.FAILS.clear(); cr.PASSES.clear()
+        cr.check_work_links(tmp, run)
+        return [f.split(" → ")[0].split(": ")[-1] for f in cr.FAILS]
+    try:
+        old, own = tmp / "docs" / "audits" / "old.md", tmp / "docs" / "own.md"
+        old.parent.mkdir(parents=True)
+        old.write_text("[r](../../work/x/a.md)\n", encoding="utf-8")
+        own.write_text("Text.\n", encoding="utf-8")
+        git("init", "-q"), git("add", "-A"), git("commit", "-q", "-m", "x")
+        cr.ROOT, cr.WORK_DIR = tmp, tmp / "work"
+        (tmp / "work" / run).mkdir(parents=True)
+        (tmp / "work" / run / "base.sha").write_text(git("rev-parse", "HEAD") + "\n")
+        assert gate() == [] and cr.PASSES, "an old report's link never stops a fire"
+        new = tmp / "docs" / "audits" / "new.md"
+        new.write_text("[r](../../work/x/a.md)\n", encoding="utf-8")
+        assert gate() == ["docs/audits/new.md"], cr.FAILS
+        own.write_text("[r](../work/x/a.md)\n", encoding="utf-8")
+        git("add", "-A"), git("commit", "-q", "-m", "the fire's own commit")
+        assert gate() == ["docs/audits/new.md", "docs/own.md"], ("a commit in the fire hides nothing", cr.FAILS)
+        cr.FAILS.clear()
+        cr.check_work_links(tmp)
+        assert len(cr.FAILS) == 3, ("--all reads every document", cr.FAILS)
+    finally:
+        cr.ROOT, cr.WORK_DIR = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
 def test_the_audit_reports_pasted_facts_line_is_checked():
     tmp = Path(tempfile.mkdtemp())
     saved = cr.ROOT

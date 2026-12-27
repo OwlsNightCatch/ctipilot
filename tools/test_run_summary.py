@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+import tempfile
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
@@ -142,8 +143,19 @@ def test_the_list_names_the_claims_no_pass_read():
     got = rs.attach_unread(rows, unread)
     assert [r["run_id"] for r in got] == [cut["run_id"], late["run_id"]], got
     assert asked[0] == (cut["run_id"], ["2026-12-04/e"]), asked
-    text = rs.render_unconfirmed(got, "2026-12-04")
-    assert "not known, the fire's base commit is not in this clone" in text, text
+    root, tmp = rs.ROOT, Path(tempfile.mkdtemp())
+    rs.ROOT = tmp      # the hint says why a fire is not known, and what helps
+    try:
+        text = rs.render_unconfirmed(got, "2026-12-04")
+        assert "not known, its folder left work/ after 14 days" in text and "git show <commit>:work/" in text, text
+        assert "--deepen" not in text, "a deeper clone brings back no folder"
+        (tmp / "work" / cut["run_id"]).mkdir(parents=True)
+        assert "not known, the fire recorded no base commit" in rs.render_unconfirmed(got, "2026-12-04")
+        (tmp / "work" / cut["run_id"] / "base.sha").write_text("0" * 40)
+        text = rs.render_unconfirmed(got, "2026-12-04")
+        assert "not known, the fire's base commit is not in this clone (`git fetch --deepen" in text, text
+    finally:
+        rs.ROOT = root
     assert "no pass has read since: 1" in text and "- 2026-12-06/e headline [aaaaaaaaaa]: New words" in text, text
 
 

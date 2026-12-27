@@ -76,6 +76,8 @@ PY = sys.executable
 sys.path.insert(0, str(ROOT / "tools"))
 FIXED_PATHS = ["entities/registry.yaml", "state/cves_seen.json", "state/source_health.json",
                "state/coverage_backlog.md", "state/threat_model.json", "threat-model", "sources/sources.json",
+               "state/watch_snapshots.json", "state/threat_memory.json", "state/audit_results.json", "state/claim_readings.json",
+               "state/legacy_review.json",
                "state/cve_stream.json", "state/cve_history.jsonl", "state/cves", "state/vuln",  # the last only where the profile names products
                ".claude/memory"]  # a path that does not exist yet is left out
 
@@ -300,8 +302,9 @@ def leaked_keys(root: Path) -> list[tuple[str, str]]:
     values = {part.encode(): name for part, name in _key_values().items()}
     if not values:
         return []
-    diff = subprocess.run(["git", "-c", "core.quotepath=off", "diff", "--cached", "--text", "--no-color", "--no-ext-diff",
-                           "--no-textconv", "--no-renames", "-U0"], cwd=root, capture_output=True)
+    # a removed file adds no line, and the audit's prune of work/ removes hundreds of megabytes
+    diff = subprocess.run(["git", "-c", "core.quotepath=off", "diff", "--cached", "--diff-filter=d", "--text", "--no-color",
+                           "--no-ext-diff", "--no-textconv", "--no-renames", "-U0"], cwd=root, capture_output=True)
     if diff.returncode != 0:
         raise RuntimeError(f"git diff --cached failed: {_tail(diff.stderr.decode('utf-8', 'replace'), 4)}")
     hits, path, header = [], "?", False

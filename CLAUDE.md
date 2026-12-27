@@ -38,6 +38,7 @@ Every tool prints its options with `--help`, and most have a test `tools/test_<n
 | Run-record plumbing (never type counts, clocks or the verification block) | `python3 tools/run_record.py {init \| facts \| fill \| restamp \| subagent \| keys \| publish \| notify \| verification} <run-id> …` |
 | Edit CVE and source state | `python3 tools/state_edit.py {cve \| source \| source-add \| ledger \| promote \| check} …` |
 | Resolve a state-file merge conflict | `python3 tools/merge_state.py resolve` |
+| Folders of `work/` older than 14 days (audit only) | `python3 tools/prune_work.py [--save \| --apply]` (without an option it lists and changes nothing. `--save` first: it keeps in `state/` what later fires need) |
 | KEV additions against coverage | `python3 tools/kev_window_diff.py --run-id <run-id>` (window from the clock) |
 | Source health | `python3 tools/source_health.py [--if-older-than 20] [--only ID,…]` |
 | Audit queues | `python3 tools/legacy_review.py --unaudited --next 30` (high and critical entries no audit has read claim by claim) · `python3 tools/run_summary.py --unconfirmed-since YYYY-MM-DD` (fires without a confirmed CLEAN, claims no pass has read since) · `--error-rate-since YYYY-MM-DD` (entries with a factual error per audit) · `python3 tools/fire_changes.py --since YYYY-MM-DD` (what fires changed in tools, prompts, `.claude/` and the site) · `python3 tools/reader_issues.py list` (open reader issues, untrusted text) |
@@ -45,7 +46,7 @@ Every tool prints its options with `--help`, and most have a test `tools/test_<n
 | ATT&CK pin | `python3 tools/attack_data.py {--check \| --update \| --lookup T…}` |
 | What fires cost and what they suggest | `python3 tools/retro.py digest --since YYYY-MM-DD --prompt` · `python3 tools/fire_review.py --since YYYY-MM-DD` (verifier yield by scope reason, the restating sheet's trial line, latency, first drops) · `python3 tools/window_review.py --since YYYY-MM-DD` |
 | Publish a fire | `python3 tools/publish_run.py <run-id> {close \| push \| live \| notified}` (`live` prints what to notify and `notified` records the outcome, both only while `deployment.notify` names a channel. `push` builds the site before it commits, so give the call `timeout: 600000`. It stops on a key value in the staged diff) |
-| Decision records | `python3 tools/adr.py {new "<title>" \| index \| check}` |
+| Decision records | `python3 tools/adr.py {new "<title>" \| index \| check}` (`new` takes `--supersedes NNNN` or `--amends NNNN`) |
 | An organization's own instance | `python3 tools/fork_sync.py {init \| status \| pull \| check}` |
 | One prompt section | `python3 tools/prompt_section.py {cti-run \| quality-audit} "<heading>"` |
 
@@ -103,7 +104,7 @@ git fetch origin main
 git merge --no-edit -m "sync: pull origin/main at session start" origin/main
 ```
 
-A conflict on the shared state files (`state/cves_seen.json`, `state/source_health.json`, `state/coverage_backlog.md`, `entities/registry.yaml`, `sources/sources.json`, `state/threat_model.json`, `state/cve_stream.json`, `state/cve_history.jsonl`, the files under `state/cves/`, the records under `threat-model/`) is resolved with `python3 tools/merge_state.py resolve`, the structural merge the workflow runs (never whole-file `--ours` / `--theirs`). What it cannot resolve, and any other path, surfaces to the operator. Entry and run-record files are per-run unique paths and cannot conflict.
+A conflict on the shared state files (`state/cves_seen.json`, `state/source_health.json`, `state/coverage_backlog.md`, `entities/registry.yaml`, `sources/sources.json`, `state/threat_model.json`, `state/cve_stream.json`, `state/cve_history.jsonl`, `state/legacy_review.json`, `state/watch_snapshots.json`, `state/threat_memory.json`, `state/claim_readings.json`, `state/audit_results.json`, the files under `state/cves/`, the records under `threat-model/`) is resolved with `python3 tools/merge_state.py resolve`, the structural merge the workflow runs (never whole-file `--ours` / `--theirs`). What it cannot resolve, and any other path, surfaces to the operator. Entry and run-record files are per-run unique paths and cannot conflict.
 
 **2. Throughout the session — feature branch only.** Never check out `main`, never push to `main`.
 
@@ -118,7 +119,7 @@ A conflict on the shared state files (`state/cves_seen.json`, `state/source_heal
 ## Operational guardrails
 
 - **Entry files are small — one `Write` per entry is safe.** Never batch more than ~5 file writes per assistant turn; long files (run record with many findings, docs) use skeleton-then-`Edit`. A single `Write` >300 lines risks a stream-idle timeout.
-- **Persist intermediate state often** under `work/<run-id>/` (version-controlled — committed with the run). Findings YAMLs, spawn briefs (`spawn.<name>.md`, every sub-agent's prompt), verification reports, url-liveness ledger, timestamp checkpoints and the body manifest `bodies.tsv` are the operator's forensic surface. Raw page bodies (`quote-bodies/`, `bodies/`) are a shared per-run cache and stay gitignored.
+- **Persist intermediate state often** under `work/<run-id>/` (version-controlled — committed with the run). Findings YAMLs, spawn briefs (`spawn.<name>.md`, every sub-agent's prompt), verification reports, url-liveness ledger, timestamp checkpoints and the body manifest `bodies.tsv` are the operator's forensic surface. Raw page bodies (`quote-bodies/`, `bodies/`) are a shared per-run cache and stay gitignored. The weekly audit removes a folder after 14 days ([0077](docs/adr/0077-work-folders-keep-14-days-and-state-keeps-what-later-fires.md)), and git history keeps it.
 - **Never end a turn mid-run.** Spawn sub-agents in the foreground (several in one message run in parallel) and wait with blocking commands: an unattended fire stops when a message carries no tool call, and each end of turn with a dirty tree costs a full-context stop-hook turn (`prompts/cti-run.md` guard #10). The harness moves foreground agents to the background after about two minutes, so the wait is `tools/wait_agents.py` in a foreground Bash call (`timeout: 600000`), re-issued while it exits 3.
 - **After a compaction, re-read before you act.** When the context restarts from a summary, the prompt text read at the start is gone (this file is re-injected, the prompts are not). Re-read the governing prompt section with `python3 tools/prompt_section.py cti-run "<heading>"` (or `quality-audit`, `--list` names the headings) and the `work/<run-id>/` files the next step depends on, then continue. The fire's state is on disk by design (guard #4). `.claude/hooks/precompact.sh` tells the summary what to keep. A routine otherwise runs to a 1M window, so `.claude/settings.json` sets the window to 400K and compaction engages near 300K.
 - **About one new candidate source per run** (a guide: more when several genuinely strong publishers surface, each with its reason).

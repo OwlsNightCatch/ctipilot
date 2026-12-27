@@ -142,6 +142,8 @@ def test_the_unaudited_queue_takes_the_entries_no_claim_audit_read():
             assert "high-unread: claims without a verdict row" in err.getvalue(), err.getvalue()
             assert "high-judged-unused: in no truth ledger" in err.getvalue(), err.getvalue()
             assert q.rows_now()["2026-08-01/critical"] == {"status": "reviewed", "run_id": run}
+            saved = json.loads(lr.STATE.read_text(encoding="utf-8"))
+            assert saved["answered"] == {"2026-08-01/critical": run}, "--done keeps what its folder says"
     finally:
         lr.ROOT = root0
 
