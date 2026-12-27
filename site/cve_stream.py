@@ -1,6 +1,6 @@
-"""The page /vulnerabilities/ with its data files under data/vulns/, and
-data/cve-stream.json: one row for every CVE the pipeline reads, what public
-records say about it and what became of it.
+"""The page /vulnerabilities/ with its data files under data/vulns/: one row
+for every CVE the pipeline reads, what public records say about it and what
+became of it.
 
 Reads state/cves/ (the rows, through tools/vuln_rows.py), state/cve_stream.json
 (leads, due findings, reads and sources, written by `tools/vuln.py
@@ -14,13 +14,12 @@ site/cve_history.py. It never concludes that a product is
 unaffected or that a flaw is unused, because the data cannot show either.
 
   load, load_rows      a state file, None when absent. The rows, and what of them could not be read
-  build                the state file plus resolved links -> data/cve-stream.json, the leads and advisories
+  build                the state file plus resolved links -> the leads, reads and advisories the pages show
   build_rows, files    rows, decisions and entries -> the rows of the page, cut into data/vulns/*.json
   render_body          both -> the page's HTML. assets/js/vulns.js filters and loads the parts
-  row_html             one row. vulns.js writes the same markup, site/browser_check.js compares them
+  row_cells            one row. vulns.js writes the same markup, site/browser_check.js compares them
   short_row            one lead for the landing page
-  standard_names, names_html
-                       CPE and package URL of a product page, from config/product-names.yaml
+  standard_names       CPE and package URL of a product page, from config/product-names.yaml
   rule_advisory_html, rule_admission_html
                        the line on an entry that a rule admitted
 
@@ -33,10 +32,12 @@ import html
 import json
 import re
 import sys
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+import components
 import content_model
 
 _TOOLS = str(Path(__file__).resolve().parents[1] / "tools")
@@ -50,67 +51,45 @@ KEEP_DAYS = 90         # days of rows on the site
 UNREAD_DAYS = 3        # after so many days a source that only the watch reads counts as unread
 ROWS_SHOWN = 100       # rows in the HTML, the most a reader without JavaScript gets
 PORTION = 50           # rows that "Show more" adds
-WHY_CHARS = 160        # of a headline in a row
+WHY_CHARS = 160        # of a headline in a row, cut at a word
+FIX_CHARS = 34         # of a fixed version in a row. A longer one stands on the page of the CVE
 TABLE_DAYS = 14        # days in the table of reads
-CVES_OPEN = 3          # CVEs shown per lead before the fold
 MAX_BYTES = 16 * 1024 * 1024  # of a state file
 PART_MAX = 4 * 1024 * 1024    # of one data file under data/vulns/
 
-COMMENT = (
-    "DEPRECATED: this file goes with a later release. Every CVE with its status "
-    "stands in data/vulns/ (start at data/vulns/index.json), page /vulnerabilities/. "
-    "Leads that rules raised from public CVE records, and what became of "
-    "each. Computed, not reviewed. status: ok | source-unread (a source could "
-    "not be read, leads can be missing) | not-read (no fire has read the "
-    "stream yet) | unreadable (the state file is damaged). unread_sources[] "
-    "names what the last read missed. leads[] cover 14 days, one per vendor, "
-    "product, day and rule. disposition: null (open) | entry:<id> | "
-    "update:<id> | covered:<id> | dropped:<gate|scope|no-detail|duplicate|"
-    "carried>. outcome.reviewed says whether a published entry exists today, "
-    "outcome.entries[] link it, cves_named counts the lead's CVEs those "
-    "entries name. url and product_url open this site's page, null when it "
-    "has none. outcome.open is true while nobody has decided the lead. "
-    "returned says what brought a dropped CVE back, history[] are its earlier "
-    "events, found_at is the time of a read between two fires. cpe[], purl[] "
-    "and vendor_cpe are names for other tools, never matched here. reads[] are "
-    "the reads of 90 days: records read, records that met a rule, leads, rows "
-    "written and findings that a rule with the action entry made (due). days[] adds them up by UTC day. "
-    "holes[] and carried_over say what the stream does not show. "
-    "unknown_vendors[] gets no rows since 2026-12-27: each such flaw is a row there. A null value means the public record does not say. "
-    "exploited.since is the day of the CISA KEV listing or of CISA's "
-    "assessment, not of the first attack. [removed] stands for a string in "
-    "the shape of a key. Absence of a CVE here is no all-clear. advisories[] is filled only in an "
-    "organization's own instance."
-)
-
 DROP_WORDS = {
-    "gate": "did not meet the inclusion bar",
-    "scope": "outside the scope of the profile",
-    "no-detail": "no source beyond the CVE record",
-    "duplicate": "same finding as another lead",
-    "not-in-entry": "not named in the published entry for this lead",  # stream-close writes it, for some CVEs of a lead
+    "borderline": "a close call, with too little urgency or reach for a finding",
+    "gate": "not relevant enough for the readers of this site",
+    "scope": "it concerns none of the organizations this site is written for",
+    "no-detail": "no source says more than the public CVE record",
+    "duplicate": "another lead covers the same flaw",
+    "not-in-entry": "the published finding on this product does not name it",  # stream-close writes it, for some CVEs of a lead
     "rule-no-longer-met": "the rule that chose it does not hold any more",
     "carried": "not yet researched",
 }
-GONE = "the entry it names is not on this site"
+GONE = "the finding it names is not on this site"
 ENTRY_WORDS = {"update": "updated from this lead", "covered": "published before"}
 SOURCE_WORDS = {"cve-list": "the CVE list", "kev": "CISA KEV", "epss": "EPSS", "euvd": "ENISA's EUVD", "msrc": "Microsoft", "github": "GitHub"}
 SOURCE_HELP = {
     "cve-list": "every public CVE record, with CISA's assessment", "kev": "flaws CISA lists as exploited", "epss": "a daily estimate of exploitation",
-    "euvd": "the EU's vulnerability database", "msrc": "Microsoft's update guide", "github": "reviewed advisories, also those without a CVE. Read by the watch between the fires",
+    "euvd": "the EU's vulnerability database", "msrc": "Microsoft's update guide", "github": "reviewed advisories, also those without a CVE. Read by the watch between the runs",
 }
-SCORER_WORDS = {"cna": "the record's author", "cisa": "CISA", "euvd": "ENISA's EUVD", "vendor": "the vendor", "entry": "the published entry"}
+SCORER_WORDS = {"cna": "the record's author", "cisa": "CISA", "euvd": "ENISA's EUVD", "vendor": "the vendor", "entry": "our finding"}
 # Words of a row. index.json carries them all, so vulns.js holds no copy.
-SAYS_WORDS = {"kev": "CISA KEV", "cisa": "CISA", "euvd": "ENISA's EUVD", "msrc": "Microsoft", "entry": "the published entry"}
+SAYS_WORDS = {"kev": "CISA KEV", "cisa": "CISA", "euvd": "ENISA's EUVD", "msrc": "Microsoft", "entry": "our finding"}
 POC_WORDS = {"cisa": "CISA", "cna": "the record's author", "ref": "a reference of the record"}
 SRC_WORDS = {"cve": "the CVE list", **{k: v for k, v in SOURCE_WORDS.items() if k != "cve-list"}}
-STATUS_WORDS = {"entry": "Published entry", "due": "Entry due", "lead": "Open lead", "dropped": "Dropped", "tracked": "Tracked"}
-DAY_WORDS = {"entry": "since", "due": "since", "lead": "since", "dropped": "on", "tracked": "published", "changed": "changed"}
+STATUS_WORDS = {"entry": "Published", "due": "Finding due", "lead": "Open lead", "dropped": "Dropped", "tracked": "Tracked"}
+DAY_WORDS = {"entry": "", "due": "since", "lead": "since", "dropped": "", "tracked": "record of", "changed": "record changed"}
+FIX_WORDS = {"ok": ("Fix available", "ok"), "some": ("Fix for some", "warn"), "soft": ("Mitigation only", "warn"), "none": ("No fix", "crit")}
+COLUMNS = ("CVE and product", "Exploitation", "Fix", "CVSS", "Decision")
 NO_RULES = "The rules could not be read by this build."
-SENTENCES = {"none": "No rule chose it", "will": "The next fire writes it", "cite": "Waits for a page that can be cited", "waits": "Waits for the next fire",
-             "again": "Reported as exploited since, an update follows", "named": "Named in", "by": "Chosen by", "src": "Named by", "gone": "The record was withdrawn on", "no_action": "no customer action required, says Microsoft",
-             "no_score": "no score", "exploited": "exploited, says", "since": "on record since", "poc": "public exploit, named by", "more": "and {} more", "advisory": "Advisory",
-             "back": "Came back on"}
+GONE_RULE = "a rule that the list of rules does not hold any more"
+SENTENCES = {"none": "No rule chose it", "will": "The next run writes it", "cite": "Waits for a page that can be cited", "waits": "Waits for the next run",
+             "again": "Reported as exploited since, an update follows", "named": "Named in", "by": "Chosen by a rule:", "src": "Named by", "gone": "The record was withdrawn on",
+             "no_action": "No action for customers, says Microsoft", "exploited": "Exploited", "kev": "Exploited, KEV", "exploit": "Public exploit", "fixed": "Fixed in",
+             "says": "Exploited, says", "since": "on record since", "score": "Score by", "poc": "Public exploit, named by", "more": "and {} more", "advisory": "Advisory",
+             "back": "Came back on", "gone_rule": GONE_RULE}
 RULE_WORDS = {
     "network": "over the network", "no-privileges": "no login", "no-user": "no user action",
     "total": "total impact", "known-vendor": "known vendor",
@@ -127,14 +106,21 @@ FIELD_WORDS = {
 }
 
 
-
 def _e(text: str) -> str:
     """One value of a public record as HTML. A record's words are not ours: what
     would fail the build's self-check (an em dash, a control byte, the shape of a
     renderer placeholder) is rewritten here, so no CVE title can stop a publish.
-    data/cve-stream.json keeps the record's own characters."""
-    clean = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", " ", text).replace("\u2014", "-")
-    return re.sub(r"CODE(?=\d)", "&#67;ODE", html.escape(clean))
+    The files under data/vulns/ keep the record's own characters."""
+    return re.sub(r"CODE(?=\d)", "&#67;ODE", html.escape(_clean(text)))
+
+
+def _clean(text: str) -> str:
+    return re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", " ", text).replace("\u2014", "-")
+
+
+def plain(text: str) -> str:
+    """The same for a component of components.py, which escapes by itself."""
+    return re.sub(r"CODE(?=\d)", "CODE ", _clean(text))
 
 
 # === DATA ==============================================================
@@ -147,7 +133,7 @@ def load(path: Path) -> Any:
     try:
         if path.stat().st_size > MAX_BYTES:
             raise ValueError("file too large")
-        return json.loads(path.read_text(encoding="utf-8"))
+        return content_model.without_unseen(json.loads(path.read_text(encoding="utf-8")))
     except (OSError, ValueError) as exc:
         print(f"warning: {path.name} not loaded ({exc}); /vulnerabilities/ says so", file=sys.stderr)
         return {"status": "unreadable"}
@@ -217,14 +203,14 @@ def _days(reads: list[dict[str, Any]]) -> list[dict[str, Any]]:
     out = []
     for i in range(min(TABLE_DAYS, (last - first).days + 1)):
         rows = by_day.get(day := (last - timedelta(days=i)).isoformat(), [])
-        out.append({"day": day, "reads": len(rows), **{k: sum(_int(r.get(k)) for r in rows) for k in ("read", "met", "leads", "unknown", "rows", "due")}})
+        out.append({"day": day, "reads": len(rows), **{k: sum(_int(r.get(k)) for r in rows) for k in ("read", "met", "leads", "rows", "due")}})
     return out
 
 
 def build(state: Any, advisories: Any, *, entries: list[dict[str, Any]], site_url: str,
           cve_pages: set[str], product_url: Callable[[str], str],
           mask: Callable[[str], str]) -> dict[str, Any]:
-    """data/cve-stream.json, which the page renders. `cve_pages` are the CVE
+    """The leads, reads and advisories as the pages show them. `cve_pages` are the CVE
     ids with a page, `product_url` gives a registry key's page or "".
     `mask` removes strings in the shape of a key (build.mask_secrets): one in a
     public record would fail the build's self-check and stop a publish."""
@@ -249,15 +235,8 @@ def build(state: Any, advisories: Any, *, entries: list[dict[str, Any]], site_ur
         path = product_url(str(key)) if key else ""
         return site_url + path if path else None
 
-    def named_rows(rows: Any) -> list[dict[str, Any]]:
-        return [dict(u, cves=[{"id": str(c), "url": f"{site_url}entities/{c}/" if c in cve_pages else None}
-                              for c in u.get("cves") or [] if isinstance(c, str)]) for u in _dicts(rows)]
-
-    # Fields that rows from before v4.161 do not have.
-    empty = {"vendor_cpe": None, "cpe": [], "purl": []}
     leads = []
     for lead in _dicts(read.get("leads")):
-        lead = {**empty, "found_at": None, "returned": None, "history": [], **lead}
         kind, _, arg = str(lead.get("disposition") or "").partition(":")
         ids = [str(c.get("id")) for c in _dicts(lead.get("cves"))]
         found = [arg] if kind in ("entry", "update", "covered") else []
@@ -267,20 +246,18 @@ def build(state: Any, advisories: Any, *, entries: list[dict[str, Any]], site_ur
         leads.append(dict(lead, cves=linked(lead.get("cves")), product_url=product(lead.get("product_id")), outcome={
             "reviewed": bool(hits), "open": _is_open(lead), "entries": list(hits.values()), "cves_named": len(named & set(ids)),
             "words": (ENTRY_WORDS.get(kind, "") if hits else
-                      "waits for the next fire" if not kind else
+                      "waits for the next run" if not kind else
                       DROP_WORDS.get(arg, arg) if kind == "dropped" else
                       GONE)}))
-    reads = [{"unknown": 0, "rows": None, "due": None, **r} for r in _dicts(read.get("reads"))]
+    reads = _dicts(read.get("reads"))
     over = read.get("carried_over") if isinstance(read.get("carried_over"), dict) else {}
     return _masked({
-        "_comment": COMMENT, "deprecated": True, "version": read.get("version") or 1, "page": f"{site_url}vulnerabilities/",
         "last_read": read.get("last_read"), "status": str(read.get("status") or ("ok" if read else "not-read")),
         "unread_sources": _unread(read), "leads": leads, "carried_over": dict({"count": 0, "ids": []}, **over),
-        "holes": [str(h) for h in read.get("holes") or []], "unknown_vendors": named_rows(read.get("unknown_vendors")),
-        "reads": reads, "days": _days(reads),
+        "holes": [str(h) for h in read.get("holes") or []], "reads": reads, "days": _days(reads),
         # null: no advisory file, as in every repository without a filled profile.
         "advisories": None if not isinstance(advisories, list) else [
-            dict({"wait": None, **empty, **{k: v for k, v in a.items() if k != "priority"}}, cves=linked(a.get("cves")), product_url=product(a.get("product_id")), entry_link=entry(a.get("entry")))
+            dict({k: v for k, v in a.items() if k != "priority"}, cves=linked(a.get("cves")), product_url=product(a.get("product_id")), entry_link=entry(a.get("entry")))
             for a in _dicts(advisories)],
     }, mask)
 
@@ -315,6 +292,7 @@ def load_rows(root: Path, today: str, on_file: set[str]) -> tuple[dict[str, dict
     rows, say = vw.load(root, since)
     if any(p.parent.name != "older" and p.stem < since for p in vw.files(root)) and (lack := on_file - set(rows)):
         rows.update({i: r for i, r in vw.pick(root, lambda i, _line: i in lack)[0].items() if i in lack})
+    rows = content_model.without_unseen(rows)
     for i in [i for i, r in rows.items() if not _whole(r)]:
         say.append(f"{vw.path_of(rows.pop(i))}: the row of {i} has another shape")
     if say:
@@ -346,7 +324,10 @@ def known_products(path: Path = vk.LIST, rules: Path = vk.vr.RULES) -> dict[str,
         problems.append(f"{path.name} could not be read")
     try:
         read = vk.vr.load_rules(rules, groups)
-        out.update(rules=vk.vr.described(read), lead=vk.vr.text_of(read, "lead"), entry=vk.vr.text_of(read, "entry"))
+        said = [dict(r, words=r["words"].replace("a fire ", "a run ")) for r in vk.vr.described(read)]
+        RULE_TEXT.clear()
+        RULE_TEXT.update({r["name"]: r["words"] for r in said})
+        out.update(rules=said, lead=vk.vr.text_of(read, "lead"), entry=vk.vr.text_of(read, "entry"))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         print(f"warning: {rules.name} not loaded ({exc}); /vulnerabilities/ shows no rules", file=sys.stderr)
         problems.append(f"{rules.name} could not be read")
@@ -366,6 +347,17 @@ def _own_row(cid: str, rec: dict[str, Any], facts: dict[str, Any] | None, name: 
     by = [w for w, yes in (("kev", was.get("kev")), ("cisa", was.get("cisa") == "active")) if yes] + [str(w) for w in was.get("exploited") or []]
     return {"id": cid, "title": title, "product": product, **({"score": score} if score else {}), **({"exploited": {"by": by, "since": was.get("kev")}} if by else {}),
             **({"poc": ["cisa"]} if was.get("cisa") == "poc" else {})}
+
+
+def fix_of(facts: dict[str, Any]) -> list[str] | None:
+    """[state of the fix, fixed version or ""] of a CVE from what the findings
+    say (data/cves.json), None when they say nothing."""
+    said = {str(s) for s in facts.get("status_union") or []}
+    if "patch-available" in said:
+        version = " ".join(str(facts.get("fixed") or "").split())
+        state = "some" if said & {"no-patch", "mitigation-only"} else "ok"
+        return [state, version if state == "ok" and len(version) <= FIX_CHARS and re.match(r"v?\d", version) else ""]
+    return ["none", ""] if "no-patch" in said else ["soft", ""] if "mitigation-only" in said else None
 
 
 _KEPT = ("id", "pub", "vendor", "product", "more", "title", "score", "exploited", "poc", "no_action", "src", "known", "rule", "ref", "gone")
@@ -389,7 +381,9 @@ def build_rows(rows: dict[str, dict[str, Any]], problems: list[str], *, stored: 
     for i, r in rows.items():
         if r.get("same_as"):
             also.setdefault(r["same_as"], []).append(i)
-    head = lambda e: [e["id"], " ".join(str(e.get("headline") or e.get("title") or e["id"]).split())[:WHY_CHARS]]  # noqa: E731
+    head = lambda e: [e["id"], components.cut_sentence(e.get("headline") or e.get("title") or e["id"], WHY_CHARS)]  # noqa: E731
+    # One finding can give several CVEs the same general title. It says nothing about one of them.
+    shared = {t for t, n in Counter(t for i, (t, _p) in names.items() if t and i not in rows).items() if n > 1}
     first = back_to(today, KEEP_DAYS)
     out: dict[str, dict[str, Any]] = {}
     for cid in sorted({*rows, *history}):
@@ -400,6 +394,13 @@ def build_rows(rows: dict[str, dict[str, Any]], problems: list[str], *, stored: 
         src = r or _own_row(cid, rec, facts, names.get(cid) or ("", ""))
         status, rule = vw.status(src, stored.get(cid) or [], cves, waits)
         row = {k: src[k] for k in _KEPT if src.get(k) not in (None, "", [])}
+        if not r and row.get("title") in shared:
+            del row["title"]
+        # A record that lists many products has no main one. The finding says which one it is about.
+        if row.get("more") and facts and (own := (names.get(cid) or ("", ""))[1]):
+            row.update(product=own, listed=lead_name(row))
+            del row["more"]
+            row.pop("vendor", None)
         if status == "lead" and cid in due:  # an entry is certain, only not written yet
             status = "due"
         row["status"] = status
@@ -421,6 +422,8 @@ def build_rows(rows: dict[str, dict[str, Any]], problems: list[str], *, stored: 
             row["also"] = also[cid]
         if status == "entry" and facts and (e := by_id.get((facts.get("entry_ids") or [""])[0])):
             row["entry"] = head(e)
+            if fix := fix_of(facts):
+                row["fix"] = fix
         elif status in ("tracked", "dropped") and (e := by_id.get((mentions.get(cid) or [""])[0])):
             row["named_in"] = head(e)
         if status == "dropped":
@@ -458,7 +461,7 @@ def build_rows(rows: dict[str, dict[str, Any]], problems: list[str], *, stored: 
         "totals": {s: sum(x["status"] == s for x in out.values()) for s in STATUS_WORDS},
         "counts": [{"day": d, **counts[d]} for d in sorted(counts, reverse=True)],
         "parts": listed, "words": {"status": STATUS_WORDS, "day": DAY_WORDS, "says": SAYS_WORDS, "poc": POC_WORDS, "src": SRC_WORDS, "score": SCORER_WORDS,
-                                   "rule": {}, "sentence": SENTENCES},
+                                   "rule": dict(RULE_TEXT), "sentence": SENTENCES, "fix": {k: list(v) for k, v in FIX_WORDS.items()}},
     }, mask)
     return {"index": index, "rows": out, "parts": parts}
 
@@ -472,7 +475,8 @@ ROWS_COMMENT = (
     "rows_since is the day of the first day file, null without one. A row: id (CVE or GHSA), pub (day of publication), day and what (the day of the decision, of publication, or of the last change of an older "
     "record), score [number, CVSS version, who gave it], exploited {by[], since: the first day anybody gives}, poc[] (who names a public exploit), "
     "rule (the name of the rule it met first, rules.list[] says what each rule asks for and does today), src[] (which sources name it), known (group of the list of well-known products), no_action (Microsoft says customers have "
-    "nothing to do), ref (advisory), entry and named_in [entry id, headline], also[] (GitHub's earlier ids), page (true: /entities/<id>/ exists). "
+    "nothing to do), ref (advisory), fix [ok | some | soft | none, fixed version] (what the published entry says), listed (the first product of a record that lists many, "
+    "where product is the one of the entry), entry and named_in [entry id, headline], also[] (GitHub's earlier ids), page (true: /entities/<id>/ exists). "
     "A key without a value is left out, and says nothing: absence is no all-clear. A drop is a decision about publishing, not about risk."
 )
 
@@ -544,10 +548,6 @@ def _stamp(ts: Any) -> str:
     return re.sub(r"^(\d{4}-\d\d-\d\d)T(\d\d:\d\d).*$", r"\1 \2 UTC", str(ts or ""))
 
 
-def _span(text: str, cls: str = "") -> str:
-    return f'<span class="{cls}">{text}</span>' if cls else f"<span>{text}</span>"
-
-
 def rule_words(rule: Any, *, short: bool = False) -> str:
     """A query in words, as the profile of an instance can hold one. The name of a rule, and a word this table does not know, stay as written.
     `short` leaves out the conditions of RULE_WORDS, which the page then lists once."""
@@ -560,41 +560,43 @@ def rule_words(rule: Any, *, short: bool = False) -> str:
     return f"{head}: {', '.join(words)}" if colon else ", ".join(words)
 
 
+# What each rule of config/vulnerability-rules.yaml asks, in plain words, by its name. `known_products` fills it.
+RULE_TEXT: dict[str, str] = {}
+# The two rules from before the file, which older findings still name.
+_OLD_RULES = {"exploited": "somebody reports exploitation of a product in wide use", "score": "its CVSS score is 9.0 or higher"}
+
+
+def rule_text(rule: Any, *, short: bool = False) -> str:
+    """What a rule asks, in plain words, never its name. A query of an instance
+    is put into words by `rule_words`, and a rule that the file does not hold
+    any more says so."""
+    name = str(rule or "")
+    if not name:
+        return ""
+    if name in RULE_TEXT or name in _OLD_RULES:
+        return RULE_TEXT.get(name) or _OLD_RULES[name]
+    return GONE_RULE if name not in RULE_WORDS and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)+", name) else rule_words(name, short=short)
+
+
 def _cve_line(c: dict[str, Any], href: Callable[[Any], str]) -> str:
+    """The facts line of one CVE of an advisory, each value with the one who says it."""
     cid = _e(str(c.get("id") or ""))
-    bits = [f'<span><a class="fx--cve" href="{_e(href(c["url"]))}">{cid}</a></span>' if c.get("url") else _span(cid, "fx--cve")]
+    bits = [f'<a class="id" href="{_e(href(c["url"]))}">{cid}</a>' if c.get("url") else f'<span class="id">{cid}</span>']
     cvss = c.get("cvss") if isinstance(c.get("cvss"), dict) else {}
     by = str(cvss.get("by") or "")
-    bits.append(_span(f'<b>{_e(str(cvss["score"]))}</b>' + (f" by {_e(SCORER_WORDS.get(by, by))}" if by else ""))
-                if cvss.get("score") is not None else _span("no score yet"))
+    bits.append(f'<span>CVSS {_e(str(cvss["score"]))}{f" by {_e(SCORER_WORDS.get(by, by))}" if by else ""}</span>' if cvss.get("score") is not None else "<span>No score yet</span>")
     exp = c.get("exploited") if isinstance(c.get("exploited"), dict) else {}
     if exp.get("by"):
         # `since` is the day of the KEV listing, else of CISA's assessment. Neither is the day of the first attack.
         day, by = str(exp.get("since") or ""), [str(b) for b in exp["by"]]
-        words = {"kev": "in CISA KEV" + (f" since {day}" if day else ""),
-                 "cisa": "CISA says active" + (f", assessed {day}" if day and "kev" not in by else ""), "entry": "an entry says so",
+        on = components.date_words(day)
+        words = {"kev": "in CISA KEV" + (f" since {on}" if day else ""),
+                 "cisa": "CISA says active" + (f", assessed {on}" if day and "kev" not in by else ""), "entry": "a finding says so",
                  "euvd": "ENISA's EUVD says so", "msrc": "Microsoft says so"}
-        bits.append(_span(f"exploited: {_e(', '.join(words.get(b, b) for b in by))}", "fx--bad"))
+        bits.append(f'<span class="crit">Exploited: {_e(", ".join(words.get(b, b) for b in by))}</span>')
     if "automatable" in c and c["automatable"] is None:
-        bits.append(_span("CISA has not assessed it"))
-    return "".join(bits)
-
-
-def _quote(c: dict[str, Any]) -> str:
-    """The flaw's title as the record's author wrote it, marked as a quotation."""
-    title = " ".join(str(c.get("title") or "").split())
-    return f'<p class="row-s"><q>{_e(title)}</q></p>' if title else ""
-
-
-def _outcome(o: dict[str, Any], n: int, href: Callable[[Any], str], note: str = "") -> str:
-    if not o["reviewed"] and o.get("open"):
-        return f'<p class="st-out"><b>Open lead</b> <span>{_e(o["words"])}</span></p>'
-    if not o["reviewed"]:
-        return f'<p class="st-out"><b>{"Dropped" if str(o["words"]) != GONE else "No published entry"}</b> <span>{_e(": ".join(x for x in (o["words"], note) if x))}</span></p>'
-    links = " ".join(f'<a href="{_e(href(h["permalink"]))}">{_e(h["headline"])}</a>' for h in o["entries"])
-    part = f'names {o["cves_named"]} of {n} CVEs' if 0 < o["cves_named"] < n else ""
-    small = ", ".join(x for x in (o["words"], part) if x)
-    return (f'<p class="st-out st-out--yes"><b>Published entry</b> {links}' + (f" <span>{small}</span>" if small else "") + "</p>")
+        bits.append("<span>CISA has not assessed it</span>")
+    return f'<p class="facts">{" ".join(bits)}</p>'
 
 
 def lead_name(lead: dict[str, Any]) -> str:
@@ -603,45 +605,36 @@ def lead_name(lead: dict[str, Any]) -> str:
     return (product if product.lower().startswith(vendor.lower()) else f"{vendor} {product}".strip()) or "Unnamed product"
 
 
-def _linked_name(lead: dict[str, Any], href: Callable[[Any], str]) -> str:
-    name = _e(lead_name(lead))
-    return f'<a href="{_e(href(lead["product_url"]))}">{name}</a>' if lead.get("product_url") else name
-
-
-def _found(lead: dict[str, Any]) -> str:
-    """How a lead got here when it was no fire that found it fresh."""
-    if lead.get("found_at"):
-        return f". Found between two fires on {_e(_stamp(lead['found_at']))}"
-    since = str(lead.get("carried_from") or "")
-    return f". Waiting since {_e(since[:10])}" if since and _is_open(lead) else ""
-
-
-def _returned(lead: dict[str, Any], href: Callable[[Any], str]) -> str:
-    """The line of a lead whose CVE was dropped before: what is new, and why it was dropped then."""
-    if not lead.get("returned"):
-        return ""
-    # cve_history knows the words for a reason, and it imports this module.
-    drop = next((h for h in _dicts(lead.get("history")) if h.get("what") == "dropped"), None)
-    why = str(lead["returned"])
-    text = f"<b>Came back</b>: {_e(RETURN_WORDS.get(why, why))}."
-    if drop:
-        reason = str(drop.get("why") or "")
-        said = ": ".join(x for x in ({**DROP_WORDS, "borderline": "judged borderline and left out"}.get(reason, reason),
-                                     " ".join(str(drop.get("note") or "").split())) if x)
-        text += f" Dropped on {_e(str(drop.get('at') or '')[:10])}, {_e(said)}"
-    page = next((c["url"] for c in lead["cves"] if c.get("url")), None)
-    return f'<p class="st-why st-back">{text}' + (f' <a href="{_e(href(page))}#triage-history">History</a>' if page else "") + "</p>"
+# Who reports the exploitation, for the facts line of a lead.
+WHO_SAYS = {"kev": "CISA KEV", "cisa": "CISA", "entry": "a finding here", "euvd": "ENISA", "msrc": "Microsoft"}
 
 
 def short_row(lead: dict[str, Any], href: Callable[[Any], str]) -> str:
-    """One open lead on the landing page: product, CVEs, reason, day."""
-    cves = lead["cves"]
-    more = f'<p class="st-why">and {plural(len(cves) - CVES_OPEN, "more CVE")}</p>' if len(cves) > CVES_OPEN else ""
-    held = lead["outcome"]["entries"]
-    entry = (f'<p class="st-why">On file: <a href="{_e(href(held[0]["permalink"]))}">{_e(held[0]["headline"])}</a></p>' if held else "")
-    return (f'<article class="row"><h3 class="row-t">{_linked_name(lead, href)}</h3><time class="row-w">{_e(_day(lead))}</time>'
-            + "".join(f'<p class="fx-line">{_cve_line(c, href)}</p>' for c in cves[:CVES_OPEN]) + more
-            + (_returned(lead, href) or f'<p class="st-why">Rule: {_e(rule_words(lead.get("rule"), short=True))}{_found(lead)}</p>') + entry + "</article>")
+    """One open lead on the landing page: product, why it is there, CVE,
+    exploitation, score, day. It opens the finding that names the CVE already,
+    else the page of its first CVE, else the list of the leads."""
+    cves, held = lead["cves"], lead["outcome"]["entries"]
+    page = held[0]["permalink"] if held else next((c["url"] for c in cves if c.get("url")), "") or lead.get("product_url") or "vulnerabilities/?status=lead"
+    said = list(dict.fromkeys(WHO_SAYS.get(str(b), str(b)) for c in cves for b in (c.get("exploited") or {}).get("by") or []))
+    top = max((float((c.get("cvss") or {}).get("score") or 0) for c in cves), default=0.0)
+    change, why = None, ""
+    if lead.get("returned"):
+        drop = next((h for h in _dicts(lead.get("history")) if h.get("what") == "dropped"), None)
+        back = RETURN_WORDS.get(str(lead["returned"]), str(lead["returned"]))
+        reason = str((drop or {}).get("why") or "")
+        change = ("Came back", f"{back[:1].upper()}{back[1:]}." + (
+            f" Dropped on {components.date_words(str(drop.get('at') or '')[:10])}, "
+            f"{DROP_WORDS.get(reason, reason)}." if drop else ""))
+    else:
+        rule = rule_text(lead.get("rule"), short=True)
+        why = (f"{SENTENCES['by']} {rule}." if rule else "") + (f" In the finding \u201c{held[0]['headline']}\u201d already." if held else "")
+        if lead.get("found_at"):
+            why += " Found between two runs."
+    return components.feed_row(
+        href=href(page), title=lead_name(lead), change=change, summary=why.strip(),
+        facts=components.facts_line(cves=[str(c.get("id") or "") for c in cves], score=f"CVSS {top:g}" if top else "No score yet",
+                                    exploited=f"Exploited, says {' and '.join(said[:2])}" if said else False,
+                                    when=str(lead.get("found_at") or "") or _day(lead), href=None))
 
 
 def _fields(d: dict[str, Any], keys: list[str]) -> str:
@@ -653,12 +646,13 @@ def _fields(d: dict[str, Any], keys: list[str]) -> str:
             v = ", ".join(v)
         if v is None or v == "" or isinstance(v, (dict, list)):
             continue
-        v = ("yes" if v else "no") if isinstance(v, bool) else rule_words(str(v).removeprefix("advisory: ")) if k == "rule" else _stamp(v)
-        out.append(f'<div class="fs"><dt>{_e(FIELD_WORDS.get(k, k.replace("_", " ").capitalize()))}</dt><dd>{_e(v)}</dd></div>')
-    return f'<dl class="fstrip">{"".join(out)}</dl>' if out else ""
+        v = ("yes" if v else "no") if isinstance(v, bool) else rule_text(str(v).removeprefix("advisory: ")) if k == "rule" else _stamp(v)
+        out.append((FIELD_WORDS.get(k, k.replace("_", " ").capitalize()), _e(v)))
+    return components.pairs(out)
 
 
 def _advisory(a: dict[str, Any], href: Callable[[Any], str]) -> str:
+    """One computed advisory of an instance: what was computed, then its text or what it waits for."""
     name = _e(str(a.get("component") or a.get("product_id") or "Unnamed component"))
     if a.get("product_url"):
         name = f'<a href="{_e(href(a["product_url"]))}">{name}</a>'
@@ -667,25 +661,21 @@ def _advisory(a: dict[str, Any], href: Callable[[Any], str]) -> str:
     said = "".join(f"<li>{_e(str(s))}</li>" for s in a.get("sentences") or [])
     cves = []
     for c in a["cves"]:
-        url = str(c.get("vendor_url") or "")
-        vendor = (f'<p class="st-why"><a href="{_e(url)}" target="_blank" rel="noopener noreferrer">Vendor page</a></p>'
-                  if re.match(r"https?://", url) else "")
-        cves.append(f'<div class="st-cve"><p class="fx-line">{_cve_line(c, href)}</p>{_quote(c)}'
-                    f'{_fields(c, ["answer", "vex_status", "reason", "fixed", "detail", "evidence", "published", "epss"])}{vendor}</div>')
+        url, title = str(c.get("vendor_url") or ""), " ".join(str(c.get("title") or "").split())
+        vendor = f'<p><a href="{_e(url)}" target="_blank" rel="noopener noreferrer">Vendor page</a></p>' if re.match(r"https?://", url) else ""
+        cves.append(_cve_line(c, href) + (f"<p>{_e(title)}</p>" if title else "")
+                    + _fields(c, ["answer", "vex_status", "reason", "fixed", "detail", "evidence", "published", "epss"]) + vendor)
     link = a.get("entry_link")
     wait = a["wait"] if isinstance(a.get("wait"), dict) else {}
     if link:
-        end = _outcome({"reviewed": True, "entries": [link], "cves_named": 0, "words": "researched and composed by agents"}, 0, href)
+        end = f'<b>Published</b> <a href="{_e(href(link["permalink"]))}">{_e(link["headline"])}</a>. Researched and composed by agents.'
     elif wait:
-        end = (f'<p class="st-out"><b>No text yet</b> <span>No page to cite was found on {_e(str(wait.get("at") or "")[:10])}: '
-               f'{_e(str(wait.get("tried") or ""))}. The next fire tries again.</span></p>')
+        end = (f'<b>No text yet.</b> No page to cite was found on {_day_tag(wait.get("at"))}: {_e(str(wait.get("tried") or ""))}. The next run tries again.')
     else:
-        end = '<p class="st-out"><b>No text yet</b> <span>An agent researches and composes it in one of the next fires.</span></p>'
-    return (f'<article class="st-adv" id="{_e(str(a.get("id") or ""))}"><h3 class="row-t">{name}</h3>'
-            '<p class="st-why">Computed from public records, not reviewed.</p>'
-            f'{_fields(a, lead_keys)}<ul class="st-said">{said}</ul>{end}'
-            f'<details class="fold"><summary>{plural(len(cves), "CVE")} and all fields</summary>{"".join(cves)}'
-            f'{_fields(a, [k for k in a if k not in known])}</details></article>')
+        end = "<b>No text yet.</b> An agent researches and composes it in one of the next runs."
+    return (f'<article class="row more-text" id="{_e(str(a.get("id") or ""))}"><h3 class="row-t">{name}</h3>'
+            f'<p class="muted">Computed from public records, not reviewed.</p>{_fields(a, lead_keys)}<div class="prose"><ul>{said}</ul></div><p>{end}</p>'
+            + components.closed_block(f"{plural(len(cves), 'CVE')} and all fields", "".join(cves) + _fields(a, [k for k in a if k not in known]), cls="more-text") + "</article>")
 
 
 def standard_names(doc: Any) -> dict[str, dict[str, list[str]]]:
@@ -701,23 +691,14 @@ def standard_names(doc: Any) -> dict[str, dict[str, list[str]]]:
     return {k: v for k, v in out.items() if v["cpe"] or v["purl"]}
 
 
-def names_html(names: dict[str, list[str]] | None, aliases: list[str] = ()) -> str:
-    """The line "Also known as" of a product page: the names people use, then
-    the ones other tools use. "" without a name."""
-    parts = [", ".join(_e(str(a)) for a in aliases)] if aliases else []
-    parts += [f"{label} " + ", ".join(f'<span class="mono">{_e(x)}</span>' for x in names[kind])
-              for kind, label in (("cpe", "CPE"), ("purl", "Package URL")) if names and names[kind]]
-    return f'<p class="muted st-names">Also known as: {". ".join(parts)}</p>' if parts else ""
-
-
 def rule_advisory_html(entry: dict[str, Any], *, prefix: str) -> str:
     """The line on an entry that a rule about the attack surface admitted, "" on every other."""
     block = entry.get("rule_advisory")
     if not isinstance(block, dict) or not block.get("rule"):
         return ""
-    words = rule_words(re.sub(r"^advisory: ", "", str(block["rule"])))
+    words = rule_text(re.sub(r"^advisory: ", "", str(block["rule"])))
     on = f" for {_e(str(block['component']))}" if block.get("component") else ""
-    return (f'<p class="st-admit">Admitted by a rule{on}, not by triage: <b>{_e(words)}</b>. '
+    return (f'<p>Admitted by a rule{on}, not by triage: <b>{_e(words)}</b>. '
             f'<a href="{prefix}vulnerabilities/#advisories">Computed advisories</a></p>')
 
 
@@ -735,7 +716,7 @@ def rule_admission_html(entry: dict[str, Any], *, prefix: str, families: list[di
         how = f"Extended on {_e(max(str(r.get('at') or '') for r in late)[:10])} by the rule"
     else:
         how = "Admitted by a rule, not by triage"
-    return (f'<p class="st-admit">{how}: <b>{_e(str(block["rule"]))}</b>'
+    return (f'<p>{how}: {_e(rule_text(block["rule"]))}'
             f'{f" ({_e(name)})" if name else ""}. <a href="{prefix}vulnerabilities/#rules">How the rules work</a></p>')
 
 
@@ -759,162 +740,183 @@ def records_of(cid: str, row: dict[str, Any]) -> list[tuple[str, str]]:
     return out + ([(SENTENCES["advisory"], ref)] if re.match(r"https?://", ref) else [])
 
 
-def _facts(x: dict[str, Any]) -> list[tuple[str, str]]:
-    """What the public records say about a row: (words, class)."""
-    w, out = SENTENCES, []
+def _day_tag(day: Any) -> str:
+    return components.time_tag(str(day or "")[:10])
+
+
+def record_line(x: dict[str, Any]) -> str:
+    """Who says what about a CVE: in the row of one without a page here, else on its page."""
+    w, said = SENTENCES, []
     if exp := x.get("exploited"):
-        out.append((f"{w['exploited']} {and_list([SAYS_WORDS.get(b, b) for b in exp['by']])}" + (f", {w['since']} {exp['since']}" if exp.get("since") else ""), "fx--bad"))
-    out.append((score_words(x["score"], x["id"]) if x.get("score") else w["no_score"], "vn-n" if x.get("score") else ""))
+        said.append(_e(f"{w['says']} {and_list([SAYS_WORDS.get(b, b) for b in exp['by']])}") + (f", {w['since']} {_day_tag(exp['since'])}" if exp.get("since") else ""))
+    if x.get("score"):
+        _n, version, by = x["score"]
+        whose = "GitHub" if by == "cna" and x["id"].startswith("GHSA-") else SCORER_WORDS.get(by, by)
+        said.append(_e(f"{w['score']} {whose}" + (f", CVSS {version}" if version else "")))
     if x.get("poc"):
-        out.append((f"{w['poc']} {and_list([POC_WORDS.get(p, p) for p in x['poc']])}", ""))
-    if x.get("no_action"):
-        out.append((w["no_action"], ""))
-    if x.get("gone"):
-        out.append((f"{w['gone']} {x['gone']}", ""))
-    return out
+        said.append(_e(f"{w['poc']} {and_list([POC_WORDS.get(p, p) for p in x['poc']])}"))
+    if x.get("src"):
+        said.append(_e(f"{w['src']} {and_list([SRC_WORDS.get(k, k) for k in x['src']])}"))
+    ref = str(x.get("ref") or "")
+    link = f'<a href="{_e(ref)}" target="_blank" rel="noopener noreferrer">{w["advisory"]}</a>' if re.match(r"https?://", ref) else ""
+    return " ".join(b for b in (". ".join(said) + "." if said else "", link) if b)
 
 
-def row_html(x: dict[str, Any], *, prefix: str) -> str:
-    """One row: left what public records say, right what this platform decided.
-    assets/js/vulns.js builds the same elements. Change both."""
+def row_cells(x: dict[str, Any], *, prefix: str) -> list[str]:
+    """The five cells of a row: what public records say, and last what was
+    decided and why. assets/js/vulns.js builds the same elements. Change both."""
     w, cid = SENTENCES, x["id"]
     href = f"{prefix}entities/{cid}/" if x.get("page") else records_of(cid, {})[0][1]
     out = "" if x.get("page") else ' target="_blank" rel="noopener noreferrer"'
     name = _e(lead_name(x)) if x.get("product") or x.get("vendor") else ""
     more = f' <span class="muted">{w["more"].format(x["more"])}</span>' if x.get("more") else ""
-    title = _e(" ".join(str(x.get("title") or "").split()))
-    quote = f'<p class="row-s">{f"<q>{title}</q>" if x.get("src") else title}</p>' if title else ""
-    facts = "".join(f'<span class="{c}">{_e(t)}</span>' if c else f"<span>{_e(t)}</span>" for t, c in _facts(x))
-    src = f'{w["src"]} {_e(and_list([SRC_WORDS.get(k, k) for k in x["src"]]))}.' if x.get("src") else ""
-    ref = str(x.get("ref") or "")
-    ref = f'<a href="{_e(ref)}" target="_blank" rel="noopener noreferrer">{w["advisory"]}</a>' if re.match(r"https?://", ref) else ""
-    foot = " ".join(b for b in (src, ref) if b)
+    what = (f'<a class="id" href="{_e(href)}"{out}>{cid}</a>{f" {name}" if name else ""}{more}',
+            [_e(" ".join(str(x.get("title") or "").split())), "" if x.get("page") else record_line(x)])
+    exp = x.get("exploited")
+    used = w["kev" if "kev" in exp["by"] else "exploited"] if exp else ""
+    fix, cls = "", ""
+    if x.get("fix"):
+        words, cls = FIX_WORDS[x["fix"][0]]
+        fix = f'{w["fixed"]} {x["fix"][1]}' if x["fix"][1] else words
+    elif x.get("no_action"):
+        fix = w["no_action"]
     link = lambda e: f'<a href="{_e(prefix)}entries/{_e(e[0])}/">{_e(e[1])}</a>'  # noqa: E731
-    said = [link(x["entry"])] if x.get("entry") else []
+    why = [link(x["entry"])] if x.get("entry") else []
     if x.get("why"):
-        said.append(f'<span>{_e(x["why"])}</span>')
+        why.append(_e(x["why"]))
     if x.get("named_in"):
-        said.append(f'<span>{w["named"]} {link(x["named_in"])}</span>')
+        why.append(f'{w["named"]} {link(x["named_in"])}')
     if x.get("back"):
-        said.append(f'<span>{w["back"]} {_e(x["back"])}</span>')
+        why.append(f'{w["back"]} {_day_tag(x["back"])}')
+    if x.get("gone"):
+        why.append(f'{w["gone"]} {_day_tag(x["gone"])}')
     if x.get("rule"):
-        said.append(f'<span>{w["by"]}: {_e(x["rule"])}</span>')
+        why.append(f'{w["by"]} {_e(rule_text(x["rule"]))}')
     elif x["status"] == "tracked":
-        said.append(f'<span>{w["none"]}</span>')
-    day = f' <time>{DAY_WORDS[x["what"]]} {_e(x["day"])}</time>' if x.get("day") else ""
-    return (f'<article class="row st-row vn-row" data-id="{cid}"><div class="st-what"><h3 class="row-t"><a class="fx--cve" href="{_e(href)}"{out}>{cid}</a>'
-            f'{f" {name}" if name else ""}{more}</h3>{quote}<p class="fx-line">{facts}</p>{f"""<p class="st-why">{foot}</p>""" if foot else ""}</div>'
-            f'<div class="st-out vn-out--{x["status"]}"><b>{STATUS_WORDS[x["status"]]}{day}</b>{"".join(said)}</div></article>')
+        why.append(w["none"])
+    word = DAY_WORDS[x["what"]]
+    day = f'{f" {word}" if word else ""} {_day_tag(x["day"])}' if x.get("day") else ""
+    c = components.cell
+    return [c(what[0], sub_html=what[1]),
+            c(_e(used) or (w["exploit"] if x.get("poc") else ""), cls="crit" if exp else "", sub_html=w["exploit"] if exp and x.get("poc") else ""),
+            c(_e(fix), cls=cls),
+            c(f'{x["score"][0]:.1f}' if x.get("score") else "", cls="num", label="CVSS" if x.get("score") else ""),
+            c(f'<b>{STATUS_WORDS[x["status"]]}</b>{day}', cls="said", sub_html=why)]
 
 
 def _reads_table(days: list[dict[str, Any]]) -> str:
     """What the reads of 14 days took in and what was left of it, by day."""
-    cols = (("read", "Records read"), ("rows", "Rows written"), ("due", "Entries due"), ("leads", "Leads"))
-    rows = "".join(f'<tr><th scope="row">{_e(d["day"])}' + (f' <span>{d["reads"]} reads</span>' if d["reads"] > 1 else "") + "</th>"
-                   + ("".join(f"<td>{d[k]:,}</td>" for k, _w in cols) if d["reads"] else '<td colspan="4" class="st-none">no read, the next one covers this day</td>') + "</tr>"
-                   for d in days)
-    return ('<table class="st-days"><caption>New and changed records by day, and what the rules chose of them</caption><thead><tr><th scope="col">Day (UTC)</th>'
-            + "".join(f'<th scope="col">{w}</th>' for _k, w in cols) + f"</tr></thead><tbody>{rows}</tbody></table>") if days else ""
+    if not days:
+        return ""
+    cols = (("read", "Records read"), ("rows", "Rows written"), ("due", "Findings due"), ("leads", "Leads"))
+    c = components.cell
+    rows = [[c(_day_tag(d["day"]), sub_html="" if d["reads"] == 1 else f'{d["reads"]} reads' if d["reads"] else "no read, the next one covers this day")]
+            + [c(f"{d[k]:,}" if d["reads"] else "", cls="num", label=w if d["reads"] else "") for k, w in cols] for d in days]
+    return components.table(["Day (UTC)", *(w for _k, w in cols)], rows, caption="New and changed records by day, and what the rules chose of them")
 
 
 def _rules_html(rules: list[dict[str, str]]) -> str:
-    """Every rule of config/vulnerability-rules.yaml with its name, its query in words and its action."""
+    """Every rule of config/vulnerability-rules.yaml in words, with its action."""
     if not rules:
         return f"<p>{NO_RULES}</p>"
     does = {k: a.does.replace("`", "") for k, a in vk.vr.ACTIONS.items()}
-    rows = lambda asked: "".join(f'<li><b>{_e(r["name"])}</b> ({_e(r["then"])}): {_e(r["words"])}.</li>' for r in rules if r["asked"] == asked)  # noqa: E731
+    rows = lambda asked: "".join(f'<li><b>{_e(r["then"].capitalize())}</b> when {_e(r["words"])}.</li>' for r in rules if r["asked"] == asked)  # noqa: E731
     out = ("<p>Each rule asks the public record of a CVE and leads to an action. When several hold, the strongest action wins, then the first rule. "
-           + " ".join(f"<b>{_e(k)}</b>: {_e(text)}." for k, text in does.items() if any(r["then"] == k for r in rules)) + "</p>")
+           + " ".join(f"<b>{_e(k.capitalize())}</b>: {_e(text)}." for k, text in does.items() if any(r["then"] == k for r in rules)) + "</p>")
     for asked, head in (("cve", "Rules about every CVE"), ("surface", "Rules about the products an organization has configured")):
         if any(r["asked"] == asked for r in rules):
-            out += f'<h3>{head}</h3><ul class="vn-list">{rows(asked)}</ul>'
+            out += f"<h3>{head}</h3><ul>{rows(asked)}</ul>"
     return out
 
 
 def _products_html(index: dict[str, Any]) -> str:
     line = lambda x: f'<li><b>{_e(x["vendor"])}</b>: {_e(x["products"])}</li>'  # noqa: E731
-    fams = "".join(f'<h3>{_e(f["name"])}</h3><ul class="vn-list">{"".join(map(line, f["products"]))}</ul>' for f in index["families"])
-    run = (f'<h3>Run by the vendor <span class="muted">services the vendor patches itself, no rule counts them as well known</span></h3><ul class="vn-list">{"".join(map(line, index["vendor_run"]))}</ul>'
+    fams = "".join(f'<h3>{_e(f["name"])}</h3><ul>{"".join(map(line, f["products"]))}</ul>' for f in index["families"])
+    run = (f'<h3>Run by the vendor</h3><p>Services the vendor patches itself. No rule counts them as well known.</p><ul>{"".join(map(line, index["vendor_run"]))}</ul>'
            if index["vendor_run"] else "")
     return ('<p>Products in wide use anywhere, in the groups that a rule can name. The list does not say what an organization runs. '
             f"A product that is missing here is judged by an agent, it is never excluded.</p>{fams}{run}") if index["families"] else "<p>The list could not be read by this build.</p>"
 
 
-_CHIPS = (("decided", "Decided"), ("entry", "Published"), ("due", "Entry due"), ("lead", "Open leads"), ("dropped", "Dropped"), ("tracked", "Tracked"), ("all", "All"))
+_CHIPS = (("decided", "Decided"), ("entry", "Published"), ("due", "Finding due"), ("lead", "Open lead"), ("dropped", "Dropped"), ("tracked", "Tracked"), ("all", "All"))
 
 
 def _form(index: dict[str, Any]) -> str:
-    """The controls. Each stands in the address under its name (vulns.js)."""
-    def select(name: str, label: str, options: list[tuple[str, str]]) -> str:
-        opts = "".join(f'<option value="{_e(v)}"{" selected" if name == "days" and v == str(PAGE_DAYS) else ""}>{_e(t)}</option>' for v, t in options)
-        return f'<label class="vn-l"><span>{label}</span><select name="{name}">{opts}</select></label>'
-    chips = "".join(f'<button type="button" class="chip{" active" if v == "decided" else ""}" data-vn-status="{v}" aria-pressed="{"true" if v == "decided" else "false"}">{t}</button>'
-                    for v, t in _CHIPS)
-    return ('<form class="vn-f" data-vn-form role="search"><input class="input" type="search" name="q" aria-label="Search by CVE, vendor, product or title" '
-            'placeholder="CVE, vendor, product or title" autocomplete="off" spellcheck="false" />'
-            f'<div class="vn-chips" role="group" aria-label="Status">{chips}</div><div class="vn-s">'
-            + select("days", "Time", [("1", "Last day"), ("7", "Last 7 days"), ("30", "Last 30 days"), ("90", "Last 90 days"), ("all", "Any time")])
-            + select("exploited", "Exploited", [("", "Any"), ("any", "Exploited"), ("kev", "In CISA KEV"), ("cisa", "Says CISA"), ("euvd", "Says ENISA's EUVD"), ("msrc", "Says Microsoft"), ("poc", "Public exploit")])
-            + select("score", "Score", [("", "Any"), ("9", "9.0 and up"), ("7", "7.0 and up"), ("none", "No score")])
-            + select("family", "Well-known product", [("", "Any product"), *((f["key"], f["name"]) for f in index["families"])])
-            + "</div></form><noscript><p class=\"st-warn\">The filters need JavaScript. Without it this page shows the newest decisions, "
-              "and the data files at its end hold every row.</p></noscript>")
+    """The controls. Each stands in the address under its name (vulns.js). The
+    search stays in view, the rest is a panel that the phone closes."""
+    chips = "".join(f'<button type="button" class="chip" data-vn-status="{v}" aria-pressed="{"true" if v == "decided" else "false"}">{t}</button>' for v, t in _CHIPS)
+    choose = components.select_field
+    panel = (f'<fieldset><legend>Status</legend><div class="btns">{chips}</div></fieldset>'
+             + choose("Time", "days", [("1", "Last day"), ("7", "Last 7 days"), ("30", "Last 30 days"), ("90", "Last 90 days"), ("all", "Any time")], selected=str(PAGE_DAYS))
+             + choose("Exploitation", "exploited", [("", "Any"), ("any", "Exploited"), ("kev", "In CISA KEV"), ("cisa", "Says CISA"), ("euvd", "Says ENISA's EUVD"), ("msrc", "Says Microsoft"), ("poc", "Public exploit")])
+             + choose("CVSS", "score", [("", "Any"), ("9", "9.0 and up"), ("7", "7.0 and up"), ("none", "No score")])
+             + choose("Well-known product", "family", [("", "Any product"), *((f["key"], f["name"]) for f in index["families"])]))
+    return ('<form class="js" data-vn-form role="search">' + components.text_field("Search", hint="CVE, vendor or product", data={"name": "q"})
+            + components.filter_box(panel, open=True) + "</form>")
 
 
 def render_body(v: dict[str, Any], stream: dict[str, Any], *, prefix: str, site_url: str) -> str:
-    """The page. Up to the first row it says one sentence, so that a phone shows
-    a CVE without scrolling. Rules, list, sources and reads are closed blocks
-    below the rows. `stream` is the payload of `build`: its reads and, in an
-    organization's own instance, the computed advisories."""
+    """The page: one sentence, the controls, the rows. Rules, list, sources and
+    reads are closed blocks below them. `stream` is the payload of `build`: its
+    reads and, in an organization's own instance, the computed advisories."""
     def href(url: Any) -> str:
         return prefix + str(url or "").removeprefix(site_url)
 
     ix, advisories = v["index"], stream["advisories"]
     data = f"{prefix}data/vulns/"
     rows = opening(v)
-    parts = ['<h1 class="vtitle">Vulnerabilities</h1>\n<p class="vsub">New and changed CVEs from six public sources, and what was decided about them. '
-             '<b>Rows come from public records and are not reviewed.</b> '
-             + (f'Rows start with the CVEs published on {_e(ix["rows_since"])}, and a' if ix["rows_since"] else "A")
-             + ' CVE without a row here is not judged safe. <a href="#rules">How rows are chosen</a></p>']
+    head = ['<p class="muted">The rows come from public records and are not reviewed. A CVE without a row here is not judged safe. <a href="#rules">How a CVE gets here</a></p>']
+    warn = lambda html_text: head.append(f'<p class="warn">{html_text}</p>')  # noqa: E731
     missed = [w[0].upper() + w[1:] for w in [and_list(ix["unread_sources"])] if w]
     if ix["status"] == "not-read":
-        parts.append('<p class="st-warn">No fire has read the public records yet. New rows appear after the first one that does.</p>')
+        warn("No run has read the public records yet. New rows appear after the first one that does.")
     elif ix["status"] == "unreadable":
-        parts.append('<p class="st-warn">The stream\'s state file could not be read by this build, so open leads can be missing.</p>')
+        warn("The list of open leads could not be read by this build, so leads can be missing.")
     elif missed or ix["status"] != "ok":
-        parts.append(f'<p class="st-warn">{_e(missed[0]) if missed else "A source"} could not be read at the last try, so rows can be missing. The next read starts where the last good one ended.</p>')
+        warn(f'{_e(missed[0]) if missed else "A source"} could not be read at the last try, so rows can be missing. The next read starts where the last good one ended.')
     if any(p["damaged"] for p in ix["parts"]) or any(h.startswith("Rows on file: ") for h in ix["holes"]):
-        parts.append('<p class="st-warn">Some rows on file could not be read. <a href="#holes">Which ones</a></p>')
+        warn('Some rows on file could not be read. <a href="#holes">Which ones</a>')
     if advisories:
-        parts.append(f'<p class="st-warn"><a href="#advisories">{plural(len(advisories), "computed advisory").replace("advisorys", "advisories")}</a> for the products of this organization</p>')
+        head.append(f'<p><a href="#advisories">{components.plural(len(advisories), "computed advisory", "computed advisories")}</a> for the products of this organization</p>')
     shown = rows[:ROWS_SHOWN]
     count = f"{plural(len(rows), 'CVE')} decided in the last {PAGE_DAYS} days" + (f", {len(shown)} shown" if len(shown) < len(rows) else "")
     total = sum(ix["totals"].values())
-    parts.append(_form(ix))
-    parts.append(f'<p class="muted list-count" role="status" data-vn-count>{count}</p>')
-    parts.append(f'<div class="vn-rows" data-vn-rows data-vn-base="{data}" data-vn-size="{PORTION}" data-vn-all="{len(rows)}">' + "".join(row_html(x, prefix=prefix) for x in shown) + "</div>")
-    parts.append(f'<p class="filter-empty" data-vn-empty{" hidden" if rows else ""}>Nothing was decided in the last {PAGE_DAYS} days.</p>'
-                 '<div class="vn-note" data-vn-note role="status" hidden></div><button type="button" class="loadbtn" data-vn-more hidden></button>')
+    listing = components.table(COLUMNS, [row_cells(x, prefix=prefix) for x in shown], caption="CVEs, exploited ones first, then the newest decision",
+                               row_data=[{"data-id": x["id"]} for x in shown])
+    body = (f'<p class="muted small" role="status" data-vn-count>{count}</p>'
+            '<noscript><p class="muted">The search and the filters need JavaScript. This page shows the newest decisions, '
+            '<a href="#data">the data files</a> hold every row.</p></noscript>'
+            f'<div class="cve-rows" data-vn-rows data-vn-base="{data}" data-vn-size="{PORTION}" data-vn-all="{len(rows)}"{"" if rows else " hidden"}>{listing}</div>'
+            f'<p class="muted" data-vn-empty{" hidden" if rows else ""}>Nothing was decided in the last {PAGE_DAYS} days.</p>'
+            '<div class="btns" data-vn-note role="status" hidden></div>'
+            f'<p class="btns">{components.button("Show more", data={"data-vn-more": True}, js=True, hidden=True)}</p>')
+    parts = [components.page_head("Vulnerabilities", "Every CVE we looked at, and what we decided.", body="".join(head)),
+             components.section("CVEs", body, side_html=_form(ix))]
     if advisories is not None:
-        parts.append(f'<section class="esec" id="advisories"><h2 class="esec-h">Computed advisories <span class="esec-n">{len(advisories)}</span></h2>'
-                     + ("".join(_advisory(a, href) for a in advisories) or '<p class="feed-empty">No rule raised one at the last update.</p>') + "</section>")
-
-    def fold(at: str, title: str, inner: str) -> str:
-        return f'<details class="fold vn-fold"><summary>{title}</summary><div class="vn-in" id="{at}">{inner}</div></details>'
-    sources = "".join(f'<li><b>{_e(x["name"][0].upper() + x["name"][1:])}</b>: {_e(x["gives"])}. '
-                      + (f'{"Not read at the last try. Last good read" if x["missed"] else "Last good read"} {_e(_stamp(x["read_at"]))}' if x["read_at"] else "No good read on record") + ".</li>"
-                      for x in ix["sources"])
-    parts.append('<section class="esec vn-help"><h2 class="esec-h">How this page works</h2>'
-                 + fold("rules", "How rows are chosen", f'{_rules_html(ix["rules"]["list"])}'
-                        "<p>Agents research every lead, and only one that meets the same bar as every finding is published. An entry that a rule admitted is researched, "
-                        "written and verified by agents too, and they set its priority. No human reviews either. Every other CVE keeps its row and nothing else.</p>")
-                 + fold("products", "The list of well-known products", _products_html(ix))
-                 + fold("sources", "The six sources and when they were read", f'<ul class="vn-list">{sources}</ul>{_reads_table(stream["days"])}')
-                 + fold("holes", "What this page cannot show", '<ul class="vn-list"><li>A CVE without a row here is not cleared, and a drop is a decision about publishing, not about risk.</li>'
-                        f'<li>Rows of CVEs that no rule chose stay {KEEP_DAYS} days.</li>' + "".join(f"<li>{_e(h)}</li>" for h in ix["holes"]) + "</ul>")
-                 + fold("data", "The rows as data", f'<p><a class="mono" href="{data}index.json">index.json</a> explains every field and names all parts. '
-                        f'<a class="mono" href="{data}decided.json">decided.json</a> holds the decisions of {KEEP_DAYS} days, '
-                        f'<a class="mono" href="{data}on-file.json">on-file.json</a> the earlier ones. {total:,} rows in all.</p><p>Published on: '
-                        + ", ".join(f'<a class="mono" href="{data}{_e(p["file"])}">{_e(p["day"])}</a>' for p in ix["parts"] if p["kind"] == "day") + "</p>")
-                 + "</section>")
+        parts.append(components.section("Computed advisories", "".join(_advisory(a, href) for a in advisories) or components.empty("No rule raised one at the last update."),
+                                        id="advisories", count=len(advisories)))
+    fold = lambda at, title, inner: components.closed_block(title, f'<div class="prose more-text">{inner}</div>', id=at)  # noqa: E731
+    good = lambda x: (f'{"Not read at the last try. Last good read" if x["missed"] else "Last good read"} {_when_tag(x["read_at"])}' if x["read_at"] else "No good read on record") + "."  # noqa: E731
+    sources = "".join(f'<li><b>{_e(x["name"][0].upper() + x["name"][1:])}</b>: {_e(x["gives"])}. {good(x)}</li>' for x in ix["sources"])
+    # The one HTML way to the page of a CVE that was dropped before this week.
+    dropped = sorted((x for x in v["rows"].values() if x["status"] == "dropped" and x.get("page")), key=lambda x: (x["day"], x["id"]), reverse=True)
+    dropped_list = components.names([(f'<a class="id" href="{prefix}entities/{_e(x["id"])}/">{_e(x["id"])}</a>', _e(lead_name(x)) if x.get("product") or x.get("vendor") else "", _day_tag(x["day"])) for x in dropped])
+    since = f"<li>Rows start with the CVEs published on {_day_tag(ix['rows_since'])}.</li>" if ix["rows_since"] else ""
+    parts.append(components.section("How a CVE gets here", (
+        (components.closed_block(f"Every dropped CVE, {len(dropped):,}", dropped_list, id="dropped", cls="more-text") if dropped else "")
+        + fold("rules", "The rules in full", f'{_rules_html(ix["rules"]["list"])}'
+             "<p>Agents research every lead, and only one that meets the same bar as every finding is published. A finding that a rule admitted is researched, "
+             "written and verified by agents too, and they set its priority. No human reviews either. Every other CVE keeps its row and nothing else.</p>")
+        + fold("products", "The list of well-known products", _products_html(ix))
+        + components.closed_block("The six sources and when they were read", f'<div class="prose more-text"><ul>{sources}</ul></div>{_reads_table(stream["days"])}', id="sources", cls="more-text")
+        + fold("holes", "What this page cannot show", f"<ul><li>A CVE without a row here is not cleared, and a drop is a decision about publishing, not about risk.</li>{since}"
+               f'<li>Rows of CVEs that no rule chose stay {KEEP_DAYS} days.</li>' + "".join(f"<li>{_e(h)}</li>" for h in ix["holes"]) + "</ul>")
+        + fold("data", "The rows as data", f'<p><a href="{data}index.json">index.json</a> explains every field and names all parts. '
+               f'<a href="{data}decided.json">decided.json</a> holds the decisions of {KEEP_DAYS} days, '
+               f'<a href="{data}on-file.json">on-file.json</a> the earlier ones. {total:,} rows in all.</p><p>By day of publication: '
+               + ", ".join(f'<a href="{data}{_e(p["file"])}">{_day_tag(p["day"])}</a>' for p in ix["parts"] if p["kind"] == "day") + ".</p>"))))
     return "\n".join(parts)
+
+
+def _when_tag(ts: Any) -> str:
+    return components.time_tag(ts, clock=True) + " UTC"

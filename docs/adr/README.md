@@ -139,4 +139,7 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0076](0076-the-tracker-waits-for-a-person-and-one-function-sends-the.md) | The tracker waits for a person, and one function sends the reader events | accepted | 2026-12-27 |
 | [0077](0077-work-folders-keep-14-days-and-state-keeps-what-later-fires.md) | Work folders keep 14 days, and state keeps what later fires need of them | accepted | 2026-12-27 |
 | [0078](0078-an-old-watchlist-section-is-refused-not-read.md) | An old watchlist section is refused, not read | accepted | 2026-12-27 |
+| [0079](0079-the-site-is-built-from-one-set-of-components-under-a-strict.md) | The site is built from one set of components under a strict page policy | accepted | 2026-12-27 |
+| [0080](0080-an-address-that-left-the-site-answers-not-found-and-no-page.md) | An address that left the site answers not found, and no page redirects | accepted | 2026-12-27 |
+| [0081](0081-the-site-keeps-no-list-of-the-reader-s-own-and-the-page-only.md) | The site keeps no list of the reader's own, and the page only reads | accepted | 2026-12-27 |
 <!-- adr-index:end -->

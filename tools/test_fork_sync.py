@@ -75,7 +75,7 @@ FILES = {
     "prompts/cti-run.md": PROMPT.format(org="Upstream Org"),
     "prompts/CHANGELOG.md": "# Log\n\n## 4.1 — 2026-12-01 (first)\n",
     "config/org-profile.yaml": PROFILE,
-    "config/branding.yaml": 'site:\n  url: "https://up.example/"\n  github_repo: "up/up"\n'
+    "config/branding.yaml": 'site:\n  url: "https://up.example/"\n  github_repo: "up/up"\n  demo_note: "This is a demo setup."\n  intro: "For the defenders of upstream."\n'
                             'analytics:\n  provider: "umami"\nstix:\n  id_namespace: ""\n',
     "sources/sources.json": json.dumps(SOURCES, indent=1) + "\n",
     ".claude/settings.json": json.dumps({"effort": "high", "allow": ["Read", "Edit"], "hooks": {"x": 1}}, indent=2) + "\n",
@@ -209,6 +209,8 @@ def test_init_is_a_dry_run_then_leaves_a_clean_instance():
         assert (a["last_successful_fetch"], a["consecutive_failures"]) == (None, 0)
         brand = p.read("config/branding.yaml")
         assert 'provider: "none"' in brand and 'github_repo: "soc/cti"' in brand and 'id_namespace: ""' not in brand
+        assert 'demo_note: ""' in brand and "demo setup" not in brand, "a new instance calls itself a demo"
+        assert 'intro: ""' in brand and "upstream" not in brand, "a new instance opens with upstream's sentence"
         assert 'site_url: ""' in p.read("config/org-profile.yaml") and "# the name" in p.read("config/org-profile.yaml")
         assert "Upstream" not in p.read("README.md").splitlines()[0]
         inst = fs.read_instance(p.down)

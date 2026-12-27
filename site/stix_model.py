@@ -51,7 +51,6 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import urllib.parse
 import uuid
 from typing import Any
 
@@ -231,10 +230,6 @@ def _ext(ext_def_id: str, payload: dict) -> dict:
     return {"extensions": {ext_def_id: {"extension_type": "property-extension", **payload}}}
 
 
-def _entity_page_url(site_url: str, key: str) -> str:
-    return f"{site_url}entities/{urllib.parse.quote(key, safe='')}/"
-
-
 GUIDANCE_LABELS = (
     ("exposure", "Exposure"),
     ("detection", "Detection"),
@@ -291,7 +286,7 @@ def entry_permalink(entry: dict, site_url: str) -> str:
     return f"{site_url}entries/{entry['date']}/{entry['slug']}/"
 
 
-def entry_report(entry: dict, *, ns: uuid.UUID, ctx: dict) -> dict:
+def entry_report(entry: dict, *, ctx: dict) -> dict:
     """One entry → one report SDO. `modified` follows the latest
     changelog record of ANY type (STIX versioning: any change bumps
     modified, deliberately broader than the store's updated_at float
@@ -391,7 +386,7 @@ def entry_report(entry: dict, *, ns: uuid.UUID, ctx: dict) -> dict:
     return _common(report, created_by=ctx["identity_id"])
 
 
-def entity_sdo(key: str, ent: dict, *, ns: uuid.UUID, ctx: dict) -> dict | None:
+def entity_sdo(key: str, ent: dict, *, ctx: dict) -> dict | None:
     """One canonical registry record → one SDO; None for tombstones.
     `modified` follows the latest citing entry's activity moment — the
     registry carries no per-record timestamp, and a new citation changes
@@ -416,7 +411,7 @@ def entity_sdo(key: str, ent: dict, *, ns: uuid.UUID, ctx: dict) -> dict | None:
         "labels": labels,
         "external_references": [{
             "source_name": ctx["publisher_name"],
-            "url": _entity_page_url(ctx["site_url"], key),
+            "url": ctx["site_url"] + ctx["address_of"](key),
         }],
     }
     if ent.get("summary"):
@@ -487,7 +482,7 @@ def entity_relationships(registry: dict, *, ns: uuid.UUID, ctx: dict) -> list[di
     return out
 
 
-def cve_vulnerability(cid: str, *, ns: uuid.UUID, ctx: dict) -> dict:
+def cve_vulnerability(cid: str, *, ctx: dict) -> dict:
     """One CVE → one vulnerability SDO shared by every citing report.
     Type, vector and auth come from the newest citing entry's cves[] record.
     Affected and fix stand per entry when several entries state the CVE,
@@ -582,7 +577,7 @@ def cve_vulnerability(cid: str, *, ns: uuid.UUID, ctx: dict) -> dict:
     return _common(obj, created_by=ctx["identity_id"])
 
 
-def attack_pattern_sdo(tid: str, rec: dict, *, ns: uuid.UUID, ctx: dict) -> dict:
+def attack_pattern_sdo(tid: str, rec: dict, *, ctx: dict) -> dict:
     """A used ATT&CK technique → a minimal attack-pattern SDO under
     MITRE's own upstream STIX id when the pin carries it (consumers merge
     it with connector-imported ATT&CK data), else a deterministic local
@@ -635,10 +630,11 @@ def correction_notes(entry: dict, *, ns: uuid.UUID, ctx: dict) -> list[dict]:
 def compile_stix(entries: list, registry: dict, *, cves_seen_records: list,
                  attack_dataset: dict | None, ns: uuid.UUID,
                  publisher_name: str, site_url: str,
-                 extension_schema_url: str, guidance_of=None) -> dict:
+                 extension_schema_url: str, address_of, guidance_of=None) -> dict:
     """The whole store → {'objects': {stix_id: object}, 'report_ids':
     {entry_id: stix_id}, 'anchor_ids': [...]}. Single compilation entry
-    point; bundle builders select from `objects` and close over refs."""
+    point; bundle builders select from `objects` and close over refs.
+    `address_of(key)` is the address of a name below the site's root."""
     anchor_ts = min(
         (str(e["discovered_at"]) for e in entries if e.get("discovered_at")),
         default="2000-01-01T00:00:00Z",
@@ -694,6 +690,7 @@ def compile_stix(entries: list, registry: dict, *, cves_seen_records: list,
         or anchor_ts,
         "entry_cve_ids": entry_cve_ids,
         "guidance_of": guidance_of,
+        "address_of": address_of,
         "report_ids": {e["id"]: sid(ns, "report", f"entry:{e['id']}") for e in entries},
         "entity_ids": {
             key: sid(ns, ENTITY_SDO_TYPES[str(ent["type"])], f"entity:{key}")
@@ -711,17 +708,17 @@ def compile_stix(entries: list, registry: dict, *, cves_seen_records: list,
     objects: dict[str, dict] = {TLP_WHITE_ID: TLP_WHITE,
                                 identity["id"]: identity, ext_def["id"]: ext_def}
     for key in sorted(ctx["entity_ids"]):
-        obj = entity_sdo(key, registry[key], ns=ns, ctx=ctx)
+        obj = entity_sdo(key, registry[key], ctx=ctx)
         if obj:
             objects[obj["id"]] = obj
     for cid in all_cves:
-        obj = cve_vulnerability(cid, ns=ns, ctx=ctx)
+        obj = cve_vulnerability(cid, ctx=ctx)
         objects[obj["id"]] = obj
     for tid in used_tids:
-        obj = attack_pattern_sdo(tid, attack_techniques[tid], ns=ns, ctx=ctx)
+        obj = attack_pattern_sdo(tid, attack_techniques[tid], ctx=ctx)
         objects[obj["id"]] = obj
     for e in entries:
-        objects[ctx["report_ids"][e["id"]]] = entry_report(e, ns=ns, ctx=ctx)
+        objects[ctx["report_ids"][e["id"]]] = entry_report(e, ctx=ctx)
         for note in correction_notes(e, ns=ns, ctx=ctx):
             objects[note["id"]] = note
     for sro in entity_relationships(registry, ns=ns, ctx=ctx):

@@ -160,7 +160,49 @@ None of them stops an agent that was talked into something, because its branch t
 
 ## The site
 
-This part follows with the review of the site's pages and scripts.
+The site is a set of files. It has no server code, no account, no cookie and no form that sends anything. So the question is narrow: can text from outside run as code in a reader's browser, or send a reader somewhere they did not choose. Titles, product names, quotes and links come from public pages and public records, and all of it counts as hostile on its way into a page.
+
+Read and tested on 2026-12-27 on a local build, never on the live site.
+
+### What protects a reader
+
+| Risk | What stands against it | State |
+|---|---|---|
+| Text becomes markup | Each renderer escapes each value where it writes it. Markdown keeps no HTML of its own, and a link keeps only the schemes of a short list. A test builds a repository whose text fields hold markup and reads each page with a parser of its own | Closed |
+| A renderer forgets to escape | The self-check of the build reads each finished page and stops on an inline script handler, an inline style, a frame, an embedded object, a `<base>` tag or a link that is code. Then nothing is deployed | Closed for these forms |
+| A script writes data into the page | The scripts escape what they read from a data file or from the address. A browser test runs them on the hostile build and opens crafted addresses | Closed |
+| Something gets through all the same | The Content-Security-Policy starts from `default-src 'none'` and names the few things a page may load. It allows no inline script, no inline style, no `eval`, no frame and no form target | Reduced |
+| Code from another host | None is loaded. The tracker is a file of the site with a sha384 hash on its tag. A browser refuses the file when it differs | Closed |
+| A link that leaves the site | It opens in a new tab with `noopener noreferrer`. The other site learns neither the page nor the search | Closed |
+| Hidden or turned text | Characters that change the direction of text, hidden tag characters and broken characters are taken out of what a page, a feed or a data file shows | Closed |
+| A formula in `cves.csv` | A text that starts with `=`, `+`, `-` or `@` has an apostrophe in front, so a spreadsheet shows it and does not run it | Closed |
+| An id that chooses a path | Ids are checked before they name a file, and the writer refuses a path outside the output folder | Closed |
+
+**What a search gives away.** The words stand in the address of the page (`?q=`). The tracker is told to leave the query out of the address and of the referrer, and a test runs the real tracker to prove it. The site's scripts ask for their data without the query in the referrer. The host of the site still sees the words when a reader opens, reloads or shares such an address. The tracker also sends the path of a page that does not exist and the part of an address after `#`.
+
+**What a wrong finding does.** Nothing on this page helps against text that is safe as markup and false as a statement, or against a link to a harmful page that a source named. That is the subject of the parts above.
+
+**The raw files.** `index.md` beside each finding is the source file as it stands in the repository, and it is not cleaned. A program that reads it treats it as text from outside. The same holds for each JSON, STIX and MISP file: a value is correct for its format, and whoever puts it into a page of their own escapes it there.
+
+### What this kind of hosting cannot do
+
+GitHub Pages lets a site set no response header of its own. The policy therefore stands in a `meta` tag, before the first thing that loads.
+
+| Not possible | What it means | State |
+|---|---|---|
+| `frame-ancestors`, `X-Frame-Options` | Another site can show this one in a frame. There is nothing to steal with a click: no account, and no control with an effect outside the reader's own browser. A script against framing would add code that is easy to get around, so there is none | Open |
+| Reports of what the policy refused | Nobody is told when a browser refuses something. The browser test takes the place of that | Open |
+| `X-Content-Type-Options`, `Permissions-Policy`, `Strict-Transport-Security` with own values | The host decides. The page asks for encrypted loading itself (`upgrade-insecure-requests`) | Open |
+
+A proxy or another host in front of the site could set these headers. It would be one more party that can change each page, so it is worth it only when the site gets an account or a form.
+
+### What a fork must keep
+
+- **The policy.** It is built in `site/build.py` from `config/branding.yaml`. Add a host only by its full name. Never add `'unsafe-inline'`, `'unsafe-eval'` or a wildcard. `site/test_build.py` holds the whole policy as one list, so a wider one fails there first.
+- **The self-hosted tracker.** With an empty `script_file` the pages load the script from the provider without a hash, and the provider can then run code on each page. With `provider: "none"` there is no tracker.
+- **Own CSS and fonts.** `site/branding/custom.css` and font files are served from the site. A font or a picture from another host does not load, which is intended.
+- **Escaping in new code.** Each value goes through `esc` or `_escape` at the place where it is written. A new page or data file gets a hostile value in the test build.
+- **What is public.** Each file under `site/_site` can be read by whoever can open the site, the threat model and the run records included. An instance with real values stays private.
 
 ## Steps for the operator
 

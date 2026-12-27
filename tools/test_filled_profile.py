@@ -112,7 +112,8 @@ def main() -> int:
     every.insert(0, "site/test_build.py")  # the longest first
     copies = {"filled": (filled, every), "bare": (without_surface(fixture), [f"tools/{s}" for s in SECOND])}
     tmp, t0 = Path(tempfile.mkdtemp(prefix="filled-profile-")), time.monotonic()
-    env = {**os.environ, "TMPDIR": str(tmp), "PYTHONDONTWRITEBYTECODE": "1", "JINA_API_KEYS": ""}
+    # The browser parts of the site's test read no value of the profile and take minutes where a browser is installed.
+    env = {**os.environ, "TMPDIR": str(tmp), "PYTHONDONTWRITEBYTECODE": "1", "JINA_API_KEYS": "", "SITE_TEST_NO_BROWSER": "1"}
 
     def run(name: str, *cmd: str) -> tuple[str, int, str, float]:
         start = time.monotonic()

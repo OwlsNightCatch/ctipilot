@@ -30,7 +30,7 @@ function tagOf(lines) {
 }
 
 /** A page with both scripts run. `sent` holds the body of every call. */
-function open(attrs, { host = HOST, webdriver = false, at = '/entries/x/', noTracker = false } = {}) {
+function open(attrs, { host = HOST, webdriver = false, at = '/entries/x/', noTracker = false, from = '' } = {}) {
   const heard = [], sent = [];
   const listen = (where) => (type, fn) => heard.push({ where, type, fn });
   const tag = { getAttribute: (n) => (n in attrs ? attrs[n] : null) };
@@ -41,7 +41,7 @@ function open(attrs, { host = HOST, webdriver = false, at = '/entries/x/', noTra
     removeEventListener: (type, fn) => { const i = heard.findIndex((h) => h.where === 'window' && h.type === type && h.fn === fn); if (i >= 0) heard.splice(i, 1); },
     navigator: { webdriver, language: 'en' }, screen: { width: 1, height: 1 }, location: Object.assign(new URL(url), {}),
     history: { pushState() {}, replaceState() {} }, localStorage: { getItem: () => null }, setTimeout, clearTimeout, URL, console,
-    document: { currentScript: tag, readyState: 'complete', title: 'T', referrer: '', baseURI: url,
+    document: { currentScript: tag, readyState: 'complete', title: 'T', referrer: from, baseURI: url,
       querySelector: (q) => (q === 'script[data-website-id]' ? tag : null), addEventListener: listen('document') },
   };
   w.window = w.top = w;
@@ -85,6 +85,10 @@ const settle = () => new Promise((r) => setTimeout(r, 5));
   same('a scroll by itself is no person', await run(on, {}, (x) => x.fire('scroll')), []);
   same('nor is an event a script made', await run(on, {}, (x) => x.fire('keydown', { isTrusted: false })), []);
   same('a query never leaves with the view', (await run(on, { at: '/?q=typed' }, (x) => x.fire('wheel')), p.sent[0].payload.url), `https://${HOST}/`);
+  for (const from of [`https://${HOST}/vulnerabilities/?q=typed`, 'https://search.example/find?q=typed']) {
+    await run(on, { at: '/vulnerabilities/?q=typed', from }, (x) => { x.fire('wheel'); use(x); });
+    same(`no word of a query is in a call of a reader who comes from ${from}`, [p.sent.length, JSON.stringify(p.sent).includes('typed')], [3, false]);
+  }
   for (const attrs of [on, signalOff]) {
     for (const host of ['localhost', '127.0.0.1', `www.${HOST}`, `${HOST}.evil.example`]) {
       same(`nothing on the host "${host}"`, await run(attrs, { host }, (x) => { x.fire('keydown'); use(x); }), []);
@@ -101,6 +105,7 @@ const settle = () => new Promise((r) => setTimeout(r, 5));
   same('an event with its properties', await event('copy-ticket', { priority: 'high', kind: 'threat' }), [['copy-ticket', { priority: 'high', kind: 'threat' }]]);
   same('a value that is not in the list stays here', await event('filter', { filter: 'my typed words' }), [['filter', {}]]);
   same('so does a property that is not', await event('filter', { filter: 'text', text: 'typed' }), [['filter', { filter: 'text' }]]);
+  same('so does the choice of a list', await event('filter', { filter: 'list', value: 'actor' }), [['filter', { filter: 'list' }]]);
   same('a number is read as its text', await event('window', { window: 24 }), [['window', { window: '24' }]]);
   same('no properties, no error', await event('copy-tasks'), [['copy-tasks', {}]]);
   for (const name of ['search', 'constructor', '', undefined]) same(`the name ${name} is refused`, await event(name, {}), []);

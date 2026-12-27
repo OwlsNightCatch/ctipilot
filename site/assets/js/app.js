@@ -1,16 +1,12 @@
-/* app.js — topbar wiring + per-page light interactivity.
+/* app.js: what a page does beyond being read.
  *
- * The site is fully readable without this script. Everything below is
- * progressive enhancement: the More / display menus, the mobile drawer,
- * the search modal + autocomplete, the AI-provenance bar dismiss, the
- * copy-link and copy-for-ticket buttons, the reader's watch list (Watch buttons,
- * watched badges and filter, the watch-list panel), the finding chip filters,
- * list-page filters, and the
- * Ops dashboard pagers / run picker.
+ * Every page reads fully without this script. It adds the search dialog, the
+ * copy buttons, the tabs of the brief, the filters of the brief and of the
+ * list pages, and it closes long blocks on a small screen. The bar, its menu
+ * and "More" are popovers and need nothing from here.
  *
- * No SPA: every page is a real HTML document. The script reads
- * `data/search.json` for autocomplete and `data/site.json` for the
- * GitHub-stars badge.
+ * No SPA: every page is a real HTML document. The search reads
+ * `data/search.json` when it is first used.
  */
 (function () {
   'use strict';
@@ -22,34 +18,26 @@
     return (m && m.getAttribute('content')) || '';
   }
 
-  async function init() {
+  function init() {
     foldOnPhone();
-    wireMenus();
-    wireDrawer();
-    wireSearchModal();
-    wireKeyboardShortcuts();
-    wireAiBar();
-    wireCopyLink();
+    try { localStorage.removeItem('cti-watch'); } catch (_) { /* a list this site kept until 2026-12-27 */ }
+    wireSearch();
+    wireCopyButtons();
+    wireDownloads();
     wireBackLink();
-    wireWatch();
     wireHuntFilter();
     wireTabs();
     wireFindingFilters();
-    wireOpsRunPicker();
-    wireOpsPagers();
     wireListFilters();
-    wirePagedLists();
-    wireTableOverflow();
+    wireLists();
     wireFoldedUpdates();
     wireMissingCve();
-    await Promise.all([wireGlobalSearch(), wireGithubBadge()]);
   }
 
   // ── entry back link ────────────────────────────────────────────────
   // The server links an entry back to its discovery day. A reader who came
   // from the live brief (an update floats an old entry into it) goes back
   // there instead, to the place they left (site review 2026-12-06).
-  // The menu marks the view the reader came from by the same rule.
   function wireBackLink() {
     var back = document.querySelector('[data-back-link]');
     if (!back || !document.referrer) return;
@@ -58,16 +46,13 @@
     if (ref.origin !== location.origin) return;
     var root = new URL(sitePrefix() || './', location.href).pathname;
     if (ref.pathname.indexOf(root) !== 0) return;
-    var path = ref.pathname.slice(root.length), day = path.match(/^daily\/(?:(\d{4}-\d{2}-\d{2})\/)?$/), view = -1;
-    if (path === '' || path === 'live/') { view = 0; back.textContent = '\u2190 Back to the live brief'; }
-    else if (day) { view = 1; back.textContent = '\u2190 Back to ' + (day[1] ? 'the brief of ' + day[1] : 'the day archive'); }
-    else if (path === 'changes/') { view = 2; back.textContent = '\u2190 Back to the changes'; }
-    if (view < 0) return;
+    var MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+    var path = ref.pathname.slice(root.length), day = path.match(/^daily\/(?:(\d{4})-(\d{2})-(\d{2})\/)?$/);
+    if (path === '') { back.textContent = 'Back to the live brief'; }
+    else if (day) { back.textContent = 'Back to ' + (day[1] ? 'the brief of ' + Number(day[3]) + ' ' + MONTHS[day[2] - 1] + ' ' + day[1] : 'the day archive'); }
+    else if (path === 'changes/') { back.textContent = 'Back to the changes'; }
+    else return;
     back.href = document.referrer;
-    document.querySelectorAll('.topbar .seg').forEach(function (s) {
-      var a = s.querySelectorAll('.seg-btn')[view];
-      if (a) a.classList.add('active');
-    });
   }
 
   // ── Findings | Tasks (live brief and day pages) ────────────────────
@@ -103,265 +88,86 @@
     window.addEventListener('hashchange', function () { if (location.hash === '#action-items') show('tasks', false); });
   }
 
-  // ── topbar dropdown menus (More + display/accessibility) ───────────
-  // Escape closes and hands focus back to the button that opened the
-  // menu; clicking or tabbing out of it closes it too.
-  function wireMenus() {
-    var pairs = [
-      ['[data-more-toggle]', '[data-more-menu]'],
-      ['[data-display-toggle]', '[data-display-menu]'],
-    ];
-    var open = [];
-    function closeAll(restoreFocus) {
-      open.forEach(function (p) {
-        p.btn.setAttribute('aria-expanded', 'false');
-        p.btn.classList.remove('open');
-        p.menu.hidden = true;
-        if (restoreFocus) p.btn.focus();
-      });
-      open = [];
-    }
-    pairs.forEach(function (sel) {
-      var btn = document.querySelector(sel[0]);
-      var menu = document.querySelector(sel[1]);
-      if (!btn || !menu) return;
-      btn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var isOpen = !menu.hidden;
-        closeAll(false);
-        if (!isOpen) {
-          menu.hidden = false;
-          btn.setAttribute('aria-expanded', 'true');
-          btn.classList.add('open');
-          open.push({ btn: btn, menu: menu });
-        }
-      });
-      menu.addEventListener('focusout', function (e) {
-        var to = e.relatedTarget;
-        if (to && !menu.contains(to) && !btn.contains(to)) closeAll(false);
-      });
-    });
-    document.addEventListener('click', function (e) {
-      if (!open.length) return;
-      var inside = open.some(function (p) { return p.menu.contains(e.target) || p.btn.contains(e.target); });
-      if (!inside) closeAll(false);
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && open.length) closeAll(true);
-    });
-  }
-
-  // ── mobile drawer ──────────────────────────────────────────────────
-  var drawerApi = { close: function () {} };
-  function wireDrawer() {
-    var btn = document.querySelector('[data-drawer-toggle]');
-    var drawer = document.querySelector('[data-drawer]');
-    if (!btn || !drawer) return;
-    function set(openIt, restoreFocus) {
-      drawer.hidden = !openIt;
-      btn.setAttribute('aria-expanded', openIt ? 'true' : 'false');
-      btn.setAttribute('aria-label', openIt ? 'Close menu' : 'Open menu');
-      btn.classList.toggle('open', openIt);
-      if (!openIt && restoreFocus) btn.focus();
-    }
-    drawerApi.close = function () { if (!drawer.hidden) set(false, false); };
-    btn.addEventListener('click', function (e) { e.stopPropagation(); set(drawer.hidden, false); });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !drawer.hidden) set(false, true);
-    });
-    document.addEventListener('click', function (e) {
-      if (drawer.hidden) return;
-      if (drawer.contains(e.target) || btn.contains(e.target)) return;
-      set(false, false);
-    });
-  }
-
-  // ── search modal ───────────────────────────────────────────────────
-  // A real dialog: focus moves in and is trapped there, the page behind
-  // stops scrolling, and closing returns focus to whatever opened it.
-  var searchModal = null, searchOpener = null;
-  function searchOpen() { return !!(searchModal && searchModal.classList.contains('open')); }
-  function openSearch(opener) {
-    if (!searchModal) return;
-    drawerApi.close();
-    searchOpener = opener || document.activeElement;
-    searchModal.classList.add('open');
-    document.body.classList.add('modal-open');
-    var input = document.getElementById('q');
-    if (input) setTimeout(function () { input.focus(); input.select(); }, 20);
-  }
-  function closeSearch() {
-    if (!searchOpen()) return;
-    searchModal.classList.remove('open');
-    document.body.classList.remove('modal-open');
-    if (searchOpener && typeof searchOpener.focus === 'function' && document.contains(searchOpener)) {
-      searchOpener.focus();
-    }
-    searchOpener = null;
-  }
-  function wireSearchModal() {
-    searchModal = document.querySelector('[data-search-modal]');
-    document.querySelectorAll('[data-search-open]').forEach(function (btn) {
-      btn.addEventListener('click', function (e) { e.preventDefault(); openSearch(btn); });
-    });
-    if (!searchModal) return;
-    searchModal.querySelectorAll('[data-search-close]').forEach(function (el) {
-      el.addEventListener('click', closeSearch);
-    });
-    searchModal.addEventListener('keydown', function (e) {
-      if (e.key !== 'Tab') return;
-      var f = Array.prototype.filter.call(
-        searchModal.querySelectorAll('input, button, [href], [tabindex]:not([tabindex="-1"])'),
-        function (el) { return !el.disabled && el.offsetParent !== null; });
-      if (!f.length) return;
-      var first = f[0], last = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-    });
-  }
-
-  function wireKeyboardShortcuts() {
-    document.addEventListener('keydown', function (e) {
-      var tag = (e.target.tagName || '').toUpperCase();
-      var editable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable;
-      if (e.key === '/' && !editable && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); openSearch(null); }
-      if (e.key === 'Escape' && searchOpen()) closeSearch();
-    });
-  }
-
-  // ── AI-provenance bar ──────────────────────────────────────────────
-  // The bar is in the page for every reader (no-JS included); theme.js
-  // marks <html data-ai-ack> before first paint once it was dismissed.
-  var AI_KEY = 'ctipilot_ai_ack';
-  function wireAiBar() {
-    var bar = document.querySelector('[data-aibar]');
-    if (!bar) return;
-    var close = bar.querySelector('[data-ai-dismiss]');
-    if (close) close.addEventListener('click', function () {
-      try { localStorage.setItem(AI_KEY, '1'); } catch (_) {}
-      document.documentElement.setAttribute('data-ai-ack', '');
-    });
-  }
-
-  // ── copy-link (entry detail share button) ──────────────────────────
-  function wireCopyLink() {
-    document.querySelectorAll('[data-copy-link]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var url = window.location.href.split('#')[0];
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(url).then(function () { toast('Link copied'); });
-        } else {
-          toast(url);
-        }
-      });
-    });
-    // "Copy for ticket": the build writes a case-ready Markdown summary of
-    // the finding into a hidden textarea beside the button.
-    document.querySelectorAll('[data-copy-ticket]').forEach(function (btn) {
-      var src = btn.parentNode && btn.parentNode.querySelector('textarea[data-ticket]');
-      if (!src) { btn.hidden = true; return; }
-      btn.addEventListener('click', function () {
-        var text = src.value;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(
-            function () { toast('Ticket text copied (Markdown)'); },
-            function () { toast('Copy failed: clipboard blocked'); });
-        } else {
-          toast('Copy failed: clipboard unavailable');
-        }
-      });
-    });
-  }
-
-  var toastEl = null;
-  function toast(msg) {
-    if (!toastEl) {
-      toastEl = document.createElement('div');
-      toastEl.className = 'toast';
-      document.body.appendChild(toastEl);
-    }
-    toastEl.textContent = msg;
-    toastEl.classList.add('show');
-    clearTimeout(toast._t);
-    toast._t = setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
-  }
-
-  // ── reader watch list (this browser only) ──────────────────────────
-  // Every product, actor, CVE and other entity page offers a Watch button.
-  // The list lives in localStorage under `cti-watch` as [{key, label}].
-  // The brief (brief.js) marks every finding on a watched key and its
-  // filter can show those alone; day pages do the same here, and the
-  // entities index lists the watch list with a remove button per item.
-  // Nothing leaves the browser.
-  var WATCH_KEY = 'cti-watch';
-  function readWatch() {
-    try {
-      var v = JSON.parse(localStorage.getItem(WATCH_KEY) || '[]');
-      return Array.isArray(v) ? v.filter(function (w) { return w && typeof w.key === 'string' && w.key; }) : [];
-    } catch (_) { return []; }
-  }
-  function writeWatch(list) {
-    try { localStorage.setItem(WATCH_KEY, JSON.stringify(list)); return true; } catch (_) { return false; }
-  }
-  function watchKeySet() {
-    var s = {};
-    readWatch().forEach(function (w) { s[w.key] = w.label || w.key; });
-    return s;
-  }
-  function watchedLabels(el, keys) {
-    var out = [];
-    (el.getAttribute('data-entities') || '').split(/\s+/).forEach(function (k) {
-      if (k && keys[k] && out.indexOf(keys[k]) < 0) out.push(keys[k]);
-    });
-    return out;
-  }
-
-  function wireWatch() {
-    try { localStorage.setItem('cti-watch-probe', '1'); localStorage.removeItem('cti-watch-probe'); }
-    catch (_) { return; }  // storage blocked: the buttons stay hidden
-    document.querySelectorAll('[data-watch-key]').forEach(function (btn) {
-      var key = btn.getAttribute('data-watch-key');
-      var label = btn.getAttribute('data-watch-label') || key;
-      function sync() {
-        var on = readWatch().some(function (w) { return w.key === key; });
-        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        btn.textContent = on ? 'Watching ✓' : 'Watch';
-        btn.title = on ? 'Remove from your watch list'
-          : 'Add to your watch list: the brief marks every finding on it and can show those alone';
+  // ── search: a dialog over every page, "/" opens it ─────────────────
+  // It is built when it is first opened, so no page carries its markup.
+  function wireSearch() {
+    var dialog = null;
+    function openSearch() {
+      if (!dialog) {
+        dialog = window.siteDialog('search', 'Search');
+        var box = document.createElement('div');
+        box.innerHTML = '<div class="dlg-h"><input id="q" type="search" autocomplete="off" spellcheck="false" maxlength="120"'
+          + ' aria-label="Search findings, CVEs, products, actors and techniques" placeholder="CVE, product, actor or word"></div>'
+          + '<ul class="hits" id="suggestions" role="listbox" aria-label="Results" hidden></ul>'
+          + '<p class="dlg-note">Findings, CVEs, products, actors and techniques.</p>';
+        while (box.firstChild) dialog.appendChild(box.firstChild);
+        wireResults(dialog.querySelector('#q'), dialog.querySelector('#suggestions'));
       }
-      btn.hidden = false;
-      sync();
-      btn.addEventListener('click', function () {
-        var list = readWatch();
-        var on = list.some(function (w) { return w.key === key; });
-        list = on ? list.filter(function (w) { return w.key !== key; }) : list.concat([{ key: key, label: label }]);
-        if (!writeWatch(list)) { toast('This browser blocks local storage'); return; }
-        sync();
-        toast(on ? 'Removed from your watch list' : 'Watching ' + label + ': the brief marks its findings');
-      });
+      if (!dialog.open) dialog.showModal();
+      var input = dialog.querySelector('#q');
+      input.focus();
+      input.select();
+    }
+    document.querySelectorAll('[data-search-open]').forEach(function (b) { b.addEventListener('click', openSearch); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector('dialog[open]')) return;
+      if (/^(input|textarea|select)$/i.test(e.target.tagName) || e.target.isContentEditable) return;
+      e.preventDefault();
+      openSearch();
     });
-    markWatched();
-    renderWatchPanel();
-    offerSharedWatch();
   }
 
-  // Day pages and entity pages: a "watched" badge on every finding card
-  // that carries a watched key (the live timeline is brief.js's).
-  function markWatched() {
-    var keys = watchKeySet();
-    // A card has a badge strip. A feed row and a /hunt/ item have none, so
-    // the badge joins their facts, change or meta line.
-    document.querySelectorAll('.finding[data-entities], .hunt-item[data-entities]').forEach(function (el) {
-      var old = el.querySelector('.b.watch');
-      if (old) old.remove();
-      var labels = watchedLabels(el, keys);
-      var badges = el.querySelector('.badges, .insight__meta, .fx-line') || el.querySelector('.row-c, .q-l');
-      if (!labels.length || !badges) return;
-      var b = document.createElement('span');
-      b.className = 'b watch';
-      b.title = 'On your watch list: ' + labels.join(', ');
-      b.textContent = 'watched';
-      badges.appendChild(b);
+  // ── copy buttons ───────────────────────────────────────────────────
+  // The button says "Copied" for two seconds, and the line beside it says so
+  // to a screen reader. Where the browser does not let a page copy, the text
+  // stands there to be copied by hand. brief.js uses this for the task list.
+  window.siteCopy = function (btn, text, status, area) {
+    var word = btn.getAttribute('data-word') || btn.textContent;
+    btn.setAttribute('data-word', word);
+    function say(t) { if (status) status.textContent = t; }
+    function done() {
+      btn.textContent = 'Copied';
+      say('Copied');
+      if (status) status.classList.add('sr');
+      if (area) area.hidden = true;
+      clearTimeout(btn._t);
+      btn._t = setTimeout(function () { btn.textContent = word; say(''); }, 2000);
+    }
+    function failed() {
+      if (status) status.classList.remove('sr');
+      say('Copying failed. Select the text and copy it.');
+      if (!area) return;
+      area.value = text;
+      area.hidden = false;
+      area.focus();
+      area.select();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, failed);
+    else failed();
+  };
+  function wireCopyButtons() {
+    document.querySelectorAll('[data-copy-ticket], [data-copy-link]').forEach(function (btn) {
+      var ticket = btn.hasAttribute('data-copy-ticket');
+      var box = btn.closest('.body') || document;
+      var area = box.querySelector('textarea[data-ticket]'), text = area && area.value;
+      btn.addEventListener('click', function () {
+        window.siteCopy(btn, ticket ? text : location.href.split('#')[0], box.querySelector('[data-copy-status]'), area);
+        if (!window.siteEvent) return;
+        var who = { priority: btn.getAttribute('data-priority'), kind: btn.getAttribute('data-kind') };
+        if (ticket) window.siteEvent('copy-ticket', who); else window.siteEvent('copy-link', who);
+      });
+    });
+  }
+
+  /** Counts a click on a data file: which of the four kinds, nothing else. */
+  function wireDownloads() {
+    document.addEventListener('click', function (ev) {
+      var a = ev.target.closest && ev.target.closest('a[href]');
+      if (!a || !window.siteEvent || a.origin !== location.origin) return;
+      var path = a.pathname, kind = /(?:^|\/)stix(?:\/|\.json$)/.test(path) && /\.json$/.test(path) ? 'stix' : /\/misp\/.*\.json$/.test(path) ? 'misp'
+        : /\.csv$/.test(path) ? 'csv' : /\.json$/.test(path) ? 'json' : '';
+      if (kind) window.siteEvent('download', { file: kind });
     });
   }
 
@@ -376,6 +182,15 @@
     history.replaceState(Object.assign({}, history.state, state), '', location.pathname + (qs ? '?' + qs : '') + location.hash);
   }
   function readAddress(key) { return new URLSearchParams(location.search).get(key) || ''; }
+  /** Counts once per page that a field was used, never with what was typed. */
+  var typed = false;
+  function countTyped() {
+    if (typed || !window.siteEvent) return;
+    typed = true;
+    window.siteEvent('filter', { filter: 'text' });
+  }
+  /** 2004 as "2,004", the way the build writes it. */
+  function number(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ','); }
   /** Runs `fn` once typing pauses, and at the latest when the page is left. */
   function whenIdle(fn) {
     var t = 0;
@@ -383,184 +198,58 @@
     return function () { clearTimeout(t); t = setTimeout(function () { t = 0; fn(); }, 250); };
   }
 
-  // ── /hunt/ filter: a text filter over each item's text and keys, and a
-  // watched-only toggle when the reader has a watch list. Groups that
-  // empty out hide with their heading, and their counts follow.
+  // ── /hunt/: a filter by words over each finding's text and keys. A
+  // priority without a match hides, the counts follow, and a match behind a
+  // closed line is opened.
   function wireHuntFilter() {
-    var bar = document.querySelector('[data-hunt-filter]');
-    if (!bar) return;
+    var q = document.querySelector('[data-hunt-q]');
+    if (!q) return;
     var items = Array.prototype.slice.call(document.querySelectorAll('.hunt-item'));
-    if (!items.length) return;
-    var q = bar.querySelector('[data-hunt-q]');
-    var wbtn = bar.querySelector('[data-hunt-watched]');
-    var countEl = bar.querySelector('[data-hunt-count]');
-    var keys = watchKeySet();
-    var watchedOnly = false;
+    var countEl = document.querySelector('[data-hunt-count]'), none = document.querySelector('[data-hunt-empty]');
     var hay = items.map(function (el) {
       return (el.textContent + ' ' + (el.getAttribute('data-entities') || '')).toLowerCase();
     });
-    function remember() { writeAddress({ q: q.value.trim(), only: watchedOnly ? 'watched' : '' }); }
-    function setWatched(on) {
-      watchedOnly = on;
-      wbtn.classList.toggle('on', on);
-      wbtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    }
-    if (wbtn && Object.keys(keys).length) {
-      wbtn.hidden = false;
-      wbtn.addEventListener('click', function () { setWatched(!watchedOnly); apply(); remember(); });
-    }
     function apply() {
-      var terms = (q.value || '').toLowerCase().split(/\s+/).filter(Boolean);
-      var shown = 0, narrow = terms.length > 0 || watchedOnly;
+      var terms = q.value.toLowerCase().split(/\s+/).filter(Boolean), narrow = terms.length > 0, shown = 0;
       items.forEach(function (el, i) {
-        var ok = terms.every(function (t) { return hay[i].indexOf(t) >= 0; });
-        if (ok && watchedOnly) ok = watchedLabels(el, keys).length > 0;
-        el.hidden = !ok;
-        if (ok) shown++;
+        el.hidden = !terms.every(function (t) { return hay[i].indexOf(t) >= 0; });
+        if (!el.hidden) shown++;
       });
-      document.querySelectorAll('.hunt-group').forEach(function (g) {
-        var n = g.querySelectorAll('.hunt-item:not([hidden])').length;
+      document.querySelectorAll('[data-hunt-group]').forEach(function (g) {
+        var n = g.querySelectorAll('.hunt-item:not([hidden])').length, more = g.querySelector('[data-hunt-more]');
         g.hidden = n === 0;
-        var c = g.querySelector('.tier-n');
-        if (c) c.textContent = n;
-        // A match inside a closed group must be seen.
-        if (narrow) { if (!g.hasAttribute('data-was')) g.setAttribute('data-was', g.open ? 'open' : ''); g.open = true; }
-        else if (g.hasAttribute('data-was')) { g.open = g.getAttribute('data-was') === 'open'; g.removeAttribute('data-was'); }
+        g.querySelector('[data-hunt-n]').textContent = n;
+        if (!more) return;
+        more.hidden = !more.querySelector('.hunt-item:not([hidden])');
+        if (narrow && !more.hasAttribute('data-was')) more.setAttribute('data-was', more.open ? 'open' : '');
+        // Its line counts all of them, so it stands back while words narrow the list.
+        more.querySelector('summary').hidden = narrow;
+        if (narrow) more.open = true;
+        else if (more.hasAttribute('data-was')) { more.open = more.getAttribute('data-was') === 'open'; more.removeAttribute('data-was'); }
       });
-      countEl.textContent = narrow ? shown + ' of ' + items.length : '';
-      var none = document.querySelector('[data-hunt-empty]');
-      if (none) none.hidden = shown > 0;
+      countEl.textContent = narrow ? shown + ' of ' + items.length + ' findings' : items.length + (items.length === 1 ? ' finding' : ' findings');
+      none.hidden = shown > 0;
     }
-    function openHash() {
-      var g = document.getElementById(location.hash.slice(1));
-      if (g && g.matches('.hunt-group')) g.open = true;
-    }
-    window.addEventListener('hashchange', openHash);
-    openHash();
-    var later = whenIdle(remember);
+    var later = whenIdle(function () { writeAddress({ q: q.value.trim() }); countTyped(); });
     q.addEventListener('input', function () { apply(); later(); });
     q.value = readAddress('q');
-    if (wbtn && !wbtn.hidden && readAddress('only') === 'watched') setWatched(true);
-    if (q.value || watchedOnly) apply();
-    bar.hidden = false;
+    if (q.value) apply();
   }
 
-  function renderWatchPanel() {
-    var panel = document.querySelector('[data-watch-panel]');
-    var ul = panel && panel.querySelector('[data-watch-list]');
-    if (!ul) return;
-    var list = readWatch();
-    panel.hidden = !list.length;
-    ul.innerHTML = '';
-    list.forEach(function (w) {
-      var li = document.createElement('li');
-      li.className = 'watch-list__item';
-      var a = document.createElement('a');
-      a.href = sitePrefix() + 'entities/' + encodeURI(w.key) + '/';
-      a.textContent = w.label || w.key;
-      var k = document.createElement('span');
-      k.className = 'mono watch-list__key';
-      k.textContent = w.key;
-      var rm = document.createElement('button');
-      rm.type = 'button';
-      rm.className = 'watch-list__rm';
-      rm.setAttribute('aria-label', 'Stop watching ' + (w.label || w.key));
-      rm.textContent = 'Remove';
-      rm.addEventListener('click', function () {
-        writeWatch(readWatch().filter(function (x) { return x.key !== w.key; }));
-        renderWatchPanel();
-      });
-      li.appendChild(a); li.appendChild(k); li.appendChild(rm);
-      ul.appendChild(li);
-    });
-    var share = panel.querySelector('[data-watch-share]');
-    if (share && !share.hasAttribute('data-wired')) {
-      share.setAttribute('data-wired', '');
-      share.addEventListener('click', function () {
-        var keys = readWatch().map(function (w) { return w.key; });
-        var url = location.origin + location.pathname + '?watch=' + keys.map(encodeURIComponent).join(',');
-        if (!navigator.clipboard || !navigator.clipboard.writeText) { toast(url); return; }
-        navigator.clipboard.writeText(url).then(function () {
-          toast('Share link copied: opening it offers the ' + keys.length + ' item' + (keys.length === 1 ? '' : 's') + ' to add');
-        }, function () { toast(url); });
-      });
-    }
-  }
-
-  // A shared watch list (/entities/?watch=key,key) is offered, never
-  // applied silently: only keys this index carries, minus those already
-  // watched, each labelled with the entity's own title.
-  function offerSharedWatch() {
-    var box = document.querySelector('[data-watch-import]');
-    if (!box) return;
-    var raw = new URLSearchParams(location.search).get('watch');
-    if (!raw) return;
-    var have = watchKeySet();
-    var offer = [];
-    raw.split(',').forEach(function (k) {
-      k = k.trim();
-      if (!k || have[k] || offer.some(function (o) { return o.key === k; })) return;
-      var li = Array.prototype.find.call(document.querySelectorAll('[data-entity-key]'),
-        function (x) { return x.getAttribute('data-entity-key') === k; });
-      var t = li && li.querySelector('.e-title');
-      if (t) offer.push({ key: k, label: t.textContent.trim() });
-    });
-    function done() {
-      box.hidden = true;
-      writeAddress({ watch: '' });
-    }
-    if (!offer.length) { done(); toast('Everything in that shared watch list is already on yours'); return; }
-    box.querySelector('[data-watch-import-text]').textContent = 'A shared watch list adds ' + offer.length
-      + ' item' + (offer.length === 1 ? '' : 's') + ': ' + offer.map(function (o) { return o.label; }).join(', ') + '.';
-    box.hidden = false;
-    box.querySelector('[data-watch-import-add]').addEventListener('click', function () {
-      if (!writeWatch(readWatch().concat(offer))) { toast('This browser blocks local storage'); return; }
-      done();
-      renderWatchPanel();
-      toast('Added ' + offer.length + ' item' + (offer.length === 1 ? '' : 's') + ' to your watch list');
-    });
-    box.querySelector('[data-watch-import-dismiss]').addEventListener('click', done);
-  }
-
-  // ── finding chip filters (live / day pages) ────────────────────────
-  // The chip bar toggles a shared filter state; app.js applies it to
-  // any `.finding[data-*]` on the page AND fires `cti:filterchange` so
-  // brief.js can re-render the live timeline with the same state.
+  // ── the chips of a brief: live page, day pages, /changes/ ──────────
+  // They hold one shared state, which goes out as `cti:filterchange`:
+  // brief.js builds the live list with it, and the listener further down hides
+  // the rows of a day.
   function wireFindingFilters() {
-    var toggle = document.querySelector('[data-filter-toggle]');
-    var bar = document.querySelector('[data-filterbar]');
-    var chips = Array.prototype.slice.call(document.querySelectorAll('.fchip[data-fk]'));
-    if (!toggle && !chips.length) return;
-
-    if (toggle && bar) {
-      if (!bar.id) bar.id = 'filterbar';
-      toggle.setAttribute('aria-controls', bar.id);
-      var setOpen = function (isOpen) {
-        bar.classList.toggle('open', isOpen);
-        toggle.classList.toggle('active', isOpen);
-        toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-      };
-      toggle.addEventListener('click', function () { setOpen(!bar.classList.contains('open')); });
-      // Esc closes an open panel and hands focus back to its toggle.
-      document.addEventListener('keydown', function (ev) {
-        if (ev.key !== 'Escape' || !bar.classList.contains('open')) return;
-        setOpen(false);
-        toggle.focus();
-      });
-    }
-    chips.forEach(function (c) { c.setAttribute('aria-pressed', 'false'); });
-    var watchGroup = document.querySelector('[data-watch-group]');
-    var nWatch = readWatch().length;
-    if (watchGroup && nWatch) {
-      watchGroup.hidden = false;
-      var wchip = watchGroup.querySelector('.fchip');
-      if (wchip) wchip.textContent = 'Watched only (' + nWatch + ' on list)';
-    }
+    var chips = Array.prototype.slice.call(document.querySelectorAll('[data-fk]'));
+    if (!chips.length) return;
+    function pressed(c) { return c.getAttribute('aria-pressed') === 'true'; }
+    function press(c, on) { c.setAttribute('aria-pressed', on ? 'true' : 'false'); }
 
     function activeSets() {
-      var sets = { priority: [], kind: [], tag: [], region: [], watch: [] };
+      var sets = { priority: [], kind: [], tag: [], region: [] };
       chips.forEach(function (c) {
-        if (c.classList.contains('on')) sets[c.getAttribute('data-fk')].push(c.getAttribute('data-fv'));
+        if (pressed(c)) sets[c.getAttribute('data-fk')].push(c.getAttribute('data-fv'));
       });
       return sets;
     }
@@ -568,7 +257,7 @@
     // Every page keeps its filters in the address. The live brief keeps them
     // for this tab too, like its window.
     var KEEP = document.getElementById('brief-config') ? 'cti-brief-filters' : null;
-    var PARAM = { priority: 'p', kind: 'k', tag: 't', region: 'r', watch: 'only' };
+    var PARAM = { priority: 'p', kind: 'k', tag: 't', region: 'r' };
     function remember(sets) {
       if (KEEP) try { sessionStorage.setItem(KEEP, JSON.stringify(sets)); } catch (_) { /* storage blocked */ }
       var values = {};
@@ -588,37 +277,37 @@
     function refresh() {
       var sets = activeSets();
       remember(sets);
-      var count = sets.priority.length + sets.kind.length + sets.tag.length + sets.region.length + sets.watch.length;
+      var count = sets.priority.length + sets.kind.length + sets.tag.length + sets.region.length;
       var badge = document.querySelector('[data-filter-count]');
       if (badge) { badge.textContent = String(count); badge.hidden = count === 0; }
       var clear = document.querySelector('[data-filter-clear]');
       if (clear) clear.hidden = count === 0;
-      applyToFindings(sets, count);
       document.dispatchEvent(new CustomEvent('cti:filterchange', { detail: { sets: sets } }));
     }
 
     chips.forEach(function (c) {
       c.addEventListener('click', function () {
-        var on = c.classList.toggle('on');
-        c.setAttribute('aria-pressed', on ? 'true' : 'false');
+        press(c, !pressed(c));
         refresh();
+        if (window.siteEvent) window.siteEvent('filter', { filter: c.getAttribute('data-fk') });
       });
     });
     var before = recall();
     if (before) {
       var hit = false;
       chips.forEach(function (c) {
-        if ((before[c.getAttribute('data-fk')] || []).indexOf(c.getAttribute('data-fv')) < 0 || c.closest('[data-watch-group][hidden]')) return;
-        c.classList.add('on');
-        c.setAttribute('aria-pressed', 'true');
+        if ((before[c.getAttribute('data-fk')] || []).indexOf(c.getAttribute('data-fv')) < 0) return;
+        press(c, true);
         hit = true;
       });
       if (hit) refresh();
     }
     var clear = document.querySelector('[data-filter-clear]');
     if (clear) clear.addEventListener('click', function () {
-      chips.forEach(function (c) { c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); });
+      chips.forEach(function (c) { press(c, false); });
       refresh();
+      var panel = clear.closest('details');
+      if (panel) panel.querySelector('summary').focus({ preventScroll: true });
     });
     document.addEventListener('click', function (e) {
       var t = e.target.closest && e.target.closest('[data-filter-reset]');
@@ -635,52 +324,7 @@
     if (sets.kind.length && sets.kind.indexOf(kind) < 0) return false;
     if (sets.tag.length && !sets.tag.some(function (t) { return tags.indexOf(t) >= 0; })) return false;
     if (sets.region.length && !sets.region.some(function (r) { return regions.indexOf(r) >= 0; })) return false;
-    if (sets.watch && sets.watch.length && !watchedLabels(el, watchKeySet()).length) return false;
     return true;
-  }
-
-  // Day pages: the filter applies to the whole page, not just the cards.
-  // Everything that points at a finding (a task group) follows that
-  // finding, a group with nothing left disappears, and a filter that
-  // matches nothing says so instead of leaving a blank page.
-  function applyToFindings(sets, activeCount) {
-    var findings = document.querySelectorAll('.finding[data-entry-id]');
-    if (!findings.length) return;
-    var shown = {};
-    var nShown = 0;
-    findings.forEach(function (el) {
-      var ok = findingMatches(el, sets);
-      el.style.display = ok ? '' : 'none';
-      var id = el.getAttribute('data-entry-id');
-      if (ok) { shown[id] = true; nShown++; } else if (!(id in shown)) { shown[id] = false; }
-    });
-    document.querySelectorAll('[data-entry-id]:not(.finding)').forEach(function (el) {
-      if (el.closest('[data-brief-timeline]')) return;
-      var id = el.getAttribute('data-entry-id');
-      if (id in shown) el.style.display = shown[id] ? '' : 'none';
-    });
-    // A group, a day or a fold with nothing left goes with its findings.
-    document.querySelectorAll('.tier, .quiet, .chg-day').forEach(function (g) {
-      var own = Array.prototype.slice.call(g.querySelectorAll('.finding[data-entry-id]'));
-      var left = own.filter(function (x) { return x.style.display !== 'none'; }).length;
-      g.style.display = !own.length || left ? '' : 'none';
-      var c = g.matches('.tier') && g.querySelector('.tier-n');
-      if (!c) return;
-      if (!c.hasAttribute('data-total')) c.setAttribute('data-total', c.textContent);
-      c.textContent = (activeCount ? left + ' of ' : '') + c.getAttribute('data-total');
-    });
-    var empty = document.querySelector('[data-filter-empty-findings]');
-    if (!empty) {
-      var bar = document.querySelector('[data-filterbar]');
-      if (!bar) return;
-      empty = document.createElement('p');
-      empty.className = 'filter-empty';
-      empty.setAttribute('data-filter-empty-findings', '');
-      empty.setAttribute('role', 'status');
-      empty.innerHTML = 'No finding on this page matches the active filters. <a href="#" data-filter-reset>Clear filters</a>';
-      bar.parentNode.insertBefore(empty, bar.nextSibling);
-    }
-    empty.hidden = nShown > 0;
   }
 
   /* The 404 page of an unknown CVE says so and names the public record. */
@@ -689,31 +333,20 @@
     var m = p && location.pathname.match(/CVE-\d{4}-\d{4,7}/i);
     if (!m) return;
     var id = m[0].toUpperCase();
-    p.innerHTML = 'No finding here names ' + id + '. That is not an all-clear. '
-      + '<a href="https://www.cve.org/CVERecord?id=' + id + '" target="_blank" rel="noopener noreferrer">Public CVE record</a>';
-    // Most CVEs have a row and no page of their own.
-    var all = document.querySelector('[data-404-list]');
-    if (!all) return;
-    var row = document.createElement('a');
-    row.href = all.href + '?q=' + id;
-    row.textContent = 'Look for its row';
-    p.append(' · ', row);
+    p.innerHTML = 'No finding here names ' + id + '. That is not an all-clear. Look it up in <a href="'
+      + escapeAttr(sitePrefix()) + 'vulnerabilities/?q=' + id + '">Vulnerabilities</a>, or read the '
+      + '<a href="https://www.cve.org/CVERecord?id=' + id + '" target="_blank" rel="noopener noreferrer">public CVE record</a>.';
   }
 
-  // ── search autocomplete (inside the modal) ─────────────────────────
-  async function wireGlobalSearch() {
-    var input = document.getElementById('q');
-    var ul = document.getElementById('suggestions');
-    if (!input || !ul) return;
-    var form = input.form;
-    if (form) form.addEventListener('submit', function (e) { e.preventDefault(); });
+  // ── the results of the search dialog ───────────────────────────────
+  function wireResults(input, ul) {
     // Combobox semantics, so a screen reader hears the highlighted result.
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
     input.setAttribute('aria-controls', 'suggestions');
     input.setAttribute('aria-expanded', 'false');
     var emptyEl = document.createElement('p');
-    emptyEl.className = 'search-empty';
+    emptyEl.className = 'dlg-note';
     emptyEl.setAttribute('role', 'status');
     emptyEl.hidden = true;
     ul.parentNode.insertBefore(emptyEl, ul);
@@ -722,7 +355,7 @@
     function ensureIndex() {
       if (index) return Promise.resolve(index);
       if (loading) return loading;
-      loading = fetch(sitePrefix() + 'data/search.json')
+      loading = fetch(sitePrefix() + 'data/search.json', { referrerPolicy: 'strict-origin' }) // not the words in the address
         .then(function (r) { return r.ok ? r.json() : []; })
         .then(function (j) { index = j || []; return index; })
         .catch(function () { index = []; return index; });
@@ -748,8 +381,8 @@
       ul.innerHTML = results.map(function (r, i) {
         // A real link, so a middle click opens a new tab.
         return '<li role="option" id="sugg-' + i + '" aria-selected="false">'
-          + '<a tabindex="-1" href="' + escapeAttr(sitePrefix() + r.route) + '"><span class="s-title">' + Search.highlight(r.title, q) + '</span>'
-          + '<span class="s-hint">' + escapeHtml((KIND[r.kind] ? KIND[r.kind] + (r.meta ? ', ' : '') : '') + (r.meta || '')) + '</span></a></li>';
+          + '<a tabindex="-1" href="' + escapeAttr(sitePrefix() + r.route) + '">' + window.Search.highlight(r.title, q)
+          + '<small>' + escapeHtml((KIND[r.kind] ? KIND[r.kind] + (r.meta ? ', ' : '') : '') + (r.meta || '')) + '</small></a></li>';
       }).join('');
       ul.hidden = false;
       input.setAttribute('aria-expanded', 'true');
@@ -784,114 +417,19 @@
     });
   }
 
-  // ── github badge ────────────────────────────────────────────────────
-  async function wireGithubBadge() {
-    var link = document.getElementById('github-link');
-    var stars = document.getElementById('github-stars');
-    var starsMenu = document.getElementById('github-stars-menu');
-    function show(n) {
-      var txt = formatStars(n);
-      [stars, starsMenu].forEach(function (el) { if (el) { el.textContent = txt; el.hidden = false; } });
-      if (link) link.title = 'View source on GitHub · ' + n + ' stars';
-    }
-    var repoUrl = null;
-    try {
-      var r = await fetch(sitePrefix() + 'data/site.json');
-      if (r.ok) {
-        var gh = (await r.json()).github || {};
-        if (gh.url) { repoUrl = gh.url; if (link) link.setAttribute('href', gh.url); }
-        if (typeof gh.stars === 'number') { show(gh.stars); return; }
-      }
-    } catch (_) { /* fall through to the live API */ }
-    // No build-time star count (offline build): fetch it live from GitHub.
-    var repo = null;
-    var m = (repoUrl || (link && link.getAttribute('href')) || '').match(/github\.com\/([^/]+\/[^/?#]+)/);
-    if (m) repo = m[1].replace(/\.git$/, '');
-    if (!repo) return;
-    try {
-      var gr = await fetch('https://api.github.com/repos/' + repo);
-      if (!gr.ok) return;
-      var gj = await gr.json();
-      if (typeof gj.stargazers_count === 'number') show(gj.stargazers_count);
-    } catch (_) { /* fail open: icon-only is fine */ }
-  }
-  function formatStars(n) {
-    if (n < 1000) return String(n);
-    if (n < 10000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
-    return Math.round(n / 1000) + 'k';
-  }
-
-  // ── Ops dashboard: generic table pager ─────────────────────────────
-  function wireOpsPagers() {
-    var pagers = document.querySelectorAll('[data-ops-pager]');
-    if (!pagers.length) return;
-    pagers.forEach(function (pager) {
-      var tbody = pager.querySelector('[data-pager-rows]');
-      if (!tbody) return;
-      var rows = Array.prototype.slice.call(tbody.rows);
-      var total = rows.length;
-      var sizeSel = pager.querySelector('[data-pager-size]');
-      var prev = pager.querySelector('[data-pager-prev]');
-      var next = pager.querySelector('[data-pager-next]');
-      var status = pager.querySelector('[data-pager-status]');
-      var bar = pager.querySelector('[data-pager-bar]');
-      function curSize() {
-        var v = parseInt((sizeSel && sizeSel.value) || pager.getAttribute('data-pagesize') || '10', 10);
-        return (v > 0) ? v : 10;
-      }
-      var page = 1;
-      function render() {
-        var pageSize = curSize();
-        var pages = Math.max(1, Math.ceil(total / pageSize));
-        if (page > pages) page = pages;
-        if (page < 1) page = 1;
-        var start = (page - 1) * pageSize, end = Math.min(start + pageSize, total);
-        for (var i = 0; i < rows.length; i++) rows[i].style.display = (i >= start && i < end) ? '' : 'none';
-        if (status) status.textContent = total === 0 ? '0 of 0'
-          : (start + 1) + '–' + end + ' of ' + total + ' · page ' + page + '/' + pages;
-        if (prev) prev.disabled = (page <= 1);
-        if (next) next.disabled = (page >= pages);
-      }
-      if (bar) bar.hidden = false;
-      if (sizeSel) sizeSel.addEventListener('change', function () { page = 1; render(); });
-      if (prev) prev.addEventListener('click', function () { if (page > 1) { page--; render(); } });
-      if (next) next.addEventListener('click', function () {
-        var pages = Math.max(1, Math.ceil(total / curSize()));
-        if (page < pages) { page++; render(); }
-      });
-      render();
-    });
-  }
-
-  // ── Ops dashboard: legacy #run=<id> deep links ─────────────────────
-  // The in-page run picker is gone — every run lives on its own page at
-  // /runs/<run-id>/, and the Run log table's run ids link there. Old
-  // bookmarked /ops/#run=<id> links redirect to the run's page.
-  function wireOpsRunPicker() {
-    var marker = document.querySelector('[data-runs-base]');
-    if (!marker) return;
-    var m = (window.location.hash || '').match(/run=([^&]+)/);
-    if (m) {
-      window.location.replace(
-        marker.getAttribute('data-runs-base') + encodeURIComponent(decodeURIComponent(m[1])) + '/'
-      );
-    }
-  }
-
-  // ── list-page filters (briefs / cves / sources / entities) ─
-  // Chips are buttons with aria-pressed. Every list says so when a filter
-  // leaves it empty. The filter stands in the address: `q` for the text, and
+  // ── the lists of names: /sources/ and /entities/ ───────────────────
+  // Chips are buttons with aria-pressed. A list says so when a filter leaves
+  // it empty. The filter stands in the address: `q` for the text, and
   // each chip row under its own name (`?state=dropped&q=plex`).
   var chipKey = function (c) { return c.dataset.filterChip.replace(/^[a-z]+-/, ''); };
-  var chipWord = function (c) {  // "2021 2020 ... 1999" is written 2021-1999
-    var v = c.dataset.value.split(' ');
-    return v[0] === 'all' ? '' : v.length > 1 ? v[0] + '-' + v[v.length - 1] : v[0];
-  };
+  var chipWord = function (c) { return c.dataset.value === 'all' ? '' : c.dataset.value; };
+  var chipOn = function (c) { return c.getAttribute('aria-pressed') === 'true'; };
+  function pressChip(c, on) { c.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   function rememberList() {
     var values = {}, input = document.querySelector('[data-filter-input]');
     if (input) values.q = input.value.trim();
     document.querySelectorAll('[data-filter-chip]').forEach(function (c) {
-      values[chipKey(c)] = values[chipKey(c)] || (c.classList.contains('active') ? chipWord(c) : '');
+      values[chipKey(c)] = values[chipKey(c)] || (chipOn(c) ? chipWord(c) : '');
     });
     writeAddress(values, { shown: 0 });
   }
@@ -901,36 +439,28 @@
     chips.forEach(function (c) {
       var want = readAddress(chipKey(c));
       if (!want || chipWord(c) !== want) return;
-      document.querySelectorAll('[data-filter-chip="' + c.dataset.filterChip + '"]').forEach(function (x) { x.classList.remove('active'); });
-      c.classList.add('active');
+      document.querySelectorAll('[data-filter-chip="' + c.dataset.filterChip + '"]').forEach(function (x) { pressChip(x, false); });
+      pressChip(c, true);
     });
   }
   function wireListFilters() {
-    var later = whenIdle(rememberList);
+    var later = whenIdle(function () { rememberList(); countTyped(); });
     document.querySelectorAll('[data-filter-input]').forEach(function (input) {
       input.addEventListener('input', function () { applyListFilters(input.dataset.filterInput); later(); });
     });
     var chips = document.querySelectorAll('[data-filter-chip]');
-    function syncPressed() {
-      chips.forEach(function (c) { c.setAttribute('aria-pressed', c.classList.contains('active') ? 'true' : 'false'); });
-    }
     recallList(chips);
-    syncPressed();
     chips.forEach(function (chip) {
       chip.addEventListener('click', function () {
         var facet = chip.dataset.filterChip;
         var siblings = document.querySelectorAll('[data-filter-chip="' + facet + '"]');
         var hasAllCompanion = false;
         siblings.forEach(function (c) { if (c.dataset.value === 'all') hasAllCompanion = true; });
-        if (!hasAllCompanion) { chip.classList.toggle('active'); }
-        else { siblings.forEach(function (c) { c.classList.remove('active'); }); chip.classList.add('active'); }
-        syncPressed();
-        var scope = facet.startsWith('brief-') ? 'briefs'
-          : facet.startsWith('source-') ? 'sources'
-          : facet.startsWith('cve-') ? 'cves'
-          : facet.startsWith('entity-') ? 'entities' : null;
-        if (scope) applyListFilters(scope);
+        if (!hasAllCompanion) { pressChip(chip, !chipOn(chip)); }
+        else { siblings.forEach(function (c) { pressChip(c, c === chip); }); }
+        applyListFilters(facet.startsWith('source-') ? 'sources' : 'entities');
         rememberList();
+        if (window.siteEvent) window.siteEvent('filter', { filter: 'list' });
       });
     });
   }
@@ -939,30 +469,27 @@
   // list shows the first `data-page-size`, a button adds the next portion,
   // and the count line says "N of M". Without JS every row shows.
   function listOf(scope) {
-    var box = document.querySelector('[data-filter-table="' + scope + '"], [data-filter-list="' + scope + '"]');
-    return box && {
-      box: box,
-      after: box.closest('.data-wrap') || box,
-      rows: Array.prototype.slice.call(box.matches('table') ? box.tBodies[0].rows : box.children),
-    };
+    var box = document.querySelector('[data-filter-table="' + scope + '"]');
+    return box && { box: box, rows: Array.prototype.slice.call(box.tBodies[0].rows) };
   }
   function paintList(list, scope, matches) {
     var size = Number(list.box.getAttribute('data-page-size')) || Infinity;
     var limit = Number(list.box.getAttribute('data-shown')) || size;
     list.rows.forEach(function (r) { r.style.display = 'none'; });
     matches.slice(0, limit).forEach(function (r) { r.style.display = ''; });
-    var next = list.after.nextElementSibling;
-    if (!next || !next.matches('.list-end')) {
+    var next = list.box.nextElementSibling;
+    if (!next || !next.matches('[data-list-end]')) {
+      // The empty line and the button of site/components.py.
       next = document.createElement('div');
-      next.className = 'list-end';
-      next.innerHTML = '<p class="filter-empty" role="status" hidden>Nothing here matches.</p>'
-        + '<button type="button" class="loadbtn" hidden></button>';
-      list.after.parentNode.insertBefore(next, list.after.nextSibling);
+      next.setAttribute('data-list-end', '');
+      next.innerHTML = '<p class="muted" role="status" hidden>Nothing here matches.</p>'
+        + '<button class="btn" type="button" hidden></button>';
+      list.box.parentNode.insertBefore(next, list.box.nextSibling);
       next.lastChild.addEventListener('click', function () {
         var from = Number(list.box.getAttribute('data-shown')) || size, all = list.matches;
         list.box.setAttribute('data-shown', from + size);
         paintList(list, scope, all);
-        if (scope) writeAddress({}, { shown: from + size });
+        writeAddress({}, { shown: from + size });
         var link = all[from] && all[from].querySelector('a');
         if (link) link.focus({ preventScroll: true });
       });
@@ -971,28 +498,22 @@
     var left = matches.length - limit;
     next.firstChild.hidden = matches.length > 0;
     next.lastChild.hidden = !(left > 0);
-    next.lastChild.textContent = 'Show ' + Math.min(left, size) + ' more';
-    var count = scope && document.querySelector('[data-list-count="' + scope + '"]');
+    next.lastChild.textContent = 'Show ' + number(Math.min(left, size)) + ' more';
+    var count = document.querySelector('[data-list-count="' + scope + '"]');
     if (count) {
-      count.textContent = (limit < matches.length ? 'First ' + limit + ' of ' : '') + matches.length
-        + (matches.length < list.rows.length ? ' that match, of ' + list.rows.length : '');
+      count.textContent = (limit < matches.length ? 'First ' + number(limit) + ' of ' : '') + number(matches.length)
+        + (matches.length < list.rows.length ? ' that match, of ' + number(list.rows.length) : '');
     }
   }
   var LISTS = {};
-  // Lists that only need portions (tag, region, sector pages).
-  function wirePagedLists() {
+  function wireLists() {
     // "Back" and a reload also find the portions that were open.
     var shown = (history.state || {}).shown;
-    ['cves', 'sources', 'entities', 'briefs'].forEach(function (scope) {
+    ['sources', 'entities'].forEach(function (scope) {
       applyListFilters(scope);
       if (!shown || !LISTS[scope]) return;
       LISTS[scope].box.setAttribute('data-shown', shown);
       paintList(LISTS[scope], scope, LISTS[scope].matches);
-    });
-    document.querySelectorAll('[data-paged]').forEach(function (box) {
-      box.setAttribute('data-page-size', box.getAttribute('data-paged'));
-      var rows = Array.prototype.slice.call(box.children);
-      paintList({ box: box, after: box, rows: rows }, '', rows);
     });
   }
 
@@ -1002,80 +523,126 @@
     var input = document.querySelector('[data-filter-input="' + scope + '"]');
     var terms = ((input && input.value) || '').toLowerCase().split(/\s+/).filter(Boolean);
     function chip(facet) {
-      var c = document.querySelector('[data-filter-chip="' + facet + '"].active');
+      var c = document.querySelector('[data-filter-chip="' + facet + '"][aria-pressed="true"]');
       return c && c.dataset.value !== 'all' ? c.dataset.value : '';
     }
-    // [chip facet, dataset key of the row]. A chip value or a row value can be a list.
+    // [chip facet, dataset key of the row]. The value of a row can be a list.
     var facets = {
-      cves: [['cve-year', 'cveYear'], ['cve-exploited', 'cveExploited'], ['cve-state', 'cveState']],
       sources: [['source-cat', 'sourceCats'], ['source-status', 'sourceStatus'], ['source-rel', 'sourceRel'], ['source-stale', 'sourceStale']],
       entities: [['entity-type', 'entityType']],
-      briefs: [],
-    }[scope] || [];
-    var on = facets.map(function (f) { return [chip(f[0]).split(' '), f[1]]; }).filter(function (f) { return f[0][0]; });
+    }[scope];
+    var on = facets.map(function (f) { return [chip(f[0]), f[1]]; }).filter(function (f) { return f[0]; });
     var matches = list.rows.filter(function (r) {
-      if (!on.every(function (f) {
-        var own = (r.dataset[f[1]] || '').split(',');
-        return f[0].some(function (v) { return own.indexOf(v) >= 0; });
-      })) return false;
+      if (!on.every(function (f) { return (r.dataset[f[1]] || '').split(',').indexOf(f[0]) >= 0; })) return false;
       if (!terms.length) return true;
-      if (!r._hay) {
-        r._hay = [r.textContent, r.dataset.cveHaystack, r.dataset.aliases, r.dataset.sourceId, r.dataset.briefHaystack].join(' ').toLowerCase();
-      }
+      if (!r._hay) r._hay = [r.textContent, r.dataset.aliases, r.dataset.sourceId].join(' ').toLowerCase();
       return terms.every(function (t) { return r._hay.indexOf(t) >= 0; });
     });
     list.box.removeAttribute('data-shown');
     paintList(list, scope, matches);
   }
 
-  // ── folded reference parts of a long-lived entry ───────────────────
-  // The build folds an entry's full analysis, its changelog records, its
-  // quotes and its sources into <details class="fold">. A jump to an anchor inside one (the revision
-  // history, /changes/, a feed link to #update-<at>) opens it first, and
-  // a printout carries everything.
+  // ── closed parts of a page ─────────────────────────────────────────
+  // A jump to an anchor inside a closed block (the history of a finding,
+  // /changes/, a feed link to #update-<at>) opens the blocks around it first,
+  // and a printout carries everything.
   function wireFoldedUpdates() {
-    var folds = document.querySelectorAll('details.fold');
-    if (!folds.length) return;
+    if (!document.querySelector('details')) return;
     function openHash() {
-      var id = decodeURIComponent((location.hash || '').slice(1));
-      var el = id && document.getElementById(id);
-      if (!el) return;
-      var fold = el.closest && el.closest('details.fold');
-      var opened = false;
-      while (fold) {  // a record can sit in a fold inside a fold
-        if (!fold.open) { fold.open = true; opened = true; }
-        fold = fold.parentElement && fold.parentElement.closest('details.fold');
+      var id;
+      try { id = decodeURIComponent((location.hash || '').slice(1)); } catch (_) { return; } // "#%" names nothing
+      var el = id && document.getElementById(id), opened = false;
+      for (var d = el && el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) {
+        if (!d.open) { d.open = true; opened = true; }
       }
       if (opened) el.scrollIntoView();
     }
     window.addEventListener('hashchange', openHash);
+    // A click on the address the page is at already changes no hash.
+    document.addEventListener('click', function (ev) {
+      var a = ev.target.closest && ev.target.closest('a[href^="#"]');
+      if (a && a.getAttribute('href') === location.hash) openHash();
+    });
     window.addEventListener('beforeprint', function () {
-      folds.forEach(function (d) { d.open = true; });
+      document.querySelectorAll('main details:not([data-filter])').forEach(function (d) { d.open = true; });
     });
     openHash();
   }
 
-  // ── list-page statistics fold away on a phone ──────────────────────
+  // ── blocks that are open on a wide screen only ─────────────────────
+  // `data-fold` closes under 1,040 px: the reference part of an entry, the
+  // filter of a table page.
   function foldOnPhone() {
-    if (!window.matchMedia || !window.matchMedia('(max-width: 639px)').matches) return;
-    document.querySelectorAll('details[data-fold-on-phone]').forEach(function (d) { d.open = false; });
+    if (!window.matchMedia || !window.matchMedia('(max-width: 1039px)').matches) return;
+    document.querySelectorAll('details[data-fold]').forEach(function (d) { d.open = false; });
   }
 
-  // ── wide tables: flag the edge that has more to scroll ─────────────
-  function wireTableOverflow() {
-    var wraps = document.querySelectorAll('.data-wrap');
-    if (!wraps.length) return;
-    function flag(w) {
-      var more = w.scrollWidth - w.clientWidth;
-      w.toggleAttribute('data-more-right', more > 2 && w.scrollLeft < more - 2);
-      w.toggleAttribute('data-more-left', more > 2 && w.scrollLeft > 2);
+  // ── the lists of a day, of /changes/ and of the archive ────────────
+  // The chips of a day page and of /changes/ narrow its rows. What holds rows
+  // carries `data-rows`: it goes when none is left, and with the value "count"
+  // its number says "2 of 7". The live page builds its own rows (brief.js) and has none of these.
+  // This listener stands before init, so it also hears the chips that the
+  // address switches on.
+  document.addEventListener('cti:filterchange', function (ev) {
+    var sets = ev.detail.sets, rows = document.querySelectorAll('[data-card][data-priority]'), seen = {}, left = 0;
+    if (!rows.length) return;
+    var on = Object.keys(sets).some(function (k) { return sets[k].length; });
+    function visible(box, what) { return box ? box.querySelectorAll(what + ':not([hidden])').length : 0; }
+    function count(box, n) {
+      var all = box.getAttribute('data-all') || box.textContent;
+      box.setAttribute('data-all', all);
+      box.textContent = on ? n + ' of ' + all : all;
     }
-    wraps.forEach(function (w) {
-      flag(w);
-      w.addEventListener('scroll', function () { flag(w); }, { passive: true });
+    rows.forEach(function (r) {
+      r.hidden = !findingMatches(r, sets);
+      if (!r.hidden) { seen[r.getAttribute('data-entry-id')] = true; left++; }
     });
-    window.addEventListener('resize', function () { wraps.forEach(flag); });
-  }
+    document.querySelectorAll('[data-rows]').forEach(function (box) {
+      var n = visible(box, '[data-card]');
+      box.hidden = !n;
+      if (box.getAttribute('data-rows') === 'count') count(box.querySelector(box.tagName === 'DETAILS' ? 'summary' : 'h2 .muted'), n);
+    });
+    var none = document.querySelector('[data-rows-empty]');
+    if (none) none.hidden = left > 0;
+    // The tasks follow their finding, and the two tabs say what they hold now.
+    var tasks = document.getElementById('action-items');
+    if (!tasks) return;
+    tasks.querySelectorAll('.group').forEach(function (g) { g.hidden = !seen[g.getAttribute('data-entry-id')]; });
+    var tab = document.querySelector('[data-count="findings"]'), todo = document.querySelector('[data-count="tasks"]');
+    if (tab) tab.textContent = visible(document.getElementById('findings'), '.row');
+    if (todo) todo.textContent = tasks.querySelectorAll('.group:not([hidden]) li').length;
+  });
+
+  // The field of the archive: a day stays when its date, a headline or a CVE
+  // holds every word. A day and its month ("26 Dec") are one word, or the 26
+  // of 2026 would match. A month with a match opens, and closes again after.
+  document.addEventListener('DOMContentLoaded', function () {
+    var q = document.querySelector('[data-day-q]');
+    if (!q) return;
+    var rows = document.querySelectorAll('[data-day]'), count = document.querySelector('[data-day-count]');
+    function apply() {
+      var terms = q.value.toLowerCase().match(/\b\d{1,2}\.? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|\S+/g) || [], left = 0;
+      rows.forEach(function (r) {
+        var hay = r.getAttribute('data-day');
+        r.hidden = !terms.every(function (t) { return hay.indexOf(/ /.test(t) ? ' ' + t.replace('.', '') : t) >= 0; });
+        if (!r.hidden) left++;
+      });
+      document.querySelectorAll('[data-month]').forEach(function (m) {
+        var fold = m.querySelector('details');
+        m.hidden = !m.querySelector('[data-day]:not([hidden])');
+        if (!fold) return;
+        if (!fold.hasAttribute('data-was')) fold.setAttribute('data-was', fold.open ? 'open' : 'closed');
+        fold.open = terms.length > 0 || fold.getAttribute('data-was') === 'open';
+        if (!terms.length) fold.removeAttribute('data-was');
+      });
+      count.textContent = terms.length ? left + ' of ' + rows.length + ' days' : rows.length + (rows.length === 1 ? ' day' : ' days');
+      document.querySelector('[data-day-empty]').hidden = left > 0;
+    }
+    var later = whenIdle(function () { writeAddress({ q: q.value.trim() }); countTyped(); });
+    q.addEventListener('input', function () { apply(); later(); });
+    q.value = readAddress('q');
+    if (q.value) apply();
+  });
 
   // ── helpers ─────────────────────────────────────────────────────────
   function escapeHtml(s) {

@@ -169,7 +169,7 @@ Each intel run reads six public sources and keeps a row for every CVE. Rules in 
 |---|---|
 | What was decided in the last days, everything that is tracked, the rules and the product groups | [`/vulnerabilities/`](https://ctipilot.ch/vulnerabilities/) |
 | Why one CVE has an entry, is a lead or neither | `python3 tools/vuln.py status CVE-2026-1234` |
-| What was decided about one CVE, and why, over the years | Its page, block "Triage history", or `python3 tools/vuln.py history CVE-2026-1234` |
+| What was decided about one CVE, and why, over the years | Its page, block "What was decided", or `python3 tools/vuln.py history CVE-2026-1234` |
 | All dropped CVEs | [`/vulnerabilities/`](https://ctipilot.ch/vulnerabilities/), filter by status |
 
 A CVE that a run dropped comes back as a lead by itself when it is exploited, when a public exploit appears, or when its score reaches one that a rule asks for. That also happens years later. [How](vulnerability-layer.md#the-history-of-a-cve).
@@ -195,7 +195,7 @@ python3 tools/vuln.py check
 python3 tools/vuln.py rules
 ```
 
-An entry by rule is the fast path: the page shows the flaw as "Entry due" from the read on that found it, the next run publishes a first entry, and later runs add details as updates.
+An entry by rule is the fast path: the page shows the flaw as "Finding due" from the read on that found it, the next run publishes a first entry, and later runs add details as updates.
 
 The replay prints how many entries and leads a day your rules would have asked for, and names each finding without an entry in the store. As shipped the rule for entries gave 25 findings in the 30 days to 2026-12-27. When you want more, widen it. When leads pile up, narrow the lead rules first: they bring about 29 a day, most from `severe-over-the-network-without-a-login`. To stop entries by rule, set `then: "lead"`.
 
@@ -278,7 +278,7 @@ To run manually: `python3 tools/source_health.py --dry-run --timeout 12`.
 Live at [`/ops/`](https://ctipilot.ch/ops/). Built entirely from the frontmatter of the run records under `runs/**`, rendered server-side at build time. Surfaces:
 
 - **Recent runs** — one row per fire: kind (intel/audit), main model, prompt version, duration, `entries_published` (new entries) / `entries_updated` (existing entries the fire appended a changelog record to, listed in `updated_entry_ids`), sub-agent allocation per S1–S4 (audit passes on audit fires), fetch failures, `sources.json` edits, publish status and the verification verdict. The page of a run adds the findings dropped by verification and what each check found. Operations links the latest run.
-- **Stale sources** live on [`/sources/`](https://ctipilot.ch/sources/) (the "Stale only" filter), not on the Ops dashboard: active sources whose `last_successful_fetch` is more than 7 days old, beside each source's reliability, status and lifecycle counters.
+- **Stale sources** live on [`/sources/`](https://ctipilot.ch/sources/) (the "Not read lately" filter), not on the Ops dashboard: active sources whose `last_successful_fetch` is more than 7 days old, beside each source's reliability, status and lifecycle counters.
 - **Source health** — the recipe-level probe snapshot from `state/source_health.json`, floating only the unsolved problems (`needs-bridge` / `needs-demote` / `needs-content-fix` / `stale-content`).
 - **Cost**: one row per fire with measured usage (the retrospective's `facts.usage`, from `tools/session_usage.py`): estimated USD, calls, cache reads, output and thinking, the main agent's peak context, the costliest sub-agent, and the verifier's passes after its first pass's truth and editorial findings, with the median of the last seven intel fires. A busy fire costs about three times a quiet one, and the difference follows the verifier passes (`docs/measurements/2026-12-06-cost-review.md`).
 
@@ -292,7 +292,7 @@ Operator-side signals to watch:
 | `verification-confirmation` FAIL or WARN of the gate | The last verdict is CLEAN and the one before it was not. FAIL while there is room for another pass. WARN when the record gives the reason. Repeated waivers mean that the loop is cut short |
 | `residuals` or `cap-breach` on the dashboard | `residuals`: the last pass found one or two things, they were fixed and re-read, and the run published. Normal. `cap-breach`: eight passes were not enough and the run published anyway. Read that record |
 | A warning that outlives an audit | After every audit `check_run.py --all` ends with 0 warnings and 0 failures. The audit repairs the cause, or acknowledges a warning on a finished run record in `state/warning_acknowledgments.json` with a reason. If that file grows, causes are not being repaired |
-| A source under "Stale only" on `/sources/` for more than 14 days | The source is dead, blocked, or moved. Open it. Correct its `url`, or demote it |
+| A source under "Not read lately" on `/sources/` for more than 14 days | The source is dead, blocked, or moved. Open it. Correct its `url`, or demote it |
 | Many `fetch_failures` in one research domain | A publisher blocks the reader, or the network failed once. If the same host fails for several runs, its record needs another recipe |
 | A version mismatch between a run record and `prompts/CHANGELOG.md` | A prompt was edited without the version bump. The gate fails on it. Repair the bump |
 

@@ -5,7 +5,7 @@ content store server-side: per-finding **entries** (`entries/`), per-run
 records (`runs/`), and the global **entity registry**
 (`entities/registry.yaml`), cross-linked with the source list. The
 signature page is **the landing page itself** — the live rolling brief
-renders at `/` (the retired `/live/` URL is a redirect stub), and the
+renders at `/`, and the
 brief is a *query*: the reader picks a time window (default last 24 h, up to
 7 days) and the page shows what is new or changed in it, grouped by priority.
 An earlier finding returns only when an update changes what a team does, or a
@@ -16,16 +16,11 @@ stand on their own tab, one click from the top. Under Filter the reader finds
 the chips, the order (priority or by run, where a run that published nothing
 still has its line) and a Summaries / Headlines switch. Every row opens its
 finding from anywhere on it. The browser remembers the brief it last
-showed (localStorage only): when newer content has arrived since, the
-window control offers "since your last visit" and each row newer than
-that visit says so. A reader can also **watch** any
-product, actor, CVE or other entity from its page (localStorage only, the
-list shows on `/entities/` with a remove button per item and a share link that offers the same list
-to a colleague, never applying it silently): every finding on
-a watched key carries a "watched" mark in the brief and on day pages, matched
-on the entry's `entities[]`, the product entities its `affected_products[]`
-resolve to and its CVE ids, and the filter's "Watched only" chip shows those
-alone. `/daily/` archives each **completed**
+showed (localStorage only): when newer content has arrived since, one line
+"Your last visit" stands between the new findings and the ones it already had.
+That time is all the site keeps about a reader's visit, beside the done marks on tasks and
+the display settings, and none of it is sent. There is no watch list: the page is
+read-only, and what matters to the organization stands in its configuration. `/daily/` archives each **completed**
 UTC day. `/changes/` is the store-wide changelog, newest day first. A finding
 has ONE entry for its whole life (v4.0): developments, corrections and
 improvements are appended to it as a dated changelog (`updates[]`). Read-only: the agentic
@@ -37,23 +32,21 @@ The deployed site lives at <https://ctipilot.ch/>.
 
 ## Architecture (v4 — static-site generator + one dynamic page)
 
-Every URL is a real HTML page rendered at build time. The topbar is a
-segmented **Live / Daily / Changes** control plus a search modal, a display
-& accessibility popover (light / dark / system theme, dyslexia-friendly
-font, comfortable spacing), and a GitHub-stars badge; a second
-**knowledge-base subnav** row (desktop) links every pivot surface exactly
-once — Entities · Graph · Vulnerabilities · ATT&CK · Threat model · Hunt ·
-Sources · Trends · Operations on the left, Feeds · About right-aligned — with the active surface highlighted
-(there is no desktop "More" menu; the mobile drawer carries the same
-links); the footer is a single minimal row. JavaScript is progressive enhancement only
-(search modal, GitHub-stars fetch, finding chip filters, long lists in
+Every URL is a real HTML page rendered at build time. The bar is one row and one list of
+links for both sizes: Live, Daily, Changes, then Vulnerabilities, Hunt, Entities, ATT&CK and
+Threat model, then "More" (Trends, Graph, Sources, Operations, Feeds, About, the repository). On the phone
+the same links stand in the menu. Both open without a script (`popover`). The bar also holds
+the star with the count of the repository, which the build reads once and writes into the
+page, so no reader's browser asks GitHub. A line under the bar says that the text is written
+by an AI. It cannot be closed. JavaScript is progressive enhancement only
+(search and display dialogs, finding chip filters, long lists in
 portions with a "Show more" button,
-theme / accessibility toggles, AI-bar dismiss, copy-link, the watch list, an entry page's
+theme / accessibility toggles, copy-link, an entry page's
 "Copy for ticket" (a case-ready Markdown summary the build writes into a
 hidden textarea: priority, title, permalink, rating, CVEs, products, ATT&CK
 ids, actions, the four guidance lines, sources), and the landing page's
 window selector + load-older, the j / k / o keys (move between findings,
-open one), the Findings and Tasks tabs, "since your last visit" marks, the done
+open one), the Findings and Tasks tabs, the line of the last visit, the done
 marks on tasks and "Copy as checklist", a Markdown checklist of the tasks shown
 with each one's finding link, for shift handover). With JS disabled the site is
 fully readable: the landing page serves its default 24 h feed with the tasks
@@ -61,18 +54,45 @@ under it. Only other windows, the order and the chip filters need JS.
 Every filter stands in the address, so a reload, "back" and a shared link
 show the same list: `q` is the text, a chip row goes by its own name
 (`/vulnerabilities/?status=dropped&q=plex`), a brief uses `p`, `k`, `t`, `r` and `w`
-(`/?w=72&p=high`), and `only=watched` applies the reader's own watch list.
+(`/?w=72&p=high`).
 
-Layout rules, all at the end of `assets/css/styles.css` ("One frame for every page"):
+### A page is built from components
 
-- Six font sizes, defined once as `--fs-12` to `--fs-28`, plus `--fs-title` for the
-  h1. `test_build.py` FAILs on any other size.
-- One column below 640 px. A table with the class `stack` turns into one block per
-  row below 1,000 px (`stack--phone`: below 640 px), each value after its `data-l` label.
-- A page opens with its h1 and one sentence. How to read it stands in a closed
-  fold (`_page_help()`), what a reader comes for stands above it.
-- The site says "finding". "Entry" names the file, the record and the data field.
-- Days read `2026-12-26`, times `2026-12-26 04:30 UTC`.
+Every page:
+
+- is written by the functions of `components.py` (each has a docstring) and wrapped by
+  `base_template`. `assets/css/site.css` is the one stylesheet, and the security policy
+  allows no inline style.
+- has the frame `bar`, `notice`, `main`, `footer`, then `page_head(title, one line)` or
+  `finding_head`, then `section(name, body)` for each part. What explains the page stands in a
+  `closed_block`, not above the content.
+- uses the tokens of `:root` in `site.css`: five sizes of type, two weights, seven steps of space.
+  A new look is a new component there with one class, not a rule for one page.
+- opens a list with the first rows and the rest behind one line or a button, a filter with `filter_panel`, a table with
+  `table` (one block per row on the phone).
+
+`test_components.py` checks the components
+and the stylesheet (tokens, two levels, contrast), and `browser_check.js` measures the result in
+a browser with `page_audit.js`. No workflow runs the browser check: it needs a browser, which the
+deploy job does not install. Whoever changes a template, the stylesheet or a script runs
+`node site/browser_check.js site/_site` on a fresh build before the push, and it has to end with
+0 failed. `python3 site/test_build.py` also drives a browser where one is installed (a small
+repository, and one whose every text field holds markup). The gate and the profile test set
+`SITE_TEST_NO_BROWSER=1` to skip those parts, so their verdict is the same on every machine. The reasons and the rules in full: `.claude/memory/design-system.md`.
+
+Two rules for the words: the site says "finding" ("entry" names the file, the record and the
+data field), and a region, a sector and a theme take their name from one table (`_facet_name`).
+
+### An address that is gone
+
+The site has no redirect. A link names the page itself, and the build checks every one: a page,
+a feed, a data file or the sitemap that links a file or a part of a page the build did not write
+is a warning of the self-check (`dead_links`), and a page that sends the reader on is an error
+(`redirects`). A CVE that is only tracked or named is linked as `/vulnerabilities/?q=<id>`, a
+name without a finding as its line on `/entities/`, a merged name and a folded finding as the
+one that took it in (`_entity_url`, `_remap_repo_link`). Who comes by an old address gets
+`404.html`. It says that the address is gone and offers the live brief, the search of the
+vulnerabilities, all names and the archive. A CVE id in the address is offered as its search.
 
 Search (`assets/js/search.js` over `data/search.json`) ranks a finding before a CVE, a
 product, a name, a technique, a day and a source. Without a full match it shows the
@@ -133,7 +153,7 @@ site/
 ├── taxonomy.yaml          # Controlled vocabulary (themes, regions, sectors,
 │                          # CVE record fields, render-section keys). The
 │                          # build refuses any entry using a value not in here.
-├── data_keys.json         # The keys every record of a data/*.json file had at v4.158. A key may be
+├── data_keys.json         # The keys every record of a data/*.json file promises. A key may be
 │                          # added to the files, none removed: the tests compare
 ├── test_build.py          # Stdlib-only smoke tests (Markdown render, content-
 │                          # model round-trip, section assembly, briefbook/
@@ -142,6 +162,11 @@ site/
 │                          # switches, the events. `node site/test_track.js`. test_build.py runs it too.
 ├── test_exports_guidance.py  # Tests of what the STIX and MISP exports tell a platform that
 │                          # reads only core fields. test_build.py runs it too.
+├── components.py          # Every part a page is made of, one function each
+├── icons.py               # The mark of the header as favicon.ico, icon.svg and the PNG sizes
+├── test_components.py     # Tests of the components and the rules of site.css. test_build.py runs it too
+├── page_audit.js          # What browser_check.js measures in an open page: width, type, targets,
+│                          # text on text, broken words
 ├── browser_check.js       # Layout, filters and the analytics script of a built site in
 │                          # Chromium, no network and no page view sent: `node site/browser_check.js site/_site`.
 │                          # test_build.py runs it on its small repository and
@@ -150,14 +175,14 @@ site/
 │                          # tools/fixtures/vuln/. test_build.py runs it too.
 ├── README.md              # this file
 └── assets/
-    ├── css/styles.css     # Dark-first stylesheet: light/dark/system theme,
-    │                      # dyslexia-friendly + comfortable-spacing modes, print
+    ├── css/site.css       # The one stylesheet: tokens in :root, one class per component, light and
+    │                      # dark, letters for dyslexia, more space, print
     ├── js/
     │   ├── theme.js       # data-theme (system/light/dark) + data-font (dyslexic)
     │   │                  # + data-density (comfortable); applied before paint
     │   ├── search.js      # Token-prefix scoring across data/search.json
-    │   ├── app.js         # Topbar menus/drawer/display popover, search modal,
-    │   │                  # AI-bar dismiss, copy-link, copy-for-ticket, finding chip filters
+    │   ├── app.js         # Search and display dialogs, folded blocks,
+    │   │                  # copy-link, copy-for-ticket, finding chip filters
     │   ├── track.js       # Decides when the tracker sends, and sends the reader events
     │   │                  # (docs/analytics.md). Not on a page with analytics off
     │   ├── vulns.js       # vulnerabilities/: filters the rows and loads more parts of
@@ -168,9 +193,8 @@ site/
     │                      # whole-row click, Summaries / Headlines switch
     └── vendor/
         ├── HASHES         # SHA-256 + SHA-384 known-good hashes; build aborts on mismatch
-        ├── umami.js       # The analytics tracker, third-party (MIT, umami.LICENSE.txt).
-        │                  # See "The analytics script"
-        └── filter.min.js  # First-party in-page filter UI for day pages (under 4 KB)
+        └── umami.js       # The analytics tracker, third-party (MIT, umami.LICENSE.txt).
+                           # See "The analytics script"
 ```
 
 ## What the build produces
@@ -182,7 +206,6 @@ _site/
 ├── index.html                            # THE landing page IS the dynamic brief (default: last 24 h,
 │                                         #   grouped by priority, tasks on their own tab) +
 │                                         #   the machine-endpoint links
-├── live/index.html                       # noindex redirect stub → / (legacy inbound links)
 ├── changes/index.html                    # store-wide changelog, grouped by UTC day: the updates that
 │                                         #   returned a finding open, the smaller changes folded,
 │                                         #   each row deep-linked to its record
@@ -191,17 +214,15 @@ _site/
 │   ├── index.html                        # day archive, grouped by month
 │   └── YYYY-MM-DD/index.html             # static day page in the layout of the live brief: findings by
 │                                         #   priority, tasks, corrections and improvements folded, run notes
-├── entries/YYYY-MM-DD/<slug>/index.html  # per-entry permalink: title, last change, facts, Do now, what
-│                                         #   happened, Affected / Detect / Rule out / Decide, the
-│                                         #   History (one fold per record, #update-<at>), then quotes
-│                                         #   and numbered sources folded, and a Details rail. Folded v3
-│                                         #   update entries' old URLs are noindex redirect stubs to
-│                                         #   the living entry (#update-<at>)
+├── entries/YYYY-MM-DD/<slug>/index.html  # per-entry permalink in one column: title, last change, Do now, Facts,
+│                                         #   What happened, Affected or the table of CVEs, Detect, Triage, Decide, then
+│                                         #   the reference part (sources, quotes, techniques, related, rating, record, history
+│                                         #   with one block per record, #update-<at>), one closed line on the phone
 ├── entries/YYYY-MM-DD/<slug>/index.md    # the entry's raw Markdown source (frontmatter + body) —
 │                                         #   advertised via <link rel="alternate" type="text/markdown">,
-│                                         #   the Details rail, and markdown_url in briefbook.json
+│                                         #   the record, and markdown_url in briefbook.json
 ├── entries/YYYY-MM-DD/<slug>/attack-layer.json  # the entry's ATT&CK Navigator layer (score 1 per
-│                                         #   mapped technique), linked from the rail's ATT&CK group
+│                                         #   mapped technique), linked from the techniques
 ├── entities/{index.html,<key>/…}         # unified entity pages (registry + CVEs): facts, the tasks and
 │                                         #   guidance of the finding that changed last, every finding as
 │                                         #   a feed row (mentions folded), pivots, ATT&CK (collapsed),
@@ -212,28 +233,23 @@ _site/
 │                                         #   brief's coverage as Navigator layers (7d, 30d, all)
 ├── hunt/index.html                       # hunt backlog: Detection + Triage lines of the last 30 days, by priority,
 │                                         #   notable and routine folded
-│                                         #   (items carry data-entities, so the watch list marks them, and
-│                                         #   app.js filters them by text and by watched-only)
+│                                         #   (app.js filters them by text)
 ├── threat-model/index.html               # the threat model: events, the ranked landscape
 │                                         #   (site/threat_landscape.py), scenarios, requirements (threat-model/**,
 │                                         #   read with tools/threat_records.py), the organization. Empty parts
 │                                         #   share one list at the end. See "Everything is shown" below
-├── threat-map/index.html                 # redirect stub to threat-model/
 ├── vulnerabilities/index.html            # every CVE of the stream with its status (site/cve_stream.py). Opens on what
 │                                         #   was decided in the last 7 days, as HTML. The rest loads from data/vulns/.
 │                                         #   Filters stand in the address: status, exploited, score, days, family, q.
 │                                         #   The rules and the product groups in a closed block. Computed, not
 │                                         #   reviewed. An instance's computed advisories stand here too
-├── stream/index.html                     # redirect to vulnerabilities/, query and fragment kept
 ├── graph/index.html                      # interactive threat graph (canvas, assets/js/graph.js): searches
 │                                         #   data/graph-names.json, loads data/graph.json with the first pick
-├── cves/                                 # redirect to vulnerabilities/, query and fragment kept. cves/<id>/ stays the
-│                                         #   short address of a CVE page. A CVE has a page only with an entry, a lead or
-│                                         #   a decision. Without an entry it is a small page entities/<id>/ for good:
-│                                         #   noindex, not in the sitemap, the graph or the entity lists
-├── topics/                               # redirect to entities/
+├── entities/<CVE>/                       # a CVE has a page only with an entry, a lead or a decision. Without an
+│                                         #   entry it is a small page: noindex, not in the sitemap, the graph or
+│                                         #   the entity lists
 ├── sources/{index.html,<id>/…}           # source list + detail (entry-based citations)
-├── tags/ · regions/                      # index of every tag / region with entry counts
+├── tags/index.html                       # every theme, region and sector with its findings
 ├── tags/<tag>/ · regions/<region>/ · sectors/<sector>/  # per-tag / region / sector entry lists, latest activity first
 ├── trends/index.html                     # findings per full week and theme, week by week,
 │                                         #   most active and new names, techniques
@@ -259,7 +275,6 @@ _site/
 │   ├── sector-<slug>.json                #   one per sector feed slice (same predicate as the RSS slices), ref-closed
 │   └── extension-schema.json             #   JSON Schema behind the property extension
 ├── about/…                               # README, docs/ (with adr/ and measurements/), prompts/, changelog.
-│                                         #   A moved document keeps its old address (MOVED_DOCS in build.py)
 └── data/
     ├── actions.json                      # do-now tasks (actions[] / immediate_action) of every entry whose
     │                                     #   last_changed_at is in the last 14 days, priority-ranked, with
@@ -271,7 +286,9 @@ _site/
     │                                     #   + mentions: CVEs entries only name in their text → entry ids
     │                                     #   + triage: state, since, came_back
     ├── cves.csv                          # the same records as one CSV row per CVE (lists joined with "|"),
-    │                                     #   for a SIEM lookup table (Splunk lookup, Elastic enrich upload)
+    │                                     #   for a SIEM lookup table (Splunk lookup, Elastic enrich upload). A text
+    │                                     #   that starts with =, +, - or @ has an apostrophe in front, so that a
+    │                                     #   spreadsheet does not run it
     ├── cve-history.json                  # every CVE: its triage state and events[] (raised, dropped and why,
     │                                     #   returned, published, updated). status is incomplete when a part of
     │                                     #   state/cve_history.jsonl could not be read
@@ -299,9 +316,6 @@ _site/
     │                                     #   day/<date>.json: all rows of one day of publication, 90 days.
     │                                     #   older.json: rows of older CVEs that changed in 90 days
     │                                     #   on-file.json: CVEs decided earlier, or only named in an entry
-    ├── cve-stream.json                   # deprecated, read data/vulns/ instead: state/cve_stream.json (14 days of leads) and, in an instance,
-    │                                     #   state/vuln/advisories.json, plus links to entries, CVE and product
-    │                                     #   pages. Exists with no leads and status not-read before the first read
     ├── threat-model.json                 # the /threat-model/ payload: organization, requirements (with the
     │                                     #   entries that answer them), events, scenarios, and landscape (rows
     │                                     #   per ranking with confidence and evidence entry ids, patterns,
@@ -313,16 +327,13 @@ _site/
     │                                     #   curated typed edges (with source entries) +
     │                                     #   derived co-occurrence/CVE/technique edges
     ├── graph-names.json                  # [id, label, type, connections] of every node, for the graph's search
-    ├── search.json · site.json · build_manifest.json
+    ├── search.json · site.json
 ```
 
 Plus `.nojekyll`, `404.html`, `sitemap.xml`, `robots.txt`, `llms.txt`,
 `.well-known/security.txt`, and `CNAME`. The reading routes are `/`
 (rolling — the landing page), `/daily/` (completed days) and `/changes/`
-(the store-wide changelog); the design refresh renamed the
-earlier `/brief/` and `/briefs/` routes and keeps no legacy redirects for
-them, and v4.0 retired `/weekly/` with the weekly routine (its
-`horizon: strategic` entries were deleted on 2026-08-29).
+(the store-wide changelog).
 
 ## STIX 2.1 export (`stix_model.py` → `/stix/`)
 
@@ -376,8 +387,7 @@ timestamp moves with every changelog record, so a pull refreshes a
 corrected entry. Events carry distribution 3 (all communities), because
 the content is public and an event without one imports as
 organisation-only on a feed that inherits distribution. The fields follow
-PyMISP's reference feed generator. Only `manifest.json` goes into the
-build manifest's hash map. Optional dev-only check: load an event with PyMISP's
+PyMISP's reference feed generator. Optional dev-only check: load an event with PyMISP's
 `MISPEvent().load_file(path)`.
 
 ## Discoverability (SEO + machine-readability)
@@ -403,10 +413,12 @@ Identity fields (`WebSite`/`Organization` name, publisher, `sameAs`)
 resolve from the branding constants — never a literal — so a fork
 rebrands from `config/branding.yaml`. Breadcrumb trails are explicit
 (not URL-derived) so every crumb points at a page that exists.
-`sitemap.xml` lists only canonical, indexable URLs: the legacy
-`noindex` meta-refresh redirect stubs (`/cves/<id>/`, `/topics/<key>/`)
-are written for back-compat but excluded (`emit_html(..., index=False)`),
-and so are the pages of CVEs that no entry holds.
+`sitemap.xml` lists only pages a search result should show. `for_search`
+decides it for the sitemap and for the `robots` line of the page: the page of
+a run, a source, a decision record, a measurement and an instruction stay out,
+and so does the page of a name that says no more than its one finding
+(`says_little`). The pages of CVEs that no entry holds are left out too
+(`emit_html(..., index=False)`).
 `robots.txt` is fully permissive (`Allow: /` for every crawler, including
 AI agents) and points at the sitemap. Its first line is a comment, no rule:
 who wants everything clones the repository instead of crawling the site.
@@ -445,9 +457,9 @@ self-check prints a warning. It never blocks the build.
 
 ## Phone layout
 
-Up to 720 px a finding page shows its tasks ("Do now") above the fact grid. The
-stylesheet does this alone (`.entry-layout:has(.edo)`), the HTML keeps facts
-first, and a finding without tasks keeps the order of the desktop.
+The order of a page is the same at every width: on a finding the tasks ("Do now")
+stand above the facts. Up to 720 px a page has one column, a table shows one block per
+row, and the reference part of a finding stands behind one closed line.
 
 ## Determinism
 
@@ -495,8 +507,7 @@ Source: **Deploy from a branch** → **gh-pages** / **/ (root)**.
   (notification hooks key off `priority` + `immediate_action`).
 - **Everything is shown.** The threat model page and its JSON carry the whole
   attack surface, the scope exclusions with their reasons and every valid
-  record. No key hides anything, and a legacy `publish` key is ignored. The
-  control is what goes into the repository and who may read the site, so host
+  record. No key hides anything. The control is what goes into the repository and who may read the site, so host
   a filled site where its readers are allowed to see it. The public example
   ships empty. `site/test_build.py` builds a small filled repository and
   checks that all of it arrives.
@@ -511,10 +522,14 @@ Source: **Deploy from a branch** → **gh-pages** / **/ (root)**.
 - **Privacy-by-design analytics only.** Umami Cloud (no cookies, no
   fingerprinting). The script is a file of this site with an integrity hash,
   so no other host runs code on a page. Documented at `/about/docs/analytics/`.
-- **Defence in depth at the sink.** Strict CSP (JSON data islands only —
-  no executable inline scripts). Build-time Markdown rendering allowlists
+- **Defence in depth at the sink.** Strict CSP (JSON data islands only,
+  no executable inline scripts, no inline style, nothing that the policy does
+  not name). Build-time Markdown rendering allowlists
   tags + URI schemes; no `<script>`, no `<iframe>`, no `javascript:` /
-  `data:` URIs survive.
+  `data:` URIs survive. The self-check stops the build on such markup in a
+  finished page, and `site/test_build.py` builds a repository whose every text
+  field holds markup. `node site/browser_check.js <site> --hostile` runs the
+  scripts on that build.
 
 ## The analytics script
 

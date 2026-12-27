@@ -1,35 +1,30 @@
-/* brief.js · the live brief's window, order and tabs, in the browser.
+/* brief.js: the live brief's window, order, tasks and last visit.
  *
- * The page is server-rendered for the default 24 h window. For any other
- * window this script picks rows from data/timeline.json: each entry carries
- * its rows as HTML (`feed`, from feed_payload in site/build.py), so the
- * client never builds one, it only chooses, orders and concatenates. Which
- * rows a window holds (feedWindow) mirrors feed_window in build.py: a
- * finding first published in the window is new, one with an update that
- * `returns` it is changed, one with only smaller updates goes to the closed
- * list under the feed.
+ * The page is server-rendered for the default window of 24 hours. For any
+ * other window this script picks rows from data/timeline.json: each entry
+ * carries its rows as HTML (`feed`, from feed_payload in site/build.py), so
+ * the client never builds one, it only chooses, orders and puts them into
+ * sections (the markup of components.section). Which rows a window holds
+ * (feedWindow) mirrors feed_window in build.py: a finding first published in
+ * the window is new, one with an update that `returns` it is changed, one with
+ * only smaller updates goes to the closed list under the feed.
  *
  * The data loads when the reader asks for something the page does not hold:
- * another window, a filter, the order by run, a watch list to match. The
- * default view needs no request.
+ * another window, a filter, the order by run. The default view needs no
+ * request.
  *
- * It also keeps the Tasks tab in step with the window and the chip filters
- * (`cti:filterchange` from app.js), remembers done marks, order (priority or
- * by run) and density in this browser, opens a row on click (text stays
- * selectable, inner links keep working) and moves with the keys j / k / o.
+ * It also keeps the Tasks tab in step with the window and the filter
+ * (`cti:filterchange` from app.js), remembers ticks, order and length of the
+ * list in this browser, and moves with the keys j / k / o.
  *
- * Since your last visit: the browser remembers the brief's reference time
- * (localStorage only, nothing leaves the browser). When newer content has
- * arrived since the previous visit, the window control offers "since your
- * last visit" and every newer row says so. A reload with no new content
- * keeps the same marks.
+ * Your last visit: the browser remembers the time of the newest run the
+ * reader saw, which decides what is new, and the clock of that visit, which
+ * the line prints (localStorage, nothing leaves the browser). Critical
+ * findings stay on top, then what is new, then the line, then what the reader
+ * has seen. A reload without new content keeps the line where it was.
  *
- * Watch list: a finding on a key the reader watches (localStorage
- * `cti-watch`, kept by app.js) is marked "watched", matched on its
- * entities[], `product_keys` and CVE ids.
- *
- * Without JS the page shows the 24 h feed with the tasks under it, and
- * every link works.
+ * Without a script the page shows the last 24 hours with the tasks under
+ * them, and every link works.
  */
 (function () {
   'use strict';
@@ -41,7 +36,12 @@
     return (m && m.getAttribute('content')) || '';
   }
 
-  function stamp(d) { return d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC'; }
+  // "26 Dec 04:30", as components.time_tag writes it.
+  var MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+  function clock(d) {
+    return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.toISOString().slice(11, 16);
+  }
+  function timeTag(d) { return '<time datetime="' + d.toISOString().slice(0, 19) + 'Z">' + clock(d) + '</time>'; }
   function esc(s) {
     return String(s == null ? '' : s)
       .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -58,57 +58,41 @@
     var defaultHours = cfg.default_hours || 24;
     var hours = defaultHours;
 
-    // A brief whose newest run is older than stale_hours is not live: the
-    // badge says how old it is, and the windows still count back from it.
+    // A brief whose newest run is older than stale_hours says so. The windows
+    // still count back from that run.
     var ageH = (Date.now() - refTs.getTime()) / 3600000;
-    if (cfg.stale_hours && ageH > cfg.stale_hours) {
-      var badge = document.querySelector('.briefstat .streaming');
-      if (badge) {
-        badge.textContent = 'No new run for ' + Math.floor(ageH) + ' h';
-        badge.classList.add('is-stale');
-        badge.title = 'The windows count back from the newest run, ' + stamp(refTs) + '.';
-      }
-      var dot = document.querySelector('.briefstat .livedot');
-      if (dot) dot.classList.add('is-stale');
+    var lastRun = document.querySelector('[data-last-run]');
+    if (lastRun && cfg.stale_hours && ageH > cfg.stale_hours) {
+      lastRun.insertAdjacentHTML('afterbegin', '<b class="warn">No new run for ' + Math.floor(ageH) + ' hours.</b> ');
     }
 
-    // The reference time the reader saw before the newest content arrived.
-    var SEEN_KEY = 'cti-brief-seen-ref', PREV_KEY = 'cti-brief-prev-ref';
-    var lastVisit = null;
+    // The newest run the reader had seen before, and when they saw it.
+    var KEYS = { ref: 'cti-brief-seen-ref', at: 'cti-brief-seen-at', prevRef: 'cti-brief-prev-ref', prevAt: 'cti-brief-prev-at' };
+    var lastVisit = null, visitAt = null;
     try {
-      var seenRef = localStorage.getItem(SEEN_KEY), prevRef = localStorage.getItem(PREV_KEY);
+      var seenRef = localStorage.getItem(KEYS.ref), prevRef = localStorage.getItem(KEYS.prevRef), prevAt = localStorage.getItem(KEYS.prevAt);
       if (seenRef && seenRef !== cfg.reference_ts) {
         prevRef = seenRef;
-        localStorage.setItem(PREV_KEY, seenRef);
+        prevAt = localStorage.getItem(KEYS.at) || seenRef;
+        localStorage.setItem(KEYS.prevRef, prevRef);
+        localStorage.setItem(KEYS.prevAt, prevAt);
       }
-      localStorage.setItem(SEEN_KEY, cfg.reference_ts);
-      if (prevRef) {
-        var pv = new Date(prevRef);
-        if (!isNaN(pv.getTime()) && pv < refTs) lastVisit = pv;
+      localStorage.setItem(KEYS.ref, cfg.reference_ts);
+      localStorage.setItem(KEYS.at, new Date().toISOString());
+      var pv = new Date(prevRef || '');
+      if (pv < refTs) {
+        lastVisit = pv;
+        visitAt = new Date(prevAt || prevRef);
+        if (isNaN(visitAt.getTime())) visitAt = pv;
       }
-    } catch (_) { /* storage blocked: no marks */ }
-    var watchKeys = {};
-    try {
-      var wl = JSON.parse(localStorage.getItem('cti-watch') || '[]');
-      if (Array.isArray(wl)) wl.forEach(function (w) { if (w && typeof w.key === 'string' && w.key) watchKeys[w.key] = w.label || w.key; });
-    } catch (_) { /* storage blocked: no watch list */ }
-    function watchedLabels(e) {
-      var out = [];
-      (e.entities || []).concat(e.product_keys || [], e.cve_ids || []).forEach(function (k) {
-        var l = watchKeys[k];
-        if (l && out.indexOf(l) < 0) out.push(l);
-      });
-      return out;
-    }
-    var filterSets = { priority: [], kind: [], tag: [], region: [], watch: [] };
+    } catch (_) { /* storage blocked: no line */ }
+    var filterSets = { priority: [], kind: [], tag: [], region: [] };
     var data = null, loading = null;
 
     var select = document.querySelector('[data-window-select]');
     var more = document.querySelector('[data-window-more]');
-    var endMsg = document.querySelector('[data-window-end]');
     var actionsEl = document.querySelector('[data-action-items]');
     var copyActs = actionsEl && actionsEl.querySelector('[data-copy-actions]');
-    var canCopy = !!(navigator.clipboard && navigator.clipboard.writeText);
     var ORDER_KEY = 'cti-brief-order', order = 'priority', retained = new Date(0);
     try { if (localStorage.getItem(ORDER_KEY) === 'run') order = 'run'; } catch (_) { /* storage blocked */ }
 
@@ -118,7 +102,6 @@
       if (s.kind.length && s.kind.indexOf(e.kind) < 0) return false;
       if (s.tag.length && !s.tag.some(function (t) { return (e.tags || []).indexOf(t) >= 0; })) return false;
       if (s.region.length && !s.region.some(function (r) { return (e.regions || []).indexOf(r) >= 0; })) return false;
-      if (s.watch && s.watch.length && !watchedLabels(e).length) return false;
       return true;
     }
 
@@ -152,20 +135,12 @@
     // The list is the server's own markup. Each task gets its tick here.
     function wireTasks() {
       if (!actionsEl) return;
-      Array.prototype.forEach.call(actionsEl.querySelectorAll('.action-list__item'), function (li) {
-        var body = li.querySelector('.action-list__body');
-        var id = li.closest('[data-entry-id]').getAttribute('data-entry-id');
-        var k = taskKey(id, body.innerHTML), isDone = !!done[k];
+      Array.prototype.forEach.call(actionsEl.querySelectorAll('.tasks li:not([data-task-key])'), function (li) {
+        var text = li.innerHTML, k = taskKey(li.closest('[data-entry-id]').getAttribute('data-entry-id'), text);
         li.setAttribute('data-task-key', k);
-        li.classList.toggle('action-list__item--done', isDone);
-        if (li.querySelector('.action-done')) return;
-        var b = document.createElement('button');
-        b.className = 'action-done';
-        b.type = 'button';
-        b.title = 'Mark done (kept in this browser only)';
-        b.setAttribute('aria-pressed', String(isDone));
-        b.innerHTML = '<span class="visually-hidden">Done</span>';
-        li.insertBefore(b, body);
+        li.className = 'todo';
+        li.innerHTML = '<label class="tick"><input type="checkbox" aria-label="Done"></label><div>' + text + '</div>';
+        li.querySelector('input').checked = !!done[k];
       });
       actionCount();
     }
@@ -184,10 +159,10 @@
       var hot = ups.filter(function (u) { return u.returns; });
       var last = (hot.length ? hot : ups)[(hot.length ? hot : ups).length - 1];
       if (pub >= since && pub <= refTs) {
-        var line = hot.length && last.html.match(/<p class="row-c">.*?<\/p>/), when = /<div class="row-w">.*?<\/div>/;
-        // The run that last changed it, as the 24 hour view counts it.
+        // The run that last changed it, as the 24 hour view counts it, and
+        // the row that says what changed.
         return { state: 'new', at: pub, seen: hot.length ? new Date(last.at) : pub, run: hot.length ? last.run_id : e.run_id,
-          html: line ? e.feed.new.replace('</h3>', '</h3>' + line[0]).replace(when, last.html.match(when)[0]) : e.feed.new };
+          html: hot.length ? last.html : e.feed.new };
       }
       if (!last) return null;
       return { state: hot.length ? 'changed' : 'quiet', at: new Date(last.at), seen: new Date(last.at), run: last.run_id, html: last.html };
@@ -212,140 +187,161 @@
       return w;
     }
 
-    // The reader's own marks go in front of the row's time.
-    function rowHtml(x) {
-      var m = '';
-      if (lastVisit && x.st.seen > lastVisit) m += '<span class="mk">since your last visit</span>';
-      var wl = watchedLabels(x.e);
-      if (wl.length) m += '<span class="mk" title="' + esc('On your watch list: ' + wl.join(', ')) + '">watched</span>';
-      var h = rebase(x.st.html);
-      return m ? h.replace('<div class="row-w"', '<span class="mks">' + m + '</span><div class="row-w"') : h;
-    }
-    // The same mark on the server's own rows, before any data is loaded.
-    function markServerRows() {
-      if (!lastVisit) return;
-      Array.prototype.forEach.call(container.querySelectorAll('[data-card]'), function (row) {
-        var w = row.querySelector('.row-w'), t = w && w.querySelector('time');
-        if (!t || !(new Date(t.getAttribute('datetime')) > lastVisit)) return;
-        w.insertAdjacentHTML('beforebegin', '<span class="mks"><span class="mk">since your last visit</span></span>');
-      });
-    }
     function plural(n, one) { return n + ' ' + one + (n === 1 ? '' : 's'); }
-
-    var TIERS = ['critical', 'high', 'notable', 'routine'];
-    function tiersHtml(rows) {
-      return TIERS.map(function (t) {
-        var own = rows.filter(function (x) { return x.e.priority === t; });
-        var home = own.filter(function (x) { return x.st.state === 'new' && !lensOf(x.e); }).length;
-        return own.length ? '<section class="tier tier--' + t + '"><h2 class="tier-h">' + t.charAt(0).toUpperCase() + t.slice(1)
-          + ' <span class="tier-n">' + own.length + '</span>' + (home && home < own.length ? ' <span class="tier-o">' + esc(cfg.lens_label) + ' first</span>' : '')
-          + '</h2>' + own.map(rowHtml).join('') + '</section>' : '';
+    /** One section, as components.section writes it. */
+    function sectionHtml(name, count, body, data) {
+      return '<section class="sec"' + (data || '') + '><div class="name stick"><h2>' + name
+        + (count === '' ? '' : ' <span class="muted">' + count + '</span>') + '</h2></div><div class="body">' + body + '</div></section>';
+    }
+    /** The priority as a word, as components.priority_word writes it. */
+    function priorityWord(p) {
+      var w = esc(p.charAt(0).toUpperCase() + p.slice(1));
+      return p === 'critical' ? '<span class="label">' + w + '</span>' : p === 'high' ? '<span class="warn">' + w + '</span>' : w;
+    }
+    /** In front of a title, as components.priority_mark writes it. */
+    function priorityMark(p) {
+      return p === 'critical' ? priorityWord(p)
+        : '<span class="mark ' + (p === 'high' ? 'warn' : 'muted') + '">' + esc(p.charAt(0).toUpperCase() + p.slice(1)) + '</span>';
+    }
+    var TIERS = Object.keys(rank).sort(function (a, b) { return rank[a] - rank[b]; });
+    function tiersHtml(rows, tiers) {
+      return tiers.map(function (t) {
+        var own = rows.filter(function (x) { return x.priority === t; });
+        return own.length ? sectionHtml(priorityWord(t), own.length, own.map(function (x) { return x.html; }).join(''), ' data-tier="' + t + '"') : '';
       }).join('');
+    }
+    function visitLine() {
+      return '<div class="sec visit" data-visit><div class="name"><h2>Your last visit</h2></div><div class="body"><p class="muted">'
+        + timeTag(visitAt) + '. You have seen everything below this line.</p></div></div>';
+    }
+    function nothingNew() {
+      return '<div class="sec" data-nothing-new><div class="name"></div><div class="body"><p class="muted">Nothing new since your last visit, '
+        + timeTag(visitAt) + '.</p></div></div>';
+    }
+    /** `rows` are {priority, seen, html}, already in their order. Critical
+        findings first, then what is new, the line, what the reader has seen. */
+    function layout(rows) {
+      var rest = TIERS.filter(function (t) { return t !== 'critical'; });
+      function fresh(x) { return x.seen > lastVisit; }
+      if (!lastVisit || !rows.length) return tiersHtml(rows, TIERS);
+      if (!rows.some(fresh)) return nothingNew() + tiersHtml(rows, TIERS);
+      var seen = tiersHtml(rows.filter(function (x) { return !fresh(x); }), rest);
+      return tiersHtml(rows, ['critical']) + tiersHtml(rows.filter(fresh), rest) + (seen ? visitLine() + seen : '');
+    }
+    /** The server's own rows of the default window, put into the same layout. */
+    function layoutServerRows() {
+      if (!lastVisit) return;
+      var rows = [], sections = container.querySelectorAll('[data-tier]');
+      Array.prototype.forEach.call(sections, function (s) {
+        Array.prototype.forEach.call(s.querySelectorAll('[data-card]'), function (r) {
+          var t = r.querySelector('.when time');
+          rows.push({ priority: s.getAttribute('data-tier'), seen: new Date(t ? t.getAttribute('datetime') : 0), html: r.outerHTML });
+        });
+      });
+      if (!rows.length) return;
+      Array.prototype.forEach.call(sections, function (s) { s.remove(); });
+      container.insertAdjacentHTML('afterbegin', layout(rows));
     }
     // By run: the same rows under the run that published or changed them.
     // Every run of the window has its line, also one that published nothing.
     function runsHtml(rows, since) {
-      var by = {}, at = {}, known = {};
+      var by = {}, at = {}, known = {}, drawn = !lastVisit, out = '';
       (data.runs || []).forEach(function (r) {
         var t = new Date(r.completed || r.started);
         known[r.run_id] = 1;
         if (new Date(r.started) >= since && t <= refTs) { by[r.run_id] = []; at[r.run_id] = t; }
       });
       rows.forEach(function (x) {
-        (by[x.st.run] = by[x.st.run] || []).push(x);
-        if (!at[x.st.run]) at[x.st.run] = x.st.at;
+        (by[x.run] = by[x.run] || []).push(x);
+        if (!at[x.run]) at[x.run] = x.seen;
       });
-      return Object.keys(by).sort(function (a, b) { return at[b] - at[a]; }).map(function (rid) {
-        var label = stamp(at[rid]);
-        return '<section class="tier tier--run"><h2 class="tier-h">Run '
-          + (known[rid] ? '<a href="' + esc(sitePrefix() + 'runs/' + rid + '/') + '">' + label + '</a>' : label)
-          + ' <span class="tier-n">' + (by[rid].length ? plural(by[rid].length, 'finding') : 'nothing new') + '</span></h2>'
-          + by[rid].map(function (x) {
-            // No group names the priority here, so the row does.
-            var p = x.e.priority;
-            return rowHtml(x).replace(/(<h3 class="row-t[^>]*>)/, '$1<span class="pri pri--' + esc(p) + '">'
-              + esc(p.charAt(0).toUpperCase() + p.slice(1)) + '</span> ');
-          }).join('') + '</section>';
-      }).join('');
+      Object.keys(by).sort(function (a, b) { return at[b] - at[a]; }).forEach(function (rid) {
+        if (!drawn && out && at[rid] <= lastVisit) { out += visitLine(); drawn = true; }
+        out += sectionHtml(known[rid] ? '<a href="' + esc(sitePrefix() + 'runs/' + rid + '/') + '">' + timeTag(at[rid]) + '</a>' : timeTag(at[rid]),
+          by[rid].length || '', by[rid].length ? by[rid].map(function (x) {
+            // No section names the priority here, so the row does.
+            return x.html.replace('<h3 class="row-t">', '<h3 class="row-t">' + priorityMark(x.priority) + ' ');
+          }).join('') : '<p class="muted">Nothing new.</p>');
+      });
+      return out;
     }
 
     var SINCE = 'since-last-visit';
-    var sinceOpt = null;
     if (select && lastVisit) {
-      sinceOpt = document.createElement('option');
+      var sinceOpt = document.createElement('option');
       sinceOpt.value = SINCE;
-      sinceOpt.textContent = 'time since your last visit (' + stamp(lastVisit) + ')';
-      select.insertBefore(sinceOpt, select.firstChild);
+      sinceOpt.textContent = 'Since your last visit';
+      select.appendChild(sinceOpt);
     }
 
     function filtersOn() {
       return Object.keys(filterSets).some(function (k) { return filterSets[k].length; });
     }
 
-    // The chips say how many findings of the window carry them. One without
-    // any goes away, except when it is switched on.
-    function countChips(since) {
-      var chips = document.querySelectorAll('.fchip[data-fk]:not([data-fk="watch"])'), n = {};
-      var key = { priority: 'priority', kind: 'kind', tag: 'tags', region: 'regions' };
+    // A chip without a finding in the window goes away, except when it is on.
+    function trimChips(since) {
+      var n = {}, key = { priority: 'priority', kind: 'kind', tag: 'tags', region: 'regions' };
       data.entries.forEach(function (e) {
         var st = feedState(e, since);
         if (!st || st.state === 'quiet') return;
         Object.keys(key).forEach(function (k) {
-          [].concat(e[key[k]] || []).forEach(function (v) { n[k + ' ' + v] = (n[k + ' ' + v] || 0) + 1; });
+          [].concat(e[key[k]] || []).forEach(function (v) { n[k + ' ' + v] = 1; });
         });
       });
-      Array.prototype.forEach.call(chips, function (c) {
-        var m = n[c.getAttribute('data-fk') + ' ' + c.getAttribute('data-fv')] || 0;
-        c.querySelector('[data-fn]').textContent = m ? String(m) : '';
-        c.hidden = !m && !c.classList.contains('on');
+      Array.prototype.forEach.call(document.querySelectorAll('.chip[data-fk]'), function (c) {
+        c.hidden = !n[c.getAttribute('data-fk') + ' ' + c.getAttribute('data-fv')] && c.getAttribute('aria-pressed') !== 'true';
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-filter] fieldset'), function (f) {
+        f.hidden = !f.querySelector('.chip:not([hidden])');
       });
     }
 
     function render() {
       if (!data) return;
-      countChips(new Date(refTs.getTime() - hours * 3600000));
       var since = new Date(refTs.getTime() - hours * 3600000);
-      if (sinceOpt) {
-        var nSeen = (data.entries || []).filter(function (e) {
-          var st = feedState(e, lastVisit);
-          return st && st.state !== 'quiet' && st.seen > lastVisit;
-        }).length;
-        sinceOpt.textContent = 'time since your last visit (' + stamp(lastVisit) + ', ' + nSeen + ' new or changed)';
-      }
+      trimChips(since);
       var w = feedWindow(since);
+      var rows = w.rows.map(function (x) { return { priority: x.e.priority, seen: x.st.seen, run: x.st.run, html: rebase(x.st.html) }; });
       // A critical finding never disappears behind a filter without a word.
-      var html = w.hiddenCrit ? '<p class="crit-hidden">The filters hide ' + plural(w.hiddenCrit, 'critical finding') + '. <a href="#" data-filter-reset>Clear filters</a></p>' : '';
-      html += order === 'run' ? runsHtml(w.rows, since) : tiersHtml(w.rows);
-      if (!w.rows.length) {
-        html += '<p class="feed-empty">' + (w.hidden ? 'No finding in this window matches the filters (' + w.hidden + ' hidden). <a href="#" data-filter-reset>Clear filters</a>'
-          : filtersOn() ? 'Nothing in this window matches the filters.' : 'Nothing in this window met the bar. Widen the window to look further back.') + '</p>';
+      var html = w.hiddenCrit ? emptyHtml('The filter hides ' + plural(w.hiddenCrit, 'critical finding') + '.', CLEAR) : '';
+      html += order === 'run' ? runsHtml(rows, since) : layout(rows);
+      if (!rows.length && filtersOn()) html += emptyHtml('No finding in this window matches the filter.' + (w.hidden ? ' It hides ' + w.hidden + '.' : ''), CLEAR);
+      else if (!rows.length) {
+        var last = (data.entries || []).reduce(function (m, e) {
+          return (e.feed.updates || []).reduce(function (n, u) { return u.returns && u.at > n ? u.at : n; }, e.discovered_at > m ? e.discovered_at : m);
+        }, '');
+        html += emptyHtml('No finding in this window.' + (last ? ' The last one is from ' + clock(new Date(last)).slice(0, -6) + '.' : ''),
+          hours < 168 ? '<button class="btn" type="button" data-window-set="168">Show 7 days</button>' : '');
       }
       if (w.quiet.length) {
-        // Mirrors _quiet_html in site/build.py.
-        html += '<details class="quiet" data-quiet' + (container.querySelector('[data-quiet][open]') ? ' open' : '') + '><summary>'
-          + plural(w.quiet.length, 'smaller update') + '</summary><ul>'
-          + w.quiet.map(rowHtml).join('') + '</ul><p class="quiet-all"><a href="' + esc(sitePrefix()) + 'changes/">All changes</a></p></details>';
+        // Mirrors quiet_section in site/build.py.
+        html += sectionHtml('Also changed', '', '<details data-quiet' + (container.querySelector('[data-quiet][open]') ? ' open' : '') + '><summary>'
+          + plural(w.quiet.length, 'smaller update') + '</summary><ul class="names">'
+          + w.quiet.map(function (x) { return rebase(x.st.html); }).join('') + '</ul><p><a href="' + esc(sitePrefix()) + 'changes/">All changes</a></p></details>');
       }
       container.innerHTML = html;
-
-      // The tasks follow the window and the chip filters, like the feed.
+      // The tasks follow the window and the filter, like the findings.
       if (actionsEl) {
         actionsEl.querySelector('[data-action-list]').innerHTML = w.rows.map(function (x) { return rebase(x.e.feed.tasks); }).join('');
         wireTasks();
       }
-      var nNew = w.rows.filter(function (x) { return x.st.state === 'new'; }).length;
-      var counts = { new: nNew, chg: w.rows.length - nNew, total: w.rows.length };
-      Object.keys(counts).forEach(function (k) {
-        var el = document.querySelector('[data-window-' + k + ']');
-        if (el) el.textContent = String(counts[k]);
-      });
-      // The filters do not move the end of the retained window.
+      count('findings', rows.length);
+      // The filter does not move the end of the retained window.
       var hasOlder = (data.entries || []).some(function (e) {
         return new Date(e.discovered_at) < since && new Date(e.discovered_at) >= retained
           || e.feed.updates.some(function (u) { return new Date(u.at) < since; });
       });
-      if (endMsg) endMsg.hidden = hasOlder;
       if (more) more.hidden = !hasOlder;
+    }
+    var CLEAR = '<button class="btn" type="button" data-filter-reset>Clear filters</button>';
+    /** An empty state, as components.empty writes it, in its own section. */
+    function emptyHtml(text, action) {
+      return '<div class="sec" role="status"><div class="name"></div><div class="body"><p class="muted">' + esc(text) + '</p>'
+        + (action ? '<p class="btns">' + action + '</p>' : '') + '</div></div>';
+    }
+    function count(tab, n) {
+      var el = document.querySelector('[data-count="' + tab + '"]');
+      if (el) el.textContent = String(n);
     }
 
     // Shift handover: the action items as shown (window and chip filters
@@ -362,48 +358,31 @@
       });
       return out;
     }
-    // The tab counts the open tasks, the heading says how many are done.
+    // The tab counts the open tasks.
     function actionCount() {
-      var all = actionsEl.querySelectorAll('.action-list__item').length;
-      var nd = actionsEl.querySelectorAll('.action-list__item--done').length;
-      actionsEl.querySelector('[data-action-count]').textContent = nd ? (all - nd) + ' open, ' + nd + ' done' : String(all);
-      var tab = document.querySelector('[data-window-act]');
-      if (tab) tab.textContent = String(all - nd);
-      var none = actionsEl.querySelector('[data-action-empty]');
-      if (none) none.hidden = all > 0;
-      if (copyActs) copyActs.hidden = !canCopy || !all;
+      var all = actionsEl.querySelectorAll('[data-task-key]').length;
+      count('tasks', all - actionsEl.querySelectorAll('[data-task-key] input:checked').length);
+      actionsEl.querySelector('[data-action-empty]').hidden = all > 0;
+      if (copyActs) copyActs.hidden = !all;
     }
-    if (actionsEl) actionsEl.addEventListener('click', function (ev) {
-      var b = ev.target && ev.target.closest ? ev.target.closest('.action-done') : null;
-      var li = b && b.closest('.action-list__item');
-      var k = li && li.getAttribute('data-task-key');
+    if (actionsEl) actionsEl.addEventListener('change', function (ev) {
+      var li = ev.target.closest('[data-task-key]'), k = li && li.getAttribute('data-task-key');
       if (!k) return;
-      if (done[k]) delete done[k]; else done[k] = new Date().toISOString();
+      if (ev.target.checked) done[k] = new Date().toISOString(); else delete done[k];
       try { localStorage.setItem(DONE_KEY, JSON.stringify(done)); } catch (_) {}
-      li.classList.toggle('action-list__item--done', !!done[k]);
-      b.setAttribute('aria-pressed', done[k] ? 'true' : 'false');
       actionCount();
     });
-    if (copyActs && canCopy) {
-      copyActs.addEventListener('click', function () {
-        var items = actionsEl.querySelectorAll('[data-action-list] .action-list__item');
-        var label = select && select.selectedIndex >= 0 ? select.options[select.selectedIndex].textContent : '';
-        var lines = ['Tasks, ' + (document.title || 'live brief').split('·')[0].trim()
-          + (label ? ', last ' + label : '') + ', as of ' + stamp(refTs), ''];
-        Array.prototype.forEach.call(items, function (li) {
-          var body = li.querySelector('.action-list__body');
-          var ref = li.closest('.task-group').querySelector('.task-ref a');
-          var text = body ? toMd(body).replace(/\s+/g, ' ').trim() : '';
-          if (!text) return;
-          lines.push((li.classList.contains('action-list__item--done') ? '- [x] ' : '- [ ] ') + text + (ref ? ' (finding: [' + ref.textContent.trim() + '](' + ref.href + '))' : ''));
-        });
-        var original = copyActs.textContent;
-        navigator.clipboard.writeText(lines.join('\n') + '\n').then(function () {
-          copyActs.textContent = 'Copied ' + plural(lines.length - 2, 'task');
-          setTimeout(function () { copyActs.textContent = original; }, 1800);
-        });
+    if (copyActs) copyActs.addEventListener('click', function () {
+      var label = select && select.selectedIndex >= 0 ? select.options[select.selectedIndex].textContent.toLowerCase() : '';
+      var lines = ['Tasks' + (label ? ', ' + label : '') + ', as of ' + cfg.reference_ts.slice(0, 16).replace('T', ' ') + ' UTC', ''];
+      Array.prototype.forEach.call(actionsEl.querySelectorAll('[data-task-key]'), function (li) {
+        var ref = li.closest('[data-entry-id]').querySelector('h3 a');
+        var text = toMd(li.querySelector('div')).replace(/\s+/g, ' ').trim();
+        lines.push((li.querySelector('input').checked ? '- [x] ' : '- [ ] ') + text + ' (finding: [' + ref.textContent.trim() + '](' + ref.href + '))');
       });
-    }
+      window.siteCopy(copyActs, lines.join('\n') + '\n', actionsEl.querySelector('[data-copy-status]'), actionsEl.querySelector('[data-copy-text]'));
+      if (window.siteEvent) window.siteEvent('copy-tasks', {});
+    });
 
     // One request, made when a view needs it or the reader reaches for a
     // control that will. A failure says so: a wider window must not stand
@@ -425,20 +404,20 @@
       container.setAttribute('aria-busy', 'true');
       return load().then(render, function () {
         if (container.querySelector('[data-load-failed]')) return;
-        container.insertAdjacentHTML('afterbegin', '<p class="feed-empty" role="status" data-load-failed>'
-          + 'This view did not load. Below are the last ' + defaultHours + ' hours without filters. <a href="">Try again</a></p>');
+        container.insertAdjacentHTML('afterbegin', '<div class="sec" role="status" data-load-failed><div class="name"></div><div class="body"><p>'
+          + 'This view did not load. Below are the last ' + defaultHours + ' hours without a filter. <a href="">Try again</a></p></div></div>');
       }).then(function () { container.removeAttribute('aria-busy'); });
     }
     // The page as the server sent it answers the default window.
     function needsData() {
-      return hours !== defaultHours || filtersOn() || order === 'run' || Object.keys(watchKeys).length > 0;
+      return hours !== defaultHours || filtersOn() || order === 'run';
     }
 
     // The window belongs to this tab: "back" from a finding shows the window
     // the reader left, at the place they left. The control and the list are
     // both set from one stored value, never from what the browser refills.
     var WIN_KEY = 'cti-brief-window', POS_KEY = 'cti-brief-pos', OPEN_KEY = 'cti-brief-open';
-    var ROW_LINK = '.row-t a, a.row-t';
+    var ROW_LINK = '.row-a, a.row-t';
     function keep(k, v) { try { sessionStorage.setItem(k, v); } catch (_) { /* storage blocked */ } }
     function kept(k) { try { return sessionStorage.getItem(k); } catch (_) { return null; } }
     function setWindow(v) {
@@ -450,9 +429,9 @@
           // timeline renders, even past the preset choices.
           var opt = document.createElement('option');
           opt.value = v;
-          opt.textContent = hours % 24 ? hours + ' hours' : (hours / 24) + ' days';
+          opt.textContent = 'Last ' + (hours % 24 ? hours + ' hours' : (hours / 24) + ' days');
           opt.setAttribute('data-extended', '');
-          select.appendChild(opt);
+          select.insertBefore(opt, select.querySelector('[value="' + SINCE + '"]'));
         }
         select.value = v;
       }
@@ -483,8 +462,16 @@
       var row = ev.target.closest && ev.target.closest('[data-card]');
       if (row) keep(OPEN_KEY, row.getAttribute('data-entry-id'));
     }, true);
+    /** Which window a reader chose. Hours that are no choice of the list stay here. */
+    function countWindow() {
+      if (window.siteEvent) window.siteEvent('window', { window: kept(WIN_KEY) === SINCE ? 'last-visit' : String(hours) });
+    }
     if (select) {
-      select.addEventListener('change', function () { setWindow(select.value); show(); });
+      select.addEventListener('change', function () {
+        setWindow(select.value);
+        show();
+        countWindow();
+      });
       ['pointerenter', 'focus'].forEach(function (n) { select.addEventListener(n, load); });
     }
     if (more) more.addEventListener('click', function () {
@@ -492,37 +479,13 @@
       // from the next whole hour so the control shows a plain value.
       setWindow(String(Math.ceil(hours) + 24));
       show();
+      countWindow();
+    });
+    container.addEventListener('click', function (ev) {
+      var b = ev.target.closest && ev.target.closest('[data-window-set]');
+      if (b) { setWindow(b.getAttribute('data-window-set')); show(); countWindow(); }
     });
 
-    // A row opens its permalink from anywhere on the row. Inner
-    // links (CVE badge, title, sources) keep their own targets, a text
-    // selection is never hijacked into a navigation, and modifier / middle
-    // clicks open a new tab like a real link would.
-    function rowLink(ev) {
-      var row = ev.target.closest && ev.target.closest('[data-card]');
-      if (!row || !container.contains(row)) return null;
-      if (ev.target.closest('a, button, input, select, summary, label')) return null;
-      var sel = window.getSelection ? String(window.getSelection()) : '';
-      if (sel.trim()) return null;
-      return row.querySelector(ROW_LINK);
-    }
-    // A click on summary prose waits one double-click interval before it
-    // navigates, so double-clicking a word (a CVE id, a product name) to
-    // copy it selects the word instead of leaving the page.
-    var pending = null;
-    container.addEventListener('click', function (ev) {
-      if (pending) { clearTimeout(pending); pending = null; }
-      if (ev.defaultPrevented || ev.button !== 0 || ev.detail > 1) return;
-      var a = rowLink(ev);
-      if (!a) return;
-      if (ev.metaKey || ev.ctrlKey || ev.shiftKey) { window.open(a.href, '_blank', 'noopener'); return; }
-      var go = function () {
-        pending = null;
-        var sel = window.getSelection ? String(window.getSelection()) : '';
-        if (!sel.trim()) window.location.href = a.href;
-      };
-      if (ev.target.closest('.row-s, .row-c, .q-l')) pending = setTimeout(go, 280); else go();
-    });
     // Keyboard: j / k move between findings, o opens the focused one (Enter
     // on its title works too). Focus lands on the row's title link, so the
     // row's own focus plate, the browser's focus ring and screen readers
@@ -549,18 +512,12 @@
       link.focus({ preventScroll: true });
       rows[n].scrollIntoView({ block: 'nearest' });
     });
-    container.addEventListener('auxclick', function (ev) {
-      if (ev.button !== 1) return;
-      var a = rowLink(ev);
-      if (a) { ev.preventDefault(); window.open(a.href, '_blank', 'noopener'); }
-    });
-
-    // Summaries / Headlines density toggle (per-browser convenience only).
+    // Titles and summaries, or titles only, kept in this browser.
     var viewToggle = document.querySelector('[data-view-toggle]');
     var VIEW_KEY = 'cti-brief-view';
     function setView(v, persist) {
       var compact = v === 'compact';
-      container.classList.toggle('feed--compact', compact);
+      container.classList.toggle('rows-short', compact);
       if (viewToggle) {
         Array.prototype.forEach.call(viewToggle.querySelectorAll('[data-view]'), function (b) {
           b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === (compact ? 'compact' : 'full')));
@@ -583,9 +540,9 @@
       filterSets = e.detail.sets;
       show();
     });
-    var ftoggle = document.querySelector('[data-filter-toggle]');
-    if (ftoggle) ftoggle.addEventListener('click', function () {
-      if (!data) load().then(function () { countChips(new Date(refTs.getTime() - hours * 3600000)); }, function () {});
+    var panel = document.querySelector('[data-filter]');
+    if (panel) panel.addEventListener('toggle', function () {
+      if (panel.open && !data) load().then(function () { trimChips(new Date(refTs.getTime() - hours * 3600000)); }, function () {});
     });
 
     // Order, priority or by run, kept in this browser.
@@ -608,12 +565,12 @@
     }
 
     // app.js may have restored the filters already: read them off the chips.
-    Array.prototype.forEach.call(document.querySelectorAll('.fchip.on[data-fk]'), function (c) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-fk][aria-pressed="true"]'), function (c) {
       filterSets[c.getAttribute('data-fk')].push(c.getAttribute('data-fv'));
     });
     if (actionsEl) wireTasks();
 
     if (needsData()) show().then(restoreScroll);
-    else { markServerRows(); restoreScroll(); }
+    else { layoutServerRows(); restoreScroll(); }
   }
 })();

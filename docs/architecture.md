@@ -380,20 +380,21 @@ It reads `entries/`, `entities/`, `runs/`, `retros/` (cost), `state/`,
 
 | Page | Shows |
 |---|---|
-| `/` | The live brief: what is new or changed in the window, by priority. `/live/` redirects here |
+| `/` | The live brief: what is new or changed in the window, by priority. |
 | `/daily/`, `/daily/<date>/` | One settled page per completed UTC day, with the notes of that day's runs |
 | `/changes/` | Every visible changelog record, newest first |
 | `/entries/<date>/<slug>/` | One finding. Its Markdown source is at `index.md` beside it |
-| `/entities/`, `/entities/<key>/` | Everything known about one actor, product, CVE and so on. A CVE page shows its triage history, also for a CVE that was only a lead or a drop. `/topics/` redirects to `/entities/` |
-| `/vulnerabilities/` | Every CVE with its status, what was decided in the last days first, the rules and the product groups, and an instance's computed advisories. `/cves/` and `/stream/` redirect here |
+| `/entities/`, `/entities/<key>/` | Everything known about one actor, product, CVE and so on. A CVE page shows what was decided, also for a CVE that was only a lead or a drop. A merged name leads to the one that took it in, a name without a finding has its line on `/entities/`, and a CVE that findings only name has its row on `/vulnerabilities/` |
+| `/vulnerabilities/` | Every CVE with its status, what was decided in the last days first, the rules and the product groups, and an instance's computed advisories. |
 | `/threat-model/` | The organization's questions, events, scenarios and the ranked landscape |
 | `/hunt/` | Detection and triage lines of the last 30 days |
 | `/attack/`, `/graph/` | ATT&CK techniques seen in the last 30 days or in all findings, and the graph of relations |
 | `/sources/`, `/tags/`, `/regions/`, `/sectors/`, `/trends/` | Catalogue and indexes |
 | `/ops/` | Telemetry, cost and source health |
 | `/runs/<run-id>/` | One page per run: what it published, what it left out and why, its numbers and checks |
-| `/feeds/`, `/stix/`, `/misp/`, `/data/*.json`, `/llms.txt` | Everything a machine reads. `/feeds/` lists all of it |
+| `/feeds/`, `/stix/*.json`, `/misp/`, `/data/*.json`, `/llms.txt` | Everything a machine reads. `/feeds/` lists all of it |
 | `/about/` | README, documentation and prompts |
+| `/404.html` | The page of an address that is gone. The site has no redirect |
 
 How each surface is derived: [pipeline.md](pipeline.md#rendering-the-brief-is-a-query).
 Internals and tests: [`site/README.md`](../site/README.md).

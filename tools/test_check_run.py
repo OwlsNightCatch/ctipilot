@@ -2943,5 +2943,15 @@ def test_notification_rows_are_well_formed_and_do_not_stay_owed():
     assert any("is no mapping" in f for f in fails) and any("still owed" in w for w in warns), (fails, warns)
 
 
+def test_an_old_record_may_name_a_field_that_left_the_schema():
+    # `update_of` left the schema, and the records that removed it stay as they are
+    rec = lambda f: {"id": "2026-06-07/x", "updates": [{"at": "2026-08-29T00:00:00Z", "run_id": "R", "type": "correction", "fields": [f]}]}
+    for field, warned in (("update_of", 0), ("no_such_field", 1)):
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        cr.check_entry_updates([rec(field)], {"R": {}}, store_mode=True)
+        assert not cr.FAILS and len(cr.WARNS) == warned, (field, cr.FAILS, cr.WARNS)
+    assert "update_of" not in cr.cm.ENTRY_DEFAULTS, "the field itself stays out of the schema"
+
+
 if __name__ == "__main__":
     sys.exit(main())

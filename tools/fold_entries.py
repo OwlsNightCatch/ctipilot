@@ -20,8 +20,8 @@ the editorial half stays with the composer:
      survivor (an entry it re-points gets an internal record for this fire,
      or its existing record for this fire gains `references` in `fields`),
      and deletes the duplicate files (`git rm` in a checkout).
-  3. `site/build.py` emits a redirect stub at each folded id's permalink, so
-     old links keep working.
+  3. `site/build.py` writes no page for a folded id. A link to it in the store
+     leads to the survivor.
 
     python3 tools/fold_entries.py --run <run-id> --into <entry-id> <dup-id> [<dup-id> …] [--dry-run]
 

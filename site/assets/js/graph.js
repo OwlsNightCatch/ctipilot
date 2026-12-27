@@ -1,34 +1,19 @@
-/* graph.js — the /graph/ interactive threat graph (seeded exploration).
+/* graph.js: the /graph/ page.
  *
- * Searches data/graph-names.json, and with the first pick loads and
- * renders data/graph.json (all canonical entities + covered CVEs +
- * mapped ATT&CK techniques; curated typed edges + derived edges) as a
- * force-directed canvas — but never all at once: the analyst SEEDS the
- * view by naming one or more nodes, and the surface renders exactly the
- * connected subgraph reachable from those seeds (full component by
- * default, optionally hop-limited). Nothing unconnected is ever drawn,
- * and an empty seed list renders nothing — which keeps layout and
- * drawing fast no matter how large the store grows.
+ * pick.js searches data/graph-names.json. The first pick loads
+ * data/graph.json (names, CVEs, techniques and their connections). The view
+ * is never everything at once: it is what connects to the starting points,
+ * and it grows only when the reader asks (reach, neighbours of a name).
  *
- *   - search → add seed chips (multiple seeds compare components)
- *   - reach control: 1 hop (default) / 2 hops / full connected graph
- *   - double-click a node (or the panel's "expand") → pull that node's
- *     direct neighbours into the view — investigations grow node by
- *     node; nothing outside the grown view is ever drawn, not even
- *     dimmed
- *   - node-type layers (entities / CVEs / techniques) and edge-class
- *     toggles (curated / derived) — these also bound reachability
- *   - click → detail panel (typed relations with their source entries,
- *     neighbours, page links); "path to…" (or shift-click) a second node
- *     → shortest path
- *   - zoom: wheel, two-finger pinch, or the + / − / fit buttons; on touch
- *     the canvas lets vertical swipes scroll the page until it is tapped
- *   - ?focus=<id>[,<id>…][&hops=1|2|all][&to=<id>] deep links (entity
- *     pages link here)
+ *   - the drawing: click a name for its facts, double-click for its
+ *     neighbours, drag to move, wheel, pinch or the buttons to zoom. On touch
+ *     it lets a swipe scroll the page until it is tapped
+ *   - the facts and buttons of the picked name stand beside the drawing, its
+ *     connections stand below as a list, so everything works by keyboard
+ *   - the address holds the view: ?focus=<id>[,<id>][&hops=2|all][&to=<id>]
+ *     [&show=entity,cve,technique][&lines=relation,derived]
  *
- * Progressive enhancement: without JS the page's most-connected
- * directory and the per-entity relationship lists carry the same data.
- * Self-contained (strict CSP): no external libraries.
+ * Without a script the page links the pages of the most connected names.
  */
 (function () {
   'use strict';
@@ -66,7 +51,11 @@
   var pathEdgeSet = null;
   var hovered = null;
   var view = { x: 0, y: 0, k: 1 };   // pan/zoom transform
-  var canvas, ctx, panel, statusEl, shell, seedBox, stage;
+  var canvas, ctx, panel, statusEl, noteEl, shell, seedBox, stage, listBox, picker;
+  var typeWords = {};        // what the reader calls each type
+  var nexusWords = {};       // and each nexus
+  var autoFit = true;        // the view follows the layout until the reader moves it
+  var CONN_CAP = 40, listAll = false;
   var dpr = Math.max(1, window.devicePixelRatio || 1);
   var simTimer = null, alpha = 0;
   var colors = {};
@@ -82,94 +71,92 @@
   }
   function hintDefault() {
     return touchUI()
-      ? 'Tap an entity for its connections, double-tap to add its neighbours. ' +
-        'Tap the graph once to move and zoom it.'
-      : 'Click an entity for its connections, double-click to add its neighbours. ' +
-        'Drag to move, wheel to zoom.';
+      ? 'Tap a point for its name and facts, twice for its neighbours. Tap the graph once to move and zoom it.'
+      : 'Click a point for its name and facts, double-click for its neighbours. Drag to move.';
   }
-
-  var TYPE_COLOR_VARS = {
-    actor: '--g-actor', campaign: '--g-campaign', malware: '--g-malware',
-    tool: '--g-tool', incident: '--g-incident', report: '--g-report',
-    trend: '--g-trend', policy: '--g-policy', product: '--g-product',
-    cve: '--g-cve', technique: '--g-technique'
-  };
-  var TYPE_FALLBACK = {
-    actor: '#e5534b', campaign: '#e09b13', malware: '#b83db8', tool: '#9a6ee2',
-    incident: '#2f81f7', report: '#6e7781', trend: '#1a7f37', policy: '#0d7d8c',
-    product: '#d1478a', cve: '#cf222e', technique: '#57606a'
-  };
+  function count(n, one, many) { return n + ' ' + (n === 1 ? one : many || one + 's'); }
+  function day(iso) {
+    var t = new Date(String(iso).slice(0, 10) + 'T00:00:00Z');
+    return isNaN(t) ? esc(iso) : '<time datetime="' + esc(String(iso).slice(0, 10)) + '">' + t.getUTCDate() + ' '
+      + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[t.getUTCMonth()] + ' ' + t.getUTCFullYear() + '</time>';
+  }
 
   function init() {
     shell = document.querySelector('[data-graph-shell]');
     var cfgEl = document.getElementById('graph-config');
     if (!shell || !cfgEl) return;
-    var cfg;
-    try { cfg = JSON.parse(cfgEl.textContent); } catch (e) { return; }
+    var cfg = JSON.parse(cfgEl.textContent);
+    typeWords = cfg.types;
+    nexusWords = cfg.nexus || {};
     canvas = shell.querySelector('[data-graph-canvas]');
-    stage = shell.querySelector('[data-graph-stage]') || (canvas && canvas.parentElement);
+    stage = shell.querySelector('[data-graph-stage]');
     panel = shell.querySelector('[data-graph-panel]');
     statusEl = shell.querySelector('[data-graph-status]');
-    seedBox = shell.querySelector('[data-graph-seeds]');
-    if (!canvas || !canvas.getContext) return;
+    noteEl = document.querySelector('[data-graph-note]');
+    listBox = document.querySelector('[data-graph-connections]');
+    var box = document.querySelector('[data-picker]');
+    seedBox = box.querySelector('[data-picks]');
+    if (!canvas.getContext) return;
     ctx = canvas.getContext('2d');
     readColors();
-    // The theme toggle stamps data-theme on <html>; re-read the palette
-    // and repaint so edges stay visible after a light/dark switch.
+    // The colours follow the page when the reader changes them.
     new MutationObserver(function () { readColors(); draw(); })
       .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     var mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
-    if (mq && mq.addEventListener) {
-      mq.addEventListener('change', function () { readColors(); draw(); });
-    }
+    if (mq && mq.addEventListener) mq.addEventListener('change', function () { readColors(); draw(); });
 
     dataUrl = cfg.data_url;
-    shell.hidden = false;
-    // On a phone the stated connections alone make a readable picture.
-    if (shell.clientWidth < 640) setDerived(false);
-    resize(); wire();
+    wire();
+    picker = window.sitePicker(box, {
+      none: 'No name fits. Try another spelling.',
+      search: function (terms) {
+        return names.filter(function (n) {
+          var hay = (n[1] + ' ' + n[0]).toLowerCase();
+          return terms.every(function (t) { return hay.indexOf(t) !== -1; });
+        }).sort(function (a, b) { return b[3] - a[3]; }).map(function (n) {
+          return { id: n[0], name: n[1], note: (typeWords[n[2]] || n[2]) + ', ' + count(n[3], 'connection') };
+        });
+      },
+      choose: function (id) { whenLoaded(function () { addSeed(id); selectNode(id, true); toPanel(); }); }
+    });
     getJson(cfg.names_url).then(function (p) { names = p.nodes || []; }, failed);
     if (new URLSearchParams(location.search).get('focus')) whenLoaded(restoreFromUrl);
-    else refreshVisible();
   }
 
   function getJson(url) {
     return fetch(sitePrefix() + url, { credentials: 'omit' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   }
-  function failed(err) {
-    if (statusEl) statusEl.textContent = 'The graph could not be loaded (' + err.message + '). The list below still works.';
-  }
+  function note(text) { noteEl.textContent = text; }
+  function failed() { note('The graph could not be loaded. Reload the page to try again. The names below still work.'); }
 
   /* The search needs only the names. The connections (several megabytes)
      load with the first pick. */
   function whenLoaded(fn) {
     if (data) { fn(); return; }
-    if (statusEl) statusEl.textContent = 'Loading the connections…';
+    note('Loading the connections…');
     if (!loading) loading = getJson(dataUrl).then(function (payload) { data = payload; build(); });
-    loading.then(fn).catch(function (err) { loading = null; failed(err); });
+    loading.then(function () { note(''); fn(); }).catch(function () { loading = null; failed(); });
   }
 
-  function setDerived(on) {
-    edgeClasses.derived = on;
-    var b = shell.querySelector('[data-graph-edges="derived"]');
-    if (b) b.classList.toggle('active', on);
+  /* A chip is on or off for the eye (its colour) and for a screen reader. */
+  function press(attr, value, on) {
+    var b = shell.querySelector('[data-graph-' + attr + '="' + value + '"]');
+    if (b) b.setAttribute('aria-pressed', String(on));
+  }
+  function pressReach() {
+    ['1', '2', 'all'].forEach(function (r) { press('reach', r, r === (reach === Infinity ? 'all' : String(reach))); });
   }
 
   function readColors() {
     var cs = getComputedStyle(document.documentElement);
-    Object.keys(TYPE_COLOR_VARS).forEach(function (t) {
-      var v = cs.getPropertyValue(TYPE_COLOR_VARS[t]).trim();
-      colors[t] = v || TYPE_FALLBACK[t];
-    });
-    colors.text = (cs.getPropertyValue('--text') || '').trim() || '#333';
-    colors.muted = (cs.getPropertyValue('--text-muted') || '').trim() || '#888';
-    // Edge inks come from the TEXT ramp, not the border ramp — the border
-    // color is near-invisible against the page background in dark mode.
-    colors.curated = (cs.getPropertyValue('--text-soft') || '').trim() || colors.text;
-    colors.edge = colors.muted;
-    colors.bg = (cs.getPropertyValue('--bg') || '').trim() || '#fff';
-    colors.accent = (cs.getPropertyValue('--accent') || '').trim() || '#2f81f7';
+    function token(name) { return cs.getPropertyValue(name).trim(); }
+    Object.keys(typeWords).forEach(function (t) { colors[t] = token('--g-' + t); });
+    colors.text = token('--text');
+    colors.muted = token('--text-muted');
+    colors.bg = token('--bg');
+    colors.font = token('--sans');
+    colors.size = parseFloat(token('--t-chart')) || 13;
   }
 
   function build() {
@@ -178,10 +165,10 @@
         x: 0, y: 0, vx: 0, vy: 0, deg: 0, pinned: false, placed: false
       });
     });
-    nodeById = {};
+    nodeById = Object.create(null);   // an address can ask for "constructor"
     nodes.forEach(function (n) { nodeById[n.id] = n; });
     edges = [];
-    adj = {};
+    adj = Object.create(null);
     (data.edges || []).forEach(function (e) {
       var s = nodeById[e.source], t = nodeById[e.target];
       if (!s || !t) return;
@@ -201,6 +188,9 @@
   function traversable(e) { return edgeClassOk(e) && layerOk(e.s) && layerOk(e.t); }
 
   function refreshVisible() {
+    var opened = shell.hidden && seeds.length > 0;
+    shell.hidden = !seeds.length;
+    if (opened) resize();
     visSet = new Set();
     var rooted = seeds.filter(function (id) { return nodeById[id]; });
     if (rooted.length) {
@@ -211,8 +201,7 @@
         if (!layerOk(nodeById[id])) {
           // A seed always shows, even if its layer is toggled off …
           layers[nodeById[id].kind] = true;
-          var btn = shell.querySelector('[data-graph-layer="' + nodeById[id].kind + '"]');
-          if (btn) btn.classList.add('active');
+          press('layer', nodeById[id].kind, true);
         }
         depth[id] = 0; q.push(id); visSet.add(id);
       });
@@ -288,23 +277,24 @@
   }
 
   function updateStatus() {
-    if (!statusEl) return;
-    if (!seeds.length) { statusEl.textContent = ''; return; }
-    statusEl.textContent = visN.length + (visN.length === 1 ? ' entity, ' : ' entities, ')
-      + visE.length + (visE.length === 1 ? ' connection. ' : ' connections. ') + hintDefault();
+    statusEl.textContent = !seeds.length ? '' : count(visN.length, 'name') + ', ' + count(visE.length, 'connection') + '. ' + hintDefault();
   }
 
   function renderSeedChips() {
-    if (!seedBox) return;
-    var start = shell.querySelector('[data-graph-start]');
+    var start = document.querySelector('[data-graph-start]');
     if (start) start.hidden = seeds.length > 0;
-    if (!seeds.length) { seedBox.innerHTML = ''; return; }
+    seedBox.hidden = !seeds.length;
     seedBox.innerHTML = seeds.map(function (id) {
-      var n = nodeById[id] || { label: id, type: '' };
-      return '<span class="g-seed-chip"><span class="e-tag e-tag--' + esc(n.type || 'none') + '">' +
-        esc(n.type || '?') + '</span> ' + esc(n.label) +
-        ' <button type="button" data-seed-remove="' + esc(id) + '" aria-label="Remove ' + esc(n.label) + '">×</button></span>';
+      var label = esc((nodeById[id] || { label: id }).label);
+      return '<li class="pick"><a href="' + pageOf(nodeById[id] || { id: id }) + '">' + label + '</a>'
+        + '<button class="icon i-close" type="button" data-seed-remove="' + esc(id) + '" aria-label="Remove ' + label + '"></button></li>';
     }).join('');
+  }
+  /* A technique is known by its name, not by its number. */
+  function nameOf(n) { return n.kind === 'technique' && n.title ? n.label + ' ' + n.title : n.label || n.id; }
+  /* The address of a name, ready for an attribute. */
+  function pageOf(n) {
+    return esc(sitePrefix() + (n.at || (n.kind === 'technique' ? 'attack/#' + encodeURIComponent(n.id) : 'entities/' + encodeURIComponent(n.id) + '/')));
   }
 
   // ---- force layout (visible subgraph only) -----------------------------
@@ -313,16 +303,18 @@
     if (restart) alpha = 1;
     if (simTimer) return;
     // Reduced motion: settle first, then draw once.
-    if (still) { while (alpha > 0.02 && visN.length) { tick(); alpha *= 0.94; } draw(); return; }
+    if (still) { while (alpha > 0.02 && visN.length) { tick(); alpha *= 0.94; } show(); return; }
     var step = function () {
       tick();
-      draw();
+      show();
       alpha *= 0.97;
       if (alpha > 0.02 && visN.length) { simTimer = requestAnimationFrame(step); }
-      else { simTimer = null; draw(); }
+      else { simTimer = null; show(); }
     };
     simTimer = requestAnimationFrame(step);
   }
+
+  function show() { if (autoFit) fitView(); else draw(); }
 
   function tick() {
     var vn = visN, ve = visE;
@@ -383,6 +375,16 @@
     return base + Math.min(14, Math.sqrt((n.entries || 0) + n.deg) * 1.6);
   }
 
+  /* The outline of a name: a CVE is a square, a technique a triangle, all
+     others are round, as in the legend. */
+  function shape(n, r) {
+    ctx.beginPath();
+    if (n.kind === 'cve') ctx.rect(n.x - r * .9, n.y - r * .9, r * 1.8, r * 1.8);
+    else if (n.kind === 'technique') {
+      ctx.moveTo(n.x, n.y - r * 1.2); ctx.lineTo(n.x + r * 1.1, n.y + r * .8); ctx.lineTo(n.x - r * 1.1, n.y + r * .8); ctx.closePath();
+    } else ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+  }
+
   function draw() {
     if (!ctx) return;
     var w = canvas.width / dpr, h = canvas.height / dpr;
@@ -418,18 +420,18 @@
       ctx.lineTo(e.t.x, e.t.y);
       if (e.kind === 'relation') {
         ctx.setLineDash([]);
-        ctx.strokeStyle = onPath ? colors.accent : colors.curated;
+        ctx.strokeStyle = onPath ? colors.text : colors.text;
         ctx.lineWidth = (onPath ? 2.4 : 1.4) / view.k;
       } else {
         ctx.setLineDash([4 / view.k, 4 / view.k]);
-        ctx.strokeStyle = onPath ? colors.accent : colors.edge;
+        ctx.strokeStyle = onPath ? colors.text : colors.muted;
         ctx.lineWidth = (onPath ? 2.2 : Math.min(2.5, 0.7 + (e.count || 1) * 0.25)) / view.k;
       }
       ctx.globalAlpha = dimmed ? 0.18 : (e.kind === 'relation' ? 0.9 : 0.65);
       ctx.stroke();
       ctx.setLineDash([]);
       if (e.kind === 'relation' && !e.symmetric && !dimmed && view.k > 0.35) {
-        drawArrow(e, onPath ? colors.accent : colors.curated);
+        drawArrow(e, onPath ? colors.text : colors.text);
       }
     }
     ctx.globalAlpha = 1;
@@ -439,14 +441,12 @@
       var n = vn[i];
       var r = nodeRadius(n);
       var dim = focusSet && !focusSet.has(n.id);
-      ctx.beginPath();
-      ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+      shape(n, r);
       ctx.fillStyle = colors[n.type] || colors.muted;
       ctx.globalAlpha = dim ? 0.4 : 1;
       ctx.fill();
       if (n.kind === 'cve' && n.exploited) {
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, r + 2.2 / view.k, 0, Math.PI * 2);
+        shape(n, r + 3 / view.k);
         ctx.strokeStyle = colors.cve;
         ctx.lineWidth = 1.6 / view.k;
         ctx.stroke();
@@ -463,7 +463,7 @@
       if (n.id === selected || n.id === pathEnd) {
         ctx.beginPath();
         ctx.arc(n.x, n.y, r + 3.5 / view.k, 0, Math.PI * 2);
-        ctx.strokeStyle = colors.accent;
+        ctx.strokeStyle = colors.text;
         ctx.lineWidth = 2 / view.k;
         ctx.stroke();
       }
@@ -476,32 +476,33 @@
     }
     ctx.globalAlpha = 1;
 
-    // labels: small views label everything; larger ones label seeds,
-    // hovered/selected/path nodes and hubs (more as you zoom in)
-    ctx.font = (11 / view.k) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+    // The words: the chosen names always, then the most connected ones, each
+    // where it covers no other word. The list below names them all.
+    ctx.font = (colors.size / view.k) + 'px ' + colors.font;
     ctx.textBaseline = 'middle';
-    for (i = 0; i < vn.length; i++) {
-      n = vn[i];
-      var show = n.id === hovered || n.id === selected || n.id === pathEnd ||
-        seeds.indexOf(n.id) !== -1 ||
-        (pathIds && pathIds.has(n.id)) ||
-        vn.length <= 40 ||
-        (view.k > 1.4) || (n.deg >= 8 && view.k > 0.5);
-      if (!show) continue;
-      if (focusSet && !focusSet.has(n.id)) continue;
-      var label = n.label || n.id;
-      if (label.length > 34) label = label.slice(0, 32) + '…';
-      var x = n.x + nodeRadius(n) + 4 / view.k;
-      ctx.lineWidth = 3 / view.k;
-      ctx.strokeStyle = colors.bg;
-      ctx.strokeText(label, x, n.y);
-      ctx.fillStyle = colors.text;
-      ctx.fillText(label, x, n.y);
+    function must(n) {
+      return n.id === hovered || n.id === selected || n.id === pathEnd || seeds.indexOf(n.id) !== -1 || (pathIds && pathIds.has(n.id));
     }
+    var taken = [], tall = colors.size * 1.2 / view.k;
+    vn.filter(function (n) { return !focusSet || focusSet.has(n.id); })
+      .sort(function (a, b) { return (must(b) ? 1 : 0) - (must(a) ? 1 : 0) || b.deg - a.deg; })
+      .forEach(function (n) {
+        var label = n.label || n.id;
+        if (label.length > 34) label = label.slice(0, 32).trim() + '…';
+        var x = n.x + nodeRadius(n) + 4 / view.k, wide = ctx.measureText(label).width;
+        // At the right edge the word stands left of its name.
+        if (w / 2 + view.x + (x + wide) * view.k > w) x = Math.max(n.x - nodeRadius(n) - 4 / view.k - wide, (4 - w / 2 - view.x) / view.k);
+        var box = { l: x, r: x + wide, t: n.y - tall / 2, b: n.y + tall / 2 };
+        if (!must(n) && taken.some(function (o) { return box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t; })) return;
+        taken.push(box);
+        ctx.lineWidth = 3 / view.k;
+        ctx.strokeStyle = colors.bg;
+        ctx.strokeText(label, x, n.y);
+        ctx.fillStyle = colors.text;
+        ctx.fillText(label, x, n.y);
+      });
   }
 
-  /* Greedy word wrap in the current ctx.font, so the empty-state copy
-     fits a phone-width canvas instead of running off both edges. */
   function drawArrow(e, color) {
     var dx = e.t.x - e.s.x, dy = e.t.y - e.s.y;
     var d = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -567,102 +568,62 @@
     return { ids: ids, edges: edgeSet };
   }
 
-  // ---- detail panel ----------------------------------------------------
+  // ---- the picked name: facts and buttons beside the drawing -----------
   function edgeExplain(e, fromId) {
-    var pfx = sitePrefix();
-    if (e.kind === 'relation') {
-      var outgoing = e.s.id === fromId;
-      var reading = e.symmetric ? e.label : (outgoing ? e.label : e.inverse);
-      var entry = e.entry ? ' · <a class="mono" href="' + pfx + 'entries/' + esc(e.entry) +
-        '/" title="The finding that states it">' + esc(e.entry.split('/')[0]) + '</a>' : '';
-      var note = e.note ? '<div class="muted">' + esc(e.note) + '</div>' : '';
-      return '<span class="g-rel">' + esc(reading) + '</span>' + entry + note;
+    function finding(id) {
+      return '<a href="' + sitePrefix() + 'entries/' + esc(id) + '/" title="' + esc(id.split('/')[1].replace(/-/g, ' ')) + '">finding of ' + day(id) + '</a>';
     }
-    var n = e.count || (e.entries || []).length || 1;
-    var what = 'both in';
-    var links = (e.entries || []).slice(0, 3).map(function (id) {
-      return '<a class="mono" href="' + pfx + 'entries/' + esc(id) + '/">' + esc(id.split('/')[0]) + '</a>';
-    }).join(', ');
-    if (e.kind === 'technique') { what = 'shown in'; }
-    return '<span class="g-rel g-rel--derived">' + what + ' ' + n +
-      ' finding' + (n === 1 ? '' : 's') + '</span>' + (links ? ' · ' + links : '');
+    if (e.kind === 'relation') {
+      return '<span>' + esc(e.symmetric || e.s.id === fromId ? e.label : e.inverse) + '</span>'
+        + (e.entry ? ' <span class="muted">' + finding(e.entry) + '</span>' : '') + (e.note ? '<p class="small">' + esc(e.note) + '</p>' : '');
+    }
+    var all = e.entries || [], n = e.count || all.length || 1;
+    return '<span class="muted">' + (e.kind === 'technique' ? 'shown in ' : 'both in ') + count(n, 'finding')
+      + (all.length ? ', ' + (n > 1 ? 'such as the ' : 'the ') + finding(all[0]) : '') + '</span>';
   }
 
   function showPanel(n) {
-    if (!panel) return;
-    var was = panel.hidden;
-    if (!n) { panel.hidden = true; panel.innerHTML = ''; if (!was) { resize(); draw(); } return; }
-    var pfx = sitePrefix();
-    var pageUrl = n.kind === 'technique'
-      ? pfx + 'attack/#' + encodeURIComponent(n.id)
-      : pfx + 'entities/' + encodeURIComponent(n.id) + '/';
-    var conns = (adj[n.id] || []).filter(function (a) { return edgeClassOk(a.edge); });
-    // What "expand" would actually add: distinct not-yet-drawn neighbours
-    // reachable over traversable edges (layer rules apply to automatic
-    // growth) — never a per-edge count.
-    var expandable = new Set();
-    conns.forEach(function (a) {
-      if (!visSet.has(a.other.id) && traversable(a.edge)) expandable.add(a.other.id);
+    listBox.hidden = !n;
+    panel.innerHTML = '';
+    if (!n) return;
+    var conns = (adj[n.id] || []).filter(function (a) { return edgeClassOk(a.edge); }).sort(function (a, b) {
+      return (a.edge.kind === 'relation' ? 0 : 1) - (b.edge.kind === 'relation' ? 0 : 1) || (b.edge.count || 0) - (a.edge.count || 0);
     });
-    var hiddenCount = expandable.size;
-    var CONN_CAP = 40;
-    var rows = conns
-      .sort(function (a, b) {
-        var ka = a.edge.kind === 'relation' ? 0 : 1;
-        var kb = b.edge.kind === 'relation' ? 0 : 1;
-        return ka - kb || (b.edge.count || 0) - (a.edge.count || 0);
-      })
-      .slice(0, CONN_CAP)
-      .map(function (a) {
-        var off = visSet.has(a.other.id) ? '' :
-          ' <span class="muted" title="Not drawn yet · jumping pulls it into the view">(not in view)</span>';
-        return '<li><button type="button" class="g-jump" data-jump="' + esc(a.other.id) + '">' +
-          esc(a.other.label || a.other.id) + '</button>' + off + ' ' + edgeExplain(a.edge, n.id) + '</li>';
-      }).join('');
-    var meta = [];
-    if (n.type) meta.push('<span class="e-tag e-tag--' + esc(n.type) + '">' + esc(n.type) + '</span>');
-    if (n.nexus) meta.push('<span class="badge">' + esc(n.nexus) + '</span>');
-    if (n.kind === 'cve' && n.exploited) meta.push('<span class="badge badge--accent">exploited</span>');
-    if (n.entries) meta.push('<span class="muted">' + n.entries + ' finding' + (n.entries === 1 ? '' : 's') + '</span>');
-    if (n.first) meta.push('<span class="mono muted">' + esc(n.first) + (n.last && n.last !== n.first ? ' → ' + esc(n.last) : '') + '</span>');
-    var isSeed = seeds.indexOf(n.id) !== -1;
-    panel.innerHTML =
-      '<div class="g-panel-head">' +
-      '<strong>' + esc(n.title && n.title !== n.label ? n.label + ' · ' + n.title : n.label) + '</strong>' +
-      '<button type="button" class="mini-btn" data-panel-close aria-label="Close">×</button></div>' +
-      '<div class="g-panel-meta">' + meta.join(' ') + '</div>' +
-      '<div class="g-panel-actions">' +
-      '<a class="mini-btn" href="' + pageUrl + '">Open page</a> ' +
-      (hiddenCount
-        ? '<button type="button" class="mini-btn" data-expand="' + esc(n.id) +
-          '">Add neighbours +' + hiddenCount + '</button> '
-        : '') +
-      '<button type="button" class="mini-btn" data-reseed="' + esc(n.id) + '">Start here</button> ' +
-      (isSeed
-        ? '<button type="button" class="mini-btn" data-seed-remove="' + esc(n.id) + '">Remove as start</button> '
-        : '<button type="button" class="mini-btn" data-seed-add="' + esc(n.id) + '">Add as start</button> ') +
-      '<button type="button" class="mini-btn" data-pin="' + esc(n.id) + '">' + (n.pinned ? 'Unpin' : 'Pin') + '</button> ' +
-      '<button type="button" class="mini-btn' + (pathPick ? ' active' : '') + '" data-path-start="' + esc(n.id) +
-        '" aria-pressed="' + (pathPick ? 'true' : 'false') +
-        '">' +
-        (pathPick ? 'Cancel path' : 'Path to…') + '</button>' +
-      '</div>' +
-      (pathIds && pathEnd
-        ? '<p class="muted g-path-note">Path ' + esc(selected) + ' → ' + esc(pathEnd) + ': ' +
-          (pathIds.size - 1) + ' steps. ' +
-          (touchUI() ? 'Tap empty space to clear.' : 'Esc or a click on empty space clears it.') + '</p>'
-        : pathPick
-          ? '<p class="muted g-path-note">Now pick the second node, on the graph or in Connections below.</p>'
-          : '') +
-      '<h4>Connections <span class="muted">(' + conns.length +
-      (hiddenCount ? ', ' + hiddenCount + ' not drawn' : '') + ')</span></h4>' +
-      '<ul class="g-conn">' + (rows || '<li class="muted">none</li>') +
-      (conns.length > CONN_CAP
-        ? '<li class="muted">… showing the first ' + CONN_CAP + ' of ' + conns.length +
-          ': the <a href="' + pageUrl + '">entity page</a> lists them all</li>'
-        : '') + '</ul>';
-    panel.hidden = false;
-    if (was) { resize(); draw(); }
+    // What "Add neighbours" would add: names that are not drawn yet and that
+    // the chips allow.
+    var more = new Set();
+    conns.forEach(function (a) { if (!visSet.has(a.other.id) && traversable(a.edge)) more.add(a.other.id); });
+    var facts = [typeWords[n.type] || n.type];
+    if (n.nexus) facts.push(nexusWords[n.nexus] || n.nexus);
+    if (n.kind === 'cve' && n.exploited) facts.push('exploited');
+    if (n.entries) facts.push(count(n.entries, 'finding'));
+    function btn(attr, text, on) {
+      return '<button class="btn" type="button" data-' + attr + '="' + esc(n.id) + '"' + (on === undefined ? '' : ' aria-pressed="' + on + '"') + '>' + text + '</button>';
+    }
+    panel.innerHTML = '<h2 tabindex="-1">' + esc(n.label) + '</h2>'
+      + (n.title && n.title !== n.label ? '<p>' + esc(n.title) + '</p>' : '')
+      + '<p>' + esc(facts.join(', ')) + '</p>'
+      + (n.first ? '<p>' + day(n.first) + (n.last && n.last !== n.first ? ' to ' + day(n.last) : '') + '</p>' : '')
+      + '<div class="btns"><a class="btn" href="' + pageOf(n) + '">Open page</a>'
+      + (more.size ? btn('expand', 'Add ' + count(more.size, 'neighbour')) : '')
+      + btn('path-start', pathPick ? 'Cancel path' : 'Path to')
+      + (seeds.length === 1 && seeds[0] === n.id ? '' : btn('reseed', 'Start here'))
+      + (seeds.indexOf(n.id) === -1 ? btn('seed-add', 'Add as start') : '')
+      + (n.pinned ? btn('pin', 'Let it move') : '') + '</div>';
+    listBox.querySelector('[data-graph-count]').textContent = count(conns.length, 'connection') + ' of ' + n.label;
+    var shown = listAll ? conns : conns.slice(0, CONN_CAP);
+    listBox.querySelector('[data-graph-list]').innerHTML = shown.map(function (a) {
+      return '<li><button type="button" data-jump="' + esc(a.other.id) + '">' + esc(nameOf(a.other)) + '</button> ' + edgeExplain(a.edge, n.id) + '</li>';
+    }).join('') + (shown.length < conns.length
+      ? '<li><button type="button" data-list-all>Show all ' + conns.length + ' connections</button></li>' : '')
+      || '<li>No connection of the chosen kinds.</li>';
+  }
+  /* The keyboard goes on at the picked name, and the drawing is in view. */
+  function toPanel() {
+    var h = panel.querySelector('h2');
+    if (h) h.focus({ preventScroll: true });
+    var top = shell.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight * .6) shell.scrollIntoView({ block: 'start' });
   }
 
   // ---- interactions ----------------------------------------------------
@@ -683,6 +644,7 @@
     view.x = mx - (mx - view.x) * f;
     view.y = my - (my - view.y) * f;
     view.k = k;
+    autoFit = false;
   }
 
   function zoomBy(factor) {
@@ -690,9 +652,7 @@
     draw();
   }
 
-  /* Fit every drawn node into the canvas. On wide screens the detail
-     panel floats over the canvas's right side, so the fit uses the part
-     of the canvas the panel leaves free. */
+  /* Fit every drawn name into the canvas, with room for the words right of it. */
   function fitView() {
     if (!visN.length) return;
     var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -702,16 +662,13 @@
       minY = Math.min(minY, n.y - r); maxY = Math.max(maxY, n.y + r);
     });
     var w = canvas.width / dpr, h = canvas.height / dpr;
-    var off = 0;
-    if (panel && !panel.hidden && getComputedStyle(panel).position === 'absolute') {
-      off = Math.min(w * 0.5, panel.offsetWidth + 12);
-    }
-    var pad = 40;
+    // The buttons stand at the top right. On a wide drawing they lie beside the names, on a phone above them.
+    var off = w < 500 ? 40 : 130, pad = 30, top = w < 500 ? stage.querySelector('.zoom').offsetTop + stage.querySelector('.zoom').offsetHeight : 0;
     var k = Math.min((w - off - 2 * pad) / Math.max(1, maxX - minX),
-                     (h - 2 * pad) / Math.max(1, maxY - minY));
-    view.k = Math.max(ZOOM_MIN, Math.min(2.5, k));
+                     (h - top - 2 * pad) / Math.max(1, maxY - minY));
+    view.k = Math.max(ZOOM_MIN, Math.min(1.4, k));
     view.x = -((minX + maxX) / 2) * view.k - off / 2;
-    view.y = -((minY + maxY) / 2) * view.k;
+    view.y = -((minY + maxY) / 2) * view.k + top / 2;
     draw();
   }
 
@@ -739,7 +696,7 @@
   function endPointerDrag() { dragNode = null; panning = false; lastPos = null; downPos = null; }
 
   function wire() {
-    window.addEventListener('resize', function () { resize(); draw(); });
+    window.addEventListener('resize', function () { resize(); show(); });
 
     canvas.addEventListener('pointerdown', function (ev) {
       if (ev.pointerType === 'mouse' && ev.button !== 0) return;
@@ -791,6 +748,7 @@
         var slop = ev.pointerType === 'mouse' ? 3 : (engaged ? 8 : 18);
         if (Math.abs(p.x - downPos.x) < slop && Math.abs(p.y - downPos.y) < slop) return;
         moved = true;
+        autoFit = false;
       }
       if (dragNode) {
         var wp = toWorld(p.x, p.y);
@@ -832,7 +790,7 @@
       var wasDrag = moved;
       var n = dragNode || (wasDrag ? null : nodeAt(ev.offsetX, ev.offsetY));
       endPointerDrag();
-      if (wasDrag || !n) { if (!n && !wasDrag) { clearSelection(); } return; }
+      if (wasDrag || !n) { if (!n && !wasDrag && (pathPick || pathIds)) { dropPath(); } return; }
       if ((ev.shiftKey || pathPick) && selected && selected !== n.id) {
         setPath(selected, n.id);
       } else {
@@ -865,14 +823,14 @@
     });
 
     document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape') { clearSelection(); }
+      if (ev.key === 'Escape' && (pathPick || pathIds)) dropPath();
     });
 
-    shell.addEventListener('click', function (ev) {
+    document.querySelector('main').addEventListener('click', function (ev) {
       var z = ev.target.closest('[data-graph-zoom]');
       if (z) {
         var how = z.getAttribute('data-graph-zoom');
-        if (how === 'fit') fitView();
+        if (how === 'fit') { autoFit = true; fitView(); }
         else zoomBy(how === 'in' ? ZOOM_STEP : 1 / ZOOM_STEP);
         return;
       }
@@ -883,12 +841,10 @@
         pathPick = !pathPick;
         if (pathPick) { pathEnd = null; pathIds = null; pathEdgeSet = null; }
         showPanel(nodeById[from]);
-        if (statusEl) {
-          if (pathPick) {
-            statusEl.textContent = 'Shortest path from ' + ((nodeById[from] || {}).label || from) +
-              ': now pick the second node, on the graph or in the panel’s Connections list.';
-          } else { updateStatus(); }
-        }
+        if (pathPick) {
+          statusEl.textContent = 'Now pick the second name, in the graph or in the list of connections.';
+        } else updateStatus();
+        toPanel();
         draw();
         return;
       }
@@ -896,42 +852,38 @@
       if (t) {
         var l = t.getAttribute('data-graph-layer');
         layers[l] = !layers[l];
-        t.classList.toggle('active', layers[l]);
-        refreshVisible();
+        press('layer', l, layers[l]);
+        chipsChanged();
         return;
       }
       t = ev.target.closest('[data-graph-edges]');
       if (t) {
         var c = t.getAttribute('data-graph-edges');
-        edgeClasses[c === 'derived' ? 'derived' : 'relation'] =
-          !edgeClasses[c === 'derived' ? 'derived' : 'relation'];
-        t.classList.toggle('active');
-        refreshVisible();
+        edgeClasses[c] = !edgeClasses[c];
+        press('edges', c, edgeClasses[c]);
+        chipsChanged();
         return;
       }
       t = ev.target.closest('[data-graph-reach]');
       if (t) {
         var r = t.getAttribute('data-graph-reach');
         reach = r === 'all' ? Infinity : parseInt(r, 10);
-        shell.querySelectorAll('[data-graph-reach]').forEach(function (b) {
-          b.classList.toggle('active', b === t);
-        });
-        refreshVisible();
-        syncUrl();
+        pressReach();
+        chipsChanged();
         return;
       }
       if (ev.target.closest('[data-graph-reset]')) { resetAll(); return; }
-      if (ev.target.closest('[data-panel-close]')) { clearSelection(); return; }
+      if (ev.target.closest('[data-list-all]')) { listAll = true; showPanel(nodeById[selected]); return; }
       t = ev.target.closest('[data-jump]');
-      if (t) { jumpTo(t.getAttribute('data-jump')); return; }
+      if (t) { jumpTo(t.getAttribute('data-jump')); toPanel(); return; }
       t = ev.target.closest('[data-expand]');
-      if (t) { expandNode(t.getAttribute('data-expand')); return; }
+      if (t) { expandNode(t.getAttribute('data-expand')); toPanel(); return; }
       t = ev.target.closest('[data-reseed]');
-      if (t) { reseed(t.getAttribute('data-reseed')); return; }
+      if (t) { reseed(t.getAttribute('data-reseed')); toPanel(); return; }
       t = ev.target.closest('[data-seed-add]');
-      if (t) { addSeed(t.getAttribute('data-seed-add')); return; }
+      if (t) { addSeed(t.getAttribute('data-seed-add')); toPanel(); return; }
       t = ev.target.closest('[data-seed-remove]');
-      if (t) { removeSeed(t.getAttribute('data-seed-remove')); return; }
+      if (t) { removeSeed(t.getAttribute('data-seed-remove')); picker.focus(); return; }
       t = ev.target.closest('[data-pin]');
       if (t) {
         var n = nodeById[t.getAttribute('data-pin')];
@@ -939,61 +891,29 @@
         return;
       }
     });
-
-    wireSearch();
   }
 
-  function wireSearch() {
-    var input = document.getElementById('graph-q');
-    var sug = shell.querySelector('[data-graph-suggest]');
-    if (!input || !sug) return;
-    input.addEventListener('input', function () {
-      var q = input.value.trim().toLowerCase();
-      if (q.length < 2) { sug.hidden = true; sug.innerHTML = ''; return; }
-      var hits = names.filter(function (n) {
-        return n[1].toLowerCase().indexOf(q) !== -1 || n[0].toLowerCase().indexOf(q) !== -1;
-      });
-      hits.sort(function (a, b) { return b[3] - a[3]; });
-      sug.innerHTML = hits.slice(0, 12).map(function (n) {
-        return '<li><button type="button" data-seed-pick="' + esc(n[0]) + '">' +
-          '<span class="e-tag e-tag--' + esc(n[2]) + '">' + esc(n[2]) + '</span> ' + esc(n[1]) +
-          ' <span class="muted">' + n[3] + '</span></button></li>';
-      }).join('') || '<li class="muted">Nothing here has that name.</li>';
-      sug.hidden = false;
-    });
-    input.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter') {
-        var first = sug.querySelector('[data-seed-pick]');
-        if (first) { pickSeed(first.getAttribute('data-seed-pick')); }
-      }
-      if (ev.key === 'Escape') { sug.hidden = true; }
-    });
-    sug.addEventListener('click', function (ev) {
-      var b = ev.target.closest('[data-seed-pick]');
-      if (b) { pickSeed(b.getAttribute('data-seed-pick')); }
-    });
-    function pickSeed(id) {
-      sug.hidden = true; sug.innerHTML = ''; input.value = '';
-      whenLoaded(function () { addSeed(id); selectNode(id, true); });
-    }
-  }
-
-  /* An entity with no stated connection would stand alone. */
-  function needDerived(id) {
-    if (!edgeClasses.derived && !(adj[id] || []).some(function (a) { return a.edge.kind === 'relation'; })) setDerived(true);
+  /* A chip changed what the view holds. */
+  function chipsChanged() {
+    autoFit = true;
+    refreshVisible();
+    if (selected) showPanel(nodeById[selected]);
+    syncUrl();
   }
 
   // ---- actions ---------------------------------------------------------
   function addSeed(id) {
     if (!nodeById[id]) return;
     if (seeds.indexOf(id) === -1) seeds.push(id);
-    needDerived(id);
+    autoFit = true;
     refreshVisible();
     syncUrl();
   }
 
   function removeSeed(id) {
     seeds = seeds.filter(function (s) { return s !== id; });
+    if (!seeds.length) { resetAll(); return; }
+    autoFit = true;
     refreshVisible();
     syncUrl();
     if (selected) showPanel(nodeById[selected]);
@@ -1002,6 +922,7 @@
   function reseed(id) {
     if (!nodeById[id]) return;
     seeds = [id];
+    autoFit = true;
     expanded.clear();
     extra.clear();
     refreshVisible();
@@ -1011,6 +932,7 @@
   function expandNode(id) {
     if (!nodeById[id]) return;
     expanded.add(id);
+    autoFit = true;
     refreshVisible();
     selectNode(id);
   }
@@ -1028,11 +950,12 @@
     var n = nodeById[id];
     if (!n) return;
     if (!visSet.has(id)) { extra.add(id); refreshVisible(); }
+    if (selected !== id) listAll = false;
     selected = id;
     pathPick = false;
     pathEnd = null; pathIds = null; pathEdgeSet = null;
     showPanel(n);
-    if (center) {
+    if (center && !autoFit) {
       view.x = -n.x * view.k;
       view.y = -n.y * view.k;
       if (view.k < 0.6) view.k = 0.9;
@@ -1045,28 +968,22 @@
     var res = tracePath(a, b);
     pathPick = false;
     pathEnd = b;
-    if (res) {
-      pathIds = res.ids; pathEdgeSet = res.edges;
-      if (statusEl) statusEl.textContent =
-        'Shortest path: ' + (nodeById[a].label) + ' → ' + (nodeById[b].label) + ' = ' +
-        (res.ids.size - 1) + ' steps. ' +
-        (touchUI() ? 'Tap empty space to clear.' : 'Esc to clear.');
-    } else {
-      pathIds = null; pathEdgeSet = null;
-      if (statusEl) statusEl.textContent =
-        'No path between ' + (nodeById[a].label) + ' and ' + (nodeById[b].label) +
-        ' in this view.';
-    }
+    pathIds = res && res.ids;
+    pathEdgeSet = res && res.edges;
+    var from = nodeById[a].label, to = nodeById[b].label;
+    statusEl.textContent = res
+      ? 'From ' + from + ' to ' + to + ' in ' + count(res.ids.size - 1, 'step') + ': '
+        + Array.from(res.ids).reverse().map(function (id) { return nodeById[id].label; }).join(', ') + '.'
+      : 'Nothing in this view connects ' + from + ' and ' + to + '. Widen the reach and try again.';
     showPanel(nodeById[selected]);
     syncUrl();
     draw();
   }
 
-  function clearSelection() {
-    selected = null;
+  function dropPath() {
     pathPick = false;
     pathEnd = null; pathIds = null; pathEdgeSet = null;
-    showPanel(null);
+    if (selected) showPanel(nodeById[selected]);
     updateStatus();
     syncUrl();
     draw();
@@ -1078,6 +995,7 @@
     extra.clear();
     selected = null; pathPick = false; pathEnd = null; pathIds = null; pathEdgeSet = null;
     view = { x: 0, y: 0, k: 1 };
+    autoFit = true;
     nodes.forEach(function (n) { n.pinned = false; n.placed = false; });
     showPanel(null);
     refreshVisible();
@@ -1090,7 +1008,10 @@
     if (seeds.length) p.set('focus', seeds.join(','));
     if (selected && pathEnd) p.set('to', pathEnd);
     if (reach !== 1) p.set('hops', reach === Infinity ? 'all' : String(reach));
-    var qs = p.toString();
+    function on(set) { return Object.keys(set).filter(function (k) { return set[k]; }).join(',') || 'none'; }
+    if (seeds.length && on(layers) !== 'entity,cve') p.set('show', on(layers));
+    if (seeds.length && on(edgeClasses) !== 'relation,derived') p.set('lines', on(edgeClasses));
+    var qs = p.toString().replace(/%2C/g, ',');
     history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
   }
 
@@ -1099,34 +1020,31 @@
     var hops = p.get('hops');
     if (hops && /^([12]|all)$/.test(hops)) {
       reach = hops === 'all' ? Infinity : parseInt(hops, 10);
-      shell.querySelectorAll('[data-graph-reach]').forEach(function (b) {
-        b.classList.toggle('active', b.getAttribute('data-graph-reach') === hops);
-      });
+      pressReach();
     }
+    [['show', layers, 'layer'], ['lines', edgeClasses, 'edges']].forEach(function (x) {
+      if (!p.has(x[0])) return;
+      Object.keys(x[1]).forEach(function (k) { x[1][k] = p.get(x[0]).split(',').indexOf(k) !== -1; press(x[2], k, x[1][k]); });
+    });
     var focus = (p.get('focus') || '').split(',').filter(function (id) { return nodeById[id]; });
     var to = p.get('to');
-    if (!focus.length) { refreshVisible(); return; }
+    if (!focus.length) { note('The name in this link is not in the graph. Pick another one.'); return; }
     seeds = focus;
-    needDerived(focus[0]);
-    shell.scrollIntoView({ block: 'start' });
     refreshVisible();
-    // let the first layout settle briefly before centering
-    setTimeout(function () {
-      selectNode(focus[0], true);
-      if (to && nodeById[to]) setPath(focus[0], to);
-    }, 350);
+    selectNode(focus[0], true);
+    if (to && nodeById[to]) setPath(focus[0], to);
   }
 
   var lastW = 0;
   function resize() {
-    var rect = canvas.parentElement.getBoundingClientRect();
-    var w = Math.max(200, rect.width);
+    if (shell.hidden) return;
+    var w = Math.max(200, stage.clientWidth);
     var vh = window.innerHeight;
     // Phones get a shorter canvas: the page above and below it must stay
     // reachable with a thumb.
     var h = w < 700
-      ? Math.round(Math.max(300, Math.min(480, vh * 0.55)))
-      : Math.max(420, Math.min(720, vh - 260));
+      ? Math.round(Math.max(300, Math.min(360, vh * 0.45)))
+      : Math.max(420, Math.min(600, vh - 260));
     // Mobile browsers fire resize while the URL bar slides in and out; a
     // height-only jitter must not re-flow the page under the reader.
     var curH = parseFloat(canvas.style.height) || 0;

@@ -216,7 +216,7 @@ classification:                # NATO Admiralty code. Vulnerability is a triage 
                                # reliability A–F (of the sourcing) + credibility 1–6 (of the item),
                                # assessed independently — config/org-profile.yaml `classification:`.
 surface_hit: false             # true only when the entry is in because it names something of the profile's
-                               # attack_surface. Older entries carry the same fact as `watchlist_hit`
+                               # attack_surface
 actions: []                    # imperative, entry-specific defender actions (strings) — feed § Action Items
 updates: []                    # the changelog — append-only, oldest first (§ Entry lifecycle):
 # updates:
@@ -670,10 +670,9 @@ A `threat` or `incident` entry with at least four Detection list items gets
   moment and carries `updated_at` + a compact `updates[]` (`at`, `type`,
   `summary`), so a consumer that polls it can alert on a critical/high
   entry's update.
-- **Redirects**: for every id in a record's `merged_from` (a string or a
-  list), the build emits a meta-refresh stub at the folded entry's old
-  permalink pointing at the living entry, anchored to the record's section
-  (the entry top for an internal record); noindex, excluded from the sitemap.
+- **Folded ids**: an id in a record's `merged_from` (a string or a list) has no
+  page. A link to it, in an entry, a run record or a document, leads to the
+  living entry. The site has no redirect (operator, 2026-12-27).
 - **Run records**: `entries_updated` counts the entries a fire appended a
   record to and `updated_entry_ids[]` names them (§ Run records); the run's
   detail page and the ops dashboard list them beside its new entries.
@@ -1016,7 +1015,8 @@ neighbourhood by default (`?hops=` widens to 2 hops or the full connected
 component), extended node by node via expand — and nothing else: nodes
 outside the grown view are not drawn at all, not even dimmed; with no
 seed, nothing is drawn. The page searches `data/graph-names.json` (id, label,
-type, connections) and loads `data/graph.json` with the first pick. Within the view:
+type, connections) and loads `data/graph.json` with the first pick. A node without a
+page of its own carries `at`, the address where its name stands. Within the view:
 type-filtering (entities / CVEs / techniques as a toggleable layer),
 curated/derived edge toggles (both also bound reachability), hover
 neighborhoods, a node detail panel (summary, typed relations, supporting
@@ -1315,7 +1315,7 @@ When two branches changed the file, the merge keeps the higher `version`, the le
 - Two branches merge by CVE and event. Leads that rest on the profile's products have the same file under `state/vuln/`.
 - `publish_run.py push` writes it before the gate, the build and the commit, so all three see it. A failure prints a line and never stops a publish. `state/cves_seen.json` stays the index the gate checks.
 
-On the site the history gives the status on `/vulnerabilities/`, the block "Triage history" on the page of a CVE, a page for a CVE that was only a lead or a drop, and `data/cve-history.json` (every CVE with its state and events, `status: incomplete` when a part of the state file could not be read). In `data/cves.json` each CVE has `triage` with `state`, `since` and `came_back`. `data/cves.csv` has the columns `state` and `came_back`. It holds only CVEs that an entry carries, so its `state` is always `entry`. In the data files the fourth state is `named`: a text or `state/cves_seen.json` has the id, and nothing was decided about it. On `/vulnerabilities/` such a CVE is `tracked`.
+On the site the history gives the status on `/vulnerabilities/`, the block "What was decided" on the page of a CVE, a page for a CVE that was only a lead or a drop, and `data/cve-history.json` (every CVE with its state and events, `status: incomplete` when a part of the state file could not be read). In `data/cves.json` each CVE has `triage` with `state`, `since` and `came_back`. `data/cves.csv` has the columns `state` and `came_back`. It holds only CVEs that an entry carries, so its `state` is always `entry`. In the data files the fourth state is `named`: a text or `state/cves_seen.json` has the id, and nothing was decided about it. On `/vulnerabilities/` such a CVE is `tracked`.
 
 ### Rule advisory
 
@@ -1702,7 +1702,7 @@ under `--all` WARNs every suggestion undecided after 21 days.
   The detection engineer's queue, beside the responder's Action Items.
   An incident that maps no technique is left out, since its sources state
   no behaviour and its Detection line could only say so.
-- **`/threat-model/` + `data/threat-model.json`** (`/threat-map/` redirects):
+- **`/threat-model/` + `data/threat-model.json`**:
   the threat model (§ Threat model), one payload for the page and the JSON. It
   shows the whole organization part (attack surface, services, suppliers,
   scope exclusions), every requirement, event and scenario, the landscape

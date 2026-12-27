@@ -261,6 +261,15 @@ def drop_lines(record: str) -> list[dict]:
     return out
 
 
+def namer(out: Path):
+    """What to store as the name of a flaw that no public record named to this fire. The line of the run record can say
+    more than the product: "Bangladesh GeoServer" is GeoServer (`subject_name` in site/cve_history.py, which the pages use too)."""
+    import content_model as cm
+    import cve_history as page
+    products = cm.product_alias_index(cm.load_registry(out / "entities" / "registry.yaml"))
+    return lambda words: page.subject_name(words, products)
+
+
 # --- the events of one run ---------------------------------------------------
 
 def called(lead: dict) -> str:
@@ -408,11 +417,12 @@ def of_run(run_id: str, out: Path, held: dict, now: str, records=None, only: str
             ask = sorted(c for c, events in known.items() if not any(e["facts"] for e in events))
             read = records(ask) if ask and records else {}
             new: dict[str, list[dict]] = {}
+            named = namer(out)
             for x in lines:
                 for c in x["cves"]:
                     old = next(iter(known[c]), {})
                     had, called = read.get(c) or (old.get("facts"), old.get("name"))
-                    new.setdefault(c, [_event(now, run_id, "dropped", "borderline", x["notes"][c], had, called or x["names"].get(c, ""))])
+                    new.setdefault(c, [_event(now, run_id, "dropped", "borderline", x["notes"][c], had, called or named(x["names"].get(c, "")))])
             counts["borderline"] += settle(history, run_id, new, True)
         write(path, history) if history or path.exists() else None
     return counts

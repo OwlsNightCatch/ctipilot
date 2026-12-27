@@ -78,15 +78,19 @@ key, so you decide.
    follows `name` in every page title, so it should say what the site *is*
    rather than repeat the name. `github_repo` also switches the feedback
    links on each finding and in the footer: they open an issue form in that
-   repository, and an empty value hides them. (`footer_lede` is still a valid key but the
-   current single-row footer does not render it.)
+   repository, and an empty value hides them together with the star. `intro` is the first line of the live
+   page, one sentence on what the site is and for whom (empty: the first sentence of `lede`). `demo_note` is the paragraph
+   that calls this site an example setup: empty it in your instance. `hero_title` and
+   `hero_subtitle` add a paragraph of your own under "What this is". (`footer_lede` is still a
+   valid key, but no page shows it.)
 2. `theme:` — set any subset of the ~25 documented tokens (dark + light
    palettes, radii, font stacks). Empty = inherit the upstream design. The
-   build emits `assets/css/branding.css` after `styles.css`, so your values
+   build emits `assets/css/branding.css` after `site.css`, so your values
    win without editing any upstream CSS.
 3. Drop `logo.svg` / `favicon.svg` into `site/branding/` and reference them
-   under `logo:`. The default favicon is generated from `favicon_text` /
-   `favicon_bg` / `favicon_fg` if you only want a color/initials swap.
+   under `logo:`. Without a file the build draws the icon of the header in your accent color and
+   writes `favicon.ico`, `icon.svg`, `apple-touch-icon.png`, two PNG sizes and
+   `site.webmanifest`. `favicon_text` with `favicon_bg` / `favicon_fg` gives letters instead.
 4. Corporate webfont: put the `.woff2` files in `site/branding/fonts/`,
    declare `@font-face` in `site/branding/custom.css`, name the family in
    `theme.fonts.sans` — the CSP already allows same-origin fonts and blocks
@@ -94,6 +98,16 @@ key, so you decide.
 5. `charts:` — chart palettes and accent fills for the Ops/Trends SVGs.
 6. Verify: `python3 site/build.py && python3 site/test_build.py`, then open
    `site/_site/index.html`.
+
+### Register the site with a search engine
+
+1. Open the engine's console (Google Search Console, Bing Webmaster Tools), add
+   your address and choose the check by HTML tag.
+2. Put the value of the tag's `content` into `config/branding.yaml` → `search:`
+   (`google` or `bing`), without the tag around it. The home page carries it
+   after the next build. Empty values, the default, write nothing.
+3. When the console accepts the site, submit `sitemap.xml`. It lists every page
+   that is meant for a search result, with the day of its last change.
 
 ### Turn analytics off (or point at your own instance)
 
@@ -114,8 +128,7 @@ With Umami on, two values under `analytics:` say what is counted. Both ship
   otherwise be counted as a reader. `"off"` sends the view at once.
 - `events`: seven things a reader does are counted beside the page views, such
   as a copied finding, a download or a click on a link that leaves the site,
-  never typed or copied text. `"off"` leaves the page views alone. Today only
-  the click on an outside link is sent, the other six come with the redesign.
+  never typed or copied text. `"off"` leaves the page views alone.
 
 Only the host of `site.url` counts, and never a browser that reports
 automation. Set `site.url` to the address your readers use, or nothing is

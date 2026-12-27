@@ -338,3 +338,40 @@ Each has a default. The build session uses the default and names it in its repor
 | Q12 | The questions that wait for an instance (versions in a profile, an own OpenCVE, deadline classes, Microsoft build numbers, a sharing label, a webhook)? | Parked in one list in `docs/private-deployment.md`. No review asks them again before an instance exists. |
 | Q13 | A rule that refuses direct pushes to `main`? | No. The ruleset stays as record 0059 has it. D7 makes a split of the merge by path pointless. |
 | Q14 | May the site count what readers do with an entry? | **Answered on 2026-12-27: yes.** See D12. |
+
+## D29. The build session fixes the vulnerabilities it finds
+
+Given to the build session on 2026-12-27, while the security review was being prepared.
+
+> "All vulnerabilities findings you identify, you are allowed to fix if you can. If they require GitHub access, then tell me what to do and I will do them."
+
+**Reading.** A finding of the security review (D27) that code, a prompt, a test, a document or a configuration file in the repository can close is fixed in the build, with a test. A workflow file still goes through its own pull request, which the operator merges, because that is how workflow changes ship in this build. A setting on GitHub (rulesets, secret scanning, token permissions, Pages) is the operator's: the report gives the exact step. The session never weakens a protection, and it changes no permission of its own.
+
+## D30. Nothing legacy stays
+
+Given to the build session on 2026-12-27, during the site wave.
+
+> "If there is old stuff that is not relevant anymore, remove and clean up. We do not want to keep legacy stuff."
+
+**Reading.** Code, configuration, documents and pages that only exist for a state the platform has left are removed: a key that is still read under its old name, a fallback for a tool that is always there, a retired feature's leftovers, a second way to do one thing, a document or a memory file about something that is gone, dead rules and dead scripts on the site. Each removal has a test or a search that shows nothing reads the thing any more.
+
+**What this does not cover, by the session's own rules.** Published entries, run records and retrospectives are content, not legacy: none is deleted without the operator's word (the 478 migrated entries stay labelled, operator directive 2026-12-04). Decision records are never rewritten. Git history is not touched.
+
+**Default taken, named in the report.** The redirects of old addresses (`/brief/`, `/briefs/`, `/weekly/`, `/live/`, the old feeds, merged entities, a CVE that is only named) stay, because other sites and search engines still link to them and a removed address answers 404. They are one small stub each. The operator can order them out.
+
+**Where it is built.** An inventory lane during the site wave, then the removals in a wave of their own after the site wave is merged, so that no two lanes edit the same file.
+
+## D31. No redirects, and the operator's answers on the legacy list
+
+Given to the build session on 2026-12-27, in answer to the legacy inventory.
+
+> "Clean this up to, I not want any redirects and a clean page setuo without legacy."
+>
+> "1. Only multiple keys, single key can go 2. The queue can go, we will not recheck those entries 3. Weekly is gone, only daily intel runs and audits runs weekly 4. You can remove them, ensure these settings if relevant are applied to the new models"
+
+**Reading.** This replaces the default of D30 on redirects: every redirect stub goes (about 4,650 files: CVEs that are only named, entities without a finding, merged entities, `/live/`, `/regions/`, `/sectors/`, STIX, documentation and measurement lists), and so do the two script helpers for old addresses. An old address then answers with the not-found page, which should help a reader on (a CVE id in the address leads to the vulnerabilities search). Links inside the site point at the real page, never at a removed address. The sitemap lists only real pages.
+
+1. `JINA_API_KEY` (the single key) goes, `JINA_API_KEYS` stays (L-023).
+2. The queue of 306 migrated entries goes from `tools/legacy_review.py` and `state/legacy_review.json`. The entries stay labelled and are not rechecked (L-041). The audit's queue `--unaudited` stays.
+3. The weekly routine is gone: the two notes in `docs/routines.md` and `docs/operating.md` go (L-052). Daily intel runs and a weekly audit are the only routines.
+4. The settings of the two previous model generations leave `.claude/settings.json` (L-063), by the session, with the operator's word. First check that what they set (the context window and the like) holds for the current generations, and carry over what is still relevant.

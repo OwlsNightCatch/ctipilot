@@ -7,13 +7,13 @@ This site uses [Umami Cloud](https://umami.is) for aggregate visitor counts. The
 - Search-string parameters are excluded from collection.
 - A view is counted only after a person shows ([When a view is counted](#when-a-view-is-counted)), and a short list of clicks beside it ([What readers do](#what-readers-do)).
 - **The site serves the script itself** (since v4.163, [0061](adr/0061-the-site-serves-the-analytics-script-itself-with-a-hash.md)). The tracker is the file `site/assets/vendor/umami.js`, with its licence beside it and its origin, version, date and hash in `site/assets/vendor/HASHES`. Every page loads it with an `integrity` hash, so a browser refuses a changed file, and the build fails when the file and the hash differ.
-- The site's strict CSP lets no third-party origin run code. A page view goes to `https://gateway.umami.is` (the beacon endpoint), the one analytics host in the policy. The only other foreign address is `https://api.github.com`, which gives the star count of the repository.
+- The site's strict CSP lets no third-party origin run code. A page view goes to `https://gateway.umami.is` (the beacon endpoint), the one analytics host in the policy. No page calls another host: the build writes the star count of the repository into the page.
 
 Block at the network layer if you don't want to be counted: `gateway.umami.is` in your browser, ad-blocker, or DNS resolver. The site keeps working without them.
 
 > **Maintainer note: the script does not update itself.** When the service changes how it receives a view, the counts stop until somebody takes the new file. Read the new file before you commit it, and update `HASHES` in the same commit. `site/README.md` holds the steps.
 
-> **Maintainer note — script host ≠ beacon host.** The host the script comes from (`cloud.umami.is/script.js`, asked by a page only when `script_file` is empty) and the beacon endpoint (`gateway.umami.is/api/send`) are two *different* hosts. The CSP `connect-src` must list the beacon host, or the browser silently blocks every pageview POST — the script loads, but nothing is recorded. A script served from the site gets the endpoint from `data-host-url`, which the build fills from `beacon_host`. The original integration hard-coded the now-retired `api-gateway.umami.dev` beacon host and shipped it from the first commit; the mismatch went undetected until analytics were noticed to be empty (2026-06-20). To prevent recurrence, `site/build.py` derives both the snippet and the CSP from single-source-of-truth constants (`UMAMI_SCRIPT_HOST` and `UMAMI_BEACON_HOST`, both read from `config/branding.yaml` `analytics.umami:`, plus the hardcoded `UMAMI_RETIRED_HOSTS` memory) and asserts at import time that the CSP permits the beacon host and re-lists no retired host — so a bad edit aborts `python3 site/build.py` (and the deploy) instead of silently killing analytics. `site/test_build.py` carries the same checks. Re-derive the beacon host from the live script's `/api/send` default before changing it in the config; do not trust memory for that value.
+> **Maintainer note — script host ≠ beacon host.** The host the script comes from (`cloud.umami.is/script.js`, asked by a page only when `script_file` is empty) and the beacon endpoint (`gateway.umami.is/api/send`) are two *different* hosts. The CSP `connect-src` must list the beacon host, or the browser silently blocks every pageview POST — the script loads, but nothing is recorded. A script served from the site gets the endpoint from `data-host-url`, which the build fills from `beacon_host`. The original integration hard-coded the now-retired `api-gateway.umami.dev` beacon host and shipped it from the first commit; the mismatch went undetected until analytics were noticed to be empty (2026-06-20). To prevent recurrence, `site/build.py` derives both the snippet and the CSP from single-source-of-truth constants (`UMAMI_SCRIPT_HOST` and `UMAMI_BEACON_HOST`, both read from `config/branding.yaml` `analytics.umami:`) and asserts at import time that the CSP permits the beacon host, so a bad edit aborts `python3 site/build.py` (and the deploy) instead of silently killing analytics. `site/test_build.py` carries the same checks. Re-derive the beacon host from the live script's `/api/send` default before changing it in the config; do not trust memory for that value.
 
 ## When a view is counted
 
@@ -32,15 +32,13 @@ Until then nothing leaves the browser, neither a page view nor an event, and not
 
 ## What readers do
 
-The list holds seven events, behind the same three rules. They show which parts of a finding help.
-
-**What is sent today:** the page view and `open-external`. Every such link reports the place `body`, because no template marks its regions yet. The other six events and the marks come with the redesign of the site.
+The site counts seven events, behind the same three rules. They show which parts of a finding help.
 
 | Event | When | What it carries |
 |---|---|---|
 | `copy-ticket`, `copy-link`, `copy-tasks` | A copy button of a finding or of the task list | `priority` and `kind` of the finding |
 | `download` | A click on a STIX, MISP, JSON or CSV file | `file`: which of the four |
-| `filter` | The filter of the live page | `filter`: which one (`priority`, `kind`, `region`, `tag`, `text`), never its value or words |
+| `filter` | A filter of the live page, of the vulnerabilities, of a list or of Hunt | `filter`: which one (`priority`, `kind`, `region`, `tag`, `list` for the choices of a list, `text` for the first word typed on a page), never its value or words |
 | `window` | The time window chosen on the live page | `window`: its hours, or `last-visit` |
 | `open-external` | A click on a link that leaves the site | `link`: its address, `place`: where it stood (`body`, `sources`, `quote`, `facts`, `record`, `menu`, `footer`) |
 

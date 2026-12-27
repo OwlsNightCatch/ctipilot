@@ -13,7 +13,7 @@ full fork/rebrand guide):
 | `logo.svg` / `logo.png` (any name) | `config/branding.yaml` → `logo.header_mark` | Replaces the built-in header mark next to the wordmark |
 | any image | `logo.footer_mark` | Replaces the footer's square "CTI" mark |
 | `favicon.svg` / `.png` / `.ico` | `logo.favicon` | Replaces the generated SVG favicon |
-| `custom.css` | presence of the file | Loaded on every page **after** `styles.css` and the generated `branding.css` — free-form CSS: `@font-face` for corporate fonts, layout tweaks, hiding elements |
+| `custom.css` | presence of the file | Loaded on every page **after** `site.css` and the generated `branding.css` — free-form CSS: `@font-face` for corporate fonts, layout tweaks, hiding elements |
 | `fonts/*.woff2` | `@font-face` rules in your `custom.css` | Self-hosted webfonts (the CSP allows same-origin fonts; no third-party font CDN will load) |
 
 Rules:

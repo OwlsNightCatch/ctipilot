@@ -1746,7 +1746,9 @@ def check_entry_updates(scope_entries: list[dict], runs_by_id: dict[str, dict],
     committed history; an entry carries at most ONE record
     per fire (FAIL); `fields` values must be frontmatter keys or "body"
     (WARN)."""
-    known_fields = set(cm.ENTRY_DEFAULTS) | set(cm.ENTRY_REQUIRED) | {"body"}
+    # A record says what it changed, and a record of the past stays as it is:
+    # it may name a field that has left the schema since.
+    known_fields = set(cm.ENTRY_DEFAULTS) | set(cm.ENTRY_REQUIRED) | {"body"} | FORMER_ENTRY_FIELDS
     n_records = 0
     n_entries = 0
     problems_fail: list[str] = []
@@ -1942,6 +1944,8 @@ def check_run_kind(run: dict[str, Any] | None) -> None:
 
 
 RETIRED_ENTRY_KEYS = ("horizon", "weekly_section")
+# Fields an old changelog record may name in `fields`, because it removed them.
+FORMER_ENTRY_FIELDS = frozenset({"update_of"})
 
 
 def check_retired_keys(new_entries: list[dict]) -> None:
@@ -5396,7 +5400,10 @@ def check_test_build(skip: bool) -> None:
                 capture_output=True,
                 text=True,
                 timeout=120,
-                env=_suite_env(tmp),
+                # The gate gives the same verdict with and without a browser on
+                # the machine: the parts that drive one take minutes and are run
+                # by whoever changes the site (site/README.md).
+                env={**_suite_env(tmp), "SITE_TEST_NO_BROWSER": "1"},
             )
     except subprocess.TimeoutExpired:
         fail("test-build", "site/test_build.py timed out after 120s")

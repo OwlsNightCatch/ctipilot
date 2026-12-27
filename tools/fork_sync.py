@@ -1069,6 +1069,8 @@ def cmd_init(root: Path, a) -> int:
                   ("site", "url"): "https://cti.example.org/",
                   ("site", "github_repo"): slug.group(1) if slug else "",
                   ("site", "footer_tagline"): "",
+                  ("site", "demo_note"): "",  # an instance is no demo setup
+                  ("site", "intro"): "",  # the demo's sentence names its own readers
                   # own object ids from the first day, whatever the address becomes
                   ("stix", "id_namespace"): str(uuid.uuid4())}}
     for rel, vals in values.items():

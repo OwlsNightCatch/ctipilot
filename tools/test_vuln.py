@@ -1879,6 +1879,23 @@ def test_a_line_about_several_products_names_each():
         assert list(vh._names(line).values()) == want, (line, vh._names(line))
 
 
+def test_a_name_from_a_drop_line_is_the_product_alone():
+    # sweep row S-013: the line named the country of the victim, and the page printed "Bangladesh GeoServer" as the product
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "entities").mkdir()
+        (root / "entities" / "registry.yaml").write_text("entities:\n" + "".join(
+            f'  - key: "product:{k}"\n    type: product\n    name: "{n}"\n' for k, n in (("geoserver", "GeoServer"), ("joomla", "Joomla"))), encoding="utf-8")
+        named = vh.namer(root)
+        for words, want in (("Bangladesh GeoServer", "GeoServer"), ("GeoServer", "GeoServer"), ("A builder for Joomla", "A builder for Joomla"), ("Nobody Knows It", "Nobody Knows It"),
+                            ("ransomware flag", ""), ("", "")):
+            assert named(words) == want, (words, named(words))
+        (root / "runs" / "2026-12-24").mkdir(parents=True)
+        (root / "runs" / "2026-12-24" / "2026-12-24T0355Z-intel.md").write_text("- borderline-drop: Bangladesh GeoServer CVE-2099-36401 \u2014 out of nexus\n", encoding="utf-8")
+        vh.of_run("2026-12-24T0355Z-intel", root, {}, "2026-12-24T05:00Z")
+        assert [e["name"] for e in vh.load(root / vh.PUBLIC)["CVE-2099-36401"]] == ["GeoServer"]
+
+
 def test_each_cve_of_a_drop_line_has_its_own_reason():
     # four real lines: every id had the text behind the last product, so WinRAR carried a reason about LiteLLM
     def notes(line: str) -> dict:
@@ -2357,7 +2374,7 @@ def test_one_cve_is_told_from_the_real_state_files():
         vh.write(root / vh.PUBLIC, {"CVE-2099-1001": [{"at": "2026-10-19T02:56Z", "run": "2026-10-19T0256Z-intel", "what": "dropped", "why": "borderline", "note": "niche", "facts": None, "name": "Box"}]})
         some = next((c["id"] for e in reversed(entries) for c in e.get("cves") or []), None)  # a new instance has no entry yet
         assert some is None or f"{page.STATE_WORDS['entry']} since" in vh.timeline(some, root, entries)
-        assert vh.timeline("CVE-2099-1001", root, entries).startswith("CVE-2099-1001  Box: Dropped since 2026-10-19, judged borderline and left out")
+        assert vh.timeline("CVE-2099-1001", root, entries).startswith(f"CVE-2099-1001  Box: Dropped since 2026-10-19, {page.WHY_WORDS['borderline']}")
         assert "no all-clear" in vh.timeline("CVE-2099-1002", root, entries)
         given = next(((c["id"], u) for e in entries for u in e.get("updates") or [] if "cves" in (u.get("fields") or []) for c in e.get("cves") or []
                       if (json.loads((vuln.ROOT / "state" / "cves_seen.json").read_text(encoding="utf-8")) and c.get("first_seen") == str(u["at"])[:10])), None)
