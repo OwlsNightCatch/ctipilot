@@ -1796,6 +1796,26 @@ def test_status_as_of_reads_kev_state_pending_branches_and_unavailable_fixes():
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
 
+def test_a_translation_marker_stands_on_a_quotation():
+    # 2026-12-27 fire, retro R4: the marker stood on paraphrases in two entries
+    run_id = "2026-12-27T1406Z-audit"
+    at = "2026-12-27T15:00:00Z"
+    es = [{"id": "n1", "run_id": run_id, "updates": [], "summary": "No ransom was paid (translated from German).",
+           "body": 'The notice says "no data left" (translated from German). It was stopped (translated from German).'},
+          {"id": "u1", "run_id": "2026-12-01T0355Z-intel", "summary": "Old text (translated from French).",
+           "updates": [{"at": at, "run_id": run_id, "fields": ["body"]}],
+           "body": "Old main text (translated from French).\n\n## Update \u2014 2026-12-27T15:00:00Z\n\n"
+                   "The office says \u201cit is over\u201d (translated from French)."}]
+    cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    try:
+        cr.check_translation_marker(es, run_id)
+        joined = " | ".join(cr.WARNS)
+        assert "n1: summary has" in joined and joined.count("n1: body has") == 1, joined
+        assert "u1" not in joined, "text of earlier fires, and a quoted passage, raise nothing"
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
 def test_a_kev_status_the_fire_wrote_rests_on_a_cited_page():
     # v4.122 (2026-12-13 audit retro R2)
     import hashlib
@@ -2577,6 +2597,39 @@ def test_two_drops_in_one_paragraph_are_two_drops():
             "- borderline-drop: D \u2014 minor.")
     assert [(k, x.split()[0]) for k, x in cr.record_drops(body)] == [
         ("borderline-drop", "A"), ("borderline-drop", "B"), ("out-of-window", "C"), ("borderline-drop", "D")]
+
+
+def test_a_group_of_products_is_not_dropped_on_one_generic_phrase():
+    # 2026-12-23: OpenWrt's unauthenticated heap corruption went out inside such a group
+    got = cr._group_drops([
+        "Trend Micro Apex One, Ubiquiti, Axios, Nextcloud 2FA and OpenWrt uhttpd releases \u2014 no exploitation reported and no exposure "
+        "that forces an out-of-cycle step. Reopen on exploitation.",
+        "GitLab ExifTool, Plone and Keycloak releases \u2014 no KEV listing or public exploit."])
+    assert len(got) == 2 and "drops 5 products" in got[0] and "drops 3 products" in got[1], got
+    assert not cr._group_drops([
+        "XWiki CVE-2026-152679, A and B \u2014 no exploitation reported.",                      # an id: the score check reads it
+        "One vendor's release (A, B, C and D) \u2014 no exploitation reported.",
+        "A, B and C \u2014 each needs a login, no exploitation reported.",
+        "A, B and C \u2014 private companies with no vector stated. Reopen on exploitation."])
+
+
+def test_a_detection_line_without_a_triage_line_is_a_question_and_no_warning():
+    import contextlib
+    import io
+    body = "Narr.\n\n**Detection:** y\n\n**Defender takeaway:** z\n"
+    es = [{"id": "n1", "body": body}, {"id": "old", "body": body},
+          {"id": "n2", "body": body.replace("**Defender", "**Triage:** t\n\n**Defender")},
+          {"id": "n3", "body": "Narr.\n\n**Defender takeaway:** z\n"}]
+    cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    try:
+        for version, asked in (("4.167", True), ("4.166", False)):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                cr.check_labelled_lines(es, {"n1", "n2", "n3"}, {"prompt_version": version})
+            assert ("1 new entry has a Detection line and no Triage line: n1." in out.getvalue()) is asked, out.getvalue()
+            assert not cr.FAILS and not cr.WARNS, (cr.FAILS, cr.WARNS)
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
 
 def test_a_guess_about_the_estate_does_not_drop_an_exploited_flaw():

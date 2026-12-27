@@ -4190,6 +4190,7 @@ def check_actions_discipline(run_entries: list[dict], run: dict[str, Any] | None
 
 
 LABELLED_LINES_FROM = (4, 64)
+TRIAGE_QUESTION_FROM = (4, 167)
 _LABEL_ORDER = ("Exposure", "Detection", "Triage", "Defender takeaway")
 _LABEL_LINE_RE = re.compile(r"^\*\*(Exposure|Detection|Triage|Defender takeaway):\*\*", re.M)
 LABEL_SENTENCES_FROM = (4, 122)
@@ -4287,6 +4288,13 @@ def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
                  f"{e['id']}: labelled lines {seq} out of the contract order "
                  "(Exposure, Detection, Triage, Defender takeaway) or repeated, "
                  "one paragraph each, in that order")
+    # v4.167: the prompt asked for the Triage line and one entry in ten carried
+    # it (36% in November). The question, not a duty: some signs have no twin.
+    open_ = [e["id"] for e in run_entries if e["id"] in new_ids and v >= TRIAGE_QUESTION_FROM
+             and {"Detection", "Triage"} & set(_LABEL_LINE_RE.findall(cm.split_update_sections(e.get("body") or "")[0])) == {"Detection"}]
+    if open_:
+        note("labelled-lines", f"{len(open_)} new entr{'y has' if len(open_) == 1 else 'ies have'} a Detection line and no Triage line: {', '.join(open_)}. "
+             "Would a search for that sign also return normal activity? Then say which, and what separates the two. When nothing normal leaves the sign, leave the line out")
     if not bad:
         ok("labelled-lines", f"{len(run_entries)} entr{'y' if len(run_entries) == 1 else 'ies'} "
                              "carry the Defender takeaway, labels in contract order")
@@ -6035,6 +6043,44 @@ def check_status_as_of(run_entries: list[dict], run_id: str | None = None) -> No
            "every open vendor status this fire wrote carries its date")
 
 
+_TRANSLATED_RE = re.compile(r"\(translated from [A-Z][a-z]+\)")
+
+
+def check_translation_marker(run_entries: list[dict], run_id: str | None = None) -> None:
+    """"(translated from German)" marks a quotation. On a paraphrase it says nothing.
+
+    Run scope only, over the same text as `status-as-of` minus the actions: WARN
+    when no quotation mark stands between the previous marker, or the start of
+    the paragraph, and the marker."""
+    flagged: list[str] = []
+    for e in run_entries:
+        is_new = run_id is not None and str(e.get("run_id") or "") == str(run_id)
+        own = [r for r in (e.get("updates") or [])
+               if run_id is None or str(r.get("run_id") or "") == str(run_id)]
+        if not is_new and not own:
+            continue
+        named = {str(f).split(".")[0].split("[")[0] for r in own for f in (r.get("fields") or [])}
+        main, sections = cm.split_update_sections(e.get("body") or "")
+        surfaces = [(f, e.get(f)) for f in ("title", "headline", "summary") if is_new or f in named]
+        if is_new:
+            surfaces.append(("body", main))
+        own_ats = {str(r.get("at")) for r in own}
+        surfaces += [(f"body section {s.get('at')}", s.get("body")) for s in sections if str(s.get("at")) in own_ats]
+        for field, val in surfaces:
+            for para in re.split(r"\n\s*\n", val if isinstance(val, str) else ""):
+                start = 0
+                for m in _TRANSLATED_RE.finditer(para):
+                    if not re.search("[\"\u201c\u201d\u201e\u00ab\u00bb]", para[start:m.start()]):
+                        flagged.append(f"{e['id']}: {field} has {m.group(0)!r} on a sentence without a quotation: "
+                                       "take the marker out, or quote the words it stands for")
+                    start = m.end()
+    if flagged:
+        for f in flagged:
+            warn("translation-marker", f)
+    else:
+        ok("translation-marker", "every translation marker this fire wrote stands on a quotation")
+
+
 _KEV_WORDS_RE = re.compile(r"Known Exploited Vulnerabilit|\bKEV\b", re.I)
 
 
@@ -7503,6 +7549,23 @@ def _estate_guess_drops(lines: list[str], run_id: str, content_root: Path) -> li
     return out
 
 
+def _group_drops(lines: list[str]) -> list[str]:
+    """One message per line that drops three or more products, without a CVE id,
+    on one generic phrase. No other check can judge it: OpenWrt's unauthenticated
+    heap corruption went out inside such a group (2026-12-23)."""
+    out = []
+    for line in lines:
+        subject, _, reason = line.partition(" \u2014 ")
+        reason = re.split(r"\breopen\b", reason, maxsplit=1, flags=re.I)[0]
+        names = [x for x in re.split(r",\s*(?:and\s+)?|\s+and\s+", re.sub(r"\([^)]*\)", " ", subject)) if x.strip()]
+        generic = _GENERIC_DROP_RE.search(reason)
+        if len(names) >= 3 and generic and not re.search(r"CVE-\d{4}-\d+", line, re.I) \
+                and not _PRECONDITION_RE.search(_NO_PRECONDITION_RE.sub(" ", reason)):
+            out.append(f"{subject[:90]!r} drops {len(names)} products on {generic.group(0)[:60]!r}, with no CVE or advisory id: give each its own "
+                       "line, its id and what stops the attack, or put it through the gate")
+    return out
+
+
 def drop_problems(drops: list[tuple[str, str]], run_id: str, content_root: Path, *,
                   estate_guess: bool | None = None) -> list[str]:
     """Every drop line of a fire that rests on a reason the rules refuse.
@@ -7539,7 +7602,8 @@ def drop_problems(drops: list[tuple[str, str]], run_id: str, content_root: Path,
                                 "high one, so it goes through the normal gate")
                 break
     borderline = [line for kind, line in drops if kind == "borderline-drop"]
-    problems += _generic_critical_drops(borderline, run_id, content_root) + _generic_lead_drops(run_id, content_root)
+    problems += _generic_critical_drops(borderline, run_id, content_root) + _generic_lead_drops(run_id, content_root) \
+        + _group_drops(borderline)
     if QUESTION_ESTATE_GUESS_DROPS if estate_guess is None else estate_guess:
         problems += _estate_guess_drops(borderline, run_id, content_root)
     return problems
@@ -8088,6 +8152,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
 
     print("\n== open vendor status carries its date ==")
     check_status_as_of(run_entries, run_id)
+    check_translation_marker(run_entries, run_id)
 
     print("\n== a cisa-kev status rests on a cited page ==")
     check_kev_tags(run_entries, run_id)

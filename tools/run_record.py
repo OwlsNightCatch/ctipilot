@@ -808,7 +808,7 @@ def cmd_init(args) -> int:
         stamp.write_text(args.started + "\n", encoding="utf-8")
     print(f"init: wrote {path.relative_to(ROOT)} ({kind}, {fm['prompt_version']}, window {fm['window_hours']} h, "
           f"gap {fm['gap_hours']} h). The tools fill the counters, probe, sub_agents, clock, verification and "
-          "publish keys. You write deep_dive, fetch_failures, bridge_uses, sources_changed "
+          "publish keys. You write deep_dive, fetch_failures, sources_changed "
           "(run_record.py keys --file, shape: --shape) and the notes.")
     return 0
 
@@ -826,7 +826,7 @@ KEYS_SHAPE = """\
 # run_record.py keys <run-id> --file <this file>: the record keys only the fire knows.
 # A key given replaces the record's value, a key left out keeps it. Lists are whole.
 deep_dive: null                      # or the deep-dive entry id
-entries_dropped_by_verification: 0
+# entries_dropped_by_verification: 1 # only when the verifier loop dropped one
 fetch_failures:                      # real, unrecovered failures only, else []
   - id: unregistered                 # a sources.json id, or unregistered
     url_tried: https://example.org/advisory/1
@@ -836,10 +836,6 @@ fetch_failures:                      # real, unrecovered failures only, else []
     attempted_methods: [bridge:url, bridge:extract, jina]
     mitigation_applied: the same statement read through another outlet
     covered_anyway: false
-bridge_uses:                         # structured recipes the fire leaned on, else []
-  - id: cisa-kev
-    method: tools/fetch_source.py cisa-kev and tools/kev_window_diff.py
-    outcome: one addition in the window, published as a new entry
 sources_changed:                     # every sources.json edit this fire made, else []
   - id: example-source
     change: "candidate added (reliability A, rss): why it is worth reading"
@@ -918,7 +914,7 @@ def cmd_keys(args) -> int:
         if row.get("covered_anyway") is not False:
             problems.append(f"fetch_failures[{i}] covered_anyway is {row.get('covered_anyway')!r}: a read "
                             "recovered elsewhere is no fetch failure, drop the row (name the workaround in "
-                            "bridge_uses or the notes)")
+                            "the notes)")
         if known and row.get("id") not in known and row.get("id") != "unregistered":
             problems.append(f"fetch_failures[{i}] id {row.get('id')!r} names no sources.json record: "
                             "the record's id, or unregistered for a page no record covers")
