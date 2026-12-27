@@ -2,7 +2,7 @@
 
 The operator gave these in an interactive session on 2026-12-27, after the release v4.163. Each block holds the operator's words, how this file reads them, what exists today, and what the build has to change. Nothing here is built yet. The build order is in `brief.md`. The facts behind each block are in `review/pipeline.md`, `review/vuln.md` and `review/site.md`, with `path:line` for every statement.
 
-A reading marked **default** is what the build session does when the operator has said nothing more. The operator may overrule any default. The open questions are collected in § Open questions.
+A reading marked **default** is what the build session does when the operator has said nothing more. The operator may overrule any default. The open questions are collected in § Open questions. D12 to D14 were given later the same day.
 
 ## D1. Vulnerabilities: one stream, two rules, the agent sets the priority
 
@@ -98,6 +98,44 @@ A reading marked **default** is what the build session does when the operator ha
 
 **Reading.** No number, place, referrer or page count from the site's analytics goes into the repository, a report or the site. A task that follows from them is written without them.
 
+## D12. The site counts what readers do, and a config value switches it off
+
+> "Yes add these tracking to the page, ensure it can be disabled over config like every other tracking. Also track the time window the user use on the live page. Track clicks on any external links and see which external links are clicked from where in the page."
+
+**Reading.** The site sends an event for each of these, through the tracker it already serves:
+
+| Event | When | Properties |
+|---|---|---|
+| `copy-ticket`, `copy-link`, `copy-tasks` | a click on the copy buttons of an entry or of the task list | the entry's priority and kind |
+| `download` | a click on a STIX, MISP, JSON or CSV file | the file's kind |
+| `filter` | use of the filter on the live feed | which filter, not its free text |
+| `window` | the time window a reader chooses on the live page | the window |
+| `open-external` | a click on any link that leaves the site | the address of the link without its query, and the place on the page it stood in (body, sources, quoted evidence, side column, facts line, menu, footer) |
+
+No event carries text a reader typed or copied, a cookie or an identifier. A link to a cited source is public, so its address may be sent.
+
+**Switch.** One value in `config/branding.yaml` under `analytics` turns the events off and leaves the page views. `provider: "none"` turns off everything, as today. The build check knows the fixed list of event names and fails on any other.
+
+**Today.** The tracker file supports click events (`data-umami-event` and `umami.track`), and nothing uses them. `docs/analytics.md` and the footer describe page views only.
+
+**What it changes.** The templates, one small click handler, the config value, the build check, `docs/analytics.md`, the footer line if it stops being true, `docs/customization.md` for forks, and a short record. This answers Q14 with yes.
+
+## D13. "Since your last visit" is strange and unexplained
+
+> "Also "time since your last visit" is strange kind of and I do not know how this works."
+
+**How it works today** (`site/assets/js/brief.js:21-26`, `:74-88`, `:218-230`, `:270-278`). The browser keeps, in its own storage, the time of the newest brief it has shown. When a later visit finds a newer brief, the time kept before becomes "your last visit". Every row newer than that carries the words "since your last visit", and the window control gets a first choice "time since your last visit (date)". Nothing leaves the browser.
+
+**Why it reads strangely.** It is not the time of the reader's visit, it is the time of the last run the reader had seen. Nothing on the page says so, or that it lives in the browser. A private window forgets it. And after one new run every row carries the same words, which is the clutter the operator named in D10.
+
+**What it changes.** One plain design, decided in the site wave: a single line in the list that separates what is new from what the reader has seen, with the time it counts from, and a window choice that says the same in the same words. One sentence in "How it works" says that the browser remembers this and that nothing is sent. No words on every row.
+
+## D14. The build session uses the engineering skills
+
+> "Also ensure the new session useses the engineering skills available."
+
+**Reading.** The commander and its sub-agents use the engineering skills of the session where one fits the step, and the design skills for the site wave. The repository's own rules win where a skill's template differs from them.
+
 ## What the operator told us
 
 - No fire ran on 2026-12-08 and 2026-12-09 because the plan's usage limit was used up. The fire watch (applied today) now mails after 36 hours without a fire.
@@ -125,4 +163,4 @@ Each has a default. The build session uses the default and names it in its repor
 | Q11 | May advisories of Microsoft, ENISA and GitHub feed the public site? | Yes, by the reasoning of D9. The docs say that an instance judges the terms itself. |
 | Q12 | The questions that wait for an instance (versions in a profile, an own OpenCVE, deadline classes, Microsoft build numbers, a sharing label, a webhook)? | Parked in one list in `docs/private-deployment.md`. No review asks them again before an instance exists. |
 | Q13 | A rule that refuses direct pushes to `main`? | No. The ruleset stays as record 0059 has it. D7 makes a split of the merge by path pointless. |
-| Q14 | May the site count what readers do with an entry (copy for a ticket, open a source, download a bundle), without any personal data? | No, not without the operator's yes. It is the only way to learn whether anyone acts on an entry, and it changes what the site collects. |
+| Q14 | May the site count what readers do with an entry? | **Answered on 2026-12-27: yes.** See D12. |

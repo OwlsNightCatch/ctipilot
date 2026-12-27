@@ -4,13 +4,13 @@
 
 ## 1. What this is
 
-On 2026-12-27 the operator reviewed the platform after v4.163, gave eleven decisions and a list of repairs. A session reviewed each against the code and wrote the facts down. Nothing is built. You build it.
+On 2026-12-27 the operator reviewed the platform after v4.163, gave fourteen decisions and a list of repairs. A session reviewed each against the code and wrote the facts down. Nothing is built. You build it.
 
 You are the **commander** of `prompts/platform-review.md`. Read that file's § 2 (your role), § 3 (delegation, models, briefs), § 4 (session start, ledger), § 6 (rules), § 8 (decide, implement, review, ship) and § 9 (report). Skip its § 5 and § 7: the review is done, and its findings are in this folder. Keep your ledger in this folder, whatever the date is.
 
 | File | Holds |
 |---|---|
-| `decisions.md` | The operator's words, how they are read, what exists today, and fourteen open questions with a default each |
+| `decisions.md` | The operator's words, how they are read, what exists today, and thirteen open questions with a default each (the fourteenth is answered) |
 | `review/pipeline.md` | Facts for the repairs and for the decisions about scope, feed, audit, `work/`, notifications and feedback |
 | `review/vuln.md` | How vulnerabilities flow today, what the decision changes, volumes, defects |
 | `review/site.md` | The site page by page on phone and desktop, with the CSS or template line behind each defect |
@@ -29,6 +29,7 @@ The review files are lane reports. Give them to your sub-agents by path and sect
 7. **Workflow files.** A session cannot change `.github/workflows/`. If a wave needs it, write a patch file in this folder and an item in `docs/operator-patches.md`, and build the wave so that it works without the patch.
 8. **Waves ship alone.** Each wave below is its own version, its own commit and its own merge, with the gates of § 6 before it. The plan's usage limit is shared with the fires, and two fires failed for it in early December. After each wave, write the ledger and decide whether to go on. If you stop, say where.
 9. **Proof before words.** A change to a fire's behaviour is replayed against December's fires under `work/` before it ships, and the report gives the count before and after.
+10. **Use the engineering skills** (D14). Where the session has them, use `engineering:system-design` for the design lane of Wave 3, `engineering:architecture` when a decision needs a record, `engineering:testing-strategy` before an implementer writes tests, `engineering:code-review` for the cold review of each diff, `engineering:debug` on a failing test or gate, `engineering:documentation` for the docs, `engineering:tech-debt` for what you leave behind, and `engineering:deploy-checklist` before each wave ships. For Wave 4 also use `frontend-design:frontend-design`, `design:design-critique`, `design:accessibility-review` and `design:ux-copy`. Name the skill in a sub-agent's brief when the sub-agent should use it. The repository's rules win over a skill's template: records are written with `tools/adr.py`, prompts follow `.claude/rules/prompt-editing.md`, and the gates are those of § 6.
 
 ## 3. Wave 1: repairs
 
@@ -87,7 +88,7 @@ Facts: `review/site.md`. Decision: `decisions.md` D10. `.claude/memory/design-sy
 **Principles.**
 
 1. One job per page, said in one line. Explanation sits behind a link or a closed block, never above the content.
-2. A feed row has a fixed shape: the title, one line of summary or the change, one facts line of at most four facts in a fixed order (CVE, exploitation, fix, tasks), one date. What leaves the row stays on the entry page and in the data. "Since your last visit" is one divider in the list, not a line on every row. The rating code moves to the entry page, and the words stay on the row only when they caution the reader, such as a single source.
+2. A feed row has a fixed shape: the title, one line of summary or the change, one facts line of at most four facts in a fixed order (CVE, exploitation, fix, tasks), one date. What leaves the row stays on the entry page and in the data. "Since your last visit" is one divider in the list, not a line on every row (D13). The rating code moves to the entry page, and the words stay on the row only when they caution the reader, such as a single source.
 3. One row of navigation. A proposal: Live, Daily, Changes, then Vulnerabilities, Entities, ATT&CK, Threat model, then one menu for the rest. The phone menu fits one screen.
 4. One scale for type and one for spacing. No word breaks inside itself. No table wider than the phone. Every tap target is at least 44 px.
 5. A chart says what it shows: a baseline at zero, a label on the first and the last week, the running week apart from the full ones. On the trend cards, each number has its name beside it.
@@ -100,9 +101,11 @@ Facts: `review/site.md`. Decision: `decisions.md` D10. `.claude/memory/design-sy
 - The live feed, the trend cards and lines, the threat model (22.9 phone screens, seven tables, repeated rows), the operations page on the phone, the menu.
 - The pages the review did not cover: Graph, Hunt, Sources, ATT&CK, Daily, Changes, the filter panel.
 - Old addresses of the retired briefs and weekly pages that end on the 404 page get a redirect or a plain answer. Check the build for which exist.
-- The analytics script: it sends page views only from the production host, and not from an automated browser. Counting what readers do with an entry (copy, open a source, download) is not built without the operator's yes (Q14).
+- **Reader actions** (D12). The site sends the seven events of the table in `decisions.md` D12 through the tracker it already serves: the three copy buttons, downloads, the filter, the time window of the live page, and every click on a link that leaves the site, with the link's address and the place on the page it stood in. Build the external links with one small click handler that reads a region mark from the nearest ancestor, not with an attribute on every link, because 20,000 pages carry many links and the site has a size limit. One value under `analytics` in `config/branding.yaml` switches the events off and leaves the page views, and `provider: "none"` switches off everything. The build check holds the fixed list of event names. `docs/analytics.md`, `docs/customization.md` and the footer line say what is counted. No event carries typed or copied text.
+- **The tracker's hygiene.** It sends only from the production host and not from an automated browser.
+- **"Since your last visit"** (D13). Replace the words on every row and the first choice of the window control with one plain design: one line in the list between what is new and what the reader has seen, with the time it counts from, and the same words in the window control. Say in one sentence that the browser remembers it and nothing is sent.
 
-**Proof.** Screenshots of every page before and after at 390 px and 1440 px, dark and light, in this folder as `.png` under `shots/` only if they stay under 5 MB together, else a list of what changed. Block every request that does not go to `localhost` while you take them, so that no test view reaches the analytics. Extend `site/browser_check.js` to test overlap, a word broken inside itself, tap size and contrast, and say in the report who runs it. `site/test_build.py` passes and the build prints no warning. The size line of the build is the size that counts: 393 MiB today. The 476 MB of the older reports was `du`, which counts disk blocks.
+**Proof.** For the events: a test page view with outside requests blocked shows each event leave with its name and properties, and none leaves when the config value is off. Screenshots of every page before and after at 390 px and 1440 px, dark and light, in this folder as `.png` under `shots/` only if they stay under 5 MB together, else a list of what changed. Block every request that does not go to `localhost` while you take them, so that no test view reaches the analytics. Extend `site/browser_check.js` to test overlap, a word broken inside itself, tap size and contrast, and say in the report who runs it. `site/test_build.py` passes and the build prints no warning. The size line of the build is the size that counts: 393 MiB today. The 476 MB of the older reports was `du`, which counts disk blocks.
 
 ## 7. Wave 5: `work/` keeps 14 days
 

@@ -32,9 +32,16 @@ Given in an interactive session after v4.163. **Not built when this was written.
 
 > "Do not publish any details from the analytics report. They are only to be discussed with me."
 
+> "Yes add these tracking to the page, ensure it can be disabled over config like every other tracking. Also track the time window the user use on the live page. Track clicks on any external links and see which external links are clicked from where in the page."
+
+> "Also "time since your last visit" is strange kind of and I do not know how this works."
+
+> "Also ensure the new session useses the engineering skills available."
+
 ## What follows for every session
 
 - **Analytics.** No number, place, referrer or page count from the site's analytics goes into the repository, a report or the site. A task that follows from them is written without them. Take screenshots of the site with every request outside `localhost` blocked, so that no test view is counted.
+- **Reader actions.** The site may count clicks on the copy buttons, downloads, the filter, the time window and links that leave the site, with the link's address and its place on the page. Never text a reader typed or copied. One config value switches the events off.
 - **Old entries.** Never shorten a published entry for length. Correct the wrong statement and leave the rest.
 - **No fire ran on 2026-12-08 and 2026-12-09** because the plan's usage limit was used up, not because of a fault in the pipeline. Fires, audits and interactive sessions share that limit.
 - **Applied by the operator on 2026-12-27:** the fire watch, the publishing patch, the CVE watch and the removal of the weekly source check. The ruleset of `main` stops deletion and force pushes and nothing else.
