@@ -9,8 +9,9 @@ A Claude session cannot change a file under `.github/workflows/`: GitHub refuses
 | # | What you get | Patch file | Changes | Depends on | Risk | Advice |
 |---|---|---|---|---|---|---|
 | 4 | [Reader key](#4-reader-key) | None, a setting of the routine | Nothing in the repository | Nothing | None. It costs money | When you want the last resort of the page reader back |
+| 8 | [GitHub token](#8-github-token-for-the-advisory-list) (optional) | The diff in the section below | `cve-watch.yml` | Nothing | Low. It uses the token the run already has | Take it |
 
-No workflow patch waits today. The other numbers are under [Closed](#closed) and are not used again.
+Item 8 is the only workflow change that waits. The other numbers are under [Closed](#closed) and are not used again.
 
 ## Before every patch
 
@@ -46,13 +47,39 @@ The page reader has a last resort, a paid service (`jina`). Its keys have been o
 
 Details: [operating.md](operating.md#4-set-up-the-routines), step 4.
 
+## 8. GitHub token for the advisory list
+
+**Optional. Nothing is broken without it.** The [CVE watch](operating.md#the-vulnerability-stream-and-the-computed-layer) reads GitHub's reviewed advisories. Without a token GitHub allows an address 60 calls an hour. A read needs one or two, but a runner shares its address with others, so a read can be refused with HTTP 403. The next one catches up. With a token the limit no longer depends on the address.
+
+`tools/vuln_feeds.py` sends `GITHUB_TOKEN` when the environment has it, to `api.github.com` and to no other host. GitHub gives each run a token of its own, so you create no secret. The step that runs the watch only has to pass it on:
+
+```diff
+--- a/.github/workflows/cve-watch.yml
++++ b/.github/workflows/cve-watch.yml
+@@ -49,4 +49,6 @@
+       - name: Read the sources, commit and push what changed
+         id: watch
++        env:
++          GITHUB_TOKEN: ${{ github.token }}
+         run: |
+           set -euo pipefail
+```
+
+**Steps:** bring the change to `main` through a pull request, as in [Before every patch](#before-every-patch).
+
+**The cloud runs need no token.** Their network blocks this address by policy, with or without one. They say "not reachable from this place", and that is no fault.
+
+**Check:** start **CVE watch** by hand under **Actions**. Its log names no error for GitHub.
+
+**Undo:** remove the two lines.
+
 ## Closed
 
 | Item | Why it is closed |
 |---|---|
 | 1. Publishing without false alarms | Applied on 2026-12-27. See [the workflows](architecture.md#workflows) |
 | 2. Fire watch | Applied on 2026-12-27 as `fire-watch.yml`. How to set it: [operating.md](operating.md#fire-watch) |
-| 3. CVE watch | Applied on 2026-12-27 as `cve-watch.yml`. How to stop it: [operating.md](operating.md#the-cve-stream-and-the-computed-layer) |
+| 3. CVE watch | Applied on 2026-12-27 as `cve-watch.yml`. How to stop it: [operating.md](operating.md#the-vulnerability-stream-and-the-computed-layer) |
 | 5. Two old branches | Applied on 2026-12-27. The old branches are deleted |
 | 6. Remove the weekly source check | Applied on 2026-12-27. Every intel fire does the check |
 | 7. A rule against direct pushes to `main` | Answered with no on 2026-12-27. The `main-protect` ruleset stays as record [0059](adr/0059-the-ruleset-of-main-stops-deletion-and-force-pushes-the-rest.md) has it |

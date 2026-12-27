@@ -138,12 +138,12 @@ def test_a_rule_that_excludes_what_runs_here_never_loads():
         cp._parse_config = parse
 
 
-def test_attack_surface_reads_both_forms_and_ignores_a_legacy_publish_key():
+def test_attack_surface_reads_an_old_watchlist_and_ignores_a_legacy_publish_key():
     assert sr.load_attack_surface({}) == {"reviewed": "", "components": [],
                                           "suppliers": [], "services": []}
     old = sr.load_attack_surface({"watchlist": {"products": [
         {"name": "Example Server", "vendor": "Example", "exposure": "internal", "criticality": "high"}]}})
-    assert old["components"][0]["name"] == "Example Server" and old["components"][0]["class"] == ""
+    assert old["components"][0]["name"] == "Example Server" and old["components"][0]["class"] == "" and not old["reviewed"]
     new = sr.load_attack_surface({"attack_surface": {
         "reviewed": "2026-01-10", "publish": "false",
         "suppliers": [{"name": "Example AG", "relationship": "MSP", "criticality": "low"}]}})

@@ -13,3 +13,12 @@ Read `work/platform-review-2026-12-27/spawn.common.md` first. Then `work/platfor
 **Skills.** `engineering:testing-strategy` before you write tests. `engineering:debug` on a failing test.
 
 **Output.** `lanes/w3-a.md`, return as the common brief says (up to 30 lines), with every deviation from the contract and every change another set needs.
+
+## Added by the commander after set C returned (`lanes/w3-c.md`)
+
+- **Grouping is decided:** due findings are grouped by vendor and product family and day (one vendor's release for one family makes one entry), not by single product. Windows 10 and Windows Server of one Patch Tuesday are one finding, macOS and iOS of one Apple release are one finding. The brief's rule is "rows of one vendor advisory make one entry, not one per CVE". Where an advisory id is known for the rows (a Microsoft release, a vendor bulletin id), rows of one advisory group together first. The replay of set C gives with this grouping 2.50 and 2.37 findings a day, 1.10 and 1.03 of them new. Your `replay` must land within 10 percent of that.
+- Set C removed `priority()` from `tools/vuln_rules.py`. In `tools/vuln.py` drop `"priority"` from the required keys in `kept_advisories` and `a['priority']` from the print of `advisories`. Until then every stored advisory file counts as damaged, is recomputed and loses its `advisory-wait` notes: check with a test that an advisory file written before this change keeps its notes. Fix the two priority tests in `tools/test_vuln.py` (125 of 127 pass now).
+- Call `vuln_known.load_list()` in `vuln.py check`. It raises `ValueError` naming every problem.
+- Ask `Known.match` for every affected product in `build`. In `group`, use the product's own name when the matched term is `*`.
+- Both rules of set C take an optional `products=` list, because a row does not hold the `admits` mark. `ENTRY_RULE_ON = False` gives leads named `known-product`.
+- Set B (`tools/vuln_feeds.py`) may still be in work when you start. Build against the interface of § 11 and read `lanes/w3-b.md` when it appears.

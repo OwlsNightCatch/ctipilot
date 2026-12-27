@@ -13,3 +13,13 @@ Read `work/platform-review-2026-12-27/spawn.common.md` first. Then `work/platfor
 **Skills.** `engineering:documentation` before you write.
 
 **Output.** `lanes/w3-e.md`, return as the common brief says (up to 30 lines), with every deviation from the contract and every change another set needs.
+
+## Added by the commander after sets B, C and D returned
+
+- Operator decisions D17 and D19 (`decisions.md`, amendments 1 and 1a at the head of `contracts.md`): the list's marks are `entry` and `exploited`. Say it in one sentence where the prompts describe the rules: a product marked `exploited` makes an entry by rule only when it is exploited, a score alone makes a lead, and a record the vendor marks as needing no customer action never makes an entry by rule.
+- From set D (`lanes/w3-d.md`): `prompts/research-missions.md` near line 7 still sends S1 to EUVD: the stream reads it now. The audit's G1 re-sweep loses the EUVD window and needs its replacement line in `prompts/quality-audit.md` (what the audit checks instead: the stream's rows and the due findings a fire carried). `prompts/check-run-fixes.md` needs rows for the check `rule-admissions` (unknown id FAILs, open due finding WARNs, with the exact messages from `lanes/w3-d.md`).
+- From set B (`lanes/w3-b.md`): no prompt may say that the stream's exploitation marks are complete. EUVD's scores reach back 36 hours at most.
+
+## Added by the commander after set A returned
+
+Sets A, B, C and D are built and their tests pass. Read `lanes/w3-a.md` before you start: it lists the commands of `tools/vuln.py` as built, the keys of `work/<run-id>/cve-stream.json`, the rule names, the event `admitted`, the `GHSA-` ids and every deviation from `contracts.md`. Where the code and `contracts.md` differ, the code as built wins, and you say so in your lane report.

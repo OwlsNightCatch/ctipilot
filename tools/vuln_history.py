@@ -4,10 +4,15 @@
     state/cve_history.jsonl        one CVE a line, its events oldest first. The key of an event is `run` and `what`
     state/vuln/cve_history.jsonl   the same for leads of the profile's products, only in an organization's own instance
 
-    lead        a rule raised it for the first time                       exploited, critical
-    dropped     a fire decided not to publish it                          gate, scope, no-detail, duplicate, borderline, not-in-entry
-    returned    a dropped CVE met a new fact                              exploited, public-exploit, critical
+    lead        a rule raised it for the first time                       exploited, public-exploit, critical, rule
+    dropped     a fire decided not to publish it                          gate, scope, no-detail, duplicate, borderline, not-in-entry, rule-no-longer-met
+    returned    a dropped CVE met a new fact, and a rule raises it         exploited, public-exploit, critical
+    admitted    an `entry` rule took it, so an entry follows without triage   exploited, score, rule
     exploited   an entry covers it already, and now somebody exploits it  kev, cisa
+
+The last word is `why`, the reason from the facts: `critical` and `score` say that a rule asked for a score, `rule` that none
+of the other words fits. `rule` beside it is the name of the rule in config/vulnerability-rules.yaml. Events from before
+the rules had names have no such key.
 
 `settle()` writes what one fire did, from its stream file, its run record and the entries. Called twice it
 changes nothing. The events of another run are never touched. What an entry says itself (published, updated,
@@ -27,13 +32,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "site")]
 import vuln_engine as ve  # noqa: E402
 import vuln_sources as vs  # noqa: E402
+from merge_state import id_order  # noqa: E402
 
 PUBLIC, ESTATE = "state/cve_history.jsonl", "state/vuln/cve_history.jsonl"
-DECIDES = ("lead", "returned", "dropped")  # `exploited` changes no state
-ORDER = {"lead": 0, "returned": 0, "exploited": 1, "dropped": 2}
+DECIDES = ("lead", "returned", "admitted", "dropped")  # `exploited` changes no state
+ORDER = {"lead": 0, "returned": 0, "admitted": 0, "exploited": 1, "dropped": 2}
 NOTE, SHOWN = 400, 5        # characters of a note, earlier events on a lead that came back
 LATE_DAYS = 7               # a listing can reach the KEV catalogue some days after its own date
 DROP = re.compile(r"\bborderline-drop:\s*")
+GHSA = re.compile(r"GHSA(?:-[0-9a-z]{4}){3}")  # an advisory of GitHub without a CVE id
 RUN = re.compile(r"\d{4}-\d{2}-\d{2}T\d{4}Z-intel")
 
 
@@ -60,7 +67,7 @@ def load(path: Path) -> dict[str, list[dict]]:
         for n, text in enumerate(lines, 1):
             if text.strip():
                 row = json.loads(text)
-                if not vs.CVE_ID.fullmatch(row["id"]) or not all(isinstance(e, dict) and e["at"] and e["run"] and e["what"] in ORDER for e in row["events"]):
+                if not (vs.CVE_ID.fullmatch(row["id"]) or GHSA.fullmatch(row["id"])) or not all(isinstance(e, dict) and e["at"] and e["run"] and e["what"] in ORDER for e in row["events"]):
                     raise ValueError(f"line {n} has another shape")
                 out.setdefault(row["id"], []).extend(row["events"])
     except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -72,8 +79,7 @@ def in_order(events: list[dict]) -> list[dict]:
     return sorted(events, key=lambda e: (e["at"], ORDER[e["what"]], e["run"]))
 
 
-def _number(cve: str) -> tuple[int, int]:
-    return int(cve.split("-")[1]), int(cve.split("-")[2])
+_number = id_order  # by year and number, the advisories without a CVE id last
 
 
 def text_of(history: dict[str, list[dict]]) -> str:
@@ -104,27 +110,30 @@ def dropped(history: dict[str, list[dict]], held) -> dict[str, dict]:
 
 # --- facts, and what brings a CVE back ---------------------------------------
 
-def facts(rec: dict, listed: str = "", scored: bool = False) -> dict:
-    """What the public record said at that moment. `scored`: the whole score rule of the stream held."""
+def facts(rec: dict, listed: str = "", scored: bool = False, by=()) -> dict:
+    """What the public record said at that moment. `scored`: a rule that asks for a score raised it. `by`: who said exploited.
+    Only a word that `cisa` and `kev` do not hold gets a key of its own."""
     score, ssvc = ve.score(rec) or {}, rec.get("ssvc") or {}
     return {"score": score.get("score"), "by": score.get("by"), "cisa": ssvc.get("exploitation") or None, "auto": ssvc.get("automatable") or None,
-            "impact": ssvc.get("impact") or None, "kev": listed or rec.get("kev") or None, "scored": bool(scored)}
+            "impact": ssvc.get("impact") or None, "kev": listed or rec.get("kev") or None, "scored": bool(scored),
+            **({"exploited": more} if (more := [w for w in by if w not in ("kev", "cisa")]) else {})}
 
 
-def news(was: dict, listed: str, active: str, public: bool, scored: bool) -> str:
+def news(was: dict, listed: str, active: str, public: bool, severe: bool) -> str:
     """Why a dropped CVE comes back, or "". `was` is its drop, `active` the day since when somebody says exploited.
-    A drop without facts was written from an old run record: there only an exploitation that is not older counts."""
+    A drop without facts was written from an old run record: there only an exploitation that is not older counts. `severe`: a
+    rule that asks for a score raises the flaw now and did not with the score at the drop (`vuln_rules.Judge.new_score`)."""
     had, day = was.get("facts"), was["at"][:10]
     if had is None:
         return "exploited" if active and active[:10] >= day else ""
-    knew = bool(had.get("kev")) or had.get("cisa") == "active"
+    knew = bool(had.get("kev") or had.get("exploited")) or had.get("cisa") == "active"
     if knew:
         return ""
     if active and (not listed or listed >= (datetime.fromisoformat(day) - timedelta(days=LATE_DAYS)).strftime("%Y-%m-%d")):
         return "exploited"
     if active:
         return ""  # listed long before the drop: the fire knew, its facts did not
-    return "public-exploit" if public and had.get("cisa") != "poc" else "critical" if scored and not had.get("scored") else ""
+    return "public-exploit" if public and had.get("cisa") != "poc" else "critical" if severe else ""
 
 
 def earlier(events: list[dict]) -> list[dict]:
@@ -259,16 +268,17 @@ def called(lead: dict) -> str:
     return product if not vendor or product.lower().startswith(vendor.lower()) else f"{vendor} {product}"
 
 
-def _event(at: str, run: str, what: str, why: str, note: str, had: dict | None, name: str) -> dict:
-    return {"at": at, "run": run, "what": what, "why": why, "note": note, "facts": had, **({"name": name} if name else {})}
+def _event(at: str, run: str, what: str, why: str, note: str, had: dict | None, name: str, rule: str = "") -> dict:
+    return {"at": at, "run": run, "what": what, "why": why, "note": note, "facts": had, **({"name": name} if name else {}), **({"rule": rule} if rule else {})}
 
 
 def why_back(why: str, cve: dict) -> str:
     """The new fact of a lead as one short sentence."""
     hit = cve.get("exploited") or {"by": [], "since": None}
     if why == "exploited" or hit["by"]:
-        return f"CISA KEV since {hit['since']}" if "kev" in hit["by"] else f"CISA says active, assessed {hit['since']}" if hit["since"] else "CISA says active"
-    return "CISA knows a public exploit" if why == "public-exploit" else f"CVSS {(cve.get('cvss') or {}).get('score')}, no login, automatable, total impact by CISA's assessment"
+        who = next((said for w, said in (("cisa", "CISA says active, assessed"), ("euvd", "ENISA's EUVD says exploited since"), ("msrc", "Microsoft says exploited, read")) if w in hit["by"]), "CISA says active, assessed")
+        return f"CISA KEV since {hit['since']}" if "kev" in hit["by"] else f"{who} {hit['since']}" if hit["since"] else who.rpartition(" ")[0].rstrip(",")
+    return "CISA knows a public exploit" if why == "public-exploit" else f"CVSS {(cve.get('cvss') or {}).get('score')}"
 
 
 def stream_events(run_id: str, doc: dict, origin: str, held: dict, history: dict, now: str) -> dict[str, list[dict]]:
@@ -282,14 +292,14 @@ def stream_events(run_id: str, doc: dict, origin: str, held: dict, history: dict
             past = [e for e in history.get(c["id"], []) if e["run"] != run_id and e["at"] <= begin]
             before, had, mine = last(past), (doc.get("facts") or {}).get(c["id"]), []
             hit = c.get("exploited") or {"by": []}
-            raised = "exploited" if hit["by"] else "public-exploit" if lead["rule"] == "public-exploit" else "critical" if lead["origin"] == "stream" else lead["rule"]
+            raised = "exploited" if hit["by"] else lead.get("why") or "critical" if lead["origin"] == "stream" else lead["rule"]
             if disposition.startswith("covered:"):
-                by = next((w for w in ("kev", "cisa") if w in hit["by"]), "")
+                by = next((w for w in ("kev", "cisa", "euvd", "msrc") if w in hit["by"]), "")
                 if past and by and not any(e["what"] == "exploited" or e["why"] == "exploited" for e in past):
                     mine.append(_event(begin, run_id, "exploited", by, why_back("exploited", c), had, said))
-            elif not before or before["what"] == "dropped":
+            elif not before or before["what"] in ("dropped", "admitted"):  # admitted: the finding ended and a rule still wants a look
                 back = bool(before) and bool(lead.get("returned"))
-                mine.append(_event(begin, run_id, "returned" if back else "lead", lead["returned"] if back else raised, why_back(lead["returned"], c) if back else "", had, said))
+                mine.append(_event(begin, run_id, "returned" if back else "lead", lead["returned"] if back else raised, why_back(lead["returned"], c) if back else "", had, said, lead["rule"]))
             kind, _, what = disposition.partition(":")
             if kind == "dropped" and what != "carried":
                 mine.append(_event(now, run_id, "dropped", what, lead.get("note") or "", had, said))
@@ -297,7 +307,40 @@ def stream_events(run_id: str, doc: dict, origin: str, held: dict, history: dict
                 mine.append(_event(now, run_id, "dropped", "not-in-entry", f"The entry {what} came from this lead and does not name this CVE", had, said))
             if mine:
                 out.setdefault(c["id"], []).extend(mine)
+    for x in doc.get("ended") or [] if origin == "stream" else ():  # a lead that waited and that no rule raises any more
+        before = last([e for e in history.get(x["cve"], []) if e["run"] != run_id and e["at"] <= begin])
+        if x["cve"] not in held and (before or {}).get("what") != "dropped":
+            out.setdefault(x["cve"], []).append(_event(now, run_id, "dropped", x["why"], x["note"], (doc.get("facts") or {}).get(x["cve"]), x["name"], x["rule"]))
+    for due in [*(doc.get("due") or []), *(doc.get("due_carried") or [])] if origin == "stream" else ():
+        for cve, mine in _due_events(run_id, doc, due, held, history, begin, now):
+            out.setdefault(cve, []).extend(mine)
     return out
+
+
+def _due_events(run_id: str, doc: dict, due: dict, held: dict, history: dict, begin: str, now: str):
+    """What an `entry` rule and the fire did with each CVE of one due finding. One that turned into a lead has the lead's events."""
+    kind, _, what = str(due["disposition"] or "").partition(":")
+    leads = {c["id"] for x in doc["leads"] if x["origin"] == "stream" for c in x["cves"]}
+    for c in due["cves"] if kind != "mismatch" else ():
+        past = [e for e in history.get(c, []) if e["run"] != run_id and e["at"] <= begin]
+        said, had, mine = due["facts"].get(c) or {}, (doc.get("facts") or {}).get(c), []
+        hit, before = said.get("exploited") or {"by": []}, last(past) or {}
+        name, rule = said.get("name") or called(due), said.get("rule") or due["rule"]
+        if kind == "covered":
+            by = next((w for w in ("kev", "cisa", "euvd", "msrc") if w in hit["by"]), "")
+            if past and by and not any(e["what"] == "exploited" or e["why"] == "exploited" for e in past):
+                mine.append(_event(begin, run_id, "exploited", by, why_back("exploited", {"exploited": hit}), had, name))
+        elif before.get("what") != "admitted" or hit["by"] and before["why"] != "exploited":
+            mine.append(_event(begin, run_id, "admitted", "exploited" if hit["by"] else "score" if (had or {}).get("scored") else "rule", "", had, name, rule))
+        if kind == "rule-no-longer-met":
+            if c not in leads:
+                mine.append(_event(now, run_id, "dropped", kind, due.get("note") or "", had, name, rule))
+        elif kind in ("scope", "withdrawn"):
+            mine.append(_event(now, run_id, "dropped", "scope" if kind == "scope" else "no-detail", due.get("note") or "", had, name))
+        elif kind in ("entry", "update") and c not in held:
+            mine.append(_event(now, run_id, "dropped", "not-in-entry", f"The entry {what} came from this lead and does not name this CVE", had, name))
+        if mine:
+            yield c, mine
 
 
 def settle(history: dict[str, list[dict]], run_id: str, new: dict[str, list[dict]], borderline: bool) -> int:
@@ -337,6 +380,8 @@ def fire_leads(path: Path) -> dict | None:
     row = lambda x, *keys: isinstance(x, dict) and all(k in x for k in keys)  # noqa: E731
     good = row(doc, "computed_at", "status", "sources", "cursor", "holes", "leads", "carried_over") and isinstance(doc["leads"], list) and isinstance(doc["computed_at"], str) \
         and all(isinstance(doc[k], dict) for k in ("sources", "cursor")) and isinstance(doc["holes"], list) and row(doc["carried_over"], "count", "ids", "since") \
+        and all(isinstance(doc.get(k) or [], list) and all(row(x, "id", "cves", "facts", "rule", "disposition") and isinstance(x["cves"], list) and x["cves"] and isinstance(x["facts"], dict)
+                for x in doc.get(k) or []) for k in ("due", "due_carried")) \
         and all(row(x, "id", "cves", "disposition", "origin", "rule", "carried_from") and isinstance(x["id"], str) and isinstance(x.get("store"), dict)
                 and isinstance(x["cves"], list) and x["cves"] and all(row(c, "id") for c in x["cves"]) for x in doc["leads"])
     if not good:

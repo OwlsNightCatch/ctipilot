@@ -184,6 +184,132 @@ On the session's proposal to count a page view only after a human signal: "This 
 2. The tracker sends a page view only after the first scroll, pointer move, key press or touch. It sends only from the production host and never when the browser reports automation. One value under `analytics` in `config/branding.yaml` switches the human-signal gate off. The cost is accepted: a reader who opens a page and never scrolls, moves or touches is not counted. Built with the site wave, together with the reader events of D12, which follow the same gate.
 3. D11 holds: nothing about who visits the site, from where or how often is written into the repository, a report or the site. The reason given in documents is the general one: an automated browser that runs scripts would otherwise be counted as a reader.
 
+## D19. Self-updating products make an entry by rule only when exploited
+
+Given to the build session on 2026-12-27, on the proposals that followed D17.
+
+> "Apple macOS, iOS and iPad OS, keep only if there is something critical to do. M365 leads sounds good. These rules do not apply if there is critical exploitation or similar that demands defenders actions, then the information is crucial. Ensure that SharePoint OnPrem still notifies, as this could be a crucial application and hast a history of critical bugs."
+
+**Reading.**
+
+1. The list has two marks. `admits: entry`: a score of 9.0 or more or exploitation makes an entry. `admits: exploited`: only exploitation makes an entry, and a score alone makes a lead. Browsers, Microsoft 365 Apps and Apple's macOS, iOS and iPadOS carry `exploited`. This replaces the mark `lead` of D17: no product on the list is leads-only when it is exploited.
+2. SharePoint Server (on premises) stays `admits: entry`. Only services a vendor runs and patches alone (SharePoint Online and the like) do not match the list.
+3. The mark can be set for one product inside a family, so that Apple's systems and Microsoft 365 Apps need no family of their own.
+
+Also told by the operator on 2026-12-27: GitHub private vulnerability reporting is switched on for the repository, and the link "Report a problem with this finding" opens an issue with the template selected.
+
+## D20. The README, the documentation and the page's explanation: a light overview first, deep dives second
+
+Given to the build session on 2026-12-27.
+
+> "Improve the README, documentation and the page explanation. Keep it simple and natural sounding, it should give a fast overview of what this is and how it works. Add that this is the demo setup and can be customized for any organisation. Later add deep dives technichal documentation on how everything works and runs together. The first part should be lightweight and let the people understand what is going on, the second part should be in depth technical if someone wants to understand what is going on where and how. The page should be simple and self explanatory on what it is and how it works."
+
+**Reading.**
+
+1. Two layers. The first is short and plain: what this is, how it works, that it is a demo setup and can be fitted to any organization. The second is technical and complete: what runs where, what reads and writes what, and how the parts work together.
+2. `README.md` is the first layer and links into the second. `docs/` gets an index that separates the overview from the deep dives. The deep dives describe the platform as it stands after this build.
+3. The site's own explanation (the about page, "How it works", the one line on each page) says in plain words what the site is and how it works. That part belongs to the site wave.
+4. No text sounds like a machine wrote it for a machine: short sentences, no jargon in the first layer, no em dashes and no semicolons.
+
+**Where it is built.** The page's explanation in Wave 4. The README and the documentation in a wave of their own after Wave 5, so that they describe the finished state.
+
+## D21. The site is indexed well by search engines
+
+Given to the build session on 2026-12-27, with a picture of Google's result for `site:ctipilot.ch`: one page, a globe in place of the site's icon.
+
+> "The google search looks kind of strange and off, ensure that google search is perfectly indexed"
+
+**What the build session found** (built site and live site, 2026-12-27):
+
+1. The icon is a `data:` address inside the page and `/favicon.ico` answers 404. A search engine needs an icon it can fetch as a file, so it shows a globe.
+2. The sitemap lists 6,302 addresses, and each agrees with its page's canonical address (entity pages write the colon as `%3A` in both, and both forms answer 200). 189 addresses have no `lastmod`. It lists pages no reader searches for (the template of the decision records), and 3,862 entity pages against 1,319 entries.
+3. 5,240 of 11,543 pages say `noindex` on purpose (CVE pages, topics, small entity pages, 181 entries), and none of them is in the sitemap.
+4. The home page, entry pages, `robots.txt` and the sitemap answer correctly, with titles, descriptions, canonical addresses and structured data in the HTML itself.
+5. Why Google holds one page cannot be read from outside. Only Search Console says it, and that needs the owner of the domain.
+
+**Reading.** Wave 4 fixes what the build decides: icon files, `lastmod` everywhere, which pages are worth indexing, titles and descriptions a result page shows well, and a value in `config/branding.yaml` for a search engine's ownership check. The operator registers the domain with Search Console and submits the sitemap.
+
+## D22. No entries for past vulnerabilities, and the entry rule asks for exploitation
+
+Given to the build session on 2026-12-27, after it reported that about 40 findings of the last 30 days meet the entry rule and have no entry.
+
+> "Do not add entries for past vulnerabilities, this also sounds like a lot of new information, maybe we need to tighten the criteria to actively exploited for them to be an entry automatically."
+
+**What the replay on the built code says** (30 days to 2026-12-27, one fire a day):
+
+| Rule | Findings | New entries | New entries a day |
+|---|---|---|---|
+| As built before D22: 9.0 and up or exploited | 85 (78 distinct) | 33 | 1.10 |
+| Exploitation only | 34 | 7 | 0.23 |
+
+**Reading.**
+
+1. The seed admits nothing, and no fire works off flaws that were public before the rows began. `seed-backlog.md` in the review folder lists them and nothing reads it.
+2. Every family of `config/well-known-products.yaml` carries the mark `exploited`: a flaw gets an entry by rule only when it is exploited. A score of 9.0 and up alone makes a lead, which an agent judges by the relevance gate as before this build.
+3. One product keeps the mark `entry`: Microsoft SharePoint Server, which the operator named in D19 ("Ensure that SharePoint OnPrem still notifies"). The mark `entry` stays in the code, so a family or a product goes back with one word in the list.
+4. The operator's word was "maybe". The build session applied it as the default because it is the narrower rule and one word in the list reverses it. The operator confirms or reverses.
+
+## D23. What becomes an entry and what becomes a lead is a rule in the config, never in a script
+
+Given to the build session on 2026-12-27, on the reading of D22 that kept SharePoint Server apart.
+
+> "So first of all this should be configurable in the config with some kind of query rules for what becomes entry and what becomes leads. This should be a configurable query for CVSS, Exploited, Products, ... including searches for attack surfaces and so on. Also it should be configurable on how new and exploitable. Like if it is older than 90 days we would expect to be patched for example. Then SharePoint is not that crucial and remove all special treatment. I want to see this only in configs. Like the fork should be able to configure multiple rules like OpenCVE for certain vulnerabilities that lead to certain actions or consequences. This must not be hardcoded into the scripts but a config setting. Clearly document how this works and what the possible actions are. Maybe later development add further actions."
+
+**Reading.**
+
+1. One file of rules, `config/vulnerability-rules.yaml`. Each rule has a name, a query (`when`) and an action (`then`). The scripts hold the words of the query and what an action does, and no rule, no threshold and no product name.
+2. The query joins words with ` + `, each also with `not `: the score (`cvss >= 9.0`), `exploited`, `kev`, `poc`, `epss >= 0.5`, how an attack works (`network`, `no-privileges`, `no-user`), how new (`age <= 90`, days since publication), products (`known-product`, `group = <key>`, `vendor = `, `product = `), the organization's attack surface (`surface`, `exposed`, `high-criticality`), and what the records say about the fix (`no-action`, a group of vendor-run services, a group of self-updating products). It is the rule language the profile already has for its own products, widened to every row.
+3. Actions today: `entry` (an entry without triage), `lead` (an agent judges it), `ignore` (never a lead, and it never hides an exploited flaw). The documentation says how a further action is added.
+4. The shipped rules say what D22 decided and nothing else: an exploited flaw in a well-known product that is at most 90 days old gets an entry. Everything else severe is a lead. No product has a mark of its own, SharePoint Server included. The bounds of a fire (8 due findings, 30 leads) stand in the same file.
+5. The list of well-known products becomes named product groups that a rule refers to. It no longer says what happens.
+6. An instance edits the file. `vuln.py replay` runs a changed file before it ships, and `vuln.py check` refuses a rule it cannot read.
+
+## D24. The attack surface replaces the watchlist
+
+Given to the build session on 2026-12-27, in the same message.
+
+> "Replace the watchlist with the attack surface and remove anything to the watchlists."
+
+**Reading.** The section `watchlist` of `config/org-profile.yaml` (products, suppliers, interests) goes, with everything that reads or names it in the prompts, the agent definitions, the tools, the site and the documents. What it did is done by `attack_surface` (components, suppliers, services). Standing interests belong to the threat model's questions. A published entry keeps what it carries: the key `watchlist_hit` is read as an old key and no new entry writes it. **Not read as part of this:** the reader's own watch list on the site, which lives only in the reader's browser and is no configuration. It is judged in the site wave, and the operator is asked.
+
+## D25. The reader's own watch list leaves the site
+
+Given to the build session on 2026-12-27, after it explained the feature (Watch buttons on entity pages, a list kept in the reader's browser, marks and a filter on the brief, a share link).
+
+> "I would suggest to remove it, as this is a read only page without any active elements. The config is the single source of truth currently and to make this usable we would need to add user accounts and databases. This is currently out of scope and the goal is only to provide this functionality."
+
+**Reading.** The site wave removes the Watch buttons, the list on the entities index with its share link and import box, the "watched" marks and the filter group on the brief and the day pages, the key `cti-watch` in the browser's storage (the script deletes a list it finds, once), the styles and the tests. The address `/entities/?watch=...` opens the index without an offer. What a reader sees is decided by the configuration alone. **Not read as part of this:** "since your last visit" (D13), which the operator decided on its own, and the filter, the time window and the copy buttons.
+
+## D26. The GitHub star stays in the header
+
+Given to the build session on 2026-12-27, on the build session's default to remove the star count with the redesign.
+
+> "I would also like to keep the GitHub Star Icon, as people should see that this is all Open Source"
+
+**Reading.** The header keeps the link to the repository with the star icon, and says in words that the project is open source. The count is written into the page by the build, not fetched by the reader's browser: no reader's request goes to GitHub, and `api.github.com` still leaves the pages' security policy. When the build cannot read the count, the icon and the link stand without a number. The repository's address comes from `config/branding.yaml`.
+
+## D27. A security review of everything, once the build stands
+
+Given to the build session on 2026-12-27.
+
+> "When all this is implemented add and detailed security review of everything and ensure nobody can publish something. Document risks such as prompt injections on source sites. Ensure that the github repo setup is rock solid. Ensure the page has no vulnerabilities and adheres to the highest security standards."
+
+**Reading.** A wave of its own after the site and `work/` waves, on the finished tree.
+
+1. **Who can publish.** Every path by which text reaches `main` and the site: the merge workflow for `claude/**` branches, the other workflows and their tokens, the routines, collaborators, pull requests from forks, the issue forms. Each path is named with who can use it and what stops misuse. A path that lets someone outside publish is closed or put to the operator.
+2. **Untrusted text.** Prompt injection through source pages, feeds, search results, reader issues, intel drops and CVE records: where such text enters a prompt, what an injected instruction could reach (an entry, a tool call, a state file, a push), which controls stand (the verifier, the gate, the two-source rule, the fetch ladder, what an agent may run) and where they are thin. Documented as risks with their state, not as a promise.
+3. **The repository's setup on GitHub.** Branch protection, who may push and merge, the permissions of the workflow tokens, secrets, Pages, secret scanning, the vulnerability reporting. Read with `gh`. A setting that should change is put to the operator with the exact step, because the build session changes no security setting by itself.
+4. **The site.** The pages' security policy and headers, every place where text from an entry, a source or a record becomes HTML or script, the scripts' handling of the address and of stored values, links that leave the site, the data files. Tests for each class that is found.
+5. **Deliverables.** `docs/security.md` (the model, the risks and what stands against each), fixes with tests, a list of operator steps, and a section in the report.
+
+## D28. The entry rule is the fast path, not a safety net
+
+Given to the build session on 2026-12-27, after it reported that the shipped rule raised 25 and 17 findings in two months and that the store had all of them by the end of each window, and called the rule a safety net.
+
+> "It is not just a safety net, this mechanism may be faster than the agents searching and already publish that there is something until a later agent can enrich it with further information and details arising over time."
+
+**Reading.** The rule is there for speed. The watch reads the sources three times a day, the page shows the flaw as due from that read on, and the next fire publishes the entry from what the records and the vendor's advisory support, without waiting for a research agent to find the story. Later fires add what comes up as `update` records on the same entry. The texts say this, and none judges the rule by whether the store had the flaw in the end. The replay prints how many days the rule was ahead of the store's first entry, so that the speed is a number.
+
 ## What the operator told us
 
 - No fire ran on 2026-12-08 and 2026-12-09 because the plan's usage limit was used up. The fire watch (applied today) now mails after 36 hours without a fire.

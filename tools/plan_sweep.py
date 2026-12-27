@@ -9,7 +9,9 @@ Two jobs that used to cost the main agent and the research agents many turns:
      S4 incidents & disclosures  category ∋ breaches / ransomware
      S2 home region & sector     category ∋ ch-eu / gov / sanctions
      S3 research & reporting     everything else (research / news / discovery)
-   (first rule that matches wins). Essential records sweep `window_hours`;
+   (first rule that matches wins), except the two STREAM_SOURCES, which the
+   CVE stream reads for its own slice (S8, tools/vuln.py stream). Essential
+   records sweep `window_hours`;
    standard and candidate records sweep `max(window_hours, rotation
    lookback)` from the rotation cursor (tools/run_summary.py).
 
@@ -84,6 +86,10 @@ import threat_model  # noqa: E402
 import threat_records  # noqa: E402
 
 DOMAINS = ("S1", "S2", "S3", "S4")
+# Read by the CVE stream (its name for the source beside the record's id), never
+# by a slice of the planner: S1 read EUVD a second time beside the stream, and
+# judged the same flaws twice. S8 answers for both in its ledger.
+STREAM_SOURCES = {"enisa-euvd": "euvd", "github-advisory": "github"}
 STALE_FEED_DAYS = 60
 NOTES_TAIL = 600
 NOTES_SHOWN = 400        # notes tail in the agent slice, no working probe
@@ -434,49 +440,14 @@ def _ledger_rows(path: Path) -> list:
     return [r for r in rows or [] if isinstance(r, dict)]
 
 
-def euvd_triaged(run_id: str, now: datetime, hours: int = TRIAGE_MEMORY_HOURS,
-                 work_root: Path | None = None) -> dict:
-    """{EUVD id: run id} for every critical record an earlier intel fire of the
-    last `hours` listed in its S1 slice (probe.json `euvd.listed`) where that
-    fire's S1 returned and its ledger marks `enisa-euvd` attempted (v4.48).
-    Still uncovered means that fire dropped it: on 2026-12-02 the 20:49Z S1
-    spent calls establishing that eight such records were dropped before."""
-    base = work_root or (ROOT / "work")
-    out: dict = {}
-    if not base.is_dir():
-        return out
-    since = now - timedelta(hours=hours)
-    for d in sorted(base.iterdir()):
-        m = _RUN_DIR_RE.match(d.name)
-        if not m or d.name == run_id:
-            continue
-        when = datetime.strptime(f"{m.group(1)} {m.group(2)}{m.group(3)}", "%Y-%m-%d %H%M").replace(
-            tzinfo=timezone.utc)
-        if not since <= when < now:
-            continue
-        findings = d / "findings.S1.yaml"
-        if not findings.is_file():
-            continue
-        if not any(str(r.get("id")) == "enisa-euvd" and r.get("attempted") is True
-                   for r in _ledger_rows(findings)):
-            continue
-        try:
-            listed = (json.loads((d / "probe.json").read_text(encoding="utf-8")).get("euvd") or {}).get("listed")
-        except (OSError, ValueError):
-            continue
-        for eid in listed or []:
-            out.setdefault(str(eid), d.name)
-    return out
-
-
 _CVE_IN_TEXT_RE = re.compile(r"CVE-\d{4}-\d{4,}", re.I)
 
 
 def known_cves(now: datetime, hours: int = TRIAGE_MEMORY_HOURS) -> dict:
     """{CVE: ("triaged", run id) | ("seen", "cves_seen")} for the CVEs an
     earlier intel fire of the last `hours` dropped (its run record's
-    `borderline-drop:` lines) and every CVE an entry covers (state/cves_seen.json,
-    the EUVD window's own fold rule). An EUVD vendor-probe item names its
+    `borderline-drop:` lines) and every CVE an entry covers
+    (state/cves_seen.json). An EUVD vendor-probe item names its
     advisory's CVEs, and its link, the vendor page, is one no fire triaged by
     URL: on 2026-12-03 the watch listed GoAnywhere's CVE-2026-18543 advisory,
     which the 2026-12-02 20:49Z fire had dropped from the EUVD window (v4.64)."""
@@ -1076,7 +1047,7 @@ CATCH_UP_HOURS = 26   # a window over a day plus PD-7's two hours: the gap was l
 
 
 def sweep_window(run_id: str, now: datetime, window_hours: int, key: str) -> int:
-    """The hours a planner sweep (`press`, `threat_watch`, `euvd`) covers: the
+    """The hours a planner sweep (`press`, `threat_watch`) covers: the
     fire's window, or back to the last fire whose own sweep of it read without
     an error. The 2026-12-10 fire, 72 h after the last, met 503 on three press
     queries and on the whole threat watch, and the next fire asked for one day."""
@@ -1155,13 +1126,12 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             .get("sources") or [])
     runs = [r for r in cm.collect_runs() if r.get("run_id") != run_id]
     rotation = {r["id"]: r for r in run_summary._rotation(srcs, runs, now)}
-    pool = [s for s in srcs if s.get("id") and s.get("status") in ("active", "candidate")]
+    pool = [s for s in srcs if s.get("id") and s.get("status") in ("active", "candidate") and s["id"] not in STREAM_SOURCES]
     lookback = run_summary.lookbacks(srcs, runs, now, window_hours)
 
     probes: dict = {}
     watch: dict = {}
-    watcher = euvd_job = None
-    euvd: dict = {}
+    watcher = None
     press_job = watch_job = neighbour_job = supplier_job = None
     press: dict = {}
     threats: dict = {}
@@ -1179,9 +1149,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     except Exception as exc:  # noqa: BLE001 (the sweep never fails on the model)
         tmap, model_state = None, {"error": f"{type(exc).__name__}: {exc}"[:200]}
     if probe:
-        # v4.46: the window's critical EUVD records, read once for S1.
         eex = ThreadPoolExecutor(max_workers=4)
-        euvd_job = eex.submit(euvd_window, now, sweep_window(run_id, now, window_hours, "euvd"))
         press_hours = sweep_window(run_id, now, window_hours, "press")
         press_job = eex.submit(press_sweep, run_id, now, press_hours)
         neighbour_job = eex.submit(neighbour_sweep, run_id, now, press_hours)
@@ -1243,11 +1211,6 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                     row = mark_relisted(bulk_rewrite(row, listed.get(s["id"])), listed.get(s["id"]))
             probes[s["id"]] = security_first(row, categories=s.get("category") or (),
                                              general_news=s.get("content_scope") == "general-news")
-    if euvd_job is not None:
-        try:
-            euvd = _result(euvd_job, end)
-        except Exception as exc:  # noqa: BLE001 — the sweep never fails on EUVD
-            euvd = {"error": f"{type(exc).__name__}: {exc}"[:200]}
     if press_job is not None:
         try:
             press = _result(press_job, end) or {}
@@ -1315,10 +1278,6 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         plan[d]["rotation"] = take_rotation(
             [s["id"] for s in ranked if s["id"] not in rested], size, window_hours if d == "S3" else 0)
 
-    euvd_memory = euvd_triaged(run_id, now) if euvd and not euvd.get("error") else {}
-    seen_cves = _seen_cves() if euvd and not euvd.get("error") else {}
-    euvd_listed = [r["id"] for r in euvd.get("critical") or []
-                   if r.get("id") and not any(c in seen_cves for c in r.get("cves") or [])]
     by_id = {s["id"]: s for s in pool}
     out_dir = ROOT / "work" / run_id
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1361,7 +1320,6 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         scoped["S4"] += mark_scope((press.get("neighbours") or {}).get("items") or [], in_scope)
     scoped["S3"] += mark_scope(threats.get("items") or [], in_scope)
     scoped["S4"] += mark_scope(suppliers.get("items") or [], in_scope)
-    euvd_marks = euvd_scope(euvd, in_scope) if euvd else ""
     for d in DOMAINS:
         recs = []
         for group in ("essential", "new", "rotation"):
@@ -1377,8 +1335,6 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         if d == "S1" and not watch:
             # the S1 mission announces the watch, so its absence is said
             extra = "The revision watch did not run for this slice: nothing about it follows.\n"
-        if d == "S1" and euvd:
-            extra = render_euvd(euvd, euvd_memory) + euvd_marks + ("\n" + extra if extra else "")
         if d == "S4" and press and not press.get("error"):
             extra = render_press(press)
             if press.get("neighbours"):
@@ -1407,7 +1363,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                      "country's press closes `slice.S4.md` and is S4's alone: leave its headlines to S4. "
                      "Use your own `news-search` for a named lead or a term your records raise, and claim "
                      "a story before you drill it.\n")
-        if scoped[d] or (d == "S1" and euvd_marks):
+        if scoped[d]:
             extra = (extra + "\n" if extra else "") + "## Scope marks\n" + SCOPE_NOTE
         (out_dir / f"slice.{d}.md").write_text(
             render_slice(d, recs, window_hours, threat_model.task_section(d, questions)) + ("\n" + extra if extra else ""), encoding="utf-8")
@@ -1418,12 +1374,6 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     doc = {"run_id": run_id, "now": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
            "window_hours": window_hours, "probed": len(probes),
            "plan": plan, "probes": probes,
-           "euvd": ({"error": euvd["error"]} if euvd.get("error") else
-                    {"critical": len(euvd.get("critical") or []),
-                     "exploited": len([r for r in euvd.get("exploited") or [] if r.get("id")]),
-                     "truncated": euvd.get("truncated"),
-                     "listed": euvd_listed,
-                     "earlier": len([i for i in euvd_listed if i in euvd_memory])} if euvd else None),
            "press": ({"error": press["error"]} if press.get("error") else
                      {"items": len(press.get("items") or []), "hidden_seen": press.get("hidden_seen", 0),
                       "older": press.get("older", 0), "errors": press_errors(press),
@@ -1434,7 +1384,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
            "threat_watch": watch_state(threats),
            **({"supplier_watch": watch_state(suppliers)} if suppliers else {}),
            "threat_model": model_state, "threat_tasks": [q["key"] for q in questions],
-           "scope_marks": sum(scoped.values()) + euvd_marks.count("EUVD-"),
+           "scope_marks": sum(scoped.values()),
            "revisions": ({"error": watch["error"]} if watch.get("error") else
                          {"pages": watch.get("pages", 0), "changed": len(watch.get("changed") or []),
                           "seeded": len(watch.get("seeded") or []),
@@ -2035,7 +1985,7 @@ def render_supplier_watch(doc: dict) -> str:
         "date was not searched by the last fire: its headlines reach back to that day, which is its lookback. Check that the line means "
         "this supplier and no namesake, claim it, then pivot to the primary (the supplier's notice, the authority, a customer's "
         "statement) for what was reached and which customers are affected. Each line gets a ledger note with its disposition. An item "
-        'that ships because of the name carries `watchlist: ["supplier:<name>"]`.', *body])
+        'that ships because of the name carries `surface_match: ["supplier:<name>"]`.', *body])
 
 
 # The organization's own scope rules (tools/scope_rules.py): a mark, never a
@@ -2083,17 +2033,6 @@ def mark_scope(items: list, hit) -> int:
     return n
 
 
-def euvd_scope(euvd: dict, hit) -> str:
-    """One closing line for the EUVD section: its records a rule matches."""
-    found: dict = {}
-    for r in (euvd.get("critical") or []) if hit else []:
-        named = [f"{r.get('vendor') or ''} {p}".strip() for p in r.get("product_names") or r.get("products") or []]
-        rule = hit(named, bool(r.get("exploited_since") or r.get("exploited_note"))) if r.get("id") and named else None
-        if rule:
-            found.setdefault(rule, []).append(r["id"])
-    return "".join(f"[scope? {rule}] {', '.join(ids)}\n" for rule, ids in sorted(found.items()))
-
-
 SCOPE_NOTE = ("A mark `[scope? <rule>]` says the title names a technology the organization declares it does not run "
               "(`python3 tools/scope_rules.py check` prints the rules). It is a question, not a drop: the rule applies "
               "only when every affected product is excluded, and never to a critical item (our priority, not the CVSS "
@@ -2103,39 +2042,6 @@ SCOPE_NOTE = ("A mark `[scope? <rule>]` says the title names a technology the or
 
 
 MAX_ITEMS = 12
-EUVD_MARGIN_H = 1  # EUVD prints its times without a zone; an hour of overlap with the last fire
-
-
-def euvd_window(now: datetime, window_hours: int) -> dict:
-    import fetch_source as fs
-    naive = now.astimezone(timezone.utc).replace(tzinfo=None)
-    return fs.enisa_euvd_window(naive - timedelta(hours=window_hours + EUVD_MARGIN_H), naive)
-
-
-def _seen_cves() -> dict:
-    try:
-        rows = json.loads((ROOT / "state" / "cves_seen.json").read_text(encoding="utf-8")).get("cves") or []
-    except (OSError, ValueError):
-        return {}
-    return {r["id"]: r.get("first_seen") or "?" for r in rows if isinstance(r, dict) and r.get("id")}
-
-
-def render_euvd(doc: dict, triaged: dict | None = None) -> str:
-    """The S1 slice's EUVD section (v4.46): every critical record the window
-    published and the exploited listing's updates, one line each, a vendor
-    batch as one line, CVEs already in cves_seen folded into a closing line."""
-    import fetch_source as fs
-    head = ["## enisa-euvd window (read by the planner: do not fetch the listings again)",
-            "Triage these lines like probe items: drill a record only when its product and mechanics "
-            "can clear PD-11(b) (exploited, or pre-auth RCE on an exposed edge class with a public PoC and "
-            "verified scanning, or mechanics that force the timeline, on a product the constituency runs), "
-            "through the vendor advisory its record references. A CVE already in cves_seen is covered "
-            "ground: `coverage_lookup.py check` before treating it as new."]
-    if doc.get("error"):
-        return "\n".join(head + [f"the planner's read failed ({doc['error']}): run "
-                                 "`fetch_source.py enisa-euvd window --hours <window>` once yourself", ""])
-    return "\n".join(head + fs.euvd_lines(doc, _seen_cves(), triaged=triaged) + [""])
-
 
 MISSIONS = ROOT / "prompts" / "research-missions.md"
 
@@ -2316,13 +2222,6 @@ def print_plan(doc: dict) -> None:
                       f"revision watch: {rv['pages']} cited advisories read, {rv['changed']} changed "
                       f"(listed at the end of slice.S1.md), {rv['seeded']} seeded, "
                       f"{rv['unreadable']} unreadable"))
-    ev = doc.get("euvd")
-    if ev:
-        print("  " + (f"EUVD window read failed: {ev['error']}" if ev.get("error") else
-                      f"EUVD window: {ev['critical']} critical, {ev['exploited']} exploited-listing "
-                      "record(s) (in slice.S1.md)"
-                      + (f", {ev['earlier']} triaged by an earlier fire and folded" if ev.get("earlier") else "")
-                      + (", TRUNCATED" if ev.get("truncated") else "")))
     if (doc.get("press") or {}).get("note"):
         print(f"  WARN press: {doc['press']['note']}")
     pr, tw = doc.get("press"), doc.get("threat_watch")

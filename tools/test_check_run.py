@@ -31,6 +31,10 @@ def _load():
 
 
 cr = _load()
+sys.path.insert(0, str(_HERE))
+import suite_profile  # noqa: E402
+
+suite_profile.fixed_rules()
 sk = cr._quote_skeleton
 
 
@@ -1267,6 +1271,21 @@ def test_a_generic_reason_for_dropping_an_unauthenticated_critical_warns():
                 assert len(w) == 1 and "name the precondition" in w[0], (line, w)
             both = w[0]
             assert "score CVE-2026-2007 at 9.2 (EUVD window) and call CVE-2026-2006 reachable without" in both, both
+            # since v4.166 the scores of the window stand in the file of the CVE stream, not in a slice
+            slice_md = (work / "slice.S1.md").read_text(encoding="utf-8")
+            (work / "slice.S1.md").write_text("", encoding="utf-8")
+            facts = {"CVE-2026-2007": {"score": [9.2, "4.0", "cna"]}}
+            for doc in ({"leads": [{"product": "Ops Console", "cves": [{"id": "CVE-2026-2007", "score": [9.2, "4.0", "cna"]}]}]},
+                        {"leads": [{"product": "Ops Console", "cves": [{"id": "CVE-2026-2007", "cvss": {"score": 9.2}}]}]},
+                        {"leads": [], "due": [{"product": "Ops Console", "cves": ["CVE-2026-2007"], "facts": facts}]}):
+                (work / "cve-stream.json").write_text(json.dumps(doc), encoding="utf-8")
+                w = warns(bd + line)
+                assert len(w) == 1 and "score CVE-2026-2007 at 9.2 (CVE stream) and call CVE-2026-2006" in w[0], (doc, w)
+            for doc in ({"leads": [{"cves": [{"id": "CVE-2026-2007", "score": [8.9, "4.0", "cna"]}]}]}, []):
+                (work / "cve-stream.json").write_text(json.dumps(doc), encoding="utf-8")
+                assert not warns(bd + line), doc
+            (work / "cve-stream.json").unlink()
+            (work / "slice.S1.md").write_text(slice_md, encoding="utf-8")
             for line in ("Acme CVE-2026-2001 \u2014 needs a non-default broker flow, no exploitation.",
                          "Acme CVE-2026-2001 \u2014 a server that is not internet-facing, and no proof of concept exists.",
                          "Acme CVE-2026-2005 \u2014 internal management server, regular patch cycle.",
@@ -2050,6 +2069,39 @@ def test_a_stream_lead_without_a_disposition_warns():
             assert not fails and len(warns) == bool(want) and want in " ".join(warns), (text, warns)
 
 
+def test_a_fire_that_could_not_read_the_rules_does_not_look_quiet():
+    """The loader's own text, once, and no line that says all is settled. Read in the fire, or damaged since."""
+    import vuln_known as vk
+    said = "vulnerability-rules.yaml: line 7: rule 'x': 'explioted' is no word of a rule"
+
+    def broken():
+        raise ValueError(said)
+
+    def judged(doc) -> tuple[list[str], list[str]]:
+        with tempfile.TemporaryDirectory() as d:
+            work = Path(d) / "work" / "r1"
+            work.mkdir(parents=True)
+            (work / "cve-stream.json").write_text(json.dumps(doc), encoding="utf-8")
+            cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+            try:
+                cr.check_stream_leads("r1", Path(d))
+                cr.check_rule_admissions("r1", Path(d), [])
+                assert not cr.FAILS
+                return list(cr.WARNS), list(cr.PASSES)
+            finally:
+                cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    warns, passes = judged({"leads": [], "due": [], "rules_error": said})
+    assert len(warns) == 1 and said in warns[0] and "stream r1 --again" in warns[0] and "vuln.py check" in warns[0] and not passes, (warns, passes)
+    before = vk.shipped_rules
+    try:
+        vk.shipped_rules = broken
+        warns, passes = judged({"leads": [], "due": []})
+        assert len(warns) == 1 and said in warns[0] and not passes, (warns, passes)
+    finally:
+        vk.shipped_rules = before
+    assert judged({"leads": [], "due": []})[0] == [] and len(judged({"leads": [], "due": []})[1]) == 2
+
+
 def test_a_computed_advisory_needs_an_entry_or_a_reason_to_wait():
     row = lambda n, state, wait=None: {"id": f"adv-0000000{n}", "component": "Example Gateway", "state": state, "wait": wait, "cves": [{"id": "CVE-2099-10001"}]}  # noqa: E731
     entry = lambda run, *ids: {"id": "2099-01-01/x", "run_id": run, "updates": [], "rule_advisory": {"ids": list(ids)} if ids else None}  # noqa: E731
@@ -2099,6 +2151,120 @@ def test_a_rule_advisory_block_needs_a_row_of_this_fire():
             assert _judge(cr.check_rule_advisories, "r1", Path(d), [entry("r1", "adv-00000001")]) == ([], [])
     finally:
         cr.ROOT, cr._fire_refs, cr._committed_entry = saved
+
+
+BLOCK = {"ids": ["due-1a2b3c4d"], "rule": "score", "family": "network-edge", "computed_at": "2026-12-28T03:57Z"}
+
+
+def test_the_block_of_a_rule_admitted_entry_is_checked():
+    import vuln_rules as vr
+    problems = lambda block, **more: cr.cm.rule_admission_problems({"kind": "vulnerability", "cves": [{"id": "CVE-2099-1"}], "rule_admission": block, **more})  # noqa: E731
+    assert cr.cm.ENTRY_DEFAULTS["rule_admission"] is None and set(BLOCK) == set(cr.cm.RULE_ADMISSION_KEYS)
+    assert not problems(BLOCK) and not problems(None) and not cr.cm.rule_admission_problems({}), "an entry that triage admitted has none"
+    assert not problems({**BLOCK, "ids": ["due-1a2b3c4d", "due-0000beef"], "rule": "exploited"}, kind="threat"), "the entry that covers the flaw can be of another kind"
+    assert all(not problems({**BLOCK, "rule": r["name"]}) for r in vr.load_rules().all), "every rule of the file"
+    assert not problems({**BLOCK, "family": None}), "a rule can admit a product that is in no group"
+    for bad in ([], "due-1a2b3c4d", {**BLOCK, "ids": []}, {**BLOCK, "ids": ["due-1a2b3c4d"] * 2}, {**BLOCK, "ids": ["adv-1a2b3c4d"]}, {**BLOCK, "ids": "due-1a2b3c4d"},
+                {**BLOCK, "rule": "relevant"}, {**BLOCK, "family": ""}, {**BLOCK, "family": "Network Edge"}, {**BLOCK, "computed_at": "yesterday"},
+                {**BLOCK, "priority": "high"}, {k: v for k, v in BLOCK.items() if k != "family"}):
+        assert problems(bad), bad
+    assert any("cves" in p for p in problems(BLOCK, cves=[])), "the rule reads a CVE record"
+    # a rule that left the file stays the name of an old entry when the history holds it, and a file that cannot be read refuses nothing
+    names, cr.cm.rule_names = cr.cm.rule_names, None
+    try:
+        for have, good in ((frozenset({"gone-rule"}), True), (frozenset(), False), (None, True)):
+            cr.cm.rule_names = lambda: have
+            assert bool(problems({**BLOCK, "rule": "gone-rule"})) is not good
+    finally:
+        cr.cm.rule_names = names
+    # an entry with a bad block fails as a whole
+    assert any("rule_admission.rule" in e for e in cr.cm.validate_entry({"id": "x", "rule_admission": {**BLOCK, "rule": "x"}}, {}))
+
+
+def test_a_due_finding_needs_an_entry_or_a_word():
+    due = lambda n, word=None, **more: {"id": f"due-0000000{n}", "vendor": "Example", "product": "Gateway", "cves": [f"CVE-2099-1000{n}"], "disposition": word, "wait": None, **more}  # noqa: E731
+    entry = lambda run, *ids, **more: {"id": "2099-01-01/x", "run_id": run, "updates": [], "cves": [{"id": "CVE-2099-10001"}], "rule_admission": {"ids": list(ids)} if ids else None, **more}  # noqa: E731
+    two = {"cves": ["CVE-2099-10001", "CVE-2099-10002"]}
+    with tempfile.TemporaryDirectory() as d:
+        work = Path(d) / "work" / "r1"
+        work.mkdir(parents=True)
+        judge = lambda entries: _judge(cr.check_rule_admissions, "r1", Path(d), entries)  # noqa: E731
+        assert judge([]) == ([], []), "a run before the stream has no file"
+        for rows, entries, want in (
+                (None, [], ""), ([], [], ""), ([due(1)], [entry("r1", "due-00000001")], ""), ([due(1)], [entry("r1")], "due-00000001 Example Gateway (CVE-2099-10001)"),
+                ([due(1)], [entry("r0", "due-00000001")], "due-00000001"), ([due(1)], [entry("r0", "due-00000001", updates=[{"run_id": "r1", "type": "update"}])], ""),
+                ([due(1, "wait"), due(2, "covered"), due(3, "mismatch"), due(4, "scope"), due(5, "rule-no-longer-met")], [], ""),
+                # an entry settles it only when every CVE of the finding stands in an entry
+                ([due(1, **two)], [entry("r1", "due-00000001")], "2099-01-01/x lacks CVE-2099-10002"), ([due(1, "entry:2099-01-01/x", **two)], [entry("r1", "due-00000001")], "2099-01-01/x lacks CVE-2099-10002"),
+                ([due(1, **two)], [entry("r1", "due-00000001"), entry("r0", id="2099-01-01/y", cves=[{"id": "CVE-2099-10002"}])], ""),
+                ([due(1, "wait", **two)], [entry("r1", "due-00000001")], ""),
+                ([due(1, "entry:2099-01-01/x")], [entry("r1", "due-00000001")], ""), ([due(1, "entry:2099-01-01/gone")], [entry("r0")], "due-00000001"),
+                ([due(1, "update:2099-01-01/x")], [entry("r0")], "")):
+            (work / "cve-stream.json").write_text(json.dumps({"leads": [], **({"due": rows} if rows is not None else {})}), encoding="utf-8")
+            fails, warns = judge(entries)
+            assert not fails and len(warns) == bool(want) and want in " ".join(warns), (rows, entries, warns)
+        assert "covered|wait|mismatch" in _judge(cr.check_rule_admissions, "r1", Path(d), [])[1][0]
+        (work / "cve-stream.json").write_text("{", encoding="utf-8")
+        assert "cannot be read" in judge([])[1][0]
+
+
+def test_a_rule_admission_block_needs_a_finding_of_this_fire():
+    entry = lambda run, *ids, **more: {"id": "2099-01-01/x", "run_id": run, "updates": [], "cves": [{"id": "CVE-2099-10001"}], "rule_admission": {"ids": list(ids)}, **more}  # noqa: E731
+    later = {"updates": [{"run_id": "r1", "type": "update"}]}
+    row = {"id": "due-00000001", "vendor": "Example", "product": "Gateway", "disposition": "wait", "cves": ["CVE-2099-10001"]}
+    saved = cr.ROOT, cr._fire_refs, cr._committed_entry
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            work = Path(d) / "work" / "r1"
+            work.mkdir(parents=True)
+            cr.ROOT, cr._fire_refs = Path(d), lambda run: ["base"]
+            before: list = []
+            cr._committed_entry = lambda entry_id, ref="HEAD": ({"rule_admission": {"ids": before}} if before else {}, "")
+            judge = lambda e: _judge(cr.check_rule_admissions, "r1", Path(d), [e])  # noqa: E731
+            for text, why in ((None, "does not have"), (json.dumps({"leads": []}), "no finding there"), ("{", "cannot be read"), ("[]", "cannot be read"),
+                              (json.dumps({"leads": [], "due": [row]}), "no finding there")):
+                if text is not None:
+                    (work / "cve-stream.json").write_text(text, encoding="utf-8")
+                before[:] = []
+                for e in (entry("r1", "due-0000dead"), entry("r0", "due-0000dead", **later)):
+                    fails, _ = judge(e)
+                    assert len(fails) == 1 and "due-0000dead" in fails[0] and why in fails[0], (text, fails)
+                assert not judge(entry("r0", "due-0000dead"))[0], "an entry this fire did not touch"
+                before[:] = ["due-0000dead"]
+                assert not judge(entry("r0", "due-0000dead", **later))[0], "an id an earlier fire's file gave"
+                assert "due-0000beef" in judge(entry("r0", "due-0000dead", "due-0000beef", **later))[0][0]
+            assert _judge(cr.check_rule_admissions, "r1", Path(d), [entry("r1", "due-00000001")]) == ([], [])
+            (work / "cve-stream.json").write_text(json.dumps({"leads": [], "due": [], "due_carried": [{**row, "disposition": None}]}), encoding="utf-8")
+            assert _judge(cr.check_rule_admissions, "r1", Path(d), [entry("r1", "due-00000001")]) == ([], []), "one over the bound, written early"
+            assert _judge(cr.check_rule_admissions, "r1", Path(d), []) == ([], []), "it waits for the next fire"
+            # the block of the profile's own rule is another check's
+            assert judge({"id": "2099-01-01/y", "run_id": "r1", "updates": [], "rule_advisory": {"ids": ["adv-0000dead"]}}) == ([], [])
+    finally:
+        cr.ROOT, cr._fire_refs, cr._committed_entry = saved
+
+
+def test_what_the_stream_read_counts_as_an_attempt():
+    sources = {"sources": [{"id": i, "tier": "essential", "status": "active"} for i in ("enisa-euvd", "cisa-kev")]}
+    run = lambda *quiet: {"kind": "intel", "sub_agents": {"S1": {"sources_attempted": ["cisa-kev"]}}, "probe": {"quiet": list(quiet)}}  # noqa: E731
+    assert not _judge(cr.check_essential_coverage, run("enisa-euvd"), sources)[1]
+    assert "enisa-euvd" in _judge(cr.check_essential_coverage, run(), sources)[1][0]
+    assert "enisa-euvd" in _judge(cr.check_essential_coverage, {**run(), "probe": None}, sources)[1][0]
+
+
+def test_the_rule_in_the_block_is_the_rule_of_the_finding():
+    entry = lambda rule, *ids: {"id": "2099-01-01/x", "run_id": "r1", "updates": [], "cves": [{"id": "CVE-2099-10001"}], "rule_admission": {"ids": list(ids), "rule": rule}}  # noqa: E731
+    row = lambda n, **more: {"id": f"due-0000000{n}", "vendor": "Example", "product": "Gateway", "disposition": None, "cves": ["CVE-2099-10001"], **more}  # noqa: E731
+    one, two, three = "due-00000001", "due-00000002", "due-00000003"
+    with tempfile.TemporaryDirectory() as d:
+        work = Path(d) / "work" / "r1"
+        work.mkdir(parents=True)
+        (work / "cve-stream.json").write_text(json.dumps({"leads": [], "due": [row(1, rule="rule-a"), row(2, rule="rule-b")], "due_carried": [row(3)]}), encoding="utf-8")
+        judge = lambda e: _judge(cr.check_rule_admissions, "r1", Path(d), [e])  # noqa: E731
+        for good in (entry("rule-a", one, two), entry("rule-b", one, two)):
+            assert judge(good) == ([], []), "an entry with two findings names the rule of one"
+        fails, warns = judge(entry("rule-c", one, two))
+        assert not fails and len(warns) == 1 and "'rule-c'" in warns[0] and "rule-a" in warns[0] and "Copy `rule`" in warns[0]
+        assert judge(entry("rule-c", one, two, three)) == ([], []), "a finding without a rule on record settles nothing"
 
 
 def test_a_closed_backlog_row_names_an_entry_that_exists():
@@ -2363,6 +2529,43 @@ def test_the_drop_command_names_missing_reasons_and_missing_files():
                                    "- borderline-drop: Acme CVE-2026-3001 \u2014 needs a non-default flow.")
         code, out = _drops_command(root, run_id)
         assert code == 0 and "1 drop(s) read, 0 questioned" in out, out
+
+
+def test_a_generic_note_on_a_severe_open_lead_is_questioned():
+    """The notes of `vuln.py stream-drop` are drops like any other. In a trial fire 27 leads of 9.0 and up went out on "patch cycle"."""
+    generic = "patch cycle, no exploitation reported"
+
+    def lead(n, note=generic, score=9.8, way="NNN", why="dropped:gate"):
+        return {"id": f"L{n:02}", "vendor": "Acme", "product": "Portal", "disposition": why, "note": note, "origin": "stream", "rule": "score",
+                "cves": [{"id": f"CVE-2099-1{n:04}", "title": "t", "way": way, "cvss": {"score": score, "vector": "", "by": "cna", "version": "3.1"} if score else None}]}
+    with tempfile.TemporaryDirectory() as d:
+        root, run_id = _drop_store(d)
+        path = root / "work" / run_id / "cve-stream.json"
+
+        def warns(*leads, version="4.165"):
+            path.write_text(json.dumps({"leads": list(leads), "due": []}), encoding="utf-8")
+            return _judge(cr.check_drop_reasons, {"prompt_version": version, "body": ""}, run_id, root)
+        fails, said = warns(lead(1), lead(2, way="NNR"), lead(3, "not in KEV"))
+        assert not fails and len(said) == 1 and "3 leads" in said[0] and "L01, L02, L03" in said[0] and "stream-drop" in said[0], "one line, however many leads"
+        assert "31 leads" in warns(*(lead(n) for n in range(1, 32)))[1][0] and "and 11 more" in warns(*(lead(n) for n in range(1, 32)))[1][0]
+        for fine in (lead(1, "needs a valid account, no exploitation reported"), lead(1, "rarely deployed browser game"), lead(1, "off by default, patch cycle"), lead(1, score=8.9), lead(1, score=None),
+                     lead(1, way="NLN"), lead(1, way="LNN"), lead(1, way=""), lead(1, why="dropped:duplicate"), lead(1, why="dropped:carried"), lead(1, why=None), lead(1, "internal tool, patch cycle")):
+            assert warns(fine) == ([], []), fine
+        assert warns(lead(1), version="4.150") == ([], []), "a run from before the check"
+        asked = cr._questioned_score
+        assert asked() == 9.0, "the shipped file"
+        try:
+            for bar, low, high in ((None, 0, 0), (8.0, 1, 1), (9.5, 0, 1)):
+                cr._questioned_score = lambda: bar
+                assert (len(warns(lead(1, score=8.9))[1]), len(warns(lead(1))[1])) == (low, high), bar
+                assert bool(cr._unauthenticated_criticals(run_id, root)[1]) == bool(high), "the drops of the record ask from the same score on"
+        finally:
+            cr._questioned_score = asked
+        path.write_text("{", encoding="utf-8")
+        assert _judge(cr.check_drop_reasons, {"prompt_version": "4.165", "body": ""}, run_id, root) == ([], []), "check_stream_leads names a damaged file"
+        warns(lead(1), lead(2, "needs a login"))
+        code, out = _drops_command(root, run_id)
+        assert code == 0 and out.count("QUESTION") == 1 and "2 drop(s) read, 1 questioned" in out, out
 
 
 def test_two_drops_in_one_paragraph_are_two_drops():

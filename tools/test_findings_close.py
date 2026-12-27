@@ -106,6 +106,45 @@ def test_an_advisory_without_a_page_to_cite_closes():
         assert rc == 1 and "no sources" in out, (case, out)
 
 
+def test_a_due_finding_without_a_page_to_cite_closes():
+    """S8 and S9 return a due finding of the stream that no page states in the same form as S6."""
+    def close(name: str, title: str, known='{"leads": [], "due": [{"id": "due-1a2b3c4d"}]}'):
+        work = _work("limited, targeted exploitation of CVE-2026-1111")
+        (work / f"findings.{name}.yaml").write_text(
+            f'domain: {name}\nitems:\n  - title: "{title}"\n    summary: No page can be cited. Tried the vendor index and two searches.\n'
+            'source_ledger: []\nretro: { friction: none, cost: none, suggestion: none }\n', encoding="utf-8")
+        if known is not None:
+            (work / "cve-stream.json").write_text(known, encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            return fc.main([RUN, name]), buf.getvalue()
+
+    for name in ("S8", "S9"):
+        rc, out = close(name, "due-1a2b3c4d Example Gateway 7.4.12")
+        assert rc == 0 and "**No page to cite:** due-1a2b3c4d" in out and "vuln.py due" in out and " wait " in out and "advisory-wait" not in out, out
+    assert close("S8", "due-1a2b3c4d Gateway", None)[0] == close("S8", "due-1a2b3c4d Gateway", "{")[0] == 0, "the main agent's file holds no agent back"
+    for name, title in (("S8", "Example Gateway"), ("S8", "due-0000dead Gateway"), ("S8", "adv-1a2b3c4d Gateway"), ("S6", "due-1a2b3c4d Gateway"), ("S1", "due-1a2b3c4d Gateway")):
+        rc, out = close(name, title)
+        assert rc == 1 and "no sources" in out, (name, title, out)
+
+
+def test_the_ledger_of_the_stream_agent_rests_on_the_reads_of_the_stream():
+    work = _work("limited, targeted exploitation of CVE-2026-1111")
+    (work / "slice.S8.json").write_text(json.dumps([{"id": "enisa-euvd"}, {"id": "github-advisory"}]), encoding="utf-8")
+    (work / "probe.json").write_text(json.dumps({"probes": {"a": {"state": "quiet"}}}), encoding="utf-8")
+    (work / "cve-stream.json").write_text(json.dumps({"sources": {"euvd": {"ok": True}, "github": {"ok": False}}, "leads": [], "due": []}), encoding="utf-8")
+
+    def problems(*rows):
+        (work / "findings.S8.yaml").write_text("domain: S8\nitems: []\nsource_ledger:\n" + "".join(f"  - {json.dumps(r)}\n" for r in rows)
+                                               + "retro: { friction: none, cost: none, suggestion: none }\n", encoding="utf-8")
+        return fc.check(work, "S8")[0]
+    row = lambda sid, **more: {"id": sid, "attempted": True, "returned": 0, "transport": "probe", "note": "", **more}  # noqa: E731
+    got = problems(row("enisa-euvd"), row("github-advisory"))
+    assert len(got) == 1 and "github-advisory" in got[0] and "enisa-euvd" not in got[0], got
+    assert not problems(row("enisa-euvd"), row("github-advisory", attempted=False))
+    assert any("no row for slice record github-advisory" in p for p in problems(row("enisa-euvd")))
+
+
 def test_a_complete_sweep_is_stamped_and_returns_the_block():
     work = _work("limited, targeted exploitation of CVE-2026-1111")
     before = (work / "findings.S2.yaml").read_text(encoding="utf-8")
@@ -201,12 +240,13 @@ def test_a_responder_passage_without_a_row_of_its_kind_is_a_warning_not_a_gap():
 def test_a_ledger_row_that_claims_a_probe_needs_one():
     """Five rows of the 2026-12-10 S1 ledger claimed a probe no planner made,
     and behind one of them sat a warning that shipped two days later."""
-    probes = {"probes": {"a": {"state": "quiet"}, "b": {"state": "failed"}, "p": {"state": "partial"}}, "euvd": {"n": 1}}
+    probes = {"probes": {"a": {"state": "quiet"}, "b": {"state": "failed"}, "p": {"state": "partial"}}}
 
     def row(sid, transport="probe", note="probe quiet, no in-window items", attempted=True):
         return {"id": sid, "transport": transport, "note": note, "attempted": attempted}
     bad = lambda *rows: fc.unread_probes(probes, list(rows))  # noqa: E731
-    assert not bad(row("a"), row("p"), row("enisa-euvd"))
+    assert not bad(row("a"), row("p")) and not fc.unread_probes(probes, [row("enisa-euvd")], {"enisa-euvd"})
+    assert bad(row("enisa-euvd")), "the planner reads it no more, the CVE stream does"
     assert [p.split()[4] for p in bad(row("b"), row("none"))] == ["b", "none"], bad(row("b"), row("none"))
     assert bad(row("b", "probe (HTTP 473)", "known unavailability, not re-probed"))
     assert bad(row("none", "rss", "Probe quiet"))

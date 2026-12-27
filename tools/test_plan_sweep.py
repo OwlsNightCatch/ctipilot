@@ -474,7 +474,44 @@ def test_items_view_lists_what_the_slice_leaves_out():
         _sh.rmtree(root)
 
 
+def test_the_sources_of_the_cve_stream_are_in_no_slice():
+    """EUVD and GitHub's advisories reach a fire through the CVE stream (S8). S1 read them a second time."""
+    import json
+    import tempfile
+    root = Path(tempfile.mkdtemp())
+    for p in ps.ROOT.iterdir():
+        if p.name != "work":
+            (root / p.name).symlink_to(p)
+    known = {s["id"] for s in json.loads((ps.ROOT / "sources" / "sources.json").read_text(encoding="utf-8"))["sources"]}
+    assert set(ps.STREAM_SOURCES) == {"enisa-euvd", "github-advisory"} <= known
+    asked = []
+    stubs = {"ROOT": root, "_probe_argv": lambda s: asked.append(s["id"]), "press_sweep": lambda *a: {}, "neighbour_sweep": lambda *a: {},
+             "threat_watch_names": lambda *a, **k: [], "threat_watch": lambda *a, **k: {}, "supplier_watch_names": lambda *a: []}
+    old = {k: getattr(ps, k) for k in stubs}
+    check, digest = ps.revision_watch.check, ps.threat_model.write_digest
+    try:
+        for k, v in stubs.items():
+            setattr(ps, k, v)
+        ps.revision_watch.check, ps.threat_model.write_digest = (lambda *a: {}), (lambda *a: None)
+        doc = ps.build("2026-12-28T0355Z-intel", 24, NOW, 12, 2, True)
+    finally:
+        for k, v in old.items():
+            setattr(ps, k, v)
+        ps.revision_watch.check, ps.threat_model.write_digest = check, digest
+    out = root / "work" / "2026-12-28T0355Z-intel"
+    ids = {d: {r["id"] for r in json.loads((out / f"slice.{d}.json").read_text(encoding="utf-8"))} for d in ps.DOMAINS}
+    assert not set(ps.STREAM_SOURCES) & (set().union(*ids.values()) | set(asked)), "neither in a slice nor probed"
+    planned = json.dumps(doc["plan"])
+    assert "enisa-euvd" not in planned and "github-advisory" not in planned and "euvd" not in doc
+    assert "msrc-update-guide" in ids["S1"], "a Patch Tuesday is judged as a release"
+    assert "euvd-exploited-vendor-watch" in ids["S1"] | set(doc["plan"]["S1"]["rested"]) | {s for s in asked}, "the watch below 9.0 stays"
+    assert not (out / "slice.S8.md").exists(), "the slice of S8 is the stream's"
+    text = (out / "slice.S1.md").read_text(encoding="utf-8")
+    assert "## enisa-euvd" not in text and "enisa-euvd window" not in text
+
+
 def test_euvd_section_folds_batches_and_covered_cves():
+    import fetch_source as fs
     def rec(i, vendor, cve, score=9.3):
         return {"id": f"EUVD-2026-{i}", "cves": [cve], "score": score, "vendor": vendor,
                 "products": [f"{vendor} Box <2.{i}"], "product_names": [f"{vendor} Box"],
@@ -486,27 +523,15 @@ def test_euvd_section_folds_batches_and_covered_cves():
                        + [rec(10 + i, "WatchGuard", f"CVE-2026-1387{i:02d}", 9.0 + i / 10) for i in range(4)]
                        + [rec(20, "Mitel", "CVE-2026-5000")],
            "exploited": [dict(rec(30, "TYPO3", "CVE-2026-125160", 6.3), exploited_since="2026-11-30")]}
-    saved = ps._seen_cves
-    ps._seen_cves = lambda: {"CVE-2026-5000": "2026-11-20", "CVE-2026-125160": "2026-11-30"}
-    try:
-        text = ps.render_euvd(doc)
-    finally:
-        ps._seen_cves = saved
+    text = "\n".join(fs.euvd_lines(doc, {"CVE-2026-5000": "2026-11-20", "CVE-2026-125160": "2026-11-30"}))
     assert "6 record(s), 5 with no CVE in cves_seen" in text, text
     assert "WatchGuard: 4 records, max 9.3" in text and "vendor batch" in text, text
     assert "EUVD-2026-1 CVE-2026-137330 9.3 · vBulletin Box <2.1" in text, text
     assert "exploited since 2026-11-30 · pre-auth RCE · in cves_seen since 2026-11-30" in text, text
     assert "already in cves_seen (1): CVE-2026-5000 (2026-11-20)" in text, text
-    assert "do not fetch the listings again" in text
-    failed = ps.render_euvd({"error": "URLError: refused"})
-    assert "planner's read failed (URLError: refused)" in failed and "enisa-euvd window" in failed, failed
-    # v4.48: records an earlier fire's S1 triaged fold into one line, batches included
-    ps._seen_cves = lambda: {"CVE-2026-5000": "2026-11-20"}
-    try:
-        memo = {"EUVD-2026-1": "2026-12-02T1823Z-intel", "EUVD-2026-10": "2026-12-02T1823Z-intel"}
-        text = ps.render_euvd(doc, memo)
-    finally:
-        ps._seen_cves = saved
+    # v4.48: records an earlier fire triaged fold into one line, batches included
+    memo = {"EUVD-2026-1": "2026-12-02T1823Z-intel", "EUVD-2026-10": "2026-12-02T1823Z-intel"}
+    text = "\n".join(fs.euvd_lines(doc, {"CVE-2026-5000": "2026-11-20"}, triaged=memo))
     assert "6 record(s), 5 with no CVE in cves_seen, 2 of them already triaged by an earlier fire" in text, text
     assert ("triaged and dropped by 2026-12-02T1823Z-intel (2, not covered since): CVE-2026-137330 "
             "(vBulletin Box), CVE-2026-138700 (WatchGuard Box)") in text, text
@@ -539,32 +564,6 @@ def test_euvd_rows_whose_record_says_exploited_lead_and_never_fold():
     assert lines[1].startswith("  - EUVD-2026-162503 CVE-2026-156441") and \
         'the record says "has been exploited in the wild"' in lines[1], lines
     assert any("Quantum: 4 records" in ln for ln in lines), lines
-
-
-def test_euvd_memory_needs_a_returned_s1_that_attempted_the_record():
-    import json as _json
-    import shutil as _sh
-    import tempfile as _tf
-    from datetime import datetime as _dt, timezone as _tz
-    root = Path(_tf.mkdtemp())
-    try:
-        now = _dt(2026, 12, 3, 4, 0, tzinfo=_tz.utc)
-        def fire(name, attempted, listed, findings=True):
-            d = root / name
-            d.mkdir(parents=True)
-            (d / "probe.json").write_text(_json.dumps({"euvd": {"listed": listed}}), encoding="utf-8")
-            if findings:
-                (d / "findings.S1.yaml").write_text(
-                    "items: []\nsource_ledger:\n  - { id: enisa-euvd, attempted: %s }\n"
-                    % ("true" if attempted else "false"), encoding="utf-8")
-        fire("2026-12-02T1823Z-intel", True, ["EUVD-1", "EUVD-2"])
-        fire("2026-12-02T2049Z-intel", False, ["EUVD-3"])
-        fire("2026-12-02T2200Z-intel", True, ["EUVD-4"], findings=False)
-        fire("2026-11-30T0400Z-intel", True, ["EUVD-5"])            # older than 48 h
-        got = ps.euvd_triaged("2026-12-03T0400Z-intel", now, work_root=root)
-        assert got == {"EUVD-1": "2026-12-02T1823Z-intel", "EUVD-2": "2026-12-02T1823Z-intel"}, got
-    finally:
-        _sh.rmtree(root)
 
 
 def main() -> int:
@@ -1049,7 +1048,7 @@ def test_a_sweep_that_failed_is_owed_by_the_next_fire():
     root, saved = Path(tempfile.mkdtemp()), ps.ROOT
     for run, doc in (("2026-12-07T0356Z-intel", {"press": {"items": 9}, "threat_watch": {"items": 2}}),
                      ("2026-12-10T0355Z-intel", {"press": {"items": 9, "errors": {"de": "503"}},
-                                                 "threat_watch": {"error": "503"}, "euvd": {"critical": 3}})):
+                                                 "threat_watch": {"error": "503"}, "supplier_watch": {"items": 3}})):
         (root / "work" / run).mkdir(parents=True)
         (root / "work" / run / "probe.json").write_text(json.dumps(doc), encoding="utf-8")
     ps.ROOT = root
@@ -1057,7 +1056,7 @@ def test_a_sweep_that_failed_is_owed_by_the_next_fire():
     try:
         got = [ps.sweep_window(r, now, 26, k) for r, k in (
             ("2026-12-11T0355Z-intel", "press"), ("2026-12-11T0355Z-intel", "threat_watch"),
-            ("2026-12-11T0355Z-intel", "euvd"), ("2026-12-11T1406Z-audit", "press"))]
+            ("2026-12-11T0355Z-intel", "supplier_watch"), ("2026-12-11T1406Z-audit", "press"))]
         assert got == [98, 98, 26, 26], got
     finally:
         ps.ROOT = saved
@@ -1191,7 +1190,7 @@ def test_a_build_stores_the_searched_names_and_says_what_failed():
     def broken(*a, **k):
         raise RuntimeError("watch broke")
     watch = ps.threat_watch
-    stubs = {"ROOT": root, "_probe_argv": lambda s: [], "euvd_window": lambda *a: {}, "press_sweep": lambda *a: {},
+    stubs = {"ROOT": root, "_probe_argv": lambda s: [], "press_sweep": lambda *a: {},
              "neighbour_sweep": lambda *a: {},
              "threat_watch_names": lambda *a, **k: [{"name": "ARTEX", "searched": "2026-12-01T03:55:00Z"},
                                                     {"name": "Qilin", "searched": None}],
@@ -1244,7 +1243,7 @@ def test_the_sweep_ends_inside_its_call_and_names_what_it_did_not_read():
     stubs = {"ROOT": root, "SWEEP_MAX": 1.0, "LATE_GRACE": 0.2, "_late": False,
              "_probe_argv": lambda s: ["feed", "https://x.example/rss", "5"],
              "probe_feed": lambda argv, timeout=45: (time.sleep(0.4), {"error": "HTTP 503"})[1],
-             "euvd_window": lambda *a: {}, "press_sweep": lambda *a: hold.wait(30) and {},
+             "press_sweep": lambda *a: hold.wait(30) and {},
              "neighbour_sweep": lambda *a: {}, "threat_watch_names": lambda *a, **k: [],
              "threat_watch": lambda *a, **k: {}, "supplier_watch_names": lambda *a: []}
     old = {k: getattr(ps, k) for k in stubs}
@@ -1447,13 +1446,8 @@ def test_scope_marks_ask_and_never_drop():
         text = ps.render_slice("S1", [rec], 24)
         assert "security update <https://a.example/1> [scope? no-mainframe]" in text, text
         assert text.count("[scope?") == 1 and "zero-day exploited" in text and "Other product" in text, text
-        euvd = {"critical": [{"id": "EUVD-1", "vendor": "Acme", "product_names": ["Example Mainframe"]},
-                             {"id": "EUVD-2", "vendor": "Acme", "product_names": ["Example Mainframe", "Other"]},
-                             {"id": "EUVD-3", "vendor": "Acme", "product_names": ["Example Mainframe"],
-                              "exploited_since": "2026-12-01"}]}
-        assert ps.euvd_scope(euvd, hit) == "[scope? no-mainframe] EUVD-1\n", ps.euvd_scope(euvd, hit)
         stub.load_rules = lambda profile=None: []
-        assert ps.scope_matcher() is None and ps.mark_scope(items, None) == 0 and ps.euvd_scope(euvd, None) == ""
+        assert ps.scope_matcher() is None and ps.mark_scope(items, None) == 0
     finally:
         if before is None:
             sys.modules.pop("scope_rules", None)

@@ -4,13 +4,13 @@
 # NOTE: the values shipped here are an EXAMPLE / proof-of-concept demo profile
 #   ("Swiss Government Entities" — a generic lens over Swiss government
 #   organizations at the national, cantonal and communal level). They disclose
-#   no information about any real organization's estate (the watchlists are
-#   intentionally empty) and do not represent any specific organization.
+#   no information about any real organization's estate (the attack surface
+#   is intentionally empty) and do not represent any specific organization.
 #
 # WHAT THIS IS
 #   Everything organization-specific about the CTI routines lives here: who the
 #   briefs are for, which sector/region lens the research agents apply, which
-#   products and suppliers deserve a dedicated watchlist sweep, how the
+#   products and suppliers get a sweep of their own (the attack surface), how the
 #   organization categorizes vulnerabilities (so briefs carry an immediate
 #   org-triage rating on CVE items), and how every item is classified (the
 #   NATO Admiralty code for intelligence, org-triage for vulnerabilities).
@@ -90,51 +90,17 @@ organization:
     languages: []
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Watchlists — organization-specific sharpening on top of general coverage.
-# Empty lists are valid (the sweeps become no-ops; nothing else changes).
-# The general threat landscape for the sector/region above ALWAYS remains the
-# primary mission — watchlist policy (anti-overshoot rules, tagging, sweep
-# ownership) lives in the prompts, not here.
-#
-# products:  estate technologies the research agents sweep for advisories,
-#            exploitation reporting, and KEV/EUVD additions every run.
-#   - name: "Windows Server"
-#     vendor: "Microsoft"
-#     exposure: "internal"
-#     criticality: "high"
-#     notes: "AD domain controllers and file services"
-#   - name: "Windows 11"
-#     vendor: "Microsoft"
-#     exposure: "endpoint"
-#     criticality: "high"
-#     notes: "managed client fleet"
-#   Allowed `exposure` values: internet-facing | internal | endpoint |
-#   cloud-saas | ot. Allowed `criticality` values: high | medium | low.
-#
-# suppliers: companies / service providers the research agents sweep for
-#            breach disclosures, incident reports, and compromise claims.
-#   - name: "Example Hosting AG"
-#     relationship: "managed service provider"
-#     criticality: "high"
-#     notes: "hosts the citizen-portal estate"
-#
-# interests: optional standing free-text intelligence topics that get the same
-#            relevance boost as a watchlist match.
-#   - "e-government identity / eIDAS ecosystem abuse"
-
-watchlist:
-  products: []
-  suppliers: []
-  interests: []
-
-# ─────────────────────────────────────────────────────────────────────────────
 # Attack surface: "we run this", in the organization's own words. Optional.
 # Never filled in by a scan or by an agent. Empty is valid.
 #
-# It is the newer form of watchlist.products and watchlist.suppliers. Named
-# components and suppliers feed the same two sweeps. A component with a class
-# and no name starts no sweep, it only gains weight in the threat model. Fill
-# this block or the two old lists, never both.
+# Every fire sweeps the named components for advisories, exploitation reports
+# and KEV or EUVD additions, and the suppliers for breach disclosures and
+# compromise claims. A match lowers the bar for relevance and nothing else: the
+# general threat landscape always comes first. A component with a class and no
+# name starts no sweep, it only gains weight in the threat model.
+#
+# A topic you always want to know about is no part of this block. It is a
+# standing question of the threat model (a `PIR-` record, threat-model/README.md).
 #
 # A product missing here is unknown, never excluded. `reviewed` is the date
 # somebody last checked the block.
@@ -198,8 +164,9 @@ watchlist:
 #     - name: "citizen portal"
 #       criticality: "high"
 #       depends_on: "web-cms, identity"
-#   `class` and `depends_on` take class ids of site/product_classes.yaml,
-#   `exposure` and `criticality` the watchlist values above.
+#   `class` and `depends_on` take class ids of site/product_classes.yaml.
+#   `exposure`: internet-facing | internal | endpoint | cloud-saas | ot.
+#   `criticality`: high | medium | low. `notes` is free text on any row.
 #
 #   Read only by the computed vulnerability layer (tools/vuln.py), never put into
 #   a prompt, all optional. docs/vulnerability-layer.md explains them.
@@ -250,7 +217,7 @@ scope_exclusions: []
 # `classification.triage_kinds` carries an `org_triage` block (`category` and
 # `rationale`) in its frontmatter instead of the Admiralty rating. The agents
 # choose the category from the cited facts: exposure, authentication,
-# exploitation, watchlist match. Leave `categories: []` to use the Admiralty
+# exploitation, a match with the attack surface. Leave `categories: []` to use the Admiralty
 # rating for every entry (the default).
 #
 # Example scheme:
@@ -291,24 +258,17 @@ vulnerability_triage:
 # and not reviewed. Without a product above it does nothing. Naming RHEL, Jira or
 # PAN-OS also makes it read that vendor's own public list.
 #
-# rules:       what happens with a flaw of your products, one line each:
-#              `outcome: word + word`. Outcomes: `advisory` (the next fire
-#              publishes one: an agent researches and writes it and does not judge
-#              whether it is relevant), `analyse` (a lead that the next fire's
-#              agents judge), `ignore`. The strongest wins, and `ignore` never
-#              hides an exploited flaw.
-#              Words: affected, cannot-tell, open (either of the two), exposed,
-#              exploited, cvss >= 9.0, automatable, total, poc, network,
-#              no-privileges, no-user, high-criticality, self-updating, epss >= 0.5,
-#              age <= 30, vendor = vendor:<slug>, product = product:<slug>, each
-#              also with `not ` in front. Without an answer word a rule means
-#              affected. Empty means the default rules of
-#              docs/vulnerability-layer.md, which cover the example below.
-# urgent:      what `show` lists as urgent. Each line joins facts with ` + `,
-#              one matching line is enough. Facts: exploited, kev, exposed,
-#              automatable, total, high-criticality. Empty means the default:
-#              "exploited" and "exposed + automatable + total". Without `rules`
-#              each line also counts as an advisory and an analyse rule.
+# What happens with a flaw is not set here. Every rule stands in
+# config/vulnerability-rules.yaml, those about your own products as well: which
+# one gets an entry, which one is a lead for the next fire, which one is ignored.
+#
+# rules:       leave it empty. A profile from before that file may still hold lines
+#              here, `outcome: word + word` with the outcomes `advisory` (entry),
+#              `analyse` (lead) and `ignore`. They are read and added to the rules
+#              of the file, and a warning asks to move them there.
+# urgent:      leave it empty, for the same reason. `show` lists a flaw as urgent
+#              when a rule makes an entry or a lead of it. Lines that an older
+#              profile holds here still count.
 # deadline:    "cisa" or empty shows the deadline of CISA BOD 26-04 (binding for
 #              US agencies only), "none" shows none.
 # opencve_url: the address of your own OpenCVE instance, for links. Never a key,
@@ -317,13 +277,8 @@ vulnerability_triage:
 #              later, it is inactive and warns.
 #
 # vulnerability_layer:
-#   rules:
-#     - "advisory: exposed + cvss > 9"
-#     - "analyse: open + exploited"
-#     - "ignore: self-updating + not exploited"
-#   urgent:
-#     - "exploited"
-#     - "exposed + automatable + total"
+#   rules: []
+#   urgent: []
 #   deadline: "cisa"
 #   opencve_url: "https://opencve.example.internal"
 #   answers:

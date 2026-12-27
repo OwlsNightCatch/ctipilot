@@ -67,16 +67,10 @@ def load_rules(profile: dict | None = None, now=None) -> list[dict]:
 
 
 def load_attack_surface(profile: dict | None = None) -> dict:
-    """`{reviewed, components, suppliers, services}`. A profile that
-    still fills watchlist.products or watchlist.suppliers yields those rows, a
-    component then without a class. The site shows all of it."""
-    profile = cp.load_surface() if profile is None else profile
-    surface = cp.validate_attack_surface(profile.get("attack_surface"), cp.load_product_classes())
-    if not any(surface[k] for k in ("components", "suppliers", "services")):
-        wl = profile.get("watchlist") or {}
-        surface["components"] = [{"class": "", **p} for p in wl.get("products") or []]
-        surface["suppliers"] = [dict(s) for s in wl.get("suppliers") or []]
-    return surface
+    """`{reviewed, components, suppliers, services}` of the profile, whole."""
+    if profile is None:
+        return cp.load_surface()["attack_surface"]
+    return cp.read_surface(profile, cp.load_product_classes())[1]
 
 
 def rule_for(rules: list[dict], product: str) -> dict | None:
@@ -220,7 +214,7 @@ def cmd_check(args) -> int:
     warnings = cp.load_warnings()
     profile = cp.load_profile()
     rules, active = _all_rules(profile), {r["id"] for r in load_rules(profile)}
-    surface = load_attack_surface(profile)
+    surface = profile["attack_surface"]
     print(f"scope rules: {len(active)} active, {len(rules) - len(active)} expired, 0 conflicts")
     for r in rules:
         print(f"  {'ACTIVE ' if r['id'] in active else 'EXPIRED'} {r['id']}: {r['name']} · "

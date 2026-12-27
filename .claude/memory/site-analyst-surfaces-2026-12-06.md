@@ -1,12 +1,12 @@
 ---
 name: Analyst surfaces added 2026-12-06
-description: Contracts behind the browser watch list, timeline.json, /hunt/, per-entry layer and STIX, window layers, the /misp/ feed and the /ops/ cost table, and what must not be confused with them
+description: The browser watch list and its removal, contracts behind timeline.json, /hunt/, per-entry layer and STIX, window layers, the /misp/ feed and the /ops/ cost table, and what must not be confused with them
 type: project
 ---
 
 Added in the 2026-12 platform review. Normative text: site/README.md, docs/pipeline.md, docs/architecture.md.
 
-- **Browser watch list is not the org watchlist.** The reader's watch list lives in localStorage (`cti-watch`, `[{key,label}]`) and matches an entry on its entities, its resolved product keys and its CVE ids (`entry_watch_keys`). It is a reader feature. The operator directive of 2026-12-04 to keep the watchlist empty concerns `config/org-profile.yaml` watchlists, which are composed into the prompts. Never fill the config watchlist because the browser feature exists, and never remove the browser feature because of that directive.
+- **The reader's own watch list leaves the site in the site wave** (D25 of 2026-12-27, the operator's words in `work/platform-review-2026-12-27/decisions.md`). With it go the Watch buttons, the list and its marks, the filter group and the stored key `cti-watch`. Until then it matches an entry on its entities, product keys and CVE ids (`entry_watch_keys`). "Since your last visit" stays (D13). The profile has no watchlist either: the attack surface replaced it (D24, `docs/adr/` 0075).
 - **briefbook.json stays the Phase 7 contract.** The landing fetches `data/timeline.json` (briefbook without card and run html, about a quarter of the transfer). `publish_run.py live` polls briefbook.json, so it is never slimmed or renamed.
 - **/hunt/ and data/hunts.json** list the main analysis's Detection line (and Triage line, null when absent) of every entry whose `entry_last_changed_at` is in the last 30 days, by priority then newest. Corrections count because a corrected Detection line matters to a detection engineer.
 - **Per-entry files beside each permalink:** `attack-layer.json` (entries that map a technique) and `stix.json` (the report and its reference closure). Neither goes into the build manifest's hash map, one per entry would bloat it.
@@ -24,4 +24,4 @@ Added 2026-12-07 (live-site review):
 
 **Why:** these were built for the Tier 2/3 audience and the operator's token-cost concern. Their contracts are easy to break from a session that only reads build.py.
 
-**How to apply:** when editing the landing payload, the publish poll, the watchlist config or the per-entry outputs, check this note first.
+**How to apply:** when editing the landing payload, the publish poll, the attack surface config or the per-entry outputs, check this note first.

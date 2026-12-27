@@ -1,6 +1,6 @@
 # 0049. A rule of the organization admits an advisory as a verified entry
 
-- **Status:** accepted
+- **Status:** superseded by 0072
 - **Date:** 2026-12-26
 - **Deciders:** operator (request of 2026-12-26: vendor sources, composed advisories, triage history), session_01L6RbRT2QeEauGKTr7kDpoJ (platform review, design)
 

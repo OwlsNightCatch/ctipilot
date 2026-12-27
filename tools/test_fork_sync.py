@@ -56,10 +56,10 @@ organization:
   audience: |
     readers
     of this
-watchlist:
-  products: []
-  interests:
-    - "swiss topic"
+attack_surface:
+  components: []
+policy_watch:
+  - "swiss topic"
 deployment:
   site_url: "https://up.example/"
 """
@@ -90,6 +90,8 @@ FILES = {
     "threat-model/events/.gitkeep": "",
     "threat-model/events/evt.md": "event\n",
     "state/cves_seen.json": '{"schema_version": 1, "last_updated": "2026-12-01", "cves": [{"id": "CVE-1"}]}\n',
+    "state/cves/2026/2026-12-01.jsonl": '{"id":"CVE-2026-1","pub":"2026-12-01"}\n',
+    "state/cves/older/2024-03.jsonl": '{"id":"CVE-2024-1","pub":"2024-03-01"}\n',
     "state/coverage_backlog.md": "# Backlog\n\n## Open\n\n| Surfaced | Item |\n|---|---|\n| 2026-12-01 | x |\n",
     "entities/registry.yaml": 'schema: 1\nentities:\n  - key: "actor:x"\n',
     "entities/README.md": "keys\n",
@@ -194,7 +196,7 @@ def test_init_is_a_dry_run_then_leaves_a_clean_instance():
         git(p.down, "remote", "set-url", "origin", "git@github.com:soc/cti.git")
         rc, out = run(p.down, "init", "--apply", "--upstream", p.url)
         assert rc == 0, out
-        for gone in ("entries", "runs", "work", "CNAME", "threat-model/events/evt.md",
+        for gone in ("entries", "runs", "work", "state/cves", "CNAME", "threat-model/events/evt.md",
                      ".claude/memory/operator-directive-1.md"):
             assert not (p.down / gone).exists(), gone
         for kept in ("tools/a.py", "threat-model/events/.gitkeep", "threat-model/README.md", ".claude/memory/lessons.md"):
@@ -238,7 +240,7 @@ def upstream_release(p: Pair) -> None:
         "prompts/cti-run.md": PROMPT.format(org="Upstream Org, reworded").replace("v4.1", "v4.2").replace("six", "SIX"),
         "prompts/CHANGELOG.md": "# Log\n\n## 4.2 — 2026-12-20 (second)\n\n## 4.1 — 2026-12-01 (first)\n",
         "config/org-profile.yaml": PROFILE.replace("Upstream Org", "Renamed Upstream").replace(
-            'products: []', 'products: []\n  # who hosts us\n  hosters:\n    - "Swiss Host"')
+            'components: []', 'components: []\n  # who hosts us\n  hosters:\n    - "Swiss Host"')
         + '  # how it is confirmed\n  confirm: "site"\n  build: true\n',
         "sources/sources.json": json.dumps(src, indent=1) + "\n",
         ".claude/settings.json": json.dumps({"effort": "xhigh", "allow": ["Read", "Edit", "Glob"], "hooks": {"x": 2}},
@@ -256,7 +258,7 @@ def upstream_release(p: Pair) -> None:
 def test_a_pull_brings_the_platform_and_never_the_intelligence():
     with Pair() as p:
         profile = p.read("config/org-profile.yaml").replace("Upstream Org", "Our Bank").replace(
-            "products: []", 'products:\n    # ours\n    - "Example Box"')
+            "components: []", 'components:\n    # ours\n    - "Example Box"')
         ours = json.loads(p.read("sources/sources.json"))
         ours["sources"][0].update(last_successful_fetch="2026-12-19", tier="essential")
         del ours["sources"][1]
@@ -287,7 +289,7 @@ def test_a_pull_brings_the_platform_and_never_the_intelligence():
         new = p.read("config/org-profile.yaml")
         assert 'name: "Our Bank"' in new and "Renamed" not in new and "# ours" in new and "Swiss Host" not in new
         doc = fs.compose_prompts.parse_yaml_subset(new)
-        assert doc["watchlist"] == {"products": ["Example Box"], "hosters": [], "interests": ["swiss topic"]}
+        assert doc["attack_surface"] == {"components": ["Example Box"], "hosters": []} and doc["policy_watch"] == ["swiss topic"]
         assert doc["deployment"] == {"site_url": "", "confirm": "", "build": "true"}
         assert new.index("# who hosts us") < new.index("hosters:") and "deployment.confirm" in out
         # the catalogue: recipe in, read state, own choice and own removal kept
@@ -618,7 +620,7 @@ def test_the_filled_profile_of_the_suites_is_valid():
     prof = fs.compose_prompts.load_profile(path)
     surface = prof["attack_surface"]
     assert all(len(surface[k]) >= 2 for k in ("components", "suppliers", "services")), surface
-    assert len(prof["scope_exclusions"]) == 2 and prof["watchlist"]["interests"]
+    assert len(prof["scope_exclusions"]) == 2 and "watchlist" not in prof
     assert prof["deployment"]["main_branch"] == "trunk" and prof["deployment"]["confirm"] == "main"
     assert prof["organization"]["press"]["country"] not in ("", "CH")
     if not suite_profile.only_upstream("the shipped keys in test_the_filled_profile_of_the_suites_is_valid",

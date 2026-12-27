@@ -107,7 +107,7 @@ org_triage: null                 # triage block when the org profile configures 
 classification:                  # with NO triage scheme configured (the shipped default),
   reliability: A                 # vulnerability entries carry the Admiralty block like
   credibility: 1                 # every other kind — no entry ships unrated
-watchlist_hit: false
+surface_hit: false
 actions: []                      # do-now bar (cti-run.md Phase 4 § actions[]): empty is the
   # normal case — ship an action ONLY when it is a concrete task the team
   # starts now, derived from this finding's own mechanics; never generic
@@ -150,6 +150,9 @@ a single uncorroborated but plausible claim from a reliable source → 2, not 1.
 
 Variants:
 
+- **due finding of the vulnerability stream**: the skeleton above plus the
+  `rule_admission` block of `prompts/rule-admitted.md`. Only for an id in
+  `due[]` of `work/<run-id>/cve-stream.json`. You set the priority.
 - **computed advisory**: the skeleton above plus the `rule_advisory` block
   of `prompts/computed-advisory.md`. Only for an id in `work/<run-id>/advisories.json`.
 - **threat / incident** — same skeleton with `kind: threat` (campaign /
@@ -309,7 +312,7 @@ bridge_uses, sources_changed, entities_added, verification iterations). Body:
 - {Contradiction: <topic> — A says X; B says Y; entries report <framing>.}
 - {out-of-window: <title> — primary source <date>, window_hours=<N>}
 - Coverage gaps: source-id (reason); source-id (reason); source-a, source-b — not fetched in this run.
-- Watchlist: products checked=N, hits=N; suppliers checked=M, hits=M   *(only when configured)*
+- Attack surface: components checked=N, hits=N; suppliers checked=M, hits=M   *(only when configured)*
 - Closed-source intake: files=N, items=M, folded-into-entries=K  *(only when intel present)*
 - Essential-coverage: missed=source-id (reason)                          *(only on a miss)*
 ````

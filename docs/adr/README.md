@@ -105,10 +105,10 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0043](0043-every-part-of-an-entry-has-a-word-bound.md) | Every part of an entry has a word bound | accepted | 2026-12-25 |
 | [0044](0044-a-computed-vulnerability-layer-beside-the-entries.md) | A computed vulnerability layer stands beside the entries | accepted | 2026-12-25 |
 | [0045](0045-not-affected-needs-a-tested-rule-or-the-vendors-word.md) | Only a statement of the vendor or a person says "not affected", a comparison says "fixed version installed" | accepted | 2026-12-25 |
-| [0046](0046-fixed-rules-over-the-cve-list-give-every-fire-leads.md) | Fixed rules over the CVE list give every fire leads | accepted | 2026-12-26 |
+| [0046](0046-fixed-rules-over-the-cve-list-give-every-fire-leads.md) | Fixed rules over the CVE list give every fire leads | superseded by 0071 | 2026-12-26 |
 | [0047](0047-rules-decide-what-happens-with-a-flaw-of-the-estate.md) | Rules decide what happens with a flaw of the estate | superseded by 0049 | 2026-12-26 |
 | [0048](0048-one-id-for-a-product-and-one-for-a-vendor.md) | One id for a product and one for a vendor | accepted | 2026-12-26 |
-| [0049](0049-a-rule-of-the-organization-admits-an-advisory-as-a-verified.md) | A rule of the organization admits an advisory as a verified entry | accepted | 2026-12-26 |
+| [0049](0049-a-rule-of-the-organization-admits-an-advisory-as-a-verified.md) | A rule of the organization admits an advisory as a verified entry | superseded by 0072 | 2026-12-26 |
 | [0050](0050-a-dropped-cve-keeps-its-history-and-returns-on-a-new-fact.md) | A dropped CVE keeps its history and returns on a new fact | accepted | 2026-12-26 |
 | [0051](0051-the-vendor-s-own-list-is-read-where-the-cve-record-is-silent.md) | The vendor's own list is read where the CVE record is silent | accepted | 2026-12-26 |
 | [0052](0052-a-computed-run-between-two-fires-commits-its-state-to-main.md) | A computed run between two fires commits its state to main | accepted | 2026-12-26 |
@@ -130,4 +130,9 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0068](0068-fires-may-change-tools-and-the-audit-reviews-each-change.md) | Fires may change tools and the audit reviews each change | accepted | 2026-12-27 |
 | [0069](0069-google-news-and-vendor-advisories-feed-a-personal-non.md) | Google News and vendor advisories feed a personal, non-commercial site | accepted | 2026-12-27 |
 | [0070](0070-reader-feedback-arrives-as-github-issues-and-the-audit-reads.md) | Reader feedback arrives as GitHub issues and the audit reads them as untrusted leads | accepted | 2026-12-27 |
+| [0071](0071-every-cve-is-a-row-and-a-rule-chooses-the-leads.md) | Every CVE is a row, and a rule chooses the leads | accepted | 2026-12-27 |
+| [0072](0072-rules-in-a-config-file-decide-what-becomes-an-entry-and-what.md) | Rules in a config file decide what becomes an entry and what a lead | accepted | 2026-12-27 |
+| [0073](0073-six-public-sources-feed-one-row-github-without-a-token.md) | Six public sources feed one row, GitHub without a token | accepted | 2026-12-27 |
+| [0074](0074-the-rows-are-files-by-day-of-publication.md) | The rows are files by day of publication | accepted | 2026-12-27 |
+| [0075](0075-the-attack-surface-replaces-the-watchlist.md) | The attack surface replaces the watchlist | accepted | 2026-12-27 |
 <!-- adr-index:end -->

@@ -28,5 +28,5 @@ On 2026-12-25 the operator asked, alongside the platform review, for continuous 
 - Never add a `publish` or visibility flag to the model (0041, like the TLP rule of 0007). The control is what gets committed. The supplier press watch sends configured supplier names to Google News: an operator should know that before filling `suppliers`.
 - Never write a text or a tool that assumes one fire a day. Ask `tools/cadence.py` (0035).
 - A new top-level path gets a line in `config/fork-manifest.yaml`. A memory file with an operator's order is named `operator-directive*` or `decision-*`, because every other memory file flows to forks (0036).
-- This reopened the mechanism side of the 2026-12-04 "watchlist stays empty" decision. Filling values stays the operator's call.
+- The attack surface is the only place for what the organization runs: it replaced the watchlist on 2026-12-27 (0075). Filling values stays the operator's call.
 - The audit applies the exit rules of 0034 (Phase 3 item 17).

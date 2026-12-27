@@ -286,10 +286,10 @@ def test_the_surface_gives_the_domains_watch_duties_by_elapsed_time():
     only = tr.tasks([], NOW, {}, {"suppliers": SURFACE["suppliers"][1:]})
     assert [(r["key"], r["priority"]) for r in only] == [("ORG-suppliers", "low")], only
     s1, s4 = t.task_section("S1", rows), t.task_section("S4", rows)
-    assert "product:<name>" in s1 and "watchlist_sweep" in s4 and "supplier:<name>" in s4, s1
+    assert "product:<name>" in s1 and "surface_sweep" in s4 and "supplier:<name>" in s4, s1
     assert "last asked" in tr.task_line(tr.tasks([], NOW, ago(48), SURFACE)[0])
     pir = tr.parse('---\nid: PIR-001\ntype: pir\ntitle: "X"\ncreated_at: "2026-01-01"\ndomain: S1\nquestion: "Which VPN flaws are exploited?"\n---\n')
-    assert "watchlist" not in t.task_section("S1", tr.tasks([pir], NOW)), "without a surface the section stays as it was"
+    assert "surface_sweep" not in t.task_section("S1", tr.tasks([pir], NOW)), "without a surface the section stays as it was"
 
 
 def test_supplier_names_for_the_headline_watch_rotate():

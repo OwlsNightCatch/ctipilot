@@ -382,10 +382,24 @@ def stream_counts(run_id: str) -> dict | None:
         doc = json.loads((WORK / run_id / "cve-stream.json").read_text(encoding="utf-8"))
         if not isinstance(doc.get("reads"), list):
             return None
-        return {"read": sum(r["read"] for r in doc["reads"]), "unread": not doc["reads"], "leads": len(doc["leads"]),
-                "dropped": sum(str(x.get("disposition") or "").startswith("dropped:") and x["disposition"] != "dropped:carried" for x in doc["leads"])}
+        out = {"read": sum(r["read"] for r in doc["reads"]), "unread": not doc["reads"], "leads": len(doc["leads"]),
+               "dropped": sum(str(x.get("disposition") or "").startswith("dropped:") and x["disposition"] != "dropped:carried" for x in doc["leads"])}
+        if isinstance(doc.get("due"), list):
+            words = [str(x.get("disposition") or "open").partition(":")[0] for x in doc["due"]]
+            words = ["with an entry" if w in ("entry", "update") else w for w in words]
+            out["due"] = {w: words.count(w) for w in sorted(set(words), key=lambda w: (w != "with an entry", w))}
+            out["due_carried"] = len(doc.get("due_carried") or [])
+        return out
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
+
+
+def swept_quietly(run_id: str, plan_doc: dict) -> list[str]:
+    """The sources a read of the tools swept, so that no agent has to: the feeds the planner found quiet, and the
+    records whose source the CVE stream read. A fire without a lead or a due finding spawns no S8, and nobody else
+    answers for those."""
+    from findings_close import read_by_stream  # noqa: PLC0415
+    return sorted({sid for d in (plan_doc.get("plan") or {}).values() for sid in d.get("quiet") or []} | read_by_stream(WORK / run_id))
 
 
 def facts(run_id: str) -> dict:
@@ -521,6 +535,10 @@ def facts_line(f: dict) -> str:
     if (cs := f.get("cve_stream")) is not None:
         parts.append(("CVE stream: not read" if cs["unread"] else f"CVE stream: read {cs['read']} records")
                      + f", {cs['leads']} lead{'s' if cs['leads'] != 1 else ''}, {cs['dropped']} dropped")
+        if (due := cs.get("due")) is not None:
+            n = sum(due.values())
+            parts[-1] += f", {n} due finding{'s' if n != 1 else ''}" + (f" ({', '.join(f'{v} {k}' for k, v in due.items())})" if due else "") + (
+                f", {cs['due_carried']} more for the next fire" if cs.get("due_carried") else "")
     if f.get("resweep_items"):
         parts.append("re-sweep items " + ", ".join(
             f"{k} {v['items']} ({v['borderline']} borderline)" for k, v in f["resweep_items"].items()))
@@ -655,8 +673,7 @@ def cmd_fill(args) -> int:
     if probe.is_file():
         doc = json.loads(probe.read_text(encoding="utf-8"))
         plan = doc.get("plan") or {}
-        quiet = sorted({sid for d in plan.values() for sid in d.get("quiet") or []})
-        values["probe"] = {"probed": doc.get("probed", 0), "quiet": quiet,
+        values["probe"] = {"probed": doc.get("probed", 0), "quiet": swept_quietly(args.run_id, doc),
                            "new": sum(len(d.get("new") or []) for d in plan.values()),
                            "failed": sorted(sid for sid, p in (doc.get("probes") or {}).items()
                                             if p.get("state") in ("failed", "stale-feed"))}

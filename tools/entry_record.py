@@ -731,7 +731,7 @@ def _older(entry: dict, rec: dict, days: int) -> bool:
 
 
 def _new_advisory(before: dict, after: dict) -> bool:
-    """Whether the record adds an advisory a rule of the organization made (docs/adr/0049)."""
+    """Whether the record adds an advisory a rule of the organization made (docs/adr/0072)."""
     old, new = ({str(i) for i in (e.get("rule_advisory") or {}).get("ids") or []} for e in (before, after))
     return bool(new - old)
 

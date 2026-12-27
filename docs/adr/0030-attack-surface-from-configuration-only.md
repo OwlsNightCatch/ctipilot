@@ -19,7 +19,7 @@ The facts have an owner, and the platform never touches an organization's system
 ## Alternatives rejected
 
 - Discover the surface from outside: forbidden by the operator.
-- A second list beside `watchlist.products`: the same facts in two places drift. The old form stays valid, but only one of the two may be filled.
+- A second list beside `watchlist.products`: the same facts in two places drift. The old form stays valid, but only one of the two may be filled. (Since 2026-12-27 there is only the attack surface: [0075](0075-the-attack-surface-replaces-the-watchlist.md).)
 
 ## Reopen when
 

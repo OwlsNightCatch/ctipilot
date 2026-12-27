@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Render config/org-profile.yaml into the ORG-PROFILE managed blocks.
 
-The organization profile (org description, sector/region lens, product +
-supplier watchlists, vulnerability-triage scheme) is parameterized in
+The organization profile (org description, sector/region lens, attack
+surface, vulnerability-triage scheme) is parameterized in
 `config/org-profile.yaml`. This script composes those values into managed
 marker blocks inside the master prompts and the sub-agent definitions, so
 every agent in the workflow sees the same organization context:
@@ -87,7 +87,7 @@ ALLOWED_CRITICALITY = {"high", "medium", "low"}
 SCOPE_EFFECTS = {"drop", "brief"}
 SCOPE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
 SURFACE_REVIEW_DAYS = 180
-KNOWN_TOP_KEYS = {"profile_version", "organization", "watchlist", "scope_exclusions",
+KNOWN_TOP_KEYS = {"profile_version", "organization", "scope_exclusions",
                   "attack_surface", "vulnerability_triage", "vulnerability_layer", "classification",
                   "national_certs", "policy_watch", "deployment"}
 SCOPE_RULE_KEYS = {"id", "name", "match", "effect", "reason", "added", "review_by"}
@@ -98,25 +98,17 @@ SURFACE_KEYS = {
     "suppliers": {"name", "relationship", "criticality", "notes"},
     "services": {"name", "criticality", "depends_on", "notes"},
 }
-# The words of the computed vulnerability layer (tools/vuln_engine.py). Repeated here because
-# fork_sync.py runs this file from a folder of its own. tools/test_vuln.py compares the two.
+# The words of the vulnerability rules (config/vulnerability-rules.yaml), only their spelling. What each one means and
+# how it is read stands in tools/vuln_rules.py. Here because fork_sync.py runs this file from a folder of its own.
+# A test compares the two.
 LAYER_SELF_MANAGED = {"automatic", "hosted"}
 LAYER_URGENT_WORDS = {"exploited", "kev", "exposed", "automatable", "total", "high-criticality"}
-# The rules of the layer (`vulnerability_layer.rules[]`), one line each: `outcome: word + word`.
-# tools/vuln_rules.py applies them, this file only reads them.
-LAYER_OUTCOMES = ("advisory", "analyse", "ignore")  # the strongest first
+LAYER_OUTCOMES = ("advisory", "ignore", "analyse")  # the strongest first, the words of the profile's own rules
 LAYER_ANSWERS = ("affected", "cannot-tell", "open", "fixed-installed", "not-affected")  # open: affected or cannot-tell
-LAYER_RULE_WORDS = LAYER_URGENT_WORDS | {"poc", "network", "no-privileges", "no-user", "self-updating"}
-LAYER_RULES_DEFAULT = (
-    "advisory: affected + exploited",
-    "advisory: affected + exposed + cvss >= 9.0",
-    "analyse: open + exploited",
-    "analyse: open + exposed + cvss >= 9.0",
-    "analyse: open + exposed + automatable + total",
-    "analyse: open + exposed + poc",
-    "analyse: open + cvss >= 9.0 + automatable + total",
-    "ignore: self-updating + not exploited",
-)
+RULE_NUMBERS = {"cvss": 10, "epss": 1, "age": 36500, "exploited-age": 36500}  # word: the end of its scale
+RULE_CVE_WORDS = {"known-product", "no-action", "returned"}  # asked about any CVE, never about a product of the profile. So is `group = `
+RULE_SURFACE_WORDS = {"surface", "exposed", "high-criticality", "self-updating"}  # asked about a product of `attack_surface`. So are the answers
+RULE_WORDS = {"exploited", "kev", "poc", "network", "no-privileges", "no-user", "automatable", "total"} | RULE_CVE_WORDS | RULE_SURFACE_WORDS
 LAYER_KEYS = {
     "": {"rules", "urgent", "deadline", "opencve_url", "answers"},
     "names": {"cve", "scheme", "branch"},
@@ -492,55 +484,80 @@ def _layer_component(c: dict[str, Any], ctx: str) -> dict[str, Any]:
     return out
 
 
+def rule_terms(when: str) -> dict[str, Any]:
+    """The query of a rule, `word + word`, as {"text", "answer", "terms": [(word, comparison, value, negated)], "asked"}.
+    `answer` is what the layer has to say about a product of the profile, "" when the query names none. `asked` is "surface"
+    for a query about products of `attack_surface`, else "cve". A ValueError says which word is wrong."""
+    answer, terms, words = "", [], []
+    for word in (" ".join(w.split()) for w in str(when).split("+")):
+        negated = word.startswith("not ")
+        bare = word[4:] if negated else word
+        compare = re.fullmatch(r"(cvss|epss|age|exploited-age) ?(>=|<=|>|<) ?(\d+(?:\.\d+)?)", bare)
+        is_id = re.fullmatch(r"(product|vendor) ?= ?(?:(product|vendor):)?([a-z0-9][a-z0-9-]*)", bare)
+        group = re.fullmatch(r"group ?= ?([a-z][a-z0-9-]*)", bare)
+        if bare in LAYER_ANSWERS:
+            if negated:
+                raise ValueError(f"{word!r}: name the answer you mean, one of {list(LAYER_ANSWERS)}")
+            if answer:
+                raise ValueError("names two answers")
+            answer = bare
+        elif bare in RULE_WORDS:
+            terms.append((bare, "", True, negated))
+        elif bare == "cvss none":
+            terms.append(("cvss", "none", None, negated))
+        elif compare:
+            value = float(compare[3])
+            if value > RULE_NUMBERS[compare[1]]:
+                raise ValueError(f"{bare!r}: the scale is cvss 0 to 10, epss 0 to 1, ages in days")
+            terms.append((compare[1], compare[2], value, negated))
+            bare = f"{compare[1]} {compare[2]} {compare[3]}"
+        elif is_id and is_id[2] in (None, is_id[1]):
+            terms.append((is_id[1], "=", f"{is_id[1]}:{is_id[3]}", negated))
+            bare = f"{is_id[1]} = {is_id[1]}:{is_id[3]}"
+        elif group:
+            terms.append(("group", "=", group[1], negated))
+            bare = f"group = {group[1]}"
+        else:
+            raise ValueError(f"{word!r} is no word of a rule. Words: {', '.join(sorted(RULE_WORDS) + list(LAYER_ANSWERS))}, "
+                             "`cvss >= 9.0`, `cvss none`, `epss >= 0.5`, `age <= 30`, `exploited-age <= 30`, `group = <key>`, `product = product:<slug>`, "
+                             "`vendor = vendor:<slug>`, each also with `not ` in front. Join them with ` + `")
+        words.append(("not " if negated else "") + bare)
+    if not any(t[0] != "surface" for t in terms):
+        raise ValueError("needs at least one word besides the answer and `surface`, or it would take every row")
+    of_cve = sorted({t[0] for t in terms} & (RULE_CVE_WORDS | {"group"}))
+    of_surface = sorted({t[0] for t in terms} & RULE_SURFACE_WORDS) + ([answer] if answer else [])
+    if of_cve and of_surface:
+        raise ValueError(f"joins {of_cve[0]!r}, a word about any CVE, with {of_surface[0]!r}, a word about a product of attack_surface. Write two rules")
+    if not answer and any(t[0] == "surface" and not t[3] for t in terms):
+        answer = "open"
+    return {"text": " + ".join(words), "answer": answer, "terms": terms, "asked": "surface" if of_surface else "cve"}
+
+
 def layer_rule(line: str, ctx: str = "vulnerability_layer.rules") -> dict[str, Any]:
-    """One rule line as {"text", "outcome", "answer", "terms": [(word, comparison, value, negated)]}.
-    `answer` is "" when the line names none: then an advisory and an analyse rule mean `affected`."""
+    """One rule line of the profile, `outcome: word + word`, as {"name", "text", "outcome", "answer", "terms"}. Always about a
+    product of `attack_surface`. `answer` is "" when the line names none: then an advisory and an analyse rule mean `affected`."""
     def bad(why: str) -> ProfileError:
         return ProfileError(f"{ctx} {line!r}: {why}")
     outcome, colon, rest = line.partition(":")
     outcome = outcome.strip()
     if not colon or outcome not in LAYER_OUTCOMES:
         raise bad(f"starts with one of {list(LAYER_OUTCOMES)} and a colon")
-    answer, terms, words = "", [], []
-    for word in (" ".join(w.split()) for w in rest.split("+")):
-        negated = word.startswith("not ")
-        bare = word[4:] if negated else word
-        compare = re.fullmatch(r"(cvss|epss|age) ?(>=|<=|>|<) ?(\d+(?:\.\d+)?)", bare)
-        is_id = re.fullmatch(r"(product|vendor) ?= ?((?:product|vendor):[a-z0-9][a-z0-9-]*)", bare)
-        if bare in LAYER_ANSWERS:
-            if negated:
-                raise bad(f"{word!r}: name the answer you mean, one of {list(LAYER_ANSWERS)}")
-            if answer:
-                raise bad("names two answers")
-            answer = bare
-        elif bare in LAYER_RULE_WORDS:
-            terms.append((bare, "", True, negated))
-        elif bare == "cvss none":
-            terms.append(("cvss", "none", None, negated))
-        elif compare:
-            value = float(compare[3])
-            if value > {"cvss": 10, "epss": 1, "age": 36500}[compare[1]]:
-                raise bad(f"{bare!r}: the scale is cvss 0 to 10, epss 0 to 1, age in days")
-            terms.append((compare[1], compare[2], value, negated))
-            bare = f"{compare[1]} {compare[2]} {compare[3]}"
-        elif is_id and is_id[2].startswith(is_id[1] + ":"):
-            terms.append((is_id[1], "=", is_id[2], negated))
-            bare = f"{is_id[1]} = {is_id[2]}"
-        else:
-            raise bad(f"{word!r} is no word of a rule. Words: {', '.join(sorted(LAYER_RULE_WORDS) + list(LAYER_ANSWERS))}, "
-                      "`cvss >= 9.0`, `cvss none`, `epss >= 0.5`, `age <= 30`, `product = product:<slug>`, `vendor = vendor:<slug>`, "
-                      "each also with `not ` in front. Join them with ` + `")
-        words.append(("not " if negated else "") + bare)
-    if outcome == "advisory" and answer not in ("", "affected", "open"):
-        raise bad(f"an advisory says that the version is affected, so {answer!r} cannot have one")
-    if not terms:
-        raise bad("needs at least one word besides the answer, or it would take every row")
-    return {"text": f"{outcome}: {' + '.join(words)}", "outcome": outcome, "answer": answer, "terms": terms}
+    try:
+        got = rule_terms(rest)
+    except ValueError as exc:
+        raise bad(str(exc)) from None
+    if outcome == "advisory" and got["answer"] not in ("", "affected", "open"):
+        raise bad(f"an advisory says that the version is affected, so {got['answer']!r} cannot have one")
+    if of_cve := sorted({t[0] for t in got["terms"]} & (RULE_CVE_WORDS | {"group"})):
+        raise bad(f"{of_cve[0]!r} is a word about any CVE. Such a rule stands in config/vulnerability-rules.yaml")
+    text = f"{outcome}: {got['text']}"
+    return {"name": text, "text": text, "outcome": outcome, "answer": got["answer"], "terms": got["terms"]}
 
 
 def validate_vulnerability_layer(raw: Any, surface: dict[str, Any], raw_surface: Any = None) -> dict[str, Any]:
     """Normalized `vulnerability_layer`: the settings of tools/vuln.py, and under `components`
-    the products with their versions. Absent or empty means the defaults. The versions stand
+    the products with their versions. The rules stand in config/vulnerability-rules.yaml, and `rules`
+    and `urgent` of an old profile are added to them. The versions stand
     here and not in `attack_surface`, because the prompts, the threat model and the site read
     that one. No renderer reads this one."""
     raw = {} if raw is None else raw
@@ -591,10 +608,10 @@ def validate_vulnerability_layer(raw: Any, surface: dict[str, Any], raw_surface:
             "components": components if layered or any("versions" in c for c in components) else []}
 
 
-def validate_attack_surface(raw: Any, classes: set[str] | None = None) -> dict[str, Any]:
+def validate_attack_surface(raw: Any, classes: set[str] | None = None, dated: bool = True) -> dict[str, Any]:
     """Normalized `attack_surface`. An absent key means empty. `classes` are
     the known product class ids, None while site/product_classes.yaml does not
-    exist."""
+    exist. A filled block needs a review date unless `dated` is False."""
     raw = {} if raw is None else raw
     if not isinstance(raw, dict):
         raise ProfileError("attack_surface: must be a mapping")
@@ -652,7 +669,7 @@ def validate_attack_surface(raw: Any, classes: set[str] | None = None) -> dict[s
         })
     if text(raw, "reviewed"):
         reviewed = _iso_date(raw, "reviewed", "attack_surface").isoformat()
-    elif components or suppliers or services:
+    elif dated and (components or suppliers or services):
         raise ProfileError("attack_surface.reviewed: give the date (YYYY-MM-DD) somebody last "
                            "checked this block")
     else:
@@ -676,8 +693,10 @@ def profile_warnings(parsed: dict[str, Any], today: date | None = None) -> list[
     """What a valid profile should still tell its owner. Never an error."""
     today = today or datetime.now(timezone.utc).date()
     out = [f"unknown top-level key {k!r} is ignored (typo?)"
-           for k in parsed if k not in KNOWN_TOP_KEYS]
-    surface = parsed.get("attack_surface") or {}
+           for k in parsed if k not in KNOWN_TOP_KEYS | {"watchlist"}]
+    surface, _, old = fold_old_watchlist(parsed)
+    surface = surface or {}
+    out += [old] if old else []
     rows = [(f"scope_exclusions[{i}]", r, SCOPE_RULE_KEYS)
             for i, r in enumerate(parsed.get("scope_exclusions") or [])]
     rows.append(("attack_surface", surface, SURFACE_KEYS[""] | SURFACE_LEGACY_KEYS))
@@ -700,6 +719,10 @@ def profile_warnings(parsed: dict[str, Any], today: date | None = None) -> list[
             for r in layer.get("answers") or [] if r.get("component") not in known]
     out += [f"the answer to {r['cve']} on {r['component']!r} expired on {r['review_by']} and is inactive: renew or remove it"
             for r in layer.get("answers") or [] if str(r.get("review_by") or "9999") < today.isoformat()]
+    if filled := [k for k in ("rules", "urgent") if layer.get(k)]:
+        out.append(f"vulnerability_layer.{' and .'.join(filled)}: these lines are added to the rules of config/vulnerability-rules.yaml and no longer replace them, so the rules "
+                   "of that file about your products count as well. `advisory` is `entry` there, `analyse` is `lead`, and an `ignore` line now beats a lead. Move each line there and "
+                   "delete it here. A rule of the file that you do not want is deleted there")
     reviewed = str(surface.get("reviewed") or "").strip()
     if reviewed and date.fromisoformat(reviewed) < today - timedelta(days=SURFACE_REVIEW_DAYS):
         out.append(f"attack_surface was last reviewed on {reviewed}, more than "
@@ -740,52 +763,59 @@ def validate_deployment(dep: Any) -> dict[str, str]:
     return {"site_url": site_url, "main_branch": main_branch, "confirm": confirm}
 
 
-def validate_watchlist(wl: Any) -> tuple[list[dict[str, str]], list[dict[str, str]], list[str]]:
-    """(products, suppliers, interests) of `watchlist`, normalized."""
-    if not isinstance(wl, dict):
-        raise ProfileError("watchlist: must be a mapping (use `[]` for empty lists)")
-    products = wl.get("products", [])
-    suppliers = wl.get("suppliers", [])
-    interests = wl.get("interests", [])
-    if not isinstance(products, list) or not isinstance(suppliers, list) \
-            or not isinstance(interests, list):
-        raise ProfileError("watchlist.products/suppliers/interests: must be lists")
-    norm_products = []
-    for i, p in enumerate(products):
-        ctx = f"watchlist.products[{i}]"
-        if not isinstance(p, dict):
-            raise ProfileError(f"{ctx}: must be a mapping with name/vendor/exposure/criticality")
-        exposure = _req_str(p, "exposure", ctx)
-        criticality = _req_str(p, "criticality", ctx)
-        if exposure not in ALLOWED_EXPOSURE:
-            raise ProfileError(f"{ctx}.exposure {exposure!r} not in {sorted(ALLOWED_EXPOSURE)}")
-        if criticality not in ALLOWED_CRITICALITY:
-            raise ProfileError(f"{ctx}.criticality {criticality!r} not in {sorted(ALLOWED_CRITICALITY)}")
-        norm_products.append({
-            "name": _req_str(p, "name", ctx),
-            "vendor": _req_str(p, "vendor", ctx),
-            "exposure": exposure,
-            "criticality": criticality,
-            "notes": str(p.get("notes", "")).strip(),
-        })
-    norm_suppliers = []
-    for i, s in enumerate(suppliers):
-        ctx = f"watchlist.suppliers[{i}]"
-        if not isinstance(s, dict):
-            raise ProfileError(f"{ctx}: must be a mapping with name/relationship/criticality")
-        criticality = _req_str(s, "criticality", ctx)
-        if criticality not in ALLOWED_CRITICALITY:
-            raise ProfileError(f"{ctx}.criticality {criticality!r} not in {sorted(ALLOWED_CRITICALITY)}")
-        norm_suppliers.append({
-            "name": _req_str(s, "name", ctx),
-            "relationship": _req_str(s, "relationship", ctx),
-            "criticality": criticality,
-            "notes": str(s.get("notes", "")).strip(),
-        })
-    for i, topic in enumerate(interests):
-        if not isinstance(topic, str) or not topic.strip():
-            raise ProfileError(f"watchlist.interests[{i}]: must be a non-empty string")
-    return norm_products, norm_suppliers, [t.strip() for t in interests]
+def fold_old_watchlist(profile: dict[str, Any]) -> tuple[Any, int, str]:
+    """(raw attack surface, rows added, warning) of a profile that still has the section
+    `watchlist`, which the attack surface replaced on 2026-12-27 (docs/adr/0075). Its products
+    and suppliers count as components and suppliers that nobody dated. Nothing in the old section
+    is an error: it must not stop a fire. Without the section the surface comes back untouched."""
+    own = profile.get("attack_surface")
+    if "watchlist" not in profile:
+        return own, 0, ""
+    old = profile["watchlist"] if isinstance(profile["watchlist"], dict) else {}
+    lists = {k: old.get(k) if isinstance(old.get(k), list) else [] for k in ("products", "suppliers", "interests")}
+    surface = dict(own) if isinstance(own, dict) else {}
+    added = left_out = 0
+    for source, target, keys, allowed in (
+            ("products", "components", ("name", "vendor", "exposure", "criticality", "notes"),
+             {"exposure": ALLOWED_EXPOSURE, "criticality": ALLOWED_CRITICALITY}),
+            ("suppliers", "suppliers", ("name", "relationship", "criticality", "notes"), {"criticality": ALLOWED_CRITICALITY})):
+        given = surface.get(target) or []
+        if not isinstance(given, list) or (own is not None and not isinstance(own, dict)):
+            return own, 0, "`watchlist` is an old section and is not read while `attack_surface` has an error"
+        names = {str(r.get("name") or "").strip().casefold() for r in given if isinstance(r, dict)}
+        rows = []
+        for row in lists[source]:
+            new = {k: str(row.get(k) or "").strip() for k in keys} if isinstance(row, dict) else {}
+            if not new or not all(new[k] for k in keys if k != "notes") or any(new[k] not in v for k, v in allowed.items()):
+                left_out += 1
+            elif new["name"].casefold() not in names:
+                names.add(new["name"].casefold())
+                rows.append(new)
+        surface[target] = [*given, *rows]
+        added += len(rows)
+    moves = [f"move its {len(lists['products'])} product(s) to `attack_surface.components`"] if lists["products"] else []
+    moves += [f"move its {len(lists['suppliers'])} supplier(s) to `attack_surface.suppliers`"] if lists["suppliers"] else []
+    if moves:
+        moves[-1] += " with the same keys, and set `attack_surface.reviewed`"
+    if lists["interests"]:
+        moves.append(f"write its {len(lists['interests'])} interest(s), which no fire reads any more, as standing questions "
+                     "(`PIR-` records, threat-model/README.md)")
+    if left_out:
+        moves.append(f"complete the {left_out} row(s) that lack a key or hold an unknown value and are not read")
+    return surface, added, ("`watchlist` is an old section that `attack_surface` replaced: "
+                            + "; ".join([*moves, "delete the section"]))
+
+
+def read_surface(profile: dict[str, Any], classes: set[str] | None = None) -> tuple[Any, dict[str, Any]]:
+    """(raw, normalized) `attack_surface` of a parsed profile, an old `watchlist` section folded in."""
+    raw, added, _ = fold_old_watchlist(profile)
+    own = profile.get("attack_surface") or {}
+    return raw, validate_attack_surface(raw, classes, not added or any(own.get(k) for k in ("components", "suppliers", "services")))
+
+
+def named_components(surface: dict[str, Any]) -> list[dict[str, Any]]:
+    """The components a fire sweeps for. One with a class and no name only weighs in the threat model."""
+    return [c for c in surface["components"] if c["name"]]
 
 
 def validate_profile(profile: dict[str, Any],
@@ -848,23 +878,10 @@ def validate_profile(profile: dict[str, Any],
                            "one line each (- \"de\"), or []")
     norm_org["press"] = {"country": country.strip().upper(), "languages": [x.strip().lower() for x in languages]}
 
-    norm_products, norm_suppliers, interests = validate_watchlist(profile.get("watchlist"))
-
-    # attack_surface is the newer form of the two watchlists. Its named
-    # components and its suppliers fill them, so every renderer keeps working.
-    surface = validate_attack_surface(profile.get("attack_surface"), classes)
-    surface_filled = bool(surface["components"] or surface["suppliers"] or surface["services"])
-    if surface_filled and (norm_products or norm_suppliers):
-        raise ProfileError(
-            "attack_surface and watchlist.products / watchlist.suppliers are both filled: move the "
-            "watchlist rows into attack_surface and leave both lists empty (`[]`)")
-    if surface_filled:
-        norm_products = [{k: c[k] for k in ("name", "vendor", "exposure", "criticality", "notes")}
-                         for c in surface["components"] if c["name"]]
-        norm_suppliers = [dict(r) for r in surface["suppliers"]]
-    layer = validate_vulnerability_layer(profile.get("vulnerability_layer"), surface, profile.get("attack_surface"))
+    raw_surface, surface = read_surface(profile, classes)
+    layer = validate_vulnerability_layer(profile.get("vulnerability_layer"), surface, raw_surface)
     scope = validate_scope_exclusions(profile.get("scope_exclusions"))
-    conflicts = scope_conflicts(scope, norm_products, norm_suppliers)
+    conflicts = scope_conflicts(scope, named_components(surface), surface["suppliers"])
     if conflicts:
         raise ProfileError("; ".join(conflicts) + ". What runs here wins: remove the term from "
                            "the rule, or the row from the profile")
@@ -974,11 +991,6 @@ def validate_profile(profile: dict[str, Any],
     return {
         "profile_version": 1,
         "organization": norm_org,
-        "watchlist": {
-            "products": norm_products,
-            "suppliers": norm_suppliers,
-            "interests": interests,
-        },
         "scope_exclusions": scope,
         "attack_surface": surface,
         "vulnerability_layer": layer,
@@ -1007,17 +1019,14 @@ def load_profile(path: Path = CONFIG_PATH) -> dict[str, Any]:
 
 
 def load_surface(path: Path = CONFIG_PATH, layer: bool = False) -> dict[str, Any]:
-    """`attack_surface` and `watchlist` as `load_profile` gives them, with `layer` also
+    """`attack_surface` as `load_profile` gives it, with `layer` also
     `vulnerability_layer`. The other blocks are not looked at: a mistake in one of them
     is an error of `--check` and must not make this one look empty."""
-    raw = _parse_config(path)
-    surface = validate_attack_surface(raw.get("attack_surface"), load_product_classes())
-    out: dict[str, Any] = {"attack_surface": surface, "watchlist": {"products": [], "suppliers": []}}
-    if not any(surface[k] for k in ("components", "suppliers", "services")):
-        products, suppliers, _ = validate_watchlist(raw.get("watchlist"))
-        out["watchlist"] = {"products": products, "suppliers": suppliers}
+    parsed = _parse_config(path)
+    raw, surface = read_surface(parsed, load_product_classes())
+    out: dict[str, Any] = {"attack_surface": surface}
     if layer:
-        out["vulnerability_layer"] = validate_vulnerability_layer(raw.get("vulnerability_layer"), surface, raw.get("attack_surface"))
+        out["vulnerability_layer"] = validate_vulnerability_layer(parsed.get("vulnerability_layer"), surface, raw)
     return out
 
 
@@ -1025,10 +1034,8 @@ def load_scope_exclusions(path: Path = CONFIG_PATH) -> list[dict[str, Any]]:
     """The scope rules, checked against what runs here, without the blocks that do not matter to them."""
     scope = validate_scope_exclusions(_parse_config(path).get("scope_exclusions"))
     if scope:  # a rule that hides a product of the organization must not load
-        own = load_surface(path)
-        rows = own["attack_surface"]
-        conflicts = scope_conflicts(scope, [c for c in rows["components"] if c["name"]] or own["watchlist"]["products"],
-                                    rows["suppliers"] or own["watchlist"]["suppliers"])
+        surface = load_surface(path)["attack_surface"]
+        conflicts = scope_conflicts(scope, named_components(surface), surface["suppliers"])
         if conflicts:
             raise ProfileError("; ".join(conflicts))
     return scope
@@ -1093,9 +1100,9 @@ def _render_mission(profile: dict[str, Any], kind: str = "daily") -> str:
         f"You are a senior cyber threat intelligence officer {artifact} "
         f"for **{org['name']}** — {_flow(org['description'])}. "
         f"Coverage focus: **{org['region_focus']}**, primary sector lens {_sector_phrase(org)}. "
-        "The general threat landscape for this focus ALWAYS comes first; the organization "
-        "watchlists (§ Organization profile & watchlists) sharpen relevance on top of it — "
-        "they never replace it.",
+        "The general threat landscape for this focus ALWAYS comes first. The organization's "
+        "attack surface (§ Organization profile & attack surface) sharpens relevance on top of it "
+        "and never replaces it.",
         "",
         f"**Audience:** {_flow(org['audience'])}",
     ]
@@ -1129,9 +1136,9 @@ def _render_research_audience(profile: dict[str, Any]) -> str:
 
 def _render_products(products: list[dict[str, Any]]) -> list[str]:
     if not products:
-        return ["**Product watchlist:** none configured — the product sweep is a no-op; "
-                "general coverage rules apply unchanged."]
-    out = [f"**Product watchlist ({len(products)} entries):**", "",
+        return ["**Attack surface, products:** the organization named none. There is no product sweep, "
+                "and the general coverage rules apply unchanged."]
+    out = [f"**Attack surface, products in use ({len(products)}):**", "",
            "| Product | Vendor | Exposure | Criticality | Notes |",
            "|---|---|---|---|---|"]
     for p in products:
@@ -1142,9 +1149,9 @@ def _render_products(products: list[dict[str, Any]]) -> list[str]:
 
 def _render_suppliers(suppliers: list[dict[str, Any]]) -> list[str]:
     if not suppliers:
-        return ["**Supplier / third-party watchlist:** none configured — the supplier "
-                "sweep is a no-op; general coverage rules apply unchanged."]
-    out = [f"**Supplier / third-party watchlist ({len(suppliers)} entries):**", "",
+        return ["**Attack surface, suppliers:** the organization named none. There is no supplier sweep, "
+                "and the general coverage rules apply unchanged."]
+    out = [f"**Attack surface, suppliers ({len(suppliers)}):**", "",
            "| Supplier | Relationship | Criticality | Notes |",
            "|---|---|---|---|"]
     for s in suppliers:
@@ -1153,24 +1160,16 @@ def _render_suppliers(suppliers: list[dict[str, Any]]) -> list[str]:
     return out
 
 
-def _render_interests(interests: list[str]) -> list[str]:
-    if not interests:
-        return ["**Standing intelligence interests:** none configured."]
-    out = ["**Standing intelligence interests:**", ""]
-    out.extend(f"- {_flow(t)}" for t in interests)
-    return out
-
-
 def _render_surface(surface: dict[str, Any]) -> list[str]:
-    """What the watchlist tables cannot carry: classes without a named product
-    and services. Empty when neither exists."""
+    """The rest of the attack surface, beside the two tables: classes without a
+    named product and services. Empty when neither exists."""
     classes = [c for c in surface["components"] if not c["name"]]
     out: list[str] = []
     if classes:
         out += ["**Product classes in use, no product named:** " + ", ".join(
             f"{c['class']} ({c['exposure']}, {c['criticality']})" for c in classes)
             + ". A finding in such a class gains relevance. It starts no sweep and is no "
-              "watchlist hit.", ""]
+              "surface hit.", ""]
     if surface["services"]:
         out += ["**Services the organization runs:** " + "; ".join(
             _flow(s["name"]) + f" ({s['criticality']}"
@@ -1299,7 +1298,7 @@ def _render_org_data(profile: dict[str, Any], ratings: bool = True) -> str:
     so the Admiralty and triage tables, about 3K characters every research
     request re-reads, stay with the composer and the verifier."""
     org = profile["organization"]
-    wl = profile["watchlist"]
+    surface = profile["attack_surface"]
     head = (f"**Organization:** {org['name']} ({org['short_name']}) · "
             f"**Primary sector:** {org['sector']}")
     if org["additional_sectors"]:
@@ -1318,13 +1317,11 @@ def _render_org_data(profile: dict[str, Any], ratings: bool = True) -> str:
     lines: list[str] = [GENERATED_NOTE, head, "",
                         f"**Constituency:** {_flow(org['description'])}", "",
                         dep_line, ""]
-    lines.extend(_render_products(wl["products"]))
+    lines.extend(_render_products(named_components(surface)))
     lines.append("")
-    lines.extend(_render_suppliers(wl["suppliers"]))
+    lines.extend(_render_suppliers(surface["suppliers"]))
     lines.append("")
-    lines.extend(_render_surface(profile["attack_surface"]))
-    lines.extend(_render_interests(wl["interests"]))
-    lines.append("")
+    lines.extend(_render_surface(surface))
     lines.extend(_render_scope(profile["scope_exclusions"]))
     if not ratings:
         lines.append("**Ratings:** the composer rates every entry (the Admiralty classification and "
@@ -1340,7 +1337,7 @@ def _render_org_data(profile: dict[str, Any], ratings: bool = True) -> str:
 
 def _render_verify_context(profile: dict[str, Any]) -> str:
     org = profile["organization"]
-    wl = profile["watchlist"]
+    surface = profile["attack_surface"]
     vt = profile["vulnerability_triage"]
     lines: list[str] = [GENERATED_NOTE]
     head = (f"**Organization served:** {org['name']} ({org['short_name']}) · "
@@ -1372,25 +1369,24 @@ def _render_verify_context(profile: dict[str, Any]) -> str:
                  "downgraded, or flagged on the basis of a TLP marking. Do NOT raise TLP "
                  "findings.")
     lines.append("")
-    if wl["products"] or wl["suppliers"] or wl["interests"]:
-        prods = ", ".join(f"{p['name']} ({p['vendor']})" for p in wl["products"]) or "none"
-        supps = ", ".join(f"{s['name']} ({s['relationship']})" for s in wl["suppliers"]) or "none"
-        ints = "; ".join(_flow(t) for t in wl["interests"]) or "none"
-        lines.append(f"**Watchlisted products:** {prods}")
-        lines.append(f"**Watchlisted suppliers:** {supps}")
-        lines.append(f"**Standing interests:** {ints}")
+    products = named_components(surface)
+    if products or surface["suppliers"] or surface["services"]:
+        for label, names in (("products", [f"{p['name']} ({p['vendor']})" for p in products]),
+                             ("suppliers", [f"{s['name']} ({s['relationship']})" for s in surface["suppliers"]]),
+                             ("services", [_flow(s["name"]) for s in surface["services"]])):
+            lines.append(f"**Attack surface, {label}:** {', '.join(names) or 'none'}")
         lines.append("")
-        lines.append("A watchlist match justifies inclusion at moderate severity (the "
-                     "relevance bar is deliberately lower for these — do not flag them as "
-                     "off-audience for severity alone), and such entries must carry "
-                     "`watchlist_hit: true` plus the `watchlist` tag. Every truth gate "
-                     "applies unchanged. A window dominated by watchlist entries "
+        lines.append("A match with a name of the attack surface justifies inclusion at moderate severity "
+                     "(the relevance bar is deliberately lower for these — do not flag them as "
+                     "off-audience for severity alone), and an entry included because of it must carry "
+                     "`surface_hit: true` plus the `attack-surface` tag. Every truth gate "
+                     "applies unchanged. A window dominated by such entries "
                      "(guideline: more than about a third of the threat + vulnerability "
-                     "entries) has over-rotated onto the watchlist — flag it (F11) so the "
+                     "entries) has over-rotated onto the attack surface — flag it (F11) so the "
                      "main agent rebalances.")
     else:
-        lines.append("**Watchlists:** none configured — `watchlist_hit: true` and the "
-                     "`watchlist` tag should not appear on any entry; flag any use (F16).")
+        lines.append("**Attack surface:** the organization named nothing. `surface_hit: true` and the "
+                     "`attack-surface` tag should not appear on any entry. Flag any use (F16).")
     lines.append("")
     if profile["scope_exclusions"]:
         lines.append("**Scope exclusions:** configured ("
@@ -1411,7 +1407,7 @@ def _render_verify_context(profile: dict[str, Any]) -> str:
                      "any critical-priority CVE-carrying entry) must set frontmatter "
                      "`org_triage: {category, rationale}`. The chosen category must follow "
                      "from facts the entry itself cites (exposure class, auth prerequisite, "
-                     "exploitation status, watchlist membership). Missing block, unknown "
+                     "exploitation status, a name of the attack surface). Missing block, unknown "
                      "category id, or a rationale introducing facts no cited source "
                      "supports → flag F16 (org-triage, editorial).")
     else:
@@ -1623,8 +1619,9 @@ organization:
     two lines
   audience: |
     test readers
-watchlist:
-  products:
+attack_surface:
+  reviewed: "2026-01-10"
+  components:
     - name: "Windows Server"
       vendor: "Microsoft"
       exposure: "internal"
@@ -1639,8 +1636,6 @@ watchlist:
       relationship: "MSP"
       criticality: "medium"
       notes: ""
-  interests:
-    - "test topic"
 vulnerability_triage:
   intro: |
     Test intro.
@@ -1692,9 +1687,6 @@ def commented_examples(text: str) -> dict[str, object]:
                          r"((?:\1#   [^`\n].*\n)+)", text, re.M):
         body = "".join(ln[len(m[1]) + 2:] for ln in m[3].splitlines(keepends=True))
         out[m[2]] = parse_yaml_subset(f"{m[2]}:\n{body}", source=f"<example {m[2]}>")[m[2]]
-    for m in re.finditer(r"^# (products|suppliers|interests):.*\n(?:#(?!   - ).*\n)*((?:#   (?:- |  ).*\n)+)", text, re.M):
-        body = "".join(ln[2:] for ln in m[2].splitlines(keepends=True))
-        out[m[1]] = parse_yaml_subset(f"{m[1]}:\n{body}", source=f"<example {m[1]}>")[m[1]]
     return out
 
 
@@ -1713,11 +1705,11 @@ def selftest() -> int:
     check(parsed["organization"]["name"] == "Test Org", "scalar with quotes")
     check(parsed["organization"]["description"] == "a test constituency spanning\ntwo lines",
           "block scalar")
-    check(parsed["watchlist"]["products"][0]["notes"] == "pipe | in notes",
+    check(parsed["attack_surface"]["components"][0]["notes"] == "pipe | in notes",
           "list-of-mappings first item")
-    check(parsed["watchlist"]["products"][1]["vendor"] == "Fortinet",
+    check(parsed["attack_surface"]["components"][1]["vendor"] == "Fortinet",
           "list-of-mappings second item")
-    check(parsed["watchlist"]["interests"] == ["test topic"], "list of scalars")
+    check(parsed["policy_watch"] == ["Test policy watch item"], "list of scalars")
     check(parsed["vulnerability_triage"]["categories"][0]["criteria"]
           == "exploited AND internet-facing", "block scalar inside list item")
 
@@ -1750,20 +1742,16 @@ def selftest() -> int:
     # fork may have deleted its comments, so only this repository expects all.
     examples = commented_examples(CONFIG_PATH.read_text(encoding="utf-8"))
     if not (ROOT / "config" / "instance.yaml").is_file():
-        check(sorted(examples) == ["attack_surface", "interests", "press", "products", "scope_exclusions",
-                                   "suppliers", "vulnerability_layer", "vulnerability_triage"], f"profile examples found: {sorted(examples)}")
+        check(sorted(examples) == ["attack_surface", "press", "scope_exclusions",
+                                   "vulnerability_layer", "vulnerability_triage"], f"profile examples found: {sorted(examples)}")
     else:
         print("  skip: every profile example is there (config/instance.yaml exists, a fork may have deleted its comments)")
     for name, value in examples.items():
         variant = _copy.deepcopy(parsed)
         if name == "press":
             variant["organization"]["press"] = value
-        elif name in ("products", "suppliers", "interests"):
-            variant["watchlist"][name] = value
         else:
             variant[name] = value
-        if name == "attack_surface":
-            variant["watchlist"].update(products=[], suppliers=[])
         try:
             validate_profile(variant, tax)
             check(bool(value), f"profile example `{name}` is accepted as written")
@@ -1826,7 +1814,7 @@ def selftest() -> int:
     # 3. Validation failures fail loud.
     import copy
     bad = copy.deepcopy(parsed)
-    bad["watchlist"]["products"][0]["exposure"] = "bogus"
+    bad["attack_surface"]["components"][0]["exposure"] = "bogus"
     try:
         validate_profile(bad, tax)
         check(False, "invalid exposure rejected")
@@ -1933,16 +1921,22 @@ def selftest() -> int:
         doc["scope_exclusions"] = [{**RULE, **over}]
         return doc
 
-    check(profile["scope_exclusions"] == []
-          and profile["attack_surface"] == {"reviewed": "", "components": [],
+    absent = _copy.deepcopy(parsed)
+    del absent["attack_surface"]
+    nothing = validate_profile(absent, tax)
+    check(nothing["scope_exclusions"] == []
+          and nothing["attack_surface"] == {"reviewed": "", "components": [],
                                             "suppliers": [], "services": []},
           "absent scope_exclusions and attack_surface mean empty")
     empty = _copy.deepcopy(parsed)
     empty["scope_exclusions"] = []
     empty["attack_surface"] = {"reviewed": "", "components": [],
                                "suppliers": [], "services": []}
-    check(render_blocks(validate_profile(empty, tax)) == blocks_a,
-          "empty blocks render byte-identical to absent ones")
+    eb = render_blocks(validate_profile(empty, tax))
+    check(eb == render_blocks(nothing), "empty blocks render byte-identical to absent ones")
+    check(all(eb[b].count("the organization named none") == 2 for b in ("org-data", "research-org"))
+          and "the organization named nothing" in eb["verify-context"],
+          "an empty attack surface says in plain words that the organization named nothing")
     rb = render_blocks(validate_profile(rule_doc(), tax))
     check(all("no-mainframe" in rb[b] for b in ("org-data", "research-org", "verify-context"))
           and all(t in rb["org-data"] for t in SCOPE_SAFEGUARDS)
@@ -1973,7 +1967,7 @@ def selftest() -> int:
     rejected(lambda d: d.update(scope_exclusions=[RULE, RULE]), "duplicate", "duplicate rule id rejected")
     for term in ("FortiGate", "Fortinet", "Windows Server 2012", "Example AG"):
         rejected(lambda d, t=term: d.update(rule_doc(match=[t])), "What runs here wins",
-                 f"excluding {term!r} conflicts with the watchlist")
+                 f"excluding {term!r} conflicts with the attack surface")
 
     SURFACE = {"reviewed": "2026-01-10",
                "components": [{"class": "network-edge", "exposure": "internet-facing",
@@ -1987,20 +1981,18 @@ def selftest() -> int:
                              "depends_on": "web-cms, identity"}]}
     def surface_doc(**over) -> dict[str, Any]:
         doc = _copy.deepcopy(parsed)
-        doc["watchlist"].update(products=[], suppliers=[])
         doc["attack_surface"] = {**_copy.deepcopy(SURFACE), **over}
         return doc
 
     sp = validate_profile(surface_doc(), tax, CLASSES)
-    check([p["name"] for p in sp["watchlist"]["products"]] == ["Example Hypervisor"]
-          and sp["watchlist"]["suppliers"][0]["name"] == "Example Hosting AG"
-          and sp["watchlist"]["interests"] == ["test topic"]
+    check([p["name"] for p in named_components(sp["attack_surface"])] == ["Example Hypervisor"]
           and sp["attack_surface"]["services"][0]["depends_on"] == ["web-cms", "identity"],
-          "named components and suppliers fill the watchlist")
+          "a component with a class and no name is not swept")
     sb = render_blocks(sp)
     check(all(v in sb["org-data"] for v in
               ("Example Hypervisor", "Example Hosting AG", "network-edge", "citizen portal"))
-          and "PRIVATE" not in sb["org-data"],
+          and "PRIVATE" not in sb["org-data"]
+          and all(v in sb["verify-context"] for v in ("Example Hypervisor (Example Vendor)", "Example Hosting AG (MSP)", "citizen portal")),
           "a filled surface renders whole, nothing marked as private")
     for legacy in ("true", "false", False, "maybe"):
         old = surface_doc(publish=legacy)
@@ -2021,8 +2013,15 @@ def selftest() -> int:
     check(profile["vulnerability_layer"] == {"rules": [], "urgent": [], "deadline": "", "opencve_url": "", "answers": [], "components": []},
           "an absent vulnerability layer means the defaults")
     check(validate_profile(layer_doc(rules=["advisory:exposed+cvss>9"]), tax, CLASSES)["vulnerability_layer"]["rules"]
-          == ["advisory: exposed + cvss > 9"] and all(layer_rule(r)["text"] == r for r in LAYER_RULES_DEFAULT),
-          "a rule is one line, and the defaults are readable")
+          == ["advisory: exposed + cvss > 9"], "a rule of the profile is one line")
+    old_rules = layer_doc(rules=["advisory: exposed + cvss > 9"], urgent=["exploited"])
+    check(sum("config/vulnerability-rules.yaml" in w for w in profile_warnings(old_rules, date(2026, 2, 1))) == 1
+          and not any("vulnerability-rules" in w for w in profile_warnings(layer_doc(), date(2026, 2, 1))),
+          "rules in the profile are read, and one warning names the file as the place")
+    told = next(w for w in profile_warnings(old_rules, date(2026, 2, 1)) if "vulnerability-rules" in w)
+    check(all(x in told for x in ("vulnerability_layer.rules and .urgent", "added to", "no longer replace", "`advisory` is `entry`", "`analyse` is `lead`", "`ignore` line now beats a lead"))
+          and "urgent" not in next(w for w in profile_warnings(layer_doc(rules=["analyse: poc"]), date(2026, 2, 1)) if "vulnerability-rules" in w),
+          "the warning says what an old line means now")
     lp = validate_profile(layer_doc(urgent=["exploited", "exposed + automatable"], deadline="none", answers=[ANSWER],
                                     opencve_url="https://opencve.example.internal/"), tax, CLASSES)
     check(render_blocks(lp) == sb and lp["attack_surface"] == sp["attack_surface"]
@@ -2052,6 +2051,7 @@ def selftest() -> int:
             (None, {"rules": ["ignore: not affected + poc"]}, "name the answer"),
             (None, {"rules": ["analyse: open"]}, "at least one word"),
             (None, {"rules": ["analyse: open + cvss > 90"]}, "the scale is"),
+            (None, {"rules": ["analyse: known-product + exploited"]}, "config/vulnerability-rules.yaml"),
             (None, {"rules": ["ignore: vendor = product:example"]}, "no word of a rule"),
             (None, {"deadline": "soon"}, "deadline"),
             (None, {"opencve_url": "https://key@opencve.example.internal"}, "without a user"),
@@ -2063,8 +2063,30 @@ def selftest() -> int:
           "an answer for a component that is gone warns and stops nothing")
     check(any("CVE-2099-10001" in w and "expired" in w for w in profile_warnings(layer_doc(answers=[ANSWER]), date(2026, 5, 1))),
           "an expired answer warns")
-    rejected(lambda d: d.update(attack_surface=SURFACE), "both filled",
-             "watchlist and attack_surface both filled rejected")
+    # 4e. The section `watchlist` of an old profile: read, one warning, never an error.
+    OLD = {"products": [{k: v for k, v in SURFACE["components"][1].items() if k != "class"}],
+           "suppliers": _copy.deepcopy(SURFACE["suppliers"]), "interests": ["test topic"]}
+    day = date(2026, 7, 1)
+
+    def old_doc(old: Any, surface: dict[str, Any] | None = None) -> dict[str, Any]:
+        doc = _copy.deepcopy(absent)
+        doc["watchlist"] = _copy.deepcopy(old)
+        return {**doc, **({"attack_surface": _copy.deepcopy(surface)} if surface else {})}
+
+    op, (warning, *more) = validate_profile(old_doc(OLD), tax, CLASSES), profile_warnings(old_doc(OLD), day)
+    check([c["name"] for c in op["attack_surface"]["components"]] == ["Example Hypervisor"]
+          and op["attack_surface"]["suppliers"] == sp["attack_surface"]["suppliers"]
+          and op["attack_surface"]["reviewed"] == "" and "watchlist" not in op,
+          "the products and suppliers of an old watchlist are read as attack surface")
+    check(not more and all(w in warning for w in ("attack_surface.components", "attack_surface.suppliers", "attack_surface.reviewed",
+                                                  "PIR-", "delete the section")), "one warning names the new home of each value")
+    both = validate_profile(old_doc({**OLD, "products": [*OLD["products"], {**OLD["products"][0], "name": "Second"}]}, SURFACE), tax, CLASSES)
+    check([c["name"] for c in both["attack_surface"]["components"]] == ["", "Example Hypervisor", "Second"]
+          and len(both["attack_surface"]["suppliers"]) == 1, "both filled: the attack surface wins and no name stands twice")
+    for odd in ([], "x", None, {}, {"products": "x"}, {"products": ["x", {"name": "Half"}, {**OLD["products"][0], "exposure": "bogus"}]}):
+        check(validate_profile(old_doc(odd), tax, CLASSES)["attack_surface"] == nothing["attack_surface"]
+              and len(profile_warnings(old_doc(odd), day)) == 1, f"an unreadable old watchlist stops nothing: {str(odd)[:40]}")
+    check("2 row(s)" not in warning and "3 row(s)" in profile_warnings(old_doc(odd), day)[0], "rows that are not read are counted")
     rejected(lambda d: d.update(surface_doc()), "product_classes.yaml",
              "unknown product class rejected", {"identity"})
     rejected(lambda d: d.update(surface_doc(reviewed="")), "reviewed",

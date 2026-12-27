@@ -67,7 +67,8 @@ state/source_health.json       # source accessibility snapshots (kept from v2)
 state/warning_acknowledgments.json  # audit-reviewed ledger of settled-history check_run.py WARNs (v3.28)
 state/coverage_backlog.md      # verified-but-unpublished items every fire re-gates (v3.31)
 threat-model/                  # requirements, events and scenarios, one file each (§ Threat model)
-state/cve_stream.json          # CVE stream: the leads of the last 14 days and what became of each (§ CVE stream)
+state/cves/                    # one row for every CVE, files by day of publication (§ Vulnerability rows)
+state/cve_stream.json          # leads and due findings of the last 14 days, and what became of each (§ Vulnerability stream)
 state/cve_history.jsonl        # what a fire decided about each CVE, and what brought it back (§ CVE history)
 state/threat_model.json        # the audits' threat model snapshots and expiring pins (§ Threat model)
 state/legacy_review.json       # re-verification queues: v2-migrated entries (`pending`), and high and critical entries
@@ -214,7 +215,8 @@ verification: multi-source     # multi-source | single-source | single-source-na
                                # single-source-victim | contradicted
 sourcing_note: null            # human clause, e.g. "victim-own SEC 8-K disclosure carve-out"
 confidence: high               # high | medium | low: the composer's overall word, no defined scale (§ Field semantics)
-rule_advisory: null            # only on kind vulnerability: a rule of the profile admitted this entry (§ Rule advisory)
+rule_advisory: null            # only on kind vulnerability: a rule about the organization's products admitted it (§ Rule advisory)
+rule_admission: null           # a rule about any CVE admitted this entry (§ Rule admission)
 references: []                 # entry ids this entry builds on (a distinct finding that shares a CVE
                                # with an older entry MUST list it here — the explicit, gate-checked
                                # statement that it is not a duplicate; see § Dedup)
@@ -228,7 +230,8 @@ classification:                # NATO Admiralty code. Vulnerability is a triage 
                                # this block like every other kind, e.g. {reliability: B, credibility: 2}
                                # reliability A–F (of the sourcing) + credibility 1–6 (of the item),
                                # assessed independently — config/org-profile.yaml `classification:`.
-watchlist_hit: false           # true only when inclusion was driven by an org-profile watchlist match
+surface_hit: false             # true only when the entry is in because it names something of the profile's
+                               # attack_surface. Older entries carry the same fact as `watchlist_hit`
 actions: []                    # imperative, entry-specific defender actions (strings) — feed § Action Items
 updates: []                    # the changelog — append-only, oldest first (§ Entry lifecycle):
 # updates:
@@ -734,6 +737,13 @@ protected from overflooding by the **gate**, not by a quota: every entry
 must earn its place, and a marginal item is dropped no matter how much room
 a numeric budget would have allowed.
 
+A rule of `config/vulnerability-rules.yaml` with the action `entry` admits an
+entry beside the gate
+([0072](adr/0072-rules-in-a-config-file-decide-what-becomes-an-entry-and-what.md)):
+a rule about any CVE (§ Rule admission), or a rule about the organization's own
+products (§ Rule advisory). Such an entry is composed and never triaged, and
+everything else in this document applies to it.
+
 The gate is applied for two properties whose weight differs by severity
 (v4.2, operator directive 2026-08-28):
 
@@ -759,7 +769,8 @@ sweep; the verifier's coverage + missed-angle checks), not assumed.
   plus verified scanning), or otherwise forcing an out-of-band response
   through its own mechanics. A CVE
   the normal patch cadence already handles, with no exploitation or
-  exposure-driven urgency, is out of scope even at high CVSS.
+  exposure-driven urgency, is out of scope even at high CVSS, unless a
+  rule with the action `entry` admits it.
 - **Deep-dive treatment** is reserved for an item that earns the long form
   (see the intel prompt's Phase 3 criteria); it is rare by construction, not
   by quota. Category rotation is derived from the last 30 days of
@@ -1176,16 +1187,65 @@ The headline watch searches ten names a fire (five ranked, three new or rising, 
 
 **What the model does not show.** The landscape describes this pipeline's coverage, not the world, and its home counts follow what victims publish. Agents add only the dates they read, so known dates belong in an operator's event. The review's comparison with KEV additions by product class exists because the store cannot see its own blind spots.
 
-## CVE stream
+## Vulnerability stream
 
-Fixed rules over the public CVE records give every fire leads, beside the vendor pages and news its agents read. No model picks them, and they need no configured product. The decision is [0046](adr/0046-fixed-rules-over-the-cve-list-give-every-fire-leads.md). The rules, the sources and their limits are in [vulnerability-layer.md](vulnerability-layer.md).
+Six public sources give a row for every CVE. The rules of [`config/vulnerability-rules.yaml`](../config/vulnerability-rules.yaml) read the rows. Each has an action: `entry` (a finding that gets an entry without triage), `lead` (an agent looks at it) or `ignore` (no lead). No script holds a rule, no model picks a row, and the rules about any CVE need no configured product. The decisions are [0071](adr/0071-every-cve-is-a-row-and-a-rule-chooses-the-leads.md) (rows and leads), [0072](adr/0072-rules-in-a-config-file-decide-what-becomes-an-entry-and-what.md) (the rules and their actions), [0073](adr/0073-six-public-sources-feed-one-row-github-without-a-token.md) (sources) and [0074](adr/0074-the-rows-are-files-by-day-of-publication.md) (files). [vulnerability-layer.md](vulnerability-layer.md) explains the stream, [vulnerability-rules.md](vulnerability-rules.md) the rules. This section is the normative text.
 
-**A lead is not an entry.** It is one vendor, product, day and rule with its CVEs. It goes to research, passes PD-11 and the verifier like any candidate, or is dropped. A score alone never admits one ([0028](adr/0028-a-drop-names-its-precondition.md)). At most 15 open leads reach one fire, exploited ones first. The rest are carried over and counted.
+**Three stores, one meaning each.** A row holds what public records say. The history holds what this platform decided. An entry holds what it published. None repeats another.
 
 | File | Written by | Holds |
 |---|---|---|
-| `work/<run-id>/cve-stream.json` | `tools/vuln.py stream` (Phase 0), `stream-drop` (Phase 2), `stream-close` (Phase 5) | this fire's leads, the state of each source, the carried leads, the known holes |
-| `state/cve_stream.json` | `stream-close`, `tools/vuln.py watch` | the leads of the last 14 days with their `run_id`, what is carried over, how far was read, and `reads[]`. Read by the next fire and the site. Nothing from the profile |
+| `state/cves/<YYYY>/<YYYY-MM-DD>.jsonl`, `state/cves/older/<YYYY-MM>.jsonl` | `stream-close`, `tools/vuln.py watch`, once `seed` | the rows (§ Vulnerability rows) |
+| `state/cve_stream.json` | `stream-close`, `watch` | leads of the last 14 days, the due findings, what is carried, how far each source was read, `reads[]`. Nothing from the profile |
+| `state/cve_history.jsonl` | `stream-close`, `watch`, `history` | what was decided about each CVE (§ CVE history) |
+| `work/<run-id>/cve-stream.json` | `stream` (Phase 0), `due` and `stream-drop`, `stream-close` (Phase 5) | this fire's due findings and leads, the state of each source, the known holes |
+| `work/<run-id>/slice.S8.md`, `slice.S8.json` | `stream` | what the research agent S8 reads, at most 40 KB, and the source records it answers for |
+| `work/<run-id>/cve-rows.jsonl` | `stream` | the rows `stream-close` will write. Not in git |
+
+### Vulnerability rows
+
+One JSON object a line, sorted by id. A key without a value is left out. A CVE published before 2026-11-27 stands under `older/`, by month of publication, and only once a fact in its record changed or a source called it exploited.
+
+| Key | Meaning |
+|---|---|
+| `id` | `CVE-…`, or `GHSA-…` for an advisory of GitHub without a CVE id |
+| `pub` | Day of publication. It decides the file |
+| `seen`, `mod` | Day of the first read, and the newest change read. A change of `mod` alone writes nothing |
+| `vendor`, `product`, `more` | One affected product as the record writes it, a listed one first, and how many more there are. An advisory of GitHub has `ecosystem:package` and no vendor |
+| `title` | As the record writes it, without markup, at most 120 characters |
+| `score` | `[number, CVSS version, by]`. `by` is `cna` (the record's author), `cisa` or `euvd`, the first of these that gives one, in its newest version (4.0, 3.1, 3.0, 2.0). Never the highest of several |
+| `way` | Three letters of that score's vector: network, login, user. `NNN` needs neither a login nor a user |
+| `exploited` | `{by, since}`. `by` from `kev`, `cisa`, `euvd`, `msrc`. `since` is the first day a source gives, or the day of the read. It is never the day of the first attack |
+| `poc` | Who names a public exploit: `cisa`, `cna` (the author's text), `ref` (a reference tagged so) |
+| `auto`, `impact` | CISA's assessment: `yes` or `no`, `total` or `partial`. The words `automatable` and `total` of a rule read them |
+| `ref` | The address of the vendor's advisory |
+| `src` | Who named the flaw: `cve`, `kev`, `euvd`, `msrc`, `github` |
+| `known` | The first group of the product in `config/well-known-products.yaml`. Absent for a product in no group or in `vendor-run` |
+| `rule`, `rule_at` | The name of the rule it met first, and the day. It never holds the action. Absent on a row that the seed wrote |
+| `same_as` | On a `GHSA-…` row: the CVE id the advisory got later |
+| `gone` | The day the record was rejected or withdrawn. The row stays and meets no rule |
+| `no_action` | Microsoft says that customers have nothing to do |
+
+EPSS is not in the row, because it changes for every CVE every day. It stands on leads and due findings, and a rule that asks for `epss` gets the value of the read.
+
+**The status** is computed and stored nowhere (`vuln_rows.status`). The first line that holds counts:
+
+| Status | Holds when |
+|---|---|
+| `entry` | An entry has the id in `cves[]` |
+| `lead` | The last decision is `lead`, `returned` or `admitted`, or the id waits in `state/cve_stream.json` |
+| `dropped` | The last decision is `dropped` |
+| `tracked` | Everything else |
+
+**When several rules hold,** the strongest action wins: `entry`, then `ignore`, then `lead`. Within one action the first rule in the file wins. An `ignore` rule never applies to an exploited flaw. A `gone` row meets no rule.
+
+**When a row meets a rule.** Only when it starts to: it does now and did not at the last read, judged by the same rules on the same day. So another day or a new EPSS value alone raises nothing, and neither does an edit of the rules or of the product groups. A flaw starts a second time when it is newly exploited, or when a stronger action holds now, for example an entry after a lead. While a finding or a lead waits, each read asks its rules again. `python3 tools/vuln.py status <CVE>` prints row, status, rule and history.
+
+When two branches changed a file, the merge joins it row by row. The side with the later `mod` gives the text and the score, the marks of both sides add up, and the earliest `seen`, `since` and `rule_at` stay. No side ever removes a row.
+
+### Leads
+
+**A lead is not an entry.** It is one vendor, product, day and rule with its CVEs, raised by a rule with the action `lead`. The research agent S8 reads it, and it passes PD-11 and the verifier like any candidate, or is dropped. A score alone never admits one ([0028](adr/0028-a-drop-names-its-precondition.md)). At most `leads_per_fire` open leads (30 as shipped) reach one fire, exploited ones first. The rest are carried over and counted.
 
 Every lead ends with one disposition, and the gate WARNs `stream-leads` on one without:
 
@@ -1196,24 +1256,67 @@ Every lead ends with one disposition, and the gate WARNs `stream-leads` on one w
 | `covered:<entry-id>` | earlier entries carry all its CVEs. An exploited lead whose entry does not say so (`store.says_exploited: false`) is still a status change for that entry |
 | `dropped:<reason>` with a `note` | `gate` (fails PD-11), `scope` (a scope rule of the profile), `no-detail` (no source beyond the CVE record), `duplicate` (another lead or candidate carries it), `carried` (not researched, stays for the next fire) |
 
-The tool fills the first three, `covered` already in Phase 0, and the fire sets the drops. A source that cannot be read gives `status: source-unread`, the fire goes on, and the next one reads from the last good read. The audit reads the leads without an entry (`stream --review`).
+The tool fills the first three, `covered` already in Phase 0, and the fire sets the drops with `stream-drop`. The audit reads the leads without an entry (`stream --review`).
+
+### Rule admission
+
+A rule about any CVE with the action `entry` admits a flaw without triage. As shipped there is one: an exploited flaw in a well-known product, published at most 90 days ago, unless only the vendor runs the product or Microsoft says that customers have nothing to do. The file is the only place that says so, and an organization may set others. A score alone admits nothing in the shipped rules. [`config/well-known-products.yaml`](../config/well-known-products.yaml) holds the named groups of products that a rule can ask for (`known-product`, `group = <key>`). It says nothing about what happens with a flaw. It is no attack surface: nothing that decides about the organization reads it. A `GHSA-…` row is in no group.
+
+What such a rule admits is a **due finding** in `due[]` of `work/<run-id>/cve-stream.json`: `id` (`due-` and eight hex digits), `rule` (the name of the rule), `family` (the product's first group, or null), `vendor`, `product`, `cves`, `facts`, `refs`, `covered_by`, `history`, `first_day`, `carried`, `wait` and `disposition`. It has no priority. Rows of one vendor, group and day are one finding, and so are rows that share an advisory. At most `due_per_fire` (8 as shipped) reach one fire, exploited ones first. The rest stand in `due_carried[]` and come back in the next fire.
+
+The main agent composes each one by [`prompts/rule-admitted.md`](../prompts/rule-admitted.md) and sets the priority by the same bars as for every entry. The entry carries:
+
+```yaml
+rule_admission:
+  ids: ["due-1a2b3c4d"]            # the due findings this entry covers. Several of one release are one entry
+  rule: "exploited-in-a-well-known-product"   # its name in config/vulnerability-rules.yaml
+  family: "network-edge"           # the key of the product's group, or null
+  computed_at: "2026-12-28T03:57Z"
+```
+
+- Optional, on any kind, with the CVEs of the finding in `cves[]`. It replaces the relevance decision and nothing else: sources, citations, rating, verification and the changelog are those of every entry.
+- A flaw that an entry covers gets an `update` with the block (`fields: [rule_admission]`), `internal: true` when a reader learns nothing. An entry may carry `rule_advisory` as well.
+- `rule` holds a name of the rules file, or one that an event of `state/cve_history.jsonl` holds, so an entry stays valid after its rule left the file.
+- Unlike `rule_advisory`, the block gives an update on an entry older than 30 days no right to a change line.
+
+Every due finding ends with one disposition:
+
+| Disposition | Set by | Meaning |
+|---|---|---|
+| `entry:<entry-id>`, `update:<entry-id>` | `stream-close`, from the block | this fire wrote it |
+| `covered` | the tool, or `due … covered` | entries have every CVE of it, and say so where one is exploited. The command refuses while a CVE is missing, or while an exploited CVE does not have `exploited` in the entry's `cves[].status` |
+| `wait` | `due … wait` | no page can be cited. The note says what was tried, and the next fire gets it again |
+| `mismatch` | `due … mismatch` | the record is about another product than the list means. It becomes a lead of the same fire |
+| `scope` | the tool | a scope exclusion of the profile covers it in full. Never on an exploited flaw |
+| `withdrawn` | the tool | the record of every CVE was withdrawn |
+| `rule-no-longer-met` | the tool | a later read changed a fact, and no rule with the action `entry` holds any more. The note names the rule and the word that fails. When a `lead` rule holds, the flaw goes on as a lead. A waiting lead that no rule raises any more ends with the same word (`ended[]`, below) |
+
+No word says that a finding is not relevant. The gate check `rule-admissions` WARNs on a due finding of this fire without a disposition, and on one whose entry lacks a CVE of it in `cves[]`: an entry settles a finding only when every CVE stands in `cves[]` of an entry. It FAILs an id in a block that this fire added and that its `cve-stream.json` does not hold. A finding that was carried three times, or that waits for a page for 14 days, is named under `Coverage gaps:` in the run record.
+
+**Two more keys of the fire's file** `cve-stream.json`. `ended[]` lists each waiting lead about any flaw that no rule raises any more, or that an `ignore` rule sets aside now. The history gets its end. A waiting lead about one of the organization's own products just leaves the queue and gets no such end yet. `rules_error` stands there only when the rules or the product groups could not be read, with the reason. Then no rule made an entry or a lead, what waited still waits, and the gate WARNs under `stream-leads`.
+
+### The state file
+
+A source that cannot be read keeps its cursor and leaves a hole. Without the CVE list or KEV the read has `status: source-unread`, and the next one starts at the last good read. A single changed record that could not be read waits in `cursor.unread`: up to five reads ask for it again, then a note gives it up.
 
 Fields of `state/cve_stream.json` that other tools may read:
 
 | Field | Meaning |
 |---|---|
-| `leads[].rule` | The rule the CVE met, or `public-exploit` for a CVE that came back |
+| `version` | 2 since v4.166. Version 1 is read, and the next write brings it up to date |
+| `leads[].rule`, `why` | The name of the rule, and the fact behind it: `exploited`, `public-exploit`, `critical` (a rule that asks for a score) or `rule`. On a CVE that came back `why` is the new fact. Leads from before v4.166 have an old word in `rule` |
 | `leads[].product_id`, `vendor_id` | The ids of this platform, null when unknown |
 | `leads[].cpe`, `purl`, `vendor_cpe` | The standard names, lists and one word. Never used to match |
 | `leads[].found_at` | When a run between two fires found it (`run_id` ends with `-watch`, id `W01` and up), else null |
 | `leads[].returned`, `history` | Why a dropped CVE came back, with up to five of its earlier events, the last drop first. Such a lead holds one CVE |
-| `reads[]` | One row a read for 90 days: `at`, `by` (the run), `read`, `met`, `leads`, `unknown` |
+| `due[]` | The due findings, open and settled ones of 14 days, in the shape of § Rule admission with their `run_id` |
+| `cursor`, `sources` | How far each source was read, and the state of the last read |
+| `reads[]` | One row a read for 90 days: `at`, `by` (the run), `read`, `met`, `leads`, `rows` (rows written), `due` |
 | `kev` | `read_at` is the last full read of the KEV catalogue. `listed` maps each CVE that an entry or `state/cve_history.jsonl` names to the day CISA added it. A failed read leaves both as they were. A CVE that is missing there was not in the catalogue at that time, which does not say that nobody exploits it |
-| `unknown_vendors[]` | Critical flaws at vendors that neither the store nor KEV names: `day`, `vendor`, `count`, and up to ten ids in `cves` |
 
-When two branches changed the file, the merge keeps the leads of both sides, the decision over the open copy, every row of `reads[]`, and carries over no id that one side has decided.
+When two branches changed the file, the merge keeps the higher `version`, the leads and due findings of both sides, the decision over the open copy, every row of `reads[]`, and carries over no id that one side has decided. Open due findings that share a CVE become one, with the older id and first day and the facts of the newest read, so no flaw is due under two ids. Each read does the same.
 
-**The computed layer stays apart from the entries.** The stream and an instance's computed advisories (`state/vuln/advisories.json`) are marked computed and not reviewed. They enter the feed only as an entry: a lead after the relevance gate, an advisory through its rule (§ Rule advisory). Leads and advisories that rest on the profile's products stay under `state/vuln/`, never in `state/cve_stream.json`. A flaw without a CVE id is invisible to the stream.
+**The rows stay apart from the entries.** The rows, the stream and an instance's computed advisories (`state/vuln/advisories.json`) are marked computed and not reviewed. They enter the feed only as an entry: a lead after the relevance gate, a due finding through a rule with the action `entry`, an advisory through its rule (§ Rule advisory). Leads and advisories that rest on the profile's products stay under `state/vuln/`, never in `state/cve_stream.json`. A flaw without a public record or advisory is invisible to the stream.
 
 ### CVE history
 
@@ -1228,36 +1331,39 @@ When two branches changed the file, the merge keeps the leads of both sides, the
 
 | `what` | Written when | `why` | By |
 |---|---|---|---|
-| `lead` | A rule raised the CVE for the first time | `exploited`, `critical` | `stream-close`, `watch` |
-| `dropped` | A fire dropped its lead for good, or the entry that came from the lead does not name it (`not-in-entry`, the note holds the entry id), or a `borderline-drop:` line of the run record names it in its subject | `gate`, `scope`, `no-detail`, `duplicate`, `not-in-entry` or `borderline` | Leads: `stream-close`. Lines of the notes: `history <run-id>`, called by `publish_run.py push` |
-| `returned` | A dropped CVE met a new fact | `exploited`, `public-exploit`, `critical` | `stream-close`, `watch` |
-| `exploited` | It is exploited now and an entry says so already, so no lead was due | `kev`, `cisa` | `stream-close`, `watch` |
+| `lead` | A rule with the action `lead` raised the CVE for the first time | `exploited`, `public-exploit`, `critical` (a rule asked for a score), `rule` (none of these) | `stream-close`, `watch` |
+| `admitted` | A rule with the action `entry` took it, so an entry follows without triage | `exploited`, `score`, `rule` | `stream-close`, `watch` |
+| `dropped` | A fire dropped its lead for good, or the entry that came from the lead does not name it (`not-in-entry`, the note holds the entry id), or a `borderline-drop:` line of the run record names it in its subject. A waiting lead that no rule raises any more, or that an `ignore` rule sets aside (`rule-no-longer-met`), or whose record was withdrawn (`no-detail`). For a due finding: a scope exclusion (`scope`), a withdrawn record (`no-detail`), or no `entry` rule that holds any more and no lead either (`rule-no-longer-met`) | `gate`, `scope`, `no-detail`, `duplicate`, `not-in-entry`, `borderline` or `rule-no-longer-met` | Leads and due findings: `stream-close`. Lines of the notes: `history <run-id>`, called by `publish_run.py push` |
+| `returned` | A dropped CVE met a new fact, and a rule holds for it | `exploited`, `public-exploit`, `critical` | `stream-close`, `watch` |
+| `exploited` | It is exploited now and an entry says so already, so no lead was due | `kev`, `cisa`, `euvd`, `msrc` | `stream-close`, `watch` |
 
 - `at`, `run` and `what` identify an event. A second call for the same run adds nothing, and an event is never edited or removed.
-- `facts` is the public record at that moment. `by` says who gave the score, `scored` whether the second rule of the stream held as a whole. It is null for drops built from old run records (`history --backfill`).
+- `facts` is the public record at that moment. `by` says who gave the score, `scored` whether a rule that asks for a score held. `exploited` is there only when EUVD or Microsoft said it. `facts` is null for drops built from old run records (`history --backfill`).
+- `rule`, optional, is the name of the rule. Events from before v4.166 have none.
 - `name`, optional, is the product as the public record or the drop line writes it, never a component of the profile.
 - A lead that is carried over is no event. An entry that was published, updated or corrected is not stored either: the site derives it from the entry.
-- **The state** of a CVE is the first that holds: `entry` (an entry has it in `cves[]`), `lead` (the last of `lead`, `returned` and `dropped` is one of the first two), `dropped`, `named` (only a text or `state/cves_seen.json` has it). An `exploited` event changes no state.
+- An id is a CVE id or a `GHSA-…` id. An event stays under the id it was written for, also when the advisory gets a CVE id later.
+- The last of `lead`, `returned`, `admitted` and `dropped` decides the status (§ Vulnerability rows). An `exploited` event changes none.
 - Two branches merge by CVE and event. Leads that rest on the profile's products have the same file under `state/vuln/`.
 - `publish_run.py push` writes it before the gate, the build and the commit, so all three see it. A failure prints a line and never stops a publish. `state/cves_seen.json` stays the index the gate checks.
 
-On the site the history gives the state on `/cves/`, the block "Triage history" on the page of a CVE, a page for a CVE that was only a lead or a drop, and `data/cve-history.json` (every CVE with its state and events, `status: incomplete` when a part of the state file could not be read). In `data/cves.json` each CVE has `triage` with `state`, `since` and `came_back`. `data/cves.csv` has the columns `state` and `came_back`. It holds only CVEs that an entry carries, so its `state` is always `entry`.
+On the site the history gives the status on `/vulnerabilities/`, the block "Triage history" on the page of a CVE, a page for a CVE that was only a lead or a drop, and `data/cve-history.json` (every CVE with its state and events, `status: incomplete` when a part of the state file could not be read). In `data/cves.json` each CVE has `triage` with `state`, `since` and `came_back`. `data/cves.csv` has the columns `state` and `came_back`. It holds only CVEs that an entry carries, so its `state` is always `entry`. In the data files the fourth state is `named`: a text or `state/cves_seen.json` has the id, and nothing was decided about it. On `/vulnerabilities/` such a CVE is `tracked`.
 
 ### Rule advisory
 
-A rule of the organization's profile can admit a flaw of its own products without triage ([0049](adr/0049-a-rule-of-the-organization-admits-an-advisory-as-a-verified.md)). `tools/vuln.py advisories` lists what is to be written, a research agent reads the sources, and the main agent composes a normal entry ([`prompts/computed-advisory.md`](../prompts/computed-advisory.md), in words: [vulnerability-layer.md](vulnerability-layer.md#from-a-rule-to-an-entry)). The entry carries:
+A rule of `config/vulnerability-rules.yaml` about the organization's own products (the words of `attack_surface`) with the action `entry` admits a flaw without triage ([0072](adr/0072-rules-in-a-config-file-decide-what-becomes-an-entry-and-what.md)). `tools/vuln.py advisories` lists what is to be written, a research agent reads the sources, and the main agent composes a normal entry ([`prompts/computed-advisory.md`](../prompts/computed-advisory.md), in words: [vulnerability-layer.md](vulnerability-layer.md#from-a-rule-to-an-entry)). The entry carries:
 
 ```yaml
 rule_advisory:
   ids: ["adv-1a2b3c4d"]              # append only: a new target update gives a new id
   component: "Example Gateway"       # the name in the profile
   product_id: "product:example-gateway"   # or null
-  rule: "advisory: exposed + cvss > 9"
+  rule: "own-affected-exposed-and-severe"   # its name in config/vulnerability-rules.yaml
   computed_at: "2026-12-26T03:57Z"
 ```
 
 - Optional, on `kind: vulnerability` only. It replaces the relevance decision and nothing else: sources, citations, rating, verification and the changelog are those of every entry.
-- `work/<run-id>/advisories.json` holds the fire's list. It exists only when there is one. `state` is `new` (no entry has its id), `changed` (an entry of the component has some of its CVEs under another id), `written` or `waiting` (no page could be cited, set by `advisory-wait`). `priority` comes from the tool, `held_by` names the entries about the product that hold its CVEs, `references` the other entries on them.
+- `work/<run-id>/advisories.json` holds the fire's list. It exists only when there is one. `state` is `new` (no entry has its id), `changed` (an entry of the component has some of its CVEs under another id), `written` or `waiting` (no page could be cited, set by `advisory-wait`). It has no priority: the agent sets it by the same bars as for every entry. `held_by` names the entries about the product that hold its CVEs, `references` the other entries on them.
 - An entry that holds all its CVEs gets an `update` with the block. A changed advisory gets an `update` on its own entry. Otherwise it is a new entry that names the entries in `held_by` and `references` under `references[]`.
 - In that file `entry` is only the advisory's own entry.
 - The gate WARNs `rule-advisories` when one of the first ten advisories that are not `written` has neither an entry or update of this fire nor a note of this fire on what was tried. It FAILs the same check when an entry this fire wrote or updated has an id in `rule_advisory.ids` that this fire's `advisories.json` does not have.
@@ -1312,7 +1418,7 @@ entries_updated: 1             # existing entries this run appended an updates[]
 updated_entry_ids:             # v4.0: their ids — len == entries_updated; [] when none
   - 2026-07-01/some-earlier-entry
 deep_dive: null                # entry id of a deep-dive entry published this run, or null
-sub_agents:                    # S1 to S4, S5 to S7 when there is work for them. Audit fires: truth-pass and re-sweep workers
+sub_agents:                    # S1 to S4, S5 to S9 when there is work for them. Audit fires: truth-pass and re-sweep workers
   S1:
     model: "…"
     model_id: "…"
@@ -1325,6 +1431,13 @@ sub_agents:                    # S1 to S4, S5 to S7 when there is work for them.
     returned: true
     telemetry: {webfetch_calls: 8, websearch_calls: 0, bridge_fetches: 14}
     subagent_tokens: 412000    # v4.26: from the completion notification (`run_record.py subagent`)
+probe:                         # what `fill` takes from the planner and from the stream
+  probed: 350                  # source records the planner read
+  quiet: [bsi-de, enisa-euvd]  # swept by a tool, so no agent has to: feeds without news, and since v4.166
+                               # the records whose source the vulnerability stream read (EUVD, GitHub).
+                               # `essential-coverage` counts them as attempted
+  new: 37                      # items in the feeds that had some
+  failed: []                   # records whose feed failed or is outdated. An agent gets them
 fetch_failures: []             # rich v2 shape: {id, url_tried, fetch_method, status_code,
                                #  error_class, error_message, attempted_methods, mitigation_applied, covered_anyway}
 bridge_uses: []                # {id, method, outcome}
@@ -1412,7 +1525,7 @@ verification:
 The v2 § 7 content, per run: borderline drops with reasons, single-source
 items and their carve-outs, reduced-confidence inclusions, contradictions,
 out-of-window drops, stalled sub-agents, and the parseable lines —
-`Coverage gaps: …`, `Watchlist: …`, `Closed-source intake: …`,
+`Coverage gaps: …`, `Attack surface: …`, `Closed-source intake: …`,
 `Essential-coverage: …`.
 ```
 
@@ -1437,8 +1550,10 @@ and how many held a factual error
 `facts` prints a `- Facts (generated): …`
 line (records by type, internal count, updated ids, registry keys added,
 `cves_seen` adds and bumps, KEV-window dispositions, open backlog rows with
-hold dates, probe stats, `CVE stream: read <n> records, <n> leads, <n> dropped`
-also at zero, and on audits the G-sweep and truth-pass counts),
+hold dates, probe stats, the numbers of the vulnerability stream (`CVE stream:
+read <n> records, <n> leads, <n> dropped, <n> due findings (…)`, with the due
+findings by outcome and those carried) also at zero, and on audits the G-sweep
+and truth-pass counts),
 and `fill` writes that line under the notes heading and refreshes it on
 every run (v4.50: never pasted). `check_run.py` WARNs (`run-facts`) when the
 line drifts from disk.
@@ -1764,9 +1879,12 @@ wrote it, and WARNs when it did not, so an operator's typo never costs a fire),
 `entry-requirements` (FAIL on an id that names no record) and
 `threat-model-state`.
 
-CVE stream checks, all WARN: `stream-leads` (a lead without a disposition, § CVE
-stream) and `rule-advisories` (an advisory nobody wrote or explained, § Rule
-advisory). A run without the file gets nothing. `backlog-ids` warns when a row
+Vulnerability stream checks: `stream-leads` (WARN on a lead without a disposition,
+§ Leads), `rule-admissions` (WARN on a due finding without one or with a CVE that
+no entry holds, FAIL on an id in `rule_admission` that this fire's stream does not
+have, § Rule admission) and
+`rule-advisories` (WARN on an advisory nobody wrote or explained, FAIL on a made-up
+id, § Rule advisory). A run without the file gets no warning. `backlog-ids` warns when a row
 that this fire closed in `state/coverage_backlog.md` names an entry id that does
 not exist.
 
@@ -1849,8 +1967,8 @@ question in `drop-reasons` (WARN when an exploited flaw was dropped because no
 use in the constituency is known,
 [0054](adr/0054-a-guess-about-the-estate-never-decides-the-drop-of-an.md)).
 `check_run.py <run-id> --drops` runs the drop check alone over
-`work/<run-id>/triage.json`, in Phase 2 and before anything is written. It
-prints `QUESTION` for a reason the rules refuse and `NO REASON` for a drop
+`work/<run-id>/triage.json` and the notes of `stream-drop … gate`, in Phase 2
+and before anything is written. It prints `QUESTION` for a reason the rules refuse and `NO REASON` for a drop
 without one, and ends with exit 2 when it finds no drop to read.
 
 The full gate also runs `tool-tests`: every `tools/test_*.py` suite offline
