@@ -1,0 +1,4 @@
+- Pages that this container cannot read and that were read in an earlier pass: `https://www.abacus.ch/cyberangriff` (password login), `drupal.org` (use `WebFetch` on `https://classic.drupal.org/sa-core-2026-020`). `www.cert.ssi.gouv.fr` answers 301 to `cert.cyber.gouv.fr`. Do not look for archive or mirror copies of a page that refuses the read.
+- An entry published before 2026-12-27 may not cite cve.org: a missing cve.org citation there is no finding.
+- `(pre-existing)` findings of the first pass are carried forward in the audit report and stand unfixed on purpose.
+- The `fields` lists of this fire's records are measured against the commit the fire started from.

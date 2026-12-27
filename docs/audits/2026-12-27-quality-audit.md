@@ -2,18 +2,18 @@
 
 **Run record:** [runs/2026-12-27/2026-12-27T1406Z-audit.md](../../runs/2026-12-27/2026-12-27T1406Z-audit.md) · **Prompt:** v4.165 executed, v4.168 shipped · **Window:** 2026-12-20T14:06Z to 2026-12-27T14:06Z (168 h, the week since the last audit)
 
-- Facts (generated): 6 new entries (vulnerability/notable, vulnerability/notable, vulnerability/notable, vulnerability/notable, outage/notable, threat/notable) · 75 changelog records on 75 existing entries (correction 44, improvement 20, update 11; 14 internal) · 5 registry keys added · cves_seen +21 new, 2 bumped · KEV window 6 addition(s), 0 not covered, window ending 2026-12-27T14:06Z · 0 open backlog rows · probe of 350 sources: failed 7, new 52 (51 items), partial 1, quiet 285 (269 left out of the slices), stale-feed 5 · re-sweep items G1 9 (7 borderline), G2 4 (2 borderline), G3 4 (2 borderline) · truth passes 134 entries (clean 60, factual-error 30, imprecision 44) · fixes after a last verifier pass 123 (failed 3, held 118, new-defect 2).
+- Facts (generated): 6 new entries (vulnerability/notable, vulnerability/notable, vulnerability/notable, vulnerability/notable, outage/notable, threat/notable) · 75 changelog records on 75 existing entries (correction 44, improvement 20, update 11; 14 internal) · 5 registry keys added · cves_seen +26 new, 2 bumped · KEV window 6 addition(s), 0 not covered, window ending 2026-12-27T14:06Z · 0 open backlog rows · probe of 350 sources: failed 7, new 52 (51 items), partial 1, quiet 285 (269 left out of the slices), stale-feed 5 · re-sweep items G1 9 (7 borderline), G2 4 (2 borderline), G3 4 (2 borderline) · truth passes 134 entries (clean 60, factual-error 30, imprecision 44) · fixes after a last verifier pass 123 (failed 3, held 118, new-defect 2).
 
 ## 1. Method
 
-Scheduled weekly audit. It ran beside a platform review session that ships to `main` too, so `main` was merged into the branch twice during the run (v4.166 and a site change).
+Scheduled weekly audit. It ran beside a platform review session that ships to `main` too, so `main` was merged into the branch several times (v4.166, a site change, and v4.167, after which this audit's own version became v4.168).
 
 - **Fires in the window:** seven, 2026-12-21 to 2026-12-27, each at 03:55Z. The stretch from the last fire to the audit's start (10.2 h) is left to the next fire.
-- **Truth passes:** TA to TH, 134 entries read whole, 4,336 claims. 105 entries come from the window, 29 are July to September entries that no audit had read claim by claim (step 6b). TB, TC and TF could not read 65 claims whose pages did not answer.
+- **Truth passes:** TA to TH, 134 entries read whole, 4,336 claims. 105 entries come from the window, 29 are July to September entries that no audit had read claim by claim (step 6b). 122 claims could not be read, because their pages did not answer (TA 40, TB 25, TF 23, TC 17, TG 9, TD 8).
 - **Fixes no verifier had read (step 6a):** 123 leads, 118 held, 3 failed, 2 had brought a new defect. All five are fixed.
 - **Coverage re-sweeps:** G1 (vulnerabilities), G2 (incidents and policy), G3 (research), one spawn each.
 - **Budget:** 11 of 20 research spawns, 2,319,010 sub-agent tokens before the closing loop (`budget.tsv`).
-- **Refused reads:** the environment's safety check refused three groups of fetches, and they were not tried another way: archive copies of two Tages-Anzeiger articles behind a paywall, an archive copy of the ANSSI page on the DGFiP report, and archive or mirror copies of the Upwind, SentinelLABS, Forgejo and floss.social pages. `gitlab.ow2.org` answers with a bot check.
+- **Refused reads:** the environment's safety check refused four groups of fetches, and they were not tried another way: archive copies of two Tages-Anzeiger articles behind a paywall, an archive copy of the ANSSI page on the DGFiP report, archive or mirror copies of the Upwind, SentinelLABS, Forgejo and floss.social pages, and an archive copy of Abacus's incident page, which is behind a login now. `gitlab.ow2.org` answers with a bot check.
 - **An older claim on `main`** (`work/2026-10-21T1147Z-audit`, a partial cleanup wave) was ignored, as in the last reports.
 
 ## 2. Verdict
@@ -26,90 +26,90 @@ Scheduled weekly audit. It ran beside a platform review session that ships to `m
 | July to September entries, read for the first time | 29 | 0 | 6 | 23 |
 
 - **Current entries are sound.** 7 of 105 carried a factual error, and no fabricated quote was found.
-- **The July to September store is not.** None of the 29 entries was clean. Typical defects: a vendor's condition left out ("only where a non-default configuration is enabled"), one observed case told as the rule, an ability told as an observed use, and a fix that a later release replaced. 65 such entries wait. At 30 a week that is two more audits.
-- **Six findings that clear the gate had not been published** (section 4). Two were lost by defects in our own tools, two by drops that gave no reason of their own, one under a rule that has changed since, and one because a fact came later. All 6 KEV additions of the week were covered.
+- **The July to September store is not.** None of the 29 entries was clean. Typical defects: a vendor's condition left out ("only where a non-default configuration is enabled"), one observed case told as the rule, an ability told as an observed use, and a fix that a later release replaced. 65 such entries wait. At 30 a week that is three more audits.
+- **Six findings that clear the gate had not been published** (section 4). Two were lost by defects in our own tools, two by drops that gave no reason of their own, one under a rule that has changed since, and one because the reason of the drop overlooked a default path that its own source stated. All 6 KEV additions of the week were covered.
 
 ## 3. Findings: false or erroneous published intelligence
 
-Each row is one record in the entry's changelog. "Lead" marks an entry of step 6a, where a pass re-read one claim and not the whole entry.
+Each row is one record in the entry's changelog, with the verdict of the truth pass that read the entry whole. Two rows come from elsewhere: Danfoss AK-SM 800A from the vendor's revised advisory, Xen Orchestra from the review of a drop (section 4).
 
 | Entry | Verdict | What is right now | Record |
 |---|---|---|---|
-| 2026-07-08/beyondtrust-rs-pra-preauth-bypass-cve-2026-40138-cluster | factual-error | The two bypasses work only where a specific, non-default authentication configuration is enabled, and BeyondTrust has not said which one. | `correction` |
+| 2026-07-03/cve-2026-57517-control-web-panel-pre-auth-sqli-to-rce | factual-error | Exploitation has a condition the first version left out: the attacker must know or correctly guess the username of a valid non-root account on the instance. | `correction` |
+| 2026-07-08/beyondtrust-rs-pra-preauth-bypass-cve-2026-40138-cluster | factual-error | A SAML or OIDC link was a guess that no source supports, so do not use it to rule yourself out. | `correction` |
 | 2026-07-08/cve-2026-55255-langflow-idor-kev-chained-with-rce | factual-error | The operator ran the two flaws as separate plays against one host and did not chain them. | `correction` |
+| 2026-07-09/cve-2026-53359-januscape-kvm-x86-guest-to-host-vm-escape | factual-error | Only a guest that has nested virtualization exposed can use Januscape. | `correction` |
 | 2026-07-09/unc1151-ghostwriter-gmail-realtime-2fa-phishing | factual-error | CERT Polska published its report on 12 June 2026, not on 8 July. | `correction` |
-| 2026-07-13/fsb-centre-16-static-tundra-router-hijacking-advisory | factual-error | The advisory names SNMP scanning as the main method and Cisco flaws, CVE-2018-0171 among them, as an occasional one, and it recommends disabling Smart Install on all devices. | `correction` |
+| 2026-07-10/cve-2026-48939-icagenda-joomla-unauth-file-upload-rce-kev | factual-error | iCagenda 4.0.19 and PRO 3.9.18 (22 December 2026) fix CVE-2026-154499: the Autologin plugin accepted a stored password hash as a login. | `update` |
+| 2026-07-10/m365-conditional-access-gaps-railway-lshiy-campaigns | factual-error | Look for the gap in your own Conditional Access policies: no source reports that the attackers changed a tenant's MFA settings. | `correction` |
+| 2026-07-13/fsb-centre-16-static-tundra-router-hijacking-advisory | factual-error | The advisory names SNMP scanning as the main method and Cisco flaws as an occasional one, and it recommends disabling Smart Install on all devices. | `correction` |
 | 2026-07-14/sonicwall-sma1000-ssrf-cve-2026-15409-actively-exploited | factual-error | SonicWall tells customers to re-image an appliance when signs of compromise are present, not in every case. | `correction` |
 | 2026-07-23/check-point-smartconsole-auth-bypass-cve-2026-16232 | factual-error | Check Point rates CVE-2026-16232 and CVE-2026-62144 at CVSS 9.3 each, not 9.1 and an unscored "High". | `correction` |
-| 2026-07-28/cve-2026-16812-arista-velocloud-orchestrator-exploited | factual-error | Hosted orchestrators are affected too, as the advisory's revision of 3 August adds, and Arista wrote that it was still patching the Hosted and Dedicated ones. | `correction` |
-| 2026-08-02/sp-page-builder-cve-2026-65766-preauth-sqli-mail-relay | factual-error | SP Page Builder 6.7.1 did not fix CVE-2026-65876, as its CVE record first said. | `update` |
-| 2026-08-03/cve-2026-18577-n-able-n-central-auth-bypass-exploited | factual-error | Build 2026.3.1.7 does not close this flaw for good. | `correction` |
-| 2026-08-12/lazarus-operation-dream-job-cve-2026-68820-afd-fudmodule | factual-error | The August update belongs on every supported Windows client and server: Microsoft lists fixes from Windows 10 and Server 2012 up to Windows 11 26H1 and Server 2025 (MSRC). | `correction` |
+| 2026-07-28/cve-2026-16812-arista-velocloud-orchestrator-exploited | factual-error | Hosted orchestrators are affected too, and Arista patches the Hosted and Dedicated ones itself. | `correction` |
+| 2026-08-01/captivecrunch-storm-2945-hospitality-captive-portal-rat | factual-error | Storm-2945 resumed the CaptiveCrunch campaign on 29 September 2026, again through manipulated traffic and captive portals in the hospitality sector, with a Rust variant of CornFlake. | `update` |
+| 2026-08-02/sp-page-builder-cve-2026-65766-preauth-sqli-mail-relay | factual-error | SP Page Builder 6.7.1 leaves CVE-2026-65876 open, an SQL injection reported to be exploited, and CVE-2026-67285, a file inclusion that can lead to remote code execution. | `update` |
+| 2026-08-03/cve-2026-18577-n-able-n-central-auth-bypass-exploited | factual-error | Build 2026.3.1.7 does not close this flaw for good: N-able requires Hotfix 2, build 2026.3.1.10. | `correction` |
+| 2026-08-08/dprk-contagious-interview-blast-radius-flemish-government | factual-error | The Flemish government does not say that a contractor's workstation was compromised, as the first version did. | `correction` |
+| 2026-08-10/retelit-qilin-italian-telco-cloud-operator-public-sector | factual-error | The accounts of who was told conflict: Retelit says it informed the affected customers, and numerous customers told IrpiMedia that nothing had reached them. | `correction` |
+| 2026-08-12/lazarus-operation-dream-job-cve-2026-68820-afd-fudmodule | factual-error | The August update belongs on every supported Windows client and server: Microsoft lists fixes from Windows 10 and Server 2012 up to Windows 11 26H1 and Server 2025. | `correction` |
 | 2026-08-24/synkloader-teams-helpdesk-impersonation-six-module-loader | factual-error | Expel describes what the operators can do with a captured password and the tunnel, not a use it observed. | `correction` |
-| 2026-08-28/isolated-vm-toctou-type-confusion-sandbox-escape | factual-error | The flaw needs code that already runs inside the sandbox, and Endor Labs' full escape takes several stages rather than one call. | `correction` |
-| 2026-08-28/sourcerer-joomla-unauth-rce-patch-bypass-of-patch-bypass | factual-error | Sourcerer 16.0.0 is no longer enough. | `update` |
-| 2026-08-31/ai-infrastructure-litellm-ragflow-kestra-intrusions | factual-error | Microsoft does not confirm that the LiteLLM vulnerability chain was used. | `correction` |
-| 2026-09-10/cve-2026-87491-chrome-v8-oob-write-seventh-2026-zero-day | factual-error | The version 153.0.8010.36 applies to Chrome only. | `correction` |
+| 2026-08-28/isolated-vm-toctou-type-confusion-sandbox-escape | factual-error | Code inside the sandbox can reach the flaw, and so can a caller whose array the host code passes as `transferList`, without any guest. | `correction` |
+| 2026-08-28/johnson-controls-ccure9000-victor-unauth-rce | factual-error | CISA's advisory lists no vendor fix for the two victor Web flaws, CVE-2026-21653 and CVE-2026-34496, only mitigations. | `correction` |
+| 2026-08-28/sourcerer-joomla-unauth-rce-patch-bypass-of-patch-bypass | factual-error | Sourcerer 16.0.0 is no longer enough: two later flaws run PHP that companion extensions insert. | `update` |
+| 2026-08-28/ubiquiti-unifi-bulletin-067-22-cves-three-cvss10 | factual-error | The hardware consoles, the Enterprise Audio/Video Bridge and other products have their own fixed versions, which the first version left out. | `correction` |
+| 2026-08-31/ai-infrastructure-litellm-ragflow-kestra-intrusions | factual-error | Microsoft does not confirm that the LiteLLM vulnerability chain was used, and it calls the first RAGFlow activity possible SSRF-style reconnaissance. | `correction` |
+| 2026-09-10/cve-2026-87491-chrome-v8-oob-write-seventh-2026-zero-day | factual-error | The version 153.0.8010.36 is Chrome's own: for other Chromium browsers, look for CVE-2026-87491 in each vendor's update. | `correction` |
+| 2026-09-23/cve-2026-94127-f5-big-ip-apm-oauth-heap-overflow-rce | factual-error | Only a BIG-IP APM system that has an access policy and acts as an OAuth Authorization Server is vulnerable, not every virtual server that pairs an access policy with an OAuth profile. | `correction` |
 | 2026-10-09/publica-pk-softech-supplier-malware-intrusion-data-outflow | factual-error | The Bernische Pensionskasse's notice of 15 October itself passes on PK Softech's finding that personal data must be assumed to have left the supplier. | `correction` |
-| 2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws | factual-error | NGINX Plus 37.2.0.1 and 37.0.7.1 do not fix the mail proxy flaw CVE-2026-113425: every build before 37.3.0.1 and 37.0.8.1 is affected. | `correction` |
+| 2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws | factual-error | NGINX Plus 37.2.0.1 and 37.0.7.1 do not fix the mail proxy flaw CVE-2026-113425, whose fix came with 37.3.0.1 and 37.0.8.1. | `correction` |
 | 2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol | factual-error | CODESYS released version 4.24.0.0 on 2026-12-17, so the Linux, ARM and PLC-vendor SL runtimes now have a fix for CVE-2026-127148 as well. | `update` |
-| 2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution | factual-error | ENISA has changed its EUVD record: it now reads "Exploited since Dec 5, 2026", where it gave 5 December 2024 before. | `correction` |
+| 2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution | factual-error | ENISA has changed its EUVD record: as read on 27 December 2026 it says "Exploited since Dec 5, 2026", where it gave 5 December 2024 before. | `correction` |
 | 2026-12-17/drupal-core-sa-core-2026-020-cve-2026-154269-json-api-access | factual-error | Drupal 10 has a fix: the advisory ships 10.6.24, and its sentence that "Drupal 11.3.x and below are end-of-life" stands under its Drupal 11 releases. | `correction` |
 | 2026-05-17/cve-2026-41225-f5-big-ip-big-iq-icontrol-rest-manager-role-a | imprecision | Restores SecurityWeek's hedge on the exploitation status of the May 2026 batch. | `improvement` (internal) |
-| 2026-07-10/citrixbleed-2-dragonforce-iab-kill-chain-stac3725 | imprecision | Huntress ties the lateral-movement tooling to the cases that progressed, not to one case. | `improvement` (internal) |
-| 2026-07-10/helix-data-extortion-devicecode-vishing-sharepoint-exfil | imprecision | The impersonation of the target's own manager is documented for one confirmed call, not for every case. | `correction` |
+| 2026-07-10/citrixbleed-2-dragonforce-iab-kill-chain-stac3725 | imprecision | Huntress ties the lateral-movement tooling to the cases that progressed, and DragonForce to the most progressed one. | `improvement` (internal) |
+| 2026-07-10/helix-data-extortion-devicecode-vishing-sharepoint-exfil | imprecision | Not every Helix case has a confirmed phone call, so start a hunt from the device-code sign-in and the new authenticator, not from a reported call by a supposed manager. | `correction` |
 | 2026-07-26/rapid7-exposed-webdav-delivery-lab-cve-2025-33053-clickfix | imprecision | The claim that this delivery avoids Mark-of-the-Web warnings is the operator's own, from notes on the exposed server, not a Rapid7 finding. | `correction` |
 | 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix | imprecision | CVE-2026-20324 is not reachable without an account: Cisco says the attacker must have valid user credentials on the affected device. | `correction` |
 | 2026-08-08/cve-2026-65400-macos-screen-sharing-auth-state-bypass | imprecision | Cites Calif for the statement that the Screen Sharing daemon runs as root. | `improvement` (internal) |
-| 2026-08-11/gunra-raas-fortios-mfa-backdoor-linux-prng-recoverable | imprecision | Exploited FortiOS and FortiProxy flaws are Gunra's primary way in, not the only one: the advisory says access comes "primarily through the exploitation of known vulnerabilities in internet-facing devices". | `correction` |
+| 2026-08-11/gunra-raas-fortios-mfa-backdoor-linux-prng-recoverable | imprecision | Gunra gets in primarily through known vulnerabilities in internet-facing devices, and the two Fortinet flaws are the ones the FBI observed. | `correction` |
 | 2026-08-15/france-dgfip-tax-authority-credential-intrusion | imprecision | The CNIL's formal notice names the missing multi-factor authentication on two remote portals as one of the DGFiP's security failures. | `correction` |
 | 2026-08-16/jewelbug-pdf-viewer-extension-native-messaging-webmail-hole | imprecision | The script tag was not the whole compromise: the group first hooked the hosting provider's administrators and stole the credentials that gave it write access to the shared template. | `correction` |
 | 2026-08-19/cve-2026-15748-forminator-forms-unauth-file-upload-rce | imprecision | Cites the Wordfence post for its own publication date and the date of the fix. | `improvement` (internal) |
+| 2026-08-22/cve-2026-19586-tp-link-omada-openvpn-preauth-injection | imprecision | A proof of concept for CVE-2026-19586 is public, which the first version denied. | `improvement` |
+| 2026-08-24/bacs-halbjahresbericht-2026-1-poland-sabotage-dream-job | imprecision | No source links the help-desk case BACS describes to Expel's SynkLoader case, which was first published as the same delivery chain. | `correction` |
 | 2026-08-28/elementor-pro-unauth-file-upload-rce-validator-desync | imprecision | Cites Patchstack for the prerequisite and the fix, and says that current versions carry the second extension check. | `improvement` (internal) |
 | 2026-09-01/jfrog-artifactory-cve-2026-82329-default-config-admin-bypass | imprecision | NCSC Switzerland's "Actively Exploited" status and watchTowr's report are one observation, not two: the NCSC post rests on watchTowr's. | `correction` |
-| 2026-09-07/cve-2026-86206-86207-86218-n-able-n-central-third-chain | imprecision | The statement that the exploit chain gives full administrative control over user management belongs to the earlier chain, CVE-2026-86206 and CVE-2026-86207, not to CVE-2026-86218, for which the urgent action first gave it. | `correction` |
-| 2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack | imprecision | Three statements were firmer than their sources. | `correction` |
+| 2026-09-07/cve-2026-86206-86207-86218-n-able-n-central-third-chain | imprecision | The statement that the exploit chain gives full administrative control over user management belongs to the earlier chain, CVE-2026-86206 and CVE-2026-86207, not to CVE-2026-86218. | `correction` |
+| 2026-09-10/cve-2025-25249-fortinet-fortios-capwap-pivotc2-rat | imprecision | SOCRadar counts more than 30,000 targeted addresses and 178 infected devices, not 30,000 exploited ones. | `correction` |
+| 2026-09-13/gtg-20006-anthropic-russia-ai-orchestrated-espionage | imprecision | The hotel WiFi lures were not limited to travellers with a link to Ukraine, as first published. | `correction` |
+| 2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack | imprecision | The two flaws of August 2025 could allow authenticated users to run commands, and CVE-2025-41450 could let an attacker generate a web report with internal data. | `correction` |
 | 2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse | imprecision | Self-registered Okta accounts are not suspect in themselves where an organisation offers self-registration. | `improvement` |
-| 2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo | imprecision | Four Siemens products belong on the list of those without a fix and were missing from the action: SINEC INS and SITOP Manager, and SICAM PAS CC and SICAM SCC. | `correction` |
+| 2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo | imprecision | Siemens gives neither a fix nor a workaround for SINEC INS, SITOP Manager, SCALANCE LPE9413 and LPE9433 and the SINEMA Remote Connect Edge Client. | `correction` |
 | 2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline | imprecision | N-central 2026.4.2 was not available to on-premises customers on 14 December. | `correction` |
 | 2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce | imprecision | Confluence Data Center 11.1.0 is among Atlassian's released fixed versions. | `improvement` (internal) |
-| 2026-11-20/php-8-5-13-release-fpm-request-smuggling-session-flaws | imprecision | PHP 8.6.1, 8.5.14, 8.4.29, 8.3.38 and 8.2.37 of 17 December replace the November builds as the versions to run. | `update` |
+| 2026-11-20/php-8-5-13-release-fpm-request-smuggling-session-flaws | imprecision | PHP 8.6.1, 8.5.14, 8.4.29, 8.3.38 and 8.2.37 of 17 December replace the November builds as the versions to run and fix the critical mod_php flaw CVE-2026-151113. | `update` |
 | 2026-11-26/1password-employee-github-account-backend-compromise | imprecision | The copied contact details are names, email addresses and the language setting, not sign-in addresses. | `correction` |
 | 2026-12-04/acronis-backup-plugin-for-cpanel-whm-and-plesk-extension-cve | imprecision | The current build for the cPanel & WHM plugin is 1.9.3.1040. | `improvement` |
-| 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net | imprecision | Omaha and Douglas County, Nebraska, say the attack on their services was ransomware and that data was stolen. | `update` |
+| 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net | imprecision | Omaha and Douglas County, Nebraska, say the attack on their services was ransomware and that data was stolen; NemesIIS was the way in. | `update` |
 | 2026-12-15/operation-dystopia-akira-takedown-arrest-in-romania | imprecision | The Swiss release states the suspect's nationality, and Europol states the role. | `improvement` (internal) |
 | 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical | imprecision | Trellix does not ask customers to cut the console off from every untrusted network. | `correction` |
 | 2026-12-17/cisco-asa-and-ftd-cve-2026-131524-vpn-web-server-heap | imprecision | Cites the Cisco advisory that says the September releases do not include the fixes for the four further flaws. | `improvement` (internal) |
-| 2026-12-20/abacus-research-ag-erp-supplier-to-swiss-municipalities | imprecision | Abacus's incident page now answers with a bot check. | `improvement` |
+| 2026-12-20/abacus-research-ag-erp-supplier-to-swiss-municipalities | imprecision | Abacus's incident page is behind a password login as of 27 December 2026, so its notices are cited as Netzwoche reports them. | `improvement` |
 | 2026-12-20/servicenow-ai-platform-cve-2026-138442-unauthenticated | imprecision | The CCB gives three fixed builds that ServiceNow's own table does not list: Zurich Patch 10 Hot Fix 4b, Australia Patch 5 and Brazil Patch 1. | `improvement` |
 | 2026-12-22/leaderboardcoup-about-9-100-malicious-ai-agent-skills | imprecision | JFrog says the campaign seems to be over: it has seen no new malicious skills on skills.sh as of 24 December. | `update` |
 | 2026-12-23/cve-2026-142621-grafana-sql-expressions-memory-corruption | imprecision | The exposure line names earlier affected versions instead of any earlier version. | `improvement` (internal) |
 | 2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated | imprecision | The CVE record names the fixed hotfix of each patch level and spells out the workaround. | `improvement` (internal) |
 | 2026-12-23/cve-2026-156569-webmin-pam-conversation-login-bypass-to-root | imprecision | Webmin 2.690 and Usermin 2.590 of 25 December 2026 fix failed PAM logins being accepted as another user when PAM conversation mode and PAM-only users are both enabled. | `update` |
 | 2026-12-24/cve-2026-125615-and-cve-2026-144980-movable-type-os-command | imprecision | Drops a quotation from an earlier revision of the JVN page, whose current sentence is already quoted. | `improvement` (internal) |
-| 2026-12-24/cve-2026-154967-yootheme-pro-unauthenticated-php-function | imprecision | mySites.guru reports that Joomla sites that ran an affected version have been compromised since 24 December 2026. | `update` |
+| 2026-12-24/cve-2026-154967-yootheme-pro-unauthenticated-php-function | imprecision | mySites.guru has found web shells since 24 December 2026 on Joomla sites that ran an affected version. | `update` |
 | 2026-12-25/cleverreach-breach-intruders-exploited-an-unknown-flaw | imprecision | The quoted sentence follows CleverReach's revision of 2026-12-26. | `improvement` (internal) |
-| 2026-12-25/eclipse-temurin-adoptium-build-project-compromise-exposed | imprecision | The Adoptium API, taken offline on 25 December, answers requests again as of 27 December. Adoptium has published no findings yet. | `update` |
-| 2026-12-26/cve-2026-160086-and-cve-2026-160087-authentik-authentication | imprecision | The priority is now high. | `correction` |
+| 2026-12-25/eclipse-temurin-adoptium-build-project-compromise-exposed | imprecision | Adoptium says its investigation and integrity checks to date have found no evidence of tampering with Eclipse Temurin release binaries, that all affected secrets are rotated and that its download API is back online. | `update` |
+| 2026-12-26/cve-2026-160086-and-cve-2026-160087-authentik-authentication | imprecision | An attacker who reaches an unpatched authentik server over the network could take over other users' active sessions. | `correction` |
 | 2026-12-26/zerotier-unauthorised-access-hosted-controller-keys-may-be | imprecision | The task to create new networks applies to networks on ZeroTier-hosted controllers. | `correction` |
 | 2026-12-27/konfipay-cisbox-payment-platform-intrusion-unauthorised | imprecision | The data named are the names and e-mail addresses of users, not login names. | `improvement` (internal) |
-| 2026-07-03/cve-2026-57517-control-web-panel-pre-auth-sqli-to-rce | lead | Exploitation has a condition the first version left out: the attacker must know or correctly guess the username of a valid non-root account on the instance. | `correction` |
-| 2026-07-09/cve-2026-53359-januscape-kvm-x86-guest-to-host-vm-escape | lead | Januscape needs nested virtualization exposed to the guest: a root user in just any KVM guest cannot use it, as first published. | `correction` |
-| 2026-07-10/cve-2026-48939-icagenda-joomla-unauth-file-upload-rce-kev | lead | iCagenda 4.0.19 and PRO 3.9.18 (22 December 2026) fix CVE-2026-154499: the Autologin plugin accepted a stored password hash as a login. The builds that fixed the exploited file upload are no longer enough. | `update` |
-| 2026-07-10/m365-conditional-access-gaps-railway-lshiy-campaigns | lead | No source reports that the attackers changed a tenant's MFA settings, so the mapping to MFA modification is withdrawn. | `correction` |
-| 2026-08-01/captivecrunch-storm-2945-hospitality-captive-portal-rat | lead | Storm-2945 resumed the CaptiveCrunch campaign on 29 September 2026, again through manipulated traffic and captive portals in the hospitality sector. | `update` |
-| 2026-08-08/dprk-contagious-interview-blast-radius-flemish-government | lead | The Flemish government does not say that a contractor's workstation was compromised, as the first version did. | `correction` |
-| 2026-08-10/retelit-qilin-italian-telco-cloud-operator-public-sector | lead | No source shows that Retelit left its customers uninformed, as first published. | `correction` |
-| 2026-08-22/cve-2026-19586-tp-link-omada-openvpn-preauth-injection | lead | The assessment rests on one source, TP-Link's own advisory, which BSI CERT-Bund relays without adding to it. | `improvement` |
-| 2026-08-24/bacs-halbjahresbericht-2026-1-poland-sabotage-dream-job | lead | No source links the help-desk case BACS describes to Expel's SynkLoader case, which was first published as the same delivery chain. | `correction` |
-| 2026-08-28/claroty-danfoss-ak-sm-800a-code-of-the-day-rce | lead | Danfoss now names a fix for CVE-2026-129713, the unauthenticated stack overflow in AK-SM 8xxA software 5.4.0 and earlier: software 5.5.2, in the advisory's revision of 22 December. | `correction` |
-| 2026-08-28/johnson-controls-ccure9000-victor-unauth-rce | lead | CISA's advisory lists no vendor fix for the two victor Web flaws, CVE-2026-21653 and CVE-2026-34496, only mitigations. | `correction` |
-| 2026-08-28/ubiquiti-unifi-bulletin-067-22-cves-three-cvss10 | lead | The hardware consoles have their own fixed versions, which the first version left out. | `correction` |
-| 2026-09-10/cve-2025-25249-fortinet-fortios-capwap-pivotc2-rat | lead | SOCRadar counts more than 30,000 targeted addresses and 178 infected devices, not 30,000 exploited ones. | `correction` |
-| 2026-09-13/gtg-20006-anthropic-russia-ai-orchestrated-espionage | lead | The hotel WiFi lures were not limited to travellers with a link to Ukraine, as first published. | `correction` |
-| 2026-09-23/cve-2026-94127-f5-big-ip-apm-oauth-heap-overflow-rce | lead | Only a BIG-IP APM system that has an access policy and acts as an OAuth Authorization Server is vulnerable, not every virtual server that pairs an access policy with an OAuth profile. | `correction` |
-| 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater | lead | The flaws now have CVE ids: CVE-2026-91974 (updater), CVE-2026-91976 (LDAP sign-in) and CVE-2026-91975 (SSH password). | `improvement` |
 | 2026-12-26/one-operator-mass-exploits-wordpress-file-upload-plugins | clean | The first detection line names the folders where the operator's files were found, because plugins and themes keep PHP files of their own elsewhere under /wp-content/. | `improvement` (internal) |
+| 2026-08-28/claroty-danfoss-ak-sm-800a-code-of-the-day-rce | source revised | Danfoss now names a fix for CVE-2026-129713, the unauthenticated stack overflow in AK-SM 8xxA software 5.4.0 and earlier: software 5.5.2, in the advisory's revision of 22 December. | `correction` |
+| 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater | drop reviewed | The flaws now have CVE ids: CVE-2026-91974 (updater), CVE-2026-91976 (LDAP sign-in) and CVE-2026-91975 (SSH password). | `improvement` |
 
 ### Root causes
 
@@ -137,14 +137,14 @@ Findings of the truth passes that the main agent read again and did not follow:
 | HCL Domino server intrusion (Unit 42) | **Reader defect.** Unit 42 published it as a GitHub commit, and the commit page reads without its changes. The 12-22 fire logged a gap |
 | XWiki, CVE-2026-152679, guest code execution in a standard setup | **A drop without a reason of its own.** The 12-22 line says "CVE-2026-152679 and three siblings: same reasoning as Xen Orchestra". NCSC Switzerland had published an advisory and listed a proof of concept |
 | Pexip Infinity, CVE-2026-156884 | **A drop inside a group.** One ledger note of 12-24 covered a whole BSI list |
-| LemonLDAP::NG, CVE-2026-156971 | Dropped on 12-24 for want of a default path. The CPAN Security Group's announcement describes one, which was the drop's own reopen condition |
+| LemonLDAP::NG, CVE-2026-156971 | **A drop that overlooked its source.** Dropped on 12-24 for want of a default path. The CPAN Security Group's announcement of 12-23, which the fire had read, describes one |
 | HUG storage failure, Geneva | Dropped on 12-22 under the old outage rule. `kind: outage` exists since v4.165. No miss |
+
+XWiki shows a limit of the audit as well: G1 was told to test the drop against its reopen condition, and let it stand. The drop's reason was not in question until the main agent read it.
 
 **Xen Orchestra (CVE-2026-91974, -91975, -91976) was covered and dropped as unpublished.** The entry of 2026-12-02 had no CVE ids, because none existed. The 12-22 fire found the ids, saw no match and dropped the flaws. The entry now carries them, with the SSH password flaw it had left out.
 
 ### Correctly dropped
-
-XWiki shows a limit of the audit as well: G1 was told to test the drop against its reopen condition, and let it stand. The drop's reason was not in question until the main agent read it.
 
 Each stands as a `borderline-drop:` line with its reopen condition in the run record: HPE iLO, OpenWrt uhttpd, Hitachi Replication Manager, Axigen, facileManager, Perforce HAS, ConnectWise R1Soft, Apinizer, Yotpo, Mistral Vibe sandboxes, and a ClickFix wave with two loaders.
 
@@ -163,10 +163,10 @@ Update candidates left for the fires: NFS2ROOT (Ubuntu's linux-gcp-5.15 for 20.0
 2. **Drops.** Three of the six misses were drops that no check could judge: a group on one phrase, a reason borrowed from another line, flaws without ids. The gate and `check_run.py --drops` now ask about each. Replayed over November and December the two new questions name 6 lines, 3 of them justly.
 3. **Triage lines** (item 7). The rule of 2026-12-25 did not work: 36% of the new entries of November carried the line, 12% of those of 12-01 to 12-19, and none of the 12 of 12-26 and 12-27. The rule is now a question that the gate asks.
 4. **Verifier loops** (item 16): 8 fires, none with a confirmed CLEAN, 6 ended on a CLEAN fix-check, 2 on NEEDS_FIXES, 4.5 passes a fire. First-pass findings of the last four fires: 84, 61, 62, 28. The restating sheet had two fires: its fields show 5.7% defects against 6.3% for other claims. The trial needs three more.
-5. **Latency:** a median of 13.3 h from the source to the entry. 5 of 19 important findings were dropped before they were published (Samba, ServiceNow, Mirth, MongoDB, PaperCut), all before the drop check of v4.163.
+5. **Latency:** a median of 13.3 h from the first publication of the CVE record to the entry, over the 7 of 19 new critical and high entries that have such a time. By whole days it is 28.6 h over all 19. 5 of 19 important findings were dropped before they were published (Samba, ServiceNow, Mirth, MongoDB, PaperCut), all before the drop check of v4.163.
 6. **Revision watch** (item 15): 10 changed pages, 12 unreadable. Evidian and Ivanti showed as changed on every read because of page tokens: fixed. Grafana's advisory was never compared, because its server sometimes sends Brotli unasked and the watch read noise: fixed. The 12-24 fire was handed ENISA's changed date for CVE-2026-145717 and did not record it.
 7. **Webmin's fix release** of 25 December reached the store only through this audit. `webmin.com/security` is not a page the watch compares.
-8. **What fires changed themselves** (item 20): two commits, both kept: `1329d084a` (reads Microsoft's ADV pages, a test added) and `b896c4219` (a memory note). 2 of 20 interactive commits carry no session trailer (v4.164, v4.165).
+8. **What fires changed themselves** (item 20): two commits, both kept: `1329d084a` (reads Microsoft's ADV pages, a test added) and `b896c4219` (a memory note). 2 of the 22 commits made outside a fire carry no session trailer (v4.164, v4.165).
 9. **Threat model** (item 17): the landscape already carried 45 of 66 critical and high entries and home incidents of the last four weeks, and 35 of 64 other entries. In the four weeks before it was 24 of 36 and 55 of 100. EVT-2027-wef-davos is confirmed until 2027-01-29 (the Forum's page gives 18 to 22 January 2027).
 10. **Vulnerability stream** (item 19): no fire has run on v4.166 yet. A replay of 30 days gives 28.7 leads a day against a limit of 30 a fire, and 13 days exceed it. 805 of about 860 leads come from one rule (section 9).
 11. **Error rate:** 30 of 134 entries (22.4%) had a factual error, against 33 of 435 (7.6%) in the eight audits before. The rise comes from the 29 old entries. In the window it is 6.7%.
@@ -186,7 +186,7 @@ Update candidates left for the fires: NFS2ROOT (Ubuntu's linux-gcp-5.15 for 20.0
 
 ## 6. Priority calibration
 
-Not due: the monthly review ran on 2026-12-06. Item 12 of Phase 3 re-graded the window's 2 critical and 18 high entries. All hold. Two entries were raised to `high` by a correction (authentik) and an update (YOOtheme Pro). The share of `high` and `critical` among the week's entries is about 35%, above the alarm line, because of exploited flaws: no entry was graded up for its score alone.
+Not due: the monthly review ran on 2026-12-06. Item 12 of Phase 3 re-graded the window's 2 critical and 18 high entries. All hold. Two entries were raised to `high` by a correction (authentik) and an update (YOOtheme Pro). `high` alone was 34% of the week's entries (16 of 47) before these two raises and is 38% now. With the two critical ones it is 43% (20 of 47). That is above the alarm line of a quarter, because of exploited flaws: no entry was graded up for its score alone.
 
 ## 7. Fixes shipped in this commit
 

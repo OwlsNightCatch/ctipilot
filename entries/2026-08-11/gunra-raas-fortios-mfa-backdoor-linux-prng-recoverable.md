@@ -9,7 +9,7 @@ summary: >
   infrastructure worldwide. Initial access is primarily exploitation of known vulnerabilities in internet-facing
   firewall and VPN appliances, and the FBI observed CVE-2024-55591 and CVE-2025-24472 in FortiOS and FortiProxy. In one case the actors edited a VDI portal's
   authentication files so that one attacker-chosen one-time password always validated, an MFA bypass that survives
-  password resets. The Linux encryptor seeds its keys from the system clock, so they may be rebuilt
+  password resets. The Linux encryptor seeds its keys from the clock, so they may be rebuilt
   from file timestamps.
 discovered_at: "2026-08-11T04:36:00Z"
 updated_at: null
