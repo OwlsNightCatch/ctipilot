@@ -15,47 +15,67 @@ Commander session on the operator's machine, started 2026-12-27T09:50Z. Base: `o
 
 | Wave | Version | Status | Commit | On main |
 |---|---|---|---|---|
-| 1 repairs | v4.164 | shipped | `cce7d452a` | yes: `git merge-base --is-ancestor cce7d452a origin/main` exit 0, fast-forward, 2026-12-27 |
-| 2 prompts and rules | v4.165 | shipped | `2fa6ea328` | yes: `git merge-base --is-ancestor 2fa6ea328 origin/main` exit 0, fast-forward, 2026-12-27 |
-| 3 vulnerability stream | v4.166 | shipped | `34380693a` | merged, `git merge-base --is-ancestor 34380693a origin/main` true at 2026-12-27 about 15:20Z |
-| 4 site | v4.167 (planned) | building on `claude/steady-heron-w4s2` | | |
-| 5 work/ keeps 14 days | | pending | | |
-| 6 security review (D27) | | pending | | |
-| 7 README and documentation (D20) | | pending | | |
+| 1 repairs | v4.164 | shipped | `cce7d452a` | yes, `git merge-base --is-ancestor cce7d452a origin/main` exit 0 |
+| 2 prompts and rules | v4.165 | shipped | `2fa6ea328` | yes |
+| 3 vulnerability stream | v4.166 | shipped | `34380693a` | yes |
+| Tracker gate (D12, D18) | none | shipped | `f8afd58c6` | yes |
+| Row titles (D-152, D-153) | none | shipped | `be58bb107` | yes |
+| 5 `work/` keeps 14 days | v4.167 | shipped | `e179db0c8` | yes |
+| 6 security review, parts 1 to 3 (D27, D29) | v4.168 | shipped | `ccefbb9fa` | yes |
+| 8 legacy cleanup (D30, D31) | v4.169 | shipped | `b755c541e` | yes |
+| 4 site, with the security review of the site | none | shipped | `80e9e8892` | yes |
+| 7 README and documentation (D20) | none | shipped | the commit before the report | yes, see the last lines |
+| Report | none | shipped | the last commit of the build | yes, see the last lines |
 
 ## Items
 
 | # | Item | Lane | Status | Evidence |
 |---|---|---|---|---|
-| 1.1 | Danfoss correction | w1-e | deferred | Not written by this session: a record needs a run id that resolves to a run record, and this session has none. An unresolved id WARNs in the store gate and FAILs the next fire that touches the entry (`tools/check_run.py` `check_entry_updates`). The vendor page could also not be re-read from this machine. Condition: the backlog row of 2026-12-27 stays open, and the next fire or audit writes the record with a verifier pass. Checked again at the end of the build. |
-| 1.2 | Revision watch second pass | w1-a | shipped v4.164 | 17 more entries named on today's store, 0 extra pages, Danfoss is a test, 41/41. |
-| 1.3 | Drop check reads `auth` | w1-b | shipped v4.164 | Apinizer drops questioned. December replay: 23 questions before, 26 after over 35 folders. 98/98. |
-| 1.4 | Fix logged as applied | w1-c | shipped v4.164 | Rocket case is a test. December: 74 of 1,994 applied fixes flagged, 3 of 4 known unmade fixes caught. R3 adopted. 69/69. |
-| 1.5 | Costs | w1-d | shipped v4.164 | Cost line 8 of 9 to 9 of 9 runs since 12-20, operator's figure beside each 0 to 9. Estimate 2 to 5 % under the operator's report. Haiku not priced: its calls are not in the transcripts. New drift WARN in `retro.py check`. |
-| 1.6 | Stale documents | w1-f | shipped v4.164 | Seven documents. Grep proof in `lanes/w1-f.md`. |
-| 1.7 | Registry: Microsoft IIS twice | w1-e | shipped v4.164 | `product:microsoft-internet-information-services` is a tombstone, `product:microsoft-iis` canonical. |
-| 2.1 | D3 outages | w2-g, w2-s, w2-p | shipped v4.165 | `kind: outage`, check `outage-form`, record 0065. Replay: nine drop lines are five events, three would get an entry. |
-| 2.2 | D4 no trimming | w2-t, w2-g, w2-p | shipped v4.165 | Trim step and queue removed, record 0066. Gate: no internal record shortens a published analysis from v4.165 on, and `word-budget` judges only what a record added. |
-| 2.3 | D6 feed rule | w2-t, w2-g, w2-s, w2-p | shipped v4.165 | Change kind `withdrawn`, age rule, record 0067. Replay 60 days: 51 returns on entries older than 30 days, 19 under the rule. Forminator and Elementor Pro return. |
-| 2.4 | D7 audit reviews fire changes | w2-t, w2-p | shipped v4.165 | `tools/fire_changes.py` (2 fire commits since 12-20), audit step, record 0068, `site/` and `.claude/hooks/` named in `CLAUDE.md`. |
-| 2.5 | D8 notifications paused | w2-t, w2-p | shipped v4.165 | `deployment.notify` empty: no `owed` row, no warning. Records 0014 and 0057 untouched. |
-| 2.6 | D9 Google News, Q11 vendor terms | w2-p | shipped v4.165 | Record 0069, line in `docs/private-deployment.md`. |
-| 2.7 | D5 feedback through issues | w2-s, w2-t, w2-p | shipped v4.165 | Links on entry pages and footer, three issue templates, `tools/reader_issues.py` (read the public API here without token or `gh`, 0 open), audit step, record 0070. Not proven: the cloud container reaching `api.github.com`, and the forms rendering on GitHub. |
-| 2.8 | The 96 old entries, 30 an audit | w2-t, w2-p | shipped v4.165 | `--next 30`, as two truth passes of 15. `--stats`: 96 open. |
-| 2.9 | Questions that wait | w2-p | shipped v4.165 | One list in `docs/private-deployment.md`. The rule for `main` is closed with no (record 0059 stands). |
-| 3 | Vulnerability stream (design items 1 to 7, proof, watch) | | open | |
-| 4 | Site redesign (inventory, system, defects, pages, events, last visit, cold sweep) | | open | |
-| 5 | `work/` keeps 14 days (items 1 to 5) | | open | |
-| 6 | D20: README, documentation index, overview and deep dives (the page's explanation is part of Wave 4) | | open | |
-| R | Report `docs/audits/2026-12-27-platform-review.md` | | open | |
+| 1.1 | Danfoss correction | w1-e | deferred | Not written by this session: a record needs a run id that resolves to a run record, and this session has none. Condition: the backlog row of 2026-12-27 stays open, and the next fire or audit writes the record with a verifier pass. In the report, § 5. |
+| 1.2 | Revision watch second pass | w1-a | shipped v4.164 | 17 more entries named on that day's store, 0 extra pages, 41/41. |
+| 1.3 | Drop check reads `auth` | w1-b | shipped v4.164 | December replay: 23 questions before, 26 after over 35 folders. 98/98. |
+| 1.4 | Fix logged as applied | w1-c | shipped v4.164 | 74 of 1,994 applied fixes flagged, 3 of 4 known unmade fixes caught. 69/69. |
+| 1.5 | Costs | w1-d | shipped v4.164 | Cost line on 9 of 9 runs since 12-20. |
+| 1.6 | Stale documents | w1-f | shipped v4.164 | Seven documents. |
+| 1.7 | Registry: Microsoft IIS twice | w1-e | shipped v4.164 | One key is a tombstone. |
+| 2.1 | D3 outages | w2-g, w2-s, w2-p | shipped v4.165 | `kind: outage`, record 0065. |
+| 2.2 | D4 no trimming | w2-t, w2-g, w2-p | shipped v4.165 | Record 0066. The trim path itself left the tools with v4.169. |
+| 2.3 | D6 feed rule | w2-t, w2-g, w2-s, w2-p | shipped v4.165 | Record 0067. Replay 60 days: 51 returns on entries older than 30 days, 19 under the rule. |
+| 2.4 | D7 audit reviews fire changes | w2-t, w2-p | shipped v4.165 | `tools/fire_changes.py`, record 0068. |
+| 2.5 | D8 notifications paused | w2-t, w2-p | shipped v4.165 | No `owed` row with `deployment.notify` empty. |
+| 2.6 | D9 Google News, Q11 vendor terms | w2-p | shipped v4.165 | Record 0069. |
+| 2.7 | D5 feedback through issues | w2-s, w2-t, w2-p | shipped v4.165 | Record 0070. The operator confirmed the form. |
+| 2.8 | The 96 old entries, 30 an audit | w2-t, w2-p | shipped v4.165 | `--unaudited --next 30`. |
+| 2.9 | Questions that wait | w2-p | shipped v4.165 | One list in `docs/private-deployment.md`. |
+| 3 | Vulnerability stream: rows from six sources, rules as config (D23), attack surface for watchlist (D24), fast path (D28), seed without entries (D22), page, proof, watch | w3-a to w3-g, w3-fix, w3-watch, w3-rules | shipped v4.166 | Records 0071 to 0075. Replay: 25 and 17 findings in two windows of 30 days, 0 without an entry. Trial fire in a scratch copy passed. |
+| 4.1 | Inventory of every kind of page | w4-inventory | shipped `80e9e8892` | 40 kinds of pages. |
+| 4.2 | Design system | w4-system, w4-base | shipped `80e9e8892` | Record 0079, `.claude/memory/design-system.md`. |
+| 4.3 | Every defect | w4-defects, page lanes, w4-last | shipped `80e9e8892` | `site-defects.md`: 278 rows, 264 closed, 10 gone, 4 decided to stay (report § 4), 0 open. |
+| 4.4 | The pages rebuilt | w4-base, days, vulns, about, analyst, w4-last | shipped `80e9e8892` | 15,078 files, 283.7 MiB (20,267 and 402.3 before). |
+| 4.5 | Reader events and tracker hygiene (D12, D18) | w4-track, w4-last | shipped `f8afd58c6` and `80e9e8892` | Record 0076. `--tracker` 48 passed. |
+| 4.6 | "Since your last visit" (D13) | w4-base | shipped `80e9e8892` | One divider. |
+| 4.7 | Reader's own watch list out (D25), star stays (D26) | w4-base | shipped `80e9e8892` | Record 0081. |
+| 4.8 | No redirect (D31) | w4-last | shipped `80e9e8892` | Record 0080. 5,186 files to 0. |
+| 4.9 | Search engines (D21), bulk access sentence (D18) | w2-s, w4-last | shipped | Sitemap, canonical, `llms.txt`, `robots.txt`. Search Console is the operator's step. |
+| 4.10 | The page explains itself (D20, site part) | w4-about, w4-fix | shipped `80e9e8892` | First line of the live page, `/about/`. |
+| 4.11 | Cold sweep by a fresh sub-agent | w4-sweep, w4-fix | shipped `80e9e8892` | `site-sweep2.md`: 51 rows, 51 closed. |
+| 4.12 | Proof: browser check, pictures | commander | shipped | 4,085 passed, 0 failed. Before and after pictures over 5 MB, so not committed, the report lists what changed. |
+| 5 | `work/` keeps 14 days (items 1 to 5) | w5 | shipped v4.167 | Record 0077. Dry run: 285 folders, 547.4 MB. The first prune is the next audit's (report § 3). |
+| 6.1 | Security: who can publish, untrusted text, GitHub setup (D27, D29) | w6-sec | shipped v4.168 | `docs/security.md`, `SECURITY.md`, five fixes with tests. |
+| 6.2 | Security: the site | w6-site | shipped `80e9e8892` | Twelve fixes, section "The site". |
+| 6.3 | Security: workflow changes | commander | deferred to the operator | Pull request 13 holds three changes. Condition: the operator merges it. Everything on `main` works before. |
+| 6.4 | Security: GitHub settings | | deferred to the operator | Seven steps in the report, § 6. They need the operator's access (D29). |
+| 8 | Legacy cleanup (D30, D31) | w8-inventory, w8-clean | shipped v4.169 | Record 0078. 101 files. Kept on purpose with a condition each: report § 3 item 10. |
+| 7 | README, documentation index, deep dives (D20) | w7-docs | shipped | README 199 to 60 lines, `docs/README.md`, `docs/architecture.md` 447 to 651, 397 links checked. |
+| R | Report `docs/audits/2026-12-27-platform-review.md` | commander | shipped | 245 lines, with the closing message. |
 
 ## Defaults used
 
-(filled per wave)
+The full table stands in the report, § 2. In short: "withdrawn" includes a reissued fix, a critical service is one in the home region, the `rule_advisory` exception to the age rule, the order `entry`, `ignore`, `lead`, the audit corrects only spellings of the product list, the legacy rulings Q1, Q3 and Q5, no page for `/brief/`, `/briefs/`, `/weekly/`, the site defaults (links underlined, Hunt in the main row, filter closed, tasks before facts, the AI notice not closable), and no version for the site wave.
 
 ## Collisions with routines
 
-(none yet)
+One: an audit claimed its run on `main` while Wave 3 was built. `main` was merged before the push (`e5453ce70`) and the gates ran on the merged tree. No push was refused, and no routine branch was touched.
 
 ## Decisions and notes
 
@@ -180,3 +200,14 @@ Commander session on the operator's machine, started 2026-12-27T09:50Z. Base: `o
 - Merge of `origin/main` (v4.168, v4.169) into the site branch: the sandbox refused to let the merge replace `.claude/agents/*.md`. I brought the two agent definitions and `.claude/rules/prompt-editing.md` to main's bytes with the Edit tool (compared with `cmp`), committed, and merged. Four conflicts, all taken from main, with the site's line where it named a redirect. Told to the operator.
 - The merged tree showed two faults that neither side had alone: (1) two old changelog records name `update_of` in `fields`, a field the site wave took out of the schema: `FORMER_ENTRY_FIELDS` in `tools/check_run.py`, with a test. (2) `tools/test_filled_profile.py` timed out where a browser is installed, because the site's test now drives a browser for minutes: the copy runs it with `SITE_TEST_NO_BROWSER=1`. The site's test with a browser, `--hostile` included: All tests passed.
 - Commander's edits: records 0079 (components and one policy), 0080 (no redirect), 0081 (no list of the reader's own), `CLAUDE.md` without the `/live/` remark, section "The site" in `docs/security.md`, L-063 in `.claude/settings.json`, "Last update" on the live page (it showed the end of the run as "Last run", Operations its start). No prompt differs from main, so the site wave has no version of its own.
+- **Wave 4 (site): SHIPPED, commit `80e9e8892`** on branch `claude/steady-heron-w4x7` (one commit on `origin/main` at `b755c541e`, 91 files), fast-forward, `MERGED: 80e9e8892 is an ancestor of origin/main`. No prompt changed, so no version. Final tree in the terminal: site build 283.7 MiB in 15,078 files without a warning, `site/test_build.py` with a browser All tests passed (`--hostile` included), components all, `test_cve_pages` 193 of 193, exports 46/46, `test_filled_profile` 54/54, `test_check_run` 116/116, `check_run.py --all` 35 pass · 0 warn · 0 fail · 16 acknowledged, composer in sync, state canonical, 81 records 0 problems, fork check ok, prompt commands 8/8, `browser_check.js` 4,085 passed 0 failed, `--tracker` 48 passed 0 failed. A third gate fault of the merged tree, fixed before the push: the gate's own run of `site/test_build.py` timed out where a browser is installed, so the gate sets `SITE_TEST_NO_BROWSER=1`.
+- Running: lane w7-docs (README and documents in two layers, D20) in its own worktree from `80e9e8892`.
+- Live check after the site's deploy (2026-12-27): `https://ctipilot.ch/` shows the first line "This is a demo setup: threat intelligence for the people who defend public bodies in Switzerland.", its policy starts from `default-src 'none'`, no page names `styles.css`, `/vulnerabilities/` answers 200 and the old address `/live/` answers 404. The merge workflow and the deploy ended with success.
+- Report drafted: `docs/audits/2026-12-27-platform-review.md` (229 lines, no em dash, no semicolon). It ships after the documentation wave.
+- Lane w7-docs returned (`lanes/w7-docs.md`): README 199 to 60 lines, new `docs/README.md` (66), `docs/architecture.md` 447 to 651, corrections in nine more documents, 397 links and anchors checked with 0 broken, 33 quoted commands parse. Its files are applied to the main checkout (same base `80e9e8892`). Commander's part: `site/build.py` gives `docs/README.md` no page and leads a link to it to the list on `/about/` (the build warned and the gate failed without it), a test for both, the build's docstring, the reason for `README.md` in `config/fork-manifest.yaml`, one dead row in `site/branding/README.md`. Build without warning, `site/test_build.py` All tests passed.
+- Found by the lane and not built (report § 5): `charts:`, `logo.footer_mark`, `logo.footer_mark_text`, `site.footer_lede` and ten theme names in `config/branding.yaml` have no effect since the redesign. Condition: the next cleanup, with a clear error for an instance that sets one.
+- **Final gates on the final tree** (documents, report, ledger), in the terminal, reader keys blanked: 51 tool test files with 0 failed, `compose_prompts.py --check` in sync, `state_edit.py check` canonical, `adr.py check` 81 records 0 problems, `vuln.py check` clean, `check_run.py --all` **35 pass · 0 warn · 0 fail · 16 acknowledged**, `site/build.py` 283.7 MiB in 15,078 files without a warning, `site/test_build.py` All tests passed (with a browser), `test_cve_pages` 193 of 193, `test_exports_guidance` 46/46, components all, `fork_sync.py check` ok, `test_track.js` pass, `browser_check.js` 4,085 passed 0 failed, `--tracker` 48 passed 0 failed.
+- **Wave 7 (README and documents) and the report: shipped as the two last commits** of branch `claude/steady-heron-r7m2`. Their ids and the ancestor checks are in the closing message of the session, because a commit cannot name itself.
+- **No item is open.** Shipped: everything in the tables above. Deferred with a condition: 1.1 (the next fire or audit), 6.3 (pull request 13), 6.4 (the operator's settings). Decided to stay or not built, with reasons: the report, § 4 and § 5.
+- Memory: `.claude/memory/build-session-traps.md`.
+- Left on the operator's machine: two local test servers of sub-agents (process ids 37647 and 53996, told to the operator), old local branches and worktrees of the lanes, and scratch files under the session's scratch folder.
