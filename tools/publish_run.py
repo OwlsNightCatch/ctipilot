@@ -34,8 +34,9 @@ fails. `--message-file F` replaces the generated commit message, and each
 for).
 
 The repository is public and `work/` is committed whole, so `push` compares
-the lines the staged diff adds with the container's own key variables (exact
-values) and stops on a hit. It prints the variable and the file, never the
+the lines the staged diff adds, its own commit message, and the lines and
+messages of the commits that were never pushed, with the container's own key
+variables (exact values) and stops on a hit. It prints the variable and the file, never the
 value. It also names the platform files (tools, prompts, site, config, agent
 setup) a commit carries.
 
@@ -57,7 +58,8 @@ fix and re-run), 2 usage or repository state, 3 committed but not pushed
 (re-run `push`, which skips the commit when nothing is staged) or a first
 `live` call that missed (call it once more), 4 the gate
 passes with warnings (nothing committed: fix them, or re-run with
-`--accept-warnings`).
+`--accept-warnings`), 5 committed and refused by a rule of GitHub (do the
+steps it prints, a repeat alone is refused again).
 """
 from __future__ import annotations
 
@@ -299,21 +301,49 @@ def leaked_keys(root: Path) -> list[tuple[str, str]]:
     """(variable, masked path) for every value of a key variable that an added
     line of the staged diff, or the path itself, carries. The values never leave
     this function. A removed line is no leak: taking a key out must go through."""
+    return _key_hits(root, "diff", "--cached")
+
+
+def leaked_in_commits(root: Path) -> list[tuple[str, str]]:
+    """The same for the commits this push would publish: a value that a later
+    commit took out again still leaves with the first one. Without a remote
+    main branch to compare with, nothing is read."""
+    main = f"refs/remotes/origin/{_deployment(root)['main_branch']}"
+    if sh(["git", "rev-parse", "-q", "--verify", main], root).returncode != 0:
+        return []
+    said = sh(["git", "log", "--format=%B", "HEAD", "--not", "--remotes=origin"], root).stdout
+    return (_key_hits(root, "log", "--format=", "-p", "--cc", "HEAD", "--not", "--remotes=origin")
+            + [(name, "a commit message") for value, name in _key_values().items() if value in said])
+
+
+def unpushed_base(root: Path, branch: str) -> str:
+    """The newest commit of this branch that GitHub holds: the branch's own last
+    push while main lacks it, else where the branch left main. A soft reset to it
+    joins what was never pushed into the index and loses no file."""
+    main = f"refs/remotes/origin/{_deployment(root)['main_branch']}"
+    tip = f"refs/remotes/origin/{branch}"
+    inside = lambda a, b: sh(["git", "merge-base", "--is-ancestor", a, b], root).returncode == 0  # noqa: E731
+    base = ["rev-parse", tip] if inside(tip, "HEAD") and not inside(tip, main) else ["merge-base", "HEAD", main]
+    return sh(["git", *base], root).stdout.strip()[:12]
+
+
+def _key_hits(root: Path, command: str, *args: str) -> list[tuple[str, str]]:
     values = {part.encode(): name for part, name in _key_values().items()}
     if not values:
         return []
     # a removed file adds no line, and the audit's prune of work/ removes hundreds of megabytes
-    diff = subprocess.run(["git", "-c", "core.quotepath=off", "diff", "--cached", "--diff-filter=d", "--text", "--no-color",
-                           "--no-ext-diff", "--no-textconv", "--no-renames", "-U0"], cwd=root, capture_output=True)
+    diff = subprocess.run(["git", "-c", "core.quotepath=off", command, "--diff-filter=d", "--text", "--no-color",
+                           "--no-ext-diff", "--no-textconv", "--no-renames", "-U0", *args], cwd=root, capture_output=True)
     if diff.returncode != 0:
-        raise RuntimeError(f"git diff --cached failed: {_tail(diff.stderr.decode('utf-8', 'replace'), 4)}")
+        raise RuntimeError(f"git {command} failed: {_tail(diff.stderr.decode('utf-8', 'replace'), 4)}")
     hits, path, header = [], "?", False
     for line in diff.stdout.split(b"\n"):
-        if line.startswith(b"diff --git "):
-            header, path = True, line.split(b" b/", 1)[-1].decode("utf-8", "replace")
+        head = line.startswith((b"diff --git ", b"diff --cc "))  # the second is a merge resolved by hand
+        if head:
+            header, path = True, re.split(rb"^diff --cc | b/", line, maxsplit=1)[-1].decode("utf-8", "replace")
         elif line.startswith(b"@@"):
             header = False
-        if (header and line.startswith(b"diff --git ")) or (not header and line.startswith(b"+")):
+        if head or (not header and line.startswith((b"+", b" +"))):
             hits += [(name, path) for v, name in values.items() if v in line]
     return [(name, mask_keys(path)) for name, path in dict.fromkeys(hits)]
 
@@ -421,8 +451,9 @@ def await_merge(root: Path, branch: str, bound: float = MERGE_WAIT, step: int = 
         waited += step
 
 
-def push(root: Path, branch: str, tries: int = 3, wait: int = 5, end: float | None = None) -> bool:
-    """Up to `tries` pushes, all of it done by `end` (a time.monotonic value)."""
+def push(root: Path, branch: str, tries: int = 3, wait: int = 5, end: float | None = None) -> bool | None:
+    """Up to `tries` pushes, all of it done by `end` (a time.monotonic value).
+    None when a rule of GitHub refused it: the same commits never go through."""
     end = time.monotonic() + PUSH_MAX if end is None else end
     # confirm `none`: nobody promises a merge that deletes the branch, so there is nothing to wait for
     note = "" if _deployment(root)["confirm"] == "none" else await_merge(
@@ -437,6 +468,17 @@ def push(root: Path, branch: str, tries: int = 3, wait: int = 5, end: float | No
         if p.returncode == 0:
             return True
         print(f"push: attempt {attempt} failed: {_first_line(p)}")
+        if "GH013" in p.stderr or "rule violations" in p.stderr:
+            # A rule refuses the same commits each time, and a new commit on top still carries what it refused
+            print("push: a rule of GitHub refused these commits. What GitHub says:\n" + mask_keys(_tail(p.stderr, 25))
+                  + "\npush: where it names a secret in a file, that is mostly a sample a page printed:\n"
+                  f"  1. `git reset --soft {unpushed_base(root, branch)}` (keeps every file and stages it, the old commit "
+                  f"stays readable as {sh(['git', 'rev-parse', '--short', 'HEAD'], root).stdout.strip()})\n"
+                  "  2. write `[omitted]` in place of the string and `git add` the file. Refused twice for a file under "
+                  "work/: delete that file, the run record must go out\n"
+                  "  3. run `push`, and say so in the notes\n"
+                  "Never open the address that would allow the secret")
+            return None
         if attempt < tries and end - time.monotonic() > wait * attempt + 10:
             time.sleep(wait * attempt)
     return False
@@ -578,7 +620,7 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
               + (f" ({len(warns)} warning(s) accepted: name them in the notes)" if warns else ""))
     try:
         _stage(root, run_id)
-        leaks = leaked_keys(root)
+        leaks, old = leaked_keys(root), leaked_in_commits(root)
     except RuntimeError as exc:
         print(f"push: {mask_keys(str(exc))}")
         return 2
@@ -587,6 +629,13 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
               "file (`***` stands for a value in a file name: rename that file), re-run, and say so in the notes "
               "(the key itself was not published)")
         print("\n".join(f"  - {name} in {path}" for name, path in leaks))
+        return 1
+    if old:
+        print("push: a commit of this branch that was never pushed carries the value of a key variable, nothing pushed. "
+              f"Taking it out in a new commit is not enough. Run `git reset --soft {unpushed_base(root, branch)}`, which keeps "
+              "every file and stages it, take the value out of the file, `git add` it, re-run, and say so in the notes. A value "
+              "in a commit message is gone with the reset")
+        print("\n".join(f"  - {name} in {path}" for name, path in old))
         return 1
     staged = _staged(root)
     platform = platform_files(staged)
@@ -605,6 +654,9 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
             msg = commit_message(run_id, run_record.facts(run_id), _load_record(root, run_id), platform)
         if trailers:
             msg = msg.rstrip("\n") + "\n\n" + "\n".join(trailers) + "\n"
+        if mask_keys(msg) != msg:
+            print("push: the commit message carries the value of a key variable, nothing committed: take it out and re-run")
+            return 1
         c = subprocess.run(["git", "commit", "-q", "-F", "-"], cwd=root, input=msg,
                            capture_output=True, text=True)
         if c.returncode != 0:
@@ -650,9 +702,13 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
             print("push: the post-sync gate warns: fix one this fire caused with a commit and a "
                   "second push, and leave one another run's files carry to the audit:")
             print("\n".join(f"  - {w}" for w in warns))
-    if push(root, branch, end=end):
+    done = push(root, branch, end=end)
+    if done:
         print(f"push: pushed {branch} at {sh(['git', 'rev-parse', '--short', 'HEAD'], root).stdout.strip()}")
         return 0
+    if done is None:
+        print("push: not pushed, nothing is lost: do the three steps above. The same call alone is refused again")
+        return 5
     print(f"push: not pushed, local commit kept at "
           f"{sh(['git', 'rev-parse', '--short', 'HEAD'], root).stdout.strip()}: re-run push")
     return 3
@@ -822,7 +878,7 @@ def cmd_notified(root: Path, run_id: str, a: argparse.Namespace) -> int:
         marker.unlink(missing_ok=True)
         print("notified: recorded and pushed")
         return 0
-    print("notified: recorded and committed, not pushed: run the same call once more")
+    print("notified: recorded and committed, not pushed: run the same call once more, after the steps above where a rule refused it")
     return 3
 
 

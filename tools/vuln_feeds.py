@@ -160,7 +160,7 @@ def _text(value, key: str) -> str:
 
 
 def _url(value) -> str:
-    return value if isinstance(value, str) and re.fullmatch(r"https?://[^\s\"'<>\x00-\x1f\x7f-\uffff]{4,192}", value) else ""
+    return value if isinstance(value, str) and re.fullmatch(vs.WEB + "{4,192}", value) else ""
 
 
 def way(vector) -> str:

@@ -82,6 +82,7 @@ Every folder, tool and state file with its reader and writer: [`docs/architectur
 | How to set it up and run it | [`docs/operating.md`](docs/operating.md) |
 | What waits for the operator to apply | [`docs/operator-patches.md`](docs/operator-patches.md) |
 | How to run your own copy | [`docs/private-deployment.md`](docs/private-deployment.md) |
+| Who can publish and which risks are open | [`docs/security.md`](docs/security.md), to report a vulnerability [`SECURITY.md`](SECURITY.md) |
 | Every field and rule | [`docs/pipeline.md`](docs/pipeline.md) |
 | What makes a vulnerability an entry or a lead, and how to set your own rules | [`docs/vulnerability-rules.md`](docs/vulnerability-rules.md) |
 

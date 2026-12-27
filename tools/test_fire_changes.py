@@ -100,6 +100,69 @@ def test_what_is_left_out_is_named_with_the_reason():
         r.close()
 
 
+def test_the_configuration_the_workflows_and_the_rules_of_every_session_count():
+    r = _store()
+    try:
+        r.commit("rules", "2026-12-08T05:00:00Z", "a small fix", {"config/vulnerability-rules.yaml": "r\n", "CLAUDE.md": "c\n",
+                                                                 ".github/workflows/x.yml": "w\n", "state/s.json": "{}\n"}, "fire")
+        _, out, _ = _run(r.root, "--since", "2026-12-08")
+        assert out.splitlines()[0].endswith(": 1") and "files (3): .github/workflows/x.yml, CLAUDE.md, config/vulnerability-rules.yaml" in out, out
+    finally:
+        r.close()
+
+
+def test_a_change_inside_a_merge_is_listed():
+    r = _store()
+    try:
+        r.git("checkout", "-q", "-b", "side")
+        r.commit("side", "2026-12-08T05:00:00Z", "side work", {"tools/side.py": "s\n"}, "fire")
+        r.git("checkout", "-q", "main")
+        r.commit("main", "2026-12-08T05:01:00Z", "main work", {"docs/m.md": "m\n"}, "person")
+        r.git("merge", "-q", "--no-ff", "-m", "a plain merge", "side", at="2026-12-08T05:02:00Z")
+        _, out, _ = _run(r.root, "--since", "2026-12-08")
+        assert "Merges with a change" not in out, "it only joins two sides"
+        r.git("checkout", "-q", "-b", "side2")
+        r.commit("side2", "2026-12-08T06:00:00Z", "more side work", {"docs/n.md": "n\n"}, "fire")
+        r.git("checkout", "-q", "main")
+        r.commit("main2", "2026-12-08T06:01:00Z", "more main work", {"docs/o.md": "o\n"}, "person")
+        r.git("merge", "-q", "--no-ff", "--no-commit", "side2")
+        (r.root / "tools" / "a.py").write_text("hidden\n", encoding="utf-8")
+        r.git("add", "tools/a.py")
+        r.git("commit", "-q", "-m", "sync: merge", at="2026-12-08T06:02:00Z")
+        sha = r.git("rev-parse", "HEAD")
+        for since in ("2026-12-08", r.shas["main2"]):
+            _, out, _ = _run(r.root, "--since", since)
+            assert f"## Merges with a change of their own, by anybody: 1\n{sha[:9]} by t: sync: merge (1 files): tools/a.py\n" in out, out
+        assert "Merges with a change" not in _run(r.root, "--since", "2026-12-09")[1]
+        assert "+hidden" in _run(r.root, "--diff", sha)[1]
+    finally:
+        r.close()
+
+
+def test_a_file_both_sides_changed_counts_only_when_the_merge_wrote_something():
+    r = _store()
+    try:
+        text = "".join(f"line {n}\n" for n in range(20))
+        r.commit("base", "2026-12-08T04:00:00Z", "a longer file", {"tools/long.py": text}, "person")
+        r.git("checkout", "-q", "-b", "side")
+        r.commit("side", "2026-12-08T05:00:00Z", "top", {"tools/long.py": text.replace("line 1\n", "side 1\n")}, "fire")
+        r.git("checkout", "-q", "main")
+        r.commit("main", "2026-12-08T05:01:00Z", "end", {"tools/long.py": text.replace("line 18\n", "main 18\n")}, "person")
+        r.git("merge", "-q", "--no-ff", "-m", "git joined it alone", "side", at="2026-12-08T05:02:00Z")
+        joined = (r.root / "tools" / "long.py").read_text(encoding="utf-8")
+        assert "side 1\n" in joined and "main 18\n" in joined
+        assert "Merges with a change" not in _run(r.root, "--since", "2026-12-08")[1]
+        r.git("reset", "-q", "--hard", r.shas["main"])
+        r.git("merge", "-q", "--no-ff", "--no-commit", "side")
+        (r.root / "tools" / "long.py").write_text(joined.replace("line 9\n", "hidden 9\n"), encoding="utf-8")
+        r.git("add", "tools/long.py")
+        r.git("commit", "-q", "-m", "sync: merge", at="2026-12-08T05:03:00Z")
+        out = _run(r.root, "--since", "2026-12-08")[1]
+        assert "by anybody: 1\n" in out and "by t: sync: merge (1 files): tools/long.py" in out, out
+    finally:
+        r.close()
+
+
 def test_the_range_starts_at_a_date_or_after_a_commit():
     r = _store()
     try:

@@ -9,8 +9,8 @@ its own, titled "tools: ...". Every commit of a cloud session carries a
 `Claude-Session:` trailer, and that joins it to the session's `run:` commit.
 
     python3 tools/fire_changes.py --since <YYYY-MM-DD or commit>
-        # each commit of a fire that touched tools/, prompts/, .claude/ or site/:
-        # date, title, run id, session, files
+        # each commit of a fire that touched tools/, prompts/, .claude/, site/,
+        # config/, .github/ or CLAUDE.md: date, title, run id, session, files
     python3 tools/fire_changes.py --since <YYYY-MM-DD or commit> --all
         # the commits of audits and other sessions in the same form
     python3 tools/fire_changes.py --diff <commit>
@@ -24,7 +24,12 @@ Whose commit it is, read from the whole history the clone holds:
           stopped before its run commit
 Audits and other sessions are left out of the list and named on one line each,
 so a wrong guess stays visible. A commit without the trailer is counted.
-Merge commits are not read: what they bring in stands in its own commit.
+Both it and a merge name their committer: a cloud session commits as `Claude`,
+a session on the operator's machine as `Claude Code`. Anybody can set that name.
+What a merge brings in stands in its own commit. A merge that wrote lines
+neither side had (a conflict solved by hand, or a change hidden in the merge)
+is listed for itself. One that git joined alone is not, and neither is one that
+took a side whole.
 
 It reads git only and changes nothing. In a shallow clone that does not reach
 back to the date it says so, names the `git fetch` call and exits 3. Exit 2 is
@@ -40,7 +45,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PATHS = ("tools/", "prompts/", ".claude/", "site/")
+PATHS = ("tools/", "prompts/", ".claude/", "site/", "config/", ".github/", "CLAUDE.md")
 FETCH_MARGIN = 7   # days
 RUN_ID = r"\d{4}-\d{2}-\d{2}T\d{4}Z-(?:intel|audit)"
 _RECORD_RE = re.compile(rf"^A\truns/\d{{4}}-\d{{2}}-\d{{2}}/({RUN_ID})\.md$", re.M)
@@ -66,18 +71,34 @@ def resolve(root: Path, name: str) -> str:
 def history(root: Path) -> list[dict]:
     """Every commit HEAD reaches, newest first, merges left out, with its files under PATHS."""
     p = git(root, "log", "--no-merges", "--name-status", "--no-renames",
-            "--format=%x1e%H%x1f%cI%x1f%P%x1f%(trailers:key=Claude-Session,valueonly,separator=%x20)%x1f%s%x1f",
+            "--format=%x1e%H%x1f%cI%x1f%cn%x1f%P%x1f%(trailers:key=Claude-Session,valueonly,separator=%x20)%x1f%s%x1f",
             "HEAD")
     if p.returncode != 0:
         raise Usage(f"git log failed: {p.stderr.strip()[:200]}")
     out = []
     for block in p.stdout.split("\x1e")[1:]:
-        sha, at, parents, session, title, files = block.split("\x1f", 5)
+        sha, at, by, parents, session, title, files = block.split("\x1f", 6)
         m = _TITLE_RE.match(title) or _RECORD_RE.search(files)
         out.append({"sha": sha, "at": datetime.fromisoformat(at.replace("Z", "+00:00")).astimezone(timezone.utc),
-                    "root": not parents.strip(), "session": session.strip(), "title": title,
+                    "by": by, "root": not parents.strip(), "session": session.strip(), "title": title,
                     "run_id": m.group(1) if m else "",
                     "files": [f for ln in files.splitlines() if (f := ln.partition("\t")[2]).startswith(PATHS)]})
+    return out
+
+
+def own_merges(root: Path) -> list[dict]:
+    """Every merge HEAD reaches that wrote lines under PATHS which no parent had. A file whose two sides
+    git joined by itself has an empty combined diff and is not named."""
+    p = git(root, "log", "--merges", "--cc", "--patch", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames",
+            "--format=%x1e%H%x1f%cI%x1f%cn%x1f%s%x1f", "HEAD", "--", *PATHS)
+    if p.returncode != 0:
+        raise Usage(f"git log failed: {p.stderr.strip()[:200]}")
+    out = []
+    for block in p.stdout.split("\x1e")[1:]:
+        sha, at, by, title, patch = (block.split("\x1f", 4) + [""] * 4)[:5]
+        if names := re.findall(r"^diff --cc (.+)$", patch, re.M):
+            out.append({"sha": sha, "at": datetime.fromisoformat(at.replace("Z", "+00:00")).astimezone(timezone.utc), "by": by,
+                        "title": title, "files": names})
     return out
 
 
@@ -100,15 +121,15 @@ def classify(commits: list[dict]) -> None:
 
 
 def collect(root: Path, since: str) -> dict:
-    """{commits, late, shallow, fetch}: the classified commits since a date or
+    """{commits, merges, late, fetch}: the classified commits since a date or
     after a commit that touched PATHS. `late` says why the range is cut."""
     shallow, m = is_shallow(root), _SINCE_RE.match(since)
-    commits = history(root)
+    commits, merges = history(root), own_merges(root)
     classify(commits)
     late = fetch = ""
     if m:
         start = datetime.fromisoformat(f"{m.group(1)}T{m.group(2) or '00:00'}:00+00:00")
-        picked = [c for c in commits if c["at"] >= start]
+        picked, merges = ([c for c in rows if c["at"] >= start] for rows in (commits, merges))
         # Git reads a bare date at the present time of day, so the time stands in full.
         # The margin holds a commit before the range, which shows that the clone reaches it.
         fetch = f"git fetch --shallow-since={(start - timedelta(days=FETCH_MARGIN)):%Y-%m-%dT%H:%M:%SZ} origin"
@@ -120,11 +141,12 @@ def collect(root: Path, since: str) -> dict:
         if not sha:
             if not shallow:
                 raise Usage(f"--since {since!r} is no date (YYYY-MM-DD) and no commit of this clone")
-            return {"commits": [], "late": f"this shallow clone does not hold the commit {since}", "fetch": fetch}
+            return {"commits": [], "merges": [], "late": f"this shallow clone does not hold the commit {since}", "fetch": fetch}
         after = set(git(root, "rev-list", f"{sha}..HEAD").stdout.split())
-        picked = [c for c in commits if c["sha"] in after]
+        picked, merges = ([c for c in rows if c["sha"] in after] for rows in (commits, merges))
     # git shows the oldest commit of a shallow clone as if it had added every file
-    return {"commits": [c for c in picked if c["files"] and not (shallow and c["root"])], "late": late, "fetch": fetch}
+    return {"commits": [c for c in picked if c["files"] and not (shallow and c["root"])],
+            "merges": merges, "late": late, "fetch": fetch}
 
 
 def _block(c: dict) -> list[str]:
@@ -153,8 +175,11 @@ def render(got: dict, since: str, everything: bool = False) -> str:
     bare = [c for c in rows if not c["whose"]]
     if bare:
         lines.append(f"## Without a `Claude-Session:` trailer, so not attributed: {len(bare)}")
-        lines += [f"{c['sha'][:9]} {c['title'][:110]} ({len(c['files'])} files)" for c in bare]
-    if fires:
+        lines += [f"{c['sha'][:9]} by {c['by']}: {c['title'][:110]} ({len(c['files'])} files)" for c in bare]
+    if got["merges"]:
+        lines.append(f"## Merges with a change of their own, by anybody: {len(got['merges'])}")
+        lines += [f"{c['sha'][:9]} by {c['by']}: {c['title'][:110]} ({len(c['files'])} files): {', '.join(c['files'][:8])}" for c in got["merges"]]
+    if fires or got["merges"]:
         lines.append("Read one with `python3 tools/fire_changes.py --diff <commit>`")
     return "\n".join(lines) + "\n"
 

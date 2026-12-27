@@ -12,6 +12,7 @@ describes today's state. How it got there stands in
 | To set it up or fix it | [operating.md](operating.md) |
 | To run your own copy | [private-deployment.md](private-deployment.md) |
 | How the vulnerability stream and the computed layer work | [vulnerability-layer.md](vulnerability-layer.md) |
+| Who can publish, what text from outside can reach, and which risks are open | [security.md](security.md) |
 
 If this file and `pipeline.md` disagree on a field or a rule, `pipeline.md` wins.
 
@@ -239,7 +240,7 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 | `window_review.py` | Facts and lists about the entries of a window: priorities, ratings, techniques | Audit | Nothing, or a file you name |
 | `fire_review.py` | What the verifier loops of a window say about the platform, and the hours from a CVE record to its entry, read from the public CVE API | Audit | Nothing, or a file you name |
 | `recall_check.py` | Which high-rated advisories of NCSC-NL and CERT-EU the store misses | Audit | Nothing |
-| `fire_changes.py` | Which commits of fires touched tools, prompts, `.claude/` or the site, and their diffs. Reads git only | Audit | Nothing |
+| `fire_changes.py` | Which commits of fires touched tools, prompts, `.claude/`, the site, `config/`, workflows or `CLAUDE.md`, which merges carry a change of their own, and their diffs. Reads git only | Audit | Nothing |
 | `reader_issues.py` | The open GitHub issues of readers, each line marked as untrusted | Audit | Nothing |
 | `legacy_review.py` | The two queues of entries to verify again | Audit | `state/legacy_review.json` |
 | `prune_work.py` | Folders under `work/` older than 14 days: lists them, saves what later fires need of them (`--save`), removes them (`--apply`) | Audit | `work/`, and with `--save` five files under `state/` |
@@ -337,9 +338,10 @@ publish rule: `prompts/cti-run.md` Phase 5.7.
 
 ## Workflows
 
-No agent can change these files: GitHub refuses a workflow change from the
-routine's token. A change waits as a patch in
-[operator-patches.md](operator-patches.md) until the operator applies it.
+No agent changes these files. That is a rule, and it is not proved that GitHub
+would refuse it ([security.md](security.md#can-a-run-change-a-workflow)). A
+change waits as a patch in [operator-patches.md](operator-patches.md) until the
+operator applies it.
 
 | Workflow | Starts on | Does | Writes to `main` |
 |---|---|---|---|

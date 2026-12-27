@@ -78,9 +78,8 @@ Either way, the credential the routine uses must have write access to this repo,
 
 [`auto-merge-claude.yml`](../.github/workflows/auto-merge-claude.yml) runs against pushes to `claude/**` branches. It needs `contents: write` on the default `GITHUB_TOKEN` so it can fast-forward `main`.
 
-- The workflow declares this in its `permissions:` block, so for most repos it works without further configuration.
-- If your repo or organization has set the default `GITHUB_TOKEN` permissions to **read-only**, the workflow's `git push origin main` is rejected and the run's output stays on the feature branch (the run's Phase 7 then reports `publish: pending`).
-- To check / fix: GitHub repo → **Settings** → **Actions** → **General** → under **Workflow permissions**, choose **Read and write permissions**, save.
+- Every workflow here declares what it needs in its own `permissions:` block. So the repository's default stays on **read**: **Settings** → **Actions** → **General** → **Workflow permissions**. Why: [security.md](security.md#steps-for-the-operator).
+- If the merge workflow's `git push origin main` is rejected all the same, a ruleset or a policy of the organization forbids it. The run's output then stays on the feature branch, and the run reports `publish: pending`.
 
 The workflow also exposes a manual `workflow_dispatch` trigger with a `branch` input, so you can merge a `claude/...` branch that was pushed before the workflow existed (or re-run after fixing an issue). GitHub repo → **Actions** → **Auto-merge claude/\* branches to main** → **Run workflow** → enter the branch name.
 
@@ -329,7 +328,7 @@ The routine credential (Claude GitHub App installation token, or the synced `gh`
 - **Claude GitHub App** — re-install the App on the repo to roll the installation token. No prompt or routine change needed.
 - **`gh`-token sync** — re-run `gh auth refresh -h github.com -s repo` and `/web-setup` from a Claude Code CLI session.
 
-A leaked credential lets the holder push commits as the routine. Because every routine commit appears in the git diff and every prompt edit triggers the in-prompt CHANGELOG-bump rule, a maliciously crafted run is detectable but not preventable in real time. The defensive frame is "detect and correct".
+A leaked credential lets the holder push commits as the routine. Because every routine commit appears in the git diff and every prompt edit triggers the in-prompt CHANGELOG-bump rule, a maliciously crafted run is detectable but not preventable in real time. The defensive frame is "detect and correct". The whole picture: [security.md](security.md).
 
 - **Reader keys** are replaced when they are spent, not by the calendar: [Set up the routines](#4-set-up-the-routines), step 4.
 
