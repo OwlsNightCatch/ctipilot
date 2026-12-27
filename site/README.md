@@ -138,6 +138,8 @@ site/
 ├── test_build.py          # Stdlib-only smoke tests (Markdown render, content-
 │                          # model round-trip, section assembly, briefbook/
 │                          # alerts shape, feeds, branding contract).
+├── test_track.js          # Tests of track.js with the real tracker and no browser: the gate, the
+│                          # switches, the events. `node site/test_track.js`. test_build.py runs it too.
 ├── test_exports_guidance.py  # Tests of what the STIX and MISP exports tell a platform that
 │                          # reads only core fields. test_build.py runs it too.
 ├── browser_check.js       # Layout, filters and the analytics script of a built site in
@@ -156,6 +158,8 @@ site/
     │   ├── search.js      # Token-prefix scoring across data/search.json
     │   ├── app.js         # Topbar menus/drawer/display popover, search modal,
     │   │                  # AI-bar dismiss, copy-link, copy-for-ticket, finding chip filters
+    │   ├── track.js       # Decides when the tracker sends, and sends the reader events
+    │   │                  # (docs/analytics.md). Not on a page with analytics off
     │   ├── vulns.js       # vulnerabilities/: filters the rows and loads more parts of
     │   │                  # data/vulns/ from this site. Stores nothing in the browser. The
     │   │                  # page stays readable without it
@@ -523,19 +527,31 @@ collector from `data-host-url` on its tag, which the build sets to
 `beacon_host`. With an empty `script_file` the pages load
 `<script_host>/script.js` without a hash, as they did before.
 
+The tag carries `data-auto-track="false"`, so the script sends nothing until
+`assets/js/track.js`, loaded right after it, asks it to. That script reads its
+rules from the same tag: `data-domains` (the host of `site.url`, which the
+tracker checks too), and `data-human-signal="off"` or `data-events="off"` where
+the config switches one off. The tracker's file and its hash stay as they are,
+and no inline script is needed. The rules, the events and how to send one:
+`docs/analytics.md`.
+
 To refresh the file:
 
 1. `curl -sS -o /tmp/umami.js https://cloud.umami.is/script.js` (a plain GET of
    the public file).
 2. Read the difference to `site/assets/vendor/umami.js`, both passed through
    `fold -w 200`. It has to stay the tracker: no other host than the collector,
-   no code loaded from elsewhere, and `host-url` still read from the tag.
+   no code loaded from elsewhere, and `host-url`, `domains` and `auto-track`
+   still read from the tag.
 3. Copy it over the old file. Put `sha384sum` and `sha256sum` of it into
    `HASHES`, and the date and release into `HASHES` and `umami.LICENSE.txt`.
 4. Run `python3 site/test_build.py`, then a build and
    `node site/browser_check.js site/_site`. It proves that the script passes its
    hash, that a changed one does not run, and that it calls the collector and
    nothing else. It aborts that call, so a test is never counted as a view.
+   With `--tracker` at the end it checks the tracker alone and prints what each
+   kind of visit tried to send: an automated browser, before and after a person
+   shows, a click on an outside link, another host, and each switch off.
 
 The file does not follow upstream by itself. When Umami changes the address or
 the format its collector takes, page views stop being counted and nothing else

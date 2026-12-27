@@ -2147,6 +2147,30 @@ else:
     )
 
 
+# What a script may send: one list of names, and only through track.js.
+print("== reader events ==")
+_scripts = {p.name: p.read_text(encoding="utf-8") for p in (SITE / "assets" / "js").glob("*.js")}
+assert_eq("the site's scripts send only events of the list", build.track_problems(_scripts), [])
+for _what, _name, _text in (
+        ("another name", "app.js", "window.siteEvent('search', {});"),
+        ("a name that is no plain string", "app.js", "siteEvent(name, {});"),
+        ("a call without a name", "app.js", "siteEvent();"),
+        ("a call of the tracker itself", "app.js", "window.umami.track('filter');"),
+        ("a longer list in track.js", "track.js", _scripts["track.js"].replace("    'window': {", "    'search': {},\n    'window': {")),
+        ("a list in track.js nobody can read", "track.js", "var EVENTS = make();")):
+    assert_eq(f"the build stops at {_what}", len(build.track_problems({_name: _text})), 1)
+assert_eq("a call as the docs show it passes", build.track_problems({"app.js": "if (window.siteEvent) window.siteEvent('download', { file: 'stix' });"}), [])
+_lists = {k: re.findall(r"'([^']+)'", v) for k, v in re.findall(r"\b(priority|kind|window): \[([^\]]*)\]", _scripts["track.js"])}
+assert_eq("track.js knows every priority and kind of an entry, and every window of the live page",
+          (_lists["priority"], _lists["kind"], [str(h) for h in build.BRIEF_WINDOW_CHOICES if str(h) not in _lists["window"]]),
+          (list(content_model.PRIORITIES), list(content_model.KINDS), []))
+if shutil.which("node"):
+    _tt = subprocess.run(["node", str(SITE / "test_track.js")], capture_output=True, text=True)
+    assert_eq("site/test_track.js passes: the gate, the switches, the events", (_tt.returncode, (_tt.stdout + _tt.stderr)[-1500:] if _tt.returncode else ""), (0, ""))
+else:
+    print("  skip  test_track.js (no node here)")
+
+
 # ---------------------------------------------------------------------
 # Ops dashboard — verification clean-rate
 # ---------------------------------------------------------------------
@@ -2303,6 +2327,36 @@ with tempfile.TemporaryDirectory() as _td:
     except branding_config.BrandingError:
         print("  ok  unsupported analytics provider fails loud")
 
+    # The two switches of the tracker are "on" or "off".
+    for _key in ("human_signal", "events"):
+        _tmp.write_text(f'analytics:\n  {_key}: "yes"\n', encoding="utf-8")
+        try:
+            branding_config.load_branding(_tmp)
+            assert_true(f"analytics.{_key} takes on or off alone", False)
+        except branding_config.BrandingError as _exc:
+            assert_in(f"analytics.{_key} takes on or off alone", f"analytics.{_key}", str(_exc))
+
+    # What each switch leaves on a page: the tags, the policy and the footer line.
+    _probe = ("import build; print(build.umami_snippet(pfx='', cachebust='x')); print('=='); print(build._FOOTER_PRIVACY); print(build.CSP_META);"
+              "h = build.base_template(title='t', description='d', body='', canonical='https://x.example/', site_url='https://x.example/', cachebust='x');"
+              "print('=='); print(h.count('track.js'), h.count('data-website-id'), 'about/docs/analytics/' in h)")
+    for _what, _yaml, _attr, _line, _count in (
+            ("as shipped", "", (False, False), "This site counts page views and some clicks, without cookies", "1 1 True"),
+            ("events off", '  events: "off"\n', (False, True), "This site counts page views, without cookies", "1 1 True"),
+            ("the signal off", '  human_signal: "off"\n', (True, False), "This site counts page views and some clicks, without cookies", "1 1 True"),
+            ("provider none", '  provider: "none"\n', (False, False), "No cookies, no tracking", "0 0 False")):
+        _tmp.write_text('site:\n  url: "https://B\u00fcro.example/cti/"\nanalytics:\n' + (_yaml or '  provider: "umami"\n'), encoding="utf-8")
+        _out = subprocess.run([sys.executable, "-c", _probe], capture_output=True, text=True, cwd=SITE,
+                              env={**os.environ, "BRANDING_YAML": str(_tmp), "SITE_URL": "http://localhost:8099/", "PYTHONIOENCODING": "utf-8"})
+        _tags, _foot, _doc = (_out.stdout + _out.stderr).split("==\n") if _out.stdout.count("==\n") == 2 else ("", _out.stderr, "")
+        assert_eq(f"analytics, {_what}: the marks on the tag, the footer line, the page",
+                  (('data-human-signal="off"' in _tags, 'data-events="off"' in _tags), _foot.split("\n")[0], _doc.strip()), (_attr, _line, _count))
+        if _what == "provider none":
+            assert_eq("analytics, provider none: no tag, no script, no host", (_tags.strip(), "umami" in _foot), ("", False))
+        else:
+            assert_in(f"analytics, {_what}: only the host of site.url counts, whatever SITE_URL says",
+                      'data-domains="xn--bro-hoa.example" data-auto-track="false"', _tags)
+
     # A self-hosted tracker is a file of site/assets/vendor/, nothing else.
     for _bad in ("missing.js", "../js/app.js", "HASHES"):
         _tmp.write_text(f'analytics:\n  umami:\n    script_file: "{_bad}"\n', encoding="utf-8")
@@ -2326,8 +2380,9 @@ with tempfile.TemporaryDirectory() as _td:
     _old = subprocess.run([sys.executable, "-c", "import build; print(build.umami_snippet(pfx='', cachebust='x')); print(build.CSP_META)"],
                           capture_output=True, text=True, cwd=SITE, env={**os.environ, "BRANDING_YAML": str(_tmp)})
     _tag, _, _csp = _old.stdout.partition("\n")
+    assert_in("the script that decides when it sends follows it", '<script defer src="assets/js/track.js?v=x"></script>', _csp)
     assert_match("without a local file the tag loads from script_host, with no hash",
-                 r'^<script defer src="https://stats\.example/script\.js" data-website-id="[\w-]+" data-exclude-search="true"></script>$', _tag)
+                 r'^<script defer src="https://stats\.example/script\.js" data-website-id="[\w-]+" data-exclude-search="true" data-domains="[\w.-]+" data-auto-track="false"></script>$', _tag)
     assert_true("and the CSP allows both hosts", "script-src 'self' https://stats.example;" in _csp
                 and re.search(r"connect-src [^;]*https://stats\.example https://in\.example;", _csp) is not None)
 

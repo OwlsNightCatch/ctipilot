@@ -1880,9 +1880,11 @@ def prune_orphans(out: Path) -> None:
 ANALYTICS_ENABLED = BRANDING["analytics"]["provider"] == "umami"
 # The footer's privacy line must stay true to the analytics switch:
 # Umami is cookieless aggregate counting, which is still measurement.
+# One sentence says what is counted and links the page that explains it.
+ANALYTICS_EVENTS = ANALYTICS_ENABLED and BRANDING["analytics"]["events"] != "off"
 _FOOTER_PRIVACY = (
-    "no cookies · cookieless aggregate analytics" if ANALYTICS_ENABLED
-    else "no cookies · no tracking"
+    f"This site counts page views{' and some clicks' if ANALYTICS_EVENTS else ''}, without cookies"
+    if ANALYTICS_ENABLED else "No cookies, no tracking"
 )
 UMAMI_WEBSITE_ID = BRANDING["analytics"]["umami"]["website_id"].strip()
 UMAMI_SCRIPT_FILE = BRANDING["analytics"]["umami"]["script_file"].strip() if ANALYTICS_ENABLED else ""
@@ -1905,15 +1907,50 @@ def vendor_integrity(fname: str) -> str:
 
 UMAMI_INTEGRITY = vendor_integrity(UMAMI_SCRIPT_FILE) if UMAMI_SCRIPT_FILE else ""
 
+# The one host that counts: the branding's site.url, never the SITE_URL of a
+# trial build. A browser reports a name with an umlaut in its xn-- form.
+ANALYTICS_HOST = (urllib.parse.urlsplit(DEFAULT_SITE_URL).hostname or "").encode("idna").decode("ascii")
+# The tag sends nothing by itself. assets/js/track.js asks it to, and reads
+# from these attributes what the config says (docs/analytics.md).
+UMAMI_GATE_ATTRS = f'data-domains="{ANALYTICS_HOST}" data-auto-track="false"' + (
+    "" if BRANDING["analytics"]["human_signal"] != "off" else ' data-human-signal="off"') + (
+    "" if BRANDING["analytics"]["events"] != "off" else ' data-events="off"')
+# Every event a script may send. The same list stands in track.js, with the
+# properties of each.
+TRACK_EVENTS = ("copy-ticket", "copy-link", "copy-tasks", "download", "filter", "window", "open-external")
+
+
+def track_problems(scripts: dict[str, str]) -> list[str]:
+    """What the site's scripts (path -> text) would send that they may not:
+    track.js holds another list of events than TRACK_EVENTS, a script names an
+    event outside it or not as a plain string, or it calls the tracker itself
+    and so passes the gate by."""
+    out: list[str] = []
+    for name, text in sorted(scripts.items()):
+        if name.rsplit("/", 1)[-1] == "track.js":
+            block = re.search(r"var EVENTS = \{\n(.*?)\n  \};", text, re.S)
+            got = re.findall(r"^    '([^']+)':", block.group(1), re.M) if block else []
+            if sorted(got) != sorted(TRACK_EVENTS):
+                out.append(f"{name} knows the events {got}, site/build.py TRACK_EVENTS {list(TRACK_EVENTS)}")
+        elif "umami" in text:
+            out.append(f"{name} names the tracker · only track.js may call it, use window.siteEvent")
+        for arg in re.findall(r"\bsiteEvent\s*\(\s*([^,)]*)", text):
+            if arg.strip()[1:-1] not in TRACK_EVENTS or arg.strip()[0] not in "'\"":
+                out.append(f"{name} sends the event {arg.strip() or 'without a name'} · allowed are, as plain strings, "
+                           + ", ".join(TRACK_EVENTS))
+    return out
+
 
 def umami_snippet(*, pfx: str, cachebust: str) -> str:
-    """The analytics tag of one page, "" with analytics off."""
+    """The analytics tags of one page, "" with analytics off: the tracker, and
+    after it the script that decides when it sends."""
     if not ANALYTICS_ENABLED:
         return ""
     src = (f'src="{pfx}assets/vendor/{UMAMI_SCRIPT_FILE}?v={cachebust}" integrity="{UMAMI_INTEGRITY}" '
            f'crossorigin="anonymous" data-host-url="{UMAMI_BEACON_HOST}" ' if UMAMI_SCRIPT_FILE
            else f'src="{UMAMI_SCRIPT_HOST}/script.js" ')
-    return f'<script defer {src}data-website-id="{UMAMI_WEBSITE_ID}" data-exclude-search="true"></script>'
+    return (f'<script defer {src}data-website-id="{UMAMI_WEBSITE_ID}" data-exclude-search="true" {UMAMI_GATE_ATTRS}></script>\n'
+            f'<script defer src="{pfx}assets/js/track.js?v={cachebust}"></script>')
 
 
 # api.github.com is allowed in connect-src so the topbar GitHub badge can
@@ -2336,6 +2373,8 @@ def base_template(
                if github_repo() else "")
     feedback = _feedback_link(_feedback_url("/choose"), "Give feedback")
     feedback = f"\n    {feedback}" if feedback else ""
+    footer_privacy = (f'<a href="{pfx}about/docs/analytics/">{_FOOTER_PRIVACY}</a>' if ANALYTICS_ENABLED
+                      else _FOOTER_PRIVACY)
     segments = _nav_segments_html(pfx, active_nav)
     skip2 = f'\n<a class="skip" href="{_escape(skip[0])}">{_escape(skip[1])}</a>' if skip else ""
 
@@ -2484,7 +2523,7 @@ def base_template(
     <a href="{pfx}about/prompts/verification/">Verification policy</a>
     <a href="{pfx}about/">How this works</a>
     <a href="{pfx}feeds/">RSS</a>{feedback}{gh_foot}
-    <span class="foot-end" id="footer-meta">build {_escape(cachebust[:7])} · {_FOOTER_PRIVACY}</span>
+    <span class="foot-end" id="footer-meta">build {_escape(cachebust[:7])} · {footer_privacy}</span>
   </div>
 </footer>
 </body>
@@ -14335,6 +14374,9 @@ def self_check(
         # Deterministic report order whatever order the filesystem lists.
         for k in sorted(bucket, key=lambda p: p.as_posix()):
             bucket[k] = bucket.pop(k)
+    errors.extend(track_problems({
+        p.relative_to(OUT).as_posix(): p.read_text(encoding="utf-8", errors="replace")
+        for p in (OUT / "assets").rglob("*.js") if p.name not in ("umami.js", UMAMI_SCRIPT_FILE)}))
     # Every emitted HTML file contains the Umami snippet exactly once and
     # carries no inline `<script>` block (CSP `script-src 'self'` would
     # refuse to execute it).
@@ -14350,16 +14392,12 @@ def self_check(
     # Match the actual `<script>` tag that loads Umami, not stray textual
     # mentions of the URL (which can appear in docs that describe the
     # analytics setup). Host comes from config/branding.yaml; with
-    # analytics off, every page must carry ZERO analytics tags.
+    # analytics off, every page must carry ZERO analytics tags. The whole
+    # snippet has to stand: a tag without its hash or its gate does not count.
     expected_umami_count = 1 if ANALYTICS_ENABLED else 0
-    # A self-hosted script counts only with its integrity attribute.
-    umami_script_host = UMAMI_SCRIPT_HOST or "https://cloud.umami.is"
     umami_tag_re = re.compile(
-        rf'<script[^>]*\bsrc="[^"]*assets/vendor/{re.escape(UMAMI_SCRIPT_FILE)}\?[^>]*\bintegrity="{re.escape(UMAMI_INTEGRITY)}"'
-        if UMAMI_SCRIPT_FILE else
-        r'<script[^>]*\bsrc=(?:"|&quot;)' + re.escape(umami_script_host) + r'/script\.js',
-        re.IGNORECASE,
-    )
+        re.escape(umami_snippet(pfx="PFX", cachebust="BUST")).replace("PFX", r"[^\"?]*").replace("BUST", r"\w*")
+        if ANALYTICS_ENABLED else r"<script[^>]*(?:data-website-id=|/track\.js)")
     if UMAMI_SCRIPT_FILE:
         served = OUT / "assets" / "vendor" / UMAMI_SCRIPT_FILE
         got = base64.b64encode(hashlib.sha384(served.read_bytes()).digest()).decode("ascii") if served.is_file() else "no file"

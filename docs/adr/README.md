@@ -135,4 +135,5 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0073](0073-six-public-sources-feed-one-row-github-without-a-token.md) | Six public sources feed one row, GitHub without a token | accepted | 2026-12-27 |
 | [0074](0074-the-rows-are-files-by-day-of-publication.md) | The rows are files by day of publication | accepted | 2026-12-27 |
 | [0075](0075-the-attack-surface-replaces-the-watchlist.md) | The attack surface replaces the watchlist | accepted | 2026-12-27 |
+| [0076](0076-the-tracker-waits-for-a-person-and-one-function-sends-the.md) | The tracker waits for a person, and one function sends the reader events | accepted | 2026-12-27 |
 <!-- adr-index:end -->

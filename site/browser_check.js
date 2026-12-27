@@ -3,6 +3,9 @@
 
    node site/browser_check.js <built site directory>
 
+   With --tracker after the directory: only the tracker, and it prints what each
+   kind of visit tried to send.
+
    Serves the directory on a free port of 127.0.0.1 and blocks every other
    host, so it needs no network and sends no page view. Exit 0: all pass. Exit 1: a failure, named.
    Exit 77: no Playwright or no browser here, nothing was checked.
@@ -18,8 +21,9 @@ const { execFileSync } = require('child_process');
 
 const SKIP = 77;
 const root = path.resolve(process.argv[2] || '');
+const trackerOnly = process.argv[3] === '--tracker';
 if (!process.argv[2] || !fs.existsSync(path.join(root, 'index.html'))) {
-  console.error('usage: node site/browser_check.js <built site directory>');
+  console.error('usage: node site/browser_check.js <built site directory> [--tracker]');
   process.exit(2);
 }
 
@@ -63,14 +67,87 @@ function pageWith(dir, mark, max = 400) {
   return out[0];
 }
 
+// ── the tracker: who is counted, and what a page tries to send ──
+/* Every page here comes from the disk under the name of any host, the
+   production one too, and every other request is written down and aborted. So
+   nothing is counted, and what a reader's browser would send is seen. */
+async function trackerChecks(browser) {
+  const tag = (fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/<script[^>]*\bdata-website-id=[^>]*>/) || [''])[0];
+  const attr = (name) => (tag.match(new RegExp(`\\b${name}="([^"]*)"`)) || [])[1];
+  if (!attr('integrity')) { if (trackerOnly) console.log('no self-hosted tracker in this build'); return; }
+  const host = attr('data-domains'), collector = `${attr('data-host-url')}/api/send`, script = attr('src').split('?')[0];
+  const link = 'https://vendor.example/advisory/1';
+
+  async function visit(name, { at = `https://${host}/`, person = false, click = false, webdriver = false, marks = '', changed = false }, want) {
+    const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1000, height: 700 } });
+    const mine = new URL(at).hostname, sent = [], other = [], refused = [];
+    // Playwright's browser reports automation, as it should. Only the first case keeps that.
+    if (!webdriver) await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
+    await ctx.route(() => true, (r) => {
+      const req = r.request(), u = new URL(req.url());
+      if (u.hostname === mine) {
+        let file = path.join(root, decodeURIComponent(u.pathname));
+        if (file.endsWith(path.sep)) file = path.join(file, 'index.html');
+        if ((file !== root && !file.startsWith(root + path.sep)) || !fs.existsSync(file)) return r.fulfill({ status: 404, body: '' });
+        let body = fs.readFileSync(file);
+        if (marks && file.endsWith('.html')) body = Buffer.from(body.toString('utf8').replace('data-website-id=', `${marks} data-website-id=`));
+        if (changed && u.pathname.slice(1) === script) body = Buffer.concat([body, Buffer.from('\n//')]);
+        return r.fulfill({ status: 200, contentType: TYPES[path.extname(file).slice(1)] || 'application/octet-stream', body });
+      }
+      if (req.method() === 'POST' && req.url() === collector) {
+        let load = null;
+        try { load = JSON.parse(req.postData()); } catch (_) { /* named below */ }
+        sent.push(!load ? 'a call nobody can read' : load.payload.name ? [load.payload.name, load.payload.data] : `${load.type === 'event' ? 'view' : load.type} ${load.payload.url}`);
+      } else other.push(`${req.method()} ${req.url()}`);
+      return r.abort();
+    });
+    const page = await ctx.newPage();
+    page.on('console', (m) => { if (/integrity|Content Security Policy/i.test(m.text())) refused.push(m.text().slice(0, 200)); });
+    await page.goto(at, { waitUntil: 'load' });
+    await page.evaluate((href) => {
+      window.scrollTo(0, 400);
+      const box = document.createElement('p');
+      box.dataset.region = 'sources';
+      box.innerHTML = '<a id="track-probe" target="_blank" rel="noopener" style="position:fixed;top:0;left:0;z-index:99999;padding:20px">outside</a>';
+      box.firstChild.href = href;
+      document.body.appendChild(box);
+    }, `${link}?token=abc&q=typed+words#part`);
+    if (person) await page.mouse.move(300, 300);
+    if (person) await page.mouse.move(320, 340);
+    if (click) await page.click('#track-probe');
+    await page.waitForTimeout(500);
+    const runs = await page.evaluate(() => typeof window.umami === 'object');
+    await ctx.close();
+    if (trackerOnly) console.log(`${name}\n  tried to send: ${sent.length ? sent.map((s) => JSON.stringify(s)).join('\n                 ') : 'nothing'}`);
+    check(`tracker, ${name}`, JSON.stringify(sent) === JSON.stringify(want) ? [] : [{ sent, want }]);
+    check(`tracker, ${name}: the script ${changed ? 'runs although it was changed' : 'does not run'}`, runs === !changed && (changed || !refused.length) ? [] : [runs, refused]);
+    const strange = other.filter((c) => !c.includes('api.github.com') && !c.includes(link));
+    check(`tracker, ${name}: the page calls another host`, strange);
+  }
+
+  const view = `view https://${host}/`, event = ['open-external', { link, place: 'sources' }];
+  const all = { person: true, click: true };
+  await visit('an automated browser', { ...all, webdriver: true }, []);
+  await visit('before a person shows, scrolled by a script', {}, []);
+  await visit('after a pointer moved', { person: true }, [view]);
+  await visit('after a click on a link that leaves the site', all, [view, event]);
+  await visit('on localhost', { ...all, at: 'http://localhost/' }, []);
+  await visit('on another host', { ...all, at: 'https://preview.example/' }, []);
+  await visit('events off', { ...all, marks: 'data-events="off"' }, [view]);
+  await visit('the human signal off', { marks: 'data-human-signal="off"' }, [view]);
+  await visit('a changed script file', { ...all, changed: true }, []);
+}
+
 async function main() {
   const pw = playwright();
   if (!pw) { console.log('browser check skipped: Playwright is not installed'); return SKIP; }
   let browser;
-  try { browser = await pw.chromium.launch(); }
+  // A second lock beside the blocked requests: no name of another host resolves.
+  const args = ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'];
+  try { browser = await pw.chromium.launch({ args }); }
   catch (e) {
     const chrome = ['/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => fs.existsSync(p));
-    try { if (!chrome) throw e; browser = await pw.chromium.launch({ executablePath: chrome }); }
+    try { if (!chrome) throw e; browser = await pw.chromium.launch({ executablePath: chrome, args }); }
     catch (_) { console.log('browser check skipped: no browser starts here'); return SKIP; }
   }
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -86,6 +163,9 @@ async function main() {
     return page;
   }
   const done = (page) => page.context().close();
+
+  await trackerChecks(browser);
+  if (trackerOnly) return finish(browser);
 
   // ── the filter panel shows all it holds ──
   const day = pageWith('daily', 'data-filterbar');
@@ -164,36 +244,6 @@ async function main() {
       return (y('.edo') < y('.fstrip') ? 'tasks' : 'facts') === want ? [] : [y('.edo'), y('.fstrip')];
     }, first));
     await done(page);
-  }
-
-  // ── a self-hosted analytics script passes its integrity check and calls its collector alone ──
-  // The call is aborted here, so no test ever counts as a view.
-  const tag = (fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/<script[^>]*\bdata-website-id=[^>]*>/) || [''])[0];
-  const attr = (name) => (tag.match(new RegExp(`\\b${name}="([^"]*)"`)) || [])[1];
-  if (attr('integrity')) for (const changed of [false, true]) {
-    const ctx = await browser.newContext({ serviceWorkers: 'block' });
-    const calls = [], refused = [];
-    await ctx.route((u) => u.hostname !== '127.0.0.1', (r) => {
-      calls.push(`${r.request().method()} ${r.request().url()}`);
-      return r.abort();
-    });
-    if (changed) await ctx.route((u) => u.pathname.slice(1) === attr('src').split('?')[0], async (r) => {
-      const got = await r.fetch();
-      await r.fulfill({ response: got, body: await got.text() + '\n//' });
-    });
-    const page = await ctx.newPage();
-    page.on('console', (m) => { if (/integrity|Content Security Policy/i.test(m.text())) refused.push(m.text().slice(0, 200)); });
-    await page.goto(base, { waitUntil: 'load' });
-    await page.waitForTimeout(500);
-    const runs = await page.evaluate(() => typeof window.umami === 'object');
-    const beacons = calls.filter((c) => !c.includes('api.github.com'));
-    if (changed) check('a changed analytics script still runs', !runs && !beacons.length ? [] : [runs, beacons]);
-    else {
-      check('the analytics script does not load', runs && !refused.length ? [] : [runs, refused]);
-      check('the analytics script does not call its collector, and only that',
-        beacons.length && beacons.every((c) => c === `POST ${attr('data-host-url')}/api/send`) ? [] : [attr('data-host-url'), beacons]);
-    }
-    await ctx.close();
   }
 
   // ── a list keeps its filter: in the address, after a reload, after "back" ──
@@ -359,6 +409,10 @@ async function main() {
     await done(page);
   }
 
+  return finish(browser);
+}
+
+async function finish(browser) {
   await browser.close();
   console.log(`browser check: ${passed} passed, ${failures} failed`);
   return failures ? 1 : 0;

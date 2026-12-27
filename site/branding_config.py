@@ -143,6 +143,10 @@ DEFAULTS: dict[str, Any] = {
     },
     "analytics": {
         "provider": "umami",
+        # A page view waits for the first sign of a person ("on" / "off", empty is "on").
+        "human_signal": "on",
+        # The seven reader events of docs/analytics.md ("on" / "off").
+        "events": "on",
         "umami": {
             "website_id": "abe09860-85be-4b06-8383-002f2e598061",
             "script_file": "",
@@ -246,6 +250,9 @@ def _validate(b: dict[str, Any]) -> None:
             f"config/branding.yaml: analytics.provider must be 'umami' or "
             f"'none', got {provider!r}"
         )
+    for k in ("human_signal", "events"):
+        if b["analytics"][k] not in ("on", "off", ""):
+            raise BrandingError(f"config/branding.yaml: analytics.{k} must be 'on' or 'off', got {b['analytics'][k]!r}")
     if provider == "umami":
         um = b["analytics"]["umami"]
         for k in ("website_id", "script_host", "beacon_host"):
