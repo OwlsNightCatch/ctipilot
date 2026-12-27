@@ -25,8 +25,8 @@ cves:
     vector: zero-click
     auth: pre-auth
     status: [poc-public, patch-available]
-    affected: "NGINX Open Source 1.9.5 to 1.31.8 with HTTP/2 enabled; NGINX Plus 37.1.0 to before 37.3.0.1 and 37.0.0 to before 37.0.8.1; NGINX Plus R34 to R36; Veeam Software Appliance and Infrastructure Appliance 13.1"
-    fixed: "nginx 1.31.9 and 1.30.7; NGINX Plus 37.3.0.1 and 37.0.8.1; none for NGINX Plus R34 to R36; Veeam Updater package for the 13.1 appliances since 2026-11-25"
+    affected: "NGINX Open Source 1.9.5 to 1.31.8 with HTTP/2 enabled; NGINX Plus 37.1.0 to before 37.3.0.1 and 37.0.0 to before 37.0.8.1; NGINX Plus R33 to R36; Veeam Software Appliance and Infrastructure Appliance 13.1"
+    fixed: "nginx 1.31.9 and 1.30.7; NGINX Plus 37.3.0.1 and 37.0.8.1; none for NGINX Plus R33 to R36; Veeam Updater package for the 13.1 appliances since 2026-11-25"
   - id: CVE-2026-123633
     cvss: "9.2 (CVSS 4.0)"
     epss: null
@@ -34,8 +34,8 @@ cves:
     vector: zero-click
     auth: pre-auth
     status: [patch-available]
-    affected: "NGINX Open Source 1.19.7 to 1.31.8 with HTTP/2 enabled; NGINX Plus before 37.2.0.1 and 37.0.7.1 and R34 to R36; Veeam Software Appliance and Infrastructure Appliance 13.1"
-    fixed: "nginx 1.31.9 and 1.30.7; NGINX Plus 37.2.0.1 and 37.0.7.1 or later (per CERT.at, 37.3.0.1 and 37.0.8.1 carry the fixes for four of the five); none for NGINX Plus R34 to R36; Veeam Updater package for the 13.1 appliances since 2026-11-25"
+    affected: "NGINX Open Source 1.19.7 to 1.31.8 with HTTP/2 enabled; NGINX Plus before 37.2.0.1 and 37.0.7.1 and R33 to R36; Veeam Software Appliance and Infrastructure Appliance 13.1"
+    fixed: "nginx 1.31.9 and 1.30.7; NGINX Plus 37.2.0.1 and 37.0.7.1 or later (per CERT.at, 37.3.0.1 and 37.0.8.1 carry the fixes for four of the five); none for NGINX Plus R33 to R36; Veeam Updater package for the 13.1 appliances since 2026-11-25"
   - id: CVE-2026-123634
     cvss: "9.2 (CVSS 4.0)"
     epss: null
@@ -52,8 +52,8 @@ cves:
     vector: zero-click
     auth: pre-auth
     status: [patch-available]
-    affected: "NGINX Open Source 1.25.0 to 1.31.8 with HTTP/3; NGINX Plus before 37.3.0.1 and 37.0.8.1 and R34 to R36"
-    fixed: "nginx 1.31.9 and 1.30.7; NGINX Plus 37.3.0.1 and 37.0.8.1; none for NGINX Plus R34 to R36"
+    affected: "NGINX Open Source 1.25.0 to 1.31.8 with HTTP/3; NGINX Plus before 37.3.0.1 and 37.0.8.1 and R33 to R36"
+    fixed: "nginx 1.31.9 and 1.30.7; NGINX Plus 37.3.0.1 and 37.0.8.1; none for NGINX Plus R33 to R36"
   - id: CVE-2026-113425
     cvss: "9.2 (CVSS 4.0)"
     epss: null
@@ -61,7 +61,7 @@ cves:
     vector: zero-click
     auth: pre-auth
     status: [patch-available]
-    affected: "NGINX Open Source 0.5.33 to 1.31.8 with the mail proxy; NGINX Plus 37.1.0 to 37.2.0, 37.0.0 to 37.0.7 and R33 to R36 per CERT.at"
+    affected: "NGINX Open Source 0.5.33 to 1.31.8 with the mail proxy; NGINX Plus 37.1.0 to before 37.3.0.1, 37.0.0 to before 37.0.8.1 and R33 to R36"
     fixed: "nginx 1.31.9 and 1.30.7; NGINX Plus 37.3.0.1 and 37.0.8.1; none for NGINX Plus R33 to R36"
   - id: CVE-2026-118899
     cvss: "8.7 (CVSS 4.0)"
@@ -406,6 +406,13 @@ updates:
       which the 2026-12-13 update described as still pending, so the product needs the update rather than
       HTTP/2 turned off.
     fields: [actions, body, sources, summary]
+  - at: "2026-12-27T15:13:50Z"
+    run_id: 2026-12-27T1406Z-audit
+    type: correction
+    summary: >
+      NGINX Plus 37.2.0.1 and 37.0.7.1 do not fix the mail proxy flaw CVE-2026-113425: every build before
+      37.3.0.1 and 37.0.8.1 is affected.
+    fields: [body, cves]
 migrated_from: null
 ---
 
@@ -445,7 +452,7 @@ nginx.org lists ten flaws fixed in nginx 1.31.9 and 1.30.7, five more than the f
 
 Unit 42 published a first-person account of reaching pre-authentication code execution through CVE-2026-123633 as the non-root NGINX worker on a two-VM lab target running 1.31.8: the first attempt recovered a libc address without a shell and the second opened an interactive shell. The chain needed a non-default configuration and a separate memory disclosure that F5 assessed as limited to a non-typical configuration and has not given a CVE, whose details Unit 42 withholds ([Unit 42, 2026-11-24](https://unit42.paloaltonetworks.com/cve-2026-123633-nginx-http2-vulnerability/)). The tested path needs HTTP/2 on the listener and a reverse-proxy route whose upstream is a variable resolved at request time, with free worker connections at or below one sixteenth of worker_connections; static upstream routes still need review, and Unit 42 publishes no confirmed indicators of compromise. A log signal Unit 42 gives is the error-log warning that worker connections are not enough and are being reused, which needs the warn log level ([Unit 42, 2026-11-24](https://unit42.paloaltonetworks.com/cve-2026-123633-nginx-http2-vulnerability/)). Raising worker_connections adds only headroom and disabling HTTP/2 on some listeners leaves extra HTTP/1.1 connections, so neither replaces the upgrade; no source reports exploitation.
 
-Palo Alto Networks removed the ETA for 12.1.7-h15, 11.2.10-h19 and 11.2.13-h6 on 2026-11-24 because those builds are released, so every fixed build named above is available, marked PAN-OS 11.1 and 10.2 as not impacted, and says the impacted products for CVE-2026-121810, CVE-2026-123634 and CVE-2026-113425 are the same as for the two HTTP/2 flaws; it knows of no malicious exploitation ([Palo Alto Networks, 2026-11-20](https://security.paloaltonetworks.com/CVE-2026-123633)). Cisco's advisory, at version 1.5 of 2026-11-26 then, had rated the flaws High rather than Critical since version 1.2 of 2026-11-23, lists IOS XE as not affected, gives NX-OS 10.3.11, 10.4.9, 10.5.7, 10.6.5 and 10.7.1 in place of 10.7.2F, lists Catalyst Center with bug IDs and fixes 3.3.3 and 3.4.1 (dates to be determined) where it was listed as not affected, and writes the Finesse fix as 15.0(1)SU3 with Unified Intelligence Center on the same release ([Cisco, 2026-11-20](https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nginx-nov-2026-e8jska2s)). Fortinet's advisory then listed FortiManager and FortiAnalyzer as not impacted and still had FortiAuthenticator and dozens of other products under investigation ([Fortinet PSIRT, 2026-11-20](https://fortiguard.fortinet.com/psirt/FG-IR-26-279)). Synology's SA-26:20, revised on 2026-11-24 and 2026-11-26, now lists fixed builds beyond DSM 7.4 and 7.3: 7.2.2-72806-11 for DSM 7.2.2, 7.2.1-69057-14 for DSM 7.2.1, 7.1.1-42962-10 for DSM 7.1 and 1.5.6-68000 for BeeStation OS 1.5, with only DSM Enterprise 1.0 still listed as ongoing ([Synology, 2026-11-19](https://www.synology.com/en-global/support/security/Synology_SA_26_20)).
+Palo Alto Networks removed the ETA for 12.1.7-h15, 11.2.10-h19 and 11.2.13-h6 on 2026-11-24 because those builds are released, so every fixed build named above is available, marked PAN-OS 11.1 and 10.2 as not impacted, and says the impacted products for CVE-2026-121810, CVE-2026-123634 and CVE-2026-113425 are the same as for the two HTTP/2 flaws; it knows of no malicious exploitation ([Palo Alto Networks, 2026-11-20](https://security.paloaltonetworks.com/CVE-2026-123633)). Cisco's advisory, at version 1.5 of 2026-11-26 then, had rated the flaws High rather than Critical since version 1.2 of 2026-11-23, lists IOS XE as not affected, gives NX-OS 10.3.11, 10.4.9, 10.5.7, 10.6.5 and 10.7.1 in place of 10.7.2F, lists Catalyst Center with bug IDs and fixes 3.3.3 and 3.4.1 (dates to be determined) where it was listed as not affected, and writes the Finesse fix as 15.0(1)SU3 with Unified Intelligence Center on the same release ([Cisco, 2026-11-20](https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nginx-nov-2026-e8jska2s)). Fortinet's advisory then listed FortiManager and FortiAnalyzer as not impacted and still had FortiAuthenticator and dozens of other products under investigation ([Fortinet PSIRT, 2026-11-20](https://fortiguard.fortinet.com/psirt/FG-IR-26-279)). Synology's SA-26:20, revised on 2026-11-24 and 2026-11-26, now lists fixed builds beyond DSM 7.4 and 7.3: 7.2.2-72806-11 for DSM 7.2.2, 7.2.1-69057-14 for DSM 7.2.1, 7.1.1-42962-10 for DSM 7.1 and 1.5.6-68000 for BeeStation OS 1.5, with DSM Enterprise 1.0 still listed as ongoing ([Synology, 2026-11-19](https://www.synology.com/en-global/support/security/Synology_SA_26_20)).
 
 ## Update — 2026-11-27T04:55:00Z
 
@@ -486,3 +493,7 @@ ArubaOS-CX is impacted only where gNMI is enabled and port 9339 is reachable; HP
 ## Correction — 2026-12-20T15:44:06Z
 
 Synology's SA-26:20 has listed DSM Enterprise 1.0 as fixed in 1.0.1-101205-1 or 1.0.1-101795-1 or above since its revision of 2026-12-11, two days before an earlier update described that fix as still ongoing, so the product needs the update rather than HTTP/2 turned off ([Synology, 2026-11-19](https://www.synology.com/en-global/support/security/Synology_SA_26_20)).
+
+## Correction — 2026-12-27T15:13:50Z
+
+NGINX Plus 37.2.0.1 and 37.0.7.1 do not fix the mail proxy flaw CVE-2026-113425: every build before 37.3.0.1 and 37.0.8.1 is affected. R33 is affected by CVE-2026-123007 and CVE-2026-123633 as well, and no fix is listed for R33 to R36 ([Wiz, 2026-11-18](https://www.wiz.io/blog/nginx-http2-rce-vulnerabilities)).

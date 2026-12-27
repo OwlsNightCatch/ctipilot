@@ -64,7 +64,7 @@ evidence:
     publisher: "US Department of Justice"
     source_url: "https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks"
 verification: multi-source
-sourcing_note: "The Swiss Office of the Attorney General and Eurojust own the announcement and the US Department of Justice owns the US figures and the court-document history; the Dutch police account reaches it through a machine translation on DataBreaches.net, and the suspect's age, nationality and role come from BleepingComputer relaying Europol and Romanian prosecutors. Europol's own release lists the 13 participating countries."
+sourcing_note: "The Swiss Office of the Attorney General and Eurojust own the announcement and the US Department of Justice owns the US figures and the court-document history, the Dutch police account reaches it through a machine translation on DataBreaches.net, and the suspect's age comes from BleepingComputer relaying Romanian prosecutors. Europol's own release lists the 13 participating countries."
 confidence: high
 references: ["2026-08-17/akira-safe-mode-boot-edr-blinding-sonicwall-vpn", "2026-10-09/publica-pk-softech-supplier-malware-intrusion-data-outflow"]
 deep_dive: false
@@ -92,6 +92,13 @@ updates:
       Europol's release of 2026-12-14 lists 13 participating countries, Singapore among them, where
       Eurojust counts 12.
     fields: [sources, sourcing_note, summary, body]
+  - at: "2026-12-27T15:13:50Z"
+    run_id: 2026-12-27T1406Z-audit
+    type: improvement
+    internal: true
+    summary: >
+      The Swiss release states the suspect's nationality, and Europol states the role.
+    fields: [sourcing_note]
 migrated_from: null
 ---
 

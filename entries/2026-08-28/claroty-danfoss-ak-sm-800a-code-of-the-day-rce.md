@@ -52,6 +52,15 @@ cves:
     status: [patch-available]
     affected: "Danfoss AK-SM 800A firmware before R4.3.1"
     fixed: "Firmware R4.3.1"
+  - id: CVE-2026-129713
+    cvss: "9.3"
+    epss: null
+    type: memory-corruption
+    vector: zero-click
+    auth: pre-auth
+    status: [patch-available]
+    affected: "Danfoss AK-SM 8xxA software 5.4.0 and earlier"
+    fixed: "Software 5.5.2"
 sources:
   - url: "https://claroty.com/team82/research/freeze-the-controller-defrost-the-food-uncovering-vulnerabilities-in-danfoss-refrigeration-controllers"
     publisher: "Claroty Team82"
@@ -104,7 +113,7 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions:
-  - "Upgrade every Danfoss AK-SM 800A refrigeration system manager to firmware R4.3.1 or later, because CISA lists CVE-2025-41450 as exploited; the upgrade does not close the unauthenticated stack overflow CVE-2026-129713, which no released firmware, 5.4.0 included, fixes, so an upgraded unit still has to come off the public internet."
+  - "Upgrade every Danfoss AK-SM 800A refrigeration system manager to software 5.5.2, which also closes the unauthenticated stack overflow CVE-2026-129713, and take the units off the public internet: CISA lists CVE-2025-41450 as exploited."
 updates:
   - at: "2026-08-28T15:00:00Z"
     run_id: 2026-08-28T1500Z-audit
@@ -142,6 +151,13 @@ updates:
       so an upgraded unit still has to come off the internet; CISA's alert also lists CVE-2023-25914 and
       CVE-2023-25915.
     fields: [entities, references, sources, actions, body]
+  - at: "2026-12-27T15:13:50Z"
+    run_id: 2026-12-27T1406Z-audit
+    type: correction
+    summary: >
+      Danfoss now names a fix for CVE-2026-129713, the unauthenticated stack overflow in AK-SM 8xxA
+      software 5.4.0 and earlier: software 5.5.2, in the advisory's revision of 22 December.
+    fields: [actions, body, cves]
 migrated_from: null
 ---
 
@@ -149,11 +165,11 @@ Companion disclosure to Claroty Team82's Copeland XWEB Pro research, published t
 
 CVE-2025-41450 is a hidden, undocumented "code-of-the-day" authentication mechanism (Claroty gives CWE-287 Improper Authentication; Danfoss scores it CVSS 8.2). Claroty says the application accepts a specially crafted authentication request containing a generated "code of the day" that bypasses normal login, and that successful authentication through it "results in a fully authenticated administrative session" ([Claroty Team82, 2026-08-09](https://claroty.com/team82/research/freeze-the-controller-defrost-the-food-uncovering-vulnerabilities-in-danfoss-refrigeration-controllers)). Danfoss's advisory and CISA's catalogue describe the same flaw as letting an attacker generate a web report that exposes internal IP addresses, usernames and store names ([Danfoss, 2025-03-24](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2025-03-01); [CISA KEV catalogue, 2026-11-25](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json)), and Danfoss fixed it in firmware build 4.2 ([Danfoss, 2025-03-24](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2025-03-01)). CVE-2025-41451 (CWE-77 OS Command Injection, CVSS v3 7.6) is a post-authenticated command injection in the alarm-to-email (SMTP) configuration field: a user-supplied value is formatted unsanitized into a shell command executed on the device, which Claroty used to achieve remote code execution ([Claroty Team82, 2026-08-09](https://claroty.com/team82/research/freeze-the-controller-defrost-the-food-uncovering-vulnerabilities-in-danfoss-refrigeration-controllers)). CVE-2025-41452 (CWE-15 External Control of System or Configuration Setting, CVSS v3 5.4) lets a post-authenticated user inject arbitrary Nginx directives via the exposed `headers.conf` include and so implant routing directives into the Internet-facing Nginx configuration, enabling denial-of-service ([Claroty Team82, 2026-08-09](https://claroty.com/team82/research/freeze-the-controller-defrost-the-food-uncovering-vulnerabilities-in-danfoss-refrigeration-controllers)). Danfoss shipped firmware R4.3.1 fixing CVE-2025-41451/41452 (build 4.2 for CVE-2025-41450). Danfoss's advisory scores CVE-2025-41451 at 8.7 and CVE-2025-41452 at 6.8 without naming a CVSS version ([Danfoss, 2025-08-01](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2025-08-01/)), against Claroty's 7.6 and 5.4. The RCE and Nginx-injection primitives require an authenticated session. Claroty says bypassing authentication gave it the device's full administrative interface and every management function it exposed, among them email notifications, and its next finding is the command injection on the SMTP email configuration page, so on an unpatched device the bypass leads to the two post-authentication flaws ([Claroty Team82, 2026-08-09](https://claroty.com/team82/research/freeze-the-controller-defrost-the-food-uncovering-vulnerabilities-in-danfoss-refrigeration-controllers)).
 
-**Triage:** Claroty says the code-of-the-day mechanism is likely intended for vendor support or maintenance, so a login by Danfoss support or by the contractor that maintains the unit is the benign lookalike and an administrative session that nobody on the operator or service-provider side opened is the signal; Claroty publishes no log field that separates them ([Claroty Team82, 2026-08-09](https://claroty.com/team82/research/freeze-the-controller-defrost-the-food-uncovering-vulnerabilities-in-danfoss-refrigeration-controllers)). On the post-authentication side, unexpected shell-metacharacter content in the alarm-email SMTP configuration field, or unexplained changes to the device's Nginx routing configuration, have no benign explanation for a device whose configuration should change only through documented administrative workflows.
-
 **Exposure:** an AK-SM 800A on firmware before build 4.2 (CVE-2025-41450) or before R4.3.1 (CVE-2025-41451 and CVE-2025-41452) whose management interface is reachable from the internet; Claroty found thousands of publicly accessible management interfaces through public internet-scan platforms ([Claroty Team82, 2026-08-09](https://claroty.com/team82/research/freeze-the-controller-defrost-the-food-uncovering-vulnerabilities-in-danfoss-refrigeration-controllers)), and Danfoss lists the affected range of CVE-2025-41450 as prior to version 4.2 ([Danfoss, 2025-03-24](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2025-03-01)) and that of the two post-authentication flaws as prior to 4.3.1 ([Danfoss, 2025-08-01](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2025-08-01/)).
 
-**Defender takeaway:** firmware R4.3.1 or later closes these flaws, but no released firmware, 5.4.0 included, closes the unauthenticated stack overflow CVE-2026-129713 ([Danfoss, 2026-11-20](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/)), so keep the management interface off the public internet; CISA lists CVE-2025-41450 as exploited without naming a campaign ([CISA, 2026-11-25](https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog)).
+**Triage:** Claroty says the code-of-the-day mechanism is likely intended for vendor support or maintenance, so a login by Danfoss support or by the contractor that maintains the unit is the benign lookalike and an administrative session that nobody on the operator or service-provider side opened is the signal; Claroty publishes no log field that separates them ([Claroty Team82, 2026-08-09](https://claroty.com/team82/research/freeze-the-controller-defrost-the-food-uncovering-vulnerabilities-in-danfoss-refrigeration-controllers)). On the post-authentication side, unexpected shell-metacharacter content in the alarm-email SMTP configuration field, or unexplained changes to the device's Nginx routing configuration, have no benign explanation for a device whose configuration should change only through documented administrative workflows.
+
+**Defender takeaway:** firmware R4.3.1 or later closes these flaws, and software 5.5.2 also closes the unauthenticated stack overflow CVE-2026-129713 ([Danfoss, 2026-11-20](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/)). Keep the management interface off the public internet; CISA lists CVE-2025-41450 as exploited without naming a campaign ([CISA, 2026-11-25](https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog)).
 
 ## Update — 2026-11-26T05:07:00Z
 
@@ -162,3 +178,7 @@ CISA added CVE-2025-41450 to its Known Exploited Vulnerabilities catalogue on 20
 ## Correction — 2026-11-29T14:50:36Z
 
 CISA's alert of 2026-11-25 lists two older AK-SM 800A flaws beside CVE-2025-41450, CVE-2023-25914 and CVE-2023-25915 ([CISA, 2026-11-25](https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog)). Danfoss's advisory of 2026-11-20 adds an unauthenticated stack-based buffer overflow, CVE-2026-129713 (CVSS 9.3), in AK-SM 8xxA firmware 5.4.0 and earlier, to be fixed in an upcoming 5.5.x release, so firmware R4.3.1 or later is no longer a safe endpoint on its own; Danfoss's mitigation is to avoid internet exposure and reach the units only through a secure VPN or protected network ([Danfoss, 2026-11-20](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/)).
+
+## Correction — 2026-12-27T15:13:50Z
+
+Danfoss now names a fix for CVE-2026-129713, the unauthenticated stack overflow in AK-SM 8xxA software 5.4.0 and earlier: software 5.5.2, in the advisory's revision of 22 December ([Danfoss, 2026-11-20](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/)). An upgrade to R4.3.1 alone leaves that flaw open.

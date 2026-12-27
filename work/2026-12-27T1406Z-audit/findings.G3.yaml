@@ -1,0 +1,203 @@
+domain: G3
+run_id: 2026-12-27T1406Z-audit
+model: Sonnet 5.6
+model_id: claude-sonnet-5-6
+started_at: 2026-12-27T14:22:47Z
+ended_at: 2026-12-27T14:42:21Z
+duration_seconds: 1174
+self_telemetry: { webfetch_calls: 9, websearch_calls: 14, bridge_fetches: 95 }
+items:
+  - title: 'Unit 42: HCL Domino server intrusion loads a signed AMD driver with only its PE checksum altered, defeating SHA-256 driver blocklists'
+    sources:
+      - { url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt', publisher: 'Palo Alto Networks Unit 42', date: '2026-12-21', role: 'primary' }
+    discovery_trace: 'first seen at: WebSearch and the unit42-timely-threat-intel repository listing (source id unit42-timely-threat-intel, published 2026-12-21) -> primary: Unit 42 note, URL https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt'
+    summary: |
+      Unit 42 documents an intrusion on a Windows server on 2026-12-05 in which the HCL Domino HTTP worker (nhttp.exe) spawned cmd.exe and PowerShell twice, five minutes apart (T1059.003, T1059.001).
+      The second script downloaded a custom Java WebSocket remote shell that masquerades as a common library (T1105, T1036.005) and ran it with the JVM bundled with Domino, and about three minutes later Python was used to create a kernel service (T1543.003) for a signed AMD tools driver, AmdTools64.sys 1.7.16.218.
+      The driver was altered only in the 4-byte PE checksum field, which Authenticode hashing excludes, so the Microsoft signature and Authentihash stay valid while the SHA-256 changes and hash-based blocklists miss it.
+      Unit 42 reports no persistence or internal movement in the hours after, does not describe how the Domino server was first reached, and names no victim or actor.
+      The same driver family ships in game-cheat tooling, so the driver service alone does not indicate this intrusion; here the parent process and a service created from the drive root were decisive.
+      Detection: web server workers spawning shells or Java, an unexpected JAR run from a product's JVM directory, server JVMs opening outbound WebSocket connections to new domains, and signed drivers with an invalid PE checksum; block the vulnerable driver by Authentihash, not only SHA-256.
+    claims:
+      - { text: 'A signed AMD driver was modified only in the 4-byte PE checksum field', kind: fact, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt', passage: 'Observed a signed AMD driver (AmdTools64.sys 1.7.16.218) modified in one place only: the 4-byte PE checksum field.' }
+      - { text: 'The change keeps the Microsoft signature and Authentihash and changes the SHA-256, bypassing SHA-256 blocklists', kind: fact, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt', passage: 'Because the checksum is excluded from Authenticode hashing, the file retains its valid Microsoft signature and original Authentihash while changing its SHA-256 hash' }
+      - { text: 'The Domino HTTP worker spawned cmd.exe and PowerShell twice, five minutes apart', kind: fact, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt', passage: 'The HCL Domino HTTP worker (nhttp.exe) spawned cmd.exe and PowerShell twice, five minutes apart.' }
+      - { text: 'The second script downloaded a custom Java WebSocket remote shell', kind: fact, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt', passage: 'the second downloaded a custom Java WebSocket remote shell masquerading as' }
+      - { text: 'No persistence and no new internal connections were observed in the hours afterward', kind: fact, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt', passage: 'No persistence (scheduled tasks, services, Run keys, new accounts) or new internal connections (SMB, RPC, WinRM, RDP, SSH) were observed in the hours afterward.' }
+      - { text: 'Device access restriction to SYSTEM and Administrators did not stop the intrusion, which ran as SYSTEM', kind: fact, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt', passage: 'which did not stop this intrusion because it ran as SYSTEM' }
+      - { text: 'Hunt for web server workers spawning shells or Java', kind: detection, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt', passage: 'Web server workers (nhttp.exe, w3wp.exe, httpd, tomcat) spawning cmd.exe, powershell.exe, or javaw.exe.' }
+      - { text: 'Hunt for an unexpected or newly dropped JAR executed from a product JVM directory', kind: detection, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt', passage: 'javaw.exe or java.exe executing an unexpected or newly dropped JAR from a product''s jvm\bin directory.' }
+      - { text: 'Hunt for server JVMs opening outbound WebSocket connections to newly registered domains', kind: detection, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt', passage: 'Server JVMs opening outbound WebSocket connections (TCP/443) to newly registered domains' }
+      - { text: 'Block the vulnerable driver by Authentihash, not only SHA-256', kind: interim-mitigation, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt', passage: 'Block by Authentihash, not only SHA-256.' }
+      - { text: 'Signed drivers with an invalid PE checksum are a hunting signal', kind: detection, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt', passage: 'signed drivers with an invalid PE checksum field' }
+      - { text: 'An AmdTools64 service alone does not indicate this intrusion (common in cheat tooling)', kind: detection, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt', passage: 'seeing an AmdTools64 service alone does not indicate this intrusion. Here, the context was decisive: python.exe creating a service from the root of C:\ as SYSTEM.' }
+    evidence:
+      - { quote: 'Observed a signed AMD driver (AmdTools64.sys 1.7.16.218) modified in one place only: the 4-byte PE checksum field.', attribution: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt' }
+      - { quote: 'The HCL Domino HTTP worker (nhttp.exe) spawned cmd.exe and PowerShell twice, five minutes apart.', attribution: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt' }
+    region_nexus: 'victim and region not stated; HCL Domino is a server platform some public-sector estates run'
+    primary_sector_nexus: indirect
+    sector: public-sector
+    cves: []
+    techniques: [T1059.001, T1059.003, T1105, T1036.005, T1543.003, T1071.001]
+    affected_products: ['HCL Domino', 'AMD AmdTools64 driver']
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      Single source: the discovering team's own telemetry note; no second lab found. The LOLDrivers record of the original driver (https://www.loldrivers.io/drivers/1bab0fae-7908-4fae-9db7-73562c7d92cd/) confirms the driver is listed, not the intrusion. The 2026-12-22T0355Z fire saw the commit and dropped it without a recorded reason; nothing in the store covers HCL Domino, AmdTools64 or checksum-mutated drivers. Source id unit42-timely-threat-intel, published 2026-12-21.
+  - title: 'Omaha and Douglas County confirm ransomware with data theft; INC Ransom claims the attack that reached the shared network through NemesIIS (CVE-2026-142748)'
+    sources:
+      - { url: 'https://wowt.com/2026/12/22/cyberattack-omaha-douglas-county-was-ransomware-attack-officials-say/', publisher: 'WOWT (6 News Omaha)', date: '2026-12-22', role: 'primary' }
+      - { url: 'https://therecord.media/omaha-cyberattack-ransomware-nebraska', publisher: 'The Record', date: '2026-12-23', role: 'corroborating' }
+      - { url: 'https://wowt.com/2026/12/23/report-sources-omaha-douglas-county-ransomware-attack-dark-web-site/', publisher: 'WOWT (6 News Omaha)', date: '2026-12-23', role: 'corroborating' }
+    discovery_trace: 'first seen at: Active-threat press watch (Google News US edition in slice.S3) -> primary: WOWT relaying the officials'' release, URL https://wowt.com/2026/12/22/cyberattack-omaha-douglas-county-was-ransomware-attack-officials-say/ -> pivot: The Record, URL https://therecord.media/omaha-cyberattack-ransomware-nebraska'
+    summary: |
+      Officials of Omaha and Douglas County, Nebraska, said on 2026-12-22 that the attack on city and county services that began around 13 December was ransomware and that data was stolen; a forensic analysis is still running and they have not said what was taken.
+      The shared IT provider's chief information officer said the attackers used NemesIIS (CVE-2026-142748) to access the network that city and county share.
+      The Record reports that the attack took down all government internet and phone networks as well as police department systems, that 911 stayed available while non-emergency calls needed another number, and that services are still limited.
+      The INC Ransom group claimed the attack and threatens to publish stolen data unless paid within six days (T1657); this is the group's claim and officials have not named an actor.
+      The case shows one unpatched internet-facing IIS flaw taking down the whole network of a shared municipal IT provider.
+    claims:
+      - { text: 'Officials confirm that data was stolen and forensics are running', kind: fact, owner: 'Omaha Mayor and Douglas County Board Chairman, via WOWT', source_url: 'https://wowt.com/2026/12/22/cyberattack-omaha-douglas-county-was-ransomware-attack-officials-say/', passage: 'We can confirm that data was stolen. A forensic analysis is being conducted.' }
+      - { text: 'The attack was a ransomware attack', kind: fact, owner: 'Authorities, via WOWT', source_url: 'https://wowt.com/2026/12/22/cyberattack-omaha-douglas-county-was-ransomware-attack-officials-say/', passage: 'was a ransomware attack - and data was stolen.' }
+      - { text: 'Attackers used NemesIIS to access the shared city-county IT network', kind: claim, owner: 'DOTComm CIO, via WOWT', source_url: 'https://wowt.com/2026/12/22/cyberattack-omaha-douglas-county-was-ransomware-attack-officials-say/', passage: 'attackers used a critical security vulnerability in Microsoft’s framework, called NemesIIS, to access the shared city-county IT network.' }
+      - { text: 'INC Ransom claimed the attack and threatens to leak data if unpaid in six days', kind: claim, owner: 'INC Ransom, relayed by The Record', source_url: 'https://therecord.media/omaha-cyberattack-ransomware-nebraska', passage: 'The INC ransomware gang took credit for the attack on Tuesday evening, threatening to leak stolen data if an undisclosed ransom is not paid in six days.' }
+      - { text: 'The attack took down all government internet and phone networks and police systems', kind: fact, owner: 'The Record', source_url: 'https://therecord.media/omaha-cyberattack-ransomware-nebraska', passage: 'took down all government internet and phone networks as well as police department systems.' }
+      - { text: '911 stayed available while non-emergency calls needed another number', kind: fact, owner: 'The Record', source_url: 'https://therecord.media/omaha-cyberattack-ransomware-nebraska', passage: '911 is available for emergencies but the city has had to provide another number for non-emergencies.' }
+    evidence:
+      - { quote: 'We can confirm that data was stolen. A forensic analysis is being conducted.', attribution: 'Mayor John W. Ewing Jr. and Board Chairman Roger Garcia, via WOWT', source_url: 'https://wowt.com/2026/12/22/cyberattack-omaha-douglas-county-was-ransomware-attack-officials-say/' }
+      - { quote: 'attackers used a critical security vulnerability in Microsoft’s framework, called NemesIIS, to access the shared city-county IT network.', attribution: 'Derek Kruse, DOTComm CIO, via WOWT', source_url: 'https://wowt.com/2026/12/22/cyberattack-omaha-douglas-county-was-ransomware-attack-officials-say/' }
+    region_nexus: 'United States; municipal public-sector network, transferable to shared cantonal and communal IT providers'
+    primary_sector_nexus: direct
+    sector: public-sector
+    cves: [CVE-2026-142748]
+    techniques: [T1190, T1657]
+    affected_products: ['Microsoft .NET Framework / ASP.NET on IIS']
+    entity_keys: ['actor:inc-ransom', 'product:microsoft-iis']
+    new_entities: []
+    relation_suggestions: []
+    cve_table:
+      - { cve: CVE-2026-142748, product: 'Microsoft .NET Framework / ASP.NET on IIS', cvss: '9.8', cvss_version: '3.1', kev: true, exploited: 'used to access the shared city-county network (DOTComm CIO)', affected: 'as in the store entry', fixed: 'as in the store entry', type: rce, vector: network, auth: none, source: 'https://wowt.com/2026/12/22/cyberattack-omaha-douglas-county-was-ransomware-attack-officials-say/' }
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: 'update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net'
+    extended_notes: |
+      The NemesIIS entry carries the Omaha outage with a suspected NemesIIS link (KMTV 12-17, WOWT 12-16) but neither the ransomware and data-theft confirmation, the CIO's confirmed access path nor the INC claim. The WOWT 12-23 piece relays Nebraska Public Media on the INC claim and is not independent of it. Source ids: therecord (The Record); WOWT is not a sources.json record. All three published 2026-12-22 and 2026-12-23.
+  - title: 'Unit 42: ClickFix wave runs two reflective .NET loaders that inject into two Taskmgr.exe processes, one patching ETW'
+    sources:
+      - { url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt', publisher: 'Palo Alto Networks Unit 42', date: '2026-12-23', role: 'primary' }
+    discovery_trace: 'first seen at: borderline drop list of the 2026-12-24 fire (unit42-timely-threat-intel) -> primary: Unit 42 note, URL https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt'
+    summary: |
+      Unit 42 tracked an active ClickFix wave from 2026-11-24 to 2026-12-10 in which visitors of compromised websites pasted obfuscated PowerShell into the Windows Run dialog (T1204.004, T1059.001).
+      One script loaded two builds of a .NET loader reflectively in memory (T1620), each of which spawned a suspended Taskmgr.exe and injected Donut shellcode (T1055).
+      One instance cleared its ProcessInstrumentationCallback and the other tried to patch the ETW event-write function (T1685), and threat intelligence links the two payloads to Remus and a Vidar-class stealer.
+      Unit 42 says running two implants in parallel from one script goes beyond earlier single-loader reporting.
+      Detection: Explorer launching PowerShell with an encoded web-request one-liner, PowerShell creating a suspended Taskmgr.exe with remote memory allocation and a remote thread, and Taskmgr.exe making outbound TCP/443 connections.
+    claims:
+      - { text: 'Active ClickFix wave between 2026-11-24 and 2026-12-10', kind: fact, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt', passage: 'Between 2026-11-24 and 2026-12-10, Unit 42 tracked an active ClickFix wave in the wild.' }
+      - { text: 'Victims hit compromised websites and pasted obfuscated PowerShell into Windows Run', kind: fact, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt', passage: 'Victims hit compromised websites and pasted obfuscated PowerShell into Windows Run (Win+R).' }
+      - { text: 'Two loaders injected Donut payloads into two Taskmgr.exe processes', kind: fact, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt', passage: 'Both loaders fetched separate AES-256-CBC Donut payloads and injected into two Taskmgr.exe processes.' }
+      - { text: 'One Taskmgr.exe cleared ProcessInstrumentationCallback', kind: fact, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt', passage: 'First Taskmgr.exe cleared ProcessInstrumentationCallback' }
+      - { text: 'The other tried to patch the ETW event-write function', kind: fact, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt', passage: 'Second Taskmgr.exe tried to patch ntdll.dll!EtwEventWrite' }
+      - { text: 'Threat intelligence links one payload to a Vidar-class stealer', kind: assessment, owner: 'public threat intelligence, relayed by Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt', passage: 'to a Vidar-class stealer' }
+      - { text: 'Running both implants from one script expands on single-loader reporting', kind: assessment, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt', passage: 'Running both Donut implants in parallel from one script expands on single-loader public reporting.' }
+      - { text: 'Hunt for Explorer spawning PowerShell with encoded web-request cradles', kind: detection, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt', passage: 'explorer.exe spawning powershell.exe with encoded irm cradles' }
+      - { text: 'Hunt for PowerShell spawning a suspended Taskmgr.exe with remote allocation and injection', kind: detection, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt', passage: 'powershell.exe spawning suspended Taskmgr.exe with remote RWX allocation and CreateRemoteThread injection.' }
+      - { text: 'Hunt for Taskmgr.exe setting instrumentation callbacks, patching ETW or making outbound connections', kind: detection, owner: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt', passage: 'Taskmgr.exe setting ProcessInstrumentationCallback, patching EtwEventWrite, or making outbound TCP/443 traffic.' }
+    evidence:
+      - { quote: 'Between 2026-11-24 and 2026-12-10, Unit 42 tracked an active ClickFix wave in the wild.', attribution: 'Unit 42', source_url: 'https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt' }
+    region_nexus: 'not stated; web-delivered to any Windows user'
+    primary_sector_nexus: indirect
+    sector: public-sector
+    cves: []
+    techniques: [T1204.004, T1059.001, T1620, T1055, T1685]
+    affected_products: ['Microsoft Windows']
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: 'The 2026-12-24 fire dropped it as "no new detection step" (reopen on a constituency case). The store holds no Taskmgr.exe injection or ETW-patch hunting step (coverage view), so that part of the reason is answered, but the delivery is commodity stealer ClickFix with no constituency case. Take it for the detection step, or leave it on the drop list.'
+    extended_notes: |
+      Registry note: the name RemusStealer is an alias of the record campaign:tds-security-tool-impersonation-checkpoint, a campaign, while this source names a malware family, so no entity key is linked. Source id unit42-timely-threat-intel, published 2026-12-23.
+  - title: 'Next.js unauthenticated RCE on Windows-hosted servers (CVE-2026-75604): attempted exploitation in an AI-augmented campaign (first report seen by the store)'
+    sources:
+      - { url: 'https://github.com/vercel/next.js/security/advisories/GHSA-p293-qw3h-jr36', publisher: 'Vercel (Next.js security advisory)', date: '2026-08-25', role: 'primary' }
+      - { url: 'https://www.acronis.com/en/tru/posts/cinnabar-starling-an-ai-augmented-intrusion-campaign-targeting-us-policy-organizations/', publisher: 'Acronis Threat Research Unit', date: '2026-12-21', role: 'corroborating' }
+    discovery_trace: 'first seen at: acronis-tru (slice probe), URL https://www.acronis.com/en/tru/posts/cinnabar-starling-an-ai-augmented-intrusion-campaign-targeting-us-policy-organizations/ -> primary: Vercel advisory, URL https://github.com/vercel/next.js/security/advisories/GHSA-p293-qw3h-jr36'
+    summary: |
+      Acronis reports that the operator of an AI-augmented campaign it tracks as Cinnabar Starling pulled a proof-of-concept for CVE-2026-75604 and ran it against multiple targets with a callback to its own server (T1190); it does not report that any attempt succeeded.
+      The flaw, in Vercel's Next.js from 13.4 before 15.5.24 and from 16.0 before 16.3.3, allows unauthenticated remote code execution when Pages Router or App Router applications without Cache Components are hosted on Windows.
+      The advisory states there is no workaround: upgrade to 15.5.24 or 16.3.3.
+      CISA's SSVC assessment of 2026-09-03 recorded no exploitation and the flaw is not in the KEV catalogue (version 2026.12.23).
+    claims:
+      - { text: 'Remote code execution is possible when the server is hosted on a Windows filesystem', kind: fact, owner: 'Vercel', source_url: 'https://github.com/vercel/next.js/security/advisories/GHSA-p293-qw3h-jr36', passage: 'can lead to remote code execution when the server is hosted on machines using a Windows filesystem.' }
+      - { text: 'No workaround exists; upgrade immediately if hosted on Windows', kind: interim-mitigation, owner: 'Vercel', source_url: 'https://github.com/vercel/next.js/security/advisories/GHSA-p293-qw3h-jr36', passage: 'There is no known workaround for affected windows-hosted applications. You should upgrade immediately if your server is hosted on Windows.' }
+      - { text: 'Affected: 13.4 before 15.5.24 and 16.0 before 16.3.3; patched in 15.5.24 and 16.3.3', kind: fact, owner: 'Vercel', source_url: 'https://github.com/vercel/next.js/security/advisories/GHSA-p293-qw3h-jr36', passage: '>= 13.4 < 15.5.24' }
+      - { text: 'Patched versions are 15.5.24 and 16.3.3', kind: fact, owner: 'Vercel', source_url: 'https://github.com/vercel/next.js/security/advisories/GHSA-p293-qw3h-jr36', passage: 'Patched versions 15.5.24 16.3.3' }
+      - { text: 'The operator pulled a proof-of-concept and ran it against multiple targets', kind: claim, owner: 'Acronis TRU', source_url: 'https://www.acronis.com/en/tru/posts/cinnabar-starling-an-ai-augmented-intrusion-campaign-targeting-us-policy-organizations/', passage: 'ran it against multiple targets, with the callback set to the operator''s own' }
+    evidence:
+      - { quote: 'ran it against multiple targets, with the callback set to the operator''s own', attribution: 'Acronis Threat Research Unit', source_url: 'https://www.acronis.com/en/tru/posts/cinnabar-starling-an-ai-augmented-intrusion-campaign-targeting-us-policy-organizations/' }
+    region_nexus: 'global; the observed campaign targeted US policy organisations'
+    primary_sector_nexus: indirect
+    sector: public-sector
+    cves: [CVE-2026-75604]
+    techniques: [T1190]
+    affected_products: ['Next.js']
+    entity_keys: []
+    new_entities:
+      - { key: 'campaign:cinnabar-starling', type: campaign, name: 'Cinnabar Starling', aliases: [], summary: 'Acronis TRU designation for an AI-augmented intrusion campaign against US policy organisations that ran CyberStrike AI and Xalgorix from an exposed staging server (Acronis, 2026-12-21).' }
+    relation_suggestions: []
+    cve_table:
+      - { cve: CVE-2026-75604, product: 'Next.js', cvss: '9.0', cvss_version: '3.1', kev: false, exploited: 'attempted: proof-of-concept run against multiple targets (Acronis)', affected: '>=13.4 <15.5.24; >=16.0 <16.3.3, Windows-hosted', fixed: '15.5.24, 16.3.3', type: rce, vector: network, auth: none, source: 'https://github.com/vercel/next.js/security/advisories/GHSA-p293-qw3h-jr36' }
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    late: true
+    borderline_reason: 'Advisory dated 2026-08-25, CVE published 2026-09-01 and never in the store. One actor''s attempted exploitation, no success reported, Windows-hosted Next.js only (the CVE record marks attack complexity high). Take it if an attempted exploitation of an unauthenticated RCE earns late coverage.'
+    extended_notes: |
+      The campaign itself was dropped (US policy organisations, no Swiss or European nexus, same CyberStrikeAI pattern as covered entries). wp2shell is named in the report without a CVE. Source id acronis-tru, published 2026-12-21.
+candidate_sources: []
+coverage_gaps:
+  - { source_id: csa-labs, reason: 'Unswept stretch, gap line: Docker Hub shows the official Adminer image tags latest, 6 and 6.3.4 updated 2026-12-27T11:48 UTC while 5 and 5.5.1 stay at 2026-12-21 (https://hub.docker.com/v2/repositories/library/adminer/tags/?page_size=20&ordering=last_updated); CSA note on the official-image lag, 2026-12-27: https://labs.cloudsecurityalliance.org/research/csa-research-note-adminer-preauth-rce-official-image-lag-202/. The Adminer entry still says latest pointed at 6.3.2 on 25 December.' }
+  - { source_id: securityaffairs, reason: 'Unswept stretch, gap line: Orlando Health confirms ARTEX behind its IT outage (US hospital system, no technical account; reopen of the 12-26 drop not met): https://securityaffairs.com/206556/ai/orlando-health-confirms-artex-ai-cyberattack-behind-hospital-it-outage.html (2026-12-27). Primary https://www.orlandohealth.com/updates answered 429 to extract and WebFetch.' }
+  - { source_id: hunt-io, reason: 'Re-checked the 12-22 drop (Hunt.io, AI agents vs 130+ US and European aerospace and defense suppliers, 2026-12-21, https://hunt.io/blog/ai-agents-targeting-aerospace-defense-suppliers): reopen not met. The European aerospace manufacturer reached through an Artifactory sweep is unnamed, The Record only restates Hunt.io, recommendations are generic patching and LiteLLM/Spring Boot hardening, and the report names no access method for the Artifactory admin access.' }
+  - { source_id: gen-digital-research, reason: 'Listing https://www.gendigital.com/blog/insights/research (brief question): not worth a source record now; mostly consumer-scam and occasional stealer analyses, one first-hand APT piece in the window (BLINDINGCAN, 2026-12-23). Revisit if a second in-scope item appears.' }
+  - { source_id: unit42-timely-threat-intel, reason: 'Other in-window notes read and dropped: ARTEX prompts seen through AI decoys (2026-12-21, no defender step beyond the ARTEX entry), Israel Tax Authority RMM phishing (2026-12-22, Israel only), SalatStealer-to-Remus fake-software campaign (2026-12-23, consumer). The Remus GitHub-reply note was already a borderline drop.' }
+  - { source_id: lab-listing-sweep, reason: 'Informational: listings swept across 2026-12-20 to 12-27. No in-window unseen threat research with a defender step beyond what the store or the lines above hold on Talos, Mandiant/GTIG, SentinelLabs (blog page 429, feed read), Microsoft Security, ESET, Kaspersky, Check Point, Volexity, Proofpoint, Trend, Sekoia, Okta, Elastic, Huntress, Zscaler, watchTowr, Symantec, Trellix, KELA, Gen Digital. blick-ch feed reaches back only to 2026-12-25T14:16Z and was not read before that (press record).' }
+fetch_failures: []
+source_ledger:
+  - { id: acronis-tru, tier: standard, attempted: true, transport: 'probe+extract', horizon_hours: 168, in_horizon_items: 1, returned: 1, note: 'Cinnabar Starling: campaign dropped (US policy organisations, no Swiss or European nexus, CyberStrikeAI pattern covered); its attempted exploitation of CVE-2026-75604 returned as borderline late item' }
+  - { id: crowdstrike, tier: standard, attempted: true, transport: 'probe+extract', horizon_hours: 168, in_horizon_items: 1, returned: 0, note: 'ARTEX access-debt post: zero-standing-privilege product advice, cites FBI FLASH and covered VAPOR PANDA work, no new fact' }
+  - { id: csa-labs, tier: standard, attempted: true, transport: 'probe+extract', horizon_hours: 168, in_horizon_items: 7, returned: 0, note: 'Adminer image lag -> gap line; SyncJack (Sysbox CVE-2026-138002, CVSS 4.0 7.1) dropped on gate: regular patch cycle, no exploitation; Meta glasses, ECB cash, AI non-production, CISO briefings off-scope or synthesis' }
+  - { id: darkreading, tier: standard, attempted: true, transport: 'probe', horizon_hours: 168, in_horizon_items: 4, returned: 0, note: 'all off-scope on titles' }
+  - { id: hackernews, tier: standard, attempted: true, transport: 'probe+listing page', horizon_hours: 168, in_horizon_items: 1, returned: 0, note: 'WhatsApp post-quantum off-scope; feed reaches back to 12-21T17:00Z, older page read: general news triaged by earlier fires or other domains' }
+  - { id: huntress, tier: standard, attempted: true, transport: 'probe+listing', horizon_hours: 168, in_horizon_items: 3, returned: 0, note: 'MSP IR playbook, krbdsvc (Windows Server 2028 preview, dark feature), ITDR feature: no defender step' }
+  - { id: malware-news, tier: standard, attempted: true, transport: 'probe+extract', horizon_hours: 168, in_horizon_items: 18, returned: 0, note: 'leak claims without victim confirmation and none Swiss; Springer Nature disruption left to S4; two commodity infostealer C2 write-ups of 12-27 below bar; feed only to 12-27T00:05Z' }
+  - { id: sans-isc, tier: standard, attempted: true, transport: 'probe', horizon_hours: 168, in_horizon_items: 1, returned: 0, note: 'Wireshark release, routine' }
+  - { id: securityaffairs, tier: standard, attempted: true, transport: 'probe+extract', horizon_hours: 168, in_horizon_items: 2, returned: 0, note: 'Orlando Health ARTEX -> gap line; KFC Japan breach out of nexus' }
+  - { id: sophos-xops, tier: standard, attempted: true, transport: 'probe', horizon_hours: 168, in_horizon_items: 1, returned: 0, note: 'Omdia analyst-ranking marketing' }
+  - { id: air-security, tier: standard, attempted: true, transport: 'probe', horizon_hours: 168, in_horizon_items: 2, returned: 0, note: 'lastmod re-saves of items earlier fires listed' }
+  - { id: previdian, tier: standard, attempted: true, transport: 'probe', horizon_hours: 168, in_horizon_items: 1, returned: 0, note: 'CVE-2026-110355 borderline-dropped 12-26, no new fact' }
+  - { id: gitguardian, tier: standard, attempted: true, transport: 'probe', horizon_hours: 168, in_horizon_items: 1, returned: 0, note: 'product post' }
+  - { id: reversinglabs-blog, tier: standard, attempted: true, transport: 'probe', horizon_hours: 168, in_horizon_items: 1, returned: 0, note: 'stack-strings tutorial' }
+  - { id: plc2shell-limes, tier: standard, attempted: true, transport: 'probe', horizon_hours: 168, in_horizon_items: 8, returned: 0, note: 'lastmod re-saves of covered CODESYS tracker pages' }
+  - { id: netskope-threatlabs, tier: standard, attempted: true, transport: 'probe', horizon_hours: 168, in_horizon_items: 1, returned: 0, note: 'consumer tech-support scam on Azure subdomains' }
+  - { id: kaspersky-securelist, tier: standard, attempted: true, transport: 'webfetch', horizon_hours: 168, in_horizon_items: 4, returned: 0, note: 'SIEM operations, fly-vishing, Verus-Ethereum, VM OS detection: none for the constituency; kaspersky.com Coruna-DarkSword post is single-vendor and changes no advice' }
+  - { id: kela-cyber, tier: standard, attempted: true, transport: 'bridge:extract', horizon_hours: 168, in_horizon_items: 1, returned: 0, note: 'The Cabal profile covered; no named vector for Nestle or USPS (reopen not met)' }
+  - { id: lava-security, tier: standard, attempted: true, transport: 'extract', horizon_hours: 168, in_horizon_items: 0, returned: 0, note: 'newest post 12-16' }
+  - { id: mozilla-ca-compliance-bugzilla, tier: standard, attempted: true, transport: 'bridge:url', horizon_hours: 168, in_horizon_items: 0, returned: 0, note: 'no Swiss or constituency CA incident; routine SECOM, CFCA, DigiCert informational bugs' }
+  - { id: nomios-uk-cdoc, tier: standard, attempted: true, transport: 'extract', horizon_hours: 168, in_horizon_items: 0, returned: 0, note: 'Ivanti note unchanged since 12-21 (covered)' }
+  - { id: spycloud-labs, tier: standard, attempted: true, transport: 'sitemap+extract', horizon_hours: 168, in_horizon_items: 0, returned: 0, note: 'newest dated post read 12-17; nothing after 12-20' }
+  - { id: striga-research, tier: standard, attempted: true, transport: 'webfetch', horizon_hours: 168, in_horizon_items: 0, returned: 0, note: 'December only h2oodwink (covered)' }
+  - { id: atos-trc, tier: standard, attempted: true, transport: 'extract', horizon_hours: 168, in_horizon_items: 1, returned: 0, note: '12-22 Rhysida agent framework already covered; nothing newer' }
+retro:
+  friction: 'Jina reader credit exhausted (SentinelLabs blog page and orlandohealth.com answered 429 with no fallback); GitHub blob pages of Unit 42 notes carry no text in extract (raw.githubusercontent.com with url --direct works); hunt.io and Striga pages print no dates; hackernews feed reaches back only to 12-21T17:00Z.'
+  cost: 'Lab listing sweeps cost most calls and returned one new item (Unit 42 Domino) found outside any slice record; the slice probe items yielded one borderline CVE; the press watch yielded the Omaha update.'
+  suggestion: 'Probe the unit42-timely-threat-intel repository listing for every new file (not only commits an earlier fire triaged): the Domino note was dropped on 12-22 without a recorded reason.'
