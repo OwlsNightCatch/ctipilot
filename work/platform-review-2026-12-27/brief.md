@@ -4,7 +4,7 @@
 
 ## 1. What this is
 
-On 2026-12-27 the operator reviewed the platform after v4.163, gave fifteen decisions and a list of repairs. A session reviewed each against the code and wrote the facts down. Nothing is built. You build it.
+On 2026-12-27 the operator reviewed the platform after v4.163, gave sixteen decisions and a list of repairs. A session reviewed each against the code and wrote the facts down. Nothing is built. You build it.
 
 You are the **commander** of `prompts/platform-review.md`. Read that file's § 2 (your role), § 3 (delegation, models, briefs), § 4 (session start, ledger), § 6 (rules), § 8 (decide, implement, review, ship) and § 9 (report). Skip its § 5 and § 7: the review is done, and its findings are in this folder. Keep your ledger in this folder, whatever the date is.
 
@@ -81,9 +81,23 @@ The largest wave. Start with one design lane that writes `contracts.md` in this 
 
 ## 6. Wave 4: the site
 
-Facts: `review/site.md`. Decision: `decisions.md` D10. `.claude/memory/design-system.md` and `.claude/memory/ui-writing-style.md` bind.
+Facts: `review/site.md`. Decisions: `decisions.md` D10, D12, D13, D15 and D16. `.claude/memory/ui-writing-style.md` binds. `.claude/memory/design-system.md` is the starting point and is rewritten with the new system.
 
-**What the operator wants:** simple, structured, clean and professional on phone and desktop, with everything a responder needs for triage and nothing else on the first screen.
+**What the operator wants** (D10, D15, D16): the experience and the look "massively improved", and "everything can change". Simple, structured, clean and professional on phone and desktop, coherent from page to page, with everything a responder needs for triage and nothing else on the first screen. This is a redesign with a design system first, not a round of polish.
+
+**Order of work.**
+
+1. **Inventory.** List every kind of page the build writes, from the build's own page writers and the sitemap, and say for each how a reader reaches it. The operator found pages that no menu shows. Each page ends in one of three states: it has a place in the navigation or a link from the page it belongs to, it is merged into another page, or it is removed with a redirect.
+2. **Design system.** One page of rules before any template changes: one family for text and one fixed-width family used only for identifiers and code, one scale for type and one for spacing, one content width, one grid, and a short list of components (row, card, table, facts line, label, chart). Colour carries meaning and nothing else: the priority, exploitation, and the state of a fix. A label is never decoration. `.claude/memory/design-system.md` is the starting point and may be rewritten. What stays fixed: every identity value comes from `config/branding.yaml` (`docs/customization.md`), the page stays static, and the security policy of the pages is not loosened.
+3. **Defects** (the list below), **then the pages**, each rebuilt from the components.
+4. **A cold sweep** by a sub-agent that built nothing.
+
+**What the operator's desktop screenshots show**, beside the review's findings:
+
+- **Entry page.** Three kinds of type on one screen (text, fixed-width, spaced capitals), and five colours with different meanings (green for a fix, red for the task box, yellow for a single source, blue for links, a green rating badge). The side column repeats what the facts strip above already says: the CVE, the fix, the login, the rating.
+- **Vulnerability table.** "None confirmed by its sources" runs into the Fix column. Long fix texts and the reasons of dropped rows make rows of very different height.
+- **Threat model.** A date column, a card, numbered lists, and paragraphs of twenty links in a row, each aligned in its own way. The page is wider than the header and every other page.
+- **Trends.** The lines look jagged and unsteady, each on its own scale and without a baseline.
 
 **Principles.**
 
@@ -96,8 +110,7 @@ Facts: `review/site.md`. Decision: `decisions.md` D10. `.claude/memory/design-sy
 
 **Work list.**
 
-- **Every defect, not a sample** (D15). The operator calls the site unpolished with a lot of bugs. Before any redesign, sweep every kind of page at 390 px and 1440 px, dark and light: the ones `review/site.md` covers and the ones it does not. Write a numbered defect list to `site-defects.md` in this folder, each with the page, a screenshot name and the line that causes it. The wave is done when every row is closed with a test or a screenshot, or carries the operator's word that it may stay. After the redesign a fresh sub-agent that built none of it sweeps again, and what it finds is fixed before the wave ships. Each class of defect gets a check in `site/browser_check.js`, so that it cannot come back unseen.
-
+- **Every defect, not a sample** (D15). The operator calls the site unpolished with a lot of bugs. With the inventory, sweep every kind of page at 390 px and 1440 px, dark and light: the ones `review/site.md` covers and the ones it does not. Write a numbered defect list to `site-defects.md` in this folder, each with the page, a screenshot name and the line that causes it. The wave is done when every row is closed with a test or a screenshot, or carries the operator's word that it may stay. After the redesign a fresh sub-agent that built none of it sweeps again, and what it finds is fixed before the wave ships. Each class of defect gets a check in `site/browser_check.js`, so that it cannot come back unseen.
 - The ten defects with one clear cause (`review/site.md` § 0), among them "DETAIL / S" on the phone, the text column of 488 px on the desktop, text printed over the Fix column on 1,280 rows, and the lost grid on the threat model.
 - The entry page: the side column is taller than the text on 41 of 125 December pages. Widening the text column alone makes it 90 of 125, so shorten the side column (the CVE cards, then Assessment) in the same change.
 - The live feed, the trend cards and lines, the threat model (22.9 phone screens, seven tables, repeated rows), the operations page on the phone, the menu.

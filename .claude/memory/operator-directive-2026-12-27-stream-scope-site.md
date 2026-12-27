@@ -40,10 +40,13 @@ Given in an interactive session after v4.163. **Not built when this was written.
 
 > "Like the site is currently really unpolished with a lot of bugs, ensure that they are all cleaned up. Which model is best for the new session? Ensure also that the subagents of the new session use skills."
 
+> "The UX and UI should be masisveley improved and everything can change, there are some sub pages that are not visible in the UI, test every detail and ensure everything is coherent and clean and professional and that all relevant information is there."
+
 ## What follows for every session
 
 - **Analytics.** No number, place, referrer or page count from the site's analytics goes into the repository, a report or the site. A task that follows from them is written without them. Take screenshots of the site with every request outside `localhost` blocked, so that no test view is counted.
 - **Reader actions.** The site may count clicks on the copy buttons, downloads, the filter, the time window and links that leave the site, with the link's address and its place on the page. Never text a reader typed or copied. One config value switches the events off.
+- **The site.** The operator wants it simple, structured, clean and professional, with one text family, colour only for meaning, and no page that no menu or link reaches. The design may change freely. Identity values still come from `config/branding.yaml`.
 - **Old entries.** Never shorten a published entry for length. Correct the wrong statement and leave the rest.
 - **No fire ran on 2026-12-08 and 2026-12-09** because the plan's usage limit was used up, not because of a fault in the pipeline. Fires, audits and interactive sessions share that limit.
 - **Applied by the operator on 2026-12-27:** the fire watch, the publishing patch, the CVE watch and the removal of the weekly source check. The ruleset of `main` stops deletion and force pushes and nothing else.

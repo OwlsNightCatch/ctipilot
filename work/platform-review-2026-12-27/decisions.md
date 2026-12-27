@@ -2,7 +2,7 @@
 
 The operator gave these in an interactive session on 2026-12-27, after the release v4.163. Each block holds the operator's words, how this file reads them, what exists today, and what the build has to change. Nothing here is built yet. The build order is in `brief.md`. The facts behind each block are in `review/pipeline.md`, `review/vuln.md` and `review/site.md`, with `path:line` for every statement.
 
-A reading marked **default** is what the build session does when the operator has said nothing more. The operator may overrule any default. The open questions are collected in § Open questions. D12 to D15 were given later the same day.
+A reading marked **default** is what the build session does when the operator has said nothing more. The operator may overrule any default. The open questions are collected in § Open questions. D12 to D16 were given later the same day.
 
 ## D1. Vulnerabilities: one stream, two rules, the agent sets the priority
 
@@ -143,6 +143,22 @@ No event carries text a reader typed or copied, a cookie or an identifier. A lin
 **Reading.** The site wave does not fix a sample. It sweeps every kind of page on phone and desktop, in the dark and the light theme, lists every defect, and closes every one. A second sweep by an agent that built nothing follows the redesign. The sub-agents of the build session invoke the skills named in their briefs and report which they used.
 
 **Today.** The review found ten defects with one clear cause on six kinds of page and did not cover Graph, Hunt, Sources, ATT&CK, Daily, Changes and the filter panel. The browser check passes 84 of 84 with all ten present, and no workflow runs it.
+
+## D16. The experience and the look are redesigned, and everything can change
+
+> "The entry view on desktop is really cluttered and too much color and different fonts"
+
+> "The CVE table also overflows into different columns and is cluttered"
+
+> "Also threat models has a lot of different alignment and text format"
+
+> "Also the trend graphs are a little shakey and do not look very professional."
+
+> "The UX and UI should be masisveley improved and everything can change, there are some sub pages that are not visible in the UI, test every detail and ensure everything is coherent and clean and professional and that all relevant information is there."
+
+**Reading.** The site wave is a redesign, not polish. It starts with an inventory of every kind of page, including the ones no menu shows, and with a design system: one text family and one fixed-width family, one scale for type and spacing, colour only for meaning. Every page is then rebuilt from the same components and tested in every detail. No information a responder needs is lost: it may move one level down.
+
+**What stays.** Identity values come from `config/branding.yaml`, the pages stay static, and their security policy is not loosened.
 
 ## What the operator told us
 
