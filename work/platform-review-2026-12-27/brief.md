@@ -1,10 +1,10 @@
 # Build brief: the operator's decisions of 2026-12-27
 
-> **How to start.** A fresh interactive session on `main`, opened with: "Read `work/platform-review-2026-12-27/brief.md` and build it." Start it when no fire and no audit runs. The fire starts daily at 03:55Z and takes up to two and a half hours. The audit starts on Sundays at 14:05Z and takes three to five hours.
+> **How to start.** A fresh interactive session on `main`, opened with: "Read `work/platform-review-2026-12-27/brief.md` and build it." Start it when no fire and no audit runs. The fire starts daily at 03:55Z and takes up to two and a half hours. The audit starts on Sundays at 14:05Z and takes three to five hours. Run it on the most capable model you have, at high effort: the commander judges designs that reverse recorded decisions and holds five waves. Its sub-agents run on `opus` and `sonnet` as the review prompt's table says.
 
 ## 1. What this is
 
-On 2026-12-27 the operator reviewed the platform after v4.163, gave fourteen decisions and a list of repairs. A session reviewed each against the code and wrote the facts down. Nothing is built. You build it.
+On 2026-12-27 the operator reviewed the platform after v4.163, gave fifteen decisions and a list of repairs. A session reviewed each against the code and wrote the facts down. Nothing is built. You build it.
 
 You are the **commander** of `prompts/platform-review.md`. Read that file's § 2 (your role), § 3 (delegation, models, briefs), § 4 (session start, ledger), § 6 (rules), § 8 (decide, implement, review, ship) and § 9 (report). Skip its § 5 and § 7: the review is done, and its findings are in this folder. Keep your ledger in this folder, whatever the date is.
 
@@ -29,7 +29,7 @@ The review files are lane reports. Give them to your sub-agents by path and sect
 7. **Workflow files.** A session cannot change `.github/workflows/`. If a wave needs it, write a patch file in this folder and an item in `docs/operator-patches.md`, and build the wave so that it works without the patch.
 8. **Waves ship alone.** Each wave below is its own version, its own commit and its own merge, with the gates of § 6 before it. The plan's usage limit is shared with the fires, and two fires failed for it in early December. After each wave, write the ledger and decide whether to go on. If you stop, say where.
 9. **Proof before words.** A change to a fire's behaviour is replayed against December's fires under `work/` before it ships, and the report gives the count before and after.
-10. **Use the engineering skills** (D14). Where the session has them, use `engineering:system-design` for the design lane of Wave 3, `engineering:architecture` when a decision needs a record, `engineering:testing-strategy` before an implementer writes tests, `engineering:code-review` for the cold review of each diff, `engineering:debug` on a failing test or gate, `engineering:documentation` for the docs, `engineering:tech-debt` for what you leave behind, and `engineering:deploy-checklist` before each wave ships. For Wave 4 also use `frontend-design:frontend-design`, `design:design-critique`, `design:accessibility-review` and `design:ux-copy`. Name the skill in a sub-agent's brief when the sub-agent should use it. The repository's rules win over a skill's template: records are written with `tools/adr.py`, prompts follow `.claude/rules/prompt-editing.md`, and the gates are those of § 6.
+10. **Use the engineering skills** (D14). Where the session has them, use `engineering:system-design` for the design lane of Wave 3, `engineering:architecture` when a decision needs a record, `engineering:testing-strategy` before an implementer writes tests, `engineering:code-review` for the cold review of each diff, `engineering:debug` on a failing test or gate, `engineering:documentation` for the docs, `engineering:tech-debt` for what you leave behind, and `engineering:deploy-checklist` before each wave ships. For Wave 4 also use `frontend-design:frontend-design`, `design:design-critique`, `design:accessibility-review` and `design:ux-copy`. **Sub-agents use them too:** every brief names the skills that sub-agent must invoke before it starts its work, and its return says which it used. A sub-agent without the Skill tool says so in its return, and you then run the skill yourself on its output. The repository's rules win over a skill's template: records are written with `tools/adr.py`, prompts follow `.claude/rules/prompt-editing.md`, and the gates are those of § 6.
 
 ## 3. Wave 1: repairs
 
@@ -95,6 +95,8 @@ Facts: `review/site.md`. Decision: `decisions.md` D10. `.claude/memory/design-sy
 6. Remove nothing a responder needs. When in doubt, move it one level down.
 
 **Work list.**
+
+- **Every defect, not a sample** (D15). The operator calls the site unpolished with a lot of bugs. Before any redesign, sweep every kind of page at 390 px and 1440 px, dark and light: the ones `review/site.md` covers and the ones it does not. Write a numbered defect list to `site-defects.md` in this folder, each with the page, a screenshot name and the line that causes it. The wave is done when every row is closed with a test or a screenshot, or carries the operator's word that it may stay. After the redesign a fresh sub-agent that built none of it sweeps again, and what it finds is fixed before the wave ships. Each class of defect gets a check in `site/browser_check.js`, so that it cannot come back unseen.
 
 - The ten defects with one clear cause (`review/site.md` § 0), among them "DETAIL / S" on the phone, the text column of 488 px on the desktop, text printed over the Fix column on 1,280 rows, and the lost grid on the threat model.
 - The entry page: the side column is taller than the text on 41 of 125 December pages. Widening the text column alone makes it 90 of 125, so shorten the side column (the CVE cards, then Assessment) in the same change.

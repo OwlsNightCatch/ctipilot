@@ -2,7 +2,7 @@
 
 The operator gave these in an interactive session on 2026-12-27, after the release v4.163. Each block holds the operator's words, how this file reads them, what exists today, and what the build has to change. Nothing here is built yet. The build order is in `brief.md`. The facts behind each block are in `review/pipeline.md`, `review/vuln.md` and `review/site.md`, with `path:line` for every statement.
 
-A reading marked **default** is what the build session does when the operator has said nothing more. The operator may overrule any default. The open questions are collected in § Open questions. D12 to D14 were given later the same day.
+A reading marked **default** is what the build session does when the operator has said nothing more. The operator may overrule any default. The open questions are collected in § Open questions. D12 to D15 were given later the same day.
 
 ## D1. Vulnerabilities: one stream, two rules, the agent sets the priority
 
@@ -135,6 +135,14 @@ No event carries text a reader typed or copied, a cookie or an identifier. A lin
 > "Also ensure the new session useses the engineering skills available."
 
 **Reading.** The commander and its sub-agents use the engineering skills of the session where one fits the step, and the design skills for the site wave. The repository's own rules win where a skill's template differs from them.
+
+## D15. Every bug on the site is cleaned up
+
+> "Like the site is currently really unpolished with a lot of bugs, ensure that they are all cleaned up. Which model is best for the new session? Ensure also that the subagents of the new session use skills."
+
+**Reading.** The site wave does not fix a sample. It sweeps every kind of page on phone and desktop, in the dark and the light theme, lists every defect, and closes every one. A second sweep by an agent that built nothing follows the redesign. The sub-agents of the build session invoke the skills named in their briefs and report which they used.
+
+**Today.** The review found ten defects with one clear cause on six kinds of page and did not cover Graph, Hunt, Sources, ATT&CK, Daily, Changes and the filter panel. The browser check passes 84 of 84 with all ten present, and no workflow runs it.
 
 ## What the operator told us
 

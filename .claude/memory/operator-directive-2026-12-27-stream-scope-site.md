@@ -38,6 +38,8 @@ Given in an interactive session after v4.163. **Not built when this was written.
 
 > "Also ensure the new session useses the engineering skills available."
 
+> "Like the site is currently really unpolished with a lot of bugs, ensure that they are all cleaned up. Which model is best for the new session? Ensure also that the subagents of the new session use skills."
+
 ## What follows for every session
 
 - **Analytics.** No number, place, referrer or page count from the site's analytics goes into the repository, a report or the site. A task that follows from them is written without them. Take screenshots of the site with every request outside `localhost` blocked, so that no test view is counted.
