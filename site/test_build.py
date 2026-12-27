@@ -3292,8 +3292,8 @@ assert_eq("repo-link: doc to doc, relative to docs/",
           _rl("pipeline.md#entry-lifecycle", "../../../", src_dir="docs"),
           "../../../about/docs/pipeline/#entry-lifecycle")
 assert_eq("repo-link: the lists of documents and prompts are parts of the page About, a record's template is the list of records",
-          [_rl(p, "../", src_dir="") for p in ("docs/", "prompts/", "docs/measurements/", "docs/adr/README.md", "docs/adr/0000-template.md")],
-          ["../about/#docs", "../about/#prompts", "../about/#measurements", "../about/docs/adr/", "../about/docs/adr/"])
+          [_rl(p, "../", src_dir="") for p in ("docs/", "docs/README.md", "prompts/", "docs/measurements/", "docs/adr/README.md", "docs/adr/0000-template.md")],
+          ["../about/#docs", "../about/#docs", "../about/#prompts", "../about/#measurements", "../about/docs/adr/", "../about/docs/adr/"])
 assert_eq("repo-link: absolute URL untouched",
           _rl("https://example.com/a.md", "", src_dir="entries/2026-07-11"), "https://example.com/a.md")
 assert_eq("repo-link: fragment untouched", _rl("#sources", "", src_dir="docs"), "#sources")
@@ -4943,6 +4943,9 @@ zebra_block_nobody_knows:
     assert_eq("every decision record has a page", [s for s in _adr if f"about/docs/adr/{s}/index.html" not in _files], [])
     assert_true("the records' README is their index page, and the goals have a page",
                 {"about/docs/adr/index.html", "about/docs/goals/index.html"} <= set(_files))
+    # docs/README.md is the index of the repository: /about/ lists the documents itself
+    assert_eq("the index of docs/ gets no page and takes no other page's place",
+              ((_r / "docs" / "README.md").is_file(), [n for n in _files if n in ("about/docs/README/index.html", "about/docs/index.html")]), (True, []))
     _dead = []
     for _n, _t in _files.items():
         if _n.startswith("about/docs/") and _n.endswith("index.html"):

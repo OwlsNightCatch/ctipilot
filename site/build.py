@@ -12,7 +12,8 @@ Inputs (read-only · the v3 content model, see docs/pipeline.md):
     state/source_health.json       source accessibility snapshots (optional)
     sources/sources.json           curated source list
     site/taxonomy.yaml             controlled vocabulary
-    README.md / docs/*.md / prompts/*.md   rendered under /about/
+    docs/*.md / prompts/*.md       rendered under /about/ (docs/README.md is the index
+                                   of the repository, and /about/ lists the documents itself)
 
 Outputs (written under site/_site/):
     /                              THE landing page IS the live rolling brief: default 24 h
@@ -1065,8 +1066,8 @@ def _remap_repo_link(path: str, prefix: str, *, src_dir: str = "") -> str:
         return (prefix or "./") + frag
     if rp in ("runs", "runs/"):
         return prefix + "ops/" + frag
-    if rp.rstrip("/") in ("docs", "prompts"):   # their lists are parts of the page About
-        return prefix + "about/#" + rp.rstrip("/")
+    if rp == "docs/README.md" or rp.rstrip("/") in ("docs", "prompts"):   # their lists are parts of the page About
+        return prefix + "about/#" + rp.split("/")[0]
     if rp == "prompts/CHANGELOG.md":
         return prefix + "about/prompts/changelog/" + frag
     if rp in ("README.md", ""):
@@ -12361,7 +12362,7 @@ def main() -> int:
     # measurements and the instructions stand on /about/ itself. A record is
     # made from adr/0000-template.md, which is no page.
     docs_dir, prompts_dir = ROOT / "docs", ROOT / "prompts"
-    docs_files = sorted(docs_dir.glob("*.md"))
+    docs_files = sorted(p for p in docs_dir.glob("*.md") if p.stem != "README")   # the index of the repository: /about/ is its page
     prompt_files = sorted(p for p in prompts_dir.glob("*.md") if p.name != "CHANGELOG.md")
     records = sorted(p for p in (docs_dir / "adr").glob("*.md") if p.stem != "0000-template")
     measurement_files = sorted((docs_dir / "measurements").glob("*.md"), reverse=True)

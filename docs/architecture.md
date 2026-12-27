@@ -1,47 +1,218 @@
 # Architecture
 
-The map of the repository: what exists, who reads it and who writes it. It
-describes today's state. How it got there stands in
+How everything runs together, and for every file who writes it and who reads
+it. This page describes today's state. How it got there stands in
 [`prompts/CHANGELOG.md`](../prompts/CHANGELOG.md), and why in the
-[decision records](adr/README.md).
+[decision records](adr/README.md). For a short overview read the
+[README](../README.md) first.
 
-| You want | Read |
+| You want to know | Section |
 |---|---|
-| What the platform is for | [goals.md](goals.md) |
-| Every field, rule and gate check | [pipeline.md](pipeline.md), the normative data model |
-| To set it up or fix it | [operating.md](operating.md) |
-| To run your own copy | [private-deployment.md](private-deployment.md) |
-| How the vulnerability stream and the computed layer work | [vulnerability-layer.md](vulnerability-layer.md) |
-| Who can publish, what text from outside can reach, and which risks are open | [security.md](security.md) |
+| What the parts are | [One picture](#one-picture) |
+| What happens from the timer to the published page | [One intel run, step by step](#one-intel-run-step-by-step) |
+| What a run leaves on disk, and who uses it | [The files of one run](#the-files-of-one-run) |
+| How published work is checked again | [The quality audit](#the-quality-audit) |
+| How new CVEs get in | [The vulnerability stream](#the-vulnerability-stream) |
+| How a commit becomes a web page | [The publish chain](#the-publish-chain), [The site](#the-site) |
+| Who writes and reads a file | [Every directory](#every-directory), [State](#state-one-writer-per-file), [Tools](#tools) |
+| What an organization's own copy changes | [An instance](#an-instance) |
+| Where to change something | [Adding a component](#adding-a-component) |
 
-If this file and `pipeline.md` disagree on a field or a rule, `pipeline.md` wins.
+Other documents hold the detail: [pipeline.md](pipeline.md) every field, rule
+and gate check, [operating.md](operating.md) the setup and the repairs,
+[security.md](security.md) who can publish and which risks are open. The whole
+list is the [index](README.md). If this page and `pipeline.md` disagree on a
+field or a rule, `pipeline.md` wins.
+
+A **fire** is one run of a routine. The **main agent** is the session that the
+routine starts. A **sub-agent** is a helper with a context of its own.
 
 ## One picture
 
 ```
-  Claude Code routines (cloud)            operator (branch, web editor)
-   intel run:     prompts/cti-run.md       config/  threat-model/  intel/
-   quality audit: prompts/quality-audit.md
-        │ clone main, work, push a claude/** branch        │
-        ▼                                                  ▼
-  ┌─────────────────────────── repository ───────────────────────────┐
-  │ content   entries/  entities/  runs/  retros/  threat-model/     │
-  │ state     state/  sources/  attack/  work/<run-id>/              │
-  │ machinery prompts/  .claude/  tools/  config/  site/  docs/      │
-  └──────────────────────────────────────────────────────────────────┘
-        │ push of claude/**
-        ▼
-  auto-merge-claude.yml ──▶ main ──▶ deploy-site.yml
-   merges, resolves shared            runs site/build.py,
-   state files record by record       pushes site/_site/ to gh-pages
-                                          │
-                                          ▼
-                              https://ctipilot.ch/
-                              static pages, feeds, JSON, STIX, MISP
+  Claude Code routines (cloud)              the operator (branch, web editor)
+   intel run      prompts/cti-run.md         config/  threat-model/  intel/
+   quality audit  prompts/quality-audit.md        │
+        │ clone main, work, push claude/**        │
+        ▼                                         ▼
+  ┌──────────────────────────── repository ───────────────────────────┐
+  │ content    entries/  entities/  runs/  retros/  threat-model/     │
+  │ state      state/  sources/  attack/  work/<run-id>/              │
+  │ machinery  prompts/  .claude/  tools/  config/  site/  docs/      │
+  └───────────────────────────────────────────────────────────────────┘
+        │ push of claude/**                       ▲
+        ▼                                         │ rows, leads, due findings
+  auto-merge-claude.yml ──▶ main ◀────────── cve-watch.yml (no agent)
+   merges, resolves state    │                    │ starts
+   files record by record    ▼                    ▼
+                        deploy-site.yml: site/build.py ──▶ gh-pages
+                                                  │
+                                                  ▼
+                               the site: pages, feeds, JSON, STIX, MISP
 ```
 
-Two routines write content. Everything else reads it. The site is a consumer
-and never writes back.
+Two routines write content. The CVE watch writes computed rows and queues, never
+an entry. The site only reads and never writes back. The fire watch, a workflow
+of its own, only checks that runs still arrive.
+
+## One intel run, step by step
+
+**What starts it.** A schedule in the routine's settings on claude.ai, outside
+this repository. The routine clones the repository into a fresh container and
+gives the main agent one line: `Read prompts/cti-run.md and execute it.` Nothing
+in the repository stores a cadence. The window of a run comes from the gap since
+the last intel run that swept (`tools/cadence.py`): at least 24 hours, else the
+gap plus 2 hours.
+
+**Before the first step** Claude Code loads `CLAUDE.md` and the memory index, and
+runs two hooks: `setup-memory.sh` links the memory folder into the repository,
+`setup-deps.sh` installs the pinned Python packages.
+
+| Phase | What happens | Agents | Main tools | Leaves |
+|---|---|---|---|---|
+| 0 Preflight | Checks the clock against the network, merges `main`, switches to a `claude/` branch. Then: index of what is covered, state on one page, KEV additions, vulnerability stream (rows, leads, due findings), computed advisories, new documents under `intel/`, sweep plan | Main | `build_prior_coverage`, `coverage_lookup brief`, `run_summary`, `kev_window_diff`, `vuln stream`, `vuln advisories`, `threat_model sweep`, `plan_sweep` | The first files in `work/<run-id>/` |
+| 1 Research | The record's skeleton is written first, so that a crash leaves one. Then all research agents read in parallel | S1 to S4, and S5 to S9 when there is work for them | `run_record init`, `claim`, `fetch_source`, `findings_close`, `wait_agents` | `findings.<name>.yaml` for each agent |
+| 2 Triage | Checks URLs, sources and CVEs. Decides: new entry, record on an existing entry, or drop with a reason. Sets the priority. Due findings and advisories by a rule are not triaged | Main | `findings_digest`, `coverage_lookup check`, `vuln stream-drop`, `check_run --drops` | `triage.json` |
+| 3 Deep dive | Chooses the rare item that earns the long form | Main | | |
+| 4 Compose | One file for each new finding, one changelog record for each development, matches with the threat model, notes of the run | Main, with DR agents to read a large set | `entry_record`, `threat_model`, `run_record` | `entries/`, `runs/`, `threat-model/` |
+| 5 State | Names, products, CVE index, sources, rows and stream, source health | Main | `sync_products`, `state_edit`, `vuln stream-close`, `source_health` | `entities/`, `state/`, `sources/` |
+| 5.5 Gate | Exit 0, or fix and repeat | Main | `check_run` | `gate.log` |
+| 5.7 Verify | Cold readers compare each claim in their scope with the cited page. The main agent fixes, the gate runs again, new readers check | `cti-verification`, fresh for each pass | `claim_ledger`, `verify_close`, `run_record verification` | Verifier reports, the fixes |
+| 6 Publish | Closes the record, writes the retrospective, runs the gate and builds the site, commits, merges `main`, pushes the branch | Main | `publish_run close` and `push`, `retro` | `retros/`, one commit |
+| 7 Confirm | Waits until the record is on `main` and the run is on the site. With a notification channel it also names what the operator must hear | Main | `publish_run live` and `notified` | `publish_status` in the record |
+
+**The research agents.** All are the same definition, `cti-research`, with another
+brief:
+
+| Name | Reads | Runs |
+|---|---|---|
+| S1 | Active threats, CERT and vendor advisories, KEV, and the organization's products | Every run |
+| S2 | Home region and sector, regional press, the policy watch | Every run |
+| S3 | Research blogs and investigative reports | Every run |
+| S4 | Incidents, breach notices, outages, and the organization's suppliers | Every run |
+| S5 | Documents under `intel/` | When there are new ones |
+| S6, S7 | Vendor pages for advisories about the organization's own products, up to five each | When a rule asks for one |
+| S8, S9 | Due findings and leads of the vulnerability stream | When there are rows. S9 above 20 |
+
+**The gates between a page on the web and a page on the site**
+
+1. **Research.** `findings_close.py` checks each quote against the cached page.
+2. **Triage.** The relevance gate (PD-11 of the prompt), two independent sources
+   or one of the two exceptions, no second entry for a covered finding. `check_run.py --drops`
+   questions a weak reason for a drop.
+3. **The mechanical gate.** `check_run.py` checks form, vocabulary, names,
+   duplicates, quotes, links, indicators of compromise, the changelog, the run
+   record and every test suite. It must exit 0.
+4. **The verifier.** It ends with two clean passes in a row, or with one or two
+   small findings that were fixed and read again. After eight passes the run
+   publishes, and the record names what is left.
+5. **The push.** `publish_run.py push` runs the gate again, builds the whole site
+   and compares the commit with the keys in the environment.
+6. **The site build** on GitHub stops on invalid content or on active markup in a
+   page. The last good site then stays online.
+
+**Every run ends.** The work lists are finite, an agent gets one continuation, the
+verifier has a cap of eight, and an agent without a sign of life for 60 minutes is
+not waited for. The run record is written even when everything else fails. Terms,
+limits and exceptions stand in [`prompts/cti-run.md`](../prompts/cti-run.md).
+
+## The files of one run
+
+Everything stands in `work/<run-id>/` and is committed with the run, except the raw
+pages. Later runs and the audit read some of it. A folder leaves after 14 days
+([what stays](pipeline.md#what-work-keeps)).
+
+| File | Holds | Written by | Read by |
+|---|---|---|---|
+| `run_id`, `main.started_at`, `base.sha` | The run's name, clock and starting commit | Main agent, Phase 0 | `run_record.py`, gate, claim ledger |
+| `prior_coverage.json`, `prior_coverage_keys.json` | Index of the entries of the last 14 days | `build_prior_coverage.py` | `coverage_lookup.py`, and through it the planner |
+| `prior_coverage_brief.md`, `.research.md` | The same, one line an entry | `coverage_lookup.py brief` | Main agent, research agents |
+| `state-brief.md`, `state-summary.json` | The state on one page | `run_summary.py` | Main agent |
+| `kev-window.txt` | KEV additions and their coverage | `kev_window_diff.py` | Main agent, `vuln.py stream`, run record |
+| `cve-stream.json`, `slice.S8.md` | Due findings, leads, state of the six sources | `vuln.py stream` | S8, triage, gate, `vuln.py stream-close` |
+| `advisories.json` | Advisories a rule asks for. Only with products in the profile | `vuln.py advisories` | S6, S7, gate |
+| `probe.json`, `slice.S1.md` to `slice.S4.md` | What each feed had, and the work list of each domain | `plan_sweep.py` | Research agents, `findings_close.py`, later planners |
+| `threat-model.md` | The threat model for this run | `threat_model.py` | Main agent |
+| `advisory-watch.json`, `revisions.json` | Snapshots of watched pages, and what changed | `revision_watch.py` | Planner, retrospective, audit |
+| `spawn.<name>.md` | The brief of each sub-agent | Main agent, `claim_ledger.py` for verifiers | That sub-agent, audit |
+| `claimed.tsv` | Which agent works on which story | `claim.py` | Research agents, `findings_digest.py` |
+| `quote-bodies/`, `bodies/` | The pages as read. Not in git | `fetch_source.py --run` | Gate, verifiers |
+| `bodies.tsv`, `url-liveness.tsv` | Address, size and hash of each page, and which addresses answered | `publish_run.py close`, research agents | Gate, audit |
+| `findings.<name>.yaml` | What an agent found, with quotes and a row for each source | Research agents | `findings_digest.py`, `state_edit.py ledger` |
+| `triage.json` | Each decision, each drop with its reason | Main agent | Gate, audit |
+| `claims.iter<N>.yaml`, `scope.iter<N>*.yaml` | The claims, and which ones a pass answers | `claim_ledger.py` | Verifiers |
+| `verification.iter<N>*` | Verdicts, findings and report of a pass | `cti-verification`, `verify_close.py` | `run_record.py verification`, audit |
+| `remediation.iter<N>.txt` | What was done about each finding | Main agent | Next pass, audit |
+| `gate.log` | Every full gate before the commit | `check_run.py` | Audit |
+| `facts.json`, `usage.json` | Generated counts, measured tokens | `run_record.py`, `session_usage.py` | Run record, retrospective |
+
+## The quality audit
+
+A second routine reads `prompts/quality-audit.md`, usually once a week. It uses the
+same tools, gate, verifier and publish chain. What differs:
+
+1. **It claims its place.** A file `audit.claim` on `main` keeps a second audit
+   from starting beside it. Two full audits stand at least 72 hours apart.
+2. **It reads what was published.** Verifiers answer for each claim of the window's
+   entries again (`claim_ledger.py --truth`), except claims that independent
+   passes settled on an unchanged page.
+3. **It searches the window again.** Three research agents, G1 to G3, work as if for
+   the first time. What they find is compared with the store.
+4. **It reviews the platform**: cost, sources, warnings, the threat model, scope
+   rules, the vulnerability stream, readers' issues, the suggestions of the
+   retrospectives, and every change that runs made to tools, prompts and site.
+   Tools: [Audit and review](#tools).
+5. **It repairs.** Entries through their changelogs, tools and prompts with a
+   version bump. What only the operator may decide becomes a recommendation.
+6. **It cleans up.** `prune_work.py` removes old folders of `work/`, after it saved
+   what later runs need.
+
+It leaves a report under `docs/audits/`, a run record with `kind: audit`, a
+retrospective and the decisions under `retros/dispositions/`. Its prompt and
+limits: [routines.md](routines.md#1b-quality-audit-you-choose-the-cadence-weekly-is-typical).
+
+## The vulnerability stream
+
+It works beside the research. No agent takes part until a rule asks for one.
+
+1. **Read.** Six public sources: the CVE list, CISA KEV, EPSS, ENISA's EUVD,
+   Microsoft's update guide and GitHub's advisories. Each run reads at its start
+   (`vuln.py stream`), and `cve-watch.yml` reads three times a day in between
+   (`vuln.py watch`). Only the watch reaches GitHub's advisories.
+2. **Keep a row** for each new or changed CVE in `state/cves/`.
+3. **Ask the rules** of `config/vulnerability-rules.yaml`. Each flaw is a **due
+   finding** (gets an entry without triage), a **lead** (an agent judges it), or
+   a row and nothing more.
+4. **The fast path.** A due finding stands on `/vulnerabilities/` from the read
+   on that found it. The next run publishes a first entry, and later runs add
+   what comes up.
+5. **Remember.** `state/cve_history.jsonl` keeps what was decided about a CVE. A
+   dropped one comes back as a lead when a new fact arrives.
+6. **Your own products.** With products in the profile, the layer also computes
+   which CVEs concern the installed versions (`state/vuln/`). Shipped empty.
+
+The rows are computed and not reviewed, and they are marked so. All of it:
+[vulnerability-layer.md](vulnerability-layer.md), the rules:
+[vulnerability-rules.md](vulnerability-rules.md).
+
+## The publish chain
+
+1. **Branch.** `publish_run.py push` commits the run on its `claude/**` branch,
+   merges `origin/main` into it and pushes. No session pushes to `main`.
+2. **Merge.** The push starts `auto-merge-claude.yml`. It fast-forwards `main`
+   when it can and merges otherwise. Conflicts in the shared state files go to
+   `tools/merge_state.py`, which keeps the records of both sides. Any other
+   conflict stops the job with an error. Then it deletes the branch.
+3. **Deploy.** The end of the merge workflow starts `deploy-site.yml`, because a
+   push made with a workflow's token starts no other workflow. It builds the
+   current `main` and pushes `site/_site/` to `gh-pages` as a single commit.
+4. **Serve.** GitHub Pages shows `gh-pages` under the domain of `CNAME`.
+5. **Confirm.** `publish_run.py live` waits for the record on `main`, then for the
+   run id in `data/briefbook.json` on the site. It writes `ok`, `main-only` or
+   `pending` into the record and pushes that change the same way.
+
+The merge checks nothing. The gate runs in the session, before the push. What that
+means for safety: [security.md](security.md#who-can-publish).
 
 ## Every directory
 
@@ -65,9 +236,12 @@ and never writes back.
 | `CLAUDE.md` | The rules every main session starts with. Sub-agents do not load it | Platform sessions | Claude Code |
 | `tools/` | The command line tools and their tests, see [below](#tools) | Platform sessions | Both routines, workflows, operator |
 | `site/` | The static site generator, see [below](#the-site) | Platform sessions | `deploy-site.yml`, gate |
-| `docs/` | Documentation, decision records, audit reports, measurements | Platform sessions, the audit (`docs/audits/`) | People, `/about/`. The routines read `pipeline.md`, the audit also earlier reports |
-| `.github/workflows/` | Four workflows, see [below](#workflows) | The operator alone | GitHub Actions |
-| `README.md`, `LICENSE`, `CNAME` | Front page, licence, custom domain of GitHub Pages | Platform sessions, operator | `/about/`, GitHub |
+| `docs/` | Documentation ([index](README.md)), decision records, audit reports, measurements | Platform sessions, the audit (`docs/audits/`) | People, `/about/` (without the audit reports). The routines read `pipeline.md`, the audit also earlier reports |
+| `.github/workflows/` | Five workflows, see [below](#workflows) | The operator alone | GitHub Actions |
+| `.github/ISSUE_TEMPLATE/` | The forms for reader feedback | Platform sessions | GitHub, linked from each finding page and the footer |
+| `README.md`, `SECURITY.md`, `LICENSE` | Front page, how to report a security problem, licence | Platform sessions, operator | People on GitHub. `/about/` links the README, it does not show it |
+| `CNAME` | The custom domain | Operator | Site build, GitHub Pages |
+| `.gitignore` | What never enters git: the built site, raw pages, caches, secrets | Platform sessions | Git |
 
 A new top-level path needs a line in `config/fork-manifest.yaml`, or the gate
 fails.
@@ -95,6 +269,22 @@ Two branches may change the same state file. `tools/merge_state.py` merges
 these files record by record, so neither side loses work. Entry, run and
 retrospective files have paths of their own and cannot conflict.
 
+### The source list maintains itself
+
+Runs change `sources/sources.json` without a person. Each change stands in the
+diff and in `sources_changed[]` of the run record.
+
+- **New.** A strong publisher that an agent meets is added as `candidate`, about
+  one a run.
+- **Promoted.** A candidate cited by published entries on three different days
+  becomes `active` (`publish_run.py close`).
+- **Demoted.** Three quiet periods with a failed probe, or five days in a row with
+  a 404, lower the reliability by one letter. A source that blocks the reader
+  (403, 429, 5xx) is never demoted, it gets another recipe.
+- **Never deleted.** A demoted source returns when it is found again and
+  contributes to an entry.
+- **Tiers.** `essential` sources are read by every run, `standard` ones in rotation.
+
 ## Prompts and agents
 
 | File | What it is | Loaded by |
@@ -118,7 +308,7 @@ Two sub-agents do the reading, both defined under `.claude/agents/`:
 
 | Agent | Job | May write |
 |---|---|---|
-| [`cti-research`](../.claude/agents/cti-research.md) | The four research domains S1 to S4 of an intel run, the closed-source intake S5 when documents were dropped, computed advisories as S6 and S7 (up to five each, researched and never judged), the vulnerability stream as S8 (S9 with more than 20 rows), deep reads, and the coverage re-sweeps G1 to G3 of an audit | `work/<run-id>/` only |
+| [`cti-research`](../.claude/agents/cti-research.md) | The four research domains S1 to S4 of an intel run, the closed-source intake S5 when documents were dropped, computed advisories as S6 and S7, the vulnerability stream as S8 and S9, deep reads (DR), and the coverage re-sweeps G1 to G3 of an audit | `work/<run-id>/` only |
 | [`cti-verification`](../.claude/agents/cti-verification.md) | The cold reader. Compares every claim in its scope with the cited page, and reports. The audit's truth passes use it too | Its own verdict files, through `Bash` and `tools/verify_close.py` |
 
 Neither touches entries, state or git. The main agent makes every edit.
@@ -357,12 +547,23 @@ it after a commit. The others are independent.
 ## The site
 
 `site/build.py` writes one static HTML page per URL into `site/_site/`, which
-is not in git. It needs only Python's standard library. Every page is complete
-without JavaScript.
+is not in git. It needs only Python's standard library, and it makes one request,
+for the star count of the repository, which it can do without. Every page is
+complete without JavaScript. There is one stylesheet, one set of components, one
+strict page policy and no redirect ([0079](adr/0079-the-site-is-built-from-one-set-of-components-under-a-strict.md), [0080](adr/0080-an-address-that-left-the-site-answers-not-found-and-no-page.md),
+[0081](adr/0081-the-site-keeps-no-list-of-the-reader-s-own-and-the-page-only.md)).
+
+The build runs in this order: check the vendored script against its hash, read
+and validate the store (invalid content stops it), join entries, names, CVEs and
+sources, write pages and data files, then check itself. A dead link is a warning.
+A redirect or active markup in a page is an error. The same input gives the same
+bytes.
 
 | File | Part |
 |---|---|
 | `site/build.py` | All pages, feeds and JSON files |
+| `site/components.py` | Every part a page is made of, one function each |
+| `site/icons.py` | The icon files |
 | `site/content_model.py` | The one parser and validator for entries, registry and run records. The gate and the tools use it too, so writer and reader cannot drift |
 | `site/reader_view.py` | Which update returns a finding to the feed, and what an entry page shows first |
 | `site/threat_landscape.py` | Ranks the threat landscape from the entries, also for the tools |
@@ -372,56 +573,59 @@ without JavaScript.
 | `site/branding_config.py` | Reads `config/branding.yaml` |
 | `site/taxonomy.yaml`, `site/product_classes.yaml` | The allowed values for tags, regions, sectors and CVE fields, and the classes of technology |
 | `site/data_keys.json` | The keys each JSON endpoint promises. A test compares |
-| `site/assets/`, `site/branding/` | CSS, JavaScript, vendored libraries with checksums, an instance's own logos |
+| `site/assets/css/site.css` | The one stylesheet |
+| `site/assets/js/` | The page scripts: display settings, search, live page, vulnerabilities, matrix, graph, reader events |
+| `site/assets/vendor/` | The analytics script with its licence and hash |
+| `site/branding/` | An instance's own logos, fonts and CSS |
+| `site/test_*.py`, `site/test_track.js` | The tests. `test_build.py` runs the others |
+| `site/browser_check.js`, `site/page_audit.js` | Layout, filters and policy of a built site in a real browser. Run by hand before a change of the site ships |
 
 It reads `entries/`, `entities/`, `runs/`, `retros/` (cost), `state/`,
-`sources/`, `attack/`, `config/`, `threat-model/`, `docs/`, `prompts/`,
-`README.md` and `CNAME`.
+`sources/`, `attack/`, `config/`, `threat-model/`, `docs/`, `prompts/` and
+`CNAME`, and it uses a few modules of `tools/`: the threat model's records, the
+CVE rows and rules, and the word bounds.
 
 | Page | Shows |
 |---|---|
-| `/` | The live brief: what is new or changed in the window, by priority. |
-| `/daily/`, `/daily/<date>/` | One settled page per completed UTC day, with the notes of that day's runs |
+| `/` | The live brief: what is new or changed in the window, by priority, with its tasks on a second tab |
+| `/daily/`, `/daily/<date>/` | One settled page per completed UTC day, with a line for each run of that day |
 | `/changes/` | Every visible changelog record, newest first |
 | `/entries/<date>/<slug>/` | One finding. Its Markdown source is at `index.md` beside it |
 | `/entities/`, `/entities/<key>/` | Everything known about one actor, product, CVE and so on. A CVE page shows what was decided, also for a CVE that was only a lead or a drop. A merged name leads to the one that took it in, a name without a finding has its line on `/entities/`, and a CVE that findings only name has its row on `/vulnerabilities/` |
-| `/vulnerabilities/` | Every CVE with its status, what was decided in the last days first, the rules and the product groups, and an instance's computed advisories. |
+| `/vulnerabilities/` | Every CVE with its status, what was decided in the last days first, the rules and the product groups, and an instance's computed advisories |
 | `/threat-model/` | The organization's questions, events, scenarios and the ranked landscape |
 | `/hunt/` | Detection and triage lines of the last 30 days |
 | `/attack/`, `/graph/` | ATT&CK techniques seen in the last 30 days or in all findings, and the graph of relations |
-| `/sources/`, `/tags/`, `/regions/`, `/sectors/`, `/trends/` | Catalogue and indexes |
+| `/sources/`, `/sources/<id>/` | The source list, and what each source contributed |
+| `/tags/` | Every theme, region and sector on one page. Each has a page of its own under `/tags/<tag>/`, `/regions/<region>/` or `/sectors/<sector>/` |
+| `/trends/` | Findings per week and theme |
 | `/ops/` | Telemetry, cost and source health |
 | `/runs/<run-id>/` | One page per run: what it published, what it left out and why, its numbers and checks |
 | `/feeds/`, `/stix/*.json`, `/misp/`, `/data/*.json`, `/llms.txt` | Everything a machine reads. `/feeds/` lists all of it |
-| `/about/` | README, documentation and prompts |
+| `/about/` | What the site is and how a finding is made, then the documents, the decision records, the measurements and the instructions of the agents, each on a page of its own |
 | `/404.html` | The page of an address that is gone. The site has no redirect |
 
 How each surface is derived: [pipeline.md](pipeline.md#rendering-the-brief-is-a-query).
 Internals and tests: [`site/README.md`](../site/README.md).
 
-## One intel run, step by step
+## An instance
 
-| Phase | What happens | Main tools | Leaves |
-|---|---|---|---|
-| 0 Preflight | Run id and window, coverage index, state on one page, KEV additions, vulnerability stream (rows, leads, due findings), computed advisories, sweep plan | `build_prior_coverage`, `coverage_lookup`, `run_summary`, `kev_window_diff`, `vuln stream`, `vuln advisories`, `threat_model sweep`, `plan_sweep` | `work/<run-id>/`, the record's skeleton |
-| 1 Research | Four agents read in parallel, a fifth when documents were dropped, a sixth and seventh when a rule made an advisory about the organization's own products, an eighth for the rows of the vulnerability stream (a ninth when there are many) | `claim`, `fetch_source`, `findings_close`, `wait_agents` | `findings.S1.yaml` to `findings.S4.yaml` |
-| 2 Triage | Check URLs, sources and CVEs. New entry, update or drop. Relevance and priority. Due findings and advisories of a rule are not triaged | `findings_digest`, `coverage_lookup`, `vuln stream-drop`, `check_run --drops` | `triage.json`, each drop with its reason |
-| 3 Deep dive | Choose the rare item that earns the long form | | |
-| 4 Compose | One file per new finding, one changelog record per development, matches with the threat model. Due findings, which a rule admitted, are composed here, and the agent sets their priority | `entry_record`, `threat_model`, `run_record` | `entries/`, `runs/`, `threat-model/` |
-| 5 State | Entities, products, CVE index, sources, rows and stream, source health | `sync_products`, `state_edit`, `vuln stream-close`, `source_health` | `entities/`, `state/`, `sources/` |
-| 5.5 Gate | Exit 0 or fix | `check_run` | `gate.log` |
-| 5.7 Verify | Cold readers answer for every claim until two passes in a row are clean, at most eight | `claim_ledger`, `verify_close`, `run_record verification` | Verifier reports, fixes |
-| 6 Publish | Retrospective, gate and site build again, commit, merge `main`, push the branch | `publish_run close` and `push`, `retro` | `retros/`, one commit |
-| 7 Confirm | Wait until the record is on `main` and the run is on the site. Notify the operator of a new critical finding, once a channel is in use | `publish_run live` and `notified` | `publish_status` in the record, with a channel also `publish_notifications` |
+An organization's own copy has a `config/instance.yaml`. It differs in these
+points:
 
-No phase is skipped. The run record is written even when everything else
-fails. Terms, limits and exceptions stand in `prompts/cti-run.md`.
+- **Paths have a class.** `config/fork-manifest.yaml` calls each one `platform`
+  (arrives from upstream), `instance` (never does) or `shared` (merged value by
+  value).
+- **`tools/fork_sync.py`** empties a copy (`init`), names what is missing
+  (`status`) and brings the platform's changes (`pull`). Upstream's entries, state
+  and threat model never arrive, and nothing is sent back.
+- **Publishing can differ.** `deployment` in `config/org-profile.yaml` says what a
+  run waits for: the site, `main`, or nothing.
+- **Own rules, tools, workflows and decisions** go to the places that upstream
+  never writes to.
 
-The **quality audit** uses the same machinery backwards: it re-verifies the
-entries of its window against their sources, searches the window again as if
-for the first time, reviews the platform and the retrospectives, repairs
-entries through their changelogs, and writes a report under `docs/audits/`.
-What it covers: [routines.md](routines.md).
+The guide: [private-deployment.md](private-deployment.md). All options:
+[customization.md](customization.md).
 
 ## Adding a component
 

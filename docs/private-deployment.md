@@ -82,7 +82,7 @@ Edit configuration only:
 - `config/org-profile.yaml`: organization, sector, region, attack surface, exclusions, trusted CERTs, policy watch.
 - `config/branding.yaml`: name, colors, fonts, logos, feeds. Set `site.url` to your address. `init` leaves a placeholder.
 - `site/branding/`: logo and font files, `custom.css`.
-- `README.md`: it becomes the `/about/` page.
+- `README.md`: the front page of your repository. The site does not show it. The page `/about/` takes its texts from `config/branding.yaml`.
 - `CNAME`: only for GitHub Pages with your own domain.
 
 ```sh

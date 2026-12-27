@@ -27,7 +27,7 @@ Two halves (normative contract in [`docs/pipeline.md`](../docs/pipeline.md)):
   parseable `Coverage gaps:` / `Attack surface:` / `Closed-source intake:` /
   `Essential-coverage:` lines the next run's preflight reads.
 
-On the site each day page ends with the notes of that day's runs, and
+On the site each day page ends with one line for each run of that day, and
 `/runs/<run-id>/` shows one record whole. The landing page shows no notes.
 
 The oldest records have other run ids; consumers treat `run_id` as an opaque sortable string.

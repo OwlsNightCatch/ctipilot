@@ -349,7 +349,7 @@ only. Every part has a word bound (§ The word budget).
   that digit rates how well the reported information is confirmed, on six
   defined steps, and it is one half of the entry's rating. `check_run.py`
   only checks that the value is one of the three, and the entry page shows it
-  under Details. A missing field counts as `high`. Nothing else reads it: no
+  in the part "Rating". A missing field counts as `high`. Nothing else reads it: no
   filter, feed, data file or export.
   The `confidence` of a STIX report comes from the credibility digit, not from
   this field. A consumer that weighs an entry uses `classification` and
@@ -396,10 +396,10 @@ only. Every part has a word bound (§ The word budget).
 
 | value | meaning | rendering |
 |---|---|---|
-| `critical` | "stop reading and act now" — intentionally an extremely high bar | callout above TL;DR; `immediate_action` block REQUIRED; the operator's notification, once a channel is in use (below) |
-| `high` | leads the window — a reader who reads only the TL;DR must see it | TL;DR bullet (headline + summary) |
-| `notable` | standard item | section body |
-| `routine` | hygiene a responder still acts on, held short (incl. the incident floor for a constituency incident whose sources state no behaviour) | section body, after notable |
+| `critical` | "stop reading and act now", an extremely high bar on purpose | first group of the live brief and of the day page, `immediate_action` REQUIRED, the operator's notification, once a channel is in use (below) |
+| `high` | leads the window: a reader with one minute must see it | second group |
+| `notable` | standard item | third group |
+| `routine` | hygiene a responder still acts on, held short (incl. the incident floor for a constituency incident whose sources state no behaviour) | last group |
 
 `priority: critical` ⇔ `immediate_action` present (both directions —
 enforced by `tools/check_run.py`). The bar for `critical` is ALL of: newly
@@ -418,9 +418,12 @@ is not in use yet:** while `deployment.notify` in `config/org-profile.yaml` is
 empty, `live` says so in one line, writes no row, and nothing is sent. There is no
 other push: every other consumer polls the feeds and data files.
 
-### Kinds — what renders where
+### Kinds: what a finding is about
 
-| `kind` | brief section (`content_model.KIND_DAILY_SECTION`) | writable |
+The pages group findings by priority and show the kind as a label and a filter.
+The section names below group the body of an item in the daily feed (`feed.xml`).
+
+| `kind` | section of the daily feed (`content_model.KIND_DAILY_SECTION`) | writable |
 |---|---|---|
 | `threat` | § Active Threats, Trending Actors, Notable Incidents, Outages & Disclosures | yes |
 | `incident` | § Active Threats (incident / disclosure flavour) | yes |
@@ -431,9 +434,9 @@ other push: every other consumer polls the feeds and data files.
 | `policy` | § Research, Reports & Policy — a regulatory action or deadline with a transferable obligation for the constituency (PD-11 c) | yes |
 
 `check_run.py` FAILs an entry of any other kind. Orthogonal flags
-relocate an entry at render time: `deep_dive: true` ⇒ § Deep Dive (and not
+move an entry in that feed: `deep_dive: true` ⇒ § Deep Dive (and not
 its kind section); an entry with a changelog record dated inside the
-rendered day/window additionally appears in § Updates to Prior Coverage
+day additionally appears in § Updates to Prior Coverage
 (rendered from that record — see § Rendering).
 
 ## Entry lifecycle — one living entry per finding
@@ -659,7 +662,7 @@ A `threat` or `incident` entry with at least four Detection list items gets
   it, each with a link to its record.
   § History is the changelog as one list, newest first: date, what moved,
   one line. Each record opens to its section, the run and the changed
-  fields. A long history keeps its newest four rows open. The anchors
+  fields. A long history shows its newest three rows, the rest behind "earlier". The anchors
   `#updates`, `#revision-history` and `#update-<at>` stay, and a jump to a
   folded record opens it. Quotes and the numbered sources stand in folds.
 - **Feeds**: `feed-items.xml` and the sector feeds emit one item per entry
@@ -1065,16 +1068,16 @@ three parts:
    layer format 4.5, score = supporting-entry count), and every entry that
    maps a technique exports its own layer beside its permalink
    (`<permalink>attack-layer.json`, score 1 per technique, linked from the
-   rail's ATT&CK group). `/attack/` also writes three static layers of the
+   techniques of its page). `/attack/` also writes three static layers of the
    brief's own coverage, `attack/layer-7d.json`, `layer-30d.json` and
    `layer-all.json` (score = entries mapping the technique whose latest
    activity falls in the window), to lay over a team's detection coverage
    layer. The `/attack/` page
-   renders the full matrix heat-shaded by store-wide coverage, carries the
-   per-technique definitions-and-evidence directory, and offers the
-   client-side multi-entity overlap view (union / overlap≥2 /
-   common-to-all) over `data/attack.json` — Navigator-layer semantics
-   without leaving the site, plus layer export of any comparison.
+   shows the matrix with the number of findings for each technique, of the last
+   30 days or of all time, and lists the definitions with their findings. Under
+   "Compare" the reader picks up to eight names and sees which techniques any,
+   two or more, or all of them share (`data/attack.json`), and saves the result
+   as a Navigator layer.
    **Only entries ABOUT the entity contribute** (an `entities[]` key, an
    `affected_products[]` string for a product, a `cves[]` id for a CVE).
    An entry that names the entity in passing ("sells footholds to Qilin,
@@ -1522,8 +1525,8 @@ and `fill` writes that line under the notes heading and refreshes it on
 every run. `check_run.py` WARNs (`run-facts`) when the
 line drifts from disk.
 
-Each day page ends with the notes of that day's runs, folded, newest first,
-and `/runs/<run-id>/` shows one run's notes whole. The landing page shows
+Each day page ends with one line for each run of that day, and
+`/runs/<run-id>/` shows one run's notes whole. The landing page shows
 none. The run tables of the Ops dashboard are built from `runs/**`
 frontmatter, its cost rows from `retros/**`.
 
@@ -1636,8 +1639,8 @@ under `--all` WARNs every suggestion undecided after 21 days.
   of the summary and the facts. A changed row leads with the change line and
   then names the finding. Quiet updates wait in a closed list under the feed,
   with the other corrections that moved a task or the priority.
-  The reader picks 6, 12, 24, 48 or 72 hours or 7 days, or loads one more
-  day. The default is **24 h**, server-rendered and readable without
+  The reader picks the last 24 hours, 2, 3 or 7 days, and a button under the
+  feed adds one more day. The default is **24 h**, server-rendered and readable without
   JavaScript. For any other window JS picks the rows from
   `data/timeline.json` (last ~35 days of entries by activity + run records,
   `data/briefbook.json` without the card HTML and the `guidance` lines, plus
@@ -1659,15 +1662,15 @@ under `--all` WARNs every suggestion undecided after 21 days.
 - **`/daily/YYYY-MM-DD/`** — one settled page per **completed** UTC day
   (the still-rolling day lives only in the landing-page brief), in the layout of the
   live brief: the rows by priority, the critical group first, smaller updates and
-  corrections behind folds, the tasks on their own tab, and the notes of that
-  day's runs folded at the end. `/daily/` is the
+  corrections behind folds, the tasks on their own tab, and one line for each run of
+  that day at the end, with a link to its page. `/daily/` is the
   newest-first archive; daily RSS keys on these.
 - **`/entries/YYYY-MM-DD/<slug>/`**: the entry permalink, decision first.
-  Title and last change, the facts a responder checks first (product, CVE,
-  exploitation, fix), "Do now", what happened, the labelled lines as
-  Affected, Detect, Rule out and Decide, then History. A long analysis shows
-  its summary with the full text behind a fold, and `## Depth`, quotes and
-  sources fold too. All other metadata stands in Details. Order and folds are
+  Title and last change, "Do now", the facts a responder checks first (product,
+  CVE, exploitation, fix), what happened, the labelled lines as Affected, Detect,
+  Triage and Decide, then the reference part: sources, quotes, techniques,
+  rating, history and the record. A long analysis shows its summary with the
+  full text behind a fold, and `## Depth` and quotes fold too. Order and folds are
   decided at render time (`site/reader_view.py`), so an entry of any age gets
   the same page and no file changes.
 - **Feeds** — `feed-items.xml` (one item per entry, `<pubDate>` =
@@ -1763,15 +1766,11 @@ under `--all` WARNs every suggestion undecided after 21 days.
   audit that re-verified an old entry when that came later. An event
   with tasks is never dated before `stix_model.TEXT_FORMAT_AT`.
 - **Entity pages, trends, ops, search** — all derived from entries +
-  registry + runs. An entity, CVE or product page is laid
-  out for the analyst who pivots onto it to decide what to do: the fact
-  strip, "Do now" and the guidance lines of the finding that changed last
-  (older tasks and other findings' guidance fold), then § Findings, every
+  registry + runs. An entity, CVE or product page is for
+  the analyst who has to decide what to do: "Do now", the facts, then every
   entry about the entity as the same row the landing page uses, the newest
-  open, older ones and passing mentions in folds. The typed relationships,
-  the hunting pivots (CVEs exploited first, affected products, tags), the
-  collapsed ATT&CK profile, coverage statistics and the cited sources
-  follow. Covered techniques are searchable.
+  open, older ones and passing mentions in folds. The guidance lines, the
+  techniques, the connections, the cited sources and the record follow. Covered techniques are searchable.
 
 ## What `work/` keeps
 

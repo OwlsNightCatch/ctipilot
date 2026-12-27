@@ -1,12 +1,10 @@
-# site/ — public reader for the intelligence pipeline
+# The site
 
 A static, dependency-free GitHub Pages site that renders the pipeline's
 content store server-side: per-finding **entries** (`entries/`), per-run
 records (`runs/`), and the global **entity registry**
 (`entities/registry.yaml`), cross-linked with the source list. The
-signature page is **the landing page itself** — the live rolling brief
-renders at `/`, and the
-brief is a *query*: the reader picks a time window (default last 24 h, up to
+main page is the live brief at `/`. It is a *query*: the reader picks a time window (default last 24 h, up to
 7 days) and the page shows what is new or changed in it, grouped by priority.
 An earlier finding returns only when an update changes what a team does, or a
 correction says that a task or the priority was wrong (see "How an update
@@ -19,18 +17,18 @@ finding from anywhere on it. The browser remembers the brief it last
 showed (localStorage only): when newer content has arrived since, one line
 "Your last visit" stands between the new findings and the ones it already had.
 That time is all the site keeps about a reader's visit, beside the done marks on tasks and
-the display settings, and none of it is sent. There is no watch list: the page is
-read-only, and what matters to the organization stands in its configuration. `/daily/` archives each **completed**
+the display settings, and none of it is sent. The page only reads.
+What matters to the organization stands in its configuration. `/daily/` archives each **completed**
 UTC day. `/changes/` is the store-wide changelog, newest day first. A finding
-has ONE entry for its whole life (v4.0): developments, corrections and
+has ONE entry for its whole life: developments, corrections and
 improvements are appended to it as a dated changelog (`updates[]`). Read-only: the agentic
 workflow (`prompts/`, `entries/`, `runs/`, `entities/`, `state/`,
-`sources/`) is the source of truth; this folder only **publishes** what
+`sources/`) is the source of truth. This folder only **publishes** what
 the pipeline produces.
 
 The deployed site lives at <https://ctipilot.ch/>.
 
-## Architecture (v4 — static-site generator + one dynamic page)
+## How it is built: a static generator and one page that reloads its rows
 
 Every URL is a real HTML page rendered at build time. The bar is one row and one list of
 links for both sizes: Live, Daily, Changes, then Vulnerabilities, Hunt, Entities, ATT&CK and
@@ -143,16 +141,20 @@ site/
 │                          # small page of a CVE without an entry, the status on
 │                          # vulnerabilities/ and the leads block of the landing page. tools/vuln.py
 │                          # prints the same history through this module.
-├── branding_config.py     # Loader for config/branding.yaml — site identity,
-│                          # theme overrides, logos, chart palettes, feeds,
-│                          # analytics. Fail-loud on unknown keys; the shipped
-│                          # config builds a byte-identical site. See
+├── branding_config.py     # Loader for config/branding.yaml: site identity,
+│                          # theme overrides, logos, feeds, analytics. It stops
+│                          # on an unknown key. The shipped config builds a
+│                          # byte-identical site. See
 │                          # docs/customization.md.
 ├── branding/              # Downstream-owned brand assets (logos, favicon,
 │                          # fonts, custom.css). Upstream ships only a README.
 ├── taxonomy.yaml          # Controlled vocabulary (themes, regions, sectors,
 │                          # CVE record fields, render-section keys). The
 │                          # build refuses any entry using a value not in here.
+├── product_classes.yaml   # What kind of technology a product is, for the threat model
+├── threat_landscape.py    # The rankings of the threat model page
+├── stix_model.py          # The STIX 2.1 export
+├── misp_model.py          # The MISP feed
 ├── data_keys.json         # The keys every record of a data/*.json file promises. A key may be
 │                          # added to the files, none removed: the tests compare
 ├── test_build.py          # Stdlib-only smoke tests (Markdown render, content-
@@ -179,7 +181,7 @@ site/
     │                      # dark, letters for dyslexia, more space, print
     ├── js/
     │   ├── theme.js       # data-theme (system/light/dark) + data-font (dyslexic)
-    │   │                  # + data-density (comfortable); applied before paint
+    │   │                  # + data-density (comfortable), applied before paint
     │   ├── search.js      # Token-prefix scoring across data/search.json
     │   ├── app.js         # Search and display dialogs, folded blocks,
     │   │                  # copy-link, copy-for-ticket, finding chip filters
@@ -188,11 +190,14 @@ site/
     │   ├── vulns.js       # vulnerabilities/: filters the rows and loads more parts of
     │   │                  # data/vulns/ from this site. Stores nothing in the browser. The
     │   │                  # page stays readable without it
+    │   ├── attack.js      # attack/: time span, counts, compare up to eight names
+    │   ├── graph.js       # graph/: draws the picked names and their connections
+    │   ├── pick.js        # The name search that attack/ and graph/ share
     │   └── brief.js       # landing page: picks the rows of any window from
     │                      # data/timeline.json, tabs, order, done marks, keys,
     │                      # whole-row click, Summaries / Headlines switch
     └── vendor/
-        ├── HASHES         # SHA-256 + SHA-384 known-good hashes; build aborts on mismatch
+        ├── HASHES         # SHA-256 and SHA-384 of the good files. The build stops on a mismatch
         └── umami.js       # The analytics tracker, third-party (MIT, umami.LICENSE.txt).
                            # See "The analytics script"
 ```
@@ -218,7 +223,7 @@ _site/
 │                                         #   What happened, Affected or the table of CVEs, Detect, Triage, Decide, then
 │                                         #   the reference part (sources, quotes, techniques, related, rating, record, history
 │                                         #   with one block per record, #update-<at>), one closed line on the phone
-├── entries/YYYY-MM-DD/<slug>/index.md    # the entry's raw Markdown source (frontmatter + body) —
+├── entries/YYYY-MM-DD/<slug>/index.md    # the entry's raw Markdown source (frontmatter + body),
 │                                         #   advertised via <link rel="alternate" type="text/markdown">,
 │                                         #   the record, and markdown_url in briefbook.json
 ├── entries/YYYY-MM-DD/<slug>/attack-layer.json  # the entry's ATT&CK Navigator layer (score 1 per
@@ -262,7 +267,8 @@ _site/
 │                                         #   an entry item's content adds its Exposure/Detection/Triage/takeaway lines.
 │                                         #   The first category of an item is its finding's priority
 │                                         #   (priority:critical, :high, :notable, :routine): filter on it, not on the title
-├── feed-<sector>.xml ×8                  # sector slices of the per-entry feed
+├── feed-<sector>.xml                     # sector slices of the per-entry feed, one for each entry of
+│                                         #   feeds.sector_slices in config/branding.yaml (here: public-sector)
 ├── feed-signal.xml                       # act-now slice: critical, high or exploited entries and their updates
 ├── misp/                                 # MISP feed (site/misp_model.py): manifest.json, one
 │                                         #   <uuid>.json event per entry, hashes.csv
@@ -270,11 +276,12 @@ _site/
 │   ├── index.html                        #   human discovery page (mapping, id guarantees, ingestion)
 │   ├── bundle.json                       #   full corpus (reports, entity SDOs, vulnerabilities,
 │   │                                     #   attack-patterns, SROs, correction notes)
-│   ├── recent.json                       #   briefbook-window activity, reference-closed — the poll target
+│   ├── recent.json                       #   briefbook-window activity, reference-closed: the poll target
 │   ├── entities.json                     #   core entity graph (no reports)
 │   ├── sector-<slug>.json                #   one per sector feed slice (same predicate as the RSS slices), ref-closed
 │   └── extension-schema.json             #   JSON Schema behind the property extension
-├── about/…                               # README, docs/ (with adr/ and measurements/), prompts/, changelog.
+├── runs/<run-id>/index.html              # one run: what it published, left out and checked
+├── about/…                               # what the site is, docs/ (with adr/ and measurements/), prompts/ with the changelog
 └── data/
     ├── actions.json                      # do-now tasks (actions[] / immediate_action) of every entry whose
     │                                     #   last_changed_at is in the last 14 days, priority-ranked, with
@@ -330,16 +337,16 @@ _site/
     ├── search.json · site.json
 ```
 
-Plus `.nojekyll`, `404.html`, `sitemap.xml`, `robots.txt`, `llms.txt`,
+Plus the icons (`favicon.ico`, `icon.svg`, three PNG sizes, `site.webmanifest`), `assets/`, `.nojekyll`, `404.html`, `sitemap.xml`, `robots.txt`, `llms.txt`,
 `.well-known/security.txt`, and `CNAME`. The reading routes are `/`
-(rolling — the landing page), `/daily/` (completed days) and `/changes/`
+(rolling), `/daily/` (completed days) and `/changes/`
 (the store-wide changelog).
 
 ## STIX 2.1 export (`stix_model.py` → `/stix/`)
 
-The whole content store compiles into STIX 2.1 on every build — a pure
-derived layer (the markdown store stays the source of truth), consumed on
-a pull model like the RSS feeds. Mapping: entry → `report`; registry
+The whole content store compiles into STIX 2.1 on every build. It is a pure
+derived layer (the markdown store stays the source of truth), and consumers
+pull it like the RSS feeds. Mapping: entry → `report`, registry
 actor → `intrusion-set`, campaign/malware/tool/incident → their SDOs,
 trend → `grouping`, policy + registry report → `report`; CVE → one shared
 `vulnerability`; `techniques[]` → MITRE's canonical `attack-pattern`
@@ -360,7 +367,7 @@ also brings the report into `recent.json`. A MISP event does the same with its
 tag.
 
 Every id is uuid5 over the permanent store key under a namespace derived
-from the canonical branding URL (`stix.id_namespace` overrides) — never
+from the canonical branding URL (`stix.id_namespace` overrides), never
 `SITE_URL`, so previews mint production ids and re-ingestion is
 idempotent. There is deliberately **no TAXII surface**: GitHub Pages
 cannot serve the TAXII 2.1 media type, `X-TAXII-*` headers, or query
@@ -368,7 +375,7 @@ filtering (all spec MUSTs), so consumers poll the bundle URLs instead.
 Every entry permalink also carries `stix.json`, that entry's report and its
 reference closure (median about ten objects), linked from the entry's
 Record group for a one-finding import.
-Optional dev-only validation (never CI — the build stays stdlib):
+Optional dev-only validation (never in CI, because the build stays stdlib):
 `pip install stix2-validator && stix2_validator site/_site/stix/bundle.json`.
 
 ## MISP feed (`misp_model.py` → `/misp/`)
@@ -395,11 +402,11 @@ PyMISP's reference feed generator. Optional dev-only check: load an event with P
 Every page ships from `base_template()` with a full search/social/AI head:
 `<title>`, meta description, `<link rel=canonical>`, per-page-type
 OpenGraph + Twitter cards, and schema.org **JSON-LD** data islands
-(`<script type="application/ld+json">` — non-executable, so the CSP
-`script-src 'self'` self-check exempts them; every string is
+(`<script type="application/ld+json">`, which no browser runs, so the check of
+the page policy allows them. Every string is
 unicode-escaped so entry text can't break out of the element). The
 structured-data builders are the `_ld_*` helpers just above
-`base_template`; each render function passes a small `seo=` dict
+`base_template`. Each render function passes a small `seo=` dict
 (`og_type`, `breadcrumb`, `article`, `json_ld`):
 
 | Page | `og:type` | JSON-LD |
@@ -410,7 +417,7 @@ structured-data builders are the `_ld_*` helpers just above
 | Index / entity / source / tag / region | `website` | `CollectionPage` (+ `ItemList` where cheap) + `BreadcrumbList` |
 
 Identity fields (`WebSite`/`Organization` name, publisher, `sameAs`)
-resolve from the branding constants — never a literal — so a fork
+resolve from the branding constants, never a literal, so a fork
 rebrands from `config/branding.yaml`. Breadcrumb trails are explicit
 (not URL-derived) so every crumb points at a page that exists.
 `sitemap.xml` lists only pages a search result should show. `for_search`
@@ -424,30 +431,29 @@ AI agents) and points at the sitemap. Its first line is a comment, no rule:
 who wants everything clones the repository instead of crawling the site.
 `/llms.txt` carries the same sentence. The address comes from `github_repo`
 in `config/branding.yaml`, and without one neither file has it. No `og:image` ships by default (the
-site is deliberately image-free); the `seo["image"]` hook lets a fork add
-one. `/llms.txt` (operator directive 2026-08-29) gives AI agents a one-fetch
+site has no images on purpose). The `seo["image"]` hook lets a fork add
+one. `/llms.txt` gives AI agents a one-fetch
 site map: what the site is, the reading surfaces, and the machine endpoints
 (actions.json first, then cves.json, alerts.json, briefbook.json,
 per-entry raw Markdown, search/graph/attack.json, feeds, STIX, Navigator
-layers) to prefer over scraping HTML — classic Google ignores it, but agentic
-readers are first-class consumers of this site.
+layers) to use instead of the HTML.
 
 ## Cross-references
 
-All joins are computed at build time from frontmatter — there is no
-scraping and no state-file joining:
+All joins are computed at build time, from the frontmatter unless the row
+names another file:
 
 | Join | Source |
 |---|---|
-| Entry → sections | `kind` (+ `deep_dive` → Deep Dive) via `content_model.KIND_DAILY_SECTION`; § Updates is derived from `updates[]` records dated in the day |
+| Entry → sections of the daily feed | `kind` (+ `deep_dive` → Deep Dive) via `content_model.KIND_DAILY_SECTION`. § Updates comes from the `updates[]` records of the day |
 | Entity → entries | explicit `entities:` registry keys, plus word-boundary name/alias phrase matching against titles/bodies (short all-caps acronyms match case-sensitively, and a record's `ambiguous_labels` never phrase-match) |
-| Entity ↔ entity | curated typed `relations[]` (registry; each edge cites its establishing entry) + derived same-entry co-occurrence — rendered on entity pages and `/graph/` |
+| Entity ↔ entity | curated typed `relations[]` (registry, each edge cites the entry that shows it) + entries that name both, on entity pages and `/graph/` |
 | CVE → entries | `cves[].id` frontmatter records (+ `state/cves_seen.json` for historical context) |
 | Source → entries | longest-prefix URL match between `sources.json#url` and `sources[]` records, the CVE record page left out |
 | Source count | `content_model.counted_sources`: every `sources[]` row but a CVE record page (`is_cve_record`), which every list still links as "CVE record, fix data" |
 | Tag / Region | `tags:` / `regions:` frontmatter (taxonomy-validated) |
-| Changelog | `updates[]` records paired with `## <Type> — <at>` body sections (`content_model.split_update_sections`); as blocks on cards, as the History of an entry page, as rows on `/changes/`, on day pages and (when it returns the finding) on the live brief, as extra feed items |
-| Run → entries | `run_id` frontmatter (published) + `updates[].run_id` (updated); the run detail page lists both |
+| Changelog | `updates[]` records paired with `## <Type> — <at>` body sections (`content_model.split_update_sections`), as blocks on cards, as the History of an entry page, as rows on `/changes/`, on day pages and (when it returns the finding) on the live brief, as extra feed items |
+| Run → entries | `run_id` frontmatter (published) + `updates[].run_id` (updated). The page of a run lists both |
 
 ## Size
 
@@ -465,12 +471,12 @@ row, and the reference part of a finding stands behind one closed line.
 
 Two consecutive runs with no input changes produce a byte-identical site
 (`writes=0` on the second run): the build's "now" is the newest content
-moment (`discovered_at` / `updated_at` / run `completed`) rather than wall-clock;
-`pubDate` comes from `discovered_at` (true discovery latency); the
-cache-bust hash comes from asset bytes; writes are atomic with an
-end-of-build orphan prune. A failed build leaves the previous live site
-untouched — schema-invalid entries abort loudly instead of publishing
-partial output.
+moment (`discovered_at` / `updated_at` / run `completed`) and not the clock.
+`pubDate` comes from `discovered_at` (true discovery latency), and the
+cache-bust hash from asset bytes. Writes are atomic, and files that the build
+no longer makes are removed at the end. A failed build leaves the previous live site
+untouched: an invalid entry stops the build instead of publishing
+a part.
 
 ## Local development
 
@@ -480,7 +486,7 @@ python3 site/test_build.py     # run the unit tests (with test_cve_pages.py)
 python3 -m http.server 8765 --directory site/_site
 ```
 
-Open <http://localhost:8765/>. No watcher; rerun `build.py` after editing.
+Open <http://localhost:8765/>. No watcher: run `build.py` again after editing.
 
 ## Deployment
 
@@ -496,13 +502,13 @@ Source: **Deploy from a branch** → **gh-pages** / **/ (root)**.
 
 ## Why this design
 
-- **Zero build dependencies.** Stdlib-only Python; vendored libs are
-  integrity-checked by SHA-256 on every build.
-- **HTML is the contract.** All content is in the served HTML; readers with
+- **Zero build dependencies.** Only Python's standard library. The one vendored script
+  is checked against its hash on every build.
+- **HTML is the contract.** All content is in the served HTML. Readers with
   JS disabled, scrapers, archive.org snapshots and feed readers all see the
   same thing. The dynamic brief degrades to its server-rendered default window.
 - **Frontmatter is canonical.** The entry files in `entries/` remain the
-  authoritative copy — the site is a view, not a transform. `briefbook.json`
+  authoritative copy. The site is a view. `briefbook.json`
   and `alerts.json` expose the same structured metadata to automation
   (notification hooks key off `priority` + `immediate_action`).
 - **Everything is shown.** The threat model page and its JSON carry the whole
@@ -525,7 +531,7 @@ Source: **Deploy from a branch** → **gh-pages** / **/ (root)**.
 - **Defence in depth at the sink.** Strict CSP (JSON data islands only,
   no executable inline scripts, no inline style, nothing that the policy does
   not name). Build-time Markdown rendering allowlists
-  tags + URI schemes; no `<script>`, no `<iframe>`, no `javascript:` /
+  tags and URI schemes: no `<script>`, no `<iframe>`, no `javascript:` /
   `data:` URIs survive. The self-check stops the build on such markup in a
   finished page, and `site/test_build.py` builds a repository whose every text
   field holds markup. `node site/browser_check.js <site> --hostile` runs the
@@ -576,7 +582,7 @@ collector. So look at the script again when the dashboard goes quiet.
 ## Adding a new view
 
 1. Add a renderer in `site/build.py` (Python f-string template).
-2. Wire it into `main()` — call `emit_html(rel_url, html)` to publish.
+2. Wire it into `main()`: `emit_html(rel_url, html)` publishes a page.
 3. If new data joins are needed, extend the entry/entity annotators + the
    search index.
 4. `python3 site/build.py && python3 -m http.server 8765 --directory site/_site`.
