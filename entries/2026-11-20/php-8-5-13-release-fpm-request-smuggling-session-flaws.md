@@ -34,8 +34,17 @@ cves:
     vector: zero-click
     auth: pre-auth
     status: [patch-available]
-    affected: "PHP before 8.2.36, 8.3.37, 8.4.28 and 8.5.13 with session upload progress enabled, a serializer the application switches before session_start() and an object gadget chain"
+    affected: "PHP before 8.2.36, 8.3.37, 8.4.28 and 8.5.13 with session upload progress enabled, session data that is written with one serializer and read with another, and an object gadget chain"
     fixed: "8.2.36; 8.3.37; 8.4.28; 8.5.13; 8.6.0"
+  - id: CVE-2026-151113
+    cvss: "9.2"
+    epss: null
+    type: memory-corruption
+    vector: zero-click
+    auth: pre-auth
+    status: [patch-available]
+    affected: "PHP before 8.2.37, 8.3.38, 8.4.29, 8.5.14 and 8.6.1 run as an Apache module (mod_php)"
+    fixed: "8.2.37; 8.3.38; 8.4.29; 8.5.14; 8.6.1"
   - id: CVE-2026-126714
     cvss: "9.2"
     epss: null
@@ -201,7 +210,8 @@ updates:
     type: update
     summary: >
       PHP 8.6.1, 8.5.14, 8.4.29, 8.3.38 and 8.2.37 of 17 December replace the November builds as the
-      versions to run.
+      versions to run and fix the critical mod_php flaw CVE-2026-151113. Applications that share a session
+      store with different serializers are also exposed to CVE-2026-115560.
     fields: [body, cves, sources]
 migrated_from: null
 ---
@@ -232,4 +242,6 @@ The watchTowr FAQ on CVE-2026-115560, cited for the flaw's October background an
 
 ## Update — 2026-12-27T15:13:50Z
 
-PHP 8.6.1, 8.5.14, 8.4.29, 8.3.38 and 8.2.37 of 17 December replace the November builds as the versions to run. They fix 15 more flaws. In CVE-2026-151113, rated critical, one unauthenticated request can crash a worker and may run code, but only where Apache runs PHP in-process (mod_php) and a local `ErrorDocument 400` points to a PHP script. Until the update, set `ErrorDocument 400 default` and `ErrorDocument 500 default` there; PHP-FPM is not affected ([PHP, 2026-12-17](https://github.com/php/php-src/security/advisories/GHSA-6mvj-rw88-vq2q)).
+PHP 8.6.1, 8.5.14, 8.4.29, 8.3.38 and 8.2.37 of 17 December replace the November builds as the versions to run. They fix 15 more flaws ([PHP, 2026-11-19](https://www.php.net/ChangeLog-8.php)). In CVE-2026-151113, rated critical, one unauthenticated request can crash a worker and may run code where Apache runs PHP in-process (mod_php). PHP demonstrated it with a local `ErrorDocument 400` that points to a PHP script, and says the underlying problem is wider. Until the update, set `ErrorDocument 400 default` and `ErrorDocument 500 default` there, which does not cover every path; PHP-FPM is not affected ([PHP, 2026-12-17](https://github.com/php/php-src/security/advisories/GHSA-6mvj-rw88-vq2q)).
+
+For CVE-2026-115560, applications that share one session store but use different serializers are exposed too, not only one that switches at runtime. Where upload progress is enabled explicitly, all of them must use the same `session.serialize_handler`, even after the update ([PHP, 2026-11-19](https://github.com/php/php-src/security/advisories/GHSA-658j-r8rw-q6mx)).

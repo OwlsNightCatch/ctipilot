@@ -24,7 +24,7 @@ cves:
     type: rce
     vector: zero-click
     auth: pre-auth
-    status: [poc-public, patch-available]
+    status: [patch-available]
     affected: "Xen Orchestra Appliance before 6.10.2 (xoa-updater before 0.53.0)"
     fixed: "appliance 6.11.0; Xen Orchestra 6.10.2; xoa-updater 0.53.0"
   - id: CVE-2026-91976
@@ -96,7 +96,8 @@ updates:
     type: improvement
     summary: >
       The flaws now have CVE ids: CVE-2026-91974 (updater), CVE-2026-91976 (LDAP sign-in) and
-      CVE-2026-91975 (SSH password).
+      CVE-2026-91975 (SSH password). The SSH password stands in clear text in XenStore and its access log,
+      so change it.
     fields: [body, cves, sources, sourcing_note]
 migrated_from: null
 ---
@@ -117,6 +118,6 @@ VSA-2026-071 lists the appliance before 6.10.2 as affected and names appliance 6
 
 ## Improvement — 2026-12-27T15:56:11Z
 
-The flaws now have CVE ids: CVE-2026-91974 (updater), CVE-2026-91976 (LDAP sign-in) and CVE-2026-91975 (SSH password). NCSC Switzerland lists a proof of concept ([NCSC Switzerland, 2026-12-21](https://security-hub.ncsc.admin.ch/#/posts/13401)).
+The flaws now have CVE ids: CVE-2026-91974 (updater), CVE-2026-91976 (LDAP sign-in) and CVE-2026-91975 (SSH password). NCSC Switzerland's post on the three lists a proof of concept ([NCSC Switzerland, 2026-12-21](https://security-hub.ncsc.admin.ch/#/posts/13401)).
 
-The password flaw was missing here: a password set for the `xoa` SSH account through XenStore stands there in clear text. Anyone who can read the XCP-ng host's XenStore access log, or a central copy of it, can take over the appliance ([Xen Orchestra, 2026-11-30](https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-2rm4-7pjj-q4gq)). Change that password, because an update does not clear old logs.
+A password set for the `xoa` SSH account through XenStore stands there in clear text. Anyone who can read the XCP-ng host's XenStore access log, or a central copy of it, can take over the appliance, and so can an unprivileged Xen Orchestra user on appliances before 6.10.0 ([Xen Orchestra, 2026-11-30](https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-2rm4-7pjj-q4gq)). Change that password, because an update does not clear old logs.

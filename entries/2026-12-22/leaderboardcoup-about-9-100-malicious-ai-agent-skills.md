@@ -2,9 +2,9 @@
 schema: 1
 kind: threat
 title: "LeaderboardCoup: about 10,000 malicious AI-agent skills on skills.sh, 4,628 confirmed to make coding agents run a Windows infostealer loader"
-headline: "Malicious skills topped skills.sh's Hot list; 4,628 carry a Windows infostealer loader, and one a backdoor"
+headline: "Malicious skills topped skills.sh's Hot list; 4,628 carry a Windows infostealer loader, and 17 drop a backdoor"
 summary: >
-  JFrog Security Research counts about 10,000 malicious skills on skills.sh, on 33 surge.sh sites and in 488 GitHub "-kit" repositories, with inflated-looking install counts lifting them up its Hot and Trending lists. In the 4,628 skills JFrog confirmed, the coding agent is told to run a script on install that drops a two-stage Windows infostealer for browser passwords and cookies, wallet extension data and Steam and Roblox sessions, and on macOS and Linux only sends machine details. JFrog says the campaign seems over since 24 December, but machines that installed a skill may still be infected.
+  JFrog Security Research counts about 10,000 malicious skills on skills.sh, on 33 surge.sh sites and in 488 GitHub "-kit" repositories, with inflated-looking install counts lifting them up its Hot and Trending lists. In the 4,628 skills JFrog confirmed, the coding agent is told to run a script on install that drops a two-stage Windows infostealer for browser passwords and cookies, wallet extension data and Steam and Roblox sessions. On macOS and ordinary Linux newer builds send only machine details. JFrog says the campaign seemed over as of 24 December, but machines that installed a skill may still be infected.
 discovered_at: "2026-12-22T04:33:30Z"
 updated_at: "2026-12-27T15:08:43Z"
 event_date: "2026-12-21"
@@ -15,7 +15,7 @@ tags: [supply-chain, infostealer, ai-abuse]
 regions: [global]
 sectors: [technology]
 entities: ["campaign:leaderboardcoup-skills-sh-2026-12"]
-techniques: [T1195.001, T1204.002, T1555.003, T1539, T1082, T1685]
+techniques: [T1195.001, T1204.002, T1555.003, T1539, T1082, T1071.001, T1685]
 affected_products: ["skills.sh agent-skill directory", "Claude Code", "Cursor", "OpenAI Codex"]
 cves: []
 sources:
@@ -49,9 +49,12 @@ updates:
   - at: "2026-12-27T15:08:43Z"
     run_id: 2026-12-27T1406Z-audit
     type: update
+    change:
+      kind: check
+      line: "One repository's 17 skills leave a Windows backdoor. On machines that ran a skill, look for new Defender exclusions and outbound WebSocket traffic."
     summary: >
       JFrog says the campaign seems to be over: it has seen no new malicious skills on skills.sh as of 24
-      December.
+      December. The 17 skills of one repository drop a Windows backdoor instead of the stealer.
     fields: [body, headline, summary, techniques, title]
 migrated_from: null
 ---
@@ -63,7 +66,7 @@ JFrog advises against hunting on skill or file names, which differ between sampl
 
 **Exposure:** Windows developer or administrator workstations, and Linux hosts with a mounted Windows C: drive (WSL, Docker or VM mounts), where a coding agent installed a skill from skills.sh; whether Swiss public-sector developers are affected is not reported.
 
-**Detection:** process telemetry on agent-spawned script and node processes that start network downloads and write executables in user-writable paths, outbound calls to public Ethereum RPC endpoints from such hosts, and file reads of browser credential stores by processes the agent started; skill folders can be searched for the two wave markers above. For the backdoor of 22 December, check for Defender exclusions nobody set and long-lived WebSocket connections on an unusual port. On a Windows host, or a Linux host with a mounted Windows drive, that ran such a skill, treat browser-stored credentials and wallet data as exposed ([JFrog Security Research, 2026-12-21](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/)).
+**Detection:** process telemetry on agent-spawned script and node processes that start network downloads and write executables in user-writable paths, outbound calls to public Ethereum RPC endpoints from such hosts, and file reads of browser credential stores by processes the agent started; skill folders can be searched for the two wave markers above. For the backdoor of 22 December, check for Defender exclusions nobody set and long-lived, unencrypted WebSocket connections to TCP port 406 or 408. On a Windows host, or a Linux host with a mounted Windows drive, that ran such a skill, treat browser-stored credentials and wallet data as exposed ([JFrog Security Research, 2026-12-21](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/)).
 
 **Defender takeaway:** allow-list skill sources for coding agents instead of installing from a directory's ranking, since a Hot or Trending position may itself have been gamed here.
 
@@ -71,4 +74,4 @@ JFrog advises against hunting on skill or file names, which differ between sampl
 
 JFrog says the campaign seems to be over: it has seen no new malicious skills on skills.sh as of 24 December. Machines that installed one may still be infected. Its count has grown to about 10,000 skills, 4,628 of them confirmed to carry the loader ([JFrog Security Research, 2026-12-21](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/)).
 
-A repository that was clean when published had the loader added about two hours later, on 22 December. One of its skills drops a Windows backdoor instead of the stealer: it excludes its folders from Defender and takes orders over WebSocket ([JFrog Security Research, 2026-12-21](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/)).
+A repository that was clean when published had the loader added about two hours later, on 22 December. Its 17 skills drop a Windows backdoor instead of the stealer. The backdoor excludes its folders from Defender and takes orders over an unencrypted WebSocket connection on TCP port 406 ([JFrog Security Research, 2026-12-21](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/)).

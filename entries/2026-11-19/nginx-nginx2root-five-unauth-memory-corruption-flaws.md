@@ -410,8 +410,8 @@ updates:
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
-      NGINX Plus 37.2.0.1 and 37.0.7.1 do not fix the mail proxy flaw CVE-2026-113425: every build before
-      37.3.0.1 and 37.0.8.1 is affected.
+      NGINX Plus 37.2.0.1 and 37.0.7.1 do not fix the mail proxy flaw CVE-2026-113425, whose fix came with
+      37.3.0.1 and 37.0.8.1. R33 is affected by both HTTP/2 flaws, and R33 to R36 have no update.
     fields: [body, cves]
 migrated_from: null
 ---
@@ -496,4 +496,4 @@ Synology's SA-26:20 has listed DSM Enterprise 1.0 as fixed in 1.0.1-101205-1 or 
 
 ## Correction — 2026-12-27T15:13:50Z
 
-NGINX Plus 37.2.0.1 and 37.0.7.1 do not fix the mail proxy flaw CVE-2026-113425: every build before 37.3.0.1 and 37.0.8.1 is affected. R33 is affected by CVE-2026-123007 and CVE-2026-123633 as well, and no fix is listed for R33 to R36 ([Wiz, 2026-11-18](https://www.wiz.io/blog/nginx-http2-rce-vulnerabilities)).
+NGINX Plus 37.2.0.1 and 37.0.7.1 do not fix the mail proxy flaw CVE-2026-113425. F5's release notes list its fix under 37.3.0.1 and 37.0.8.1 ([F5, 2026-11-23](https://docs.nginx.com/nginx/releases/)), although CERT.at's affected range ends at 37.2.0 and 37.0.7 ([CERT.at, 2026-11-18](https://www.cert.at/de/warnungen/2026/11/kritische-sicherheitslucken-in-nginx-plus-und-nginx-open-source-updates-verfugbar)). R33 is affected by CVE-2026-123007 and CVE-2026-123633 as well ([Wiz, 2026-11-18](https://www.wiz.io/blog/nginx-http2-rce-vulnerabilities)), F5's CVE record gives the same range for CVE-2026-121810, and there are no updates for R33 to R36 ([CERT.at, 2026-11-18](https://www.cert.at/de/warnungen/2026/11/kritische-sicherheitslucken-in-nginx-plus-und-nginx-open-source-updates-verfugbar)).

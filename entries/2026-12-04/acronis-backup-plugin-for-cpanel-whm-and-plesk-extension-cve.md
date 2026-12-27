@@ -4,7 +4,7 @@ kind: vulnerability
 title: "CVE-2026-87887, Acronis Backup plugin for cPanel & WHM exploited and on CISA KEV, Plesk extension also affected (CVSS 3.0 7.5)"
 headline: "Acronis Backup plugin for cPanel & WHM is exploited and on CISA KEV; update the Plesk extension too"
 summary: >
-  Acronis advisory SEC-12645 of 2026-12-03 covers CVE-2026-87887, an improper-authorization flaw in the Acronis Backup plugin for cPanel & WHM and the extension for Plesk that discloses sensitive information to an unauthenticated network request; Acronis detected exploitation in limited, targeted attacks and CISA listed it on 2026-12-03. Acronis reports exploitation of two local privilege escalations in the cPanel & WHM plugin, CVE-2026-152070 and CVE-2026-152079, which CISA listed on 2026-12-18. Current builds are 1.9.3.1040 for cPanel & WHM (1.9.4 has no fixed build, so Acronis says to downgrade) and 1.8.13.666 for Plesk.
+  Acronis advisory SEC-12645 of 2026-12-03 covers CVE-2026-87887, an improper-authorization flaw in the Acronis Backup plugin for cPanel & WHM and the extension for Plesk that discloses sensitive information to an unauthenticated network request; Acronis detected exploitation in limited, targeted attacks and CISA listed it on 2026-12-03. Acronis reports exploitation of two local privilege escalations in the cPanel & WHM plugin, CVE-2026-152070 and CVE-2026-152079, which CISA listed on 2026-12-18. Current builds are 1.9.3.1040 for cPanel & WHM (1.9.4 has no fixed build as of 2026-12-15, so Acronis says to downgrade) and 1.8.13.666 for Plesk.
 discovered_at: "2026-12-04T04:22:14Z"
 updated_at: "2026-12-19T04:47:40Z"
 event_date: "2026-12-03"

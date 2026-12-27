@@ -69,14 +69,15 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions:
-  - "Upgrade Sourcerer to 18.0.0 on every Joomla site, with ReReplacer 16.4.0, Snippets 11.2.0 and Users Anywhere 3.1.0 where installed, and treat any site that updated to 14.0.0, 14.0.1 or 15.0.0 between 17 and 26 August as having been exploitable the entire window regardless of what the extension manager reported."
+  - "Upgrade Sourcerer to 18.0.0 on every Joomla site, with ReReplacer 16.4.0, Snippets 11.2.0, Users Anywhere 3.1.0 and Articles Anywhere 20.1.1 or later where installed, and treat any site that updated to 14.0.0, 14.0.1 or 15.0.0 between 17 and 26 August as having been exploitable the entire window regardless of what the extension manager reported: check it for administrator accounts you did not create and for files that changed outside a deployment."
   - "Do not rely on HTML-escaping as a compensating control while awaiting the upgrade — Sourcerer decodes HTML entities inside its own tags by design, so escaped input still executes."
 updates:
   - at: "2026-12-27T15:11:41Z"
     run_id: 2026-12-27T1406Z-audit
     type: update
     summary: >
-      Sourcerer 16.0.0 is no longer enough.
+      Sourcerer 16.0.0 is no longer enough: two later flaws run PHP that companion extensions insert.
+      Update to 18.0.0, and update the companion extensions with it.
     fields: [actions, body, headline, sources, sourcing_note, summary]
 migrated_from: null
 ---
@@ -91,4 +92,4 @@ HTML-escaping input is explicitly not a mitigation here, and the reason is desig
 
 ## Update — 2026-12-27T15:11:41Z
 
-Sourcerer 16.0.0 is no longer enough. It closes CVE-2026-74253 but is affected by CVE-2026-102802, published on 2 November, and the later CVE-2026-129425. The discloser now says to run Sourcerer 18.0.0, and ReReplacer 16.4.0, Snippets 11.2.0 and Users Anywhere 3.1.0 where they are installed ([mySites.guru, 2026-08-17](https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/)).
+Sourcerer 16.0.0 is no longer enough. It closes CVE-2026-74253, but two later flaws run PHP that companion extensions insert: CVE-2026-102802 with Articles Anywhere, and CVE-2026-129425 with ReReplacer, Snippets or Users Anywhere. The page's update of 23 November 2026 says to run Sourcerer 18.0.0, and ReReplacer 16.4.0, Snippets 11.2.0 and Users Anywhere 3.1.0 where they are installed. Articles Anywhere needs 20.1.1 ([mySites.guru, 2026-08-17](https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/)).

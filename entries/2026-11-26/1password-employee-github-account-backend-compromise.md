@@ -96,7 +96,7 @@ updates:
     type: correction
     summary: >
       The copied contact details are names, email addresses and the language setting, not sign-in
-      addresses.
+      addresses. The bot account's token failed on the several repositories the attacker tried it against.
     fields: [body]
 migrated_from: null
 ---

@@ -359,4 +359,4 @@ The ministry's statement of 2026-08-14 says the access rested on the misuse of a
 
 ## Correction — 2026-12-27T15:02:57Z
 
-The CNIL's formal notice names the missing multi-factor authentication on two remote portals as one of the DGFiP's security failures ([CNIL, 2026-12-10](https://www.cnil.fr/fr/mise-en-demeure-dgfip)). The takeaway of 21 August had set authentication aside in favour of monitoring export volumes: both controls apply. The substitute teachers affected by the mailbox shutdown were waiting for their assigned school, not for school days.
+The CNIL's formal notice names the missing multi-factor authentication on two remote portals as one of the DGFiP's security failures ([CNIL, 2026-12-10](https://www.cnil.fr/fr/mise-en-demeure-dgfip)). So multi-factor authentication belongs beside the monitoring of export volumes, which the takeaway of 21 August had put in its place.

@@ -58,8 +58,9 @@ updates:
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
-      The flaw needs code that already runs inside the sandbox, and Endor Labs' full escape takes several
-      stages rather than one call.
+      Code inside the sandbox can reach the flaw, and so can a caller whose array the host code passes as
+      `transferList`, without any guest. Endor Labs' full escape takes several stages rather than one
+      call.
     fields: [body, headline, sourcing_note, summary, title]
 migrated_from: null
 ---
@@ -70,10 +71,10 @@ isolated-vm gives each untrusted-JavaScript sandbox its own V8 Isolate — a sep
 
 Fixed in 7.0.1 (mainline) and 6.2.0 (6.x backport), both released 2026-08-08, by wrapping `ExternalCopy::Copy` in a `v8::Isolate::DisallowJavascriptExecutionScope` that prevents any guest JS — getters, proxies, interceptors — from running during the copy, closing the time-of-check-to-time-of-use window outright: "the maintainer responded quickly and shipped a fix in versions 7.0.1 and 6.2.0. The patch wraps ExternalCopy::Copy in a v8::Isolate::DisallowJavascriptExecutionScope, which prevents any user JavaScript (getters, proxies, interceptors) from running during the copy" ([Endor Labs, 2026-08-20](https://www.endorlabs.com/learn/ghsa-864f-rcv7-6rh4-critical-type-confusion-vulnerability-in-isolated-vm)).
 
-isolated-vm (1M+ weekly downloads) is the sandbox of record for a wide range of AI-agent and automation platforms that execute model- or user-generated code: Endor Labs names n8n (which recommends isolated-vm for its Code-node task runners), Activepieces, Mastra AI (its "code mode" tool-orchestration execution), Budibase (which migrated off the deprecated vm2), Sim.ai, Directus and Rocket.Chat as production consumers whose guest/host boundary is this exact library. The attacker must already be able to run code inside the sandbox, which is exactly what these platforms let users or models do.
+isolated-vm (1M+ weekly downloads) is the sandbox of record for a wide range of AI-agent and automation platforms that execute model- or user-generated code: Endor Labs names n8n (which recommends isolated-vm for its Code-node task runners), Activepieces, Mastra AI (its "code mode" tool-orchestration execution), Budibase (which migrated off the deprecated vm2), Sim.ai, Directus and Rocket.Chat as production consumers whose guest/host boundary is this exact library. An attacker who can run code inside the sandbox can use the flaw, which is exactly what these platforms let users or models do. Host code that passes a caller-influenced array as `transferList` is affected even without a guest ([isolated-vm maintainer, 2026-08-08](https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4)).
 
 **Triage:** any self-hosted platform advertising sandboxed code execution via isolated-vm should confirm its patched version directly — a version check against the platform's own release notes rather than against isolated-vm's version alone, since embedders bundle it at different cadences. A host Node.js process that dies with a segmentation fault (exit code 139) while it runs sandboxed code is a sign worth following up: the published crash proof ends that way ([isolated-vm maintainer, 2026-08-08](https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4)).
 
 ## Correction — 2026-12-27T15:19:30Z
 
-The flaw needs code that already runs inside the sandbox, and Endor Labs' full escape takes several stages rather than one call ([Endor Labs, 2026-08-20](https://www.endorlabs.com/learn/ghsa-864f-rcv7-6rh4-critical-type-confusion-vulnerability-in-isolated-vm)). The published proof crashes the host process with a segmentation fault, so failed attempts can be visible ([isolated-vm maintainer, 2026-08-08](https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4)).
+There are two ways to reach the flaw: code that runs inside the sandbox, and host code that passes a caller-influenced array as `transferList`, which is affected without any guest ([isolated-vm maintainer, 2026-08-08](https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4)). Endor Labs' full escape takes several stages rather than one call ([Endor Labs, 2026-08-20](https://www.endorlabs.com/learn/ghsa-864f-rcv7-6rh4-critical-type-confusion-vulnerability-in-isolated-vm)). The published proof crashes the host process with a segmentation fault, so failed attempts can be visible ([isolated-vm maintainer, 2026-08-08](https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4)).

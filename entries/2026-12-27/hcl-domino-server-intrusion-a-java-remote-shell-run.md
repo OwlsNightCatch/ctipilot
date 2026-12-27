@@ -1,13 +1,13 @@
 ---
 schema: 1
 kind: threat
-title: "HCL Domino server intrusion: a Java remote shell run by Domino's own JVM, and a signed driver altered to pass hash blocklists"
+title: "HCL Domino server intrusion: a Java remote shell run by Domino's own JVM, and a signed driver altered to pass SHA-256 blocklists"
 headline: "Intruder on an HCL Domino server ran a Java remote shell and tried to load a signed driver with a changed hash"
 summary: >
   In an intrusion that Unit 42 describes, an HCL Domino web server started a custom Java remote shell. The intruder then tried to load a signed AMD driver altered to change its SHA-256 while its signature stays valid. Block vulnerable drivers by Authentihash too.
 discovered_at: "2026-12-27T15:30:21Z"
 updated_at: null
-event_date: "2026-12-21"
+event_date: "2026-12-05"
 run_id: 2026-12-27T1406Z-audit
 priority: notable
 immediate_action: null
@@ -55,7 +55,7 @@ The driver is a signed AMD tool driver, already listed as vulnerable in LOLDrive
 **Detection:** four signs, in process, file, network and driver telemetry ([Unit 42, 2026-12-21](https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt)):
 
 - a web server worker (Domino, IIS, Apache or Tomcat) that starts a shell or a Java process
-- a Java process that runs a new archive from a product's own JVM folder, or that starts `cmd.exe`
+- a Java process that runs a new archive from a product's own JVM folder, unpacks a terminal helper into a temporary pty4j folder, or starts an interactive `cmd.exe`
 - a server JVM that opens outbound WebSocket connections to a newly registered domain
 - a kernel driver service whose file lies in the root of a drive, or a signed driver whose PE checksum is wrong
 

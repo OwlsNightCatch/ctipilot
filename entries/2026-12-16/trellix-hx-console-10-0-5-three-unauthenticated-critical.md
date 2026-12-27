@@ -146,4 +146,4 @@ Trellix's own advisory, first posted on 2026-12-14 and last updated on 2026-12-1
 
 ## Correction — 2026-12-27T15:08:43Z
 
-Trellix does not ask customers to cut the console off from every untrusted network. It asks them to limit direct internet access to the controller, and to take DMZ appliances and agent addresses off the internet or put an inspecting proxy in front of them ([Trellix, 2026-12-14](https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/)). The takeaway had asked for more.
+Trellix does not ask customers to cut the console off from every untrusted network. It asks them to limit direct internet access to the controller, and to take DMZ appliances and agent addresses off the internet or put an inspecting proxy in front of them ([Trellix, 2026-12-14](https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/)).

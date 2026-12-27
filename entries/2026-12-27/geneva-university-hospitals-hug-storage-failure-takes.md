@@ -70,6 +70,6 @@ At 03:45 on 21 December a central IT component failed at Geneva University Hospi
 
 HUG postponed 49 planned operations and carried out 23 urgent ones ([RTS, 2026-12-22](https://www.rts.ch/info/regions/geneve/2026/article/hug-la-panne-informatique-est-en-grande-partie-resolue-29456341.html)). Staff worked on paper without e-mail, the public website was still unreachable in the late afternoon, and RTS says about 30 emergency patients went to the Hôpital de la Tour. The outage also hit Plexus Santé, the logistics platform HUG shares with Lausanne's university hospital CHUV ([RTS, 2026-12-21](https://www.rts.ch/info/regions/geneve/2026/article/hug-une-importante-panne-informatique-perturbe-les-soins-29455754.html)).
 
-**Exposure:** any mirrored pair whose failover waits for the primary to go silent. A shared service hosted at one partner, like Plexus Santé here, fails for every partner.
+**Exposure:** any mirrored pair whose failover waits for the primary to go silent. A shared service hosted at one partner, like Plexus Santé here, can affect every partner.
 
 **Defender takeaway:** test failover with a primary that fails only in part, such as storage lost while hosts still answer. Write down who may force the switch by hand, and after how long.

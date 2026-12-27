@@ -6,11 +6,11 @@ headline: "Six agencies publish the Gunra RaaS playbook — edge exploitation, a
 summary: >
   The FBI, CISA, South Korea's National Police Agency and partners published joint advisory AA26-222A on 2026-08-10
   on Gunra, a Conti-derived double-extortion ransomware service with victims in government, healthcare and critical
-  infrastructure worldwide. Initial access is primarily exploitation of the FortiOS and FortiProxy
-  authentication-bypass flaws CVE-2024-55591 and CVE-2025-24472. In one case the actors edited a VDI portal's
+  infrastructure worldwide. Initial access is primarily exploitation of known vulnerabilities in internet-facing
+  firewall and VPN appliances, and the FBI observed CVE-2024-55591 and CVE-2025-24472 in FortiOS and FortiProxy. In one case the actors edited a VDI portal's
   authentication files so that one attacker-chosen one-time password always validated, an MFA bypass that survives
-  password resets. The Linux encryptor seeds its keys from the system clock, so responders may rebuild them from file
-  timestamps and recover data without paying.
+  password resets. The Linux encryptor seeds its keys from the system clock, so they may be rebuilt
+  from file timestamps.
 discovered_at: "2026-08-11T04:36:00Z"
 updated_at: null
 event_date: "2026-08-10"
@@ -107,16 +107,16 @@ updates:
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
-      Exploited FortiOS and FortiProxy flaws are Gunra's primary way in, not the only one: the advisory
-      says access comes "primarily through the exploitation of known vulnerabilities in internet-facing
-      devices".
+      Gunra gets in primarily through known vulnerabilities in internet-facing devices, and the two
+      Fortinet flaws are the ones the FBI observed. A one-time-password value that repeats across sessions
+      or users also shows the OTP backdoor.
     fields: [body, summary]
 migrated_from: null
 ---
 
 Six authorities — the FBI, CISA, the Department of Defense Cyber Crime Center, the NSA, the US Secret Service and the Republic of Korea's National Police Agency — published a joint #StopRansomware advisory on Gunra on 2026-08-10 ([CISA et al., 2026-08-10](https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-222a)). Gunra first appeared in April 2025 and is, in the authoring agencies' assessment, based on or significantly influenced by the Conti source code leaked in 2022; as of January 2026 it runs a structured affiliate programme advertised on criminal forums, and the FBI records the group also operating under the name Golden Community and recruiting penetration testers as initial-access brokers ([CISA et al., 2026-08-10](https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-222a)). The victim set on the group's leak site spans the Americas, Europe, the Middle East, Africa and Asia-Pacific, and the advisory names government services and facilities, utilities, healthcare, financial services, critical manufacturing and transport among the affected sectors.
 
-**Initial access is the edge appliance.** The FBI observed Gunra obtaining access primarily by exploiting known vulnerabilities in internet-facing firewall and VPN appliances, specifically the FortiOS and FortiProxy authentication-bypass flaws CVE-2024-55591 and CVE-2025-24472, both CWE-288 ([CISA et al., 2026-08-10](https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-222a)). Fortinet lists FortiOS 7.0.0 through 7.0.16 and FortiProxy 7.0.0 through 7.0.19 and 7.2.0 through 7.2.12 as affected ([Fortinet PSIRT FG-IR-24-535](https://fortiguard.fortinet.com/psirt/FG-IR-24-535)), and the joint advisory is explicit about what the exploitation buys: those two flaws let an actor abuse scheduled tasks on a vulnerable FortiOS firewall to create a new persistent super-user account carrying a hard-coded password ([CISA et al., 2026-08-10](https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-222a)). That account is the cheapest hunt in this advisory: an appliance administrator enumeration that finds an unexplained super-user has likely found an intrusion, and finding it after patching means the patch did not evict anyone. Separately, KNPA observed initial access through credential-exposure and SSH access-control weaknesses on internet-facing VPN gateways, and in one case through an SSL-VPN administrator account reachable with default credentials because no account-lockout control was configured.
+**Initial access is the edge appliance.** The FBI observed Gunra obtaining access primarily by exploiting known vulnerabilities in internet-facing devices, firewall and VPN appliances included, and saw exploits for the FortiOS and FortiProxy authentication-bypass flaws CVE-2024-55591 and CVE-2025-24472, both CWE-288 ([CISA et al., 2026-08-10](https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-222a)). Fortinet lists FortiOS 7.0.0 through 7.0.16 and FortiProxy 7.0.0 through 7.0.19 and 7.2.0 through 7.2.12 as affected ([Fortinet PSIRT FG-IR-24-535](https://fortiguard.fortinet.com/psirt/FG-IR-24-535)), and the joint advisory is explicit about what the exploitation buys: those two flaws let an actor abuse scheduled tasks on a vulnerable FortiOS firewall to create a new persistent super-user account carrying a hard-coded password ([CISA et al., 2026-08-10](https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-222a)). That account is the cheapest hunt in this advisory: an appliance administrator enumeration that finds an unexplained super-user has likely found an intrusion, and finding it after patching means the patch did not evict anyone. Separately, KNPA observed initial access through credential-exposure and SSH access-control weaknesses on internet-facing VPN gateways, and in one case through an SSL-VPN administrator account reachable with default credentials because no account-lockout control was configured.
 
 **The identity plane is where the intrusion becomes durable.** After taking a network administrator's workstation and the SSL-VPN administrative console, the actors located an unused account with reach into both the internet-facing and internal networks and modified its configuration to bypass the mandatory password-change requirement, then used it ([CISA et al., 2026-08-10](https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-222a)). Against one victim they manipulated the traffic-control functionality of the SSL-VPN appliance itself to collect the credentials and session material users were sending to a corporate VDI authentication portal, then replayed the captured session cookies to impersonate legitimate users. Against the same victim they went one step further and edited the authentication-processing files on that VDI authentication portal server so that a specific attacker-chosen one-time-password value would always authenticate successfully — a standing MFA bypass rather than a stolen token. Credential access elsewhere is conventional but thorough: `secretsdump.py` against domain controllers to pull hashes out of NTDS for pass-the-hash and pass-the-ticket movement, `psexec.py` and `smbclient.py` over SMB for lateral movement, RDP into the VDI estate, and in one case theft of a symmetric key from a system access-control server that decrypted the stored passwords for every enterprise server account.
 
@@ -136,4 +136,4 @@ Fortinet's advisory FG-IR-24-535, which covers both CVE-2024-55591 and CVE-2025-
 
 ## Correction — 2026-12-27T15:05:03Z
 
-Exploited FortiOS and FortiProxy flaws are Gunra's primary way in, not the only one: the advisory says access comes "primarily through the exploitation of known vulnerabilities in internet-facing devices" ([CISA et al., 2026-08-10](https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-222a)). File-integrity monitoring is one way to see the OTP backdoor. The same one-time-password value used across sessions or users is another.
+Gunra gets in "primarily through the exploitation of known vulnerabilities in internet-facing devices", firewall and VPN appliances included. The two FortiOS and FortiProxy flaws are the ones the FBI observed, not the only way in ([CISA et al., 2026-08-10](https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-222a)). File-integrity monitoring is one way to see the OTP backdoor. The same one-time-password value used across sessions or users is another.

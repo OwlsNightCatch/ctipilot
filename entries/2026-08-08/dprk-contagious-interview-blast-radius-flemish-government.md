@@ -53,7 +53,7 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions:
-  - "Enumerate which external contractors and their personally-managed devices currently hold developer keys or standing access to your systems, and scope each one by what a compromise of that single device would reach. The researcher saw a couple of contractors with access to up to 30 companies."
+  - "Enumerate which external contractors, their personally-managed devices and your own developers' machines currently hold developer keys or standing access to your systems, and scope each one by what a compromise of that single device would reach. The researcher saw a couple of contractors with access to up to 30 companies."
 updates:
   - at: "2026-12-27T14:57:31Z"
     run_id: 2026-12-27T1406Z-audit
@@ -77,4 +77,4 @@ Two European public bodies are named, Digitaal Vlaanderen and Italy's Supreme Ju
 
 ## Correction — 2026-12-27T14:57:31Z
 
-The Flemish government does not say that a contractor's workstation was compromised, as the first version did. Its statement names only "the affected workstation" and potentially exposed credentials that were revoked and rotated ([WIRED, 2026-08-05](https://www.wired.com/story/a-security-pro-hacked-north-korean-hackers-he-found-theyd-breached-hundreds-of-networks-worldwide/)). The contractor's personal device belongs to the case of Boston Children's Hospital. The advice to scope contractor access rests on the researcher's own remark about a couple of contractors with access to up to 30 companies, and an agency should count its employees' developer machines in the same review.
+The Flemish government does not say that a contractor's workstation was compromised, as the first version did. Its statement names only "the affected workstation" and potentially exposed credentials that were revoked and rotated ([WIRED, 2026-08-05](https://www.wired.com/story/a-security-pro-hacked-north-korean-hackers-he-found-theyd-breached-hundreds-of-networks-worldwide/)). The contractor's personal device belongs to the case of Boston Children's Hospital.

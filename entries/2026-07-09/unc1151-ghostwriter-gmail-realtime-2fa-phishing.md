@@ -46,8 +46,7 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions:
-  - "Enforce FIDO2/WebAuthn hardware-bound second factors for any staff whose Google/Gmail identity intersects public-administration, law-enforcement status: the relay defeats TOTP and SMS codes."
-  - "Search Google sign-in logs for a login from an unfamiliar network shortly after the user opened a page that imitates the Gmail login. Do not hunt by sender domain: the mails come from Gmail accounts or compromised mailboxes, and the phishing domains only host the panels."
+  - "Enforce FIDO2/WebAuthn hardware-bound second factors for any public-administration or law-enforcement staff who use Gmail or Google identities: the relay defeats TOTP and SMS codes."
 updates:
   - at: "2026-12-27T15:19:30Z"
     run_id: 2026-12-27T1406Z-audit

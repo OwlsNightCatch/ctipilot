@@ -61,7 +61,8 @@ updates:
     type: correction
     summary: >
       No source links the help-desk case BACS describes to Expel's SynkLoader case, which was first
-      published as the same delivery chain.
+      published as the same delivery chain. BACS counts fake invoices among the most frequent email
+      pretexts, not as the most frequent.
     fields: [body, sourcing_note]
 migrated_from: null
 ---
