@@ -1,0 +1,6 @@
+- Halo status page, Pexip pages, Basware case study: no publication date in metadata (see the entries' source dates).
+- The Danfoss changelog record was redone this iteration as type update (same facts as before).
+- verify_in_this_iteration: Basware was rewritten short (routine); check each sentence against Equans, Islington and Yle (Finnish).
+- verify_in_this_iteration: MSPbots actions and detection bullets now carry steps from Guardz, Hudu and SMTPedia.
+- verify_in_this_iteration: Pexip Exposure (Proxying Edge Nodes) against the network deployments page and the KEV statement against the catalogue feed.
+- verify_in_this_iteration: imperia look-back date (20 October, RCE Security public disclosure) and the two CVSS scores.

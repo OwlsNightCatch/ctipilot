@@ -572,7 +572,7 @@ def test_a_push_that_a_rule_of_github_refuses_names_the_file_and_the_way_out():
                     f"    echo '  path: work/{RUN}/page.txt:1' >&2\n    exit 1\n  fi\ndone\n", encoding="utf-8")
     hook.chmod(0o755)
     waits, kept = [], (pr.time.sleep, pr.await_merge)
-    pr.time.sleep = waits.append
+    pr.time.sleep = lambda s: waits.append(s) if s >= 1 else None   # subprocess polls a child with short sleeps
     try:
         for again in (False, True):   # the second time an own earlier push stands on GitHub and is not on main yet
             out = io.StringIO()

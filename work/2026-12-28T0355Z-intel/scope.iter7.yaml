@@ -1,0 +1,240 @@
+# run_id: 2026-12-28T0355Z-intel
+# claims: 137
+# by_kind: {"cited": 50, "covered": 9, "derived": 15, "frontmatter": 52, "record-summary": 1, "registry": 9, "uncited": 1}
+# base: 124faf07ef1375c5852cb66d9f4d259f97961589
+# iteration: 7
+# role: post-fix
+# in_scope: 22
+# why: {"changed": 10, "remediated-entry": 12}
+# defect_classes: actions,date,modality,revision
+# cached_pages: 14/14
+claims:
+  - claim_id: "1b0b5f4d45"
+    entry: 2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated
+    surface: "title"
+    kind: frontmatter
+    text: "HaloPSA (Halo2Shell): public exploit chain for unauthenticated SQL execution and code execution as SYSTEM"
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://fieldeffect.com/blog/halo2shell-could-compromise-windows-servers :: …n.com/halo2shell-halopsa/) and PoC code for Halo2Shell, an exploit chain that allows an unauthenticated threat actor to compromise HaloPSA and potentially gain full control of the underlying Windows server. Halo began preparing a fix the same day. An initial version was tested at 22:06 Coordinated Universal Time (UTC), but [another affected location was iden…"
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …ound On December 27, 2026, an independent researcher publicly disclosed an exploit chain for HaloPSA, dubbed \"Halo2Shell,\" and published working proof-of-concept (POC) code on GitHub. HaloPSA is a ticketing and professional services automation (PSA) platform that managed service providers (MSPs) and internal IT teams use to run their service desks, billing,…"
+  - claim_id: "fd45f7ace3"
+    surface: "headline"
+    kind: frontmatter
+    text: "HaloPSA: public exploit chain to SYSTEM without a login; take self-hosted servers offline"
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …outinely tweak public exploits to slip past them. - **Take HaloPSA offline.** Stop the Halo site and its services, and block access from both the internet and your internal network. Do this for every instance, including test and UAT servers and servers without \"Halo\" in the name. Keep them offline until Halo releases a fixed version. - **If you can't take it…"
+      - "https://fieldeffect.com/blog/halo2shell-could-compromise-windows-servers :: …deployments as potentially vulnerable until the affected versions are confirmed. - Apply Halo's recommended protections to block the affected application programming interface (API) endpoints or take self-hosted servers offline where those protections are unavailable. Once a fix is released, upgrade affected deployments and investigate potential earlier comp…"
+  - claim_id: "12492e0489"
+    surface: "summary"
+    kind: frontmatter
+    text: "A public exploit chain can let an unauthenticated attacker run code as SYSTEM on self-hosted HaloPSA ticketing servers. Halo took its hosted instances offline and had named no fixed version at 05:44 UTC on 28 December."
+    tags: [date, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html :: …e/vote, and to take the instance down where no firewall is available, until a fixed version is publicly released. No fixed build for self-hosted servers had been named in the vendor's public updates at the time of writing. Installing one is a manual job: operators download the release from the vendor's support portal, run the upgrader, restart the site in II…"
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: same passage as claim fd45f7ace3"
+  - claim_id: "a1c857a203"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "On each self-hosted HaloPSA server, snapshot it and copy the IIS logs before rebooting, patching or cleaning up, then check for unknown API applications, changed administrator passwords and anonymous POSTs to /api/Tickets or /api/kbarticle/vote, above all one followed by POST /api/EmailTemplate/preview; on any sign, isolate the server, rebuild it where code execution is confirmed, and rotate every password, API key and secret stored in HaloPSA from a clean machine."
+    tags: [scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html :: …mage, such as command interpreters Operators should preserve IIS, application, database and endpoint logs before cleaning up, isolate servers where compromise is found, rebuild any machine where code execution on Windows is confirmed, and rotate exposed credentials, including those stored in tickets or used by integrations. Hosted customers have less to do:…"
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …the IOCs below. Start with API applications you didn't create (especially `HALOPSA-OP-*`), administrator passwords that changed, and IIS log requests with the user agent `Halo2Shell/1.0` or an anonymous `POST /api/Tickets` followed by `POST /api/EmailTemplate/preview`. - **Don't treat a clean check as proof.** The password reset is optional, every name in th…"
+  - claim_id: "43ae8865f2"
+    surface: "body"
+    kind: cited
+    text: "IIS logs: anonymous `POST /api/kbarticle/vote` too; Huntress reads Halo's rule for that path as a possible second entry point ("
+    urls: ["https://www.huntress.com/blog/halo2shell-halopsa"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …in IIS logs | | Anonymous POST /api/Tickets | Initial unauthenticated request in the chain | | POST /api/kbarticle/vote with extra_actions or sqllookup in the body | Possible alternative entry point, based on Halo's WAF rules [CONFIRM] | | API application named HALOPSA-OP-* with description \"HALOPSA operator temporary API key\" | Admin API key the exploit cre…"
+  - claim_id: "aaf8db907e"
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** if an IT provider runs your tickets on HaloPSA, ask whether it is self-hosted and what it has done, and confirm unexpected password resets, payment changes or software installs arriving through its ticket email by phone ("
+    urls: ["https://www.huntress.com/blog/halo2shell-halopsa"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …PSA, whether it's self-hosted, and what they've done in response to this vulnerability. - **Verify unusual requests out of band.** Treat unexpected password resets, payment changes or software installs that arrive through your provider's ticketing email with caution, and confirm them by phone using a number you already have. - **Review access your provider h…"
+  - claim_id: "6a9d039520"
+    entry: 2026-12-28/cve-2026-110355-imperia-cms-unauthenticated-server-side
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-110355, imperia CMS: unauthenticated server-side template injection in site_active.pl (CVSS 9.2)"
+    tags: [cvss]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://previdian.com/CVE-2026-110355 :: …meters directly into Imperia::SiteActive->process, where the TEMPLATE parameter can be used as an Imperia view template name. A crafted {SITE\\_ACTIVE} template value escapes the generated include wrapper, injects attacker-controlled template output, and then reaches the post-conversion pipeline. This allows unauthenticated server-side template injection and…"
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: …arameter can be used as an Imperia view template name. A crafted `{SITE_ACTIVE}` template value escapes the generated include wrapper, injects attacker-controlled template output, and then reaches the post-conversion pipeline. This allows unauthenticated server-side template injection and can trigger the `PHPExec` converter for command execution when a PHP b…"
+  - claim_id: "c2a98c38f9"
+    surface: "headline"
+    kind: frontmatter
+    text: "imperia CMS: attempts seen against the unauthenticated template injection; update to 11.8.0"
+    tags: [version]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: …nauthenticated server-side template injection and can trigger the `PHPExec` converter for command execution when a PHP binary is available. ## PROOF OF CONCEPT ```http GET /cgi-bin/site_active.pl?TEMPLATE={SITE_ACTIVE}X')%25}<%3fphp+system('id')%3b%3f><!--postconvert%3aPHPExec()-->{%25%23%23y(' HTTP/1.1 Host: <target> ``` ## SOLUTION Update to version 11.8.0…"
+      - "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180 :: …aussetzungen war eine serverseitige Codeausführung möglich. Der CGI-Betrieb wird heute nur noch aus Kompatibilitätsgründen unterstützt. Mit imperia 11.8.0 wird das Skript nicht mehr ausgeliefert und bei Updates aus bestehenden Installationen entfernt. ### Neue Features **ICMS-4810:** Vereinfachte Rubrikenverwaltung: Anlegen, Bearbeiten, Sortieren und Löschen…"
+  - claim_id: "2baab8fdd3"
+    surface: "summary"
+    kind: frontmatter
+    text: "Attempts are reported against CVE-2026-110355, an unauthenticated template injection in imperia CMS before 11.8.0. Only CGI installations with cgi-bin/site_active.pl enabled are affected; 11.8.0 removes the script."
+    tags: [version, scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://previdian.com/CVE-2026-110355 :: …e output, and then reaches the post-conversion pipeline. This allows unauthenticated server-side template injection and can trigger the PHPExec converter for command execution when a PHP binary is available. Vendor Product Affected Status pirobase-imperia Affected Before 11.8.0 Affected - Published 25 Dec 2026 - Exploitation Attempts Reported 29 Nov 2026 - A…"
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: same passage as claim c2a98c38f9"
+  - claim_id: "27fa14db9e"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 1, \"reliability\": \"B\"}, \"event_date\": \"2026-10-20\", \"priority\": \"notable\", \"techniques\": [\"T1190\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: …e/imperia-cms](https://www.pirobase-imperia.com/produkte/imperia-cms) - **CWE**: Improper Neutralization of Special Elements Used in a Template Engine \\[CWE-1336\\] - **Date found**: 2026-08-05 - **Date published**: 2026-10-20 - **CVSSv4 Score**: 10.0 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H) - **CVE**: CVE-2026-110355 ## CREDITS This…"
+  - claim_id: "d5ad20398b"
+    surface: "body"
+    kind: cited
+    text: "The unauthenticated `cgi-bin/site_active.pl` endpoint passes request parameters to imperia's template engine, where `TEMPLATE` names a view template; command execution can follow when a PHP binary is available, and a proof of concept is public ("
+    urls: ["https://www.rcesecurity.com/advisories/cve-2026-110355/"]
+    tags: [exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: …clude wrapper, injects attacker-controlled template output, and then reaches the post-conversion pipeline. This allows unauthenticated server-side template injection and can trigger the `PHPExec` converter for command execution when a PHP binary is available. ## PROOF OF CONCEPT ```http GET /cgi-bin/site_active.pl?TEMPLATE={SITE_ACTIVE}X')%25}<%3fphp+system(…"
+  - claim_id: "619a7e4016"
+    entry: 2026-12-28/basware-intruders-took-historical-supplier-and-invoice
+    surface: "title"
+    kind: frontmatter
+    text: "Basware: invoice-processing provider breached; customers' supplier and invoice records, which may include bank details, taken or exposed"
+    tags: [modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.islington.gov.uk/about-the-council/cyber-security/information-for-suppliers-on-data-security-incident :: …at may have been affected Basware holds historical records that include supplier information, invoices and supporting documents. These records may contain: - names and addresses - contact details - bank account information Basware has confirmed that supplier and invoice information relating to Islington Council was taken from its systems. However, the invest…"
+      - "https://www.equans.be/en/basware-security-incident :: …ned access to its systems between 15 and 21 December 2026. This may have exposed certai…\" ## **Customers & suppliers : important information about your data | Basware security incident** **Publication date : 24/12/2026** ### **What happened?** Equans Belux has been informed of a cybersecurity incident affecting Basware, an external service provider used to p…"
+  - claim_id: "baaed6ab3e"
+    surface: "headline"
+    kind: frontmatter
+    text: "Basware breach: supplier and invoice records taken or exposed; verify bank-detail changes by known contact"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.islington.gov.uk/about-the-council/cyber-security/information-for-suppliers-on-data-security-incident :: …cuments. These records may contain: - names and addresses - contact details - bank account information Basware has confirmed that supplier and invoice information relating to Islington Council was taken from its systems. However, the investigation is ongoing, and we do not yet know whether information relating to individual suppliers was affected. ## What yo…"
+      - "https://www.ramirent.com/stories/security-incident-at-our-service-provider-basware/ :: …asked to change Ramirent’s payment details since 18<sup>th</sup> of December, please contact us to verify the request before making a payment. - Be cautious of unexpected invoices, urgent payment requests or messages that look genuine but show different details, even if they refer to real invoices or existing suppliers. - Do not click links or open attachmen…"
+  - claim_id: "2ccdf9f6fe"
+    surface: "summary"
+    kind: frontmatter
+    text: "Invoice-processing provider Basware told customers that an unauthorised party accessed its systems between 15 and 21 December 2026. Islington Council says its supplier and invoice records, possibly with bank details, were taken; Equans Belux that data may have been exposed. Verify payment-change requests independently."
+    tags: [date, modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.islington.gov.uk/about-the-council/cyber-security/information-for-suppliers-on-data-security-incident :: date_published: \"2026-12-24\" # meta dc.date We are aware of a data security incident affecting Basware, the company that provided the council's previous invoice processing system. Basware has confirmed that an unauthorised third party accessed its systems and took information relating to Islington Council, including historical supplier and invoice records. T…"
+      - "https://www.equans.be/en/basware-security-incident :: …?** Equans Belux has been informed of a cybersecurity incident affecting Basware, an external service provider used to process incoming and outgoing invoices. According to Basware, an unauthorised third party gained access to its systems between 15 and 21 December 2026. This may have exposed certain supplier and customer information. Equans takes this incide…"
+  - claim_id: "fbfcb74bac"
+    surface: "body"
+    kind: cited
+    text: "Ramirent first listed supplier, invoice and user-account data as possibly affected, but later said Basware confirmed only a very limited amount was, with no indication of misuse ("
+    urls: ["https://www.ramirent.com/stories/security-incident-at-our-service-provider-basware/"]
+    tags: [scope, modality]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.ramirent.com/stories/security-incident-at-our-service-provider-basware/ :: …026** Basware, a third-party provider of the invoice processing platform used by Ramirent, has confirmed that only a very limited amount of Ramirent-related business information was affected during the incident. No changes to our data have been identified, and there is no indication of misuse at this time. No action is needed from you. As a general precautio…"
+  - claim_id: "19f7961b61"
+    surface: "body"
+    kind: cited
+    text: "Equans disconnected its systems from Basware as a precaution ("
+    urls: ["https://www.equans.be/en/basware-security-incident"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.equans.be/en/basware-security-incident :: …d\\]](https://www.equans.be/cdn-cgi/l/email-protection) ### **What measures has Equans taken?** Equans has activated its incident response procedures and disconnected its systems from Basware as a precaution. Our IT and security teams are working to secure the connections and restore normal operations safely. We continue to monitor the situation closely and w…"
+  - claim_id: "6151c136cc"
+    entry: 2026-12-28/blackboard-lms-unauthorised-access-to-some-customer
+    surface: "title"
+    kind: frontmatter
+    text: "Blackboard LMS: unauthorised access to some customer environments through a single sign-on configuration issue"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.blackboard.com/outage-updates :: …D., Chief Executive Officer **Blackboard** ## What Happened We have completed the main phase of our investigation involving unauthorized access to a limited number of customer LMS environments through a configuration issue in single sign-on (SSO). We took the LMS offline as a precautionary measure to prevent further unauthorized access, conduct a forensic in…"
+      - "https://status.blackboard.com/incidents/c35ypdd8l8zq :: …owed by Production environments. We expect all services to be made available over the course of 24-36 hours. There are certain customers who will be required to make changes to their configuration before access is restored. We are communicating with them, as well as the limited number of customers directly affected by this incident. The SAML signed assertion…"
+  - claim_id: "371642e283"
+    surface: "headline"
+    kind: frontmatter
+    text: "Blackboard took its learning platform offline after unauthorised access through an SSO configuration issue"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.blackboard.com/outage-updates :: same passage as claim 6151c136cc"
+      - "https://status.blackboard.com/incidents/c35ypdd8l8zq :: …ted but for whom these configuration changes are required. Blackboard LMS has been offline for \\~35 hours. This represents a significant disruption to teaching and learning at our customer sites. At the same time, it has allowed us to limit the impact of the unauthorized access, understand as best we can the scope and impact of their access, remediate vulner…"
+  - claim_id: "199c41e69c"
+    surface: "summary"
+    kind: frontmatter
+    text: "Blackboard took its learning platform offline on 26 December after unauthorised access to some customer environments through a single sign-on issue. Make identity providers sign both SAML response and assertion."
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.blackboard.com/outage-updates :: same passage as claim 6151c136cc"
+      - "https://status.blackboard.com/incidents/c35ypdd8l8zq :: same passage as claim 6151c136cc"
+  - claim_id: "943a0836a4"
+    surface: "body"
+    kind: cited
+    text: "It says it has contacted every institution it believes directly affected, that no unauthorised data access occurred elsewhere (an outside forensic analysis continues), and that it rotated potentially exposed credentials ("
+    urls: ["https://www.blackboard.com/outage-updates"]
+    tags: [scope, modality]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.blackboard.com/outage-updates :: …ions directly. Unauthorized data access was limited to those customers, and was not a platform wide issue. As part of our containment efforts, we have rotated credentials that we identified as potentially being exposed. ## What We Did We have taken a set of steps to remediate this incident, including strengthening our security controls, and isolating affecte…"
+  - claim_id: "a56a44d39f"
+    surface: "body"
+    kind: cited
+    text: "Some customers must first change authentication settings, and a signed-assertion update ships with the restore release ("
+    urls: ["https://status.blackboard.com/incidents/c35ypdd8l8zq"]
+    tags: [fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://status.blackboard.com/incidents/c35ypdd8l8zq :: …ertain customers who will be required to make changes to their configuration before access is restored. We are communicating with them, as well as the limited number of customers directly affected by this incident. The SAML signed assertion update previously scheduled for 12/31 will be part of this release. For assistance updating your SAML settings contact…"
+  - claim_id: "068e8ed9ab"
+    surface: "body"
+    kind: covered
+    text: "Blackboard says a single sign-on configuration issue let an unauthorised party into a limited number of customer LMS environments, possibly affecting some institutions' data."
+    urls: ["https://www.blackboard.com/outage-updates"]
+    tags: [modality]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.blackboard.com/outage-updates :: …response to our discovery of a security incident involving unauthorized access to a limited number of customer LMS environments via a configuration issue in single sign on. As of this writing, we have reached out to all the institutions that we believe were directly impacted. Outside of these directly impacted institutions, no unauthorized access to data oc…"
+      - "https://status.blackboard.com/incidents/c35ypdd8l8zq :: same passage as claim 6151c136cc"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://www.huntress.com/blog/halo2shell-halopsa": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/4f55a5869a0faa39.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/4f55a5869a0faa39.html.txt], dates: "published 2026-12-28", claims: [43ae8865f2, aaf8db907e], also: [fd45f7ace3]}
+  "https://www.rcesecurity.com/advisories/cve-2026-110355/": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/e92dee3ec44181e5.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/e92dee3ec44181e5.html.txt], claims: [d5ad20398b], also: [c2a98c38f9, 27fa14db9e]}
+  "https://www.ramirent.com/stories/security-incident-at-our-service-provider-basware/": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/e541b91949dc4c0a.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/e541b91949dc4c0a.html.txt], dates: "published 2026-12-22, modified 2026-12-24", claims: [fbfcb74bac]}
+  "https://www.equans.be/en/basware-security-incident": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/831533544a3bb6cf.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/831533544a3bb6cf.html.txt], claims: [19f7961b61]}
+  "https://www.blackboard.com/outage-updates": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/0d414fd81d7e89b1.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/0d414fd81d7e89b1.html.txt], claims: [943a0836a4, 068e8ed9ab], also: [6151c136cc, 371642e283, 199c41e69c]}
+  "https://status.blackboard.com/incidents/c35ypdd8l8zq": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/771e6c0b01610f6c.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/771e6c0b01610f6c.html.txt], claims: [a56a44d39f]}
+  "https://fieldeffect.com/blog/halo2shell-could-compromise-windows-servers": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/233b56f4427a7323.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/233b56f4427a7323.html.txt], dates: "published 2026-12-27, modified 2026-12-28", also: [1b0b5f4d45]}
+  "https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/e0e651f89c24770b.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/e0e651f89c24770b.html.txt], dates: "published 2026-12-28, modified 2026-12-28", also: [12492e0489, a1c857a203]}
+  "https://previdian.com/CVE-2026-110355": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/119a41fbb20df46f.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/119a41fbb20df46f.html.txt], dates: "published 2026-12-25, modified 2026-12-25, prints \"Updated 28 Dec 2026\"", also: [6a9d039520, 2baab8fdd3]}
+  "https://www.islington.gov.uk/about-the-council/cyber-security/information-for-suppliers-on-data-security-incident": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/4d667a6fbebebf60.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/4d667a6fbebebf60.html.txt], dates: "published 2026-12-24", also: [619a7e4016, baaed6ab3e, 2ccdf9f6fe]}

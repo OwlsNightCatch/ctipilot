@@ -1,0 +1,316 @@
+# run_id: 2026-12-28T0355Z-intel
+# claims: 138
+# by_kind: {"cited": 50, "covered": 9, "derived": 15, "frontmatter": 52, "record-summary": 1, "registry": 9, "uncited": 2}
+# base: 124faf07ef1375c5852cb66d9f4d259f97961589
+# iteration: 6
+# role: confirmation
+# in_scope: 138
+# why: {"all": 138}
+# defect_classes: actions,attribution,count,cvss,date,fix,modality,revision,scope,uncited
+# cached_pages: 35/43
+# shard: 4/4
+# in_shard: 34
+# entries: 2
+claims:
+  - claim_id: "1b0b5f4d45"
+    entry: 2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated
+    surface: "title"
+    kind: frontmatter
+    text: "HaloPSA (Halo2Shell): public exploit chain for unauthenticated SQL execution and code execution as SYSTEM"
+    tags: [exploitation]
+    fetch: cache
+    passages:
+      - "https://fieldeffect.com/blog/halo2shell-could-compromise-windows-servers :: …n.com/halo2shell-halopsa/) and PoC code for Halo2Shell, an exploit chain that allows an unauthenticated threat actor to compromise HaloPSA and potentially gain full control of the underlying Windows server. Halo began preparing a fix the same day. An initial version was tested at 22:06 Coordinated Universal Time (UTC), but [another affected location was iden…"
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …ound On December 27, 2026, an independent researcher publicly disclosed an exploit chain for HaloPSA, dubbed \"Halo2Shell,\" and published working proof-of-concept (POC) code on GitHub. HaloPSA is a ticketing and professional services automation (PSA) platform that managed service providers (MSPs) and internal IT teams use to run their service desks, billing,…"
+  - claim_id: "fd45f7ace3"
+    surface: "headline"
+    kind: frontmatter
+    text: "HaloPSA: public exploit chain to SYSTEM without a login; take self-hosted servers offline"
+    tags: [exploitation]
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …outinely tweak public exploits to slip past them. - **Take HaloPSA offline.** Stop the Halo site and its services, and block access from both the internet and your internal network. Do this for every instance, including test and UAT servers and servers without \"Halo\" in the name. Keep them offline until Halo releases a fixed version. - **If you can't take it…"
+      - "https://fieldeffect.com/blog/halo2shell-could-compromise-windows-servers :: …deployments as potentially vulnerable until the affected versions are confirmed. - Apply Halo's recommended protections to block the affected application programming interface (API) endpoints or take self-hosted servers offline where those protections are unavailable. Once a fix is released, upgrade affected deployments and investigate potential earlier comp…"
+  - claim_id: "0cfe0a365c"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Halo's status page is primary and changes while the incident runs. The attack chain is Huntress's reading of the researcher's code, which Huntress had not run."
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html :: …ical analysis](https://www.huntress.com/blog/halo2shell-halopsa) yesterday that it had not observed exploitation of Halo2Shell in its partners' environments as of its post. Halo disclosed a security issue in API ticket creation at 21:39 UTC yesterday, after applying firewall rules across its hosted platform, according to its [incident log](https://status.hal…"
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …until further notice while a fix is developed. At 22:37 UTC, Halo announced that they had [<u>taken all clients offline</u>](https://status.haloservicesolutions.com/) as a precaution, stating they were working on a patch. An additional update at 23:56 UTC stated that they are investigating additional findings published by the researcher regarding potential…"
+  - claim_id: "12492e0489"
+    surface: "summary"
+    kind: frontmatter
+    text: "A public exploit chain can let an unauthenticated attacker run code as SYSTEM on self-hosted HaloPSA ticketing servers. Halo took its hosted instances offline and had named no fixed version at 05:44 UTC on 28 December."
+    tags: [date, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html :: …e/vote, and to take the instance down where no firewall is available, until a fixed version is publicly released. No fixed build for self-hosted servers had been named in the vendor's public updates at the time of writing. Installing one is a manual job: operators download the release from the vendor's support portal, run the upgrader, restart the site in II…"
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: same passage as claim fd45f7ace3"
+  - claim_id: "a59849efe6"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Take every self-hosted HaloPSA instance, test and UAT included, offline until Halo releases a fixed version; if one must stay up, block POST requests to /api/tickets and /api/kbarticle/vote at a web application firewall in blocking mode, matching any capitalisation, and close direct access to the server around it; the block also stops ticket creation by that path."
+    tags: [scope, fix]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html :: …ustomers is to add two blocking rules at a web application firewall, for POST requests to /api/tickets and /api/kbarticle/vote, and to take the instance down where no firewall is available, until a fixed version is publicly released. No fixed build for self-hosted servers had been named in the vendor's public updates at the time of writing. Installing one is…"
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …lock access from both the internet and your internal network. Do this for every instance, including test and UAT servers and servers without \"Halo\" in the name. Keep them offline until Halo releases a fixed version. - **If you can't take it offline yet, apply Halo's WAF rules as a stopgap.** They block `POST` requests to `/api/tickets` and `/api/kbarticle/vo…"
+  - claim_id: "b904847ed7"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "On each self-hosted HaloPSA server, snapshot it and copy the IIS logs before patching, then check for unknown API applications, changed administrator passwords and anonymous POSTs to /api/Tickets, above all one followed by POST /api/EmailTemplate/preview; on any sign, isolate the server, rebuild it where code execution is confirmed, and rotate every password, API key and secret stored in HaloPSA from a clean machine."
+    tags: [scope, fix]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html :: …mage, such as command interpreters Operators should preserve IIS, application, database and endpoint logs before cleaning up, isolate servers where compromise is found, rebuild any machine where code execution on Windows is confirmed, and rotate exposed credentials, including those stored in tickets or used by integrations. Hosted customers have less to do:…"
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …the IOCs below. Start with API applications you didn't create (especially `HALOPSA-OP-*`), administrator passwords that changed, and IIS log requests with the user agent `Halo2Shell/1.0` or an anonymous `POST /api/Tickets` followed by `POST /api/EmailTemplate/preview`. - **Don't treat a clean check as proof.** The password reset is optional, every name in th…"
+  - claim_id: "1462595b23"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 1, \"reliability\": \"A\"}, \"event_date\": \"2026-12-27\", \"priority\": \"high\", \"techniques\": [\"T1190\", \"T1098\", \"T1059.001\", \"T1059.003\", \"T1134.001\", \"T1070.004\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://fieldeffect.com/blog/halo2shell-could-compromise-windows-servers :: date_published: \"2026-12-27\" # JSON-LD datePublished date_modified: \"2026-12-28\" # JSON-LD dateModified Security Intelligence December 27, 2026 | [Security intelligence](https://fieldeffect.com/blog/tag/security-intelligence) # Halo2Shell could compromise Windows servers **At a glance** - On December 27, 2026, a security researcher released proof-of-concept…"
+      - "https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306 :: …ate is the one its title or document table names - \"2026-12-28: UK, EU, Canada, USA, APAC, South Africa › December 28, 2026 5:44AM UTC › IDENTIFIED\" - \"2026-12-27: Update: The original vulnerability found has now been patche › December 27, 2026 11:38PM UTC › IDENTIFIED\" Components Halo Core Application, Email Processing, Automated Integration Syncs, Reportin…"
+  - claim_id: "d6353872fd"
+    surface: "body"
+    kind: cited
+    text: "With its key, the bundled `wkhtmltoimage.exe` renderer is made to start PowerShell, and the chain reaches SYSTEM through `SeImpersonatePrivilege` ("
+    urls: ["https://www.huntress.com/blog/halo2shell-halopsa"]
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …he preview with its bundled `wkhtmltoimage.exe`, and the payload gets the renderer to launch `cmd.exe` and a staged PowerShell script. 6. **Escalation to** `SYSTEM`**.** The exploit abuses the IIS app pool's `SeImpersonatePrivilege` to escalate to `SYSTEM`, then opens a reverse shell. 7. **Cleanup.** The exploit deletes its own staged files. The resulting pr…"
+  - claim_id: "f1193f95bc"
+    surface: "body"
+    kind: cited
+    text: "It says the original flaw is patched, confirms further vulnerabilities and, at 05:44 UTC on 28 December, was preparing web app files for on-premise customers and had named no fixed version ("
+    urls: ["https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306"]
+    tags: [date, fix]
+    fetch: cache
+    passages:
+      - "https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306 :: …nd we are on target to bring all instances back online by 06:30 UTC as per our previous update. We are also in the process of making the web app files available for on-premise customers. Next update at 06:00 UTC. Patching is continuing as expected. Stable instances are next and we aim to complete patching by 06:30 UTC. Next update at 05:30 UTC. Update: We ha…"
+  - claim_id: "aa66fc912d"
+    surface: "body"
+    kind: cited
+    text: "The flaw has no CVE id ("
+    urls: ["https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html"]
+    fetch: cache
+  - claim_id: "eae00a8454"
+    surface: "body"
+    kind: cited
+    text: "), and Huntress had observed no exploitation in partner environments at its posting ("
+    urls: ["https://www.huntress.com/blog/halo2shell-halopsa"]
+    tags: [exploitation]
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …precaution. ## What Huntress Is Seeing As of this writing, Huntress has not observed exploitation of Halo2Shell in our partners' environments. Across those servers and the wider Huntress fleet, we found no sign of the exploit's code-execution stage. The earlier stages (database access, the admin API key and the password reset) do not start processes, so end…"
+  - claim_id: "d09d35f80c"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** self-hosted HaloPSA servers: Halo has published no complete list of affected versions ("
+    urls: ["https://fieldeffect.com/blog/halo2shell-could-compromise-windows-servers"]
+    fetch: cache
+    passages:
+      - "https://fieldeffect.com/blog/halo2shell-could-compromise-windows-servers :: …ation against HaloPSA 2.250.112, but Halo has not published a complete list of affected versions. Treat all self-hosted deployments as potentially vulnerable until the affected versions are confirmed. - Apply Halo's recommended protections to block the affected application programming interface (API) endpoints or take self-hosted servers offline where those…"
+  - claim_id: "61e166b49d"
+    surface: "body"
+    kind: cited
+    text: "The researcher reported SYSTEM on 2.250.112; that step depends on database permissions, writable attachment storage and Windows privileges ("
+    urls: ["https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html"]
+    tags: [version]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html :: …ns of the application's Windows process. Bales reported reaching SYSTEM privileges in testing against HaloPSA 2.250.112. That last step depends on the server's database permissions, writable attachment storage, and specific Windows privileges and service behavior. The vendor has not published a list of affected versions. \"Treat all self-hosted deployments as…"
+  - claim_id: "7f4ec3699a"
+    surface: "body"
+    kind: cited
+    text: "An IT provider's HaloPSA holds its clients' contacts, device inventory, ticket history and often credentials ("
+    urls: ["https://www.huntress.com/blog/halo2shell-halopsa"]
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …ft 365 tenant and IT tools. - **Businesses that outsource IT to a provider using HaloPSA.** Most clients never see their provider's ticketing system, but it holds their contact details, device inventory, support history and, often, the credentials used to manage their environment. That last group is the easiest to overlook. PSA tools sit at the center of an…"
+  - claim_id: "ea5b29b68a"
+    surface: "body"
+    kind: cited
+    text: "**Detection:** signs from Huntress's static analysis of the code, none observed in the wild ("
+    urls: ["https://www.huntress.com/blog/halo2shell-halopsa"]
+    tags: [scope, exploitation]
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …tch work you requested. ## Indicators of Compromise (IOCs) These indicators come from static analysis of the published exploit code. None have been observed in the wild. All of them are easy for an attacker to change. | **Item** | **Description** | |---|---| | User-Agent `Halo2Shell/1.0` | Default user agent used by the exploit, recorded in IIS logs | | Anon…"
+  - claim_id: "96b5e07db0"
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** if an IT provider runs your tickets on HaloPSA, ask whether it is self-hosted and what it has done, and confirm unexpected password or payment requests from its ticket email by phone ("
+    urls: ["https://www.huntress.com/blog/halo2shell-halopsa"]
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …PSA, whether it's self-hosted, and what they've done in response to this vulnerability. - **Verify unusual requests out of band.** Treat unexpected password resets, payment changes or software installs that arrive through your provider's ticketing email with caution, and confirm them by phone using a number you already have. - **Review access your provider h…"
+  - claim_id: "5343d88773"
+    surface: "body"
+    kind: covered
+    text: "By Huntress's reading of the published code, an anonymous `POST /api/Tickets` carrying HaloPSA's Slack-import flag runs caller-supplied SQL as the application's database login, which creates an administrator API application."
+    urls: ["https://www.huntress.com/blog/halo2shell-halopsa"]
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …ow combine the researcher's description with Huntress's static analysis of the published code; we have not yet run the POC in a lab. 1. **Bypassing the anonymous gate.** An unauthenticated `POST` to `/api/Tickets` with HaloPSA's Slack-import flags (`_importtype` set to `slack`) gets past the check that normally limits what anonymous callers can do. Halo's WA…"
+      - "https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html :: …alls Halo2Shell. Security firm Huntress puts the release at about 20:35 UTC yesterday, on GitHub, and says no CVE identifier has been assigned. The chain starts at the /api/tickets ticket-creation endpoint, where an unsafe SQL lookup can be reached without a login and used to create an API application with administrator privileges, according to a [security a…"
+  - claim_id: "e9733c8ee5"
+    surface: "body"
+    kind: covered
+    text: "Halo took all hosted instances offline and reports no evidence of breach in its firewall logs."
+    urls: ["https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306"]
+    tags: [scope]
+    fetch: cache
+    passages:
+      - "https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306 :: …other update in 30 minutes with the latest. We have reviewed our WAF logs multiple times and there is no evidence of breach. We are confident that the mitigation in the WAF is sufficient but as a precaution we are taking all instances offline until the patch is ready. We will update on the progress at 23:00 UTC A second endpoint with the same vulnerability h…"
+      - "https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html :: …d up at 22:19 UTC. At 22:37 UTC the company said it was taking every hosted instance offline as a precaution, saying it had reviewed its firewall logs multiple times and found \"no evidence of breach.\" A researcher published more findings at 22:56 UTC, the log shows. The company validated its fix for the original flaw at 00:03 UTC today, kept instances offlin…"
+  - claim_id: "7d0ac1c9eb"
+    surface: "body"
+    kind: derived
+    text: "IIS logs: an anonymous `POST /api/Tickets`, then `POST /api/EmailTemplate/preview`."
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …changed, and IIS log requests with the user agent `Halo2Shell/1.0` or an anonymous `POST /api/Tickets` followed by `POST /api/EmailTemplate/preview`. - **Don't treat a clean check as proof.** The password reset is optional, every name in the exploit is easy to change, and an attacker could stop after taking the database or an API key without starting a singl…"
+  - claim_id: "e10fe789d4"
+    surface: "body"
+    kind: derived
+    text: "HaloPSA: API applications nobody created, changed administrator passwords."
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: same passage as claim b904847ed7"
+      - "https://fieldeffect.com/blog/halo2shell-could-compromise-windows-servers :: …y concerning because the exploit chain can move beyond the HaloPSA application and compromise the underlying Windows server. Revoking unauthorized API applications and resetting passwords can address application-level access, but code execution on Windows requires further investigation for malicious activity and persistence. The impact depends on how far the…"
+  - claim_id: "06a35fff71"
+    surface: "body"
+    kind: derived
+    text: "Process creation: `w3wp.exe` starting `wkhtmltoimage.exe`, then `cmd.exe` and `powershell.exe`."
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …SA | | `w3wp.exe > wkhtmltoimage.exe > cmd.exe > powershell.exe` | Process tree on a compromised HaloPSA server | | `**...\\Attachments\\SentItems\\\\r-\\*.ps1**` | Staged PowerShell script run by the exploit | | `h-*.exe --reverse <host> <port>` | Reverse shell helper | | `powershell.exe -WindowStyle Hidden -EncodedCommand` running as `SYSTEM` | Command run thro…"
+  - claim_id: "eb1afaf0c1"
+    surface: "body"
+    kind: derived
+    text: "The database, API-key and password-reset stages start no process, so a clean endpoint check does not rule them out."
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html :: …rd resets - **Files**: unusual files in attachment directories - **Processes**: unexpected programs started by wkhtmltoimage, such as command interpreters Operators should preserve IIS, application, database and endpoint logs before cleaning up, isolate servers where compromise is found, rebuild any machine where code execution on Windows is confirmed, and r…"
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …ion stage. The earlier stages (database access, the admin API key and the password reset) do not start processes, so endpoint telemetry can't rule them out; only IIS logs and HaloPSA's API application list can. ### What this means for Huntress partners and customers If you self-host HaloPSA and the Huntress agent runs on that server, our SOC is watching it f…"
+  - claim_id: "7afd08b0cb"
+    surface: "body"
+    kind: derived
+    text: "**Triage:** HaloPSA itself runs the renderer to draw email-template previews; the renderer starting `cmd.exe` or PowerShell is the signal."
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …age, then injects a WebKit payload into an email template preview (`POST /api/EmailTemplate/preview`). HaloPSA renders the preview with its bundled `wkhtmltoimage.exe`, and the payload gets the renderer to launch `cmd.exe` and a staged PowerShell script. 6. **Escalation to** `SYSTEM`**.** The exploit abuses the IIS app pool's `SeImpersonatePrivilege` to esca…"
+  - claim_id: "3c1ed830e0"
+    surface: "registry product:halopsa"
+    kind: registry
+    text: "Ticketing and professional services automation platform of Halo Service Solutions, used by managed service providers and internal IT teams (Huntress, 2026-12-28)."
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/halo2shell-halopsa :: …,\" and published working proof-of-concept (POC) code on GitHub. HaloPSA is a ticketing and professional services automation (PSA) platform that managed service providers (MSPs) and internal IT teams use to run their service desks, billing, and client communications. Unlike a remote monitoring and management (RMM) tool, it doesn't push scripts to endpoints di…"
+      - "https://fieldeffect.com/blog/halo2shell-could-compromise-windows-servers :: …(PoC) code for Halo2Shell, an exploit chain affecting HaloPSA, a professional services automation (PSA) platform used by IT service providers. The researcher reported gaining Windows SYSTEM privileges during testing, potentially allowing full control of the server. - As of December 27, 2026, a security fix was unavailable. The researcher demonstrated exploit…"
+  - claim_id: "b7a536f932"
+    entry: 2026-08-28/claroty-danfoss-ak-sm-800a-code-of-the-day-rce
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Claroty Team82 is the source for the three flaws and describes CVE-2025-41450 as giving a fully authenticated administrative session, while Danfoss's advisory DSA-2025-03-01 and CISA's catalogue describe a web report, and both are carried as the sources word them. The identifiers of the three flaws Claroty reported are 2025-dated because Danfoss published its advisories on 2025-03-24 and 2025-08-01, the scores for the two post-authentication flaws are Danfoss's 8.7 and 6.8 against Claroty's v3 7.6 and 5.4, and their attack-vector ratings follow Danfoss's CVE records, which require user interaction."
+    tags: [date, count]
+    fetch: cache
+    passages:
+      - "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2025-08-01/ :: …rmation** Advisory ID: **DSA-2025-08-01** - CVE numbers and CVSS scores - [CVE-2025-41451](https://www.cve.org/cverecord?id=CVE-2025-41451) Base Score: 8.7 (HIGH) - [CVE-2025-41452](https://www.cve.org/cverecord?id=CVE-2025-41452) Base Score: 6.8 (MEDIUM) **Summary** Post-Authentication Vulnerabilities - OS Command Injection RCE and Nginx Configuration Injec…"
+      - "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2025-03-01 :: …ate is the one its title or document table names - \"2025-09-01: 1 September, 2025: Updated the classification o…\" - \"2025-03-24: 24 March, 2025: Publication\" #### Improper Authentication vulnerability in Danfoss AK-SM8xxA Series, resulting in an authentication bypass **Advisory Information** Advisory ID: **DSA-2025-03-01** - CVE numbers and CVSS scores - [CV…"
+  - claim_id: "e008886859"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade every Danfoss AK-SM 800A refrigeration system manager to software 5.5.2 or later, which Danfoss says fixes the unauthenticated stack overflow CVE-2026-129713 and which is newer than the fixed build for CVE-2025-41450, listed by CISA as exploited; keep management interfaces off the public internet."
+    tags: [version, scope, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/ :: …this vulnerability. **Remediations** - This vulnerability bas been fixed in Danfoss AK-SM 8xxA Series software version 5.5.2. - Further, we will remove the option that customers can disable the product Strict mode. **Mitigations** - Follow the instructions provided in the product’s manual, avoiding Internet exposure of all units on public IP • Make sure rem…"
+      - "https://claroty.com/team82/research/freeze-the-controller-defrost-the-food-uncovering-vulnerabilities-in-danfoss-refrigeration-controllers :: …AK-SM 800A controllers should upgrade to firmware version **R4.3.1** or later as soon as possible. Organizations should also avoid exposing management interfaces directly to the Internet and ensure that access to administrative services is restricted to trusted management networks or secured through VPNs and other appropriate network segmentation controls.…"
+  - claim_id: "0b4663e7ca"
+    surface: "cves[CVE-2026-129713]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-129713\", \"cvss\": \"9.3\", \"cvss_version\": \"4.0\", \"status\": [\"patch-available\"], \"affected\": \"Danfoss AK-SM 8xxA firmware 5.4.0 and earlier\", \"fixed\": \"software 5.5.2\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+    fetch: cache
+    passages:
+      - "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/ :: …icated CGI handler **Advisory Information** Advisory ID: **DSA-2026-12-01** - CVE numbers and CVSS scores - CVE number: CVE-2026-129713 - CVSS:9.3 **Summary** Stack-Based Buffer Overflow in Danfoss AK-SM 8xxA Series **Affected products and services** - Danfoss AK-SM 8xxA - version 5.4.0 and earlier **Vulnerability description** A stack-based buffer overflow…"
+      - "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/ :: same passage as claim e008886859"
+  - claim_id: "06138b0b4e"
+    surface: "body"
+    kind: cited
+    text: "Any unit on 5.4.0 or earlier is also open to the unauthenticated CVE-2026-129713 ("
+    urls: ["https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/"]
+    tags: [version]
+    fetch: cache
+    passages:
+      - "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/ :: …E numbers and CVSS scores - CVE number: CVE-2026-129713 - CVSS:9.3 **Summary** Stack-Based Buffer Overflow in Danfoss AK-SM 8xxA Series **Affected products and services** - Danfoss AK-SM 8xxA - version 5.4.0 and earlier **Vulnerability description** A stack-based buffer overflow in an unauthenticated CGI handler of the Danfoss AK-SM 8xxA Series controller al…"
+  - claim_id: "31673fa139"
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** software 5.5.2 fixes CVE-2026-129713 ("
+    urls: ["https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/"]
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/ :: same passage as claim e008886859"
+  - claim_id: "57ccc6f8c7"
+    surface: "body"
+    kind: cited
+    text: "CISA lists CVE-2025-41450 as exploited without naming a campaign ("
+    urls: ["https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog"]
+    tags: [exploitation]
+    fetch: cache
+    passages:
+      - "https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog :: …CVE-2023-25915](https://www.cve.org/CVERecord?id=CVE-2023-25915) Danfoss AK-SM 800A Series Improper Input Validation Vulnerability - [CVE-2025-41450](https://www.cve.org/CVERecord?id=CVE-2025-41450) Danfoss AK-SM 800A Series Improper Authentication Vulnerability - [CVE-2026-103406](https://www.cve.org/CVERecord?id=CVE-2026-103406) Hewlett Packard Enterprise…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog :: CVE-2025-41450 ×2: «…d?id=CVE-2023-25915) Danfoss AK-SM 800A Series Improper Input Validation Vulnerability - [CVE-2025-41450](https://www.cve.org/CVERecord?id=CVE-2025-41450) Danfoss AK-SM 800A Series Improper Auth…» | «…proper Input Validation Vulnerability - [CVE-2025-41450](https://www.cve.org/CVERecord?id=CVE-2025-41450) Danfoss AK-SM 800A Series Improper Authentication Vulnerability - [CVE-2026-103406](http…»"
+      - "https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog :: CISA ×13: «…e one its title or document table names - \"2026-11-25: Release Date › November 25, 2026 › CISA has added 10 new vulnerabilities to its\" # CISA Adds 10 Known Exploited Vulnerabilities t…» | «…11-25: Release Date › November 25, 2026 › CISA has added 10 new vulnerabilities to its\" # CISA Adds 10 Known Exploited Vulnerabilities to Catalog CISA has added 10 new vulnerabilities…» (+11 more: grep the page for them)"
+  - claim_id: "3f0ebf39d9"
+    surface: "body"
+    kind: derived
+    text: "keep the management interface off the public internet."
+    urls: ["https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/", "https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog"]
+    fetch: cache
+    passages:
+      - "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/ :: …5.5.2. - Further, we will remove the option that customers can disable the product Strict mode. **Mitigations** - Follow the instructions provided in the product’s manual, avoiding Internet exposure of all units on public IP • Make sure remote access to the units is possible only through a secure VPN or in general over a protected network • Configure the uni…"
+  - claim_id: "de84cf4baf"
+    surface: "section 2026-12-28T05:19:04Z"
+    kind: cited
+    text: "Danfoss software 5.5.2 fixes the unauthenticated stack-based buffer overflow CVE-2026-129713 in AK-SM 8xxA 5.4.0 and earlier, according to the advisory as revised on 22 December ("
+    urls: ["https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/"]
+    tags: [date, version, revision, fix]
+    fetch: cache
+    passages:
+      - "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/ :: same passage as claim 06138b0b4e"
+  - claim_id: "8283bbd9e6"
+    surface: "section 2026-12-28T05:19:04Z"
+    kind: cited
+    text: "The advisory also lists setting units to Strict mode as a mitigation, and Danfoss will remove the option to disable it ("
+    urls: ["https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/"]
+    fetch: cache
+    passages:
+      - "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/ :: same passage as claim e008886859"
+  - claim_id: "fb9ec95319"
+    surface: "section 2026-12-28T05:19:04Z"
+    kind: uncited
+    text: "Upgrade to 5.5.2 or later; keep the management interface off the public internet."
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/ :: same passage as claim 3f0ebf39d9"
+      - "https://claroty.com/team82/research/freeze-the-controller-defrost-the-food-uncovering-vulnerabilities-in-danfoss-refrigeration-controllers :: same passage as claim e008886859"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://www.huntress.com/blog/halo2shell-halopsa": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/4f55a5869a0faa39.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/4f55a5869a0faa39.html.txt], dates: "published 2026-12-28", claims: [d6353872fd, eae00a8454, 7f4ec3699a, ea5b29b68a, 96b5e07db0, 5343d88773], also: [fd45f7ace3, 7d0ac1c9eb, e10fe789d4, 06a35fff71, 7afd08b0cb, 3c1ed830e0]}
+  "https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/8b7042846a261dc7.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/8b7042846a261dc7.html.txt, work/2026-12-28T0355Z-intel/quote-bodies/8b7042846a261dc7.url.txt], claims: [f1193f95bc, e9733c8ee5]}
+  "https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/e0e651f89c24770b.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/e0e651f89c24770b.html.txt], dates: "published 2026-12-28, modified 2026-12-28", claims: [aa66fc912d, 61e166b49d], also: [0cfe0a365c, 12492e0489, a59849efe6, b904847ed7, eb1afaf0c1]}
+  "https://fieldeffect.com/blog/halo2shell-could-compromise-windows-servers": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/233b56f4427a7323.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/233b56f4427a7323.html.txt], dates: "published 2026-12-27, modified 2026-12-28", claims: [d09d35f80c], also: [1b0b5f4d45, 1462595b23]}
+  "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/97d5efbb5c62c556.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/97d5efbb5c62c556.html.txt], claims: [06138b0b4e, 31673fa139, 3f0ebf39d9, de84cf4baf, 8283bbd9e6], also: [e008886859, 0b4663e7ca, fb9ec95319]}
+  "https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/b368c84bce94ed6c.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/b368c84bce94ed6c.html.txt], dates: "printed 2026-11-25", claims: [57ccc6f8c7, 3f0ebf39d9]}
+  "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2025-08-01/": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/7e19d1b40623230c.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/7e19d1b40623230c.html.txt], also: [b7a536f932]}

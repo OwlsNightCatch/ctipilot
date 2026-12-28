@@ -1,0 +1,7 @@
+Run id: 2026-12-28T0355Z-intel. Today is 2026-12-28 (UTC), fire started 2026-12-28T03:55:53Z. window_hours = 26 (last intel fire 2026-12-27T0355Z), developing_window_hours = 72.
+Dedup: read work/2026-12-28T0355Z-intel/prior_coverage_brief.research.md before fetching; check any candidate with `python3 tools/coverage_lookup.py check 2026-12-28T0355Z-intel <CVE|name|url>` and entity names with `python3 tools/coverage_lookup.py entity "<name>"`. Never read prior_coverage.json or entities/registry.yaml.
+Shared ledgers: work/2026-12-28T0355Z-intel/url-liveness.tsv (WebFetch reads only) and work/2026-12-28T0355Z-intel/claimed.tsv (claim with tools/claim.py before drilling). Read pages with `python3 tools/fetch_source.py --run 2026-12-28T0355Z-intel ...`. Close with `python3 tools/findings_close.py 2026-12-28T0355Z-intel <your name>`.
+Domain: S4, incidents and disclosures. Slice: work/2026-12-28T0355Z-intel/slice.S4.md.
+Attack surface tasking (surface_duty): suppliers (the organization named none, so only the general rules apply).
+Extras for this fire: apply the PD-11 breach gate (Swiss/public-sector nexus, global significance or a transferable new technique).
+Re-check of last-fire drops (only if the condition is met): "Coupler.io intrusion" (reopen on a public body or supplier using it), "Blackboard precautionary outage" (reopen on a Swiss institution, confirmed data impact or a named vector), "Springer Nature incident" (reopen on data impact, vector or attribution). One news-search each.

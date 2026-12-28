@@ -1,0 +1,21 @@
+# State digest 2026-12-28T03:55:53Z
+
+- last intel run: 2026-12-27T0355Z-intel started 2026-12-27T03:55:56Z (publish_status ok)
+- window (PD-7): gap_hours 24 from 2026-12-27T0355Z-intel, window_hours 26, developing_window_hours 72
+- store: 1979 CVEs in cves_seen (156 seen in the last 14 days); sources 257 active, 120 candidate, 15 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): ag-ch-medienmitteilungen ×5 (473)
+- last 24 h: 4 new entries {'vulnerability': 1, 'threat': 1, 'incident': 2}, 3 updated, critical 0, high 1, deep dives today 0
+- borderline drops of the last intel fire: 10 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - Apinizer API gateway CVE-2026-160189, CVE-2026-160190 and CVE-2026-160191
+  - xmlseclibs CVE-2026-160417
+  - Singapore police and CSA statement on ARTEX
+  - CVE-2019-10639 Linux TCP stack public exploit
+  - Coupler.io intrusion
+  - Blackboard precautionary outage
+  - Springer Nature incident
+  - La Ciotat commune website intrusion
+  - Federal Parliament website restriction over the holidays
+  - BENU.ch and McDrogerie.ch data breach
+- open backlog rows: 1
+  - 2026-12-27 (operator session 2026-12-27): Danfoss AK-SM 800A, CVE-2026-129713: the August entry still says no firmware fixes it, and software 5.5.2 does. The entry `2026-08-28/claroty-danfoss-ak-sm-800a-code-of-the-day-rce` (high) says in… — held until no expiry

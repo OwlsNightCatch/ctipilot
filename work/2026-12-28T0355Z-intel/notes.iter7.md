@@ -1,0 +1,4 @@
+- verify_in_this_iteration: the Basware Ramirent clause now rests on Ramirent's own page (update of 24.12.2026 written that way on the page); read it fresh. Yle was dropped from sources.
+- verify_in_this_iteration: the Halo kbarticle/vote bullet and actions[1] against Huntress and Halo's status page.
+- verify_in_this_iteration: the Danfoss 2026-12-28 section was cut to its first sentence; the record summary is taken from it.
+- verify_in_this_iteration: imperia event_date is now the primary advisory's publication date 2026-10-20.
