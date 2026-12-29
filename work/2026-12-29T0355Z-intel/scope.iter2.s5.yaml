@@ -1,0 +1,428 @@
+# run_id: 2026-12-29T0355Z-intel
+# claims: 359
+# by_kind: {"change-line": 7, "cited": 121, "covered": 25, "derived": 47, "frontmatter": 143, "record-summary": 2, "registry": 12, "uncited": 2}
+# base: fb99efd39b7ee9df86dce8146a45b4ed06a10d97
+# iteration: 2
+# role: post-fix
+# in_scope: 347
+# why: {"changed": 118, "class-sweep": 67, "random-sample": 4, "remediated-entry": 158}
+# defect_classes: actions,attribution,count,date,exploitation,fix,modality,revision,scope,uncited,version
+# cached_pages: 80/83
+# shard: 5/8
+# in_shard: 43
+# entries: 4
+claims:
+  - claim_id: "9d6bff9fda"
+    entry: 2026-12-29/ansible-galaxy-compromised-through-a-zero-day
+    surface: "title"
+    kind: frontmatter
+    text: "Ansible Galaxy compromised through a zero-day; the collection registry is offline"
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://lava.security/blog/ansible-galaxy-compromise :: …n December 26, 2026, Lava discovered that an attacker had exploited a zero-day vulnerability to compromise Ansible Galaxy’s production infrastructure. - The compromise raises the risk of malicious updates being distributed through trusted collections across the registry. - Lava reported the compromise to Red Hat the same day. Galaxy has been offline since. -…"
+  - claim_id: "eefbce15c9"
+    surface: "headline"
+    kind: frontmatter
+    text: "Ansible Galaxy compromised: verify collections downloaded since 7 December"
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://lava.security/blog/ansible-galaxy-compromise :: …attack. Organizations that downloaded collections from Ansible Galaxy since December 7, when the attack took place, directly or through a mirror or cache, should verify their integrity using the recommendations below. While Galaxy remains offline, you can use [Ansible Check](https://lava.security/ansible-check), our free tool, to scan collections and roles…"
+      - "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure :: …sk:** copies installed before 7 December and not downloaded again since. - **Do not trust a fresh download.** It shows what Galaxy serves after the incident, not what you received. - **Signatures do not help here.** Community content on Galaxy is unsigned (`signatures: []` in every `GALAXY.yml` we inspected), and `ansible-galaxy collection verify --offline`…"
+  - claim_id: "c0e2d732ce"
+    surface: "summary"
+    kind: frontmatter
+    text: "An attacker compromised Ansible Galaxy's production infrastructure through a zero-day and the registry is offline. Verify every collection downloaded since 7 December, including mirrored or cached copies."
+    tags: [date, scope, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://lava.security/blog/ansible-galaxy-compromise :: same passage as claim 9d6bff9fda"
+      - "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure :: same passage as claim eefbce15c9"
+  - claim_id: "2edebe02e5"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "List Ansible collections and roles pulled from Galaxy since 7 December, directly or through a mirror or cache, and compare archive SHA-256 checksums with those recorded at approval, or where none was recorded with the publisher's git tag or release; where a collection with an unexplained difference ran, treat the hosts as potentially compromised and rotate the credentials the automation could reach."
+    tags: [date, scope, modality, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://lava.security/blog/ansible-galaxy-compromise :: …eat it as suspicious until you can explain the difference. If you cannot explain it, treat the systems where the collection ran as potentially compromised and rotate the credentials your automation could access. ## Responsible Disclosure Lava reported its findings to Red Hat Product Security on December 26, 2026. Red Hat acknowledged the report and confirmed…"
+      - "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure :: …replace a published collection. We found no evidence of that. - **Who is exposed:** anything that downloaded Ansible collections or roles from galaxy.ansible.com between 7 and 26 December, directly or through a mirror or cache. - **Lower risk:** copies installed before 7 December and not downloaded again since. - **Do not trust a fresh download.** It shows w…"
+  - claim_id: "233ffd9054"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "Revoke the 'Ansible Galaxy' OAuth app on GitHub for accounts that signed in with GitHub, and rotate Galaxy API tokens used for publishing."
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure :: …or Nexus remotes and private Automation Hub caches that synced from Galaxy. Do not purge or re-sync them yet. **Revoke the \"Ansible Galaxy\" GitHub OAuth app** under GitHub Settings, Applications, Authorized OAuth Apps, if you ever logged in to Galaxy with GitHub, and **rotate Galaxy API tokens** used for publishing. ## TL;DR for defenders - **The attack cod…"
+      - "https://lava.security/blog/ansible-galaxy-compromise :: …ectly or through a mirror or cache, should verify their integrity using the recommendations below. While Galaxy remains offline, you can use [Ansible Check](https://lava.security/ansible-check), our free tool, to scan collections and roles directly from GitHub for risky code, misconfigurations and exposed secrets. This does not replace the integrity checks.…"
+  - claim_id: "aabee378d8"
+    surface: "actions[2]"
+    kind: frontmatter
+    text: "Self-hosted galaxy_ng or Private Automation Hub that accepts uploads: set run_ansible_doc = False in the importer configuration, review imports since 7 December and rotate import-worker credentials."
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure :: …hosted galaxy\\_ng or Private Automation Hub.** If you run your own instance that lets users upload collections, set `run_ansible_doc = False` in the importer configuration (`/etc/galaxy-importer/galaxy-importer.cfg`) until Red Hat ships a fix, review imports since 7 December for collections with doc fragments or filter plugins, and rotate the credentials you…"
+      - "https://lava.security/blog/ansible-galaxy-compromise :: …ion ran as potentially compromised and rotate the credentials your automation could access. ## Responsible Disclosure Lava reported its findings to Red Hat Product Security on December 26, 2026. Red Hat acknowledged the report and confirmed that it is actively investigating the incident. Given the evidence of exploitation and the potential impact on downstre…"
+  - claim_id: "dfb0674f4a"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 1, \"reliability\": \"B\"}, \"event_date\": \"2026-12-07\", \"priority\": \"high\", \"techniques\": [\"T1190\", \"T1059.006\", \"T1528\", \"T1552\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+    why: changed
+    fetch: cache
+  - claim_id: "b9333204ad"
+    surface: "body"
+    kind: cited
+    text: "Lava Security says that on 26 December it discovered an attacker had exploited a zero-day to compromise Ansible Galaxy's production infrastructure, dates the attack to 7 December and is withholding technical details while it coordinates with Red Hat ("
+    urls: ["https://lava.security/blog/ansible-galaxy-compromise"]
+    tags: [date, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://lava.security/blog/ansible-galaxy-compromise :: same passage as claim 9d6bff9fda"
+  - claim_id: "2d0abdb0e1"
+    surface: "body"
+    kind: cited
+    text: "As updated on 28 December, the Ansible Community says it has taken the site offline, rotated credentials and invalidated all Galaxy sessions, and the site stays offline during the investigation ("
+    urls: ["https://forum.ansible.com/t/galaxy-ansible-com-currently-down/47041"]
+    tags: [date, scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://forum.ansible.com/t/galaxy-ansible-com-currently-down/47041 :: …site will remain offline during the investigation, which the community is treating with urgency. Updates will be made to this [Ansible Community Forum post](https://forum.ansible.com/t/galaxy-ansible-com-currently-down/47041). Updated 14:20 UTC 2026-12-28 10 Likes [jlmcknight](https://forum.ansible.com/u/jlmcknight) (Jamie McKnight) 5 Any updates that can be…"
+  - claim_id: "f9a04411ac"
+    surface: "body"
+    kind: cited
+    text: "It found no malicious change to any collection a user would install among the versions published 7 to 26 December that it recovered, and states this is not an all-clear ("
+    urls: ["https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure"]
+    tags: [date, scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure :: …n-Runner. **What we found so far:** - We recovered **1,026 collection versions** that Galaxy published between 7 and 26 December. Every one was checked: **374** match their git release tag file for file, and the other **652** were compared with their previous version and every change was reviewed. We found **no malicious change to any collection a user would…"
+  - claim_id: "d2c86823f8"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** organisations that downloaded collections since 7 December, directly or through a mirror or cache ("
+    urls: ["https://lava.security/blog/ansible-galaxy-compromise"]
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://lava.security/blog/ansible-galaxy-compromise :: same passage as claim eefbce15c9"
+  - claim_id: "1308b44bac"
+    surface: "body"
+    kind: cited
+    text: "), accounts that signed in to Galaxy with GitHub, and self-hosted galaxy_ng or Private Automation Hub instances that accept uploads, for which no Red Hat fix is out ("
+    urls: ["https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure"]
+    tags: [fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure :: …the recorded checksums to match, which is why the checks in this post compare against sources outside Galaxy. - **Self-hosted galaxy\\_ng or Private Automation Hub.** If you run your own instance that lets users upload collections, set `run_ansible_doc = False` in the importer configuration (`/etc/galaxy-importer/galaxy-importer.cfg`) until Red Hat ships a f…"
+  - claim_id: "8a4b849d41"
+    surface: "body"
+    kind: cited
+    text: "**Detection:** proxy, CI and process network logs since 7 December show Galaxy downloads as two connections from the `ansible-galaxy` process (shown as `python3`), one to `galaxy.ansible.com` for the API and one to `ansible-galaxy-ng.s3.dualstack.us-east-1.amazonaws.com` for the archive ("
+    urls: ["https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure"]
+    tags: [date, count]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure :: …ts**. Search for `galaxy`. Downloads from Galaxy show up as two connections from the `ansible-galaxy` process (shown as `python3`): one to `galaxy.ansible.com` for the API and one to `ansible-galaxy-ng.s3.dualstack.us-east-1.amazonaws.com` for the archive itself. This example is one of our own workflows. On 8 December, inside the window, its `With requiremen…"
+  - claim_id: "f63f8b8ce4"
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** community content on Galaxy is unsigned, so signature checks do not help here ("
+    urls: ["https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure :: …hat Galaxy serves after the incident, not what you received. - **Signatures do not help here.** Community content on Galaxy is unsigned (`signatures: []` in every `GALAXY.yml` we inspected), and `ansible-galaxy collection verify --offline` only checks installed files against the archive's own `FILES.json`, which a tampered archive would also carry. - **Root…"
+  - claim_id: "2129e16db2"
+    surface: "body"
+    kind: covered
+    text: "StepSecurity assesses that the importer ran `ansible-doc` on uploads, executing their Python code inside the import worker that holds the database password, storage access and a Kubernetes service-account token."
+    urls: ["https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure"]
+    tags: [modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure :: …reader: to resolve shared documentation it **imports the collection's Python files**, including doc fragments and filter or test plugins. Any code at the top level of those files runs right there, inside the import worker. That worker holds the credentials Galaxy itself uses: its PostgreSQL database password, its storage access and its Kubernetes service-acc…"
+  - claim_id: "90e8f60585"
+    surface: "body"
+    kind: covered
+    text: "It also assesses that uploads on 7 December targeted cloud and cluster credentials, the database and users' GitHub OAuth tokens."
+    urls: ["https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure"]
+    tags: [date, modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure :: …ey show code built to run inside Galaxy's import worker during upload, refined over eleven minutes, and aimed at Galaxy's cloud and cluster credentials, its database, and **the GitHub OAuth tokens of Galaxy users**. Whether a collection was modified is the question our customers asked us: *did anything we downloaded from Galaxy change?* Galaxy is offline, so…"
+  - claim_id: "30c073f8c3"
+    surface: "registry incident:ansible-galaxy-compromise-2026-12"
+    kind: registry
+    text: "Compromise of Ansible Galaxy's production infrastructure through a zero-day, with the registry taken offline (December 2026)."
+    tags: [exploitation]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://lava.security/blog/ansible-galaxy-compromise :: same passage as claim 9d6bff9fda"
+      - "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure :: …s are shared infrastructure. When one is compromised, every team that downloaded from it has the same question, and the registry is often the one place that cannot answer it. The teams that can answer quickly are the ones that recorded what their builds downloaded, kept the artifacts, and can compare them against something other than the registry. That is ex…"
+  - claim_id: "60ef1c0539"
+    entry: 2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "On every BIG-IP APM with a VDI profile that was reachable before it was hotfixed (EUVD dates exploitation from 5 December), look for administrator accounts and iRules nobody deployed, a blocking iRule included, and unexpected executables in /tmp, and treat any as compromise."
+    tags: [date, scope, exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders :: …` to Cloud Storage: the agent's intended OneDrive/SharePoint tebibyte (never achieved). ## Defender checklist On any BIG-IP APM running a VDI/vIDM profile, look for the hands-on compromise first. - `tmsh list auth user` for an account you did not create, especially one that reads like a service account. - `tmsh list ltm rule` for a rule named `CVE-2026-14571…"
+      - "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0552 :: …## Vulnerabilities - CVE-2026-145717 · CVSS 9.8 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H · BIG-IP APM, when configured with a Virtual Desktop Infrastructure (VDI) profile, contains a vulnerability where certain undisclosed requests may lead to remote code execution (RCE). ## References - Reference <https://my.f5.com/manage/s/article/K000163963> ## Revis…"
+  - claim_id: "2d65cae532"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"A\"}, \"event_date\": \"2026-12-09\", \"priority\": \"critical\", \"techniques\": [\"T1190\", \"T1059.004\", \"T1136.001\", \"T1572\", \"T1036\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders :: …ion. - **Execution** `T1059`: Tcl in TMM; bash via `tmsh-shell`. - **Persistence** `T1136.001` Create Account: the `LdapServiceSSO` admin account. - **Defense Evasion** `T1562` Impair Defenses and `T1036` Masquerading: the self-patching iRule; the `winsync` and `f5_update` names. - **Command and Control** `T1572` Protocol Tunneling: the Chisel-class tunnel a…"
+      - "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1712/ :: dates_in_text: # printed in the page's visible text (tables and sidebars the extract may drop), page order: a source's date is the one its title or document table names - \"2026-12-09: Date de la première version › 09 décembre 2026 › Date de la dernière version\" # Avis du CERT-FR Objet : Multiples vulnérabilités dans les produits F5 ## Gestion du document Une…"
+  - claim_id: "7bc6850b10"
+    surface: "body"
+    kind: cited
+    text: "Lupovis reports exploitation of its own APM sensors: a first bare probe on 10 December and a live intrusion on 27 December ("
+    urls: ["https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders"]
+    tags: [date, exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders :: …e-day federal deadline. - **On our sensors**: a first bare probe on 10 December; a live backdoor and reverse shell on 27 December. ## What is CVE-2026-145717? When an APM client launches a published desktop, the BIG-IP `vdi` plugin takes the SAML artifact from the request and builds a Tcl command out of it: set tmm\\_apm\\_vdi\\_jwt \"\\<SAMLart value after the J…"
+  - claim_id: "ef31eb9a93"
+    surface: "body"
+    kind: cited
+    text: "F5's bulletin K000163963 carries indicators of compromise to search for ("
+    urls: ["https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1712/"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "580847db8c"
+    surface: "body"
+    kind: cited
+    text: "Access or WAF logs: requests to `/f5vdi/`, `/view-client/1.0/` or `/f5vdifwd/` with header `X-F5-Client: vidm-html5` and a `SAMLart` value prefixed `JWT:` that holds brackets or quotes; fixed builds log `Rejected JWT artifact with unexpected characters` ("
+    urls: ["https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders"]
+    tags: [fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders :: …https://insights.lupovis.io/ip/93.113.25.167) on port 80. A hunt-query shape for access logs or a WAF: uri contains \"/f5vdi/\" or \"/view-client/1.0/\" or \"/f5vdifwd/\" and header \"X-F5-Client\" == \"vidm-html5\" and query \"SAMLart\" matches /JWT:.\\*\\[\\\\\\[\\\\\\]\";\\]/ **Fix**: apply the F5 engineering hotfix for your branch (21.1.0, 17.5.x, 17.1.x). If you cannot patch…"
+  - claim_id: "fe26535133"
+    surface: "body"
+    kind: cited
+    text: "`restjavad` and iControl logs: `POST` to `/mgmt/tm/auth/user` and `/mgmt/shared/tmsh-shell`, especially with `X-Forwarded-Host: localhost` ("
+    urls: ["https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders :: …- restjavad / iControl logs for POSTs to `/mgmt/tm/auth/user` and `/mgmt/shared/tmsh-shell`, especially carrying `X-Forwarded-Host: localhost`. - Outbound connections from the management or TMM context, in particular to [`93.113.25[.]167`](https://insights.lupovis.io/ip/93.113.25.167) on port 80. A hunt-query shape for access logs or a WAF: uri contains \"/f5…"
+  - claim_id: "aea1cd4c2a"
+    surface: "body"
+    kind: cited
+    text: "The EUVD record dates exploitation from 2026-12-05, four days before F5's fix ("
+    urls: ["https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151540"]
+    tags: [date, count, exploitation, fix]
+    why: changed
+    fetch: cache
+  - claim_id: "7b00f46e20"
+    surface: "body"
+    kind: derived
+    text: "**Detection:**"
+    urls: ["https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1712/"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "029a06317e"
+    surface: "body"
+    kind: derived
+    text: "Accounts and iRules nobody deployed, service-like names included; a mitigation you did not install means the box was exploited."
+    urls: ["https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders"]
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders :: …7-SAMLart-block` you did not install, and the directory `/var/tmp/CVE-2026-145717-hotfix/`. A virtual patch you did not deploy means someone exploited the box and closed the door. - `/tmp/f5_update` or any unexpected executable in `/tmp`; `winsync` or any unexplained large Go binary. - `/var/log/ltm` for `CVE-2026-145717 observed` or `decision=would-block`.…"
+  - claim_id: "70b52ccf94"
+    surface: "body"
+    kind: derived
+    text: "Unexpected executables in `/tmp`."
+    urls: ["https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders"]
+    why: changed
+    fetch: cache
+  - claim_id: "52200881fe"
+    surface: "section 2026-12-29T04:46:00Z"
+    kind: cited
+    text: "Lupovis reports that on 27 December one unauthenticated request to one of its BIG-IP APM sensors created an administrator account, and a second, signed in as it, opened a reverse shell; files it obtained from one operator include a script installing an iRule that blocks the same flaw, beside a tunnelling tool ("
+    urls: ["https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders"]
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders :: …tracks the tactics attackers use. [Preview Insights](https://insights.lupovis.io/threat-led-def) On 27 December 2026 at **18:20:53 UTC** a single HTTP request to one of our F5 BIG-IP APM sensors created a new administrator account, and three seconds later used it to open a reverse shell. No password prompt, no session cookie, no authentication of any kind. T…"
+  - claim_id: "e8f3231d0c"
+    surface: "section 2026-12-29T04:46:00Z"
+    kind: cited
+    text: "ENISA's record now dates exploitation from 2026-12-05, four days before F5's fix, where it earlier read 2024-12-05 ("
+    urls: ["https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151540"]
+    tags: [date, count, exploitation, fix]
+    why: changed
+    fetch: cache
+  - claim_id: "d6d3fb7f45"
+    surface: "section 2026-12-29T04:46:00Z"
+    kind: covered
+    text: "A mitigation you did not deploy therefore means compromise."
+    urls: ["https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151540"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders :: same passage as claim 029a06317e"
+  - claim_id: "e366a9372e"
+    surface: "record 2026-12-29T04:46:00Z"
+    kind: change-line
+    text: "Lupovis found an attacker's script installing an iRule that blocks the flaw. Check APM for accounts, iRules and files nobody deployed."
+    why: changed
+    fetch: cache
+  - claim_id: "78b9b61b53"
+    entry: 2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "CERT-FR dates the exploitation, which ENISA and Orange Cyberdefense, the CNA, also report; Orange lists the fixed builds. Evidian's advisory needs a login."
+    tags: [exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-165033 :: …account and then successfully authenticate as that user, leading to account takeover. This vulnerability has been exploited in the wild. ## References https://customercare.evidian.com/page/q009697 https://advisories.orangecyberdefense.com/advisories/170…"
+      - "https://ccb.belgium.be/advisories/warning-critical-authentication-bypass-vulnerability-evidian-web-access-manager-patch :: …ulting in account takeover. The attacker needs no credentials, privileges or user interaction, and the vulnerability can be exploited over the network. Successful exploitation could affect the confidentiality, integrity and availability of the accounts and applications protected by WAM. Both on-premise and SaaS deployments are affected. ## Technical Details…"
+  - claim_id: "b90e002cf7"
+    surface: "summary"
+    kind: frontmatter
+    text: "CERT-FR knows of exploitation, dated 2026-12-05, of a missing authentication check in Evidian Web Access Manager's WebAuthn/FIDO2 REST API, which lets a remote attacker register an authenticator of their own on any existing account and sign in as that user. On-premise 9.0.7.5 to 9.0.9.10 and SaaS up to 2026-12-14 are affected. Install the 9.0.10 Evolution 10 HotFix for your patch level and revoke FIDO2 credentials no user enrolled."
+    tags: [date, version, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-165033 :: …E:A. EPSS: 1.12. Affected products: Evidian Web Access Manager 9.0.7.5 ≤9.0.9.10; Evidian Web Access Manager (SaaS) ≤2026-12-14. Missing authentication in the WebAuthn/FIDO2 REST API of Evidian Web Access Manager (WAM) in both on-premise and SaaS deployments. A remote attacker could register an attacker-controlled FIDO2 authenticator on an arbitrary existing…"
+      - "https://advisories.orangecyberdefense.com/api/advisories/170/ :: …rit\\u00e9\", \"description\": \"Missing authentication in the WebAuthn/FIDO2 REST API of Evidian Web Access Manager (WAM) in both on-premise and SaaS deployments. A remote attacker could register an attacker-controlled FIDO2 authenticator on an arbitrary existing account and then successfully authenticate as that user, leading to account takeover.\", \"created_at\"…"
+  - claim_id: "254ee6af07"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Install the 9.0.10 Evolution 10 HotFix listed for your patch level, or until then apply the interim workaround published in the CVE record, which CERT-FR points to, then revoke FIDO2 authenticators no user enrolled, privileged accounts first, reviewing registrations since at least 2026-12-05."
+    tags: [date, version, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1751/ :: …la dernière version\" - \"2026-12-22: Bulletin de sécurité de l'éditeur du 22 décembre 2026\" - \"2026-12-05: Exploitation › 5 décembre 2026 › Le CERT-FR à connaissance d'exploitation\" # Avis du CERT-FR Objet : Vulnérabilité dans Evidian Web Access Manager ## Gestion du document Une gestion de version détaillée se trouve à la fin de ce document. ## Risque - Con…"
+      - "https://advisories.orangecyberdefense.com/api/advisories/170/ :: …ublished_date\": \"2026-12-05\", \"ocd_published_date\": \"2026-12-08\", \"criticity\": \"critical\", \"cve\": \"CVE-2026-146670\", \"cwe\": \"[\\\"CWE-639 Authorization Bypass Through User-Controlled Key\\\",\\\"CWE-306 Missing Authentication for Critical Function\\\"]\", \"impacts\": [\"privesc\", \"info\"], \"is_exploit_available\": false, \"is_exploited_in_the_wild\": true, \"ocd_id\": null,…"
+  - claim_id: "7a350c625d"
+    surface: "cves[CVE-2026-146670]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-146670\", \"cvss\": \"9.3\", \"status\": [\"exploited\", \"enisa-critical\", \"patch-available\"], \"affected\": \"on-premise 9.0.7.5 to 9.0.9.10; SaaS up to 2026-12-14\", \"fixed\": \"Evolution 10: 9.0.10.8 HotFix 2; 9.0.10.9 PL1 HotFix 4; 9.0.10.12 PL2 HotFix 8; 9.0.10.14 PL3 HotFix 6; 9.0.10.15 PL4 HotFix 2\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [date, version, cvss, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-165033 :: # EUVD-2026-165033 (CVE-2026-146670, GHSA-rpf6-f6cf-8x7c) Assigner: OCD. Published Dec 22, 2026, 9:20:04 PM, updated Dec 28, 2026, 10:43:16 AM. CVSS 4.0 base score 9.3, vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/E:A. EPSS: 1.12. Affected products: Evidian Web Access Manager 9.0.7.5 ≤9.0.9.10; Evidian Web Access Manager (SaaS) ≤202…"
+      - "https://advisories.orangecyberdefense.com/api/advisories/170/ :: …ons\": \"[\\\"9.0.9.10\\\"]\", \"fixed_versions\": \"[\\\"9.0.10.8 Evolution 10 HotFix 2\\\",\\\"9.0.10.9 Evolution 10 PL1 HotFix 4\\\",\\\"9.0.10.14 Evolution 10 PL3 HotFix 6\\\",\\\"9.0.10.12 Evolution 10 PL2 HotFix 8\\\",\\\"9.0.10.15 Evolution 10 PL4 HotFix 2\\\"]\"}]}…"
+  - claim_id: "07b9e12cb1"
+    surface: "body"
+    kind: cited
+    text: "Orange Cyberdefense lists the fixed Evolution 10 HotFix builds for each patch level in its public advisory, revised 2026-12-28 ("
+    urls: ["https://advisories.orangecyberdefense.com/api/advisories/170/"]
+    tags: [date, revision, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/170/ :: …management/access-management/wam\", \"affected_versions\": \"[\\\"9.0.9.10\\\"]\", \"fixed_versions\": \"[\\\"9.0.10.8 Evolution 10 HotFix 2\\\",\\\"9.0.10.9 Evolution 10 PL1 HotFix 4\\\",\\\"9.0.10.14 Evolution 10 PL3 HotFix 6\\\",\\\"9.0.10.12 Evolution 10 PL2 HotFix 8\\\",\\\"9.0.10.15 Evolution 10 PL4 HotFix 2\\\"]\"}]}…"
+  - claim_id: "311ab6cd72"
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** install the fixed HotFix now, then revoke FIDO2 credentials no user enrolled, privileged accounts first; patching does not undo a compromise already made, and SaaS tenants should review registrations up to 2026-12-14 ("
+    urls: ["https://ccb.belgium.be/advisories/warning-critical-authentication-bypass-vulnerability-evidian-web-access-manager-patch"]
+    tags: [date, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://ccb.belgium.be/advisories/warning-critical-authentication-bypass-vulnerability-evidian-web-access-manager-patch :: …ate is the one its title or document table names - \"2026-12-23: Image › Published : 23/12/2026 › Last update:\" - \"2026-12-14: …ian Web Access Manager (SaaS) up to and including 14/12/2026\" # Warning: Critical Authentication Bypass Vulnerability in Evidian Web Access Manager, Patch Immediately! **Last update:** 23/12/2026 **Affected software:** - Evidian Web…"
+  - claim_id: "3088327b4a"
+    surface: "section 2026-12-29T04:45:02Z"
+    kind: cited
+    text: "Fixed builds for CVE-2026-146670 are public: Orange Cyberdefense's advisory, revised 2026-12-28, lists Evolution 10 builds 9.0.10.8 HotFix 2, 9.0.10.9 PL1 HotFix 4, 9.0.10.12 PL2 HotFix 8, 9.0.10.14 PL3 HotFix 6 and 9.0.10.15 PL4 HotFix 2 ("
+    urls: ["https://advisories.orangecyberdefense.com/api/advisories/170/"]
+    tags: [date, version, revision, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/170/ :: same passage as claim 07b9e12cb1"
+  - claim_id: "b4bb542e2e"
+    surface: "section 2026-12-29T04:45:02Z"
+    kind: cited
+    text: "Then revoke FIDO2 credentials no user enrolled ("
+    urls: ["https://ccb.belgium.be/advisories/warning-critical-authentication-bypass-vulnerability-evidian-web-access-manager-patch"]
+    why: changed
+    fetch: cache
+  - claim_id: "fbec0a11d9"
+    surface: "section 2026-12-29T04:45:02Z"
+    kind: uncited
+    text: "The listed affected range ends at 9.0.9.10 while the fixes are HotFixes on 9.0.10, and no source says whether a 9.0.10 build without its HotFix is affected, so apply it there too."
+    tags: [version, scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/170/ :: same passage as claim 07b9e12cb1"
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-165033 :: …28, 2026, 10:43:16 AM. CVSS 4.0 base score 9.3, vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/E:A. EPSS: 1.12. Affected products: Evidian Web Access Manager 9.0.7.5 ≤9.0.9.10; Evidian Web Access Manager (SaaS) ≤2026-12-14. Missing authentication in the WebAuthn/FIDO2 REST API of Evidian Web Access Manager (WAM) in both on-premise an…"
+  - claim_id: "822d9afa29"
+    surface: "record 2026-12-29T04:45:02Z"
+    kind: change-line
+    text: "Fixed builds are public. Install the 9.0.10 Evolution 10 HotFix for your patch level, then revoke FIDO2 keys no user enrolled."
+    tags: [version, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/170/ :: same passage as claim 07b9e12cb1"
+      - "https://ccb.belgium.be/advisories/warning-critical-authentication-bypass-vulnerability-evidian-web-access-manager-patch :: …be registered without verifying who makes the request. An attacker can therefore register a FIDO2 authenticator they control on an arbitrary existing account and then successfully authenticate as that user. ## Recommended Actions ### Patch The Centre for Cybersecurity Belgium strongly recommends installing updates for vulnerable devices with the highest pri…"
+  - claim_id: "8391c11080"
+    entry: 2026-12-25/cleverreach-breach-intruders-exploited-an-unknown-flaw
+    surface: "body"
+    kind: cited
+    text: "The notice, as of 28 December, says the foreign access was detected at 06:02 and ended at 06:52 on 22 December 2026, and calls the pattern a generic attack on sending accounts to send phishing mail ("
+    urls: ["https://support.cleverreach.com/hc/de/articles/42002378710930-Wichtige-Informationen-zu-einem-Sicherheitsvorfall"]
+    tags: [date]
+    why: changed
+    fetch: cache
+  - claim_id: "b2177a7d02"
+    surface: "section 2026-12-29T04:46:00Z"
+    kind: cited
+    text: "CleverReach's notice, as of 28 December, says the foreign access was detected on 22 December 2026 at 06:02 and ended at 06:52, and that the pattern was a generic attack on sending accounts to send phishing mail ("
+    urls: ["https://support.cleverreach.com/hc/de/articles/42002378710930-Wichtige-Informationen-zu-einem-Sicherheitsvorfall"]
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://lava.security/blog/ansible-galaxy-compromise": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/919cf138cf122381.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/919cf138cf122381.html.txt], dates: "published 2026-12-28, modified 2026-12-28", claims: [b9333204ad, d2c86823f8], also: [9d6bff9fda, eefbce15c9, c0e2d732ce, 2edebe02e5, 30c073f8c3]}
+  "https://forum.ansible.com/t/galaxy-ansible-com-currently-down/47041": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/32abbfb573d476f4.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/32abbfb573d476f4.html.txt], dates: "published 2026-12-26, modified 2026-12-28", claims: [2d0abdb0e1]}
+  "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/3bb4b570ae1ba296.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/3bb4b570ae1ba296.html.txt], claims: [f9a04411ac, 1308b44bac, 8a4b849d41, f63f8b8ce4, 2129e16db2, 90e8f60585], also: [233ffd9054, aabee378d8]}
+  "https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/7609ab7d13f4c381.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/7609ab7d13f4c381.html.txt], dates: "published 2026-12-28, modified 2026-12-28", claims: [7bc6850b10, 580847db8c, fe26535133, 029a06317e, 70b52ccf94, 52200881fe], also: [60ef1c0539, 2d65cae532]}
+  "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1712/": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/26f890d474c4090e.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/26f890d474c4090e.html.txt], claims: [ef31eb9a93, 7b00f46e20]}
+  "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151540": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/0acde2de2be6e44b.extract.txt, dates: "prints \"updated Dec 16, 2026\"", claims: [aea1cd4c2a, e8f3231d0c, d6d3fb7f45]}
+  "https://advisories.orangecyberdefense.com/api/advisories/170/": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/f1b835865fb45755.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/f1b835865fb45755.html.txt], claims: [07b9e12cb1, 3088327b4a], also: [fbec0a11d9, 822d9afa29]}
+  "https://ccb.belgium.be/advisories/warning-critical-authentication-bypass-vulnerability-evidian-web-access-manager-patch": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/1528e32ee1851a1e.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/1528e32ee1851a1e.html.txt], claims: [311ab6cd72, b4bb542e2e]}
+  "https://support.cleverreach.com/hc/de/articles/42002378710930-Wichtige-Informationen-zu-einem-Sicherheitsvorfall": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/df63f22a7e378017.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/df63f22a7e378017.html.txt], claims: [8391c11080, b2177a7d02]}
+  "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-165033": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/7952e6bbcb55f399.extract.txt, dates: "prints \"updated Dec 28, 2026\"", also: [78b9b61b53, b90e002cf7, 7a350c625d]}
+  "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1751/": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/e9daf9d689792aa3.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/e9daf9d689792aa3.html.txt], also: [254ee6af07]}

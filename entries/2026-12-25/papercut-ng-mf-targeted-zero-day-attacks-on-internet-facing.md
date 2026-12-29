@@ -1,32 +1,92 @@
 ---
 schema: 1
 kind: vulnerability
-title: "PaperCut NG and MF: targeted zero-day exploitation of internet-facing servers, fixes due 29 December"
-headline: "PaperCut NG/MF under targeted zero-day attack: block internet access until the 29 December fixes"
+title: "PaperCut NG and MF: chained vulnerabilities used in targeted attacks on internet-facing servers"
+headline: "PaperCut NG/MF: fixes 26.0.8 and 25.0.15 are out; upgrade and check every server for compromise"
 summary: >
-  PaperCut reports targeted exploitation of internet-reachable PaperCut NG and MF servers through
-  chains of multiple vulnerabilities whose CVE ids are not yet published. Fixes in 26.0.8 and 25.0.15
-  are due 29 December 2026 at 10:00 AEDT; the 10 December releases do not include them all, and
-  version 24 and earlier get no backport. Block internet access now and check servers for compromise.
+  PaperCut released NG and MF 26.0.8 and 25.0.15 on 29 December 2026 against targeted attacks on internet-facing servers
+  that chained up to four flaws. Versions 24 and earlier get no fix, and upgrading does not remove an attacker.
 discovered_at: "2026-12-25T04:22:00Z"
-updated_at: null
+updated_at: "2026-12-29T04:43:10Z"
 event_date: "2026-12-24"
 run_id: 2026-12-25T0355Z-intel
 priority: critical
 immediate_action:
-  title: "Take internet-facing PaperCut NG and MF off the internet now"
+  title: "Upgrade PaperCut NG and MF to 26.0.8 or 25.0.15 and check for compromise"
   action: >
-    PaperCut reports targeted exploitation of internet-reachable NG and MF servers through
-    multi-step chains whose details it has not published, and the fixes are due only on 29 December.
-    Block all inbound internet access, including through reverse proxies, and run PaperCut's
-    compromise checks on every server that was reachable.
-tags: [vulnerabilities, zero-day, actively-exploited, no-patch, ai-abuse]
+    PaperCut reports targeted attacks on internet-facing NG and MF servers: keep internet access blocked until upgraded and
+    checked. Send a suspected server to incident response before changing it; otherwise install 26.0.8 or 25.0.15 (26.0.8
+    on macOS and Linux) and check every server.
+tags: [vulnerabilities, zero-day, actively-exploited, patch-available, ai-abuse]
 regions: [global]
 sectors: [public-sector, education]
 entities: ["product:papercut-ng", "product:papercut-mf"]
-techniques: [T1190]
+techniques: [T1190, T1136.001]
 affected_products: ["PaperCut NG", "PaperCut MF"]
-cves: []
+cves:
+  - id: CVE-2026-160619
+    cvss: "9.2"
+    cvss_version: "4.0"
+    type: deserialization
+    vector: zero-click
+    auth: pre-auth
+    status: [patch-available]
+    affected: "PaperCut MF 26.x up to 26.0.7, 25.x up to 25.0.14, 24.x and earlier; needs the ability to write a crafted file to a sensitive location"
+    fixed: "26.0.8; 25.0.15; no fix for 24.x or earlier"
+  - id: CVE-2026-160620
+    cvss: "9.2"
+    cvss_version: "4.0"
+    type: priv-esc
+    vector: zero-click
+    auth: pre-auth
+    status: [patch-available]
+    affected: "26.x up to 26.0.7, 25.x up to 25.0.14, 24.x and earlier"
+    fixed: "26.0.8; 25.0.15; no fix for 24.x or earlier"
+  - id: CVE-2026-160621
+    cvss: "7.5"
+    cvss_version: "4.0"
+    type: rce
+    vector: zero-click
+    auth: admin-required
+    status: [patch-available]
+    affected: "PaperCut MF installations upgraded from before 22.1.1 that kept the legacy setting"
+    fixed: "26.0.8; 25.0.15; no fix for 24.x or earlier"
+  - id: CVE-2026-160616
+    cvss: "7.1"
+    cvss_version: "4.0"
+    type: auth-bypass
+    vector: zero-click
+    auth: post-auth
+    status: [patch-available]
+    affected: "26.x up to 26.0.7, 25.x up to 25.0.14, 24.x and earlier"
+    fixed: "26.0.8; 25.0.15; no fix for 24.x or earlier"
+  - id: CVE-2026-160617
+    cvss: "7.1"
+    cvss_version: "4.0"
+    type: info-disclosure
+    vector: zero-click
+    auth: post-auth
+    status: [patch-available]
+    affected: "PaperCut MF 26.x up to 26.0.7, 25.x up to 25.0.14, 24.x and earlier"
+    fixed: "26.0.8; 25.0.15; no fix for 24.x or earlier"
+  - id: CVE-2026-150054
+    cvss: "6.3"
+    cvss_version: "4.0"
+    type: auth-bypass
+    vector: zero-click
+    auth: pre-auth
+    status: [patch-available]
+    affected: "26.x up to 26.0.7, 25.x up to 25.0.14, 24.x and earlier"
+    fixed: "26.0.8; 25.0.15; no fix for 24.x or earlier"
+  - id: CVE-2026-160618
+    cvss: "5.9"
+    cvss_version: "4.0"
+    type: path-traversal
+    vector: zero-click
+    auth: admin-required
+    status: [patch-available]
+    affected: "PaperCut MF 26.x up to 26.0.7, 25.x up to 25.0.14, 24.x and earlier, with a scan-to-folder action configured"
+    fixed: "26.0.8; 25.0.15; no fix for 24.x or earlier"
 sources:
   - url: "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/"
     publisher: "PaperCut"
@@ -40,14 +100,25 @@ sources:
     publisher: "eSentire"
     date: "2026-12-24"
     role: corroborating
+  - url: "https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/"
+    publisher: "PaperCut"
+    date: "2026-12-29"
+    role: primary
+  - url: "https://security-hub.ncsc.admin.ch/#/posts/13424"
+    publisher: "NCSC-CH (Cyber Security Hub)"
+    date: "2026-12-28"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "We are aware of targeted exploitation of servers that can be reached from the internet."
     publisher: "PaperCut"
   - quote: "It is not technically feasible to backport the fixes to version 24 or earlier."
     publisher: "PaperCut"
+  - quote: "We’ve confirmed that combining several vulnerabilities can let an attacker run code remotely on the Application Server."
+    publisher: "PaperCut"
+    source_url: "https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/"
 verification: single-source
-sourcing_note: "PaperCut's notice is the only first-hand account; CERT-FR and eSentire report from it. No CVE identifiers or technical details are published as of 2026-12-25."
+sourcing_note: "PaperCut's bulletin and notice are the first-hand account; NCSC-CH, CERT-FR and eSentire report from them."
 confidence: high
 references: ["2026-08-29/papercut-ng-mf-tapestry-request-confusion-preauth-rce"]
 deep_dive: false
@@ -58,16 +129,40 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions:
-  - "Block all inbound internet access to PaperCut NG and MF servers at the firewall, including through reverse proxies and published services, until 26.0.8 or 25.0.15 is installed (version 24 and earlier gets no fix and should move to 26 first); give administrators a VPN for remote management."
-  - "Run PaperCut's compromise checks on every NG or MF server that was internet-reachable; if compromise is suspected, start incident response, secure current backups, wipe and rebuild the Application Server, restore a clean backup from before the suspicious behaviour and rotate associated credentials."
-updates: []
+  - "Upgrade every PaperCut NG and MF Application Server, Site Server and secondary print server to 26.0.8 or 25.0.15 (26.0.8 on macOS and Linux, and from 24.x or earlier), Application Server and Site Servers together on one release branch, a suspected server going to incident response first; keep inbound internet access, reverse proxies included, blocked until upgraded, version-confirmed and checked for compromise."
+  - "Where Release Stations run on separate computers, complete the 10 December hardening before upgrading, or they stop connecting."
+  - "Check every NG or MF installation, upgraded or not, for the 29 December bulletin's signs (unfamiliar or look-alike accounts, changed administrator rights, unknown or changed scan actions, Site Servers or settings, unexpected .jar files in server/lib-ext/, a missing or edited server.log); if compromise is suspected, secure current backups, wipe and rebuild the Application Server, restore a clean backup from before the suspicious behaviour and rotate associated credentials."
+updates:
+  - at: "2026-12-29T04:43:10Z"
+    run_id: 2026-12-29T0355Z-intel
+    type: update
+    change:
+      kind: fix
+      line: "PaperCut released 26.0.8 and 25.0.15. Suspect servers go to incident response first; upgrade the rest, reconnecting only once checked."
+    summary: >
+      PaperCut released NG and MF 26.0.8 and 25.0.15 and published seven CVEs, two rated 9.2, confirming
+      that attacks on internet-facing servers chained up to four flaws.
+    fields: [actions, body, cves, evidence, headline, immediate_action, sources, sourcing_note, summary, tags, techniques, title]
 migrated_from: null
 ---
 
-PaperCut says it has been briefed in confidence by security intelligence groups and Anthropic's security research lab that complex AI-generated multi-step attacks are being developed and used against PaperCut NG and MF, and that it is aware of targeted exploitation of servers reachable from the internet ([PaperCut, 2026-12-24](https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/)). The attack chain combines multiple vulnerabilities; their CVE ids and details are due with the fixed releases 26.0.8 and 25.0.15, scheduled for 29 December at 10:00 AEDT (23:00 UTC on 28 December) ([PaperCut, 2026-12-24](https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/)). PaperCut calls it the second significant AI-assisted attack targeting its products in a few months and says it has no knowledge of who the attackers are ([PaperCut, 2026-12-24](https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/)). CERT-FR issued an alert the same day ([CERT-FR, 2026-12-24](https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-025/)).
+PaperCut released NG and MF 26.0.8 and 25.0.15 and confirms that combining several vulnerabilities can let an attacker run code on the Application Server. Attacks on internet-facing servers chained up to four of them, and PaperCut has not established that every listed flaw was used ([PaperCut, 2026-12-29](https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/)).
 
-**Exposure:** NG and MF servers reachable from the internet, including through a reverse proxy, are the ones under targeted exploitation; servers that are not carry a lower but not zero risk from someone inside the network, which PaperCut says to treat as a priority where students, guests or unmanaged devices share it. Not using a feature does not protect a server, 26.0.7 and 25.0.14 do not include all the fixes, and PaperCut Hive, PaperCut Pocket, Mobility Print and Print Deploy are not affected ([PaperCut, 2026-12-24](https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/)). CERT-FR lists versions 24 and earlier, 25.0.x before 25.0.15 and 26.0.x before 26.0.8 of NG and MF as affected ([CERT-FR, 2026-12-24](https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-025/)).
+The seven CVEs include CVE-2026-160619 (9.2), an unauthenticated deserialisation in an MF device integration that needs a crafted file written to a sensitive location, and CVE-2026-160620 (9.2), where a registered look-alike username gains an administrator's rights ([PaperCut, 2026-12-29](https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/)). NCSC-CH marks the chain actively exploited ([NCSC-CH, 2026-12-28](https://security-hub.ncsc.admin.ch/#/posts/13424)). CERT-FR issued an alert on the attacks on 24 December ([CERT-FR, 2026-12-24](https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-025/)). PaperCut called it on 24 December the second significant AI-assisted attack on its products in a few months and does not know who the attackers are ([PaperCut, 2026-12-24](https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/)).
 
-**Detection:** PaperCut's checks span several sources: in the product, administrator or user accounts you do not recognise and scan actions, Site Servers or configuration changes your team did not make; in app logs, accounts created and later deleted or unexpected changes to administrator rights; on the server's disk, plugin files you did not install under `[install dir]/server/lib-ext/` and a `server.log` that is missing, cut short or edited; unexplained service restarts; in network logs, outbound connections from the Application Server to unfamiliar addresses; and endpoint, WAF, SIEM or IDS/IPS alerts involving it ([PaperCut, 2026-12-24](https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/)).
+**Exposure:** all NG and MF versions on Windows, Linux and macOS; 24.x and earlier get no fix. Some flaws can be used from inside the network ([PaperCut, 2026-12-29](https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/)), and PaperCut says to treat it as a priority where students, guests or unmanaged devices share it; not using a feature, hiding the address or changing the port does not protect a server ([PaperCut, 2026-12-24](https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/)). Hive, Pocket, Mobility Print and Print Deploy are not affected, and 25.0.15 lacks the 10 December Linux and macOS Print Provider fixes ([PaperCut, 2026-12-29](https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/)).
 
-**Defender takeaway:** Block internet access to every NG and MF server now and keep it blocked until the fixed release is installed, since hiding the address or changing the port does not protect it; if compromise is suspected, secure current backups, wipe and rebuild the Application Server and restore a clean backup taken before the suspicious behaviour ([PaperCut, 2026-12-24](https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/)), and treat associated credentials as exposed and rotate them ([eSentire, 2026-12-24](https://www.esentire.com/security-advisories/papercut-ng-mf-zero-day-vulnerabilities-exploited-in-ai-assisted-attacks)). Version 24 and earlier gets no backport, so upgrade to 26 now and apply the fixed release when it is out ([PaperCut, 2026-12-24](https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/)).
+**Detection:**
+
+- In the product: unfamiliar or administrator-mimicking accounts, accounts created and quickly deleted, unexpected administrator-rights changes, and scan actions, Site Servers or settings your team did not add or change.
+- On the server: unexpected plug-ins under `[install dir]/server/lib-ext/`, which usually holds no `.jar` files, a missing, shortened or altered `server.log`, unexplained service restarts.
+- Network: outbound connections from the Application Server to unfamiliar addresses, and security alerts involving it.
+- Application logs: an internal account created through card self-registration, among other strings the bulletin lists ([PaperCut, 2026-12-29](https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/)).
+
+**Triage:** where card self-registration is enabled, new internal accounts are normal; weigh those that mimic an administrator's name or are deleted soon after creation.
+
+**Defender takeaway:** upgrading does not remove an attacker: keep a server off the internet until its version is confirmed and the checks are done ([PaperCut, 2026-12-29](https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/)), and if compromise is suspected treat associated credentials as exposed ([eSentire, 2026-12-24](https://www.esentire.com/security-advisories/papercut-ng-mf-zero-day-vulnerabilities-exploited-in-ai-assisted-attacks)).
+
+## Update — 2026-12-29T04:43:10Z
+
+PaperCut released NG and MF 26.0.8 and 25.0.15 and published seven CVEs, two rated 9.2, confirming that attacks on internet-facing servers chained up to four flaws. Installing the update does not remediate an existing compromise, and 24.x and earlier get no fix. A server suspected of compromise goes to incident response before it is changed, and no server goes back on the internet until it is upgraded, its version confirmed and checked for compromise ([PaperCut, 2026-12-29](https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/)).

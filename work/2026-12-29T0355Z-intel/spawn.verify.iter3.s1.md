@@ -1,0 +1,45 @@
+# Brief verify.iter3.s1: cold-reader verification, iteration 3, role post-fix
+
+Written by `tools/claim_ledger.py`. The main agent adds the deltas of a post-fix pass and any note the gate cannot give, below.
+
+- Run id: 2026-12-29T0355Z-intel
+- Iteration: 3, role: post-fix (the changed claims, the remediated entries, the defect classes the previous pass found and a seeded sample (the scope file's `why` says which)). Scope file: work/2026-12-29T0355Z-intel/scope.iter3.s1.yaml. Write verification.iter3.s1.claims.yaml, verification.iter3.s1.findings.yaml and verification.iter3.s1.notes.yaml under work/2026-12-29T0355Z-intel/ and close with `python3 tools/verify_close.py 2026-12-29T0355Z-intel iter3.s1` in the same call: it renders the report and prints the lines you return.
+- New entries:
+  - entries/2026-12-29/citrix-endpoint-management-cloud-breached-through-apache.md
+  - entries/2026-12-29/cve-2026-149118-apache-activemq-classic-websocket.md
+- Updated entries (check this fire's section and every field its record names, and that the record summary states what the section states). One call writes every review: `python3 tools/entry_record.py review <id> --run-id 2026-12-29T0355Z-intel --diff --out work/2026-12-29T0355Z-intel/verify.iter3.s1.review.<k>.md` per entry, then Read each file whole, once (current state, folded history and this fire's word diff):
+  - entries/2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code.md (update, fields body, cves, sourcing_note, summary, title)
+  - entries/2026-12-26/cve-2026-160086-and-cve-2026-160087-authentik-authentication.md (update, fields actions, body, cves, evidence, sources, summary, tags)
+  - entries/2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated.md (update, fields actions, body, cves, evidence, headline, sources, sourcing_note, summary, tags, title)
+- Run record: runs/2026-12-29/2026-12-29T0355Z-intel.md is yours only for the deltas on it and the note lines changed since iteration 2, listed below. No whole-run checks (19, 20) in a post-fix pass: the first and confirmation passes run them.
+  - No note line changed since iteration 2.
+- Gate result (check_run.py 2026-12-29T0355Z-intel --pre-verify at 2026-12-29T05:46:46Z):
+  - PASS quote-literal: 30 evidence quote(s) found verbatim on their cited page
+  - PASS citation-cve: 6 CVE mention(s) found on the page their clause cites
+  - PASS citation-cve: 2 CVE mention(s) not machine-checkable (no direct transport read the cited page, or it is an image-only PDF), left to the verifier
+  - PASS citation-tokens: 107 date/version/CVSS token(s) found on the page their clause cites
+  - PASS citation-tokens: 6 clause(s) cite a page the cache does not hold (not machine-checkable; left to the verifier)
+  - PASS field-tokens: 112 version(s) and score(s) in fix fields found on the entry's cited pages
+  - PASS source-date: 15 source date(s) match the publication date their page marks; 30 page(s) mark none; 2 not in the cache
+  - summary: 88 pass · 1 warn · 0 fail
+- Dedup context: `python3 tools/coverage_lookup.py check 2026-12-29T0355Z-intel <CVE|name|URL>`.
+- Previous findings and the remediation applied: work/2026-12-29T0355Z-intel/verification.iter2*.findings.yaml and work/2026-12-29T0355Z-intel/remediation.iter2.txt (check each fix first).
+
+## Deltas
+
+Iteration 2 findings on this brief's entries, numbered as in remediation.iter2.txt, each with the decision recorded there. `now:` is the text that stands. CHECK marks a fix that may not have been made. Check every applied fix against its cited passage before you walk the scope.
+
+- 1. F3 2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code: W3C dates only the discovery: 'On 26 December 2026 we discovered a secondary intrusion of smaller scope and impact' (Updates note at https://www.w3.org/blog/2026/security-incident-of-19-20-december-2026/), and gives no date for the intrusi… | applied: W3C summary now says the second intrusion was discovered on 26 December, the only date the post gives. | now: "…or reading a number of staff and board mailboxes; W3C says it discovered a second, smaller intrusion on 26 December. The project rates the flaw CVSS 9.8, under CVE-2026-161211: anyone running the checker as a web servic…"
+- 2. F3 2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code: Introduced by the iteration 1 rewording. 'intrusion on 26 December' dates the act on what the page dates as discovery ('On 26 December 2026 we discovered a secondary intrusion'), and 'the first flaw' implies a second flaw behind the second… | applied: Change line now says W3C discovered it on 26 December and names the validator flaw's CVE id instead of calling it the first flaw. | now: "W3C says it discovered a second, smaller intrusion on 26 December; the validator flaw now has CVE-2026-161211, fixed in 26.12.22."
+- 6. F11 2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code: Both facts come from revisions of pages labelled with their publication date, and neither revision is named: W3C added the 26 December note under 'Updates', and the advisory, which carried no CVE when the entry was written, shows 'updated… | applied: W3C section names the post's update and the advisory's 28 December update. | now: (no claim row held the quoted text: check the file)
+- 9. F3 2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated: The sentence added by the fix drops the upgrade step, so it orders the compromise checks before the upgrade. Halo's guide: 'Just before you upgrade, copy the IIS logs ... Then upgrade and run the checks, which show whether the flaw was use… | applied: HaloPSA section orders copy and backup before the upgrade and the compromise checks after it. | now: "Before upgrading, copy the IIS logs and SentItems folders and back up the database; after upgrading, run Halo's compromise checks: upgrading does not remove an attacker who already got in ("
+- 10. F3 2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated: The line's only citation is Halo's checking guide, which never says HaloPSA runs a renderer for previews (no 'render' in the extract or raw page; it only lists processes started by w3wp.exe or wkhtmltoimage.exe). Huntress carries it: 'Halo… | applied: Triage line now also cites Huntress for the renderer behaviour. | now: "**Triage:** HaloPSA itself runs the renderer for email-template previews, and each of the three requests is normal alone; a renderer starting a shell, or the three together from one client, is the signal ("
+- 11. F3 2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated: The bullet has no citation of its own and the next one in the Detection list is Huntress, which has no EmailStore request, no SentItems request path and no non-browser condition (it shows SentItems only as a file path in the process tree).… | applied: The IIS log bullet now cites Halo's checking guide. | now: "IIS logs, all retained: any path containing `/Attachments/SentItems/`, or one non-browser client sending several anonymous `POST /api/Tickets`, then `POST /api/EmailStore` and `POST /api/EmailTemplate/preview`, answered…"
+- 13. F8 2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated: The IIS request sign needs all three steps, so an intrusion that stops after stage 1 (database access and admin API key, which the entry says start no process) is not matched by any log sign except a plain kbarticle vote bullet. Huntress U… | applied: Detection adds Huntress's possible web-log pattern of two POST /api/Tickets requests answered 201. | now: "…all retained: any path containing `/Attachments/SentItems/`, or one non-browser client sending several anonymous `POST /api/Tickets`, then `POST /api/EmailStore` and `POST /api/EmailTemplate/preview`, answered 2xx ("
+- 14. F11 2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated: The record summary states less than its section, which also says to preserve logs and a database backup, run the compromise checks, remove sysadmin and xp_cmdshell from the SQL account and require portal logins. Fix: add one clause for the… | applied: HaloPSA record summary now states logs and backup, the checks after upgrading and the two hardening steps. | now: "On 28 December Halo reported exploitation of some unpatched self-hosted HaloPSA servers, whose flaws are now CVE-2026-160777 and CVE-2026-160778 and are fixed in 2.250.115 (stable) and 2.264.9 (beta) (" | CHECK: this claim is unchanged since the finding
+
+## Notes from the main agent
+
+- The W3C incident post (w3.org/blog/2026/security-incident-of-19-20-december-2026/) answers 403 to the container; it reads through WebFetch.
+- The Citrix incident notice on community.citrix.com answers 403 from here; its full text is in the run's cached RSS feed (work/2026-12-29T0355Z-intel/quote-bodies/).
+- A CVE-record page (cve.org) is not citable on an entry first published before ADR 0055; the gate refuses it.
