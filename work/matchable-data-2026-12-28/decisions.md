@@ -272,3 +272,23 @@ every sha256 is right, a second build writes nothing, hostile text stays text.
   as data from which day the site's facts are complete and names the repo's store
   (`state/cve_facts/`) as the complete set.
 
+
+## After the review of the providers stream, 2026-12-31
+
+Source: `review.providers.md`. Sound: the agent definitions and all managed blocks
+are byte identical with an empty list, a filled list composes the same twice and
+returns to its bytes on removal, no value breaks out of a block or the `tools:`
+line, and the change in `tools/fork_sync.py` held in 14 scratch pulls.
+
+- **D40. A provider file is known by what a fire writes into it, not by its
+  name.** The first build reserved the prefix `provider-` under `intel/`, so a
+  deployment without a provider would have skipped an operator's own drop of that
+  name without a warning.
+- **D41. With an empty list a fire reads no word about providers.** The first
+  build added 135 words to the run prompt, 48 to the audit's and 124 to the S5
+  mission as static text. They move into the composed blocks.
+- The verifier asks a provider only where the provider lists it. Nothing tells a
+  pinned subagent that tool search finds the tools, since the documentation
+  leaves that untested. A slow provider is bounded by the runtime's own timeout
+  per server, which the deployment guide names. `--check` fails on a tool added
+  by hand to an agent's `tools:` line.
