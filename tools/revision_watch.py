@@ -99,7 +99,7 @@ _TOKENS = [
 _TOKENS_V2 = _TOKENS + [
     (re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I), "<guid>"),
 ]
-NORM = 6  # 3: multi-line JSON string fields split into lines (_canon); 4: _VOLATILE_V4, list markers; 5: _EPSS; 6: _EUVD_STAMP
+NORM = 7  # 3: multi-line JSON string fields split into lines (_canon); 4: _VOLATILE_V4, list markers; 5: _EPSS; 6: _EUVD_STAMP; 7: _FORM_TOKEN
 # norm 4 (2026-12-06 audit): lines that come and go with the reader, not the
 # page. The Belgian CCB Danfoss advisory reported a change on four fires in a
 # row from a reader's "Published Time:" header and from its bullets printed as
@@ -122,6 +122,11 @@ _EPSS = re.compile(r"\b(EPSS:\s*)[0-9]+(?:\.[0-9]+)?%?", re.I)
 # fires running). The stamp compares as a placeholder; a changed field still
 # shows on its own line, and stated_update() reads the raw text, not this.
 _EUVD_STAMP = re.compile(r"^(Assigner: .*?\bupdated )[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}:\d{2} [AP]M")
+# norm 7 (2026-12-27 audit): a page read as raw markup carries a new form token
+# on every read. Evidian's advisory reported a change for its csrf-token meta
+# tag alone, and Ivanti's status page for four token lines beside each repost.
+# These lines are the form, never the notice, so they drop.
+_FORM_TOKEN = re.compile(r'name="(?:csrf-token|csrf-param|authenticity_token|__RequestVerificationToken)"|<meta name="issued" ', re.I)
 # GitHub advisories: `extract` opens the body with the advisory record
 # from GitHub's API (severity, CVSS vector, affected and patched ranges). The
 # API allows 60 unauthenticated calls an hour, and a read past the limit comes
@@ -255,6 +260,8 @@ def normalise(text: str, norm: int = NORM) -> list[str]:
             line = _EPSS.sub(r"\1<n>", line)
         if norm >= 6:
             line = _EUVD_STAMP.sub(r"\1<date>", line)
+        if norm >= 7 and _FORM_TOKEN.search(line):
+            continue
         if not line or _VOLATILE.match(line) or (line.startswith("<!-- ") and line.endswith(" -->")):
             continue
         out.append(line)

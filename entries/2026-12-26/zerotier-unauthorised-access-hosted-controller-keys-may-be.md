@@ -2,10 +2,10 @@
 schema: 1
 kind: incident
 title: "ZeroTier: intruder could have accessed hosted controller keys; vendor tells users to recreate networks"
-headline: "ZeroTier breach: create new networks, move all devices and re-enrol MFA"
+headline: "ZeroTier breach: replace every network on ZeroTier-hosted controllers and re-enrol MFA"
 summary: >
   ZeroTier says an intruder could have accessed the keys of its hosted network controllers, not those of
-  self-hosted ones. Create new networks, move every device and re-enrol MFA.
+  self-hosted ones. Replace every network on a hosted controller, move its devices and re-enrol MFA.
 discovered_at: "2026-12-26T04:31:00Z"
 updated_at: "2026-12-27T04:38:10Z"
 event_date: "2026-12-21"
@@ -55,7 +55,7 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions:
-  - "Create new ZeroTier networks, move every device to them and stop using the old networks, which sit on the hosted controller keys that may have been accessed."
+  - "Create a new network for each one on a ZeroTier-hosted controller, move its devices and stop using the old network: its controller key may have been accessed. Networks on your own controllers need no change."
   - "Remove the ZeroTier MFA setup and enrol again, and check every network for unknown devices, administrators or settings."
 updates:
   - at: "2026-12-27T04:38:10Z"
@@ -68,6 +68,15 @@ updates:
       A second update to ZeroTier's post says networks on self-hosted controllers are unaffected. It also
       points, in initial analysis, to a zero-day in the Legacy Central codebase, now patched.
     fields: [body, evidence, summary, tags, techniques]
+  - at: "2026-12-31T07:44:21Z"
+    run_id: 2026-12-27T1406Z-audit
+    type: correction
+    change:
+      kind: action
+      line: Replace only networks on ZeroTier-hosted controllers. Networks on your own controllers need no change.
+    summary: >
+      The task to create new networks applies to networks on ZeroTier-hosted controllers.
+    fields: [actions, headline, summary, body]
 migrated_from: null
 ---
 
@@ -80,3 +89,7 @@ ZeroTier says it detected unauthorised access to its systems on 21 December, wit
 ## Update — 2026-12-27T04:38:10Z
 
 The post's second update, a FAQ two days after the first notice, says networks on self-hosted controllers are unaffected, because ZeroTier never held their keys. It also points, in initial analysis, to a previously unknown zero-day in the Legacy Central codebase, now patched ([ZeroTier, 2026-12-25](https://status.zerotier.com/api/posts/PEAUZTB)).
+
+## Correction — 2026-12-31T07:44:21Z
+
+The task to create new networks applies to networks on ZeroTier-hosted controllers. ZeroTier never held the keys of controllers its customers run themselves, and their networks are unaffected ([ZeroTier, 2026-12-25](https://status.zerotier.com/api/posts/PEAUZTB)).

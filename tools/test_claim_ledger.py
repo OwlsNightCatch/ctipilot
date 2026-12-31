@@ -1548,6 +1548,20 @@ ROCKET_TAIL = ("RTE Web, its browser-based terminal emulator, and Web Deployment
                "fixed in 10.3.1.5, and that it is aware of reported exploitation of them (")
 
 
+def test_the_sheet_names_entries_on_the_same_product():
+    cl = _load()
+    mk = lambda i, run, at, keys, **kw: {"id": i, "run_id": run, "discovered_at": at + "T04:00:00Z", "entities": keys,
+                                         "priority": "critical", "summary": "Block\ninternet access.", **kw}
+    entries = [mk("2026-12-27/new", "R", "2026-12-27", ["product:papercut-ng", "actor:x"]),
+               mk("2026-12-25/old", "Q", "2026-12-25", ["product:papercut-ng"], actions=["Block it now."]),
+               mk("2026-11-01/stale", "P", "2026-11-01", ["product:papercut-ng"]),
+               mk("2026-12-26/actor", "Q", "2026-12-26", ["actor:x"])]
+    out = "\n".join(cl.sibling_lines("R", entries))
+    assert "2026-12-25/old (critical, active 2026-12-25)" in out and "summary: Block internet access." in out, out
+    assert "action: Block it now." in out and "stale" not in out and "2026-12-26/actor" not in out, out
+    assert cl.sibling_lines("S", entries) == [] and cl.sibling_lines("R", entries[:1]) == []
+
+
 def _fixed(log, before, after, *, entry="2026-12-26/a", quote=None, claim_id=None, decision="applied"):
     """One logged fix, judged over the ledger before it and the ledger after it.
     `before` and `after` are (surface, text) or (surface, text, url) rows."""

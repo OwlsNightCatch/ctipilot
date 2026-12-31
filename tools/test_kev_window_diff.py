@@ -118,6 +118,17 @@ def test_an_exploited_cve_without_the_kev_tag_is_flagged_outside_legacy():
     assert rows == [{"cve": "CVE-2026-61500", "date_added": "2026-11-30", "entries": ["2026-11-25/gt13"]}], rows
 
 
+def test_a_cve_taken_out_of_the_catalog_is_named():
+    # 2026-12-27: PingIDM's two CVEs left the catalog on 12-17 and the entry said listed for nine days
+    cov = _store({
+        "2026-12-05/pingidm": "cves:\n  - id: CVE-2026-80325\n    status: [exploited, cisa-kev]\nmigrated_from: null\n",
+        "2026-12-06/other": "cves:\n  - id: CVE-2026-61500\n    status: [exploited, cisa-kev]\n  - id: CVE-2026-70000\n    status: [exploited]\nmigrated_from: null\n",
+    })
+    vulns = [{"cveID": "CVE-2026-61500"}] + [{"cveID": f"CVE-2020-{n}"} for n in range(kw.KEV_MIN_ROWS)]
+    assert kw.kev_removed(vulns, cov) == [{"cve": "CVE-2026-80325", "entries": ["2026-12-05/pingidm"]}]
+    assert kw.kev_removed(vulns[:10], cov) == [], "a short catalog is a bad read"
+
+
 def test_the_window_reaches_back_to_the_last_good_kev_read():
     from argparse import Namespace
     root, saved = Path(tempfile.mkdtemp()), kw.ROOT

@@ -1,0 +1,234 @@
+entries:
+- entry: 2026-05-17/cve-2026-41225-f5-big-ip-big-iq-icontrol-rest-manager-role-a
+  verdict: imprecision
+  defect: '(1) F3 (21f3f78547, body): ''none of them exploited in the wild as of 2026-05-14'' cites SecurityWeek, which says only that none ''appears to have been exploited'': the hedge is dropped. (2) F5, low (dc3d37f10b, record summary 2026-10-21): ''with the 16.1 branch past end of technical support'' carries no citation; it is true per the F5 community article 342021 (''As of July 31, 2025, this version will officially reach End of Technical Support (EoTS).''). (3) F11 advisory: the correction section''s ''secondary list of CVE ids ... did not match NCSC-NL''s advisory'' is pipeline narration.'
+  ground_truth: 'SecurityWeek says none of the flaws appears to have been exploited in the wild. Suggested body wording: ''none of which appears to have been exploited in the wild as of 2026-05-14''.'
+  ground_truth_url: https://www.securityweek.com/f5-patches-over-50-vulnerabilities/
+  passage: None of these vulnerabilities appears to have been exploited in the wild.
+  leads_6a:
+  - finding: fix F3 (CISA 2026-12-16 KEV alert cited on the clause naming the listing day)
+    outcome: held
+    passage: F5 BIG-IP Incorrect Use of Privileged APIs Vulnerability
+  - finding: claim 2ad2b954e5 (EUVD lists exploited since 2026-12-16)
+    outcome: held
+    passage: Exploited since Dec 16, 2026, 12:00:00 AM.
+  - finding: claim bea12a06a5 (not since 2026-11-23 as before)
+    outcome: held
+    passage: 'Assigner: f5. Published May 13, 2026, 2:12:37 PM, updated Dec 21, 2026, 4:58:08 PM.'
+- entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+  verdict: imprecision
+  defect: '(1) F3 (761e5a262f section 2026-09-18, record ee0331b675): both new flaws are called ''unauthenticated-adjacent root-RCE flaws'', but CVE-2026-20324''s advisory requires an authenticated attacker with valid credentials. (2) F3 (5eba7c30c2): ''deployed ransomware whose subsequent actions Talos found "were consistent with those of Qilin ransomware affiliates"'' attaches Talos''s words to the ransomware; Talos says the threat actor''s subsequent actions and TTPs were consistent and names the deployment of Qilin ransomware on selected endpoints. (3) F3 low (2b36c76577): the affected field drops ''and earlier'' from ''7.0 and earlier''. (4) F3 low (70c5eb0d5c): cves[CVE-2026-20324].fixed says ''(per-train fixed releases in advisory)'' but that advisory prints no per-train table and sends readers to the Cisco Software Checker. (5) F5 (ee9e36c4bc, 000913db1b, a1fe789d84): the whole ''## Update — 2026-09-10T05:32:00Z'' section has no citation (the KEV feed supports date added 2026-09-09
+    and due date 09-12). F11 pre-existing advisory: record 19ac43d715 narrates edits. All evidence quotes verbatim.'
+  ground_truth: 'CVE-2026-20324 needs valid user credentials. Talos on Qilin: ''Subsequent actions and tactics, techniques, and procedures (TTPs) the threat actor used in the victim''s environment were consistent with those of Qilin ransomware affiliates.'''
+  ground_truth_url: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-fmc-sftunn-codex-c3O4Jft2
+  passage: To exploit this vulnerability, the attacker must have valid user credentials on the affected device.
+  leads_6a:
+  - finding: fix F3 ('could let' / 'could give' wording)
+    outcome: held
+    passage: could allow an unauthenticated, remote attacker to bypass authentication and execute script files on an affected device to obtain root access
+  - finding: fix F3 ('may clear the injected session')
+    outcome: held
+    passage: Dashboard and widget interaction from authenticated users clears
+  - finding: fix F5 (Talos 2026-09-09 cited in the 2026-09-13 section)
+    outcome: held
+    passage: using a Python SOCKS5 proxy (socks5.py) and a reverse-SSH tunnel
+  - finding: fix F3 ('web UI' scope restored)
+    outcome: held
+    passage: on systems that aren’t commonly interacted with or directly authenticated to the web UI.
+  - finding: claim 33ab43254e (title)
+    outcome: held
+    passage: it's likely the only time the target will be exploitable is shortly after boot, or on systems that aren’t commonly interacted with
+  - finding: claim 4040112f78 (summary)
+    outcome: held
+    passage: There are no workarounds that address this vulnerability.
+  - finding: claim 3759cd64df (body)
+    outcome: held
+    passage: could allow an unauthenticated, remote attacker to bypass authentication and execute script files on an affected device to obtain root access
+  - finding: claim 2fb09f932b (session precondition fragile)
+    outcome: held
+    passage: Dashboard and widget interaction from authenticated users clears
+  - finding: claim 43a40888e2 (package_info.pl artifact)
+    outcome: held
+    passage: 'www : PWD=/ ; USER=root ; COMMAND=/usr/local/sf/bin/package_info.pl /var/tmp/license.tmp'
+  - finding: claim b404499ee2 (web-UI login may clear the session)
+    outcome: held
+    passage: Periodic cleanups are triggered on account authentication, which happens sporadically
+  - finding: claim 6c2168cdae (UAT signatures)
+    outcome: held
+    passage: 'The following ports were forwarded: LDPA (389), LDAPS (636), Kerberos (88), SMB (445), NETBIOS (135), and WinRM (5985).'
+  - finding: claim 73e85aa264 (section 2026-12-20)
+    outcome: held
+    passage: it's likely the only time the target will be exploitable is shortly after boot, or on systems that aren’t commonly interacted with or directly authenticated to the web UI.
+  - finding: claim b147151656 (record 2026-12-20)
+    outcome: held
+    passage: Added Cisco Bug ID CSCwt95974, indicators of compromise, and hot fixes.
+- entry: 2026-09-07/cve-2026-86206-86207-86218-n-able-n-central-third-chain
+  verdict: imprecision
+  defect: '(1) F13 (42ce1aad0b, immediate_action): ''... audit user/role tables for accounts created without authorization — the exploit chain grants full administrative control over user management'' stands in the CVE-2026-86218 action, but Huntress says this about the earlier CVE-2026-86206/86207 chain (its 9/5 update). Fix: name that chain or drop the clause. (2) (low confidence) headline ''ships a fourth emergency hotfix ... after Huntress found a fully patched N-central server compromised'' can be read as Hotfix 4 following from Huntress''s case; Hotfix 4 fixed CVE-2026-86218, reported by a third researcher. Open question: ''is covered separately'' is cross-reference narration about another entry, not a factual error (F11 advisory). Suggested: ''The first, disclosed 1-2 August 2026 (CVE-2026-18556 / CVE-2026-18577), is a separate flaw pair'', or drop the sentence. KEV: CVE-2026-86218 added 2026-09-08; 86206 and 86207 are not listed.'
+  ground_truth: Huntress ties the full-admin-control statement to the chain it discusses in the 9/5 update (CVE-2026-86206/86207), not to CVE-2026-86218.
+  ground_truth_url: https://www.huntress.com/blog/n-able-vulnerability-exploitation
+  passage: Because this exploit chain grants full administrative control over user management, organizations must act immediately.
+  leads_6a:
+  - finding: fix F3 (unsourced 'status page is no longer published' clause dropped)
+    outcome: held
+    passage: This release supersedes N-central 2026.3 Hotfix 3 (build 2026.3.1.13).
+  - finding: 'fix F11 declined (''covered separately'', carried forward): the sentence still stands, advisory only'
+    outcome: held
+    passage: On August 1–2, 2026, N-able disclosed a critical vulnerability in **N-central**
+  - finding: claim 6f72538207 (HF4 supersedes HF3)
+    outcome: held
+    passage: This release supersedes N-central 2026.3 Hotfix 3 (build 2026.3.1.13).
+  - finding: claim 1c3a4d8a16 (no cited page names actor or ransomware)
+    outcome: held
+    passage: We are now seeing threat actors targeting the flaw across multiple organizations, though we are not yet seeing evidence that this has become a broad, indiscriminate campaign
+  - finding: claim d3323022d6 (record 2026-12-20)
+    outcome: held
+    passage: Because logs on the compromised N-central server had already rotated, we are also unable to say whether this new CVE was the vulnerability exploited in that case.
+- entry: 2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline
+  verdict: imprecision
+  defect: '(1) F3 date (9a8c30b3d3 summary, 0c532c1f10 section 2026-12-20, 2242dcf200 record 2026-12-20): ''N-able released N-central 2026.4.2 ... on 2026-12-14''. The release notes are posted December 14, 2026 (last updated December 15th) but print ''Available December 17th, 2026 for On-Premise customers'', the audience the upgrade instruction addresses. Fix: ''N-able posted the 2026.4.2 release notes on 2026-12-14; on-premises download from 2026-12-17''. (2) F3 low (d62eb45d6e, section 2026-11-13): ''works against Hotfix 2 builds ... and no fix exists'' is covered only by the openwall 2026-11-06 citation, which predates the disclosure; cite Huntback (or BleepingComputer). F11 pre-existing advisory: record summaries 9fb77e498d and 87d617511c narrate edits. All 33 CVSS values match the CNA records; CVE-2026-90436 is in KEV (added 2026-11-18). The notes page also mentions a 2026.4.2.9 log-rotation build (not security relevant).'
+  ground_truth: On-premises availability of 2026.4.2 is 2026-12-17, not 2026-12-14.
+  ground_truth_url: https://status.n-able.com/2026/12/14/n-central-2026-4-2-release-notes/
+  passage: Available December 17th, 2026 for On-Premise customers.
+  leads_6a:
+  - finding: fix F11 (record-summary CNA-citation narration cut)
+    outcome: held
+    passage: Available December 17th, 2026 for On-Premise customers.
+  - finding: fix F3 ('describe each flaw, most with the authentication it needs')
+    outcome: held
+    passage: An attacker able to supply or modify the update metadata received by the server can write files outside the download directory and execute code
+  - finding: fix F3 ('tells on-premises customers to upgrade their servers')
+    outcome: held
+    passage: customers running on-premises N-central deployments should upgrade their servers as soon as possible.
+  - finding: claim bddf0915d1 (CNA records describe each flaw)
+    outcome: held
+    passage: An attacker able to supply or modify the update metadata received by the server can write files outside the download directory and execute code
+  - finding: claim 0c532c1f10 (release date 2026-12-14 and on-premises upgrade instruction)
+    outcome: new-defect
+    passage: Available December 17th, 2026 for On-Premise customers.
+- entry: 2026-11-22/monai-label-path-traversal-zero-day-found-by-cairn-ai-agents
+  verdict: clean
+  ground_truth_url: https://aws.amazon.com/blogs/security/chinese-nexus-actors-cairn-ai-agents-found-a-zero-day-on-their-own/
+  passage: In about 11 minutes, the agents went from mapping the application’s API to arbitrarily writing files on the server.
+  note: All 22 claims supported; CISA KEV listing 2026-11-23 confirmed; the record-summary release wording matches the 0.8.7 to 0.8.10 release notes.
+  leads_6a:
+  - finding: fix F3 (record summary '0.8.7 to 0.8.9 each fixing a critical flaw, then 0.8.10')
+    outcome: held
+    passage: '**Upgrade MONAI Label servers to 0.8.10**, especially if they accept model uploads or training requests.'
+  - finding: claim 1f12871342 (record 2026-12-20)
+    outcome: held
+    passage: '**This is a security release. Upgrade the MONAI Label server and Python client to 0.8.9.'
+- entry: 2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution
+  verdict: factual-error
+  defect: 'Critical entry. The Detection line, the 2026-12-13 Correction section and both records say ENISA''s EUVD dates exploitation from 2024-12-05, ''two years before the CVE was published''. The record now reads ''Exploited since Dec 5, 2026'' (HTML page and EUVD API, same ''updated Dec 16, 2026, 1:11:55 AM'' stamp), four days before publication on 2026-12-09. Claims 2748245f27, bcba2b583c, 5a281dd0de, 321528855e and 2691ef102a are wrong against the present record. History: the 2024 value was on the page when the entry wrote it (audit reads of 2026-12-13 and 2026-12-20 show ''Dec 5, 2024''), so EUVD changed the field without moving the stamp; the 2026-12-24T0355Z-intel revision watch flagged this change (work/2026-12-24T0355Z-intel/slice.S1.md) and no correction followed. By the brief''s edited-page rule you may class it imprecision, but the entry currently tells a reader the flaw was exploited two years before disclosure. Fix: a correction stating EUVD now dates exploitation from 2026-12-05,
+    four days before publication; keep the advice to check every APM with a VDI profile reachable before the hotfix, and drop ''two years'' from the Detection line.'
+  ground_truth: 'EUVD-2026-151540 (fresh read 2026-12-27, HTML and API field exploitedSince): ''Exploited since Dec 5, 2026'', published Dec 9, 2026.'
+  ground_truth_url: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151540
+  passage: 'EPSS: 21.49. Exploited since Dec 5, 2026, 12:00:00 AM.'
+  leads_6a:
+  - finding: fix F11 (2026-12-13 section restored to 'updated on 2026-12-10'; internal record says only the Detection line names the new stamp)
+    outcome: held
+    passage: Published Dec 9, 2026, 3:39:21 PM, updated Dec 16, 2026, 1:11:55 AM.
+  - finding: 'claim 2691ef102a (record 2026-12-20: ''same exploitation date'')'
+    outcome: failed
+    passage: 'EPSS: 21.49. Exploited since Dec 5, 2026, 12:00:00 AM.'
+- entry: 2026-12-17/cisco-asa-and-ftd-cve-2026-131524-vpn-web-server-heap
+  verdict: imprecision
+  defect: 'Step 5b confirmed (c1c7f1b8b9): ''A fleet already on the September builds is therefore fixed for CVE-2026-131524 only.'' is covered by the cisco-sa-asaftd-authbypass-h79qD82x citation, which does not mention CVE-2026-131524. Cite cisco-sa-asaftd-vpn-rce-r4rHZ4QV, which says the September releases do not include the fixes for the advisory''s other vulnerabilities. All other claims supported.'
+  ground_truth: The VPN-RCE advisory states that the September hardening releases do not include the fixes for the vulnerabilities described in the authentication-bypass advisory.
+  ground_truth_url: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV
+  passage: However, those releases do not include the fixes for the vulnerabilities that are described in the security advisory
+- entry: 2026-12-17/dirty-wrap-cve-2026-145930-linux-ktls-page-cache-write-gives
+  verdict: clean
+  ground_truth_url: https://agus.red/DirtyWrap
+  passage: I used it to escape a default Docker container, with no mounts and no added capabilities, to root on the host
+  note: All 14 claims supported by the agus.red write-up and The Hacker News (including its Debian livepatch update); not in KEV. The CNA record now scores 7.8, which no cited page carries (no finding).
+- entry: 2026-12-20/servicenow-ai-platform-cve-2026-138442-unauthenticated
+  verdict: imprecision
+  defect: 'F3 (5729d8490b, 307605e0a4, 211e0d109e), low. Open question checked: CCB (updated 22/12/2026) and the CNA record both give Zurich Patch 10 Hot Fix 4b as a fixed boundary (CCB also Australia ''prior to Patch 5'', Brazil ''prior to Patch 1''). ServiceNow''s KB3241765 table starts at Zurich Patch 12, so the summary, Exposure and affected text (''below those KB3241765 lists'') make a Zurich Patch 10 Hot Fix 4b instance read as exposed. The earlier decline (CNA bounds ''self-inconsistent'') does not hold up against the use of the same record for Yokohama. Fix: name Zurich Patch 10 Hot Fix 4b (with Australia Patch 5 and Brazil Patch 1) as further fixed bounds.'
+  ground_truth: CCB lists Zurich affected versions as prior to Patch 10 Hot Fix 4b among others.
+  ground_truth_url: https://ccb.belgium.be/advisories/warning-critical-sandbox-escape-and-multiple-vulnerabilities-servicenow-ai-platform
+  passage: ServiceNow AI Platform Zurich (versions prior to Patch 10 Hot Fix 4b, Patch 12 W46, Patch 12m W46, Patch 12a W46, Patch 12b, Patch 13 W46, and Patch 14)
+- entry: 2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline
+  verdict: clean
+  ground_truth_url: https://status.clickdimensions.com/
+  passage: Do not create or enter a replacement secret into Click until we confirm it is safe to do so.
+  note: All 26 claims supported; status page read fresh, no change to the guidance.
+  leads_6a:
+  - finding: claim 041f38d052 (Exposure line)
+    outcome: held
+    passage: Do not create or enter a replacement secret into Click until we confirm it is safe to do so.
+  - finding: 'claim e51a42af2b (takeaway: delete the Click secret)'
+    outcome: held
+    passage: We advise deleting your client secrets until further notice.
+  - finding: claim f236249bbf (revoke connector credentials, two exceptions)
+    outcome: held
+    passage: 'If you use any of these connectors, no action is needed at this time: Oktopost'
+  - finding: claim 4233124e97 (review audit logs from 18 December)
+    outcome: held
+    passage: 'Audit logs: Audit logs, for secrets or certificates added to any application registration, new application registrations, new owners added to an application'
+  - finding: claim 5cb4f901ed (no indicators does not confirm no access)
+    outcome: held
+    passage: Not finding these specific indicators does not by itself confirm that your environment was not accessed.
+  - finding: claim ffc2a83538 (connector credentials may be involved)
+    outcome: held
+    passage: please replace or revoke the credentials used for that connection, within the provider's own settings
+  - finding: claim da2b94d558 (rotate the Entra ID secret)
+    outcome: held
+    passage: please rotate the client secret for your ClickDimensions application registration in Microsoft Entra ID, including deleting the existing secret.
+- entry: 2026-12-22/cve-2026-145459-apple-ios-and-ipados-27-3-1-mobilebackup
+  verdict: clean
+  ground_truth_url: https://support.apple.com/en-us/150281
+  passage: Apple is aware of a report that this issue may have been exploited in an extremely sophisticated attack against specific targeted individuals on versions of iOS before iOS 27.3.
+  note: 'Open question: Apple''s page (read today) still says ''may have been exploited''. A second source exists: CISA KEV added CVE-2026-145459 on 2026-12-22 (''Apple iOS and iPadOS SQL Injection Vulnerability'', feed 2026.12.23) and CISA-ADP SSVC gives Exploitation active. status exploited is correct with the hedge kept in prose.'
+- entry: 2026-12-22/ivanti-suspends-its-cloud-itsm-after-attackers-took-customer
+  verdict: clean
+  ground_truth_url: https://thehackernews.com/2026/12/microsoft-links-ivanti-credential-abuse.html
+  passage: '"the credentials customers have shared \[...\] should be considered compromised and should be rotated." This applies to all ITSM commercial customers'
+  note: All 32 claims supported (status page, IT-Connect, Nomios, The Hacker News, Microsoft, Expel, CCB read fresh); the 5 evidence quotes are verbatim.
+- entry: 2026-12-24/cve-2026-125615-and-cve-2026-144980-movable-type-os-command
+  verdict: imprecision
+  defect: 'Step 5b confirmed: evidence quote 3, ''The developer states that attacks exploiting CVE-2026-144980 have been observed.'' (JVN), is the earlier revision of JVN87281170; the page now names CVE-2026-139968 too (update history 2026/12/24). Evidence quote 1 already carries the current sentence: drop quote 3. JPCERT''s 2026-12-22 alert still carries the earlier state. Open question: the action was re-read and reads correctly after the four words were removed. All 34 ledger claims supported (CVSS 9.8 / 7.5 / 9.8 / 7.3 / 5.3 match; KEV added 2026-12-23 for 125615 and 144980, not 139968, 154040 or 150519).'
+  ground_truth: 'JVN87281170 now reads: ''The developer states that attacks exploiting CVE-2026-139968 and CVE-2026-144980 have been observed.'''
+  ground_truth_url: https://jvn.jp/en/jp/JVN87281170/
+  passage: The developer states that attacks exploiting CVE-2026-139968 and CVE-2026-144980 have been observed.
+  leads_6a:
+  - finding: fix F18 (four words removed from the action)
+    outcome: held
+    passage: If a remote unauthenticated attacker sends a specially crafted request to `mt-wizard.cgi`, arbitrary OS commands may be executed.
+  - finding: claim c6d71c01bb (CVSS 3.0 9.8)
+    outcome: held
+    passage: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H Base Score 9.8
+  - finding: claim 201e28dbdf (CVSS 3.0 7.5)
+    outcome: held
+    passage: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N Base Score 7.5
+- entry: 2026-12-25/cve-2026-114015-apple-tls-certificate-flaw-turned
+  verdict: clean
+  ground_truth_url: https://calif.io/research/airdrop
+  passage: So put your own key into a certificate, damage it somewhere BoringSSL steps over, and send somebody else's genuine certificate right behind it.
+  note: All 17 claims supported. (low confidence, no finding) classification credibility 1 while the zero-click AirDrop chain rests on Calif alone; Apple confirms only interception by an attacker in a privileged network position.
+- entry: 2026-12-25/cve-2026-159651-backdoor-in-debian-anacron-since-december
+  verdict: clean
+  ground_truth_url: https://seclists.org/oss-sec/2026/q4/1312
+  passage: The specific payload is unknown, but presumably is a stager that runs additional code.
+  note: 'All 25 claims supported. Open question: the Exposure line reads correctly after the move; the closing ''apt-cache policy anacron'' sentence follows the line''s last citation, and the command is on the Tenable page cited earlier in the line. Not in KEV.'
+- entry: 2026-12-26/cve-2026-103052-rsa-authentication-manager-ct-kip
+  verdict: clean
+  ground_truth_url: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-167280
+  passage: CT-KIP is RSA's protocol for provisioning SecurID token material to end-user clients
+  note: All 18 claims supported (RSA advisory read through WebFetch, last modified 2026-11-16, no exploitation statement). CVE-2026-103052 is not in KEV.
+- entry: 2026-12-26/cve-2026-155101-mongodb-ops-manager-unauthenticated-password
+  verdict: clean
+  ground_truth_url: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-164823
+  passage: A Unicode case-handling mismatch in the password reset feature of MongoDB Ops Manager lets an unauthenticated party
+  note: All 19 claims supported (EUVD records, release notes, CERT-FR, BleepingComputer).
+- entry: 2026-12-26/cve-2026-155261-rocket-terminal-emulator-web-edition
+  verdict: clean
+  ground_truth_url: https://community.rocketsoftware.com/rocket-host-access-24/rocket-te-web-rte-web-and-rocket-web-deployment-manager-wdm-security-vulnerability-36712
+  passage: RTE Web 10.3.1.5 is available and fixes the RTE Web vulnerabilities, including CVE-2026-155261.
+  note: All 13 claims supported (advisory read fresh); not in KEV, CNA SSVC gives Exploitation active. notable priority fits.
+- entry: 2026-12-27/rhysida-affiliate-built-its-intrusion-framework
+  verdict: clean
+  ground_truth_url: https://www.atos.ai/sites/default/files/2026-12/atos-tirc-rhysidas-agentic-offensive-framework.pdf
+  passage: target selection, operational priorities, and ransomware deployment remained under human control.
+  note: 'All 21 claims supported; 14 technique ids active. Open question: the overlap wording is accurate and attributed. CloudSEK says ''Both collections also reference the same victims, including the US manufacturer and the Swiss tax office described in Hunt.io''s report''; the entry states only that CloudSEK''s directory references that office and does not tie Atos''s backup to it (the Atos PDF names no Swiss victim). notable fits: research with no new technique, and the overlap is already covered by 2026-11-28/hunt-io-open-directories-swiss-tax-office-ntds-ifm.'

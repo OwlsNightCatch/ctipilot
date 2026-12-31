@@ -56,6 +56,16 @@ def test_rank_orders_the_bar_first():
     assert fs.msrc_rank(row("CVE-2026-8", "x", "9.9", vec=PRE.replace("PR:N", "PR:L"))) == 4
 
 
+def test_an_adv_advisory_page_is_a_record_page_too():
+    # the 2026-12-25 fire opened the recipe for Microsoft's ADV advisories
+    for path, rid in (("vulnerability/ADV260004", "ADV260004"), ("en-us/vulnerability/ADV260004/", "ADV260004"),
+                      ("vulnerability/CVE-2026-126983", "CVE-2026-126983")):
+        m = fs.MSRC_PAGE_RE.match("https://msrc.microsoft.com/update-guide/" + path)
+        assert m and m.group(1) == rid and fs._MSRC_CVE_RE.match(rid), path
+    for bad in ("vulnerability/ADV26", "vulnerability/ADV2600041", "acknowledgement/ADV260004"):
+        assert not fs.MSRC_PAGE_RE.match("https://msrc.microsoft.com/update-guide/" + bad), bad
+
+
 def test_feed_ranks_flags_and_limits():
     feed = fs.msrc_feed(ROWS, limit=4)
     titles = [i["title"] for i in feed["items"]]

@@ -126,7 +126,7 @@ def test_a_withdrawn_flaw_keeps_its_row_and_an_advisory_without_a_cve_has_its_ow
     assert vw.build(rec(state="REJECTED"), [], TODAY, LIST) is None
     g, mark = "GHSA-aaaa-bbbb-cccc", {"src": "github", "product": "npm:thing", "title": "t", "score": [9.8, "3.1", "cna"], "way": "NNN", "pub": "2026-12-27", "mod": "2026-12-28"}
     r = vw.build({"cve": g}, [mark], TODAY, LIST)
-    assert r["id"] == g and "vendor" not in r and "known" not in r and JUDGE.raises(r) == ("lead", "severe-over-the-network-without-a-login") and vw.path_of(r) == "2026/2026-12-27.jsonl"
+    assert r["id"] == g and "vendor" not in r and "known" not in r and JUDGE.raises(r) == ("lead", "most-severe-over-the-network-without-a-login-or-a-click") and vw.path_of(r) == "2026/2026-12-27.jsonl"
     assert vw.build({"cve": g}, [{**mark, "gone": "2026-12-28"}], TODAY, LIST) is None and vw.build({"cve": g}, [{**mark, "gone": "2026-12-28"}], TODAY, LIST, r)["gone"] == "2026-12-28"
 
 
@@ -181,7 +181,7 @@ def test_a_rule_fires_when_it_starts_and_never_because_it_still_holds():
     assert vw.starts(row(), row(), JUDGE) is None and vw.starts(row(title="new words"), row(), JUDGE) is None
     assert vw.starts(hot, row(), JUDGE) == ("entry", EXPLOITED) and vw.starts(hot, hot, JUDGE) is None and vw.starts(row(), hot, JUDGE) is None
     other = {k: v for k, v in row(product="Other").items() if k != "known"}
-    assert vw.starts(other, None, JUDGE) == ("lead", "severe-over-the-network-without-a-login") and vw.starts(row(), other, JUDGE) == ("entry", SEVERE), "a lead whose record now names a listed product"
+    assert vw.starts(other, None, JUDGE) == ("lead", "most-severe-over-the-network-without-a-login-or-a-click") and vw.starts(row(), other, JUDGE) == ("entry", SEVERE), "a lead whose record now names a listed product"
     assert vw.starts(row(gone=TODAY), None, JUDGE) is None
 
 
@@ -1024,7 +1024,7 @@ def test_a_finding_that_ends_goes_on_as_a_lead_when_the_lead_rule_holds():
             path.write_text(text, encoding="utf-8")
             products = vk.load_list(path)
         doc, _ = run_stream(net, root, entries, NEXT, NOW, products=products)
-        assert {d["disposition"] for d in doc["due"]} == {vt.UNMET} and {(x["cves"][0]["id"], x["rule"]) for x in doc["leads"]} == {("CVE-2099-50001", "exploited-anywhere"), ("CVE-2099-50002", "severe-over-the-network-without-a-login")}, (doc["due"], doc["leads"])
+        assert {d["disposition"] for d in doc["due"]} == {vt.UNMET} and {(x["cves"][0]["id"], x["rule"]) for x in doc["leads"]} == {("CVE-2099-50001", "exploited-anywhere"), ("CVE-2099-50002", "most-severe-over-the-network-without-a-login-or-a-click")}, (doc["due"], doc["leads"])
         assert vt.close(NEXT, root, entries, **QUIET) == 1
         history, rows = vh.load(root / vh.PUBLIC), vw.load(root / vw.FOLDER)[0]
         assert vw.status(rows["CVE-2099-50001"], history["CVE-2099-50001"], set(), set()) == ("lead", "exploited-anywhere"), "an open lead, and nobody promises an entry"

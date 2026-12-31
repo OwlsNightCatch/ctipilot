@@ -1,0 +1,432 @@
+# run_id: 2026-12-27T1406Z-audit
+# claims: 847
+# by_kind: {"change-line": 6, "cited": 300, "covered": 162, "derived": 56, "frontmatter": 213, "record-summary": 48, "uncited": 62}
+# base: f218f53cb69b0c1cddd97e6c03f48dd232f86e91
+# iteration: 3
+# role: fix-check
+# in_scope: 40
+# why: {"changed": 40}
+# defect_classes: none
+# cached_pages: 195/210
+claims:
+  - claim_id: "f2028f557d"
+    entry: 2026-07-03/cve-2026-57517-control-web-panel-pre-auth-sqli-to-rce
+    surface: "actions[2]"
+    kind: frontmatter
+    text: "Search logs that record request bodies, such as a web application firewall, for SQL syntax (UNION, SLEEP(), INTO DUMPFILE/OUTFILE) in the userRes POST parameter, and the database query log for the same syntax in its statements, and alert on the cwpsvc service account starting a shell. Ordinary access logs do not hold POST bodies."
+    why: changed
+    fetch: cache
+    passages:
+      - "https://ccb.belgium.be/advisories/warning-cve-2026-57517-cvss-98-blind-sql-injection-control-web-panel-lets :: …kend database. The attacker leverages an INTO DUMPFILE to blind-inject and write a PHP web shell to a web-accessible directory, without needing to see any query output or possess valid credentials. 3. **Execute / Post-Compromise** - With the web shell in place, the attacker can execute arbitrary commands on the server with the privileges of the cwpsvc servic…"
+      - "https://karmainsecurity.com/KIS-2026-12 :: …capabilities (e.g., `INTO DUMPFILE`). By writing a malicious PHP payload to the web-accessible `/usr/local/cwpsrv/var/services/roundcube/logs/` directory, an attacker might be able to execute arbitrary PHP code remotely, resulting in full Remote Code Execution (RCE) on the affected CWP instance with the privileges of the `cwpsvc` account. #### • Proof of Con…"
+  - claim_id: "05ccb94e8d"
+    surface: "body"
+    kind: cited
+    text: "The vulnerable input is the `userRes` POST parameter of a request to the user panel on port 2083 ("
+    urls: ["https://karmainsecurity.com/KIS-2026-12"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://karmainsecurity.com/KIS-2026-12 :: …6: [26/06/2026] – CVE identifier requested\" - \"2026-07-01: [01/07/2026] – Public disclosure\" # Control Web Panel \\<= 0.9.8.1224 (userRes) SQL Injection Vulnerability #### • Software Link: #### • Affected Versions: Version 0.9.8.1224 and prior versions. #### • Vulnerability Description: User input passed through the “**userRes**” POST parameter to `https://[C…"
+  - claim_id: "7f4e294616"
+    surface: "body"
+    kind: cited
+    text: "); insufficient sanitisation lets an unauthenticated attacker inject SQL that runs with the backend database's privileges (CWE-89, CVSS 3.1 9.8 `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`) ("
+    urls: ["https://ccb.belgium.be/advisories/warning-cve-2026-57517-cvss-98-blind-sql-injection-control-web-panel-lets"]
+    tags: [cvss]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://ccb.belgium.be/advisories/warning-cve-2026-57517-cvss-98-blind-sql-injection-control-web-panel-lets :: …diately! > - **Last update**: 03/07/2026 > - **Affected software:** Control Web Panel \\< 0.9.8.1225 > - **Type**: CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection') > - **CVE/CVSS** > → CVE-2026-57517: CVSS 9.8 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H) ## Sources Control Web Panel - [https://control-webpanel.com…"
+  - claim_id: "755cb616f3"
+    surface: "body"
+    kind: uncited
+    text: "**Defender takeaway:** patch immediately, and because the fix does not remediate prior compromise, retro-hunt exposed hosts for web shells and anomalous `cwpsvc` child processes rather than assuming a patched box is clean."
+    tags: [fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://ccb.belgium.be/advisories/warning-cve-2026-57517-cvss-98-blind-sql-injection-control-web-panel-lets :: …. While patching appliances or software to the newest version may protect against future exploitation, it does not remediate historic compromise.…"
+  - claim_id: "ed604b4d63"
+    entry: 2026-07-08/beyondtrust-rs-pra-preauth-bypass-cve-2026-40138-cluster
+    surface: "body"
+    kind: cited
+    text: "CVE-2026-40138 and CVE-2026-40139 (both CVSS 9.2, CRITICAL) sit in the authentication subsystem: CVE-2026-40138 stems from improper validation of authentication data and CVE-2026-40139 from improper processing of authentication requests ("
+    urls: ["https://thehackernews.com/2026/07/beyondtrust-patches-critical-auth.html"]
+    tags: [cvss]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/07/beyondtrust-patches-critical-auth.html :: …elevated privileges. - **CVE-2026-40139** (CVSS score: 9.2) - A pre-authentication vulnerability exists in the authentication subsystem of BeyondTrust Remote Support stemming from improper processing of authentication requests that could allow an unauthenticated remote attacker to bypass access controls and gain unauthorized access to the appliance, includi…"
+  - claim_id: "2adece5faf"
+    surface: "body"
+    kind: cited
+    text: "Affected versions are RS/PRA 25.3.2 and earlier, fixed in 25.3.3; BeyondTrust cloud-hosted customers were already patched on 21 April 2026, so self-hosted customers not on auto-update must apply the April security rollup or upgrade to RS or PRA 25.3.3 or later ("
+    urls: ["https://www.bleepingcomputer.com/news/security/beyondtrust-warns-of-critical-flaws-in-remote-access-software/"]
+    tags: [date, version, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.bleepingcomputer.com/news/security/beyondtrust-warns-of-critical-flaws-in-remote-access-software/ :: …dvisories/bt26-03). \"A patch has been applied to all RS/PRA cloud customers as of April 21, 2026. Self-hosted customers should apply the April security rollup patch for the affected version if their instance is not subscribed to automatic updates or upgrade to RS 25.3.3 & above or PRA 25.3.3 & above.\" Internet security watchdog group Shadowserver now tracks…"
+  - claim_id: "84aeb459ad"
+    surface: "section 2026-12-31T07:44:21Z"
+    kind: cited
+    text: "Self-hosted appliances can take the April rollup or upgrade to 25.3.3 or later ("
+    urls: ["https://www.bleepingcomputer.com/news/security/beyondtrust-warns-of-critical-flaws-in-remote-access-software/"]
+    tags: [version, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.bleepingcomputer.com/news/security/beyondtrust-warns-of-critical-flaws-in-remote-access-software/ :: same passage as claim 2adece5faf"
+  - claim_id: "0495be52b0"
+    entry: 2026-07-09/cve-2026-53359-januscape-kvm-x86-guest-to-host-vm-escape
+    surface: "section 2026-12-31T07:44:21Z"
+    kind: cited
+    text: "Among guests, only one with nested virtualization exposed can use Januscape ("
+    urls: ["https://github.com/V4bel/Januscape"]
+    tags: [scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/V4bel/Januscape :: …age, and it can threaten the guest-host isolation of KVM/x86 hosts that accept untrusted guests and expose nested virtualization, particularly multi-tenant x86 public clouds (GCP, AWS, etc.). In fact, Januscape was successfully used as a 0-day exploit in [Google kvmCTF](https://security.googleblog.com/2024/06/virtual-escape-real-reward-introducing.html). For…"
+  - claim_id: "18e0ec679f"
+    surface: "record 2026-12-31T07:44:21Z"
+    kind: record-summary
+    text: "Among guests, only one with nested virtualization exposed can use Januscape. Where `/dev/kvm` is world-writable, as on RHEL, an unprivileged host user can use the flaw as a local root exploit."
+    tags: [scope, exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/V4bel/Januscape :: …istributions such as RHEL, `/dev/kvm` is world-writable (`0666`), so an unprivileged user can also use this vulnerability as a reliable LPE to gain root. If you operate an x86 KVM host that accepts multi-tenant guests and supports nested virtualization, or use an instance on top of one, check that the 81ccda30b4e8 patch is applied to the host kernel. No. The…"
+      - "https://www.bleepingcomputer.com/news/linux/new-januscape-linux-kernel-flaw-allows-vm-escape-on-intel-amd-devices/ :: …l the guests on it (RCE).\" On some Linux distros, such as Red Hat Enterprise Linux (RHEL), where /dev/kvm is world-writable, unprivileged attackers can also exploit CVE-2026-53359 to reliably gain root permissions on unpatched devices. The security researcher published a [technical write-up](https://github.com/V4bel/Januscape/blob/main/assets/write-up.md) an…"
+  - claim_id: "fe9131fa47"
+    entry: 2026-07-09/unc1151-ghostwriter-gmail-realtime-2fa-phishing
+    surface: "section 2026-12-31T07:44:21Z"
+    kind: cited
+    text: "The report describes the phishing domains as hosting the fake login page and names none as a mail sender, so hunt for them in web and DNS logs ("
+    urls: ["https://cert.pl/en/posts/2026/06/UNC1151-gmail-campaign/"]
+    tags: [scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cert.pl/en/posts/2026/06/UNC1151-gmail-campaign/ :: …) and subdomains created using platforms that allow users to host their own websites within a provider’s domain (most commonly `*.netlify.app`). Attackers design domain names to align with phishing message content and the email addresses used to distribute those messages. The group also hosts fake login panels on compromised websites, typically belonging to…"
+  - claim_id: "1c527a2f61"
+    surface: "section 2026-12-31T07:44:21Z"
+    kind: covered
+    text: "The phishing mails come from Gmail accounts made for the purpose or from compromised mailboxes."
+    urls: ["https://cert.pl/en/posts/2026/06/UNC1151-gmail-campaign/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cert.pl/en/posts/2026/06/UNC1151-gmail-campaign/ :: …e messages are usually sent from Gmail accounts created specifically for this purpose, though occasionally compromised email accounts are used (with the sender’s display name modified). The emails are written in Polish, generally without obvious language errors, and typically claim suspicious activity, unauthorized login attempts, or violations of service te…"
+  - claim_id: "d69800731f"
+    surface: "record 2026-12-31T07:44:21Z"
+    kind: record-summary
+    text: "CERT Polska published its report on 12 June 2026, not on 8 July. It names the phishing domains as hosts of the fake login page and not as mail senders, so hunt for them in web and DNS logs."
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cert.pl/en/posts/2026/06/UNC1151-gmail-campaign/ :: same passage as claim fe9131fa47"
+  - claim_id: "5558c3697f"
+    entry: 2026-07-13/fsb-centre-16-static-tundra-router-hijacking-advisory
+    surface: "section 2026-12-31T07:44:21Z"
+    kind: cited
+    text: "), while CERT Polska found a high overlap with the Static Tundra cluster ("
+    urls: ["https://cert.pl/en/posts/2026/01/incident-report-energy-sector-2025/"]
+    tags: [attribution]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cert.pl/en/posts/2026/01/incident-report-energy-sector-2025/ :: …compromised VPS servers, routers, traffic patterns, and characteristics of anonymizing infrastructure - shows a high degree of overlap with the infrastructure used by the activity cluster publicly known as “Static Tundra” (Cisco), “Berserk Bear” (CrowdStrike), “Ghost Blizzard” (Microsoft), and “Dragonfly” (Symantec). Public descriptions of this actor's acti…"
+  - claim_id: "eaf9e6bada"
+    entry: 2026-07-23/check-point-smartconsole-auth-bypass-cve-2026-16232
+    surface: "section 2026-07-25T04:38:26Z"
+    kind: cited
+    text: "Both affect R77.30 through R81.20, R82 and R82.10 prior to the fix ("
+    urls: ["https://support.checkpoint.com/results/sk/sk185152", "https://support.checkpoint.com/results/sk/sk185153"]
+    tags: [fix]
+    why: changed
+    fetch: fresh
+  - claim_id: "5e580ab614"
+    surface: "section 2026-12-31T07:44:21Z"
+    kind: covered
+    text: "Exploitation needs network access to the Management Server."
+    urls: ["https://www.rapid7.com/blog/post/ra-check-point-smartconsole-authentication-bypass-technical-analysis-cve-2026-16232"]
+    tags: [exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.rapid7.com/blog/post/ra-check-point-smartconsole-authentication-bypass-technical-analysis-cve-2026-16232 :: …leges, and modify the security policy or security configuration.** Exploitation requires network access to the Management Server and for a Trusted Clients configuration that does not restrict GUI clients, which in our testing was a default setting. This vulnerability was reported as being [exploited](https://www.rapid7.com/blog/post/etr-cve-2026-16232-critic…"
+  - claim_id: "1f09e5114c"
+    entry: 2026-08-01/captivecrunch-storm-2945-hospitality-captive-portal-rat
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "Enforce always-on, full-tunnel VPN on corporate devices, starting automatically and blocking internet access until the tunnel is up, so DNS and web traffic leave through the corporate network before touching a venue gateway — ReliaQuest names this one control as effective protection against the DNS poisoning it investigated on hospitality gateways."
+    why: changed
+    fetch: cache
+    passages:
+      - "https://reliaquest.com/blog/threat-spotlight-dns-poisoning-tactics-expand-to-hospitality/ :: …ing all DNS requests route through trusted corporate resolvers. Audit and eliminate split-tunneling exceptions that would allow DNS or authentication traffic to bypass the VPN. Effective implementation requires the VPN to establish automatically on network connection, with controls that prevent internet access until the tunnel is active. - **Audit proxy auth…"
+      - "https://www.microsoft.com/en-us/security/blog/2026/07/31/captivecrunch-midnight-blizzard-targets-travelers-worldwide-for-malware-delivery-and-credential-theft/ :: …r using enterprise-managed travel routers or hotspot devices that establish encrypted tunnels back to trusted corporate infrastructure before accessing sensitive resources. - Avoid downloading software updates, certificates, browser updates, network troubleshooting tools, or security utilities presented through captive portals or other unexpected web prompts…"
+  - claim_id: "1e7fefbedf"
+    surface: "body"
+    kind: cited
+    text: "Microsoft's update of 5 October 2026 supports it: Microsoft saw the campaign resume on 29 September, and calls the renewed activity consistent with reporting by Black Lotus Labs suggesting that several managed service providers for hospitality are implicated ("
+    urls: ["https://www.microsoft.com/en-us/security/blog/2026/07/31/captivecrunch-midnight-blizzard-targets-travelers-worldwide-for-malware-delivery-and-credential-theft/"]
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.microsoft.com/en-us/security/blog/2026/07/31/captivecrunch-midnight-blizzard-targets-travelers-worldwide-for-malware-delivery-and-credential-theft/ :: …gain access to targets. Microsoft first reported this activity in July 2026.* *The renewed activity is consistent with [reporting from Black Lotus Labs](https://www.linkedin.com/pulse/captivecrunch-part-ll-supply-chains-other-adventures-wifi-u84rc/) suggesting that multiple hospitality managed service providers are implicated; Storm-2945’s continued access…"
+  - claim_id: "c527f07f11"
+    surface: "body"
+    kind: uncited
+    text: "Both vendors corroborate the surface, but not the service-level attribution."
+    tags: [attribution]
+    why: changed
+    fetch: cache
+  - claim_id: "28e825aadd"
+    surface: "section 2026-12-31T07:44:21Z"
+    kind: covered
+    text: "Microsoft saw Storm-2945 resume the CaptiveCrunch campaign on 29 September 2026, again through manipulated traffic and captive portals in the hospitality sector."
+    urls: ["https://www.microsoft.com/en-us/security/blog/2026/07/31/captivecrunch-midnight-blizzard-targets-travelers-worldwide-for-malware-delivery-and-credential-theft/"]
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.microsoft.com/en-us/security/blog/2026/07/31/captivecrunch-midnight-blizzard-targets-travelers-worldwide-for-malware-delivery-and-credential-theft/ :: …update: On September 29, 2026, Microsoft Threat Intelligence observed Storm-2945, a sub-cluster of Midnight Blizzard, resuming their CaptiveCrunch campaign, using manipulated network traffic and captive portals in the hospitality sector to gain access to targets. Microsoft first reported this activity in July 2026.* *The renewed activity is consistent with…"
+      - "https://reliaquest.com/blog/threat-spotlight-dns-poisoning-tactics-expand-to-hospitality/ :: …its source. This report details how the attack works and what else you can do to defend against it. ## One Compromised Gateway, Every Guest at Risk ### Compromised Devices: Hospitality Wi-Fi Gateways The compromised devices we investigated were appliances primarily used at hotels and other organizations running captive Wi-Fi services. However, any operator o…"
+  - claim_id: "7b9eb87ce6"
+    surface: "record 2026-12-31T07:44:21Z"
+    kind: record-summary
+    text: "Microsoft saw Storm-2945 resume the CaptiveCrunch campaign on 29 September 2026, again through manipulated traffic and captive portals in the hospitality sector, with a Rust variant of CornFlake. No cited page names government or diplomatic travellers as targets, as the first version did."
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.microsoft.com/en-us/security/blog/2026/07/31/captivecrunch-midnight-blizzard-targets-travelers-worldwide-for-malware-delivery-and-credential-theft/ :: same passage as claim 28e825aadd"
+      - "https://reliaquest.com/blog/threat-spotlight-dns-poisoning-tactics-expand-to-hospitality/ :: …ental trust built into how networks function: when a device joins a network, it trusts that network's DNS resolver to give it accurate answers. DNS translates domain names like login.microsoftonline\\[.\\]com into IP addresses, and whoever controls DNS controls where traffic goes. With administrative control of the gateway, the threat actor configures DNS resp…"
+  - claim_id: "1a14818632"
+    entry: 2026-08-02/sp-page-builder-cve-2026-65766-preauth-sqli-mail-relay
+    surface: "body"
+    kind: cited
+    text: "The parameters travel in the request body, so only body logging or a web application firewall log shows the rest: a sort direction that is not `asc` or `desc`, or, for CVE-2026-65876, a request to `loadMoreArticles` whose `catid` is not a list of numbers ("
+    urls: ["https://mysites.guru/blog/sp-page-builder-sql-injection-mail-relay-disclosure/"]
+    tags: [scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/sp-page-builder-sql-injection-mail-relay-disclosure/ :: …m the request body** onto the end of `ORDER BY title` (`dynamic_content.php:232`, with the same pattern duplicated at `CollectionData.php:2004`). A sort direction is one of the places you cannot safely quote a value, so it has to be restricted to `ASC` or `DESC`. This path did not restrict it. The only thing in front of the endpoint is a CSRF token check, wh…"
+      - "https://mysites.guru/blog/sp-page-builder-sql-injection-mail-relay-disclosure/ :: revision note: Added 10 August 2026.* SP Page Builder 6.7.1 was credited with fixing five issues: our four, plus [CVE-2026-65876](https://mysites.guru/vulnerabilities/CVE-2026-65876/), an unauthenticated SQL injection through the `catid` parameter of the `loadMoreArticles` endpoint. That fifth one was not ours and…"
+  - claim_id: "3340a7ad46"
+    surface: "body"
+    kind: derived
+    text: "In those logs the discriminator is a long run of near-identical requests from one source whose response time varies rather than the content, the signature of a time-based blind extraction."
+    urls: ["https://mysites.guru/blog/sp-page-builder-sql-injection-mail-relay-disclosure/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/sp-page-builder-sql-injection-mail-relay-disclosure/ :: …s to derive the signature from the site’s **own** secret, unique per install, rather than a constant shared by every copy. Hardcoding a secret into released source is a recurring class of bug (CWE-798). The moment the same key protects every install, it protects none of them. Joomla already gives each site a unique secret for exactly this purpose; that is wh…"
+      - "https://mysites.guru/blog/sp-page-builder-sql-injection-captcha-bypass-disclosure/ :: …ire database through a blind time-based injection: every user record, every session, and the Super User password hash. The one precondition is that SP Page Builder's com\\_content integration plugin is enabled, which it is on any site using the builder inside articles. `CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N` ## What does this mean? C…"
+  - claim_id: "56f2b32fc0"
+    surface: "section 2026-12-31T07:44:21Z"
+    kind: cited
+    text: "An anonymous visitor can read the whole database ("
+    urls: ["https://mysites.guru/blog/sp-page-builder-sql-injection-mail-relay-disclosure/"]
+    why: changed
+    fetch: cache
+  - claim_id: "7139704b5f"
+    surface: "section 2026-12-31T07:44:21Z"
+    kind: cited
+    text: "6.7.1 also leaves CVE-2026-67285 open, an unauthenticated PHP file inclusion that can lead to code execution. 6.8.0 of 12 August fixes both ("
+    urls: ["https://mysites.guru/blog/sp-page-builder-pre-auth-rce-file-inclusion-disclosure/"]
+    tags: [date, version, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/sp-page-builder-pre-auth-rce-file-inclusion-disclosure/ :: …at makes those look tame. **In SP Page Builder 6.7.1, the release that fixed our previous reports, mySites.guru found a pre-authentication remote code execution flaw**, plus a second unauthenticated file-write issue on the same endpoint. Both were reported to JoomShaper before any public detail, and both are fixed in SP Page Builder **6.8.0**, released on 12…"
+  - claim_id: "6710d7994e"
+    surface: "section 2026-12-31T07:44:21Z"
+    kind: cited
+    text: "Their separate patch installs only over 5.6.1, so on any other version migrate or remove the extension ("
+    urls: ["https://mysites.guru/blog/sp-page-builder-sql-injection-captcha-bypass-disclosure/"]
+    tags: [version, scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/sp-page-builder-sql-injection-captcha-bypass-disclosure/ :: …other 97%, this patch will not install, and neither will 6.9.1. There is a second problem, and it is the one we had already asked JoomShaper to avoid. The patch installs as a Joomla file package: it overwrites files in place and leaves the component’s own version reading 5.6.1, exactly as before. To any updater, and to any scanner that works from version num…"
+  - claim_id: "439611e034"
+    surface: "section 2026-12-31T07:44:21Z"
+    kind: covered
+    text: "SP Page Builder 6.7.1 did not fix CVE-2026-65876, although its CVE record first said so."
+    urls: ["https://mysites.guru/blog/sp-page-builder-sql-injection-mail-relay-disclosure/"]
+    tags: [version, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/sp-page-builder-sql-injection-mail-relay-disclosure/ :: …9.2 Critical. It is not one of the four issues we reported. Corrected 10 August 2026 When this post first went out we wrote that 6.7.1 fixed five issues, not four. That was wrong. We took the CVE record’s word for it rather than reading the code, because the fifth finding was not ours. In the released package, 6.7.1 fixes four issues. [CVE-2026-65876](https…"
+      - "https://mysites.guru/blog/sp-page-builder-sql-injection-mail-relay-disclosure/ :: revision note: Update, 12 August 2026: fixed at last, in 6.8.0 A fifth flaw in this same release, **[CVE-2026-65876](https://mysites.guru/vulnerabilities/CVE-2026-65876/)**, is **still unpatched in 6.7.1**, and is reported to be under active exploitation. It is an unauthenticated SQL injection through the `catid`…"
+  - claim_id: "dd878f611b"
+    surface: "section 2026-12-31T07:44:21Z"
+    kind: covered
+    text: "The discloser tested the package, found the flaw still there and says it is reported to be under active exploitation."
+    urls: ["https://mysites.guru/blog/sp-page-builder-sql-injection-mail-relay-disclosure/"]
+    tags: [exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/sp-page-builder-sql-injection-mail-relay-disclosure/ :: …t 2026: fixed at last, in 6.8.0 A fifth flaw in this same release, **[CVE-2026-65876](https://mysites.guru/vulnerabilities/CVE-2026-65876/)**, is **still unpatched in 6.7.1**, and is reported to be under active exploitation. It is an unauthenticated SQL injection through the `catid` parameter of the `loadMoreArticles` endpoint. When this post first went out…"
+      - "https://mysites.guru/blog/sp-page-builder-sql-injection-captcha-bypass-disclosure/ :: …ds on it. ## Every SP Page Builder flaw we have reported Four rounds in four months, each found by reading the code or the access logs, each reported privately to JoomShaper before any public detail. In order: ### June 2026, fixed in 6.6.2 *Found in live exploitation. [CVE-2026-48908](https://mysites.guru/vulnerabilities/CVE-2026-48908/), CVSS 10.0, added to…"
+      - "https://mysites.guru/blog/sp-page-builder-sql-injection-mail-relay-disclosure/ :: same passage as claim 439611e034"
+  - claim_id: "d88208022b"
+    surface: "section 2026-12-31T07:44:21Z"
+    kind: covered
+    text: "Joomla 3 sites cannot install it."
+    urls: ["https://mysites.guru/blog/sp-page-builder-sql-injection-captcha-bypass-disclosure/"]
+    why: changed
+    fetch: cache
+  - claim_id: "a70ae33f54"
+    entry: 2026-08-03/cve-2026-18577-n-able-n-central-auth-bypass-exploited
+    surface: "immediate_action"
+    kind: frontmatter
+    text: "Upgrade N-able N-central to 2026.3 Hotfix 4 or later and hunt the Take Control pivot: Upgrade every self-hosted N-central server to 2026.3 Hotfix 4 or later, even where Hotfix 1 to 3 is installed, because attackers without credentials gained administrative access and reached managed systems. Then treat any server that was reachable from the internet since 31 July as possibly compromised, as the patch does not remove a tunnel on an endpoint."
+    tags: [date, scope, modality, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/08/n-central-attackers-reach-managed.html :: …ed by N-able, the vulnerability allowed the attackers to obtain administrative access remotely and then leverage the Take Control feature to connect to systems within the N‑central managed environment. Upon gaining access to those devices, the threat actors registered a new service for a Cloudflare Tunnel, enabling persistence even after access to the N‑cent…"
+      - "https://therecord.media/china-hackers-ransomware-microsoft :: …//www.huntress.com/blog/n-able-vulnerability-exploitation). Practically, it allows attackers with no credentials whatsoever to gain full administrative control of an N-central server. Because MSPs use N-central to remotely manage their clients’ machines, that single compromised server becomes a gateway to every endpoint it controls. One breach at one provide…"
+  - claim_id: "1f1f7785c9"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade every self-hosted N-able N-central server to 2026.3 Hotfix 4 or later: Hotfix 2 (2026.3.1.10) closes this flaw, Hotfix 4 the later zero-day CVE-2026-86218. Where an older build was reachable from the internet, hunt the managed endpoints and the domain for new accounts, a renamed tunnel client and a kernel driver in a remote-support tool's ProgramData directory."
+    tags: [version, scope, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/08/n-central-attackers-reach-managed.html :: …otect you and your customers.\" The disclosure comes as N-able acknowledged that it detected unusual activity within a customer's environment on July 31, 2026, leading to the discovery of unknown threat actors exploiting a then-zero-day flaw in the N‑central server (CVE-2026-18577, CVSS score: 8.2). It impacts all versions prior to 2026.3.1.7. It's worth noti…"
+      - "https://www.n-able.com/blog/n-central-security-update-august-2-2026 :: …-2026-18577. When continued monitoring on August 6 surfaced a related attack path, we released Hotfix 2 (2026.3.1.10) the same day with additional hardening measures that build on and supersede Hotfix 1. Our support team is prioritizing upgrade assistance. If you need help, please reach out at [me.n-able.com](https://me.n-able.com) and we will be there. ## T…"
+  - claim_id: "d3a391ec61"
+    surface: "section 2026-08-12T04:48:00Z"
+    kind: cited
+    text: "), while Huntress's update of 3 August says almost all cloud-hosted servers were patched by then ("
+    urls: ["https://www.huntress.com/blog/n-able-vulnerability-exploitation"]
+    tags: [date, scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/n-able-vulnerability-exploitation :: …e cloud servers were still unpatched. As of publication of this latest update, almost all of the cloud-hosted servers are now patched. Overall, we see about **13.6%** reachable servers overall are still unpatched (including both cloud and self-hosted reachable servers). Notably, the majority of the remaining unpatched servers are self-hosted: **28.6%** of th…"
+  - claim_id: "d8cc6bce48"
+    surface: "section 2026-12-31T07:44:21Z"
+    kind: cited
+    text: "Go to 2026.3 Hotfix 4, which closes the later zero-day CVE-2026-86218 ("
+    urls: ["https://www.huntress.com/blog/n-able-vulnerability-exploitation"]
+    tags: [exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/n-able-vulnerability-exploitation :: …rity-advisory/aArVy0000002Ld3KAE/cve202686218-preauthentication-remote-code-execution)) and [**<u>fourth hotfix</u>**](https://status.n-able.com/2026/09/06/n-central-2026-3-hotfix-4-cve-2026-86218/) via a Discord post on MSPGeek. Notably, this third CVE is an N-central pre-auth remote code execution vulnerability rated with a 10.0 CVSS score, which is the ma…"
+  - claim_id: "a0f5495e1c"
+    surface: "record 2026-12-31T07:44:21Z"
+    kind: record-summary
+    text: "Build 2026.3.1.7 does not close this flaw for good: N-able requires Hotfix 2, build 2026.3.1.10, and Hotfix 4 closes a later zero-day. Sophos describes PhantomKiller as a tool that loads a kernel driver, not as the driver, and does not say that the new domain account was created on the N-central server."
+    tags: [version, exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/08/n-central-attackers-reach-managed.html :: same passage as claim 1f1f7785c9"
+      - "https://www.n-able.com/blog/n-central-security-update-august-2-2026 :: …hed guidance the same day, registered CVE-2026-18556, and released Hotfix 1 (2026.3.1.7) on August 2, and registered CVE-2026-18577. When continued monitoring on August 6 surfaced a related attack path, we released Hotfix 2 (2026.3.1.10) the same day with additional hardening measures that build on and supersede Hotfix 1. Our support team is prioritizing upg…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.huntress.com/blog/n-able-vulnerability-exploitation :: Build ×1: «…ublished on 9/5. N-able also said that this release supersedes N-central 2026.3 Hotfix 3 (build 2026.3.1.13). Here's the full notes from [<u>Jason Murphy</u>](https://www.n-able.com/tea…»"
+      - "https://www.n-able.com/blog/n-central-security-update-august-2-2026 :: Build ×1: «…, we released Hotfix 2 (2026.3.1.10) the same day with additional hardening measures that build on and supersede Hotfix 1. Our support team is prioritizing upgrade assistance. If you ne…»"
+      - "https://www.cisa.gov/news-events/alerts/2026/08/04/cisa-adds-three-known-exploited-vulnerabilities-catalog :: N-central ×1: «…Vulnerability - [CVE-2026-18556](https://www.cve.org/CVERecord?id=CVE-2026-18556) N-able N-central Authentication Bypass Using an Alternate Path or Channel Vulnerability - [CVE-2026-34486]…»"
+      - "https://www.cisa.gov/news-events/alerts/2026/08/04/cisa-adds-three-known-exploited-vulnerabilities-catalog :: N-able ×1: «…jection Vulnerability - [CVE-2026-18556](https://www.cve.org/CVERecord?id=CVE-2026-18556) N-able N-central Authentication Bypass Using an Alternate Path or Channel Vulnerability - [CVE-2…»"
+      - "https://therecord.media/china-hackers-ransomware-microsoft :: Hotfix ×2: «…x. N-able said the attackers found a way around an initial patch and shipped an emergency hotfix on August 2 before then issuing a second emergency hotfix on August 6, [warning](https://…» | «…patch and shipped an emergency hotfix on August 2 before then issuing a second emergency hotfix on August 6, [warning](https://www.n-able.com/blog/n-central-security-update-august-6-202…»"
+      - "https://www.sophos.com/en-us/blog/nable-ncentral-exploitation-results-in-rmm-tool-deployment :: Hotfix ×3: «…rlying cause, though N-able has not directly confirmed the assertion. N-able published a [hotfix](https://status.n-able.com/2026/08/02/n-central-2026-3-hotfix-1-mitigation-for-cve-2026-1…» | «…ertion. N-able published a [hotfix](https://status.n-able.com/2026/08/02/n-central-2026-3-hotfix-1-mitigation-for-cve-2026-18577/) to address CVE-2026-18577 on August 2 and included deta…» | «…res, and indicators CTU™ researchers advise organizations that use N-central to apply the hotfix as appropriate in their environments as soon as possible. Organizations should also searc…»"
+  - claim_id: "8f838f0ad1"
+    entry: 2026-08-11/gunra-raas-fortios-mfa-backdoor-linux-prng-recoverable
+    surface: "summary"
+    kind: frontmatter
+    text: "The FBI, CISA, South Korea's National Police Agency and partners published joint advisory AA26-222A on 2026-08-10 on Gunra, a Conti-derived double-extortion ransomware service with victims in government, healthcare and critical infrastructure worldwide. Initial access is primarily exploitation of known vulnerabilities in internet-facing devices, and the FBI observed CVE-2024-55591 and CVE-2025-24472 in FortiOS and FortiProxy. In one case the actors edited a VDI portal's authentication files so that one attacker-chosen one-time password always validated, an MFA bypass that survives password resets. The Linux encryptor seeds its keys from the clock, so they may be rebuilt from file timestamps."
+    tags: [date, scope, modality, exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://fortiguard.fortinet.com/psirt/FG-IR-24-535 :: …it by |) --> | IR Number | FG-IR-24-535 | | Published Date | Jan 14, 2025 | | Component | OTHERS | | Severity | Critical | | Discovered | External | | Attack Type | Unauthenticated | | Known Exploited | Yes | | CVSSv3 Score | 9.8 | | CVSSv3 Temporal Score | 9.4 | | Impact | Execute unauthorized code or commands | | CVE ID | CVE-2024-55591 CVE-2025-24472 | |…"
+      - "https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-222a :: …] primarily through the exploitation of known vulnerabilities in internet-facing devices \\[[T1190](https://attack.mitre.org/versions/v19/techniques/T1190/)\\], including firewall and VPN appliances. The FBI observed exploits based on the following Common Vulnerabilities and Exposures (CVEs): - [CVE-2024-55591](https://cve.org/CVERecord?id=CVE-2024-55591) \\[[C…"
+  - claim_id: "678f9ffdc7"
+    entry: 2026-08-22/cve-2026-19586-tp-link-omada-openvpn-preauth-injection
+    surface: "body"
+    kind: cited
+    text: "A gateway set to RADIUS or LDAP writes no such line ("
+    urls: ["https://mattg.systems/posts/cve-2026-19586/"]
+    why: changed
+    fetch: cache
+  - claim_id: "fa34abdd9f"
+    surface: "body"
+    kind: covered
+    text: "A gateway with no OpenVPN server configured is not exposed to this bug."
+    urls: ["https://mattg.systems/posts/cve-2026-19586/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://support.omadanetworks.com/us/document/132084/ :: …ty has been identified in Omada gateways configured to operate as an OpenVPN Server due to insufficient validation of client-supplied data during OpenVPN connection establishment. An unauthenticated remote attacker may provide specially crafted input influencing backend command execution logic before authentication completes. Exploitation requires the OpenVP…"
+  - claim_id: "096d133ee2"
+    surface: "body"
+    kind: covered
+    text: "With local account authentication, the gateway's own VPN log is the first place to look: a line \"User does not exist\" whose username holds a double quote or script code is an attempt."
+    urls: ["https://mattg.systems/posts/cve-2026-19586/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://mattg.systems/posts/cve-2026-19586/ :: …authentication attempt arrives. `client_cert_not_required` is set. In a normal OpenVPN deployment each client holds a certificate issued by the server’s CA, and a client without one is rejected during the TLS handshake, before any username is read. That directive turns the requirement off. `auth_user_pass_verify`, also in the table, points at a script that c…"
+      - "https://support.omadanetworks.com/us/document/132084/ :: …A vulnerability exists in the Dynamic DNS (DDNS) functionality of TP-Link Omada Gateways. During communication with a third-party DDNS service, authentication credentials are transmitted over an unencrypted channel. An attacker who can observe or manipulate traffic between an affected device and the DDNS service may obtain sensitive authentication informati…"
+  - claim_id: "1d0c412d23"
+    surface: "section 2026-12-31T07:44:21Z"
+    kind: cited
+    text: "A gateway set to RADIUS or LDAP writes none, so a missing line rules nothing out ("
+    urls: ["https://mattg.systems/posts/cve-2026-19586/"]
+    tags: [scope]
+    why: changed
+    fetch: cache
+  - claim_id: "6ed82b6a52"
+    surface: "section 2026-12-31T07:44:21Z"
+    kind: covered
+    text: "A proof of concept for CVE-2026-19586 is public, which the first version did not know."
+    urls: ["https://mattg.systems/posts/cve-2026-19586/"]
+    tags: [exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://mattg.systems/posts/cve-2026-19586/ :: …sys, “CVE-2026-19586 Proof of Concept,” [https://github.com/mattgsys/CVE-2026-19586](https://github.com/mattgsys/CVE-2026-19586) - CVE Program, “CVE-2026-19586,” [https://www.cve.org/cverecord?id=CVE-2026-19586](https://www.cve.org/cverecord?id=CVE-2026-19586) <!-- table rows the extract dropped, as the page prints them (cells split by |) --> | 6 | Endiannes…"
+      - "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-2964 :: …nk Omada Gateway ## Vulnerabilities - CVE-2026-19586 - CVE-2026-19683 - CVE-2026-9033 ## References - WID-SEC-W-2026-2964 - CSAF Version <https://wid.cert-bund.de/.well-known/csaf/white/2026/wid-sec-w-2026-2964.json> - WID-SEC-2026-2964 - Portal Version <https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-2964> - TP-Link Omada Gateway Secu…"
+  - claim_id: "fae21b73c8"
+    surface: "section 2026-12-31T07:44:21Z"
+    kind: covered
+    text: "With local account authentication, an attempt can leave a line \"User does not exist\" with a quote or script code in the username in the gateway's VPN log."
+    urls: ["https://mattg.systems/posts/cve-2026-19586/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://mattg.systems/posts/cve-2026-19586/ :: …exists in the SSL VPN authentication handling of TP-Link Omada gateway firmware. When the OpenVPN-based SSL VPN server is enabled, the username submitted during authentication is spliced unquoted into an `awk` program inside `/usr/sbin/checkpsw.sh`, the script OpenVPN invokes to verify credentials. Because that script runs before the password is validated,…"
+      - "https://support.omadanetworks.com/us/document/132084/ :: same passage as claim 096d133ee2"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://karmainsecurity.com/KIS-2026-12": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/6d4722b5e898afd2.extract.txt, claims: [05ccb94e8d]}
+  "https://ccb.belgium.be/advisories/warning-cve-2026-57517-cvss-98-blind-sql-injection-control-web-panel-lets": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/55bd773fed1af97a.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/55bd773fed1af97a.url.txt], claims: [7f4e294616], also: [f2028f557d, 755cb616f3]}
+  "https://thehackernews.com/2026/07/beyondtrust-patches-critical-auth.html": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/8e85bcf7191591cd.extract.txt, dates: "published 2026-07-07, modified 2026-07-07", claims: [ed604b4d63]}
+  "https://www.bleepingcomputer.com/news/security/beyondtrust-warns-of-critical-flaws-in-remote-access-software/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/c5928aab88bde80d.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/c5928aab88bde80d.html.txt], dates: "published 2026-07-07, modified 2026-07-07", claims: [2adece5faf, 84aeb459ad]}
+  "https://github.com/V4bel/Januscape": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/623c62e0edc4d543.extract.txt, claims: [0495be52b0], also: [18e0ec679f]}
+  "https://cert.pl/en/posts/2026/06/UNC1151-gmail-campaign/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/ba4a6283e86a84c1.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/ba4a6283e86a84c1.url.txt], claims: [fe9131fa47, 1c527a2f61], also: [d69800731f]}
+  "https://cert.pl/en/posts/2026/01/incident-report-energy-sector-2025/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/4afd4873da55ee6d.extract.txt, claims: [5558c3697f]}
+  "https://support.checkpoint.com/results/sk/sk185152": {fetch: fresh, body: null, claims: [eaf9e6bada]}
+  "https://support.checkpoint.com/results/sk/sk185153": {fetch: fresh, body: null, claims: [eaf9e6bada]}
+  "https://www.rapid7.com/blog/post/ra-check-point-smartconsole-authentication-bypass-technical-analysis-cve-2026-16232": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/d11a3add06e88420.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/d11a3add06e88420.url.txt], dates: "published 2026-07-28, modified 2026-12-13", claims: [5e580ab614]}
+  "https://www.microsoft.com/en-us/security/blog/2026/07/31/captivecrunch-midnight-blizzard-targets-travelers-worldwide-for-malware-delivery-and-credential-theft/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/e32d7079a1eb6b8b.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/e32d7079a1eb6b8b.url.txt], dates: "published 2026-07-31, modified 2026-10-05", claims: [1e7fefbedf, 28e825aadd], also: [7b9eb87ce6]}
+  "https://mysites.guru/blog/sp-page-builder-sql-injection-mail-relay-disclosure/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/f3f66f98595300b1.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/f3f66f98595300b1.html.txt], dates: "published 2026-07-27, modified 2026-12-22", claims: [1a14818632, 3340a7ad46, 56f2b32fc0, 439611e034, dd878f611b]}
+  "https://mysites.guru/blog/sp-page-builder-pre-auth-rce-file-inclusion-disclosure/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/134b69bad3bd7f94.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/134b69bad3bd7f94.html.txt], dates: "published 2026-08-12, modified 2026-11-08", claims: [7139704b5f]}
+  "https://mysites.guru/blog/sp-page-builder-sql-injection-captcha-bypass-disclosure/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/7dec0bd408c1a908.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/7dec0bd408c1a908.html.txt], dates: "published 2026-09-14, modified 2026-12-22", claims: [6710d7994e, d88208022b]}
+  "https://www.huntress.com/blog/n-able-vulnerability-exploitation": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/fb0cf1c77d488ce3.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/fb0cf1c77d488ce3.html.txt], dates: "published 2026-09-05", claims: [d3a391ec61, d8cc6bce48]}
+  "https://mattg.systems/posts/cve-2026-19586/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/513be27945318ebb.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/513be27945318ebb.url.txt], dates: "printed 2026-08-21", claims: [678f9ffdc7, fa34abdd9f, 096d133ee2, 1d0c412d23, 6ed82b6a52, fae21b73c8]}
+  "https://reliaquest.com/blog/threat-spotlight-dns-poisoning-tactics-expand-to-hospitality/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/5cc7ad4d79fb2571.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/5cc7ad4d79fb2571.url.txt], dates: "published 2026-07-23, modified 2026-12-22", also: [1f09e5114c]}
+  "https://thehackernews.com/2026/08/n-central-attackers-reach-managed.html": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/5dcfe0f4cb8f4408.extract.txt, dates: "published 2026-08-08, modified 2026-08-08", also: [a70ae33f54, 1f1f7785c9, a0f5495e1c]}
+  "https://fortiguard.fortinet.com/psirt/FG-IR-24-535": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/dc05f72b184b6a00.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/dc05f72b184b6a00.html.txt], also: [8f838f0ad1]}

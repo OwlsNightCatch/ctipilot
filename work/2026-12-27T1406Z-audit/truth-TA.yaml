@@ -1,0 +1,179 @@
+entries:
+- entry: 2026-07-10/citrixbleed-2-dragonforce-iab-kill-chain-stac3725
+  verdict: imprecision
+  defect: '(low confidence) [75ac65341c, F3] The body places PsExec, Impacket and Mimikatz ''in the most advanced case'' (one case). Huntress ties them to the cases that progressed (plural). Fix: ''in the cases that progressed''. All other claims ok.'
+  ground_truth: Huntress attributes the lateral-movement and credential tooling to cases that progressed, not to one case.
+  ground_truth_url: https://www.huntress.com/blog/citrixbleed-2-dragonforce-ransomware
+  passage: 'In cases that progressed, the operator used the backdoor admin to:'
+- entry: 2026-07-26/rapid7-exposed-webdav-delivery-lab-cve-2025-33053-clickfix
+  verdict: imprecision
+  defect: 'Open question settled: ADD T1036.002 and T1036.007 to techniques[] (Rapid7''s own table lists both; the body describes the 236 filename-spoofing tests and the RTLO lure was live; advisory F11). [b9d0a7f73d, F3, low confidence] title says ''.url/.lnk lure testing against CVE-2025-33053'', but the .lnk matrix tests WebDAV open methods and deception techniques, not the CVE; fix: say ''.url lure testing against CVE-2025-33053'' or drop the CVE from the .lnk half. [bec578f19e, F3] takeaway states as fact ''the technique deliberately avoids Mark-of-the-Web''; only the operator''s README claims it (THN: "The operator''s own README claims this runs with no SmartScreen or Mark-of-the-Web warning"); fix: attribute to the operator''s README. [79a4c34f00, F3, low confidence] ''the attacker''s code executes under the trusted binary''s identity'': Rapid7 says Windows may resolve child process names from the remote share, so the attacker file runs as a child of the signed binary; fix: ''is launched by the trusted binary''.'
+  ground_truth: Rapid7's ATT&CK table carries T1036.002 and T1036.007; the Mark-of-the-Web avoidance is the operator's own claim.
+  ground_truth_url: https://www.rapid7.com/blog/post/tr-exposed-webdav-malware-delivery-lab-analysis/
+  passage: '| Masquerading | Right-to-Left Override | T1036.002 |'
+  leads_6a:
+  - finding: 'F11: Rapid7''s ATT&CK table lists T1036.002 and T1036.007, the entry omits them (declined, carried to this pass)'
+    outcome: failed
+    passage: '| Masquerading | Double File Extension | T1036.007 |'
+- entry: 2026-08-12/lazarus-operation-dream-job-cve-2026-68820-afd-fudmodule
+  verdict: factual-error
+  defect: '(1) [b4f899e76c, F3] cves[CVE-2025-49113].vector ''user-interaction'' is wrong: the CNA vector has UI:N and PR:L, so post-auth, no user interaction (store vocabulary: zero-click). Introduced by the 2026-08-28 internal correction. (2) [77f9985764 F18 actions[0]; fe2ded1eda F18 takeaway] patch scope is narrowed to ''Windows 11 24H2/25H2''; MSRC lists fixes for Windows 10 1607/1809/21H2/22H2, Windows 11 23H2/24H2/25H2/26H1 and Server 2012-2025. The versions the exploit checks are not the affected list. Fix: every affected Windows client and server. (3) [1018b3e4d4, F3] Detection says the MISTPEN Graph/OneDrive anchor is cloud audit and identity telemetry and not a network signature; MISTPEN talks to attacker-controlled OneDrive files, which the victim tenant''s audit and identity logs do not record; fix: endpoint process and network telemetry (which process calls Graph). (4) [78e2ffb93b, F3] the MISTPEN / reconnaissance / persistence / afd.sys sentence is covered only by the MSRC citation, which says nothing of MISTPEN; fix: cite Check Point (''After persistence is established, MISTPEN loads an in-memory local privilege escalation (LPE) module''). (5) [06083a4521, F3, low confidence] headline question settled: reword ''confirmed compromises in France and Germany'' to Check Point''s ''successful targeting in France and Germany''. Only a France-headquartered compromised organisation is described; nothing separate is said about a German victim.'
+  ground_truth: CNA vector for CVE-2025-49113 is CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H (re-run `fetch_source.py cve-record CVE-2025-49113`). MSRC's update table for CVE-2026-68820 reaches Windows 10 and Server.
+  ground_truth_url: https://www.cve.org/CVERecord?id=CVE-2025-49113
+  passage: 'CNA cvssV3_1: 9.9 CRITICAL CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H'
+  leads_6a:
+  - finding: 'F3 (low confidence, pre-existing): headline ''confirmed compromises in France and Germany'' against Check Point''s ''successful targeting observed'' (declined, carried to this pass)'
+    outcome: failed
+    passage: successful targeting observed in Western Europe, including France and Germany
+- entry: 2026-10-09/publica-pk-softech-supplier-malware-intrusion-data-outflow
+  verdict: factual-error
+  defect: '(1) [e49ed3c813, F3] record 2026-11-08T14:03:55Z says the BPK ''assumes only that more data left the supplier than first thought, while the NZZ quoted it more broadly''; the 2026-11-08 section repeats it (''The NZZ''s report of 2026-10-17 quoted the fund more broadly'', entry line ~742). BPK''s own 15 October notice carries the very statement NZZ quoted: it relays the supplier that personal data must be assumed to have left (whether BPK insured persons'' data left stays unknown). Fix: say BPK''s 15 October notice passes on PK Softech''s finding that personal data must be assumed to have left, and drop ''only'' and ''more broadly''. (2) [cd4a00676f, F3, minor] record 2026-10-21T03:47:07Z ''Tamedia reports, and Inside IT relays, that the Akira group holds about 100 GB ...'': the Inside IT page gives no data volume; only the Akira attribution and the federal-staff count. Fix: drop ''and Inside IT relays'' from the 100 GB clause. (3) [7f3dbc9176, F3, low confidence] section 2026-10-20: ''matching stolen federal data against entry lists is Blick''s reading and an unnamed insider''s''; the insider describes matching a stolen NDB list with social media, not entry lists. (4) [f38696e5c5] pre-existing F3 already corrected by the 2026-11-15 record, no action. Unreadable claims (not judged): tagesanzeiger.ch (paywall; a read of archived copies was denied by the auto-mode permission check and was not retried or routed around), pkzh.ch (connection reset / 503), pksoftech.ch information notice (bot challenge), derbund.ch, parlament.ch (403), and ab4c979cdf (the 14 December status is no longer on Publica''s page).'
+  ground_truth: BPK's 15 October notice states the supplier's finding that personal data must be assumed to have left.
+  ground_truth_url: https://bpk.ch/hauptnavigation/cybervorfall/cybervorfall-bei-pk-softech-ag
+  passage: Die PKS hat uns nun darüber in Kenntnis gesetzt, dass die Ermittlungen ergeben haben, dass entgegen vorheriger Information der PKS davon ausgegangen werden muss, dass Personendaten abgeflossen sind.
+  leads_6a:
+  - finding: 'body [cdb25636c2]: no source names an access vector'
+    outcome: held
+    passage: Ende September wurde das Unternehmen Ziel einer Cyberattacke mithilfe von Schadsoftware
+  - finding: 'section 2026-10-10 [1a479ef3c9]: the customer base is now partly public and includes cantonal-level institutions'
+    outcome: held
+    passage: Die BPK ist mit der Softwarelieferantin und den relevanten Behörden auf kantonaler Ebene in Kontakt.
+  - finding: 'section 2026-12-13 [143c684dcf]: BPK on 2026-12-10 assumes not affected but cannot exclude it'
+    outcome: held
+    passage: Solange aber kein Ergebnis vorliegt, können wir es nicht ausschliessen.
+- entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+  verdict: clean
+  defect: ''
+  ground_truth: Both 2026-12-20 fixes read correctly; the three unread claims hold. KB463535 (TCP 9080) claims cfe564c022, b168229fda, ef1c35634a, 315bb8091e are unreadable (page returns only 'Loading...').
+  ground_truth_url: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39626
+  passage: A malicious actor with network access to ESX may execute code on the host.
+  note: 'Advisory only: the VMSA-2026-0012 build numbers in the takeaway are cited only in the 2026-12-20 section.'
+  leads_6a:
+  - finding: 'F3 (low confidence) fix: "VMSA-2026-0011''s ESX I/O filter flaws"'
+    outcome: held
+    passage: A malicious actor with network access to ESX may execute code on the host.
+  - finding: 'F11 fix: ''since 2026-12-17'' in place of ''now'''
+    outcome: held
+    passage: VMSA-2026-0012 was released on December 17, 2026, with updates for vCenter and other products. Its fixed vCenter versions also contain the fixes from this advisory.
+  - finding: 'summary [74a4e33706]: CISA added CVE-2026-123903 to KEV on 2026-12-15 (cisa-kev lookup: added 2026-12-15; CVE-2026-123890 2026-11-20; -123910 and -123911 not listed)'
+    outcome: held
+    passage: '"vulnerabilityName": "Broadcom VMware vCenter Server Improper Authentication Vulnerability"'
+  - finding: 'body [a787cdf4ca]: README since 2026-12-17 points vCenter customers to VMSA-2026-0012'
+    outcome: held
+    passage: VMSA-2026-0012 was released on December 17, 2026, with updates for vCenter and other products.
+  - finding: 'body [94892f71c8]: takeaway names ESX builds and vCenter 9.1.2.0100 / 9.0.2.0400 / 8.0 U3n'
+    outcome: held
+    passage: Its fixed vCenter versions also contain the fixes from this advisory.
+- entry: 2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical
+  verdict: clean
+  defect: ''
+  ground_truth: Bulletin CTX697390 read in full; CVE ids, vectors and fixed builds match; none of the six CVEs checked is in KEV; NCSC-CH still reports no exploitation.
+  ground_truth_url: https://support.citrix.com/external/article/CTX697390
+  passage: NetScaler Gateway and AAA virtual-server handling can lead to unpredictable or erroneous behavior including Denial of Service
+- entry: 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting
+  verdict: clean
+  defect: ''
+  ground_truth: Sources verified (FrenchBreaches, FMEP, blue News, 20 Minuten, Le Temps, Cyberattaque.org).
+  ground_truth_url: https://frenchbreaches.com/alertes/btee-sa-cyberattaque-fuite-donnees-mxp0d4hyaosgpmvc7xo
+  passage: FrenchBreaches a analysé six fichiers de bases de données contenant 446 adresses e-mail distinctes
+  note: 'Advisory only (F11/F18 flavour): the takeaway ''ask each application vendor whether it shares hosting with the affected developer'' cannot be run as written because no source names the developer.'
+  leads_6a:
+  - finding: 'unread-fix [c3e2e50c64]: takeaway after the 2026-12-20 fix (git history: only the trailing clause on the 18/19 December publication date was dropped; the rest is advice and no source names the developer)'
+    outcome: held
+    passage: Les cybercriminels affirment avoir compromis un serveur dédié hébergeant les données et applications d'une trentaine d'organisations
+  - finding: 'unread-fix [bc331c22bc]: 446 distinct e-mail addresses in six database files (FrenchBreaches) and the tunnel archive (Cyberattaque.org)'
+    outcome: held
+    passage: FrenchBreaches a analysé six fichiers de bases de données contenant 446 adresses e-mail distinctes
+- entry: 2026-12-17/axpo-switzerland-s-largest-electricity-producer-confirms
+  verdict: clean
+  defect: ''
+  ground_truth: Axpo release and relays carry every listed claim.
+  ground_truth_url: https://www.axpo.com/ch/de/newsroom/medienmitteilungen/2026/axpo-reagiert-auf-cyberangriff---infrastruktur-und-stromversorgung.html
+  passage: Wie andere Unternehmen weltweit ist auch Axpo Ziel eines Cyberangriffs geworden.
+- entry: 2026-12-17/lausanne-public-transport-operator-tl-confirms-a-cyberattack
+  verdict: clean
+  defect: ''
+  ground_truth: The listed claims match the cited pages.
+  ground_truth_url: https://www.watson.ch/fr/suisse/vaud/498471396-cyberattaque-contre-les-tl-des-donnees-ont-ete-volees
+  passage: Parmi les informations dérobées figurent des données relatives à l'identité des clients et à leurs abonnements
+- entry: 2026-12-20/abacus-research-ag-erp-supplier-to-swiss-municipalities
+  verdict: imprecision
+  defect: 'Step 5b quote-literal (both quotes) decided: the cited page https://www.abacus.ch/cyberangriff changed since publication; it now serves a login form and a bot check, so neither evidence quote can be verified and claims 56aebcbded, 83f5b21081, 6235616477, 12e93d0e53, 077159d3da, c093842631 and 9795a53d99 are unreadable. Fix: drop the two quotes or move the citation to a public relay (https://www.netzwoche.ch/news/2026-12-09/abacus-research-kaempft-gegen-ki-gestuetzten-cyberangriff, updated 2026-12-16), and adjust sourcing_note''s ''incident page, which IT Reseller relays in part''. This pass''s own fresh read overwrote the cached extract b4ab131d1cdddb79.extract.txt with the bot-check page.'
+  ground_truth: The incident page now returns a verification interstitial.
+  ground_truth_url: https://www.abacus.ch/cyberangriff
+  passage: Please wait while your request is being verified
+  note: 'The 9795a53d99 lead is ''held'' with low confidence: it rests on a relay of the first notice, and no relay names a vector or actor.'
+  leads_6a:
+  - finding: 'body [9795a53d99]: the notices name no access vector and no actor'
+    outcome: held
+    passage: Wie die Angreifer KI einsetzen, wer hinter dem Angriff steckt und ob Daten abgeflossen sind, geht aus der Mitteilung nicht hervor.
+- entry: 2026-12-23/vaudoise-personal-data-taken-through-a-connected-application
+  verdict: clean
+  defect: ''
+  ground_truth: Release verified through the finanzwire copy; banking-detail statement is attributed to Le Matin.
+  ground_truth_url: https://www.finanzwire.com/press-release/vaudoise-assurances-etr-la-vaudoise-assurances-confrontee-a-un-vol-de-donnees-gxDwG1VDlAS
+  passage: Des données personnelles de clients et de lésés ont été dérobées dans le cadre de cette cyberattaque.
+- entry: 2026-12-25/cve-2026-126983-windows-smb-signing-nonce-reuse-with-no
+  verdict: clean
+  defect: ''
+  ground_truth: 'Both pages read fresh. CSIRT Italia (26-12-2026) reports exploitation and lists POC and EXPLOITATION ''Presente''; MSRC still says Exploited: No.'
+  ground_truth_url: https://msrc.microsoft.com/update-guide/vulnerability/ADV260003
+  passage: 'Publicly disclosed: Yes. Exploited: No. Latest software release: Exploitation Less Likely.'
+  note: 'Priority question: `high` is right, not `critical`. Exploitation needs an on-path position (AC:H), SMB file sharing is not an internet-facing edge, and only one CERT reports use while the vendor records none.'
+- entry: 2026-12-25/dbmilch-swiss-milk-database-intrusion-tsm-solutions
+  verdict: clean
+  defect: ''
+  ground_truth: Press release (PDF) and Schweizer Bauer carry every claim; both evidence quotes are verbatim (PDF extraction adds spacing).
+  ground_truth_url: https://www.tsmsolutions.ch/wp-content/uploads/2026/12/TSM_Pressemitteilung_Cyberangriff_23122026_DE.pdf
+  passage: Die Untersuchung ergab keine konkr eten Beweise
+- entry: 2026-12-25/eclipse-temurin-adoptium-build-project-compromise-exposed
+  verdict: imprecision
+  defect: '[6752737ba5, 107b3e4af9, e0cb281ac7] the cited https://api.adoptium.net/v3/info/available_releases changed since publication: read fresh 2026-12-27 it returns ordinary release JSON with no incident notice and no ''offline'' statement (the publishing run quoted the notice from this URL). The body''s undated ''Adoptium has taken api.adoptium.net offline'' and sourcing_note''s present-tense ''Adoptium''s own API notice says only that it is investigating'' are now stale. Fix: date both (''on 25 December the API carried a notice ...'') and say the API answers again as of 27 December. Everything else is ok.'
+  ground_truth: The API endpoint serves release data again.
+  ground_truth_url: https://api.adoptium.net/v3/info/available_releases
+  passage: '"most_recent_feature_release": 27'
+  note: 'Priority question: `high` is right (widely deployed JDK and apt repository, decision within days: pause installs and search CI logs); not `critical`, no malicious package was found.'
+- entry: 2026-12-25/oberentfelden-utility-customer-data-copied-at-software
+  verdict: clean
+  defect: ''
+  ground_truth: Commune notice carries every claim.
+  ground_truth_url: https://www.oberentfelden.ch/_rte/information/3100051
+  passage: Im Zuge des Cyberangriffs wurden jedoch auch Kundendaten der TBO kopiert.
+- entry: 2026-12-25/railaway-web-shop-data-theft-at-sbb-subsidiary-partner
+  verdict: clean
+  defect: ''
+  ground_truth: Both Keystone relays carry every claim.
+  ground_truth_url: https://www.bluewin.ch/fr/infos/economie/une-faille-informatique-touche-31-000-clients-de-railaway-li.3727687
+  passage: L'incident découle de l'exploitation d'une faille de sécurité chez un partenaire technologique du site marchand.
+- entry: 2026-12-26/cve-2026-108172-docusnap-server-unauthenticated-command
+  verdict: clean
+  defect: ''
+  ground_truth: Advisory (fresh), blog, vendor release notes and EUVD agree with the entry; CVE record affected ranges match.
+  ground_truth_url: https://www.redteam-pentesting.de/advisories/rt-sa-2026-002
+  passage: unauthenticated attackers with network access to the Docusnap HTTPS API can send malicious snapshots to run arbitrary system commands.
+  note: 'Priority question: `notable` is defensible and I do not ask for a change (internal port 9001, no exploitation reported, fix out since late October). `high` would also be defensible because of the public PoC and the Domain Admin path on the tested server.'
+- entry: 2026-12-26/cve-2026-160086-and-cve-2026-160087-authentik-authentication
+  verdict: imprecision
+  defect: '[1ac3baf00d, F16] priority question settled: `notable` under-grades; raise to `high`. An unauthenticated network attacker can take over other users'' sessions on every authentik deployment (an identity provider), in the default configuration, with no workaround; that is plausible exposure plus a decision within days. Not `critical`: no exploitation reported. CVSS 9.3/9.4 (v4.0, EUVD) and all other claims are correct.'
+  ground_truth: The vendor advisory for the session takeover says all deployments are affected and there is no workaround.
+  ground_truth_url: https://github.com/goauthentik/authentik/security/advisories/GHSA-hp5v-fgcf-jhrh
+  passage: All deployments are affected
+- entry: 2026-12-26/zerotier-unauthorised-access-hosted-controller-keys-may-be
+  verdict: imprecision
+  defect: '[b31c93518d, F3] actions[0] tells every user to create new networks ''which sit on the hosted controller keys''; the FAQ update of 27 December, which the entry itself records, says self-hosted controllers and their networks are unaffected. Fix: ''Create new networks for every network on ZeroTier-hosted controllers''. The headline carries the same unscoped wording.'
+  ground_truth: Self-hosted controller networks are unaffected.
+  ground_truth_url: https://status.zerotier.com/api/posts/PEAUZTB
+  passage: If you run your own controller, your controller keys were never held by ZeroTier, and your networks are unaffected.
+  note: 'Open question: ''two days after'' holds. reported_at decodes to 2026-12-25T01:00:00Z (first post) and 2026-12-27T03:00:00Z (second); the second post itself dates the first notice December 24 (US time).'
+- entry: 2026-12-27/freshworks-intruder-reached-freshdesk-production-databases
+  verdict: clean
+  defect: ''
+  ground_truth: FAQ read fresh (modified 23 December) carries every claim.
+  ground_truth_url: https://support.freshdesk.com/support/solutions/articles/50000014592-freshdesk-security-notification-faq
+  passage: a threat actor gained unauthorized access to production databases in our Freshdesk environment.
+- entry: 2026-12-27/konfipay-cisbox-payment-platform-intrusion-unauthorised
+  verdict: imprecision
+  defect: '[840102dd6c, F3, minor] ''user names and e-mail addresses'': the German says names and e-mail addresses of users, not login user names. Fix: "users'' names and e-mail addresses".'
+  ground_truth: 'BornCity: the incident concerns names and e-mail addresses of users, bank details and EBICS access.'
+  ground_truth_url: https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/
+  passage: Nach aktuellem Kenntnisstand betrifft der Vorfall Namen und E-Mail-Adressen von Benutzern, Bankverbindungen und EBICS-Zugänge

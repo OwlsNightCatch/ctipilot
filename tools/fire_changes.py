@@ -121,12 +121,15 @@ def classify(commits: list[dict]) -> None:
 
 
 def _remote(root: Path) -> str:
-    """The remote this checkout reads from (tools/gitconf.py), `origin` when nothing names another."""
+    """The remote and the main branch this checkout reads from (tools/gitconf.py), `origin main` when
+    nothing names another. The branch is named: a clone of one branch follows only that one, and
+    without the name the call left the main branch as shallow as before (2026-12-27 audit)."""
     try:
         import gitconf  # noqa: PLC0415
-        return gitconf.resolve(root).pull_remote
+        s = gitconf.resolve(root)
+        return f"{s.pull_remote} {s.main_branch}"
     except Exception:  # noqa: BLE001 (a hint must never stop the review)
-        return "origin"
+        return "origin main"
 
 
 def collect(root: Path, since: str) -> dict:

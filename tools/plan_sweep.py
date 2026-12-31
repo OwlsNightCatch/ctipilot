@@ -563,6 +563,38 @@ def probe_cover(run_id: str, now: datetime, hours: int = TRIAGE_MEMORY_HOURS,
     return out
 
 
+LATE_ITEM_DAYS = 14
+
+
+def last_newest(run_id: str, now: datetime, work_root: Path | None = None) -> dict:
+    """{source id: the date of the newest item its feed held} at the last probe
+    that read it, within LATE_ITEM_DAYS. `assess` takes an item dated after it
+    as unseen, however old: a publisher's feed can list a post a day or more
+    after the post's own date. Acronis's post of 2026-12-21 stood in no feed on
+    12-22 and was older than the 26 h lookback on 12-23, so every fire read the
+    source as quiet (34 such reads from 2026-11-28 to 12-27)."""
+    base = work_root or (ROOT / "work")
+    out: dict = {}
+    for d in sorted(base.iterdir()) if base.is_dir() else []:
+        if not _RUN_DIR_RE.match(d.name) or d.name == run_id:
+            continue
+        try:
+            doc = json.loads((d / "probe.json").read_text(encoding="utf-8"))
+            at = _parse_date(str(doc.get("now") or ""))
+        except (OSError, ValueError):
+            continue
+        if at is None or not now - timedelta(days=LATE_ITEM_DAYS) <= at < now:
+            continue
+        for sid, pr in (doc.get("probes") or {}).items():
+            if not isinstance(pr, dict):
+                continue
+            m = re.match(r"newest item (\d{4}-\d\d-\d\d)", str(pr.get("note") or ""))  # rows without `newest`, before v4.170
+            seen = _parse_date(str(pr.get("newest") or "")) or (_parse_date(m.group(1)) if m else None)
+            if seen is not None and pr.get("state") in ("new", "quiet", "partial"):
+                out[sid] = seen
+    return out
+
+
 def _covered(since: datetime, until: datetime, spans: list) -> list | None:
     """The fewest run ids whose spans, with this probe's (run id ""), cover
     [since, until], or None where a gap remains (greedy: from each edge, the
@@ -579,7 +611,19 @@ def _covered(since: datetime, until: datetime, spans: list) -> list | None:
 
 
 def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
-           triaged: dict | None = None, cover: list | None = None, known: dict | None = None) -> dict:
+           triaged: dict | None = None, cover: list | None = None, known: dict | None = None,
+           newest_before: datetime | None = None) -> dict:
+    row = _assess(s, lookback_h, now, cited, result, triaged, cover, known, newest_before)
+    dates = [ts for ts in (_parse_date(i.get("published", "")) for i in result.get("items") or [])
+             if ts is not None and ts <= now + timedelta(hours=12)]
+    if dates and row["state"] in ("new", "quiet", "partial"):
+        row["newest"] = max(dates).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return row
+
+
+def _assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
+            triaged: dict | None, cover: list | None, known: dict | None,
+            newest_before: datetime | None) -> dict:
     if "error" in result:
         return {"state": "failed", "error": result["error"]}
     items = result.get("items") or []
@@ -641,7 +685,12 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
     for ts, it in dated:
         if ts is None:
             continue
-        if (_DATE_ONLY_RE.match(str(it.get("published") or "").strip())
+        # not in the feed when the last fire read it: unseen, however old its date
+        late = (newest_before is not None and ts.date() > newest_before.date() and ts < since
+                and ts >= now - timedelta(days=LATE_ITEM_DAYS))
+        if late:
+            published = ts.strftime("%Y-%m-%d")
+        elif (_DATE_ONLY_RE.match(str(it.get("published") or "").strip())
                 or (ts.hour, ts.minute, ts.second) == (0, 0, 0)):
             # A day with no time (the federal newsd feed) or a midnight stamp
             # (Sophos stamps every post 00:00:00 GMT) is in the window when any
@@ -657,6 +706,7 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
             published = ts.strftime("%Y-%m-%dT%H:%MZ")
         row = {"title": " ".join((it.get("title") or "").split())[:200],
                "link": it.get("link"), "published": published,
+               **({"late": True} if late else {}),
                **({"feed_link": it["feed_link"]} if it.get("feed_link") else {})}
         key = _norm_url(it.get("link") or "")
         hit = cited.get(key)
@@ -1174,6 +1224,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         triaged = triaged_links(run_id, now, mem)
         listed = listed_links(run_id, now)
         cover = probe_cover(run_id, now, mem)
+        before = last_newest(run_id, now)
         cve_memory = known_cves(now, mem)
         known: dict = {}
         targets = [(s, _span_argv(_probe_argv(s), lookback[s["id"]])) for s in pool if _probe_argv(s)]
@@ -1192,7 +1243,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                 known[s["id"]] = sorted({_url_key(i["link"]) for i in res["items"] if i.get("link")})
                 probes[s["id"]] = row
                 continue
-            row = {"feed": feed, **assess(s, lookback[s["id"]], now, cited, res, triaged, cover.get(s["id"]), cve_memory)}
+            row = {"feed": feed, **assess(s, lookback[s["id"]], now, cited, res, triaged, cover.get(s["id"]), cve_memory, before.get(s["id"]))}
             if res.get("fallback"):
                 row["note"] = f"{res['fallback']}, read through the listing page" + (
                     f" · {row['note']}" if row.get("note") else "")
@@ -2129,7 +2180,9 @@ def render_slice(domain: str, recs: list, window_hours: int, tasks: str = "") ->
                                + (f" [covered? {'; '.join(i['covered'])}]" if i.get("covered") else "")
                                + scope_mark(i)
                                + (" [listed before: its lastmod moved, not a new post]"
-                                  if i.get("relisted") else ""))
+                                  if i.get("relisted") else "")
+                               + (" [listed late: the feed did not hold it at the last fire, so it lies in your "
+                                  "lookback, whatever its date]" if i.get("late") else ""))
                     if ORACLE_ADVISORY_RE.match(str(i.get("link") or "")):
                         # An Oracle advisory carries 600 to 1,300 risk-matrix rows
                         out.append(f"    `python3 tools/fetch_source.py --run <run-id> oracle triage {i['link']}` "

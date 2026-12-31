@@ -302,7 +302,7 @@ record's `updated_entry_ids[]` and counts it in `entries_updated`.
 kind, timing, models, window/gap hours, entry counters — `entries_published`
 for new files, `entries_updated` + `updated_entry_ids[]` for the entries this
 fire appended a changelog record to — sub_agents blocks, fetch_failures,
-bridge_uses, sources_changed, entities_added, verification iterations). Body:
+sources_changed, entities_added, verification iterations). Body:
 
 ````markdown
 ## Verification & coverage notes

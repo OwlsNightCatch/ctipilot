@@ -97,7 +97,39 @@ def _primary(it: dict) -> str:
             f"<{p.get('url') or p.get('file') or '?'}>{' closed-source' if p.get('closed_source') else ''}{more}")
 
 
-def digest_item(ref: str, it: dict) -> list[str]:
+def cited_pages(run_id: str, root: Path | None = None) -> dict[str, set[str]]:
+    """Every page an entry's `sources[]` holds, with the entries that cite it.
+    A page three or more entries cite is a list (the KEV catalogue, a vendor's
+    advisory index) and says nothing about one finding. This fire's own entries
+    are left out."""
+    from coverage_lookup import _norm_url
+    found: dict[str, set[str]] = {}
+    for path in ((root or ROOT) / "entries").glob("*/*.md"):
+        head = path.read_text(encoding="utf-8").split("\n---", 1)[0]
+        if re.search(rf"^run_id: *[\"']?{re.escape(run_id)}\b", head, re.M):
+            continue
+        for url in re.findall(r"^\s+- url: *[\"']?([^\"'\s]+)", head, re.M):
+            found.setdefault(_norm_url(url), set()).add(f"{path.parent.name}/{path.stem}")
+    return {url: ids for url, ids in found.items() if len(ids) <= 2}
+
+
+def stored_lines(it: dict, pages: dict[str, set[str]]) -> list[str]:
+    """An item marked `new` that cites a page an entry already rests on. The
+    CVE index cannot see it when the ids came later: Xen Orchestra's flaws of
+    2026-12-02 were judged a second time on 12-22 and dropped as unpublished."""
+    from coverage_lookup import _norm_url
+    if str(it.get("novelty") or "new") != "new":
+        return []
+    hits: dict[str, str] = {}
+    for src in it.get("sources") or []:
+        url = src.get("url") if isinstance(src, dict) else None
+        for eid in sorted(pages.get(_norm_url(url), ())) if url else ():
+            hits.setdefault(eid, url)
+    return [f"   STORE: {eid} already cites {url}: read it, then record there what is new or missing (a CVE id too)"
+            for eid, url in hits.items()]
+
+
+def digest_item(ref: str, it: dict, pages: dict[str, set[str]] | None = None) -> list[str]:
     flags = [str(it.get("novelty") or "new"),
              "/".join(str(x) for x in (it.get("verification"), it.get("confidence")) if x)]
     for k in ("borderline", "lookback", "late"):
@@ -121,6 +153,7 @@ def digest_item(ref: str, it: dict) -> list[str]:
                        if it.get(k))
     if nexus:
         out.append(f"   {nexus}")
+    out += stored_lines(it, pages or {})
     if it.get("borderline_reason"):
         out.append(f"   borderline: {_one(it['borderline_reason'])}")
     if it.get("summary"):
@@ -189,6 +222,7 @@ def _slice_without_row(run_id: str, name: str, have: set[str]) -> list[str]:
 
 def digest(run_id: str, domains: set[str] | None = None) -> str:
     out = [f"# Findings digest — {run_id} (triage view; `--items S1#1,…` prints an item whole)"]
+    pages = cited_pages(run_id)
     for name, path in _files(run_id, domains):
         doc, err = _load(path)
         if doc is None:
@@ -211,7 +245,7 @@ def digest(run_id: str, domains: set[str] | None = None) -> str:
                 " …" if len(no_row) > 12 else "")
         out += ["", head]
         for i, it in enumerate(items, 1):
-            out += digest_item(f"{name}#{i}", it)
+            out += digest_item(f"{name}#{i}", it, pages)
         for r in skipped:
             out.append(f"not attempted: {r.get('id')}: {_one(r.get('note'))}")
         for key in ("coverage_gaps", "candidate_sources", "fetch_failures"):

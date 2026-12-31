@@ -1232,15 +1232,14 @@ def row_of(raw: dict, **marks) -> dict:
 
 
 def test_the_stream_rules_on_real_records():
-    judge, way = vr.Judge(vk.shipped_rules(), vk.shipped(), "2026-12-24"), "severe-over-the-network-without-a-login"
+    judge, way = vr.Judge(vk.shipped_rules(), vk.shipped(), "2026-12-24"), "most-severe-over-the-network-without-a-login-or-a-click"
     row, rule = {c: row_of(r) for c, r in REAL.items()}, lambda r: (judge.won(r) or {"name": ""})["name"]
     assert row["CVE-2026-142119"]["exploited"] == {"by": ["kev", "cisa"], "since": "2026-12-15"}
     assert judge.by_score(row["CVE-2026-149307"]) and "exploited" not in row["CVE-2026-149307"], "a proof of concept is no exploitation"
     assert rule(row["CVE-2022-38649"]) == way and row["CVE-2022-38649"]["score"][2] == "cisa"
-    assert judge.by_score(row["CVE-2022-51022"]) == (row["CVE-2022-51022"]["score"][0] >= 9.0), "CISA's partial impact changes nothing"
+    assert judge.by_score(row["CVE-2022-51022"]) == (row["CVE-2022-51022"]["score"][0] >= 9.3), "CISA's partial impact changes nothing"
     assert rule(row_of(flaw("CVE-2099-10001", ssvc=False))) == way, "nobody waits for CISA"
-    assert rule(row_of(flaw("CVE-2099-10001", vector="CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H"))) == way, "a click may be needed"
-    for vector in ("CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H", "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", ""):
+    for vector in ("CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H", "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H", "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", ""):
         assert not rule(row_of(flaw("CVE-2099-10001", vector=vector))), vector
 
 
@@ -1326,7 +1325,7 @@ def test_the_stream_from_records_to_dispositions():
         assert set(leads) == {"CVE-2099-0001", "CVE-2099-10001", "CVE-2099-10002", "CVE-2099-10003", "CVE-2099-10004", "CVE-2099-10005", "CVE-2099-10006", "CVE-2099-10007", "CVE-2099-10010"}, leads.keys()
         assert leads["CVE-2099-10001"] is leads["CVE-2099-10002"], "one vendor, product and day is one lead"
         one = leads["CVE-2099-10001"]
-        assert one["vendor_id"] == "vendor:cisco" and one["product_id"] is None and (one["rule"], one["why"]) == ("severe-over-the-network-without-a-login", "critical") and one["origin"] == "stream" and one["cves"][0]["epss"] == 0.42
+        assert one["vendor_id"] == "vendor:cisco" and one["product_id"] is None and (one["rule"], one["why"]) == ("most-severe-over-the-network-without-a-login-or-a-click", "critical") and one["origin"] == "stream" and one["cves"][0]["epss"] == 0.42
         assert one["cves"][0]["cvss"] == {"score": 9.8, "vector": CRITICAL, "by": "cna", "version": "3.1"} and one["cves"][0]["way"] == "NNN" and one["cves"][0]["automatable"] is True and one["cves"][0]["impact"] == "total"
         assert leads["CVE-2099-0001"]["cves"][0]["exploited"] == {"by": ["kev"], "since": "2026-12-23"} and leads["CVE-2099-0001"]["also_kev_window"]
         assert leads["CVE-2099-10004"]["cves"][0]["exploited"]["by"] == ["cisa"], "exploited counts at any vendor and score"
@@ -1334,7 +1333,7 @@ def test_the_stream_from_records_to_dispositions():
         stale = leads["CVE-2099-10007"]
         assert stale["disposition"] is None and stale["store"] == {"entry": "2026-12-23/box", "says_exploited": False, "seen_in": []} and "does not say exploited" in said
         assert [x["rule"] for x in doc["leads"][:3]] == ["exploited-anywhere"] * 3 and "exploited-anywhere" not in [x["rule"] for x in doc["leads"][3:]], "exploited first"
-        assert leads["CVE-2099-10003"]["rule"] == "severe-over-the-network-without-a-login" and leads["CVE-2099-10005"]["rule"] in ("severe-over-the-network-without-a-login", "severe-in-a-well-known-product"), "a score alone makes no entry for a browser"
+        assert leads["CVE-2099-10003"]["rule"] == "most-severe-over-the-network-without-a-login-or-a-click" and leads["CVE-2099-10005"]["rule"] in ("most-severe-over-the-network-without-a-login-or-a-click", "severe-in-a-well-known-product"), "a score alone makes no entry for a browser"
         assert not doc["due"] and "unknown_vendors" not in doc and "whose record or advisory is not public yet" in " ".join(doc["holes"])
         # the same fire again reads nothing and keeps what is there
         assert vt.drop(RUN, root, one["id"].lower(), "gate", "no exploitation, no exposure", say=lambda *a: None) == 0
@@ -1574,7 +1573,7 @@ def test_an_exploited_flaw_and_fresh_ones_are_two_leads():
         _git(repo, "commit", "-qm", "4", day="2026-12-24")
         doc, _ = run_stream(net, root, entries)
         mine = {x["rule"]: [c["id"] for c in x["cves"]] for x in doc["leads"] if x["product"].startswith("Example Gateway") and x["day"] == "2026-12-23"}
-        assert mine == {"exploited-anywhere": ["CVE-2099-10040"], "severe-over-the-network-without-a-login": ["CVE-2099-10001", "CVE-2099-10002", "CVE-2099-10010"]}, mine
+        assert mine == {"exploited-anywhere": ["CVE-2099-10040"], "most-severe-over-the-network-without-a-login-or-a-click": ["CVE-2099-10001", "CVE-2099-10002", "CVE-2099-10010"]}, mine
         assert all(bool(c["exploited"]) == (x["rule"] == "exploited-anywhere") for x in doc["leads"] for c in x["cves"])
 
 
@@ -1945,7 +1944,7 @@ def test_what_brings_a_dropped_cve_back():
     assert news(public=True) == "public-exploit" and news(public=True, cisa="poc") == "" and news(severe=True) == "critical" and news(severe=True, **{"cisa": "poc"}) == "critical"
     judge = vr.Judge(vk.shipped_rules(), vk.shipped(), "2026-12-24")
     now = row_of(flaw("CVE-2099-10001"))
-    assert judge.new_score(now, None) and judge.new_score(now, 8.9) and not judge.new_score(now, 9.1) and not judge.new_score(row_of(flaw("CVE-2099-10001", score=8.9)), None), "news only when a rule needed the higher score"
+    assert judge.new_score(now, None) and judge.new_score(now, 9.2) and not judge.new_score(now, 9.3) and not judge.new_score(row_of(flaw("CVE-2099-10001", score=8.9)), None), "news only when a rule needed the higher score"
     assert news(listed="2026-12-20", active="2026-12-20", cisa="active") == "", "the fire knew that somebody exploits it"
     assert news(listed="2026-11-01", active="2026-11-01") == "" and news(listed="2026-12-07", active="2026-12-07") == "exploited", "a listing reaches the catalogue some days late"
     bare = {"at": "2026-10-21T02:56Z", "facts": None}

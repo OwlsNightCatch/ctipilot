@@ -4,6 +4,66 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.170 — 2026-12-31 (weekly audit of 2026-12-27: the Triage line is a question the gate asks, a group of products is no drop reason, `extract` renders script pages, posts a feed lists late, a KEV listing CISA takes back)
+
+### Why
+
+The audit `2026-12-27T1406Z-audit` found, over the week of 2026-12-20 to 12-27 (report: `docs/audits/2026-12-27-quality-audit.md`):
+
+- **The Triage rule of the 2026-12-25 review did not work.** 36% of the new entries of November carried the line, 12% of those from 12-01 to 12-19, and none of the 12 of 12-26 and 12-27. The rule told the composer to look for it, and nothing asked afterwards.
+- **A group drop cannot be judged.** The 12-23 fire dropped "Trend Micro Apex One, Ubiquiti, Axios, Nextcloud 2FA and OpenWrt uhttpd releases" on "no exploitation reported". OpenWrt's flaw needs no login and can give root, and has no CVE id, so no check asked about it.
+- **Script pages cost a reader credit or were lost.** Vendor communities answer `extract` with an empty shell, and the paid reader is out of credit most of the time (retro 12-26 R1).
+- **CISA can withdraw a listing** and no tool or rule said what follows (retro 12-27 R1 and R6).
+- **"(translated from German)" stood on paraphrases** (retro 12-27 R4). It marks a quotation: 133 of 548 uses in the store have none in front of them.
+- **Two typed keys drive no decision** (the ten numbers of the architecture challenge). `bridge_uses[]` has been read by nobody since it exists.
+
+### What changed
+
+| New text | Replaces |
+|---|---|
+| `cti-run.md` § The actionability contract, point 3: would a search for the sign also return normal activity? When yes, the Triage line is owed. The gate names every new entry with a Detection line and none | "whenever the cited facts hold it. Look for it before you leave the line out" |
+| § Triage-ready behavioral description, point 3: the example, side effects, no invention | The same point with the list of what separates the two, which moved to the contract |
+| PD-13: a listing CISA takes back is an `update` record, and exploitation and priority are judged again on the other sources | Its last two sentences on KEV-CONTRADICTED and COVERED-STALE, which Phase 0 step 8 says |
+| Phase 0 step 8 names KEV-REMOVED rows. `quality-audit.md` item 11 too | Nothing. No text covered the case |
+| Phase 2 item 8: each borderline drop has its own line with its CVE or advisory id, never several products on one reason | "Every borderline drop gets its `borderline-drop:` line" |
+| § Style: the translation marker never stands on a paraphrase | An unbounded sentence |
+| Phase 5.7: the sheet ends with the recent entries on the same product | Nothing. One clause (retro 12-27 R3) |
+| Phase 5: the record keys lose `bridge_uses[]`, and `entries_dropped_by_verification` is written only when it is not 0 | Both keys in the list and in the shape |
+| `cti-research.md` and `cti-verification.md`: `extract` renders a script page in the container's browser | Nothing in the ladder. The optional `bridge_uses` telemetry of the research definition is gone |
+| `cti-research.md` rule 1: a probe item marked `listed late` counts as inside the lookback | Nothing. One clause for the planner's new mark |
+| `quality-audit.md` item 16: two watched numbers with their values, one one-time task | Three watched effects and two one-time tasks. The restating fields are left to the sheet's own trial line |
+
+**In the tools** (each with a test)
+
+- `check_run.py`: `labelled-lines` prints the Triage question as a NOTE from v4.170 on, `drop-reasons` and `--drops` question a group drop, `translation-marker` is new, and `citation-tokens` reads a date without a year on a page that prints ISO dates. `check-run-fixes.md` has the rows.
+- `fetch_source.py extract` renders an empty script shell with `tools/render_page.js` in the installed Chromium, before the paid reader. It never renders a page that refused the read or shows a challenge, refuses private addresses and loads no images. Without node or a browser nothing changes.
+- `plan_sweep.py` hands over a post that a feed listed late. It compared each date with the lookback only, so Acronis' analysis of 12-21, which the feed did not hold on 12-22 and which was too old on 12-23, never reached an agent: 34 such reads in 23 sources since late November. An item newer than the newest one of the last read (at most 14 days old) is now unseen and marked.
+- `fetch_source.py` decodes a Brotli body that a server sends unasked. Grafana's does now and then, so its advisory page reached the revision watch as binary noise, counted as a new layout on consecutive reads and was never compared.
+- `fetch_source.py extract` reads a GitHub commit page as its patch and the page of a text or Markdown file as that file. Both load their content by script, so a Unit 42 post on HCL Domino was logged as unreadable.
+- `check_run.py` questions a drop that borrows its reason or drops flaws it does not name. XWiki's guest code execution went out on 12-22 as "CVE-2026-152679 and three siblings — same reasoning as Xen Orchestra". Replayed over November and December, it names that line only.
+- `findings_digest.py` prints a STORE line under a `new` item that cites a page an entry already cites. Xen Orchestra's flaws had stood in the store since 12-02 without CVE ids and were dropped as new on 12-22. Pages that three or more entries cite are lists and count for nothing. Replay over December: about 28 of 447 new items, before the list pages came off.
+- `kev_window_diff.py` prints KEV-REMOVED rows (none today). It stays silent when the catalogue it read looks cut.
+- `claim_ledger.py --sheet` ends with the entries active in the last 14 days on the same product, with their summary and actions.
+- `revision_watch.py` ignores page tokens and issue timestamps, which showed Evidian's and Ivanti's pages as changed on each read.
+- `entry_record.py apply` and `changelog-fields` measure a record's `fields` against the commit the fire started from. Measured against HEAD, a commit in the middle of this audit cut 44 records down to the fields of the second round.
+- `run_record.py keys --shape` follows the two keys. A record that has `bridge_uses` still loads.
+
+### Measured, with the limits
+
+| What | Value | Limit |
+|---|---|---|
+| Group drops the new question names, November and December | 5 logged lines, 2 of them groups of unrelated products with severe flaws | Replayed on the logged lines only |
+| First-pass findings per fire, 12-24 to 12-27 | 84, 61, 62, 28 | The sheet and the short entry came in between. Two fires carried the sheet |
+| Restating fields, first-pass truth defects with the sheet | 5.7% against 6.3% for the other claims | Two of the five fires the trial needs |
+| Script page read by the browser | 1 of 2 tried, 6 seconds | Broadcom's page did not settle in time |
+
+### What stays
+
+- Scope, modality and attribution are the largest first-pass classes of the week. No new rule for them: the sheet already addresses them, their number fell with it, and its trial is not over.
+- Every hard invariant, the verifier loop, the word bounds. A Triage line without a basis is still F4, and its absence is still the verifier's call and no warning.
+
+---
+
 ## 4.169 — 2026-12-27 (the platform without its past: the legacy queue, old names and old version rules leave the prompts, tools and documents)
 
 ### Why
