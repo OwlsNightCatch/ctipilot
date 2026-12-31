@@ -56,8 +56,10 @@ value in it is in the cited sentence, and it names system binaries only. A
 rule copied from the cited page opens with `sigma source license=<id>`
 instead. Where the sources support no rule, a manual check is a `commands`
 block in the same place, and where they support neither, the item stays
-prose. Triage follows from the cited mechanism, so it carries no citation of
-its own.
+prose. An item with a block closes with its own citation. Only a fenced
+block is detection code: the `npm ls` span of the Exposure line names one
+command in prose, which is legal everywhere. Triage follows from the cited
+mechanism, so it carries no citation of its own.
 
 ---
 

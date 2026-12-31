@@ -528,7 +528,23 @@ def test_outline_names_the_detection_items_and_counts_no_code():
     try:
         out = er.outline(s.dir, s.id)
         assert "main analysis 20/220" in out and "Detection 17/110" in out, out
-        assert "  Detection items: process-creation [commands derived, 3 lines, no word counted] · NO CLASS" in out, out
+        # an older entry is never asked for a class: its list is named only for the code on it, without a mark
+        assert "  Detection items: process-creation [commands derived, 3 lines, no word counted] · older item" in out, out
+        assert "NO CLASS" not in out
+        bare = Store(UPDATED.replace("The analysis.\n", "The analysis.\n\n**Detection:**\n\n- IIS logs: script tags.\n- More: x.\n"))
+        try:
+            assert "Detection items" not in er.outline(bare.dir, bare.id), "an older list without code gets no line"
+        finally:
+            bare.close()
+        # the entry of a fire on the list form is told which item lacks its class
+        rid = er.cm.parse_yaml_subset(er.cm.split_frontmatter(s.text())[0])["run_id"]
+        record = s.dir / "runs" / rid[:10] / f"{rid}.md"
+        record.parent.mkdir(parents=True)
+        for version, mark in (("v4.170", "older item"), ("v4.171", "NO CLASS"), ('"4.180"', "NO CLASS")):
+            record.write_text(f"---\nrun_id: {rid}\nprompt_version: {version}\n---\n", encoding="utf-8")
+            out = er.outline(s.dir, s.id)
+            assert f"no word counted] · {mark}" in out, (version, out)
+        assert er.wb.ITEMS_SINCE == (4, 171)
         assert "holds an empty line" in out, "a fence in the wrong shape is named with its fix"
         item = next(ln for ln in out.splitlines() if "- Process creation" in ln)
         assert "  13w  " in item and "# every shell" in item, "the code is part of its item, and no heading"

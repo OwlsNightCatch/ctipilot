@@ -250,11 +250,11 @@ sources support, in this order: `**Exposure:**`, `**Detection:**`,
 `**Triage:**` (only with an honest benign-lookalike discriminator) and
 `**Defender takeaway:**` (optional beside `actions[]`). A deep dive adds a
 closing `## Depth` part. No IOCs, no vanity metrics, English only. Every part
-has a word bound (§ The word budget). On an entry of a fire from v4.170 on,
+has a word bound (§ The word budget). On an entry of a fire from v4.171 on,
 `**Detection:**` is a list below the label, each item `- <Class>: <sign>`
 with its citation, the class a value of `telemetry_classes` in
 `site/taxonomy.yaml`. An item may carry one fenced block of detection code
-directly below it, the only code in an entry (§ Detection code).
+directly below it, the only fenced block in an entry (§ Detection code).
 ```
 
 ### Field semantics and hard rules
@@ -639,7 +639,7 @@ the facts that are never cut.
 | `summary` | 45, its first sentence 30 |
 | Main analysis, labelled lines included | `routine` 100, `notable` 220, `high` and `critical` 280 |
 | Exposure, Triage | 80 each |
-| Detection | 110, a list above 40 (always a list from v4.170 on). Code is not counted |
+| Detection | 110, a list above 40 (always a list from v4.171 on). Code is not counted |
 | Defender takeaway | 40 |
 | Changelog section | 80 |
 | One action · `immediate_action` · `sourcing_note` | 60 · 45 · 35 |
@@ -657,23 +657,34 @@ Code is allowed in one place of an entry: a fenced block under an item of the
 ([0083](adr/0083-detection-code-is-allowed-in-the-detection-part-of-an-entry.md)).
 
 - **Place.** At most one block per item, on the line directly below it and
-  indented into it, with no empty line before or inside it.
+  indented into it, with no empty line before or inside it. The item closes
+  with its own citation. An inline span that names a command, a path or a
+  field is prose and stays legal everywhere: only a fenced block is code.
 - **Fence line.** `<format> derived`, written from behaviour the item's cited
   page states, or `<format> source license=<id>`, taken over from that page
-  under the license it states.
+  under the license it states. Without a clear license the page is linked
+  and nothing is copied.
 - **Formats.** `sigma` and `commands` (the steps of a manual check, which look
   for signs of the behaviour and never for whether a product is installed),
   and every format `detection.formats` of `config/org-profile.yaml` names.
 - **Content.** No hash, address, domain or attacker-chosen name, and no exploit
   code, payload or proof of concept steps. A literal is a system name the
-  behaviour runs through.
+  behaviour runs through. The gate refuses every host-shaped name, a
+  provider's service name and a dotted type or field name included, because
+  no pattern tells them from an attacker's domain: the sign names the service
+  and the code does not. A name passes by a file ending of one short list in
+  `tools/check_run.py`, as one component of a path, or as a type name in
+  square brackets.
 - **Optional.** An item without code is complete. No bound counts code.
 
 `detection_items()` in `tools/word_budget.py` is the one reader of the form:
 per item the class, the sign and the block with its format, origin, license
 and text. The gate, `entry_record.py outline` and the claim ledger use it.
-The ledger gives the verifier one claim per block (`kind: detection-code`)
-beside the claims of the prose, whose ids a block never moves.
+The ledger gives the verifier one claim per block (`kind: detection-code`),
+with the citation of its own item, beside the claims of the prose, whose ids
+a block never moves. The id of a block's claim is hashed over the code as it
+stands, so a rule that was re-indented is a new claim. A truth ledger never
+leaves out a block or an item of a Detection list.
 
 ### How the pipeline reacts to an update
 
@@ -1977,20 +1988,23 @@ one; WARN when a new entry with an exploited or KEV-listed CVE has no
 `**Detection:**` paragraph, and when the labelled lines are out of the
 Exposure, Detection, Triage, Defender takeaway order or repeated).
 
-`detection-items` (FAIL when an entry first published by a fire of v4.170 or
+`detection-items` (FAIL when an entry first published by a fire of v4.171 or
 later writes its `**Detection:**` part as a paragraph, gives it a lead-in of
-more than one sentence, or opens an item with no class of `telemetry_classes`.
-An older entry is never held to the form, whatever updates it).
+more than one sentence, opens an item with no class of `telemetry_classes`,
+or writes the label in another form than `**Detection:**`. An older entry is
+never held to the form, whatever updates it).
 `detection-code` (FAIL, on the run and on `--all`, wherever a fence appears:
-a block outside a Detection item, in a field or in a changelog section, an
-empty line before or inside it, a second block on one item, a fence line
-without format and origin, a format the deployment does not read, a `source`
-block on an item without a citation, a `sigma` block that is not one mapping
-with `title`, `logsource`, `detection` and a `condition` that names only its
-own selections, and any hash, address, host name, link, key-shaped string or
-renderer placeholder in a block. The scan of a block exempts no version
-string. A `sigma` rule may name the entry's own `sources[]` pages under
-`references`).
+a block outside a Detection item, in any text of the frontmatter or in a
+changelog section, an empty line before or inside it, a second block on one
+item, a fence line without format and origin, a license word that names no
+license, a format the deployment does not read, a block on an item without
+its own citation, a `sigma` block that is not one mapping with `title`,
+`logsource`, `detection` and a `condition` that names only its own
+selections, and any hash, IPv4 or IPv6 address, start of an IPv4 address,
+host-shaped name, link, key-shaped string or renderer placeholder in a
+block, also where a dot is escaped for a regex. The scan of a block exempts
+no version string. A `sigma` rule may name the entry's own `sources[]` pages
+under `references` and its tags).
 
 `word-budget` (WARN when a part of an entry first published
 by a fire of v4.159 or later runs past 1.25 times its bound, § The word

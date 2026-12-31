@@ -1401,7 +1401,8 @@ def test_a_block_of_detection_code_is_one_row_and_moves_no_other():
     covered = plain.replace("script tags.\n", "script tags.\n" + rule.replace("sigma derived", "commands source license=MIT"))
     before = cl._prose_claims("e", "body", plain)
     assert not [c for c in before if c["kind"] == "detection-code"]
-    for text, urls, said in ((first, [a], "sigma derived"), (covered, [b], "commands source license=MIT")):
+    # the block's page is the one its own item cites, never a neighbour's (the gate FAILs an item with code and none)
+    for text, urls, said in ((first, [a], "sigma derived"), (covered, [], "commands source license=MIT")):
         rows = cl._prose_claims("e", "body", text)
         code = [c for c in rows if c["kind"] == "detection-code"]
         assert [c for c in rows if c["kind"] != "detection-code"] == before, "the prose rows are those of the entry without code"
@@ -1412,6 +1413,21 @@ def test_a_block_of_detection_code_is_one_row_and_moves_no_other():
     changed = cl._prose_claims("e", "body", first.replace("w3wp.exe", "httpd.exe"))
     assert {c["claim_id"] for c in changed} ^ {c["claim_id"] for c in cl._prose_claims("e", "body", first)} == {
         changed[-1]["claim_id"], cl._prose_claims("e", "body", first)[-1]["claim_id"]}, "a changed value is a new claim"
+    # white space is meaning in code: a `condition` moved out of `detection` is another rule
+    moved = cl._prose_claims("e", "body", first.replace("    condition: selection", "  condition: selection"))
+    assert moved[-1]["claim_id"] != cl._prose_claims("e", "body", first)[-1]["claim_id"]
+    assert [c["claim_id"] for c in moved[:-1]] == [c["claim_id"] for c in before]
+    # a later truth ledger never leaves out a block, nor an item of a Detection list
+    entry = {"id": "e", "body": first, "priority": "high"}
+    entry["_labelled"] = cl._labelled_texts(entry)
+    rows = cl._prose_claims("e", "body", first)
+    items = [c for c in rows[:-1] if "shells under" in c["text"] or "script tags" in c["text"] or "web root" in c["text"]]
+    assert len(items) == 3 and all(c["text"] in entry["_labelled"] for c in items), entry["_labelled"]
+    assert "ParentImage" not in entry["_labelled"]
+    for c in items + [rows[-1]]:
+        assert cl.settled_reason(c, entry, [], lambda run: {}, {}) == (False, "labelled line"), c
+    narrative = next(c for c in rows if c["text"].startswith("The flaw runs code"))
+    assert cl.settled_reason(narrative, entry, [], lambda run: {}, {})[1] != "labelled line"
 
 
 def test_the_words_after_a_citation_name_both_neighbouring_pages():

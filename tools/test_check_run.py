@@ -3081,6 +3081,8 @@ def test_detection_code_passes_under_its_item_and_nowhere_else():
     assert cr._citation_clauses(e["body"]) == cr._citation_clauses(bare["body"])
     # the fields, a changelog section and every other part of the body stay prose
     for key, value in (("summary", "A flaw.\n```\nwhoami\n```"), ("actions", ["Run:\n```commands derived\nwhoami\n```"]),
+                       ("cves", [{"id": "CVE-2026-0001", "affected": "```\nall\n```"}]),
+                       ("evidence", [{"quote": "said:\n~~~\nwhoami\n~~~", "source_url": "https://vendor.example/advisory"}]),
                        ("immediate_action", {"title": "t", "action": "```whoami```"}),
                        ("updates", [{"at": "2026-12-31T05:00:00Z", "summary": "```x```"}])):
         fails = _code_fails(_code_entry(**{key: value}))
@@ -3103,6 +3105,10 @@ def test_detection_code_must_hang_on_its_item_and_say_what_it_is():
         (_CODE_RULE.replace("sigma derived", "sigma"), "the fence line reads"),
         (_CODE_RULE.replace("sigma derived", "sigma source"), "the fence line reads"),
         (_CODE_RULE.replace("sigma derived", "yara derived"), "`yara` is no format this deployment reads"),
+        (_CODE_RULE.replace("sigma derived", "sigma source license=unknown"), "link the page, do not copy"),
+        (_CODE_RULE.replace("sigma derived", "sigma source license=None"), "link the page, do not copy"),
+        (_CODE_RULE.replace("sigma derived", "sigma source license=<id>"), "the fence line reads"),
+        (_CODE_RULE.replace("  ```", "  ````"), "the fence line reads three backticks"),
         ("  ```vendorql derived\n  process where parent is a web server\n  ```", "`vendorql` is no format"),
     )
     for rule, word in cases:
@@ -3115,9 +3121,12 @@ def test_detection_code_must_hang_on_its_item_and_say_what_it_is():
     # code taken over names its license, and its item cites the page
     taken = _CODE_RULE.replace("sigma derived", "sigma source license=DRL-1.1")
     assert _code_fails(_code_entry(rule=taken)) == []
-    uncited = _code_entry(rule=taken)
-    uncited["body"] = uncited["body"].replace("web server account " + _CODE_CITE, "web server account")
-    assert any("its item cites none" in f for f in _code_fails(uncited)), _code_fails(uncited)
+    # every item with a block cites its own page, derived or taken over: the citation of the item above does not count
+    for rule in (taken, _CODE_RULE):
+        uncited = _code_entry(rule=rule)
+        uncited["body"] = uncited["body"].replace("web server account " + _CODE_CITE, "web server account")
+        fails = _code_fails(uncited)
+        assert len(fails) == 1 and "hangs on an item without a citation" in fails[0], fails
 
 
 def test_a_sigma_block_has_the_structure_of_a_rule():
@@ -3134,6 +3143,14 @@ def test_a_sigma_block_has_the_structure_of_a_rule():
         got = cr.sigma_defects(rule.replace(old, new))
         assert len(got) == 1 and word in got[0], (word, got)
     assert "not one mapping" in cr.sigma_defects("- a\n- b")[0]
+    for old, new, word in (("condition: all of selection_*", "condition: not", "names no selection"),
+                           ("    Image|endswith:\n      - '\\\\cmd.exe'\n      - '\\\\powershell.exe'\n", "", "the selection `selection_child` is empty")):
+        assert old in rule, old
+        got = cr.sigma_defects(rule.replace(old, new))
+        assert len(got) == 1 and word in got[0], (word, got)
+    only_time = "title: T\nlogsource:\n  product: linux\ndetection:\n  timeframe: 5m\n  condition: timeframe"
+    assert any("at least one selection" in d for d in cr.sigma_defects(only_time))
+    assert cr.sigma_defects(rule.replace("all of selection_*", "1 of them")) == []
     assert cr.sigma_defects(rule.replace("all of selection_*", "1 of selection_* and not (selection_child or selection_parent)")) == []
     assert cr.sigma_defects(rule.replace("  condition: all of selection_*", "  condition:\n    - selection_parent\n    - selection_child")) == []
     broken = _code_entry(rule=_CODE_RULE.replace("all of selection_*", "selection"))
@@ -3150,7 +3167,20 @@ def test_detection_code_carries_no_indicator():
                        ("grep 185.220.101.7 access.log   # fixed in build 7", "routable IPv4"),
                        ("grep 9.23.1.47 access.log and 9.24.1.26", "routable IPv4"),
                        ("curl -s https://updates.example.net/check", "link(s)"),
-                       ("grep -r 'cdn-telemetry.top' /var/log/dns/", "host name(s)"),
+                       ("grep -r 'cdn-telemetry.top' /var/log/dns/", "host-shaped"),
+                       ("grep -ri '*.cdn-telemetry.online' /var/log/dns/", "host-shaped"),
+                       ("grep -i 'Cdn-Telemetry.Live' dns.log", "host-shaped"),
+                       ("grep -E 'cdn-telemetry\\.dev' dns.log", "host-shaped"),
+                       ("grep -- -telemetry.cloud dns.log", "host-shaped"),
+                       ("grep x@cdn-telemetry.store mail.log", "host-shaped"),
+                       ("dir \\\\files.corp-share.tech\\drop", "host-shaped"),
+                       # a pattern cannot tell a provider's service from an attacker's domain: the sign names it
+                       ("grep 'sts.cloud-provider.example' audit.json", "host-shaped"),
+                       ("jq 'select(.process.parent.name == \"sh\")' events.json", "dotted type or field name"),
+                       ("grep 2a03:2880:f12f:83:face:b00c:0:25de access.log", "routable IPv6"),
+                       ("grep '2001:4860:4860::8888' access.log", "routable IPv6"),
+                       ("grep -c '^185.220.101.' access.log", "start of a routable IPv4"),
+                       ("grep -E '185\\.220\\.101\\.7' access.log", "routable IPv4"),
                        ("grep 'evil[.]example' dns.log", "defanged"),
                        ("grep " + "ghp_" + "Z9" * 20 + " config", "shape of a key"),
                        ("echo CODE0", "renderer placeholder")):
@@ -3161,7 +3191,13 @@ def test_detection_code_carries_no_indicator():
                  "dir C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\Temporary*",
                  "powershell -c \"[System.Net.Dns]::GetHostName()\"",
                  "ss -tnp | grep 10.0.0.5",
-                 "jq 'select(.process.parent.name == \"w3wp.exe\" and .user.id != \"S-1-5-18\")' events.json"):
+                 "ss -tnp | grep -c '192.168.1.'",
+                 "ip -6 addr | grep -c 'fe80::1'; ping6 -c1 ::1; grep 2001:db8::25 /var/log/app.log",
+                 "date +%H:%M:%S; ip link | grep aa:bb:cc:dd:ee:ff",
+                 "ls -la /etc/ld.so.preload /tmp/a.sh /usr/lib/systemd/system/sshd.service",
+                 "if ($proc.Name -eq 'cmd.exe') { $proc.Path }",
+                 "find /var/www -name '*.php' -newer /etc/passwd",
+                 "jq 'select(.Image == \"w3wp.exe\" and .User != \"S-1-5-18\")' events.json"):
         assert held(line) == [], (line, held(line))
     # prose keeps its exemptions, and only the strict scan drops them
     text = "Fixed in version 9.23.1.47 and 9.24.1.26."
@@ -3176,10 +3212,16 @@ def test_detection_code_carries_no_indicator():
     build = (cr.SITE_DIR / "build.py").read_text(encoding="utf-8")
     assert all(f're.compile(r"{rx}")' in build for rx in cr._PLACEHOLDER_SHAPES), "site/build.py changed its placeholder check"
     assert cr._key_shapes("AKIA" + "A" * 16) and cr._key_shapes("nothing here") == []
+    # the one list of file endings holds no ending that is also a top level domain
+    assert not cr._CODE_FILE_ENDINGS & set("com net org sh py pl so zip app dev io me ps rs md mov".split())
+    # the tags of the rule format are no host names, and a tag that is none stays one
+    tagged = _CODE_RULE.replace("  status: experimental", "  tags:\n    - attack.execution\n    - attack.t1059.001")
+    assert _code_fails(_code_entry(rule=tagged)) == []
+    assert any("host-shaped" in f for f in _code_fails(_code_entry(rule=tagged.replace("attack.execution", "cdn.telemetry"))))
 
 
 def test_only_entries_of_new_fires_are_held_to_the_detection_form():
-    runs = {"OLD": {"prompt_version": "4.169"}, "NEW": {"prompt_version": "v4.170"}, "LATER": {"prompt_version": "4.171"}}
+    runs = {"OLD": {"prompt_version": "4.170"}, "NEW": {"prompt_version": "v4.171"}, "LATER": {"prompt_version": "4.172"}}
     takeaway = "\n\n**Defender takeaway:** Patch."
     para = {"id": "2026-12-31/para", "run_id": "NEW", "actions": [], "cves": [],
             "body": "Text.\n\n**Detection:** web server logs show requests to the endpoint." + takeaway}
@@ -3192,27 +3234,34 @@ def test_only_entries_of_new_fires_are_held_to_the_detection_form():
     wordy = dict(listed, id="2026-12-31/wordy", body=listed["body"].replace("look back to 20 October 2026:",
                                                                          "Look back to 20 October 2026. The logs rotate weekly:"))
     none = dict(para, id="2026-12-31/none", body="Text." + takeaway)
-    es = [para, old, orphan, listed, classless, wordy, none]
-    for run in ({"run_id": "NEW", "prompt_version": "4.170"}, {"run_id": "LATER", "prompt_version": "4.171"}):
+    # a label the gate does not know is no way around the form
+    near = dict(para, id="2026-12-31/near", body=para["body"].replace("**Detection:**", "**Detection and hunting:**"))
+    colon = dict(para, id="2026-12-31/colon", body=para["body"].replace("**Detection:**", "**Detection**:"))
+    es = [para, old, orphan, listed, classless, wordy, none, near, colon]
+    for run in ({"run_id": "NEW", "prompt_version": "4.171"}, {"run_id": "LATER", "prompt_version": "4.172"}):
         ids = cr._short_entry_ids(es, runs, run, cr.DETECTION_ITEMS_FROM)
         assert ids == {e["id"] for e in es} - {old["id"], orphan["id"]}, ids
         new_ids = {e["id"] for e in es if e["run_id"] == run["run_id"]}
         fails, warns = _judge(cr.check_labelled_lines, es, new_ids, run, ids)
-        assert not warns and len(fails) == 3, (fails, warns)
+        assert not warns and len(fails) == 5, (fails, warns)
         assert all(f.startswith("detection-items: ") for f in fails)
         joined = " | ".join(fails)
         assert "/para: the `**Detection:**` part is a paragraph" in joined and "Web server logs" in joined, joined
         assert "/classless: 1 Detection item(s) open with no telemetry class (\"IIS logs: requests" in joined, joined
         assert "/wordy: the `**Detection:**` list has a lead-in of 2 sentences" in joined, joined
+        assert "/near: a paragraph opens with `**Detection and hunting:**`: the label is the fixed string" in joined, joined
+        assert "/colon: a paragraph opens with `**Detection**:`" in joined, joined
     # a fire on the prompt before the form judges nothing by it, and neither does a caller without the ids
-    assert cr._short_entry_ids(es, runs, {"run_id": "NEW", "prompt_version": "4.169"}, cr.DETECTION_ITEMS_FROM) == set()
-    assert _judge(cr.check_labelled_lines, es, {e["id"] for e in es}, {"run_id": "NEW", "prompt_version": "4.170"}) == ([], [])
+    assert cr._short_entry_ids(es, runs, {"run_id": "NEW", "prompt_version": "4.170"}, cr.DETECTION_ITEMS_FROM) == set()
+    assert _judge(cr.check_labelled_lines, es, {e["id"] for e in es}, {"run_id": "NEW", "prompt_version": "4.171"}) == ([], [])
     assert cr._short_entry_ids(es, runs, None) == {e["id"] for e in es} - {orphan["id"]}, "the word budget keeps its own version"
 
 
 def test_the_detection_form_starts_with_the_prompt_that_states_it():
     head = cr.CHANGELOG_HEAD_RE.search((cr.ROOT / "prompts" / "CHANGELOG.md").read_text(encoding="utf-8"))
     assert cr._prompt_version_tuple(head.group(1)) >= cr.DETECTION_ITEMS_FROM, "the gate asks for a form no prompt states yet"
+    import word_budget as wb
+    assert wb.ITEMS_SINCE == cr.DETECTION_ITEMS_FROM, "the outline and the gate start the list form with the same version"
     prompt = (cr.ROOT / "prompts" / "cti-run.md").read_text(encoding="utf-8")
     assert "`- <Class>: <sign>`" in prompt and "telemetry_classes" in prompt
     assert set(cr.SHIPPED_CODE_FORMATS) == {"sigma", "commands"} and all(f"`{f}`" in prompt for f in cr.SHIPPED_CODE_FORMATS)

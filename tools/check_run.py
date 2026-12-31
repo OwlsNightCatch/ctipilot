@@ -2166,17 +2166,26 @@ def check_no_iocs(run_entries: list[dict]) -> None:
 # The prompt version that made the Detection part a list of `<Class>: <sign>`
 # items. Entries first published by a fire of this version or later are held to
 # the form. An older entry is never asked for it, also when a later fire updates it.
-DETECTION_ITEMS_FROM = (4, 170)
+DETECTION_ITEMS_FROM = (4, 171)
 # The formats every deployment reads. An instance adds its own in `detection.formats`
 # of config/org-profile.yaml. Only `sigma` has a structure the gate can check.
 SHIPPED_CODE_FORMATS = ("sigma", "commands")
 _CODE_URL_RE = re.compile(r"\b(?:https?|hxxps?|ftp)://[^\s'\"<>]+", re.I)
-# A host name in lower case that ends in a common top level domain. A Windows path
-# component (`\Microsoft.NET\`) and a dotted field or type name are none.
-_CODE_DOMAIN_RE = re.compile(
-    r"(?<![\w.\\-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+"
-    r"(?:com|net|org|info|biz|io|ru|cn|su|top|xyz|icu|tk|pw|cc|onion|club|shop|vip|de|ch|uk|fr|nl|eu|gov|edu)"
-    r"(?![\w\\-]|\.\w)")
+# A host-shaped literal: labels joined by dots that end in two letters or more,
+# in any case, also behind a dot, a wildcard or a quote. No list of top level
+# domains: a pattern cannot tell a provider's service name from an attacker's
+# domain, so both are refused and the item's prose names the service.
+_CODE_HOST_RE = re.compile(r"(?<![A-Za-z0-9_$])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+([a-z]{2,24})(?![A-Za-z0-9_-])", re.I)
+# The one list of what ends a system file and no domain: none of these is a top
+# level domain. An ending that is both (`com`, `sh`, `py`, `pl`, `so`, `zip`, `app`)
+# stays out, and such a file passes as a path component, behind its separator.
+_CODE_FILE_ENDINGS = frozenset("exe dll sys log conf cfg ini json xml yaml yml txt evtx php asp aspx jsp jar war bat cmd "
+                               "vbs hta lnk msi dmp tmp plist service".split())
+_CODE_IPV6_RE = re.compile(r"(?<![0-9A-Za-z:.])[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7}(?![0-9A-Za-z:])", re.I)
+_CODE_IPV6_OWN = ("::/128", "::1/128", "fe80::/10", "fc00::/7", "2001:db8::/32")   # unspecified, loopback, link-local, local, documentation
+# The first three parts of an IPv4 address with the dot that follows, as a rule
+# matches a prefix (`startswith: '185.220.101.'`).
+_CODE_IPV4_PREFIX_RE = re.compile(r"(?<![\w.])((?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d))\.(?![\w.])")
 # What stops the site build in any page (site/build.py, the self-check at the end):
 # a string in the shape of a renderer placeholder. Code is copied to the page as it
 # is, so the gate refuses it first. `tools/test_check_run.py` holds both in step.
@@ -2195,8 +2204,9 @@ def _key_shapes(text: str) -> list[str]:
                 sys.path.insert(0, str(SITE_DIR))
             import build  # noqa: PLC0415
             _BUILD_KEY_SCAN.append(build.scan_for_secrets)
-        except Exception:  # noqa: BLE001
-            _BUILD_KEY_SCAN.append(lambda _text: [])
+        except Exception as exc:  # noqa: BLE001
+            why = f"the key scan of site/build.py did not load ({type(exc).__name__}), so no block is cleared"
+            _BUILD_KEY_SCAN.append(lambda _text: [(why, "")])
     return [label for label, _ in _BUILD_KEY_SCAN[0](text)]
 
 
@@ -2221,7 +2231,11 @@ def sigma_defects(text: str) -> list[str]:
     found = doc.get("detection")
     if not isinstance(found, dict) or "condition" not in found or len(found) < 2:
         return out + ["`detection` needs at least one selection and a `condition` that names it"]
-    names = [str(k) for k in found if k != "condition"]
+    names = [str(k) for k in found if k not in ("condition", "timeframe")]
+    if not names:
+        return out + ["`detection` needs at least one selection and a `condition` that names it"]
+    out += [f"the selection `{k}` is empty: give it the fields and values that must match"
+            for k in names if found[k] in (None, "", [], {})]
     conditions = found["condition"] if isinstance(found["condition"], list) else [found["condition"]]
     for cond in conditions:
         if not isinstance(cond, str) or not cond.strip():
@@ -2231,7 +2245,10 @@ def sigma_defects(text: str) -> list[str]:
                        "threshold in the sign of the item")
         else:
             import fnmatch  # noqa: PLC0415
-            for word in re.findall(r"[^\s()]+", cond):
+            words = re.findall(r"[^\s()]+", cond)
+            if all(w.lower() in _SIGMA_CONDITION_WORDS - {"them"} or w.isdigit() for w in words):
+                out.append(f"`condition` reads `{cond.strip()}` and names no selection: name the selections that must match")
+            for word in words:
                 if word.lower() in _SIGMA_CONDITION_WORDS or word.isdigit():
                     continue
                 if not any(fnmatch.fnmatchcase(k, word) for k in names):
@@ -2244,19 +2261,61 @@ def _code_indicators(text: str) -> list[str]:
     """What a block of detection code may not hold. Stricter than the scan of
     prose: a rule or a query describes behaviour, so a host name, an address or
     a link in it is an indicator until the code is rewritten without it."""
-    out = _scan_iocs(text, strict=True)
+    import ipaddress  # noqa: PLC0415
     urls = _CODE_URL_RE.findall(text)
+    # a dot escaped for a regex is a dot: `185\.220\.101\.7`, `cdn-telemetry\.example`
+    plain = re.sub(r"\\+\.", ".", _CODE_URL_RE.sub(" ", text))
+    out = _scan_iocs(plain, strict=True)
     if urls:
         out.append(f"link(s): {urls[:3]}")
-    hosts = [m.group(0) for m in _CODE_DOMAIN_RE.finditer(_CODE_URL_RE.sub(" ", text))]
+    prefixes = [m.group(0) for m in _CODE_IPV4_PREFIX_RE.finditer(plain)
+                if not _scan_iocs(m.group(1) + ".1", strict=True) == []]
+    if prefixes:
+        out.append(f"the start of a routable IPv4 address: {prefixes[:3]}")
+    own = [ipaddress.ip_network(n) for n in _CODE_IPV6_OWN]
+    v6 = []
+    for m in _CODE_IPV6_RE.finditer(plain):
+        if len(re.findall(r"[0-9a-f]+", m.group(0), re.I)) < 2:
+            continue   # `::`, and the `::Add` of a method call
+        try:
+            addr = ipaddress.IPv6Address(m.group(0))
+        except ValueError:
+            continue   # a time of day, a hardware address
+        if not any(addr in n for n in own):
+            v6.append(m.group(0))
+    if v6:
+        out.append(f"routable IPv6 address(es): {v6[:3]}")
+    hosts = []
+    for m in _CODE_HOST_RE.finditer(plain):
+        if m.group(1).lower() in _CODE_FILE_ENDINGS:
+            continue   # a system file by its ending
+        before, twice = plain[max(m.start() - 1, 0):m.start()], plain[max(m.start() - 2, 0):m.start()]
+        if before in ("/", "\\") and twice not in ("//", "\\\\"):
+            continue   # one component of a path. `\\host\share` and `//host` are none
+        if before == "[" and plain[m.end():m.end() + 1] == "]":
+            continue   # a type name in square brackets
+        hosts.append(m.group(0))
     if hosts:
-        out.append(f"host name(s): {hosts[:3]}")
+        out.append(f"host-shaped name(s): {hosts[:3]} (a domain, a service name, or a dotted type or field name that "
+                   "reads like one: match on a part without the dot, or name it in the sign and keep the code free of it)")
     keys = _key_shapes(text)
     if keys:
         out.append(f"a string in the shape of a key ({', '.join(keys)}), which stops the site build")
     if "\x00" in text or any(re.search(rx, text) for rx in _PLACEHOLDER_SHAPES):
         out.append("a word in the shape of a renderer placeholder (`CODE0`, `LINK1`), which stops the site build")
     return out
+
+
+def _strings(value: Any, name: str):
+    """(where, text) for every text inside a frontmatter value."""
+    if isinstance(value, str):
+        yield name, value
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            yield from _strings(v, f"{name}.{k}")
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            yield from _strings(v, f"{name}[{i}]")
 
 
 def check_detection_code(scope_entries: list[dict], profile: dict[str, Any] | None = None) -> None:
@@ -2283,15 +2342,12 @@ def check_detection_code(scope_entries: list[dict], profile: dict[str, Any] | No
 
     for e in scope_entries:
         eid, body = e["id"], str(e.get("body") or "")
-        ia = e.get("immediate_action") if isinstance(e.get("immediate_action"), dict) else {}
-        fields = [(k, e.get(k)) for k in ("title", "headline", "summary", "sourcing_note")]
-        fields += [("immediate_action", f"{ia.get('title') or ''} {ia.get('action') or ''}")]
-        fields += [(f"actions[{i}]", a) for i, a in enumerate(e.get("actions") or [])]
-        fields += [(f"the record of {r.get('at')}", f"{r.get('summary') or ''} "
-                    f"{(r.get('change') or {}).get('line') if isinstance(r.get('change'), dict) else ''}")
-                   for r in e.get("updates") or [] if isinstance(r, dict)]
+        # every text of the frontmatter, whatever its key: a fence in a quote or a version field is one too
+        fields = [(name, text) for k, v in e.items() if k != "body" and not str(k).startswith("_")
+                  for name, text in _strings(v, str(k))]
         problems = [f"{name} holds a code fence: code stands only under an item of the `**Detection:**` list in the "
-                    "body. Say it in words here" for name, text in fields if "```" in str(text or "")]
+                    "body. Say it in words here" for name, text in fields
+                    if "```" in text or re.search(r"^[ \t]*~~~", text, re.M)]
         if "```" not in body and not re.search(r"^[ \t]*~~~", body, re.M) and not problems:
             continue
         whole, sections = cm.split_update_sections(body)
@@ -2314,15 +2370,18 @@ def check_detection_code(scope_entries: list[dict], profile: dict[str, Any] | No
                 problems.append(f"{name}: `{fmt}` is no format this deployment reads ({', '.join(sorted(formats()))}). "
                                 "Write the item as prose, or as `sigma` or `commands` where the sources support it. An "
                                 "organization names its own formats in `detection.formats` of config/org-profile.yaml")
-            if code["origin"] == "source" and not _CITE_LINK_RE.search(item["sign"]):
-                problems.append(f"{name} is taken over from a source and its item cites none: close the item with "
-                                "the citation of the page the code comes from")
+            if not _CITE_LINK_RE.search(item["sign"]):
+                problems.append(f"{name} hangs on an item without a citation: close the item with the citation of "
+                                "the page the code " + ("comes from" if code["origin"] == "source" else
+                                                        "rests on. A citation of another item does not cover it"))
             if fmt == "sigma":
                 problems += [f"{name}: {d}" for d in sigma_defects(text)]
                 try:
                     refs = (yaml.safe_load(text) or {}).get("references") or []
                 except (yaml.YAMLError, AttributeError):
                     refs = []
+                for tag in re.findall(r"(?m)^[ \t]*-[ \t]+['\"]?((?:attack|cve|car|detection|tlp|stp)\.[a-z0-9_.-]+)['\"]?[ \t]*$", text):
+                    text = text.replace(tag, " ")   # a tag of the rule format (`attack.execution`), no host
                 for ref in refs if isinstance(refs, list) else [refs]:
                     if str(ref) in cited:
                         text = text.replace(str(ref), " ")
@@ -4350,6 +4409,10 @@ def _labelled_paragraphs(main: str) -> list[tuple[str, str]]:
     return out
 
 
+# A bold opening that means the Detection label and is not the fixed string.
+_NEAR_DETECTION_LABEL_RE = re.compile(r"(?mi)^[ \t]*(\*\*[ \t]*(?:detection|detecting|hunting|hunt)\b[^*\n]{0,40}\*\*:?)")
+
+
 def _detection_form_defects(main: str) -> list[str]:
     """What keeps a Detection part from the form of docs/adr/0083: the label,
     at most one sentence of lead-in, then a list of `- <Class>: <sign>` items."""
@@ -4369,6 +4432,10 @@ def _detection_form_defects(main: str) -> list[str]:
         if len(lead) > 1:
             out.append(f"the `**Detection:**` list has a lead-in of {len(lead)} sentences: at most one (the period "
                        "to search), every sign stands in an item")
+    for near in _NEAR_DETECTION_LABEL_RE.findall(main):
+        if not _LABEL_LINE_RE.match(near):
+            out.append(f"a paragraph opens with `{near}`: the label is the fixed string `**Detection:**`, which the "
+                       "site, the gate and triage agents read. Write it so, with the list below it")
     loose = [i["sign"] for i in wb.detection_items(main) if i["class"] is None]
     if loose:
         out.append(f"{len(loose)} Detection item(s) open with no telemetry class (\"{loose[0][:50]}\"): each item is "
@@ -4440,7 +4507,7 @@ def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
                          f"{e['id']}: the `**Detection:**` paragraph opens with what no source gives "
                          f"({para[:70]!r}): start at the telemetry class the mechanism shows in, or drop "
                          "the line when there is none")
-        if e["id"] in listed_ids and "Detection" in seq:
+        if e["id"] in listed_ids:
             for msg in _detection_form_defects(main):
                 bad += 1
                 fail("detection-items", f"{e['id']}: {msg}")

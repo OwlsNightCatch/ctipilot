@@ -1035,6 +1035,18 @@ def bound_line(text: str, before: str | None = None) -> str:
     return "words " + ", ".join(out)
 
 
+def _first_fire_version(root: Path, fm: dict) -> tuple[int, int]:
+    """The prompt version of the fire that first published the entry, (0, 0) when its run record is gone or says none."""
+    rid = str(fm.get("run_id") or "")
+    record = root / "runs" / rid[:10] / f"{rid}.md"
+    try:
+        said = cm.parse_yaml_subset(cm.split_frontmatter(record.read_text(encoding="utf-8"))[0]).get("prompt_version")
+    except (OSError, ValueError):
+        return (0, 0)
+    m = re.match(r"v?(\d+)\.(\d+)", str(said or "").strip())
+    return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+
+
 def outline(root: Path, entry_id: str) -> str:
     """A map of the entry for an update: read only the paragraph you change
     (`Read` with offset and limit). Every part stands against its bound, in
@@ -1053,9 +1065,13 @@ def outline(root: Path, entry_id: str) -> str:
     title, head = str(fm.get("title") or ""), str(fm.get("headline") or "")
     whole = cm.split_update_sections(body)[0]
     items = wb.detection_items(whole)
-    marks += [f"Detection items: " + " · ".join(
-        (i["class"] or "NO CLASS") + (f" [{i['code']['format']} {i['code']['origin']}, {len(i['code']['text'].splitlines())} "
-                                      "lines, no word counted]" if i["code"] else "") for i in items)] if items else []
+    # Only an entry of a fire on the list form owes a class. An older list is left as it is.
+    listed = _first_fire_version(root, fm) >= wb.ITEMS_SINCE
+    if items and (listed or any(i["code"] for i in items)):
+        marks.append("Detection items: " + " · ".join(
+            (i["class"] or ("NO CLASS" if listed else "older item"))
+            + (f" [{i['code']['format']} {i['code']['origin']}, {len(i['code']['text'].splitlines())} lines, no word counted]"
+               if i["code"] else "") for i in items))
     marks += wb.detection_defects(whole)
     ups = [u for u in fm.get("updates") or [] if isinstance(u, dict)]
     out = [f"{path.relative_to(root).as_posix()}  {fm.get('kind')}/{fm.get('priority')}"

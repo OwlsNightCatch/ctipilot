@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT / "site"))
 import content_model as cm  # noqa: E402
 
 SINCE = (4, 159)                       # prompt version of the fire that first published the entry
+ITEMS_SINCE = (4, 171)                 # the same for the Detection list of `<Class>: <sign>` items (docs/adr/0083)
 MAIN = {"routine": 100, "notable": 220, "high": 280, "critical": 280}
 LABELS = {"Exposure": 80, "Detection": 110, "Triage": 80, "Defender takeaway": 40}
 SUMMARY, SUMMARY_FIRST, SECTION, ACTION, IMMEDIATE, NOTE, SENTENCE, DEPTH = 45, 30, 80, 60, 45, 35, 40, 600
@@ -58,6 +59,10 @@ _DEPTH_RE = re.compile(r"^##[ \t]+Depth[ \t]*$", re.M)
 # a cited source states, or `<format> source license=<id>`, taken over from the
 # page its item cites.
 ORIGINS = ("derived", "source")
+# What a fence line may not give as the license of code taken over: a word that
+# says the page states none, or one that grants nothing. Then the page is linked.
+NO_LICENSE = frozenset({"", "unknown", "none", "no", "unclear", "unstated", "unspecified", "na", "n/a", "tbd", "todo",
+                        "id", "license", "proprietary", "all-rights-reserved", "copyright", "unlicensed", "x", "xxx"})
 _ITEM_CLASS_RE = re.compile(r"\*{0,2}([A-Za-z][A-Za-z /-]{1,40}?)\*{0,2}:\*{0,2}[ \t]+(?=\S)")
 _HANGING_FENCE_RE = re.compile(r"[ \t]+```")
 
@@ -197,15 +202,20 @@ def _scan_detection(main: str) -> tuple[list[dict], list[str]]:
                     continue
                 words = f.info.split()
                 fine = (len(words) == 2 and words[1] == "derived") or (
-                    len(words) == 3 and words[1] == "source" and re.fullmatch(r"license=[\w.+-]+", words[2]))
+                    len(words) == 3 and words[1] == "source" and re.fullmatch(r"license=[\w.+/-]+", words[2]))
+                fine = bool(fine) and re.fullmatch(r"[A-Za-z][\w.+-]*", words[0]) is not None
                 item["code"] = {"format": words[0].lower() if words else "", "origin": words[1] if len(words) > 1 else "",
                                 "license": next((w[8:] for w in words[2:] if w.startswith("license=") and w[8:]), None),
                                 "text": "\n".join(ln[f.indent:] if not ln[:f.indent].strip() else ln.lstrip()
                                                   for ln in f.lines)}
                 if not fine:
-                    defects.append(f"{name} opens with \"```{f.info}\": the fence line reads `<format> derived` for code "
-                                   "written from behaviour its item cites, or `<format> source license=<id>` for code "
-                                   "taken over from the page its item cites")
+                    defects.append(f"{name} opens with \"```{f.info}\": the fence line reads three backticks and then "
+                                   "`<format> derived` for code written from behaviour its item cites, or `<format> "
+                                   "source license=<id>` for code taken over from the page its item cites")
+                elif item["code"]["origin"] == "source" and item["code"]["license"].lower().strip(".-_/") in NO_LICENSE:
+                    defects.append(f"{name} names `license={item['code']['license']}`, which is no license: link "
+                                   "the page, do not copy. Take the block out, or write the rule yourself from the "
+                                   "behaviour the page states and mark it `derived`")
                 if not f.closed:
                     defects.append(f"{name} never closes: end it with a line of three backticks at the indent of its "
                                    "opening line")
@@ -345,7 +355,7 @@ def over(entry: dict, touched=None) -> list[tuple[str, str, bool]]:
             n = reader_words(text)
             if label == "Detection" and n > LIST_FROM and len(LIST_ITEM_RE.findall(strip_code(text))) < 2:
                 out.append(("detection-list", f"Detection is {n} words in one paragraph: above {LIST_FROM} "
-                                              "it is a list, one telemetry class or stage per item",
+                                              "it is a list, one telemetry class per item",
                             n <= margin(LIST_FROM)))
         late = [label for label, _ in labelled(split_depth(entry, whole)[1])]
         if late:

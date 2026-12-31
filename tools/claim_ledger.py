@@ -95,9 +95,11 @@ _SENT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z(*`\"'\[])")
 _LABEL_RE = check_run._LABELLED_RE  # noqa: SLF001
 
 
-def _cid(entry_id: str, surface: str, text: str) -> str:
+def _cid(entry_id: str, surface: str, text: str, exact: str = "") -> str:
+    """`exact` is hashed as it stands: in code an indent or a capital changes
+    the meaning, so a rule that was re-indented is a new claim."""
     norm = re.sub(r"\s+", " ", text).strip().lower()
-    return hashlib.sha1(f"{entry_id}|{surface}|{norm}".encode("utf-8")).hexdigest()[:10]
+    return hashlib.sha1(f"{entry_id}|{surface}|{norm}{'|' + exact if exact else ''}".encode("utf-8")).hexdigest()[:10]
 
 
 def _plain(text: str) -> str:
@@ -140,20 +142,18 @@ def _prose_claims(entry_id: str, surface: str, text: str) -> list[dict]:
 
 def _code_claims(entry_id: str, main: str) -> list[dict]:
     """One row per block of detection code (docs/adr/0083), with the citation
-    of its item, or the next citation of the Detection list where the item has
-    none. The sentences above read the body without its code, so no line of a
-    rule is a row of its own and no row of an entry without code moves."""
+    of its own item and never a neighbour's: the gate FAILs an item with code
+    and no citation. The sentences above read the body without its code, so no
+    line of a rule is a row of its own and no row of an entry without code moves."""
     out = []
-    items = entry_record.wb.detection_items(main)
-    for n, item in enumerate(items):
+    for item in entry_record.wb.detection_items(main):
         code = item["code"]
         if code is None:
             continue
-        urls = next((u for later in items[n:] if (u := _LINK_RE.findall(later["sign"]))), [])
         said = f"{code['format']} {code['origin']}" + (f" license={code['license']}" if code["license"] else "")
-        text = f"detection code ({said}) under \"{_plain(item['sign'])}\": {code['text']}"
-        out.append({"claim_id": _cid(entry_id, "body", text), "entry": entry_id, "surface": "body",
-                    "kind": "detection-code", "text": text, "urls": urls})
+        head = f"detection code ({said}) under \"{_plain(item['sign'])}\":"
+        out.append({"claim_id": _cid(entry_id, "body", head, exact=code["text"]), "entry": entry_id, "surface": "body",
+                    "kind": "detection-code", "text": f"{head} {code['text']}", "urls": _LINK_RE.findall(item["sign"])})
     return out
 
 
@@ -428,7 +428,7 @@ def _read_claims(files: list[Path], root: Path) -> dict[str, dict]:
         e = cm.load_entry(path, root)
         labelled = _labelled_texts(e)
         for c in entry_claims(e):
-            if not (c["surface"].startswith(ALWAYS_READ) or c["kind"] in ("change-line", "derived")
+            if not (c["surface"].startswith(ALWAYS_READ) or c["kind"] in ("change-line", "derived", "detection-code")
                     or c["text"] in labelled or any(LIVING_RE.search(u) for u in c["urls"])):
                 out[c["claim_id"]] = c
     return out
@@ -503,8 +503,13 @@ def same_page(then: dict[str, dict] | None, now: dict[str, dict] | None) -> bool
 def _labelled_texts(e: dict) -> str:
     """The prose of an entry's labelled paragraphs (Exposure, Detection, Triage,
     Defender takeaway), cited clauses included: `kind` marks only their uncited ones."""
-    return "\n".join(_plain(p) for p in re.split(r"\n\s*\n", e.get("body") or "")
-                     if _LABEL_RE.match(p.strip()))
+    paras = [p for p in re.split(r"\n\s*\n", e.get("body") or "") if _LABEL_RE.match(p.strip())]
+    # A labelled line written as a list (the Detection part of every newer entry):
+    # its items are the line, so they are read like it.
+    wb = entry_record.wb
+    lists = [wb.strip_code(text) for _, text in wb.labelled(cm.split_update_sections(e.get("body") or "")[0])
+             if wb.LIST_ITEM_RE.search(text)]
+    return "\n".join(_plain(p) for p in paras + lists)
 
 
 def _same_citation(c: dict, reading: dict) -> bool:
@@ -525,7 +530,7 @@ def settled_reason(c: dict, entry: dict, seen: list[tuple[str, list[dict]]], pag
         return False, "critical entry"
     if c["surface"].startswith(ALWAYS_READ) or c["kind"] == "change-line":
         return False, "always read"
-    if c["kind"] == "derived" or c["text"] in entry["_labelled"]:
+    if c["kind"] in ("derived", "detection-code") or c["text"] in entry["_labelled"]:
         return False, "labelled line"
     ok_runs: list[tuple[str, dict]] = []   # newest first, up to the last reading that was not ok
     for run, rows in seen:

@@ -11,6 +11,15 @@ are quoted. Everything else is the coordinator's. The plan is `plan.md`.
   this change, so no design of the task gives 24 months.
 - **2026-12-28, pause**, lifted on 2026-12-31 ("Continue now").
 
+## Numbers, agreed with the local runner session on 2026-12-31
+
+`main` took prompt v4.170 and record 0082 (the weekly audit), so the detection
+stream is v4.171 and the facts record is 0084. This branch keeps records 0083 to
+0085 and prompt versions v4.171 to v4.173. The branch `claude/local-runner-host-neutral`
+takes 0086, 0087 and v4.174. `tools/adr.py check` fails on a gap in the numbers,
+so this branch has to reach `main` first. If 0085, v4.172 or v4.173 are not built
+when it is pushed, the other session has to be told, and it moves down.
+
 ## Coordinator decisions, 2026-12-31
 
 ### Part 1

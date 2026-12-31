@@ -161,3 +161,109 @@ is dedented by the fence's indent. An older Detection paragraph gives `[]`.
    4.168.
 6. The research worker names a published rule's format and license and pastes no
    code. The composer reads the page itself.
+
+## Fix round
+
+2026-12-31, on the merged tree (HEAD `602a3817f`, `origin/main` `078f00af8` is in
+it). Nothing committed, pushed, stashed or reset.
+
+### A. The merge
+
+- **Version 4.171.** Banner in `prompts/cti-run.md`, `quality-audit.md`,
+  `platform-review.md` and `architecture-challenge.md`. `DETECTION_ITEMS_FROM =
+  (4, 171)` in `tools/check_run.py`. `TRIAGE_QUESTION_FROM = (4, 170)` is
+  untouched. Record 0083, `docs/pipeline.md` (three places) and my tests say
+  4.171. `docs/pipeline.md:1485` and `tools/plan_sweep.py` keep main's 4.170.
+- **Changelog 4.171.** The body names what each text replaces on the merged
+  text, the citation rule, the scan, the license rule, the always-read rule and
+  that check 18 is stronger for prose too.
+- **Triage rule of 4.170.** It asks its question "about each sign the Detection
+  line names", which fits a list. Its gate note reads the label line, so it
+  holds for a list as for a paragraph. No text of main changed.
+- **Composed files.** `--write` changed nothing, `--check` in sync.
+
+### B. The review
+
+| Item | Done |
+|---|---|
+| M1 host names | `_CODE_HOST_RE` in `tools/check_run.py`: any labels joined by dots that end in two letters or more, any case, behind a dot, a wildcard or a quote. A dot escaped for a regex is read as a dot. No list of top level domains. A name passes by `_CODE_FILE_ENDINGS` (29 endings, one place, none is a top level domain), as one component of a path (behind one `/` or `\`, never `\\host` or `//host`), as a member of a `$variable`, or as a type name in square brackets. All rows of the review refuse, the 18 endings included |
+| M2 addresses | IPv6 full and compressed (own ranges exempt: `::`, `::1`, `fe80::/10`, `fc00::/7`, `2001:db8::/32`), the first three parts of an IPv4 address with its dot, and an IPv4 address with escaped dots. Strict path only |
+| Service names | Refused, as decided. One clause in the code rule of Phase 4, one in `check-run-fixes.md`, `docs/customization.md`, and a known limit under "Reopen when" of 0083 |
+| M3 citation | Every item with a block needs its own citation, `derived` and `source` alike (`detection-code` FAIL). `_code_claims` reads only `item["sign"]` |
+| M4 fenced block | Verifier check 16, the run prompt and the template say the same: only a fenced block is detection code, an inline span that names a command, a path, a field or an event id is prose and legal everywhere. `CLAUDE.md` and `docs/pipeline.md` follow. The `npm ls` span of the template stays: it stands in the Exposure line, whose rule asks how to read the running version, and the rule on installed products is about `commands` blocks |
+| S1 license | `unknown`, `none`, `unclear`, `proprietary`, a placeholder and the like are refused: "link the page, do not copy" (`NO_LICENSE` in `tools/word_budget.py`) |
+| S2 | Decided as prose. Written down in four places, see above |
+| S3 outline | Reads the prompt version of the entry's first fire. An older entry gets no line, or `older item` where a block hangs on it, never `NO CLASS`. `wb.ITEMS_SINCE = (4, 171)`, held in step with the gate's constant by a test. Prompt: "An older entry keeps its Detection part as it is" |
+| S4 truth ledger | A `detection-code` claim and every item of a labelled list are always read. On the store: 31 cited claims in 11 entries that could be settled are now read every time. No id moves |
+| S5 fields | Every text of the frontmatter is scanned for a fence, `cves[].affected` and `evidence[].quote` included |
+| S6 label | `**Detection**:`, `**Detection and hunting:**` and the like FAIL `detection-items` on an entry of the list form |
+| S7 verifier | Attacker-chosen names, a payload, a check for an installed product and a product's query language under `commands` are named in check 16, F4 |
+| S8 claim id | The code of a block is hashed as it stands. A re-indented rule is a new claim |
+| B5 research | Unchanged |
+
+Notes of the review also taken: a `condition` that names no selection, an empty
+selection and `timeframe` as the only selection are refused. The key scan fails
+closed when `site/build.py` does not load. A fence of four backticks gets a
+clear message. "No bound counts code" and the exploit clause stand once in the
+run prompt. The message of the word budget says "one telemetry class per item".
+The tags of the rule format (`attack.…`) are no host names.
+
+Not taken: a correlation rule of two YAML documents, a `logsource` with only
+`definition`, and a `source` rule with its author's `references` stay refused.
+A link is an indicator in code, so such a rule is linked and not copied.
+
+### Deviations to confirm
+
+1. The decision said "unless its last label is a known file extension". I added
+   three structural positions: a path component, a `$variable` member and a type
+   name in square brackets. Without them `\Microsoft.NET\Framework64`,
+   `$proc.Name` and `[System.Net.Dns]` fail. A dotted name elsewhere fails
+   (`Net.WebClient`, a `jq` path): the message says to match on a part without
+   the dot.
+2. A script ending that is also a top level domain (`sh`, `py`, `pl`, `so`) is
+   not in the list. `/tmp/a.sh` passes as a path, a bare `beacon.py` fails.
+3. Check 18 keeps F4 for an indicator in prose, as the brief asked for one
+   category. The changelog says what that changes for audits.
+4. Two constants for the cut (`check_run.DETECTION_ITEMS_FROM`,
+   `word_budget.ITEMS_SINCE`), as `SHORT_ENTRY_FROM` and `SINCE` already are.
+
+### C. Commands on the merged tree
+
+```
+python3 tools/test_word_budget.py            16/16 passed
+python3 tools/test_check_run.py              126/126 passed
+python3 tools/test_claim_ledger.py           71/71 passed
+python3 tools/test_entry_record.py           45/45 passed
+python3 tools/compose_prompts.py --write     in-sync (all four files)
+python3 tools/compose_prompts.py --check     in-sync (all four files)
+python3 tools/compose_prompts.py --selftest  selftest: PASS (0 failure(s))
+python3 tools/test_prompt_commands.py        8/8 passed
+python3 tools/test_fork_sync.py              29/29 passed
+python3 tools/adr.py check                   84 records, 0 problems
+python3 site/test_build.py                   All tests passed.
+python3 tools/check_run.py --all             summary: 38 pass · 1 warn · 0 fail · 16 acknowledged
+```
+
+The one warning is not of this stream: `run-record: 2026-12-27T1406Z-audit:
+duration_seconds=325656 (~90.5 h) exceeded the 24 h stall threshold`. It came
+with main's audit record.
+
+**Proof against main's tools** (`git archive origin/main tools site config
+sources entities/registry.yaml` in a mktemp folder, the store of this tree):
+
+- Claims: 1,358 entries, 36,454 claims (id, surface, kind, text, urls, covered),
+  sha256 `eaaf02cc…97fc` with both sets of tools, `cmp` identical.
+- Words: `parts`, `main_count`, `staged`, `labelled` (main and whole),
+  `sentences` and `plain_prose` are equal for all 1,358 entries. `over` differs
+  only by the reworded message on 410 entries.
+- `entry_record.py outline`: equal for all 1,358 entries but for that message.
+  No entry on file gets a `Detection items` line.
+
+### Left
+
+- The site side and D18, as before.
+- What no pattern sees stays with the verifier: a name an attacker chose, a
+  payload without a link, code in a four-space block or an inline span.
+- A two-part address prefix (`'185.220.'`) passes the gate.
+- `work/matchable-data-2026-12-28/decisions.md` is modified in the tree and not
+  by me.

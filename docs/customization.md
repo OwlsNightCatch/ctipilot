@@ -345,7 +345,10 @@ block with the cited page
 ([0083](adr/0083-detection-code-is-allowed-in-the-detection-part-of-an-entry.md)).
 The gate checks the structure of a `sigma` block only. For a format of your
 own it checks the place, the fence line and the indicators, and nothing runs
-a rule on live data.
+a rule on live data. A format for file, memory or network signatures stays
+out, whatever its name: such a signature matches an indicator. A host name
+is refused in every format, your cloud provider's service names included, so
+an item names the service in its sign.
 
 Whatever you name here reaches every prompt and, with the entries, the site.
 An instance whose entries are public therefore names no internal system here.
