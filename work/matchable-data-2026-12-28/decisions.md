@@ -243,3 +243,19 @@ check. Four must-fix items and these decisions:
   a CVE row that a later update adds to a new entry owes the keys, ranges that
   contradict the row's own `affected` text are the verifier's finding, and the
   note of products without a summary lists all of them.
+
+## After the review of the facts on the site, 2026-12-31
+
+Source: `review.site-rows.md`. The stream lands: no must-fix. Row parts are byte
+identical, every line of a real store of 3,532 lines stands in exactly one part,
+every sha256 is right, a second build writes nothing, hostile text stays text.
+
+- **D38. The site publishes every facts part of the store,** not only those of the
+  rows it lists. The review found that the site held facts for the rows of its
+  window only (about 90 days), so a matcher would have had three months. The
+  budget of 100 MiB at 12 months, which the operator agreed, covers a year of
+  facts (about 70 MiB and 430 to 470 files by the review's count). Row parts keep
+  their window and their bytes. The page shows facts for a CVE whose row it lists.
+- A damaged line never reads as "no facts on file" and never moves the first day.
+  The site removes direction marks and zero-width characters from a text of a
+  facts line, so its copy can differ from the store's by those characters.

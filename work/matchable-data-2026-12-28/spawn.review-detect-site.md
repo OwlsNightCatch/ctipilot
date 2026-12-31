@@ -5,8 +5,12 @@ You review a change that other agents wrote, in the repo at
 authors' reasoning: do not read `work/matchable-data-2026-12-28/done.detect-site.md`
 or `done.detect.md`. You change no file of the repo and no state. Scratch goes
 into one folder from `mktemp -d "$TMPDIR/ctipilot-XXXXXX"`, and you delete nothing
-outside it. You write one file, your report. Other agents may edit `tools/` and
-`prompts/` in this tree: do not stash, reset or switch anything.
+outside it. You write one file, your report. Other agents edit `tools/`,
+`prompts/` and `site/` in this tree right now: do not stash, reset or switch
+anything, and do not build or test in the working tree. Export the commit under
+review into scratch with `git archive 4a334f443 | tar -x -C <scratch>/tree` (the
+export has no `.git`: where a tool needs one, say so) and run every build and
+command there.
 
 ## What the change was asked to do
 
