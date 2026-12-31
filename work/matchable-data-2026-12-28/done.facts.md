@@ -193,3 +193,40 @@ A real line (`CVE-2026-86599`). The record has further entries with a wildcard a
 - **`decisions.md` D5** still says that the cut bounds the longest line at 16 KB.
 - Not changed, from the notes of the review: the CVSS version comes from the vector before the key, an address with a name and password in it passes as on the row, a merge checks no size, a KEV catalogue that comes short but above 1,000 rows writes `weaker` events, two fires that see one removal leave two events.
 - The four open questions above: 1, 2 and 3 are answered by this round. 4 (`fixed_versions` repeats the upper bound) is open.
+
+## Single versions that are ranges
+
+D44, from must fix 3 of `review.site-data.md`. Nothing committed, nothing under `state/` written.
+
+**The rule.** One pattern with a name, `SPAN` in `tools/vuln_engine.py`, asked through `ve.spans(text)`. An item of `versions` may hold two versions when
+- the text starts with a digit (after an optional `v`) and a part behind a hyphen or a tilde starts so again (`3.1.9-3.6.3`, `V2.0~V3.1.1`, `2.0-1`, `2024-01-15`), or
+- a dotted number stands on both sides of a hyphen or a tilde (`R1.0-R2.5`), or
+- the text ends with a sign (`2.2+`, which reads as 2.2 and later. Added by me: 4 real items, the same failure).
+
+Such an item stays in `versions` as the record writes it, and its product gets `ranges_complete: false`. Nothing is split or converted. The bounds of a range are not asked: `2.4.52-1ubuntu4.3` as `lessThan` is the usual case there.
+
+**How I read "the item stays".** Items with white space, a comma, a sign of comparison or `*` never reached `versions`: the text guard refuses them, and their product was not complete before. That stays so. I did not widen the guard to store them.
+
+**To which side it errs.** A revision or a build behind a hyphen (`2.0-1`, `15.5.1-055`, `5.0.109-260603`) and a date with hyphens count as two versions: nothing here can tell `3.5.0-5` from a range to version 5. One version: a pre-release (`1.0-beta`, `0.3.0-beta.1`), a build behind a plus, a letter behind (`16.12.4a`), a date without hyphens (`20250509`, `2026.09.10`), a name in front (`Fuji-16.9.5`).
+
+**The test.** `test_a_single_version_that_may_be_two_stays_as_written_and_its_product_is_not_complete` in `tools/test_vuln.py`: 95 real texts from the local copy of the CVE list (17 ranges in one text, 17 that may be one, 61 single versions of different shapes), the shapes the order names, what never reaches the list, a range bound, and the line of the store. The six items of the five records the review names are among them and are all taken for two.
+
+**The numbers,** thirty days 2026-11-27 to 2026-12-26, read-only over the local copy:
+
+| | |
+|---|---|
+| Items of `versions` | 15,563 |
+| Taken for two versions | 396 (2.5%): 338 with a dotted number on both sides, 58 a revision, a build or a sign at the end |
+| **Products that change from complete to not complete** | **353** of 44,275 (32,961 before, 32,608 now), in 340 records |
+| Of them with a CPE name, a package or a `product_id` | 11 |
+| Records with every product complete | 68.6% (70.2% before) |
+| The week 2026-12-18 to 2026-12-24 | 71 of 2,427 items, 69 products (the review: 70 of 2,300, 69 products) |
+| Whole copy | 566 items, 447 products |
+
+No product moved the other way, and no other key of a line changed. Mean line 846 bytes, as before.
+
+**Docs.** One sentence in `docs/pipeline.md` where `ranges_complete` is defined, one sentence and the share (68.6%) in record 0084, and one clause in the list of `docs/vulnerability-layer.md`, which is this stream's guide. `docs/matching.md` is untouched.
+
+**Commands.** `tools/test_vuln.py` 136/136, `test_vuln_rows.py` 76/76, `test_vuln_feeds.py` 34/34, `test_vuln_known.py` 32/32, `merge_state.py --selftest` all checks passed, `adr.py check` 86 records, 0 problems, `vuln.py check` exit 0, `git status --short -- state entries runs retros` prints nothing.
+
+**Left.** The row of `versions` in the key table of `docs/pipeline.md` still says "the single versions the record calls affected": the order was one sentence. `site/schemas/vulns-facts.schema.json` says "Single affected versions" and belongs to another stream. D44 is not written into `decisions.md` yet.

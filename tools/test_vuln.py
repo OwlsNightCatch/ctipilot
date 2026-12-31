@@ -2621,6 +2621,52 @@ def test_one_entry_of_versions_in_plain_words_and_nothing_is_compared():
         assert "unclear" not in say({"status": "affected", "version": "1.0", "lessThan": "2.0", "versionType": none}), "a record without a scheme is the usual case"
 
 
+# Items of `versions[]` as real records of the CVE list write them (read from the local copy on 2026-12-31), by what a reader takes them for.
+TWO_IN_ONE = ["3.1.9-3.6.3", "2.0.0-3.6.3", "3.0.6-6.1.8", "1.0-6.4.4", "4.5.0-4.5.36", "5.0.0-5.0.59", "1.0-4.2", "1.0.0-1.18.23", "3.0.0-3.5.1.41", "6.1.0.0-6.1.1.0", "4.0.0-5.4.8", "1.6.0-5.4.10",
+              "V2.0~V3.1.1", "V2.6.0~V3.1.1", "1.0.0~2.0.0", "2.2+", "2.3+"]                                      # a range in one text
+MAYBE_TWO = ["26.2.7-7", "3.5.0-5", "10.0.0-10", "7.0.0-0", "15.5.1-055", "13.0.5-007", "14.0.0-698", "1.6.0-641",  # a revision or a build, or a range to a major version
+             "5.0.109-260603", "3.3.0-250113", "1.04-20250721", "0-v0.0.3", "0-pre-0.0.1", "V3.4.0-B20201026.2033", "1.4.9-lp160.5.14", "10.11.00.", "X15.2.4."]
+ONE = ["1.0", "2.6.12", "26.0.0.0", "12.2.1.4.0", "17", "v1.44.0", "X8.11.2", "r5.1", "MT6993", "WSA8845H", "V100R023C10SPC103", "X1E80100",            # plain, with a name
+       "4.36.0F", "16.12.4a", "1.0.3b7", "16.12.1z2", "2.18B03", "1.20.P006", "7.22EXT", "25.2.a", "1.04B04Beta", "2v29",                                # a letter behind
+       "0.3.0-beta.1", "1.13.0-canary.1", "8.11.0-alpha1", "7.0.2-rc1", "0.0.2-r1", "4.0.0-beta", "3.5.1-SNAPSHOT", "10.0.2-ce", "7.0.2-rc2-oss", "2.0.5-ice-edt", "0.4.0-beta-last-jdk8",
+       "1.83.14-stable.patch.3", "71.8.0.6-r5", "17-qpr2", "3.11.2.dev0", "2.0.4.RC.1",                                                                  # a pre-release and the like
+       "6.20.0+2024.02.00.225-alpha", "4000.10.0-rel.25+186e89d",                                                                                        # a build behind a plus
+       "20250509", "2026.09.10", "R.260610", "2026.10.01_01", "7.7.5_20210919", "9.1.2u.6322_20220609", "4.1.2cu.5268_B20221104", "RELEASE.2025-10-15T17-29-55Z",  # a date
+       "Fuji-16.9.5", "Denali-16.3.7", "NetBSD-10.0", "ZTELIFE-SCP-V4.25.11.01", "May-26-V1.2.06.0061", "Q-8750", "thread-reference-20221027", "IQ_V1.1.4", "SHS_066_250604.hex",
+       "1.0_1.0.3_Build_20240624_Rel.41062", "16.03.13.11_multi", "e86f42664ccfff9bcc515503ae68de28d811b74f", "commit_2f065267a5526b551d05d8feb485f05edbc56fe5"]
+
+
+def test_a_single_version_that_may_be_two_stays_as_written_and_its_product_is_not_complete():
+    """A matcher compares an item of `versions` as text. "3.1.9-3.6.3" matches no installed version, so a product with such an item
+    must never be called complete. The rule may take one version for two, never two for one."""
+    assert len(TWO_IN_ONE) + len(MAYBE_TWO) + len(ONE) >= 90 and not {*TWO_IN_ONE, *MAYBE_TWO} & set(ONE)
+    for v in [*TWO_IN_ONE, *MAYBE_TWO, *ONE]:
+        assert ve.stated_version(v) == v, f"{v}: the text guard takes it, so it reaches the list"
+    for v in [*TWO_IN_ONE, *MAYBE_TWO, "2.0-1", "2024-01-15", "5-7", "v1.0-v2.0", "R1.0-R2.5", "1.0-beta-2", "2.4.52-1ubuntu4.3", "1.2-"]:
+        assert ve.spans(v), v
+        assert ve.stated_entry({"status": "affected", "version": v}) == {"version": v, "unclear": True}, f"{v}: as the record writes it, nothing is split or converted"
+        got = ve.stated({"versions": [{"status": "affected", "version": v}, {"status": "affected", "version": "9.9.9"}]})
+        assert got == {"ranges": [], "versions": [v, "9.9.9"], "fixed_versions": [], "ranges_complete": False}, (v, got)
+    for v in [*ONE, "1.0-beta", "1.2.3+4", "1.2.3a", "2024.01.15", "20240115"]:
+        assert not ve.spans(v), v
+        assert ve.stated_entry({"status": "affected", "version": v}) == {"version": v}, v
+    assert ve.stated({"versions": [{"status": "affected", "version": v} for v in ONE[:50]]})["ranges_complete"] is True
+    # what is no single token never reached the list, and still does not: the product is not complete without it
+    for v in ["3.1.9 - 3.6.3", "3.1.9 to 3.6.3", "3.1.9 through 3.6.3", "1.0, 1.1", "<2.0", ">=1.0", "=1.0", "1.*", "3.1.9\u20133.6.3", "3.1.9\u20143.6.3"]:
+        assert ve.stated_version(v) == "" and ve.stated({"versions": [{"status": "affected", "version": v}]}) == {"ranges": [], "versions": [], "fixed_versions": [], "ranges_complete": False}, v
+    # the bounds of a range are no items of `versions`: a revision there is the usual case, and the range stays clear
+    assert ve.stated({"versions": [{"status": "affected", "version": "2.4.50-1", "lessThan": "2.4.52-1ubuntu4.3", "versionType": "deb"}]})["ranges_complete"] is True
+    # the pattern stands in one place
+    assert ve.SPAN.pattern.count("|") == 2 and sum("SPAN" in line and "re.compile" in line for line in Path(ve.__file__).read_text(encoding="utf-8").splitlines()) == 1
+    # on the line of the store: the item as written, and the product not complete
+    raw = {"cveMetadata": STATED["CVE-2099-60001"]["cveMetadata"], "containers": {"cna": {"affected": [
+        {"vendor": "Example", "product": "Joined", "defaultStatus": "unaffected", "versions": [{"status": "affected", "version": "3.1.9-3.6.3"}]},
+        {"vendor": "Example", "product": "Single", "defaultStatus": "unaffected", "versions": [{"status": "affected", "version": "3.1.9"}, {"status": "affected", "version": "4.0.0-beta"}]}]}}}
+    joined, single = vs.trim(raw)["stated"]["affected"]
+    assert joined == {"vendor": "Example", "product": "Joined", "default": "unaffected", "versions": ["3.1.9-3.6.3"], "ranges_complete": False}, joined
+    assert single["versions"] == ["3.1.9", "4.0.0-beta"] and single["ranges_complete"] is True
+
+
 def test_ranges_complete_says_that_every_statement_was_taken_and_never_that_the_rest_is_safe():
     one = {"status": "affected", "version": "1.0", "lessThan": "1.4"}
     whole = lambda **k: ve.stated(k)["ranges_complete"]  # noqa: E731

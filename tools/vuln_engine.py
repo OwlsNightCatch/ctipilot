@@ -277,6 +277,13 @@ STATED_MAX = 50  # the ranges, the single versions and the fixed versions that a
 _STATED = re.compile(r"[0-9A-Za-z][0-9A-Za-z._+:~-]{0,79}", re.A)  # one version: no space, no sign of comparison, no quote
 _WILD = re.compile(r"(?:^|[._-])[xX*](?:[._-]|$)")                  # "9.0.x", "7.4.*": a branch, not a version
 _SCHEME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,39}", re.A)
+# Two versions in one text, which many authors write for a range: "3.1.9-3.6.3", "V2.0~V3.1.1". Either the text starts with a
+# digit (after an optional "v") and a part behind a hyphen or a tilde starts so again, or a dotted number stands on both sides of
+# one. It errs to one side only: a revision ("2.0-1"), a build ("15.5.1-055") and a date with hyphens count as two versions as
+# well, because nothing here can tell them from a range. A pre-release ("1.0-beta"), a build behind a plus and a name in front
+# of a version ("Fuji-16.9.5") are one version. A text that ends with a sign is taken with them: "2.2+" reads as 2.2 and later.
+# Space, comma, a sign of comparison and "*" never reach it: `_STATED` refuses them.
+SPAN = re.compile(r"\A[vV]?\d.*[-~][vV]?\d|\d\.\d.*[-~].*\d\.\d|[-+~:._]\Z", re.A)
 
 
 def stated_version(text) -> str:
@@ -286,11 +293,19 @@ def stated_version(text) -> str:
     return s if _STATED.fullmatch(s) and re.search(r"\d", s, re.A) and not _WILD.search(s) else ""
 
 
+def spans(text: str) -> bool:
+    """Whether a version text that `stated_version` passes may hold two versions (SPAN). Such an item of `versions` stays as its
+    record writes it, nothing is split, and its product is never complete: a matcher that compares it as text would find no
+    version between the two."""
+    return bool(SPAN.search(text))
+
+
 def stated_entry(entry) -> dict | None:
     """One entry of `versions[]` in plain words, None when it says nothing about what is affected (an `unaffected` entry).
     {"range": {scheme, introduced, fixed | last_affected}} for a range with a stated start, {"version": "1.2.3"} for one exact
     version, and `fixed` with the versions the entry names as fixed. `unclear` says that the entry states more than that, or
-    something else: another shape, the status `unknown`, a version in words, a scheme that is no word, or `changes[]`. An entry
+    something else: another shape, the status `unknown`, a version in words, a single version whose text may hold two (`spans`), a
+    scheme that is no word, or `changes[]`. An entry
     with `changes[]` keeps the range of its own bounds, and it is clear only when the one change repeats the fix (`unaffected`
     at the version the range ends before). An open end (`*`) gives a range with `introduced` alone, and a start that means
     "from the first version" gives "0"."""
@@ -310,6 +325,7 @@ def stated_entry(entry) -> dict | None:
     more = {"unclear": True} if steps and not again or kind not in (None, "") and scheme is None else {}
     first = "0" if fold(low) in _OPEN else stated_version(low)
     if less is None and through is None:
+        more = {"unclear": True} if more or spans(first) else {}
         return {"version": first, **more, **({"fixed": fixed} if fixed else {})} if first and first != "0" else {"unclear": True, "fixed": fixed}
     end = less if through is None else through
     end = end.strip() if isinstance(end, str) else ""  # a number is no version: 1.10 would arrive as 1.1
@@ -325,7 +341,7 @@ def stated(row: dict) -> dict:
     """{ranges, versions, fixed_versions, ranges_complete, ranges_cut, versions_cut} of one `affected` row of a record.
     `ranges_complete` says that every statement of the row about what is affected stands in `ranges` and `versions`. It never
     says that everything else is safe. It is false when the row has no `versions[]`, when its `defaultStatus` is `affected`, when
-    an entry is unclear (`stated_entry`), and when a list was cut at STATED_MAX. `ranges_cut` and `versions_cut` count what the
+    an entry is unclear (`stated_entry`, a single version that may be a range in one text among them), and when a list was cut at STATED_MAX. `ranges_cut` and `versions_cut` count what the
     cut left out, and stand only where it did."""
     entries = row.get("versions") if isinstance(row.get("versions"), list) else []
     ranges, versions, fixed, whole = {}, {}, {}, bool(entries) and row.get("defaultStatus") != "affected"
