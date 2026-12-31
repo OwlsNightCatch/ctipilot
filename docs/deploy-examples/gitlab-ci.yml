@@ -11,7 +11,7 @@
 #   pages       on every change of the main branch: python3 tools/ci.py site
 #   cve-watch   on a schedule: python3 tools/ci.py cve-watch
 #   fire-watch  on a schedule: python3 tools/ci.py fire-watch
-#   fire        on a schedule: tools/fire.sh (the launcher)
+#   fire        on a schedule: tools/fire.sh (the launcher, on a runner of your own)
 #
 # Schedules (Build, Pipeline schedules): give each one the variable JOB with the
 # value cve-watch, fire-watch or fire. No cve-watch within two hours before a fire.
@@ -54,7 +54,7 @@ merge:
   resource_group: main        # one merge at a time: the command has no lock of its own
   script:
     # Exit 1: a conflict nobody could merge. Nothing was pushed, and the branch
-    # stays for a person. The last line of the output is main_changed=true or false.
+    # stays for a person. On exit 0 the last line of the output is main_changed=true or false.
     - python3 tools/ci.py merge --sha "$CI_COMMIT_SHA" -- "$CI_COMMIT_BRANCH"
 
 pages:
@@ -85,18 +85,46 @@ fire-watch:
     # Exit 1 fails the job when the newest intel fire is older than the threshold.
     - python3 tools/ci.py fire-watch --max-age-hours 36
 
-# DEPENDS ON THE LAUNCHER (docs/local-runner.md, "The launcher"): it needs an
-# image that brings the harness, a runner that reaches your inference server,
-# and the launcher's own settings for the endpoint and the model, which that
-# page lists. Without a schedule with JOB=fire this job never runs.
+# EXAMPLE of a fire on a runner of your own. Nobody has run it. The launcher,
+# its settings and what is not proven: docs/local-runner.md, "The launcher".
+#   - The job runs with approvals off, so the launcher starts in a container
+#     only. Put an egress allowlist around the runner (same page, "The
+#     container and the egress allowlist").
+#   - FIRE_IMAGE: an image of yours with git, bash, python3 and the harness at
+#     the tested version (OpenCode 2.6.7, npm @opencode/cli). Claude Code
+#     refuses root, so an image for `tools/fire.sh claude` needs another user.
+#   - The values are CI variables of the project. LLM_KEY, FIRE_TOKEN and
+#     SEARCH_KEY are masked secrets. Remove the line of a setting you do not use.
+#   - No clock ends a fire: raise the timeout of the job and of the runner.
+#   - Without a schedule with JOB=fire this job never runs.
 fire:
+  image: $FIRE_IMAGE
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $JOB == "fire"
+  resource_group: fire        # one fire at a time
+  timeout: 1 day
   variables:
+    # git: the fire pushes its branch and never the main branch
     CTIPILOT_PULL_REMOTE: "https://${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
     CTIPILOT_PUSH_REMOTE: "https://${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
     CTIPILOT_GIT_TOKEN: $FIRE_TOKEN
+    # the model server
+    CTIPILOT_ENDPOINT: $LLM_ENDPOINT
+    CTIPILOT_ENDPOINT_KEY: $LLM_KEY
+    CTIPILOT_MODEL_ID: $LLM_MODEL_ID
+    CTIPILOT_MODEL_NAME: $LLM_MODEL_NAME
+    CTIPILOT_CONTEXT_TOKENS: $LLM_CONTEXT_TOKENS
+    # slow inference: 1 for a server that serves one request at a time
+    CTIPILOT_SPAWN_SLOTS: $LLM_SPAWN_SLOTS
+    CTIPILOT_STALL_MINUTES: $LLM_STALL_MINUTES
+    # web search through your own backend
+    CTIPILOT_SEARCH_BACKEND: "searxng"
+    CTIPILOT_SEARCH_URL: $SEARCH_URL
+    CTIPILOT_SEARCH_KEY: $SEARCH_KEY
+    # the image brings the packages of tools/requirements.txt
+    CTIPILOT_SKIP_INSTALL: "1"
   script:
     # The fire pushes its branch, and the push starts the `merge` job above
-    # (deployment.publish: branch, the default).
+    # (deployment.publish: branch, the default). Exit 0: the run record is on
+    # the remote. The last line of the output is main_changed=false here.
     - tools/fire.sh opencode cti-run

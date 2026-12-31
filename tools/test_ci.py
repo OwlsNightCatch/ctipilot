@@ -521,6 +521,25 @@ def test_prepare_names_the_setting_when_it_cannot_repair():
         w.close()
 
 
+def test_prepare_stands_on_a_fire_branch_also_when_a_later_check_fails():
+    """A fire that goes on after a failed `prepare` must not write on the main
+    branch: the old Phase 0 lines switched the branch whatever the fetch did."""
+    w = World(main="trunk", prefix="fire/", split=True)
+    try:
+        root, env = w.runner()
+        rc, _, err = run_ci(root, "prepare", "--keep", "--branch", "intel-x", **{**env, "CTIPILOT_MAIN_BRANCH": "master"})
+        assert rc == 3 and git(root, "branch", "--show-current") == "fire/intel-x", (rc, err, git(root, "branch", "--show-current"))
+        # a clone that stands on the main branch and cannot reach its remote
+        clone = w.tmp / "onmain"
+        git(w.tmp, "clone", "-q", "--branch", "trunk", w.pull.as_uri(), str(clone))
+        gone = {k: v for k, v in env.items() if k not in ("CTIPILOT_PULL_REMOTE", "CTIPILOT_PUSH_REMOTE")}
+        git(clone, "remote", "set-url", "origin", (w.tmp / "nowhere.git").as_uri())
+        rc, _, err = run_ci(clone, "prepare", "--keep", "--branch", "intel-y", **gone)
+        assert rc == 3 and git(clone, "branch", "--show-current") == "fire/intel-y", (rc, err, git(clone, "branch", "--show-current"))
+    finally:
+        w.close()
+
+
 def test_a_shallow_checkout_of_an_older_commit_is_deepened_to_the_main_branch():
     """A runner's job can start on a commit that the main branch has left behind."""
     w = World(main="trunk", prefix="fire/", split=True)

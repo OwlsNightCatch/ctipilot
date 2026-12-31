@@ -245,8 +245,9 @@ def cmd_prepare(root: Path, s: gitconf.Settings, a: argparse.Namespace) -> int:
     checkout on a fire branch: the one it is on, `--branch NAME` under the
     configured prefix, or `<prefix>run-<UTC time>`. `--keep` with `--branch`
     stays on a fire branch the checkout is on already, and takes the name only
-    otherwise. On a normal clone that already stands on a fire branch it
-    changes nothing. It merges nothing: `sync` does.
+    otherwise. The branch comes first, so the checkout stands on a fire branch
+    also when a later check fails. On a normal clone that already stands on a
+    fire branch it changes nothing. It merges nothing: `sync` does.
 
     Exit codes: 0 ready · 2 it cannot be repaired here, and the message names
     the setting to change (the clone depth, a remote, the commit identity, a
@@ -255,6 +256,28 @@ def cmd_prepare(root: Path, s: gitconf.Settings, a: argparse.Namespace) -> int:
     if out(root, "rev-parse", "--is-inside-work-tree") != "true":
         err(f"{root} is no git checkout")
         return 2
+    # The branch comes first: whatever fails below (a remote that does not answer, a missing identity),
+    # nothing is written on the main branch afterwards.
+    current, head = out(root, "branch", "--show-current"), out(root, "rev-parse", "HEAD")
+    if s.is_fire_branch(current) and (a.keep or not a.branch):
+        target = current
+    elif a.branch:
+        target = a.branch if a.branch.startswith(s.branch_prefix) else s.branch_prefix + a.branch
+    else:
+        target = f"{s.branch_prefix}run-{datetime.now(timezone.utc):%Y%m%dt%H%M%Sz}"
+    if (not s.is_fire_branch(target) or re.search(r"[^A-Za-z0-9._/-]", target)
+            or run(root, "check-ref-format", "--branch", target).returncode != 0):
+        err(f"{target!r} is no name for a fire branch: letters, digits, `.`, `_`, `-` and `/` after {s.branch_prefix}")
+        return 2
+    if target != current:
+        there = out(root, "rev-parse", "-q", "--verify", f"refs/heads/{target}")
+        if there and there != head:
+            err(f"the branch {target} exists at another commit: give another --branch, or delete it (`git branch -D {target}`)")
+            return 2
+        p = run(root, "checkout", "-q", *(() if there else ("-b",)), target)
+        if p.returncode != 0:
+            err(f"could not switch to {target}: {said(p)}")
+            return 2
     for push in (False, True) if s.split else (False,):
         remote, key = s.remote(push), "push_remote" if push else "pull_remote"
         if not gitconf.is_address(remote) and not gitconf.remote_address(root, remote, push):
@@ -283,26 +306,6 @@ def cmd_prepare(root: Path, s: gitconf.Settings, a: argparse.Namespace) -> int:
         err("git knows no name and mail address for a commit here: set CTIPILOT_COMMIT_NAME and CTIPILOT_COMMIT_EMAIL "
             "(deployment.commit_name and deployment.commit_email)")
         return 2
-    current, head = out(root, "branch", "--show-current"), out(root, "rev-parse", "HEAD")
-    if s.is_fire_branch(current) and (a.keep or not a.branch):
-        target = current
-    elif a.branch:
-        target = a.branch if a.branch.startswith(s.branch_prefix) else s.branch_prefix + a.branch
-    else:
-        target = f"{s.branch_prefix}run-{datetime.now(timezone.utc):%Y%m%dt%H%M%Sz}"
-    if (not s.is_fire_branch(target) or re.search(r"[^A-Za-z0-9._/-]", target)
-            or run(root, "check-ref-format", "--branch", target).returncode != 0):
-        err(f"{target!r} is no name for a fire branch: letters, digits, `.`, `_`, `-` and `/` after {s.branch_prefix}")
-        return 2
-    if target != current:
-        there = out(root, "rev-parse", "-q", "--verify", f"refs/heads/{target}")
-        if there and there != head:
-            err(f"the branch {target} exists at another commit: give another --branch, or delete it (`git branch -D {target}`)")
-            return 2
-        p = run(root, "checkout", "-q", *(() if there else ("-b",)), target)
-        if p.returncode != 0:
-            err(f"could not switch to {target}: {said(p)}")
-            return 2
     say(f"prepare: on {target} at {head[:12]}, {ref} at {out(root, 'rev-parse', '--short=12', ref)}"
         + (", the clone is shallow" if shallow(root) else ""))
     done(shallow=shallow(root), main_ref=ref, head=head, branch=target)

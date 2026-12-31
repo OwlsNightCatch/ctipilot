@@ -1,4 +1,4 @@
-# 0086. A fire runs on the operator's own hardware through one launcher, under Claude Code or OpenCode
+# 0087. A fire runs on the operator's own hardware through one launcher, under Claude Code or OpenCode
 
 - **Status:** accepted
 - **Date:** 2026-12-31
@@ -29,7 +29,7 @@ A fire on the operator's own hardware starts through one launcher, `tools/fire.s
 
 ## Consequences
 
-An organization can run a fire without a hosted model and without the Claude GitHub App. The cloud routine does not change: it sets none of the variables and reads none of the new files.
+An organization can run a fire without a hosted model and without the Claude GitHub App. The cloud routine sets none of the variables and reads nothing of the OpenCode layer or the launcher. What it runs anew is `tools/ci.py` and `tools/gitconf.py` in Phase 0 ([0088](0088-remotes-branches-and-the-publish-mode-are-deployment.md)), and the gate now also fails when an OpenCode copy differs from its definition.
 
 The price: a second harness to keep in step. The OpenCode layer rests on behaviour of one version (the order of permission rules, the header of an agent file, an experimental plugin field), so the pin moves only with a new run of the proof. The plugin fails soft: without it a sub-agent reads `CLAUDE.md` too.
 
@@ -51,4 +51,4 @@ A pinned harness changes the behaviour the proof rests on, a fire on real hardwa
 
 ## Links
 
-CHANGELOG v4.174 · `tools/fire.sh`, `tools/fire.py`, `tools/harness_files.py`, `.opencode/`, `opencode.jsonc` · `tools/test_fire.py`, `tools/test_harness_files.py` · [local-runner.md](../local-runner.md) · [0087](0087-remotes-branches-and-the-publish-mode-are-deployment.md) (where a fire reads and pushes) · related [0018](0018-models-by-alias-at-high-effort.md), [0020](0020-extract-first-reading.md), [0038](0038-the-trust-boundary-of-a-fire.md), [0064](0064-incident-press-search-stays-on-one-news-engine.md)
+CHANGELOG v4.174 · `tools/fire.sh`, `tools/fire.py`, `tools/harness_files.py`, `.opencode/`, `opencode.jsonc` · `tools/test_fire.py`, `tools/test_harness_files.py` · [local-runner.md](../local-runner.md) · [0088](0088-remotes-branches-and-the-publish-mode-are-deployment.md) (where a fire reads and pushes) · related [0018](0018-models-by-alias-at-high-effort.md), [0020](0020-extract-first-reading.md), [0038](0038-the-trust-boundary-of-a-fire.md), [0064](0064-incident-press-search-stays-on-one-news-engine.md)

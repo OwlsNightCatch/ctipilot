@@ -191,7 +191,7 @@ Set up the GitHub App, the workflow permissions and the routines as in [docs/ope
 
 The first fire starts from an empty store. It has no covered stories and looks back about one day.
 
-The platform has run only as Claude Code routines on GitHub. The tools now take the remotes, the branches and the pipeline steps from configuration, and a launcher starts a fire on a runner of your own. Both were tested against local repositories and a mock inference server only, never on another git host or with a real local model: [local-runner.md](local-runner.md) has every setting, each job's command and the list of what is not proven.
+The platform has run only as Claude Code routines on GitHub. The tools now take the remotes, the branches and the pipeline steps from configuration, and a launcher (`tools/fire.sh`) starts a fire on a runner of your own, under Claude Code or OpenCode and in a container only. Both were tested against local repositories and a mock inference server only, never on another git host or with a real local model: [local-runner.md](local-runner.md) has every setting, each job's command and the list of what is not proven.
 
 ## 7. Take upstream's improvements
 

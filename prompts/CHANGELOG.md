@@ -8,7 +8,7 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ### Why
 
-The operator's two briefs of 2026-12-28. A fire should run on local hardware through one launcher, under Claude Code or OpenCode, from the same prompts. And where a fire reads and pushes should be a setting, so that the pipeline runs on another git host or from another scheduler. The prompts named `origin`, `main` and `claude/` in 31 places, the cloud's web search as the only search, and the harness model line as the only source of the model name. Records: [0086](../docs/adr/0086-a-fire-runs-on-the-operator-s-own-hardware-through-one.md) (the local runner) and [0087](../docs/adr/0087-remotes-branches-and-the-publish-mode-are-deployment.md) (git settings and the publish mode, amends 0003).
+The operator's two briefs of 2026-12-28. A fire should run on local hardware through one launcher, under Claude Code or OpenCode, from the same prompts. And where a fire reads and pushes should be a setting, so that the pipeline runs on another git host or from another scheduler. The prompts named `origin`, `main` and `claude/` in 31 places, the cloud's web search as the only search, and the harness model line as the only source of the model name. Records: [0087](../docs/adr/0087-a-fire-runs-on-the-operator-s-own-hardware-through-one.md) (the local runner) and [0088](../docs/adr/0088-remotes-branches-and-the-publish-mode-are-deployment.md) (git settings and the publish mode, amends 0003).
 
 ### What changed
 
@@ -30,11 +30,11 @@ The operator's two briefs of 2026-12-28. A fire should run on local hardware thr
 **In the tools** (each with a test)
 
 - `tools/gitconf.py` resolves the remotes, the main branch, the branch prefix, the commit identity and the publish mode from `deployment` of the profile and the `CTIPILOT_*` variables. Every key ships empty, and empty is `origin`, `main`, `claude/`, git's own identity and `branch`. `publish_run.py`, `run_record.py`, `check_run.py`, `entry_record.py`, `fire_changes.py`, `fork_sync.py`, `prune_work.py` and `run_summary.py` read it.
-- `tools/ci.py` holds the pipeline steps as commands: `config`, `sync`, `prepare`, `merge`, `cve-watch`, `fire-watch`, `site`, `git`. `merge` and `cve-watch` end with `main_changed=true` or `false`.
+- `tools/ci.py` holds the pipeline steps as commands: `config`, `sync`, `prepare`, `merge`, `cve-watch`, `fire-watch`, `site`, `git`. `merge` and `cve-watch` end with `main_changed=true` or `false` when they exit 0. `prepare` switches to the fire branch before any check that can fail.
 - `tools/fetch_source.py search` asks the backend the environment names (`CTIPILOT_SEARCH_BACKEND`, `CTIPILOT_SEARCH_URL`). Exit 4 without one.
 - `tools/run_record.py init` writes `harness:` when `CTIPILOT_HARNESS` is set and takes the model from the launcher's variables. `tools/session_usage.py` counts a model without a price and reports nothing to measure under OpenCode, with exit 0. The site shows a model that is not Claude by its name.
 - `tools/harness_files.py` writes the OpenCode layer from the agent definitions (`.opencode/agents/`, `opencode.jsonc`), and `compose_prompts.py --check` fails when a copy differs.
-- `tools/fire.sh` and `tools/fire.py` are the launcher.
+- `tools/fire.sh` and `tools/fire.py` are the launcher. In publish mode `merge` it merges with `CTIPILOT_MERGE_TOKEN`, which the session never gets.
 - The site reads its repository from `CTIPILOT_GITHUB_REPO`. **`GITHUB_REPO` is no longer read**, and there is no compatibility rule: a deployment that set it renames the variable. `site.github_stars: off` in `config/branding.yaml` skips the star count. The advisory feed reads `CTIPILOT_GITHUB_TOKEN` first.
 
 ### What stays

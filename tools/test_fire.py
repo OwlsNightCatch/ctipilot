@@ -701,24 +701,38 @@ def test_a_dry_run_shows_everything_and_starts_nothing():
 
 # --------------------------------------------------------------------------- the watchdog
 
+def _pace() -> tuple[str, str, float]:
+    """(the stall window in minutes, how long a working stub works, the window in seconds), set by how
+    fast this machine starts a process right now. 1.2 seconds on an idle machine. On a loaded one (a gate
+    that runs beside other work) a stub needs longer than that to start, and would be ended as silent."""
+    took = []
+    for _ in range(3):
+        start = time.time()
+        subprocess.run([sys.executable, "-c", "pass"], check=False)
+        took.append(time.time() - start)
+    window = max(1.2, 15 * sorted(took)[1])
+    return f"{window / 60:.4f}", f"{2.1 * window:.1f}", window
+
+
 def test_a_silent_session_is_ended_and_a_working_one_is_not():
     w = World()
     try:
         root = w.clone()
+        stall, works, window = _pace()
         with patched(MARGIN_MINUTES=0.0, GRACE_SECONDS=fire.GRACE_SECONDS):
-            # 1.2 seconds without a sign of life
+            # 1.2 seconds without a sign of life (longer on a loaded machine)
             start = time.time()
-            rc, out, err = run_fire(root, w.env(STUB_MODE="quiet", CTIPILOT_STALL_MINUTES="0.02"), "claude", "cti-run")
+            rc, out, err = run_fire(root, w.env(STUB_MODE="quiet", CTIPILOT_STALL_MINUTES=stall), "claude", "cti-run")
             got = result(out)
             assert rc == 4 and got["fire"] == "stalled" and got["stalled"] == "true" and got["run_id"] == "", (rc, out, err)
-            assert got["harness_exit"] == str(-signal.SIGTERM) and "STALLED" in err and time.time() - start < 20, (got, err)
+            assert got["harness_exit"] == str(-signal.SIGTERM) and "STALLED" in err and time.time() - start < 20 + 20 * window, (got, err)
             pid = w.session()["pid"]
             assert _gone(pid), "the harness is still running"
             assert git(root, "status", "--porcelain") == "", "the launcher commits nothing and leaves the tree"
             # slow, and working: files under work/ for twice the window, no output
             w.calls_file.unlink()
             git(root, "checkout", "-q", "trunk")
-            rc, out, err = run_fire(root, w.env(STUB_MODE="busy", STUB_SECONDS="2.5", CTIPILOT_STALL_MINUTES="0.02"), "claude", "cti-run")
+            rc, out, err = run_fire(root, w.env(STUB_MODE="busy", STUB_SECONDS=works, CTIPILOT_STALL_MINUTES=stall), "claude", "cti-run")
             got = result(out)
             assert rc == 1 and got["fire"] == "no-record" and got["stalled"] == "false" and got["harness_exit"] == "0", (rc, out, err)
             assert "STALLED" not in err and (root / "work" / RUN / "S1.progress").is_file()
@@ -726,7 +740,7 @@ def test_a_silent_session_is_ended_and_a_working_one_is_not():
             w.calls_file.unlink()
             shutil.rmtree(root / "work")
             git(root, "checkout", "-q", "trunk")
-            env = w.env(**ENDPOINT, STUB_MODE="stream", STUB_SECONDS="2.5", CTIPILOT_STALL_MINUTES="0.02", CTIPILOT_REQUEST_TIMEOUT_SECONDS="0")
+            env = w.env(**ENDPOINT, STUB_MODE="stream", STUB_SECONDS=works, CTIPILOT_STALL_MINUTES=stall, CTIPILOT_REQUEST_TIMEOUT_SECONDS="0")
             rc, out, err = run_fire(root, env, "claude", "cti-run")
             assert rc == 1 and result(out)["stalled"] == "false" and "STALLED" not in err, (rc, out, err)
             log = Path(result(out)["log"]).read_text(encoding="utf-8")
@@ -737,7 +751,7 @@ def test_a_silent_session_is_ended_and_a_working_one_is_not():
             shutil.rmtree(root / "work")
             git(root, "checkout", "-q", "trunk")
             fire.GRACE_SECONDS = 0.5
-            env = w.env(**ENDPOINT, STUB_MODE="stubborn", CTIPILOT_STALL_MINUTES="0.02", CTIPILOT_REQUEST_TIMEOUT_SECONDS="0")
+            env = w.env(**ENDPOINT, STUB_MODE="stubborn", CTIPILOT_STALL_MINUTES=stall, CTIPILOT_REQUEST_TIMEOUT_SECONDS="0")
             rc, out, err = run_fire(root, env, "opencode", "cti-run")
             got = result(out)
             assert rc == 4 and got["fire"] == "stalled" and got["harness_exit"] == str(-signal.SIGKILL) and "SIGKILL" in err, (rc, out, err)
@@ -747,7 +761,7 @@ def test_a_silent_session_is_ended_and_a_working_one_is_not():
 
 
 def _gone(pid: int) -> bool:
-    for _ in range(40):
+    for _ in range(400):     # up to 20 seconds, and at once when it is gone
         try:
             os.kill(pid, 0)
         except ProcessLookupError:
@@ -765,12 +779,12 @@ def test_a_launcher_that_is_told_to_stop_ends_the_harness_and_says_so():
         p = subprocess.Popen([sys.executable, str(_HERE / "fire.py"), "claude", "cti-run", "--root", str(root)],
                              env=w.env(STUB_MODE="quiet"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         try:
-            end = time.time() + 30
+            end = time.time() + 240          # the loop ends as soon as the session runs: long only on a loaded machine
             while time.time() < end and not any("-p" in c["argv"] for c in w.calls()):
                 time.sleep(0.05)
             pid = w.session()["pid"]
             p.send_signal(signal.SIGTERM)
-            out, err = p.communicate(timeout=30)
+            out, err = p.communicate(timeout=120)
         finally:
             if p.poll() is None:
                 p.kill()
@@ -897,6 +911,17 @@ def test_in_publish_mode_merge_a_record_nobody_pushed_is_merged_and_a_key_in_a_c
 
 
 # --------------------------------------------------------------------------- the checkout
+
+def test_the_merge_token_is_the_launchers_alone():
+    """The session holds the fire's token. The token that may push the main branch stays with the launcher."""
+    env = {"CTIPILOT_GIT_TOKEN": "fire-token-0123456789", "CTIPILOT_MERGE_TOKEN": "merge-token-0123456789", "PATH": "/bin"}
+    assert "CTIPILOT_MERGE_TOKEN" in fire.NOT_FOR_CHILD
+    assert fire.merge_env(env)["CTIPILOT_GIT_TOKEN"] == "merge-token-0123456789"
+    assert fire.merge_env({"CTIPILOT_GIT_TOKEN": "fire-token-0123456789"})["CTIPILOT_GIT_TOKEN"] == "fire-token-0123456789"
+    assert "merge-token-0123456789" not in fire.mask("x merge-token-0123456789 y", env)
+    src = Path(fire.__file__).read_text(encoding="utf-8")
+    assert src.count('ci(checkout, merge_env(env), "merge"') == 2 and 'ci(checkout, env, "merge"' not in src
+
 
 def test_a_runners_detached_shallow_checkout_is_repaired_and_fired_from():
     w = World()

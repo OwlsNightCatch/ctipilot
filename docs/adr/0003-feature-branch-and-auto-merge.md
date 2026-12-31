@@ -1,6 +1,6 @@
 # 0003. Everything reaches main through a feature branch and the auto-merge workflow
 
-- **Status:** accepted, amended by 0087
+- **Status:** accepted, amended by 0088
 - **Date:** 2026-05-09
 - **Deciders:** operator
 

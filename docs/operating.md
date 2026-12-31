@@ -63,7 +63,7 @@ Each of the four workflows stands for one command of `tools/ci.py`. The command 
 
 **Publish mode.** `deployment.publish` says who brings a fire's branch to `main`. `branch`, the default, is the chain above: the fire pushes and the merge job merges. `merge` is for a host without a merge job: the launcher of a local run merges after the agent's session has ended. In both modes no session pushes `main`.
 
-Every setting, each command's exit codes, the rights each job needs and what is not proven: [local-runner.md](local-runner.md#another-host-or-ci). The decision: [0087](adr/0087-remotes-branches-and-the-publish-mode-are-deployment.md).
+Every setting, each command's exit codes, the rights each job needs and what is not proven: [local-runner.md](local-runner.md#another-host-or-ci). The decision: [0088](adr/0088-remotes-branches-and-the-publish-mode-are-deployment.md).
 
 ---
 
@@ -327,16 +327,17 @@ Each finding page and the footer link to an issue form of the repository in `sit
 
 ## Sub-agent capability ceiling
 
-The research sub-agents the runs spawn (S1 to S4 on intel runs, S5 to S9 when there is work for them, G1 to G3 on audit fires) and the cold-reader verifiers read pages that anybody can write. A sub-agent that follows an instruction on such a page could write what the run never intended. So the definitions in [`.claude/agents/`](../.claude/agents/) limit the tools of each role. Keep the routine's configuration matched to them:
+The research sub-agents the runs spawn (S1 to S4 on intel runs, S5 to S9 when there is work for them, G1 to G3 on audit fires) and the cold-reader verifiers read pages that anybody can write. A sub-agent that follows an instruction on such a page could write what the run never intended. So the definitions in [`.claude/agents/`](../.claude/agents/) name the tools of each role in their `tools:` line. Claude Code enforces that line. For a local run under OpenCode, `tools/harness_files.py` turns the same line into the permissions of `.opencode/agents/<name>.md`, and the gate fails when the two differ. So there is one list per role.
 
-| Role | Toolset |
-|---|---|
-| `cti-verification` | `Read`, `Grep`, `Glob`, `WebFetch`, `WebSearch` and `Bash`, no `Write`/`Edit`. `Bash` runs the `tools/fetch_source.py` bridge, writes the pass's own verdict files under `work/<run-id>/` (claims, findings, notes, a progress line) and runs `tools/verify_close.py`, which renders the report. Never entries, state or git. The verifier reports and the main agent edits. |
-| `cti-research` | Read-only **plus** `Write`/`Edit`/`Bash` scoped by contract to `work/<run-id>/` artefacts (findings YAMLs, url-liveness ledger appends, timestamp checkpoints). Never entries, state, or git. |
+| Role | Claude Code | OpenCode (tested with 2.6.7) | What both leave open |
+|---|---|---|---|
+| `cti-verification` | `Read`, `Grep`, `Glob`, `WebFetch`, `WebSearch`, `Bash`. No `Write`, no `Edit` | `read`, `grep`, `glob`, `webfetch`, `shell`. No `edit` and no `write` tool at all. `websearch` only when the launcher configures a provider | `Bash`/`shell` can write any file and run any program. By contract it runs `tools/fetch_source.py`, writes the pass's own verdict files under `work/<run-id>/` (claims, findings, notes, a progress line) and runs `tools/verify_close.py`, which renders the report. Never entries, state or git. The verifier reports and the main agent edits |
+| `cti-research` | The same plus `Write` and `Edit`, by contract only under `work/<run-id>/` | The same plus `write` and `edit`, **enforced** to paths under `work/` by the text of the path (`entries/`, `state/`, `tools/` and `work/../` are refused, a link under `work/` that points elsewhere is followed) | The same. By contract: findings files, ledger appends, timestamp checkpoints. Never entries, state or git |
+| Main agent | The full toolset | `read`, `grep`, `glob`, `shell`, `write`, `edit`, `webfetch`, and `subagent` for the two roles only. No question tool, no skill, no Code Mode | It writes the entries and the run record and pushes the commit |
 
-The main agent retains the full toolset (it has to write the entries and the run record and push the commit). Sub-agents never compose published content and never touch git directly.
+Neither sub-agent can spawn, ask a question or load a skill, in either harness. Sub-agents never compose published content and never touch git directly. Under OpenCode a sub-agent's `shell` also refuses the plain forms of every git command that writes (`git commit`, `git push`, `git add`, `git checkout` and so on, also behind `-C` or `-c`) and the publishing tools `tools/publish_run.py` and `tools/ci.py`. That stops a mistake. It does not stop a sub-agent that follows an instruction from a page it read: `sh -c 'git commit …'`, `/usr/bin/git commit`, `python3 -c` and a redirect into `entries/` all run (tested). **In both harnesses only the environment bounds `Bash`/`shell`.** The cloud routine runs in its own container with a push right for `claude/**` branches only. A local fire runs in a container with an egress allowlist and no credential a sub-agent should not use: [local-runner.md](local-runner.md#the-container-and-the-egress-allowlist).
 
-Check from time to time that the routine's configuration matches the definitions. The definition names the allowed tools, and only the runtime enforces them.
+Check from time to time that the routine's configuration matches the definitions: the definition names the allowed tools, and only the runtime enforces them. After an update of OpenCode, check the layer again ([local-runner.md](local-runner.md#opencode)): the order of the permission rules, the frontmatter and the plugin's hook are the behaviour of one version.
 
 ---
 

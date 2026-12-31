@@ -94,6 +94,10 @@ Settings (all optional unless marked, all from the environment):
     CTIPILOT_REQUEST_TIMEOUT_SECONDS   how long one model request may stay silent, before its first byte and
                                between two (default 1800 with an endpoint, 0: no limit)
     CTIPILOT_REQUEST_RETRIES   Claude Code: retries of a failed request (default the harness's 10)
+    CTIPILOT_MERGE_TOKEN       publish mode `merge`: the token the launcher's own merge pushes the main branch
+                               with. The harness and the agents' shells never get it. Without it the merge uses
+                               CTIPILOT_GIT_TOKEN, which the session holds too: then only the rule keeps an agent
+                               from pushing the main branch
   passed on as they are
     the git settings of tools/gitconf.py (CTIPILOT_PULL_REMOTE, CTIPILOT_PUSH_REMOTE, CTIPILOT_MAIN_BRANCH,
     CTIPILOT_BRANCH_PREFIX, CTIPILOT_COMMIT_NAME, CTIPILOT_COMMIT_EMAIL, CTIPILOT_PUBLISH, CTIPILOT_GIT_TOKEN,
@@ -193,7 +197,7 @@ RECORD_KIND = {"cti-run": "intel", "quality-audit": "audit"}
 BIN = {"claude": "claude", "opencode": "opencode"}
 HARNESS_LABEL = {"claude": "claude-code", "opencode": "opencode"}   # what the site knows (site/build.py)
 PINNED = {"claude": "2.1.358", "opencode": "2.6.7"}
-PIN_NOTE = "the version the platform was tested with (docs/local-runner.md, docs/adr/0086-*.md)"
+PIN_NOTE = "the version the platform was tested with (docs/local-runner.md, docs/adr/0087-*.md)"
 OPENCODE_PACKAGE = "@opencode/ai/providers/openai-compatible"
 PROVIDER = "local"                      # the provider id an OpenCode agent reads in its model block
 
@@ -226,7 +230,8 @@ ENV_LINE_RE = re.compile(r"^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
 # Set by the launcher for the clone it starts, never by a person.
 CLONE_VAR, LOCK_VAR = "CTIPILOT_FIRE_CLONE", "CTIPILOT_FIRE_LOCK_FD"
 # Ours alone: the harness and the agents' shells do not get them.
-NOT_FOR_CHILD = ("CTIPILOT_OUTPUT", "CTIPILOT_ENV_FILE", "CTIPILOT_FRESH", "CTIPILOT_HARNESS_BIN", CLONE_VAR, LOCK_VAR)
+NOT_FOR_CHILD = ("CTIPILOT_OUTPUT", "CTIPILOT_ENV_FILE", "CTIPILOT_FRESH", "CTIPILOT_HARNESS_BIN", CLONE_VAR, LOCK_VAR,
+                 "CTIPILOT_MERGE_TOKEN")
 
 
 class Refuse(Exception):
@@ -687,6 +692,14 @@ def tool_env(env: dict) -> dict:
     return {k: v for k, v in env.items() if k not in ("CTIPILOT_OUTPUT", CLONE_VAR, LOCK_VAR)}
 
 
+def merge_env(env: dict) -> dict:
+    """The environment of the launcher's own merge: the merge token stands in for the fire's token, which
+    the session held. A host that lets the fire's token push fire branches only then keeps an agent off
+    the main branch by right, not by rule."""
+    own = str(env.get("CTIPILOT_MERGE_TOKEN", "")).strip()
+    return {**env, "CTIPILOT_GIT_TOKEN": own} if own else env
+
+
 def _tool(checkout: Path, name: str) -> str:
     own = checkout / "tools" / name
     return str(own if own.is_file() else TOOLS / name)
@@ -1074,7 +1087,7 @@ def merge_after_session(checkout: Path, env: dict, branch: str, run_id: str) -> 
     """Publish mode `merge`, the sequence of tools/ci.py: merge the local
     branch, let `publish_run.py live` record the status on the fire branch,
     merge that. (exit code of the first merge, whether the main branch changed)."""
-    first = ci(checkout, env, "merge", "--local", "--", branch)
+    first = ci(checkout, merge_env(env), "merge", "--local", "--", branch)
     relay(first, env)
     if first.returncode != 0:
         return first.returncode, False
@@ -1094,7 +1107,7 @@ def merge_after_session(checkout: Path, env: dict, branch: str, run_id: str) -> 
         relay(live, env)
         if live.returncode != 3:
             break
-    second = ci(checkout, env, "merge", "--local", "--", branch)
+    second = ci(checkout, merge_env(env), "merge", "--local", "--", branch)
     relay(second, env)
     if live.returncode != 0 or second.returncode != 0:
         note(f"WARNING: the run record is on the main branch, and its publish status was not amended there "
@@ -1213,7 +1226,11 @@ def fire(a: argparse.Namespace, c: dict, root: Path, env: dict) -> int:
     harness_version(c, cenv, root)
 
     stamp = datetime.now(timezone.utc)
-    p = ci(root, env, "prepare", "--branch", f"{RECORD_KIND[c['prompt']]}-{stamp:%Y%m%dt%H%M%Sz}",
+    # A name to the second: a second start in the same second (a retry, a test) takes the next free name.
+    prefix, name = setting(root, env, "branch_prefix"), f"{RECORD_KIND[c['prompt']]}-{stamp:%Y%m%dt%H%M%Sz}"
+    taken = next(n for n in range(1, 100) if not git(root, "rev-parse", "-q", "--verify",
+                                                     f"refs/heads/{prefix}{name}{'' if n == 1 else f'-{n}'}"))
+    p = ci(root, env, "prepare", "--branch", name if taken == 1 else f"{name}-{taken}",
            *(["--full"] if c["prompt"] == "quality-audit" else []))
     relay(p, env)
     if p.returncode != 0:
