@@ -432,9 +432,31 @@ policy_watch:
 #             text to send, records nothing and gets no warning. Any other value
 #             names the channel (`push` for the PushNotification tool) and turns
 #             the notification step of `tools/publish_run.py` on.
+#
+# pull_remote:   the remote a fire reads the main branch from. Empty means `origin`.
+# push_remote:   the remote a fire pushes its branch to, and a merge pushes the main
+#                branch to. Empty means the pull remote. Each is the name of a remote or
+#                an address. An http(s) address carries no user and no password: the
+#                token comes from the variable CTIPILOT_GIT_TOKEN, never from a file.
+# branch_prefix: what the name of a fire's branch begins with. Empty means `claude/`.
+#                It ends with `/`, and the main branch never lies under it.
+# commit_name, commit_email: who commits. Empty means what git is configured with.
+# publish:       who brings a fire's branch to the main branch.
+#                  branch  the fire pushes its branch and a merge job merges it. Default.
+#                  merge   the launcher merges and pushes after the agent's session has
+#                          ended. For a host without a merge job.
+# The environment wins over each: CTIPILOT_PULL_REMOTE, CTIPILOT_PUSH_REMOTE,
+# CTIPILOT_MAIN_BRANCH, CTIPILOT_BRANCH_PREFIX, CTIPILOT_COMMIT_NAME,
+# CTIPILOT_COMMIT_EMAIL, CTIPILOT_PUBLISH. `python3 tools/ci.py config` prints what holds.
 
 deployment:
   site_url: "https://ctipilot.ch/"
   main_branch: ""
   confirm: ""
   notify: ""
+  pull_remote: ""
+  push_remote: ""
+  branch_prefix: ""
+  commit_name: ""
+  commit_email: ""
+  publish: ""

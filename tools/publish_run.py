@@ -372,7 +372,7 @@ def _key_hits(root: Path, command: str, *args: str) -> list[tuple[str, str]]:
 
 
 PLATFORM_PATHS = ("tools/", "prompts/", "site/", "config/", ".github/", ".claude/agents/", ".claude/hooks/",
-                  ".claude/rules/", ".claude/settings.json", "CLAUDE.md")
+                  ".claude/rules/", ".claude/settings.json", "CLAUDE.md", ".opencode/", "opencode.jsonc")
 
 
 def platform_files(staged: list[str]) -> list[str]:

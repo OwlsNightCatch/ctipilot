@@ -78,7 +78,15 @@ key, so you decide.
    follows `name` in every page title, so it should say what the site *is*
    rather than repeat the name. `github_repo` also switches the feedback
    links on each finding and in the footer: they open an issue form in that
-   repository, and an empty value hides them together with the star. `intro` is the first line of the live
+   repository, and an empty value hides them together with the star.
+   `github_stars: "off"` leaves out the number of stars and the build's one
+   call to GitHub, and keeps the links. `CTIPILOT_GITHUB_REPO` in the
+   environment wins over `github_repo`, and `none` there means no repository.
+   The older variable `GITHUB_REPO` is no longer read. Without a repository
+   the site shows no link to its own repository and no feedback link, the
+   build calls no GitHub API, and `tools/reader_issues.py` reads nothing
+   ([every extra and its switch](local-runner.md#github-only-extras-and-how-each-switches-off)).
+   `intro` is the first line of the live
    page, one sentence on what the site is and for whom (empty: the first sentence of `lede`). `demo_note` is the paragraph
    that calls this site an example setup: empty it in your instance. `hero_title` and
    `hero_subtitle` add a paragraph of your own under "What this is". (`footer_lede` is still a
@@ -319,6 +327,8 @@ safeguard keeps. Then copy the rules into the profile and run
   the main branch (`deployment.main_branch`): see
   [the table](private-deployment.md#4-choose-how-a-fire-confirms-its-publication).
 - The shipped workflows run in any repository. They name the branch `main`.
+- Another git host, another remote or branch prefix, another scheduler, or a
+  runner of your own: see [local-runner.md](local-runner.md#another-host-or-ci).
 
 ## What deliberately stays fixed
 

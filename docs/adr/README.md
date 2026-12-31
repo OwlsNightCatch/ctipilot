@@ -63,7 +63,7 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 |---|---|---|---|
 | [0001](0001-no-iocs.md) | Entries carry no indicators of compromise | accepted | 2026-05-05 |
 | [0002](0002-two-source-verification.md) | A finding needs two independent sources, with two carve-outs | accepted | 2026-05-05 |
-| [0003](0003-feature-branch-and-auto-merge.md) | Everything reaches main through a feature branch and the auto-merge workflow | accepted | 2026-05-09 |
+| [0003](0003-feature-branch-and-auto-merge.md) | Everything reaches main through a feature branch and the auto-merge workflow | accepted, amended by 0087 | 2026-05-09 |
 | [0004](0004-memory-in-the-repository.md) | Project memory is committed to the repository | accepted | 2026-05-09 |
 | [0005](0005-organization-profile-composed-into-prompts.md) | The organization is configuration, composed into the prompts | accepted | 2026-07-02 |
 | [0006](0006-the-brief-is-rendered.md) | The brief is rendered from entries and is never a file | accepted | 2026-07-03 |
@@ -143,4 +143,6 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0080](0080-an-address-that-left-the-site-answers-not-found-and-no-page.md) | An address that left the site answers not found, and no page redirects | accepted | 2026-12-27 |
 | [0081](0081-the-site-keeps-no-list-of-the-reader-s-own-and-the-page-only.md) | The site keeps no list of the reader's own, and the page only reads | accepted | 2026-12-27 |
 | [0082](0082-a-lead-by-score-starts-at-full-control-without-a-login-or-a.md) | A lead by score starts at full control without a login or a click | accepted | 2026-12-31 |
+| [0086](0086-a-fire-runs-on-the-operator-s-own-hardware-through-one.md) | A fire runs on the operator's own hardware through one launcher, under Claude Code or OpenCode | accepted | 2026-12-31 |
+| [0087](0087-remotes-branches-and-the-publish-mode-are-deployment.md) | Remotes, branches and the publish mode are deployment settings, and the launcher may merge after the session | accepted | 2026-12-31 |
 <!-- adr-index:end -->

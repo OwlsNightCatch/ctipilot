@@ -32,9 +32,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 import fork_sync as fs  # noqa: E402
 import suite_profile  # noqa: E402
 
-# Left out for their run time, about 20 seconds each. test_publish_run.py and
-# test_ci.py work in repositories they make up. test_fork_sync.py fills the profile by itself.
-SLOW = {"test_publish_run.py", "test_fork_sync.py", "test_ci.py"}
+# Left out for their run time, about 20 seconds each and more. test_publish_run.py,
+# test_ci.py and test_fire.py work in repositories they make up. test_fork_sync.py fills the profile by itself.
+SLOW = {"test_publish_run.py", "test_fork_sync.py", "test_ci.py", "test_fire.py"}
 # The suites of the tools that read the attack surface.
 SECOND = ("test_threat_model.py", "test_plan_sweep.py", "test_scope_rules.py", "test_run_summary.py", "test_merge_state.py")
 FIXTURE = "tools/fixtures/filled-profile.yaml"

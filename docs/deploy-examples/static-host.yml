@@ -37,10 +37,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          # The first clone, before the repository's own tools are there: GitHub's
+          # job token in the address, as the shipped workflows do it.
           git clone -q --branch main \
             "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
       - name: Build
-        run: python3 site/build.py
+        # One command, the same on every host (docs/local-runner.md). It reads
+        # no remote and needs no token. The directory must be new or empty.
+        run: python3 tools/ci.py site --out "$RUNNER_TEMP/site"
       - name: Copy
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
@@ -53,4 +57,4 @@ jobs:
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
           rsync -a --delete \
             -e "ssh -i $RUNNER_TEMP/key -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts" \
-            site/_site/ "$DEPLOY_TARGET"
+            "$RUNNER_TEMP/site/" "$DEPLOY_TARGET"

@@ -5445,7 +5445,7 @@ def check_test_build(skip: bool) -> None:
          "\n        ".join(tail))
 
 
-SLOW_SUITES = ("test_filled_profile.py", "test_vuln.py", "test_fork_sync.py", "test_publish_run.py", "test_ci.py")
+SLOW_SUITES = ("test_filled_profile.py", "test_vuln.py", "test_fork_sync.py", "test_publish_run.py", "test_ci.py", "test_fire.py")
 SUITE_MAX = 240   # seconds for one suite, which shares the cores with three others and the site build
 
 

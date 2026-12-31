@@ -1,42 +1,102 @@
-# EXAMPLE, not active. Copy to .gitlab-ci.yml in the root and adapt.
-# Then name ".gitlab-ci.yml" and ".github/workflows/" in own_paths of
-# config/instance.yaml, so that `fork_sync.py check` accepts the first and a
-# pull stops reporting the second.
+# EXAMPLE, not active and never run by anyone. Copy to .gitlab-ci.yml in the
+# root and adapt. Then name ".gitlab-ci.yml" and ".github/workflows/" in
+# own_paths of config/instance.yaml, so that `fork_sync.py check` accepts the
+# first and a pull stops reporting the second.
 #
-# Two jobs: merge a fire's branch into the main branch, and publish the site
-# from there. The same two steps work in any CI. Set who may open the Pages site
-# in the project settings before the first run: it shows all you configure.
+# Each job is one command, the same on every host. This file only maps GitLab's
+# variables to the CTIPILOT_* names. Every setting, each command's exit codes
+# and the rights each job needs: docs/local-runner.md, "Another host or CI".
 #
-# Variable: MERGE_TOKEN, masked, a project access token with write_repository
-#           whose role may push to the main branch. Leave it unprotected, or
-#           the claude/* branches cannot read it.
+#   merge       on every push of a fire branch: python3 tools/ci.py merge
+#   pages       on every change of the main branch: python3 tools/ci.py site
+#   cve-watch   on a schedule: python3 tools/ci.py cve-watch
+#   fire-watch  on a schedule: python3 tools/ci.py fire-watch
+#   fire        on a schedule: tools/fire.sh (the launcher)
+#
+# Schedules (Build, Pipeline schedules): give each one the variable JOB with the
+# value cve-watch, fire-watch or fire. No cve-watch within two hours before a fire.
+#
+# Secrets (Settings, CI/CD, Variables), all masked:
+#   MERGE_TOKEN  a project access token whose role may push to the main branch.
+#                The merge and the CVE watch use it. Leave it unprotected, or
+#                the jobs of claude/* branches cannot read it.
+#   FIRE_TOKEN   a token that may push branches, and not the main branch
+#                (protect the main branch against its role). Only the fire uses it.
+# A token goes to git through CTIPILOT_GIT_TOKEN and is never part of an
+# address. The user that goes with it is CTIPILOT_GIT_USER (default
+# x-access-token). GitLab's documentation says that a project access token
+# takes any non-blank user name. This was not tried.
+#
+# Set who may open the Pages site in the project settings before the first run:
+# the site shows all you configure.
 
 default:
   image: python:3.12          # has git
 
 variables:
-  GIT_DEPTH: "0"              # the merge needs the history
+  GIT_DEPTH: "0"              # the merge needs the history. It would fetch it itself
+  CTIPILOT_MAIN_BRANCH: $CI_DEFAULT_BRANCH
+  CTIPILOT_COMMIT_NAME: "ci"
+  CTIPILOT_COMMIT_EMAIL: "ci@example.org"
+
+# The jobs that push name the repository by its address without a user: the
+# runner's own remote carries a job token that may not push.
+.pushes:
+  variables:
+    CTIPILOT_PULL_REMOTE: "https://${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+    CTIPILOT_PUSH_REMOTE: "https://${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+    CTIPILOT_GIT_TOKEN: $MERGE_TOKEN
 
 merge:
+  extends: .pushes
   rules:
-    - if: $CI_COMMIT_BRANCH =~ /^claude\//
-  resource_group: main        # one merge at a time
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH =~ /^claude\//
+  resource_group: main        # one merge at a time: the command has no lock of its own
   script:
-    - git config user.name "ci" && git config user.email "ci@example.org"
-    - git remote set-url origin "https://ci:${MERGE_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
-    - git fetch -q origin "$CI_DEFAULT_BRANCH"
-    - git checkout -q -B merge-target "origin/$CI_DEFAULT_BRANCH"
-    # The shared state files merge record by record. Anything else stops here for a person.
-    - git merge --no-edit "$CI_COMMIT_SHA" || { python3 tools/merge_state.py resolve && git commit --no-edit; }
-    - python3 tools/check_run.py --all --no-build-tests --no-link-check
-    - git push origin "HEAD:$CI_DEFAULT_BRANCH"
-    - git push origin --delete "$CI_COMMIT_BRANCH"
+    # Exit 1: a conflict nobody could merge. Nothing was pushed, and the branch
+    # stays for a person. The last line of the output is main_changed=true or false.
+    - python3 tools/ci.py merge --sha "$CI_COMMIT_SHA" -- "$CI_COMMIT_BRANCH"
 
 pages:
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
-    - python3 site/build.py
-    - mv site/_site public
+    # Needs no token. The directory must be new or empty.
+    - python3 tools/ci.py site --out public
   artifacts:
     paths: [public]
+# This relies on GitLab starting a pipeline for the push that `merge` and
+# `cve-watch` make to the main branch. Where a host starts none, read
+# main_changed= from the job's output and start the build yourself.
+
+cve-watch:
+  extends: .pushes
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $JOB == "cve-watch"
+  resource_group: main
+  script:
+    - python3 tools/ci.py cve-watch
+
+fire-watch:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $JOB == "fire-watch"
+  script:
+    # Reads the names of the run records on the main branch, nothing else.
+    # Exit 1 fails the job when the newest intel fire is older than the threshold.
+    - python3 tools/ci.py fire-watch --max-age-hours 36
+
+# DEPENDS ON THE LAUNCHER (docs/local-runner.md, "The launcher"): it needs an
+# image that brings the harness, a runner that reaches your inference server,
+# and the launcher's own settings for the endpoint and the model, which that
+# page lists. Without a schedule with JOB=fire this job never runs.
+fire:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $JOB == "fire"
+  variables:
+    CTIPILOT_PULL_REMOTE: "https://${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+    CTIPILOT_PUSH_REMOTE: "https://${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+    CTIPILOT_GIT_TOKEN: $FIRE_TOKEN
+  script:
+    # The fire pushes its branch, and the push starts the `merge` job above
+    # (deployment.publish: branch, the default).
+    - tools/fire.sh opencode cti-run

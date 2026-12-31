@@ -40,7 +40,8 @@ What this project is, in two minutes: the [README](../README.md). This page list
 | [Threat model](../threat-model/README.md) | How do I tell the runs what my organization wants to know and expects? |
 | [Closed-source documents](../intel/README.md) | How do I hand a document to the next run? |
 | [Branding](../site/branding/README.md) | Where do my logo, fonts and CSS go? |
-| [Deploy examples](deploy-examples/README.md) | How do I publish the site on another host or with another CI? |
+| [Local runner, another host, another CI](local-runner.md) | How do I run a fire on my own hardware, keep the repository on another git host or start the steps from another scheduler? |
+| [Deploy examples](deploy-examples/README.md) | Which pipeline files can I copy for another host or another CI? |
 
 ### Check its security
 
@@ -63,4 +64,4 @@ What this project is, in two minutes: the [README](../README.md). This page list
 | [`adr/`](adr/README.md) | One record for each decision that shapes the platform |
 | [`audits/`](audits/) | The dated reports of the audits and platform reviews |
 | [`measurements/`](measurements/) | What was measured when the platform was changed, mostly cost and the work of the verifier |
-| [`deploy-examples/`](deploy-examples/README.md) | Two examples for publishing elsewhere. Copy one, nothing here runs |
+| [`deploy-examples/`](deploy-examples/README.md) | Two example pipeline files for another host or CI. Copy one, nothing here runs |

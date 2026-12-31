@@ -1,6 +1,6 @@
 # Platform Review: Commander Program
 
-> **Prompt version:** v4.170 (tracked in `prompts/CHANGELOG.md` with the master prompts). **Status:** ready, run on demand.
+> **Prompt version:** v4.174 (tracked in `prompts/CHANGELOG.md` with the master prompts). **Status:** ready, run on demand.
 >
 > **How it runs:** a fresh interactive Claude Code session on the Fable model, started on `main` with "Read `prompts/platform-review.md` and run the platform review." The session is the **commander**. It plans, briefs, decides and ships. Sub-agents on cheaper models do the reading, measuring, testing and editing. The weekly quality audit carries the routine part of this review (`prompts/quality-audit.md` Phase 3 item 16). This program is the deeper, from-scratch look the audit cannot take in one fire.
 
@@ -54,7 +54,7 @@ Write every brief to `work/platform-review-<YYYY-MM-DD>/spawn.<lane>.md` before 
 
 ## 4. Session start and the ledger
 
-1. Sync and branch: `git fetch origin main`, then create a `claude/platform-review-<id>` branch from `origin/main`. Pushes go to this branch only (§ 6).
+1. Sync and branch: `python3 tools/ci.py sync --fetch-only`, then create the branch `platform-review-<id>` under the deployment's prefix (`python3 tools/ci.py config --get branch_prefix`, `claude/` as shipped) from the main branch of the remote (`python3 tools/ci.py config --ref` prints its ref). Pushes go to this branch only (§ 6).
 2. Check the clock against the routine windows. The operator tunes the schedules. When this file was written, the intel fire ran daily at 03:55Z and the audit on Sundays at 14:05Z. Fires, audits and this session share one 5-hour usage limit (`.claude/memory/usage-limit-shared-budget.md`). Run heavy lanes outside a routine's window, and never push while a fire or audit runs.
 3. Create `work/platform-review-<YYYY-MM-DD>/ledger.md`. It is your memory across compactions: lanes and their status, finding ids (`F1`, `F2`, ...), each decision with its reason, and the fix plan. Update it after every decision. After a compaction, re-read this file's section for your current phase and the ledger, then continue.
 4. Before you start, tell the operator in one line what you are about to do. Every few phases, give a one-line update on where things stand.
@@ -77,7 +77,7 @@ Spawn these lanes in parallel. Each returns findings under the § 3 contract. Pi
 
 These bind you and every sub-agent you brief. Each has its reason, so apply the reason where a case is not listed.
 
-- **Publishing.** Push only to your `claude/` feature branch. The auto-merge workflow owns `main`, and a direct push would bypass the merge that keeps the shared state files consistent. Stage named files, never `git add -A`, because the working tree holds untracked caches and settings files that must not reach the repo. Never commit `.claude/settings.local.json`. Push with a retry loop, then confirm the merge with `git merge-base --is-ancestor HEAD origin/main` after a fetch, because the workflow deletes the branch when it merges.
+- **Publishing.** Push only to your feature branch. The merge job owns the main branch, and a direct push would bypass the merge that keeps the shared state files consistent. Stage named files, never `git add -A`, because the working tree holds untracked caches and settings files that must not reach the repo. Never commit `.claude/settings.local.json`. Push with a retry loop, then confirm the merge with `git merge-base --is-ancestor HEAD origin/main` after a fetch, because the workflow deletes the branch when it merges.
 - **Prompt edits.** An edit to a versioned prompt or agent definition ships the banner bump (both master prompts move in lockstep), a `prompts/CHANGELOG.md` entry with `### Why`, `### What changed` and `### What stays`, and the edit itself, in one commit (`.claude/rules/prompt-editing.md`). Organization values live in `config/org-profile.yaml`, and `python3 tools/compose_prompts.py --write` renders them into the managed blocks. A hand edit of a managed block is lost at the next compose.
 - **Before a proposal, three checks.** The lane reads § Reopen when of the decision record that covers the subject, the prompt version of each fire it measured (`prompt_version` in the run record), and the base rate of what it counts. A cut whose reopen condition is not met, a defect from before the rule that fixed it, and a count without its base rate are not findings.
 - **Hard invariants.** The `CLAUDE.md` § Self-evolution list may not be removed or weakened: AI-content transparency, no IOCs, two-source verification, English output, feature-branch publishing, the mechanical gate, the verifier loop, the entry lifecycle, the entity registry, relevance discipline, run records and retros, memory commits. You may make any of them cheaper or sharper. If a change would weaken one, put it to the operator.

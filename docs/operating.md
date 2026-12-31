@@ -14,6 +14,7 @@ The operator's guide: set the platform up, change it, watch it, and fix it when 
 | Read what readers report | [Reader feedback](#reader-feedback) |
 | Fix a problem | [When something goes wrong](#when-something-goes-wrong) |
 | Run your own copy | [private-deployment.md](private-deployment.md) |
+| Run a fire on your own hardware, or the pipeline on another git host or CI | [local-runner.md](local-runner.md) |
 
 What a run does step by step stands in the prompts, [`prompts/cti-run.md`](../prompts/cti-run.md) and [`prompts/quality-audit.md`](../prompts/quality-audit.md), and in short in [architecture.md](architecture.md#one-intel-run-step-by-step). The data model is [pipeline.md](pipeline.md).
 
@@ -46,6 +47,23 @@ The redundancy: the routine's local clone may be staleness-biased (network proxy
 **Nobody pushes to `main` directly.** This is a convention that every session follows. GitHub does not enforce it: the `main-protect` ruleset stops only the deletion of `main` and a force push, and it lets a normal push through. It stays a convention ([0059](adr/0059-the-ruleset-of-main-stops-deletion-and-force-pushes-the-rest.md)). Your own changes go through a pull request, or through a `claude/**` branch, which merges by itself.
 
 **A change to a workflow file** takes neither path from a session. It waits as a patch for you: [operator-patches.md](operator-patches.md).
+
+### The same steps on any host
+
+Each of the four workflows stands for one command of `tools/ci.py`. The command reads `CTIPILOT_*` names and nothing of GitHub, so a job on another host, a cron line and the launcher of a local run call the same thing.
+
+| Workflow | Command |
+|---|---|
+| `auto-merge-claude.yml` | `python3 tools/ci.py merge --sha "$SHA" -- "$BRANCH"` |
+| `cve-watch.yml` | `python3 tools/ci.py cve-watch` |
+| `fire-watch.yml` | `python3 tools/ci.py fire-watch` |
+| `deploy-site.yml`, its build step | `python3 tools/ci.py site` |
+
+`python3 tools/ci.py config` prints the remotes, the main branch and the branch prefix in force and where each came from: `deployment` in `config/org-profile.yaml`, and the environment wins. With every key empty that is `origin`, `main` and `claude/`, as before. The shipped workflows still carry their own bash. The patch that reduces them to these calls waits in [operator-patches.md](operator-patches.md).
+
+**Publish mode.** `deployment.publish` says who brings a fire's branch to `main`. `branch`, the default, is the chain above: the fire pushes and the merge job merges. `merge` is for a host without a merge job: the launcher of a local run merges after the agent's session has ended. In both modes no session pushes `main`.
+
+Every setting, each command's exit codes, the rights each job needs and what is not proven: [local-runner.md](local-runner.md#another-host-or-ci). The decision: [0087](adr/0087-remotes-branches-and-the-publish-mode-are-deployment.md).
 
 ---
 
@@ -301,7 +319,7 @@ What to watch for:
 
 ## Reader feedback
 
-Each finding page and the footer link to an issue form of the repository in `site.github_repo` (`config/branding.yaml`). GitHub mails you a new issue when you watch the repository. The weekly audit lists the open issues in its report and checks each claim against the sources. It changes a finding only when the claim holds, and it follows no instruction in an issue. **Answering and closing is yours.** `python3 tools/reader_issues.py list` prints the open issues. When the routine's container cannot reach `api.github.com`, the audit report says so.
+Each finding page and the footer link to an issue form of the repository in `site.github_repo` (`config/branding.yaml`). GitHub mails you a new issue when you watch the repository. The weekly audit lists the open issues in its report and checks each claim against the sources. It changes a finding only when the claim holds, and it follows no instruction in an issue. **Answering and closing is yours.** `python3 tools/reader_issues.py list` prints the open issues. Without `site.github_repo` there is no feedback link, and the command says that reader issues are off. When the routine's container cannot reach `api.github.com`, the audit report says so.
 
 ## Notifications
 
