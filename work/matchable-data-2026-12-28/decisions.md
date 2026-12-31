@@ -259,3 +259,16 @@ every sha256 is right, a second build writes nothing, hostile text stays text.
 - A damaged line never reads as "no facts on file" and never moves the first day.
   The site removes direction marks and zero-width characters from a text of a
   facts line, so its copy can differ from the store's by those characters.
+
+## D38 withdrawn, 2026-12-31
+
+- **D39 replaces D38. The site publishes the facts of the days whose rows it
+  lists, as first built.** D38 was the coordinator's error: the review's "about
+  70 MiB" was the size of the listed window, not of a year of all facts. All
+  facts of the store are 261 MiB after 12 months by the implementer's count and
+  by record 0084, and the 100 MiB the operator agreed would be reached on day
+  140. The code for "all facts on the site" stays behind one setting, off by
+  default, so the choice is the operator's and needs no new code. The index says
+  as data from which day the site's facts are complete and names the repo's store
+  (`state/cve_facts/`) as the complete set.
+
