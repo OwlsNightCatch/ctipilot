@@ -11,7 +11,7 @@ delete nothing outside it.
 1. `work/matchable-data-2026-12-28/task.context.md` (goal, operator decisions,
    repo rules) and `task.parts.md` § Part 4.
 2. `work/matchable-data-2026-12-28/decisions.md`: D19, D20, D21, and the section
-   on numbers (your prompt version is v4.173, your decision record is 0085).
+   on numbers (your prompt version is v4.173, your decision record is 0086).
 3. `work/matchable-data-2026-12-28/report.mcp-docs.md`: what the current Claude
    Code documentation says about MCP tools in a subagent definition and about
    project MCP configuration, and what is untested. Follow it, not memory.
@@ -89,8 +89,8 @@ behaves exactly as before.
    in the environment only, and the three untested points of
    `report.mcp-docs.md` as "check on your runtime"), `docs/pipeline.md` (closed
    sources), `docs/architecture.md` (one row).
-9. **Decision record 0085** with `python3 tools/adr.py new "<title>"`: check the
-   number it gives is 0085 (records 0086 and 0087 belong to another branch and
+9. **Decision record 0086** with `python3 tools/adr.py new "<title>"`: check the
+   number it gives is 0086 (records 0087 and 0088 belong to another branch and
    are not in this tree: if the tool gives another number, stop and say so).
    Fill it: the alternatives (a connector in the repo, a file drop only, access
    for every agent), why a query is a disclosure, the reopen condition.

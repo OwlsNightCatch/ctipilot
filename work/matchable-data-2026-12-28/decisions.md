@@ -15,8 +15,10 @@ are quoted. Everything else is the coordinator's. The plan is `plan.md`.
 
 `main` took prompt v4.170 and record 0082 (the weekly audit), so the detection
 stream is v4.171 and the facts record is 0084. This branch keeps records 0083 to
-0085 and prompt versions v4.171 to v4.173. The branch `claude/local-runner-host-neutral`
-takes 0086, 0087 and v4.174. `tools/adr.py check` fails on a gap in the numbers,
+0086 and prompt versions v4.171 to v4.173 (0085 for structured versions and product
+summaries, asked for on 2026-12-31 after its review, 0086 for the providers). The
+branch `claude/local-runner-host-neutral` takes 0087, 0088 and v4.174, once its
+session confirms the move from 0086 and 0087. `tools/adr.py check` fails on a gap in the numbers,
 so this branch has to reach `main` first. If 0085, v4.172 or v4.173 are not built
 when it is pushed, the other session has to be told, and it moves down.
 
@@ -216,3 +218,28 @@ token of the stylesheet. Open points and what I decide:
 - **D33. The feed says the same about a block as the page:** one plain line with
   the format, the origin and the test status under each block. The page of a name
   shows items with their code, like the finding page.
+
+## After the review of structured versions and product summaries, 2026-12-31
+
+Source: `review.entry-facts.md`. Nothing on file moves (81,210 claims over 277
+runs, 1,358 entries byte identical), and 86 real version strings pass the shape
+check. Four must-fix items and these decisions:
+
+- **D34. A range needs a start that the page states.** `introduced: "0"` only
+  where the page gives the bound for the product without naming a branch ("all
+  versions before X"). A bound for a branch whose start the page does not state
+  gives no range: its fix goes into `fixed_versions`, and `ranges_complete` is
+  false. A start is never computed and never written as a pattern ("11.x"). 399
+  of 1,595 `affected` texts on file are of this kind, so a matcher will often get
+  fixed versions without ranges, and the contract page says what to do then.
+- **D35. A summary is written only for a product of this fire's new entries that
+  had none.** The gate refuses any other change of a `summary` by a fire, and the
+  ledger gives the verifier every summary the fire wrote.
+- **D36. An unquoted version fails in the worker's file too,** and the digest
+  hands versions on as text.
+- **D37. Decision record 0085** for the structured versions of an entry and the
+  summaries of products. The providers record becomes 0086.
+- The reviewer's should-fix items are taken: a date-like unquoted version fails,
+  a CVE row that a later update adds to a new entry owes the keys, ranges that
+  contradict the row's own `affected` text are the verifier's finding, and the
+  note of products without a summary lists all of them.
