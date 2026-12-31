@@ -1704,7 +1704,7 @@ assert_eq("audit kind validates in the content model",
           [e for e in content_model.validate_run_record(AUDIT_RUN) if "kind" in e], [])
 
 # {id: record} objects of the data files: their keys are data, not fields.
-_DATA_MAPS = re.compile(r"(^|\.)(cves|techniques|relation_types|mentions|by|listed)$")
+_DATA_MAPS = re.compile(r"(^|\.)(cves|techniques|relation_types|mentions|by|listed)$|^products$")
 
 
 def data_shapes(v, path="", out=None):
@@ -1763,9 +1763,13 @@ for _name, _shapes_in, _defects in (
         ("a type the file does not name is not judged", {"hunts:items[].detection_items[].code.more": [{"x"}]}, [])):
     assert_eq(f"data keys: {_name}", data_key_defects(_dk_want, _shapes_in), _defects)
 _dk_file = json.loads((ROOT / "site" / "data_keys.json").read_text(encoding="utf-8"))
-assert_eq("site/data_keys.json: the items of a hunt record and their code are optional, and nothing else is",
+assert_eq("site/data_keys.json: the items of a hunt record and their code are optional, so are the structured versions of a CVE row and what a product record may have, and nothing else is",
           {p: v for p, v in _dk_file.items() if "?" in v},
-          {"hunts:items[]": _dk_file["hunts:items[]"], "hunts:items[].detection_items[]": "code? telemetry text", "hunts:items[].detection_items[].code": "format license? origin text"})
+          {"hunts:items[]": _dk_file["hunts:items[]"], "hunts:items[].detection_items[]": "code? telemetry text", "hunts:items[].detection_items[].code": "format license? origin text",
+           "entries:entries[].cves[]": "affected affected_ranges? fixed fixed_versions? id ranges_complete?",
+           "entries:entries[].cves[].affected_ranges[]": "fixed? introduced last_affected? product product_id scheme?",
+           "entries:products{}": "aliases? cpe? merged_into? name purl? summary? summary_source? vendor_id?"})
+assert_eq("site/data_keys.json: every data file with an object at the top promises `schema`", [p for p, v in _dk_file.items() if p.endswith(":") and "schema" not in v.split()], [])
 assert_in("site/data_keys.json: the hunt record names the items as optional", " detection_items? ", _dk_file["hunts:items[]"])
 
 # ---------------------------------------------------------------------
@@ -3645,6 +3649,454 @@ assert_eq("cves.json: a CVE an entry only names is a mention, not an analysed ro
 assert_not_in("cves.json: a listed CVE named in the text is no mention", "CVE-2026-34038",
               " ".join(_cpm["mentions"]))
 
+print("== data for a matcher: schemas (docs/matching.md) ==")
+# The files a matcher reads each have a JSON Schema under site/schemas/. The
+# checker below knows the words those schemas use and no other: a schema that
+# uses a new word fails here, so that nobody believes a rule is checked that
+# the checker passes over. Standard library only (docs/adr/0039).
+_SCHEMA_ANNOTATIONS = {"$schema", "$id", "$defs", "title", "description"}
+_SCHEMA_RULES = {"$ref", "type", "enum", "const", "pattern", "minimum", "minItems", "maxItems", "required", "properties", "additionalProperties",
+                 "propertyNames", "items", "not"}
+_SCHEMA_TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "null": type(None)}
+
+
+def _is_type(v, name: str) -> bool:
+    if name in ("integer", "number"):
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and (name == "number" or float(v).is_integer())
+    return isinstance(v, _SCHEMA_TYPES[name])
+
+
+def schema_defects(schema: dict, value, root: dict | None = None, at: str = "$", rule: str = "#", seen: dict | None = None) -> list[tuple[str, str]]:
+    """What `value` breaks of a JSON Schema, as (place in the value, rule of
+    the schema). `seen`, when given, collects which place each part of the
+    schema judged: {rule address: [place]}."""
+    root = schema if root is None else root
+    if unknown := set(schema) - _SCHEMA_ANNOTATIONS - _SCHEMA_RULES:
+        raise ValueError(f"{rule}: the checker does not know {sorted(unknown)}")
+    if "$ref" in schema:
+        if not schema["$ref"].startswith("#/$defs/") or set(schema) - _SCHEMA_ANNOTATIONS - {"$ref"}:
+            raise ValueError(f"{rule}: a $ref stands alone and points into $defs")
+        return schema_defects(root["$defs"][schema["$ref"][8:]], value, root, at, schema["$ref"], seen)
+    if seen is not None:
+        seen.setdefault(rule, []).append(at)
+    out: list[tuple[str, str]] = []
+    if "type" in schema and not any(_is_type(value, t) for t in ([schema["type"]] if isinstance(schema["type"], str) else schema["type"])):
+        out.append((at, f"{rule}/type"))
+    if "const" in schema and (value != schema["const"] or type(value) is not type(schema["const"])):
+        out.append((at, f"{rule}/const"))
+    if "enum" in schema and value not in schema["enum"]:
+        out.append((at, f"{rule}/enum"))
+    if isinstance(value, str) and "pattern" in schema and not re.search(schema["pattern"], value):
+        out.append((at, f"{rule}/pattern"))
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and "minimum" in schema and value < schema["minimum"]:
+        out.append((at, f"{rule}/minimum"))
+    if isinstance(value, list):
+        if len(value) < schema.get("minItems", 0):
+            out.append((at, f"{rule}/minItems"))
+        if len(value) > schema.get("maxItems", len(value)):
+            out.append((at, f"{rule}/maxItems"))
+        if "items" in schema:
+            for i, x in enumerate(value):
+                out += schema_defects(schema["items"], x, root, f"{at}[{i}]", f"{rule}/items", seen)
+    if isinstance(value, dict):
+        out += [(at, f"{rule}/required/{k}") for k in schema.get("required", []) if k not in value]
+        for k, x in value.items():
+            if "propertyNames" in schema:
+                out += schema_defects(schema["propertyNames"], k, root, f"{at}.{k}", f"{rule}/propertyNames", None)
+            if k in schema.get("properties", {}):
+                out += schema_defects(schema["properties"][k], x, root, f"{at}.{k}", f"{rule}/properties/{k}", seen)
+            elif isinstance(schema.get("additionalProperties"), dict):
+                out += schema_defects(schema["additionalProperties"], x, root, f"{at}.{k}", f"{rule}/additionalProperties", seen)
+    if "not" in schema and not schema_defects(schema["not"], value, root, at, f"{rule}/not"):
+        out.append((at, f"{rule}/not"))
+    return out
+
+
+def _schema_parts(schema: dict, root: dict, rule: str = "#"):
+    """(rule address, schema) of every part of a schema that judges a value."""
+    if "$ref" in schema:
+        return
+    yield rule, schema
+    for k, s in (schema.get("properties") or {}).items():
+        yield from _schema_parts(s, root, f"{rule}/properties/{k}")
+    for k in ("items", "additionalProperties"):
+        if isinstance(schema.get(k), dict):
+            yield from _schema_parts(schema[k], root, f"{rule}/{k}")
+    if rule == "#":
+        for k, s in (schema.get("$defs") or {}).items():
+            yield from _schema_parts(s, root, f"#/$defs/{k}")
+
+
+def _at(doc, place: str):
+    """(holder, key) of a place that `schema_defects` names ($.a[0].b)."""
+    steps = [int(i) if i else k for k, i in re.findall(r"\.([^.\[\]]+)|\[(\d+)\]", place[1:])]
+    for s in steps[:-1]:
+        doc = doc[s]
+    return doc, steps[-1]
+
+
+def broken_records(schema: dict, good) -> tuple[list[str], list[str]]:
+    """One broken copy of `good` for each rule of `schema`, each checked:
+    (rules that no part of `good` reaches, rules whose broken record the
+    checker did not refuse). Both empty: every rule refuses a record."""
+    seen: dict[str, list[str]] = {}
+    assert schema_defects(schema, good, seen=seen) == []
+    unreached, passed = [], []
+    for rule, part in _schema_parts(schema, schema):
+        if rule not in seen:
+            unreached.append(rule)
+            continue
+        place = seen[rule][0]
+        types = [part["type"]] if isinstance(part.get("type"), str) else part.get("type") or []
+        breaks: list[tuple[str, object]] = []
+        if types:
+            breaks.append(("type", next(v for v in ([], {}, "x", 1.5, True, None) if not any(_is_type(v, t) for t in types))))
+        if "const" in part:
+            breaks.append(("const", "another value"))
+        if "enum" in part:
+            breaks.append(("enum", "no word of the list"))
+        if "pattern" in part:
+            breaks.append(("pattern", next(v for v in ("", "x y", "!", "0") if not re.search(part["pattern"], v))))
+        if "minimum" in part:
+            breaks.append(("minimum", part["minimum"] - 1))
+        for word, value in breaks:
+            bad = copy.deepcopy(good)
+            if place == "$":
+                bad = value
+            else:
+                holder, key = _at(bad, place)
+                holder[key] = value
+            if (place, f"{rule}/{word}") not in schema_defects(schema, bad):
+                passed.append(f"{rule}/{word}")
+        for word in ("minItems", "maxItems", "required", "propertyNames", "not"):
+            if word not in part:
+                continue
+            for name in part["required"] if word == "required" else [None]:
+                bad = copy.deepcopy(good)
+                here = bad
+                if place != "$":
+                    holder, key = _at(bad, place)
+                    here = holder[key]
+                want = f"{rule}/{word}" + (f"/{name}" if name else "")
+                where = place
+                if word == "minItems":
+                    del here[part["minItems"] - 1:]
+                elif word == "maxItems":
+                    here.extend([here[0]] * (part["maxItems"] + 1 - len(here)))
+                elif word == "required":
+                    here.pop(name)
+                elif word == "propertyNames":
+                    here["No Key!"] = copy.deepcopy(next(iter(here.values())))
+                    where = f"{place}.No Key!"
+                else:  # not {required: [...]}: the record gets every key that may not stand together
+                    for k in part["not"]["required"]:
+                        here.setdefault(k, "9.9")
+                if not any(p == where and r.startswith(want) for p, r in schema_defects(schema, bad)):
+                    passed.append(want)
+    return unreached, passed
+
+
+_sch = {p.name[:-12]: json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "site" / "schemas").glob("*.schema.json"))}
+assert_eq("site/schemas/ holds one schema for each file a matcher reads", sorted(_sch), ["cves", "entries", "vulns-facts", "vulns-index", "vulns-rows"])
+assert_eq("each is a JSON Schema of the 2020-12 draft, says which file it is for, and names no address of its own (the build adds the one of the site)",
+          [n for n, s in _sch.items() if s.get("$schema") != "https://json-schema.org/draft/2020-12/schema" or not s.get("title") or not s.get("description") or "$id" in s], [])
+_bad_word = None
+try:
+    schema_defects({"type": "object", "minProperties": 1}, {})
+except ValueError as _exc:
+    _bad_word = str(_exc)
+assert_eq("a schema with a word the checker does not know is refused, so no rule goes unchecked", _bad_word, "#: the checker does not know ['minProperties']")
+assert_eq("the checker: a type, a number that is no integer, a truth value that is no number, a missing key, a key that is no id", (
+    schema_defects({"type": ["string", "null"]}, None), schema_defects({"type": "integer"}, 1.5), schema_defects({"type": "number"}, True),
+    schema_defects({"type": "object", "required": ["a"], "propertyNames": {"pattern": "^[a-z]$"}}, {"B": 1})),
+    ([], [("$", "#/type")], [("$", "#/type")], [("$", "#/required/a"), ("$.B", "#/propertyNames/pattern")]))
+# One whole record of each file, with every optional key, so that each rule of its schema has something to refuse.
+_M_RANGE = {"scheme": "semver", "introduced": "2.0.0", "fixed": "2.4.1"}
+_M_LAST = {"introduced": "0", "last_affected": "1.4"}
+_M_GOOD = {
+    "entries": {"_comment": "c", "schema": 1, "generated_at": "2026-07-04T08:00:00Z", "entries": [{
+        "id": "2026-07-03/rowgate-ranges", "kind": "vulnerability", "priority": "high", "discovered_at": "2026-07-03T04:21:09Z", "updated_at": "2026-07-03T08:00:00Z",
+        "last_changed_at": "2026-07-03T08:00:00Z", "permalink": "https://x.example/entries/2026-07-03/rowgate-ranges/",
+        "markdown_url": "https://x.example/entries/2026-07-03/rowgate-ranges/index.md",
+        "affected_products": [{"name": "Example Rowgate", "product_id": "product:rowgate", "vendor_id": "vendor:example"}],
+        "cves": [{"id": "CVE-2099-88004", "affected": "2.0.0 before 2.4.1", "fixed": "2.4.1", "affected_ranges": [{"product": "Example Rowgate", "product_id": "product:rowgate", **_M_RANGE},
+                                                                                                                       {"product": "Example Rowgate", "product_id": None, **_M_LAST}],
+                  "fixed_versions": ["2.4.1"], "ranges_complete": True}]}],
+        "products": {"product:rowgate": {"name": "Example Rowgate", "vendor_id": "vendor:example", "merged_into": "product:rowgate-suite", "aliases": ["Rowgate"],
+                                         "cpe": ["cpe:2.3:a:example:rowgate"], "purl": ["pkg:generic/rowgate"], "summary": "A gateway.", "summary_source": "https://vendor.example/rowgate"}}},
+    "cves": {"_comment": "c", "schema": 1, "generated_at": "2026-07-04T08:00:00Z", "mentions": {"CVE-2023-34362": ["2026-07-03/rowgate-ranges"]},
+             "kev_catalogue": {"read_at": "2026-07-02T04:00:00Z", "listed": {"CVE-2099-88004": "2026-12-02"}},
+             "cves": {"CVE-2099-88004": {"cvss": "9.4", "cvss_note": None, "cvss_version": "4.0", "status_union": ["exploited"], "exploited": True, "kev": True, "kev_since": "2026-12-02",
+                                         "affected": "2.0.0 before 2.4.1", "fixed": "2.4.1", "products": ["product:rowgate"], "max_priority": "high", "entry_ids": ["2026-07-03/rowgate-ranges"],
+                                         "last_changed_at": "2026-07-03T08:00:00Z", "triage": {"state": "entry", "since": "2026-07-03T04:21Z", "came_back": None},
+                                         "by_entry": [{"entry_id": "2026-07-03/rowgate-ranges", "title": "T", "priority": "high", "products": ["Example Rowgate"], "affected": "a", "fixed": "f"}]}}},
+    "vulns-index": {"_comment": "c", "schema": 1, "built": "2026-12-31T04:00:00Z", "today": "2026-12-31", "days": 90, "rows_since": "2026-11-27", "facts_since": "2026-12-01", "facts_unread": 0,
+                    "facts_parts": [{"file": "facts/day/2026-12-01.json", "kind": "day", "pub": "2026-12-01", "lines": 2, "rows_listed": 2, "unread": 0, "bytes": 10, "sha256": "0" * 64, "damaged": False}],
+                    "coverage": {"computed": True, "reviewed": False, "sources": ["cve-list"], "rows_from": "2026-11-27", "row_absent": "no statement", "facts_absent": "no statement",
+                                 "facts_on_site": "listed", "facts_complete_from": "2026-10-02", "facts_store": "state/cve_facts/", "text": ["Words."]},
+                    "status": "ok", "last_read": "2026-12-31T03:56:06Z", "unread_sources": ["github"],
+                    "sources": [{"key": "kev", "name": "CISA KEV", "gives": "listings", "read_at": "2026-12-31T03:56:06Z", "ok": True, "missed": False}],
+                    "holes": ["A hole."], "rules": {"lead": "l", "entry": "e", "list": []}, "families": [], "vendor_run": [], "totals": {"tracked": 3},
+                    "counts": [{"day": "2026-12-01", "tracked": 3}], "words": {},
+                    "parts": [{"file": "day/2026-12-01.json", "kind": "day", "day": "2026-12-01", "rows": 3, "bytes": 10, "sha256": "0" * 64, "damaged": False}]},
+    "vulns-rows": {"schema": 1, "part": "day/2026-12-01", "rows": [{
+        "id": "CVE-2099-88004", "pub": "2026-12-01", "vendor": "Example", "product": "Rowgate", "more": 2, "title": "A row", "score": [9.4, "4.0", "cna"],
+        "exploited": {"by": ["kev"], "since": "2026-12-02"}, "poc": ["github"], "no_action": True, "src": ["cve"], "known": "network-edge", "rule": "exploited", "ref": "https://vendor.example/adv",
+        "gone": "2026-12-20", "listed": "Rowgate", "status": "entry", "day": "2026-12-02", "what": "entry", "page": True, "also": ["GHSA-aaaa-bbbb-cccc"],
+        "entry": ["2026-07-03/rowgate-ranges", "A headline"], "named_in": ["2026-07-03/rowgate-ranges", "A headline"], "fix": ["ok", "2.4.1"], "why": "w", "back": "2026-12-03"}]},
+    "vulns-facts": {"schema": 1, "part": "facts/day/2026-12-01", "unread": ["CVE-2099-88008"], "lines": [{
+        "id": "CVE-2099-88004", "cvss": [{"score": 9.4, "version": "4.0", "severity": "CRITICAL", "vector": "CVSS:4.0/AV:N", "by": "cna"}],
+        "kev": {"added": "2026-12-02", "due": "2026-12-23", "ransomware": "Unknown"}, "links": {"kev": ["https://vendor.example/adv"], "ref": ["https://vendor.example/poc"]},
+        "affected": [{"vendor": "Example", "product": "Rowgate", "vendor_id": "vendor:example", "product_id": "product:rowgate", "cpe": ["cpe:2.3:a:example:rowgate:*:*:*:*:*:*:*:*"], "cpe_cut": 2,
+                      "package": "rowgate", "purl": "pkg:generic/rowgate", "collection": "https://packages.example/", "default": "unaffected", "ranges": [_M_RANGE, _M_LAST], "ranges_cut": 1,
+                      "versions": ["1.9.9"], "versions_cut": 1, "fixed_versions": ["2.4.1"], "ranges_complete": False}],
+        "cut": 3, "unstated": ["cvss"]}]},
+}
+for _n, _s in _sch.items():
+    _unreached, _passed = broken_records(_s, _M_GOOD[_n])
+    _count = sum(len(p.get("required", [])) + sum(k in p for k in ("type", "const", "enum", "pattern", "minimum", "minItems", "maxItems", "propertyNames", "not")) for _, p in _schema_parts(_s, _s))
+    assert_eq(f"{_n}.schema.json accepts a whole record, and each of its {_count} rules refuses a record that breaks it alone", (_unreached, _passed), ([], []))
+assert_eq("a range with both ends, a row with a list where a version stands, and a product id that is no id are refused by name", (
+    schema_defects(_sch["vulns-facts"], {"schema": 1, "part": "facts/day/x", "unread": [], "lines": [{"id": "CVE-2099-1", "affected": [{"ranges_complete": True, "ranges": [{"introduced": "1", "fixed": "2", "last_affected": "2"}]}]}]}),
+    schema_defects(_sch["entries"], dict(_M_GOOD["entries"], products={"rowgate": {"name": "x"}}))[:1]),
+    ([("$.lines[0].affected[0].ranges[0]", "#/$defs/range/not")], [("$.products.rowgate", "#/properties/products/propertyNames/pattern")]))
+assert_eq("a key that a schema does not name is allowed: a file may gain a key while schema stays 1",
+          schema_defects(_sch["entries"], dict(_M_GOOD["entries"], later="x")), [])
+
+print("== data for a matcher: data/entries.json ==")
+_M_REG = {
+    "product:rowgate": {"type": "product", "name": "Example Rowgate", "aliases": ["Rowgate", " "], "summary": "A gateway\n  for rows.",
+                        "summary_source": "https://vendor.example/rowgate?a=1&b=2"},
+    "product:rowbridge": {"type": "product", "name": "Example Rowbridge", "aliases": [], "summary": "A bridge.", "summary_source": "javascript:evil()"},
+    "product:rowlamp": {"type": "product", "name": "Example Rowlamp", "aliases": []},
+    "product:old-rowgate": {"type": "product", "name": "Old Rowgate", "aliases": [], "merged_into": "product:rowgate"},
+    "actor:testfox": {"type": "actor", "name": "TestFox", "aliases": [], "summary": "An actor."},
+}
+E_RANGE = mk_entry(
+    "rowgate-ranges", priority="high", affected_products=["Example Rowgate", "Example Rowbridge", "Old Rowgate", "Nobody Knows This 9"],
+    cves=[{"id": "CVE-2099-88004", "cvss": "9.4", "vector": "zero-click", "auth": "pre-auth", "status": ["patch-available"], "affected": "2.0.0 before 2.4.1, and the 3 branch before 3.1.2", "fixed": "2.4.1, 3.1.2",
+           "affected_ranges": [{"product": "Example Rowgate", "introduced": "2.0.0", "fixed": "2.4.1"},
+                               {"product": "Example Rowbridge", "scheme": "semver", "introduced": "0", "last_affected": "1.9"},
+                               {"product": "Nobody Knows This 9", "introduced": "5.0"}],
+           "fixed_versions": ["2.4.1", "3.1.2"], "ranges_complete": False},
+          {"id": "CVE-2099-88005", "cvss": "5.0", "vector": "zero-click", "auth": "post-auth", "status": ["patch-available"], "affected": "", "fixed": ""}])
+assert_eq("the fixture entry is valid", content_model.validate_entry(E_RANGE, TAXONOMY), [])
+_ei = build.build_entries_index([E_RANGE, E_CRIT, E_CVE_OLD], ref_ts=REF_TS, site_url="https://x.example/", registry=_M_REG,
+                                names={"product:rowgate": {"cpe": ["cpe:2.3:a:example:rowgate"], "purl": ["pkg:generic/rowgate"]}}, vendors={"product:rowgate": "vendor:example"})
+assert_eq("entries.json: its own keys, schema 1, the build's clock", (sorted(_ei), _ei["schema"], _ei["generated_at"]),
+          (["_comment", "entries", "generated_at", "products", "schema"], 1, REF_TS.strftime("%Y-%m-%dT%H:%M:%SZ")))
+assert_eq("one record for each entry, in the order of the ids whatever order they come in",
+          ([e["id"] for e in _ei["entries"]], build.build_entries_index([E_CVE_OLD, E_CRIT, E_RANGE], ref_ts=REF_TS, site_url="https://x.example/", registry=_M_REG,
+           names={"product:rowgate": {"cpe": ["cpe:2.3:a:example:rowgate"], "purl": ["pkg:generic/rowgate"]}}, vendors={"product:rowgate": "vendor:example"}) == _ei),
+          (sorted(e["id"] for e in (E_RANGE, E_CRIT, E_CVE_OLD)), True))
+_er = next(e for e in _ei["entries"] if e["id"] == E_RANGE["id"])
+assert_eq("a record: id, kind, priority, the dates, and the two addresses of the finding", {k: v for k, v in _er.items() if k not in ("affected_products", "cves")}, {
+    "id": "2026-07-03/rowgate-ranges", "kind": "vulnerability", "priority": "high", "discovered_at": "2026-07-03T04:21:09Z", "updated_at": None,
+    "last_changed_at": "2026-07-03T04:21:09Z", "permalink": "https://x.example/entries/2026-07-03/rowgate-ranges/",
+    "markdown_url": "https://x.example/entries/2026-07-03/rowgate-ranges/index.md"})
+assert_eq("an entry with an update names it, and the day of its last change", [(e["updated_at"], e["last_changed_at"]) for e in _ei["entries"] if e["id"] == E_CRIT["id"]],
+          [(UPD_AT, build.entry_last_changed_at(E_CRIT))])
+assert_eq("each product as the entry writes it, with the ids it resolves to: a folded key leads to the record that took it, an unknown name has null", _er["affected_products"], [
+    {"name": "Example Rowgate", "product_id": "product:rowgate", "vendor_id": "vendor:example"},
+    {"name": "Example Rowbridge", "product_id": "product:rowbridge", "vendor_id": None},
+    {"name": "Old Rowgate", "product_id": "product:rowgate", "vendor_id": "vendor:example"},
+    {"name": "Nobody Knows This 9", "product_id": None, "vendor_id": None}])
+assert_eq("a cves[] row with the structured keys has them, each range with the id of its product", _er["cves"][0], {
+    "id": "CVE-2099-88004", "affected": "2.0.0 before 2.4.1, and the 3 branch before 3.1.2", "fixed": "2.4.1, 3.1.2",
+    "affected_ranges": [{"product": "Example Rowgate", "product_id": "product:rowgate", "introduced": "2.0.0", "fixed": "2.4.1"},
+                        {"product": "Example Rowbridge", "product_id": "product:rowbridge", "scheme": "semver", "introduced": "0", "last_affected": "1.9"},
+                        {"product": "Nobody Knows This 9", "product_id": None, "introduced": "5.0"}],
+    "fixed_versions": ["2.4.1", "3.1.2"], "ranges_complete": False})
+assert_eq("a row without them has no such key, never an empty list, and a text that the entry does not have is null",
+          (_er["cves"][1], [sorted(c) for e in _ei["entries"] if e["id"] != E_RANGE["id"] for c in e["cves"]]),
+          ({"id": "CVE-2099-88005", "affected": None, "fixed": None}, [["affected", "fixed", "id"]] * 2))
+assert_eq("the products of the registry by key, with what each record has: a summary on one line, its source only as an http or https address, no empty alias",
+          _ei["products"], {
+              "product:rowgate": {"name": "Example Rowgate", "vendor_id": "vendor:example", "aliases": ["Rowgate"], "cpe": ["cpe:2.3:a:example:rowgate"], "purl": ["pkg:generic/rowgate"],
+                                  "summary": "A gateway for rows.", "summary_source": "https://vendor.example/rowgate?a=1&b=2"},
+              "product:rowbridge": {"name": "Example Rowbridge", "vendor_id": None, "summary": "A bridge."},
+              "product:rowlamp": {"name": "Example Rowlamp", "vendor_id": None},
+              "product:old-rowgate": {"name": "Old Rowgate", "merged_into": "product:rowgate"}})
+assert_eq("what the builder writes passes its schema", schema_defects(_sch["entries"], json.loads(json.dumps(_ei))), [])
+assert_eq("with_schema adds the number and keeps a file's own", (build.with_schema({"a": 1}), build.with_schema({"schema": 7})), ({"schema": 1, "a": 1}, {"schema": 7}))
+assert_eq("an address from the store counts only as http or https in one piece", [build._http_address(u) for u in (
+    "https://vendor.example/a?b=1", "http://vendor.example/", " https://vendor.example/a ", "javascript:evil()", "//evil.example/", "https://e.example/a b", 'https://e.example/"x', "ftp://e.example/", None, 7)],
+    ["https://vendor.example/a?b=1", "http://vendor.example/", "https://vendor.example/a", "", "", "", "", "", "", ""])
+# The vendor ids are those of the naming table (tools/vuln_names.py), read from a file as the build reads it.
+with tempfile.TemporaryDirectory() as _td:
+    _pn = Path(_td) / "product-names.yaml"
+    _pn.write_text('vendors:\n  - key: "vendor:example"\n    name: "Example"\n    aliases: ["Example Corp"]\nproducts:\n  - key: "rowlamp"\n    name: "Rowlamp"\n'
+                   '    registry: "product:rowlamp"\n    vendor: "vendor:example"\n    cve:\n      - "Example | Rowlamp | CVE"\n', encoding="utf-8")
+    _pv = build.load_product_vendors(_pn, _M_REG)
+    assert_eq("a product gets the vendor of its row in the naming table, else the vendor its name starts with, and a folded key none",
+              (_pv.get("product:rowlamp"), _pv.get("product:rowgate"), "product:old-rowgate" in _pv, "actor:testfox" in _pv), ("vendor:example", "vendor:example", False, False))
+    assert_eq("without the file no product has a vendor id, and nothing stops", build.load_product_vendors(Path(_td) / "none.yaml", _M_REG), {})
+
+print("== data for a matcher: the finding page ==")
+_M_KW = dict(registry=_M_REG)
+_rp = _entry_html(E_RANGE, **_M_KW)
+_facts_sec = re.search(r'(?s)<h2>Facts</h2>.*?</section>', _rp)[0]
+assert_in("an entry with the structured keys shows them under its facts, behind one line", "<summary>Versions as data, 1 CVE</summary>", _facts_sec)
+assert_eq("each range in words, with the product it is for, the fixed versions, and that the ranges are not all in plain words", [w for w in (
+    "<p><b>CVE-2099-88004</b></p>", "<div>Example Rowgate: from <code>2.0.0</code> up to, not including, <code>2.4.1</code></div>",
+    "<div>Example Rowbridge: from the first version up to and including <code>1.9</code> (version scheme semver)</div>",
+    "<div>Nobody Knows This 9: from <code>5.0</code> with no end stated</div>", "<dt>Fixed in</dt><dd><code>2.4.1</code>, <code>3.1.2</code></dd>",
+    "<dt>Ranges</dt><dd>Incomplete: the cited pages say more about affected versions than these ranges hold.") if w not in _facts_sec], [])
+assert_not_in("the CVE of the entry without the keys has no part there", "CVE-2099-88005</b>", _facts_sec)
+_e_full = copy.deepcopy(E_RANGE)
+_e_full["cves"] = [dict(E_RANGE["cves"][0], affected_ranges=E_RANGE["cves"][0]["affected_ranges"][:1], ranges_complete=True)]
+_e_none = copy.deepcopy(E_RANGE)
+_e_none["cves"] = [dict(E_RANGE["cves"][0], affected_ranges=[], ranges_complete=False)]
+assert_eq("complete ranges say so, a row with a fixed version and no range says that no range has its start, and one CVE needs no name", (
+    [w for w in ("<summary>Versions as data</summary>", f"<dt>Ranges</dt><dd>{build.VERSIONS_COMPLETE}</dd>") if w not in build.render_versions_data(_e_full)],
+    [w for w in (f"<dt>Ranges</dt><dd>{build.VERSIONS_NO_RANGE}</dd>", "<dt>Fixed in</dt>") if w not in build.render_versions_data(_e_none)],
+    "<dt>Affected</dt>" in build.render_versions_data(_e_none), "CVE-2099-88004</b>" in build.render_versions_data(_e_full)), ([], [], False, False))
+assert_in("a product with a summary is described under its name where the finding says what is affected, with the page it rests on as a link",
+          '<ul class="names"><li><b><a href="../../../entities/product%3Arowgate/">Example Rowgate</a></b> <span>A gateway for rows.</span> <span class="muted">'
+          '<a href="https://vendor.example/rowgate?a=1&amp;b=2" target="_blank" rel="noopener noreferrer">Source</a></span></li>',
+          build.render_product_notes(E_RANGE, prefix="../../../", registry=_M_REG))
+_pn_html = build.render_product_notes(E_RANGE, prefix="../../../", registry=_M_REG)
+assert_eq("a product is described once, a source that is no http address is no link, and a product without a summary is not listed",
+          (_pn_html.count("A gateway for rows."), "A bridge." in _pn_html, "javascript" in _pn_html, _pn_html.count(">Source</a>"), "Rowlamp" in _pn_html), (1, True, False, 1, False))
+assert_in("the notes stand in the page", "A gateway for rows.", _rp)
+# The facts line of a CVE, as the site publishes it: computed, and labelled so.
+_M_LINE = copy.deepcopy(_M_GOOD["vulns-facts"]["lines"][0])
+_M_LINE["cvss"].append({"score": 8.0, "version": "3.1", "by": "cisa"})
+_M_LINE["links"]["ref"] = [f"https://vendor.example/poc/{i}" for i in range(7)]
+build._FACTS.clear()
+build._FACTS["CVE-2099-88004"] = _M_LINE
+_rf = build.render_record_facts(E_RANGE, prefix="../../../")
+assert_eq("a CVE with a facts line shows what public records state, under the label of the vulnerabilities page", [w for w in (
+    "<summary>Public records, 1 CVE</summary>", f'<p class="small">{cve_stream.FACT_WORDS["label"]} They are not the sources of this finding.</p>', "<p><b>CVE-2099-88004</b></p>",
+    "<dt>Score</dt><dd>9.4, CVSS 4.0, CRITICAL, by the record&#39;s author<div><code>CVSS:4.0/AV:N</code></div></dd>", "<dt>Score</dt><dd>8.0, CVSS 3.1, by CISA</dd>",
+    "<dt>Score</dt><dd>No source that was read gives a score.</dd>", '<dt>CISA KEV</dt><dd>Listed on <time datetime="2026-12-02"', '<dt>Action due</dt><dd><time datetime="2026-12-23"',
+    "<dt>Ransomware use</dt><dd>Unknown, in the catalogue&#39;s word</dd>",
+    '<dt>Behind the listing</dt><dd><div><a href="https://vendor.example/adv" target="_blank" rel="noopener noreferrer">https://vendor.example/adv</a></div></dd>',
+    '<a href="https://vendor.example/poc/4" target="_blank" rel="noopener noreferrer">', '<div><a href="../../../vulnerabilities/?q=CVE-2099-88004">and 2 more in the record</a></div>',
+    '<dt>Products</dt><dd><a href="../../../vulnerabilities/?q=CVE-2099-88004">1 product with the versions of the record</a></dd>') if w not in _rf], [])
+assert_not_in("it shows five addresses of a kind and not the sixth", "poc/5", _rf)
+assert_in("and it stands under the facts of the page, after the versions of the finding",
+          "They are not the sources of this finding.", re.search(r'(?s)<h2>Facts</h2>.*?</section>', _entry_html(E_RANGE, **_M_KW))[0].split("Versions as data")[-1])
+build._FACTS["CVE-2099-88004"] = {"id": "CVE-2099-88004", "unstated": ["cvss", "affected"]}
+assert_eq("a line that states neither a score nor a product says so in the words of the line", [w for w in (
+    "<dt>Score</dt><dd>No source that was read gives a score.</dd>", "<dt>Products</dt><dd>The author&#39;s part of the record names no product, or the record was not read.</dd>")
+    if w not in build.render_record_facts(E_RANGE, prefix="")], [])
+# Hostile text in every field of a line, of the structured keys and of a product record: it stays text.
+_M_EVIL = '"\'><img src=x onerror=evil()></textarea><script>evil()</script>\u2014\x07CODE3'
+_M_EVIL_URL = 'https://evil.example/a"onmouseover="evil()'
+
+
+def _m_poison(x, keep=()):
+    if isinstance(x, dict):
+        return {k: v if k in keep else _m_poison(v, keep) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_m_poison(v, keep) for v in x]
+    return x if not isinstance(x, str) else "javascript:evil()" if x.startswith("http") and "poc/0" in x else _M_EVIL_URL if x.startswith("http") else x + _M_EVIL
+
+
+build._FACTS["CVE-2099-88004"] = _m_poison(_M_LINE, keep=("id",))
+_e_evil = copy.deepcopy(E_RANGE)
+_e_evil["affected_products"] = [p + _M_EVIL for p in E_RANGE["affected_products"]]
+_e_evil["cves"][0]["affected_ranges"] = [dict(r, product=r["product"] + _M_EVIL, **({"scheme": r["scheme"] + _M_EVIL} if "scheme" in r else {})) for r in E_RANGE["cves"][0]["affected_ranges"]]
+_reg_evil = {k: dict(r, name=r["name"] + _M_EVIL, **({"summary": r["summary"] + _M_EVIL} if "summary" in r else {}),
+                     **({"summary_source": _M_EVIL_URL} if k == "product:rowgate" else {})) for k, r in _M_REG.items()}
+_reg_evil["product:rowgate"]["aliases"] = [p + _M_EVIL for p in E_RANGE["affected_products"]]
+
+
+class _Runs(HTMLParser):
+    """What a browser would run or load of a text: a tag that is none of the page's own, a handler, a style, an address with a scheme that runs."""
+    def __init__(self, text: str):
+        super().__init__(convert_charrefs=True)
+        self.hits: list[str] = []
+        self.feed(text)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in ("details", "summary", "p", "b", "dl", "dt", "dd", "div", "code", "a", "time", "ul", "li", "span"):
+            self.hits.append(f"<{tag}>")
+        self.hits += [f"{tag} {k}={v}"[:80] for k, v in attrs if k.startswith("on") or k == "style" or not re.fullmatch(r"[a-zA-Z][\w-]*", k)
+                      or k in ("href", "src") and re.match(r"\s*(?:javascript|data|vbscript):|//", v or "", re.I)]
+
+
+_evil_html = (build.render_versions_data(_e_evil) + build.render_record_facts(_e_evil, prefix="../../../") + build.render_product_notes(_e_evil, prefix="../../../", registry=_reg_evil))
+assert_eq("the parser of this test sees a tag, a handler and an address that runs", [len(_Runs(x).hits) for x in ("<img src=x>", "<p onclick=x>", '<a href="javascript:x">', "<p>&lt;img&gt;</p>")], [1, 1, 1, 0])
+assert_eq("hostile text in every new field is on the page and is text: no tag, no handler, no address that runs, no link to an address in pieces", (
+    _evil_html.count("evil()") > 20, _Runs(_evil_html).hits, re.findall(r'href="(?!\.\./\.\./\.\./|https://vendor\.example/)[^"]*"', _evil_html)), (True, [], []))
+assert_eq("no control byte, no long dash and no placeholder of the renderer comes through from a public record",
+          [w for w in ("\x07", "\u2014", "CODE3") if w in build.render_record_facts(_e_evil, prefix="")], [])
+_ei_evil = build.build_entries_index([_e_evil], ref_ts=REF_TS, site_url="https://x.example/", registry=_reg_evil)
+assert_eq("in entries.json the same text is data: the file parses to what went in, passes its schema, and an address in pieces is not given as an address", (
+    json.loads(json.dumps(_ei_evil, sort_keys=True))["entries"][0]["affected_products"][0]["name"], schema_defects(_sch["entries"], json.loads(json.dumps(_ei_evil))),
+    "summary_source" in _ei_evil["products"]["product:rowgate"], _ei_evil["products"]["product:rowgate"]["summary"]),
+    ("Example Rowgate" + _M_EVIL, [], False, "A gateway for rows." + _M_EVIL))
+for _odd in ({"id": "CVE-2099-88004", "cvss": "9.8", "kev": ["x"], "links": [1], "affected": {"a": 1}, "unstated": "cvss"},
+             {"id": "CVE-2099-88004", "cvss": [7, {"score": "high", "by": 3, "vector": ["x"]}], "kev": {"added": 5, "due": None, "ransomware": {}}, "links": {"kev": "x", "ref": [None, 4]}, "affected": [3]}):
+    build._FACTS["CVE-2099-88004"] = _odd
+    assert_true("a line of another shape than the store writes renders and stops nothing", isinstance(build.render_record_facts(E_RANGE, prefix=""), str))
+build._FACTS.clear()
+# An entry without the keys, and a CVE without a line: the page is what it was, byte for byte.
+assert_eq("an entry without the structured keys, without a facts line and without a described product gets nothing from the three parts",
+          (build.render_versions_data(E_CRIT), build.render_record_facts(E_CRIT, prefix="../../../"), build.render_product_notes(E_CRIT, prefix="../../../", registry=_M_REG)), ("", "", ""))
+_new_parts = {n: getattr(build, n) for n in ("render_versions_data", "render_record_facts", "render_product_notes")}
+_with = [_entry_html(e, **_M_KW) for e in (E_CRIT, E_CVE_OLD, E_HIGH)]
+for _n in _new_parts:
+    setattr(build, _n, lambda *a, **k: "")
+_without = [_entry_html(e, **_M_KW) for e in (E_CRIT, E_CVE_OLD, E_HIGH)]
+_range_without = _entry_html(E_RANGE, **_M_KW)
+for _n, _f in _new_parts.items():
+    setattr(build, _n, _f)
+assert_eq("so its page is byte for byte the page without them, and the page of the entry with the keys is not", ([a == b for a, b in zip(_with, _without)], _range_without == _rp), ([True] * 3, False))
+assert_eq("facts_of reads the lines of the wanted CVEs from the parts as the site writes them, and passes over a line that does not parse", build.facts_of({
+    "facts/day/2026-12-01.json": '{"schema":1,"part":"facts/day/2026-12-01","lines":[{"id":"CVE-2099-88001","cut":2},\n{"id":"CVE-2099-88004","unstated":["cvss"]},\n{"id":"CVE-2099-88006",broken}],"unread":[]}\n',
+    "facts/older/2026-06.json": '{"schema":1,"part":"facts/older/2026-06","lines":[],"unread":[]}\n'}, {"CVE-2099-88004", "CVE-2099-88006", "CVE-2099-88007"}),
+    {"CVE-2099-88004": {"id": "CVE-2099-88004", "unstated": ["cvss"]}})
+_pe = lambda reg: build.render_entity_page(  # noqa: E731
+    {"key": "product:rowgate", "type": "product", "title": "Example Rowgate", "summary": "A gateway for rows.", "appearances": []}, matching_entries=[E_RANGE], registry=reg,
+    site_url="https://x.example/", cachebust="t", prefix="../../", canonical="https://x.example/entities/x/")
+assert_eq("the page of a product names the page its description rests on, and one that is no http address not at all", (
+    '<dt>Described by</dt><dd><a href="https://vendor.example/rowgate?a=1&amp;b=2" target="_blank" rel="noopener noreferrer">vendor.example</a></dd>' in _pe(_M_REG),
+    "Described by" in _pe(_reg_evil), "Described by" in _pe({})), (True, False, False))
+
+print("== data for a matcher: no entry on file reads differently ==")
+# The store test. Every entry on file: the three new parts of its page are
+# there only for what they are made for (a cves[] row with the structured
+# keys, a product whose record says what it is), and empty for every other
+# entry, whose page is then the page from before (the test above). Its record
+# in data/entries.json holds the entry's own products and texts, and the
+# structured keys only where the entry has them. No facts line is loaded
+# here: a CVE without one shows none. It expects no number of entries: the
+# store of an organization's own instance may be empty or hold other entries.
+_st_reg = content_model.load_registry()
+_st_alias = content_model.product_alias_index(_st_reg)
+_st_entries = [build.normalise_entry_text(e) for e in content_model.collect_entries()]
+build._FACTS.clear()
+_st_index = build.build_entries_index(_st_entries, ref_ts=REF_TS, site_url="https://x.example/", registry=_st_reg, prod_aliases=_st_alias)
+_st_rec = {e["id"]: e for e in _st_index["entries"]}
+_st_moved: list[tuple[str, str]] = []
+_st_keys = _st_notes = 0
+for _st_e in _st_entries:
+    _st_rows = [c for c in _st_e.get("cves") or [] if isinstance(c, dict) and c.get("id")]
+    _st_has = any(content_model.has_range_keys(c) for c in _st_rows)
+    _st_described = any((_st_reg.get(k) or {}).get("summary") for _st_n, k in build.entry_product_links(_st_e, _st_reg, _st_alias))
+    _st_keys, _st_notes = _st_keys + _st_has, _st_notes + _st_described
+    if bool(build.render_versions_data(_st_e)) != _st_has:
+        _st_moved.append((_st_e["id"], "the versions as data"))
+    if build.render_record_facts(_st_e, prefix="../../../"):
+        _st_moved.append((_st_e["id"], "the public record without a line"))
+    if bool(build.render_product_notes(_st_e, prefix="../../../", registry=_st_reg, prod_aliases=_st_alias)) != _st_described:
+        _st_moved.append((_st_e["id"], "what its product is"))
+    _st_one = _st_rec[_st_e["id"]]
+    if [tuple(k in r for k in content_model.RANGE_ROW_KEYS) for r in _st_one["cves"]] != [(content_model.has_range_keys(c),) * 3 for c in _st_rows]:
+        _st_moved.append((_st_e["id"], "a structured key that the entry does not have, or a missing one"))
+    if [(r["id"], r["affected"], r["fixed"]) for r in _st_one["cves"]] != [(str(c["id"]), str(c.get("affected") or "") or None, str(c.get("fixed") or "") or None) for c in _st_rows]:
+        _st_moved.append((_st_e["id"], "the texts of a CVE row"))
+    if [a["name"] for a in _st_one["affected_products"]] != [str(p) for p in _st_e.get("affected_products") or []] or _st_one["last_changed_at"] != build.entry_last_changed_at(_st_e):
+        _st_moved.append((_st_e["id"], "its products or its last change"))
+assert_eq(f"{len(_st_entries)} entries on file: {_st_keys} with versions as data, {_st_notes} with a described product, and every other page as before", _st_moved[:5], [])
+assert_eq("the file of the entries of the store passes its schema, and so does each product of the registry", schema_defects(_sch["entries"], json.loads(json.dumps(_st_index)))[:5], [])
+assert_eq("a second making of it gives the same bytes", json.dumps(build.build_entries_index(list(reversed(_st_entries)), ref_ts=REF_TS, site_url="https://x.example/", registry=_st_reg), sort_keys=True)
+          == json.dumps(_st_index, sort_keys=True), True)
+
 print("== run links only to run pages ==")
 _saved_runs = set(build._LINK_RUN_IDS)
 build._LINK_RUN_IDS.clear()
@@ -4859,7 +5311,11 @@ with tempfile.TemporaryDirectory() as _td:
     (_r / "entities").mkdir()
     (_r / "entities" / "registry.yaml").write_text(
         'schema: 1\nentities:\n  - key: "actor:testfox"\n    name: "TestFox"\n    type: actor\n    summary: "An actor."\n    aliases: []\n'
-        '  - key: "actor:newfox"\n    name: "NewFox"\n    type: actor\n    summary: "An actor."\n    aliases: []\n', encoding="utf-8")
+        '  - key: "actor:newfox"\n    name: "NewFox"\n    type: actor\n    summary: "An actor."\n    aliases: []\n'
+        # A product with what it is and the page that says so, and a key that was folded into it.
+        '  - key: "product:rowgate"\n    name: "Example Rowgate"\n    type: product\n    summary: "A gateway for rows."\n'
+        '    summary_source: "https://vendor.example/rowgate"\n    aliases: ["Rowgate"]\n'
+        '  - key: "product:old-rowgate"\n    name: "Old Rowgate"\n    type: product\n    aliases: []\n    merged_into: "product:rowgate"\n', encoding="utf-8")
     for _e, _more in ((_TM_ENTRIES[0], ["RFI-2026-002", "PIR-001"]), (_TM_ENTRIES[1], ["RFI-2026-002"])):
         _fm = {k: v for k, v in _e.items() if k not in ("id", "date", "slug", "path", "body", "entities")}
         _fm |= {"requirements": _more, "actions": ["Answer for RFI-2026-002."]}
@@ -4900,6 +5356,14 @@ with tempfile.TemporaryDirectory() as _td:
          "model": "Claude", "prompt_version": "v%d.%d" % reader_view.wb.ITEMS_SINCE}, "A fire of the list form."), encoding="utf-8")
     (_r / E_DET["path"]).write_text(content_model.compose_frontmatter_doc(
         {k: v for k, v in E_DET.items() if k not in ("id", "date", "slug", "path", "body")} | {"run_id": "2026-06-30T0600Z-intel"}, DET_BODY), encoding="utf-8")
+    # One entry with its versions as data (docs/adr/0085): a range, and a branch that has a fix and no range.
+    _E_RNG = mk_entry("full-ranges", day="2026-06-30", ts="2026-06-30T06:10:00Z", priority="high", techniques=["T1190"], affected_products=["Example Rowgate"],
+                      title="Fixture rowgate flaw", headline="Fixture rowgate flaw", run_id="2026-06-30T0600Z-intel",
+                      cves=[{"id": "CVE-2099-88004", "cvss": "9.4", "vector": "zero-click", "auth": "pre-auth", "status": ["patch-available"],
+                             "affected": "2.0.0 before 2.4.1, and the 3 branch before 3.1.2", "fixed": "2.4.1 and 3.1.2",
+                             "affected_ranges": [{"product": "Example Rowgate", "introduced": "2.0.0", "fixed": "2.4.1"}], "fixed_versions": ["2.4.1", "3.1.2"], "ranges_complete": False}])
+    (_r / _E_RNG["path"]).write_text(content_model.compose_frontmatter_doc(
+        {k: v for k, v in _E_RNG.items() if k not in ("id", "date", "slug", "path", "body")}, "The gateway takes a request it should refuse.\n\n**Exposure:** a gateway that the internet reaches.\n"), encoding="utf-8")
     _tr_write(_r / "threat-model")
     (_r / "threat-model" / "requirements" / "RFI-2026-004.md").write_text(
         _RFI_NEW.replace("2026-06-28/tm-home", _TM_ENTRIES[1]["id"]), encoding="utf-8")
@@ -4924,7 +5388,7 @@ with tempfile.TemporaryDirectory() as _td:
     _row = lambda i, **m: {"id": i, "pub": "2026-12-01", "seen": "2026-12-01", "mod": "2026-12-01", "vendor": "Example", "product": "Rowgate", "more": 0, "title": f"Row of {i}",  # noqa: E731
                            "score": [9.4, "4.0", "cna"], "way": "", "exploited": None, "poc": [], "auto": None, "impact": None, "ref": "https://vendor.example/adv", "src": ["cve"], **m}
     cve_stream.vw.write(_r / "state" / "cves", [_row("CVE-2099-88001"), _row("CVE-2026-34038", known="network-edge", rule="exploited-in-a-well-known-product", exploited={"by": ["euvd"], "since": "2026-07-01"}),
-                                                _row("GHSA-aaaa-bbbb-cccc", src=["github"]), _row("CVE-2099-88003", pub="2026-06-20"), _row("CVE-2099-88002", vendor=f"V {_SECRET_SAMPLES[next(iter(_SECRET_SAMPLES))]}")])
+                                                _row("GHSA-aaaa-bbbb-cccc", src=["github"]), _row("CVE-2099-88003", pub="2026-06-20"), _row("CVE-2099-88004"), _row("CVE-2099-88002", vendor=f"V {_SECRET_SAMPLES[next(iter(_SECRET_SAMPLES))]}")])
     with (_r / "state" / "cves" / "2026" / "2026-12-01.jsonl").open("a", encoding="utf-8") as _fh:
         _fh.write("{broken\n")
     # The facts of three of those rows, each in the file of its row: one with a score, a listing and a product, one whose
@@ -4933,8 +5397,14 @@ with tempfile.TemporaryDirectory() as _td:
              "kev": {"added": "2026-12-02", "due": "2026-12-23", "ransomware": "Unknown"}, "links": {"kev": ["https://vendor.example/adv"]},
              "affected": [{"vendor": "Example", "product": "Rowgate", "cpe": ["cpe:2.3:a:example:rowgate:*:*:*:*:*:*:*:*"], "default": "unaffected",
                            "ranges": [{"scheme": "semver", "introduced": "2.0.0", "fixed": "2.4.1"}], "fixed_versions": ["2.4.1"], "ranges_complete": True}]}
+    # The line of the CVE that the entry with structured versions holds: a range that is wider than what is affected, with the fix inside it.
+    _FACT4 = {"id": "CVE-2099-88004", "cvss": [{"score": 9.4, "version": "4.0", "severity": "CRITICAL", "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N", "by": "cna"},
+                                               {"score": 8.1, "version": "3.1", "by": "cisa"}],
+              "kev": {"added": "2026-12-02", "due": "2026-12-23", "ransomware": "Known"}, "links": {"kev": ["https://vendor.example/adv-4"], "ref": ["https://research.example/poc-4"]},
+              "affected": [{"vendor": "Example", "product": "Rowgate", "product_id": "product:rowgate", "ranges": [{"introduced": "2.0.0", "fixed": "3.0.0"}],
+                            "fixed_versions": ["2.4.1", "3.0.0"], "ranges_complete": False}]}
     cve_stream.vfa.write(_r / "state" / "cve_facts", {
-        "CVE-2099-88001": ("2026/2026-12-01.jsonl", _FACT),
+        "CVE-2099-88001": ("2026/2026-12-01.jsonl", _FACT), "CVE-2099-88004": ("2026/2026-12-01.jsonl", _FACT4),
         "CVE-2099-88002": ("2026/2026-12-01.jsonl", {"id": "CVE-2099-88002", "cvss": [{"score": 5.0, "vector": _SECRET_SAMPLES[next(iter(_SECRET_SAMPLES))], "by": "cna"}], "unstated": ["affected"]}),
         "CVE-2099-88003": ("older/2026-06.jsonl", {"id": "CVE-2099-88003", "unstated": ["cvss", "affected"]}),
         # A line whose row the site does not list: it goes out only when the setting of the site says "all".
@@ -5012,6 +5482,114 @@ zebra_block_nobody_knows:
     _hk = [r for r in _shapes.get("hunts:items[]", [])]
     assert_eq("its hunt file holds records with the items and records without, and both pass",
               (any("detection_items" in r for r in _hk), any("detection_items" not in r for r in _hk)), (True, True))
+    # ── data for a matcher: entries.json, the schemas, the finding page, and the proof that docs/matching.md is enough ──
+    _ej = json.loads(_files.get("data/entries.json", '{"entries": [], "products": {}}'))
+    _ee = {e["id"]: e for e in _ej["entries"]}
+    assert_eq("the build writes data/entries.json: every entry of the repository, in the order of the ids",
+              ([e["id"] for e in _ej["entries"]], _ej.get("schema")), (sorted(p.relative_to(_r / "entries").as_posix()[:-3] for p in (_r / "entries").rglob("*.md")), 1))
+    assert_eq("the entry with structured versions has them with the id of the product, every other row has none of the three keys",
+              (_ee["2026-06-30/full-ranges"]["cves"], sorted({k for i, e in _ee.items() if i != "2026-06-30/full-ranges" for c in e["cves"] for k in c})),
+              ([{"id": "CVE-2099-88004", "affected": "2.0.0 before 2.4.1, and the 3 branch before 3.1.2", "fixed": "2.4.1 and 3.1.2",
+                 "affected_ranges": [{"product": "Example Rowgate", "product_id": "product:rowgate", "introduced": "2.0.0", "fixed": "2.4.1"}],
+                 "fixed_versions": ["2.4.1", "3.1.2"], "ranges_complete": False}], ["affected", "fixed", "id"]))
+    assert_eq("its products map has the record with what the product is and the page that says so, and the folded key leads to it",
+              _ej["products"], {"product:rowgate": {"name": "Example Rowgate", "vendor_id": None, "aliases": ["Rowgate"], "summary": "A gateway for rows.", "summary_source": "https://vendor.example/rowgate"},
+                                "product:old-rowgate": {"name": "Old Rowgate", "merged_into": "product:rowgate"}})
+    _top = {n: json.loads(t) for n, t in _files.items() if re.fullmatch(r"data/[\w-]+\.json", n)}
+    assert_eq("every data file with an object at the top says schema 1, and the one with a list at the top is a list as before",
+              (sorted(n for n, d in _top.items() if isinstance(d, dict) and d.get("schema") != 1), sorted(n for n, d in _top.items() if not isinstance(d, dict))), ([], ["data/search.json"]))
+    # Each schema against the file the build wrote.
+    _built_schemas = {n[13:-12]: json.loads(t) for n, t in _files.items() if n.startswith("data/schemas/")}
+    assert_eq("the schemas are on the site under data/schemas/, each as site/schemas/ has it and with its own address as $id",
+              ({n: {k: v for k, v in s.items() if k != "$id"} for n, s in _built_schemas.items()}, [n for n, s in _built_schemas.items() if not re.fullmatch(rf"https?://[^/]+/data/schemas/{n}\.schema\.json", s.get("$id", ""))]),
+              (_sch, []))
+    _for = {"data/entries.json": "entries", "data/cves.json": "cves", "data/vulns/index.json": "vulns-index",
+            **{n: "vulns-facts" if "/facts/" in n else "vulns-rows" for n in _files if n.startswith("data/vulns/") and n != "data/vulns/index.json"}}
+    assert_eq("every built file a matcher reads passes its schema: the entries, the CVEs, the index, each part of rows and each part of facts",
+              ({n: schema_defects(_sch[k], json.loads(_files[n]))[:3] for n, k in _for.items() if schema_defects(_sch[k], json.loads(_files[n]))}, len(_for) >= 9, sorted(set(_for.values()))),
+              ({}, True, sorted(_sch)))
+    # The finding page: versions as data, the public record of its CVE, and what its product is.
+    _rg = _files.get("entries/2026-06-30/full-ranges/index.html", "")
+    _rg_facts = (re.search(r'(?s)<h2>Facts</h2>.*?</section>', _rg) or [""])[0]
+    assert_eq("the page of the entry with structured versions shows the range, the fixed versions and that the ranges are incomplete, under its facts", [w for w in (
+        "<summary>Versions as data</summary>", "<div>Example Rowgate: from <code>2.0.0</code> up to, not including, <code>2.4.1</code></div>", "<dt>Fixed in</dt><dd><code>2.4.1</code>, <code>3.1.2</code></dd>",
+        "<dd>Incomplete: the cited pages say more about affected versions than these ranges hold.") if w not in _rg_facts], [])
+    assert_eq("and what public records state about its CVE: each score with its version and who gave it, the KEV listing with its days, the addresses behind it, labelled as computed", [w for w in (
+        "<summary>Public records</summary>", "Computed from public records, not reviewed. They are not the sources of this finding.", "<dd>9.4, CVSS 4.0, CRITICAL, by the record&#39;s author<div><code>CVSS:4.0/",
+        "<dd>8.1, CVSS 3.1, by CISA</dd>", '<dt>CISA KEV</dt><dd>Listed on <time datetime="2026-12-02">', '<dt>Action due</dt><dd><time datetime="2026-12-23">', "<dd>Known, in the catalogue&#39;s word</dd>",
+        '<dt>Behind the listing</dt><dd><div><a href="https://vendor.example/adv-4" target="_blank" rel="noopener noreferrer">', '<dt>Tagged as an exploit</dt><dd><div><a href="https://research.example/poc-4"',
+        '<a href="../../../vulnerabilities/?q=CVE-2099-88004">1 product with the versions of the record</a>') if w not in _rg_facts], [])
+    assert_in("its product is described where the page says what is affected, with the source of the description as a link",
+              '<span>A gateway for rows.</span> <span class="muted"><a href="https://vendor.example/rowgate" target="_blank" rel="noopener noreferrer">Source</a></span>', _rg)
+    assert_eq("an entry without the keys, whose CVE has no line and whose product no summary, has none of the three parts",
+              [(n, w) for n, t in _files.items() if n.startswith("entries/") and n.endswith(".html") and "full-ranges" not in n
+               for w in ("Versions as data", "Public records", "A gateway for rows.") if w in t], [])
+    assert_in("the page of the product names the page its description rests on",
+              '<dt>Described by</dt><dd><a href="https://vendor.example/rowgate" target="_blank" rel="noopener noreferrer">vendor.example</a></dd>', _files.get("entities/product:rowgate/index.html", ""))
+    assert_eq("llms.txt and the feeds page name the file of the entries, its schemas and the page that says how to match", [(n, w) for n in ("llms.txt", "feeds/index.html") for w in (
+        "data/entries.json", "data/schemas/entries.schema.json", "about/docs/matching/") if w not in _files.get(n, "")], [])
+    assert_true("the page that says how to match is built", "about/docs/matching/index.html" in _files)
+
+    # The proof (docs/matching.md): an invented inventory against the built site, with the rules of that page and nothing else.
+    # It reads published files only. The order of two versions is this inventory's own: numbers between dots. The site promises none.
+    def _m_order(v: str) -> tuple:
+        return tuple(int(x) for x in v.split("."))
+
+    def _m_cpe(name: str) -> tuple:
+        f = name.lower().split(":")
+        return tuple(f[2:5]) if f[1] == "2.3" else (f[1].lstrip("/"), *f[2:4])
+
+    def _m_in(v: str, r: dict) -> bool:
+        return ((r["introduced"] == "0" or _m_order(r["introduced"]) <= _m_order(v)) and ("fixed" not in r or _m_order(v) < _m_order(r["fixed"]))
+                and ("last_affected" not in r or _m_order(v) <= _m_order(r["last_affected"])))
+
+    def _m_version(v: str, ranges: list, versions: list, fixed: list, complete: bool, line: bool) -> str:
+        """Step 4 of the page."""
+        if v in versions:
+            return "hit"
+        for r in ranges:
+            if _m_in(v, r):
+                inside = any(_m_in(f, r) and f != r["introduced"] for f in fixed)
+                return "follow-up" if line and not complete and inside else "hit"
+        return "miss" if complete and (ranges or versions) else "follow-up"
+
+    def _m_match(inv: dict, files: dict) -> list:
+        products = json.loads(files["data/entries.json"])["products"]
+        named = [k for k, p in products.items() if inv["product"].lower() in [x.lower() for x in (p["name"], *p.get("aliases", []))]]  # step 1, rule 3
+        pid = products[named[0]].get("merged_into", named[0]) if len(named) == 1 else None
+        out = []
+        for part in json.loads(files["data/vulns/index.json"])["facts_parts"]:          # step 2: the products of the facts lines
+            for line in json.loads(files["data/vulns/" + part["file"]])["lines"]:
+                for p in line.get("affected", []):
+                    by = ("cpe" if inv.get("cpe") and any(_m_cpe(c) == _m_cpe(inv["cpe"]) for c in p.get("cpe", [])) else
+                          "package" if inv.get("purl") and p.get("purl", "").split("@")[0] == inv["purl"].split("@")[0] else
+                          "id" if pid and p.get("product_id") == pid else None)
+                    if by:
+                        out.append((line["id"], "line", by, _m_version(inv["version"], p.get("ranges", []), p.get("versions", []), p.get("fixed_versions", []), p["ranges_complete"], True)))
+        for e in json.loads(files["data/entries.json"])["entries"]:                     # step 3: the findings
+            if pid and any(a["product_id"] == pid for a in e["affected_products"]):
+                for c in e["cves"] or [{"id": None}]:
+                    mine = [r for r in c.get("affected_ranges", []) if r["product_id"] == pid]
+                    out.append((c["id"], e["id"], "id", _m_version(inv["version"], mine, [], [], c["ranges_complete"], False) if mine else "follow-up"))
+        return sorted(out, key=str)
+
+    _M_CPE = "cpe:2.3:a:example:rowgate:{}:*:*:*:*:*:*:*"
+    _M_ENTRY = "2026-06-30/full-ranges"
+    for _what, _inv, _want in (
+            ("a hit: the CPE name fits a line whose range holds the version, and the product id fits the line and the finding of another CVE, whose range holds it too, but that line has a fix inside its range",
+             {"product": "Rowgate", "version": "2.3.0", "cpe": _M_CPE.format("2.3.0")},
+             [("CVE-2099-88001", "line", "cpe", "hit"), ("CVE-2099-88004", _M_ENTRY, "id", "hit"), ("CVE-2099-88004", "line", "id", "follow-up")]),
+            ("a miss: the line is complete and its range ends before the version, and nothing else decides it",
+             {"product": "Rowgate", "version": "2.4.1", "cpe": _M_CPE.format("2.4.1")},
+             [("CVE-2099-88001", "line", "cpe", "miss"), ("CVE-2099-88004", _M_ENTRY, "id", "follow-up"), ("CVE-2099-88004", "line", "id", "follow-up")]),
+            ("an incomplete range: a version below the one range of the finding is a follow-up and never a miss",
+             {"product": "Example Rowgate", "version": "1.9.0"}, [("CVE-2099-88004", _M_ENTRY, "id", "follow-up"), ("CVE-2099-88004", "line", "id", "follow-up")]),
+            ("a branch without a range: the finding has the fix of the 3 branch and no range for it, so the version is a follow-up",
+             {"product": "Old Rowgate", "version": "3.0.5"}, [("CVE-2099-88004", _M_ENTRY, "id", "follow-up"), ("CVE-2099-88004", "line", "id", "follow-up")]),
+            ("nothing: a product that no record, line or finding names", {"product": "Rowlamp", "version": "2.3.0", "cpe": "cpe:2.3:a:example:rowlamp:2.3.0:*:*:*:*:*:*:*"}, [])):
+        assert_eq(f"matching by docs/matching.md, {_what}", _m_match(_inv, _files), _want)
+    assert_true("and the branch without a range has its fixed version in the data, for the reader who follows up",
+                "3.1.2" in _ee[_M_ENTRY]["cves"][0]["fixed_versions"] and not any(r["introduced"].startswith("3") for r in _ee[_M_ENTRY]["cves"][0]["affected_ranges"]))
     # Detection items and code, as the build writes them.
     _dh = {x["id"]: x for x in json.loads(_files.get("data/hunts.json", '{"items": []}'))["items"]}
     assert_eq("the built hunts.json: the finding in the list form has its items beside its text, the older finding the keys it always had",
@@ -5072,7 +5650,7 @@ zebra_block_nobody_knows:
               {f'data/vulns/{p["file"]}' for p in [*_vi["parts"], *_vi["facts_parts"]]} ^ set(_vd)), ([], {"data/vulns/index.json"}))
     # The facts of a CVE: parts of their own beside the rows, listed with a sha256, and the first day read from the store.
     assert_eq("the facts of the rows stand in parts of their own, one for the day and one for the month of an older CVE",
-              [(p["file"], p["kind"], p["pub"], p["lines"]) for p in _vi["facts_parts"]], [("facts/day/2026-12-01.json", "day", "2026-12-01", 2), ("facts/older/2026-06.json", "older", "2026-06", 1)])
+              [(p["file"], p["kind"], p["pub"], p["lines"]) for p in _vi["facts_parts"]], [("facts/day/2026-12-01.json", "day", "2026-12-01", 3), ("facts/older/2026-06.json", "older", "2026-06", 1)])
     assert_eq("each part of rows and of facts has the size and the sha256 of the file on disk", [p["file"] for p in [*_vi["parts"], *_vi["facts_parts"]]
               if (len(_files[f'data/vulns/{p["file"]}'].encode()), hashlib.sha256(_files[f'data/vulns/{p["file"]}'].encode()).hexdigest()) != (p["bytes"], p["sha256"])], [])
     assert_eq("a line is published as the store holds it, and no row part carries a fact",
@@ -5084,7 +5662,7 @@ zebra_block_nobody_knows:
     assert_eq("the index says as data from which day the facts are those of the whole store, that no line was left out, and how many lines of a part have a row listed here",
               (_vi["coverage"]["facts_complete_from"], _vi["facts_unread"], [(p["file"], p["rows_listed"], p["unread"], p["damaged"]) for p in _vi["facts_parts"]],
                [json.loads(_files[f'data/vulns/{p["file"]}'])["unread"] for p in _vi["facts_parts"]]),
-              (cve_stream.back_to(_vi["today"], _vi["days"]), 0, [("facts/day/2026-12-01.json", 2, 0, False), ("facts/older/2026-06.json", 1, 0, False)], [[], []]))
+              (cve_stream.back_to(_vi["today"], _vi["days"]), 0, [("facts/day/2026-12-01.json", 3, 0, False), ("facts/older/2026-06.json", 1, 0, False)], [[], []]))
     assert_eq("the facts on the site are those of the listed rows, and the index names the folder of the repository that holds every line",
               (_vi["coverage"]["facts_on_site"], _vi["coverage"]["facts_store"], "CVE-2099-88009" in "".join(_files[n] for n in _vd), (_r / _vi["coverage"]["facts_store"] / "older" / "2026-05.jsonl").is_file()),
               ("listed", "state/cve_facts/", False, True))
@@ -5171,7 +5749,7 @@ zebra_block_nobody_knows:
     assert_eq("with the setting on all the build publishes every line of the store, says so as data, and a second build writes nothing",
               ([r.returncode for r in _ra], re.findall(r"writes=\d+", _ra[1].stdout), (_ai.get("coverage") or {}).get("facts_on_site"), (_ai.get("coverage") or {}).get("facts_complete_from"),
                [(p["file"], p["lines"], p["rows_listed"]) for p in _ai.get("facts_parts", [])], "CVE-2099-88009" in _af.get("data/vulns/facts/older/2026-05.json", "")),
-              ([0, 0], ["writes=0"], "all", None, [("facts/day/2026-12-01.json", 2, 2), ("facts/older/2026-06.json", 1, 1), ("facts/older/2026-05.json", 1, 0)], True))
+              ([0, 0], ["writes=0"], "all", None, [("facts/day/2026-12-01.json", 3, 3), ("facts/older/2026-06.json", 1, 1), ("facts/older/2026-05.json", 1, 0)], True))
     assert_eq("and the two values differ in that part, the index, the page of the rows and nothing else",
               sorted(n for n in set(_af) | set(_files) if _af.get(n) != _files.get(n)), ["data/vulns/facts/older/2026-05.json", "data/vulns/index.json", "vulnerabilities/index.html"])
     # ── the same repository, where every text field holds markup: it stays text ──
@@ -5206,7 +5784,8 @@ zebra_block_nobody_knows:
         _p.write_text(content_model.compose_frontmatter_doc(_poison(_fm, more="\u202e\ufffe"), _body), encoding="utf-8")
     _reg, _esc = _h / "entities" / "registry.yaml", _EVIL.replace('"', '\\"')
     _reg.write_text(_reg.read_text(encoding="utf-8").replace("An actor.", "An actor. " + _esc).replace('"TestFox"', f'"TestFox{_esc}"')
-                    .replace("aliases: []", f'aliases: ["{_esc}"]', 1), encoding="utf-8")
+                    .replace("aliases: []", f'aliases: ["{_esc}"]', 1).replace("A gateway for rows.", "A gateway for rows. " + _esc)
+                    .replace("https://vendor.example/rowgate", _EVIL_URL.replace('"', '\\"')).replace('aliases: ["Rowgate"]', f'aliases: ["Rowgate", "Example Rowgate\u202e\ufffe{_esc}"]'), encoding="utf-8")
     # A state file can also hold half a character (an escape), which cannot be written.
     for _p in (_h / "state").rglob("*.json"):
         _p.write_text(json.dumps(_poison(json.loads(_p.read_text(encoding="utf-8")), more="\ud83d\u202e")), encoding="utf-8")
@@ -5257,6 +5836,14 @@ zebra_block_nobody_knows:
     assert_eq("nor in the rows that brief.js puts into the page", (bool(_rows), [h for s in _rows for h in _Active(s).hits]), (True, []))
     _items = [(n, x.text or "") for n, t in _hot.items() if n.startswith("feed") and n.endswith(".xml") for x in ET.fromstring(t).iter() if x.tag.split("}")[-1] in ("description", "encoded")]
     assert_eq("nor in an item of a feed", (len(_items) > 4, [(n, h) for n, s in _items for h in _Active(s).hits][:5]), (True, []))
+    _hr = _hot.get("entries/2026-06-30/full-ranges/index.html", "")
+    assert_eq("the hostile text is in the versions of the finding, in the public record of its CVE and in the description of its product, and the build stays",
+              [w for w in ("Versions as data", "Public records", "A gateway for rows. ") if w not in _hr or "evil()" not in _hr.split(w, 1)[1][:3000]], [])
+    assert_eq("an address in pieces is no link on the finding page or the page of the product, and no address in the file of the entries",
+              ([n for n in _hot if n.endswith(".html") and re.search(r'href="https://evil\.example/a[^"]*"[^>]*>(?:Source|evil\.example)<', _hot[n])],
+               [k for k, p in json.loads(_hot["data/entries.json"])["products"].items() if "summary_source" in p]), ([], []))
+    assert_eq("the file of the entries holds the hostile text as data and passes its schema",
+              (schema_defects(_sch["entries"], json.loads(_hot["data/entries.json"])), "evil()" in _hot["data/entries.json"], "<img" in json.loads(_hot["data/entries.json"])["products"]["product:rowgate"]["summary"]), ([], True, True))
     assert_eq("no page, feed or data file turns the direction of its text", [n for n, t in _hot.items() if re.search("\u202e|\\\\u202e|\ufffe|\\\\ud83d", t)], [])
     assert_eq("a run id that leaves its folder gets a message and no page", ("unsafe run_id '..'" in _res.stderr, "data-window-select" in _hot["index.html"]), (True, True))
     if _node:

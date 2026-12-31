@@ -1879,6 +1879,26 @@ under `--all` WARNs every suggestion undecided after 21 days.
   fixed}`, and `affected` and `fixed` read `<product>: <text> | <product>:
   <text>`. `cvss_version` is the CVSS version of the score or null, and the last
   column of the CSV.
+- **`data/entries.json`**: every entry for a tool that matches an inventory,
+  in the order of the ids: `id`, `kind`, `priority`, `discovered_at`,
+  `updated_at`, `last_changed_at`, `permalink`, `markdown_url`,
+  `affected_products[]` as `{name, product_id, vendor_id}` (an id is null
+  where the name resolves to none) and `cves[]` as `{id, affected, fixed}`. A
+  row of an entry with structured versions (§ Field semantics) also has
+  `affected_ranges[]`, each range with the `product_id` of its product,
+  `fixed_versions[]` and `ranges_complete`. A row without them has none of
+  the three keys, never an empty list. `products{}` maps every `product:` key
+  to `name`, `vendor_id` and, where the record has them, `aliases[]`, `cpe[]`,
+  `purl[]`, `summary` and `summary_source`, and a folded key to `merged_into`.
+  The file holds the whole store and is written with every build.
+- **`schema` and the schemas.** Every data file with an object at the top
+  carries `schema` (`1`): while the number stays, keys are added and none is
+  renamed or removed. `data/search.json` is a list and `data/cves.csv` a
+  table, so they carry none. `data/schemas/` holds a JSON Schema for each file
+  a matcher reads (`entries`, `cves`, `vulns-index`, `vulns-rows`,
+  `vulns-facts`), from `site/schemas/`. A schema allows a key it does not
+  name. [matching.md](matching.md) is the contract for such a tool: which file
+  for what, how to match, and what an absent value means.
 - **`/hunt/` + `data/hunts.json`**: the hunt backlog, every entry with a
   Detection line whose last reader-facing change falls in the last 30
   days, by priority then newest first, with its Detection and Triage
@@ -1929,7 +1949,7 @@ under `--all` WARNs every suggestion undecided after 21 days.
 - **`/stix/` — STIX 2.1 bundle endpoints** (`site/stix_model.py`) — the
   store compiled to STIX 2.1 on every build, pulled like the RSS feeds:
   `bundle.json` (full corpus), `recent.json` (briefbook-window activity,
-  reference-closed — the poll target for TIP platforms such as OpenCTI),
+  reference-closed — the poll target for threat intelligence platforms),
   `entities.json` (core entity graph), `sector-<slug>.json` (the RSS
   sector slices), `extension-schema.json`, and one `stix.json` beside every
   entry permalink (that entry's report, reference-closed, for a manual TIP
@@ -2155,9 +2175,12 @@ and in every other text of the entry: a key-shaped string, `http-equiv=refresh`
 without a quote, a tracking parameter, a renderer placeholder, and an em
 dash in a block or in an inline span of a labelled line. It runs the
 build's own patterns, `site/build_stops.py` and the key scan of
-`site/build.py`, never a copy, and a test fails when the build gets a stop
-the gate does not run. An entry that passed the gate does not stop the
-build).
+`site/build.py`, never a copy, on the text as written and as the build
+loads it, and a test fails when the build gets a stop the gate does not
+run. An entry that passed the gate does not stop the build. A control
+character or a direction override, which the site removes at load, is
+refused in any text of the entry, and in a block every character a reader
+cannot see, a zero width character and a mark of direction included).
 
 `word-budget` (WARN when a part of an entry first published
 by a fire of v4.159 or later runs past 1.25 times its bound, § The word

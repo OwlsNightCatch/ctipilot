@@ -174,6 +174,12 @@ site/
 │                          # added to the files, none removed: the tests compare. A key named with
 │                          # `?` is optional: a record may have it and no record must, and a type
 │                          # that names one names all its keys, so an unnamed key fails there
+├── schemas/               # One JSON Schema (draft 2020-12) for each file a tool reads to match an
+│                          # inventory: entries, cves, vulns-index, vulns-rows, vulns-facts. The build
+│                          # publishes them under data/schemas/ with their address as $id. A small
+│                          # checker in test_build.py (standard library only) holds every built file
+│                          # against its schema and breaks one record for each rule. A schema allows a
+│                          # key it does not name. The contract in words: docs/matching.md
 ├── test_build.py          # Stdlib-only smoke tests (Markdown render, content-
 │                          # model round-trip, section assembly, briefbook/
 │                          # alerts shape, feeds, branding contract).
@@ -316,8 +322,18 @@ _site/
     │                                     #   fixed then read "<product>: <text> | <product>: <text>"
     │                                     #   + mentions: CVEs entries only name in their text → entry ids
     │                                     #   + triage: state, since, came_back
+    ├── entries.json                      # every entry for a tool that matches an inventory, in the order of the
+    │                                     #   ids: id, kind, priority, the dates, permalink, affected_products[] with
+    │                                     #   the product and vendor ids they resolve to, cves[] with affected and
+    │                                     #   fixed as text and, where the entry has them, affected_ranges[],
+    │                                     #   fixed_versions[], ranges_complete. A row without the three keys has none
+    │                                     #   of them, never an empty list. products{}: every product record by id,
+    │                                     #   with summary and summary_source where it has them. schema: 1.
+    │                                     #   How to read it: docs/matching.md
+    ├── schemas/<name>.schema.json        # the JSON Schemas of the files a matcher reads (site/schemas/): entries,
+    │                                     #   cves, vulns-index, vulns-rows, vulns-facts, each with its address as $id
     ├── cves.csv                          # the same records as one CSV row per CVE (lists joined with "|"),
-    │                                     #   for a SIEM lookup table (Splunk lookup, Elastic enrich upload). A text
+    │                                     #   for a lookup table of a log platform (loaded as a file). A text
     │                                     #   that starts with =, +, - or @ has an apostrophe in front, so that a
     │                                     #   spreadsheet does not run it
     ├── cve-history.json                  # every CVE: its triage state (entry, lead, dropped, named, or weaker:
@@ -411,7 +427,7 @@ trend → `grouping`, policy + registry report → `report`; CVE → one shared
 `vulnerability`; `techniques[]` → MITRE's canonical `attack-pattern`
 objects (upstream `stix_id` from the ATT&CK pin, deterministic fallback
 before the pin is regenerated); curated `relations[]` → SROs (types
-OpenCTI rejects between a pair collapse to `related-to` with the original
+common platforms reject between a pair collapse to `related-to` with the original
 type preserved). Admiralty credibility drives `confidence` (STIX 2.1
 Appendix A); reliability/verification/kind/priority/permanent ids and the
 entry's exposure, detection, triage and takeaway lines travel in one
@@ -453,8 +469,8 @@ timestamp moves with every changelog record, so a pull refreshes a
 corrected entry. Events carry distribution 3 (all communities), because
 the content is public and an event without one imports as
 organisation-only on a feed that inherits distribution. The fields follow
-PyMISP's reference feed generator. Optional dev-only check: load an event with PyMISP's
-`MISPEvent().load_file(path)`.
+the reference feed generator of the MISP project. Optional dev-only check: load an event with that
+project's Python library (`MISPEvent().load_file(path)`).
 
 ## Discoverability (SEO + machine-readability)
 
@@ -513,6 +529,31 @@ names another file:
 | Tag / Region | `tags:` / `regions:` frontmatter (taxonomy-validated) |
 | Changelog | `updates[]` records paired with `## <Type> — <at>` body sections (`content_model.split_update_sections`), as blocks on cards, as the History of an entry page, as rows on `/changes/`, on day pages and (when it returns the finding) on the live brief, as extra feed items |
 | Run → entries | `run_id` frontmatter (published) + `updates[].run_id` (updated). The page of a run lists both |
+
+## Data for a tool that matches an inventory
+
+`data/entries.json` holds every entry with the ids of its products and its CVE
+rows, and every product record by id. A `cves[]` row of an entry that carries
+`affected_ranges`, `fixed_versions` and `ranges_complete` has them there as
+data, each range with the id of its product. A row without them gets none of
+the three keys. Every data file with an object at the top says `schema` (`1`):
+`search.json` is a list and `cves.csv` a table, so they cannot.
+`docs/matching.md` is the contract: which file to read for what, what a field
+promises, how to match and what an absent value means. One test in
+`test_build.py` matches an invented inventory against a built site by that
+page alone. The site ships no matcher.
+
+A finding page shows the same data to a reader. Under its facts: the ranges and
+fixed versions of each CVE row that has them, with "Incomplete" in plain words
+where `ranges_complete` is false, and what the facts line of each of its CVEs
+states (every score with its version and who gave it, the KEV listing with its
+days, the addresses behind a claim), under the label of `/vulnerabilities/`:
+computed, not reviewed. Where the page says what is affected, each product
+whose record has a `summary` is described, with `summary_source` as a link. An
+entry without the keys, a CVE without a line on the site and a product without
+a summary add nothing, and the page is then what it was. Text of a public
+record or of the registry is escaped, and an address is a link only when it is
+an http or https address in one piece.
 
 ## Size
 

@@ -56,6 +56,10 @@ Outputs (written under site/_site/):
     /data/cve-history.json         every CVE with its state (entry, lead, dropped, named, weaker) and
                                    its triage events, stored and derived
     /data/cves.csv                 the same records as CSV rows for a SIEM lookup table
+    /data/entries.json             every entry for a tool that matches an inventory: ids, products with
+                                   their ids, CVE rows with versions as data where the entry has them,
+                                   and the product records by key (docs/matching.md)
+    /data/schemas/*.schema.json    the JSON Schemas of the files a matcher reads (site/schemas/)
     /data/briefbook.json           last-35-days entries+runs with pre-rendered card HTML
                                    (+ each entry's markdown_url · the raw-source endpoint,
                                    absolute permalink / markdown_permalink, last_changed_at)
@@ -4417,6 +4421,143 @@ def _kev_note(entry: dict[str, Any]) -> str:
     return f'<p class="small">{_escape(cve_stream.and_list(ids))}: listed in the CISA KEV catalogue, read {read}. The sources of this finding do not say so.</p>'
 
 
+# What the structured versions of a finding say about themselves (docs/adr/0085).
+VERSIONS_INTRO = "From the cited pages, checked with the finding. For a tool that compares versions: a reader goes by the text."
+VERSIONS_COMPLETE = "Every range that the cited pages state is listed."
+VERSIONS_INCOMPLETE = ("Incomplete: the cited pages say more about affected versions than these ranges hold. "
+                       "The text has the whole boundary, and a version outside the ranges is not cleared.")
+VERSIONS_NO_RANGE = "Incomplete: no cited page states a range with its start. The text has the boundary, and no version is cleared."
+RECORD_LINKS_SHOWN = 5    # addresses of one kind that a finding page shows of a CVE's public record
+
+
+def _said(value: Any) -> str:
+    """A value of a record from outside as text: a string or a number, else ""."""
+    return str(value) if isinstance(value, (str, int, float)) and not isinstance(value, bool) else ""
+
+
+def _public_text(value: Any) -> str:
+    """One value of a public record as HTML (cve_stream.plain: no control
+    byte, no em dash, no shape of a placeholder of the renderer)."""
+    return _escape(cve_stream.plain(_said(value)))
+
+
+def _version_code(value: Any) -> str:
+    return f"<code>{_public_text(value)}</code>"
+
+
+def range_words(r: dict[str, Any]) -> str:
+    """One range in the words of the vulnerabilities page (cve_stream.FACT_WORDS):
+    "From 7.0 up to, not including, 7.2.6", the versions as code."""
+    w = cve_stream.FACT_WORDS
+    start = w["first"] if _said(r.get("introduced")) == "0" else w["from"].format(_version_code(r.get("introduced")))
+    end = (w["fixed"].format(_version_code(r["fixed"])) if _said(r.get("fixed")) else
+           w["last"].format(_version_code(r["last_affected"])) if _said(r.get("last_affected")) else w["open"])
+    scheme = f' ({w["scheme"].format(_public_text(r["scheme"]))})' if _said(r.get("scheme")) else ""
+    return f"{start} {end}{scheme}"
+
+
+def render_versions_data(entry: dict[str, Any]) -> str:
+    """The versions of a finding's CVEs as data, behind one line under the
+    facts: each range in words, the fixed versions, and whether the ranges are
+    all that the cited pages state. Only for a cves[] row that has the keys
+    (content_model.has_range_keys). "" for every other entry, whose page
+    stays as it was."""
+    cves = reader_view.cve_records(entry)
+    rows = [c for c in cves if content_model.has_range_keys(c)]
+    if not rows:
+        return ""
+    blocks = []
+    for c in rows:
+        ranges = [r for r in c.get("affected_ranges") or [] if isinstance(r, dict) and _said(r.get("introduced"))]
+        said = []
+        for r in ranges:
+            words = range_words(r)
+            said.append(f'<div>{_escape(str(r.get("product") or ""))}: {words[:1].lower() + words[1:]}</div>' if _said(r.get("product")) else f"<div>{words}</div>")
+        fixed = ", ".join(_version_code(v) for v in c.get("fixed_versions") or [] if _said(v))
+        state = VERSIONS_COMPLETE if c.get("ranges_complete") is True else VERSIONS_INCOMPLETE if ranges else VERSIONS_NO_RANGE
+        blocks.append((f'<p><b>{_escape(str(c["id"]))}</b></p>' if len(cves) > 1 else "")
+                      + components.pairs([("Affected", "".join(said)), ("Fixed in", fixed), ("Ranges", state)]))
+    return components.closed_block("Versions as data" + (f", {_plural(len(rows), 'CVE')}" if len(cves) > 1 else ""),
+                                   f'<p class="small">{VERSIONS_INTRO}</p>' + "".join(blocks))
+
+
+def _record_links(urls: Any, more_href: str) -> str:
+    """Addresses a public record states behind a claim, each on its line. One
+    is a link only when it is an http or https address in one piece."""
+    w = cve_stream.FACT_WORDS
+    said = [u for u in (urls if isinstance(urls, list) else []) if _said(u).strip()]
+    out = []
+    for u in said[:RECORD_LINKS_SHOWN]:
+        url = _http_address(cve_stream.plain(_said(u)))
+        out.append(f'<div><a href="{_escape(url)}" target="_blank" rel="noopener noreferrer">{_escape(url)}</a></div>' if url else f"<div>{_public_text(u)}</div>")
+    if len(said) > RECORD_LINKS_SHOWN:
+        out.append(f'<div><a href="{_escape(more_href)}">{_escape(w["more"].format(len(said) - RECORD_LINKS_SHOWN))}</a></div>')
+    return "".join(out)
+
+
+def render_record_facts(entry: dict[str, Any], *, prefix: str) -> str:
+    """What the facts line of each CVE of a finding states (state/cve_facts/,
+    as data/vulns/facts/ publishes it), behind one line under the facts: every
+    score with its version and who gave it, the KEV listing with its days, and
+    the addresses a source states behind a claim. Computed and not reviewed,
+    and labelled so, as on /vulnerabilities/, whose words these are
+    (cve_stream.FACT_WORDS). The products and versions of the record stand
+    there. "" for a finding none of whose CVEs has a line on the site."""
+    w = cve_stream.FACT_WORDS
+    cves = reader_view.cve_records(entry)
+    found = [(str(c["id"]), _FACTS[str(c["id"])]) for c in cves if isinstance(_FACTS.get(str(c["id"])), dict)]
+    if not found:
+        return ""
+    blocks = []
+    for cid, line in found:
+        more = f"{prefix}vulnerabilities/?q={urllib.parse.quote(cid, safe='')}"
+        unstated = line.get("unstated") if isinstance(line.get("unstated"), list) else []
+        rows: list[tuple[str, str]] = []
+        for sc in line.get("cvss") if isinstance(line.get("cvss"), list) else []:
+            if not isinstance(sc, dict):
+                continue
+            by = _said(sc.get("by"))
+            who = "GitHub" if by == "cna" and cid.startswith("GHSA-") else w["who"].get(by, by)
+            number = f'{sc["score"]:.1f}' if isinstance(sc.get("score"), (int, float)) and not isinstance(sc.get("score"), bool) else _said(sc.get("score"))
+            words = ", ".join(x for x in (number, f'CVSS {_said(sc.get("version"))}' if _said(sc.get("version")) else "", _said(sc.get("severity")),
+                                          f'{w["by"]} {who}' if who else "") if x)
+            rows.append((w["score"], _public_text(words) + (f'<div>{_version_code(sc["vector"])}</div>' if _said(sc.get("vector")) else "")))
+        if "cvss" in unstated:
+            rows.append((w["score"], _escape(w["no_score"])))
+        kev = line.get("kev") if isinstance(line.get("kev"), dict) else None
+        if kev:
+            day = lambda k: components.time_tag(cve_stream.plain(_said(kev.get(k))))  # noqa: E731
+            rows += [(w["kev"], w["added"].format(day("added")) if _said(kev.get("added")) else w["listed"]), (w["due"], day("due")),
+                     (w["ransomware"], _escape(w["own_word"]).format(_public_text(kev.get("ransomware"))) if _said(kev.get("ransomware")) else "")]
+        links = line.get("links") if isinstance(line.get("links"), dict) else {}
+        rows += [(w["kev_link"], _record_links(links.get("kev"), more)), (w["ref"], _record_links(links.get("ref"), more))]
+        products = [x for x in line.get("affected") if isinstance(x, dict)] if isinstance(line.get("affected"), list) else []
+        rows.append((w["products"], f'<a href="{_escape(more)}">{_plural(len(products), "product")} with the versions of the record</a>' if products
+                     else _escape(w["no_products"]) if "affected" in unstated else ""))
+        blocks.append((f"<p><b>{_escape(cid)}</b></p>" if len(cves) > 1 else "") + components.pairs(rows))
+    return components.closed_block("Public records" + (f", {_plural(len(found), 'CVE')}" if len(cves) > 1 else ""),
+                                   f'<p class="small">{_escape(w["label"])} They are not the sources of this finding.</p>' + "".join(blocks))
+
+
+def render_product_notes(entry: dict[str, Any], *, prefix: str, registry: dict[str, dict[str, Any]],
+                         prod_aliases: dict[str, str] | None = None) -> str:
+    """What each product of a finding is, where its record says so
+    (`summary`, docs/adr/0085): the name, the description under it, and the
+    page it rests on as a link (`summary_source`, an http or https address).
+    "" where no product of the finding has a summary."""
+    items, seen = [], set()
+    for name, key in entry_product_links(entry, registry, prod_aliases):
+        rec = registry.get(key) or {}
+        text = " ".join(_strip_md_emphasis(str(rec.get("summary") or "")).split())
+        if not key or key in seen or not text:
+            continue
+        seen.add(key)
+        src = _http_address(rec.get("summary_source"))
+        items.append((f'<b>{_product_link(str(rec.get("name") or name), key, prefix)}</b>', _escape(text),
+                      f'<a href="{_escape(src)}" target="_blank" rel="noopener noreferrer">Source</a>' if src else ""))
+    return components.names(items)
+
+
 def _cite(entry: dict[str, Any], html_text: str) -> str:
     """Citations as small numbers, tables of the text in a box that scrolls."""
     return reader_view.cite_numbers(html_text, entry).replace(
@@ -4890,11 +5031,11 @@ def render_entry_page(
         f'<p class="crumbs"><a href="{_escape(parent_url)}" data-back-link>Back to {_escape(parent_label)}</a></p>',
         components.finding_head(name, margin=margin),
         render_do_now(entry, **kw),
-        components.section("Facts", facts + _kev_note(entry)),
+        components.section("Facts", facts + _kev_note(entry) + render_versions_data(entry) + render_record_facts(entry, prefix=prefix)),
         *(render_change(entry, r, ch, **kw) for r, ch in changes),
         components.section("Not re-verified", components.prose(f"<p>{_escape(LEGACY_UNVERIFIED_NOTE)}</p>")) if entry.get("legacy_unverified") else "",
         render_what_happened(entry, parts, **kw),
-        _line_section(entry, parts, "exposure", more=_one_cve_facts(entry), **kw),
+        _line_section(entry, parts, "exposure", more=render_product_notes(entry, prefix=prefix, registry=registry, prod_aliases=prod_aliases) + _one_cve_facts(entry), **kw),
         render_cve_table(entry, prefix=prefix),
         *(_line_section(entry, parts, k, **kw) for k in ("detection", "triage", "takeaway")),
         components.section("Hand over", components.hand_over(ticket=entry_ticket_md(entry, site_url), priority=_pri_of(entry),
@@ -5796,8 +5937,8 @@ CVES_CSV_COLUMNS = (
 
 def cves_csv(payload: dict[str, Any], *, site_url: str) -> str:
     """data/cves.csv · the cves.json records as one CSV row per CVE, for a
-    SIEM lookup table (a Splunk lookup, an Elastic enrich index loaded by
-    file upload). Lists are joined with "|", booleans are true or false,
+    lookup table of a log platform (loaded as a file). Lists are joined
+    with "|", booleans are true or false,
     free text loses its line breaks, and latest_entry_url is the permalink
     of the newest citing entry. Free text that a spreadsheet would run as a
     formula (it starts with =, +, - or @) gets an apostrophe in front."""
@@ -5832,12 +5973,173 @@ def cves_csv(payload: dict[str, Any], *, site_url: str) -> str:
     return buf.getvalue()
 
 
+# === DATA FOR A MATCHER (docs/matching.md) ==============================
+
+# Every data file with an object at the top carries it. Keys are added, and
+# none is renamed or removed, while the number stays.
+DATA_SCHEMA = 1
+
+
+def with_schema(payload: dict[str, Any]) -> dict[str, Any]:
+    """A data file as it is written: `schema` beside its own keys. A file
+    that names its own number keeps it."""
+    return {"schema": DATA_SCHEMA, **payload}
+
+
+ENTRIES_COMMENT = (
+    "Every finding of the store, for a tool that matches an inventory: one record per entry in the order of the ids, and one map of the "
+    "products they name. An entry is researched and verified by agents, and no person reviewed it. A record: id (permanent), kind, priority, "
+    "discovered_at, updated_at (the last update, null without one), last_changed_at (the last change of any kind: read the record again "
+    "when it moves), permalink, markdown_url (the entry file as it is), affected_products[{name (as the entry writes it), product_id "
+    "(product:<slug>, the key of products{}, null where the name resolves to no record), vendor_id (vendor:<slug>, null where the naming "
+    "table knows none)}], cves[{id, affected and fixed (the reader's text, null where the entry has none)}]. A cves[] row of an entry "
+    "first published by prompt v4.172 or later also has affected_ranges[{product, product_id, introduced, fixed | last_affected, scheme}], "
+    "fixed_versions[] and ranges_complete. All three or none: a row without them says nothing about versions as data, and its text holds "
+    "them. introduced \"0\" is the first version. fixed is the first version without the flaw, last_affected the last one with it, a "
+    "range with neither has no end stated. ranges_complete false: the cited pages say more about affected versions than the ranges hold, "
+    "or state no range with its start. An empty list never says that no version is affected. Versions are text as the cited page prints "
+    "them, and nothing here orders them. products{}: name, vendor_id, and where the record has them aliases[], cpe[] and purl[] (the "
+    "product's names in the CPE dictionary and as a package URL, without a version), summary (what the product is) and summary_source "
+    "(the address of the page the summary rests on). A record with merged_into is a key that was folded into another one: follow it. "
+    "How to match, and what an absent value means: docs/matching.md. The schema of this file: data/schemas/entries.schema.json."
+)
+
+
+def load_product_vendors(path: Path, registry: dict[str, Any]) -> dict[str, str]:
+    """{product key: vendor id} for the product records of the registry, as
+    `python3 tools/vuln.py name` answers (tools/vuln_names.py): the vendor of
+    the product's row in config/product-names.yaml, else the vendor whose
+    name the product's name starts with. A product without either has none.
+    A file that does not parse is announced and gives no vendor id."""
+    import vuln_names
+    try:
+        doc = content_model.parse_yaml_subset(path.read_text(encoding="utf-8"))
+        rows = [r for r in (doc.get("products") if isinstance(doc, dict) else None) or [] if isinstance(r, dict)]
+        table = {str(r.get("key") or f"row {i}"): {"aliases": [], **r, "cve": [x for x in r.get("cve") or [] if str(x).count(" | ") >= 2]} for i, r in enumerate(rows)}
+        names = vuln_names.Names(table, [v for v in doc.get("vendors") or [] if isinstance(v, dict) and v.get("key") and v.get("name")], registry)
+        return {k: v for k, r in registry.items() if isinstance(r, dict) and r.get("type") == "product" and not r.get("merged_into")
+                and str(v := names.resolve(k)["vendor_id"] or "").startswith("vendor:")}
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, IndexError, TypeError, KeyError, AttributeError) as exc:
+        print(f"warning: {path.name} not loaded ({exc}); data/entries.json names no vendor id", file=sys.stderr)
+        return {}
+
+
+def entry_index_record(entry: dict[str, Any], *, site_url: str, registry: dict[str, Any], prod_aliases: dict[str, str],
+                       vendors: dict[str, str]) -> dict[str, Any]:
+    """One record of data/entries.json. The structured versions of a cves[]
+    row stand only where the entry has them (content_model.has_range_keys):
+    a row without them gets no key and never an empty list."""
+    links = entry_product_links(entry, registry, prod_aliases)
+    key_of = {name: key for name, key in links}
+    rows: list[dict[str, Any]] = []
+    for cv in entry.get("cves") or []:
+        if not isinstance(cv, dict) or not cv.get("id"):
+            continue
+        row: dict[str, Any] = {"id": str(cv["id"]), "affected": str(cv.get("affected") or "") or None, "fixed": str(cv.get("fixed") or "") or None}
+        if content_model.has_range_keys(cv):
+            row["affected_ranges"] = [
+                {"product": str(r.get("product") or ""), "product_id": key_of.get(str(r.get("product") or "")) or None,
+                 **{k: str(r[k]) for k in ("scheme", "introduced", "fixed", "last_affected") if r.get(k) not in (None, "")}}
+                for r in cv.get("affected_ranges") or [] if isinstance(r, dict)]
+            row["fixed_versions"] = [str(v) for v in cv.get("fixed_versions") or []]
+            row["ranges_complete"] = cv.get("ranges_complete") is True
+        rows.append(row)
+    permalink = site_url + entry_url_path(entry)
+    return {
+        "id": entry["id"], "kind": str(entry.get("kind") or ""), "priority": _pri_of(entry),
+        "discovered_at": str(entry.get("discovered_at") or "") or None, "updated_at": str(entry.get("updated_at") or "") or None,
+        "last_changed_at": entry_last_changed_at(entry) or None, "permalink": permalink, "markdown_url": permalink + "index.md",
+        "affected_products": [{"name": name, "product_id": key or None, "vendor_id": vendors.get(key) if key else None} for name, key in links],
+        "cves": rows,
+    }
+
+
+def build_entries_index(entries: list[dict[str, Any]], *, ref_ts: datetime, site_url: str, registry: dict[str, Any],
+                        prod_aliases: dict[str, str] | None = None, names: dict[str, dict[str, list[str]]] | None = None,
+                        vendors: dict[str, str] | None = None) -> dict[str, Any]:
+    """data/entries.json: every entry with what a matcher needs of it, and
+    the product records of the registry by key. `names` are the CPE and
+    package names of `load_product_names`, `vendors` the vendor ids of
+    `load_product_vendors`. Nothing here is computed beyond the resolution
+    of a product name to its id: versions and texts are the entry's own."""
+    if prod_aliases is None:
+        prod_aliases = content_model.product_alias_index(registry)
+    vendors, names = vendors or {}, names or {}
+    products: dict[str, dict[str, Any]] = {}
+    for key in sorted(k for k, r in registry.items() if isinstance(r, dict) and r.get("type") == "product"):
+        r = registry[key]
+        rec: dict[str, Any] = {"name": str(r.get("name") or "")}
+        if r.get("merged_into"):
+            rec["merged_into"] = content_model.resolve_entity_key(registry, key) or str(r["merged_into"])
+        else:
+            rec["vendor_id"] = vendors.get(key)
+            rec.update({k: v for k, v in (
+                ("aliases", [str(a) for a in r.get("aliases") or [] if isinstance(a, str) and a.strip()]),
+                ("cpe", list((names.get(key) or {}).get("cpe") or [])), ("purl", list((names.get(key) or {}).get("purl") or [])),
+                ("summary", " ".join(str(r.get("summary") or "").split())), ("summary_source", _http_address(r.get("summary_source")))) if v})
+        products[key] = rec
+    return {
+        "_comment": ENTRIES_COMMENT, "schema": DATA_SCHEMA, "generated_at": ref_ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "entries": [entry_index_record(e, site_url=site_url, registry=registry, prod_aliases=prod_aliases, vendors=vendors)
+                    for e in sorted(entries, key=lambda e: str(e["id"]))],
+        "products": products,
+    }
+
+
+def _http_address(value: Any) -> str:
+    """An address from the store when it is one a page may link and a file may
+    carry as an address: http or https, in one piece. Anything else is "" ."""
+    url = str(value or "").strip()
+    return url if re.fullmatch(r"https?://[^\s<>\"'`\\]+", url) else ""
+
+
+def write_schemas(out: Path, site_url: str) -> list[str]:
+    """The JSON Schemas of site/schemas/ under data/schemas/, each with the
+    address it is published at as its `$id`. The names written."""
+    done = []
+    for path in sorted((SITE / "schemas").glob("*.schema.json")):
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        atomic_write_text(out / "data" / "schemas" / path.name, json.dumps({"$id": f"{site_url}data/schemas/{path.name}", **doc}, indent=1) + "\n")
+        done.append(path.name)
+    return done
+
+
+_FACT_LINE_ID = re.compile(r'\s*\{\s*"id"\s*:\s*"([^"]+)"')   # the id a facts line opens with
+
+
+def facts_of(texts: dict[str, str], wanted: set[str]) -> dict[str, dict[str, Any]]:
+    """The facts lines of the CVEs in `wanted`, read from the parts as the
+    site publishes them (cve_stream.build_rows `facts`: one line per CVE,
+    masked and without unseen characters). A CVE whose line is not on the
+    site has no record here, and a line that does not parse is left out."""
+    out: dict[str, dict[str, Any]] = {}
+    if not wanted:
+        return out
+    decode = json.JSONDecoder().raw_decode
+    for text in texts.values():
+        at = text.find('"lines":[')
+        for raw in text[at + 9:].split(",\n") if at >= 0 else ():
+            hit = _FACT_LINE_ID.match(raw)
+            if hit and hit[1] in wanted:
+                try:
+                    line = decode(raw.lstrip())[0]
+                except ValueError:
+                    continue
+                if isinstance(line, dict):
+                    out[hit[1]] = line
+    return out
+
+
 # === LIST PAGES =======================================================
 
 # Filled by main(): the KEV listings of the CVEs on file (cve_history.kev_block),
-# the row of each CVE (state/cves/) and the list of well-known products.
+# the row of each CVE (state/cves/), the facts lines of the CVEs that entries
+# hold (data/vulns/facts/) and the list of well-known products.
 _KEV: dict[str, Any] = {"read_at": None, "listed": {}}
 _ROWS: dict[str, dict[str, Any]] = {}
+_FACTS: dict[str, dict[str, Any]] = {}
 _PRODUCTS: dict[str, Any] = {"families": [], "vendor_run": [], "problem": None}
 
 
@@ -7005,13 +7307,13 @@ def stix_section(rows: list[tuple[str, str, str, int]], *, site_url: str, prefix
     how = components.prose(
         f'<ul><li>Import <a href="{f}bundle.json">bundle.json</a> once, then read <a href="{f}recent.json">recent.json</a> as often as you like. '
         "Every object that a report names is in the same file.</li>"
-        "<li>OpenCTI needs a small import connector that reads the address and passes the bundle on.</li>"
+        "<li>A platform that cannot read an address needs a small import job that fetches the file and passes the bundle on.</li>"
         "<li>For a single finding, add <code>stix.json</code> to its address.</li>"
         "<li>When the form of the exported text changes, import <code>bundle.json</code> once more. That last happened on "
         f"{components.date_words(stix_model.TEXT_FORMAT_AT[:10])}.</li>"
         "<li>The files need no login. There is no TAXII server, because this site only serves files.</li></ul>")
     return components.section("STIX 2.1", (
-        "<p>For OpenCTI and other platforms that read STIX. The files are written anew with every publication.</p>" + table
+        "<p>For threat intelligence platforms that read STIX. The files are written anew with every publication.</p>" + table
         + components.closed_block("How to import", how) + components.closed_block("Which objects there are", objects)
         + components.closed_block("Ids, changes and confidence", ids)), id="stix")
 
@@ -7052,6 +7354,11 @@ def render_feeds_page(*, site_url: str, cachebust: str, prefix: str, canonical: 
         ("data/cves.csv", "CVEs of the findings",
          "One row for each CVE, for a lookup in a SIEM: score, exploited, priority, products, affected and fixed versions, latest finding. The same as "
          f'<a href="{p}data/cves.json">JSON</a>.'),
+        ("data/entries.json", "Every finding and product, for matching",
+         "Every finding with its products, their ids and its CVE rows, and every product with what it is. A new finding also has its affected and fixed "
+         f'versions as data. For a tool that compares an inventory with this site: <a href="{p}about/docs/matching/">how to match</a> says which file to '
+         f'read for what, and what a missing value means. Each file it names has a <a href="{p}data/schemas/entries.schema.json">JSON Schema</a> '
+         "under <code>data/schemas/</code>."),
         ("data/cve-history.json", "History of every CVE",
          "What was decided about it and when: published, waiting, left out with the reason, or back with a new fact. A flaw that was left out is not cleared."),
         ("attack/layer-7d.json", "ATT&CK layers",
@@ -7109,6 +7416,7 @@ DOC_PAGES: dict[str, tuple[str, str]] = {
     "docs/architecture": ("Architecture", "How it works in detail: every part, what it reads and writes, and one run step by step."),
     "docs/pipeline": ("The data model", "What a finding, a name and a run record hold, and how a published finding changes."),
     "docs/vulnerability-layer": ("New vulnerabilities", "How new flaws are read from six public sources, and what a row does not say."),
+    "docs/matching": ("How to match", "Which file a tool reads to match an inventory against this site, and what each field promises."),
     "docs/vulnerability-rules": ("Vulnerability rules", "Which flaws become a finding, which wait for a look, and how to change that."),
     "docs/analytics": ("Reader analytics", "What this site counts about its readers, and what it does not."),
     "docs/private-deployment": ("Your own copy", "How an organization runs its own copy and keeps taking the improvements."),
@@ -9012,7 +9320,7 @@ def build_signal_feed(
 # idempotent). GitHub Pages cannot serve the TAXII 2.1 media type,
 # X-TAXII-* headers or query filtering the spec MUSTs (operator decision
 # 2026-08-29: bundle URLs only, no TAXII-shaped surface) — consumers poll
-# the bundle URLs (OpenCTI: an external-import connector or feed
+# the bundle URLs (a threat intelligence platform: an import job or feed
 # ingestion; anything else: HTTP GET + any STIX 2.1 tooling).
 
 
@@ -10449,7 +10757,10 @@ def render_entity_page(
               "Listed. " if is_cve and any(str(c.get("id")) == key and _in_kev(c) for e in subjects for c in reader_view.cve_records(e)) else "")
     where = [(label, ", ".join(f'<a href="{prefix}{field}/{_escape(v)}/">{_escape(_facet_name(v))}</a>' for v in _unique([str(x) for e in subjects for x in e.get(field) or []])))
              for label, field in (("Sectors", "sectors"), ("Regions", "regions"))]
+    # The page a product's description rests on (`summary_source`, docs/adr/0085), where the page shows the description.
+    described = _http_address((reg.get(key) or {}).get("summary_source")) if etype == "product" and about else ""
     record = components.pairs([
+        ("Described by", f'<a href="{_escape(described)}" target="_blank" rel="noopener noreferrer">{_escape(urllib.parse.urlsplit(described).netloc)}</a>' if described else ""),
         ("CPE", code("cpe")), ("Package URL", code("purl")), *pivots, *where,
         ("Sourcing", "The finding rests on one source" if single == len(subjects) == 1 else f"{single} of {len(subjects)} findings {'rests' if single == 1 else 'rest'} on one source" if single else ""),
         ("Public record", cve_history.record_html(key, row) if is_cve else ""),
@@ -11462,6 +11773,9 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 - [vulns/index.json]({site_url}data/vulns/index.json): NOT REVIEWED. Start here for the CVE rows: status and last read of each source, holes[], rules{{lead,entry}}, the list of well-known products, totals, counts[] by day of publication, words, and parts[]{{file,kind,day,rows,bytes,sha256}}, each beside this file. facts_parts[]{{file,kind,pub,lines,bytes,sha256,rows_listed,unread,damaged}} names the files with the facts lines for a tool that matches an inventory: the line of every row listed here, so of every CVE published on or after coverage.facts_complete_from and of an earlier one while its row is listed (coverage.facts_on_site is listed), or every line of the store (all). Every line stands in the repository under coverage.facts_store (state/cve_facts/, one file for each day of publication, older/ by month): read an older line there. Also NOT REVIEWED (a part is {{schema,part,lines[],unread[]}}, one line per CVE: cvss[] with vector and who gave it, kev{{added,due,ransomware}}, links{{kev[],ref[]}}, affected[] with cpe[], package, purl, ranges[], versions[], fixed_versions[], default and ranges_complete, unstated[]). facts_since is the first day a row was written with a line, and a row without a line says nothing about its scores or products. A line that could not be read is left out, counted in facts_unread and in unread of its part, and named in unread[] of the part file: that CVE has facts this site cannot show. coverage{{computed,reviewed,sources[],rows_from,row_absent,facts_absent,facts_on_site,facts_complete_from,facts_store,text[]}} says what is read and what an absence means. [decided.json]({site_url}data/vulns/decided.json) has every row of the last 90 days that is an entry, a due entry, a lead or a drop, and older exploited ones. [on-file.json]({site_url}data/vulns/on-file.json) has the CVEs decided earlier or only named in an entry, [older.json]({site_url}data/vulns/older.json) old CVEs whose record changed, and day/YYYY-MM-DD.json all CVEs published on that day. A row: id, status (entry|due|lead|dropped|tracked), score[number,version,who], exploited{{by[],since}}, poc[], rule, src[], known, no_action, ref, entry[id,headline], why, day. A key without a value is left out, and a CVE that is absent is not cleared
 - [cve-history.json]({site_url}data/cve-history.json): the triage history of every CVE, keyed by id: state (entry|lead|dropped|named|weaker: no entry and no decision, a source took back what it said), since, reason (why it was dropped, or what was taken back), came_back (when a dropped one returned), events[{{at,what,why,note,facts,entry,url,run,name}}] (what covered: a report was left out while an entry held the CVE, which is no drop). entry is the only published state. A drop is a decision about publishing, not about risk, and a CVE that is missing here is not cleared
 - [cves.csv]({site_url}data/cves.csv): the same CVE records as one CSV row each (cve, cvss, exploited, kev, max_priority, status, products, affected, fixed, entry_count, last_changed_at, latest_entry_url, state, came_back, kev_since, cvss_version), lists joined with "|", for a SIEM lookup table
+- [entries.json]({site_url}data/entries.json): START HERE to match an inventory. Every entry of the store, all time, in the order of the ids: id, kind, priority, discovered_at, updated_at, last_changed_at, permalink, markdown_url, affected_products[{{name,product_id,vendor_id}}] (an id is null where the name resolves to none), cves[{{id,affected,fixed}}] (free text, null where the entry has none). A cves[] row of an entry first published by prompt v4.172 or later also has affected_ranges[{{product,product_id,introduced,fixed|last_affected,scheme}}], fixed_versions[] and ranges_complete, all three or none: a row without them says nothing about versions as data, and an empty list never says that no version is affected. Versions are text, and nothing here orders them. products{{}} maps every product id to name, vendor_id and, where the record has them, aliases[], cpe[], purl[], summary (what the product is) and summary_source, or to merged_into for a key that was folded into another one. Entries are researched and verified by agents, the rows and facts under data/vulns/ are computed and not reviewed
+- [How to match]({site_url}about/docs/matching/): the contract for a tool that matches an inventory against this site: which file to read for what, what each field guarantees and what it does not, how to match (an exact CPE or package name first, then product id and version in range), and what a missing key, an empty list, ranges_complete false, unstated and the cut marks mean
+- JSON Schemas of the files a matcher reads, in the folder data/schemas/ of this site: [entries.schema.json]({site_url}data/schemas/entries.schema.json), [cves.schema.json]({site_url}data/schemas/cves.schema.json), [vulns-index.schema.json]({site_url}data/schemas/vulns-index.schema.json), [vulns-rows.schema.json]({site_url}data/schemas/vulns-rows.schema.json) (decided, on-file, older and a day part), [vulns-facts.schema.json]({site_url}data/schemas/vulns-facts.schema.json) (a facts part). Every data file with an object at the top has `schema` (1): keys are added, none is renamed or removed while the number stays
 - [hunts.json]({site_url}data/hunts.json): the hunt backlog as JSON, every entry with a Detection line changed in the last 30 days: priority, techniques[], product_keys[], layer_url, detection and triage as Markdown, and detection_items[] where the Detection part is a list of items (telemetry class, sign, and the code of an item that has a block)
 - [alerts.json]({site_url}data/alerts.json): critical/high entries changed in the last 7 days (alert on a new id or a changed last_changed_at), with actions, CVEs, affected products, exploitation flags and each entry's exposure, detection, triage and takeaway lines as separate fields
 - [changes.json]({site_url}data/changes.json): every changelog record of the last 35 days, newest first: at, id, permalink (opens the record), priority, type (update|correction|improvement), returns (true: the record changes what a team does and brought the finding back to the live brief. With type correction the earlier task or priority was wrong), kind ({"|".join(content_model.CHANGE_KINDS)}, or null), line (the change in one sentence), derived (true: kind and line were read from the record's fields and summary), summary, fields[]. The newest such change of an entry is `latest_change` in actions.json and alerts.json
@@ -12125,6 +12439,10 @@ def main() -> int:
         entries=entries, names=cve_names, kev=_KEV, reason=cve_history.short_reason, pages=cve_pages, products=_PRODUCTS,
         today=rows_day, built=ref.strftime("%Y-%m-%dT%H:%M:%SZ"), mask=mask_secrets, facts_at=cve_facts_at)
     product_names = load_product_names(ROOT / "config" / "product-names.yaml")
+    product_vendors = load_product_vendors(ROOT / "config" / "product-names.yaml", registry)
+    # The facts lines of the CVEs that findings hold, as the site publishes them: a finding page shows them.
+    _FACTS.clear()
+    _FACTS.update(facts_of(vulns.get("facts") or {}, {c for e in entries for c in entry_cve_ids(e)}))
 
     # Store-wide ATT&CK usage: {technique id: [entry ids]} — drives the
     # /attack/ matrix heat, the technique directory, and the search index.
@@ -12359,7 +12677,7 @@ def main() -> int:
         ),
         lastmod=newest_day(entries),
     )
-    atomic_write_text(OUT / "data" / "cve-history.json", json.dumps(history, sort_keys=True))
+    atomic_write_text(OUT / "data" / "cve-history.json", json.dumps(with_schema(history), sort_keys=True))
     emit_html(
         "vulnerabilities/",
         render_vulnerabilities_page(vulns, stream, site_url=site_url, cachebust=cachebust,
@@ -12632,45 +12950,52 @@ def main() -> int:
         atomic_write_text(OUT / "CNAME", _read_text_capped(cname_src, 1024))
 
     # ---- data/ payloads --------------------------------------------------
+    # Every file with an object at the top says `schema` (with_schema). search.json
+    # is a list and cves.csv a table: they cannot.
     atomic_write_text(
-        OUT / "data" / "briefbook.json", json.dumps(briefbook, sort_keys=True)
+        OUT / "data" / "briefbook.json", json.dumps(with_schema(briefbook), sort_keys=True)
     )
     atomic_write_text(
-        OUT / "data" / "timeline.json", json.dumps(briefbook_timeline(briefbook, entries_by_id), sort_keys=True)
+        OUT / "data" / "timeline.json", json.dumps(with_schema(briefbook_timeline(briefbook, entries_by_id)), sort_keys=True)
     )
     atomic_write_text(
         OUT / "data" / "changes.json",
-        json.dumps(build_changes(entries, ref_ts=ref, site_url=site_url), indent=2, sort_keys=True)
+        json.dumps(with_schema(build_changes(entries, ref_ts=ref, site_url=site_url)), indent=2, sort_keys=True)
     )
     atomic_write_text(
-        OUT / "data" / "hunts.json", json.dumps(hunts, indent=2, sort_keys=True)
+        OUT / "data" / "hunts.json", json.dumps(with_schema(hunts), indent=2, sort_keys=True)
     )
     atomic_write_text(
         OUT / "data" / "threat-model.json", json.dumps(threat_model, sort_keys=True)
     )
     alerts = build_alerts(entries, ref_ts=ref, site_url=site_url)
     atomic_write_text(
-        OUT / "data" / "alerts.json", json.dumps(alerts, indent=2, sort_keys=True)
+        OUT / "data" / "alerts.json", json.dumps(with_schema(alerts), indent=2, sort_keys=True)
     )
     actions_payload = build_actions(entries, ref_ts=ref, site_url=site_url,
                                     registry=registry, prod_aliases=prod_aliases)
     atomic_write_text(
-        OUT / "data" / "actions.json", json.dumps(actions_payload, indent=2, sort_keys=True)
+        OUT / "data" / "actions.json", json.dumps(with_schema(actions_payload), indent=2, sort_keys=True)
     )
     atomic_write_text(
-        OUT / "data" / "cves.json", json.dumps(cves_payload, sort_keys=True)
+        OUT / "data" / "cves.json", json.dumps(with_schema(cves_payload), sort_keys=True)
     )
+    # Every entry and every product for a tool that matches an inventory, and the schemas of the files it reads.
+    atomic_write_text(OUT / "data" / "entries.json", json.dumps(build_entries_index(
+        entries, ref_ts=ref, site_url=site_url, registry=registry, prod_aliases=prod_aliases, names=product_names, vendors=product_vendors),
+        sort_keys=True, separators=(",", ":")))
+    write_schemas(OUT, site_url)
     atomic_write_text(OUT / "data" / "cves.csv", cves_csv(cves_payload, site_url=site_url))
     attack_payload = build_attack_data_payload(
         entities_list, generated_at=ref.strftime("%Y-%m-%dT%H:%M:%SZ")
     )
     atomic_write_text(
-        OUT / "data" / "attack.json", json.dumps(attack_payload, sort_keys=True)
+        OUT / "data" / "attack.json", json.dumps(with_schema(attack_payload), sort_keys=True)
     )
     atomic_write_text(
-        OUT / "data" / "graph.json", json.dumps(graph_payload, sort_keys=True)
+        OUT / "data" / "graph.json", json.dumps(with_schema(graph_payload), sort_keys=True)
     )
-    atomic_write_text(OUT / "data" / "graph-names.json", json.dumps(graph_names(graph_payload), sort_keys=True))
+    atomic_write_text(OUT / "data" / "graph-names.json", json.dumps(with_schema(graph_names(graph_payload)), sort_keys=True))
 
     # ---- STIX 2.1 bundle endpoints (/stix/) ------------------------------
     stix_counts, stix_rows = write_stix_outputs(
@@ -12704,7 +13029,7 @@ def main() -> int:
         "counts": counts,
         "github": github_meta or ({"url": f"https://github.com/{repo}"} if repo else {}),
     }
-    atomic_write_text(OUT / "data" / "site.json", json.dumps(site_meta, indent=2, sort_keys=True))
+    atomic_write_text(OUT / "data" / "site.json", json.dumps(with_schema(site_meta), indent=2, sort_keys=True))
 
     # ---- Prune orphans + self-check --------------------------------------
     prune_orphans(OUT)
