@@ -1,0 +1,166 @@
+# Decision log: matchable data
+
+One reason per decision, and the alternative that was rejected. Operator decisions
+are quoted. Everything else is the coordinator's. The plan is `plan.md`.
+
+## Operator decisions after the task was given
+
+- **2026-12-28, size budget.** Asked: "May the plan budget for 12 months and leave
+  the site's own growth to a separate task?" Answer: "Yes, 12 months". The
+  measurement shows that the site passes 1 GB within 24 months with or without
+  this change, so no design of the task gives 24 months.
+- **2026-12-28, pause**, lifted on 2026-12-31 ("Continue now").
+
+## Coordinator decisions, 2026-12-31
+
+### Part 1
+
+**D1. The facts stand in a store of their own, `state/cve_facts/`, beside the
+rows.** One line per CVE, in `<YYYY>/<YYYY-MM-DD>.jsonl` by the day of its row
+(`older/<YYYY-MM>.jsonl` like the rows). Reason: with the facts inside the row the
+file of a patch day is 5 to 6 MiB, and a row file above 4 MiB stops every write of
+that fire. Beside, the file the rules read stays at 1 MiB, no row changes its
+shape, and a line is one unit for the merge. The 200 MB mark of ADR 0074 keeps its
+meaning for the rows. Rejected: the facts as keys of the row (less code, one
+reader and one merger, but the limit of the row file must rise before the first
+patch day, every rule evaluation reads 3.6 times the bytes, and the merge needs
+field rules for nested facts). Rejected: a folder inside `state/cves/` (every
+reader that walks that folder would have to learn to skip it).
+
+**D2. No day constant. A facts line is written when new code creates a row, and a
+row that has a line keeps it current.** Reason: the day the change lands is not in
+this session's hands, and a constant that is wrong makes the published first day
+false. The rule gives the same answer on both sides of a merge, because lines are
+only ever added. The published first day is the earliest `seen` of a row with a
+line. Rejected: `FACTS_DAY` in the code (`report.gap-vuln.md` § 14).
+
+**D3. Every row written by new code has a line, also when no source states
+anything.** `unstated` names what is missing (`cvss`, `affected`). Reason: the
+task wants an explicit status, and a consumer tells "nothing stated" from "row
+from before" by the line.
+
+**D4. No date on a score.** The record gives none, only the date its container
+was last changed, and storing that would rewrite three times as many lines.
+Rejected: the container's date as `at`.
+
+**D5. The cut is 50 products a record, 50 ranges and 50 CPE names a product.** It
+touches 0.24% of records and bounds the longest line at 16 KB. A cut product list
+is marked on the line, and a cut range list sets `ranges_complete: false`.
+Rejected: a byte cap per line (harder to explain to a consumer), tighter counts
+(they save two percent).
+
+**D6. `ranges_complete` is false when** the product has no `versions[]`, when
+`defaultStatus` is `affected`, when an entry has `changes[]`, the status `unknown`
+or a version that is words or empty, and when the list was cut. A missing or
+`unknown` default with clear ranges is complete: the key says that the stated
+ranges were captured, never that everything outside is safe. The record's
+`defaultStatus` is kept as `default`, so that a consumer sees what the record says
+about the rest.
+
+**D7. No new status word for exploitation.** The sources make two statements
+(exploited, a public exploit is known), and the row carries both today. The line
+adds `kev {added, due, ransomware}` and `links` with the addresses a source
+states. "Assessed, no exploitation known" gets no key: it can be read from the
+row, and only one source gives it.
+
+**D8. A status that becomes weaker writes one history event, `weaker`,** with the
+reason `kev-removed`, `cisa-not-active` or `no-public-exploit`. The implementer
+must show that a fire that started on the old code and merges afterwards does not
+fail on it.
+
+**D9. Left out:** an address built from an EUVD id, a converted CPE name,
+`cpeApplicability`, `unaffected` entries, EPSS. Each is either built and not
+stated, or a second reading of the same statement.
+
+### Parts 2 and 3
+
+**D10. Ranges of an entry are three keys inside each `cves[]` row:**
+`affected_ranges[]` (`product`, `introduced`, `fixed` or `last_affected`, optional
+`scheme`), `fixed_versions[]`, `ranges_complete`. Versions are quoted text, and the
+gate fails a YAML number. One verifier claim per row. Rejected: a claim per range
+(it multiplies claims where ADR 0043 found the most defects).
+
+**D11. "Only new entries" is a version constant in the tools, not a date.** Shape
+checks fire wherever the new keys or a fence appear, since no entry on file has
+them. Must-rules apply to entries of a fire whose prompt version is at least the
+one that introduced them. Rejected: a date (a fire on the old prompt during the
+push would fail), `schema: 2` on entries.
+
+**D12. A product summary keeps its place and gets `summary_source`,** the address
+of the vendor's product page or documentation it rests on, so that the verifier
+can open it. The closing "(Publisher, date)" stays, as the six summaries on file
+have it. The research worker returns the text with its passage, and the main agent
+writes it. Rejected: the product page in the entry's `sources[]` (a source without
+a claim in the body), a new spawn or agent.
+
+### Part 5
+
+**D13. The Detection part of a new entry is a list of `<Class>: <sign>`,** the
+class from twelve `telemetry_classes` in `site/taxonomy.yaml`
+(`report.gap-gate.md`, design, Part 5).
+
+**D14. Code stands in a fenced block under its item,** indented into the item,
+without an empty line before or inside it, one block per item at most. The fence
+line says the format and the origin: `<format> derived`, or `<format> source
+license=<id>`. Rejected: a frontmatter field (the parser drops blank and comment
+lines of block text, and the fact would stand twice).
+
+**D15. Formats: `sigma` and `commands` as shipped.** Any other format or query
+language appears only when an instance's `detection.formats` names it. The rule
+against indicators and against exploit code holds for every format. `commands`
+check for signs of the behaviour, never for whether a product is installed
+(operator decision 3). Reason: the operator's default is "a Sigma rule where the
+sources support one, else the steps of a manual check", and the public repo names
+no product's language.
+
+**D16. "Checked" is not stored.** A `sigma` block that fails the structural check
+fails the gate, so every published one has passed. The site says "structure
+checked, not tested on live data" for `sigma` and "not checked, not tested" for
+every other format.
+
+**D17. An indicator in code is a verifier finding of the blocking kind,** and the
+gate runs a strict indicator scan over every block. The ledger gives each block a
+claim of its own.
+
+**D18. The structure of the items is exported in `data/hunts.json` only**
+(`detection_items[]` beside the unchanged `detection` text). Everywhere else the
+text goes out as it is, with its code. Reason: an old Detection text must stay
+byte identical, or export ids move for the whole store. This is less than the
+task's "wherever the Detection line is exported", and the final report says so.
+
+### Part 4
+
+**D19. A provider is asked by S5 by default,** and by another agent only when the
+config lists that role and the brief names the provider.
+
+**D20. The composer writes the `tools:` line of an agent definition** from the
+base list plus `mcp__<server>__*` for each provider of that role. With an empty
+list the line is byte identical. Reason: a pinned list must name MCP tools
+(`report.mcp-docs.md`). Rejected: a hand edit in the instance (it conflicts on
+every pull), `mcpServers` in the frontmatter (for servers the main session does
+not have).
+
+**D21. The verifier reads the drop file, not the provider,** unless an instance
+lists `verification`. The worker writes answers under `work/<run-id>/providers/`,
+and the main agent copies what an entry cites to
+`intel/<date>/provider-<id>-<ref>.md`. Reason: the existing contract, the
+`closed-source` check and the verifier work unchanged.
+
+### Part 6
+
+**D22. The facts are published in parts of their own, `data/vulns/facts/`,**
+listed in `index.json` with a sha256 like every part. Reason: the page loads the
+day parts into memory and empties its store above 60 MiB, and 90 days with the
+facts inside are 74 MiB. The task leaned to the existing parts "unless the
+measurement says otherwise", and it does.
+
+**D23. One new data file, `data/entries.json`:** every entry with its id, CVE ids
+and `product:` keys, and one map of product names and summaries. Reason: no
+existing file lists every entry, and 263 findings without a CVE name a product.
+Rejected: saying in the contract that such a finding is matchable for 35 days.
+
+**D24. Schemas are plain JSON Schema files under `site/schemas/`, checked by a
+small function in the test suite.** No new package (ADR 0039).
+
+**D25. The existing TLP marking of the STIX export stays.** The change is
+additive, and operator decision 1 forbids a new field, not an old one.
