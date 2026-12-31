@@ -3218,9 +3218,11 @@ def test_detection_code_carries_no_indicator():
 
 def test_the_gate_refuses_in_code_what_the_site_build_stops_on():
     """A fire that passes the gate may not stop `python3 site/build.py`, nor make
-    it warn. The gate runs the build's own patterns (site/build_stops.py, and
-    `scan_for_secrets` of site/build.py) over each block, in the forms the build
-    writes: as it stands, escaped, and as a JSON string."""
+    it warn. The gate asks every row of `table()` in site/build_stops.py, the
+    list the build's self check runs: a row that reads a written file of each
+    block and each other text, in the forms the build writes (as it stands,
+    escaped, as a JSON string), a row that reads the content of a feed of the
+    rendered entry. A row without a case here fails this test."""
     import html
     import json
     import build_stops as bs
@@ -3230,37 +3232,62 @@ def test_the_gate_refuses_in_code_what_the_site_build_stops_on():
     def held(line: str, fmt: str = "commands") -> list[str]:
         return _code_fails(_code_entry(rule=f"  ```{fmt} derived\n  {line}\n  ```"))
 
-    # one block per stop of the build: the build's own pattern hits it, and the gate refuses it with its fix
-    stops = {
-        "PLACEHOLDER_BYTE": ("echo a" + bs.PLACEHOLDER_BYTE + "b", lambda t: bs.PLACEHOLDER_BYTE in t, "NUL byte"),
-        "CODE_PLACEHOLDER_STRICT_RE": ("test $EXIT_CODE1 -eq 0", lambda t: bs.CODE_PLACEHOLDER_STRICT_RE.search(t), "renderer placeholder"),
-        "EM_DASH": (f"# every shell {dash} also the short ones", lambda t: dash in bs.CODE_SPAN_RE.sub("", t), "an em dash"),
-        "REFRESH_RE": ("grep -c 'http-equiv=refresh' index.html", lambda t: bs.REFRESH_RE.search(html.escape(t)), "http-equiv=refresh"),
-        "UTM_RE": ("grep -c '?utm_source=' access.log", lambda t: bs.UTM_RE.search(html.escape(t)), "tracking parameter"),
+    def in_run(e: dict) -> list[str]:
+        fails, warns = _judge(cr.check_detection_code, [e], {}, True)
+        assert not warns, warns
+        return fails
+
+    def whole(**kw) -> dict:
+        return dict(_code_entry(), date="2026-12-31", slug="x", discovered_at="2026-12-31T08:00:00Z", **kw)
+
+    # One case per row of the build's table. The row's own test hits it, and the gate refuses it with its fix. A row that
+    # reads a written file gets a line of a block. A row that reads the content of a feed gets a change of the entry.
+    cases = {
+        "placeholder": "echo $CODE1",
+        "refresh": "grep -c 'http-equiv=refresh' index.html",
+        "em-dash": f"# every shell {dash} also the short ones",
+        "tracking-parameter": "grep -c '?utm_source=' access.log",
+        "key": f"grep {key} config",
+        "feed-emphasis": lambda e: e.update(body=e["body"].replace("shells started", "shells ** started")),
+        "feed-link": lambda e: e.update(body=e["body"].replace("How the flaw works", "How [the flaw](https://vendor.example/a b) works")),
     }
-    for name, (line, build_hits, word) in stops.items():
-        assert build_hits(line), (name, "the block of this test no longer hits the build's pattern")
-        if name == "PLACEHOLDER_BYTE":   # the byte ends a line for the Markdown reader, so the block is judged by itself
-            assert cr._build_stops(line) == [": ".join(cr._BUILD_STOPS[name])] and word in cr._build_stops(line)[0]
+    rows = {row.name: row for row in bs.table()}
+    for name, row in rows.items():
+        assert name in cases and name in cr._BUILD_STOPS, (
+            f"the table of site/build_stops.py has the row `{name}`, and the gate does not refuse what it looks for. Give it "
+            "words and a fix in `_BUILD_STOPS` of tools/check_run.py (`_build_stops` runs every row that reads a written "
+            "file, `_feed_warnings` the rows of the feed), and a case in this test that the gate refuses")
+        words, fix = cr._BUILD_STOPS[name]
+        if row.reads == "feed-content":
+            e = whole()
+            cases[name](e)
+            assert name in build.entry_feed_warnings(e), (name, "the case of this test makes the build warn no more")
+            fails = in_run(e)
+            assert len(fails) == 1 and words in fails[0] and fix in fails[0] and "The site build warns on it" in fails[0], (name, fails)
+            assert _code_fails(e) == [], "the feed rows are asked of the entries of a run, the whole store is not rendered"
             continue
+        assert row.reads in ("page", "page-or-feed", "file"), (
+            f"the row `{name}` reads `{row.reads}`, a form `_build_stops` of tools/check_run.py does not know: say there "
+            "how the build writes the text of an entry into it")
+        line = cases[name]
+        assert any(row.hits(w) for w in (html.escape(line), line, json.dumps(line))), (name, "the case of this test hits the row no more")
         fails = held(line)
-        assert len(fails) == 1 and word in fails[0] and "The site build stops or warns on it" in fails[0], (name, fails)
-        assert cr._BUILD_STOPS[name][0] in fails[0] and cr._BUILD_STOPS[name][1] in fails[0], "the refusal names the pattern and the fix"
-    # parity: every name of the shared module is run by the gate or declared as no stop, and the build reads each one
-    names = {n for n in vars(bs) if n.isupper()}
-    assert names == set(cr._BUILD_STOPS) | set(cr._BUILD_STOPS_NO_STOP) == set(stops) | set(cr._BUILD_STOPS_NO_STOP), (
-        "site/build_stops.py and the gate differ: run a new stop in `_build_stops` of tools/check_run.py, with a row in "
-        f"this test, or name it in `_BUILD_STOPS_NO_STOP` with the reason: {sorted(names ^ (set(cr._BUILD_STOPS) | set(cr._BUILD_STOPS_NO_STOP)))}")
+        assert len(fails) == 1 and words in fails[0] and fix in fails[0] and "The site build stops or warns on it" in fails[0], (name, fails)
+    assert set(cases) == set(rows) == set(cr._BUILD_STOPS), "a case or words for a row the table no longer has"
+    assert in_run(whole()) == [] and cr._build_stops("echo a" + bs.PLACEHOLDER_BYTE + "b") == [": ".join(cr._BUILD_STOPS["placeholder"])]
+    # the feed rows see every text the build writes into a feed: a title, a summary
+    for kw, name in (({"title": "A **bold** title"}, "feed-emphasis"), ({"summary": "See [the page](https://vendor.example/advisory)."}, "feed-link")):
+        assert any(cr._BUILD_STOPS[name][0] in f for f in in_run(whole(**kw))), (kw, in_run(whole(**kw)))
+    glob = whole()
+    glob["body"] = glob["body"].replace("How the flaw works", "How the flaw reads `/var/www/**` works")
+    assert in_run(glob) == [], "two asterisks in an inline code span are code"
+    # the gate holds no pattern of its own: it asks each row, and the build runs every row by name
     import inspect
     gate, site = inspect.getsource(cr._build_stops), (cr.SITE_DIR / "build.py").read_text(encoding="utf-8")
-    assert all(f"bs.{n}" in gate for n in cr._BUILD_STOPS) and "_key_shapes(written)" in gate
-    # the build reads each pattern through a row of the module's table, and its self check runs every row by name
-    rows, checks = {s.name: s for s in bs.table()}, inspect.getsource(build.self_check) + inspect.getsource(build.redirects)
+    assert ".table()" in gate and "row.hits(" in gate and "re." not in gate and "_key_shapes(w)" in gate
+    names, checks = {n for n in vars(bs) if n.isupper()}, inspect.getsource(build.self_check) + inspect.getsource(build.redirects)
     assert {n for s in rows.values() for n in s.patterns} == names and all(f'"{n}"' in checks for n in rows) and "build_stops." in site, (
-        "the build no longer reads a pattern of site/build_stops.py")
-    assert set(rows) == {"placeholder", "refresh", "em-dash", "tracking-parameter", "key", "feed-emphasis", "feed-link"}, (
-        f"the table of site/build_stops.py has other rows than before: {sorted(rows)}. The gate runs the first four by their patterns "
-        "(`_BUILD_STOPS`) and `key` in `_key_shapes`. It does not run the two feed rows yet. Run a new row in the gate, then name it here")
+        "the build no longer reads a pattern of site/build_stops.py through a row, or its self check runs a row no more")
     # a text pattern of the self check stands in the shared module: the three left in it read no text of an entry
     local = inspect.getsource(build.self_check).count("re.compile(") + inspect.getsource(build.redirects).count("re.compile(")
     assert local == 4, (f"`self_check` and `redirects` of site/build.py hold {local} patterns of their own, 4 before. A pattern "
@@ -3281,7 +3308,9 @@ def test_the_gate_refuses_in_code_what_the_site_build_stops_on():
     ref["sources"] = [{"url": cited, "role": "primary"}]
     assert any("shape of a key" in f for f in _code_fails(ref)), "and so is a cited page under `references`"
     # what the build lets pass, the gate lets pass
-    for line in ("grep -c 'http-equiv=\"refresh\"' index.html", "ip link show LINK1", "echo DECODE12 ENCODE3", "grep -c 'utm' access.log"):
+    for line in ("grep -c 'http-equiv=\"refresh\"' index.html", "ip link show LINK1", "echo DECODE12 ENCODE3", "grep -c 'utm' access.log",
+                 "test $EXIT_CODE1 -eq 0"):
+        assert not any(row.hits(w) for row in rows.values() for w in (html.escape(line), json.dumps(line))), line
         assert held(line) == [], (line, held(line))
     # prose and an inline code span reach the same files, so the same call reads every other text of the entry
     def prose(text: str, where: str = "**Defender takeaway:** Patch first.") -> list[str]:
@@ -3291,7 +3320,7 @@ def test_the_gate_refuses_in_code_what_the_site_build_stops_on():
 
     for text, word in (("The page holds `<meta http-equiv=refresh>`.", "`http-equiv=refresh`"), ("The page sets http-equiv=refresh.", "`http-equiv=refresh`"),
                        ("Links carry `?utm_source=mail`.", "a tracking parameter"), (f"The file holds `{key}`.", "a string in the shape of a key"),
-                       ("It prints `ERR_CODE12`.", "the word `CODE`"), ("It prints ERR_CODE12.", "the word `CODE`")):
+                       ("It prints `CODE12`.", "the word `CODE`"), ("It prints CODE12.", "the word `CODE`")):
         fails = prose(text)
         assert len(fails) == 1 and f"the body outside its code blocks holds {word}" in fails[0], (text, fails)
     field = _code_entry()
@@ -3421,6 +3450,19 @@ def test_only_entries_of_new_fires_are_held_to_the_detection_form():
         assert "/wordy: the `**Detection:**` list has a lead-in of 2 sentences" in joined, joined
         assert "/near: a paragraph opens with `**Detection and hunting:**`: the label is the fixed string" in joined, joined
         assert "/colon: a paragraph opens with `**Detection**:`" in joined, joined
+    # Each label once. A second Detection part on an entry of the list form is refused, whichever reader of labels
+    # sees it: the gate's (a label that opens a paragraph) or the site's (bold words that open with Hunting, too).
+    # An older entry keeps its warning and nothing more.
+    more = "\n\n**Detection:** in the same period:\n\n- Process creation: a script host under the web server."
+    twice = dict(listed, id="2026-12-31/twice", body=listed["body"].replace(takeaway, more + takeaway))
+    bold = dict(listed, id="2026-12-31/bold", body=listed["body"].replace("Text.", "Text. **Hunting leads** stand in the report."))
+    aged = dict(twice, id="2026-12-20/aged", run_id="OLD")
+    run, both = {"run_id": "NEW", "prompt_version": "4.171"}, [listed, twice, bold, aged]
+    ids = cr._short_entry_ids(both, runs, run, cr.DETECTION_ITEMS_FROM)
+    fails, warns = _judge(cr.check_labelled_lines, both, {e["id"] for e in both if e["run_id"] == "NEW"}, run, ids)
+    assert len(fails) == 2 and all("the main analysis has 2 Detection parts" in f and "merge them into one" in f for f in fails), fails
+    assert "/twice: " in fails[0] and "/bold: " in fails[1] and all(f.startswith("detection-items: ") for f in fails), fails
+    assert len(warns) == 2 and all("repeated" in w for w in warns) and "/aged: " in warns[1], warns
     # a fire on the prompt before the form judges nothing by it, and neither does a caller without the ids
     assert cr._short_entry_ids(es, runs, {"run_id": "NEW", "prompt_version": "4.170"}, cr.DETECTION_ITEMS_FROM) == set()
     assert _judge(cr.check_labelled_lines, es, {e["id"] for e in es}, {"run_id": "NEW", "prompt_version": "4.171"}) == ([], [])

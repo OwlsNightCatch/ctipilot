@@ -551,3 +551,107 @@ scratch folder (removed afterwards) against this tree, each with
 `cmp` identical. Measured before the change: no text of the 1,358 entries is
 changed by `build._strip_controls`, and no entry holds an em dash in a span
 of a line that either reader takes as labelled.
+
+## Last gaps
+
+After the site side's fix round (`done.detect-site.md`, "Owed to the gate").
+Round of 2026-12-31, on HEAD `e074f1b88`. Nothing committed. No file under
+`site/` touched.
+
+### 1. A repeated Detection label FAILs on a new entry
+
+`_detection_form_defects` in `tools/check_run.py` (label `detection-items`,
+run scope, only entries whose first fire read the list form) counts the
+Detection parts of the main analysis with both readers of labels: the gate's
+(`wb.labelled`) and the site's (`reader_view.labelled_runs`, which also takes
+bold words that open with Detection or Hunting). More than one FAILs: "the
+main analysis has 2 Detection parts … merge them into one. One label, at most
+one sentence of lead-in, and one list that holds every item". The warning
+`labelled-lines … repeated` stays as it was, for every label and every entry.
+
+Entries on file: **two** have two Detection parts, both only by the site's
+reader (`2026-05-28/nx-console-tanstack-…`, fire on v2.60, and
+`2026-09-17/mandiant-ai-risk-resilience-report-…`, fire on v4.10). Neither is
+held to the form, in its own fire or when a fire of today updates it: 0 FAIL
+both ways. No entry on file is held to the list form yet (0 of 1,358).
+
+### 2. The feed warnings
+
+`_feed_warnings(entry)` calls the build's own `build.entry_feed_warnings`.
+`check_detection_code(…, feeds=True)` asks it for the entries of a run (new
+and updated). What warns in the build FAILs under `detection-code`:
+
+- `feed-emphasis`: "two asterisks that reach the feeds as written": close the
+  pair inside one paragraph, write a glob or a power in an inline code span,
+  keep `title` free of emphasis.
+- `feed-link`: "a Markdown link that reaches the feeds as written": one line,
+  no space in the address, none in `title`, `headline`, `summary` or the
+  summary of a changelog record.
+
+It needs all of `site/build.py` (the function renders feed items). The key
+scan no longer imports the build, so this is the gate's one import of it.
+**Cost on `--fast`:** 0.81 s for the 15 entries of the newest run against
+0.02 s without, that is about 0.7 s once for the import and 3 ms an entry.
+`--all` does not ask it (5 s more for the store, and all 1,358 entries return
+nothing, measured). A build that does not load, or cannot render the entry,
+clears nothing and says so.
+
+### 3. The parity test reads the table
+
+`_BUILD_STOPS` in the gate is keyed by the row names of `build_stops.table()`
+and holds only words and fix. `_build_stops` asks `row.hits` of every row
+that reads a written file, in the forms the build writes, and holds no
+pattern of its own (the test asserts that its source names no `re.`).
+`test_the_gate_refuses_in_code_what_the_site_build_stops_on` walks the table:
+each of the seven rows has a case, the row's own test hits the case, and the
+gate refuses it with the words and the fix. A row without a case, without
+words, or with a form of text the gate does not know fails the test with the
+instruction. `_BUILD_STOPS_NO_STOP` and the pin on upper-case names are gone.
+
+**A correction of round D32.** I wrote there that `EXIT_CODE1` and
+`ERR_CODE12` stop the build. They do not: the build's check has two steps,
+and the loose pattern does not open on a word with an underscore before
+`CODE`. The gate was stricter than the build. It now asks the row, so
+`test $EXIT_CODE1 -eq 0` passes and `echo $CODE1` is refused, as in the build.
+
+### 4. Texts
+
+- `prompts/check-run-fixes.md`: words in the rows `detection-items` and
+  `detection-code`, no new row.
+- `prompts/CHANGELOG.md`: one sentence in the gate item of 4.171. Banner
+  untouched (v4.173).
+- `docs/pipeline.md`: the two sentences on `detection-items` and
+  `detection-code`.
+
+**Found on the way:** the build renders the prompt files as pages, so an
+example `CODE` with a number in the fix table stopped the build ("markdown
+placeholder leak in about/prompts/check-run-fixes"). My first wording had
+one. It is out. The gate reads entries, not prompts, so only
+`site/test_build.py` catches this.
+
+### Checks
+
+```
+python3 tools/test_check_run.py        134/134 passed
+python3 tools/test_prompt_commands.py  8/8 passed
+python3 tools/check_run.py --all       39 pass · 1 warn · 1 fail · 16 acknowledged
+```
+
+- The warning is main's: the audit run `2026-12-27T1406Z`.
+- **The failure is not of this stream:** `test-build`, one case of
+  `site/test_build.py`, "a default that is none of the three words, and an
+  address behind a claim that is no http or https address, are refused"
+  (`$.default` against `$` in a schema finding). It reads `site/schemas/`,
+  which the other implementer edits now.
+
+**Proof that no entry on file reads differently.** `git archive HEAD` in a
+scratch folder (removed afterwards) against this tree, each with
+`python3 tools/check_run.py --all --verbose --no-build-tests`: 131 lines each,
+`cmp` identical, exit 0. With the feed rows asked of all 1,358 entries: 0 FAIL.
+
+### Left
+
+- The gate was not run in run scope (it writes `work/<run-id>/gate.log`).
+  The run scope calls are covered by the tests and by the timing above.
+- The feed check renders an entry alone. A warning that only two entries of
+  one day cause together would not be seen. No such case is known.

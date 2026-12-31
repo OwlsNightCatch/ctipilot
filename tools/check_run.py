@@ -2187,32 +2187,37 @@ _CODE_IPV6_OWN = ("::/128", "::1/128", "fe80::/10", "fc00::/7", "2001:db8::/32")
 # The first three parts of an IPv4 address with the dot that follows, as a rule
 # matches a prefix (`startswith: '185.220.101.'`).
 _CODE_IPV4_PREFIX_RE = re.compile(r"(?<![\w.])((?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d))\.(?![\w.])")
-# What the site build stops or warns on, by its name in site/build_stops.py, with
-# the words of the refusal and what to write instead. The gate runs the build's
-# own patterns from that module and never a copy. `tools/test_check_run.py` fails
-# when the module gets a name that stands in neither table.
+# What the site build stops or warns on, by the name of its row in `table()` of
+# site/build_stops.py, with the words of the refusal and what to write instead.
+# The gate runs each row's own test (`hits`) and never a copy of a pattern.
+# `tools/test_check_run.py` fails when the table has a row without words here
+# or without a case that the gate refuses.
 _BUILD_STOPS = {
-    "PLACEHOLDER_BYTE": ("a NUL byte, the mark of a renderer placeholder", "take the byte out"),
-    "CODE_PLACEHOLDER_STRICT_RE": ("the word `CODE` with a number and no letter beside it (`CODE0`, `EXIT_CODE1`), the shape "
-                                   "of a renderer placeholder", "match on another part of the text, or say it in the sign"),
-    "EM_DASH": ("an em dash (U+2014)", "write a hyphen, a comma or a colon"),
-    "REFRESH_RE": ("`http-equiv=refresh` without a quote, which reads as a page that sends the reader on",
-                   "quote the value as the page writes it (`http-equiv=\"refresh\"`), or say it in the sign"),
-    "UTM_RE": ("a tracking parameter (`utm_…=`), on which the build warns", "take the parameter out, or say it in the sign"),
+    "placeholder": ("the word `CODE` with a number as a word of its own (`CODE0`, `$CODE1`) or a NUL byte, the shape of a "
+                    "renderer placeholder", "match on another part of the text, or say it in the sign"),
+    "refresh": ("`http-equiv=refresh` without a quote, which reads as a page that sends the reader on",
+                "quote the value as the page writes it (`http-equiv=\"refresh\"`), or say it in the sign"),
+    "em-dash": ("an em dash (U+2014)", "write a hyphen, a comma or a colon"),
+    "tracking-parameter": ("a tracking parameter (`utm_…=`), on which the build warns",
+                           "take the parameter out, or say it in the sign"),
+    "key": ("a string in the shape of a key", "describe the value in words (`<token>`), never a sample of one"),
+    "feed-emphasis": ("two asterisks that reach the feeds as written (`**`)",
+                      "close the pair inside one paragraph, write a glob or a power in an inline code span, and keep "
+                      "`title` free of emphasis"),
+    "feed-link": ("a Markdown link that reaches the feeds as written",
+                  "write it as `[text](https://…)` on one line with no space in the address, and keep links out of "
+                  "`title`, `headline`, `summary` and the summary of a changelog record"),
 }
-# Names of the module that stop nothing by themselves.
-_BUILD_STOPS_NO_STOP = {
-    "CODE_SPAN_RE": "what the em dash check spares on a page, and the ticket text carries code outside it",
-    "CODE_PLACEHOLDER_RE": "opens the placeholder check, the strict form stops",
-    "LINK_PLACEHOLDER_RE": "opens the placeholder check, the strict form stops",
-}
+# The build takes this out of prose when it loads an entry, so only code is held to it.
+_BUILD_STOPS_CODE_ONLY = frozenset({"em-dash"})
+_SITE_BUILD: list = []
 _SIGMA_CONDITION_WORDS = frozenset({"and", "or", "not", "of", "them", "all"})
 _BUILD_KEY_SCAN: list = []
 _INLINE_SPAN_RE = re.compile(r"`([^`\n]+)`")
 
 
 def _site_stops():
-    """site/build_stops.py, the patterns the site build stops on. It imports only `re`."""
+    """site/build_stops.py, the table of what the site build stops on. It imports nothing of the site."""
     if str(SITE_DIR) not in sys.path:
         sys.path.insert(0, str(SITE_DIR))
     import build_stops  # noqa: PLC0415
@@ -2221,9 +2226,9 @@ def _site_stops():
 
 
 def _key_shapes(text: str) -> list[str]:
-    """The key-shaped strings of `text` by the site build's own patterns. Read
-    when a block is first scanned: the build is a large import, and a build that
-    does not load stops the push by itself."""
+    """The key-shaped strings of `text` by the site build's own function
+    (site/text_guard.py, which the build imports it from). Loaded when a text
+    is first scanned. A module that does not load clears nothing."""
     if not _BUILD_KEY_SCAN:
         try:
             if str(SITE_DIR) not in sys.path:
@@ -2367,37 +2372,68 @@ def _code_indicators(text: str) -> list[str]:
 
 def _build_stops(text: str, dash: bool = True) -> list[str]:
     """What in `text` stops the site build, or makes it warn, each with what to
-    write instead. The patterns are the build's own (site/build_stops.py, and
-    `scan_for_secrets` of site/build.py), applied to each form in which the
-    build writes the text of an entry: as it stands (the Markdown twin, the
-    ticket text of a page), escaped (pages and feeds) and as a JSON string (the
-    data files, where a letter outside ASCII is an escape). A tracking
-    parameter is refused behind `&` too, where the escaped page hides it from
-    the build. `dash` is False for prose: the build takes the em dash out of
-    it and spares it in an inline code span.
+    write instead. The tests are the build's own: every row of `table()` in
+    site/build_stops.py that reads a written file, asked of each form in which
+    the build writes the text of an entry. A page holds it escaped, a data file
+    as a JSON string (where a letter outside ASCII is an escape), the Markdown
+    twin as it stands. A tracking parameter is refused behind `&` too, where
+    the escaped page hides it from the build. `dash` is False for prose: the
+    build takes the em dash out of it and spares it in an inline code span.
+    The two rows that read the content of a feed need the rendered entry
+    (`_feed_warnings`).
 
     The build scans what it loaded, and loading removes control characters and
     direction overrides (`_as_loaded`). So the text is read twice, as written
     and as loaded: a pattern with such a character inside it is found too."""
     import html  # noqa: PLC0415
-    bs = _site_stops()
     loaded = _as_loaded(text)
-    hit = dict.fromkeys(_BUILD_STOPS, False)
-    keys: set[str] = set()
-    for form in (text, loaded) if loaded != text else (text,):
+    forms = (text, loaded) if loaded != text else (text,)
+
+    def written(form: str, reads: str) -> tuple[str, ...]:
         escaped = html.escape(form)
-        hit["PLACEHOLDER_BYTE"] |= bs.PLACEHOLDER_BYTE in form
-        hit["CODE_PLACEHOLDER_STRICT_RE"] |= bool(bs.CODE_PLACEHOLDER_STRICT_RE.search(form))
-        hit["EM_DASH"] |= dash and bs.EM_DASH in form
-        hit["REFRESH_RE"] |= bool(bs.REFRESH_RE.search(escaped))
-        hit["UTM_RE"] |= bool(bs.UTM_RE.search(form) or bs.UTM_RE.search(escaped))
-        keys.update(k for written in (form, escaped, json.dumps(form)) for k in _key_shapes(written))
-    out = [f"{words}: {fix}" for name, (words, fix) in _BUILD_STOPS.items() if hit[name]]
-    keys = sorted(keys)
-    if keys:
-        out.append(f"a string in the shape of a key ({', '.join(keys)}): describe the value in words (`<token>`), "
-                   "never a sample of one")
+        return (escaped,) if reads == "page" else (escaped, form) if reads == "page-or-feed" else (form, escaped, json.dumps(form))
+
+    out = []
+    for row in _site_stops().table():
+        if row.reads == "feed-content" or (row.name in _BUILD_STOPS_CODE_ONLY and not dash):
+            continue
+        words, fix = _BUILD_STOPS.get(row.name, (f"what the row `{row.name}` of site/build_stops.py looks for",
+                                                 "take it out, or say it in words"))
+        if row.name == "key":   # the row's own function, asked for the name of the shape too
+            keys = sorted({k for form in forms for w in written(form, row.reads) for k in _key_shapes(w)})
+            if keys:
+                out.append(f"{words} ({', '.join(keys)}): {fix}")
+        elif any(row.hits(w) for form in forms for w in written(form, row.reads)):
+            out.append(f"{words}: {fix}")
     return out
+
+
+def _feed_warnings(entry: dict) -> list[str]:
+    """What in the feed items of one entry makes the site build warn, each with
+    what to write instead: the rows of site/build_stops.py that read the
+    content of a feed (`**` left as written, a link left as written), asked by
+    the build's own `entry_feed_warnings`, which renders the items as the build
+    writes them. It needs the whole build (about 0.7 s, once), so the gate asks
+    it for the entries of a run only. A build that does not load, or that
+    cannot render the entry, clears nothing."""
+    if not _SITE_BUILD:
+        try:
+            if str(SITE_DIR) not in sys.path:
+                sys.path.insert(0, str(SITE_DIR))
+            import build  # noqa: PLC0415
+            _SITE_BUILD.append(build.entry_feed_warnings)
+        except Exception as exc:  # noqa: BLE001
+            _SITE_BUILD.append(exc)
+    if isinstance(_SITE_BUILD[0], Exception):
+        return [f"feed items the gate could not check: site/build.py did not load ({type(_SITE_BUILD[0]).__name__}). "
+                "Run `python3 site/test_build.py` and repair the build first"]
+    try:
+        rows = list(_SITE_BUILD[0](entry))
+    except Exception as exc:  # noqa: BLE001
+        return [f"feed items the build cannot render ({type(exc).__name__}: {str(exc)[:80]}): the site build would fail on "
+                "this entry too. Check its frontmatter against docs/pipeline.md"]
+    return [": ".join(_BUILD_STOPS.get(row, (f"what the row `{row}` of site/build_stops.py looks for", "write it so "
+                                                  "that the feed shows no Markdown mark"))) for row in rows]
 
 
 def _ticket_lines(body: str) -> list[str]:
@@ -2429,7 +2465,7 @@ def _strings(value: Any, name: str):
             yield from _strings(v, f"{name}[{i}]")
 
 
-def check_detection_code(scope_entries: list[dict], profile: dict[str, Any] | None = None) -> None:
+def check_detection_code(scope_entries: list[dict], profile: dict[str, Any] | None = None, feeds: bool = False) -> None:
     """Detection code stands in one place and says what it is (docs/adr/0083).
     Wherever a fence appears, in a fire's entries and in the whole store: it
     hangs on an item of the `**Detection:**` list of the main analysis, with no
@@ -2440,7 +2476,9 @@ def check_detection_code(scope_entries: list[dict], profile: dict[str, Any] | No
     text of an entry in scope, holds what the site build stops or warns on
     (`_build_stops`): a fire that passed the gate never breaks the site. No
     text holds a character the site removes at load, and no block one a reader
-    cannot see (`_unseen`). A `sigma` block has the structure of a rule
+    cannot see (`_unseen`). With `feeds` (the entries of a run) no entry holds
+    what makes the build warn in a feed (`_feed_warnings`). A `sigma` block has
+    the structure of a rule
     (`sigma_defects`), which is why the site may call it structure checked.
     All FAIL: each is fixed in the entry in a minute. `profile` is the loaded
     org profile, or None to load it when a block names a format that is not shipped."""
@@ -2472,8 +2510,10 @@ def check_detection_code(scope_entries: list[dict], profile: dict[str, Any] | No
         dash = _site_stops().EM_DASH
         if dash in body and any(dash in span for text in _ticket_lines(body)
                                 for span in _INLINE_SPAN_RE.findall(wb.strip_code(text))):
-            problems.append("an inline code span of a labelled line holds " + ": ".join(_BUILD_STOPS["EM_DASH"])
+            problems.append("an inline code span of a labelled line holds " + ": ".join(_BUILD_STOPS["em-dash"])
                             + ". The site build stops on it, since the ticket text of the page carries the line as it is")
+        if feeds:   # the entries of a run: what makes the build warn in a feed may not be published
+            problems += [f"the entry holds {found}. The site build warns on it" for found in _feed_warnings(e)]
         if "```" not in body and not re.search(r"^[ \t]*~~~", body, re.M) and not problems:
             continue
         whole, sections = cm.split_update_sections(body)
@@ -4810,6 +4850,17 @@ def _detection_form_defects(main: str) -> list[str]:
         if len(lead) > 1:
             out.append(f"the `**Detection:**` list has a lead-in of {len(lead)} sentences: at most one (the period "
                        "to search), every sign stands in an item")
+    # Each label once: with two, the site and the gate would have to guess which one is the Detection
+    # part. Counted by both readers of labels, since the site also takes a bold `**Hunting …**` as one.
+    if str(SITE_DIR) not in sys.path:
+        sys.path.insert(0, str(SITE_DIR))
+    import reader_view  # noqa: PLC0415
+    parts = max(sum(1 for label, _ in wb.labelled(main) if label == "Detection"),
+                sum(1 for run in reader_view.labelled_runs(main)[1] if run["kind"] == "detection"))
+    if parts > 1:
+        out.append(f"the main analysis has {parts} Detection parts (a second `**Detection:**` label, or bold words that "
+                   "open with Detection or Hunting, which the site reads as one): merge them into one. One label, at "
+                   "most one sentence of lead-in, and one list that holds every item")
     for near in _NEAR_DETECTION_LABEL_RE.findall(main):
         if not _LABEL_LINE_RE.match(near):
             out.append(f"a paragraph opens with `{near}`: the label is the fixed string `**Detection:**`, which the "
@@ -8768,7 +8819,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     check_no_iocs(run_entries)
 
     print("\n== detection code: its place, its fence line, no indicator ==")
-    check_detection_code(run_entries)
+    check_detection_code(run_entries, feeds=True)
 
     print("\n== blocked source patterns (NVD per-CVE / generic landings / indexes) ==")
     check_blocked_sources(run_entries, runs_by_id)
