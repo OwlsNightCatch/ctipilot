@@ -1303,8 +1303,16 @@ def stream_remarks() -> list[str]:
     days = [p.stem for p in paths if p.parent.name != "older"]
     out = [f"The rows: {len(rows)} rows in {len(paths)} file{'' if len(paths) == 1 else 's'}, from {min(days)} on" if days else "The rows: none yet. They start with: python3 tools/vuln.py seed"]
     lines, held = vfa.counts(OUT / vfa.FOLDER)
-    out.append(f"The facts: {lines} lines in {held} file{'' if held == 1 else 's'} of {vfa.FOLDER}. A row without a line says nothing" if lines
+    day, without, stale = vfa.owed(OUT / vfa.FOLDER, rows)
+    out.append(f"The facts: {lines} lines in {held} file{'' if held == 1 else 's'} of {vfa.FOLDER}, for rows first seen from {day or 'an unknown day'} on. A row without a line says nothing" if lines
                else f"The facts: no line yet in {vfa.FOLDER}. The next read writes one for each row that is new, and a row without a line says nothing")
+    some = lambda ids: f"{', '.join(ids[:10])}{f' and {len(ids) - 10} more' if len(ids) > 10 else ''}"  # noqa: E731
+    if without:
+        out.append(f"The facts: {len(without)} row{'' if len(without) == 1 else 's'} first seen from {day} on {'has' if len(without) == 1 else 'have'} no line, it could not be made or written: {some(without)}. "
+                   "Each gets its line in the read that reads its record again. Until then it says nothing about scores or products")
+    if stale:
+        out.append(f"The facts: {len(stale)} line{'' if len(stale) == 1 else 's'} {'does' if len(stale) == 1 else 'do'} not hold the score of {'its' if len(stale) == 1 else 'their'} row, a newer line could not be written: {some(stale)}. "
+                   "Each is written in the read that reads its record again")
     with contextlib.suppress(ValueError, OSError):  # `stream_problems` names a damaged file
         rules, known = vr.load_rules(), vk.load_list()
         count = Counter(r["then"] for r in rules.all)

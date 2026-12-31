@@ -73,7 +73,7 @@ H = history(STORED, carried=set(STATE["carried_over"]["ids"]))["cves"]
 check("the fixture is read whole", (STORED_OK, len(STORED)), (True, 6))
 check("one state for each CVE", {k[-5:]: v["state"] for k, v in H.items()},
       {"20001": "lead", "20002": "lead", "20003": "dropped", "20004": "dropped", "20005": "dropped", "20006": "lead"})
-check("the words of the states are the contract's", list(ch.STATE_WORDS.values()), ["Published", "Open lead", "Dropped", "Named in a finding"])
+check("the words of the states are the contract's", list(ch.STATE_WORDS.values()), ["Published", "Open lead", "Dropped", "Named in a finding", "Public status weaker"])
 check("and they are the ones of the rows", {k: ch.STATE_WORDS[k] for k in ("entry", "lead", "dropped")}, {k: cs.STATUS_WORDS[k] for k in ("entry", "lead", "dropped")})
 check("a dropped CVE that returned says when", H["CVE-2099-20001"]["came_back"], "2026-12-22T03:56Z")
 check("one that did not says nothing", H["CVE-2099-20005"]["came_back"], None)
@@ -81,6 +81,24 @@ check("a drop has its reason in words", (H["CVE-2099-20003"]["reason"], H["CVE-2
       ("not relevant enough for the readers of this site", "a close call, with too little urgency or reach for a finding"))
 check("since is the last drop, not the first", H["CVE-2099-20005"]["since"], "2026-10-21T02:56Z")
 check("an exploited event alone changes no state", ch.state_of([ev("2026-01-01T00:00Z", "exploited", "kev")])[0], "named")
+# A source took back what it said about a CVE that no rule raised and no entry names: a state of its own, never a finding or a decision.
+_wk = [ev("2026-12-25T12:00Z", "weaker", "kev-removed", "CISA KEV listed it on 2026-12-20", run="2026-12-25T1200Z-watch", name="Quiet Thing"), ev("2026-12-28T03:55Z", "weaker", "no-public-exploit")]
+_W = history({"CVE-2099-0031": _wk, "CVE-2099-0032": _wk[:1], "CVE-2099-0033": [ev("2026-12-20T03:55Z", "dropped", "gate"), *_wk], "CVE-2099-0034": [*_wk, ev("2026-12-29T03:55Z", "lead", "exploited")]},
+             [entry("2026-12-24/held", ["CVE-2099-0035"], "2026-12-24T04:00:00Z")], named={"CVE-2099-0032"})["cves"]
+check("a CVE with only a weaker status has a state of its own", (_W["CVE-2099-0031"]["state"], _W["CVE-2099-0031"]["since"], _W["CVE-2099-0031"]["reason"], _W["CVE-2099-0031"]["came_back"]),
+      ("weaker", "2026-12-28T03:55Z", "no source names a public exploit any more", None))
+check("it is never called named, a lead or a drop", ch.STATE_WORDS[_W["CVE-2099-0031"]["state"]], "Public status weaker")
+check("one that an entry names stays named, and keeps the event", (_W["CVE-2099-0032"]["state"], _W["CVE-2099-0032"]["reason"], [e["what"] for e in _W["CVE-2099-0032"]["events"]]), ("named", None, ["weaker"]))
+check("a weaker status changes no drop and no lead", (_W["CVE-2099-0033"]["state"], _W["CVE-2099-0033"]["since"], _W["CVE-2099-0034"]["state"], _W["CVE-2099-0034"]["came_back"]), ("dropped", "2026-12-20T03:55Z", "lead", None))
+_wb = text(ch.render_block(_W["CVE-2099-0031"], prefix="../../", site_url=SITE, run_url=RUN))
+check("the sentence says what happened and claims no decision", ("Public status weaker since" in _wb, "No source names a public exploit any more" in _wb or "no source names a public exploit any more" in _wb,
+                                                                "No rule raised the CVE and nothing was decided about it. This is no all-clear." in _wb, "Named in a finding" in _wb, "Dropped" in _wb), (True, True, True, False, False))
+check("each event has words, its reason and its note", ("Public status weaker" in _wb, "CISA KEV no longer lists it: CISA KEV listed it on 2026-12-20" in _wb, "Found between two runs." in _wb, "Kev-removed" in _wb, "Weaker." in _wb), (True, True, True, False, False))
+check("the words of each reason", [ch.WHY_WORDS[k] for k in ("kev-removed", "cisa-not-active", "no-public-exploit")],
+      ["CISA KEV no longer lists it", "CISA's assessment no longer says that it is exploited", "no source names a public exploit any more"])
+check("the data file says what the state means", all(w in ch.COMMENT for w in ("weaker (no entry holds or names it", "why of weaker: kev-removed | cisa-not-active | no-public-exploit")))
+check("an exploited event and a weaker one of one minute keep their order", [e["what"] for e in ch._sorted([ev("2026-12-25T12:00Z", "dropped"), ev("2026-12-25T12:00Z", "weaker"), ev("2026-12-25T12:00Z", "lead")])], ["lead", "weaker", "dropped"])
+check("such a CVE gets no page and stays out of the index of leads and drops", _W["CVE-2099-0031"]["state"] in ("lead", "dropped"), False)
 check("a carried CVE is an open lead without an event", history({}, carried={"CVE-2099-0001"})["cves"]["CVE-2099-0001"]["state"], "lead")
 _e1 = entry("2026-12-24/gate", ["CVE-2099-20001", "CVE-2099-20003"], "2026-12-24T06:30:00Z") | {"run_id": "2026-12-24T0615Z-intel"}  # a later fire
 H2 = history(STORED, [_e1], first_seen={"CVE-2099-20001": "2026-12-24"}, named={"CVE-2099-0009"}, carried=set(STATE["carried_over"]["ids"]))["cves"]

@@ -15,7 +15,7 @@ Nothing is committed. `git status` shows no change under `state/`, `entries/`, `
 
 New: `tools/vuln_facts.py` (337 lines), `tools/fixtures/vuln/facts-records.json` (six raw records, 88 KB), `tools/fixtures/vuln/facts-kev.json` (three listings in the catalogue's shape).
 
-Changed: `tools/vuln_engine.py`, `tools/vuln_sources.py`, `tools/vuln_feeds.py`, `tools/vuln_rows.py` (one function `readable`, the header), `tools/vuln_stream.py`, `tools/vuln_history.py`, `tools/merge_state.py`, `tools/vuln.py`, `tools/publish_run.py` (one line), `tools/test_vuln.py`, `tools/test_vuln_rows.py`, `tools/test_vuln_feeds.py`, `tools/test_publish_run.py`, `docs/adr/0082-...md` (filled, accepted), `docs/adr/README.md` (by `adr.py index`), `docs/pipeline.md` (the tree, the table of stream files, a new subsection "Facts of a CVE" after "Vulnerability rows", one row and one sentence in "CVE history"), `docs/vulnerability-layer.md` ("The facts beside the row", one paragraph in the history, one sentence).
+Changed: `tools/vuln_engine.py`, `tools/vuln_sources.py`, `tools/vuln_feeds.py`, `tools/vuln_rows.py` (one function `readable`, the header), `tools/vuln_stream.py`, `tools/vuln_history.py`, `tools/merge_state.py`, `tools/vuln.py`, `tools/publish_run.py` (one line), `tools/test_vuln.py`, `tools/test_vuln_rows.py`, `tools/test_vuln_feeds.py`, `tools/test_publish_run.py`, `docs/adr/0084-...md` (filled, accepted), `docs/adr/README.md` (by `adr.py index`), `docs/pipeline.md` (the tree, the table of stream files, a new subsection "Facts of a CVE" after "Vulnerability rows", one row and one sentence in "CVE history"), `docs/vulnerability-layer.md` ("The facts beside the row", one paragraph in the history, one sentence).
 
 Not changed: `ROW_KEYS`, `FILE_MAX` of the rows (4 MiB), any row, `.gitignore`.
 
@@ -96,3 +96,100 @@ A dry run over the local cache of the CVE list, read only, nothing written: 32,2
 2. What does the site show for a CVE with `weaker` events alone, and which words does it use for the three reasons?
 3. A cut CPE list is not marked anywhere. Is that wanted, or should the product say so?
 4. Should `fixed_versions` repeat the upper bound of a range? It follows the design of the gap report and is 12.5% of the bytes of a product.
+
+## Fix round
+
+On the tree of `d5ee62c93` with the other streams' uncommitted work beside it. Nothing committed, pushed, stashed or reset. No command wrote under `state/`.
+
+### A. After the merge
+
+1. The record is 0084 in `tools/vuln_facts.py`, `docs/pipeline.md`, `docs/vulnerability-layer.md` and this file. Line 190 of the guide keeps main's 0082. No test named the number.
+2. Everything was run again on the merged tree, see the table.
+
+### B. The review
+
+| Item | What was done |
+|---|---|
+| 1 (M1) | `merge_cve_history` takes the `weaker` event of a watch and that of a fire for one only with the same reason on the same day. The selftest has three cases (another reason on another day, another reason on the same day, the same reason on another day), each in five arrangements of base, ours and theirs. With the old line the cases fail. |
+| 2 (M2) | A product carries `cpe_cut` and `ranges_cut`, each only where the cut left something out. `ranges_complete` stays false on a cut range list and is not touched by `cpe_cut`. The line-level `cut` stays. **Added beyond the order:** `versions_cut` for the list of single versions, which is cut at 50 as well. It is the most frequent of the three (52 records of the thirty days, against 9 and 5). `check` refuses a count that is zero, no number, beside a list shorter than 50, or beside `ranges_complete: true`. |
+| 3 (M3) | `site/cve_history.py` and `site/test_cve_pages.py` only. A CVE with `weaker` events alone, which no entry names, has the state `weaker` ("Public status weaker"), with `since` and `reason` of its newest such event. The sentence on a page reads: "Public status weaker since <day>: <reason>. No rule raised the CVE and nothing was decided about it. This is no all-clear." The event has words (`WHAT_WORDS`, the three reasons in `WHY_WORDS`, `_ORDER`, the comment of `data/cve-history.json`). A CVE that an entry names stays `named` and shows the event. `vuln.py history` prints the same first line and ends with "No rule raised it and nothing was decided about it. A weaker public status is no all-clear." `STATE_WORDS` has a fifth word, so the three places in `site/build.py` that index it keep working. Such a CVE gets no page and no index row, as before. |
+| 4 (M4) | 0084 has a paragraph on D7 and D8 and says what it amends in 0050. The status line of 0050 is `accepted, amended by 0084`. `adr.py index` and `check`: 84 records, 0 problems. |
+| 5 (D27) | `ve.stated_entry` keeps the range of an entry with `changes[]`. One change to `unaffected` at the `lessThan` of the entry: clear. Every other shape: the range of the entry's own bounds, and the product is not complete. An entry whose bounds are no plain versions gives no range, as before. In the thirty days 1,850 affected entries carry `changes[]`: 1,409 are clear, 336 keep their range and are not complete (32 of them have the open end `*` with a fix inside), 105 give no range. **47 records (0.22%) still lose such a range**, down from 1,574 (7.5%). |
+| 6 (D28) | Built as proposed, with one change. `vfa.Since` reads the first day from the store while the read picks its rows and lines, so no file is read twice. `vfa.changed` gives a row first seen on or after that day its line when the row is made again. **The change:** only in a read that reads its record. A fire judges its carried leads again without their records, and a line made then would say `unstated: cvss, affected` of a flaw whose record states both. A test found this. `vfa.owed` gives `check` the first day, the rows that are owed a line, and the lines that do not hold the score of their row (a newer line that could not be written). `check` prints them as words and still ends with 0: no file is wrong, and nothing can repair them but a read. Nothing smaller was found: a list of owed ids in `state/cve_stream.json` needs a merge rule of its own. |
+| 7 (D29) | 0084 has the number and the method once, and the reopen mark is 350 MB (one file 16 MiB). My count is 273.5 MB, not 279: see the sizes. |
+| 8, S2 | 0084 and both docs say that the longer line can be the older one, and that a KEV listing is not touched by it. |
+| 8, S4 | The words are fixed in both docs and in `status`: `affected` in `unstated` means that the author's part names no product or the record was not read. The products of another party are still not read. |
+| 8, S5 | `added` and `due` of a listing go through `_day` where the facts take them. A day that is none is left out, the rest of the listing stays. `kev_row` is unchanged, because the stream compares its `added`. |
+| 8, S6 | The docs say the bound (60 and 80 characters, as on the row). Not raised: the row and the naming table read the same cut names. |
+| 8, S7 | A `versionType` that is no plain word makes the entry unclear. The range stays without a scheme. |
+| 8, S8 | **Built, and it reverses a case of round 1:** the facts merge leaves out a line that cannot be read and reports it, as the writer does. The row is then owed a line and `check` names it. A facts file can no longer stop a merge. If the coordinator wants the stop back, it is one function (`_fact_lines`). |
+| 8, S9 | 0084: the 16 KB are the longest line of the sample and no bound, a record at every bound gives about 1.5 MB, 13.2% in place of 15.7%, 70.2% of the records have every product complete. |
+| 8, notes | A version that the guard masks makes its product not complete. `check` names every file under the store that is no file of it (`.tmp`, `.txt`, a deeper folder). The message of a healed file says what happened. "Not in a line" names `platforms`, `modules`, `programFiles`, `programRoutines`, `repo` and the other parties' products. |
+| 9 | One clause in `CLAUDE.md` § Branching, three places in `docs/architecture.md` (the step, the state table, the tool table with `vuln_facts.py`), one in `docs/operating.md`. No prune or check tool lists state paths one by one. |
+
+### C. The commands
+
+| Command | Last line | Exit |
+|---|---|---|
+| `python3 tools/test_vuln.py` | `135/135 passed` | 0 |
+| `python3 tools/test_vuln_rows.py` | `76/76 passed` | 0 |
+| `python3 tools/test_vuln_feeds.py` | `34/34 passed` | 0 |
+| `python3 tools/test_vuln_known.py` | `32/32 passed` | 0 |
+| `python3 tools/merge_state.py --selftest` | `merge_state selftest: all checks passed` | 0 |
+| `python3 tools/test_merge_state.py` | `19/19 passed` | 0 |
+| `python3 tools/test_publish_run.py` | `38/38 passed` | 0 |
+| `python3 tools/test_fork_sync.py` | `29/29 passed` | 0 |
+| `python3 tools/adr.py check` | `84 records, 0 problems` | 0 |
+| `python3 tools/vuln.py check` | "The facts: no line yet in state/cve_facts. The next read writes one for each row that is new, and a row without a line says nothing" | 0 |
+| `python3 site/test_cve_pages.py` | `203 of 203 checks passed` | 0 |
+| `python3 tools/test_prompt_commands.py` | `8/8 passed` | 0 |
+| `python3 tools/check_run.py --all --fast` | `summary: 37 pass · 3 warn · 0 fail · 16 acknowledged` (the warnings are a run record of the audit and the two skipped test groups) | 0 |
+| `git status --short -- state entries runs retros` | prints nothing | 0 |
+
+`site/test_build.py` was not run: `site/build.py` and its neighbours hold the half-done work of two other streams.
+
+Three mutations of the owed rule (without the record condition, without the rule, without the guard for a withdrawn row) each fail `test_a_line_that_was_not_written_is_owed_named_and_written_when_its_row_is_made_again`.
+
+### The sizes
+
+Read-only over `.cache/vuln/days/cvelist.git` with the code as it stands: 32,268 records, 31,900 lines, none without a line, no exception, no line that `check` would refuse, and no line that lacks the score of the row built from the same record.
+
+| | |
+|---|---|
+| Lines of the thirty days 2026-11-27 to 2026-12-26 | 20,914 |
+| Mean line | 846 bytes (841 before the fix round) |
+| Median, p95, p99 | 520, 2,166, 4,088 |
+| Largest line of the thirty days | 16,041 bytes (`CVE-2026-143951`) |
+| Largest line of the whole copy | 22,157 bytes (`CVE-2026-11332`) |
+| Largest day | 2026-12-08, 4.14 MiB |
+| Older records that changed (published before 2026-11-27) | 10,879 lines, mean 2,211 bytes |
+| 12 months | 365 × (700 × 846 + 71 × 2,211) = 273.5 MB |
+| Records with every product complete | 70.2% (64.0% before) |
+| Records with `cut`, `versions_cut`, `cpe_cut`, `ranges_cut` | 14, 52, 9, 5 |
+
+The review counts 279 MB with 2,490 bytes for an older line. I get 2,211 for the lines of records published before the thirty days, with the larger lines of this round. The difference does not move the reopen mark.
+
+### The keys
+
+A line: `id`, `cvss`, `kev`, `links`, `affected`, `cut`, `unstated`.
+A score: `score`, `version`, `severity`, `vector`, `by`. `kev`: `added`, `due`, `ransomware`. `links`: `kev`, `ref`.
+A product: `vendor`, `product`, `vendor_id`, `product_id`, `cpe`, `cpe_cut`, `package`, `purl`, `collection`, `default`, `ranges`, `ranges_cut`, `versions`, `versions_cut`, `fixed_versions`, `ranges_complete`.
+A range: `scheme`, `introduced`, and `fixed` or `last_affected`.
+
+A real line (`CVE-2026-86599`). The record has further entries with a wildcard as upper bound (`6.1.*` and the like), so the product is not complete:
+
+```json
+{"id":"CVE-2026-86599","cvss":[{"score":8.7,"version":"4.0","severity":"HIGH","vector":"CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N","by":"cna"}],"affected":[{"vendor":"RTI","product":"Connext Professional","package":"connext_professional","purl":"pkg:generic/connext_professional","default":"unaffected","ranges":[{"scheme":"custom","introduced":"7.4.0","fixed":"7.7.0.2"},{"scheme":"custom","introduced":"7.0.0","fixed":"7.3.1.8"}],"fixed_versions":["7.7.0.2","7.3.1.8"],"ranges_complete":false}]}
+```
+
+`CVE-2024-32122` (58 CPE names in the record) now has 50 names and `"cpe_cut":8`.
+
+### Left
+
+- **An owed line waits for the next change of its record.** Nothing reads a record again only for its line, so a row whose record never changes stays in the list of `check`. An active retry would add the owed ids to the records a read asks for, with a bound. Not built: it changes what a read reads, and nobody ordered it.
+- **The products of another party in a record are not read** (3.3% of the records, 131 with CPE names). Reading them needs a key for who gave a product.
+- **A range with a fix inside is wider than what is affected** (336 entries of the thirty days). The line says so with `ranges_complete: false` and `fixed_versions`. The 32 with an open end and one fix inside could be read as a range to that fix. D27 says to keep the entry's own bounds, so I did.
+- **Path lists of other streams that do not name the store:** `prompts/cti-run.md` (the tree near line 220, the heading near 718, "What it stages" near 915) and `site/README.md` (the tree near line 144). `site/README.md` and other docs of the site may list four states of `data/cve-history.json`: there are five now.
+- **`decisions.md` D5** still says that the cut bounds the longest line at 16 KB.
+- Not changed, from the notes of the review: the CVSS version comes from the vector before the key, an address with a name and password in it passes as on the row, a merge checks no size, a KEV catalogue that comes short but above 1,000 rows writes `weaker` events, two fires that see one removal leave two events.
+- The four open questions above: 1, 2 and 3 are answered by this round. 4 (`fixed_versions` repeats the upper bound) is open.

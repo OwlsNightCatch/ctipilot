@@ -2601,8 +2601,24 @@ def test_one_entry_of_versions_in_plain_words_and_nothing_is_compared():
                {"status": "affected", "version": "1.0 || curl x", "lessThan": "2.0"}, {"status": "affected", "version": "1" * 81, "lessThan": "2.0"}, {"status": "affected", "version": "<1.0"}]
     for e in unclear:
         assert say(e) == {"unclear": True} or say(e) == {"unclear": True, "fixed": []}, (e, say(e))
-    assert say({"status": "affected", "version": "1.0", "lessThan": "3.0", "changes": [{"at": "2.5", "status": "unaffected"}, {"at": "2.7", "status": "affected"}, {"at": "soon", "status": "unaffected"}, "x"]}) == {"unclear": True, "fixed": ["2.5"]}
-    assert say({"status": "affected", "version": "1.0", "lessThan": "2.0", "versionType": "semver; rm"})["range"] == {"introduced": "1.0", "fixed": "2.0"}, "a scheme that is no word is left out"
+    # `changes[]`: the range of the entry's own bounds is never dropped. It is clear only when the one change repeats the fix
+    step = lambda *c, **k: say({"status": "affected", "version": "1.0", "lessThan": "3.0", **k, "changes": list(c)})  # noqa: E731
+    assert step({"at": "3.0", "status": "unaffected"}) == {"range": {"introduced": "1.0", "fixed": "3.0"}, "fixed": ["3.0"]} == step({"at": " 3.0 ", "status": "unaffected"}), "the change says what `lessThan` says"
+    assert step({"at": "2.5", "status": "unaffected"}, {"at": "2.7", "status": "affected"}, {"at": "soon", "status": "unaffected"}, "x") == {"range": {"introduced": "1.0", "fixed": "3.0"}, "fixed": ["3.0", "2.5"], "unclear": True}
+    for other in ([{"at": "2.5", "status": "unaffected"}], [{"at": "3.0", "status": "affected"}], [{"at": "3.0", "status": "unaffected"}] * 2, [{"at": 3.0, "status": "unaffected"}], ["3.0"], "3.0", {"at": "3.0"}):
+        got = say({"status": "affected", "version": "1.0", "lessThan": "3.0", "changes": other})
+        assert got["range"] == {"introduced": "1.0", "fixed": "3.0"} and got["unclear"] is True, (other, got)
+    assert step({"at": "1.5", "status": "unaffected"}, lessThan="*") == {"range": {"introduced": "1.0"}, "fixed": ["1.5"], "unclear": True}, "an open end with a fix inside: the bounds stay the record's, and the line says that there is more"
+    assert step({"at": "3.0", "status": "unaffected"}, lessThan=None, lessThanOrEqual="3.0")["unclear"] is True, "a change at an inclusive end takes that end back"
+    assert say({"status": "affected", "version": "1.0", "changes": [{"at": "1.2", "status": "unaffected"}]}) == {"version": "1.0", "unclear": True, "fixed": ["1.2"]}
+    assert step({"at": "3.0", "status": "unaffected"}, lessThan="2.x") == {"unclear": True, "fixed": ["3.0"]} and step({"at": "3.0", "status": "unaffected"}, status="unknown") == {"unclear": True, "fixed": ["3.0"]}, "bounds that are not clear give no range"
+    assert say({"status": "affected", "version": "1.0", "lessThan": "2.0", "changes": []}) == {"range": {"introduced": "1.0", "fixed": "2.0"}, "fixed": ["2.0"]}
+    # a scheme that is no word is left out, and the entry is unclear: nobody knows how its versions are read
+    for odd in ("semver; rm", "Enterprise Support Only", "x" * 41, 7, ["semver"]):
+        assert say({"status": "affected", "version": "1.0", "lessThan": "2.0", "versionType": odd}) == {"range": {"introduced": "1.0", "fixed": "2.0"}, "fixed": ["2.0"], "unclear": True}, odd
+        assert say({"status": "affected", "version": "1.0", "versionType": odd}) == {"version": "1.0", "unclear": True}, odd
+    for none in (None, ""):
+        assert "unclear" not in say({"status": "affected", "version": "1.0", "lessThan": "2.0", "versionType": none}), "a record without a scheme is the usual case"
 
 
 def test_ranges_complete_says_that_every_statement_was_taken_and_never_that_the_rest_is_safe():
@@ -2611,10 +2627,15 @@ def test_ranges_complete_says_that_every_statement_was_taken_and_never_that_the_
     assert whole(versions=[one]) and whole(versions=[one], defaultStatus="unknown") and whole(versions=[one], defaultStatus="unaffected"), "a missing or unknown default with clear ranges"
     assert not whole() and not whole(versions=[]) and not whole(versions="1.0") and not whole(versions=[one], defaultStatus="affected")
     assert not whole(versions=[one, {"status": "unknown", "version": "2.0"}]) and not whole(versions=[one, {"status": "affected", "version": "all"}])
-    assert not whole(versions=[{**one, "changes": [{"at": "1.2", "status": "unaffected"}]}])
-    got = ve.stated({"versions": [{"status": "affected", "version": f"{n}.0", "lessThan": f"{n}.9"} for n in range(300)]})
-    assert len(got["ranges"]) == ve.STATED_MAX == 50 and len(got["fixed_versions"]) == 50 and got["ranges_complete"] is False, "a cut list is not complete"
-    assert ve.stated({"versions": [{"status": "affected", "version": f"{n}.0", "lessThan": f"{n}.9"} for n in range(50)]})["ranges_complete"] is True
+    inside, again = {**one, "changes": [{"at": "1.2", "status": "unaffected"}]}, {**one, "changes": [{"at": "1.4", "status": "unaffected"}]}
+    assert ve.stated({"versions": [inside]}) == {"ranges": [{"introduced": "1.0", "fixed": "1.4"}], "versions": [], "fixed_versions": ["1.4", "1.2"], "ranges_complete": False}, "a fix inside the range: the range stays, and the line says that the record says more"
+    assert ve.stated({"versions": [again]}) == {"ranges": [{"introduced": "1.0", "fixed": "1.4"}], "versions": [], "fixed_versions": ["1.4"], "ranges_complete": True}, "a change that repeats the fix"
+    assert not whole(versions=[{**one, "versionType": "Enterprise Support Only"}]) and whole(versions=[{**one, "versionType": "semver"}])
+    got = ve.stated({"versions": [{"status": "affected", "version": f"{n}.0", "lessThan": f"{n}.9"} for n in range(300)] + [{"status": "affected", "version": f"{n}.5.1"} for n in range(57)]})
+    assert len(got["ranges"]) == ve.STATED_MAX == 50 and len(got["fixed_versions"]) == 50 and len(got["versions"]) == 50 and got["ranges_complete"] is False, "a cut list is not complete"
+    assert (got["ranges_cut"], got["versions_cut"]) == (250, 7), "and it says how many it left out"
+    full = ve.stated({"versions": [{"status": "affected", "version": f"{n}.0", "lessThan": f"{n}.9"} for n in range(50)]})
+    assert full["ranges_complete"] is True and "ranges_cut" not in full and "versions_cut" not in full, "no cut, no count"
     got = ve.stated({"versions": [one, one, {"status": "affected", "version": "2.0"}, {"status": "affected", "version": "2.0"}, {"status": "unaffected", "version": "1.4"}]})
     assert got == {"ranges": [{"introduced": "1.0", "fixed": "1.4"}], "versions": ["2.0"], "fixed_versions": ["1.4"], "ranges_complete": True}, got
 
@@ -2641,6 +2662,10 @@ def test_trim_keeps_what_a_record_states_and_the_shape_of_the_rest():
     assert len(many["affected"]) == vs.PRODUCTS_MAX == 50 and many["cut"] == 250 and all(p["ranges_complete"] for p in many["affected"]), "a cut list of products is marked on the line, not on a product"
     kernel = long["affected"][0]
     assert len(kernel["ranges"]) == 50 and len(kernel["cpe"]) == vs.CPES_MAX == 50 and kernel["ranges_complete"] is False and long["cut"] == 0
+    assert (kernel["cpe_cut"], kernel["ranges_cut"]) == (250, 250), "the count of what each cut left out"
+    assert not any(k in p for p in said["affected"] for k in ("cpe_cut", "ranges_cut", "versions_cut")), "and no count where nothing was cut"
+    names = [f"cpe:2.3:a:example:thing:{n}:*:*:*:*:*:*:*" for n in range(51)]
+    assert vs._product({"vendor": "Example", "product": "Thing", "cpes": names})["cpe_cut"] == 1 and "cpe_cut" not in vs._product({"vendor": "Example", "product": "Thing", "cpes": names[:1] * 50 + names[:2] + ["no name"] * 60})
 
 
 def test_text_from_outside_fits_a_pattern_and_a_bound_or_is_left_out():
@@ -2690,10 +2715,10 @@ def test_a_status_that_a_source_takes_back_is_an_event_of_its_own_kind():
     assert less(poc=[]) == ["no-public-exploit"] and less(poc=["ref"]) == [], "one word less is not none"
     assert vh.weaker({"id": "x", "poc": ["cisa"]}, {"id": "x", "exploited": {"by": ["cisa"], "since": "2026-12-21"}}) == [], "from a public exploit to exploited is no loss"
     assert set(vh.WEAKER) == set(vh.WEAKER_WORDS) and vh.ORDER["weaker"] == vh.ORDER["exploited"] and "weaker" not in vh.DECIDES
-    doc = {"computed_at": "2026-12-28T04:00:00Z", "leads": [], "weaker": [{"cve": "CVE-2099-10001", "why": "kev-removed", "note": "CISA KEV no longer lists it", "name": "Example Thing", "facts": {"score": 9.8}},
+    doc = {"computed_at": "2026-12-28T04:00:00Z", "leads": [], "weaker": [{"cve": "CVE-2099-10001", "why": "kev-removed", "note": "CISA KEV no longer lists it", "name": "Example Thing", "facts": {"score": 9.8, "by": "cna"}},
                                                                             {"cve": "CVE-2099-10002", "why": "something-else", "note": "", "name": "", "facts": None}]}
     events = vh.stream_events("2026-12-28T0355Z-intel", doc, "stream", {}, {}, "2026-12-28T05:00Z")
-    assert events == {"CVE-2099-10001": [{"at": "2026-12-28T04:00Z", "run": "2026-12-28T0355Z-intel", "what": "weaker", "why": "kev-removed", "note": "CISA KEV no longer lists it", "facts": {"score": 9.8}, "name": "Example Thing"}]}, events
+    assert events == {"CVE-2099-10001": [{"at": "2026-12-28T04:00Z", "run": "2026-12-28T0355Z-intel", "what": "weaker", "why": "kev-removed", "note": "CISA KEV no longer lists it", "facts": {"score": 9.8, "by": "cna"}, "name": "Example Thing"}]}, events
     assert vh.stream_events("r", doc, "estate", {}, {}, "2026-12-28T05:00Z") == {}
     history = {}
     assert vh.settle(history, "2026-12-28T0355Z-intel", events, False) == 1 and vh.settle(history, "2026-12-28T0355Z-intel", events, False) == 0, "a second close writes nothing new"
@@ -2709,6 +2734,18 @@ def test_a_status_that_a_source_takes_back_is_an_event_of_its_own_kind():
             raise AssertionError("a kind of event that nobody knows was read")
         except vh.Damaged as exc:
             assert "cannot be read" in str(exc)
+        # the command and the site say the same of such a CVE: what happened, and never a finding or a decision
+        import cve_history as page
+        assert {k: page.WHY_WORDS[k] for k in vh.WEAKER} == vh.WEAKER_WORDS and "weaker" in page.WHAT_WORDS and page._ORDER["weaker"] == vh.ORDER["weaker"]
+        root = Path(d) / "repo"
+        (root / "state").mkdir(parents=True)
+        assert vh.write(root / vh.PUBLIC, history)
+        said = vh.timeline("CVE-2099-10001", root, []).splitlines()
+        assert said[0] == "CVE-2099-10001  Example Thing: Public status weaker since 2026-12-28, CISA KEV no longer lists it", said
+        assert said[1].startswith("  2026-12-28T04:00  Public status weaker: CISA KEV no longer lists it") and said[1].endswith("[CVSS 9.8 by cna, not assessed by CISA]  (2026-12-28T0355Z-intel)"), said
+        assert said[-1] == "No rule raised it and nothing was decided about it. A weaker public status is no all-clear." and not any(w in " ".join(said) for w in ("Named in a finding", "Dropped", "decision about publishing")), said
+        named = vh.timeline("CVE-2099-10001", root, [{"id": "2026-12-24/other", "title": "A finding that names CVE-2099-10001 in passing", "cves": []}]).splitlines()
+        assert named[0].startswith("CVE-2099-10001  Example Thing: Named in a finding") and "Public status weaker: CISA KEV no longer lists it" in named[1], named
 
 
 def main() -> int:

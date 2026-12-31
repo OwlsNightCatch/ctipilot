@@ -198,3 +198,21 @@ and these decisions:
   event for a CVE no rule raised. The site and `vuln.py history` get words for
   such a line that claim no finding and no decision. The facts implementer takes
   `site/cve_history.py` for this one point.
+
+## After the build of the site side of Detection, 2026-12-31
+
+Source: `done.detect-site.md`. The four site suites pass, a second build writes
+nothing, and no page or export of an entry on file changes but for the version
+token of the stylesheet. Open points and what I decide:
+
+- **D31. The key test learns an optional key.** `site/data_keys.json` names
+  `detection_items` as optional, so that the first published entry in the list
+  form does not break the test. The site implementer does it.
+- **D32. The gate refuses in code what the build stops on.** The `detection-code`
+  check runs the build's own stop patterns (a key-shaped string, a placeholder, an
+  em dash, a refresh attribute) over each block, from one shared place. The
+  detection implementer does it, after the stream that edits `tools/check_run.py`
+  now has finished.
+- **D33. The feed says the same about a block as the page:** one plain line with
+  the format, the origin and the test status under each block. The page of a name
+  shows items with their code, like the finding page.

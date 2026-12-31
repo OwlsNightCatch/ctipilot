@@ -481,4 +481,6 @@ def timeline(cve: str, out: Path, entries: list[dict]) -> str:
         why = page.WHY_WORDS.get(e["why"], e["why"]) if e["why"] else ""
         lines.append(f"  {e['at'][:16]}  {page.WHAT_WORDS.get(e['what'], e['what'])}: " + ". ".join(x for x in (why, e["note"]) if x)
                      + (f" [{', '.join(x for x in then if x)}]" if then else "") + f"  ({e['entry'] or e['run']})")
+    if rec["state"] == "weaker":  # only a source that took something back: no finding names it and no rule raised it
+        return "\n".join([*lines, "No rule raised it and nothing was decided about it. A weaker public status is no all-clear."])
     return "\n".join([*lines, "A drop is a decision about publishing, not about risk."])

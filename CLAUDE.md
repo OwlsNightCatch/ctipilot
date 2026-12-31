@@ -104,7 +104,7 @@ git fetch origin main
 git merge --no-edit -m "sync: pull origin/main at session start" origin/main
 ```
 
-A conflict on the shared state files (`state/cves_seen.json`, `state/source_health.json`, `state/coverage_backlog.md`, `entities/registry.yaml`, `sources/sources.json`, `state/threat_model.json`, `state/cve_stream.json`, `state/cve_history.jsonl`, `state/legacy_review.json`, `state/watch_snapshots.json`, `state/threat_memory.json`, `state/claim_readings.json`, `state/audit_results.json`, the files under `state/cves/`, the records under `threat-model/`) is resolved with `python3 tools/merge_state.py resolve`, the structural merge the workflow runs (never whole-file `--ours` / `--theirs`). What it cannot resolve, and any other path, surfaces to the operator. Entry and run-record files are per-run unique paths and cannot conflict.
+A conflict on the shared state files (`state/cves_seen.json`, `state/source_health.json`, `state/coverage_backlog.md`, `entities/registry.yaml`, `sources/sources.json`, `state/threat_model.json`, `state/cve_stream.json`, `state/cve_history.jsonl`, `state/legacy_review.json`, `state/watch_snapshots.json`, `state/threat_memory.json`, `state/claim_readings.json`, `state/audit_results.json`, the files under `state/cves/`, the files under `state/cve_facts/`, the records under `threat-model/`) is resolved with `python3 tools/merge_state.py resolve`, the structural merge the workflow runs (never whole-file `--ours` / `--theirs`). What it cannot resolve, and any other path, surfaces to the operator. Entry and run-record files are per-run unique paths and cannot conflict.
 
 **2. Throughout the session — feature branch only.** Never check out `main`, never push to `main`.
 

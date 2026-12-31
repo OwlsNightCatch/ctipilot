@@ -262,10 +262,11 @@ _ADDRESS = re.compile(WEB + "{4,}")
 
 
 def _product(a: dict) -> dict:
-    """One `affected` row of a record as the facts keep it, without ids. A key without a value is left out, `ranges_complete` never."""
+    """One `affected` row of a record as the facts keep it, without ids. A key without a value is left out, `ranges_complete` never.
+    `cpe_cut` counts the CPE names that the cut at CPES_MAX left out, and stands only where it did."""
     cpes = list(dict.fromkeys(c for c in a.get("cpes") if fits(c, CPE_NAME))) if isinstance(a.get("cpes"), list) else []
     said = ve.stated(a)
-    out = {"vendor": name(a.get("vendor"), 60), "product": name(a.get("product"), 80), "cpe": cpes[:CPES_MAX], "package": fits(a.get("packageName"), PACKAGE),
+    out = {"vendor": name(a.get("vendor"), 60), "product": name(a.get("product"), 80), "cpe": cpes[:CPES_MAX], "cpe_cut": max(0, len(cpes) - CPES_MAX) or None, "package": fits(a.get("packageName"), PACKAGE),
            "purl": fits(a.get("packageURL"), PURL, 300), "collection": address(a.get("collectionURL")),
            "default": a.get("defaultStatus") if a.get("defaultStatus") in ("affected", "unaffected", "unknown") else "", **said}
     return {k: v for k, v in out.items() if v not in (None, "", [])}

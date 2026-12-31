@@ -171,14 +171,15 @@ def record_of(row: dict) -> dict:
 
 def rows_of(lists, base: str, blobs: dict, marks: dict, old: dict, judge: vr.Judge, today: str, kev_from: str, late: str, listed: dict | None = None, missed: dict | None = None,
             lines: dict | None = None, catalogue: dict | None = None) -> dict:
-    """The rows of the records in `blobs` and of the marks: {now, was, recs, unread, lines, no_line}. `was` is each row at the last read: the
+    """The rows of the records in `blobs` and of the marks: {now, was, recs, unread, lines, no_line, heard}. `was` is each row at the last read: the
     one on file, else its record at the commit `base`, None for a new flaw. A record that an earlier read missed is compared with
     the commit it changed after, `missed` maps it to (that commit, the day of that read). `recs` has the records of the rows that meet a rule. `listed` is the KEV
     catalogue when it was read: then it decides, and not the copy of a listing that a record holds. `lines` has the facts line of each
     of these rows (tools/vuln_facts.py), made from the same record and marks, the line on file out of the argument `lines`, and the
-    rows of the KEV catalogue in `catalogue` when it was read. `no_line` names the rows whose line could not be made: a row never waits for it."""
+    rows of the KEV catalogue in `catalogue` when it was read. `no_line` names the rows whose line could not be made: a row never waits for it.
+    `heard` names the rows whose own source spoke in this read, the record of a CVE or the advisory: only such a row can get a line that it is owed."""
     now, was, recs, unread, products = {}, {}, {}, [], judge.products
-    stated, no_line, on_file = {}, [], lines or {}
+    stated, no_line, on_file, heard = {}, [], lines or {}, set()
     ours = lambda rec: {**rec, "kev": ""} if rec and listed is not None and rec["cve"] not in listed else rec  # noqa: E731
 
     def state(i: str, rec: dict, said: list) -> None:
@@ -195,12 +196,14 @@ def rows_of(lists, base: str, blobs: dict, marks: dict, old: dict, judge: vr.Jud
             unread.append(cve)
         elif row := vw.build(rec, marks.get(cve, []), today, products, old.get(cve)):
             now[cve] = row
+            heard.add(cve)
             state(cve, rec, marks.get(cve, []))
             if judge.raises(row):
                 recs[cve] = rec
     for i, said in marks.items():
         if (i not in blobs or i in unread and i in old) and (row := vw.build({"cve": i}, said, today, products, old.get(i))):
             now[i] = row
+            heard.update([i] if i.startswith("GHSA-") and said else [])  # an advisory has no record: its marks are its source
             state(i, {"cve": i}, said)
     ask = []
     for i, row in now.items():
@@ -225,7 +228,7 @@ def rows_of(lists, base: str, blobs: dict, marks: dict, old: dict, judge: vr.Jud
             was[i] = {**{k: v for k, v in row.items() if k != "exploited"}, **({"exploited": hot} if hot else {})} or None  # a new listing is news, whoever knew before
         elif i not in old:
             was[i] = now[i] if now[i]["pub"] < late and not vr.exploited(now[i]) else None
-    return {"now": now, "was": was, "recs": recs, "unread": unread, "lines": stated, "no_line": no_line}
+    return {"now": now, "was": was, "recs": recs, "unread": unread, "lines": stated, "no_line": no_line, "heard": heard}
 
 
 def to_write(got: dict, marks: dict, old: dict) -> dict[str, dict]:
@@ -365,7 +368,7 @@ def read(net, names: vn.Names, products, rules: vr.Rules, entries: list[dict], s
         RAISES[kind](out, i, {"rec": rec, "row": row, "rule": name, "why": why or judge.reason(name, row), "day": active or lead_day(row, rec), "listed": listed.get(i) or "",
                               "returned": why or None, "today": today, "met": None if broke_off else met})
 
-    lists = net.cve_list
+    lists, first = net.cve_list, vfa.Since()  # the first day of the facts, found while the rows and the lines are picked
     try:
         with at_most(LIST_MAX, end):
             lists.refresh()
@@ -383,10 +386,10 @@ def read(net, names: vn.Names, products, rules: vr.Rules, entries: list[dict], s
             extra = [c for c in fresh | set(carried) | look | set(tried) if c not in blobs and c.startswith("CVE-")]
             blobs.update(lists.blobs(extra) if extra else {})
             wanted = {*blobs, *marks, *carried, *waits, *(g for said in marks.values() for m in said for g in m.get("ghsa") or ())}
-            kept, lost = vw.pick(store, lambda i, text: i in wanted or catalogue and ('"kev"' in text) != (i in listed))
+            kept, lost = vw.pick(store, lambda i, text: first.row(i, text) or i in wanted or catalogue and ('"kev"' in text) != (i in listed))
             out["holes"] += [f"Rows on file: {x}" for x in lost[:5]]
             old = {i: row if not catalogue or i in listed else without_kev(row) for i, row in kept.items()}
-            have, torn = vfa.pick(vfa.root_of(store), lambda i, text: i in wanted or catalogue and (i in listed or '"kev":{' in text))
+            have, torn = vfa.pick(vfa.root_of(store), lambda i, text: first.line(i) or i in wanted or catalogue and (i in listed or '"kev":{' in text))
             out["holes"] += [f"Facts on file: {x}" for x in torn[:5]]
             marks = usable(marks, blobs, old, lists)
             for i in {*blobs, *marks, *old}:
@@ -408,7 +411,7 @@ def read(net, names: vn.Names, products, rules: vr.Rules, entries: list[dict], s
             for i, rec in lists.records(lists.blobs(bare)) if bare else ():
                 out["hits"][i]["rec"] = rec or out["hits"][i]["rec"]
         out["rows"] = to_write(got, marks, kept)
-        out["lines"] = vfa.changed(got["lines"], got["now"], out["rows"], kept, have, kev if catalogue else None)
+        out["lines"] = vfa.changed(got["lines"], got["now"], out["rows"], kept, have, kev if catalogue else None, first.day, got["heard"])
         out["weaker"] = [w for i, row in sorted(out["rows"].items(), key=lambda x: vh.id_order(x[0])) if i in kept and (w := lesser(kept[i], row, listed.get(i, ""), judge))]
         if lost := [i for i in got["no_line"] if i in out["rows"] and i not in kept]:
             out["holes"].append(f"{len(lost)} new rows have no facts line, their record has a shape that the facts reader does not take: {', '.join(lost[:5])}{' and more' if len(lost) > 5 else ''}")

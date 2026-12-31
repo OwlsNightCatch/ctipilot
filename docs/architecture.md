@@ -179,7 +179,7 @@ It works beside the research. No agent takes part until a rule asks for one.
    Microsoft's update guide and GitHub's advisories. Each run reads at its start
    (`vuln.py stream`), and `cve-watch.yml` reads three times a day in between
    (`vuln.py watch`). Only the watch reaches GitHub's advisories.
-2. **Keep a row** for each new or changed CVE in `state/cves/`.
+2. **Keep a row** for each new or changed CVE in `state/cves/`, and beside it a line in `state/cve_facts/` with what a matcher needs: every score, the KEV listing, the products with their CPE names and version ranges.
 3. **Ask the rules** of `config/vulnerability-rules.yaml`. Each flaw is a **due
    finding** (gets an entry without triage), a **lead** (an agent judges it), or
    a row and nothing more.
@@ -252,6 +252,7 @@ fails.
 |---|---|---|---|
 | `state/cves_seen.json` | Every CVE id the platform met, with first and last date | `state_edit.py cve` in Phase 5 | `coverage_lookup.py`, gate, search |
 | `state/cves/` | One row of public facts for every CVE, in files by day of publication. Computed, not reviewed | `vuln.py stream-close` in Phase 5, `vuln.py watch` | The stream, `vuln.py status`, `/vulnerabilities/` |
+| `state/cve_facts/` | One line for each CVE whose row is new since the store began, in files with the names of the row files: every score, the KEV listing, the products with CPE names and version ranges. Computed, not reviewed. A row without a line says nothing | `vuln.py stream-close` in Phase 5, `vuln.py watch` | `vuln.py status`, a project that matches an inventory |
 | `state/cve_stream.json` | Leads and due findings of the last 14 days, their outcome, each read of 90 days, how far each source was read, the KEV date of every CVE on file | `vuln.py stream-close` in Phase 5, `vuln.py watch` | Next fire, audit, `/vulnerabilities/`, landing page |
 | `state/cve_history.jsonl` | What was decided about each CVE that a rule raised or a fire dropped, and what brought it back. Nothing is ever removed | `vuln.py stream-close` and `watch`, `vuln.py history` in `publish_run.py push` | The stream, `coverage_lookup.py`, `/vulnerabilities/`, CVE pages |
 | `state/source_health.json` | The last 12 probes of every source | `tools/source_health.py`, by a fire when the last sweep is 20 hours old | `/ops/`, source lifecycle |
@@ -386,9 +387,10 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 
 | Tool | What it does | Called by | Writes |
 |---|---|---|---|
-| `vuln.py` | The one command: rows, leads and due findings for a fire (`stream`, `due`, `stream-drop`, `stream-close`), the same between fires (`watch`), one CVE (`status`, `history`), the rules and what they would raise (`rules`, `replay`), CVEs that concern the configured products (`update`, `show`, `explain`), advisories to write (`advisories`), ids and standard names (`name`) | Intel, audit, operator, `publish_run.py` | `state/cves/`, `state/cve_stream.json`, `state/cve_history.jsonl`, `state/vuln/`, `work/` |
+| `vuln.py` | The one command: rows, leads and due findings for a fire (`stream`, `due`, `stream-drop`, `stream-close`), the same between fires (`watch`), one CVE (`status`, `history`), the rules and what they would raise (`rules`, `replay`), CVEs that concern the configured products (`update`, `show`, `explain`), advisories to write (`advisories`), ids and standard names (`name`) | Intel, audit, operator, `publish_run.py` | `state/cves/`, `state/cve_facts/`, `state/cve_stream.json`, `state/cve_history.jsonl`, `state/vuln/`, `work/` |
 | `vuln_stream.py` | Reads the six sources, asks the rules about each changed row, carries out their actions, and tracks what became of leads and due findings | `vuln.py` | Through `vuln.py` |
 | `vuln_rows.py` | The rows: their shape, their files, and the status of a CVE | `vuln.py`, `vuln_stream.py`, the site | `state/cves/` through `vuln.py` |
+| `vuln_facts.py` | The facts of a CVE beside its row: the line, its files, what a read owes, the check | `vuln.py`, `vuln_stream.py` | `state/cve_facts/` through `vuln.py` |
 | `vuln_known.py` | The list of well-known products: which groups a product is in | `vuln_stream.py`, the site | Library |
 | `vuln_feeds.py` | Reads ENISA EUVD, Microsoft's update guide and the GitHub Advisory Database | `vuln_stream.py` | Library |
 | `vuln_history.py` | Remembers what was decided about each CVE and says when a dropped one returns | `vuln.py`, `vuln_stream.py` | `state/cve_history.jsonl` through `vuln.py` |

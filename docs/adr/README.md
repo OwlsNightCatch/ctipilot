@@ -110,7 +110,7 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0047](0047-rules-decide-what-happens-with-a-flaw-of-the-estate.md) | Rules decide what happens with a flaw of the estate | superseded by 0049 | 2026-12-26 |
 | [0048](0048-one-id-for-a-product-and-one-for-a-vendor.md) | One id for a product and one for a vendor | accepted | 2026-12-26 |
 | [0049](0049-a-rule-of-the-organization-admits-an-advisory-as-a-verified.md) | A rule of the organization admits an advisory as a verified entry | superseded by 0072 | 2026-12-26 |
-| [0050](0050-a-dropped-cve-keeps-its-history-and-returns-on-a-new-fact.md) | A dropped CVE keeps its history and returns on a new fact | accepted | 2026-12-26 |
+| [0050](0050-a-dropped-cve-keeps-its-history-and-returns-on-a-new-fact.md) | A dropped CVE keeps its history and returns on a new fact | accepted, amended by 0084 | 2026-12-26 |
 | [0051](0051-the-vendor-s-own-list-is-read-where-the-cve-record-is-silent.md) | The vendor's own list is read where the CVE record is silent | accepted | 2026-12-26 |
 | [0052](0052-a-computed-run-between-two-fires-commits-its-state-to-main.md) | A computed run between two fires commits its state to main | accepted | 2026-12-26 |
 | [0053](0053-the-store-cleanup-program-is-retired.md) | The store cleanup program is retired | accepted | 2026-12-26 |

@@ -5,17 +5,22 @@
     state/cve_facts/older/<YYYY-MM>.jsonl
 
     build()     the line of one flaw, from its record, the marks of the other sources and the KEV catalogue
-    changed()   the lines a read has to write: of a row that is new on file, and of a row that has a line already
+    changed()   the lines a read has to write: of a row that is new on file, of a row that has a line already, and of a
+                row that is owed one
+    Since       the first day of the store, read from the store itself: the earliest `seen` of a row that has a line
+    owed()      the rows from that day on that have no line, and the lines that do not hold the score of their row
     line_of()   the line of one CVE id, for whoever shows it. None says nothing: a row from before the store has no line
     pick(), write(), check(), readback()   the files. `root` is always the folder state/cve_facts
 
 A line holds only what a source states, as the source writes it: every score with its vector, the listing of the KEV
 catalogue, the addresses a source gives behind a claim, and the products with their ranges. Nothing is computed from a
-vector, no version is compared with another, and no name is converted. `unstated` names what no source that was read
-states, so that a missing key is never read as "none". The row is the judgement of the platform's rules about the
+vector, no version is compared with another, and no name is converted. `unstated` names what is not on the line because
+nobody stated it where this code reads: `cvss` when no source that was read gives a score, `affected` when the author's
+part of the record names no product or the record was not read. So a missing key is never read as "none". A list that
+was cut says how much it left out (`cut` on the line, `cpe_cut`, `ranges_cut` and `versions_cut` on a product). The row is the judgement of the platform's rules about the
 same flaw, and it never waits for a line: a facts file that cannot be written costs its lines and no row.
 
-No network and no clock. Decision: docs/adr/0082. The keys, normative: docs/pipeline.md. Guide: docs/vulnerability-layer.md.
+No network and no clock. Decision: docs/adr/0084. The keys, normative: docs/pipeline.md. Guide: docs/vulnerability-layer.md.
 """
 from __future__ import annotations
 
@@ -34,12 +39,15 @@ from merge_state import FACT_KEYS, facts_line, facts_shape, id_order  # noqa: E4
 FOLDER = "state/cve_facts"
 FILE_MAX = 16 << 20  # bytes of one file. The largest day of the measurement has 5 MiB
 KEYS = FACT_KEYS
-PRODUCT_KEYS = ("vendor", "product", "vendor_id", "product_id", "cpe", "package", "purl", "collection", "default", "ranges", "versions", "fixed_versions", "ranges_complete")
+PRODUCT_KEYS = ("vendor", "product", "vendor_id", "product_id", "cpe", "cpe_cut", "package", "purl", "collection", "default", "ranges", "ranges_cut", "versions", "versions_cut", "fixed_versions",
+                "ranges_complete")
+CUT_KEYS = {"cpe_cut": "cpe", "ranges_cut": "ranges", "versions_cut": "versions"}  # the count of what a cut left out, and the list it stands beside
 SCORE_KEYS, KEV_KEYS, LINK_KEYS = ("score", "version", "severity", "vector", "by"), ("added", "due", "ransomware"), ("kev", "ref")
 RANGE_KEYS = ("scheme", "introduced", "fixed", "last_affected")
 UNSTATED = ("cvss", "affected")
 _NAME = re.compile(r"(?:\d{4}/\d{4}-\d\d-\d\d|older/\d{4}-\d\d)\.jsonl")
 _UNKNOWN = object()  # the catalogue was not asked: the listing on the line stays
+_SEEN = re.compile(r'\{"id":"[^"]+","pub":"[^"]*","seen":"(\d{4}-\d\d-\d\d)"')  # a row as tools/vuln_rows.py writes it
 
 
 def root_of(store: Path) -> Path:
@@ -51,6 +59,21 @@ def root_of(store: Path) -> Path:
 
 def _ordered(doc: dict, keys: tuple) -> dict:
     return {k: doc[k] for k in keys if doc.get(k) not in (None, "", [], {})}
+
+
+def _guarded(line: dict) -> dict:
+    """`line` as it may stand in a file that git keeps, in the shape of the store. A version that the guard masked, because it
+    has the shape of a key, is no version any more: its product is not complete."""
+    out = vs.safe(line, 400)
+    for was, p in zip(line.get("affected") or [], out.get("affected") or []):
+        if any(was.get(k) != p.get(k) for k in ("ranges", "versions", "fixed_versions")):
+            p["ranges_complete"] = False
+    return facts_shape(out)
+
+
+def _listing(listing: dict | None) -> dict | None:
+    """One listing of the KEV catalogue as a line keeps it. Its days are text from outside: one that is no day is left out."""
+    return _ordered({**listing, **{k: vs._day(listing.get(k)) for k in ("added", "due")}}, KEV_KEYS) if listing else None
 
 
 def _scores(rec: dict, marks: list[dict], old: dict, read: bool) -> list[dict]:
@@ -99,38 +122,60 @@ def build(rec: dict, marks: list[dict], names: vn.Names | None = None, old: dict
         return None
     stated = rec.get("stated") or {}
     if listing is _UNKNOWN:  # the record carries CISA's own copy of the day, and a read without the catalogue has no more
-        kev = old.get("kev") or ({"added": rec["kev"]} if rec.get("kev") else None)
+        kev = old.get("kev") or _listing({"added": rec.get("kev")})
     else:
-        kev = _ordered(listing, KEV_KEYS) if listing else None
+        kev = _listing(listing)
     behind = ([stated["kev_ref"]] if stated.get("kev_ref") else []) if read else (old.get("links") or {}).get("kev") or []
     links = {"kev": behind if kev else [], "ref": list(stated.get("exploit") or []) if read else (old.get("links") or {}).get("ref") or []}
     affected = _products(rec, names) if read else old.get("affected") or []
     cvss = _scores(rec, marks, old, read)
     line = {"id": rec["cve"], "cvss": cvss, "kev": kev, "links": _ordered(links, LINK_KEYS), "affected": affected, "cut": (stated.get("cut") if read else old.get("cut")) or None,
             "unstated": [k for k, v in zip(UNSTATED, (cvss, affected)) if not v]}
-    return facts_shape(vs.safe(line, 400))
+    return _guarded(line)
 
 
 def with_listing(line: dict, listing: dict | None) -> dict:
     """`line` with the listing of the KEV catalogue as it stands today, for a flaw whose record nobody read now. CISA changes
     a due date or the word about ransomware without a new listing, and takes a listing back."""
-    kev = _ordered(listing, KEV_KEYS) if listing else None
+    kev = _listing(listing)
     links = {**(line.get("links") or {}), **({} if kev else {"kev": []})}
-    return facts_shape(vs.safe({**line, "kev": kev, "links": _ordered(links, LINK_KEYS)}, 400))
+    return _guarded({**line, "kev": kev, "links": _ordered(links, LINK_KEYS)})
 
 
-def changed(built: dict[str, dict], now: dict[str, dict], written: dict[str, dict], on_file: dict[str, dict], have: dict[str, tuple[str, dict]], catalogue: dict | None) -> dict[str, tuple[str, dict]]:
+class Since:
+    """The first day of the store: the earliest `seen` of a row that has a line, "" while there is no line. No day in the code
+    says it, the store does, so both sides of a merge find the same day in the merged files. A read feeds it while the rows
+    and then the lines pass by (`row`, `line`), so it costs no second reading of a file."""
+
+    def __init__(self) -> None:
+        self.seen, self.day = {}, ""
+
+    def row(self, i: str, text: str) -> None:
+        if m := _SEEN.match(text):
+            self.seen[i] = m[1]
+
+    def line(self, i: str) -> None:
+        day = self.seen.get(i)
+        if day and (not self.day or day < self.day):
+            self.day = day
+
+
+def changed(built: dict[str, dict], now: dict[str, dict], written: dict[str, dict], on_file: dict[str, dict], have: dict[str, tuple[str, dict]], catalogue: dict | None,
+            since: str = "", heard=()) -> dict[str, tuple[str, dict]]:
     """{id: (file, line)} of the lines a read writes. `built` are the lines of the rows `now` that this read made, `written`
     the rows whose line in the row files changes, `on_file` the rows that were on file, `have` the lines on file with their
     file. A row that is new on file gets its line. A row with a line gets it again when a fact differs. A row from before
-    the store has no line and gets none here: there is no day in this code that decides it. `catalogue` is the KEV
-    catalogue when it was read: a line whose record nobody read still learns what the catalogue says now."""
+    the store has no line and gets none here: there is no day in this code that decides it. `since` is the first day of the
+    store (`Since`): a row first seen on or after it that has no line is owed one, because its line could not be made or
+    written, or code from before the store made the row. It gets the line in the read that reads its record again, `heard`
+    names those rows: a line made without the record would say "not stated" of what the record states. `catalogue` is
+    the KEV catalogue when it was read: a line whose record nobody read still learns what the catalogue says now."""
     out = {}
     for i, line in built.items():
         if i in have:
             if line != have[i][1]:
                 out[i] = (have[i][0], line)
-        elif i in written and i not in on_file:
+        elif i in written and i not in on_file or since and i in heard and (now[i].get("seen") or "") >= since and not now[i].get("gone"):
             out[i] = (vw.path_of(now[i]), line)
     for i, (name, line) in have.items() if catalogue is not None else ():
         if i not in built and (new := with_listing(line, catalogue.get(i))) != line:
@@ -142,6 +187,19 @@ def changed(built: dict[str, dict], now: dict[str, dict], written: dict[str, dic
 
 def files(root: Path) -> list[Path]:
     return sorted(p for p in root.glob("*/*.jsonl")) if root.is_dir() else []
+
+
+def owed(root: Path, rows: dict[str, dict]) -> tuple[str, list[str], list[str]]:
+    """(the first day of the store, the rows first seen on or after it that have no line, the lines that do not hold the score
+    of their row). `rows` are all rows on file. The second list is what a read still owes: each of them gets its line when
+    its record is read again. The third is a line that a read made and could not write: it is written when the row is
+    made again. A withdrawn row is owed nothing."""
+    have = pick(root)[0]
+    day = min((rows[i]["seen"] for i in have if i in rows and rows[i].get("seen")), default="")
+    without = [i for i, r in rows.items() if day and (r.get("seen") or "") >= day and i not in have and not r.get("gone")]
+    says = lambda line, s: any((x.get("score"), x.get("by")) == (s[0], s[2]) for x in line.get("cvss") or [])  # noqa: E731
+    stale = [i for i, (_, line) in have.items() if i in rows and not rows[i].get("gone") and len(s := rows[i].get("score") or []) == 3 and not says(line, s)]
+    return day, sorted(without, key=id_order), sorted(stale, key=id_order)
 
 
 def _valid(line) -> bool:
@@ -217,7 +275,7 @@ def write(root: Path, lines: dict[str, tuple[str, dict]]) -> tuple[list[str], li
             tmp.write_bytes(text)
             tmp.replace(path)
             done.append(name)
-            notes += [f"{FOLDER}/{x}. The line is gone, the others were written" for x in lost[:3]]
+            notes += [f"{FOLDER}/{x}. That line was left out, the file was written with the others" for x in lost[:3]]
         except (OSError, ValueError) as exc:
             notes.append(f"{FOLDER}/{name} was not written ({exc}). {len(mine)} facts lines are missing, no row is")
     return done, notes
@@ -247,7 +305,7 @@ def _range(r: dict) -> str:
 def say(line: dict | None, name: str = "") -> list[str]:
     """A facts line for a reader of `vuln.py status`. Without a line it says so: a row without a line says nothing."""
     if not line:
-        return ["Facts: no line. The row is older than the facts, or its line could not be written. That says nothing about scores or products"]
+        return ["Facts: no line. The row is older than the facts, or its line could not be written (python3 tools/vuln.py check names those). That says nothing about scores or products"]
     out = [f"Facts{' in ' + FOLDER + '/' + name if name else ''}:"]
     for s in line.get("cvss") or []:
         out.append("  Score " + ", ".join(str(x) for x in (s.get("score"), f"CVSS {s['version']}" if s.get("version") else "", s.get("severity"), f"by {s.get('by')}", s.get("vector")) if x not in (None, "")))
@@ -262,12 +320,14 @@ def say(line: dict | None, name: str = "") -> list[str]:
         bits = [f"ranges {'; '.join(_range(r) for r in p['ranges'])}" if p.get("ranges") else "", f"versions {', '.join(p['versions'])}" if p.get("versions") else "",
                 f"fixed in {', '.join(p['fixed_versions'])}" if p.get("fixed_versions") else "", f"the rest is {p['default']}" if p.get("default") else "",
                 f"package {p['package']}" if p.get("package") else "", p.get("purl") or "", f"{len(p['cpe'])} CPE names, the first {p['cpe'][0]}" if p.get("cpe") else "",
+                *(f"the record has {p[k]} more {word} than the line keeps" for k, word in (("cpe_cut", "CPE names"), ("ranges_cut", "ranges"), ("versions_cut", "single versions")) if p.get(k)),
                 "every stated range is here" if p.get("ranges_complete") else "the record says more about versions than these ranges hold"]
         out.append(f"  {' '.join(x for x in (p.get('vendor'), p.get('product')) if x) or 'a product without a name'}{' (' + ', '.join(ids) + ')' if ids else ''}: {'. '.join(b for b in bits if b)}")
     more = len(products) - SHOWN
     out += [f"  and {more} more products on the line"] if more > 0 else []
     out += [f"  The record names {line['cut']} more products than the line keeps"] if line.get("cut") else []
-    out += [f"  No source that was read states: {', '.join(line['unstated'])}"] if line.get("unstated") else []
+    out += ["  No source that was read gives a score"] if "cvss" in (line.get("unstated") or ()) else []
+    out += ["  No product: the author's part of the record names none, or the record was not read. Another party's part of the record is not read for products"] if "affected" in (line.get("unstated") or ()) else []
     return out
 
 
@@ -283,13 +343,19 @@ def _shape(line: dict) -> list[str]:
             out.append(f"a product with unknown keys: {', '.join(sorted(extra))}")
         if not isinstance(p.get("ranges_complete"), bool):
             out.append("a product without `ranges_complete`")
+        for k, of in CUT_KEYS.items():
+            if k in p and not (isinstance(p[k], int) and not isinstance(p[k], bool) and p[k] > 0 and isinstance(p.get(of), list) and len(p[of]) == 50):
+                out.append(f"a product whose `{k}` is no count beside a list of 50")
+        if p.get("ranges_complete") and (p.get("ranges_cut") or p.get("versions_cut")):
+            out.append("a product with a cut list of versions and `ranges_complete`")
     return out
 
 
 def check(root: Path, rows_root: Path) -> list[str]:
-    """What is wrong with the files: a name that is none, a file above the mark, a line nobody can read, a line that the
-    writer would not write so, a line in the wrong order or twice, and a line without a row in the file of the same name."""
-    out = []
+    """What is wrong with the files: a name that is none (a stray `.tmp` of a write that broke off among them), a file above
+    the mark, a line nobody can read, a line that the writer would not write so, a line in the wrong order or twice, and a
+    line without a row in the file of the same name. What a read still owes is no fault of a file: `owed`."""
+    out = [f"{p.relative_to(root).as_posix()}: no file of the store has this name" for p in sorted(root.rglob("*")) if p.is_file() and not (len(p.relative_to(root).parts) == 2 and p.suffix == ".jsonl")] if root.is_dir() else []
     for path in files(root):
         name, say = f"{path.parent.name}/{path.name}", []
         if not _NAME.fullmatch(name):

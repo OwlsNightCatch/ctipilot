@@ -289,38 +289,44 @@ def stated_version(text) -> str:
 def stated_entry(entry) -> dict | None:
     """One entry of `versions[]` in plain words, None when it says nothing about what is affected (an `unaffected` entry).
     {"range": {scheme, introduced, fixed | last_affected}} for a range with a stated start, {"version": "1.2.3"} for one exact
-    version, and `fixed` with the versions the entry names as fixed. {"unclear": True} when the entry cannot be taken as it stands:
-    another shape, the status `unknown`, `changes[]` (a fix inside the range), or a version in words. An open end (`*`) gives a range
-    with `introduced` alone, and a start that means "from the first version" gives "0"."""
+    version, and `fixed` with the versions the entry names as fixed. `unclear` says that the entry states more than that, or
+    something else: another shape, the status `unknown`, a version in words, a scheme that is no word, or `changes[]`. An entry
+    with `changes[]` keeps the range of its own bounds, and it is clear only when the one change repeats the fix (`unaffected`
+    at the version the range ends before). An open end (`*`) gives a range with `introduced` alone, and a start that means
+    "from the first version" gives "0"."""
     if not isinstance(entry, dict):
         return {"unclear": True}
     status = entry.get("status")
     if status == "unaffected":
         return None
-    low, less, through = entry.get("version"), entry.get("lessThan"), entry.get("lessThanOrEqual")
-    changes = entry.get("changes") if isinstance(entry.get("changes"), list) else []
+    low, less, through, kind, steps = (entry.get(k) for k in ("version", "lessThan", "lessThanOrEqual", "versionType", "changes"))
+    changes = steps if isinstance(steps, list) else []
     fixed = [v for c in changes if isinstance(c, dict) and c.get("status") == "unaffected" and (v := stated_version(c.get("at")))]
-    if status != "affected" or entry.get("changes") or less and through:
+    if status != "affected" or less and through:
         return {"unclear": True, "fixed": fixed}
-    scheme = entry.get("versionType") if isinstance(entry.get("versionType"), str) and _SCHEME.fullmatch(entry["versionType"]) else None
+    scheme = kind if isinstance(kind, str) and _SCHEME.fullmatch(kind) else None
+    again = len(changes) == 1 and isinstance(changes[0], dict) and changes[0].get("status") == "unaffected" and through is None \
+        and isinstance(less, str) and isinstance(changes[0].get("at"), str) and changes[0]["at"].strip() == less.strip()
+    more = {"unclear": True} if steps and not again or kind not in (None, "") and scheme is None else {}
     first = "0" if fold(low) in _OPEN else stated_version(low)
     if less is None and through is None:
-        return {"version": first} if first and first != "0" else {"unclear": True}
+        return {"version": first, **more, **({"fixed": fixed} if fixed else {})} if first and first != "0" else {"unclear": True, "fixed": fixed}
     end = less if through is None else through
     end = end.strip() if isinstance(end, str) else ""  # a number is no version: 1.10 would arrive as 1.1
     last = "" if end == "*" else stated_version(end)
     if not first or end != "*" and not last:
-        return {"unclear": True}
+        return {"unclear": True, "fixed": fixed}
     name = "fixed" if through is None else "last_affected"
     return {"range": {**({"scheme": scheme} if scheme else {}), "introduced": first, **({name: last} if last else {})},
-            "fixed": [last] if last and through is None else []}
+            "fixed": list(dict.fromkeys([*([last] if last and through is None else []), *fixed])), **more}
 
 
 def stated(row: dict) -> dict:
-    """{ranges, versions, fixed_versions, ranges_complete} of one `affected` row of a record. `ranges_complete` says that every
-    statement of the row about what is affected stands in `ranges` and `versions`. It never says that everything else is safe. It
-    is false when the row has no `versions[]`, when its `defaultStatus` is `affected`, when an entry is unclear (`stated_entry`),
-    and when a list was cut at STATED_MAX."""
+    """{ranges, versions, fixed_versions, ranges_complete, ranges_cut, versions_cut} of one `affected` row of a record.
+    `ranges_complete` says that every statement of the row about what is affected stands in `ranges` and `versions`. It never
+    says that everything else is safe. It is false when the row has no `versions[]`, when its `defaultStatus` is `affected`, when
+    an entry is unclear (`stated_entry`), and when a list was cut at STATED_MAX. `ranges_cut` and `versions_cut` count what the
+    cut left out, and stand only where it did."""
     entries = row.get("versions") if isinstance(row.get("versions"), list) else []
     ranges, versions, fixed, whole = {}, {}, {}, bool(entries) and row.get("defaultStatus") != "affected"
     for e in entries:
@@ -334,7 +340,8 @@ def stated(row: dict) -> dict:
         elif "version" in got:
             versions.setdefault(got["version"])
     whole = whole and max(len(ranges), len(versions), len(fixed)) <= STATED_MAX
-    return {"ranges": list(ranges.values())[:STATED_MAX], "versions": list(versions)[:STATED_MAX], "fixed_versions": list(fixed)[:STATED_MAX], "ranges_complete": whole}
+    cut = {k: n - STATED_MAX for k, n in (("ranges_cut", len(ranges)), ("versions_cut", len(versions))) if n > STATED_MAX}
+    return {"ranges": list(ranges.values())[:STATED_MAX], "versions": list(versions)[:STATED_MAX], "fixed_versions": list(fixed)[:STATED_MAX], "ranges_complete": whole, **cut}
 
 
 def _by_version(row: dict, ours: str, rule: dict) -> tuple:

@@ -1085,7 +1085,8 @@ def id_order(name: str) -> tuple:
 def merge_cve_history(base_text, ours_text, theirs_text) -> str:
     """state/cve_history.jsonl: one CVE a line. Events only ever get added, so the union of both sides is the
     whole truth. Two sides with the same run and kind hold the same event, the copy with facts stays. A watch and a
-    fire that raised the same flaw with no drop between them leave the fire's event."""
+    fire that raised the same flaw with no drop between them leave the fire's event. Two `weaker` events in a row are
+    two facts (a listing taken back, then an exploit tag): they are one only with the same reason on the same day."""
     out: dict = {}
     for side, text in (("ours", ours_text), ("theirs", theirs_text)):
         for n, line in enumerate((text or "").split("\n"), 1):
@@ -1106,7 +1107,8 @@ def merge_cve_history(base_text, ours_text, theirs_text) -> str:
         row = sorted(events.items(), key=lambda x: order(x[1]))
         for (k1, a), (k2, b) in zip(row, row[1:]):
             watch = [k for k in (k1, k2) if k[0].endswith("-watch")]
-            if a["what"] == b["what"] != "dropped" and len(watch) == 1:
+            same = a["what"] != "weaker" or (a.get("why"), str(a["at"])[:10]) == (b.get("why"), str(b["at"])[:10])
+            if a["what"] == b["what"] != "dropped" and len(watch) == 1 and same:
                 events.pop(watch[0], None)
     rows = ({"id": c, "events": sorted(out[c].values(), key=order)} for c in sorted(out, key=id_order))
     return "".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n" for r in rows)
@@ -1210,8 +1212,11 @@ def facts_line(line: dict) -> str:
     return json.dumps(facts_shape(line), ensure_ascii=False, separators=(",", ":")) + "\n"
 
 
-def _fact_lines(text: str | None, side: str) -> dict:
-    out: dict = {}
+def _fact_lines(text: str | None, side: str, report: list | None = None) -> dict:
+    """The lines of one side by id. A line that cannot be read is left out and reported, as the writer of the store leaves
+    it out: the facts never hold up a merge, and so never a row or a publish. Its row is then owed a line, which
+    `python3 tools/vuln.py check` names until a read writes it again."""
+    out, bad = {}, []
     for n, raw in enumerate((text or "").split("\n"), 1):
         if not raw.strip():
             continue
@@ -1219,19 +1224,24 @@ def _fact_lines(text: str | None, side: str) -> dict:
             line = json.loads(raw)
             if not re.fullmatch(r"CVE-\d{4}-\d+|GHSA(?:-\w+)+", line["id"]):
                 raise ValueError("another shape")
-        except (ValueError, KeyError, TypeError) as exc:
-            raise MergeError(f"cve facts {side}: line {n} cannot be read ({exc})") from exc
+        except (ValueError, KeyError, TypeError, RecursionError):
+            bad.append(n)
+            continue
         out[line["id"]] = facts_line(line)
+    if bad and report is not None:
+        report.append(f"cve facts {side}: {len(bad)} line{'' if len(bad) == 1 else 's'} that cannot be read left out (line {bad[0]}{' and others' if len(bad) > 1 else ''}). "
+                      "The rows stay, and `python3 tools/vuln.py check` names a row that is owed a line")
     return out
 
 
-def merge_cve_facts(base_text, ours_text, theirs_text) -> str:
+def merge_cve_facts(base_text, ours_text, theirs_text, report: list | None = None) -> str:
     """One file under state/cve_facts/. A line is one unit: the facts of one record belong together, and no key of it is
     joined with the other side's. No side ever removes a line, so the union of the ids is the whole truth. A line that one
     side left as the base has it is the other side's. Of two lines that both changed, the longer one stays and then the
-    later one by the alphabet: a record mostly gains statements, and both orders must give the same bytes. The next read
-    that makes the row again makes the line again from the record."""
-    base, ours, theirs = _fact_lines(base_text, "base"), _fact_lines(ours_text, "ours"), _fact_lines(theirs_text, "theirs")
+    later one by the alphabet: a record mostly gains statements, and both orders must give the same bytes. So a line can
+    keep a statement that its author took back, when one side read the record before that and the other after: a line has
+    no date to decide by. The next read that makes the row again makes the line again from the record."""
+    base, ours, theirs = _fact_lines(base_text, "base"), _fact_lines(ours_text, "ours", report), _fact_lines(theirs_text, "theirs", report)
 
     def pick(i: str) -> str:
         a, b = ours.get(i), theirs.get(i)
@@ -1270,7 +1280,7 @@ def merge_path(path: str, base: str | None, ours: str, theirs: str, report: list
     if CVE_ROWS_RE.fullmatch(path):
         return merge_cve_rows(base, ours, theirs)
     if CVE_FACTS_RE.fullmatch(path):
-        return merge_cve_facts(base, ours, theirs)
+        return merge_cve_facts(base, ours, theirs, report)
     fn = MERGERS.get(path)
     if fn is None:
         raise MergeError(f"{path}: no structured merger for this path")
@@ -1479,6 +1489,12 @@ def _selftest() -> int:
     wk = lambda run: {**ev("2026-12-26T04:00Z", run, "weaker"), "why": "kev-removed"}  # noqa: E731
     both = [merge_cve_history(None, text({"CVE-2099-1": x}), text({"CVE-2099-1": y})) for x, y in (([wk("2026-12-26T0400Z-watch")], [wk("b")]), ([wk("b")], [wk("2026-12-26T0400Z-watch")]))]
     check(both[0] == both[1] and [(e["run"], e["what"], e["why"]) for e in json.loads(both[0])["events"]] == [("b", "weaker", "kev-removed")], f"cve_history: weaker: {both[0]}")
+    two = [{**ev("2026-12-25T12:00Z", "2026-12-25T1200Z-watch", "weaker"), "why": "kev-removed"}, {**ev("2026-12-28T03:55Z", "2026-12-28T0355Z-intel", "weaker"), "why": "no-public-exploit"}]
+    for name, pair in (("another reason on another day", two), ("another reason on the same day", [two[0], {**two[1], "at": "2026-12-25T13:00Z"}]),
+                       ("the same reason on another day", [two[0], {**two[1], "why": "kev-removed"}])):
+        whole, sides = text({"CVE-2099-1": pair}), [text({"CVE-2099-1": [x]}) for x in pair]
+        got = [merge_cve_history(*x) for x in ((whole, whole, whole), (None, *sides), (None, *sides[::-1]), (sides[0], whole, sides[0]), (sides[1], sides[1], whole))]
+        check(len(set(got)) == 1 and [(e["run"], e["why"]) for e in json.loads(got[0])["events"]] == [(e["run"], e["why"]) for e in pair], f"cve_history: two weaker events, {name}, are two facts: {got[0]}")
     try:
         merge_cve_history(None, h1, text({"CVE-2099-1": [ev("2026-12-26T04:00Z", "b", "no-such-kind")]}))
         check(False, "cve_history: an unknown kind of event must not merge")
@@ -1500,11 +1516,13 @@ def _selftest() -> int:
     check(got["CVE-2099-9"] == json.loads(fb.splitlines()[1]), "cve_facts: of two changed lines one stays whole, the longer one")
     check(merge_path(fpath, fa, fa, fa, []) == fa and list(json.loads(fa.splitlines()[0])) == ["id", "cvss", "unstated"], "cve_facts: the same bytes, the keys in their order")
     check(mergeable(fpath) and mergeable("state/cve_facts/older/2024-03.jsonl") and not mergeable("state/cve_facts/2026/notes.jsonl"), "cve_facts: the paths")
-    try:
-        merge_path(fpath, f0, fa, "{half", [])
-        check(False, "cve_facts: a broken side must not merge")
-    except MergeError:
-        pass
+    for torn in ("{half\n", '{"id":"no id"}\n', "<<<<<<< ours\n", '{"id":"CVE-2099-9","cvss":\n'):  # a line nobody can read costs that line and never the merge
+        said, back = [], []
+        one, other = merge_path(fpath, f0, fa, fb + torn, said), merge_path(fpath, f0, fb + torn, fa, back)
+        check(one == other == fm and len(said) == len(back) == 1 and "1 line that cannot be read left out" in said[0], f"cve_facts: a damaged line is left out and reported, both directions: {said}")
+    said = []
+    check(merge_path(fpath, f0, fa, fb.replace('{"id":"CVE-2099-10",', '{"id":"CVE-2099-10" oops', 1), said) == fm.replace('"score":9.8', '"score":5.0') and said, "cve_facts: the line of the other side stands where one side's is damaged")
+    check(merge_path(fpath, "{half", "{half", fa, []) == fa and merge_path(fpath, None, "\x00\x01", "{", []) == "", "cve_facts: a side with nothing to read gives the other side's lines")
     check(_selftest_resolve(fpath, f0, fa, fb) == fm, "cve_facts: `resolve` merges a conflicted file of the store and stages it")
     check(_selftest_resolve(fpath, f0, fb, fa) == fm, "cve_facts: `resolve` gives the same bytes with the sides exchanged")
     check(_selftest_resolve(fpath, None, fa, fb) == merge_path(fpath, None, fa, fb, []), "cve_facts: `resolve` merges a file that both sides made")
