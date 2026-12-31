@@ -208,7 +208,7 @@ Not due: the monthly review ran on 2026-12-06. Item 12 of Phase 3 re-graded the 
 - `fetch_source.py`: decodes a Brotli body that a server sends unasked.
 - `revision_watch.py`: ignores page tokens and issue timestamps.
 
-**Warning sweep:** Phase 0 started at 0 warnings, 0 failures and 30 acknowledged. This audit added and removed no acknowledgment. The cleanup of v4.169 took 14 out.
+**Warning sweep:** Phase 0 started at 0 warnings, 0 failures and 30 acknowledged. This audit added and removed no acknowledgment. The cleanup of v4.169 took 14 out. The push accepted two warnings. One is the run's duration, which is the pause of section 1. The other could have been fixed and was overlooked: the immediate action of `2026-08-03/cve-2026-18577-n-able-n-central-auth-bypass-exploited` has three sentences where two are allowed. A published record cannot be changed, so the next fire that touches the entry joins the first two.
 
 **Pruned:** 289 folders of `work/` from before 16 December left the repository (577 MB, decision 0077). Git history keeps them, and `state/` keeps what later fires need of them.
 
