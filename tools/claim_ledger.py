@@ -134,7 +134,26 @@ def _prose_claims(entry_id: str, surface: str, text: str) -> list[dict]:
         claims.append({"claim_id": _cid(entry_id, surface, t), "entry": entry_id, "surface": surface,
                        "kind": "derived" if labelled else "covered" if urls else "uncited",
                        "text": t, "urls": urls, **({"covered": True} if urls else {})})
-    return claims
+    return claims + (_code_claims(entry_id, text) if surface == "body" else [])
+
+
+def _code_claims(entry_id: str, main: str) -> list[dict]:
+    """One row per block of detection code (docs/adr/0083), with the citation
+    of its item, or the next citation of the Detection list where the item has
+    none. The sentences above read the body without its code, so no line of a
+    rule is a row of its own and no row of an entry without code moves."""
+    out = []
+    items = entry_record.wb.detection_items(main)
+    for n, item in enumerate(items):
+        code = item["code"]
+        if code is None:
+            continue
+        urls = next((u for later in items[n:] if (u := _LINK_RE.findall(later["sign"]))), [])
+        said = f"{code['format']} {code['origin']}" + (f" license={code['license']}" if code["license"] else "")
+        text = f"detection code ({said}) under \"{_plain(item['sign'])}\": {code['text']}"
+        out.append({"claim_id": _cid(entry_id, "body", text), "entry": entry_id, "surface": "body",
+                    "kind": "detection-code", "text": text, "urls": urls})
+    return out
 
 
 def _field_claims(e: dict, fields: set[str] | None) -> list[dict]:

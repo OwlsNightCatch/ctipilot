@@ -520,6 +520,27 @@ def test_outline_maps_paragraphs_and_bounds():
         s.close()
 
 
+def test_outline_names_the_detection_items_and_counts_no_code():
+    code = ("**Detection:** look back a month:\n\n- Process creation: shells under the web server.\n"
+            "  ```commands derived\n  # every shell the web server started\n\n  ps -eo ppid,comm | grep -c sh\n  ```\n"
+            "- IIS logs: requests with script tags.\n")
+    s = Store(UPDATED.replace("The analysis.\n", "The analysis.\n\n" + code))
+    try:
+        out = er.outline(s.dir, s.id)
+        assert "main analysis 20/220" in out and "Detection 17/110" in out, out
+        assert "  Detection items: process-creation [commands derived, 3 lines, no word counted] · NO CLASS" in out, out
+        assert "holds an empty line" in out, "a fence in the wrong shape is named with its fix"
+        item = next(ln for ln in out.splitlines() if "- Process creation" in ln)
+        assert "  13w  " in item and "# every shell" in item, "the code is part of its item, and no heading"
+        assert not [ln for ln in out.splitlines() if ln.strip().startswith("L") and "# every shell" in ln[:16]], out
+    finally:
+        s.close()
+    # a record that only adds code to a Detection item still supports the change kind `check`
+    before = {"priority": "high", "body": "Text.\n\n**Detection:**\n\n- Process creation: shells under the web server."}
+    after = dict(before, body=before["body"] + "\n  ```commands derived\n  ps -eo ppid,comm,args --sort=ppid\n  pgrep -P 1 -l\n  ```")
+    assert "check" in er.change_moves(before, after)[1] and "check" not in er.change_moves(before, before)[1]
+
+
 def test_review_folds_untouched_history():
     if shutil.which("git") is None:
         print("  skip test_review_folds_untouched_history: no git")

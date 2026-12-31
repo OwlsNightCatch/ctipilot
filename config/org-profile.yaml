@@ -402,6 +402,46 @@ policy_watch:
   - "sanctions and law-enforcement actions affecting publicly-known threat-actor infrastructure"
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Detection: how your organization writes the Detection part of an entry.
+# Optional, and empty as shipped. Empty means the default: an item of the
+# Detection list carries a Sigma rule where the sources support one, else the
+# steps of a manual check, and stays prose where they support neither. What
+# you set here is composed into the prompts of the fires and the verifier
+# (docs/customization.md § Detection).
+#
+# methods:   how you detect, in the order to prefer. Free words, one per line:
+#            the agent takes the first one the sources support honestly.
+# formats:   formats and query languages your tools read, one word each. Each
+#            becomes valid on the fence line of a code block, beside `sigma`
+#            and `commands`. The gate checks the structure of `sigma` only.
+# telemetry: what you collect and what you call it. `class` is a value of
+#            `telemetry_classes` in site/taxonomy.yaml, `name` is your own name.
+# guidance:  free text for the agents, for example the period your logs keep.
+#
+# Whatever stands here, code holds no indicator and stands only under an item
+# of the Detection list (docs/adr/0083).
+#
+# detection:
+#   methods:
+#     - "a query in the language of the log platform"
+#     - "a Sigma rule"
+#     - "the steps of a manual check"
+#   formats:
+#     - "exampleql"
+#   telemetry:
+#     - class: "process-creation"
+#       name: "endpoint process events"
+#     - class: "authentication-logs"
+#       name: "directory sign-in log"
+#   guidance: "Logs are kept for 90 days. Prefer a sign that needs no tuning."
+
+detection:
+  methods: []
+  formats: []
+  telemetry: []
+  guidance: ""
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Deployment — where the built site lives.
 #
 # site_url:   URL the routine polls in its publish-verification phase to

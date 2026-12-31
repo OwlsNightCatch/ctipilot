@@ -32,7 +32,7 @@ Pipeline and verification:
 - [KEV additions](kev-additions-read-the-cve-record.md): read the CVE record behind a detail-free KEV row, never cite it
 - [Dedup, store-wide CVE index](dedup-store-wide-cve-index.md): the 14-day read is a floor, read the covered entry's body
 - [Classification policy](classification-policy.md): one rating per entry, a write-up of one report is not a second source
-- [Triage-ready entries](triage-ready-entries.md): migrated tier, vector versus auth semantics
+- [Triage-ready entries](triage-ready-entries.md): migrated tier, vector versus auth semantics, the Detection list and its code
 - [ATT&CK layer](attack-layer.md): pinned dataset, revoked ids, evidence floor
 - [Entity registry graph](entity-registry-graph.md): typed relations, tombstones, alias discipline
 - [Product entities](product-entities.md): affected products resolve to `product:` keys at render, alias merges

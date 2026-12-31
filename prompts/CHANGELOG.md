@@ -4,6 +4,48 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.170 — 2026-12-31 (detection code under an item of the Detection list, and the Detection part of a new entry as a list of telemetry classes)
+
+### Why
+
+The operator on 2026-12-28: "Code for detections is allowed, especially certain queries or similar. Allow this only for the detection / hunting part." Until now an entry gave the sign to look for in words only, also where a cited page states the behaviour exactly enough for a rule or publishes one under an open license. The Detection part was free prose, so no tool could read which telemetry class a sign belongs to. Record [0083](../docs/adr/0083-detection-code-is-allowed-in-the-detection-part-of-an-entry.md) holds the decision and amends 0001 and 0008. Of both only the ban on rule code moves, and only for the Detection part. The indicator rule holds in full, in prose and in code.
+
+### What changed
+
+Each text below replaces the one named. Nothing stands beside an old sentence.
+
+- **`cti-run.md`, the mission line.** "No operational attack details, no IOCs, no rule code." became "No operational attack details and no IOCs, in prose or in code."
+- **`cti-run.md`, prime directive 3.** "no YARA/Sigma/Suricata" became "no signature that matches one (file, memory and network signatures do, so they stay out)". The directive now ends with the one place of code: under an item of the Detection list, without exploit code, payload or proof of concept steps.
+- **`cti-run.md`, Phase 3, what a deep dive holds.** "(event ids, log sources, never rule code)" became "(event ids, log sources: code stands under a Detection item, never here)".
+- **`cti-run.md`, Phase 4, the budget table.** The row "Detection | 110, written as a list above 40" became "110, always a list, with two items or more above 40. Code is not counted".
+- **`cti-run.md`, Phase 4, the Detection rule** (item 2 of the labelled lines). "The telemetry class first, a platform anchor as example, and the sign to look for there" became the list form: the label, at most one sentence of lead-in, then items `- <Class>: <sign>` with their citation, the class a value of `telemetry_classes` in `site/taxonomy.yaml`. The compromise check of an exploited flaw is an item. An older entry keeps its paragraph when it is updated.
+- **`cti-run.md`, Phase 4, one new paragraph on detection code**, before "A line without support in the sources is left out". Nothing could go for it: no text allowed code before. It states the place (one fenced block per item, directly below it, indented two spaces, no empty line before or inside), the fence line (`sigma derived`, or `sigma source license=<id>`), the formats (`sigma`, `commands`, and what the profile names), the default (a Sigma rule where the sources support one, else the commands, else prose) and what no block holds.
+- **`cti-run.md`, Phase 4, § Triage-ready behavioral description.** "never rule code or query syntax" became "Rule and query code stands only under a Detection item".
+- **`cti-run.md`, hard invariant 4.** The list of indicators lost the words "rule code" and gained "in prose and in detection code alike".
+- **`entry-template.md`.** The worked Detection paragraph became a list of two items, the first with a derived `sigma` block. The note below it explains the form, and the skeleton's body note names the list.
+- **`rule-admitted.md` item 4 and `computed-advisory.md` item 6.** One sentence each: a Detection part stays optional there, and when written it is the list of Phase 4.
+- **`check-run-fixes.md`.** Rows for the two new checks, `detection-items` and `detection-code`. The row `ioc-scan` says that nothing is suppressed inside code.
+- **`quality-audit.md`.** The sentence on improvements gained: an older entry's Detection paragraph is never rewritten into the list form for the form alone.
+- **`.claude/agents/cti-research.md`.** The comment on what a summary never carries: "YARA/Sigma/Suricata" became "rules that match them". "Behavior, never IOCs or rule code." became "Behavior, never IOCs.", with the duty to name a published rule's format and license in a `kind: detection` row and to paste no code. The composed mission line lost "no rule code" (`tools/compose_prompts.py`).
+- **`.claude/agents/cti-verification.md`.** Check 16 has a part on detection code: one claim per block, every field, value and condition from the cited page (F3 or F4), and no request for code where an item has none. Check 18: the words "rule code" left the list of indicators, and an indicator is F4 and blocks, in a sentence and in a code block alike.
+- **`CLAUDE.md`.** The hard rule on IOCs: "no YARA/Sigma/Suricata" became "no signature that matches one, in prose or in code", with the one place of detection code. The hard rule on triage-ready entries lost "never rule code" and names the list form. The invariant list says "no IOCs (in prose and in detection code alike)".
+- **`docs/goals.md`.** The non-goal "Detection rules" became "A tested rule set". **`README.md`** says that a finding may carry a rule or the steps of a manual check, and that nobody has run them on live data. **`docs/pipeline.md`** describes the form, the code rule and both checks.
+- **The profile has an optional key `detection`** (`methods`, `formats`, `telemetry`, `guidance`), shipped empty. Filled, `tools/compose_prompts.py` renders it into the organization data of the run prompt, the research definition and the verifier's context, and the gate accepts the formats it names. Empty, no composed block changes. `docs/customization.md` § Say how you detect.
+- **The gate** (`tools/check_run.py`). `detection-code` FAILs, on a run and on `--all`: a fence outside a Detection item, a wrong place or fence line, an unknown format, a `sigma` block that is no whole rule, and any hash, address, host name, link, key-shaped string or renderer placeholder in a block. `detection-items` FAILs a Detection part that is no list of classes on an entry whose first fire read this version or a later one. No block counts toward a word bound.
+- **One reader of the form**, `detection_items()` in `tools/word_budget.py`, serves the gate, `entry_record.py outline` and the claim ledger. The ledger writes one claim of kind `detection-code` per block. The ids of the 36,106 claims of the 1,355 entries on file are the same before and after.
+- **`site/taxonomy.yaml`** has the twelve `telemetry_classes`.
+
+### What stays
+
+- No hash, address, attacker domain or attacker-chosen name in an entry. The gate now scans code more strictly than prose.
+- Every part of an entry but the code under a Detection item is prose in vendor-neutral terms. The Detection bound of 110 words and the rule of two items above 40 words stand.
+- Code is optional. No fire is asked to write a rule, and none invents one.
+- Entries on file are untouched, and no update of an older entry is held to the list form.
+- The public files name no commercial product, query language or vendor schema.
+- The site shows a code block as it shows every fenced block today. The export of the items' structure is a later change.
+
+---
+
 ## 4.169 — 2026-12-27 (the platform without its past: the legacy queue, old names and old version rules leave the prompts, tools and documents)
 
 ### Why

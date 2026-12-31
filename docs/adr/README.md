@@ -61,14 +61,14 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 <!-- adr-index:start -->
 | No. | Decision | Status | Date |
 |---|---|---|---|
-| [0001](0001-no-iocs.md) | Entries carry no indicators of compromise | accepted | 2026-05-05 |
+| [0001](0001-no-iocs.md) | Entries carry no indicators of compromise | accepted, amended by 0083 | 2026-05-05 |
 | [0002](0002-two-source-verification.md) | A finding needs two independent sources, with two carve-outs | accepted | 2026-05-05 |
 | [0003](0003-feature-branch-and-auto-merge.md) | Everything reaches main through a feature branch and the auto-merge workflow | accepted | 2026-05-09 |
 | [0004](0004-memory-in-the-repository.md) | Project memory is committed to the repository | accepted | 2026-05-09 |
 | [0005](0005-organization-profile-composed-into-prompts.md) | The organization is configuration, composed into the prompts | accepted | 2026-07-02 |
 | [0006](0006-the-brief-is-rendered.md) | The brief is rendered from entries and is never a file | accepted | 2026-07-03 |
 | [0007](0007-no-tlp-gate.md) | No TLP gate and no public or private switch | accepted | 2026-07-05 |
-| [0008](0008-triage-ready-vendor-neutral-entries.md) | Entries serve responders and triage agents, in vendor-neutral terms | accepted | 2026-07-09 |
+| [0008](0008-triage-ready-vendor-neutral-entries.md) | Entries serve responders and triage agents, in vendor-neutral terms | accepted, amended by 0083 | 2026-07-09 |
 | [0009](0009-attack-in-metadata-from-a-pinned-dataset.md) | ATT&CK lives in metadata, from a pinned dataset | accepted | 2026-07-09 |
 | [0010](0010-exactly-one-rating-per-entry.md) | Every entry carries exactly one rating | accepted | 2026-07-10 |
 | [0011](0011-one-entity-registry-with-typed-relations.md) | One entity registry with permanent keys and typed, sourced relations | accepted | 2026-07-11 |
@@ -142,4 +142,6 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0079](0079-the-site-is-built-from-one-set-of-components-under-a-strict.md) | The site is built from one set of components under a strict page policy | accepted | 2026-12-27 |
 | [0080](0080-an-address-that-left-the-site-answers-not-found-and-no-page.md) | An address that left the site answers not found, and no page redirects | accepted | 2026-12-27 |
 | [0081](0081-the-site-keeps-no-list-of-the-reader-s-own-and-the-page-only.md) | The site keeps no list of the reader's own, and the page only reads | accepted | 2026-12-27 |
+| [0082](0082-the-facts-of-a-cve-stand-in-a-store-beside-the-rows.md) | The facts of a CVE stand in a store beside the rows | accepted | 2026-12-31 |
+| [0083](0083-detection-code-is-allowed-in-the-detection-part-of-an-entry.md) | Detection code is allowed in the detection part of an entry | accepted | 2026-12-28 |
 <!-- adr-index:end -->

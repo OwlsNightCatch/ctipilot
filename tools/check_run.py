@@ -2020,7 +2020,7 @@ def report_rolling_composition(run: dict[str, Any], all_entries: list[dict]) -> 
        f"entries with no action {empty_w:.0f}% (28d {empty_b:.0f}%) · n={n_w}/{n_b}")
 
 
-def _scan_iocs(text: str, known_versions: set[str] | None = None) -> list[str]:
+def _scan_iocs(text: str, known_versions: set[str] | None = None, strict: bool = False) -> list[str]:
     """Return IOC findings for one text blob.
 
     Patterns checked:
@@ -2028,6 +2028,10 @@ def _scan_iocs(text: str, known_versions: set[str] | None = None) -> list[str]:
       - Routable IPv4 addresses (excluding RFC 5737 / 1918 / loopback /
         link-local / broadcast). **Skips version-string contexts** —
         product versions like `12.6.1.1` look like IPs but are not IOCs.
+
+    `strict` is for detection code (`check_detection_code`): no version word and
+    no neighbouring number excuses an address there, because a rule or a query
+    holds no release notes.
     """
     findings: list[str] = []
 
@@ -2079,7 +2083,7 @@ def _scan_iocs(text: str, known_versions: set[str] | None = None) -> list[str]:
         ip = m.group(0)
         if _is_doc_or_private(ip):
             continue
-        if known_versions and ip in known_versions:
+        if known_versions and ip in known_versions and not strict:
             continue  # a release the entry's own cves[] affected/fixed names
         # Skip longer dotted-integer identifiers (SNMP/MIB OIDs such as
         # 1.3.6.1.4.1.9.9.96.1.1, and multi-part version strings): a real
@@ -2089,8 +2093,11 @@ def _scan_iocs(text: str, known_versions: set[str] | None = None) -> list[str]:
         # four groups bounded by a non-(dot+digit) neighbour and stay flagged.
         before = text[max(0, m.start() - 1):m.start()]
         after = text[m.end():m.end() + 2]
-        if before == "." or re.match(r"\.\d", after) or after[:1] == "+":
+        if before == "." or re.match(r"\.\d", after) or (after[:1] == "+" and not strict):
             continue  # a longer dotted identifier, or a "5.2.3.16+" version floor
+        if strict:
+            flagged.append(ip)
+            continue
         # Look at the surrounding 80-char window for version-string cues.
         start = max(0, m.start() - 80)
         end = min(len(text), m.end() + 80)
@@ -2153,6 +2160,184 @@ def check_no_iocs(run_entries: list[dict]) -> None:
     if not hit:
         ok("ioc-scan",
            "no obvious IOC patterns detected (version-string false positives skipped)")
+
+
+# --- Detection code (docs/adr/0083) -----------------------------------------
+# The prompt version that made the Detection part a list of `<Class>: <sign>`
+# items. Entries first published by a fire of this version or later are held to
+# the form. An older entry is never asked for it, also when a later fire updates it.
+DETECTION_ITEMS_FROM = (4, 170)
+# The formats every deployment reads. An instance adds its own in `detection.formats`
+# of config/org-profile.yaml. Only `sigma` has a structure the gate can check.
+SHIPPED_CODE_FORMATS = ("sigma", "commands")
+_CODE_URL_RE = re.compile(r"\b(?:https?|hxxps?|ftp)://[^\s'\"<>]+", re.I)
+# A host name in lower case that ends in a common top level domain. A Windows path
+# component (`\Microsoft.NET\`) and a dotted field or type name are none.
+_CODE_DOMAIN_RE = re.compile(
+    r"(?<![\w.\\-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+"
+    r"(?:com|net|org|info|biz|io|ru|cn|su|top|xyz|icu|tk|pw|cc|onion|club|shop|vip|de|ch|uk|fr|nl|eu|gov|edu)"
+    r"(?![\w\\-]|\.\w)")
+# What stops the site build in any page (site/build.py, the self-check at the end):
+# a string in the shape of a renderer placeholder. Code is copied to the page as it
+# is, so the gate refuses it first. `tools/test_check_run.py` holds both in step.
+_PLACEHOLDER_SHAPES = (r"(?<![A-Za-z])CODE\d+(?![A-Za-z])", r"\bLINK\d+\b(?!\.html)")
+_SIGMA_CONDITION_WORDS = frozenset({"and", "or", "not", "of", "them", "all"})
+_BUILD_KEY_SCAN: list = []
+
+
+def _key_shapes(text: str) -> list[str]:
+    """The key-shaped strings of `text` by the site build's own patterns. Read
+    when a block is first scanned: the build is a large import, and a build that
+    does not load stops the push by itself."""
+    if not _BUILD_KEY_SCAN:
+        try:
+            if str(SITE_DIR) not in sys.path:
+                sys.path.insert(0, str(SITE_DIR))
+            import build  # noqa: PLC0415
+            _BUILD_KEY_SCAN.append(build.scan_for_secrets)
+        except Exception:  # noqa: BLE001
+            _BUILD_KEY_SCAN.append(lambda _text: [])
+    return [label for label, _ in _BUILD_KEY_SCAN[0](text)]
+
+
+def sigma_defects(text: str) -> list[str]:
+    """What the structure of a Sigma rule lacks, read with the YAML parser the
+    gate has: one mapping with `title`, `logsource` and `detection`, and a
+    `condition` that names only selections the rule defines. Nobody runs the
+    rule: this says that it is whole, never that it finds anything."""
+    try:
+        doc = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        return [f"it is no YAML a parser reads ({' '.join(str(exc).split())[:140]}): quote a value with a "
+                "backslash or a colon in single quotes"]
+    if not isinstance(doc, dict):
+        return ["it is not one mapping of keys: a rule opens with `title:`"]
+    out = []
+    if not (isinstance(doc.get("title"), str) and doc["title"].strip()):
+        out.append("`title` is missing: one line that says what the rule finds")
+    source = doc.get("logsource")
+    if not (isinstance(source, dict) and any(source.get(k) for k in ("category", "product", "service"))):
+        out.append("`logsource` names no `category`, `product` or `service`: say where the events come from")
+    found = doc.get("detection")
+    if not isinstance(found, dict) or "condition" not in found or len(found) < 2:
+        return out + ["`detection` needs at least one selection and a `condition` that names it"]
+    names = [str(k) for k in found if k != "condition"]
+    conditions = found["condition"] if isinstance(found["condition"], list) else [found["condition"]]
+    for cond in conditions:
+        if not isinstance(cond, str) or not cond.strip():
+            out.append("`condition` is empty: name the selections that must match")
+        elif "|" in cond:
+            out.append("`condition` holds an aggregation after `|`, which the standard withdrew: state the "
+                       "threshold in the sign of the item")
+        else:
+            import fnmatch  # noqa: PLC0415
+            for word in re.findall(r"[^\s()]+", cond):
+                if word.lower() in _SIGMA_CONDITION_WORDS or word.isdigit():
+                    continue
+                if not any(fnmatch.fnmatchcase(k, word) for k in names):
+                    out.append(f"`condition` names `{word}`, which `detection` does not define "
+                               f"(it defines {', '.join(names)}): name a selection of the rule")
+    return out
+
+
+def _code_indicators(text: str) -> list[str]:
+    """What a block of detection code may not hold. Stricter than the scan of
+    prose: a rule or a query describes behaviour, so a host name, an address or
+    a link in it is an indicator until the code is rewritten without it."""
+    out = _scan_iocs(text, strict=True)
+    urls = _CODE_URL_RE.findall(text)
+    if urls:
+        out.append(f"link(s): {urls[:3]}")
+    hosts = [m.group(0) for m in _CODE_DOMAIN_RE.finditer(_CODE_URL_RE.sub(" ", text))]
+    if hosts:
+        out.append(f"host name(s): {hosts[:3]}")
+    keys = _key_shapes(text)
+    if keys:
+        out.append(f"a string in the shape of a key ({', '.join(keys)}), which stops the site build")
+    if "\x00" in text or any(re.search(rx, text) for rx in _PLACEHOLDER_SHAPES):
+        out.append("a word in the shape of a renderer placeholder (`CODE0`, `LINK1`), which stops the site build")
+    return out
+
+
+def check_detection_code(scope_entries: list[dict], profile: dict[str, Any] | None = None) -> None:
+    """Detection code stands in one place and says what it is (docs/adr/0083).
+    Wherever a fence appears, in a fire's entries and in the whole store: it
+    hangs on an item of the `**Detection:**` list of the main analysis, with no
+    empty line before or inside it, one block per item. Its fence line reads
+    `<format> derived` or `<format> source license=<id>`, the format one this
+    deployment reads, and a block taken over has the citation of its source on
+    its item. No block holds an indicator, a link, a key-shaped string or a
+    renderer placeholder. A `sigma` block has the structure of a rule
+    (`sigma_defects`), which is why the site may call it structure checked.
+    All FAIL: each is fixed in the entry in a minute. `profile` is the loaded
+    org profile, or None to load it when a block names a format that is not shipped."""
+    import word_budget as wb
+    blocks = bad = 0
+    loaded: list = [profile] if profile is not None else []
+
+    def formats() -> set[str]:
+        if not loaded:
+            loaded.append(_load_org_profile() or {})
+        own = (loaded[0].get("detection") or {}).get("formats") or []
+        return set(SHIPPED_CODE_FORMATS) | {str(f).lower() for f in own}
+
+    for e in scope_entries:
+        eid, body = e["id"], str(e.get("body") or "")
+        ia = e.get("immediate_action") if isinstance(e.get("immediate_action"), dict) else {}
+        fields = [(k, e.get(k)) for k in ("title", "headline", "summary", "sourcing_note")]
+        fields += [("immediate_action", f"{ia.get('title') or ''} {ia.get('action') or ''}")]
+        fields += [(f"actions[{i}]", a) for i, a in enumerate(e.get("actions") or [])]
+        fields += [(f"the record of {r.get('at')}", f"{r.get('summary') or ''} "
+                    f"{(r.get('change') or {}).get('line') if isinstance(r.get('change'), dict) else ''}")
+                   for r in e.get("updates") or [] if isinstance(r, dict)]
+        problems = [f"{name} holds a code fence: code stands only under an item of the `**Detection:**` list in the "
+                    "body. Say it in words here" for name, text in fields if "```" in str(text or "")]
+        if "```" not in body and not re.search(r"^[ \t]*~~~", body, re.M) and not problems:
+            continue
+        whole, sections = cm.split_update_sections(body)
+        if re.search(r"^[ \t]*~~~", body, re.M):
+            problems.append("the body holds a `~~~` fence: write code under its Detection item between lines of "
+                            "three backticks")
+        problems += [f"the section of {sec['at']} holds code: a changelog section says what was added and from "
+                     "which page, and the code stands under its item of the `**Detection:**` list in the main analysis"
+                     for sec in sections if wb.fences(sec["body"])]
+        problems += wb.detection_defects(whole)
+        cited = {str(src.get("url")) for src in e.get("sources") or [] if isinstance(src, dict)}
+        for item in wb.detection_items(whole):
+            code = item["code"]
+            if code is None:
+                continue
+            blocks += 1
+            fmt, text = code["format"], code["text"]
+            name = f"the {fmt or 'code'} block under \"{item['sign'][:50]}\""
+            if fmt not in formats():
+                problems.append(f"{name}: `{fmt}` is no format this deployment reads ({', '.join(sorted(formats()))}). "
+                                "Write the item as prose, or as `sigma` or `commands` where the sources support it. An "
+                                "organization names its own formats in `detection.formats` of config/org-profile.yaml")
+            if code["origin"] == "source" and not _CITE_LINK_RE.search(item["sign"]):
+                problems.append(f"{name} is taken over from a source and its item cites none: close the item with "
+                                "the citation of the page the code comes from")
+            if fmt == "sigma":
+                problems += [f"{name}: {d}" for d in sigma_defects(text)]
+                try:
+                    refs = (yaml.safe_load(text) or {}).get("references") or []
+                except (yaml.YAMLError, AttributeError):
+                    refs = []
+                for ref in refs if isinstance(refs, list) else [refs]:
+                    if str(ref) in cited:
+                        text = text.replace(str(ref), " ")
+                    else:
+                        problems.append(f"{name}: `references` names {str(ref)[:80]!r}, which is none of the entry's "
+                                        "`sources[].url`: cite the page in the entry, or take the line out")
+            problems += [f"{name} holds {found}: code describes behaviour and carries no indicator, no link and no "
+                         "name an attacker chose. Take it out, or keep the item as prose"
+                         for found in _code_indicators(text)]
+        bad += len(problems)
+        for msg in problems:
+            fail("detection-code", f"{eid}: {msg}")
+    if not bad:
+        ok("detection-code", (f"{blocks} code block(s), each under its Detection item, in a known format and free "
+                              "of indicators") if blocks else "no entry in scope carries detection code")
 
 
 def check_blocked_sources(run_entries: list[dict], runs_by_id: dict[str, dict] | None = None) -> None:
@@ -3144,9 +3329,10 @@ _LABELLED_RE = re.compile(r"^\*\*\s*(Exposure|Detection|Triage|Defender takeaway
 def _prose_blocks(text: str) -> list[tuple[str, bool]]:
     """(block, is it a labelled line) for each paragraph of a text. List
     paragraphs directly below a labelled line are part of it. A heading line is
-    no prose, also with its text directly below it."""
+    no prose, also with its text directly below it, and neither is detection code."""
+    import word_budget as wb  # code is no prose: no line of a fenced block is a sentence or a claim
     out: list[tuple[str, bool]] = []
-    for para in re.split(r"\n\s*\n", _HEADING_LINE_RE.sub("", text)):
+    for para in re.split(r"\n\s*\n", _HEADING_LINE_RE.sub("", wb.strip_code(text))):
         if out and out[-1][1] and _LIST_START_RE.match(para):
             out[-1] = (out[-1][0] + "\n" + para, True)
         else:
@@ -4160,8 +4346,35 @@ def _labelled_paragraphs(main: str) -> list[tuple[str, str]]:
     return out
 
 
+def _detection_form_defects(main: str) -> list[str]:
+    """What keeps a Detection part from the form of docs/adr/0083: the label,
+    at most one sentence of lead-in, then a list of `- <Class>: <sign>` items."""
+    import word_budget as wb
+    classes = ", ".join(sorted(c.replace("-", " ").capitalize() for c in wb.telemetry_classes()))
+    out = []
+    for label, text in wb.labelled(main):
+        if label != "Detection":
+            continue
+        prose = wb.strip_code(text)
+        first = wb.LIST_ITEM_RE.search(prose)
+        if first is None:
+            out.append("the `**Detection:**` part is a paragraph: write it as a list below the label, each item "
+                       f"`- <Class>: <sign>` with its citation, the class one of: {classes}")
+            continue
+        lead = wb.split_sentences(wb.plain_prose(prose[:first.start()]))
+        if len(lead) > 1:
+            out.append(f"the `**Detection:**` list has a lead-in of {len(lead)} sentences: at most one (the period "
+                       "to search), every sign stands in an item")
+    loose = [i["sign"] for i in wb.detection_items(main) if i["class"] is None]
+    if loose:
+        out.append(f"{len(loose)} Detection item(s) open with no telemetry class (\"{loose[0][:50]}\"): each item is "
+                   f"`- <Class>: <sign>`, the class one of: {classes}. A product, a log name or an attack stage "
+                   "goes into the sign")
+    return out
+
+
 def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
-                         run: dict[str, Any] | None) -> None:
+                         run: dict[str, Any] | None, listed_ids: frozenset[str] | set[str] = frozenset()) -> None:
     """The actionability contract (cti-run.md Phase 4): every entry says what
     to decide or do (`**Defender takeaway:**`, or `actions[]` from v4.159 on,
     where a takeaway beside them repeats them), and the labelled lines it carries stand in
@@ -4172,7 +4385,10 @@ def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
     of 70 such entries from October to December carried one, and an exploited
     flaw always has a telemetry class). Otherwise Exposure, Detection and
     Triage stay source-dependent, so their absence is the verifier's call
-    (F8), never the gate's."""
+    (F8), never the gate's. `listed_ids` are the entries first published from
+    DETECTION_ITEMS_FROM on: their Detection part is a list, after at most one
+    sentence of lead-in, and every item opens with a telemetry class of the
+    taxonomy (`detection-items`, FAIL). No older entry is asked for the form."""
     v = _prompt_version_tuple((run or {}).get("prompt_version"))
     if v is None or v < LABELLED_LINES_FROM:
         ok("labelled-lines", "pre-v4.64 run, labelled-line gate not yet in force (informational)")
@@ -4220,6 +4436,10 @@ def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
                          f"{e['id']}: the `**Detection:**` paragraph opens with what no source gives "
                          f"({para[:70]!r}): start at the telemetry class the mechanism shows in, or drop "
                          "the line when there is none")
+        if e["id"] in listed_ids and "Detection" in seq:
+            for msg in _detection_form_defects(main):
+                bad += 1
+                fail("detection-items", f"{e['id']}: {msg}")
         if seq != sorted(seq, key=_LABEL_ORDER.index) or len(seq) != len(set(seq)):
             bad += 1
             warn("labelled-lines",
@@ -7530,6 +7750,9 @@ def run_all_checks(entries: list[dict], runs: list[dict], taxonomy: dict,
     check_record_api_citations(entries, store_mode=True)
     check_cvss_format(entries, store_mode=True)
 
+    print("\n== all: detection code ==")
+    check_detection_code(entries)
+
     print("\n== all: entry lifecycle — changelog records ==")
     runs_by_id = {str(r.get("run_id")): r for r in runs if r.get("run_id")}
     check_entry_updates(entries, runs_by_id, store_mode=True)
@@ -7582,13 +7805,15 @@ _LEAD_NOISE_RE = re.compile(r"\b[Aa]s (?:of|at) (?:\d{4}-\d\d-\d\d|\d{1,2} [A-Z]
                                             "October November December").split()))
 
 
-def _short_entry_ids(entries: list[dict], runs_by_id: dict[str, dict], run: dict[str, Any] | None = None) -> set[str]:
-    """The entries first published by a fire of prompt v4.159 or later."""
+def _short_entry_ids(entries: list[dict], runs_by_id: dict[str, dict], run: dict[str, Any] | None = None,
+                     since: tuple[int, int] = SHORT_ENTRY_FROM) -> set[str]:
+    """The entries first published by a fire of prompt v4.159 or later, or of
+    `since` or later. An entry whose run record is missing counts as older."""
     def new_rules(e: dict) -> bool:
         rid = str(e.get("run_id") or "")
         rec = run if run is not None and str(run.get("run_id")) == rid else runs_by_id.get(rid)
         v = _prompt_version_tuple((rec or {}).get("prompt_version"))
-        return v is not None and v >= SHORT_ENTRY_FROM
+        return v is not None and v >= since
     return {e["id"] for e in entries if new_rules(e)}
 
 
@@ -7999,6 +8224,9 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     print("\n== IOC scan ==")
     check_no_iocs(run_entries)
 
+    print("\n== detection code: its place, its fence line, no indicator ==")
+    check_detection_code(run_entries)
+
     print("\n== blocked source patterns (NVD per-CVE / generic landings / indexes) ==")
     check_blocked_sources(run_entries, runs_by_id)
     check_record_api_citations(new_entries, earlier_entries=entries)
@@ -8018,7 +8246,8 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     check_actions_discipline(run_entries)
 
     print("\n== labelled lines (actionability contract) ==")
-    check_labelled_lines(run_entries, {e["id"] for e in new_entries}, run)
+    check_labelled_lines(run_entries, {e["id"] for e in new_entries}, run,
+                         _short_entry_ids(run_entries, runs_by_id, run, DETECTION_ITEMS_FROM))
 
     profile = _load_org_profile()
     if profile is None and (ROOT / "config" / "org-profile.yaml").is_file():

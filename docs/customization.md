@@ -12,7 +12,7 @@ This page explains the configuration.
 
 | Config | Owns | Consumed by |
 |---|---|---|
-| [`config/org-profile.yaml`](../config/org-profile.yaml) | The **intelligence lens**: org name, sector, home region, constituency, audience register, `attack_surface` ("we run this") and `scope_exclusions` ("we do not run this"), org-triage scheme, the NATO Admiralty classification scheme + triage-kind split, national-CERT carve-out list, policy/regulatory watch, local press, settings of the computed vulnerability layer (`vulnerability_layer`), publishing (`deployment`) | `tools/compose_prompts.py` → rendered into the `ORG-PROFILE` managed blocks of the intel-run master prompt (`prompts/cti-run.md`: mission, organization data and the `org-policy-watch` block, which also stands in the research agent), `prompts/verification.md`, and both agent definitions (`cti-research`, `cti-verification`). `site/build.py` additionally reads the `classification:` block at build time so that the rating on the site always describes the same scheme the agents were instructed to assess (NATO doctrine fallback when the profile is absent) |
+| [`config/org-profile.yaml`](../config/org-profile.yaml) | The **intelligence lens**: org name, sector, home region, constituency, audience register, `attack_surface` ("we run this") and `scope_exclusions` ("we do not run this"), how the Detection part is written (`detection`), org-triage scheme, the NATO Admiralty classification scheme + triage-kind split, national-CERT carve-out list, policy/regulatory watch, local press, settings of the computed vulnerability layer (`vulnerability_layer`), publishing (`deployment`) | `tools/compose_prompts.py` → rendered into the `ORG-PROFILE` managed blocks of the intel-run master prompt (`prompts/cti-run.md`: mission, organization data and the `org-policy-watch` block, which also stands in the research agent), `prompts/verification.md`, and both agent definitions (`cti-research`, `cti-verification`). `site/build.py` additionally reads the `classification:` block at build time so that the rating on the site always describes the same scheme the agents were instructed to assess (NATO doctrine fallback when the profile is absent) |
 | [`config/branding.yaml`](../config/branding.yaml) | The **published site**: name, wordmark, texts, logos, favicon, theme colors, fonts, RSS feed identity, sector feed slices, trend cohorts, analytics | `site/build.py` (via `site/branding_config.py`) at build time |
 | [`config/product-names.yaml`](../config/product-names.yaml) | How CVE records spell a product, one id per product and vendor, their standard names (`cpe`, `purl`) and the vendor list to read. Belongs to the platform. A product it lacks goes into the `names` of your component in the profile ([how](vulnerability-layer.md#fill-the-profile)) | `tools/vuln.py` |
 | [`config/well-known-products.yaml`](../config/well-known-products.yaml) | Named groups of products in wide use, for a rule to ask for. It is not what you run: that is `attack_surface`. The operator edits it, after `python3 tools/vuln.py replay --days 30 --list <file>` ([how](vulnerability-rules.md#the-product-groups)) | `tools/vuln.py`, `site/build.py` |
@@ -306,6 +306,49 @@ python3 tools/scope_rules.py check
 It lists every entry the rules would have removed and every one the first
 safeguard keeps. Then copy the rules into the profile and run
 `python3 tools/compose_prompts.py --write`.
+
+### Say how you detect
+
+The optional block `detection` in `config/org-profile.yaml` says how the
+Detection part of an entry is written for you. It ships empty, and while it is
+empty the prompts do not change by a byte. The default then applies: an item
+of the Detection list carries a Sigma rule where the sources support one, else
+the steps of a manual check, and stays prose where they support neither.
+
+```yaml
+detection:
+  methods:
+    - "a query in the language of the log platform"
+    - "a Sigma rule"
+    - "the steps of a manual check"
+  formats:
+    - "exampleql"
+  telemetry:
+    - class: "process-creation"
+      name: "endpoint process events"
+  guidance: "Logs are kept for 90 days. Prefer a sign that needs no tuning."
+```
+
+| Key | Meaning |
+|---|---|
+| `methods` | How you detect, in the order to prefer. Free words. The agent takes the first one the sources support honestly |
+| `formats` | Formats and query languages your tools read, one word each (a letter, then letters, digits, `.`, `_`, `+` or `-`). Each becomes valid on the fence line of a code block, beside `sigma` and `commands` |
+| `telemetry` | What you collect and what you call it. `class` is a value of `telemetry_classes` in `site/taxonomy.yaml`, `name` is your own name for it |
+| `guidance` | Free text for the agents, one paragraph |
+
+What it changes: the run prompt, the research agent and the verifier get these
+lines after `python3 tools/compose_prompts.py --write`, and the gate accepts
+your formats. What it never changes: code stands only under an item of the
+Detection list, an item still opens with a class of the taxonomy, no block
+holds an indicator, exploit code or a payload, and the verifier compares every
+block with the cited page
+([0083](adr/0083-detection-code-is-allowed-in-the-detection-part-of-an-entry.md)).
+The gate checks the structure of a `sigma` block only. For a format of your
+own it checks the place, the fence line and the indicators, and nothing runs
+a rule on live data.
+
+Whatever you name here reaches every prompt and, with the entries, the site.
+An instance whose entries are public therefore names no internal system here.
 
 ### Custom domain / hosting
 

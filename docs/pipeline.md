@@ -60,6 +60,7 @@ state/warning_acknowledgments.json  # audit-reviewed ledger of settled-history c
 state/coverage_backlog.md      # verified-but-unpublished items every fire re-gates
 threat-model/                  # requirements, events and scenarios, one file each (§ Threat model)
 state/cves/                    # one row for every CVE, files by day of publication (§ Vulnerability rows)
+state/cve_facts/               # the scores, products and ranges of a CVE, one line each, beside its row (§ Facts of a CVE)
 state/cve_stream.json          # leads and due findings of the last 14 days, and what became of each (§ Vulnerability stream)
 state/cve_history.jsonl        # what a fire decided about each CVE, and what brought it back (§ CVE history)
 state/threat_model.json        # the audits' threat model snapshots and expiring pins (§ Threat model)
@@ -248,8 +249,12 @@ it. ATT&CK mappings live in `techniques[]`. Then the labelled lines the
 sources support, in this order: `**Exposure:**`, `**Detection:**`,
 `**Triage:**` (only with an honest benign-lookalike discriminator) and
 `**Defender takeaway:**` (optional beside `actions[]`). A deep dive adds a
-closing `## Depth` part. No IOCs, no rule code, no vanity metrics, English
-only. Every part has a word bound (§ The word budget).
+closing `## Depth` part. No IOCs, no vanity metrics, English only. Every part
+has a word bound (§ The word budget). On an entry of a fire from v4.170 on,
+`**Detection:**` is a list below the label, each item `- <Class>: <sign>`
+with its citation, the class a value of `telemetry_classes` in
+`site/taxonomy.yaml`. An item may carry one fenced block of detection code
+directly below it, the only code in an entry (§ Detection code).
 ```
 
 ### Field semantics and hard rules
@@ -634,7 +639,7 @@ the facts that are never cut.
 | `summary` | 45, its first sentence 30 |
 | Main analysis, labelled lines included | `routine` 100, `notable` 220, `high` and `critical` 280 |
 | Exposure, Triage | 80 each |
-| Detection | 110, a list above 40 |
+| Detection | 110, a list above 40 (always a list from v4.170 on). Code is not counted |
 | Defender takeaway | 40 |
 | Changelog section | 80 |
 | One action · `immediate_action` · `sourcing_note` | 60 · 45 · 35 |
@@ -644,6 +649,31 @@ the facts that are never cut.
 
 A `threat` or `incident` entry with at least four Detection list items gets
 80 words more for the main analysis and for Detection.
+
+### Detection code
+
+Code is allowed in one place of an entry: a fenced block under an item of the
+`**Detection:**` list
+([0083](adr/0083-detection-code-is-allowed-in-the-detection-part-of-an-entry.md)).
+
+- **Place.** At most one block per item, on the line directly below it and
+  indented into it, with no empty line before or inside it.
+- **Fence line.** `<format> derived`, written from behaviour the item's cited
+  page states, or `<format> source license=<id>`, taken over from that page
+  under the license it states.
+- **Formats.** `sigma` and `commands` (the steps of a manual check, which look
+  for signs of the behaviour and never for whether a product is installed),
+  and every format `detection.formats` of `config/org-profile.yaml` names.
+- **Content.** No hash, address, domain or attacker-chosen name, and no exploit
+  code, payload or proof of concept steps. A literal is a system name the
+  behaviour runs through.
+- **Optional.** An item without code is complete. No bound counts code.
+
+`detection_items()` in `tools/word_budget.py` is the one reader of the form:
+per item the class, the sign and the block with its format, origin, license
+and text. The gate, `entry_record.py outline` and the claim ledger use it.
+The ledger gives the verifier one claim per block (`kind: detection-code`)
+beside the claims of the prose, whose ids a block never moves.
 
 ### How the pipeline reacts to an update
 
@@ -1167,11 +1197,12 @@ Six public sources give a row for every CVE. The rules of [`config/vulnerability
 | File | Written by | Holds |
 |---|---|---|
 | `state/cves/<YYYY>/<YYYY-MM-DD>.jsonl`, `state/cves/older/<YYYY-MM>.jsonl` | `stream-close`, `tools/vuln.py watch`, once `seed` | the rows (§ Vulnerability rows) |
+| `state/cve_facts/<YYYY>/<YYYY-MM-DD>.jsonl`, `state/cve_facts/older/<YYYY-MM>.jsonl` | the same three, each before it writes the rows | what the sources state about a CVE for a matcher: every score, the KEV listing, the products with their ranges (§ Facts of a CVE) |
 | `state/cve_stream.json` | `stream-close`, `watch` | leads of the last 14 days, the due findings, what is carried, how far each source was read, `reads[]`. Nothing from the profile |
 | `state/cve_history.jsonl` | `stream-close`, `watch`, `history` | what was decided about each CVE (§ CVE history) |
 | `work/<run-id>/cve-stream.json` | `stream` (Phase 0), `due` and `stream-drop`, `stream-close` (Phase 5) | this fire's due findings and leads, the state of each source, the known holes |
 | `work/<run-id>/slice.S8.md`, `slice.S8.json` | `stream` | what the research agent S8 reads, at most 40 KB, and the source records it answers for |
-| `work/<run-id>/cve-rows.jsonl` | `stream` | the rows `stream-close` will write. Not in git |
+| `work/<run-id>/cve-rows.jsonl` | `stream` | the rows `stream-close` will write, and after them the facts lines as `{"facts": <file>, "line": {…}}`. Not in git |
 
 ### Vulnerability rows
 
@@ -1213,6 +1244,46 @@ EPSS is not in the row, because it changes for every CVE every day. It stands on
 **When a row meets a rule.** Only when it starts to: it does now and did not at the last read, judged by the same rules on the same day. So another day or a new EPSS value alone raises nothing, and neither does an edit of the rules or of the product groups. A flaw starts a second time when it is newly exploited, or when a stronger action holds now, for example an entry after a lead. While a finding or a lead waits, each read asks its rules again. `python3 tools/vuln.py status <CVE>` prints row, status, rule and history.
 
 When two branches changed a file, the merge joins it row by row. The side with the later `mod` gives the text and the score, the marks of both sides add up, and the earliest `seen`, `since` and `rule_at` stay. No side ever removes a row.
+
+### Facts of a CVE
+
+A row is what the rules read: one score, one product. A project that matches an inventory needs every score, the products and their version ranges. They stand in `state/cve_facts/`, in the file with the name of the row's file, one JSON object a line, sorted by id ([0082](adr/0082-the-facts-of-a-cve-stand-in-a-store-beside-the-rows.md)). Computed from the same reads as the row, without a model and without a further request. Not reviewed.
+
+**Which CVE has a line.** A line is written when a row is put on file that was not there. A row that has a line gets it again with every read that makes the row again, and it is written when a fact differs. A row from before the store has no line and never gets one. **A row without a line says nothing**: not "no score", not "no product". No day in the code decides this. The first day of the store is the earliest `seen` of a row with a line.
+
+A key without a value is left out, except `ranges_complete`.
+
+| Key | Meaning |
+|---|---|
+| `id` | As on the row |
+| `cvss` | Every score a source states: those of the record in its order, then those of the other sources. Each `{score, version, severity, vector, by}`. `severity` only where the source writes one, in its spelling. `by` is `cna`, `cisa`, `other` (another party in the record) or `euvd`. No date, because the record gives none for a score. No score is computed from a vector |
+| `kev` | `{added, due, ransomware}` as the KEV catalogue states them, while it lists the flaw. `ransomware` is the catalogue's own word. When CISA changes a detail or takes the listing back, the line follows at the next read of the catalogue |
+| `links` | The addresses a source states behind a claim. `kev`: the address in CISA's part of the record, only while `kev` stands. `ref`: the references the record tags `exploit`, three at most. No address is built |
+| `affected` | The products of the record in its order, see below. A product that names nothing is left out |
+| `cut` | How many products the record names beyond the 50 that are kept. Absent when none |
+| `unstated` | What no source that was read states: `cvss`, `affected`. A line always has `cvss` or names it here, and the same for `affected`. A flaw whose record was not read (`src` of the row is without `cve`) has `affected` here |
+
+A product of `affected`:
+
+| Key | Meaning |
+|---|---|
+| `vendor`, `product` | As the record writes them. `n/a` and the like are left out |
+| `vendor_id`, `product_id` | The ids of the naming table (`config/product-names.yaml`), each only where the table knows exactly one |
+| `cpe` | The CPE names of the record's `cpes`, as written, in either form, 50 at most. None is converted or built |
+| `package`, `purl`, `collection` | The record's `packageName`, `packageURL` and `collectionURL` |
+| `default` | The record's `defaultStatus`: `affected`, `unaffected` or `unknown`. It says what the record holds about every version that no range names |
+| `ranges` | One `{scheme, introduced, fixed}` or `{scheme, introduced, last_affected}` for each affected entry with an upper bound. `scheme` is the record's `versionType`, absent when it gives none. `introduced` is `"0"` when the record starts at the first version. An open end gives `introduced` alone. 50 at most |
+| `versions` | The single versions the record calls affected |
+| `fixed_versions` | Every exclusive upper bound of an affected range, and every version at which a range turns to unaffected |
+| `ranges_complete` | Always written. `true`: every statement of the record about affected versions of this product stands in `ranges` and `versions`. `false`: the record says more than they hold, or less than a matcher needs |
+
+`ranges_complete` is `false` when the product has no versions, when its `default` is `affected`, when an entry carries a change inside its range, has the status `unknown`, or gives a version in words, with a wildcard or not at all, and when a list was cut at 50. It never says that a version outside the ranges is safe: `default` says what the record holds about the rest. No version is compared with another, so a range is the record's word and not a checked one. A `scheme` names how the author orders versions, and a consumer that does not know a scheme cannot order them.
+
+Every string comes from a record that anybody can write. Each fits a pattern and a length (a CPE name 200 characters, a version 80, an address 200), or it is left out. A string in the shape of a key is masked.
+
+One file holds at most 16 MiB. A file that would pass the mark is not written, which costs the lines of that day and no row. `python3 tools/vuln.py status <CVE>` prints the line, `check` names a line without a row, and `readback` reads every line back against its bytes. A damaged line costs that line. When two branches changed a file, the merge joins it by id and a line is one unit: a line that one side changed is that side's, and of two changed lines the longer one stays.
+
+Not in a line: EPSS, the record's `cpeApplicability`, entries with the status `unaffected`, a CPE name made from another form, and an address made from an id.
 
 ### Leads
 
@@ -1307,6 +1378,7 @@ When two branches changed the file, the merge keeps the higher `version`, the le
 | `dropped` | A fire dropped its lead for good, or the entry that came from the lead does not name it (`not-in-entry`, the note holds the entry id), or a `borderline-drop:` line of the run record names it in its subject. A waiting lead that no rule raises any more, or that an `ignore` rule sets aside (`rule-no-longer-met`), or whose record was withdrawn (`no-detail`). For a due finding: a scope exclusion (`scope`), a withdrawn record (`no-detail`), or no `entry` rule that holds any more and no lead either (`rule-no-longer-met`) | `gate`, `scope`, `no-detail`, `duplicate`, `not-in-entry`, `borderline` or `rule-no-longer-met` | Leads and due findings: `stream-close`. Lines of the notes: `history <run-id>`, called by `publish_run.py push` |
 | `returned` | A dropped CVE met a new fact, and a rule holds for it | `exploited`, `public-exploit`, `critical` | `stream-close`, `watch` |
 | `exploited` | It is exploited now and an entry says so already, so no lead was due | `kev`, `cisa`, `euvd`, `msrc` | `stream-close`, `watch` |
+| `weaker` | A source took back what it said, so the row says less than the row on file did. Written for any CVE with a row, also one that no rule ever raised | `kev-removed` (CISA KEV no longer lists it), `cisa-not-active` (CISA's assessment no longer says exploited), `no-public-exploit` (no source names a public exploit any more). One event names the strongest, its note the others | `stream-close`, `watch` |
 
 - `at`, `run` and `what` identify an event. A second call for the same run adds nothing, and an event is never edited or removed.
 - `facts` is the public record at that moment. `by` says who gave the score, `scored` whether a rule that asks for a score held. `exploited` is there only when EUVD or Microsoft said it. `facts` is null where the record was not read, and for drops from before the history was kept.
@@ -1314,7 +1386,7 @@ When two branches changed the file, the merge keeps the higher `version`, the le
 - `name`, optional, is the product as the public record or the drop line writes it, never a component of the profile.
 - A lead that is carried over is no event. An entry that was published, updated or corrected is not stored either: the site derives it from the entry.
 - An id is a CVE id or a `GHSA-…` id. An event stays under the id it was written for, also when the advisory gets a CVE id later.
-- The last of `lead`, `returned`, `admitted` and `dropped` decides the status (§ Vulnerability rows). An `exploited` event changes none.
+- The last of `lead`, `returned`, `admitted` and `dropped` decides the status (§ Vulnerability rows). An `exploited` or `weaker` event changes none, and a CVE with `weaker` events alone is `tracked`.
 - Two branches merge by CVE and event. Leads that rest on the profile's products have the same file under `state/vuln/`.
 - `publish_run.py push` writes it before the gate, the build and the commit, so all three see it. A failure prints a line and never stops a publish. `state/cves_seen.json` stays the index the gate checks.
 
@@ -1818,7 +1890,8 @@ cross-run dedup (store-wide CVE overlap FAILs unless declared in
 `references[]`); run counters vs disk (`entries_published`,
 `entries_updated` + `updated_entry_ids`, `deep_dive`); rolling-24 h
 composition (reported, not gated on a count); CVE sync with
-`cves_seen.json`; IOC scan; run-record completeness (incl. verification
+`cves_seen.json`; IOC scan; detection code (`detection-code`, below);
+run-record completeness (incl. verification
 counters and prompt-version cross-check against `prompts/CHANGELOG.md`);
 `sources/sources.json` shape (incl. Admiralty A–F `reliability_codes`);
 closed-source citation traceability to `intel/` (no TLP gate); org-triage and
@@ -1903,6 +1976,21 @@ or EUVD record is cited when the advisory prints none).
 one; WARN when a new entry with an exploited or KEV-listed CVE has no
 `**Detection:**` paragraph, and when the labelled lines are out of the
 Exposure, Detection, Triage, Defender takeaway order or repeated).
+
+`detection-items` (FAIL when an entry first published by a fire of v4.170 or
+later writes its `**Detection:**` part as a paragraph, gives it a lead-in of
+more than one sentence, or opens an item with no class of `telemetry_classes`.
+An older entry is never held to the form, whatever updates it).
+`detection-code` (FAIL, on the run and on `--all`, wherever a fence appears:
+a block outside a Detection item, in a field or in a changelog section, an
+empty line before or inside it, a second block on one item, a fence line
+without format and origin, a format the deployment does not read, a `source`
+block on an item without a citation, a `sigma` block that is not one mapping
+with `title`, `logsource`, `detection` and a `condition` that names only its
+own selections, and any hash, address, host name, link, key-shaped string or
+renderer placeholder in a block. The scan of a block exempts no version
+string. A `sigma` rule may name the entry's own `sources[]` pages under
+`references`).
 
 `word-budget` (WARN when a part of an entry first published
 by a fire of v4.159 or later runs past 1.25 times its bound, § The word

@@ -659,7 +659,8 @@ def change_moves(before: dict, after: dict, home: str = "") -> tuple[list[str], 
     def label(e: dict, name: str) -> set[str]:
         main, _ = cm.split_update_sections(e.get("body") or "")
         text = " ".join(t for n, t in wb.labelled(main) if n == name)
-        return set(re.findall(r"[a-z0-9.\-]{2,}", plain_prose(text).lower()))
+        code = " ".join(ln for f in wb.fences(text) for ln in f.lines)  # no bound counts it, a reader still gets it
+        return set(re.findall(r"[a-z0-9.\-]{2,}", f"{plain_prose(text)} {code}".lower()))
 
     sb, sa = status(before), status(after)
     gained = set(after.get("tags") or []) - set(before.get("tags") or [])
@@ -1050,6 +1051,12 @@ def outline(root: Path, entry_id: str) -> str:
     marks = [m for c, m, _ in wb.over(entry, lambda n: not n.startswith("section")) 
              if c in ("sentence", "detection-list", "label-after-depth", "citation-label")]
     title, head = str(fm.get("title") or ""), str(fm.get("headline") or "")
+    whole = cm.split_update_sections(body)[0]
+    items = wb.detection_items(whole)
+    marks += [f"Detection items: " + " · ".join(
+        (i["class"] or "NO CLASS") + (f" [{i['code']['format']} {i['code']['origin']}, {len(i['code']['text'].splitlines())} "
+                                      "lines, no word counted]" if i["code"] else "") for i in items)] if items else []
+    marks += wb.detection_defects(whole)
     ups = [u for u in fm.get("updates") or [] if isinstance(u, dict)]
     out = [f"{path.relative_to(root).as_posix()}  {fm.get('kind')}/{fm.get('priority')}"
            + ("  deep dive" if fm.get("deep_dive") else ""),
@@ -1065,10 +1072,16 @@ def outline(root: Path, entry_id: str) -> str:
     def flush():
         if buf:
             joined = " ".join(buf)
-            out.append(f"  L{para_start:<4} {wb.reader_words(joined):>4}w  {joined[:90]}")
+            out.append(f"  L{para_start:<4} {wb.reader_words(chr(10).join(buf)):>4}w  {joined[:90]}")
 
+    fenced = False
     for i in range(body_start, len(lines)):
         ln = lines[i].strip()
+        if ln.startswith("```") or fenced:  # detection code: part of its item, no word, no heading, no end of paragraph
+            fenced = not fenced if ln.startswith("```") else fenced
+            buf.append(ln)
+            para_start = i + 1 if para_start is None else para_start
+            continue
         if not ln:
             flush()
             buf, para_start = [], None

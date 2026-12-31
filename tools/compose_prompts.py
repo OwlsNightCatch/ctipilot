@@ -85,7 +85,7 @@ SCOPE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
 SURFACE_REVIEW_DAYS = 180
 KNOWN_TOP_KEYS = {"profile_version", "organization", "scope_exclusions",
                   "attack_surface", "vulnerability_triage", "vulnerability_layer", "classification",
-                  "national_certs", "policy_watch", "deployment"}
+                  "national_certs", "policy_watch", "deployment", "detection"}
 SCOPE_RULE_KEYS = {"id", "name", "match", "effect", "reason", "added", "review_by"}
 SURFACE_KEYS = {
     "": {"reviewed", "components", "suppliers", "services"},
@@ -111,6 +111,8 @@ LAYER_KEYS = {
     "answers": {"cve", "component", "answer", "reason", "date", "review_by"},
 }
 DEPLOYMENT_KEYS = {"site_url", "main_branch", "confirm", "notify"}
+DETECTION_KEYS = {"": {"methods", "formats", "telemetry", "guidance"}, "telemetry": {"class", "name"}}
+DETECTION_FORMAT_RE = re.compile(r"^[a-z0-9][a-z0-9._+-]{0,29}$")  # the first word of a fence line
 
 # When a scope rule never applies. One wording for the prompt blocks and for
 # tools/scope_rules.py. The tool can check the first one, the agent the rest.
@@ -706,6 +708,10 @@ def profile_warnings(parsed: dict[str, Any], today: date | None = None) -> list[
     rows = [(f"scope_exclusions[{i}]", r, SCOPE_RULE_KEYS)
             for i, r in enumerate(parsed.get("scope_exclusions") or [])]
     rows.append(("deployment", parsed.get("deployment") or {}, DEPLOYMENT_KEYS))
+    detection = parsed.get("detection") if isinstance(parsed.get("detection"), dict) else {}
+    rows.append(("detection", detection, DETECTION_KEYS[""]))
+    rows += [(f"detection.telemetry[{i}]", r, DETECTION_KEYS["telemetry"])
+             for i, r in enumerate(detection.get("telemetry") or []) if isinstance(r, dict)]
     rows.append(("attack_surface", surface, SURFACE_KEYS[""]))
     for key in ("components", "suppliers", "services"):
         rows += [(f"attack_surface.{key}[{i}]", r, SURFACE_KEYS[key])
@@ -764,6 +770,37 @@ def validate_deployment(dep: Any) -> dict[str, str]:
     if confirm == "site" and not site_url:
         raise ProfileError("deployment.confirm \"site\" needs deployment.site_url")
     return {"site_url": site_url, "main_branch": main_branch, "confirm": confirm}
+
+
+def validate_detection(raw: Any, classes: set[str] | None = None) -> dict[str, Any]:
+    """`detection`: how this organization writes the Detection part of an entry
+    (docs/adr/0083). Optional. Absent or empty is the default the run prompt
+    states, a Sigma rule where the sources support one, else the steps of a
+    manual check. `classes` are the `telemetry_classes` of site/taxonomy.yaml."""
+    raw = {} if raw in (None, "", []) else raw
+    if not isinstance(raw, dict):
+        raise ProfileError("detection: must be a mapping of methods, formats, telemetry and guidance")
+    methods = _str_list(raw.get("methods") or [], "detection.methods")
+    formats = [f.lower() for f in _str_list(raw.get("formats") or [], "detection.formats")]
+    for f in formats:
+        if not DETECTION_FORMAT_RE.match(f):
+            raise ProfileError(f"detection.formats value {f!r}: one word of letters, digits and . _ + -, as it "
+                               "stands on the fence line of a code block")
+    telemetry = raw.get("telemetry") or []
+    if not isinstance(telemetry, list) or any(not isinstance(t, dict) for t in telemetry):
+        raise ProfileError("detection.telemetry: must be a list of items with `class` and `name` (use `[]` for none)")
+    rows = []
+    for i, t in enumerate(telemetry):
+        row = {"class": _req_str(t, "class", f"detection.telemetry[{i}]"),
+               "name": _req_str(t, "name", f"detection.telemetry[{i}]")}
+        if classes and row["class"] not in classes:
+            raise ProfileError(f"detection.telemetry[{i}].class {row['class']!r} is no `telemetry_classes` value of "
+                               f"site/taxonomy.yaml ({', '.join(sorted(classes))})")
+        rows.append(row)
+    guidance = raw.get("guidance")
+    if guidance is not None and not isinstance(guidance, str):
+        raise ProfileError("detection.guidance: must be text")
+    return {"methods": methods, "formats": formats, "telemetry": rows, "guidance": (guidance or "").strip()}
 
 
 def named_components(surface: dict[str, Any]) -> list[dict[str, Any]]:
@@ -926,6 +963,7 @@ def validate_profile(profile: dict[str, Any],
                 "<reliability><credibility> code pair")
 
     deploy = validate_deployment(profile.get("deployment"))
+    detection = validate_detection(profile.get("detection"), taxonomy.get("telemetry_classes"))
 
     # national_certs / policy_watch — REQUIRED lists of strings; there is no
     # in-code default. An explicit [] disables the feature.
@@ -964,6 +1002,7 @@ def validate_profile(profile: dict[str, Any],
             },
         },
         "deployment": deploy,
+        "detection": detection,
         "national_certs": national_certs,
         "policy_watch": policy_watch,
     }
@@ -1074,8 +1113,7 @@ def _render_research_mission(profile: dict[str, Any]) -> str:
         f"defending {_flow(org['description'])}. Coverage focus: **{org['region_focus']}**, "
         f"primary sector lens {_sector_phrase(org)}. Surface what is publicly known so "
         "defenders can build awareness and prioritise their own work. Output is for "
-        "awareness — **no IOCs, no rule code, no operational attack details, no vanity "
-        "metrics**.",
+        "awareness — **no IOCs, no operational attack details, no vanity metrics**.",
     ])
 
 
@@ -1157,6 +1195,34 @@ def _render_scope(rules: list[dict[str, Any]]) -> list[str]:
             "inactive. Before a drop, check once for exploitation. Log it as `borderline-drop: "
             "<title> — scope:<rule-id>, <what you checked for exploitation>. Reopen on "
             "exploitation, or when a product in use is affected.`", ""]
+    return out
+
+
+def _render_detection(det: dict[str, Any]) -> list[str]:
+    """How the organization writes detection, or nothing while `detection` of
+    the profile is empty: then the default of the run prompt stands alone."""
+    if not any(det.values()):
+        return []
+    out = ["**Detection, as this organization writes it (`detection` of its profile).** This replaces the "
+           "default of the run prompt (a Sigma rule where the sources support one, else the steps of a manual "
+           "check). Every other rule on detection code holds: only under a Detection item, never an "
+           "indicator, nothing the cited sources do not support.", ""]
+    if det["methods"]:
+        out += ["Methods, in the order to prefer them. Take the first that the sources support honestly, "
+                "and leave the item as prose where none does:", ""]
+        out += [f"{i}. {_flow(m)}" for i, m in enumerate(det["methods"], 1)]
+        out.append("")
+    if det["formats"]:
+        out += ["Formats its tools read, valid on the fence line of a code block beside `sigma` and "
+                "`commands`: " + ", ".join(f"`{f}`" for f in det["formats"]) + ".", ""]
+    if det["telemetry"]:
+        out += ["Its telemetry. An item still opens with the class of the taxonomy, and the sign may name "
+                "the source as the organization calls it:", "",
+                "| Telemetry class | Called here |", "|---|---|"]
+        out += [f"| {t['class']} | {_cell(t['name'])} |" for t in det["telemetry"]]
+        out.append("")
+    if det["guidance"]:
+        out += [f"Guidance: {_flow(det['guidance'])}", ""]
     return out
 
 
@@ -1280,6 +1346,7 @@ def _render_org_data(profile: dict[str, Any], ratings: bool = True) -> str:
     lines.append("")
     lines.extend(_render_surface(surface))
     lines.extend(_render_scope(profile["scope_exclusions"]))
+    lines.extend(_render_detection(profile["detection"]))
     if not ratings:
         lines.append("**Ratings:** the composer rates every entry (the Admiralty classification and "
                      "any triage scheme). Your findings carry what it rates from: who published "
@@ -1406,6 +1473,8 @@ def _render_verify_context(profile: dict[str, Any]) -> str:
     else:
         lines.append("**Classification:** intelligence-classification codes are not configured — "
                      "no entry should carry a `classification` block; flag any use F17.")
+    if detection := _render_detection(profile["detection"]):
+        lines += ["", *detection[:-1]]  # the formats a code block may name here, and what the composer was told
     return "\n".join(lines)
 
 
@@ -1640,7 +1709,7 @@ def commented_examples(text: str) -> dict[str, object]:
     """The example blocks in the profile's comments, parsed as an operator
     would uncomment them: block name -> parsed value."""
     out: dict[str, object] = {}
-    for m in re.finditer(r"^( *)# (press|attack_surface|scope_exclusions|vulnerability_triage|vulnerability_layer):\n"
+    for m in re.finditer(r"^( *)# (press|attack_surface|scope_exclusions|vulnerability_triage|vulnerability_layer|detection):\n"
                          r"((?:\1#   [^`\n].*\n)+)", text, re.M):
         body = "".join(ln[len(m[1]) + 2:] for ln in m[3].splitlines(keepends=True))
         out[m[2]] = parse_yaml_subset(f"{m[2]}:\n{body}", source=f"<example {m[2]}>")[m[2]]
@@ -1699,7 +1768,7 @@ def selftest() -> int:
     # fork may have deleted its comments, so only this repository expects all.
     examples = commented_examples(CONFIG_PATH.read_text(encoding="utf-8"))
     if not (ROOT / "config" / "instance.yaml").is_file():
-        check(sorted(examples) == ["attack_surface", "press", "scope_exclusions",
+        check(sorted(examples) == ["attack_surface", "detection", "press", "scope_exclusions",
                                    "vulnerability_layer", "vulnerability_triage"], f"profile examples found: {sorted(examples)}")
     else:
         print("  skip: every profile example is there (config/instance.yaml exists, a fork may have deleted its comments)")
@@ -1747,6 +1816,50 @@ def selftest() -> int:
     check(len(got) == 3 and all(any(k in w for w in got) for k in ("'visibility'", "'publish'", "'watchlist'")),
           "an unknown key at the top, in deployment and in attack_surface is reported")
     check(validate_profile(odd, tax)["attack_surface"]["components"] == [], "and none of them stops a fire")
+
+    # detection (docs/adr/0083): empty changes no block, a filled one reaches the run
+    # prompt, the research definition and the verifier, and nothing else.
+    det_tax = {**tax, "telemetry_classes": {"process-creation", "web-server-logs"}}
+    no_detection = {"methods": [], "formats": [], "telemetry": [], "guidance": ""}
+    check(profile["detection"] == no_detection, "no detection key: the default of the prompt")
+    det_variant = _copy.deepcopy(parsed)
+    for empty in (None, {}, [], dict(no_detection)):
+        det_variant["detection"] = empty
+        dv = validate_profile(det_variant, det_tax)
+        check(dv["detection"] == no_detection and render_blocks(dv) == render_blocks(profile),
+              f"detection {empty!r}: empty, no prompt block changes")
+    det_variant["detection"] = {"methods": ["query", "manual-check"], "formats": ["ExampleQL"],
+                                "telemetry": [{"class": "process-creation", "name": "endpoint | process events"}],
+                                "guidance": "Prefer signs that\nneed no tuning."}
+    dv = validate_profile(det_variant, det_tax)
+    det_blocks = render_blocks(dv)
+    check(dv["detection"]["formats"] == ["exampleql"], "a format is the lower-case word of the fence line")
+    check(all("1. query" in det_blocks[k] and "`exampleql`" in det_blocks[k] and "| process-creation | endpoint \\| process events |"
+              in det_blocks[k] and "Guidance: Prefer signs that need no tuning." in det_blocks[k]
+              for k in ("org-data", "research-org", "verify-context")),
+          "a filled detection key reaches the run prompt, the research definition and the verifier")
+    check(all(det_blocks[k] == v for k, v in render_blocks(profile).items()
+              if k not in ("org-data", "research-org", "verify-context")), "and no other block")
+    check(det_blocks["research-org"].index("**Detection, as this organization") < det_blocks["research-org"].index("**Ratings:**")
+          and not det_blocks["verify-context"].endswith("\n"), "the detection lines stand before the ratings, with no empty line at the end")
+    for bad in ("sigma", {"methods": "sigma"}, {"formats": ["two words"]}, {"formats": [""]},
+                {"telemetry": [{"class": "no-such-class", "name": "x"}]}, {"telemetry": [{"class": "process-creation"}]},
+                {"telemetry": ["process-creation"]}, {"guidance": ["a list"]}):
+        det_variant["detection"] = bad
+        try:
+            validate_profile(det_variant, det_tax)
+            check(False, f"detection rejected: {bad}")
+        except ProfileError:
+            check(True, f"detection rejected: {bad}")
+    if "detection" in examples:
+        try:
+            got = validate_detection(examples["detection"], _parse_taxonomy(TAXONOMY_PATH).get("telemetry_classes"))
+            check(bool(got["telemetry"]), "the detection example names classes of site/taxonomy.yaml")
+        except ProfileError as exc:
+            check(False, f"the detection example against site/taxonomy.yaml: {exc}")
+    det_variant["detection"] = {"methods": [], "queries": ["x"], "telemetry": [{"class": "process-creation", "name": "x", "index": "y"}]}
+    got = [w for w in profile_warnings(det_variant) if "unknown" in w]
+    check(len(got) == 2 and "'queries'" in got[0] and "'index'" in got[1], "an unknown key under detection is reported")
 
     # classification: parses, orders, and enforces its vocabulary.
     ic_p = profile["classification"]["intel_classification"]

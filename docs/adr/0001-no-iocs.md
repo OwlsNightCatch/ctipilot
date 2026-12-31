@@ -1,6 +1,6 @@
 # 0001. Entries carry no indicators of compromise
 
-- **Status:** accepted
+- **Status:** accepted, amended by 0083
 - **Date:** 2026-05-05
 - **Deciders:** operator
 

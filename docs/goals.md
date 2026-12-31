@@ -27,7 +27,7 @@ Two kinds of reader rank equally ([0008](adr/0008-triage-ready-vendor-neutral-en
 ## Non-goals
 
 - **An indicator feed.** Hashes, addresses and domains belong in a platform such as MISP ([0001](adr/0001-no-iocs.md)).
-- **Detection rules.** Entries describe behaviour. The reader's team writes the rule for its own tools.
+- **A tested rule set.** Entries describe behaviour. A Detection item may carry a rule or the commands of a manual check where its sources support one, checked for structure and never run on live data ([0083](adr/0083-detection-code-is-allowed-in-the-detection-part-of-an-entry.md)). Tuning and running it stay with the reader's team.
 - **Volume.** No target and no ceiling. A run without entries is healthy ([0017](adr/0017-volume-follows-relevance.md)).
 - **Security news in general.** An item that changes no defender's decision is left out.
 - **Management reports and vanity metrics.** Counts of attacks or views do not appear.

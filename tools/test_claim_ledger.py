@@ -1386,6 +1386,34 @@ def test_every_sentence_the_budget_counts_stands_in_a_row():
             assert any(tok(s) in r for r in rows) or len(s.split()) < 2, (s, rows)
 
 
+def test_a_block_of_detection_code_is_one_row_and_moves_no_other():
+    """docs/adr/0083: the verifier answers for a block as one claim, on the page
+    its item cites. No line of the code is a sentence, so every other row keeps
+    its id, and an entry without code has the rows it had."""
+    a, b = "https://a.example/1", "https://b.example/2"
+    rule = ("  ```sigma derived\n  title: Shell under the web server\n  logsource:\n    category: process_creation\n"
+            "  detection:\n    selection:\n      ParentImage|endswith: '\\w3wp.exe'\n    condition: selection\n  ```\n")
+    plain = (f"The flaw runs code ([A, 2026-12-01]({a})).\n\n**Detection:** look back a month:\n\n"
+             f"- Process creation: shells under the web server account ([A, 2026-12-01]({a})).\n"
+             f"- Web server logs: requests with script tags.\n- File system: new files in the web root ([B, 2026-12-02]({b})).\n\n"
+             "**Triage:** Deployments write there too.")
+    first = plain.replace(f"([A, 2026-12-01]({a})).\n- Web", f"([A, 2026-12-01]({a})).\n{rule}- Web")
+    covered = plain.replace("script tags.\n", "script tags.\n" + rule.replace("sigma derived", "commands source license=MIT"))
+    before = cl._prose_claims("e", "body", plain)
+    assert not [c for c in before if c["kind"] == "detection-code"]
+    for text, urls, said in ((first, [a], "sigma derived"), (covered, [b], "commands source license=MIT")):
+        rows = cl._prose_claims("e", "body", text)
+        code = [c for c in rows if c["kind"] == "detection-code"]
+        assert [c for c in rows if c["kind"] != "detection-code"] == before, "the prose rows are those of the entry without code"
+        assert len(code) == 1 and code[0]["urls"] == urls and code[0]["surface"] == "body", code
+        assert code[0]["text"].startswith(f"detection code ({said}) under ") and "condition: selection" in code[0]["text"], code
+        assert "ParentImage" not in " ".join(c["text"] for c in rows if c is not code[0])
+    assert cl._prose_claims("e", "section 2026-12-02T00:00:00Z", first)[-1]["kind"] != "detection-code", "only the main analysis"
+    changed = cl._prose_claims("e", "body", first.replace("w3wp.exe", "httpd.exe"))
+    assert {c["claim_id"] for c in changed} ^ {c["claim_id"] for c in cl._prose_claims("e", "body", first)} == {
+        changed[-1]["claim_id"], cl._prose_claims("e", "body", first)[-1]["claim_id"]}, "a changed value is a new claim"
+
+
 def test_the_words_after_a_citation_name_both_neighbouring_pages():
     a, b = "https://a.example/1", "https://b.example/2"
     txt = (f"The vendor fixed it ([A, 2026-12-01]({a})) and set the default to deny on every node. "
