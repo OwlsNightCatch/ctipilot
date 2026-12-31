@@ -292,3 +292,23 @@ line, and the change in `tools/fork_sync.py` held in 14 scratch pulls.
   leaves that untested. A slow provider is bounded by the runtime's own timeout
   per server, which the deployment guide names. `--check` fails on a tool added
   by hand to an agent's `tools:` line.
+
+## After the review of Detection on the site, 2026-12-31
+
+Source: `review.detect-site.md`. Does not land as it was: two must-fix, both small.
+Old output holds (1,358 entries, no feed, STIX, MISP, CSV, `alerts.json` or
+`briefbook.json` byte moved), hostile text is escaped everywhere, the cut keeps
+blocks whole, a second build writes nothing.
+
+- **D42. The entry card says the same about a code block as the page.** The card
+  is the whole daily feed, half of every item of the item feeds and the `html` of
+  `briefbook.json`, and it showed a block without its format, origin and test
+  status. Only entries in the list form change.
+- **D43. The gate scans what the build scans.** The build removes control
+  characters and direction overrides before it looks for a key or a refresh
+  attribute, and the gate looked at the text as written, so such a character
+  inside a pattern passed the gate and stopped the build. A control character or
+  direction override in a new entry's text is refused, and the stripped text is
+  scanned too.
+- The site reads a label-shaped text inside a fence as text, like the gate (the
+  review's S1, a real second reading). The other should-fix items are taken.
