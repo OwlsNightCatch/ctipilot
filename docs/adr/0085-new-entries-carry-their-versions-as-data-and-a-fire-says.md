@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-31
-- **Deciders:** operator (the task of 2026-12-28, its parts 2 and 3), coordinating session of 2026-12-28 (design, decisions D10 to D12 and D34 to D37)
+- **Deciders:** operator (the task of 2026-12-28, its parts 2 and 3), coordinating session of 2026-12-28 (design, decisions D10 to D12 and D34 to D37, and D23, D24 and D44 to D46 for the data files of the site)
 
 ## Context
 
@@ -24,14 +24,24 @@ The review of 2026-12-31 read how vendors write a boundary. Of the 1,595 `affect
 
 **A fire says what a product is.** The `summary` of a `product:` record says what the product is and what it does, in one or two plain sentences of at most 35 words, closed with "(Publisher, YYYY-MM-DD)". A new key `summary_source` holds the address of the vendor's product page or documentation it rests on. A fire writes both for a product of its own new entries whose record had neither, from what a research worker returned with its passage, and leaves the summary empty where no page of the vendor says what the product is. The gate FAILs every other change of `summary` or `summary_source` on a product record by a run, an audit's too. A commit outside a fire has no run id, and the store gate reads only the form of a record: that is how the operator corrects a summary. The summary is a claim of the entry that names the product, and the ledger hands it to the verifier with its page. This changes the sentence of `docs/pipeline.md` that only an operator writes one.
 
+**One file of entries and products for a machine.** `data/entries.json` on the site holds every entry of the store with its id, headline, kind, priority, products as ids and `cves[]` rows, and one map of the product records by key, with the summary and its source. A row with the structured keys has them there, each range with the id of its product, and a row without them has none of the three keys. Each record says in `legacy_unverified` whether it is a migrated entry that no audit re-verified.
+
+**Schemas, and one number.** A JSON Schema for each file a matching tool reads stands under `site/schemas/` and is published under `data/schemas/`. The test suite holds every built file against its schema with a checker of the standard library. Every data file with an object at the top carries `schema`, now `1`. While the number stays, keys are added and none is renamed or removed, and a schema allows a key it does not name.
+
+**The contract is a page, and the platform ships no matcher.** `docs/matching.md` is what a consumer reads: which file for what, what each field promises, how to match and what an absent value means. One test matches an invented inventory against a built site by that page alone. The matcher, its alerts and the format of an inventory belong to the tool that reads the data.
+
 ## Consequences
 
 A consumer reads ranges and fixed versions of a verified finding from the entry, with the same keys as on a facts line. A product's page and the finding page can say what the product is, with the page that says so one step away.
 
 The run prompt grew from 28,266 to 28,793 words, the worker's definition by 406 words and the verifier's by 328. The count of claims per row does not grow. Each product summary is one more claim and one page for the verifier, and each product without a summary is one page for a research worker. Nothing on file moved: the claim ledger of every run, the outline, the lookup record and the schema result of all 1,358 entries were the same bytes with the tools before and after.
 
+`data/entries.json` is 1.5 MB for 1,358 entries and 1,139 products and is written whole with every build. A tool reads one file for every finding and product, all time. Twelve data files gained the key `schema` and no other byte.
+
 Given up:
 
+- No products file of its own: the product records are the map inside `data/entries.json`.
+- A key of a data file can no longer be renamed or removed without a new number.
 - The 1,358 entries on file never get the keys, so the store holds two forms for as long as they are read.
 - For a bound per branch the consumer gets no range. A matcher that wants one has to read the text or the facts line of the CVE.
 - No version is compared with another. The gate checks the shape of a range and looks each version up on the cited pages, as a warning and only where the page is in the cache. Whether a range says what the row's text says is the verifier's judgement.
@@ -49,6 +59,8 @@ Given up:
 - The summary inside the entry: the task stores it once, on the record that the product's page already shows. A further reason is not on record.
 - The product page in the entry's `sources[]`: a source without a claim in the body.
 - A new agent or a spawn of its own for the summaries: the task asks for the cheapest worker that fits, a duty of the research worker for the items it returns, and for no new agent definition unless one is shown to be needed.
+- Saying in the contract that a finding without a CVE can be matched for 35 days, through the files that hold the recent entries: no existing file lists every entry, and 263 findings without a CVE name a product.
+- A package that checks a JSON Schema: no new package ([0039](0039-packages-are-pinned.md)). The checker of the suite knows the words the schemas use and refuses a schema with another one.
 
 ## Reopen when
 
@@ -60,6 +72,8 @@ Counted over the first 30 days of fires on v4.172 or later:
 
 A consumer that needs the ranges of the entries on file reopens the backfill.
 
+A key of a data file that has to change its meaning, its name or its type raises `schema` and gets a record of its own.
+
 ## Links
 
-CHANGELOG 4.172 · the operator's task of 2026-12-28 (parts 2 and 3, condition 4 "only from now on") · decisions D10 to D12 and D34 to D37 of the build, and its review of 2026-12-31 · `site/content_model.py` (`range_defects`, `products_without_summary`) · `tools/check_run.py` (`structured-versions`, `product-summary`, `field-tokens`, `STRUCTURED_VERSIONS_FROM`) · `tools/entry_record.py` (`ranges_backfill`) · `tools/claim_ledger.py` (`registry_claims`) · `tools/findings_close.py` (`version_problems`), `tools/findings_digest.py` (`versions_as_text`) · `tools/sync_products.py` (`--no-summary`) · `prompts/cti-run.md` Phase 4 "Canonical phrasing" and Phase 5 "`entities/registry.yaml`" · `.claude/agents/cti-research.md`, `.claude/agents/cti-verification.md` checks 6 and 8 · `docs/pipeline.md` "Structured versions" and "What a product is" · [0084](0084-the-facts-of-a-cve-stand-in-a-store-beside-the-rows.md), [0055](0055-the-cve-record-may-be-cited-for-fixed-versions-and.md), [0048](0048-one-id-for-a-product-and-one-for-a-vendor.md), [0043](0043-every-part-of-an-entry-has-a-word-bound.md)
+CHANGELOG 4.172 · the operator's task of 2026-12-28 (parts 2 and 3, condition 4 "only from now on") · decisions D10 to D12 and D34 to D37 of the build, and its review of 2026-12-31 · decisions D23, D24, D31 and D44 to D46 and `review.site-data.md` (the data files) · `site/build.py` (`build_entries_index`, `with_schema`, `write_schemas`), `site/schemas/`, `site/data_keys.json`, `site/test_build.py` (the schema checker, the matching test) · `docs/matching.md` · `site/content_model.py` (`range_defects`, `products_without_summary`) · `tools/check_run.py` (`structured-versions`, `product-summary`, `field-tokens`, `STRUCTURED_VERSIONS_FROM`) · `tools/entry_record.py` (`ranges_backfill`) · `tools/claim_ledger.py` (`registry_claims`) · `tools/findings_close.py` (`version_problems`), `tools/findings_digest.py` (`versions_as_text`) · `tools/sync_products.py` (`--no-summary`) · `prompts/cti-run.md` Phase 4 "Canonical phrasing" and Phase 5 "`entities/registry.yaml`" · `.claude/agents/cti-research.md`, `.claude/agents/cti-verification.md` checks 6 and 8 · `docs/pipeline.md` "Structured versions" and "What a product is" · [0084](0084-the-facts-of-a-cve-stand-in-a-store-beside-the-rows.md), [0055](0055-the-cve-record-may-be-cited-for-fixed-versions-and.md), [0039](0039-packages-are-pinned.md), [0048](0048-one-id-for-a-product-and-one-for-a-vendor.md), [0043](0043-every-part-of-an-entry-has-a-word-bound.md)
