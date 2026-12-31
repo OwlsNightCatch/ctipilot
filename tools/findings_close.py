@@ -187,6 +187,34 @@ def product_summary_problems(items: list[dict]) -> list[str]:
     return out
 
 
+def version_problems(doc: dict, items: list[dict]) -> list[str]:
+    """The structured versions of every `cve_table` row, by the entry's own
+    shape check (`content_model.range_defects`, so the worker reads the words
+    the gate would say later). A version without quotes fails here: this file
+    is read as YAML, a bare `5.10` arrives as the number 5.1, and what the main
+    agent then writes into the entry is a quoted "5.1" that no check can tell
+    from a real one."""
+    if str(TOOLS.parent / "site") not in sys.path:
+        sys.path.insert(0, str(TOOLS.parent / "site"))
+    import content_model as cm  # noqa: PLC0415
+    rows = [(r, None, f"cve_table row {n}") for n, r in enumerate(doc.get("cve_table") or [], 1)]
+    for i, it in enumerate(items, 1):
+        rows += [(r, it, f"item {i} ({str(it.get('title') or '')[:60]}) cve_table row {n}")
+                 for n, r in enumerate(it.get("cve_table") or [], 1)]
+    out = []
+    for row, item, where in rows:
+        if not isinstance(row, dict) or not cm.has_range_keys(row):
+            continue
+        cve = str(row.get("cve") or row.get("id") or "")
+        # the names a range may carry: those of the item the row belongs to, of the items that name its CVE,
+        # of every item where none does, and the row's own `product`
+        mine = [item] if item else [it for it in items if cve and cve in [str(c) for c in it.get("cves") or []]] or items
+        names = [p for it in mine for p in it.get("affected_products") or [] if isinstance(p, str)]
+        names += [row["product"]] if isinstance(row.get("product"), str) else []
+        out += [f"{where} ({cve}): {why}" for why in cm.range_defects(row, names)]
+    return out
+
+
 # A ledger row that names no other read rests on the planner's probe alone.
 _OTHER_READ_RE = re.compile(r"\b(?:extract|web ?fetch|web ?search|bridge|sitemap|recipe|structured|jina|reader|"
                             r"feed|url|csaf|(?:listing|page|list|release\w*) read|read (?:directly|with|through|via))\b", re.I)
@@ -321,6 +349,7 @@ def check(work: Path, name: str) -> tuple[list[str], dict]:
         pass  # a broken plan is the planner's finding
     problems += unknown_requirements(items)
     problems += product_summary_problems(items)
+    problems += version_problems(doc, items)
     found, by_hand = 0, []
     for where, url, text in _quotes(items):
         skel = _skeleton(text)

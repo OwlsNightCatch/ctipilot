@@ -2181,18 +2181,43 @@ _CODE_HOST_RE = re.compile(r"(?<![A-Za-z0-9_$])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])
 # level domain. An ending that is both (`com`, `sh`, `py`, `pl`, `so`, `zip`, `app`)
 # stays out, and such a file passes as a path component, behind its separator.
 _CODE_FILE_ENDINGS = frozenset("exe dll sys log conf cfg ini json xml yaml yml txt evtx php asp aspx jsp jar war bat cmd "
-                               "vbs hta lnk msi dmp tmp plist service".split())
+                               "vbs hta lnk msi dmp tmp plist service html htm".split())
 _CODE_IPV6_RE = re.compile(r"(?<![0-9A-Za-z:.])[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7}(?![0-9A-Za-z:])", re.I)
 _CODE_IPV6_OWN = ("::/128", "::1/128", "fe80::/10", "fc00::/7", "2001:db8::/32")   # unspecified, loopback, link-local, local, documentation
 # The first three parts of an IPv4 address with the dot that follows, as a rule
 # matches a prefix (`startswith: '185.220.101.'`).
 _CODE_IPV4_PREFIX_RE = re.compile(r"(?<![\w.])((?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d))\.(?![\w.])")
-# What stops the site build in any page (site/build.py, the self-check at the end):
-# a string in the shape of a renderer placeholder. Code is copied to the page as it
-# is, so the gate refuses it first. `tools/test_check_run.py` holds both in step.
-_PLACEHOLDER_SHAPES = (r"(?<![A-Za-z])CODE\d+(?![A-Za-z])", r"\bLINK\d+\b(?!\.html)")
+# What the site build stops or warns on, by its name in site/build_stops.py, with
+# the words of the refusal and what to write instead. The gate runs the build's
+# own patterns from that module and never a copy. `tools/test_check_run.py` fails
+# when the module gets a name that stands in neither table.
+_BUILD_STOPS = {
+    "PLACEHOLDER_BYTE": ("a NUL byte, the mark of a renderer placeholder", "take the byte out"),
+    "CODE_PLACEHOLDER_STRICT_RE": ("the word `CODE` with a number and no letter beside it (`CODE0`, `EXIT_CODE1`), the shape "
+                                   "of a renderer placeholder", "match on another part of the text, or say it in the sign"),
+    "EM_DASH": ("an em dash (U+2014)", "write a hyphen, a comma or a colon"),
+    "REFRESH_RE": ("`http-equiv=refresh` without a quote, which reads as a page that sends the reader on",
+                   "quote the value as the page writes it (`http-equiv=\"refresh\"`), or say it in the sign"),
+    "UTM_RE": ("a tracking parameter (`utm_…=`), on which the build warns", "take the parameter out, or say it in the sign"),
+}
+# Names of the module that stop nothing by themselves.
+_BUILD_STOPS_NO_STOP = {
+    "CODE_SPAN_RE": "what the em dash check spares on a page, and the ticket text carries code outside it",
+    "CODE_PLACEHOLDER_RE": "opens the placeholder check, the strict form stops",
+    "LINK_PLACEHOLDER_RE": "opens the placeholder check, the strict form stops",
+}
 _SIGMA_CONDITION_WORDS = frozenset({"and", "or", "not", "of", "them", "all"})
 _BUILD_KEY_SCAN: list = []
+_INLINE_SPAN_RE = re.compile(r"`([^`\n]+)`")
+
+
+def _site_stops():
+    """site/build_stops.py, the patterns the site build stops on. It imports only `re`."""
+    if str(SITE_DIR) not in sys.path:
+        sys.path.insert(0, str(SITE_DIR))
+    import build_stops  # noqa: PLC0415
+    return build_stops
+
 
 
 def _key_shapes(text: str) -> list[str]:
@@ -2299,11 +2324,34 @@ def _code_indicators(text: str) -> list[str]:
     if hosts:
         out.append(f"host-shaped name(s): {hosts[:3]} (a domain, a service name, or a dotted type or field name that "
                    "reads like one: match on a part without the dot, or name it in the sign and keep the code free of it)")
-    keys = _key_shapes(text)
+    return out
+
+
+def _build_stops(text: str, dash: bool = True) -> list[str]:
+    """What in `text` stops the site build, or makes it warn, each with what to
+    write instead. The patterns are the build's own (site/build_stops.py, and
+    `scan_for_secrets` of site/build.py), applied to each form in which the
+    build writes the text of an entry: as it stands (the Markdown twin, the
+    ticket text of a page), escaped (pages and feeds) and as a JSON string (the
+    data files, where a letter outside ASCII is an escape). A tracking
+    parameter is refused behind `&` too, where the escaped page hides it from
+    the build. `dash` is False for prose: the build takes the em dash out of
+    it and spares it in an inline code span."""
+    import html  # noqa: PLC0415
+    bs = _site_stops()
+    escaped = html.escape(text)
+    hit = {
+        "PLACEHOLDER_BYTE": bs.PLACEHOLDER_BYTE in text,
+        "CODE_PLACEHOLDER_STRICT_RE": bool(bs.CODE_PLACEHOLDER_STRICT_RE.search(text)),
+        "EM_DASH": dash and bs.EM_DASH in text,
+        "REFRESH_RE": bool(bs.REFRESH_RE.search(escaped)),
+        "UTM_RE": bool(bs.UTM_RE.search(text) or bs.UTM_RE.search(escaped)),
+    }
+    out = [f"{words}: {fix}" for name, (words, fix) in _BUILD_STOPS.items() if hit[name]]
+    keys = sorted({k for form in (text, escaped, json.dumps(text)) for k in _key_shapes(form)})
     if keys:
-        out.append(f"a string in the shape of a key ({', '.join(keys)}), which stops the site build")
-    if "\x00" in text or any(re.search(rx, text) for rx in _PLACEHOLDER_SHAPES):
-        out.append("a word in the shape of a renderer placeholder (`CODE0`, `LINK1`), which stops the site build")
+        out.append(f"a string in the shape of a key ({', '.join(keys)}): describe the value in words (`<token>`), "
+                   "never a sample of one")
     return out
 
 
@@ -2326,8 +2374,10 @@ def check_detection_code(scope_entries: list[dict], profile: dict[str, Any] | No
     empty line before or inside it, one block per item. Its fence line reads
     `<format> derived` or `<format> source license=<id>`, the format one this
     deployment reads, and a block taken over has the citation of its source on
-    its item. No block holds an indicator, a link, a key-shaped string or a
-    renderer placeholder. A `sigma` block has the structure of a rule
+    its item. No block holds an indicator or a link. No block, and no other
+    text of an entry in scope, holds what the site build stops or warns on
+    (`_build_stops`): a fire that passed the gate never breaks the site. A
+    `sigma` block has the structure of a rule
     (`sigma_defects`), which is why the site may call it structure checked.
     All FAIL: each is fixed in the entry in a minute. `profile` is the loaded
     org profile, or None to load it when a block names a format that is not shipped."""
@@ -2349,6 +2399,17 @@ def check_detection_code(scope_entries: list[dict], profile: dict[str, Any] | No
         problems = [f"{name} holds a code fence: code stands only under an item of the `**Detection:**` list in the "
                     "body. Say it in words here" for name, text in fields
                     if "```" in text or re.search(r"^[ \t]*~~~", text, re.M)]
+        # Prose and an inline code span reach the same files of the site as a block does. The build takes
+        # the em dash out of prose and spares it in code, but the ticket text of the page carries the
+        # labelled lines as they are, so there an em dash in a span stops the build.
+        prose = [("the body outside its code blocks", wb.strip_code(body))] + fields
+        problems += [f"{name} holds {found}. The site build stops or warns on it"
+                     for name, text in prose for found in _build_stops(text, dash=False)]
+        dash = _site_stops().EM_DASH
+        if dash in body and any(dash in span for _, text in wb.labelled(cm.split_update_sections(body)[0])
+                                for span in _INLINE_SPAN_RE.findall(wb.strip_code(text))):
+            problems.append("an inline code span of a labelled line holds " + ": ".join(_BUILD_STOPS["EM_DASH"])
+                            + ". The site build stops on it, since the ticket text of the page carries the line as it is")
         if "```" not in body and not re.search(r"^[ \t]*~~~", body, re.M) and not problems:
             continue
         whole, sections = cm.split_update_sections(body)
@@ -2367,6 +2428,9 @@ def check_detection_code(scope_entries: list[dict], profile: dict[str, Any] | No
             blocks += 1
             fmt, text = code["format"], code["text"]
             name = f"the {fmt or 'code'} block under \"{item['sign'][:50]}\""
+            # the whole block as the site writes it, the tags and the cited pages of a rule included
+            problems += [f"{name} holds {found}. The site build stops or warns on it"
+                         for found in _build_stops(f"{fmt} {code['origin']} {code['license'] or ''}\n{text}")]
             if fmt not in formats():
                 problems.append(f"{name}: `{fmt}` is no format this deployment reads ({', '.join(sorted(formats()))}). "
                                 "Write the item as prose, or as `sigma` or `commands` where the sources support it. An "
@@ -2602,20 +2666,84 @@ def check_cvss_version(new_entries: list[dict], *, enforce: bool) -> None:
 # The prompt version that gave a cves[] row its versions as data
 # (`affected_ranges`, `fixed_versions`, `ranges_complete`). An entry first
 # published by a fire of this version or later says `ranges_complete` on every
-# row. An older entry is never asked for the keys and never gets them: nothing
-# is backfilled. `entry_record.RANGES_SINCE` is the same number, held in step by
-# a test. The shape of the keys is `content_model.range_defects`, wherever they are.
+# row, a row that a later update adds too. An older entry is never asked for the
+# keys and never gets them: nothing is backfilled. `entry_record.RANGES_SINCE` is
+# the same number, held in step by a test. The shape of the keys is
+# `content_model.range_defects`, wherever they are.
 STRUCTURED_VERSIONS_FROM = (4, 172)
+
+_VERSION_KEYS_RE = re.compile(r"^[\s-]*(?:affected_ranges|fixed_versions)\s*:", re.M)
+
+
+def unquoted_versions(front: str) -> list[str]:
+    """The structured versions of a frontmatter that stand without quotes and
+    that a YAML reader takes as something else than text: `2024-06-01` as a
+    date, `1:2` as 62, `0x10` as 16. This repo's own parser keeps them as text
+    (a bare `42.10`, which it reads as a number too, fails the shape check), but
+    the store is read by other parsers, and a version must be the same string
+    in each of them."""
+    if not front or not _VERSION_KEYS_RE.search(front):
+        return []
+    try:
+        strict, ours = yaml.safe_load(front), cm.parse_yaml_subset(front)
+    except Exception:  # noqa: BLE001 (a frontmatter no parser reads is another check's finding)
+        return []
+
+    def rows(doc) -> list[tuple[str, str, object]]:
+        out = []
+        for c in (doc.get("cves") or []) if isinstance(doc, dict) else []:
+            if not isinstance(c, dict):
+                continue
+            cid = str(c.get("id") or "?")
+            ranges, fixed = c.get("affected_ranges"), c.get("fixed_versions")
+            for n, r in enumerate(ranges if isinstance(ranges, list) else []):
+                out += [(cid, f"affected_ranges[{n}].{k}", r[k]) for k in ("introduced", "fixed", "last_affected")
+                        if isinstance(r, dict) and k in r]
+            out += [(cid, f"fixed_versions[{n}]", v) for n, v in enumerate(fixed if isinstance(fixed, list) else [])]
+        return out
+
+    mine = {(cid, where): v for cid, where, v in rows(ours)}
+    return [f"{cid}: {where} stands without quotes, and a YAML reader takes {mine[cid, where]!r} as a "
+            f"{type(v).__name__} ({v!r}): quote every version"
+            for cid, where, v in rows(strict)
+            if not isinstance(v, (str, dict, list)) and isinstance(mine.get((cid, where)), str)]
+
+
+def _unquoted_in(content_root: Path, entry_id: str) -> list[str]:
+    try:
+        front, _ = cm.split_frontmatter((content_root / "entries" / f"{entry_id}.md").read_text(encoding="utf-8"))
+    except OSError:
+        return []
+    return unquoted_versions(front or "")
+
+
+def check_version_quotes(entries: list[dict], content_root: Path = ROOT) -> None:
+    """Store mode. FAIL: a structured version without quotes that another YAML
+    reader takes as a date or a number (`unquoted_versions`)."""
+    keyed = [e for e in entries if any(cm.has_range_keys(c) for c in e.get("cves") or [])]
+    bad = [f"{e['id']}: {why}" for e in keyed for why in _unquoted_in(content_root, e["id"])]
+    for line in bad:
+        fail("structured-versions", line)
+    if not bad:
+        ok("structured-versions", f"{len(keyed)} entr{'y' if len(keyed) == 1 else 'ies'} with structured versions, "
+                                  "every version a quoted string")
 
 
 def check_structured_versions(new_entries: list[dict], updated_entries: list[dict], owed: set[str],
                               content_root: Path = ROOT) -> None:
-    """FAIL: a cves[] row of a new entry in `owed` (first published from
-    STRUCTURED_VERSIONS_FROM on) without `ranges_complete`, and an older entry
-    that a fire gave the keys (`entry_record.ranges_backfill`)."""
+    """FAIL: a cves[] row without `ranges_complete` on an entry in `owed`
+    (first published from STRUCTURED_VERSIONS_FROM on), whether this fire
+    published the entry or added the row to it with an update. FAIL: an older
+    entry that a fire gave the keys (`entry_record.ranges_backfill`). FAIL: a
+    structured version without quotes that another YAML reader takes as a date
+    or a number (`unquoted_versions`)."""
     import entry_record as er
     bad = rows = 0
-    for e in new_entries:
+    new_ids = {e["id"] for e in new_entries}
+    for e in [*new_entries, *updated_entries]:
+        for why in _unquoted_in(content_root, e["id"]):
+            bad += 1
+            fail("structured-versions", f"{e['id']}: {why}")
         if e["id"] not in owed:
             continue
         cves = [c for c in e.get("cves") or [] if isinstance(c, dict)]
@@ -2624,17 +2752,19 @@ def check_structured_versions(new_entries: list[dict], updated_entries: list[dic
         if silent:
             bad += 1
             fail("structured-versions",
-                 f"{e['id']}: {', '.join(silent)} without `ranges_complete`. Every cves[] row of a new entry carries "
-                 "`affected_ranges`, `fixed_versions` and `ranges_complete`: the ranges and fixed versions a cited "
-                 "page states, `[]`, `[]` and `false` when none states a clear one")
+                 f"{e['id']}: {', '.join(silent)} without `ranges_complete`. Every cves[] row of "
+                 + ("a new entry" if e["id"] in new_ids else "an entry first published with the keys, a row that an "
+                    "update adds too,")
+                 + " carries `affected_ranges`, `fixed_versions` and `ranges_complete`: the ranges and fixed versions "
+                 "a cited page states, `[]`, `[]` and `false` when none states a clear one")
     for e in updated_entries:
         why = er.ranges_backfill(content_root, e["id"])
         if why:
             bad += 1
             fail("structured-versions", f"{e['id']}: {why}")
     if not bad:
-        ok("structured-versions", f"{rows} cves[] row(s) of this fire's new entries say `ranges_complete`" if rows
-           else "no new entry of this fire owes structured versions")
+        ok("structured-versions", f"{rows} cves[] row(s) of this fire's entries say `ranges_complete`" if rows
+           else "no entry of this fire owes structured versions")
 
 
 # --- What a product is (the `summary` of a `product:` record) ----------------
@@ -2681,15 +2811,25 @@ def _registry_at(ref: str, content_root: Path) -> dict[str, dict] | None:
 
 
 def check_product_summaries(registry: dict, *, run_id: str | None = None, new_entries: list[dict] | None = None,
-                            content_root: Path = ROOT) -> None:
+                            owed: set[str] | None = None, content_root: Path = ROOT) -> None:
     """What a product is, in the `summary` of its `product:` record. FAIL, on
     every record that carries `summary_source`: no http(s) address, no summary,
-    no closing citation, more than PRODUCT_SUMMARY_WORDS words. FAIL, in run
-    scope: a product summary this fire wrote or changed (the registry against
-    the commit the fire started from) without `summary_source`, since the
-    verifier opens that page. NOTE, which counts as nothing: the products of
-    this fire's new entries that have no summary. An empty summary is legal:
-    no page that says what the product is, no summary."""
+    no closing citation, more than PRODUCT_SUMMARY_WORDS words.
+
+    In run scope the registry is held against the commits the fire is measured
+    from (`_fire_refs`). A fire writes a summary only for a product of its own
+    new entries whose record had none, and it names the page. FAIL: any other
+    change of `summary` or `summary_source` on a product record (a summary on
+    file rewritten or removed, one given to a product no new entry of this fire
+    names), and a summary the fire wrote without `summary_source`, since the
+    verifier opens that page. The rule holds for every run id, an audit's too.
+    A commit outside a fire has no run id and is read in store mode, which
+    judges the form only: that is how the operator corrects a summary.
+
+    NOTE, which counts as nothing: the products of this fire's new entries in
+    `owed` (first published from STRUCTURED_VERSIONS_FROM on, every new entry
+    when `owed` is None) that have no summary, each by name. An empty summary
+    is legal: no page that says what the product is, no summary."""
     products = {k: r for k, r in registry.items() if isinstance(r, dict) and str(k).startswith("product:")}
     bad = 0
     for key, rec in sorted(products.items()):
@@ -2697,26 +2837,43 @@ def check_product_summaries(registry: dict, *, run_id: str | None = None, new_en
             bad += 1
             fail("product-summary", f"{key}: {why}")
     if run_id is not None:
-        ref = _fire_refs(run_id)[-1] if content_root == ROOT else "HEAD"
-        before = _registry_at(ref, content_root)
-        for key, rec in sorted(products.items()) if before is not None else []:
-            now = " ".join(str(rec.get("summary") or "").split())
-            was = " ".join(str((before.get(key) or {}).get("summary") or "").split())
-            if now and now != was and not rec.get("summary_source"):
+        refs = _fire_refs(run_id) if content_root == ROOT else ["HEAD"]
+        befores = [b for ref in refs if (b := _registry_at(ref, content_root)) is not None]
+        aliases = cm.product_alias_index(registry)
+        mine = {cm.product_key(str(raw), aliases) for e in new_entries or [] for raw in e.get("affected_products") or []}
+
+        def said(rec: dict | None) -> tuple[str, str]:
+            return tuple(" ".join(str((rec or {}).get(k) or "").split()) for k in ("summary", "summary_source"))
+
+        for key in sorted(set(products) | {k for b in befores for k in b if str(k).startswith("product:")}) \
+                if befores else []:
+            now, was = said(products.get(key)), [said(b.get(key)) for b in befores]
+            if now in was:
+                continue  # as it stood where the fire started, or as a merge of the main branch brought it
+            if all(any(w) for w in was):
+                bad += 1
+                fail("product-summary",
+                     f"{key}: this fire changed a summary that stood on the record, or its `summary_source`. A fire "
+                     "writes what a product is only for a product of its own new entries whose record had none. Put "
+                     "both keys back as they stood, and name a wrong summary in the run record: correcting it is "
+                     "the operator's, in a commit outside a fire")
+            elif key not in mine:
+                bad += 1
+                fail("product-summary",
+                     f"{key}: this fire gave the record a summary, and no new entry of the fire names the product in "
+                     "`affected_products[]`. Nothing is backfilled: take `summary` and `summary_source` out")
+            elif now[0] and not now[1]:
                 bad += 1
                 fail("product-summary",
                      f"{key}: this fire wrote the summary and names no `summary_source`. Add the address of the "
                      "vendor's product page or documentation it rests on, or take the summary out")
-        aliases = cm.product_alias_index(registry)
-        named = {cm.product_key(str(raw), aliases): str(raw)
-                 for e in new_entries or [] for raw in e.get("affected_products") or []}
-        bare = sorted(raw for key, raw in named.items()
-                      if key and key in registry and not str(registry[key].get("summary") or "").strip())
+        bare = [name for _, name in cm.products_without_summary(
+            [e for e in new_entries or [] if owed is None or e["id"] in owed], registry)]
         if bare:
             note("product-summary",
-                 f"{len(bare)} product(s) of this fire's new entries have no summary ({', '.join(bare[:8])}"
-                 + (", …" if len(bare) > 8 else "") + "): write one where the vendor's product page or "
-                 "documentation says what the product is, and leave it empty where none does")
+                 f"{len(bare)} product(s) of this fire's new entries have no summary ({', '.join(bare)}): write one "
+                 "where the vendor's product page or documentation says what the product is, and leave it empty "
+                 "where none does (`python3 tools/sync_products.py --no-summary <run-id>` lists them)")
     if not bad:
         sourced = sum(1 for r in products.values() if r.get("summary_source"))
         ok("product-summary", f"{sourced} product summar{'y' if sourced == 1 else 'ies'} with a source, each in form")
@@ -3889,10 +4046,13 @@ def _token_on_pages(kind: str, payload, texts: list[str]) -> bool:
                     if not before.isdigit() and not after.isdigit():
                         return True
         return False
-    if kind in ("version", "cvss"):
+    if kind in ("version", "cvss", "whole-version"):
         # A digit, or a digit and a dot, before the token makes it part of a longer
         # number; a letter prefix does not (F5 prints NGINX Plus as `PLS.37.3.1.1`).
-        pat = re.compile(r"(?<![\d])(?<!\d\.)" + re.escape(str(payload)) + r"(?![\d])")
+        # The value of a structured key is one whole version, so a dot and a digit
+        # after it make another one too: "1.1" is not on a page that prints "1.1.5".
+        pat = re.compile(r"(?<![\d])(?<!\d\.)" + re.escape(str(payload))
+                         + (r"(?![\d]|\.\d)" if kind == "whole-version" else r"(?![\d])"))
         if any(pat.search(t) for t in texts):
             return True
         if kind == "cvss" and str(payload).endswith(".0"):
@@ -4148,7 +4308,7 @@ def check_field_tokens(run_entries: list[dict], run_id: str, *, skip: bool,
         for field, text in fields:
             if text.startswith(_WHOLE_VERSION):
                 text = text[len(_WHOLE_VERSION):]
-                toks = [("version", text, text.lower())]   # the cached pages are lower case
+                toks = [("whole-version", text, text.lower())]   # the cached pages are lower case
             else:
                 toks = [t for t in _clause_tokens(text) if t[0] in ("version", "cvss")]
             if toks and urls:
@@ -8076,6 +8236,7 @@ def run_all_checks(entries: list[dict], runs: list[dict], taxonomy: dict,
     print("\n== all: product entities ==")
     check_product_sync(entries, registry)
     check_product_summaries(registry, content_root=content_root)
+    check_version_quotes(entries, content_root)
 
     print("\n== all: ATT&CK dataset + techniques[] ids ==")
     attack_ds = check_attack_dataset()
@@ -8458,7 +8619,8 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     # product spellings it introduced and the store gate carried them to the audit.
     print("\n== affected products resolve to registry product records ==")
     check_product_sync(run_entries, registry or {})
-    check_product_summaries(registry or {}, run_id=run_id, new_entries=new_entries, content_root=content_root)
+    check_product_summaries(registry or {}, run_id=run_id, new_entries=new_entries, content_root=content_root,
+                            owed=_short_entry_ids(new_entries, runs_by_id, run, STRUCTURED_VERSIONS_FROM))
 
     print("\n== frontmatter YAML portability ==")
     _yaml_targets = [(e["id"], content_root / "entries" / f"{e['id']}.md")
@@ -8549,7 +8711,8 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     check_cvss_format(new_entries)
     check_cvss_version(new_entries, enforce=pv is not None and pv >= ARCH_REVIEW_FROM)
     check_structured_versions(new_entries, updated_entries,
-                              _short_entry_ids(new_entries, runs_by_id, run, STRUCTURED_VERSIONS_FROM), content_root)
+                              _short_entry_ids([*new_entries, *updated_entries], runs_by_id, run,
+                                               STRUCTURED_VERSIONS_FROM), content_root)
 
     print("\n== evidence binding ==")
     check_evidence_binding(run_entries)

@@ -12,6 +12,10 @@ in the threat graph.
   python3 tools/sync_products.py            # write the block
   python3 tools/sync_products.py --check    # report drift, exit 1 if any
   python3 tools/sync_products.py --report   # what resolved where
+  python3 tools/sync_products.py --no-summary <run-id>
+                                            # products of that fire's new entries
+                                            # whose record does not say what the
+                                            # product is (writes nothing)
 
 What it writes: one contiguous, marked block of `product:` records at the end
 of `entities/registry.yaml`. Everything else in that file is untouched, so
@@ -364,10 +368,20 @@ def main() -> int:
                     help="report drift and exit 1 without writing")
     ap.add_argument("--report", action="store_true",
                     help="print how every affected_products[] string resolved")
+    ap.add_argument("--no-summary", metavar="RUN_ID",
+                    help="list the products of this fire's new entries whose record has no summary, and write nothing")
     args = ap.parse_args()
 
     entries = content_model.collect_entries()
     registry = content_model.load_registry()
+    if args.no_summary:
+        bare = content_model.products_without_summary(
+            [e for e in entries if str(e.get("run_id") or "") == args.no_summary], registry)
+        for key, name in bare:
+            print(f"{key}\t{name}")
+        print(f"{len(bare)} product(s) of the new entries of {args.no_summary} without a summary"
+              + (" (run the sync first when a name of a new entry is missing here)" if not bare else ""))
+        return 0
     records, resolved = build_records(entries, registry)
 
     raw = REGISTRY_PATH.read_text()

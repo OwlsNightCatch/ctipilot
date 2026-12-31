@@ -3182,8 +3182,7 @@ def test_detection_code_carries_no_indicator():
                        ("grep -c '^185.220.101.' access.log", "start of a routable IPv4"),
                        ("grep -E '185\\.220\\.101\\.7' access.log", "routable IPv4"),
                        ("grep 'evil[.]example' dns.log", "defanged"),
-                       ("grep " + "ghp_" + "Z9" * 20 + " config", "shape of a key"),
-                       ("echo CODE0", "renderer placeholder")):
+                       ):
         fails = held(line)
         assert len(fails) == 1 and word in fails[0] and "carries no indicator" in fails[0], (line, fails)
     for line in ("grep -c 'POST /cgi-bin/site_active.pl' /var/log/httpd/access_log",
@@ -3208,9 +3207,6 @@ def test_detection_code_carries_no_indicator():
     assert _code_fails(_code_entry(rule=refs)) == []
     other = _code_fails(_code_entry(rule=refs.replace("vendor.example/advisory", "blog.example/post")))
     assert any("none of the entry's `sources[].url`" in f for f in other) and any("link(s)" in f for f in other), other
-    # the placeholder shapes are the site build's own
-    build = (cr.SITE_DIR / "build.py").read_text(encoding="utf-8")
-    assert all(f're.compile(r"{rx}")' in build for rx in cr._PLACEHOLDER_SHAPES), "site/build.py changed its placeholder check"
     assert cr._key_shapes("AKIA" + "A" * 16) and cr._key_shapes("nothing here") == []
     # the one list of file endings holds no ending that is also a top level domain
     assert not cr._CODE_FILE_ENDINGS & set("com net org sh py pl so zip app dev io me ps rs md mov".split())
@@ -3218,6 +3214,89 @@ def test_detection_code_carries_no_indicator():
     tagged = _CODE_RULE.replace("  status: experimental", "  tags:\n    - attack.execution\n    - attack.t1059.001")
     assert _code_fails(_code_entry(rule=tagged)) == []
     assert any("host-shaped" in f for f in _code_fails(_code_entry(rule=tagged.replace("attack.execution", "cdn.telemetry"))))
+
+
+def test_the_gate_refuses_in_code_what_the_site_build_stops_on():
+    """A fire that passes the gate may not stop `python3 site/build.py`, nor make
+    it warn. The gate runs the build's own patterns (site/build_stops.py, and
+    `scan_for_secrets` of site/build.py) over each block, in the forms the build
+    writes: as it stands, escaped, and as a JSON string."""
+    import html
+    import json
+    import build_stops as bs
+    import build
+    key, dash = "ghp_" + "Z9" * 18, bs.EM_DASH
+
+    def held(line: str, fmt: str = "commands") -> list[str]:
+        return _code_fails(_code_entry(rule=f"  ```{fmt} derived\n  {line}\n  ```"))
+
+    # one block per stop of the build: the build's own pattern hits it, and the gate refuses it with its fix
+    stops = {
+        "PLACEHOLDER_BYTE": ("echo a" + bs.PLACEHOLDER_BYTE + "b", lambda t: bs.PLACEHOLDER_BYTE in t, "NUL byte"),
+        "CODE_PLACEHOLDER_STRICT_RE": ("test $EXIT_CODE1 -eq 0", lambda t: bs.CODE_PLACEHOLDER_STRICT_RE.search(t), "renderer placeholder"),
+        "EM_DASH": (f"# every shell {dash} also the short ones", lambda t: dash in bs.CODE_SPAN_RE.sub("", t), "an em dash"),
+        "REFRESH_RE": ("grep -c 'http-equiv=refresh' index.html", lambda t: bs.REFRESH_RE.search(html.escape(t)), "http-equiv=refresh"),
+        "UTM_RE": ("grep -c '?utm_source=' access.log", lambda t: bs.UTM_RE.search(html.escape(t)), "tracking parameter"),
+    }
+    for name, (line, build_hits, word) in stops.items():
+        assert build_hits(line), (name, "the block of this test no longer hits the build's pattern")
+        if name == "PLACEHOLDER_BYTE":   # the byte ends a line for the Markdown reader, so the block is judged by itself
+            assert cr._build_stops(line) == [": ".join(cr._BUILD_STOPS[name])] and word in cr._build_stops(line)[0]
+            continue
+        fails = held(line)
+        assert len(fails) == 1 and word in fails[0] and "The site build stops or warns on it" in fails[0], (name, fails)
+        assert cr._BUILD_STOPS[name][0] in fails[0] and cr._BUILD_STOPS[name][1] in fails[0], "the refusal names the pattern and the fix"
+    # parity: every name of the shared module is run by the gate or declared as no stop, and the build reads each one
+    names = {n for n in vars(bs) if n.isupper()}
+    assert names == set(cr._BUILD_STOPS) | set(cr._BUILD_STOPS_NO_STOP) == set(stops) | set(cr._BUILD_STOPS_NO_STOP), (
+        "site/build_stops.py and the gate differ: run a new stop in `_build_stops` of tools/check_run.py, with a row in "
+        f"this test, or name it in `_BUILD_STOPS_NO_STOP` with the reason: {sorted(names ^ (set(cr._BUILD_STOPS) | set(cr._BUILD_STOPS_NO_STOP)))}")
+    import inspect
+    gate, site = inspect.getsource(cr._build_stops), (cr.SITE_DIR / "build.py").read_text(encoding="utf-8")
+    assert all(f"bs.{n}" in gate for n in cr._BUILD_STOPS) and "_key_shapes(form)" in gate
+    assert all(f"build_stops.{n}" in site for n in names), "the build no longer reads a pattern of site/build_stops.py"
+    # a text pattern of the self check stands in the shared module: the three left in it read no text of an entry
+    local = inspect.getsource(build.self_check).count("re.compile(") + inspect.getsource(build.redirects).count("re.compile(")
+    assert local == 4, (f"`self_check` and `redirects` of site/build.py hold {local} patterns of their own, 4 before. A pattern "
+                        "that text of an entry can reach goes into site/build_stops.py, so that the gate runs it too. "
+                        "Otherwise set this number")
+    # the key scan is the build's function, on the whole block and in each form the build writes
+    assert cr._BUILD_KEY_SCAN[0] is build.scan_for_secrets
+    for line, why in ((f"grep {key} config", "as it stands"),
+                      (f"grep {key}\u00e9 config", "a letter outside ASCII is an escape in the data files")):
+        assert build.scan_for_secrets(json.dumps(line)), why
+        fails = held(line)
+        assert len(fails) == 1 and "shape of a key" in fails[0] and "describe the value in words" in fails[0], (why, fails)
+    assert build.scan_for_secrets(f"{key}\u00e9") == [], "the second case is one the raw text hides"
+    tagged = _CODE_RULE.replace("  status: experimental", "  tags:\n    - attack.ghp_" + "z9" * 18)
+    assert any("shape of a key" in f for f in _code_fails(_code_entry(rule=tagged))), "a tag of a rule is scanned too"
+    cited = "https://vendor.example/advisory?" + key
+    ref = _code_entry(rule=_CODE_RULE.replace("  status: experimental", f"  references:\n    - {cited}"))
+    ref["sources"] = [{"url": cited, "role": "primary"}]
+    assert any("shape of a key" in f for f in _code_fails(ref)), "and so is a cited page under `references`"
+    # what the build lets pass, the gate lets pass
+    for line in ("grep -c 'http-equiv=\"refresh\"' index.html", "ip link show LINK1", "echo DECODE12 ENCODE3", "grep -c 'utm' access.log"):
+        assert held(line) == [], (line, held(line))
+    # prose and an inline code span reach the same files, so the same call reads every other text of the entry
+    def prose(text: str, where: str = "**Defender takeaway:** Patch first.") -> list[str]:
+        e = _code_entry()
+        e["body"] = e["body"].replace(where, where + " " + text) if where != "narrative" else text + "\n\n" + e["body"]
+        return _code_fails(e)
+
+    for text, word in (("The page holds `<meta http-equiv=refresh>`.", "`http-equiv=refresh`"), ("The page sets http-equiv=refresh.", "`http-equiv=refresh`"),
+                       ("Links carry `?utm_source=mail`.", "a tracking parameter"), (f"The file holds `{key}`.", "a string in the shape of a key"),
+                       ("It prints `ERR_CODE12`.", "the word `CODE`"), ("It prints ERR_CODE12.", "the word `CODE`")):
+        fails = prose(text)
+        assert len(fails) == 1 and f"the body outside its code blocks holds {word}" in fails[0], (text, fails)
+    field = _code_entry()
+    field["summary"] = "The page sets http-equiv=refresh."
+    assert any("summary holds `http-equiv=refresh`" in f for f in _code_fails(field))
+    # the build takes an em dash out of prose and spares it in a span, but the ticket text carries a labelled line as it is
+    assert any("inline code span of a labelled line holds an em dash" in f for f in prose(f"Check `a {dash} b`."))
+    assert prose(f"The actor signs as `a {dash} b` {dash} always.", "narrative") == []
+    assert prose("The page holds `<meta http-equiv=\"refresh\">` and `CODE` and `utm`.") == []
+    old = {"id": "2026-06-06/old", "body": f"Text `[SINGLE-SOURCE {dash} one]`.\n\n**Detection:** a paragraph with `w3wp.exe`."}
+    assert _code_fails(old) == []
 
 
 def test_only_entries_of_new_fires_are_held_to_the_detection_form():
@@ -3275,7 +3354,22 @@ def test_structured_versions_have_one_shape_wherever_they_stand():
     assert d(affected_ranges=[{"product": "Example Server", "introduced": "42.0"}], fixed_versions=[],
              ranges_complete=True) == [], "a range without an end is open: no fixed version yet"
     assert d(affected_ranges=[dict(RANGES[0], scheme="semver")], fixed_versions=["41.3"], ranges_complete=True) == []
+    assert d(affected_ranges=[{"product": "Example Server", "introduced": "42.0", "last_affected": "42.0"}],
+             fixed_versions=[], ranges_complete=True) == [], "one affected version starts and ends at itself"
+    assert d(affected_ranges=[dict(RANGES[0], fixed="123.xxx.006.29800")], fixed_versions=["123.xxx.006.29800"],
+             ranges_complete=False) == [], "a build with a model code in the middle is a version as the page prints it"
+    # A bound for a branch whose start the page does not state ("11.x before 11.2.3") gives no range:
+    # the fix stands in `fixed_versions`, and the row says that its ranges are not complete
+    assert d(affected_ranges=[], fixed_versions=["11.2.3", "10.0.25"], ranges_complete=False) == []
     cases = [
+        (dict(affected_ranges=[{"product": "Example Server", "introduced": "11.x", "fixed": "11.2.3"}], fixed_versions=[],
+              ranges_complete=False), "affected_ranges[0].introduced is '11.x', a pattern for a branch and no version"),
+        (dict(affected_ranges=[{"product": "Example Server", "introduced": "11.0", "last_affected": "11.0.*"}],
+              fixed_versions=[], ranges_complete=False), "affected_ranges[0].last_affected is '11.0.*', a pattern"),
+        (dict(affected_ranges=[{"product": "Example Server", "introduced": "42 X", "fixed": "42.2"}], fixed_versions=[],
+              ranges_complete=False), "a start is never computed"),
+        (dict(affected_ranges=RANGES, fixed_versions=["41.3", "42.2", "41.3"], ranges_complete=True),
+         "fixed_versions[2] repeats '41.3': every first fixed version stands once"),
         (dict(affected_ranges=RANGES), "the three keys come together, `fixed_versions`, `ranges_complete` missing"),
         (dict(ranges_complete=False), "the three keys come together, `affected_ranges`, `fixed_versions` missing"),
         # the parser reads an unquoted 42.10 as the number 42.1: silent data loss
@@ -3291,7 +3385,7 @@ def test_structured_versions_have_one_shape_wherever_they_stand():
         (dict(affected_ranges=[dict(RANGES[0], product="Example Server 41")], fixed_versions=[], ranges_complete=True),
          "product 'Example Server 41' is none of the entry's `affected_products[]`"),
         (dict(affected_ranges=[{"product": "Example Server", "fixed": "41.3"}], fixed_versions=[], ranges_complete=True),
-         "affected_ranges[0] has no `introduced`"),
+         "affected_ranges[0] has no `introduced`: the start the cited page states"),
         (dict(affected_ranges=[dict(RANGES[0], status="affected")], fixed_versions=[], ranges_complete=True),
          "has the key `status`, which is none of"),
         (dict(affected_ranges=["before 41.3"], fixed_versions=[], ranges_complete=False), "affected_ranges[0] is 'before 41.3': a mapping"),
@@ -3341,6 +3435,53 @@ def test_a_new_entry_says_ranges_complete_on_every_row_and_an_older_one_is_never
     # a fire that started on the prompt before the keys owes nothing, whenever it publishes
     assert cr._short_entry_ids(es, runs, {"run_id": "NEW", "prompt_version": "4.171"}, cr.STRUCTURED_VERSIONS_FROM) == set()
     assert _judge(cr.check_structured_versions, es, [], set()) == ([], [])
+    # A row that a later update adds to an entry that is new enough owes the keys like the rows it was published
+    # with, and an update of an older entry is never asked
+    runs = {"OLD": {"prompt_version": "4.171"}, "FIRST": {"prompt_version": "4.172"}}
+    grown = dict(new, id="2026-12-31/grown", run_id="FIRST")
+    aged = dict(new, id="2026-12-20/aged", run_id="OLD")
+    owed = cr._short_entry_ids([grown, aged], runs, {"run_id": "LATER", "prompt_version": "4.175"}, cr.STRUCTURED_VERSIONS_FROM)
+    assert owed == {grown["id"]}, owed
+    saved, cr_er = None, __import__("entry_record")
+    saved, cr_er.ranges_backfill = cr_er.ranges_backfill, lambda *a, **k: ""
+    try:
+        fails, warns = _judge(cr.check_structured_versions, [], [grown, aged], owed)
+    finally:
+        cr_er.ranges_backfill = saved
+    assert not warns and len(fails) == 1 and "2026-12-31/grown: CVE-2026-1111 without `ranges_complete`" in fails[0] \
+        and "a row that an update adds too" in fails[0], fails
+
+
+def test_a_version_without_quotes_that_another_reader_types_fails():
+    # This repo's parser keeps these as text, so the shape check passes them. PyYAML reads a date, 62, 16 and 1000.0,
+    # and the store is read by other parsers: a version is the same string in each of them.
+    front = ('cves:\n  - id: CVE-2026-1111\n    affected: "before 41.3"\n    affected_ranges:\n'
+             '      - { product: "Example Server", introduced: %s, fixed: %s }\n'
+             '    fixed_versions: [%s]\n    ranges_complete: false\n')
+    assert cr.unquoted_versions(front % ('"0"', '"41.3"', '"41.3", "2024-06-01", "1:2", "0x10", "1e3"')) == []
+    got = cr.unquoted_versions(front % ('"0"', "2024-06-01", "1:2, 0x10, 1.2.3, v1.2"))
+    assert len(got) == 3 and "CVE-2026-1111: affected_ranges[0].fixed stands without quotes" in got[0] \
+        and "takes '2024-06-01' as a date" in got[0], got
+    assert "fixed_versions[0]" in got[1] and "'1:2' as a int (62)" in got[1] and "fixed_versions[1]" in got[2], got
+    # a bare number is the shape check's finding (the repo's parser reads it as one too), said once
+    assert cr.unquoted_versions(front % ("0", "42.10", "41")) == []
+    assert cr.unquoted_versions('cves:\n  - id: CVE-2026-1111\n    fixed: 2024-06-01\n') == [], "only the structured keys"
+    # in the gate: on the file of an entry of the fire, old or new, and over the whole store
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        (tmp / "entries" / "2026-12-31").mkdir(parents=True)
+        (tmp / "entries" / "2026-12-31" / "x.md").write_text(
+            "---\n" + front % ('"0"', "2024-06-01", '"41.3"') + "---\n\nBody.\n", encoding="utf-8")
+        e = {"id": "2026-12-31/x", "run_id": "NEW", "cves": [_row(affected_ranges=[], fixed_versions=[], ranges_complete=False)]}
+        fails, warns = _judge(cr.check_structured_versions, [e], [], {e["id"]}, tmp)
+        assert not warns and len(fails) == 1 and "structured-versions: 2026-12-31/x: CVE-2026-1111: " \
+            "affected_ranges[0].fixed stands without quotes" in fails[0], fails
+        fails, _ = _judge(cr.check_version_quotes, [e], tmp)
+        assert len(fails) == 1 and "stands without quotes" in fails[0], fails
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    # no entry on file has the keys yet, so none fails
+    assert _judge(cr.check_version_quotes, cr.cm.collect_entries(cr.ROOT / "entries", cr.ROOT)) == ([], [])
 
 
 def test_structured_versions_start_with_the_prompt_that_states_them():
@@ -3387,6 +3528,18 @@ def test_every_structured_version_is_looked_up_on_the_cited_pages():
         got = " | ".join(d for _, d in warns)
         assert len(warns) == 2 and "cves[0].affected_ranges[1].last_affected states version '42.3'" in got, warns
         assert "cves[0].fixed_versions[1] states version '41.5'" in got, "41.5 inside 141.5 is another number"
+        # A structured version is one whole version: 42.1 is not on a page that prints 42.1.5 (a bare `42.10` that
+        # lost its zero would pass otherwise), and a sentence's full stop after it ends no version
+        warns.clear()
+        (tmp / "r1" / "quote-bodies" / f"{key}.extract.txt").write_text(
+            f"<!-- {url} -->\n" + "Fixed in 42.1.5 and in 41.3. Builds before 7.2.2-h1 are open. " * 30)
+        row["affected_ranges"] = [{"product": "Example Server", "introduced": "0", "fixed": "41.3"}]
+        row["fixed_versions"] = ["41.3", "42.1", "7.2.2-H1"]
+        cr.check_field_tokens([e], "r1", skip=False, updated_ids=set())
+        assert len(warns) == 1 and "cves[0].fixed_versions[1] states version '42.1'" in warns[0][1], warns
+        assert cr._token_on_pages("version", "42.1", ["fixed in 42.1.5"]), "a version in a sentence is found as before"
+        assert not cr._token_on_pages("whole-version", "42.1", ["fixed in 42.1.5"])
+        assert cr._token_on_pages("whole-version", "42.1", ["fixed in v42.1."])
     finally:
         cr.WORK_DIR, cr.warn, cr.ok, cr._CACHE_ONLY = saved
         shutil.rmtree(tmp, ignore_errors=True)
@@ -3422,7 +3575,8 @@ def test_what_a_product_is_names_its_page_and_keeps_its_bound():
 
         def write(**summaries):
             text = "schema: 1\nentities:\n"
-            for slug, name in (("example-server", "Example Server"), ("old-gateway", "Old Gateway"), ("bare-tool", "Bare Tool")):
+            for slug, name in (("new-server", "New Server"), ("old-gateway", "Old Gateway"), ("old-tool", "Old Tool"),
+                               ("bare-tool", "Bare Tool")):
                 text += f'  - key: "product:{slug}"\n    type: product\n    name: {name}\n    aliases: []\n'
                 for k, v in (summaries.get(slug.replace("-", "_")) or {}).items():
                     text += f'    {k}: "{v}"\n'
@@ -3433,31 +3587,60 @@ def test_what_a_product_is_names_its_page_and_keeps_its_bound():
         g = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *a],  # noqa: E731
                                       cwd=tmp, capture_output=True, text=True, check=True)
         g("init", "-q"); g("add", "-A"); g("commit", "-qm", "base")
-        new = [{"id": "2026-12-31/x", "run_id": "r1", "affected_products": ["Example Server", "Bare Tool", "Old Gateway", "Microsoft"]}]
-        judge = lambda registry: _judge(cr.check_product_summaries, registry, run_id="r1", new_entries=new, content_root=tmp)  # noqa: E731
-        # nothing written: the record on file passes, and the products without a summary are a note, never a warning
+        # The fire's new entry names New Server and Bare Tool (and a name without a record). Old Gateway has a
+        # summary on file, Old Tool has none, and only older entries name those two.
+        new = [{"id": "2026-12-31/x", "run_id": "r1", "affected_products": ["New Server", "Bare Tool", "Example Corp Suite"]}]
+        judge = lambda registry, **kw: _judge(cr.check_product_summaries, registry, run_id="r1", new_entries=new,  # noqa: E731
+                                              content_root=tmp, **kw)
+        gateway_page = "https://vendor.example/products/old-gateway"
+        wrote = {"summary": "Application server that runs business applications" + cite}
         notes, keep = [], cr.note
         cr.note = lambda label, detail="": notes.append(detail)
         try:
+            # nothing written: the record on file passes, and the products without a summary are a note, never a warning
             assert judge(write(old_gateway=on_file)) == ([], [])
-            assert len(notes) == 1 and "2 product(s) of this fire's new entries have no summary (Bare Tool, Example Server)" in notes[0], notes
-            # a summary this fire wrote needs the page it rests on
-            wrote = {"summary": "Application server that runs business applications" + cite}
-            fails, warns = judge(write(old_gateway=on_file, example_server=wrote))
-            assert not warns and len(fails) == 1 and "product:example-server: this fire wrote the summary and names no `summary_source`" in fails[0], fails
-            assert judge(write(old_gateway=on_file, example_server={**wrote, "summary_source": page})) == ([], [])
-            # so does a summary on file that this fire changed
-            fails, _ = judge(write(old_gateway={"summary": "Gateway of Example Corp" + cite}))
-            assert len(fails) == 1 and "product:old-gateway: this fire wrote the summary" in fails[0], fails
+            assert len(notes) == 1 and "2 product(s) of this fire's new entries have no summary (Bare Tool, New Server)" in notes[0], notes
+            # the note is for fires that owe the summary: an entry of a fire on an older prompt is not listed
+            del notes[:]
+            assert judge(write(old_gateway=on_file), owed=set()) == ([], []) and not notes, notes
+            assert judge(write(old_gateway=on_file), owed={"2026-12-31/x"}) == ([], []) and len(notes) == 1, notes
+            # a summary this fire wrote for a product of its new entry needs the page it rests on
+            fails, warns = judge(write(old_gateway=on_file, new_server=wrote))
+            assert not warns and len(fails) == 1 and "product:new-server: this fire wrote the summary and names no `summary_source`" in fails[0], fails
+            assert judge(write(old_gateway=on_file, new_server={**wrote, "summary_source": page})) == ([], [])
+            # a summary on file is never rewritten, with a page or without, and never loses its text or gains a page
+            for changed in ({"summary": "The leading gateway of Example Corp" + cite, "summary_source": gateway_page},
+                            {"summary": "Gateway of Example Corp" + cite}, {**on_file, "summary_source": gateway_page}, {}):
+                fails, _ = judge(write(old_gateway=changed))
+                assert len(fails) == 1 and "product:old-gateway: this fire changed a summary that stood on the record" in fails[0], (changed, fails)
+            # and no product of an older entry gets one: nothing is backfilled
+            fails, _ = judge(write(old_gateway=on_file, old_tool={"summary": "Tool of Example Corp" + cite,
+                                                                   "summary_source": "https://vendor.example/products/old-tool"}))
+            assert len(fails) == 1 and "product:old-tool: this fire gave the record a summary, and no new entry of the fire " \
+                "names the product" in fails[0], fails
+            # the reviewer's case: one fire does all three, and only the summary of its own product stands
+            fails, _ = judge(write(new_server={**wrote, "summary_source": page},
+                                   old_gateway={"summary": "The leading gateway" + cite, "summary_source": gateway_page},
+                                   old_tool={"summary": "Tool of Example Corp" + cite, "summary_source": gateway_page}))
+            assert sorted(f.split(":")[2] for f in fails) == ["old-gateway", "old-tool"], fails
         finally:
             cr.note = keep
-        # the whole store: only the shape of a record that names its page
-        assert _judge(cr.check_product_summaries, write(old_gateway=on_file, example_server=wrote), content_root=tmp) == ([], [])
-        fails, _ = _judge(cr.check_product_summaries, write(example_server={"summary": "A server.", "summary_source": page}),
+        # Outside a fire there is no run id and the whole store is read: only the form of a record that names its
+        # page. That is how the operator corrects a summary.
+        assert _judge(cr.check_product_summaries, write(old_gateway={"summary": "Gateway of Example Corp" + cite,
+                                                                      "summary_source": gateway_page},
+                                                        new_server=wrote), content_root=tmp) == ([], [])
+        fails, _ = _judge(cr.check_product_summaries, write(new_server={"summary": "A server.", "summary_source": page}),
                           content_root=tmp)
         assert len(fails) == 1 and "does not close with" in fails[0], fails
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    # every product without a summary is named, however many there are
+    registry = {f"product:tool-{n:02d}": {"key": f"product:tool-{n:02d}", "type": "product", "name": f"Tool {n:02d}", "aliases": []}
+                for n in range(1, 13)}
+    registry["product:tool-03"]["summary"] = "Said."
+    got = cr.cm.products_without_summary([{"affected_products": [f"Tool {n:02d}" for n in range(1, 13)] + ["Tool 99"]}], registry)
+    assert [name for _, name in got] == [f"Tool {n:02d}" for n in range(1, 13) if n != 3], got
     # no record on file fails
     assert _judge(cr.check_product_summaries, cr.cm.load_registry(cr.ROOT / "entities" / "registry.yaml")) == ([], [])
 

@@ -210,6 +210,35 @@ def test_what_a_product_is_rests_on_a_passage_of_its_page():
     assert rc == 1 and "product summary 1: no source_url" in out and "36 words, at most 35" in out, out
 
 
+def test_a_version_without_quotes_fails_in_the_workers_file_with_the_gates_words():
+    table = ('cve_table:\n  - cve: CVE-2026-1111\n    product: "Widget Server"\n    fixed: "5.10"\n'
+             '    affected_ranges: [{ product: "Widget Server", introduced: %s, fixed: %s }]\n'
+             '    fixed_versions: [%s]\n    ranges_complete: false\nsource_ledger:')
+    base = (FINDINGS % (PAGE, PAGE, PAGE, WF_PAGE, "limited, targeted exploitation of CVE-2026-1111", PAGE)).replace(
+        "    sources:", '    cves: ["CVE-2026-1111"]\n    affected_products: ["Widget Server"]\n    sources:', 1)
+    _work("", findings=base.replace("source_ledger:", table % ('"0"', '"5.10"', '"5.10", "2026-12-05"'), 1))
+    rc, out = _run("--check")
+    assert rc == 0, out
+    # YAML reads the bare forms as 0, 5.1 and a date: the zero of 5.10 is gone before the entry is written
+    _work("", findings=base.replace("source_ledger:", table % ("0", "5.10", "5.10, 2026-12-05"), 1))
+    rc, out = _run("--check")
+    assert rc == 1 and "cve_table row 1 (CVE-2026-1111): affected_ranges[0].fixed is 5.1, a YAML float: quote every " \
+        "version" in out, out
+    assert "affected_ranges[0].introduced is 0, a YAML int" in out and "fixed_versions[1] is datetime.date" in out, out
+    # the same shape check as the entry's: a branch as a pattern is no start, a name the item does not carry no product
+    _work("", findings=base.replace("source_ledger:", table % ('"5.x"', '"5.10"', '"5.10"'), 1))
+    rc, out = _run("--check")
+    assert rc == 1 and "a pattern for a branch and no version" in out, out
+    _work("", findings=base.replace("source_ledger:", (table % ('"0"', '"5.10"', '"5.10"')).replace(
+        '{ product: "Widget Server", introduced', '{ product: "Widget Client", introduced'), 1))
+    rc, out = _run("--check")
+    assert rc == 1 and "affected_ranges[0].product 'Widget Client' is none of" in out, out
+    # a row without the keys is the worker's old form and is not judged here
+    _work("", findings=base.replace("source_ledger:", 'cve_table:\n  - { cve: CVE-2026-1111, fixed: 5.10 }\nsource_ledger:', 1))
+    rc, out = _run("--check")
+    assert rc == 0, out
+
+
 def test_an_audit_resweep_answers_for_the_slices_its_brief_names():
     work = _work("limited, targeted exploitation of CVE-2026-1111")
     for n, ids in (("S2", ["cert-at"]), ("S4", ["heise", "ico-uk"])):

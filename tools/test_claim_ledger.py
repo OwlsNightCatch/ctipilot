@@ -1354,8 +1354,8 @@ def test_structured_versions_join_the_claim_of_their_row_only_where_the_row_has_
     assert "42.0 through 42.1" in got[0], got
 
 
-def test_what_a_product_is_is_a_claim_of_the_new_entry_that_names_the_product():
-    if not _git_or_skip("test_what_a_product_is_is_a_claim_of_the_new_entry_that_names_the_product"):
+def test_every_product_summary_a_fire_wrote_is_a_claim_with_its_page():
+    if not _git_or_skip("test_every_product_summary_a_fire_wrote_is_a_claim_with_its_page"):
         return
     st = Store()
     try:
@@ -1363,7 +1363,10 @@ def test_what_a_product_is_is_a_claim_of_the_new_entry_that_names_the_product():
         reg.parent.mkdir()
         head = 'schema: 1\nentities:\n'
         bare = ('  - key: "product:example-server"\n    type: product\n    name: Example Server\n    aliases: ["Example Server 4"]\n'
-                '  - key: "product:old-gateway"\n    type: product\n    name: Old Gateway\n    aliases: []\n')
+                '  - key: "product:old-gateway"\n    type: product\n    name: Old Gateway\n    aliases: []\n'
+                '  - key: "product:old-tool"\n    type: product\n    name: Old Tool\n    aliases: []\n'
+                '  - key: "product:kept-suite"\n    type: product\n    name: Kept Suite\n    aliases: []\n'
+                '    summary: "Suite of Example Corp (Example Corp, 2026-09-01)."\n')
         reg.write_text(head + bare, encoding="utf-8")
         new = st.dir / "entries" / "2026-10-21" / "new-flaw.md"
         new.parent.mkdir(parents=True)
@@ -1386,14 +1389,22 @@ def test_what_a_product_is_is_a_claim_of_the_new_entry_that_names_the_product():
             f'business applications (Example Corp, 2026-10-21)."\n    summary_source: "{page}"\n').replace(
             "    name: Old Gateway\n    aliases: []\n",
             '    name: Old Gateway\n    aliases: []\n    summary: "Gateway of Example Corp (Example Corp, 2026-10-21)."\n'
-            '    summary_source: "https://vendor.example/products/old-gateway"\n'), encoding="utf-8")
+            '    summary_source: "https://vendor.example/products/old-gateway"\n').replace(
+            "    name: Old Tool\n    aliases: []\n",
+            '    name: Old Tool\n    aliases: []\n    summary: "The leading tool (Example Corp, 2026-10-21)."\n'
+            '    summary_source: "https://vendor.example/products/old-tool"\n'), encoding="utf-8")
         st.fire(earlier_edit=False)
         got = {c["surface"]: c for c in cl.build(RUN, base, root=st.dir) if c["kind"] == "registry"}
-        assert list(got) == ["registry product:example-server"], \
-            f"the product of the new entry, and not the one an updated entry names: {list(got)}"
+        # The gate refuses the two summaries no new entry of the fire asked for. The one for a product of an entry
+        # the fire updated is read by a pass all the same. The one for a product no entry of the fire names has no
+        # entry to belong to, and the summary the fire left alone is no claim of it.
+        assert sorted(got) == ["registry product:example-server", "registry product:old-gateway"], list(got)
         claim = got["registry product:example-server"]
         assert claim["entry"] == "2026-10-21/new-flaw" and claim["urls"] == [page], claim
         assert "Application server of Example Corp" in claim["text"]
+        updated = "2026-05-10/example-flaw"
+        assert got["registry product:old-gateway"]["entry"] == updated, "the updated entry that names the product"
+        assert got["registry product:old-gateway"]["urls"] == ["https://vendor.example/products/old-gateway"]
         # the product page is the claim's page and no page of the entry
         work = st.dir / "work" / RUN
         work.mkdir(parents=True)

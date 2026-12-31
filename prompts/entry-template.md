@@ -109,7 +109,9 @@ cves:
     fixed: "N.N.N+1"
     affected_ranges:                 # the same boundaries as data, from the cited page. [] when none states a clear range
       - product: "{Vendor} {Product}"   # a name of affected_products[], as written there
-        introduced: "0"              # "0": from the first version. Every version quoted, as the page prints it
+        introduced: "0"              # the start the page states. "0" only for "all versions before N" without a branch.
+                                     # No stated start ("11.x before 11.2.3"): no range, the fix goes into fixed_versions.
+                                     # Every version quoted, as the page prints it, never a pattern ("11.x")
         fixed: "N.N.N+1"             # the first version without the flaw, or `last_affected: "N.N.N"`, never both
     fixed_versions: ["N.N.N+1"]      # [] when none is stated
     ranges_complete: true            # false when a range is missing, cut or bound to a condition

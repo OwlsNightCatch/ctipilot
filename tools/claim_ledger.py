@@ -850,14 +850,24 @@ def _flat(text) -> str:
     return re.sub(r"\s+", " ", str(text or "")).strip()
 
 
-def registry_claims(fire: dict[str, list], base: str | None, root: Path = ROOT) -> list[dict]:
+def registry_claims(fire: dict[str, list], base: str | None, root: Path = ROOT,
+                    products: dict[str, list] | None = None) -> list[dict]:
     """The summary and every relation note of a registry record the fire added
     or changed since `base` (2026-12-16 retro R1: they are reader-facing text
     on the entity pages and sat in no ledger, so an unsupported clause in a new
     actor's summary surfaced only at iteration 5). Each claim is bound to the
     fire's entry the relation names as its source, else to the fire's entry
     that lists the record in `entities`. A record no entry of the fire names
-    stays out."""
+    stays out. What a `product:` record says its product is belongs to the
+    new entry that names the product in `affected_products[]` (its keys are in
+    `fire`), else to an updated entry of the fire that names it (`products`:
+    {entry: its `affected_products[]`}), so a summary the fire wrote for a
+    product of an entry it only updated is read by a pass although the gate
+    refuses it (`check_run.check_product_summaries`). A summary for a product
+    that no entry of the fire names has no entry to belong to: the gate FAILs
+    it before a verifier is spawned. It is not bound to an entry at random,
+    because the registry is held against `base` as it stands today, and for an
+    earlier run that would claim what later fires wrote."""
     path = root / "entities" / "registry.yaml"
     if not base or not fire or not path.is_file():
         return []
@@ -869,6 +879,7 @@ def registry_claims(fire: dict[str, list], base: str | None, root: Path = ROOT) 
     except (subprocess.CalledProcessError, cm.YamlSubsetError, OSError):
         return []
     out: list[dict] = []
+    aliases = None
 
     def add(eid: str, surface: str, text: str, urls: list | None = None):
         out.append({"claim_id": _cid(eid, surface, text), "entry": eid, "surface": surface,
@@ -878,6 +889,11 @@ def registry_claims(fire: dict[str, list], base: str | None, root: Path = ROOT) 
         was = old.get(key) or {}
         owner = next((eid for eid, keys in fire.items() if key in keys), None)
         summary = _flat(rec.get("summary"))
+        if not owner and str(key).startswith("product:") and summary and summary != _flat(was.get("summary")):
+            if aliases is None:
+                aliases = _product_aliases(root)
+            owner = next((eid for eid, raw in sorted((products or {}).items())
+                          if key in cm.entry_product_keys({"affected_products": raw}, aliases)), None)
         if owner and summary and summary != _flat(was.get("summary")):
             # what a product is rests on the page its record names, which no entry cites
             page = _flat(rec.get("summary_source"))
@@ -1005,6 +1021,7 @@ def _product_aliases(root: Path) -> dict:
 def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]:
     claims: list[dict] = []
     fire: dict[str, list] = {}
+    named: dict[str, list] = {}   # what an updated entry names in `affected_products[]`, read only when needed
     aliases = None
     for e in cm.collect_entries(root / "entries", root):
         is_new = str(e.get("run_id") or "") == run_id
@@ -1018,6 +1035,8 @@ def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]
             # summary a fire writes for a product of its new entry is a claim of that entry.
             aliases = _product_aliases(root) if aliases is None else aliases
             fire[e["id"]] += [k for k in cm.entry_product_keys(e, aliases) if k not in fire[e["id"]]]
+        elif e.get("affected_products"):
+            named[e["id"]] = list(e["affected_products"])
         main, sections = cm.split_update_sections(e.get("body") or "")
         if is_new:
             claims += _field_claims(e, None)
@@ -1064,7 +1083,7 @@ def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]
                 claims += [c for c in sec_claims if (c["claim_id"], tuple(c["urls"])) not in old]
         for r in recs:
             claims += _record_claim(e["id"], r, sections)
-    claims += registry_claims(fire, base, root)
+    claims += registry_claims(fire, base, root, named)
     claims += threat_claims(run_id, base, root)
     seen = set()
     unique = []

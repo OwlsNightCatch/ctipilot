@@ -307,11 +307,26 @@ directly below it, the only fenced block in an entry (§ Detection code).
   (§ Facts of a CVE, [0084](adr/0084-the-facts-of-a-cve-stand-in-a-store-beside-the-rows.md)):
   `product` is one of the entry's `affected_products[]` verbatim (the build
   resolves it to the `product:` key, the entry stores none), `introduced` is
-  `"0"` from the first version, `fixed` is the first version without the
+  the start the page states, `fixed` is the first version without the
   flaw and `last_affected` the last version with it. A range has one end or
-  none (an open range, no fix yet), and `scheme` is optional. Every version
+  none (an open range, no fix yet), and `scheme` is optional. One single
+  affected version has the same `introduced` and `last_affected`.
+  **A range needs a start that the page states.** `introduced` is `"0"`
+  only where the page gives the bound for the product without naming a
+  branch ("all versions before 41.3"). A bound for a branch whose start the
+  page does not state ("11.x before 11.2.3", "the 42 train before 42.2")
+  gives no range: its fix goes into `fixed_versions`, and `ranges_complete`
+  is `false`. A start is never computed and never written as a pattern
+  (`"11.x"` FAILs). About a quarter of the `affected` texts on file are
+  bounds per branch without a start, so a consumer often gets fixed
+  versions and no range. An empty `affected_ranges` with `ranges_complete:
+  false` then says that the reader's text holds the boundary, never that no
+  version is affected
+  ([0085](adr/0085-new-entries-carry-their-versions-as-data-and-a-fire-says.md)). Every version
   is one quoted string as the cited page prints it: an unquoted `42.10` is
-  the number 42.1, so a YAML number FAILs. The values are transcribed from
+  the number 42.1, so a YAML number FAILs, and so does an unquoted version
+  that another YAML reader takes as a date or a number (`2024-06-01`,
+  `1:2`). The values are transcribed from
   the cited page and never computed. A range rests on a cited advisory,
   never on the CVE record, and a fixed version may rest on either
   ([0055](adr/0055-the-cve-record-may-be-cited-for-fixed-versions-and.md)).
@@ -988,7 +1003,15 @@ with its passage. Where no page of the vendor says what the product is, the
 summary stays empty: it is never written from the name. Nothing is
 backfilled, so a record gets its summary when a new entry names its product,
 and the summaries on file from before the key stay as they are, without it.
-The summary is a claim: the ledger hands it to the verifier with its page
+The gate holds a fire to that: it FAILs every other change of `summary` or
+`summary_source` on a product record by a run, a summary on file rewritten
+or removed and one given to a product that no new entry of the run names.
+The rule holds for every run id, an audit's too, which names a wrong
+summary in its report. Correcting one is the operator's, in a commit
+outside a fire: such a commit has no run id, and the store gate reads only
+the form of a record.
+The summary is a claim of the entry that names the product: the ledger
+hands it to the verifier with its page
 (`registry product:<slug>`). A record without a summary is legal and is a
 derived index node, not an analytical claim. Vendor-only strings
 ("Microsoft", "Linux") never become entities — a node attached to a third of
@@ -1348,6 +1371,8 @@ Every string comes from a record that anybody can write. Each fits a pattern and
 One file holds at most 16 MiB. A file that would pass the mark is not written, which costs the lines of that day and no row. `python3 tools/vuln.py status <CVE>` prints the line, `check` names a line without a row, a file that is none of the store, the rows that are owed a line and the first day of the store, and `readback` reads every line back against its bytes. A damaged line costs that line, in a read, a write and a merge. When two branches changed a file, the merge joins it by id and a line is one unit: a line that one side changed is that side's, and of two changed lines the longer one stays. A line has no date, so the longer one can be the older one: a score or a product that the author took back between the two reads stays on the line until the record changes again. A listing of the KEV catalogue does not, every read of the catalogue corrects it.
 
 Not in a line: EPSS, the record's `cpeApplicability`, `platforms`, `modules`, `programFiles`, `programRoutines` and `repo`, the products that another party adds to a record, entries with the status `unaffected`, a CPE name made from another form, and an address made from an id. A range of the scheme `git` therefore stands without its repository.
+
+**On the site.** `data/vulns/` holds the rows in parts, and `index.json` names each part with its `bytes` and the `sha256` of the file. The facts go out beside them and never inside a row part: `data/vulns/facts/day/<YYYY-MM-DD>.json` for the CVEs published on a day, and `data/vulns/facts/older/<YYYY-MM>.json` for a month of CVEs published before the first day of the rows. These are the files of the store, so the day of publication alone says where the line of a CVE stands. A part is `{schema, part, lines[]}` with each line as the store holds it, in the order of the ids, cut at 4 MiB like a row part. The site holds the line of every row that stands in a row part, and of no other row. `index.json` lists the parts in `facts_parts[]` (`file`, `kind` `day` or `older`, `pub`, `lines`, `bytes`, `sha256`) and names the first day of the store in `facts_since`, null while no row has a line. Its `coverage` is the coverage statement as data: `computed: true`, `reviewed: false`, the `sources` that are read, `rows_from` (the first day of the rows), `row_absent` and `facts_absent` (both `no statement`: a missing row is no all-clear, and a row without a line says nothing about scores or products), and the same in words under `text[]`. On `/vulnerabilities/` a reader who enters a CVE id sees its row and under it the line in words. The page loads the facts part of that CVE's day only then, and for a row without a line it says that no facts are on file and since which day there are any (`site/cve_stream.py`, `site/assets/js/vulns.js`).
 
 ### Leads
 
@@ -2054,22 +2079,33 @@ It also checks the `cves[].cvss` score the same way (the CNA
 or EUVD record is cited when the advisory prints none), and every version
 of `cves[].affected_ranges` and `cves[].fixed_versions` as it stands, a
 version of two parts included (the start `"0"` is no version of a page).
+Such a version matches as a whole: `1.1` is not on a page that prints
+`1.1.5`.
 
-`structured-versions` (FAIL when a `cves[]` row of a new entry of a fire of
-v4.172 or later carries no `ranges_complete`, and when a fire gives the
+`structured-versions` (FAIL when a `cves[]` row of an entry first published
+by a fire of v4.172 or later carries no `ranges_complete`, a row that a
+later update adds too, when a fire gives the
 three keys to an entry that was published before them and did not have
-them). Their shape is part of `entry-schema` wherever they stand, on a run,
+them, and when a version of the keys stands without quotes and another
+YAML reader takes it as a date or a number, on a run and on `--all`).
+Their shape is part of `entry-schema` wherever they stand, on a run,
 on `--all` and in the site build (`content_model.range_defects`): the three
 keys together, a list of mappings with known keys, `product` one of
 `affected_products[]`, every version a quoted string that is one version,
+a bound of a range never a pattern for a branch, no fixed version twice,
 never both ends, `ranges_complete` a boolean that needs a range when true,
-and no key that only looks like one of the three.
+and no key that only looks like one of the three. `findings_close.py
+--check` runs the same check over a worker's `cve_table` rows.
 `product-summary` (FAIL when a product record with `summary_source` has no
 http or https address there, no summary, no closing "(Publisher,
 YYYY-MM-DD)" or more than 35 words before it, on a run and on `--all`. FAIL
-on a run when a product summary differs from the commit the fire started
-from and the record names no `summary_source`. A note, which counts as
-nothing, names the products of the run's new entries without a summary).
+on a run when `summary` or `summary_source` of a product record differs
+from the commit the fire started from, unless the record had neither and a
+new entry of the run names the product, and then when the record names no
+`summary_source`. A note, which counts as nothing, names every product of
+the new entries of a run of v4.172 or later without a summary, and
+`python3 tools/sync_products.py --no-summary <run-id>` prints the same
+list).
 
 `labelled-lines` (FAIL on a new entry without a
 `**Defender takeaway:**` paragraph in its main analysis, WARN on an updated
@@ -2090,10 +2126,17 @@ license, a format the deployment does not read, a block on an item without
 its own citation, a `sigma` block that is not one mapping with `title`,
 `logsource`, `detection` and a `condition` that names only its own
 selections, and any hash, IPv4 or IPv6 address, start of an IPv4 address,
-host-shaped name, link, key-shaped string or renderer placeholder in a
-block, also where a dot is escaped for a regex. The scan of a block exempts
-no version string. A `sigma` rule may name the entry's own `sources[]` pages
-under `references` and its tags).
+host-shaped name or link in a block, also where a dot is escaped for a
+regex. The scan of a block exempts no version string. A `sigma` rule may
+name the entry's own `sources[]` pages under `references` and its tags.
+The check also refuses what the site build stops or warns on, in a block
+and in every other text of the entry: a key-shaped string, `http-equiv=refresh`
+without a quote, a tracking parameter, a renderer placeholder, and an em
+dash in a block or in an inline span of a labelled line. It runs the
+build's own patterns, `site/build_stops.py` and the key scan of
+`site/build.py`, never a copy, and a test fails when the build gets a stop
+the gate does not run. An entry that passed the gate does not stop the
+build).
 
 `word-budget` (WARN when a part of an entry first published
 by a fire of v4.159 or later runs past 1.25 times its bound, § The word

@@ -1338,6 +1338,21 @@ def _version_defect(where: str, v) -> str | None:
     return None
 
 
+# A branch written as a pattern ("11.x", "11.0.*") is no version a range can start or end at.
+_BRANCH_PATTERN_RE = re.compile(r"(?:^|[.\-_ ])(?:x+|\*+)$", re.I)
+
+
+def _bound_defect(where: str, v) -> str | None:
+    """A bound of a range: one version, and never a pattern for a branch."""
+    if why := _version_defect(where, v):
+        return why
+    if _BRANCH_PATTERN_RE.search(v):
+        return (f"{where} is {v!r}, a pattern for a branch and no version. A range needs a start that the cited page "
+                "states, and a start is never computed. A bound for a branch whose start the page does not state "
+                "gives no range: its fix goes into `fixed_versions`, and `ranges_complete` is `false`")
+    return None
+
+
 def has_range_keys(cve) -> bool:
     """A cves[] row carries one of the structured version keys."""
     return isinstance(cve, dict) and any(k in cve for k in RANGE_ROW_KEYS)
@@ -1373,12 +1388,15 @@ def range_defects(cve: dict, products) -> list:
             out.append(f"{where}.product {r.get('product')!r} is none of the entry's `affected_products[]`: "
                        "write the name as it stands there")
         if "introduced" not in r:
-            out.append(f"{where} has no `introduced`: \"0\" when the flaw is there from the first version")
+            out.append(f"{where} has no `introduced`: the start the cited page states, \"0\" only where the page "
+                       "gives the bound for the product without naming a branch (\"all versions before 41.3\"). "
+                       "Where the page states no start there is no range: the fix goes into `fixed_versions`, and "
+                       "`ranges_complete` is `false`")
         if "fixed" in r and "last_affected" in r:
             out.append(f"{where} has `fixed` and `last_affected`: one end only, the first version without the flaw "
                        "or the last version with it")
         for k in ("introduced", "fixed", "last_affected"):
-            if k in r and (why := _version_defect(f"{where}.{k}", r[k])):
+            if k in r and (why := _bound_defect(f"{where}.{k}", r[k])):
                 out.append(why)
         if "scheme" in r and not _is_str(r["scheme"]):
             out.append(f"{where}.scheme is {r['scheme']!r}: the name of the version scheme as text, or no key")
@@ -1388,6 +1406,8 @@ def range_defects(cve: dict, products) -> list:
     for i, v in enumerate(fixed if isinstance(fixed, list) else []):
         if why := _version_defect(f"fixed_versions[{i}]", v):
             out.append(why)
+        elif v in fixed[:i]:
+            out.append(f"fixed_versions[{i}] repeats {v!r}: every first fixed version stands once")
     done = cve.get("ranges_complete")
     if "ranges_complete" in cve and not isinstance(done, bool):
         out.append(f"`ranges_complete` is {done!r}: `true` or `false`, unquoted")
@@ -1396,6 +1416,19 @@ def range_defects(cve: dict, products) -> list:
                    "the cited page states, so it needs at least one")
     return out
 
+
+def products_without_summary(entries, registry: dict) -> list:
+    """[(key, name)] of the `product:` records that the `affected_products[]`
+    of these entries resolve to and that say nothing about what the product
+    is, by name. The gate's note and `tools/sync_products.py --no-summary`."""
+    aliases = product_alias_index(registry)
+    named = {}
+    for e in entries or []:
+        for raw in e.get("affected_products") or []:
+            key = product_key(str(raw), aliases)
+            if key and key in registry and not str((registry[key] or {}).get("summary") or "").strip():
+                named.setdefault(key, str(raw))
+    return sorted(named.items(), key=lambda kv: kv[1].lower())
 
 
 def merged_ids(rec: object) -> list[str]:

@@ -209,3 +209,163 @@ on file have none.
   ground and has no record: a fire now writes product summaries as a duty, where
   `docs/pipeline.md` said "no summary unless an operator writes one".
 - `CLAUDE.md` does not name the new keys. Another implementer holds that file.
+
+## Fix round
+
+After `review.entry-facts.md` and decisions D34 to D37, 2026-12-31. Nothing is
+committed. No file under `entries/`, `runs/`, `retros/`, `state/` or
+`entities/registry.yaml` changed.
+
+### Must fix
+
+1. **M1, D35: a fire writes a summary only for a product of its own new entries
+   whose record had none.** `check_product_summaries` (`tools/check_run.py`) holds
+   `summary` and `summary_source` of every `product:` record against the commits
+   the fire is measured from (`_fire_refs`, so a merge of main hides nothing and
+   costs nothing). It FAILs a summary on file that was rewritten, removed or given
+   a page, and a summary for a product that no new entry of the fire names. A
+   summary the fire may write still FAILs without `summary_source`.
+   **How the gate tells a fire from the operator:** by the run id, nothing else. A
+   run, an audit's too, is read in run scope with the rule above. A commit outside
+   a fire has no run id and is read by `--all`, which judges only the form of a
+   record. The audit prompt had no path to a product summary, so it got one
+   sentence: a wrong summary goes into the report for the operator.
+   **The ledger:** the summary of a product of a new entry was a claim already. A
+   summary for a product that only an updated entry of the fire names is now a
+   claim of that entry, with its page. **Not built:** binding a summary that no
+   entry of the fire names to the fire's first entry. I built it and took it out:
+   `registry_claims` holds today's registry against `base`, so for 12 earlier runs
+   it claimed the five summaries that the fire of 2026-12-28 wrote (60 claims more
+   in the comparison below). The gate FAILs that case before a verifier is spawned.
+2. **M2, D36.** `findings_close.py --check` runs `content_model.range_defects`
+   over every `cve_table` row that has the keys (`version_problems`), with the
+   products of the items that name the row's CVE. Same words as the entry's check.
+   `findings_digest.py` reads the versions of a `cve_table` row a second time as
+   text and hands them on as written (`versions_as_text`: the three keys, and
+   `affected` and `fixed` too). **Token check:** a structured version is now looked
+   up as a whole (`whole-version`: no digit before it, and no digit and no dot with
+   a digit after it), so `1.1` is not found in `1.1.5`. **Left as it was on
+   purpose:** the versions of `affected`, `fixed`, `actions[]` and
+   `immediate_action`. Their check is measured (391 tokens, no false miss), and a
+   change there moves warnings of fields on file in later fires.
+3. **M3, D34.** One sentence each in the run prompt (inside the Version boundaries
+   bullet, no new bullet), the worker's definition, the verifier's check 8,
+   `docs/pipeline.md` and the template's comment. A bound of a range that ends in a
+   pattern (`"11.x"`, `"11.0.*"`) FAILs the shape check, in `introduced`, `fixed`
+   and `last_affected` alike. A build with a model code in the middle
+   (`123.xxx.006.29800`) still passes. One single affected version has the same
+   `introduced` and `last_affected`. Verifier: `"0"` over a page that bounds the
+   range to a branch is F3, and so is a start the page does not print.
+4. **M4, D37.** `python3 tools/adr.py new` gave **0085**:
+   `docs/adr/0085-new-entries-carry-their-versions-as-data-and-a-fire-says.md`.
+   The changelog entry of v4.172 names it in place of "No decision record is
+   written". `adr.py index` and `check`: 85 records, 0 problems.
+
+### Should fix (all five built)
+
+- **S1.** `unquoted_versions` reads the raw frontmatter with PyYAML and with the
+  repo's parser and FAILs a version of the keys that only the first one types
+  (`2024-06-01`, `1:2`, `0x10`). On a run for new and updated entries, and on
+  `--all` (`check_version_quotes`, one more PASS line there).
+- **S2.** The must-rule reads every row of an updated entry whose first fire is at
+  or above the constant.
+- **S3.** Verifier: a range or a fixed version that says something else than the
+  row's own `affected` or `fixed` text is F3. Cheap parts: a repeated
+  `fixed_versions` item FAILs, and the whole-token lookup above.
+- **S4.** Verifier: empty lists over a cited page that states a range with its
+  start, or a fixed version, are **F8** with the values to write. The reviewer's
+  example said F3. I chose F8 because the row states nothing false: `[]` and
+  `false` are true, a fact is missing. Say so if you want F3.
+- **S5.** The note names every product and is bound to `STRUCTURED_VERSIONS_FROM`.
+  Phase 5 names a call: `python3 tools/sync_products.py --no-summary <run-id>`
+  (new option, writes nothing, 15 products for the fire of 2026-12-31).
+
+### Choices you may want to change
+
+- **Record 0085 is `accepted`,** like 0084, with the operator's task of 2026-12-28
+  as the decider. `adr.py new` starts a record as `proposed`. If you read the old
+  sentence "no summary unless an operator writes one" as an operator's decision
+  that this reverses, set it back to `proposed`.
+- **The reopen conditions of 0085 are my proposal:** more than half of the rows of
+  new entries without a range after 30 days, a wrong range or summary found by two
+  audits in a row, more product pages than entries on three fires in a row.
+- **Two reasons are "not on record" in 0085:** why `schema: 2` lost, and any reason
+  against a backfill or against the summary inside the entry beyond the task's own
+  words.
+- The reviewer's `"Microsoft"` in my test is now an invented name.
+- Not done, from the reviewer's notes: a row for the two labels in
+  `prompts/check-run-fixes.md` (another implementer holds the file), and the
+  dash range `R80.10–R80.40` still passes as one version.
+
+### The drift of `python3 tools/sync_products.py --check`
+
+It is form only, in three records, and no value differs but one alias order. The
+tool would write `product:hcl-domino` with `aliases: [IBM Domino, Lotus Domino]`
+where the file has `["Lotus Domino", "IBM Domino"]` (order and quotes). It would
+write `product:lemonldap-ng` with `name: "LemonLDAP::NG"` and unquoted aliases
+where the file has single quotes and quoted aliases. And it would put
+`product:laravel-livewire` before `product:lemonldap-ng`, where the file has them
+the other way round. All three records have `first_seen: 2026-12-31`, so they
+were written on that day and not in the tool's own form. The review found the
+same drift with the tool of `7319f8aa2^`, and in round 1 I saw both tools render
+the same block. I did not sync.
+
+### Nothing on file moves
+
+Tools and `site/` of `7319f8aa2^` against this tree, both over this store:
+`claim_ledger.build()` for 314 run ids, without a base and with `base.sha` where a
+run has one (16): 81,210 claims on both sides, byte identical (sha1 `99b5bab5`).
+`validate_entry` of 1,358 entries (0 errors), `validate_registry`,
+`_field_version_texts` (5,807 fields), `entry_record.outline` and `lookup.record`:
+byte identical. `check_run.py <run-id> --fast --verbose` on the runs of
+2026-12-31, 12-29 and the audit of 12-27: 0 fail, `PASS structured-versions: no
+entry of this fire owes structured versions`, and no `product-summary` note any
+more, since those fires are below v4.172.
+
+### Words
+
+Run prompt 28,687 to 28,793 (+106), worker +97, verifier +103, template +29, audit
+prompt +22.
+
+### Commands
+
+```
+python3 tools/test_check_run.py        133/133 passed
+python3 tools/test_claim_ledger.py     73/73 passed
+python3 tools/test_entry_record.py     46/46 passed
+python3 tools/test_sync_products.py    10/10 passed
+python3 tools/test_word_budget.py      16/16 passed
+python3 tools/test_findings_close.py   15/15 passed
+python3 tools/test_findings_digest.py  7/7 passed
+python3 tools/test_lookup.py           14/14 passed
+python3 tools/test_prompt_commands.py  8/8 passed
+python3 tools/test_fork_sync.py        29/29 passed
+python3 tools/test_filled_profile.py   54/54 passed
+python3 tools/compose_prompts.py --write, --check   in sync (4 files), --selftest PASS
+python3 tools/adr.py index, check      85 records, 0 problems
+python3 site/test_build.py             All tests passed.
+python3 tools/check_run.py --all       40 pass · 1 warn · 0 fail · 16 acknowledged (exit 0)
+                                       the warning is main's: duration of the audit run 2026-12-27T1406Z
+git status --short -- entries runs retros state entities    prints nothing
+```
+
+New tests: `test_a_version_without_quotes_that_another_reader_types_fails`
+(gate), `test_a_version_without_quotes_fails_in_the_workers_file_with_the_gates_words`
+(close), `test_a_version_is_handed_on_as_the_worker_wrote_it` (digest),
+`test_the_list_of_products_without_a_summary_writes_nothing` (sync). Changed:
+the shape test (pattern start, one single version, a repeated fixed version), the
+must-rule test (a row an update adds), the token test (`42.1` against `42.1.5`),
+the product test (the reviewer's three products, the note by version and with
+every name) and the ledger test (the product of an updated entry, the product no
+entry names).
+
+### Files of this round
+
+`site/content_model.py`, `tools/check_run.py`, `tools/claim_ledger.py`,
+`tools/findings_close.py`, `tools/findings_digest.py`, `tools/sync_products.py`,
+their six test files, `prompts/cti-run.md`, `prompts/entry-template.md`,
+`prompts/quality-audit.md`, `prompts/CHANGELOG.md` (the 4.172 entry),
+`.claude/agents/cti-research.md`, `.claude/agents/cti-verification.md`,
+`docs/pipeline.md` (four exact replacements), `docs/adr/0085-…md` (new),
+`docs/adr/README.md` (the index line), `.claude/memory/product-entities.md`.
+`CLAUDE.md` is untouched.

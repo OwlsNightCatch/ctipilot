@@ -49,12 +49,59 @@ def _files(run_id: str, domains: set[str] | None) -> list[tuple[str, Path]]:
 
 def _load(path: Path) -> tuple[dict | None, str | None]:
     try:
-        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+        doc = yaml.safe_load(text)
     except (OSError, yaml.YAMLError) as exc:
         return None, f"{type(exc).__name__}: {str(exc)[:200]}"
     if not isinstance(doc, dict):
         return None, "not a mapping"
+    versions_as_text(doc, text)
     return doc, None
+
+
+def _as_written(typed, written):
+    """`written` (the same node, every scalar as text) where `typed` is a
+    scalar YAML read as a number, a date or a truth value."""
+    if isinstance(typed, list) and isinstance(written, list) and len(typed) == len(written):
+        return [_as_written(t, w) for t, w in zip(typed, written)]
+    if isinstance(typed, (str, dict, list)) or typed is None or not isinstance(written, str):
+        return typed
+    return written
+
+
+def versions_as_text(doc: dict, text: str) -> None:
+    """Hand the versions of every `cve_table` row on as the worker wrote them.
+    YAML reads a bare `5.10` as the number 5.1 and a bare `2026-12-05` as a
+    date, and a digest that prints those would give the main agent a version no
+    page states. `findings_close.py --check` refuses such a row, but a digest is
+    also read of a file that never closed."""
+    tables = [doc.get("cve_table")] + [it.get("cve_table") for it in doc.get("items") or [] if isinstance(it, dict)]
+    if not any(isinstance(t, list) and t for t in tables):
+        return
+    try:
+        raw = yaml.load(text, Loader=yaml.BaseLoader)  # noqa: S506 (BaseLoader builds text only)
+    except yaml.YAMLError:
+        return
+    raw_items = [it for it in (raw.get("items") or []) if isinstance(it, dict)] if isinstance(raw, dict) else []
+    raw_tables = [raw.get("cve_table") if isinstance(raw, dict) else None] + [it.get("cve_table") for it in raw_items]
+    if len(raw_tables) != len(tables):
+        return
+    for typed, written in zip(tables, raw_tables):
+        if not (isinstance(typed, list) and isinstance(written, list) and len(typed) == len(written)):
+            continue
+        for row, src in zip(typed, written):
+            if not (isinstance(row, dict) and isinstance(src, dict)):
+                continue
+            for key in ("affected", "fixed", "fixed_versions"):
+                if key in row and key in src:
+                    row[key] = _as_written(row[key], src[key])
+            ranges, src_ranges = row.get("affected_ranges"), src.get("affected_ranges")
+            if isinstance(ranges, list) and isinstance(src_ranges, list) and len(ranges) == len(src_ranges):
+                for r, w in zip(ranges, src_ranges):
+                    if isinstance(r, dict) and isinstance(w, dict):
+                        for key in ("introduced", "fixed", "last_affected"):
+                            if key in r and key in w:
+                                r[key] = _as_written(r[key], w[key])
 
 
 def _one(v) -> str:

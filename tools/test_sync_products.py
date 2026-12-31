@@ -71,6 +71,21 @@ def test_the_page_a_summary_rests_on_survives_a_sync():
     assert "summary" not in plain and "summary_source" not in plain, "a record without a summary gets neither key"
 
 
+def test_the_list_of_products_without_a_summary_writes_nothing():
+    import contextlib
+    import io
+    before = sp.REGISTRY_PATH.read_bytes()
+    argv, buf = sys.argv, io.StringIO()
+    sys.argv = ["sync_products.py", "--no-summary", "2026-01-01T0000Z-none"]
+    try:
+        with contextlib.redirect_stdout(buf):
+            assert sp.main() == 0
+    finally:
+        sys.argv = argv
+    assert "0 product(s) of the new entries of 2026-01-01T0000Z-none without a summary" in buf.getvalue(), buf.getvalue()
+    assert sp.REGISTRY_PATH.read_bytes() == before
+
+
 def test_seed_spelling_resolves_to_its_canonical_record():
     recs, resolved = _build()
     key = resolved["Microsoft Exchange Server 2019"]
