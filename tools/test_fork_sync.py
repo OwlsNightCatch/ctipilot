@@ -65,7 +65,7 @@ deployment:
 """
 SOURCES = {"schema_version": 2, "last_updated": "2026-12-01", "sources": [
     {"id": "a", "url": "https://a.example/", "notes": "n", "status": "active", "tier": "standard",
-     "last_successful_fetch": "2026-12-01", "consecutive_failures": 3, "last_covered_in_brief": "2026-11-01"},
+     "last_successful_fetch": "2026-12-01", "consecutive_failures": 3},
     {"id": "b", "url": "https://b.example/", "notes": "", "status": "active", "tier": "standard",
      "last_successful_fetch": "2026-12-01"}]}
 FILES = {
@@ -75,7 +75,7 @@ FILES = {
     "prompts/cti-run.md": PROMPT.format(org="Upstream Org"),
     "prompts/CHANGELOG.md": "# Log\n\n## 4.1 — 2026-12-01 (first)\n",
     "config/org-profile.yaml": PROFILE,
-    "config/branding.yaml": 'site:\n  url: "https://up.example/"\n  github_repo: "up/up"\n'
+    "config/branding.yaml": 'site:\n  url: "https://up.example/"\n  github_repo: "up/up"\n  demo_note: "This is a demo setup."\n  intro: "For the defenders of upstream."\n'
                             'analytics:\n  provider: "umami"\nstix:\n  id_namespace: ""\n',
     "sources/sources.json": json.dumps(SOURCES, indent=1) + "\n",
     ".claude/settings.json": json.dumps({"effort": "high", "allow": ["Read", "Edit"], "hooks": {"x": 1}}, indent=2) + "\n",
@@ -206,9 +206,11 @@ def test_init_is_a_dry_run_then_leaves_a_clean_instance():
         assert p.read("entities/registry.yaml") == "schema: 1\nentities:\n"
         assert "operator-directive" not in p.read(fs.MEMORY_INDEX) and "lessons.md" in p.read(fs.MEMORY_INDEX)
         a = json.loads(p.read("sources/sources.json"))["sources"][0]
-        assert (a["last_successful_fetch"], a["consecutive_failures"]) == (None, 0) and "last_covered_in_brief" not in a
+        assert (a["last_successful_fetch"], a["consecutive_failures"]) == (None, 0)
         brand = p.read("config/branding.yaml")
         assert 'provider: "none"' in brand and 'github_repo: "soc/cti"' in brand and 'id_namespace: ""' not in brand
+        assert 'demo_note: ""' in brand and "demo setup" not in brand, "a new instance calls itself a demo"
+        assert 'intro: ""' in brand and "upstream" not in brand, "a new instance opens with upstream's sentence"
         assert 'site_url: ""' in p.read("config/org-profile.yaml") and "# the name" in p.read("config/org-profile.yaml")
         assert "Upstream" not in p.read("README.md").splitlines()[0]
         inst = fs.read_instance(p.down)
@@ -232,7 +234,7 @@ def upstream_release(p: Pair) -> None:
     src = json.loads(json.dumps(SOURCES))
     src["sources"][0].update(url="https://a.example/feed", notes="n | feed moved", consecutive_failures=9)
     src["sources"].append({"id": "c", "url": "https://c.example/", "notes": "", "status": "active",
-                           "last_successful_fetch": "2026-12-20", "last_covered_in_brief": "2026-12-20"})
+                           "last_successful_fetch": "2026-12-20"})
     write(p.up, {
         "tools/a.py": FILES["tools/a.py"].replace("a = 1", "a = 10"),
         "tools/new.py": "new\n",
@@ -297,7 +299,6 @@ def test_a_pull_brings_the_platform_and_never_the_intelligence():
         assert set(src) == {"a", "c"} and src["a"]["url"] == "https://a.example/feed"
         assert src["a"]["last_successful_fetch"] == "2026-12-19" and src["a"]["tier"] == "essential"
         assert src["a"]["consecutive_failures"] == 0 and src["c"]["last_successful_fetch"] is None
-        assert "last_covered_in_brief" not in src["c"]
         st = json.loads(p.read(".claude/settings.json"))
         assert st == {"effort": "xhigh", "allow": ["Read", "Bash(x)", "Glob"], "hooks": {"x": 2}}, st
         assert p.read(".claude/memory/lessons.md").splitlines() == ["- one", "- our lesson", "- upstream lesson"]
@@ -620,7 +621,7 @@ def test_the_filled_profile_of_the_suites_is_valid():
     prof = fs.compose_prompts.load_profile(path)
     surface = prof["attack_surface"]
     assert all(len(surface[k]) >= 2 for k in ("components", "suppliers", "services")), surface
-    assert len(prof["scope_exclusions"]) == 2 and "watchlist" not in prof
+    assert len(prof["scope_exclusions"]) == 2
     assert prof["deployment"]["main_branch"] == "trunk" and prof["deployment"]["confirm"] == "main"
     assert prof["organization"]["press"]["country"] not in ("", "CH")
     if not suite_profile.only_upstream("the shipped keys in test_the_filled_profile_of_the_suites_is_valid",
@@ -679,7 +680,7 @@ def test_an_empty_store_builds_and_passes():
         assert rc == 0, out
         write(root, {}, "instance")
         assert run(root, "check")[0] == 0
-        env = {**ENV, "JINA_API_KEYS": "", "JINA_API_KEY": ""}
+        env = {**ENV, "JINA_API_KEYS": ""}
         gate = ["tools/check_run.py", "--all", "--no-build-tests", "--no-link-check"]
 
         def passes(state: str, *cmd: str) -> None:

@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""The word budget of an entry: one table and one counting function (v4.159).
+"""The word budget of an entry: one table and one counting function.
 
-The operator asked for entries cut to the essentials. Until v4.158 the bounds
-stood in three tools with different numbers and counted the citation anchors,
-so a tight bound would have pushed out sources. Here a citation costs nothing:
+The operator asked for entries cut to the essentials. A citation costs nothing, or a tight
+bound would push out sources:
 `reader_words` counts what a reader reads.
 
     import word_budget as wb
@@ -37,7 +36,6 @@ LABELS = {"Exposure": 80, "Detection": 110, "Triage": 80, "Defender takeaway": 4
 SUMMARY, SUMMARY_FIRST, SECTION, ACTION, IMMEDIATE, NOTE, SENTENCE, DEPTH = 45, 30, 80, 60, 45, 35, 40, 600
 CHANGE_LINE = 25
 MARGIN = 1.25                          # above the bound: room for never-cut facts only, a note and no WARN
-TRIM_FACTOR = 1.5                      # runs v4.159 to v4.164 only: above it the audit could shorten (docs/adr/0043). No entry is shortened since
 LABEL_WORDS = 12                       # a citation label: publisher and date
 LIST_FROM = 40                         # a Detection line above this is a list
 # An attack in several stages, or an incident where every tenant must act, has

@@ -4,51 +4,34 @@
  * the last 7 days. This script does nothing until a filter, an address with a
  * filter or "Show more" asks for more. Then it reads data/vulns/index.json,
  * which names the parts and carries every word a row uses, and only the parts
- * the filter needs. rowNode() builds the elements of cve_stream.row_html:
+ * the filter needs. rowNode() builds the elements of cve_stream.row_cells, a
+ * row of `components.table`:
  * change both, site/browser_check.js compares them.
  *
  * The filters stand in the address (status, exploited, score, days, family,
  * q). Nothing is stored in the browser, no request leaves this site, and a
  * record's words only ever become text, never markup.
- *
- * The same file runs on the stubs of /cves/ and /stream/ (data-moved): a meta
- * refresh loses the query and the fragment, this script takes both along.
  */
 (function () {
   'use strict';
-
-  // ── the two old addresses ──────────────────────────────────────────
-  var self = document.currentScript;
-  var moved = self && self.getAttribute('data-moved');
-  if (moved) {
-    var old = new URLSearchParams(location.search), next = new URLSearchParams();
-    old.forEach(function (v, k) { if (k !== 'state' && k !== 'exploited') next.set(k, v); });
-    var state = old.get('state');
-    if (/^(entry|lead|dropped)$/.test(state || '')) next.set('status', state);
-    else if (state) next.set('status', 'all');
-    if (old.get('exploited')) next.set('exploited', old.get('exploited') === '1' ? 'any' : old.get('exploited'));
-    // The old list had no window, so its filters mean every day.
-    if ((state || old.get('exploited')) && !next.has('days')) next.set('days', 'all');
-    var qs = next.toString();
-    location.replace(new URL('../' + moved, location.href).pathname + (qs ? '?' + qs : '') + location.hash);
-    return;
-  }
 
   function ready(fn) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn();
   }
 
   ready(function () {
-    var list = document.querySelector('[data-vn-rows]');
+    var box = document.querySelector('[data-vn-rows]');
+    var list = box && box.querySelector('tbody');
     var form = document.querySelector('[data-vn-form]');
     if (!list || !form) return;
-    var base = list.getAttribute('data-vn-base');
+    var base = box.getAttribute('data-vn-base');
     var root = base.replace(/data\/vulns\/$/, '');
-    var SIZE = +list.getAttribute('data-vn-size') || 50;
+    var SIZE = +box.getAttribute('data-vn-size') || 50;
     var count = document.querySelector('[data-vn-count]');
     var empty = document.querySelector('[data-vn-empty]');
     var note = document.querySelector('[data-vn-note]');
     var more = document.querySelector('[data-vn-more]');
+    var badge = document.querySelector('[data-filter-on]');
     var chips = [].slice.call(form.querySelectorAll('[data-vn-status]'));
     var opened = { html: [].slice.call(list.childNodes), count: count.textContent, empty: empty.textContent };
     var SELECTS = ['days', 'exploited', 'score', 'family'];
@@ -99,7 +82,8 @@
 
     // ── loading ──────────────────────────────────────────────────────
     function get(name) {
-      return fetch(base + name, { credentials: 'omit' }).then(function (r) {
+      // The address holds what was typed, so it does not go along as the referrer.
+      return fetch(base + name, { credentials: 'omit', referrerPolicy: 'strict-origin' }).then(function (r) {
         if (!r.ok) throw new Error(name + ' ' + r.status);
         return r.json();
       });
@@ -146,7 +130,7 @@
       if (w.score === 'none' ? x.score : w.score && !(x.score && x.score[0] >= +w.score)) return false;
       if (w.family && x.known !== w.family) return false;
       if (!w.words.length) return true;
-      var text = [x.id, x.vendor, x.product, x.title, x.entry && x.entry[1], (x.also || []).join(' ')].join(' ').toLowerCase();
+      var text = [x.id, x.vendor, x.product, x.listed, x.title, x.entry && x.entry[1], (x.also || []).join(' ')].join(' ').toLowerCase();
       return w.words.every(function (t) { return text.indexOf(t) >= 0; });
     }
     /** Exploited first, then the newest, then the highest score (cve_stream.order). */
@@ -157,15 +141,18 @@
         || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
     }
 
-    // ── one row (cve_stream.row_html) ────────────────────────────────
+    // ── one row (cve_stream.row_cells) ───────────────────────────────
     function clean(s) { return String(s).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').replace(/\u2014/g, '-'); }
-    function el(tag, cls, kids) {
-      var n = document.createElement(tag);
-      if (cls) n.className = cls;
+    function put(n, kids) {
       [].concat(kids === undefined ? [] : kids).forEach(function (k) {
         if (k !== null && k !== '') n.appendChild(typeof k === 'string' ? document.createTextNode(clean(k)) : k);
       });
       return n;
+    }
+    function el(tag, cls, kids) {
+      var n = document.createElement(tag);
+      if (cls) n.className = cls;
+      return put(n, kids);
     }
     function link(href, text, out, cls) {
       var a = el('a', cls, text);
@@ -184,51 +171,71 @@
       var v = String(x.vendor || '').split(/\s+/).filter(Boolean).join(' '), p = String(x.product || '').split(/\s+/).filter(Boolean).join(' ');
       return p.toLowerCase().indexOf(v.toLowerCase()) === 0 ? p : (v + ' ' + p).trim();
     }
-    function scoreOf(x, W) {
-      var by = x.score[2], whose = by === 'cna' && x.id.indexOf('GHSA-') === 0 ? 'GitHub' : W.score[by] || by;
-      var said = [x.score[1] ? 'CVSS ' + x.score[1] : '', whose].filter(Boolean).join(', ');
-      return x.score[0].toFixed(1) + (said ? ' (' + said + ')' : '');
+    var MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+    /** components.time_tag of a day: "26 Dec 2026". */
+    function dayTag(day) {
+      var p = String(day).slice(0, 10).split('-'), t = el('time', '', p.length === 3 ? +p[2] + ' ' + MONTHS[+p[1] - 1] + ' ' + p[0] : String(day));
+      t.setAttribute('datetime', String(day).slice(0, 10));
+      return t;
+    }
+    /** components.cell: a value, and the small lines under it. */
+    function cell(kids, cls, label, subs) {
+      var td = document.createElement('td');
+      td.setAttribute('role', 'cell');
+      if (cls) td.className = cls;
+      if (label) td.setAttribute('data-l', label);
+      put(td, kids);
+      (subs || []).forEach(function (k) { if ([].concat(k).some(Boolean)) td.appendChild(el('div', 'sub', k)); });
+      return td;
+    }
+    /** cve_stream.record_line: who says what about a CVE without a page here. */
+    function recordOf(x, W, S) {
+      var kids = [], say = function (k) { if (kids.length) kids.push('. '); kids = kids.concat(k); };
+      if (x.exploited) say([S.says + ' ' + words(W.says, x.exploited.by)].concat(x.exploited.since ? [', ' + S.since + ' ', dayTag(x.exploited.since)] : []));
+      if (x.score) {
+        var by = x.score[2], whose = by === 'cna' && x.id.indexOf('GHSA-') === 0 ? 'GitHub' : W.score[by] || by;
+        say(S.score + ' ' + whose + (x.score[1] ? ', CVSS ' + x.score[1] : ''));
+      }
+      if (x.poc) say(S.poc + ' ' + words(W.poc, x.poc));
+      if (x.src) say(S.src + ' ' + words(W.src, x.src));
+      if (kids.length) kids.push('.');
+      if (/^https?:\/\//.test(x.ref || '')) kids.push(kids.length ? ' ' : '', link(x.ref, S.advisory, true));
+      return kids;
     }
     function rowNode(x) {
-      var W = index.words, S = W.sentence, kids;
-      var head = [link(x.page ? root + 'entities/' + x.id + '/' : record(x.id), x.id, !x.page, 'fx--cve')];
+      var W = index.words, S = W.sentence;
+      var head = [link(x.page ? root + 'entities/' + x.id + '/' : record(x.id), x.id, !x.page, 'id')];
       if (x.vendor || x.product) head.push(' ' + nameOf(x));
       if (x.more) head.push(' ', el('span', 'muted', S.more.replace('{}', x.more)));
-      var what = el('div', 'st-what', el('h3', 'row-t', head));
       var title = String(x.title || '').split(/\s+/).filter(Boolean).join(' ');
-      if (title) what.appendChild(el('p', 'row-s', x.src ? el('q', '', title) : title));
-
-      kids = [];
-      if (x.exploited) kids.push(el('span', 'fx--bad', S.exploited + ' ' + words(W.says, x.exploited.by) + (x.exploited.since ? ', ' + S.since + ' ' + x.exploited.since : '')));
-      kids.push(x.score ? el('span', 'vn-n', scoreOf(x, W)) : el('span', '', S.no_score));
-      if (x.poc) kids.push(el('span', '', S.poc + ' ' + words(W.poc, x.poc)));
-      if (x.no_action) kids.push(el('span', '', S.no_action));
-      if (x.gone) kids.push(el('span', '', S.gone + ' ' + x.gone));
-      what.appendChild(el('p', 'fx-line', kids));
-
-      kids = [];
-      if (x.src) kids.push(S.src + ' ' + words(W.src, x.src) + '.');
-      if (/^https?:\/\//.test(x.ref || '')) kids.push(kids.length ? ' ' : '', link(x.ref, S.advisory, true));
-      if (kids.length) what.appendChild(el('p', 'st-why', kids));
-
+      var used = x.exploited ? S[x.exploited.by.indexOf('kev') >= 0 ? 'kev' : 'exploited'] : '';
+      var fix = x.fix ? W.fix[x.fix[0]] : null;
       var entry = function (e) { return link(root + 'entries/' + e[0] + '/', e[1]); };
-      var right = [el('b', '', [W.status[x.status], x.day ? ' ' : '', x.day ? el('time', '', W.day[x.what] + ' ' + x.day) : ''])];
-      if (x.entry) right.push(entry(x.entry));
-      if (x.why) right.push(el('span', '', x.why));
-      if (x.named_in) right.push(el('span', '', [S.named + ' ', entry(x.named_in)]));
-      if (x.back) right.push(el('span', '', S.back + ' ' + x.back));
-      if (x.rule) right.push(el('span', '', S.by + ': ' + (W.rule[x.rule] || x.rule)));
-      else if (x.status === 'tracked') right.push(el('span', '', S.none));
-      var row = el('article', 'row st-row vn-row', [what, el('div', 'st-out vn-out--' + x.status, right)]);
+      var why = [];
+      if (x.entry) why.push(entry(x.entry));
+      if (x.why) why.push(x.why);
+      if (x.named_in) why.push([S.named + ' ', entry(x.named_in)]);
+      if (x.back) why.push([S.back + ' ', dayTag(x.back)]);
+      if (x.gone) why.push([S.gone + ' ', dayTag(x.gone)]);
+      if (x.rule) why.push(S.by + ' ' + (Object.prototype.hasOwnProperty.call(W.rule, x.rule) ? W.rule[x.rule] : S.gone_rule));
+      else if (x.status === 'tracked') why.push(S.none);
+      var word = W.day[x.what], row = document.createElement('tr');
+      row.setAttribute('role', 'row');
       row.setAttribute('data-id', x.id);
-      return row;
+      return put(row, [
+        cell(head, '', '', [title, x.page ? '' : recordOf(x, W, S)]),
+        cell(used || (x.poc ? S.exploit : ''), used ? 'crit' : '', '', [used && x.poc ? S.exploit : '']),
+        cell(fix ? (x.fix[1] ? S.fixed + ' ' + x.fix[1] : fix[0]) : x.no_action ? S.no_action : '', fix ? fix[1] : ''),
+        cell(x.score ? x.score[0].toFixed(1) : '', 'num', x.score ? 'CVSS' : ''),
+        cell([el('b', '', W.status[x.status])].concat(x.day ? [' ' + (word ? word + ' ' : ''), dayTag(x.day)] : []), 'said', '', why)
+      ]);
     }
 
     // ── the list ─────────────────────────────────────────────────────
     function number(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ','); }
     function plural(n, one) { return number(n) + ' ' + one + (n === 1 ? '' : 's'); }
     function button(text, fn) {
-      var b = el('button', 'chip', text);
+      var b = el('button', 'btn', text);
       b.type = 'button';
       b.addEventListener('click', fn);
       return b;
@@ -254,7 +261,7 @@
     }
     function span(w) {
       var days = w.days === 'all' ? '' : w.days === '1' ? 'in the last day' : 'in the last ' + w.days + ' days';
-      if (w.wide) return w.days === 'all' ? '' : ', decided at any time or tracked ' + days;
+      if (w.wide) return w.days === 'all' ? '' : '. Searched: the decisions of all time and the public records of ' + days.replace('in ', '') + '.';
       return days && ' ' + ({ tracked: 'published or changed', all: 'decided, published or changed' }[w.status] || 'decided') + ' ' + days;
     }
     function draw(w, lost) {
@@ -269,6 +276,7 @@
       });
       found.sort(order);
       list.textContent = '';
+      box.hidden = !found.length;
       shown = 0;
       showMore();
       count.textContent = plural(found.length, 'CVE') + span(w);
@@ -287,9 +295,9 @@
         kids.push(button('Search all ' + index.days + ' days' + (size > 1e6 ? ' (' + Math.round(size / 1e6) + ' MB)' : ''), function () { setSelect('days', 'all'); change(); }));
       }
       if (lost.length) {
-        kids.unshift(el('p', 'st-warn', plural(lost.length, 'file') + ' could not be loaded, so rows are missing here.'), button('Try again', function () { apply(); }));
+        kids.unshift(el('p', 'warn', plural(lost.length, 'file') + ' could not be loaded, so rows are missing here.'), button('Try again', function () { apply(); }));
       } else if (needed(w).some(function (p) { return p.damaged; })) {
-        kids.unshift(el('p', 'st-warn', 'A file of these days is damaged, so rows are missing here.'));
+        kids.unshift(el('p', 'warn', 'A file of these days is damaged, so rows are missing here.'));
       }
       say(kids);
     }
@@ -299,9 +307,10 @@
       count.textContent = opened.count;
       empty.textContent = opened.empty;
       empty.hidden = opened.html.length > 0;
+      box.hidden = !opened.html.length;
       say([]);
       // Rows beyond the ones in the HTML come from the data.
-      more.hidden = +list.getAttribute('data-vn-all') <= opened.html.length;
+      more.hidden = +box.getAttribute('data-vn-all') <= opened.html.length;
       more.textContent = 'Show more';
       found = [];
       shown = 0;
@@ -310,23 +319,25 @@
       var w = wanted(), mine = (run += 1);
       chips.forEach(function (c) {
         var on = c.getAttribute('data-vn-status') === w.status;
-        c.classList.toggle('active', on);
         c.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
+      // The phone closes the panel: the word Filter says how many are on.
+      var on = SELECTS.filter(function (n) { return form.elements[n].value !== (n === 'days' ? DAYS : ''); }).length + (status ? 1 : 0);
+      if (badge) { badge.hidden = !on; badge.textContent = on || ''; }
       if (w.plain && !then) { reset(); return; }
-      list.setAttribute('aria-busy', 'true');
+      box.setAttribute('aria-busy', 'true');
       var fail = function () {
         if (mine !== run) return;
-        list.removeAttribute('aria-busy');
+        box.removeAttribute('aria-busy');
         count.textContent = 'The rows could not be loaded.';
-        say([el('p', 'st-warn', 'Check your connection. The rows below are the ones this page came with, not filtered.'), button('Try again', function () { apply(then); })]);
+        say([el('p', 'warn', 'Check your connection. The rows below are the ones this page came with, not filtered.'), button('Try again', function () { apply(then); })]);
       };
       (index ? Promise.resolve(index) : get('index.json')).then(function (doc) {
         if (mine !== run) return;
         index = doc;
         load(needed(w), mine, function (lost) {
           if (lost.length && lost.length === needed(w).length) { fail(); return; }
-          list.removeAttribute('aria-busy');
+          box.removeAttribute('aria-busy');
           draw(w, lost);
           if (then) then();
         });
@@ -342,15 +353,24 @@
     }
 
     // ── wiring ───────────────────────────────────────────────────────
+    // What is counted: that a filter was used, never its value or a word.
+    var typed = false;
+    function countTyped() {
+      if (typed || !window.siteEvent) return;
+      typed = true;
+      window.siteEvent('filter', { filter: 'text' });
+    }
+    function countChoice() { if (window.siteEvent) window.siteEvent('filter', { filter: 'list' }); }
     var timer = 0;
     form.addEventListener('submit', function (e) { e.preventDefault(); clearTimeout(timer); change(); });
-    form.elements.q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(change, 250); });
-    SELECTS.forEach(function (n) { form.elements[n].addEventListener('change', change); });
+    form.elements.q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { change(); countTyped(); }, 250); });
+    SELECTS.forEach(function (n) { form.elements[n].addEventListener('change', function () { change(); countChoice(); }); });
     chips.forEach(function (c) {
       c.addEventListener('click', function () {
         var v = c.getAttribute('data-vn-status');
         status = v === 'decided' && !form.elements.q.value.trim() ? '' : v;
         change();
+        countChoice();
       });
     });
     more.addEventListener('click', function () {
@@ -361,21 +381,7 @@
     });
     window.addEventListener('popstate', function () { readAddress(); apply(); });
 
-    /* A link to a closed block opens it. */
-    function openTarget() {
-      var id = '';
-      try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }
-      var at = id && document.getElementById(id), fold = at && at.closest('details');
-      if (fold) { fold.open = true; fold.scrollIntoView(); }
-    }
-    window.addEventListener('hashchange', openTarget);
-    document.addEventListener('click', function (e) {
-      var a = e.target.closest && e.target.closest('a[href^="#"]');
-      if (a && a.hash === location.hash) openTarget();  // no hashchange comes for the same fragment
-    });
-
     readAddress();
     apply();
-    openTarget();
   });
 })();

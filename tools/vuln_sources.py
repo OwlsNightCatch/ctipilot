@@ -217,7 +217,18 @@ def safe(doc, limit: int = 2000):
 
 
 def _day(text) -> str:
-    return str(text or "")[:10] if re.match(r"\d{4}-\d{2}-\d{2}(?!\d)", str(text or "")) else ""
+    """The day a text from outside starts with, "" when it is none. A day names a file, so only a real one in plain digits counts."""
+    m = re.match(r"\d{4}-\d{2}-\d{2}(?!\d)", str(text or ""), re.A)
+    try:
+        return m[0] if m and datetime.fromisoformat(m[0]) else ""
+    except ValueError:
+        return ""
+
+
+# The characters an address from outside may have: the plain ones of a URL without the quote, the bracket and `$`. So it holds no
+# space, backtick, pipe, backslash or direction character, and no `$(...)`. `;`, `&`, `*` and `)` stay, because real addresses have
+# them, and a shell or Markdown still reads them: an address stands in single quotes on a command line. Each of the 12,399 on file fits.
+WEB = r"https?://[A-Za-z0-9._~:/?#@!&()*+,;=%-]"
 
 
 def _ssvc(content: dict) -> dict:
@@ -288,7 +299,7 @@ def trim(raw: dict) -> dict:
     keep = ("vendor", "product", "packageName", "platforms", "defaultStatus", "versions")
     affected = [{k: a[k] for k in keep if a.get(k)} for a in cna.get("affected") or []]
     affected = json.loads(re.sub("[\ud800-\udfff]+", " ", json.dumps(affected, ensure_ascii=False)))
-    refs = [(str(r.get("url")), r.get("tags") or []) for r in cna.get("references") or [] if re.fullmatch(r"https?://[^\s\"'<>\x00-\x1f]{4,400}", str(r.get("url")))]
+    refs = [(str(r.get("url")), r.get("tags") or []) for r in cna.get("references") or [] if re.fullmatch(WEB + "{4,400}", str(r.get("url")))]
     firm = [w for a in affected for w in re.findall(r"[a-z0-9]{2,}", str(a.get("vendor") or "").lower())[:1]]  # "cisco" in sec.cloudapps.cisco.com
     ref = next((u for u, tags in refs if "vendor-advisory" in tags), "") or next((u for u, _ in refs if any(w in u.split("/")[2].lower() for w in firm)), "")
     return {"cve": meta["cveId"], "state": meta["state"], "published": _day(meta.get("datePublished")),
@@ -309,7 +320,9 @@ class CveList:
         return sum(f.stat().st_size for f in self.dir.rglob("*") if f.is_file())
 
     def _git(self, *args: str, data: bytes | None = None, limit: int = GIT_MAX) -> bytes:
-        return run_git(self.dir, args, data, limit)
+        """One git command on the copy. It is a bare repository, which git enters only by name where
+        `safe.bareRepository=explicit` is set."""
+        return run_git(self.dir, ("--git-dir=.", *args), data, limit)
 
     def _fetch(self, *args: str, data: bytes | None = None, limit: int = FETCH_MAX) -> None:
         self._git("fetch", "-q", "--no-tags", "--no-write-fetch-head", "--no-auto-gc", *args, data=data, limit=limit)
@@ -374,7 +387,7 @@ class CveList:
     def changed(self, base: str, added: bool = False) -> dict[str, str]:
         """{CVE id: blob} of every record added or changed since `base`, or only the added."""
         out = {}
-        for line in run_git(self.dir, ("diff-tree", "-r", "--raw", "--no-renames", "--no-abbrev", base, self.branch, "--", "cves")).decode().splitlines():
+        for line in self._git("diff-tree", "-r", "--raw", "--no-renames", "--no-abbrev", base, self.branch, "--", "cves").decode().splitlines():
             meta, _, path = line.partition("\t")
             m = RECORD_PATH.fullmatch(path)  # not delta.json and deltaLog.json, 27 MB
             if m and meta.split()[4] in ("A" if added else "AMT"):
@@ -386,7 +399,7 @@ class CveList:
         out = {}
         paths = [f"cves/{c.split('-')[1]}/{c.split('-')[2][:-3] or '0'}xxx/{c}.json" for c in cves]
         for i in range(0, len(paths), 1000):
-            for line in run_git(self.dir, ("ls-tree", at or self.branch, "--", *paths[i:i + 1000])).decode().splitlines():
+            for line in self._git("ls-tree", at or self.branch, "--", *paths[i:i + 1000]).decode().splitlines():
                 meta, _, path = line.partition("\t")
                 out[RECORD_PATH.fullmatch(path)[1]] = meta.split()[2]
         return out
@@ -410,7 +423,7 @@ class CveList:
                         raise
         for i in range(0, len(oids), BLOBS_PER_READ):
             part = oids[i:i + BLOBS_PER_READ]
-            raw, at = run_git(self.dir, ("cat-file", "--batch"), "\n".join(part).encode() + b"\n"), 0
+            raw, at = self._git("cat-file", "--batch", data="\n".join(part).encode() + b"\n"), 0
             for oid in part:
                 end = raw.index(b"\n", at)
                 head, at = raw[at:end].split(), end + 1

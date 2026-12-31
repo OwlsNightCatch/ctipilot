@@ -1,0 +1,476 @@
+# run_id: 2026-12-31T0355Z-intel
+# claims: 421
+# by_kind: {"change-line": 15, "cited": 133, "covered": 23, "derived": 42, "frontmatter": 180, "record-summary": 4, "registry": 4, "uncited": 20}
+# base: 0a54ccab45c2fc1658d5dd68a29500d2a53afa97
+# iteration: 1
+# role: first
+# in_scope: 421
+# why: {"all": 421}
+# defect_classes: none
+# cached_pages: 154/177
+# shard: 7/8
+# in_shard: 53
+# entries: 6
+claims:
+  - claim_id: "79a2a12028"
+    entry: 2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-160795, SOGo: unauthenticated file read reported exploited, giving access to every mailbox"
+    tags: [scope, exploitation]
+    fetch: cache
+    passages:
+      - "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b :: …update now A bug in SOGo lets anyone read files of the SOGo container without a login, and with them get access to every mailbox. All installations with SOGo enabled (the default) are affected. The fix has been public in the SOGo sources for more than three weeks, but there is still no SOGo release with it. Scanners can easily pick that up, and we have repo…"
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: …olen.** *Other CVE IDs will be added once they are created* - File read without authentication (actively exploited) -> fixed. [CVE-2026-160795](https://www.cve.org/CVERecord?id=CVE-2026-160795) - Several SQL injections, some without authentication -> fixed - Memory leaks and memory corruption, by a request without authentication or by a received mail -> fixe…"
+  - claim_id: "2d8f729401"
+    surface: "headline"
+    kind: frontmatter
+    text: "SOGo file read, reported exploited: update mailcow to 2026-12b, standalone SOGo to 5.12.15"
+    tags: [version, exploitation]
+    fetch: cache
+    passages:
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: …critical, have been reported and fixed in this version 5.12.15 or since the nightly of the 30th of December 2026: `sogo_5.12.15.20261231`. **These vulnerabilities affect previous versions of SOGo. Please update both SOGo as soon as possible.** The most urgent one lets anyone read files on the server without logging in, including `sogo.conf` and its passwords…"
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …mary SOGo 5.12.14 and earlier let anyone read files on the server without logging in. The flaw is in SOPE, the framework SOGo is built on. mailcow has received reports of attacks, so please act now. You are affected if your web server passes a raw backslash to SOGo: `proxy_pass``nocanon`option, which our default configuration uses ## Fix Update to SOGo 5.12.…"
+  - claim_id: "a696a7785a"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Exploitation rests on mailcow's reports, which Alinto's advisory repeats; The Hacker News adds image versions."
+    tags: [exploitation]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: …ays. Alinto, the company that maintains SOGo, has not shipped these patches in any release: its list of [SOGo releases](https://www.sogo.nu/news.html) still ends at 5.12.14, from November 24. That leaves SOGo servers outside mailcow with no fixed release from the maintainer. The flaw does not yet carry a CVE identifier. The five SOGo CVE entries published th…"
+  - claim_id: "ba9677c83d"
+    surface: "summary"
+    kind: frontmatter
+    text: "A SOGo flaw lets anyone read server files without logging in and reach mailboxes; exploitation is reported. Update mailcow to 2026-12b, standalone SOGo and SOPE to 5.12.15."
+    tags: [version, exploitation]
+    fetch: cache
+    passages:
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: same passage as claim 2d8f729401"
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: same passage as claim 2d8f729401"
+  - claim_id: "4f88c46e77"
+    surface: "immediate_action"
+    kind: frontmatter
+    text: "Update mailcow to 2026-12b or SOGo to 5.12.15: mailcow reports exploitation of a SOGo flaw that gives access to every mailbox. Update to 2026-12b now, or set SKIP_SOGO=y and run docker compose up -d until you can; update standalone SOGo and SOPE to 5.12.15."
+    tags: [version, scope, exploitation]
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: same passage as claim 2d8f729401"
+      - "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b :: same passage as claim 79a2a12028"
+  - claim_id: "18ae594c9f"
+    surface: "actions[2]"
+    kind: frontmatter
+    text: "Standalone SOGo: update SOGo and SOPE to 5.12.15 and restart. On every exposed server, check web logs for the request forms the nginx rules block and Dovecot logs for master-user logins from elsewhere than SOGo or localhost; after a hit, change every secret in sogo.conf and the mail master password."
+    tags: [version, scope]
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …around or the update first. 2. Change every password and secret in `sogo.conf` (database, LDAP, OpenID...) and any mail server master password SOGo can read. 3. Check your database, LDAP and mail server logs for connections from unknown addresses. If you do not have enough logs and your server was exposed, we recommend changing these passwords anyway. ## Sum…"
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: …g. The same update accepts the generated master credential only from localhost and the SOGo container. A master password set by hand in `mailcow.conf` keeps its old, wider reach, which is why changing it is a separate step. The maintainer reports that logins, synchronization and filtering kept working on two test servers, and that the internal credential was…"
+  - claim_id: "6bd72e0770"
+    surface: "cves[CVE-2026-160795]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-160795\", \"cvss\": null, \"status\": [\"exploited\", \"patch-available\"], \"affected\": \"SOGo 5.12.14 and earlier; mailcow before 2026-12b with SOGo enabled\", \"fixed\": \"SOGo and SOPE 5.12.15; mailcow 2026-12b\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …00:37Z - Severity: Critical - CVSS v4 vector: CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:H/SI:H/SA:N - CVE ID: CVE-2026-160795 - Package: ? SOGo · affected <= 5.12.14 · patched 5.12.15 - Weaknesses: CWE-22 ### Summary SOGo 5.12.14 and earlier let anyone read files on the server without logging in. The flaw is in SOPE, the framework SOGo is built on.…"
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: …*Other CVE IDs will be added once they are created* - File read without authentication (actively exploited) -> fixed. [CVE-2026-160795](https://www.cve.org/CVERecord?id=CVE-2026-160795) - Several SQL injections, some without authentication -> fixed - Memory leaks and memory corruption, by a request without authentication or by a received mail -> fixed - Aut…"
+  - claim_id: "d7da0299b6"
+    surface: "body"
+    kind: cited
+    text: "The files can expose a Dovecot master credential ("
+    urls: ["https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html"]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: …an internal master credential for Dovecot, the server that keeps the mail, and Dovecot [master users](https://doc.dovecot.org/main/core/config/auth/master_users.html) can sign in as any mailbox. That, the project says, is the route from stolen files to opened mail. The project's [code changes](https://github.com/mailcow/mailcow-dockerized/pull/7866) work at…"
+  - claim_id: "2ef314989e"
+    surface: "body"
+    kind: cited
+    text: "SOGo 5.12.15 of 30 December fixes the flaw as CVE-2026-160795 ("
+    urls: ["https://www.sogo.nu/news/2026/sogo-v51215-released.html"]
+    tags: [date, version, fix]
+    fetch: cache
+    passages:
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: …is block. This is a side effect of one of the security fixes. It will be corrected in the nightly build of 31 December, and the correction will be part of SOGo 5.12.16. We are waiting for more feedback on 5.12.15 before releasing it, so please [report any other problem](https://bugs.sogo.nu/) you find. Do not wait for 5.12.16 to update. **OpenID: the certifi…"
+  - claim_id: "d56fa33968"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** mailcow before 2026-12b with SOGo enabled, including 2026-12 and 2026-12a, and SOGo 5.12.14 and earlier where the web server passes a raw backslash, such as nginx with a plain `proxy_pass` or Apache with `nocanon` ("
+    urls: ["https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v"]
+    tags: [version]
+    fetch: fresh
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …-22 ### Summary SOGo 5.12.14 and earlier let anyone read files on the server without logging in. The flaw is in SOPE, the framework SOGo is built on. mailcow has received reports of attacks, so please act now. You are affected if your web server passes a raw backslash to SOGo: - nginx with a plain `proxy_pass` - Apache with the `nocanon` option, which our de…"
+  - claim_id: "0d390440e6"
+    surface: "body"
+    kind: cited
+    text: "In mailcow a version check does not show the gap, since vulnerable and fixed builds both ship SOGo 5.12.14: compare the sogo and dovecot container images ("
+    urls: ["https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html"]
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: …tallations running SOGo fall under the same warning, which names no oldest affected version. A version check will not show the gap, because both the vulnerable and the patched builds ship SOGo 5.12.14. The difference is in two container images. | Service | Through 2026-12a | In 2026-12b | |---|---|---| | sogo-mailcow | `ghcr.io/mailcow/sogo:5.12.14-1` | `ghc…"
+  - claim_id: "cfb38e9fd3"
+    surface: "body"
+    kind: cited
+    text: "A status 200 on a backslash request to SOGo's resource paths means a file was very probably read ("
+    urls: ["https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v"]
+    tags: [modality]
+    fetch: fresh
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …you attacked? Search your web server and SOGo logs. This command lists every attempt (adjust the paths to your system, for example `/var/log/httpd/` on RHEL): This one lists only the requests that succeeded: How to read the results: Status 200:a file was very probably read. The request shows which one.Status 403 or 404 only:someone tried, but these requests…"
+  - claim_id: "cb371846b3"
+    surface: "section 2026-12-31T04:44:48Z"
+    kind: cited
+    text: "SOGo 5.12.15 of 30 December fixes the file read, now CVE-2026-160795, for standalone installations too ("
+    urls: ["https://www.sogo.nu/news/2026/sogo-v51215-released.html"]
+    tags: [date, version, fix]
+    fetch: cache
+    passages:
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: same passage as claim 79a2a12028"
+  - claim_id: "9728871bb2"
+    surface: "section 2026-12-31T04:44:48Z"
+    kind: cited
+    text: "Its advisory limits exposure to web servers that pass a raw backslash to SOGo, such as nginx with plain `proxy_pass` or Apache with `nocanon`; where logs show a successful request, change every password and secret in `sogo.conf` and the mail master password ("
+    urls: ["https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v"]
+    tags: [scope]
+    fetch: fresh
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: same passage as claim 18ae594c9f"
+  - claim_id: "80c1fb39ce"
+    surface: "record 2026-12-31T04:44:48Z"
+    kind: change-line
+    text: "Standalone SOGo now has a fix: update SOGo and SOPE to 5.12.15 and search web logs for successful backslash requests."
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: same passage as claim 2d8f729401"
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: …n, how many servers were hit, or whether any mail was read, and they give no indicators for administrators to check logs against. Credit for the report and the nginx rules goes to a researcher using the handle TeamAggroDEV. SOGo has been a target before: a [zero-click flaw](https://thehackernews.com/2026/10/russian-apt28-breaches-nato-naval.html), CVE-2026-8…"
+  - claim_id: "2b8ae67cd7"
+    entry: 2026-12-31/cve-2026-81735-ui-tars-mcp-servers-open-to-the-network
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-81735: UI-TARS MCP servers open to the network without authentication (10.0)"
+    fetch: cache
+    passages:
+      - "https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution :: …visories) - Severity critical - Date - Affecting - UI-TARS-desktop >= 0, \\< c2ad42e3eb9b27830db41a3e6f51ca7179d9b168 - CWE - CWE-306 Missing Authentication for Critical Function - CVSS 10.0 - CVSS V4 Vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H - References - Credit Avishai Gonen (Pluto Security) - Description startServer.ts in the…"
+      - "https://pluto.security/blog/cvss-10-in-bytedance/ :: …top, and what to do today.** ## TL;DR - **Under attack now:** VulnCheck has added CVE-2026-81735 (CVSS 10.0) to its [Known Exploited Vulnerabilities catalog](https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution). - **What an attacker gets:** a shell, or a…"
+  - claim_id: "a1ebe41ce0"
+    surface: "headline"
+    kind: frontmatter
+    text: "UI-TARS MCP servers: exposed HTTP mode gives shell or file access; npm fix out, path flaws remain"
+    tags: [fix]
+    fetch: cache
+    passages:
+      - "https://pluto.security/blog/cvss-10-in-bytedance/ :: …every-interface-without-authentication-exposing-arbitrary-command-execution). - **What an attacker gets:** a shell, or access to files, on the machine running the server. In HTTP mode, the MCP servers that ship with [UI-TARS-desktop](https://github.com/bytedance/UI-TARS-desktop) listen on every network interface and never ask for credentials. - **Updating do…"
+      - "https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution :: date_printed: \"2026-08-27\" # time datetime, as the page writes it Advisories # UI-TARS-desktop @agent-infra MCP Servers Bind Every Interface Without Authentication, Exposing Arbitrary Command Execution [Go back](https://www.vulncheck.com/advisories) - Severity critical - Date - Affecting - UI-TARS-desktop >= 0, \\< c2ad42e3eb9b27830db41a3e6f51ca7179d9b168 - C…"
+  - claim_id: "01872be987"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Exploitation rests on VulnCheck's list, as StepSecurity and Pluto report it; CISA KEV does not list the CVE."
+    tags: [exploitation]
+    fetch: cache
+    passages:
+      - "https://pluto.security/blog/cvss-10-in-bytedance/ :: …the listing to December 26 and says it is based on observations from VulnCheck’s canary network, systems deployed to detect real attacks. The bug is not in CISA’s KEV catalog as of its December 23 release, so a team that tracks only that list will not have been alerted. The exploitation reports concern CVE-2026-81735, not the DNS rebinding bug. Anyone who i…"
+      - "https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution :: …/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H - References - Credit Avishai Gonen (Pluto Security) - Description startServer.ts in the mcp-http-server package of UI-TARS-desktop defaulted its listen address to '::' when no host was given, so startSseAndStreamableHttpMcpServer bound the Streamable HTTP and SSE MCP transports to every interface, and its authentication middle…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape :: Exploitation ×1: «…ange them. Do not run `npm audit fix --force` on these packages. ## How to Check for Past Exploitation We found no published indicators for the filesystem flaws. These checks come from our tes…» · the raw page has 2: grep `other` too"
+      - "https://pluto.security/blog/cvss-10-in-bytedance/ :: Exploitation ×2: «…, 134 days passed without a vendor response before public disclosure. ## From advisory to exploitation VulnCheck published CVE-2026-81735 on August 27, 2026. On September 25, its research team…» | «…December 23 release, so a team that tracks only that list will not have been alerted. The exploitation reports concern CVE-2026-81735, not the DNS rebinding bug. Anyone who installs these serv…»"
+      - "https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution :: CVE ×2: «…visory is in the VulnCheck KEV database](https://api.vulncheck.com/v3/index/vulncheck-kev?cve=CVE-2026-81735) ## Ready to get Started? Explore VulnCheck, a next-generation Cyber Threa…» | «…ry is in the VulnCheck KEV database](https://api.vulncheck.com/v3/index/vulncheck-kev?cve=CVE-2026-81735) ## Ready to get Started? Explore VulnCheck, a next-generation Cyber Threat In…»"
+      - "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape :: VulnCheck ×4: «…026-12-26: CVE-2026-150238 is published for versions through 1.2.29 › December 26, 2026 › VulnCheck adds CVE-2026-81735 to its exploited list after de\" On December 30, 2026, ByteDance relea…» | «…E-2026-81735, which left the servers open to the network without authentication and which VulnCheck lists as exploited. The filesystem server in the same release, `@agent-infra/mcp-server-f…» | «…bypass:** CVE-2025-53110 in the original server, CVE-2026-150238 in ByteDance's package. VulnCheck scores the latter 7.4 (CVSS 4.0) and 6.7 (CVSS 3.1). - **Affected:** all 72 versions on n…» | «…, 2026 | CVE-2026-150238 is published for versions through 1.2.29 | | December 26, 2026 | VulnCheck adds CVE-2026-81735 to its exploited list after detecting attempts against its canary net…» · the raw page has 5: grep `other` too"
+      - "https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution :: VulnCheck ×6: «…erface Without Authentication, Exposing Arbitrary Command Execution [Go back](https://www.vulncheck.com/advisories) - Severity critical - Date - Affecting - UI-TARS-desktop >= 0, \\< c2ad42e…» | «…tayed at 1.2.4 across that change, so the boundary is the commit rather than a release. - VulnCheck KEV [This advisory is in the VulnCheck KEV database](https://api.vulncheck.com/v3/index/v…» (+4 more: grep the page for them)"
+      - "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape :: StepSecurity ×8: «…nd\": \"npx\", \"args\": [ \"-y\", \"@modelcontextprotocol/ ``` [\\[email protected\\]](https://www.stepsecurity.io/cdn-cgi/l/email-protection)\", \"/path/to/project\" ] } } } It takes directories as plain…» | «…ithout `--port` or `--host`: `npm install @agent-infra/`[\\[email protected\\]](https://www.stepsecurity.io/cdn-cgi/l/email-protection) Lockfiles and pinned versions stay on the old code until y…» (+6 more: grep the page for them)"
+  - claim_id: "8813a39cf8"
+    surface: "summary"
+    kind: frontmatter
+    text: "ByteDance's UI-TARS MCP servers listened on all interfaces without authentication (CVE-2026-81735), listed by VulnCheck as exploited. The filesystem server keeps unfixed path flaws."
+    tags: [scope, exploitation]
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape :: …026, ByteDance released version 1.2.30 of three MCP servers from its UI-TARS project. The release fixes CVE-2026-81735, which left the servers open to the network without authentication and which VulnCheck lists as exploited. The filesystem server in the same release, `@agent-infra/mcp-server-filesystem`, still has two older path validation flaws that let it…"
+      - "https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution :: …is advisory is in the VulnCheck KEV database](https://api.vulncheck.com/v3/index/vulncheck-kev?cve=CVE-2026-81735) ## Ready to get Started? Explore VulnCheck, a next-generation Cyber Threat Intelligence platform, which provides exploit and vulnerability intelligence to help you prioritize and remediate vulnerabilities that matter. - Vulnerability Prioritizat…"
+  - claim_id: "2fc3ecdc20"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "On hosts that run these MCP servers, upgrade to 1.2.30 (mcp-http-server 1.2.5) or remove them; run them over stdio without --port or --host."
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape :: …RS-desktop/pull/1918) in its source on July 1, 2026. The fix reached npm 182 days later, in `mcp-http-server` 1.2.5 and version 1.2.30 of the command, filesystem and browser servers. We started all three with `--port` and no host, and each listened only on `127.0.0.1`. In the filesystem package, the release moves to the corrected library. `validatePath()` is…"
+      - "https://pluto.security/blog/cvss-10-in-bytedance/ :: …e source still says 1.2.4, the same as the vulnerable package, so a scanner that compares versions cannot tell them apart. The command and filesystem servers also pin `mcp-http-server` to exactly 1.2.4. If a fixed 1.2.5 were published, they would need new releases of their own to use it. The repository did get one more release, [v0.3.1](https://github.com/by…"
+  - claim_id: "3e6e722b4a"
+    surface: "cves[CVE-2026-81735]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-81735\", \"cvss\": \"10.0\", \"cvss_version\": \"4.0\", \"status\": [\"exploited\", \"patch-available\"], \"affected\": \"mcp-http-server 1.2.4 and earlier 1.2.x; command and filesystem servers through 1.2.29 in HTTP mode\", \"fixed\": \"mcp-http-server 1.2.5; servers 1.2.30\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape :: …epository\" - \"2026-12-26: CVE-2026-150238 is published for versions through 1.2.29 › December 26, 2026 › VulnCheck adds CVE-2026-81735 to its exploited list after de\" On December 30, 2026, ByteDance released version 1.2.30 of three MCP servers from its UI-TARS project. The release fixes CVE-2026-81735, which left the servers open to the network without authe…"
+      - "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape :: …ance/UI-TARS-desktop/pull/1918) in its source on July 1, 2026. The fix reached npm 182 days later, in `mcp-http-server` 1.2.5 and version 1.2.30 of the command, filesystem and browser servers. We started all three with `--port` and no host, and each listened only on `127.0.0.1`. In the filesystem package, the release moves to the corrected library. `validate…"
+  - claim_id: "724f3c7292"
+    surface: "cves[CVE-2026-150238]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-150238\", \"cvss\": \"7.4\", \"cvss_version\": \"4.0\", \"status\": [\"no-patch\"], \"affected\": \"@agent-infra/mcp-server-filesystem through 1.2.30\", \"fixed\": null, \"auth\": \"pre-auth\", \"vector\": \"local\"}"
+    tags: [version, cvss, fix]
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape :: …ginal server. We found no CVE for ByteDance's package. - **Path prefix bypass:** CVE-2025-53110 in the original server, CVE-2026-150238 in ByteDance's package. VulnCheck scores the latter 7.4 (CVSS 4.0) and 6.7 (CVSS 3.1). - **Affected:** all 72 versions on npm, through 1.2.30. We found both flaws in the code of every version and tested 1.1.10, 1.2.29 and 1.…"
+      - "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape :: …n July 2025. Alessio Della Libera of Numyra reported one of the two in ByteDance's package, published on December 17 as CVE-2026-150238 for versions through 1.2.29. Our tests add version 1.2.30 and the symbolic link flaw, for which we found no advisory covering ByteDance's package. ### At a glance - **Package:** `@agent-infra/mcp-server-filesystem` - **Symbo…"
+  - claim_id: "a47845b81a"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 1, \"reliability\": \"B\"}, \"event_date\": \"2026-12-30\", \"priority\": \"notable\", \"techniques\": [\"T1190\", \"T1059\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape :: dates_in_text: # printed in the page's visible text (tables and sidebars the extract may drop), page order: a source's date is the one its title or document table names - \"2026-12-30: View LinkedIn › December 30, 2026 › Share on X\" - \"2026-07-01: in its source on July 1, 2026. The fix reached npm 182 days…\" - \"2025-06-24: Event › June 24, 2025 › A\" - \"2025-0…"
+  - claim_id: "f487586e77"
+    surface: "body"
+    kind: cited
+    text: "Three MCP servers shipped with ByteDance's UI-TARS-desktop listen on every network interface in HTTP mode and ask for no credentials, giving anyone who reaches the port a shell or file access ("
+    urls: ["https://pluto.security/blog/cvss-10-in-bytedance/"]
+    tags: [count, scope, fix]
+    fetch: cache
+    passages:
+      - "https://pluto.security/blog/cvss-10-in-bytedance/ :: same passage as claim a1ebe41ce0"
+  - claim_id: "e761bda106"
+    surface: "body"
+    kind: cited
+    text: "The fix for CVE-2026-81735, which"
+    urls: ["https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution"]
+    tags: [fix]
+    fetch: fresh
+    passages:
+      - "https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution :: …age version stayed at 1.2.4 across that change, so the boundary is the commit rather than a release. - VulnCheck KEV [This advisory is in the VulnCheck KEV database](https://api.vulncheck.com/v3/index/vulncheck-kev?cve=CVE-2026-81735) ## Ready to get Started? Explore VulnCheck, a next-generation Cyber Threat Intelligence platform, which provides exploit and…"
+  - claim_id: "3182a1b41b"
+    surface: "body"
+    kind: cited
+    text: "lists as exploited, reached npm on 30 December ("
+    urls: ["https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape"]
+    tags: [date, exploitation]
+    fetch: cache
+  - claim_id: "dee6efe1d9"
+    surface: "body"
+    kind: cited
+    text: "The filesystem server still has a symbolic-link escape and a path-prefix bypass (CVE-2026-150238) with no fixed version, and ByteDance archived the repository ("
+    urls: ["https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape"]
+    tags: [fix]
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape :: …### At a glance - **Package:** `@agent-infra/mcp-server-filesystem` - **Symbolic link escape:** CVE-2025-53109 in the original server. We found no CVE for ByteDance's package. - **Path prefix bypass:** CVE-2025-53110 in the original server, CVE-2026-150238 in ByteDance's package. VulnCheck scores the latter 7.4 (CVSS 4.0) and 6.7 (CVSS 3.1). - **Affected:**…"
+  - claim_id: "1125f3bb64"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** hosts that started a server with a port and no host argument on a reachable network ("
+    urls: ["https://pluto.security/blog/cvss-10-in-bytedance/"]
+    fetch: cache
+    passages:
+      - "https://pluto.security/blog/cvss-10-in-bytedance/ :: …What to do ### If you use these servers 1. **Switch to stdio.** Remove `--port` and `--host` from the command. Neither bug applies when nothing is listening. 2. **If you must use HTTP, set the address yourself.** Pass `--host 127.0.0.1`. We confirmed this closes the network exposure in the npm release. It does not stop DNS rebinding or a malicious extension.…"
+  - claim_id: "237071c674"
+    surface: "body"
+    kind: cited
+    text: "**Detection:** unexpected child processes of the server, and MCP logs for `symlink target outside allowed directories` ("
+    urls: ["https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape"]
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape :: …horized_keys` for content you did not add. **Network exposure.** If a server with the vulnerable default was started with `--port` and no host on a reachable network, treat the machine as compromised. Look for unexpected child processes of the server. If you find signs of access, rotate the SSH keys, cloud credentials and tokens that the user could read, fro…"
+  - claim_id: "325da52e94"
+    surface: "body"
+    kind: derived
+    text: "**Triage:** unless the server is deliberately exposed to remote clients, an agent's tool calls arrive from the local host, so inbound connections from other hosts to the server port are the signal."
+    fetch: cache
+    passages:
+      - "https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution :: …ware was optional: middlewares are applied only when a caller supplies them. The @agent-infra/mcp-server-commands and @agent-infra/mcp-server-filesystem entry points call startSseAndStreamableHttpMcpServer with a host and port alone and pass no middleware, so neither server required a credential. The commands server exposes a run\\_command tool that hands its…"
+      - "https://pluto.security/blog/cvss-10-in-bytedance/ :: …un over stdio or over HTTP, where clients connect to them by URL. The project’s README showed how to start one in HTTP mode: `npx @agent-infra/mcp-server-commands --port 8089` The README’s client example then connects to `127.0.0.1`. The command’s own help text agreed: ``` --host <host> host to bind server to. Default is localhost. Use 0.0.0.0 to bind to all…"
+  - claim_id: "748f8d9700"
+    entry: 2026-12-31/livewire-4-3-2-to-4-4-13-unauthenticated-remote-code
+    surface: "title"
+    kind: frontmatter
+    text: "Livewire 4.3.2 to 4.4.13: unauthenticated remote code execution through paginated components"
+    tags: [version]
+    fetch: cache
+    passages:
+      - "https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p :: …reporting this issue responsibly. ## Impact Livewire 4.3.2 through 4.4.13 allowed an unauthenticated attacker to get the server to sign crafted data that Livewire later trusted as type information during a component update, letting the attacker instantiate objects of arbitrary classes. Using classes that ship with Laravel, this can expose the application's…"
+  - claim_id: "5aa5cc71b6"
+    surface: "headline"
+    kind: frontmatter
+    text: "Laravel Livewire: unauthenticated code execution through paginated components; upgrade to 4.4.14"
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p :: …cted if an attacker can reach any Livewire component that uses the `WithPagination` trait, including components behind open registration. No special configuration is required, and applications running in production mode are affected. Livewire 3.x and 4.0.0 through 4.3.1 are not affected. ## Patches Upgrade to Livewire 4.4.14 or later. ## Workarounds There is…"
+  - claim_id: "829d11e856"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "The project's own advisory is the only first-hand account found."
+    tags: [scope]
+    fetch: cache
+  - claim_id: "dccb95d4a0"
+    surface: "summary"
+    kind: frontmatter
+    text: "A Livewire flaw lets an unauthenticated attacker run PHP code on Laravel applications with a reachable paginated component. Versions 4.3.2 to 4.4.13 are affected and 4.4.14 fixes it; there is no workaround."
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p :: …: composer livewire/livewire · affected >= 4.3.2, < 4.4.14 · patched 4.4.14 - Weaknesses: CWE-470, CWE-915 - Credits: vicevirus (finder), lukmanazri (finder) ### Impact Livewire 4.3.2 through 4.4.13 allowed an unauthenticated attacker to get the server to sign crafted data that Livewire later trusted as type information during a component update, letting the…"
+  - claim_id: "0f914f999f"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade every Laravel application on Livewire 4.3.2 to 4.4.13 to 4.4.14 or later."
+    tags: [version, scope, fix]
+    fetch: cache
+    passages:
+      - "https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p :: same passage as claim dccb95d4a0"
+  - claim_id: "7bf9adadeb"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "Where an application on those versions was reachable and may have been targeted before the upgrade, rotate APP_KEY and the database, mail and third-party credentials held in its configuration."
+    tags: [modality, fix]
+    fetch: cache
+    passages:
+      - "https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p :: …re 3.x and 4.0.0 through 4.3.1 are not affected. ## Patches Upgrade to Livewire 4.4.14 or later. ## Workarounds There is no workaround other than upgrading. If you believe your application was targeted before upgrading, rotate your `APP_KEY` and any credentials stored in your configuration (database, mail, third-party services). ## Credits Livewire thanks kr…"
+  - claim_id: "afd29ee2ee"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"A\"}, \"event_date\": \"2026-12-29\", \"priority\": \"high\", \"techniques\": [\"T1190\"], \"verification\": \"single-source\"}"
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p :: …ate is the one its title or document table names - \"2026-12-29: GHSA-cj62-77f8-5j8p › Dec 29, 2026 › Package\" date_published: \"2026-12-29\" # the advisory's published time ## Advisory record (the page's sidebar and header, from GitHub's API) - Advisory: GHSA-cj62-77f8-5j8p - Published: 2026-12-29T03:31:59Z - Severity: Critical - CVE ID: No known CVE - Package…"
+  - claim_id: "1a750aadf3"
+    surface: "body"
+    kind: cited
+    text: "With classes that ship with Laravel this can expose `APP_KEY` and configuration, read database records and run PHP code ("
+    urls: ["https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p"]
+    fetch: fresh
+    passages:
+      - "https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p :: …acker instantiate objects of arbitrary classes. Using classes that ship with Laravel, this can expose the application's `APP_KEY` and configuration, read database records, and execute arbitrary PHP code on the server. An application is affected if an attacker can reach any Livewire component that uses the `WithPagination` trait, including components behind o…"
+  - claim_id: "c4d9d981a1"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** Livewire 4.3.2 through 4.4.13 with any reachable component using the `WithPagination` trait, components behind open registration included; no special configuration is needed. 3.x and 4.0.0 through 4.3.1 are not affected, and there is no workaround ("
+    urls: ["https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p"]
+    tags: [version]
+    fetch: fresh
+    passages:
+      - "https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p :: same passage as claim 5aa5cc71b6"
+  - claim_id: "edd5de016c"
+    surface: "body"
+    kind: covered
+    text: "Livewire, a Laravel component framework, let an unauthenticated attacker make the server sign crafted data that it later trusted as type information during a component update, so the attacker can create objects of arbitrary classes."
+    urls: ["https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p"]
+    fetch: fresh
+    passages:
+      - "https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p :: same passage as claim 748f8d9700"
+  - claim_id: "f3ae2f3308"
+    surface: "body"
+    kind: uncited
+    text: "The advisory reports no exploitation."
+    tags: [exploitation]
+    fetch: cache
+  - claim_id: "dd9d94891a"
+    surface: "body"
+    kind: derived
+    text: "**Detection:** web logs for unusual Livewire component update requests against paginated components, and PHP processes of the application that start shells or other programs."
+    fetch: cache
+    passages:
+      - "https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p :: same passage as claim 5aa5cc71b6"
+  - claim_id: "18ca347594"
+    surface: "body"
+    kind: derived
+    text: "**Triage:** normal pagination updates are frequent; a child process of the PHP worker is not."
+    fetch: cache
+  - claim_id: "3572ebe385"
+    entry: 2026-12-24/cve-2026-137688-qemu-vhost-net-use-after-free-lets-guest
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "On RHEL and OpenShift KVM hosts with untrusted guests, set the virtio interface backend to qemu, restart each guest and check that its QEMU command line shows vhost=off or no vhost option."
+    fetch: cache
+    passages:
+      - "https://access.redhat.com/security/cve/CVE-2026-137688 :: …s. ## Mitigation Disable vhost-net on untrusted or multi-tenant guest VMs ~~~ Steps: 1. Shut down the guest VM (a reboot from inside the guest is not sufficient). 2. Edit its configuration: virsh edit <guest-name> 3. In each virtio network interface, add this line after <model type='virtio'/>: <backend type='qemu'/> 4. Start the guest again. 5. Verify with:…"
+      - "https://security-tracker.debian.org/tracker/CVE-2026-137688 :: | **Name** | CVE-2026-137688 | | **Description** | A flaw was found in QEMU's vhost-net implementation. A guest with a virtio-net device on the vhost-net data path can re-arm a virtqueue whose rings QEMU has already freed, causing the host kernel's vhost worker to write used-ring entries into freed QEMU heap memory, including a guest-chosen buffer index and…"
+  - claim_id: "5738fefda3"
+    surface: "body"
+    kind: cited
+    text: ") and RHEL 8, 9 and 10 and OpenShift CoreOS, which Red Hat lists as affected with no fixed package; RHEL 6, 7 and 8.4 are not affected ("
+    urls: ["https://access.redhat.com/security/cve/CVE-2026-137688"]
+    tags: [fix]
+    fetch: fresh
+    passages:
+      - "https://access.redhat.com/security/cve/CVE-2026-137688 :: …as Important severity. The issue goes beyond denial of service: exploitation resulting in code execution in the QEMU host process has been demonstrated. Red Hat Enterprise Linux 6, 7, and 8.4 are not affected because the affected behavior was introduced in QEMU 5.1.0. On Red Hat Enterprise Linux, QEMU processes run under libvirt as an unprivileged user, con…"
+  - claim_id: "a94828c25b"
+    surface: "body"
+    kind: cited
+    text: "On RHEL disable vhost-net for untrusted guests (at some CPU and network cost) and keep SELinux sVirt confinement enforced, which Red Hat says limits an escape to the confined QEMU context ("
+    urls: ["https://access.redhat.com/security/cve/CVE-2026-137688"]
+    fetch: fresh
+    passages:
+      - "https://access.redhat.com/security/cve/CVE-2026-137688 :: …fined by SELinux to a per-guest sVirt domain. A guest that escapes into the QEMU process therefore gains only the privileges of this confined context — it cannot reach other guests' resources or host files beyond what its sVirt label permits. ## Mitigation Disable vhost-net on untrusted or multi-tenant guest VMs ~~~ Steps: 1. Shut down the guest VM (a reboot…"
+  - claim_id: "e08f885da2"
+    surface: "section 2026-12-31T04:46:47Z"
+    kind: cited
+    text: "Red Hat now advises disabling vhost-net on untrusted or multi-tenant guests: set the virtio interface backend to `qemu`, restart the guest and verify that its QEMU command line shows `vhost=off` or no vhost option ("
+    urls: ["https://access.redhat.com/security/cve/CVE-2026-137688"]
+    fetch: fresh
+    passages:
+      - "https://access.redhat.com/security/cve/CVE-2026-137688 :: same passage as claim 3572ebe385"
+  - claim_id: "f692ea6602"
+    surface: "section 2026-12-31T04:46:47Z"
+    kind: uncited
+    text: "RHEL 8, 9, 10 and OpenShift packages are still marked affected, and the change costs some CPU and network throughput."
+    fetch: cache
+    passages:
+      - "https://access.redhat.com/security/cve/CVE-2026-137688 :: …ns fully functional; expect a modest increase in host CPU usage and slightly lower VM network throughput. ## Package states (unfixed or not affected) | Product | Package | State | | Red Hat Enterprise Linux 10 | qemu-kvm | Affected | | Red Hat Enterprise Linux 6 | qemu-kvm | Not affected | | Red Hat Enterprise Linux 7 | qemu-kvm | Not affected | | Red Hat En…"
+  - claim_id: "4af50b122d"
+    surface: "record 2026-12-31T04:46:47Z"
+    kind: change-line
+    text: "Red Hat now gives a mitigation: take vhost-net off untrusted guests on RHEL and OpenShift KVM hosts until packages ship."
+    fetch: cache
+    passages:
+      - "https://access.redhat.com/security/cve/CVE-2026-137688 :: …eges of this confined context — it cannot reach other guests' resources or host files beyond what its sVirt label permits. ## Mitigation Disable vhost-net on untrusted or multi-tenant guest VMs ~~~ Steps: 1. Shut down the guest VM (a reboot from inside the guest is not sufficient). 2. Edit its configuration: virsh edit <guest-name> 3. In each virtio network…"
+      - "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-879002 :: …the link names it, 2026-12-23T19:23:27+0100) ### Subject: PSA-2026-00148-1: QEMU guest to host escape via vhost-net **Advisory date**: 2026-12-23 **Packages**: pve-qemu-kvm **Details**: A bug in QEMU's handling of vhost-net buffers shared between the guest and host could be exploited to modify arbitrary memory of the QEMU process, resulting in code execution…"
+  - claim_id: "4a8dd17273"
+    entry: 2026-08-24/synkloader-teams-helpdesk-impersonation-six-module-loader
+    surface: "section 2026-12-31T04:47:44Z"
+    kind: cited
+    text: "Unit 42 reports a fake IT-support campaign, 20 November to 10 December, with three confirmed intrusions at one organisation, where operators bulk-uploaded files with 28 extensions using azcopy to attacker storage, about 43.8 GB on 27 November ("
+    urls: ["https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-29-Fake-IT-Support-Campaign-Delivers-SynkLoader-Variants-and-28-Extension-Cloud-Exfiltration.txt"]
+    tags: [date, count]
+    fetch: cache
+    passages:
+      - "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-29-Fake-IT-Support-Campaign-Delivers-SynkLoader-Variants-and-28-Extension-Cloud-Exfiltration.txt :: …s a public testnet RPC. \\- In two intrusions (Nov. 27 and Dec. 10), operators ran an identical 28-extension cloud upload command. \\- In the Nov. 27 intrusion, roughly 43.8 GB was uploaded over about 80 minutes. DETAILS: \\- Batch dropper track (Nov. 20, 2026): -- A shell command downloads DefenderUpdate.bat from cloud storage into C:\\Users\\Public\\Downloads\\.…"
+  - claim_id: "1d06fe4b7e"
+    surface: "section 2026-12-31T04:47:44Z"
+    kind: uncited
+    text: "Watch for azcopy run from a user's Downloads folder and Python run from random user-profile folders."
+    fetch: cache
+    passages:
+      - "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-29-Fake-IT-Support-Campaign-Delivers-SynkLoader-Variants-and-28-Extension-Cloud-Exfiltration.txt :: …n.exe running nn.py or start.py from 9-character folders under %LOCALAPPDATA%\\. -- Pip installations of web3, pywinpty, pywin32, and pythonnet on standard workstations. -- MSI installs matching UpgradeCode {BD8D1EDE-0B01-44A4-83F7-00382729959B} or custom action LaunchGUP. -- azcopy.exe from user Downloads using --include-after 2019-01-01T00:00:00Z and 28-ext…"
+  - claim_id: "98edd6f696"
+    entry: 2026-12-28/blackboard-lms-unauthorised-access-to-some-customer
+    surface: "section 2026-12-31T04:48:33Z"
+    kind: cited
+    text: "Blackboard says the unauthorised access reached seven customers, in Spain, Bahrain, France, the Netherlands, the United Kingdom and Ireland, through behaviour that included single sign-on forgery, and that technical integrations were not part of the vector ("
+    urls: ["https://www.blackboard.com/outage-updates"]
+    tags: [count]
+    fetch: cache
+    passages:
+      - "https://www.blackboard.com/outage-updates :: …lackboard LMS environments of seven (7) customers located in Spain (2), Bahrain (1), France (1), Netherlands (1), United Kingdom (1), and Ireland (1). We have contacted those customers directly and have no evidence at this time that other Blackboard LMS environments or customer data were accessed in this incident. The threat actor, meaning the unauthorized p…"
+      - "https://www.blackboard.com/outage-updates :: revision note: Updated: December 29, 3:00pm ET ## Current Status - December 29 We’re continuing to work through the remaining SSO and integration configuration updates with a subset of customers and partners. Blackboard LMS remains operational for the vast majority of customers. FAQ - December 29 ## What happened…"
+  - claim_id: "12e5807162"
+    surface: "section 2026-12-31T04:48:33Z"
+    kind: uncited
+    text: "No Swiss customer is listed."
+    fetch: cache
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/02f577df0603354d.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/02f577df0603354d.html.txt], dates: "published 2026-12-29, modified 2026-12-29", claims: [d7da0299b6, 0d390440e6], also: [a696a7785a]}
+  "https://www.sogo.nu/news/2026/sogo-v51215-released.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/02d040b4236bc0a2.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/02d040b4236bc0a2.html.txt], claims: [2ef314989e, cb371846b3], also: [2d8f729401, ba9677c83d]}
+  "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/5ab9b9a384ebefb8.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/5ab9b9a384ebefb8.html.txt], dates: "published 2026-12-29, modified 2026-12-30, prints \"updated 2026-12-30\"", claims: [d56fa33968, cfb38e9fd3, 9728871bb2], also: [4f88c46e77, 18ae594c9f, 6bd72e0770, 80c1fb39ce]}
+  "https://pluto.security/blog/cvss-10-in-bytedance/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/8e0f5fca5a623fce.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/8e0f5fca5a623fce.html.txt], dates: "published 2026-12-28, modified 2026-12-28", claims: [f487586e77, 1125f3bb64], also: [a1ebe41ce0, 01872be987]}
+  "https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/37824a5d15802b87.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/37824a5d15802b87.html.txt], dates: "printed 2026-08-27", claims: [e761bda106], also: [2b8ae67cd7, 325da52e94]}
+  "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/c6e2d6390314610f.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/c6e2d6390314610f.html.txt], claims: [3182a1b41b, dee6efe1d9, 237071c674], also: [8813a39cf8, 2fc3ecdc20, 3e6e722b4a, 724f3c7292, a47845b81a]}
+  "https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/3f7eeceff54c5ab7.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/3f7eeceff54c5ab7.html.txt], dates: "published 2026-12-29", claims: [1a750aadf3, c4d9d981a1, edd5de016c], also: [748f8d9700, 5aa5cc71b6, dccb95d4a0, 0f914f999f, 7bf9adadeb, afd29ee2ee, dd9d94891a]}
+  "https://access.redhat.com/security/cve/CVE-2026-137688": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/f4427e33d6f2fce6.extract.txt, claims: [5738fefda3, a94828c25b, e08f885da2], also: [3572ebe385, f692ea6602, 4af50b122d]}
+  "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-29-Fake-IT-Support-Campaign-Delivers-SynkLoader-Variants-and-28-Extension-Cloud-Exfiltration.txt": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/7ddf05748fdb7ae5.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/7ddf05748fdb7ae5.html.txt, work/2026-12-31T0355Z-intel/quote-bodies/7ddf05748fdb7ae5.url.txt], claims: [4a8dd17273], also: [1d06fe4b7e]}
+  "https://www.blackboard.com/outage-updates": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/0d414fd81d7e89b1.extract.txt, dates: "modified 2026-12-29", claims: [98edd6f696]}
+  "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/cf684353d97f336a.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/cf684353d97f336a.html.txt], also: [79a2a12028]}

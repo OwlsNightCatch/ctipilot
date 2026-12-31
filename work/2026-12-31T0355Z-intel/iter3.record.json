@@ -1,0 +1,224 @@
+{
+ "n": 3,
+ "role": "post-fix",
+ "model": "Sonnet 5.6",
+ "model_id": "claude-sonnet-5-6",
+ "subagent_type": "cti-verification",
+ "shards": 8,
+ "started_at": "2026-12-31T06:03:17Z",
+ "ended_at": "2026-12-31T06:12:15Z",
+ "duration_seconds": 538,
+ "verdict": "NEEDS_FIXES",
+ "truth": 9,
+ "editorial": 10,
+ "advisory": 14,
+ "claims_in_scope": 304,
+ "claims_checked": 304,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F5",
+   "summary": "The sentence stands after the paragraph's last citation, which is the project issue (UPC Ravada, 2026-11-24), so no link covers it. The fact is right: the Orange Cyberdefense advisory record reads \"is_exploited_in_the_wild\": false. Fix: move the sentence before the \"([Orange Cyberdefense, 2026-12-30](...))\" citation, or repeat that citation after it.",
+   "entry": "2026-12-31/cve-2026-162564-upc-ravada-unauthenticated-code-execution",
+   "remediation_applied": "repeated the Orange Cyberdefense citation on the no-exploitation sentence"
+  },
+  {
+   "code": "F17",
+   "summary": "Credibility 3 (\"possibly true\") contradicts the corroboration the entry now shows: Trellix's own page reports exploitation of a zero-day (\"remediate a zero-day vulnerability for which we had received reports of exploitation\"), NCSC-NL reports exploitation, and this fire's update adds CISA KEV listing all three CVEs on 2026-12-30. The value predates this fire, but this fire's added corroboration makes it stale and the record's fields omit classification. Fix: set credibility 1 and add classification to the record's fields.",
+   "entry": "2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical",
+   "remediation_applied": "credibility set to 1, classification added to the record fields"
+  },
+  {
+   "code": "F8",
+   "summary": "(low confidence) The action drops two items the vendor's status page asks for. Its 30 December post: \"Examine sign-in logs and audit logs associated with the ClickDimensions application registration, and any associated service account\" (the action checks no Entra sign-ins of a service account, and Detection says service-principal logs are separate from user sign-in logs). Its 23 December post: \"new application registrations, new owners added to an application, and new permissions or consents\". Fix, in the same place: \"... the Entra audit logs for new application registrations, consents, and secrets, certificates, owners or permissions added to any application registration, and the sign-ins of any associated service account\".",
+   "entry": "2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline",
+   "remediation_applied": "action now covers service-account sign-ins, new registrations and consents"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary states less than its section, which since the last fix also gives Lupovis's advice (change the console login, keep /admin and /api/jolokia/ off the internet, remove unused WS and WSS connectors, search activemq.log for vm:// connectors). The change line carries it. Fix, if wanted: add one clause saying Lupovis advises those steps.",
+   "entry": "2026-12-29/cve-2026-149118-apache-activemq-classic-websocket",
+   "remediation_applied": "record summary names Lupovis's advice"
+  },
+  {
+   "code": "F3",
+   "summary": "The line is wider than its section (check 10i). The 2026-12-31T04:44:48Z section never says to search web logs or names a backslash request in them, and its compromise check opens with 'After a status 200 hit' with no antecedent, so a reader of the update cannot tell what hit. The Alinto advisory says to search web server and SOGo logs, and under 'This one lists only the requests that succeeded', 'Status 200: a file was very probably read'. Fix: insert before that sentence 'Search web server and SOGo logs for backslash requests to the static resource paths (/SOGo/WebServerResources/, /SOGo/y/); a status 200 means a file was very probably read (Alinto, 2026-12-29).'",
+   "entry": "2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported",
+   "remediation_applied": "section now says which log requests to search and what a status 200 means (advisory re-read)"
+  },
+  {
+   "code": "F3",
+   "summary": "Introduced by the iter2 fix (#20). The section and the advisory bound the change: 'Change every password and secret in `sogo.conf` (database, LDAP, OpenID...) and any mail server master password SOGo can read.' Unbounded 'every password and secret' reads as an organisation-wide reset. Fix: 'change every password and secret in sogo.conf and the mail master password'.",
+   "entry": "2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported",
+   "remediation_applied": "secrets bounded to sogo.conf and the mail master password"
+  },
+  {
+   "code": "F18",
+   "summary": "The only compromise check for mailcow sits inside an action labelled 'Standalone SOGo'; a mailcow team works actions[0] and [1] and skips this one, so the check for the exploited flaw is lost to them (before this fire actions[2] was addressed to 'exposed mailcow servers'). Fix: open the second sentence with 'On every exposed server, mailcow included, check ...', or split the compromise check from the standalone upgrade step.",
+   "entry": "2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported",
+   "remediation_applied": "compromise check addressed to every exposed server, mailcow included"
+  },
+  {
+   "code": "F8",
+   "summary": "A condition that decides who is exposed is missing. The cited Alinto advisory says 'Apache with the `nocanon` option, which our default configuration uses', so a standalone Apache install on SOGo's shipped configuration is exposed by default. Fix (replaces nothing longer than a clause): 'or Apache with `nocanon`, which SOGo's default Apache configuration uses'.",
+   "entry": "2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported",
+   "remediation_applied": "added that SOGo's default Apache configuration uses nocanon (advisory re-read)"
+  },
+  {
+   "code": "F11",
+   "summary": "Both evidence quotes are untranslated Dutch in `quote`, which the entry page renders to readers; English throughout applies, with originals only in `evidence[].original`. Fix: put an English translation ending '(translated from Dutch)' in `quote` and move the Dutch sentence to `original:`.",
+   "entry": "2026-12-31/ncsc-nl-ai-tool-probing-of-account-onboarding-apis-at-dutch",
+   "remediation_applied": "English translation in quote, Dutch moved to original"
+  },
+  {
+   "code": "F11",
+   "summary": "'this flaw' follows a clause about the LDAP flaws, so its referent is unclear. Fix: 'Debian fixes CVE-2026-125632 and CVE-2026-135113'.",
+   "entry": "2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure",
+   "remediation_applied": "named both CVE ids"
+  },
+  {
+   "code": "F3",
+   "summary": "The hedge is gone. StepSecurity says 'until Red Hat publishes which versions, if any, were affected' (https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure), and the text now presupposes that versions were affected, against the entry's own 'found no tampered artifacts'. This fire cut the words (diff: [-versions, if any,-] {+versions+}). Fix: 'which versions, if any, were affected'.",
+   "entry": "2026-12-29/ansible-galaxy-compromised-through-a-zero-day",
+   "remediation_applied": "restored \"if any\""
+  },
+  {
+   "code": "F18",
+   "summary": "The action leaves out the stop-first step and so removes processes only after deleting files. The page: 'ask the host to stop its process in /tmp before you delete anything' and 'a PHP process running from /tmp ... that restores a deleted file. Ask your host to stop that process before you delete anything' (https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/). Followed as written, the deleted files come back. Fix, without file names: before 'delete all attacker files' add 'have the host stop any attacker process running from /tmp, which restores deleted files,'.",
+   "entry": "2026-12-24/cve-2026-154967-yootheme-pro-unauthenticated-php-function",
+   "remediation_applied": "stop-first step for processes running from /tmp added, no file names"
+  },
+  {
+   "code": "F8",
+   "summary": "A dropped condition that changes what a reader does. StepSecurity says 'Do not purge or re-sync them yet' (same page as above). This fire cut 'or re-syncing' (diff: without purging [-or re-syncing-] them), and Galaxy now serves downloads again, so a re-sync would overwrite the copies the reader is told to keep and compare. Fix: 'without purging or re-syncing them'.",
+   "entry": "2026-12-29/ansible-galaxy-compromised-through-a-zero-day",
+   "remediation_applied": "restored \"or re-syncing\""
+  },
+  {
+   "code": "F11",
+   "summary": "The fact comes from the page's later note 'Update 29.12.: STARFACE hat eine FAQ und je ein Modul zur Bereinigung von Anlagen und Backups veröffentlicht', while the sentence shows only the 22 December label. Fix: 'In a 29 December update, Fluxpunkt reports one clean-up module for systems and one for backups'.",
+   "entry": "2026-12-24/starface-phone-systems-takeover-without-login-hotfixes-do",
+   "remediation_applied": "clause names the 29 December revision of Fluxpunkt's page"
+  },
+  {
+   "code": "F3",
+   "summary": "ReconX never names Deadtag (0 matches in its cached extract and raw HTML). It carries only the first half: 'A forgotten tag | The web address in an old script tag ran out, and somebody registered it again | A radio station in the United States'. Nextgov/FCW names it: 'one previous campaign dubbed DeadTag, criminal hackers took over expired web addresses for thousands of sites'. The iteration 2 citation fix put the link under ReconX. Fix: add the Nextgov/FCW citation and word it as the same method, e.g. '..., is also the method of the Deadtag campaign (ReconX; Nextgov/FCW)', since neither page says that station's tag was Deadtag's.",
+   "entry": "2026-12-31/darksword-and-coruna-iphone-exploit-code-planted-on-more",
+   "remediation_applied": "Nextgov/FCW cited beside ReconX, worded as the same method"
+  },
+  {
+   "code": "F8",
+   "summary": "No network-side sign, so a SOC cannot tell whether a staff iPhone already reached a kit. ReconX, under 'If your company manages its employees' iPhones': 'Block the addresses under Identifiers and search your web logs for them since July.' Fix: add 'web proxy and DNS logs since July for the attack addresses ReconX lists' (no indicator needed in the entry); it can replace the MDM clause, which actions[0] already covers.",
+   "entry": "2026-12-31/darksword-and-coruna-iphone-exploit-code-planted-on-more",
+   "remediation_applied": "Detection names web logs since July for the addresses ReconX lists"
+  },
+  {
+   "code": "F11",
+   "summary": "The attribution's basis, the group's own leak-site claim, left the text with this update. Le Matin, still cited: 'Dimanche soir, le groupe cybercriminel WASP a publie sur son site une fiche au nom de la Ville de Lausanne, assortie d'un compte a rebours'. 'Press reporting' reads as a journalist's inference. Fix: replace that clause with 'Wasp claimed the city on its leak site on 27 December, with a countdown (Le Matin, 2026-12-28)'.",
+   "entry": "2026-12-29/city-of-lausanne-detected-a-cyberattack-website-and-velobox",
+   "remediation_applied": "states Wasp's own leak-site claim, cited to Le Matin"
+  },
+  {
+   "code": "F3",
+   "summary": "The next citation in the labelled line is the Zabbix 7.4 \"What's new\" page, so it vouches for the two sentences before it (claims b1c05128e7 and 3f704bf707, which the ledger binds to it). That page carries no 7.0.19-7.0.33, 7.4.3-7.4.17 or 8.0.0-8.0.1 range, no autoregistration condition and no real-agent condition (grep of the extract and the raw page). Both facts are on ZBX-28543 (\"On Zabbix server, the attack requires that an autoregistration action is enabled and that the real agent has connected before\"; \"The vulnerable line is in 7.0.19 to 7.0.33, 7.4.3 to 7.4.17, 8.0.0 to 8.0.1 and the current master branch\"). The mid-line citation added by the iter2 fix caused it. Fix: add ([Ada Logics, 2026-12-29](https://support.zabbix.com/browse/ZBX-28543)) after the autoregistration sentence.",
+   "entry": "2026-12-31/zabbix-server-and-proxy-psk-and-certificate-checks-skipped",
+   "remediation_applied": "cited the ticket after the autoregistration sentence"
+  },
+  {
+   "code": "F3",
+   "summary": "The fact comes from a later revision of the page (\"Update 29.12.: STARFACE hat eine FAQ und je ein Modul zur Bereinigung von Anlagen und Backups veröffentlicht\"), but the clause is labelled 2026-12-22 and names no revision. It reads as if said before STARFACE shipped any hotfix (23 December). Same defect the iter1 fix removed for the STARFACE page. Fix: \"Fluxpunkt's page, updated 29 December, says STARFACE released one module for systems and one for backups\".",
+   "entry": "2026-12-24/starface-phone-systems-takeover-without-login-hotfixes-do",
+   "remediation_applied": "same edit as 14"
+  },
+  {
+   "code": "F8",
+   "summary": "(Entry is named in this shard's brief but sits in s6's scope file.) This fire's headline drops the condition that decides who is exposed: the previous one read \"with full PAM conversations on\", and the VulnCheck title is \"Authentication Bypass via PAM Conversation Login Field Injection\", while Webmin says full PAM conversations are not on by default. The headline now reads as a login bypass on any Webmin. Fix: \"Webmin: root login bypass with full PAM conversations on now listed as exploited; upgrade to 2.690\".",
+   "entry": "2026-12-23/cve-2026-156569-webmin-pam-conversation-login-bypass-to-root",
+   "remediation_applied": "headline restores the full-PAM-conversations condition"
+  },
+  {
+   "code": "F11",
+   "summary": "The sentence has lost a connective and reads as two list items. ZBX-28543 says the reply \"contains the active checks of the host, with the values of secret macros, such as database passwords, in clear text\". Fix: \"receives that host's active checks with its secret macro values, such as database passwords, in clear text\".",
+   "entry": "2026-12-31/zabbix-server-and-proxy-psk-and-certificate-checks-skipped",
+   "remediation_applied": "restored the connective"
+  },
+  {
+   "code": "F3",
+   "summary": "The fix for iteration 2 finding 40 changed the summary, headline and Exposure to plan wording but left the title stating the change as fact. Chrome says 'As of March 15, 2027, Chrome intends to stop trusting', Edge 'plans to stop trusting', Microsoft's list is a 'planned removal implementation timeline'. Fix: '... Windows, Chrome and Edge plan to drop P-256 CA trust in 2027'.",
+   "entry": "2026-12-31/us-agencies-name-public-key-algorithms-to-migrate-first",
+   "remediation_applied": "title says plan to drop"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The sentence reads as 'exploited since 30 December', but 30 December is only the listing date; the entry's Previdian source has 'First observed Dec 18, 2026'. A reader could start a hunt too late. Fix: 'On 30 December CISA listed CVE-2026-94182, ... as exploited.'",
+   "entry": "2026-12-27/cve-2026-94182-papercut-ng-mf-weak-authentication",
+   "remediation_applied": "summary states the listing date as a listing date"
+  },
+  {
+   "code": "F11",
+   "summary": "Iteration 2 finding 9 is half applied: the section also says 'SAML2 or CAS logins should be tested before production' and the record summary still omits it. Fix: append 'and SAML2 or CAS logins need testing first'.",
+   "entry": "2026-12-29/cve-2026-160954-sogo-unauthenticated-sql-injection-through",
+   "remediation_applied": "record summary adds SAML2/CAS testing"
+  },
+  {
+   "code": "F8",
+   "summary": "The action puts process removal after file deletion and drops the one condition the cited cleanup sets before it. https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ step 5 (before step 6, delete) reads \"If you found `baby.php`, ask the host to stop its process in `/tmp` before you delete anything\", and the same page says that loader \"can also leave a PHP process running from `/tmp`, from a file ending `xhand.Lock`, that restores a deleted file\". A site cleaned in the order written can get the files back. Fix: after \"wait 5 minutes,\" add \"have the host stop any attacker PHP process running from /tmp (it restores deleted files),\" with no file names, and keep cron jobs and administrator accounts after the deletion.",
+   "entry": "2026-12-24/cve-2026-154967-yootheme-pro-unauthenticated-php-function",
+   "remediation_applied": "same edit as 12"
+  },
+  {
+   "code": "F11",
+   "summary": "The fix for the Debian 11 gap reached the body (\"no fix is listed for Debian 11\") but not cves[].fixed, whose \"none listed for\" list still names only Ubuntu and RHEL. The cited Debian tracker has rows for bookworm, trixie, forky and sid only. Fix: \"none listed for Debian 11, Ubuntu 20.04 and older or RHEL 7 and older\".",
+   "entry": "2026-12-31/cve-2026-136270-glibc-setuid-programs-keep-output-charset",
+   "remediation_applied": "Debian 11 added to cves[].fixed"
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) The new section reports a wave where, in Unit 42's words, \"Actors pose as IT help desk staff over external chat and voice calls\", with no platform named, while the older takeaway still says the Teams chat restriction \"removes the delivery path outright\" and the action says delivery depends on an unsolicited message from an outside tenant. Voice calls that do not run through Teams external access would not be covered. Fix: bound the sentence to the chain Expel observed (\"removes the delivery path Expel observed\") or add that Unit 42's wave also uses voice calls.",
+   "entry": "2026-08-24/synkloader-teams-helpdesk-impersonation-six-module-loader",
+   "remediation_applied": "bounded to the path Expel saw"
+  },
+  {
+   "code": "F11",
+   "summary": "The new section reports a behaviour (https://www.blackboard.com/outage-updates: \"including single sign-on forgery\") that techniques[] does not carry; it lists only T1190. Fix: add T1606 (Forge Web Credentials) and name techniques in the record fields.",
+   "entry": "2026-12-28/blackboard-lms-unauthorised-access-to-some-customer",
+   "remediation_applied": "added T1606 to techniques"
+  },
+  {
+   "code": "F3",
+   "summary": "The title states the distrust as fact. The pages announce plans: Chrome 'intends to stop trusting' (https://blog.google/security/keeping-https-connections-safe-in-chrome/), Microsoft gives a 'planned removal implementation timeline' and Windows removes trust in P-256 root certificates (https://raw.githubusercontent.com/TrustedRootProgram/Program-Requirements/main/Announcements.md), Edge 'plans to stop trusting' (https://blogs.windows.com/msedgedev/2026/12/04/post-quantum-certificate-changes-coming-to-microsoft-edge/). The iteration 2 fix (item 40) reworded the summary, headline and Exposure line but left the title. Fix: '...; Windows, Chrome and Edge plan to end P-256 trust in 2027'.",
+   "entry": "2026-12-31/us-agencies-name-public-key-algorithms-to-migrate-first",
+   "remediation_applied": "same edit as 22"
+  },
+  {
+   "code": "F3",
+   "summary": "The page says 'Do not re-download from Galaxy when it returns until Red Hat publishes which versions, if any, were affected.' The iteration 2 fix (item 37) dropped 'if any', so the sentence now presumes versions were affected, beside the Community's finding of no tampering. Fix: '... until Red Hat says which versions, if any, were affected'.",
+   "entry": "2026-12-29/ansible-galaxy-compromised-through-a-zero-day",
+   "remediation_applied": "same edit as 11"
+  },
+  {
+   "code": "F8",
+   "summary": "Who is exposed is cut short. The page says the loader 'covers iOS 18.0 to 18.7 and also names files for iOS 26' and 'The flaws that the iOS 18 stealer relies on were fixed by iOS 26.3 and iOS 18.7.7'. The unchanged Exposure line still reads '18.4 to 18.7', so a team with iOS 26.0 to 26.2 phones reads them as not exposed. Replace the sentence with: 'One loader covers iOS 18.0 to 18.7 and also names files for iOS 26; the flaws the stealer relies on were fixed by iOS 26.3 and 18.7.7.'",
+   "entry": "2026-10-28/deadtag-expired-tag-domains-coruna-darksword-iphone-kits",
+   "remediation_applied": "section names iOS 26 files and the fixed releases (iVerify re-read)"
+  },
+  {
+   "code": "F11",
+   "summary": "The takeaway repeats actions[0] (Google Trust Services intermediates now, move the rest before 23 February 2027). A takeaway beside actions[] is optional: keep only what the action does not carry (DSA and IKE groups 22 to 24 immediately, start moving off P-256 and Ed25519) with the Google revocation reason.",
+   "entry": "2026-12-31/us-agencies-name-public-key-algorithms-to-migrate-first",
+   "remediation_applied": "takeaway keeps only what the action does not carry"
+  },
+  {
+   "code": "F11",
+   "summary": "An 11 December forward-looking statement stands where the primary of 30 December gives the current state: 'Der Zugang zu den digitalen Kundendiensten bleibt aus Sicherheitsgründen weiterhin eingeschränkt' (https://www.cash.ch/news/top-news/mobiliar-knapp-700000-kunden-von-cyberattacke-betroffen-995538). Replace with 'Its digital customer services were still restricted on 30 December', cited to cash.ch, or cut.",
+   "entry": "2026-12-31/mobiliar-raises-data-exposure-to-nearly-700-000-customers",
+   "remediation_applied": "replaced the 11 December forward statement with the current state from cash.ch"
+  }
+ ],
+ "subagent_tokens": 1788251,
+ "telemetry": {
+  "webfetch_calls": 1,
+  "websearch_calls": 3,
+  "bridge_fetches": 83
+ }
+}

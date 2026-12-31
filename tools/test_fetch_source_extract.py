@@ -12,6 +12,7 @@ dumped: the reader renders it or the call fails with a pointer to WebFetch.
 """
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import io
 import json
@@ -786,7 +787,7 @@ def test_bsi_rss_prints_one_line_per_advisory_newest_first():
     assert out[2] == "2026-12-02T10:00Z | WID-SEC-2026-4000 | [NEU] [hoch] Widget: RCE", out
     recent = fs.bsi_rss_lines(xml, hours=1.5, now=_dt(2026, 12, 2, 12, 0, tzinfo=_tz.utc))
     assert len(recent) == 2 and "1 of 2 item(s) in the last 1.5 h" in recent[0], recent
-    # v4.56: the portal API backfills what the 250-item feed no longer holds,
+    # The portal API backfills what the 250-item feed no longer holds,
     # and a row the feed carries in the same minute is not printed twice.
     older = [(_dt(2026, 12, 2, 10, 0, 30, tzinfo=_tz.utc), "WID-SEC-2026-4000", "[NEU] [hoch] Widget: RCE"),
              (_dt(2026, 12, 2, 7, 23, tzinfo=_tz.utc), "WID-SEC-2026-3990", "[NEU] [hoch] Door: auth bypass")]
@@ -1318,7 +1319,7 @@ def test_a_security_hub_post_url_reads_the_post_record():
 
 
 def test_api_listings_print_feed_items_for_the_probe():
-    # v4.64: MSRC, EDGAR 8-K and ransomware.live claims in feed's JSON shape
+    # MSRC, EDGAR 8-K and ransomware.live claims in feed's JSON shape
     rows = [{"cveNumber": "CVE-2026-1", "cveTitle": "Windows SMB Remote Code Execution Vulnerability",
              "releaseDate": "2026-12-02T08:00:00-08:00", "latestRevisionDate": "2026-12-02T08:00:00-08:00",
              "exploited": "Yes", "publiclyDisclosed": "No", "baseScore": 9.8,
@@ -1352,7 +1353,7 @@ def test_api_listings_print_feed_items_for_the_probe():
     rl = fs.rl_feed(claims, 5)
     assert rl["items"] == [{"title": "Inception claims Example AG (CH, Healthcare)",
                             "link": "https://www.ransomware.live/id/x", "published": "2026-12-02T23:51:00Z"}], rl
-    # v4.64: a feedless PSIRT's EUVD records, one item per advisory they cite
+    # A feedless PSIRT's EUVD records, one item per advisory they cite
     def rec(i, cve, score, ref, when, product="vCenter Server", vendor="VMware", exploited=""):
         return {"id": i, "cves": [cve], "score": score, "vendor": vendor, "product_names": [f"n/a {product}"],
                 "published": when, "exploited_since": exploited, "ref": ref,
@@ -1379,7 +1380,7 @@ def test_api_listings_print_feed_items_for_the_probe():
 
 def test_ghsa_rows_lines_and_feed():
     from datetime import datetime, timezone
-    # v4.102: GitHub's reviewed advisories, compact; withdrawn ones dropped
+    # GitHub's reviewed advisories, compact; withdrawn ones dropped
     raw = [
         {"ghsa_id": "GHSA-aaaa", "cve_id": "CVE-2026-1", "html_url": "https://github.com/advisories/GHSA-aaaa",
          "summary": "Foo:  auth bypass", "severity": "critical", "published_at": "2026-12-06T10:00:00Z",
@@ -1445,7 +1446,7 @@ def test_redhat_cve_rows_lines_and_feed():
 
 
 def test_cve_record_lines_put_the_vendor_advisory_and_cisa_adp_first():
-    # v4.125: the CVE Program's record as a lookup (2026-12-13 audit: a
+    # The CVE Program's record as a lookup (2026-12-13 audit: a
     # verifier fetched the JSON by hand to settle a cves[].cvss value)
     doc = {"cveMetadata": {"cveId": "CVE-2026-1", "state": "PUBLISHED", "assignerShortName": "acme",
                            "datePublished": "2026-12-01T08:00:00Z", "dateUpdated": "2026-12-03T09:00:00Z"},
@@ -1616,7 +1617,7 @@ def test_spaces_around_an_address_are_no_other_spelling():
 
 def test_broadcom_listing_rows_lines_and_feed():
     from datetime import datetime, timezone
-    # v4.64: the portal's listing API, a revised advisory dated by its revision
+    # The portal's listing API, a revised advisory dated by its revision
     doc = {"success": True, "data": {"list": [
         {"affectedCve": "CVE-2026-123890, CVE-2026-123891", "documentId": "VCDSA39495",
          "notificationUrl": "https://support.broadcom.com/x/39495", "published": "19 November 2026",
@@ -1772,7 +1773,7 @@ def test_an_html_listing_reads_as_an_undated_sitemap():
     assert res["count"] == 2 and res["dated_by"].startswith("none"), res
     assert not any(i["published"] for i in res["items"]), "an HTML listing carries no dates"
     assert res["items"][1]["title"] == "artex", "a generic link text falls back to the slug"
-    # v4.86: a path prefix is read against the listing's host
+    # A path prefix is read against the listing's host
     try:
         fs.fetch_text = lambda *a, **k: page
         rel = fs.sitemap_recent("https://cert.example/blog", 10, "/blog/")
@@ -1805,7 +1806,7 @@ def test_a_listing_match_keeps_only_article_links():
 
 
 def test_a_json_listing_index_reads_as_a_dated_sitemap():
-    # v4.148: OFAC's recent-actions page renders from /recent-actions/index.json
+    # OFAC's recent-actions page renders from /recent-actions/index.json
     index = ('[{"category":"sanctions-list-updates","date":"2026-12-17","id":"a","title":"Venezuela-related '
              'Designation Removal","url":"/recent-actions/20261217/"},'
              '{"category":"sanctions-list-updates","date":"2026-12-18","id":"b","title":"Counter Terrorism '
@@ -2032,6 +2033,25 @@ def test_a_github_commit_page_reads_as_its_patch_and_a_text_file_as_itself():
         assert fs.github_source("https://github.com/o/r/commit/0123abcdef") is None, "no patch falls back to the page"
     finally:
         fs.fetch = old
+
+
+def test_reader_keys_come_from_one_variable_only():
+    saved = {k: fs.os.environ.pop(k, None) for k in ("JINA_API_KEYS", "JINA_API_" + "KEY")}
+    err = io.StringIO()
+    try:
+        fs.os.environ["JINA_API_" + "KEY"] = "alone"
+        fs._ONE_KEY_NOTED = False
+        with contextlib.redirect_stderr(err):
+            assert fs._jina_keys() == [] == fs._jina_keys(), "the variable for one key is gone"
+        said = err.getvalue()
+        assert said.count("\n") == 1 and "JINA_API_KEYS" in said and "alone" not in said, said
+        fs.os.environ["JINA_API_KEYS"] = "first, second;first\nthird"
+        assert fs._jina_keys() == ["first", "second", "third"]
+    finally:
+        for k, v in saved.items():
+            fs.os.environ.pop(k, None)
+            if v is not None:
+                fs.os.environ[k] = v
 
 
 def test_the_manifest_hash_ignores_the_day_of_the_read():

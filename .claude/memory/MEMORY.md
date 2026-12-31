@@ -54,12 +54,13 @@ Operations:
 - [Classifier trips on spawns](classifier-trips-on-spawns.md): framing, checkpointing, quiet output is not a dead spawn
 - [State-file serialization](state-file-serialization.md): derive the JSON format from the live file, check the diff
 - [Permission rules](permission-rules-edit-covers-write.md): only Edit(path) matches file tools
+- [Build session traps](build-session-traps.md): sandboxed merges of agent files, gates on the merged tree, browser tests, shared scratch
 - [Customization framework](customization-framework.md): identity lives in branding.yaml and org-profile.yaml only
 
 Site:
 
 - [Landing page is the live brief](site-landing-live-brief.md): layout and what was removed
-- [Analyst surfaces](site-analyst-surfaces-2026-12-06.md): watch list, timeline.json, /hunt/, exports, /misp/, /ops/ cost
-- [Design system](design-system.md): component contract, CSS invariants, document contract
+- [Analyst surfaces](site-analyst-surfaces-2026-12-06.md): timeline.json, /hunt/, exports, /misp/, /ops/ cost, the removed watch list
+- [Design system](design-system.md): before any page or CSS change: components, tokens, rules, what a page may not do
 - [UI writing style](ui-writing-style.md): no em dash anywhere a reader sees it
 - [STIX export layer](stix-export-layer.md): id stability contract, relation collapse, no TAXII by decision

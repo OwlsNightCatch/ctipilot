@@ -1,0 +1,25 @@
+deep_dive: null
+entries_dropped_by_verification: 0
+fetch_failures:
+  - id: ag-ch-medienmitteilungen
+    url_tried: "https://www.ag.ch/content/export/api/v1/xml/medienmitteilungen"
+    fetch_method: bridge:sitemap
+    status_code: 473
+    error_class: transport-5xx
+    attempted_methods: [sitemap, extract, url]
+    mitigation_applied: "none. The canton says its applications are unavailable over the holidays. Re-probe from 2027-01-05"
+    covered_anyway: false
+bridge_uses:
+  - id: cisa-kev
+    method: tools/fetch_source.py cisa-kev and tools/kev_window_diff.py
+    outcome: catalogue additions of the window matched against coverage, GLPI entry and KEV tags
+  - id: enisa-euvd
+    method: tools/fetch_source.py enisa-euvd and tools/vuln.py stream
+    outcome: exploited flags for Dirty Wrap and stream leads for the window
+sources_changed:
+  - id: ncsc-nl-nieuws
+    change: "candidate added (reliability A, bridge, sitemap probe): NCSC-NL news articles the advisories feed does not carry"
+  - id: bfv-verfassungsschutz-de
+    change: "note added: direct transport resets, WebFetch reads the feed"
+  - id: ag-ch-medienmitteilungen
+    change: "note added: holiday outage (HTTP 473), re-probe from 2027-01-05 before any demotion"

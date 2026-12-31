@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print one section of a master prompt by its heading (v4.154).
+"""Print one section of a master prompt by its heading.
 
 After a compaction the prompt text an agent read at the start is gone, and it
 re-reads the section that governs its next step. On 2026-12-25 the intel

@@ -138,16 +138,12 @@ def test_a_rule_that_excludes_what_runs_here_never_loads():
         cp._parse_config = parse
 
 
-def test_attack_surface_reads_an_old_watchlist_and_ignores_a_legacy_publish_key():
-    assert sr.load_attack_surface({}) == {"reviewed": "", "components": [],
-                                          "suppliers": [], "services": []}
-    old = sr.load_attack_surface({"watchlist": {"products": [
-        {"name": "Example Server", "vendor": "Example", "exposure": "internal", "criticality": "high"}]}})
-    assert old["components"][0]["name"] == "Example Server" and old["components"][0]["class"] == "" and not old["reviewed"]
+def test_the_attack_surface_of_a_profile_without_one_is_empty():
+    empty = {"reviewed": "", "components": [], "suppliers": [], "services": []}
+    assert sr.load_attack_surface({}) == empty
     new = sr.load_attack_surface({"attack_surface": {
-        "reviewed": "2026-01-10", "publish": "false",
-        "suppliers": [{"name": "Example AG", "relationship": "MSP", "criticality": "low"}]}})
-    assert "publish" not in new and new["suppliers"][0]["name"] == "Example AG"
+        "reviewed": "2026-01-10", "suppliers": [{"name": "Example AG", "relationship": "MSP", "criticality": "low"}]}})
+    assert new["suppliers"][0]["name"] == "Example AG" and not new["components"]
 
 
 def test_shipped_profile_has_no_rule_and_no_surface():

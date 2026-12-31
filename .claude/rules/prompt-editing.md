@@ -6,7 +6,7 @@ paths:
 
 # Editing the master prompts and agent definitions
 
-Moved verbatim from the root `CLAUDE.md` (2026-08-27) — loads only when a session works with files under `prompts/` or `.claude/agents/`.
+Loads only when a session works with files under `prompts/` or `.claude/agents/`.
 
 ## Editing the master prompts — versioning rule (ALWAYS)
 
@@ -16,4 +16,4 @@ Any edit to a `prompts/*.md` (`CHANGELOG.md` excepted) or a `.claude/agents/*.md
 
 ### Intel-run ↔ audit — shared machinery lives in one place; the lens stays divergent (ALWAYS)
 
-v3 ended the v2 copy-drift problem structurally, and v4 keeps the pattern with one dependent: `prompts/quality-audit.md` **builds on** `prompts/cti-run.md` (it instructs a runtime `Read` of the intel-run prompt and defines only the audit divergences — retrospective truth passes, coverage re-sweeps, systemic review, the fix classes, the report). Shared machinery (anti-crash guards, PD-1…13, composition discipline incl. § Updating an existing entry, state lifecycle, gate, verifier loop, publishing chain) is edited ONLY in `cti-run.md`. When an edit to `cti-run.md` changes a phase contract the audit references, re-read `quality-audit.md` in the same commit to confirm the reference still holds.
+`prompts/quality-audit.md` **builds on** `prompts/cti-run.md` (it instructs a runtime `Read` of the intel-run prompt and defines only the audit divergences — retrospective truth passes, coverage re-sweeps, systemic review, the fix classes, the report). Shared machinery (anti-crash guards, PD-1…13, composition discipline incl. § Updating an existing entry, state lifecycle, gate, verifier loop, publishing chain) is edited ONLY in `cti-run.md`. When an edit to `cti-run.md` changes a phase contract the audit references, re-read `quality-audit.md` in the same commit to confirm the reference still holds.

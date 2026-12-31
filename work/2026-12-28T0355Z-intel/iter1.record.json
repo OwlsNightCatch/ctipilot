@@ -1,0 +1,284 @@
+{
+ "n": 1,
+ "role": "first",
+ "model": "Sonnet 5.6",
+ "model_id": "claude-sonnet-5-6",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2026-12-28T05:07:34Z",
+ "ended_at": "2026-12-28T05:16:07Z",
+ "duration_seconds": 513,
+ "verdict": "NEEDS_FIXES",
+ "truth": 14,
+ "editorial": 19,
+ "advisory": 10,
+ "claims_in_scope": 134,
+ "claims_checked": 134,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "No page bounds the advice to \"until the upgrade is done\". The Danfoss advisory lists it as a standing mitigation (\"avoiding Internet exposure of all units on public IP\", and remote access \"only through a secure VPN or in general over a protected network\"), and Claroty says to \"avoid exposing management interfaces directly to the Internet\". The sentence reads as if the interface may go back online once patched, and it contradicts this entry's own actions[0] and Defender takeaway and the referenced 2026-10-13 entry. Fix: cut \"until the upgrade is done\".",
+   "entry": "2026-08-28/claroty-danfoss-ak-sm-800a-code-of-the-day-rce",
+   "remediation_applied": "cut \"until the upgrade is done\" from the Danfoss section"
+  },
+  {
+   "code": "F4",
+   "summary": "The committed ledger work/2026-12-24T0355Z-intel/bodies.tsv shows that the 12-24 fire did open the bulletin: https://docs.pexip.com/admin/security_bulletins.htm, extract, 104814 chars, fetched 2026-12-24T04:06:25Z (WID-SEC-2026-5503 at 04:05:48Z), inside that fire's S1 window. S1 then recorded Pexip as \"patch cycle (authenticated, DoS or no exploitation)\". The stated cause of the miss is wrong. Fix: \"which read the vendor bulletin and still counted Pexip as patch cycle\", or cut the clause after \"patch cycle\".",
+   "entry": "runs/2026-12-28/2026-12-28T0355Z-intel.md",
+   "remediation_applied": "run note now says the 12-24 fire read the bulletin and still counted Pexip as patch cycle"
+  },
+  {
+   "code": "F8",
+   "summary": "The entry nowhere says to isolate or rebuild a server that shows the signs, although the chain ends in SYSTEM code execution and the WAF alternative in actions[0] leaves the server running. Huntress: \"If you find any of these signs, isolate the server and engage your incident response team.\" The Hacker News: \"isolate servers where compromise is found, rebuild any machine where code execution on Windows is confirmed\". This changes the response decision. Fix in actions[1]: \"on any sign, isolate the server (rebuild it where code execution is confirmed) and rotate ...\".",
+   "entry": "2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated",
+   "remediation_applied": "Halo action 2 adds isolate the server and rebuild on confirmed code execution"
+  },
+  {
+   "code": "F11",
+   "summary": "The record is typed correction but its section states a vendor development (a fix published in the 22 December revision) and names nothing the entry had wrong. The 2026-10-13 entry records the same revision as an update (2026-12-23). The earlier text was right when written (the advisory then promised an upcoming 5.5.x). Retype it as update, or have the section say which statement is replaced.",
+   "entry": "2026-08-28/claroty-danfoss-ak-sm-800a-code-of-the-day-rce",
+   "remediation_applied": "Danfoss record redone as update (entry restored, change re-applied)"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary stops after the officials' confirmation, while the section also states \"The INC ransomware gang has claimed the attack and threatened to publish the data unless paid\". The summary should state what the section states. Fix: add \"INC Ransom claims the attack.\" to updates[].summary.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NemesIIS record summary adds the INC claim"
+  },
+  {
+   "code": "F11",
+   "summary": "Huntress says \"endpoint telemetry can't rule them out\" and \"Don't treat a clean check as proof\"; \"proves nothing\" is stronger. Fix: \"so a clean endpoint check does not rule them out\".",
+   "entry": "2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated",
+   "remediation_applied": "\"proves nothing\" now \"does not rule them out\""
+  },
+  {
+   "code": "F11",
+   "summary": "Huntress describes a behaviour with no id: \"**Cleanup.** The exploit deletes its own staged files.\" (indicator removal, file deletion, T1070.004). It is also the reason actions[1] says to snapshot first. Add T1070.004.",
+   "entry": "2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated",
+   "remediation_applied": "added T1070.004"
+  },
+  {
+   "code": "F3",
+   "summary": "The cited Hudu page says only 'MSPbots has disclosed a security breach and is asking current and past customers to revoke all API keys and access connected to its platform'; it says nothing of triage or automation tools, MSP clients or held credentials (no such words on the extract). SMTPedia carries that descriptor ('a vendor of ticket triage, reporting and automation tools for managed service providers (MSPs)'; 'MSPbots works by holding credentials to the systems MSPs run for their clients'). Fix: cite SMTPedia on that clause as well, or drop the descriptor.",
+   "entry": "2026-12-28/mspbots-breach-attackers-used-the-automation-vendor-s",
+   "remediation_applied": "MSPbots descriptor cited to SMTPedia on its own clause"
+  },
+  {
+   "code": "F3",
+   "summary": "The cited Blackboard outage page contains neither 'school' nor 'universit' (grep of extract and raw copy: no match; it speaks of 'institutions', 'instructors and learners'). DHnet carries 'De nombreuses hautes écoles et universités utilisent la plateforme'. Fix: 'used by higher-education institutions (DHnet, 2026-12-27)', or 'used by institutions for teaching and learning (Blackboard, 2026-12-27)'.",
+   "entry": "2026-12-28/blackboard-lms-unauthorised-access-to-some-customer",
+   "remediation_applied": "Blackboard registry summary: institutions, teaching and learning"
+  },
+  {
+   "code": "F8",
+   "summary": "Two decision-changing steps are lost, here and everywhere in the entry. (a) Do not reconnect: Hudu 'Do not create a replacement key until MSPbots confirms it's safe to reconnect', SMTPedia 'Keep integrations switched off until MSPbots says reconnecting is safe'. (b) Rotate the passwords stored in the documentation tools, not only the secrets MSPbots used: SMTPedia 'Rotate passwords that were stored in documentation tools reachable through MSPbots', Hudu 'rotate credentials stored in Hudu password records' (over 450 IT Glue passwords were read). Fix: '... revoke every API key and issue no new one until MSPbots says reconnecting is safe; rotate the secrets it used and the passwords stored in IT Glue or Hudu that those keys could read.'",
+   "entry": "2026-12-28/mspbots-breach-attackers-used-the-automation-vendor-s",
+   "remediation_applied": "MSPbots actions: no new key until reconnect is safe; rotate IT Glue and Hudu passwords"
+  },
+  {
+   "code": "F8",
+   "summary": "Removal as written is not enough and destroys evidence. Guardz (cited): 'Access tokens already minted can stay live until expiry, and the removal event tells you nothing about the scopes that just vanished'; 'Revoke sessions, reset the password, strip excess roles' for the consenting identity; 'Dump the grants before you delete the principal.' Fix: 'Export each MSPbots app's grants, then remove it and revoke the sessions of the admin who consented.'",
+   "entry": "2026-12-28/mspbots-breach-attackers-used-the-automation-vendor-s",
+   "remediation_applied": "MSPbots action: export grants before removal, revoke sessions and reset the consenting admin"
+  },
+  {
+   "code": "F8",
+   "summary": "The sentence sits in the attack narrative without Guardz's conclusion, so the reads look like attacker activity. Guardz: 'A sync worker asking one question forever is the signature of a reporting product'; 'We went hunting for post-exploitation and came up empty. The administrator gained no role, the app gained no secret or certificate ... no mailbox rule was planted'; 'The honest verdict is that it's exposed'. Fix: say that Guardz found only the scheduled reads, no new role, app secret or mailbox rule, and judged the tenant exposed, not compromised (it can replace 'and no task reads').",
+   "entry": "2026-12-28/mspbots-breach-attackers-used-the-automation-vendor-s",
+   "remediation_applied": "Guardz conclusion (exposed, not compromised; no role, secret or rule) added"
+  },
+  {
+   "code": "F8",
+   "summary": "Not runnable as written: every legitimate MSPbots sign-in matches and no sign or baseline is named. Cited facts give it: Guardz 'Sweep for new app credentials, consent grants, role assignments, inbox rules and transport rules from December 23 onward'; compromise shows as 'drift in what it requests, where it egresses from or which client it claims to be'; pivot on 'UserId and application ID' because Entra reports the original token-issuance IP. Huntress via SMTPedia observed SQL queries to the agent and command execution being enabled. Fix the Entra bullet to 'new app credentials, consent grants or role assignments, and non-interactive or service-principal sign-ins by the app ID doing anything new'; the PSA bullet to 'SQL queries sent to the MSPbots agent and command execution newly enabled'; drop 'unusual'.",
+   "entry": "2026-12-28/mspbots-breach-attackers-used-the-automation-vendor-s",
+   "remediation_applied": "MSPbots detection bullets name the new behaviour to look for"
+  },
+  {
+   "code": "F8",
+   "summary": "An institution cannot tell from this whether it is exposed. The primary says 'we have reached out to all the institutions that we believe were directly impacted. Outside of these directly impacted institutions, no unauthorized access to data occurred.' Fix: add that Blackboard says it has contacted every institution it believes directly affected and that no unauthorised data access occurred elsewhere; it can replace the Defender takeaway's phishing sentence.",
+   "entry": "2026-12-28/blackboard-lms-unauthorised-access-to-some-customer",
+   "remediation_applied": "Blackboard: directly affected institutions contacted, no unauthorised data access elsewhere"
+  },
+  {
+   "code": "F7",
+   "summary": "A breach with no Swiss nexus (no Swiss user is named or shown) must name its inclusion ground in one clause; the body names none, only the Belgian effect and phishing caution. The status page supports a global-significance clause ('This incident affects: Africa ..., Americas ..., Europe & Middle East ..., Asia Pacific ..., and Global'). Fix: add that the platform was taken offline for customers in every region, or drop the entry.",
+   "entry": "2026-12-28/blackboard-lms-unauthorised-access-to-some-customer",
+   "remediation_applied": "Blackboard: platform offline for customers in every region"
+  },
+  {
+   "code": "F11",
+   "summary": "Composition wording in a reader-facing field. Fix: two provenance sentences, e.g. 'Attack details are Huntress's, relayed by SMTPedia, and MSPbots' request is relayed by Hudu and SMTPedia. Guardz reports its own telemetry.'",
+   "entry": "2026-12-28/mspbots-breach-attackers-used-the-automation-vendor-s",
+   "remediation_applied": "MSPbots sourcing note rewritten as provenance"
+  },
+  {
+   "code": "F11",
+   "summary": "The page speaks of one 'unauthorized party' and the body says 'an unauthorised party'; the plural is not supported. Fix: 'after an intruder used' or 'after unauthorised access through an SSO configuration issue'.",
+   "entry": "2026-12-28/blackboard-lms-unauthorised-access-to-some-customer",
+   "remediation_applied": "headline no longer says intruders"
+  },
+  {
+   "code": "F11",
+   "summary": "US-style date without a month name in reader text. Fix: '31 December'.",
+   "entry": "2026-12-28/blackboard-lms-unauthorised-access-to-some-customer",
+   "remediation_applied": "US-style date removed"
+  },
+  {
+   "code": "F4",
+   "summary": "False count. The Infinity table has 15 individually described November rows and 4 December rows, plus a November row 'Resolved minor issues: CVE-2025-53905, CVE-2025-53906, CVE-2026-102633 ...' listing 147 further CVEs fixed in 42.1 and 41.2. Fix: drop the count, or say '19 CVEs described individually, plus a long list of resolved minor issues'.",
+   "entry": "2026-12-28/pexip-infinity-three-unauthenticated-input-validation-flaws",
+   "remediation_applied": "dropped the 19 CVE count"
+  },
+  {
+   "code": "F14",
+   "summary": "The same November rows describe a fourth: CVE-2026-98432 (Linux kernel, 9.8, affected 'All before 41.2, plus 42.0') 'can allow an unauthenticated remote attacker to cause a denial of service or execute arbitrary code with root/kernel privileges'; Pexip adds that 'Infinity does not support the methods that provide the known exploits'. Fix: scope the count to the three flaws in Pexip's own input validation, or name the kernel flaw with Pexip's caveat.",
+   "entry": "2026-12-28/pexip-infinity-three-unauthenticated-input-validation-flaws",
+   "remediation_applied": "count scoped to flaws in Pexip's own input validation"
+  },
+  {
+   "code": "F14",
+   "summary": "The bulletin lists many more unauthenticated input validation flaws on Conferencing Nodes, e.g. CVE-2026-138584 'Improper input validation in the signalling implementation ... denial of service' (PR:N, 8.6), and CVE-2026-138593/138592/138589. The three are the entry's own subset. Fix: title 'three unauthenticated code-execution input validation flaws'.",
+   "entry": "2026-12-28/pexip-infinity-three-unauthenticated-input-validation-flaws",
+   "remediation_applied": "title says code-execution input validation flaws"
+  },
+  {
+   "code": "F14",
+   "summary": "The headline never says which three: as written it reads that 41.3 closes the unauthenticated flaws, but CVE-2026-138584 (PR:N DoS) is fixed only in 42.2 ('All before 42.2') and CVE-2026-138593/138592/138589 only in 42.1. Fix: 'unauthenticated code-execution flaws on Conferencing Nodes; only 42.2 or 41.3 closes all three'.",
+   "entry": "2026-12-28/pexip-infinity-three-unauthenticated-input-validation-flaws",
+   "remediation_applied": "headline says code-execution flaws"
+  },
+  {
+   "code": "F3",
+   "summary": "CERT-Bund's advisory lists only CVE-2026-138584, CVE-2026-138585 and CVE-2026-156884; the fourth December row, CVE-2026-145753, is not in it. Fix: 'that three of the December flaws ...' (or name them).",
+   "entry": "2026-12-28/pexip-infinity-three-unauthenticated-input-validation-flaws",
+   "remediation_applied": "CERT-Bund clause: three of the December flaws"
+  },
+  {
+   "code": "F3",
+   "summary": "CERT-Bund's Vulnerabilities list is CVE-2026-138584, CVE-2026-138585, CVE-2026-156884; the December rows also include CVE-2026-145753. Fix: 'CERT-Bund relays three of the December flaws.'",
+   "entry": "2026-12-28/pexip-infinity-three-unauthenticated-input-validation-flaws",
+   "remediation_applied": "sourcing note: three of the December flaws"
+  },
+  {
+   "code": "F3",
+   "summary": "CERT-Bund's product description says only 'Pexip Infinity ist eine skalierbare Videokonferenzplattform, die verschiedene Kommunikationssysteme miteinander verbindet'; it names no Conferencing or Management Node. Fix: attribute the summary to Pexip, or cut the node clause from the CERT-Bund attribution.",
+   "entry": "2026-12-28/pexip-infinity-three-unauthenticated-input-validation-flaws",
+   "remediation_applied": "Pexip registry summary cut to what CERT-Bund says"
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) 'alone' holds only among the three code-execution flaws; placed after the 145753 and denial-of-service sentence, it reads as among all, while the rows for CVE-2026-138596, 138595, 123633 and 123007 offer the same support-contact mitigation. Fix: 'Of the three, only CVE-2026-138599 has a mitigation ...'.",
+   "entry": "2026-12-28/pexip-infinity-three-unauthenticated-input-validation-flaws",
+   "remediation_applied": "mitigation clause scoped to the three"
+  },
+  {
+   "code": "F5",
+   "summary": "The sentence follows the last citation of its paragraph, so the KEV statement has none (the catalogue check itself holds: release 2026.12.23 lists none of the three). Fix: cite the KEV feed https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json at the end of it.",
+   "entry": "2026-12-28/pexip-infinity-three-unauthenticated-input-validation-flaws",
+   "remediation_applied": "KEV statement cites the catalogue, added to sources"
+  },
+  {
+   "code": "F8",
+   "summary": "Decision (who is exposed): the line names only the public-DMZ design, but the cited network page also says that for private Transcoding Nodes 'we recommend that you deploy publicly-routable Proxying Edge Nodes to connect external clients', and these are Conferencing Nodes too. A reader on the recommended design may think they are unexposed. Fix: one clause adding the internet-facing Proxying Edge Nodes (same page).",
+   "entry": "2026-12-28/pexip-infinity-three-unauthenticated-input-validation-flaws",
+   "remediation_applied": "Exposure names internet-facing Proxying Edge Nodes"
+  },
+  {
+   "code": "F16",
+   "summary": "The statement names no access vector and no actor (the body says so) and gives no behaviour beyond the impact (data 'abgerufen und abgeflossen', scope under review), which by the incident bar is routine: at most two sentences plus the SECO relevance ground. The entry is notable and runs to two paragraphs plus Exposure and Takeaway. Fix: set routine and cut to that length (not a drop).",
+   "entry": "2026-12-28/adesso-se-intruders-reached-its-jira-confluence-and-in-house",
+   "remediation_applied": "adesso set to routine and compressed"
+  },
+  {
+   "code": "F3",
+   "summary": "Registry summary of incident:basware-data-breach-2026-12 cites Equans Belux for data taken. https://www.equans.be/en/basware-security-incident says only \"This may have exposed certain supplier and customer information\" and \"we cannot confirm which information, if any, was accessed in relation to individual organisations\"; only Islington says taken. Fix: attribute the taking to Islington alone and say Equans reports possible exposure.",
+   "entry": "2026-12-28/basware-intruders-took-historical-supplier-and-invoice",
+   "remediation_applied": "Basware registry summary attributes the taking to Islington"
+  },
+  {
+   "code": "F3",
+   "summary": "\"Those conditions\" has no antecedent: the sentence before it is about Previdian's attempts, and the only condition stated earlier in the body is \"when a PHP binary is available\", which the vendor page never mentions. The vendor's conditions are \"Betroffen sind ausschließlich Installationen, die imperia CMS über CGI betreiben und das Skript cgi-bin/site_active.pl aktiviert haben.\" Fix: \"...was possible on CGI installations with cgi-bin/site_active.pl enabled\".",
+   "entry": "2026-12-28/cve-2026-110355-imperia-cms-unauthenticated-server-side",
+   "remediation_applied": "imperia: \"those conditions\" replaced by the vendor's condition"
+  },
+  {
+   "code": "F3",
+   "summary": "Registry summary of product:imperia-cms: the RCE Security page cited says nothing of Germany; it has \"Product: Imperia CMS\", the vendor URL on pirobase-imperia.com and \"Enterprise Web Content Management\". No cited imperia page states \"German\" (the vendor page is in German, footer \"pirobase imperia GmbH\"). Fix: drop \"German\".",
+   "entry": "2026-12-28/cve-2026-110355-imperia-cms-unauthenticated-server-side",
+   "remediation_applied": "dropped \"German\" from the imperia registry summary"
+  },
+  {
+   "code": "F5",
+   "summary": "\"Finnish state enterprise\" is on no cited page: the Metsähallitus notice (body and raw page searched for liikelaitos/valtion/state) does not say it. Fix: drop the apposition, or cite a page that states it.",
+   "entry": "2026-12-28/basware-intruders-took-historical-supplier-and-invoice",
+   "remediation_applied": "Metsähallitus sentence and source removed"
+  },
+  {
+   "code": "F8",
+   "summary": "The exposed population is narrowed to purchase invoices and suppliers. Equans calls Basware a provider \"used to process incoming and outgoing invoices\" that \"may have exposed certain supplier and customer information\"; ENGIE (cited) uses it for \"l'envoi des factures électroniques via Peppol\" and is still checking whether customer data is concerned. A team using Basware only to send invoices reads itself out. Fix: \"organisations that use or used Basware for incoming or outgoing invoices, and suppliers and customers whose data passed through it\", and the same scope in the action (drop \"purchase\").",
+   "entry": "2026-12-28/basware-intruders-took-historical-supplier-and-invoice",
+   "remediation_applied": "Basware exposure and action cover incoming and outgoing invoices and customers"
+  },
+  {
+   "code": "F8",
+   "summary": "Two cited facts that change what a team does are absent. Yle (cited), relaying Ramirent, says the data not yet confirmed \"voivat sisältää laskutus- ja käyttäjätilitietoja\" (may include billing and user-account data), so Basware user accounts need a credential and phishing check. Equans says it \"disconnected its systems from Basware as a precaution\" (ENGIE suspended sending, then restored the connection), so teams with an integration have a containment decision. Fix: state both, with the hedge; the Metsähallitus or RhB sentences can give way.",
+   "entry": "2026-12-28/basware-intruders-took-historical-supplier-and-invoice",
+   "remediation_applied": "added Ramirent's user-account data (hedged) and Equans's disconnection"
+  },
+  {
+   "code": "F8",
+   "summary": "The other fix is not named. The vendor page says (ICMS-4873) editors could execute server-side code through unescaped input fields under certain conditions, and \"Wir empfehlen allen Kunden ein Update auf imperia 11.8.0.\" The entry says only CGI installations are affected, so a non-CGI site would not update. Fix: \"the other lets editors run server-side code under certain conditions, and the vendor advises all customers to update\", replacing the CGI-compatibility sentence.",
+   "entry": "2026-12-28/cve-2026-110355-imperia-cms-unauthenticated-server-side",
+   "remediation_applied": "imperia: second security fix and vendor advice to update all named"
+  },
+  {
+   "code": "F8",
+   "summary": "The compromise check starts at Previdian's first sensor hit, but the cited RCE Security advisory published a working proof of concept on 20 October 2026 (the page is dated \"Oct 20, 2026\"). Intrusions between 20 October and 28 November are outside the action, and a host taken offline before 29 November is skipped. Fix: \"since at least 20 October, when the proof of concept became public\", in the action and the Detection line.",
+   "entry": "2026-12-28/cve-2026-110355-imperia-cms-unauthenticated-server-side",
+   "remediation_applied": "look-back starts 20 October, the public disclosure date"
+  },
+  {
+   "code": "F8",
+   "summary": "TEMPLATE is the endpoint's normal parameter for naming a view template, so its presence does not separate an attack from use. The cited PoC shows the sign: TEMPLATE opens with {SITE_ACTIVE} and carries PHP tags and a postconvert PHPExec directive (URL-encoded in logs). Fix: replace \"above all with a TEMPLATE parameter\" with that sign in words.",
+   "entry": "2026-12-28/cve-2026-110355-imperia-cms-unauthenticated-server-side",
+   "remediation_applied": "imperia detection names the proof of concept's sign"
+  },
+  {
+   "code": "F9",
+   "summary": "The primary source scores it differently and the entry never says so. https://www.rcesecurity.com/advisories/cve-2026-110355/ states \"CVSSv4 Score: 10.0 (CVSS:4.0/AV:N/AC:L/AT:N/...)\"; Previdian (and the CNA record) give 9.2 with AT:P. Fix: keep 9.2 if preferred and add one clause, e.g. \"RCE Security scores it 10.0, the CVE record 9.2\", cited to RCE Security and Previdian.",
+   "entry": "2026-12-28/cve-2026-110355-imperia-cms-unauthenticated-server-side",
+   "remediation_applied": "RCE Security 10.0 beside Previdian 9.2"
+  },
+  {
+   "code": "F16",
+   "summary": "No access vector, actor or behaviour beyond the data theft is stated (the body itself says \"no attacker or entry point is named\"; T1213 is the theft). By the incident bar that is routine, at most two sentences plus the relevance ground. Fix: set routine and compress (the facts the F8 findings ask for belong in the summary and action), or show a cited behaviour that lifts it.",
+   "entry": "2026-12-28/basware-intruders-took-historical-supplier-and-invoice",
+   "remediation_applied": "Basware set to routine and compressed"
+  },
+  {
+   "code": "F17",
+   "summary": "Every account of the intrusion traces to one origin, Basware's notice to customers: \"Basware has confirmed\" (Islington), \"According to Basware\" (Equans), \"Basware ... on ilmoittanut\" (Metsähallitus); Yle reports what customers say, and the sourcing_note says the same. Restatements are not independent confirmation. Fix: verification single-source-victim (or single-source) and credibility 2.",
+   "entry": "2026-12-28/basware-intruders-took-historical-supplier-and-invoice",
+   "remediation_applied": "Basware single-source-victim, credibility 2"
+  },
+  {
+   "code": "F11",
+   "summary": "The takeaway repeats the action's verification step. Cut it and put \"quoting genuine invoice details\" into the action.",
+   "entry": "2026-12-28/basware-intruders-took-historical-supplier-and-invoice",
+   "remediation_applied": "takeaway cut, genuine invoice details moved into the action"
+  },
+  {
+   "code": "F11",
+   "summary": "The case study is undated but reports a 2019 rollout with figures to September 2020 (\"From full implementation in 2019 to September 2020\"), and it is the only Swiss link. Add \"(describing a 2019 rollout)\" so a reader does not take RhB for a confirmed current customer.",
+   "entry": "2026-12-28/basware-intruders-took-historical-supplier-and-invoice",
+   "remediation_applied": "RhB case study dated to its 2019 rollout"
+  }
+ ],
+ "subagent_tokens": 663648,
+ "telemetry": {
+  "webfetch_calls": 2,
+  "websearch_calls": 11,
+  "bridge_fetches": 28
+ }
+}

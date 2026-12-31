@@ -146,7 +146,7 @@ def test_items_an_earlier_fire_triaged_are_remembered():
 
 
 def test_a_release_day_points_msrc_at_its_triage():
-    # v4.115: a Patch Tuesday's rows go past the twelve the slice shows
+    # A Patch Tuesday's rows go past the twelve the slice shows
     feed = _feed(*[(f"CVE-2026-{n} Windows X Vulnerability", f"https://msrc.microsoft.com/update-guide/"
                     f"vulnerability/CVE-2026-{n}", "2026-12-01T16:00:00Z") for n in range(20)])
     assert ps.assess({}, 24, NOW, {}, feed).get("reaches_back_to") == "2026-12-01T16:00Z"
@@ -230,7 +230,7 @@ def test_a_listing_recipe_names_the_command_the_probe_ran():
                      "items": [{"title": "CVE-1 X [exploited]", "link": "https://msrc.example/x",
                                 "published": "2026-12-02T01:00Z"}]}}
     assert "probed as `msrc recent 60 --feed`" in ps.render_slice("S1", [rec], 24)
-    rec["probe"]["feed"] = "ghsa 100 --feed"   # v4.122: never "--feed --feed"
+    rec["probe"]["feed"] = "ghsa 100 --feed"   # Never "--feed --feed"
     assert "probed as `ghsa 100 --feed`:" in ps.render_slice("S1", [rec], 24)
     rec["probe"]["feed"] = "msrc recent 10 --feed"
     assert "probed as" not in ps.render_slice("S1", [rec], 24)
@@ -265,31 +265,31 @@ def test_feedless_record_is_probed_through_its_sitemap():
     # a record the container is walled out of never probes through the metered reader
     assert ps._probe_argv({"id": "w", "fetch_method": "webfetch", "rss_url": "https://w.example/feed/"}) == \
         ["feed", "https://w.example/feed/", n, "--no-jina"]
-    # v4.54: a parsed listing recipe with feed-shaped --json is probed like a feed
+    # A parsed listing recipe with feed-shaped --json is probed like a feed
     assert ps._probe_argv({"id": "adobe-psirt", "health_cmd": ["adobe", "20"]}) == ["adobe", n, "--feed"]
-    # v4.64: Broadcom's listing API through the record's own count
+    # Broadcom's listing API through the record's own count
     assert ps._probe_argv({"id": "broadcom-vmware-security-advisories",
                            "health_cmd": ["broadcom", "20", "--feed"]}) == ["broadcom", "20", "--feed"]
     # the ICO's listing API, through the record's own page count
     assert ps._probe_argv({"id": "ico-uk", "health_cmd": ["ico", "1", "--feed"]}) == ["ico", "1", "--feed"]
-    # v4.64: a directory listing of advisory files, only through a health_cmd naming its URL
+    # A directory listing of advisory files, only through a health_cmd naming its URL
     di = ["dirindex", "https://shibboleth.net/community/advisories/", "12", "--peek", "6", "--feed"]
     assert ps._probe_argv({"id": "shibboleth-sp-advisories", "health_cmd": di}) == di
     assert ps._probe_argv({"id": "x", "health_cmd": ["dirindex", "https://x.example/d/"]}) is None
-    # v4.56: a listing that reads the whole span itself wins over the record's raw feed
+    # A listing that reads the whole span itself wins over the record's raw feed
     bsi = {"id": "bsi-de", "fetch_method": "rss", "url": "https://wid.cert-bund.de/content/public/securityAdvisory/rss",
            "health_cmd": ["bsi-rss", "--hours", "48", "--feed"]}
     assert ps._probe_argv(bsi) == ["bsi-rss", "--hours", "48", "--feed"], ps._probe_argv(bsi)
     assert ps._probe_argv({k: v for k, v in bsi.items() if k != "health_cmd"})[0] == "feed"
     assert ps._probe_argv({"id": "ncsc-ch-security-hub", "health_cmd": ["ncsc-csh", "recent", "1", "--json"]}) == \
         ["ncsc-csh", "recent", n, "--feed"]
-    # v4.64: MSRC's own CVEs and 8-K filings, ransomware.live only with its country named
+    # MSRC's own CVEs and 8-K filings, ransomware.live only with its country named
     assert ps._probe_argv({"id": "msrc", "health_cmd": ["msrc", "recent", "10"]}) == ["msrc", "recent", n, "--feed"]
     assert ps._probe_argv({"id": "edgar", "health_cmd": ["sec-edgar", "8k"]}) == ["sec-edgar", "8k", "--feed"]
     rl = ["ransomware-live", "claims", "--country", "CH", "--count", "60", "--feed"]
     assert ps._probe_argv({"id": "rl", "health_cmd": rl}) == rl
     assert ps._probe_argv({"id": "rl", "health_cmd": ["ransomware-live", "claims", "--count", "5"]}) is None
-    # v4.64: a feedless PSIRT through its EUVD records, only with the vendor named
+    # A feedless PSIRT through its EUVD records, only with the vendor named
     ev = ["enisa-euvd", "vendor", "VMware", "Broadcom", "--days", "7", "--feed"]
     assert ps._probe_argv({"id": "vmware", "health_cmd": ev}) == ev
     assert ps._probe_argv({"id": "euvd", "health_cmd": ["enisa-euvd", "window", "--hours", "24"]}) is None
@@ -361,7 +361,7 @@ def test_a_site_wide_resave_is_flagged_not_listed():
     assert r["state"] == "quiet" and r["bulk_rewrite"]["relisted"] == 9 and "items" not in r, r
     r = ps.bulk_rewrite(ps.assess({}, 24, NOW, {}, resaved), set(list(links)[:5]))
     assert r["state"] == "new" and len(r["items"]) == 4 and "5 listed by an earlier fire" in r["note"], r
-    # v4.122: nine new news posts on one day are a busy newsroom, not a re-save
+    # Nine new news posts on one day are a busy newsroom, not a re-save
     news = _feed(*[(f"story {i}", f"https://news.example/news/story-{i}", f"2026-12-02T01:0{i}:00Z")
                    for i in range(9)], ("Old", "https://news.example/news/o", "2026-11-20T03:00:00Z"))
     assert "bulk_rewrite" not in ps.bulk_rewrite(ps.assess({}, 24, NOW, {}, news))
@@ -369,7 +369,7 @@ def test_a_site_wide_resave_is_flagged_not_listed():
 
 
 def test_a_failed_planner_sweep_says_so_in_its_slice():
-    # v4.122: the 2026-12-10 S3 slice carried no threat watch and no word why
+    # The 2026-12-10 S3 slice carried no threat watch and no word why
     err = {"error": "RuntimeError: HTTP 503"}
     text = ps.failed_sweeps("S3", "2026-12-10T0355Z-intel", threats=err)
     assert text.startswith("## Active-threat press watch: not read\nThe planner's run failed (RuntimeError: HTTP 503)"), text
@@ -418,7 +418,7 @@ def test_listed_links_remember_every_probed_item_for_a_week():
                 {"probes": {"kela": {"state": "new", "items": [{"link": link}]}}}), encoding="utf-8")
         got = ps.listed_links("2026-12-02T0355Z-intel", NOW, work_root=root)
         assert got == {"kela": {ps._norm_url("https://kela.example/blog/a")}}, got
-        # v4.62: every page of a sitemap an earlier fire read, out of its window too
+        # Every page of a sitemap an earlier fire read, out of its window too
         old = [f"https://kela.example/blog/2022-post-{i}" for i in range(9)]
         (root / "2026-12-01T0355Z-intel" / "sitemap-known.json").write_text(
             _json.dumps({"kela": [ps._url_key(u) for u in old]}), encoding="utf-8")
@@ -429,7 +429,7 @@ def test_listed_links_remember_every_probed_item_for_a_week():
         r = ps.bulk_rewrite(ps.assess({}, 24, NOW, {}, resaved), got["kela"])
         assert r["state"] == "new" and [i["title"] for i in r["items"]] == ["Fresh"], r
         assert r["bulk_rewrite"]["relisted"] == 9, r
-        # v4.63: the packed form reads the same, a v4.62 twelve-digit list included
+        # The packed form reads the same, a v4.62 twelve-digit list included
         import hashlib as _h
         legacy = [_h.sha1(ps._norm_url(u).encode()).hexdigest()[:12] for u in old]
         packed = ps.pack_known({"kela": [ps._url_key(u) for u in old], "kela-2": [ps._url_key(u) for u in old],
@@ -529,7 +529,7 @@ def test_euvd_section_folds_batches_and_covered_cves():
     assert "EUVD-2026-1 CVE-2026-137330 9.3 · vBulletin Box <2.1" in text, text
     assert "exploited since 2026-11-30 · pre-auth RCE · in cves_seen since 2026-11-30" in text, text
     assert "already in cves_seen (1): CVE-2026-5000 (2026-11-20)" in text, text
-    # v4.48: records an earlier fire triaged fold into one line, batches included
+    # Records an earlier fire triaged fold into one line, batches included
     memo = {"EUVD-2026-1": "2026-12-02T1823Z-intel", "EUVD-2026-10": "2026-12-02T1823Z-intel"}
     text = "\n".join(fs.euvd_lines(doc, {"CVE-2026-5000": "2026-11-20"}, triaged=memo))
     assert "6 record(s), 5 with no CVE in cves_seen, 2 of them already triaged by an earlier fire" in text, text
@@ -541,7 +541,7 @@ def test_euvd_section_folds_batches_and_covered_cves():
 
 
 def test_euvd_rows_whose_record_says_exploited_lead_and_never_fold():
-    # v4.150: Quantum CatDV's record said "exploited in the wild" past the
+    # Quantum CatDV's record said "exploited in the wild" past the
     # 160-character summary and sat among router batches until S1 read it
     import fetch_source as fs
     item = {"id": "EUVD-2026-162503", "aliases": "CVE-2026-156441", "baseScore": 9.1,
@@ -663,7 +663,7 @@ def test_a_news_sitemap_health_cmd_goes_ahead_of_the_feed():
 
 
 def test_a_sitemap_without_dates_lists_pages_added_since_the_last_read():
-    # v4.63: bacs.admin.ch's sitemap carries no lastmod. A record may ask the
+    # Bacs.admin.ch's sitemap carries no lastmod. A record may ask the
     # probe to read past the default count, since every page is compared.
     rec = {"id": "ncsc-ch-focus", "health_cmd": ["sitemap", "https://b.example/sitemap/de.xml", "1500"]}
     assert ps._probe_argv(rec) == ["sitemap", "https://b.example/sitemap/de.xml", "1500"], ps._probe_argv(rec)
@@ -709,7 +709,7 @@ def test_a_refused_sitemap_is_read_through_the_listing_page():
         got_argv, got = ps.listing_fallback(rec, argv, first, NOW - timedelta(hours=24))
         assert got_argv[1] == rec["url"] and "--prefix" in got_argv, got_argv
         assert got["items"] and "sitemap refused (upstream HTTP 403)" in got["fallback"], got
-        # a sitemap that hangs past the probe budget falls back too (v4.71)
+        # a sitemap that hangs past the probe budget falls back too
         hung = ps.listing_fallback(rec, argv, {"error": "timeout after 45s"}, NOW - timedelta(hours=24))
         assert hung[0][1] == rec["url"] and "timeout after 45s" in hung[1]["fallback"], hung
         # a non-refusal error, or a record without a listing of its own, stays as it was
@@ -722,7 +722,7 @@ def test_a_refused_sitemap_is_read_through_the_listing_page():
 
 
 def test_press_sweep_keeps_the_window_and_one_line_per_article():
-    # v4.65: one OR query per language on the home country's edition, the
+    # One OR query per language on the home country's edition, the
     # window only, a duplicate across languages once, newest first.
     now = datetime(2026, 12, 4, 3, 55, tzinfo=timezone.utc)
     calls = []
@@ -753,7 +753,7 @@ def test_press_sweep_keeps_the_window_and_one_line_per_article():
     text = ps.render_press(doc)
     assert "2026-12-03 18:00Z | P | rsi.ch | it | Attacco informatico alla clinica Moncucco → https://www.rsi.ch/info/ticino/moncucco" in text, text
     assert "2 article(s) an earlier fire's agents already saw" in text
-    # v4.72: a headline naming a covered incident carries the covered mark
+    # A headline naming a covered incident carries the covered mark
     doc["items"][2]["covered"] = ["roche → 2026-12-03/roche-intrusion"]
     marked = ps.render_press(doc)
     assert "Roche offenbar von Cyberattacke getroffen" in marked and \
@@ -763,7 +763,7 @@ def test_press_sweep_keeps_the_window_and_one_line_per_article():
     assert ps.press_sweep("2026-11-29T1307Z-intel", now, 170, region="switzerland", search=search,
                           resolve=resolve) != {}
     assert calls and all(c[1] == 8 for c in calls), calls
-    # v4.82: an audit gets the sweep over up to seven days, without what the
+    # An audit gets the sweep over up to seven days, without what the
     # intel fires of its window listed
     audit_calls = []
 
@@ -793,9 +793,9 @@ def test_neighbour_sweep_lists_public_sector_incidents_of_the_window():
                         "Mon, 21 Dec 2026 13:46:00 GMT")],
                 "FR": [("Le Géoportail luxembourgeois mis hors ligne", "https://www.virgule.lu",
                         "Mon, 21 Dec 2026 23:00:00 GMT"),
-                       # v4.152: a home-country outlet is the press sweep's line
+                       # A home-country outlet is the press sweep's line
                        ("Cyberattaque contre la Vaudoise", "https://www.bluewin.ch", "Mon, 21 Dec 2026 22:00:00 GMT")],
-                # v4.152: Google News matched the query on the body only
+                # Google News matched the query on the body only
                 "IT": [("Lago di Como, addio alla spiaggetta", "https://www.cdt.ch", "Mon, 21 Dec 2026 21:00:00 GMT"),
                        ("Articles", "https://www.ticsante.com", "Mon, 21 Dec 2026 20:00:00 GMT")]}[country]
         return {"items": [{"title": t, "publisher": "P", "publisher_site": site, "published": pub, "lang": langs}
@@ -837,7 +837,7 @@ def test_press_sweep_fetches_deep_enough_to_keep_the_home_press():
 
 
 def test_a_saturated_week_long_press_query_is_asked_term_by_term():
-    # v4.98: the 2026-12-07 seven-day German query returned 99 of Google's 100
+    # The 2026-12-07 seven-day German query returned 99 of Google's 100
     # most relevant articles; asked term by term it gave 29 Swiss articles
     # against 22. A day's query stays one call.
     now = datetime(2026, 12, 7, 8, 0, tzinfo=timezone.utc)
@@ -907,7 +907,7 @@ def test_press_sweep_puts_foreign_headlines_without_a_security_word_last():
 
 
 def test_a_busy_feed_leads_with_its_security_headlines():
-    # v4.64: past the slice cap the titles with a security word come first
+    # Past the slice cap the titles with a security word come first
     def it(n, title):
         return {"title": title, "link": f"https://news.example/{n}", "published": f"2026-12-02T{23 - n:02d}:00:00Z"}
     items = [it(n, f"Verkehrsunfall {n}") for n in range(14)]
@@ -917,9 +917,9 @@ def test_a_busy_feed_leads_with_its_security_headlines():
     assert [i["title"] for i in row["items"][:2]] == ["Cyberangriff auf Gemeindeverwaltung", "Datenleck bei Spital"], row
     assert row["security_first"] == 2 and len(row["items"]) == 16
     assert row["items"][2]["title"] == "Verkehrsunfall 0"
-    # v4.65: a low-yield press feed shows its security headlines and three others
+    # A low-yield press feed shows its security headlines and three others
     assert row["shown"] == 5 and ps.shown_count(row) == 5, row
-    # v4.65: general press with no security word in 15 or more unseen headlines is quiet
+    # General press with no security word in 15 or more unseen headlines is quiet
     plain = [it(n, f"Verkehrsunfall {n}") for n in range(15)]
     quiet = ps.security_first({"state": "new", "items": plain}, categories=["news"])
     assert quiet["state"] == "quiet" and quiet["quiet_press"] == 15 and "security word" in quiet["note"], quiet
@@ -942,7 +942,7 @@ def test_a_busy_feed_leads_with_its_security_headlines():
     assert ps.security_first(psirt, categories=["vendor-psirt"]) is psirt
     assert not ps._SECURITY_TITLE_RE.search("Warren Buffett was inspiratiebron")
     assert ps._SECURITY_TITLE_RE.search("Des pirates visent une commune")
-    # v4.65: the two headlines a replay of every earlier fire found an agent had needed
+    # The two headlines a replay of every earlier fire found an agent had needed
     assert ps._SECURITY_TITLE_RE.search("Des données clients des TPG compromises via leur boutique en ligne")
     assert ps._SECURITY_TITLE_RE.search("Umweltamt legt vertrauliche Dokumente ins Altpapier")
     # 2026-12-06: English and the other languages' data-protection words (nl-times)
@@ -1012,7 +1012,7 @@ def test_a_quiet_essential_record_shows_notes_only_on_a_feed_gap():
 
 
 def test_a_hash_route_page_is_its_own_page():
-    # v4.114: NCSC.ch's security hub lists posts as host/#/posts/<id>. Dropping
+    # NCSC.ch's security hub lists posts as host/#/posts/<id>. Dropping
     # the fragment made every post the bare host, so a May entry citing one
     # post marked the hub's three new advisories of 2026-12-04 as cited.
     new = "https://security-hub.ncsc.admin.ch/#/posts/13298"
@@ -1125,7 +1125,7 @@ def test_a_post_the_feed_lists_late_is_unseen_whatever_its_date():
 
 
 def test_threat_watch_lines():
-    # v4.114: one English query, a line only where the title names a watched name
+    # One English query, a line only where the title names a watched name
     names = ["GT13", "ARTEX", "Coruna"]
     now = datetime(2026, 12, 7, 3, 56, tzinfo=timezone.utc)
     asked = []

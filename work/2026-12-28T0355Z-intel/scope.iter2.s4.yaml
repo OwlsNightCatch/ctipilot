@@ -1,0 +1,323 @@
+# run_id: 2026-12-28T0355Z-intel
+# claims: 135
+# by_kind: {"cited": 46, "covered": 9, "derived": 17, "frontmatter": 51, "record-summary": 1, "registry": 9, "uncited": 2}
+# base: 124faf07ef1375c5852cb66d9f4d259f97961589
+# iteration: 2
+# role: post-fix
+# in_scope: 131
+# why: {"changed": 56, "class-sweep": 22, "random-sample": 2, "remediated-entry": 51}
+# defect_classes: actions,attribution,count,cvss,date,fix,modality,revision,scope,uncited
+# cached_pages: 36/44
+# shard: 4/4
+# in_shard: 32
+# entries: 2
+claims:
+  - claim_id: "6a9d039520"
+    entry: 2026-12-28/cve-2026-110355-imperia-cms-unauthenticated-server-side
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-110355, imperia CMS: unauthenticated server-side template injection in site_active.pl (CVSS 9.2)"
+    tags: [cvss]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://previdian.com/CVE-2026-110355 :: …meters directly into Imperia::SiteActive->process, where the TEMPLATE parameter can be used as an Imperia view template name. A crafted {SITE\\_ACTIVE} template value escapes the generated include wrapper, injects attacker-controlled template output, and then reaches the post-conversion pipeline. This allows unauthenticated server-side template injection and…"
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: …arameter can be used as an Imperia view template name. A crafted `{SITE_ACTIVE}` template value escapes the generated include wrapper, injects attacker-controlled template output, and then reaches the post-conversion pipeline. This allows unauthenticated server-side template injection and can trigger the `PHPExec` converter for command execution when a PHP b…"
+  - claim_id: "c2a98c38f9"
+    surface: "headline"
+    kind: frontmatter
+    text: "imperia CMS: attempts seen against the unauthenticated template injection; update to 11.8.0"
+    tags: [version]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: …nauthenticated server-side template injection and can trigger the `PHPExec` converter for command execution when a PHP binary is available. ## PROOF OF CONCEPT ```http GET /cgi-bin/site_active.pl?TEMPLATE={SITE_ACTIVE}X')%25}<%3fphp+system('id')%3b%3f><!--postconvert%3aPHPExec()-->{%25%23%23y(' HTTP/1.1 Host: <target> ``` ## SOLUTION Update to version 11.8.0…"
+      - "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180 :: …aussetzungen war eine serverseitige Codeausführung möglich. Der CGI-Betrieb wird heute nur noch aus Kompatibilitätsgründen unterstützt. Mit imperia 11.8.0 wird das Skript nicht mehr ausgeliefert und bei Updates aus bestehenden Installationen entfernt. ### Neue Features **ICMS-4810:** Vereinfachte Rubrikenverwaltung: Anlegen, Bearbeiten, Sortieren und Löschen…"
+  - claim_id: "deb579a843"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "The researcher advisory and vendor release notes agree on the flaw and fix. The attempts rest on Previdian's sensors alone."
+    tags: [fix]
+    why: class-sweep
+    fetch: cache
+  - claim_id: "2baab8fdd3"
+    surface: "summary"
+    kind: frontmatter
+    text: "Attempts are reported against CVE-2026-110355, an unauthenticated template injection in imperia CMS before 11.8.0. Only CGI installations with cgi-bin/site_active.pl enabled are affected; 11.8.0 removes the script."
+    tags: [version, scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://previdian.com/CVE-2026-110355 :: …e output, and then reaches the post-conversion pipeline. This allows unauthenticated server-side template injection and can trigger the PHPExec converter for command execution when a PHP binary is available. Vendor Product Affected Status pirobase-imperia Affected Before 11.8.0 Affected - Published 25 Dec 2026 - Exploitation Attempts Reported 29 Nov 2026 - A…"
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: same passage as claim c2a98c38f9"
+  - claim_id: "7ede2f0bb8"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Update every imperia CMS installation to 11.8.0, as the vendor advises all customers to; until then disable cgi-bin/site_active.pl on any CGI installation before 11.8.0."
+    tags: [version, scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180 :: …Kontexten eingesetzt werden. Wir empfehlen allen Kunden ein Update auf imperia 11.8.0. Technische Details stellen wir auf Anfrage zur Verfügung. **ICMS-5602:** Schwachstelle im CGI-Betrieb von imperia CMS. Betroffen sind ausschließlich Installationen, die imperia CMS über CGI betreiben und das Skript cgi-bin/site\\_active.pl aktiviert haben. Unter diesen Vor…"
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: …inary is available. ## PROOF OF CONCEPT ```http GET /cgi-bin/site_active.pl?TEMPLATE={SITE_ACTIVE}X')%25}<%3fphp+system('id')%3b%3f><!--postconvert%3aPHPExec()-->{%25%23%23y(' HTTP/1.1 Host: <target> ``` ## SOLUTION Update to version 11.8.0 ## REPORT TIMELINE - 2026-08-05: Discovery of the vulnerability - 2026-08-05: Sent vulnerability details to vendor - 20…"
+  - claim_id: "092e79c802"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "On CGI installations where site_active.pl was reachable since 20 October, when the proof of concept became public, search web server logs for requests to it and the host for processes the web server account should not start."
+    tags: [date, exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: same passage as claim c2a98c38f9"
+      - "https://previdian.com/CVE-2026-110355 :: …, \"cvss_estimated\": false, \"epss_score\": 0.04833, \"exploit_status\": { \"exploited_in_the_wild\": true, \"active_exploitation_observed\": true }, \"sensor_telemetry\": { \"attempts\": 15, \"sensors\": 6 } } ``` Timeline 1. 04:31 UTC ### Public PoC available Public proof-of-concept code published 2. 04:31 UTC ### Nuclei template available Scanner coverage available 3. 2…"
+  - claim_id: "488d1eb427"
+    surface: "cves[CVE-2026-110355]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-110355\", \"cvss\": \"9.2\", \"cvss_version\": \"4.0\", \"status\": [\"poc-public\", \"patch-available\"], \"affected\": \"before 11.8.0, CGI operation with cgi-bin/site_active.pl enabled\", \"fixed\": \"11.8.0\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://previdian.com/CVE-2026-110355 :: …ce | Detected | |---|---|---| | Nuclei | [https://github.com/projectdiscovery/nuclei-templates/blob/main/http/cves/2026/CVE-2026-110355.yaml](https://github.com/projectdiscovery/nuclei-templates/blob/main/http/cves/2026/CVE-2026-110355.yaml) | 26 Dec 2026 | Risk and context CVSS v4.0 9.2 Critical Potential damage if exploited. Separate from whether attackers…"
+      - "https://previdian.com/CVE-2026-110355 :: …s Confirmed Confidence Not in CISA KEV CVSS 9.2 · Critical imperia CMS Pirobase-imperia / imperia CMS · affected before 11.8.0 - Exploitation Exploitation Attempts Observed by Our Honeypots - Confidence Confirmed - Attack Surface imperia CMS - Defender Action Prioritize Patching Exploitation attempts observed by Previdian sensors. They do not show that the t…"
+  - claim_id: "2bab43f55f"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 1, \"reliability\": \"B\"}, \"event_date\": \"2026-12-25\", \"priority\": \"notable\", \"techniques\": [\"T1190\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://previdian.com/CVE-2026-110355 :: date_published: \"2026-12-25\" # JSON-LD datePublished date_modified: \"2026-12-25\" # JSON-LD dateModified What it is CVE-2026-110355 is an unauthenticated vulnerability affecting Pirobase-imperia imperia CMS. Vulnerability Intelligence Exploitation Attempts Observed by Our Honeypots Confirmed Confidence Not in CISA KEV CVSS 9.2 · Critical imperia CMS Pirobase-…"
+  - claim_id: "213f0a7e6a"
+    surface: "body"
+    kind: cited
+    text: "The unauthenticated `cgi-bin/site_active.pl` endpoint passes request parameters to imperia's template engine, where `TEMPLATE` names a view template; command execution follows when a PHP binary is available, and a proof of concept is public ("
+    urls: ["https://www.rcesecurity.com/advisories/cve-2026-110355/"]
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: …clude wrapper, injects attacker-controlled template output, and then reaches the post-conversion pipeline. This allows unauthenticated server-side template injection and can trigger the `PHPExec` converter for command execution when a PHP binary is available. ## PROOF OF CONCEPT ```http GET /cgi-bin/site_active.pl?TEMPLATE={SITE_ACTIVE}X')%25}<%3fphp+system(…"
+  - claim_id: "7d40d9c026"
+    surface: "body"
+    kind: cited
+    text: "RCE Security scores the flaw 10.0 ("
+    urls: ["https://www.rcesecurity.com/advisories/cve-2026-110355/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: …re**: 10.0 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H) - **CVE**: CVE-2026-110355 ## CREDITS This vulnerability was discovered and researched by Julien Ahrens from RCE Security GmbH. ## VERSIONS AFFECTED Imperia CMS version 11.7.2 and below ## INTRODUCTION imperia CMS - Enterprise Web Content Management. Manage content, teams, and digit…"
+  - claim_id: "e7027edc47"
+    surface: "body"
+    kind: cited
+    text: "), and Previdian lists 9.2 ("
+    urls: ["https://previdian.com/CVE-2026-110355"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://previdian.com/CVE-2026-110355 :: …- PoC and scanner references - Affected versions and enrichment - Automation-ready JSON delivery GET /api/v2/enterprise/kevs/CVE-2026-110355 Sample API response``` { \"cve_id\": \"CVE-2026-110355\", \"confidence\": \"Confirmed\", \"cvss_score\": 9.2, \"cvss_estimated\": false, \"epss_score\": 0.04833, \"exploit_status\": { \"exploited_in_the_wild\": true, \"active_exploitatio…"
+  - claim_id: "df1a200dcf"
+    surface: "body"
+    kind: cited
+    text: "Previdian's sensors saw 15 attempts between 29 November and 20 December 2026, which do not show that any target was vulnerable or any attempt succeeded; the CVE is not in CISA's KEV catalogue ("
+    urls: ["https://previdian.com/CVE-2026-110355"]
+    tags: [date, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://previdian.com/CVE-2026-110355 :: …ian sensors. They do not show that the target was vulnerable or that the attempt succeeded. 15 Attempts observed 6 Unique attacker IPs 4 Attacker countries LT · PK · RO · UA Sensors observed CVE-2026-110355 exploitation attempts over the last 31 days Daily events observed by Previdian sensors Updated 28 Dec 2026 28 Nov 5 Dec 12 Dec 19 Dec 28 Dec Decision sum…"
+  - claim_id: "35d91ca92a"
+    surface: "body"
+    kind: cited
+    text: "Its 11.8.0 release notes list a second fix, for editors running server-side code through unescaped input fields under certain conditions, and advise all customers to update ("
+    urls: ["https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180"]
+    tags: [version, scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180 :: same passage as claim c2a98c38f9"
+  - claim_id: "5faea29d96"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** installations before 11.8.0 that run imperia over CGI with `cgi-bin/site_active.pl` enabled ("
+    urls: ["https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180"]
+    tags: [version]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180 :: same passage as claim 7ede2f0bb8"
+  - claim_id: "68fcb628e5"
+    surface: "body"
+    kind: covered
+    text: "The vendor confirms that server-side code execution was possible on CGI installations with `cgi-bin/site_active.pl` enabled."
+    urls: ["https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180 :: …tallationen, die imperia CMS über CGI betreiben und das Skript cgi-bin/site\\_active.pl aktiviert haben. Unter diesen Voraussetzungen war eine serverseitige Codeausführung möglich. Der CGI-Betrieb wird heute nur noch aus Kompatibilitätsgründen unterstützt. Mit imperia 11.8.0 wird das Skript nicht mehr ausgeliefert und bei Updates aus bestehenden Installatione…"
+      - "https://previdian.com/CVE-2026-110355 :: …name. A crafted {SITE\\_ACTIVE} template value escapes the generated include wrapper, injects attacker-controlled template output, and then reaches the post-conversion pipeline. This allows unauthenticated server-side template injection and can trigger the PHPExec converter for command execution when a PHP binary is available. Vendor Product Affected Status p…"
+  - claim_id: "eb419ef2d1"
+    surface: "body"
+    kind: derived
+    text: "**Detection:** look back to at least 20 October 2026"
+    tags: [date]
+    why: changed
+    fetch: cache
+  - claim_id: "600050fb63"
+    surface: "body"
+    kind: derived
+    text: "Web server logs: requests to `cgi-bin/site_active.pl`, above all where `TEMPLATE` opens with `{SITE_ACTIVE}` and carries PHP tags or a postconvert PHPExec directive (URL-encoded in logs)."
+    tags: [scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: same passage as claim c2a98c38f9"
+      - "https://previdian.com/CVE-2026-110355 :: same passage as claim 68fcb628e5"
+  - claim_id: "0b7dcbdfc7"
+    surface: "body"
+    kind: derived
+    text: "Process creation: shells or PHP started by the web server account that the site does not normally start."
+    why: changed
+    fetch: cache
+    passages:
+      - "https://previdian.com/CVE-2026-110355 :: same passage as claim 6a9d039520"
+  - claim_id: "72b90d2888"
+    surface: "registry product:imperia-cms"
+    kind: registry
+    text: "Content management system of pirobase imperia (RCE Security, 2026-10-20)."
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: …vulnerability was discovered and researched by Julien Ahrens from RCE Security GmbH. ## VERSIONS AFFECTED Imperia CMS version 11.7.2 and below ## INTRODUCTION imperia CMS - Enterprise Web Content Management. Manage content, teams, and digital channels from a central location. Flexible workflows, structured content, and an open architecture lay the foundation…"
+  - claim_id: "27906f7f0e"
+    entry: 2026-12-28/basware-intruders-took-historical-supplier-and-invoice
+    surface: "title"
+    kind: frontmatter
+    text: "Basware: intruders took historical supplier and invoice records, which may include bank details, from the invoice-processing provider"
+    tags: [modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.islington.gov.uk/about-the-council/cyber-security/information-for-suppliers-on-data-security-incident :: …at may have been affected Basware holds historical records that include supplier information, invoices and supporting documents. These records may contain: - names and addresses - contact details - bank account information Basware has confirmed that supplier and invoice information relating to Islington Council was taken from its systems. However, the invest…"
+      - "https://www.equans.be/en/basware-security-incident :: …Basware. ### **What information may be affected?** The information potentially concerned includes: - Company names and addresses - Business contact details, including email addresses - Invoice references and amounts - Bank account details At this stage, we cannot confirm which information, if any, was accessed in relation to individual organisations. Accordi…"
+  - claim_id: "0704bfd51a"
+    surface: "headline"
+    kind: frontmatter
+    text: "Basware breach: supplier and invoice records taken; verify bank-detail changes by known contact"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.islington.gov.uk/about-the-council/cyber-security/information-for-suppliers-on-data-security-incident :: …cuments. These records may contain: - names and addresses - contact details - bank account information Basware has confirmed that supplier and invoice information relating to Islington Council was taken from its systems. However, the investigation is ongoing, and we do not yet know whether information relating to individual suppliers was affected. ## What yo…"
+      - "https://www.equans.be/en/basware-security-incident :: …receive a suspicious message or notice unusual activity, please contact us through a trusted channel: [\\[email protected\\]](https://www.equans.be/cdn-cgi/l/email-protection) ### **What measures has Equans taken?** Equans has activated its incident response procedures and disconnected its systems from Basware as a precaution. Our IT and security teams are wo…"
+  - claim_id: "858aa27494"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "No public Basware statement was found; every account relays what Basware told its customers."
+    tags: [scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.equans.be/en/basware-security-incident :: …ned access to its systems between 15 and 21 December 2026. This may have exposed certai…\" ## **Customers & suppliers : important information about your data | Basware security incident** **Publication date : 24/12/2026** ### **What happened?** Equans Belux has been informed of a cybersecurity incident affecting Basware, an external service provider used to p…"
+      - "https://www.islington.gov.uk/about-the-council/cyber-security/information-for-suppliers-on-data-security-incident :: …us of suspicious emails, calls or messages claiming to come from us - contact your bank immediately if you notice any suspicious activity on your account ## What we are doing We are working with Basware to establish the full extent of the incident and have reported the matter to the Information Commissioner's Office. If the investigation identifies further r…"
+  - claim_id: "fe273d0cc2"
+    surface: "summary"
+    kind: frontmatter
+    text: "Customers of invoice-processing provider Basware report an intrusion between 15 and 21 December 2026 in which supplier and invoice records, possibly with bank details, were taken. Verify any payment-change request independently."
+    tags: [date, modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.islington.gov.uk/about-the-council/cyber-security/information-for-suppliers-on-data-security-incident :: …ncial information - independently verify any requests to change bank account details or payment instructions - be cautious of suspicious emails, calls or messages claiming to come from us - contact your bank immediately if you notice any suspicious activity on your account ## What we are doing We are working with Basware to establish the full extent of the i…"
+      - "https://www.equans.be/en/basware-security-incident :: …urage all customers and suppliers to remain particularly vigilant. ### **How can you protect yourself?** We recommend taking the following precautions: **1. Verify payment instructions** Equans has not changed its bank account details. Always verify requests to change payment instructions through your usual, trusted Equans contact. **2. Be cautious with unex…"
+  - claim_id: "4e6dc81cb4"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "If your organisation uses or has used Basware for incoming or outgoing invoices, ask which records and user accounts are affected, decide whether to suspend any integration, and verify every bank-detail change, even one quoting genuine invoice details, through an independently known contact."
+    tags: [scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.islington.gov.uk/about-the-council/cyber-security/information-for-suppliers-on-data-security-incident :: same passage as claim fe273d0cc2"
+      - "https://www.equans.be/en/basware-security-incident :: …ys verify requests to change payment instructions through your usual, trusted Equans contact. **2. Be cautious with unexpected requests** Pay particular attention to unusual invoices, urgent payment requests or messages asking for confidential information, even if they appear legitimate. **3. Avoid suspicious links and attachments** Do not click on unexpecte…"
+  - claim_id: "b9713782e4"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"B\"}, \"event_date\": \"2026-12-15\", \"priority\": \"routine\", \"techniques\": [\"T1213\"], \"verification\": \"single-source-victim\"}"
+    tags: [date]
+    why: changed
+    fetch: cache
+  - claim_id: "321f9c42ff"
+    surface: "body"
+    kind: cited
+    text: "According to Basware as relayed by Equans Belux, an unauthorised third party accessed its systems between 15 and 21 December 2026 ("
+    urls: ["https://www.equans.be/en/basware-security-incident"]
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.equans.be/en/basware-security-incident :: …?** Equans Belux has been informed of a cybersecurity incident affecting Basware, an external service provider used to process incoming and outgoing invoices. According to Basware, an unauthorised third party gained access to its systems between 15 and 21 December 2026. This may have exposed certain supplier and customer information. Equans takes this incide…"
+  - claim_id: "32f81a4652"
+    surface: "body"
+    kind: cited
+    text: "), and Islington Council says Basware confirmed that historical supplier and invoice records, which may include names, contact details and bank account information, were taken ("
+    urls: ["https://www.islington.gov.uk/about-the-council/cyber-security/information-for-suppliers-on-data-security-incident"]
+    tags: [modality]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.islington.gov.uk/about-the-council/cyber-security/information-for-suppliers-on-data-security-incident :: same passage as claim 27906f7f0e"
+  - claim_id: "3982a6c5e6"
+    surface: "body"
+    kind: cited
+    text: "Ramirent, as relayed by Yle, says the data, not yet confirmed, may include billing and user-account data ("
+    urls: ["https://yle.fi/a/74-20263866"]
+    tags: [modality]
+    why: changed
+    fetch: cache
+  - claim_id: "ecbd21d911"
+    surface: "body"
+    kind: cited
+    text: "), and Equans disconnected its systems from Basware as a precaution ("
+    urls: ["https://www.equans.be/en/basware-security-incident"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.equans.be/en/basware-security-incident :: …d\\]](https://www.equans.be/cdn-cgi/l/email-protection) ### **What measures has Equans taken?** Equans has activated its incident response procedures and disconnected its systems from Basware as a precaution. Our IT and security teams are working to secure the connections and restore normal operations safely. We continue to monitor the situation closely and w…"
+  - claim_id: "bf1b56e75a"
+    surface: "body"
+    kind: cited
+    text: "Basware's own customer case study, which describes a 2019 rollout, presents Rhätische Bahn as a user of its invoice automation; nothing says RhB is affected ("
+    urls: ["https://basware.com/en/why-basware/customers/rhatische-bahn"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://basware.com/en/why-basware/customers/rhatische-bahn :: **Industry:** Construction, Transport & Logistics **Regions:** Europe **Solutions:** E-Invoice Receiving - [Home](https://www.basware.com/en/) - [en](https://basware.com/en) - [why basware](https://basware.com/en/why-basware) - [customers](https://basware.com/en/why-basware/customers) - Rhätische Bahn Case Study | Auto-matching creates time and cost savings…"
+  - claim_id: "6c4b5ca977"
+    surface: "body"
+    kind: derived
+    text: "**Exposure:** organisations that use or used Basware for incoming or outgoing invoices, and suppliers and customers whose data passed through it."
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.equans.be/en/basware-security-incident :: …mportant information about your data | Basware security incident** **Publication date : 24/12/2026** ### **What happened?** Equans Belux has been informed of a cybersecurity incident affecting Basware, an external service provider used to process incoming and outgoing invoices. According to Basware, an unauthorised third party gained access to its systems be…"
+      - "https://www.islington.gov.uk/about-the-council/cyber-security/information-for-suppliers-on-data-security-incident :: …he incident may affect suppliers who provided goods or services to Islington Council before July 2026. ## Information that may have been affected Basware holds historical records that include supplier information, invoices and supporting documents. These records may contain: - names and addresses - contact details - bank account information Basware has confi…"
+  - claim_id: "fdb8a5b02b"
+    surface: "registry incident:basware-data-breach-2026-12"
+    kind: registry
+    text: "Unauthorised access to Basware systems in December 2026; Islington Council says supplier and invoice data was taken, Equans Belux that data may have been exposed (2026-12-24)."
+    tags: [date, modality]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.islington.gov.uk/about-the-council/cyber-security/information-for-suppliers-on-data-security-incident :: date_published: \"2026-12-24\" # meta dc.date We are aware of a data security incident affecting Basware, the company that provided the council's previous invoice processing system. Basware has confirmed that an unauthorised third party accessed its systems and took information relating to Islington Council, including historical supplier and invoice records. T…"
+      - "https://www.equans.be/en/basware-security-incident :: …ate is the one its title or document table names - \"2026-12-24: Publication date : 24/12/2026\" - \"2026-12-21: …party gained access to its systems between 15 and 21 December 2026. This may have exposed certai…\" ## **Customers & suppliers : important information about your data | Basware security incident** **Publication date : 24/12/2026** ### **What happened…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://www.rcesecurity.com/advisories/cve-2026-110355/": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/e92dee3ec44181e5.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/e92dee3ec44181e5.html.txt], claims: [213f0a7e6a, 7d40d9c026], also: [c2a98c38f9, 092e79c802, 600050fb63, 72b90d2888]}
+  "https://previdian.com/CVE-2026-110355": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/119a41fbb20df46f.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/119a41fbb20df46f.html.txt], dates: "published 2026-12-25, modified 2026-12-25, prints \"Updated 28 Dec 2026\"", claims: [e7027edc47, df1a200dcf], also: [6a9d039520, 2baab8fdd3, 488d1eb427, 2bab43f55f, 0b7dcbdfc7]}
+  "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/59eea0264310dd00.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/59eea0264310dd00.html.txt], claims: [35d91ca92a, 5faea29d96, 68fcb628e5], also: [7ede2f0bb8]}
+  "https://www.equans.be/en/basware-security-incident": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/831533544a3bb6cf.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/831533544a3bb6cf.html.txt], claims: [321f9c42ff, ecbd21d911], also: [858aa27494, 6c4b5ca977]}
+  "https://www.islington.gov.uk/about-the-council/cyber-security/information-for-suppliers-on-data-security-incident": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/4d667a6fbebebf60.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/4d667a6fbebebf60.html.txt], dates: "published 2026-12-24", claims: [32f81a4652], also: [27906f7f0e, 0704bfd51a, fe273d0cc2, 4e6dc81cb4, fdb8a5b02b]}
+  "https://yle.fi/a/74-20263866": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/03b53adf80c7132c.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/03b53adf80c7132c.html.txt], dates: "published 2026-12-23, modified 2026-12-23", claims: [3982a6c5e6]}
+  "https://basware.com/en/why-basware/customers/rhatische-bahn": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/47aef02fbd864b02.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/47aef02fbd864b02.html.txt], claims: [bf1b56e75a]}

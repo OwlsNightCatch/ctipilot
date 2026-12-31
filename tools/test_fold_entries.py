@@ -58,10 +58,10 @@ class Store:
             p.write_text(text, encoding="utf-8")
         (root / "entities").mkdir()
         (root / "entities" / "registry.yaml").write_text(REGISTRY, encoding="utf-8")
-        self.saved = (fe.ROOT, fe.ENTRIES, fe.REGISTRY, fe._mark_folded_in_legacy_queue)
+        self.saved = (fe.ROOT, fe.ENTRIES, fe.REGISTRY, fe._drop_label_of_folded)
         fe.ROOT, fe.ENTRIES = root, root / "entries"
         fe.REGISTRY = root / "entities" / "registry.yaml"
-        fe._mark_folded_in_legacy_queue = lambda dups, run_id: None
+        fe._drop_label_of_folded = lambda dups, run_id: None
         self.root = root
         return self
 
@@ -69,7 +69,7 @@ class Store:
         return (self.root / "entries" / f"{eid}.md").read_text(encoding="utf-8")
 
     def __exit__(self, *exc):
-        fe.ROOT, fe.ENTRIES, fe.REGISTRY, fe._mark_folded_in_legacy_queue = self.saved
+        fe.ROOT, fe.ENTRIES, fe.REGISTRY, fe._drop_label_of_folded = self.saved
         self.tmp.cleanup()
 
 

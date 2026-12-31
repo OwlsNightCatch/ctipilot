@@ -1,0 +1,6 @@
+- advisories.orangecyberdefense.com/api/advisories/<id>/ is a JSON record: read it with `fetch_source.py url --direct` (the HTML page renders nothing).
+- security.hitachivantara.com/api/v1/security-advisories/29294 is JSON: read it with `url --direct`.
+- www.systancia.com articles: `extract` returns the sidebar, read them with `--max-chars 0 url <article> --direct`.
+- activemq.apache.org/security-advisories.data/CVE-<id>-announcement.txt is plain text: read with `url --direct`.
+- status.haloservicesolutions.com and papercut.com/kb pages are living documents updated on 2026-12-29: compare against the page's own change log before calling a claim outdated.
+- A page that answers 403 to the container is not broken when `cached <URL>` holds its body from this fire.

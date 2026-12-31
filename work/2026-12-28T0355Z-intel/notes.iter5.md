@@ -1,0 +1,3 @@
+- verify_in_this_iteration: Halo status page is a living advisory; its update stamped December 28, 2026 5:44AM UTC says patching is proceeding, instances are due back by 06:30 UTC and web app files are being made available for on-premise customers (raw HTML carries the per-update timestamps). Check the body and summary against it, read fresh.
+- verify_in_this_iteration: adesso notification sentence now rests on the adesso release (heise dropped); check it.
+- verify_in_this_iteration: Blackboard restoration sentence against the status page update of 27 December, read fresh.

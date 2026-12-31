@@ -1,0 +1,415 @@
+# run_id: 2026-12-31T0355Z-intel
+# claims: 522
+# by_kind: {"change-line": 15, "cited": 194, "covered": 38, "derived": 40, "frontmatter": 205, "record-summary": 19, "registry": 4, "uncited": 7}
+# base: 0a54ccab45c2fc1658d5dd68a29500d2a53afa97
+# iteration: 5
+# role: post-fix
+# in_scope: 75
+# why: {"changed": 20, "class-sweep": 12, "random-sample": 10, "remediated-entry": 33}
+# defect_classes: attribution,exploitation,revision,scope,version
+# cached_pages: 78/84
+# shard: 2/2
+# in_shard: 37
+# entries: 12
+claims:
+  - claim_id: "ecee9fe0c7"
+    entry: 2026-12-17/dirty-wrap-cve-2026-145930-linux-ktls-page-cache-write-gives
+    surface: "headline"
+    kind: frontmatter
+    text: "Dirty Wrap Linux kTLS local root: ENISA lists it exploited since 30 December; patch or livepatch"
+    tags: [date, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status :: …ers since December 17, 2026. CageFS and LVE don't protect…\" ## Issue Are my servers affected by CVE-2026-145930 (\"Dirty Wrap\"), and how do I protect them? It's a kernel TLS (kTLS) bug that lets any local unprivileged user get root by overwriting the cached copy of a file they can only read, such as `/bin/su`. Public exploit code exists, and the exploit file…"
+      - "https://agus.red/DirtyWrap :: …caus\" [← Vulnerabilities](https://agus.red/vulns/) Linux · net/tls · kTLS # Dirty Wrap A bug in the Linux kernel's TLS module lets any local user change the cached contents of files it can only read. The exploit uses it to rewrite `su` in memory and become root on every kernel since 2018. One script. One second. Six distros. ## Impact **An unprivileged user…"
+  - claim_id: "b3ff452d3c"
+    surface: "summary"
+    kind: frontmatter
+    text: "One of the discoverers of Dirty Wrap (CVE-2026-145930) published a working exploit on 2026-12-16 for a flaw in the Linux kernel's kTLS path that lets an unprivileged local user change the in-memory contents of a file it can only read and so become root, on every kernel since 4.20. Fixed stable kernels shipped on 2026-12-14, Debian, AlmaLinux, CloudLinux and, for RHEL, Red Hat have fixed kernels, and ENISA has marked the flaw exploited since 30 December; the researcher's interim mitigation is to stop the tls module from loading."
+    tags: [date, scope, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status :: same passage as claim ecee9fe0c7"
+      - "https://agus.red/DirtyWrap :: same passage as claim ecee9fe0c7"
+  - claim_id: "fdcf6e349b"
+    surface: "body"
+    kind: cited
+    text: "The Hacker News reports the first fixed stable kernels were released on 2026-12-14 ("
+    urls: ["https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html"]
+    tags: [date, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html :: …range as every kernel from 4.20 up to the fixed versions below, though whether a given machine is exposed also depends on its build and on backported code. | Branch | First fixed version | Released | |---|---|---| | 6.1.y | `6.1.195` | Dec 14, 2026 | | 6.6.y | `6.6.165` | Dec 14, 2026 | | 6.12.y | `6.12.122` | Dec 14, 2026 | | 6.18.y | `6.18.68` | Dec 14, 20…"
+  - claim_id: "16486efe0f"
+    surface: "body"
+    kind: cited
+    text: "Red Hat lists OpenShift 4 and 5 node images (RHEL CoreOS) as affected, with no fix listed yet ("
+    urls: ["https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-145930.json"]
+    tags: [scope, fix]
+    why: changed
+    fetch: cache
+  - claim_id: "02d77aaade"
+    surface: "body"
+    kind: cited
+    text: "Ubuntu's page, updated 27 December, lists its 22.04 to 26.04 kernels as vulnerable with work in progress ("
+    urls: ["https://ubuntu.com/security/CVE-2026-145930"]
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://ubuntu.com/security/CVE-2026-145930 :: …ackage | Ubuntu Release | Status | |---|---|---| | linux | 26.10 stonking | Vulnerable work in progress in 7.3.0-27.27 | | | 26.04 LTS resolute | Vulnerable work in progress in 7.0.0-60.60 | | | 24.04 LTS noble | Vulnerable work in progress in 6.8.0-166.166 | | | 22.04 LTS jammy | Vulnerable work in progress in 5.15.0-219.229 | | | 20.04 LTS focal | Vulnerab…"
+  - claim_id: "06be7cf478"
+    surface: "body"
+    kind: cited
+    text: "), so it is not for hosts with bonded interfaces or a network driver that depends on `tls` ("
+    urls: ["https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status :: …is on servers with bonded network interfaces (LACP included). It also stops the `bonding` module from loading, which takes the network down. Servers that use kTLS offload lose it. It can also stop network drivers that depend on tls, such as `mlx5_core`. If `lsmod | grep -w tls` lists a network driver, use the livepatch or a fixed kernel instead. 1. Block the…"
+  - claim_id: "822e41e42d"
+    surface: "record 2026-12-31T04:50:55Z"
+    kind: change-line
+    text: "ENISA now marks Dirty Wrap exploited. Patch or livepatch Linux hosts where users or footholds run code, and reboot suspected ones."
+    tags: [modality, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://ubuntu.com/security/CVE-2026-145930 :: …el tls module: $ sudo modprobe -r bonding tls $ echo \"install tls /bin/false\" | sudo tee /etc/modprobe.d/dirtywrap.conf If the tls module is being used by kernel drivers or userspace programs, disabling it may not be possible. ## Status | Package | Ubuntu Release | Status | |---|---|---| | linux | 26.10 stonking | Vulnerable work in progress in 7.3.0-27.27 |…"
+      - "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status :: same passage as claim ecee9fe0c7"
+  - claim_id: "28810b28de"
+    surface: "record 2026-12-31T04:50:55Z"
+    kind: record-summary
+    text: "ENISA marks Dirty Wrap exploited since 30 December without naming a source; CloudLinux reports the public exploit file found on shared hosting servers since 17 December, and Red Hat (for RHEL), AlmaLinux and CloudLinux have fixed kernels."
+    tags: [date, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status :: …iting the cached copy of a file they can only read, such as `/bin/su`. Public exploit code exists, and the exploit file has been found on shared hosting servers since December 17, 2026. CageFS and LVE don't protect against this bug. ## Environment - Affected: CloudLinux 7 Hybrid, 8, 9 and 10 - Affected: AlmaLinux, Rocky Linux, Red Hat Enterprise Linux (RHEL)…"
+      - "https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html :: …ls without a reboot, said on December 18 that it will not ship livepatches for the flaw on older Debian 12 and 13 kernels. Its [status page](https://cloudlinux.statuspage.io/incidents/zdvpwb9r7qz3) had called those livepatches planned a day earlier. Debian 12 and 13 servers instead need the fixed Debian kernel, `6.1.195-1` or `6.12.122-1`, and a reboot into…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status :: Red ×1: «…ironment - Affected: CloudLinux 7 Hybrid, 8, 9 and 10 - Affected: AlmaLinux, Rocky Linux, Red Hat Enterprise Linux (RHEL) and Oracle Linux (RHCK) 8, 9 and 10 - Affected: Debian 12 and…»"
+      - "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status :: Hat ×1: «…ment - Affected: CloudLinux 7 Hybrid, 8, 9 and 10 - Affected: AlmaLinux, Rocky Linux, Red Hat Enterprise Linux (RHEL) and Oracle Linux (RHCK) 8, 9 and 10 - Affected: Debian 12 and 13…»"
+      - "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status :: RHEL ×2: «…Linux 7 Hybrid, 8, 9 and 10 - Affected: AlmaLinux, Rocky Linux, Red Hat Enterprise Linux (RHEL) and Oracle Linux (RHCK) 8, 9 and 10 - Affected: Debian 12 and 13 - Affected: Ubuntu 20.0…» | «…ls` module already loaded is. - Not affected: CloudLinux 7 with the standard 3.10 kernel, RHEL 6 and 7, CentOS 6 and 7 (no kernel TLS) ## Solution Use the livepatch if you can't reboot…»"
+      - "https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html :: CloudLinux ×2: «…s the better fix where it is available. ### Update: No Livepatch for Older Debian Kernels CloudLinux, whose KernelCare service patches running kernels without a reboot, said on December 18 t…» | «…hip livepatches for the flaw on older Debian 12 and 13 kernels. Its [status page](https://cloudlinux.statuspage.io/incidents/zdvpwb9r7qz3) had called those livepatches planned a day earlier.…»"
+      - "https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html :: Hat ×2: «…inux distribution families in their default configurations, including Ubuntu, Debian, Red Hat Enterprise Linux, and Fedora. Reaching root this way needs an attacker who can already ru…» | «…ty update, while its bookworm packages are still marked vulnerable as of publication. Red Hat rates the flaw Important and gave it a preliminary severity score of 7.8. It had not list…»"
+      - "https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html :: Red ×3: «…or Linux distribution families in their default configurations, including Ubuntu, Debian, Red Hat Enterprise Linux, and Fedora. Reaching root this way needs an attacker who can alread…» | «…to the kernel. The flaw, as set out in the researcher's [technical analysis](https://agus.red/DirtyWrap), allows a program that can only read a file to make the kernel overwrite that…» | «…curity update, while its bookworm packages are still marked vulnerable as of publication. Red Hat rates the flaw Important and gave it a preliminary severity score of 7.8. It had not…»"
+  - claim_id: "1ef18573e3"
+    entry: 2026-12-31/darksword-and-coruna-iphone-exploit-code-planted-on-more
+    surface: "title"
+    kind: frontmatter
+    text: "DarkSword and Coruna iPhone exploits, or scripts leading to them, found on over 2,000 websites"
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.nextgov.com/cybersecurity/2026/12/roll-call-and-other-us-websites-infected-code-linked-iphone-hacking-tools-research-says/418019/ :: …fy.com/blog/malvertising-coruna-darksword-iphone-exploits), criminal hackers took over expired web addresses for thousands of sites, which then sent some iPhone users to affiliated malware. In [a separate incident in November](https://blog.report-uri.com/worlds-largest-brands-infected-with-malware-via-optimizely/), Report URI found malicious code in files th…"
+  - claim_id: "561e6ac7b7"
+    surface: "headline"
+    kind: frontmatter
+    text: "DarkSword or Coruna iPhone exploit links found on over 2,000 sites; update iPhones, check scripts"
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.nextgov.com/cybersecurity/2026/12/roll-call-and-other-us-websites-infected-code-linked-iphone-hacking-tools-research-says/418019/ :: …ve DarkSword and Coruna to vulnerable iPhones. These vendors serve many different popular websites, a nice multiplier effect that makes them attractive to cybercriminals who are trying to cast as wide a net as possible.” Such exploit attempts are ramping up with the assistance of AI tools, he added. In one previous campaign dubbed [DeadTag](https://www.iveri…"
+      - "https://reconx.io/research/darksword-iphone-hack-infected-websites :: …persky.com/blog/ios-exploits-darksword-and-coruna-in-mass-attacks/55622/) put it at 42,000 phones or more in one Coruna campaign alone, and several thousand for DarkSword. In late November, Telegram's founder warned that iPhone users [\"are being hacked on a massive scale.\"](https://www.notebookcheck.net/WhatsApp-starts-logging-out-iPhones-running-older-iOS-v…"
+  - claim_id: "a77aca078e"
+    surface: "summary"
+    kind: frontmatter
+    text: "ReconX found DarkSword or Coruna iPhone exploit code, or scripts leading to it, on more than 2,000 websites, public bodies among them. A visit from a vulnerable iPhone can be enough, without any tap."
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://reconx.io/research/darksword-iphone-hack-infected-websites :: …wnload nothing. If the phone runs an old version of iOS, that visit can be enough. A stranger can now read your messages, copy your saved passwords and empty your crypto wallet. Two tools do this, DarkSword and Coruna. ReconX found this malware, or a script that leads to it, on more than 2,000 websites. More than 500 of them belong to banks, public bodies, s…"
+      - "https://www.nextgov.com/cybersecurity/2026/12/roll-call-and-other-us-websites-infected-code-linked-iphone-hacking-tools-research-says/418019/ :: same passage as claim 561e6ac7b7"
+  - claim_id: "290a688640"
+    surface: "body"
+    kind: cited
+    text: "Once in, they take messages, saved passwords, location history and crypto wallets; after a hit, update the phone, then change important passwords from another device ("
+    urls: ["https://reconx.io/research/darksword-iphone-hack-infected-websites"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://reconx.io/research/darksword-iphone-hack-infected-websites :: …its behind a web page. When an iPhone opens the page, it looks at the phone and tries the keys that fit. Once it is inside, it collects messages, saved passwords, location history and crypto wallets. Tools like these used to be the business of spies. Coruna was first seen in February 2025, with a customer of a surveillance company. That summer it was on hack…"
+  - claim_id: "8bfbc5fff3"
+    surface: "body"
+    kind: cited
+    text: "One hiding place ReconX found, a re-registered expired script tag, is also the method of the [Deadtag campaign](2026-10-28/deadtag-expired-tag-domains-coruna-darksword-iphone-kits) ("
+    urls: ["https://reconx.io/research/darksword-iphone-hack-infected-websites", "https://www.nextgov.com/cybersecurity/2026/12/roll-call-and-other-us-websites-infected-code-linked-iphone-hacking-tools-research-says/418019/"]
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.nextgov.com/cybersecurity/2026/12/roll-call-and-other-us-websites-infected-code-linked-iphone-hacking-tools-research-says/418019/ :: …ts are ramping up with the assistance of AI tools, he added. In one previous campaign dubbed [DeadTag](https://www.iverify.com/blog/malvertising-coruna-darksword-iphone-exploits), criminal hackers took over expired web addresses for thousands of sites, which then sent some iPhone users to affiliated malware. In [a separate incident in November](https://blog.…"
+  - claim_id: "6106a7981b"
+    surface: "body"
+    kind: cited
+    text: "**Detection:** hidden off-screen frames in served pages, file-integrity monitoring of every script a page loads, own or third-party, and web logs since July for the attack addresses ReconX lists ("
+    urls: ["https://reconx.io/research/darksword-iphone-hack-infected-websites"]
+    tags: [scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://reconx.io/research/darksword-iphone-hack-infected-websites :: …our company manages its employees' iPhones 1. Require iOS 27.3.1 or 26.7.3, or iOS 18.7.13 where that is not possible. 2. Block the addresses under Identifiers and search your web logs for them since July. 3. Look for the path /channel/ followed by /weifile/ in web traffic. ## Sources 1. 1Web page: **Google, report on Coruna, 4 March 2026.** [cloud.google.co…"
+  - claim_id: "e1ed395600"
+    entry: 2026-12-31/zabbix-server-and-proxy-psk-and-certificate-checks-skipped
+    surface: "title"
+    kind: frontmatter
+    text: "Zabbix server and proxy: PSK and certificate checks skipped when a host's connection type changes"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: …host over an unencrypted connection 1. TLDR The vulnerability is that Zabbix server and Zabbix proxy skip the PSK and certificate checks for a host when its connection type is different from the last time it connected. An attacker who can reach the trapper port (10051) can therefore pretend to be a host that only allows PSK connections. The attacker only ne…"
+      - "https://www.zabbix.com/documentation/7.4/en/manual/introduction/whatsnew :: …tion A new `icmppingretry[<target>,<retries>,<backoff>,<size>,<timeout>,<options>]` [simple check](https://www.zabbix.com/documentation/7.4/en/manual/config/items/itemtypes/simple_checks#icmppingretry) has been added for host accessibility monitoring by ICMP ping with the ability to modify retries. ## Functions #### Timestamp tracking New [history functions]…"
+  - claim_id: "1d0ad1e76b"
+    surface: "headline"
+    kind: frontmatter
+    text: "Zabbix: an unencrypted client can read a PSK-only host's secret macros; unfixed as of 31 December"
+    tags: [date, scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: …r it to be true according to Zabbix’s threat model. 1. Anyone can read the active checks and secret macros of a PSK-only host over an unencrypted connection 1. TLDR The vulnerability is that Zabbix server and Zabbix proxy skip the PSK and certificate checks for a host when its connection type is different from the last time it connected. An attacker who can…"
+  - claim_id: "d47f471dff"
+    surface: "summary"
+    kind: frontmatter
+    text: "When a host's connection type changes, Zabbix server and proxy skip its PSK and certificate check. Where the real agent has connected before (a server also needs autoregistration), an unencrypted client knowing the host name can read its secrets. Unresolved on 31 December 2026."
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: same passage as claim e1ed395600"
+      - "https://www.zabbix.com/documentation/7.4/en/manual/introduction/whatsnew :: …olling position will now be bottom if new values are configured to be positioned at the bottom. This is useful for reading the latest values of logs. #### Real-time widget editing While [editing widgets](https://www.zabbix.com/documentation/7.4/en/manual/web_interface/frontend_sections/dashboards#editing-widgets), you can now preview widget configuration cha…"
+  - claim_id: "43702a8304"
+    surface: "body"
+    kind: cited
+    text: "An attacker who can reach the trapper port 10051 and knows a host name connects unencrypted and receives that host's active checks with its secret macro values, such as database passwords, in clear text ("
+    urls: ["https://support.zabbix.com/browse/ZBX-28543"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: …reach the trapper port (10051) can therefore pretend to be a host that only allows PSK connections. The attacker only needs to know the name of the host and connect without encryption. The reply contains the active checks of the host, with the values of secret macros, such as database passwords, in clear text. The root cause is on line 9113 in \\`src/libs/zbx…"
+  - claim_id: "7e1589b3e4"
+    surface: "body"
+    kind: cited
+    text: "This is a researcher's report on Zabbix's tracker, published with a reproducer, that Zabbix has not confirmed; the ticket was unresolved as of 31 December 2026, and CERT-Bund marks the flaw unpatched ("
+    urls: ["https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599"]
+    tags: [date]
+    why: changed
+    fetch: cache
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599 :: CERT-Bund ×2: «….1 - Zabbix Zabbix master ## References - WID-SEC-W-2026-5599 - CSAF Version <https://wid.cert-bund.de/.well-known/csaf/white/2026/wid-sec-w-2026-5599.json> - WID-SEC-2026-5599 - Portal Ver…» | «…af/white/2026/wid-sec-w-2026-5599.json> - WID-SEC-2026-5599 - Portal Version <https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599> - Zabbix Security Advisory ZBX-285…»"
+      - "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599 :: Zabbix ×13: «# Zabbix: Schwachstelle ermöglicht Umgehen von Sicherheitsvorkehrungen und Offenlegung von Informa…» | «…erity mittel · Bundesamt für Sicherheit in der Informationstechnik ## Produktbeschreibung Zabbix ist ein Open-Source Netzwerk-Monitoringsystem. ## Angriff Ein entfernter, anonymer Angrei…» (+11 more: grep the page for them)"
+  - claim_id: "0e1666aaf9"
+    surface: "body"
+    kind: cited
+    text: "On a server the attack needs an enabled autoregistration action and a real agent that has connected before ("
+    urls: ["https://support.zabbix.com/browse/ZBX-28543"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: …s/zbxtrapper/active.c#L576))) and sends everything to the attacker. On Zabbix server, the attack requires that an autoregistration action is enabled and that the real agent has connected before. It works even if autoregistration is configured to only allow PSK. Hosts that were created manually with their own PSK and hosts that only allow certificates are als…"
+  - claim_id: "519768890f"
+    entry: 2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing
+    surface: "headline"
+    kind: frontmatter
+    text: "PaperCut NG/MF: CISA lists four flaws as exploited; run 26.0.8 or 25.0.15 and check for compromise"
+    tags: [version, count, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://security-hub.ncsc.admin.ch/#/posts/13424 :: …29.12.2026** PaperCut NG/MF 26.0.8 and 25.0.15 are now available. Refer to the 29 December security bulletin for the release, upgrade steps, CVE details and the current indicators of compromise. Security Bulletin: https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/…"
+      - "https://www.esentire.com/security-advisories/papercut-ng-mf-zero-day-vulnerabilities-exploited-in-ai-assisted-attacks :: …and set to be released as versions 26.0.8 and 25.0.15 on December 29th at 10:00 AM AEDT (December 28th at 23:00 UTC). As exploitation is ongoing and no patch is available, organizations must block Internet access to PaperCut NG/MF servers immediately and review servers for signs of compromise. - eSentire's Threat Response Unit (TRU) is conducting threat hun…"
+  - claim_id: "1036a96920"
+    surface: "summary"
+    kind: frontmatter
+    text: "Since 30 December 2026 CISA lists four PaperCut NG and MF flaws as exploited. Fixes are 26.0.8 and 25.0.15, version 24 gets none, and upgrading does not remove an attacker."
+    tags: [date, version, count, scope, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://security-hub.ncsc.admin.ch/#/posts/13424 :: same passage as claim 519768890f"
+      - "https://www.esentire.com/security-advisories/papercut-ng-mf-zero-day-vulnerabilities-exploited-in-ai-assisted-attacks :: same passage as claim 519768890f"
+  - claim_id: "80b2fd3164"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 1, \"reliability\": \"A\"}, \"event_date\": \"2026-12-24\", \"priority\": \"critical\", \"techniques\": [\"T1190\", \"T1136.001\", \"T1059.007\", \"T1496\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-025/ :: …ate is the one its title or document table names - \"2026-12-24: Date de la première version › 24 décembre 2026 › Date de la dernière version\" - \"2026-12-29: Date de la dernière version › 29 décembre 2026 › Source(s)\" - \"2026-12-10: … administrateurs ayant appliqué la mise à jour du 10 décembre 2026 sont également concernés : le…\" # Bulletin d'alerte du CERT-…"
+      - "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/ :: …cember 2026\" - \"2026-12-28: Last updated December 28, 2026\" - \"2026-12-24: 24 December, 2026, 4:00 PM (AEDT)\" # Advance notice: PaperCut NG/MF security update scheduled for Tuesday, 29 December 2026 Last updated December 28, 2026 ## Summary We are giving advance notice of an important security focused release of PaperCut NG/MF **26.0.8** and **25.0.15** on *…"
+  - claim_id: "dec062968a"
+    surface: "record 2026-12-31T04:33:35Z"
+    kind: change-line
+    text: "CISA lists four PaperCut flaws as exploited. Check every server for devices nobody added, even servers already checked."
+    tags: [count, scope, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/ :: …recognized devices), even if you’ve already checked your server. No other new action is needed if you’ve upgraded. | | 31 December, 2026 1:05pm (AEDT) | Added FAQs for customers on version 24: why there is no fix for version 24, what to do, and how to reduce risk if you can't upgrade straight away. **Action needed:** None if you've upgraded. If you're on ver…"
+      - "https://www.cisa.gov/news-events/alerts/2026/12/30/cisa-adds-eight-known-exploited-vulnerabilities-catalog :: …ploited Vulnerabilities to Catalog CISA has added eight new vulnerabilities to its [<u>Known Exploited Vulnerabilities (KEV) Catalog</u>](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), based on evidence of active exploitation. - [<u>CVE-2026-13403</u>](https://www.cve.org/CVERecord?id=CVE-2026-13403) Trellix HX Console Server-Side Request For…"
+  - claim_id: "4248f251dc"
+    surface: "record 2026-12-31T04:33:35Z"
+    kind: record-summary
+    text: "CISA added four of the flaws to its exploited catalogue on 30 December; PaperCut's revisions add an unverified device sign and let version 24 sites that cannot move to 26 use 25.0.15, and Lupovis reports a mining crew using a PaperCut route from 25 December; after upgrading, review approved card-number scripts and unrecognised printers registered since 24 December."
+    tags: [date, version, count, exploitation, revision]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …url contains \"/deployed\\_\" OR url contains \"/amq-hit-\" On PaperCut, after upgrading, review the card-number conversion scripts on the approved list and any printers registered since 24 December that you do not recognise. A machine that ran this crew's stager is compromised beyond the miner: the same script could have run anything. ## ATT&CK mapping | Techniq…"
+      - "https://www.esentire.com/security-advisories/papercut-ng-mf-zero-day-vulnerabilities-exploited-in-ai-assisted-attacks :: same passage as claim 519768890f"
+  - claim_id: "eeadea58bd"
+    entry: 2026-08-20/cve-2026-19490-netscaler-gateway-aaa-auth-bypass
+    surface: "summary"
+    kind: frontmatter
+    text: "CVE-2026-19490, a NetScaler ADC and Gateway authentication bypass (9.3), is exploited and CISA-listed. On 14.1-43.56, 13.1-61.28 and later it needs a SAML action; earlier builds and 13.1 FIPS are exposed with any Gateway or AAA virtual server. Run at least 14.1-73.64 or 13.1-64.43 (13.1 FIPS/NDcPP 13.1-37.296) and terminate sessions."
+    tags: [exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cert.europa.eu/publications/security-advisories/2026-010/ :: …alg.*` The vulnerability CVE-2026-19490 requires the appliance to be configured as a Gateway (SSL VPN, ICA Proxy, CVPN, RDP Proxy) or an AAA virtual server. On versions 14.1-43.56 or later and 13.1-61.28 or later, the issue is applicable only when a SAML action is configured; on earlier builds and 13.1 FIPS, Gateway or AAA virtual server configuration is suf…"
+      - "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/ :: …14.1 | 14.1-73.64 | | NetScaler ADC and Gateway 13.1 | 13.1-64.43 | | NetScaler ADC 14.1 FIPS | 14.1-73.64 FIPS | | NetScaler ADC 13.1 FIPS and NDcPP | 13.1-37.296 | | NetScaler SVM (SDX), upgraded separately | 14.1-73.64 or 13.1-64.43 | | Versions 12.1 and 13.0 | No fix available, move to a supported version | - **End every session after upgrading:** a pat…"
+  - claim_id: "8e438d123c"
+    surface: "body"
+    kind: covered
+    text: "Detection here is thin by nature — an authentication bypass on an appliance leaves no failed-credential trail, because the point of it is that the credential step does not happen."
+    urls: ["https://cert.europa.eu/publications/security-advisories/2026-010/"]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://cert.europa.eu/publications/security-advisories/2026-010/ :: …w vulnerability that can lead to unpredictable behaviour or Denial of Service. The vulnerability **CVE-2026-19490** (CVSS: 9.3) is an authentication bypass using an alternate path. ## Affected Products The following supported versions of NetScaler ADC and NetScaler Gateway are affected: - NetScaler ADC and NetScaler Gateway version 14.1 before 14.1-73.32 - N…"
+      - "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/ :: …d to find unpatched builds: 407 endpoints, 96 of them among the 98 | | CVE-2026-141110 | SVM authentication bypass | 9.4 | Port check only: 91 IP addresses had TCP/9771 open, which does not prove they are vulnerable | | [CVE-2025-5777](https://socradar.io/blog/cve-2025-5777-citrixbleed-2-netscaler-gateway-devices/) | Memory overread (CitrixBleed 2) | 9.3 | O…"
+  - claim_id: "cc096f7ae3"
+    surface: "body"
+    kind: covered
+    text: "The telemetry class that carries signal is the authentication and session record on the Gateway or AAA virtual server itself: a session established for a user identity with no preceding credential-validation or SAML assertion-processing event for that same session, and session establishment from addresses or client profiles that do not match the population that normally reaches the appliance."
+    urls: ["https://cert.europa.eu/publications/security-advisories/2026-010/"]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://cert.europa.eu/publications/security-advisories/2026-010/ :: …ly when a SAML action is configured; on earlier builds and 13.1 FIPS, Gateway or AAA virtual server configuration is sufficient. Customers can determine if the appliance meets the precondition by inspecting their NetScaler configuration for the specified string: **SAML action configuration**: `add authentication samlAction.*` **Auth or VPN vserver**: `add au…"
+      - "https://www.rapid7.com/blog/post/etr-cve-2026-19490-critical-vulnerability-affecting-citrix-netscaler-adc-and-netscaler-gateway/ :: …was published for [CVE-2026-19490](https://nvd.nist.gov/vuln/detail/CVE-2026-19490), a critical authentication bypass vulnerability affecting Citrix NetScaler ADC and NetScaler Gateway. The vulnerability carries a CVSS v4.0 base score of 9.3 and can be exploited remotely by an unauthenticated attacker over the network without user interaction or elevated pri…"
+  - claim_id: "0d5e5a1f52"
+    surface: "record 2026-12-31T04:47:44Z"
+    kind: record-summary
+    text: "SOCRadar reports an automated campaign that on 24 December got sessions without login on 94 NetScaler endpoints; terminate active sessions and run at least 14.1-73.64 or 13.1-64.43 (13.1 FIPS/NDcPP 13.1-37.296)."
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/ :: same passage as claim eeadea58bd"
+      - "https://cert.europa.eu/publications/security-advisories/2026-010/ :: …etScaler ADC and NetScaler Gateway version 13.1 before 13.1-63.21 - NetScaler ADC FIPS before 14.1-73.32 FIPS - NetScaler ADC FIPS and NDcPP before 13.1-37.277 The vulnerability CVE-2026-19489 requires SIP ALG(Session Initiation Protocol Application Layer Gateway) to be enabled on a Large Scale NAT (LSN) group configuration. Customers can determine if the ap…"
+  - claim_id: "68debea6e9"
+    entry: 2026-12-24/cve-2026-154967-yootheme-pro-unauthenticated-php-function
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "On every Joomla site that ran an affected version: keep files and logs, remove the auto_prepend_file line naming a hidden file from both .user.ini files, wait 5 minutes, have the host stop attacker processes running from /tmp (they restore deleted files), delete all attacker files across the account together, remove cron jobs and administrator accounts you did not create, then change database, Joomla, SMTP, admin, FTP and hosting secrets."
+    tags: [scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/ :: …ion.php`. Change every one that is the same: it is exposed now. A different value is an old one. If step 2 found a web shell, change all three anyway, and the administrator, FTP and hosting passwords too. Change the database password at your host and in `configuration.php` together, or the site cannot connect to its database. 4. Check the access log. Request…"
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: …ess in `/tmp` before you delete anything. 6. Delete everything together. Remove all the kit files, under both hex IDs if there are two, every other shell and any `custom-*.txt` copy in one go. The restorer copies back whatever is missing. Renaming a shell to `.txt` stops it running, but still delete it. 7. Check cron jobs and running processes. Remove any cr…"
+  - claim_id: "26d466b21f"
+    surface: "body"
+    kind: cited
+    text: "), and text files holding `class JConfig` ("
+    urls: ["https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/"]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/ :: …ere is nothing to find. Open any file you find before you delete it. A stolen copy starts with `<?php` and `class JConfig`. A text file of your own, such as `custom-style.txt`, does not, and you can leave it alone. ### Or run a new mySites.guru audit Audits started after 11:05 UTC on 29 December 2026 include the check, so an audit from before then does not c…"
+  - claim_id: "e4d8df466e"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "title"
+    kind: frontmatter
+    text: "Trellix HX Console 10.0.5 and earlier: three unauthenticated flaws (CVE-2026-13403, CVSS 4.0 10.0); CISA lists all three as exploited"
+    tags: [version, cvss, count, scope, exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-155649 :: # EUVD-2026-155649 (CVE-2026-13403, GHSA-9mrc-fp4p-23ph) Assigner: trellix. Published Dec 14, 2026, 7:30:02 PM, updated Dec 30, 2026, 8:58:24 PM. CVSS 4.0 base score 10.0, vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H. EPSS: 0.68. Exploited since Dec 16, 2026, 12:00:00 AM. Affected products: Trellix Trellix HX Console 10.0.5 and all…"
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-155651 :: …Dec 30, 2026, 8:58:23 PM. CVSS 4.0 base score 9.2, vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:H/VA:N/SC:N/SI:H/SA:N. EPSS: 0.8. Exploited since Dec 16, 2026, 12:00:00 AM. Affected products: Trellix Trellix HX Console 10.0.5 and all prior versions. An unauthenticated remote attacker with access to an HX Console 10.0.5, may send specially-crafted data t…"
+  - claim_id: "0fc114756d"
+    entry: 2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "In every Entra ID tenant that runs ClickDimensions (Click), delete the Click application registration's client secret and enter no new one in Click until the vendor confirms it is safe, revoke the credentials of every connector the vendor lists (not Oktopost or GoToWebinar) at its provider, and review since 2026-12-16 the sign-ins of the application's service principal and of any associated service account, the Entra audit logs for new application registrations, consents, and secrets, certificates, owners or permissions added to any application registration, the Dynamics CRM audit logs for its service user and credentials, and connector activity, extending to Microsoft 365 audit logs where the registration or a service account held more than the Dynamics 365 System Administrator role; where Click connects to Dynamics CRM On-Premises, change the service-account password it uses."
+    tags: [date, scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/clickdimensions-takes-platform-offline.html :: …inars - Shopify - Twilio - Webex Webinars - Zoom - Review the environment from December 18, 2026, for every application registration, account, and connector credential used with ClickDimensions - Audit logs for secrets or certificates added to any application registration, new application registrations, new owners added to an application, and suspicious perm…"
+      - "https://www.esentire.com/security-advisories/clickdimensions-application-secrets-abused-to-access-microsoft-cloud-environments :: …(password) for the ClickDimensions application registration in Microsoft Entra ID - Do not create a replacement secret or enter one into ClickDimensions until the vendor confirms it is safe - On-premises customers: change the password of the service account used by ClickDimensions - Review sign-in activity for the ClickDimensions application for unrecognize…"
+  - claim_id: "b15329a209"
+    entry: 2026-12-29/city-of-lausanne-detected-a-cyberattack-website-and-velobox
+    surface: "section 2026-12-31T04:48:33Z"
+    kind: cited
+    text: "Its first investigation results confirm the entry point and scenario, which it does not disclose ("
+    urls: ["https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595"]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595 :: …. La première mesure prise a été de fermer tous les accès externes jusqu'à nouvel avis, rappelle la Ville. ## Prestations essentielles maintenues «Les premiers résultats des investigations confirment le point d'attaque et le scénario déroulé par l'attaquant. Cela permettra de mieux appréhender les techniques d'attaque et de mettre en place les mesures préven…"
+  - claim_id: "20164eb3cb"
+    entry: 2026-12-29/cve-2026-160954-sogo-unauthenticated-sql-injection-through
+    surface: "record 2026-12-31T04:44:48Z"
+    kind: record-summary
+    text: "SOGo 5.12.15 of 30 December fixes several further SQL injections, some reachable without authentication, memory corruption and the exploited file read; after the update, OpenID providers with self-signed or private-CA certificates block logins until trusted, and SAML2 or CAS logins need testing first."
+    tags: [date, version, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: …olen.** *Other CVE IDs will be added once they are created* - File read without authentication (actively exploited) -> fixed. [CVE-2026-160795](https://www.cve.org/CVERecord?id=CVE-2026-160795) - Several SQL injections, some without authentication -> fixed - Memory leaks and memory corruption, by a request without authentication or by a received mail -> fixe…"
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: …s not change passwords that may already have been stolen.** *Other CVE IDs will be added once they are created* - File read without authentication (actively exploited) -> fixed. [CVE-2026-160795](https://www.cve.org/CVERecord?id=CVE-2026-160795) - Several SQL injections, some without authentication -> fixed - Memory leaks and memory corruption, by a request…"
+  - claim_id: "3ac78de869"
+    entry: 2026-12-31/cve-2026-136270-glibc-setuid-programs-keep-output-charset
+    surface: "cves[CVE-2026-136270]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-136270\", \"cvss\": \"7.8\", \"cvss_version\": \"3.1\", \"status\": [\"patch-available\"], \"affected\": \"glibc 2.2 to 2.44\", \"fixed\": \"RHEL 8, 9 and 10, Ubuntu 22.04 and later, Debian bookworm and trixie packages; none listed for Debian 11, Ubuntu 20.04 and older or RHEL 7 and older\", \"auth\": \"post-auth\", \"vector\": \"local\"}"
+    tags: [cvss, scope, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://access.redhat.com/security/cve/cve-2026-136270 :: # CVE-2026-136270 (Red Hat): glibc: Privilege escalation in AT_SECURE programs using OUTPUT_CHARSET environment variable Public date: 2026-12-08T17:18:00Z Red Hat severity: Important · CVSS 3 7.8 (CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H) · CWE-15 Bugzilla: https://bugzilla.redhat.com/show_bug.cgi?id=2584374 ## Description The OUTPUT_CHARSET environment…"
+      - "https://ubuntu.com/security/CVE-2026-136270 :: …-1ubuntu2.2 | | | 26.04 LTS resolute | Fixed in 2.43-2ubuntu2.8 | | | 24.04 LTS noble | Fixed in 2.39-0ubuntu8.13 | | | 22.04 LTS jammy | Fixed in 2.35-0ubuntu3.19 | | | 20.04 LTS focal | Vulnerable | | | 18.04 LTS bionic | Vulnerable | | | 16.04 LTS xenial | Vulnerable | | eglibc | 26.10 stonking | Not in release | | | 26.04 LTS resolute | Not in release |…"
+  - claim_id: "cf805d1c4d"
+    entry: 2026-12-31/cve-2026-162564-upc-ravada-unauthenticated-code-execution
+    surface: "body"
+    kind: cited
+    text: "Orange Cyberdefense reports no exploitation in the wild as of 30 December ("
+    urls: ["https://advisories.orangecyberdefense.com/api/advisories/182/"]
+    tags: [date, exploitation]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …nticated Remote Code Execution\"}, {\"url\": \"https://github.com/UPC/ravada/releases/tag/v2.4.8\", \"title\": \"2.4.8\"}], \"credit\": \"Ossama AIT-EL MOUDDENE from Orange Cyberdefense France Ethical Hacking Team\", \"description\": \"UPC Ravada contains an unauthenticated remote code execution vulnerability in the rvd_front web frontend. The /login_openid endpoint trusts…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/69f115acb15eaa53.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/69f115acb15eaa53.html.txt], dates: "published 2026-12-17, modified 2026-12-19", claims: [fdcf6e349b]}
+  "https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-145930.json": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/f01fa5f810fcfdbe.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/f01fa5f810fcfdbe.html.txt], claims: [16486efe0f]}
+  "https://ubuntu.com/security/CVE-2026-145930": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/86b53e7117d7eba9.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/86b53e7117d7eba9.html.txt], dates: "prints \"Last updated 27 December 2026\"", claims: [02d77aaade], also: [822e41e42d]}
+  "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/a5a7eddf061dad83.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/a5a7eddf061dad83.html.txt], dates: "printed 2026-12-25", claims: [06be7cf478], also: [ecee9fe0c7, b3ff452d3c, 28810b28de]}
+  "https://reconx.io/research/darksword-iphone-hack-infected-websites": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/d7bbdb02832e75fd.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/d7bbdb02832e75fd.html.txt], dates: "published 2026-12-30, modified 2026-12-30", claims: [290a688640, 8bfbc5fff3, 6106a7981b], also: [a77aca078e]}
+  "https://www.nextgov.com/cybersecurity/2026/12/roll-call-and-other-us-websites-infected-code-linked-iphone-hacking-tools-research-says/418019/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/783c41fd5441b476.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/783c41fd5441b476.html.txt], dates: "published 2026-12-30, modified 2026-12-30", claims: [8bfbc5fff3], also: [1ef18573e3, 561e6ac7b7]}
+  "https://support.zabbix.com/browse/ZBX-28543": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/edd8cbf81e04723f.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/edd8cbf81e04723f.html.txt], dates: "printed 2026-12-29", claims: [43702a8304, 0e1666aaf9], also: [e1ed395600, 1d0ad1e76b, d47f471dff]}
+  "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/09798d94a2f904f8.extract.txt, claims: [7e1589b3e4]}
+  "https://cert.europa.eu/publications/security-advisories/2026-010/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/9fc8e3def2977eee.extract.txt, claims: [8e438d123c, cc096f7ae3], also: [eeadea58bd]}
+  "https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/acfb0a9742b4dbe5.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/acfb0a9742b4dbe5.html.txt], dates: "published 2026-12-29, modified 2026-12-29", claims: [26d466b21f], also: [68debea6e9]}
+  "https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/f7f49959f42303dd.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/f7f49959f42303dd.html.txt], dates: "published 2026-12-30, modified 2026-12-30", claims: [b15329a209]}
+  "https://advisories.orangecyberdefense.com/api/advisories/182/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/04a532484a428f69.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/04a532484a428f69.html.txt], claims: [cf805d1c4d]}
+  "https://security-hub.ncsc.admin.ch/#/posts/13424": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/137ad21ce2af8cbf.extract.txt, also: [519768890f, 1036a96920]}
+  "https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-025/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/e0e3921e467ff565.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/e0e3921e467ff565.html.txt], also: [80b2fd3164]}
+  "https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/a9824cbf22927b14.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/a9824cbf22927b14.html.txt], dates: "prints \"Last updated December 31, 2026\"", also: [dec062968a]}
+  "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/7ba0480d6389d371.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/7ba0480d6389d371.html.txt], dates: "published 2026-12-29, modified 2026-12-29", also: [4248f251dc]}
+  "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/72993bf7e4bf7111.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/72993bf7e4bf7111.html.txt], dates: "published 2026-12-29, modified 2026-12-29", also: [0d5e5a1f52]}
+  "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-155649": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/c1fb1a962e2aa501.extract.txt, dates: "prints \"updated Dec 30, 2026\"", also: [e4d8df466e]}
+  "https://thehackernews.com/2026/12/clickdimensions-takes-platform-offline.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/42169fa881ffab7e.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/42169fa881ffab7e.html.txt], dates: "published 2026-12-22, modified 2026-12-25", also: [0fc114756d]}
+  "https://www.sogo.nu/news/2026/sogo-v51215-released.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/02d040b4236bc0a2.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/02d040b4236bc0a2.html.txt], also: [20164eb3cb]}
+  "https://access.redhat.com/security/cve/cve-2026-136270": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/de1b585efe3d2a33.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/de1b585efe3d2a33.html.txt], also: [3ac78de869]}

@@ -1,0 +1,596 @@
+{
+ "n": 1,
+ "role": "first",
+ "model": "Sonnet 5.6 (`claude-sonnet-5-6`)",
+ "model_id": "unknown",
+ "subagent_type": "cti-verification",
+ "shards": 8,
+ "started_at": "2026-12-29T05:09:04Z",
+ "ended_at": "2026-12-29T05:17:10Z",
+ "duration_seconds": 486,
+ "verdict": "NEEDS_FIXES",
+ "truth": 26,
+ "editorial": 50,
+ "advisory": 19,
+ "claims_in_scope": 342,
+ "claims_checked": 342,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "eSentire nests 'Treat associated credentials as exposed and rotate them' under 'If compromise is suspected, activate incident response procedures, secure current backups, wipe and rebuild ...'. The takeaway drops the condition and tells every reader to treat credentials as exposed (the pre-update text and actions[2] keep it). Fix: 'and, where compromise is suspected, treat associated credentials as exposed'.",
+   "entry": "2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing",
+   "remediation_applied": "PaperCut takeaway now says to treat associated credentials as exposed only where compromise is suspected, as eSentire nests it."
+  },
+  {
+   "code": "F8",
+   "summary": "Dropped condition. The bulletin (https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/) says of 25.0.15: 'If you are on macOS or Linux the recommendation is to install 26.0.8 or later.' Exposure only says 25.0.15 lacks the Print Provider fixes, and the actions let a macOS or Linux site take 25.0.15. It changes which version to install. Add to actions[0]: 'macOS and Linux installations to 26.0.8 or later'.",
+   "entry": "2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing",
+   "remediation_applied": "actions[0] and immediate_action now say 26.0.8 on macOS and Linux (bulletin wording on 25.0.15)."
+  },
+  {
+   "code": "F8",
+   "summary": "Two vendor conditions on the upgrade are dropped. The bulletin says 'If you suspect a compromise, follow your incident response process below before changing the server' and 'Before you reconnect a server to the internet, make sure you’ve upgraded, confirmed the version and checked for indicators of compromise'. A team following immediate_action, actions[0] or the change line upgrades a suspect server first (losing evidence) and reconnects before checking (only the takeaway keeps the second). Add both to actions[0]/immediate_action and reorder the change line (check first; a suspect server goes to incident response before it is changed; reconnect only after upgrade and check).",
+   "entry": "2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing",
+   "remediation_applied": "Suspect server to incident response before any change and reconnection only after upgrade and check added to immediate_action, actions[0] and the change line."
+  },
+  {
+   "code": "F8",
+   "summary": "Dropped condition that changes a detection. The bulletin says 'Scan actions, Site Servers or settings your team didn’t add or change.' A hunter reading 'did not add' skips altered existing settings, which is what CVE-2026-160616 allows ('could modify restricted configuration and integration settings'). Write 'did not add or change'.",
+   "entry": "2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing",
+   "remediation_applied": "Detection now reads \"did not add or change\", matching the bulletin."
+  },
+  {
+   "code": "F8",
+   "summary": "The line gives no baseline, so a reader cannot tell which plugin file is a sign. The bulletin says 'Unexpected plug-ins in [install dir]/server/lib-ext/ (this directory usually contains no *.jar files for most installs)'. Add 'which usually holds no .jar files'.",
+   "entry": "2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing",
+   "remediation_applied": "Plugin bullet now says the lib-ext directory usually holds no .jar files."
+  },
+  {
+   "code": "F18",
+   "summary": "The compromise check names no artifact, log or vendor check, so it cannot be executed without re-reading the entry (the previous action named PaperCut's compromise checks). Name them, e.g. 'against the 29 December bulletin's signs: new or look-alike accounts, unknown scan actions or Site Servers, .jar files in server/lib-ext/, a missing or edited server.log'.",
+   "entry": "2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing",
+   "remediation_applied": "actions[2] now names the bulletin's signs (accounts, scan actions, Site Servers, .jar files in server/lib-ext)."
+  },
+  {
+   "code": "F10",
+   "summary": "A still-true sentence was cut and nothing newer replaces it: the advance notice still says 'If students, guests or unmanaged devices share the network, treat it as a priority' (education is in the entry's sectors), and the bulletin only says some flaws are usable from inside. Restore it in Exposure after 'Some flaws can be used from inside the network', cited to the advance notice. Query: 'PaperCut advance notice students guests unmanaged devices priority'.",
+   "entry": "2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing",
+   "remediation_applied": "Exposure restores the advance notice's priority advice for networks shared with students, guests or unmanaged devices."
+  },
+  {
+   "code": "F10",
+   "summary": "Both are still true and unreplaced: the advance notice says 'Not using a feature doesn't protect your server' and 'Hiding the address or changing the port doesn't protect it', and the bulletin says to update 'even if one of them doesn’t apply to you'. The new cves[] conditions (scan-to-folder action, card scripts, MF device integration) invite a reader to skip the upgrade. Restore one sentence in Exposure. Query: 'PaperCut 29 December bulletin don't use every feature upgrade'.",
+   "entry": "2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing",
+   "remediation_applied": "Exposure restores that unused features, a hidden address or another port do not protect a server, cited to the advance notice."
+  },
+  {
+   "code": "F10",
+   "summary": "The reopen condition is already met and the line omits the story. Check Point (28 Dec, in window, https://research.checkpoint.com/2026/28th-december-threat-intelligence-report-2/) says 'Attackers exploited the flaw through a publicly accessible demonstration instance to access Apache’s internal systems, backups and credentials'; the ASF notice (https://infra.apache.org/blog/security-notice-2026.html, 21 Dec) confirms unauthorised access on 8 December and says no release is believed affected. No entry or registry record covers it. Either publish a short notable incident entry (ASF intrusion via a demo instance with admin credentials) or rewrite the drop line to name the intrusion and why it does not clear the bar. Query: 'Apache Software Foundation security notice Syncope demo December 2026'.",
+   "entry": "runs/2026-12-29/2026-12-29T0355Z-intel.md",
+   "remediation_applied": "Partial: Run record drop line rewritten to name the ASF intrusion through its own Syncope demo; no entry: the flaw needs admin credentials the demo handed out and no release is believed affected (infra.apache.org notice)."
+  },
+  {
+   "code": "F3",
+   "summary": "CTX697472 carries neither statement. Its only notification sentence is 'Citrix is notifying customers and channel partners about this potential security issue through the publication of this security bulletin', and it says nothing on how many are affected. Both statements are on The Hacker News ('Citrix says it notified the customers it identified as affected directly'; 'has not said how many organizations are affected') and in Citrix's incident notice ('notified affected customers directly'). Fix: cite one of those for this parenthesis and keep the CTX citation for the version list.",
+   "entry": "2026-12-29/citrix-endpoint-management-cloud-breached-through-apache",
+   "remediation_applied": "Citrix incident notice added as primary source and cited for the statements CTX697472 does not carry."
+  },
+  {
+   "code": "F3",
+   "summary": "The hedge is dropped. The Hacker News says 'Depending on the customer, the data can include user names, email addresses, and mobile numbers; device details, including location history; directory and gateway settings', and Citrix's notice says 'it can include'. Fix: 'this can include'.",
+   "entry": "2026-12-29/citrix-endpoint-management-cloud-breached-through-apache",
+   "remediation_applied": "Data list now opens \"Depending on the customer this can include\", keeping The Hacker News hedge."
+  },
+  {
+   "code": "F3",
+   "summary": "Same dropped hedge: 'the credentials, tokens, certificates, and keys configured in the service' sit in the list the page opens with 'the data can include'. Fix: 'It can also include'. The second half of the sentence (every stored credential treated as exposed) is correct.",
+   "entry": "2026-12-29/citrix-endpoint-management-cloud-breached-through-apache",
+   "remediation_applied": "Configured credentials sentence now says \"can also include\"."
+  },
+  {
+   "code": "F3",
+   "summary": "28 December is the publication day of the bulletin and notice, not the event. The body says data was copied on 24 December; The Hacker News says 'copied customer data last Thursday, Citrix said on Monday', and Citrix's notice says 'On 24 December 2026, an attacker gained unauthorized access'. Fix: event_date 2026-12-24.",
+   "entry": "2026-12-29/citrix-endpoint-management-cloud-breached-through-apache",
+   "remediation_applied": "event_date moved to 2026-12-24, the day the data was copied."
+  },
+  {
+   "code": "F3",
+   "summary": "The notice dates 06:02 as the detection, not the start: 'Der Fremdzugriff wurde am 22.12.2026 um 06:02 Uhr ... festgestellt. Beendet wurde dieser am 22.12.2026 um 06:52 Uhr.' The main analysis turns it into a 50-minute access window, which a customer would use to bound log review; the update section and record summary are right. Fix: 'says the foreign access was detected at 06:02 and ended at 06:52 on 22 December 2026'.",
+   "entry": "2026-12-25/cleverreach-breach-intruders-exploited-an-unknown-flaw",
+   "remediation_applied": "CleverReach record now says the access was detected at 06:02 and ended at 06:52."
+  },
+  {
+   "code": "F3",
+   "summary": "Registry record actor:wasp. Le Matin calls it 'le groupe cybercriminel WASP' and reports a listing with a countdown ('une fiche au nom de la Ville de Lausanne, assortie d'un compte à rebours'); neither it nor swissinfo says extortion or ransom. Fix: 'Cybercriminal group calling itself Wasp'.",
+   "entry": "2026-12-29/city-of-lausanne-detected-a-cyberattack-website-and-velobox",
+   "remediation_applied": "Registry actor:wasp summary now says the group listed the city and claims data it has neither named nor sampled."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The Hacker News ties re-enrolment only to the Apple ID: 'renew the APNs certificate with the same organization name and Apple ID, because a renewal under a different Apple ID means re-enrolling user devices'. The entry also attaches it to a changed organisation name. Fix: 'under the same organisation name and Apple ID; a different Apple ID means re-enrolling devices'.",
+   "entry": "2026-12-29/citrix-endpoint-management-cloud-breached-through-apache",
+   "remediation_applied": "Action now ties re-enrolment to a different Apple ID only (renew APNs under the same Apple ID)."
+  },
+  {
+   "code": "F6",
+   "summary": "Citrix's own notice, which CTX697472 links, is the primary for the whole cloud incident: https://community.citrix.com/techzone-blogs/110_security-updates/notice-of-security-incident-citrix-endpoint-management-cloud-service-r1675/. The article page answered 403 to me, but the fire's cached Tech Zone RSS feed (quote-bodies/2bf8849b3d719edc.html.txt, https://community.citrix.com/rss/3-citrix-tech-zone-blogs.xml/) carries its full text: 'On 24 December 2026, an attacker gained unauthorized access ... and copied customer data.' Fix: add it as a source, cite it for the incident clauses, keep The Hacker News as corroborating and reword the sourcing note.",
+   "entry": "2026-12-29/citrix-endpoint-management-cloud-breached-through-apache",
+   "remediation_applied": "Added the Citrix incident notice as primary source; sourcing_note says notice and bulletin are first-hand."
+  },
+  {
+   "code": "F8",
+   "summary": "An interim mitigation is missing from the whole entry, and it decides what a self-hosted operator does before the Hotfix is in. CTX697472: 'NetScaler has released a new version of its integrated Web App Firewall signatures to help customers mitigate CVE-2026-90436'; The Hacker News adds that the bulletin still calls for patching. Fix: replace the quoted takeaway sentence (it repeats the summary and actions) with one saying updated NetScaler WAF signatures help mitigate but do not replace the Hotfix.",
+   "entry": "2026-12-29/citrix-endpoint-management-cloud-breached-through-apache",
+   "remediation_applied": "Takeaway now states that updated NetScaler WAF signatures help mitigate CVE-2026-90436 but do not replace the Hotfix."
+  },
+  {
+   "code": "F8",
+   "summary": "Nowhere does the entry say the data theft did not involve customer-run servers, which decides whether a self-hosted operator has to run the secret-rotation list. The Hacker News: 'The data theft itself did not involve these customer-run servers, according to the incident notice.' The quoted summary sentence also reads as if data had been copied from self-hosted servers too. Fix: state the limit in the Exposure line and split the summary sentence ('... from Citrix's cloud; the flaw is also exploited against self-hosted XenMobile Server').",
+   "entry": "2026-12-29/citrix-endpoint-management-cloud-breached-through-apache",
+   "remediation_applied": "Exposure says the data theft did not involve customer-run servers."
+  },
+  {
+   "code": "F8",
+   "summary": "The line names logs and processes but no sign, so a reader cannot tell a hit from normal traffic. The entry's own KEV source gives one: exploitation is 'via a crafted SOAP fault message that causes Axis to load and instantiate an attacker-specified class'. Fix: look for inbound requests carrying a SOAP Fault element, and for shells or download tools started by the Java process.",
+   "entry": "2026-12-29/citrix-endpoint-management-cloud-breached-through-apache",
+   "remediation_applied": "Detection names inbound requests carrying a SOAP Fault element (KEV wording) and shells or download tools started by the Java server."
+  },
+  {
+   "code": "F8",
+   "summary": "Whether resident data left is the open decision, and the entry never says the group claims to hold data or that no theft is confirmed. Le Matin: 'des données qu'ils affirment détenir. Aucun échantillon publié ne permet pour l'instant de confirmer un vol d'informations concernant les habitants.' Fix: 'A group calling itself Wasp claims to hold city data without saying what; no theft of residents' data is confirmed.'",
+   "entry": "2026-12-29/city-of-lausanne-detected-a-cyberattack-website-and-velobox",
+   "remediation_applied": "Lausanne entry says Wasp claims to hold city data without saying what and that no theft of residents' data is confirmed."
+  },
+  {
+   "code": "F8",
+   "summary": "The source added by this update says the 2026.5 branch is out of support, which changes the upgrade target: 'installez au minimum authentik 2026.5.9, puis prévoyez de changer de branche, car celle-ci n'est plus prise en charge' (IT-Connect). The project's SECURITY.md, which I read, lists only 2026.8.x and 2026.11.x as supported. Fix: add that 2026.5.9 is a stopgap on an unsupported branch.",
+   "entry": "2026-12-26/cve-2026-160086-and-cve-2026-160087-authentik-authentication",
+   "remediation_applied": "authentik action marks 2026.5.9 as a stopgap on an unsupported branch."
+  },
+  {
+   "code": "F18",
+   "summary": "Executed as written, this action can force re-enrolment of every Apple device: the condition is only in the takeaway, not in the action. The Hacker News: 'a renewal under a different Apple ID means re-enrolling user devices'. Fix: 'replace certificates (renew APNs under the same Apple ID)'.",
+   "entry": "2026-12-29/citrix-endpoint-management-cloud-breached-through-apache",
+   "remediation_applied": "Re-enrolment condition moved into the action itself (same Apple ID)."
+  },
+  {
+   "code": "F18",
+   "summary": "The compromise check names no artifact, log or vendor check, so it cannot be executed from the action, and CTX697472 offers none. Fix: name what to check, for example web and proxy logs for requests carrying a SOAP Fault and processes started by the Java process, or end the action at installing the Hotfix.",
+   "entry": "2026-12-29/citrix-endpoint-management-cloud-breached-through-apache",
+   "remediation_applied": "Compromise check in the action names web and proxy logs with SOAP Fault requests and shells started by the Java process."
+  },
+  {
+   "code": "F17",
+   "summary": "(low confidence) The incident is Citrix's statement about an intrusion into its own cloud production environment, which the rating rule puts at reliability B (verification single-source-victim); A fits the XenMobile bulletin, a vendor advisory on its own product. Decide which statement the rating carries.",
+   "entry": "2026-12-29/citrix-endpoint-management-cloud-breached-through-apache",
+   "remediation_applied": "Rating set to reliability B, credibility 2, verification single-source-victim."
+  },
+  {
+   "code": "F13",
+   "summary": "(low confidence) This presents the locker outage as an effect of the IT disruption, while the body says the city does not tie even the site outage to the attack (Le Matin: 'ne précise pas si la cyberattaque détectée est à l'origine de la panne de son site'). The line is also general continuity advice. Fix: cut the takeaway.",
+   "entry": "2026-12-29/city-of-lausanne-detected-a-cyberattack-website-and-velobox",
+   "remediation_applied": "Takeaway no longer presents the locker outage as an effect of the attack; it now says only that nothing is confirmed yet (the gate requires a takeaway or action)."
+  },
+  {
+   "code": "F11",
+   "summary": "A status that can change carries no 'as of' in the main analysis (IT-Connect wrote it on 28 December: 'À l'heure où j'écris ces lignes, aucune attaque n'a été signalée'). Fix: 'no attack reported as of 28 December'. The section's closing sentence 'Only the nginx forward-auth integration is affected' repeats the analysis and is not part of the delta; it can go.",
+   "entry": "2026-12-26/cve-2026-160086-and-cve-2026-160087-authentik-authentication",
+   "remediation_applied": "authentik exploitation status now reads \"as of 28 December\"."
+  },
+  {
+   "code": "F3",
+   "summary": "The Detection list's only citation is Halo's checking guide (usehalo.com/checking-for-a-halo2shell-exploit), which never mentions /api/kbarticle/vote (no hit in the extract or the raw page). The path is on VulnCheck's CVE-2026-160778 page; Huntress lists it as a \"Possible alternative entry point\" only \"with extra_actions or sqllookup in the body\". As written the sign also matches any normal feedback vote, and Halo says \"IIS logs hold neither the request body nor the API key header\". Fix: cite VulnCheck on the bullet and say that only votes carrying extra_actions or sqllookup are suspect (needs a proxy or WAF body log), or cut the bullet.",
+   "entry": "2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated",
+   "remediation_applied": "The kbarticle/vote detection bullet now cites Huntress, which reads that path as a possible entry point."
+  },
+  {
+   "code": "F3",
+   "summary": "The change line is wider than its section: the 2026-12-29T04:44:04Z section states exploitation, the fixed versions, that upgrading does not remove an attacker, and the two CVE ids, and says nothing about preserving logs or running compromise checks. Fix: add one sentence to the section, cited to Halo's guide (\"copy the IIS logs and any SentItems folders, and back up the database\" before upgrading, then \"upgrade and run the checks\").",
+   "entry": "2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated",
+   "remediation_applied": "Section now states to copy IIS logs and SentItems folders, back up the database and run Halo's checks, matching the change line."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The title gives CVE-2026-160778 the Halo2Shell effects. VulnCheck describes it as \"a missing authorization vulnerability in the anonymous /api/kbarticle/vote endpoint\" that lets attackers, on instances with the required feedback configuration, \"perform privileged actions\"; no cited page states SQL execution or SYSTEM code execution for it. Low confidence because Halo's status page calls the second endpoint one \"with the same vulnerability\". Fix: put the effects on CVE-2026-160777 and name 160778 by its class (missing authorization).",
+   "entry": "2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated",
+   "remediation_applied": "HaloPSA title separates the SQL-to-SYSTEM chain from the missing-authorization flaw on article votes."
+  },
+  {
+   "code": "F3",
+   "summary": "\"the one W3C says an attacker used to enter\" is cited only to the validator advisory, which does not mention W3C anywhere (extract and raw page). W3C's post carries it (\"The attacker got in through a vulnerability in one of our public web services, the Nu HTML Checker\", and it links GHSA-h42g-x9f9-rgvr). Fix: cite the W3C post for that clause.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "W3C post now cited for the clause that the attacker used that flaw."
+  },
+  {
+   "code": "F3",
+   "summary": "kind \"exploited\" makes the site label this record \"Now exploited\" (site/reader_view.py CHANGE_LABEL), but nothing became newly exploited: W3C published the intrusion on 21 December and the entry has said so since 23 December; the only delta is a CVE id. The line also adds \"upgrade checker services to 26.12.22\", which its section does not state. Fix: make the record internal with no change block (see the F11 on this entry), or, if the 26 December intrusion is added, give it a kind and line that match that delta.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "Partial: Kind stays \"exploited\": the change-record tool requires it when a CVE first appears with exploited status. Change line reworded to the second intrusion of 26 December and the new CVE id."
+  },
+  {
+   "code": "F3",
+   "summary": "The body's opening paragraph states the bypass for any Cacti and drops the condition. The advisory: \"When Cacti 1.2.31 or develop runs behind nginx with PHP-FPM and nginx does not check that the PHP file exists, a stranger without a login can ...\", and it lists a file check and cgi.fix_pathinfo=0 as \"Closed\". Fix: open the sentence with \"Behind nginx with PHP-FPM and without a file check, ...\".",
+   "entry": "2026-12-29/cacti-behind-nginx-with-php-fpm-unauthenticated",
+   "remediation_applied": "Cacti opening sentence now carries the condition (behind nginx with PHP-FPM and without a file check)."
+  },
+  {
+   "code": "F5",
+   "summary": "The Triage line has no citation, and \"each of the three requests is normal alone\" is not in the cited narrative. Halo's guide says it (\"Each of these is also normal use ... The sign is the three together\"). Fix: cite the guide on this line.",
+   "entry": "2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated",
+   "remediation_applied": "HaloPSA triage line now cites Halo's checking guide."
+  },
+  {
+   "code": "F8",
+   "summary": "Left open: data can be read with no account. The advisory: \"Without creating an account, /cacti/host.php/logout.php/?action=edit&id=1 shows a device with its SNMP community in the same way\"; Field Effect: the technique \"can also expose ... SNMP community strings\", and researchers report Cacti 1.2.31 \"does not record account creation\" in its application log. A clean account review therefore does not clear a server. Decision: treat SNMP community strings as exposed and rotate them where the access log shows the pattern. Can extend or replace the Defender takeaway sentence.",
+   "entry": "2026-12-29/cacti-behind-nginx-with-php-fpm-unauthenticated",
+   "remediation_applied": "Takeaway now says the application log does not record account creation and to rotate SNMP community strings where the pattern shows (Field Effect)."
+  },
+  {
+   "code": "F8",
+   "summary": "Exposure omits who else is and is not exposed. The advisory also names \"nginx's own published PHP example, and ... a server set up by your nginx guide for Rocky 9/10, because the packaged default server stays active on the same web root\", and lists as closed \"the EPEL package 1.2.30-2.el9 with its own nginx file\". A team that built its own server block from Cacti's guide can read the current line as not its case. Fix: name the guide setup and the nginx example, and the EPEL exception (can replace the Fedora/CentOS/Alma clause). The title also names only \"1.2.31\" where the range is 1.2.0 to 1.2.31 and develop.",
+   "entry": "2026-12-29/cacti-behind-nginx-with-php-fpm-unauthenticated",
+   "remediation_applied": "Exposure adds nginx's PHP example, the Rocky 9/10 nginx guide and the unexposed EPEL package."
+  },
+  {
+   "code": "F8",
+   "summary": "A condition is dropped from the action: Field Effect says \"Alternatively, configure cgi.fix_pathinfo=0 in PHP-FPM after testing compatibility with other applications using the same pool\". Fix: add \"after testing the other applications on that pool\".",
+   "entry": "2026-12-29/cacti-behind-nginx-with-php-fpm-unauthenticated",
+   "remediation_applied": "cgi.fix_pathinfo=0 action now says to test the other applications on the pool first."
+  },
+  {
+   "code": "F8",
+   "summary": "actions[1] drops the vendor's condition on what to do after a hit. Halo's status page: \"isolate the affected server ... preserve all relevant logs and contact Halo Support before taking any further remedial action\"; the guide: \"contact Halo support before you delete or change anything else\". As written it sends the team to rebuild and rotate without that step. Fix: \"on any hit isolate it, keep the logs and contact Halo support before changing anything, then rebuild ...\".",
+   "entry": "2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated",
+   "remediation_applied": "HaloPSA action adds isolate, keep logs and contact Halo support before changing anything."
+  },
+  {
+   "code": "F8",
+   "summary": "Two steps for self-hosted servers beyond upgrading are missing. Halo's status page: \"review the permissions of the SQL Server user account used by Halo, ensuring that it does not have the sysadmin role, and that xp_cmdshell is disabled\". Huntress: \"On-premise customers are advised to enable\" the Self Service Portal settings that require a login for the portal, the knowledge base and approvals. Both change what a team does after patching. Can replace \"An IT provider's HaloPSA holds its clients' contacts, device inventory, ticket history and often credentials\".",
+   "entry": "2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated",
+   "remediation_applied": "SQL account hardening (sysadmin role, xp_cmdshell) and Self Service Portal login added to the section, cited to Halo status page and Huntress."
+  },
+  {
+   "code": "F8",
+   "summary": "The entry's own primary now carries an update the run missed: \"On 26 December 2026 we discovered a secondary intrusion of smaller scope and impact\" and \"have temporarily disabled more of our public services including publication tools\" (spec generator, pubrules checker, labs.w3.org tools, htmldiff), reopening expected in early January. Read by WebFetch, twice with the same sentences (the container gets 403). No entry or run note mentions it. Decision: whether to treat the incident as contained. Fix: add it as this update's delta (summary, section, change line), dated 26 December and cited to the W3C post.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "W3C record now states the secondary intrusion of 26 December and the further services disabled."
+  },
+  {
+   "code": "F10",
+   "summary": "This fire cut a sentence that is still true and that nothing newer replaces. Huntress: \"The earlier stages (database access, the admin API key and the password reset) do not start processes, so endpoint telemetry can't rule them out; only IIS logs and HaloPSA's API application list can.\" The new sentence about the tool deleting its records makes a different point. Fix: restore it with the Huntress citation. Search query: \"Huntress Halo2Shell endpoint telemetry earlier stages API application list\".",
+   "entry": "2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated",
+   "remediation_applied": "Restored Huntress's note that database, API-key and password-reset stages start no process."
+  },
+  {
+   "code": "F12",
+   "summary": "One source looked: the Cacti project advisory with the reporter's research. Field Effect restates it (\"The researcher reproduced the vulnerability ...\", \"The researcher demonstrated ...\") and reports no test or observation of its own. Fix: verification single-source, credibility 2, and a sourcing_note saying the flaw rests on the project's advisory.",
+   "entry": "2026-12-29/cacti-behind-nginx-with-php-fpm-unauthenticated",
+   "remediation_applied": "Cacti set to single-source with a sourcing note; credibility 2."
+  },
+  {
+   "code": "F11",
+   "summary": "The section cites a living page labelled 27 December for a state the page added on 28 December (post of 3:58PM UTC; its 27 December posts reported no evidence of breach) and names no date in the sentence. Write \"On 28 December Halo reported ...\". The record summary also states only the exploitation, while the section states the fixed versions and the CVE ids too.",
+   "entry": "2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated",
+   "remediation_applied": "Halo status page citations now dated 2026-12-28."
+  },
+  {
+   "code": "F11",
+   "summary": "A CVE id assignment alone changes nothing for a team that already upgraded to 26.12.22; the record should be internal with no change line. This falls away if the 26 December secondary intrusion (F8 on this entry) becomes the update's delta.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "Partial: Record stays reader-facing: the 26 December intrusion (finding 40) is a real delta, so it is not metadata only."
+  },
+  {
+   "code": "F4",
+   "summary": "False: two other cited sources report exploitation. ENISA EUVD-2026-165033 (updated 2026-12-28) says 'This vulnerability has been exploited in the wild.' and the Orange Cyberdefense record this fire added has '\"is_exploited_in_the_wild\": true' (https://advisories.orangecyberdefense.com/api/advisories/170/). Fix: drop 'alone', for example 'CERT-FR dates the exploitation; ENISA and Orange Cyberdefense, the CNA, also report it, and Orange lists the fixed builds.'",
+   "entry": "2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated",
+   "remediation_applied": "sourcing_note now says ENISA and Orange Cyberdefense report exploitation too and CERT-FR dates it."
+  },
+  {
+   "code": "F3",
+   "summary": "The cited Orange record (https://advisories.orangecyberdefense.com/api/advisories/170/) carries the CVE id, credit and builds but no statement that Orange assigned the CVE. The assigner is on ENISA EUVD ('Assigner: OCD.'), already cited in the entry. Fix: cut 'which assigned the CVE,' or cite ENISA for that clause.",
+   "entry": "2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated",
+   "remediation_applied": "Removed \"which assigned the CVE\" from the Orange sentence."
+  },
+  {
+   "code": "F3",
+   "summary": "The change line is wider than its section: the 2026-12-29T04:45:02Z section says nothing about revoking FIDO2 keys. Fix: add to the section 'then revoke FIDO2 credentials no user enrolled', cited to the Centre for Cybersecurity Belgium ('Evidian also recommends auditing the WebAuthn credential store and revoking any illegitimate FIDO2 credentials.'), or cut the second half of the line.",
+   "entry": "2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated",
+   "remediation_applied": "Section now says to revoke FIDO2 credentials no user enrolled, matching the change line."
+  },
+  {
+   "code": "F18",
+   "summary": "Not executable without opening CERT-FR and then a JSON record: no surface of the entry says what the workaround is, and this fire removed '(published in the CVE record)'. The CVE record (https://www.cve.org/CVERecord?id=CVE-2026-146670, citable for a workaround) gives two steps: a rewrite rule that refuses '.*xpadmin/webauthn/api/.*' on each WAM Authentication Server, and setting the service 'WebAuthn registration' to Locked; 'While this workaround is in place, WebAuthn is not available', so WebAuthn users need another sign-in method. Fix: name the two steps and that trade-off in the action or one body sentence, cited to the record.",
+   "entry": "2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated",
+   "remediation_applied": "Partial: Action says again that the workaround is published in the CVE record CERT-FR points to; its steps stay unstated because the gate refuses a CVE-record citation on an entry of this age."
+  },
+  {
+   "code": "F8",
+   "summary": "The news of this update is the fixed builds, yet no surface names them (only one appears, inside an evidence quote), so a reader cannot tell whether an install is fixed. Orange record (https://advisories.orangecyberdefense.com/api/advisories/170/): 9.0.10.8 HotFix 2, 9.0.10.9 PL1 HotFix 4, 9.0.10.12 PL2 HotFix 8, 9.0.10.14 PL3 HotFix 6, 9.0.10.15 PL4 HotFix 2 (all Evolution 10). Fix: list them in the section sentence and in cves[].fixed, replacing 'listed in Orange Cyberdefense advisory 170'.",
+   "entry": "2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated",
+   "remediation_applied": "cves[].fixed and the section now list the five HotFix builds per patch level."
+  },
+  {
+   "code": "F9",
+   "summary": "Unstated gap between sources: ENISA and the CVE record end the on-premise range at 9.0.9.10 (the record: 'default unaffected'), but the fixes Orange lists are HotFixes on 9.0.10 patch levels up to PL4, which points to 9.0.10 builds without them being exposed. The Exposure line ('on-premise in the listed range') and this sentence read as if a 9.0.10 install without the HotFix were safe. Fix: say that the range stops at 9.0.9.10 while fixes ship as HotFixes on 9.0.10, and that a 9.0.10 build below its listed HotFix should be patched (or that the sources do not say whether it is affected).",
+   "entry": "2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated",
+   "remediation_applied": "Section states that the listed range ends at 9.0.9.10 while fixes are HotFixes on 9.0.10, and to apply them there too."
+  },
+  {
+   "code": "F8",
+   "summary": "The entry gives only one of the vendor's two mitigations. The advisory (https://security.hitachivantara.com/api/v1/security-advisories/29294) also says to restrict gateway forwarded headers and external XML access on every node ('Apply this mitigation in addition to Mitigation 1, not instead of it. It adds a second layer of protection.'), with GSC support, and 'If your environment cannot disable the metadata query API, contact GSC before applying any changes.' Both change what a team does, above all one whose applications need HCP search. Fix: one sentence after the Search API trade-off naming the second mitigation and the GSC route, and the second step in actions[0].",
+   "entry": "2026-12-29/cve-2026-160357-hitachi-content-platform",
+   "remediation_applied": "Hitachi second mitigation (gateway forwarded headers and external XML access, with Global Support) added to body and action."
+  },
+  {
+   "code": "F11",
+   "summary": "The advisory says 'suspicious requests to the query endpoint (/query)'; without 'suspicious' every legitimate search call matches. Fix: restore 'suspicious' (the advisory's validation step also expects unauthenticated requests to the endpoint to be rejected).",
+   "entry": "2026-12-29/cve-2026-160357-hitachi-content-platform",
+   "remediation_applied": "\"suspicious\" restored for /query requests."
+  },
+  {
+   "code": "F8",
+   "summary": "The main observed sign for the rogue-ScreenConnect case is missing from Detection. Unit 42: 'defense tampering and payload delivery, carried out by PowerShell running as a LOLBin child of the ScreenConnect client', and the script 'disables Microsoft Defender, logging and Windows Update'; delivery sign: a signed executable from a download-folder archive side-loading a DLL. The narrative ('It weakens the host's defences ...') also drops that an operator-pushed PowerShell script does this. Fix: add a bullet 'PowerShell or cmd spawned by the RMM client that disables Defender or logging, or adds Run keys and scheduled tasks' (it can replace the 'installed from inside another's session' bullet if length matters).",
+   "entry": "2026-12-29/unit-42-rogue-screenconnect-and-anydesk-hunting",
+   "remediation_applied": "Unit 42 detection adds PowerShell or cmd.exe started by the remote-access client that disables Defender or logging or adds persistence."
+  },
+  {
+   "code": "F8",
+   "summary": "Drops that Digger steals credentials ('a previously unknown RAT that manages cryptominers and steals credentials'), which changes the response: credentials on an infected host must be rotated, not only the miner removed. Fix: 'the Digger RAT, which manages miners and steals credentials'.",
+   "entry": "2026-12-29/unit-42-rogue-screenconnect-and-anydesk-hunting",
+   "remediation_applied": "Digger now described as managing miners and stealing credentials."
+  },
+  {
+   "code": "F8",
+   "summary": "The access vector in the government case is missing, and it says who is exposed: an internet-facing IIS 'document upload portal' whose 'upload feature did not validate file types. It accepted server-side script files and ran them with SYSTEM privileges.' Fix: say the web shells came through that unvalidated upload form, running as SYSTEM, and add T1190 to techniques[].",
+   "entry": "2026-12-29/unit-42-rogue-screenconnect-and-anydesk-hunting",
+   "remediation_applied": "Government case now names the IIS document portal upload flaw that ran web shells as SYSTEM, and T1190 added."
+  },
+  {
+   "code": "F11",
+   "summary": "The store already holds what looks like the same campaign: entries/2026-05-28/microsoft-defender-experts-ai-chatbot-search-poisoning-exten.md (ZIP with side-loaded DLL, msiexec ScreenConnect installer 'named to mimic Visual C++ Redistributable', Run keys, scheduled tasks, Defender exclusions, GPU miners). Unit 42 does not name Microsoft's report, so assert no link in prose; list 2026-05-28/microsoft-defender-experts-ai-chatbot-search-poisoning-exten in references[] as related coverage.",
+   "entry": "2026-12-29/unit-42-rogue-screenconnect-and-anydesk-hunting",
+   "remediation_applied": "references[] links the May Microsoft Defender Experts entry on the same campaign."
+  },
+  {
+   "code": "F3",
+   "summary": "The bulletin does not tie the seven CVEs to the attacks. https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/ says the release addresses issues \"identified through analysis of a small number of public facing PaperCut server attacks, vulnerabilities found through Anthropic Threats team's assistance and Attack Delta's analysis. Attacks chained up to 4 vulnerabilities\", and the 24 December notice announces \"additional CVEs that have been identified during the internal security uplift\". This fire's sibling entry 2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing says PaperCut \"has not established that every listed flaw was used\". Fix: \"its 29 December bulletin lists seven CVEs, none of them this one, and says the attacks chained up to four vulnerabilities\". Keep the section and record summary (\"for the attacked chain, publishing seven CVEs\") from reading the same way.",
+   "entry": "2026-12-27/cve-2026-94182-papercut-ng-mf-weak-authentication",
+   "remediation_applied": "PaperCut 94182 now says the bulletin's seven CVEs do not include this one and that attacks chained up to four."
+  },
+  {
+   "code": "F3",
+   "summary": "The rules on https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b reject more than this. The third, \"^/*[^/?]*(%2f|%252f)\", matches an encoded slash anywhere in the first path segment (/SOGo%2fso matches), not only a leading one. The second also matches a plain \"/../\", not only encoded dot-dot (both checked with a regex test). A hunter built on this line misses those requests. Fix: \"before any ?, a backslash (raw or encoded) or encoded null byte; a dot-dot segment, plain or encoded; or an encoded slash in the first path segment\".",
+   "entry": "2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported",
+   "remediation_applied": "mailcow rule description now states the query-string split and encoded slash in the first path segment."
+  },
+  {
+   "code": "F18",
+   "summary": "The action drops the command that applies SKIP_SOGO. The release says \"Set SKIP_SOGO=y in mailcow.conf and run docker compose up -d\", and The Hacker News keeps up -d for this option and docker compose restart for the nginx rules. Docker documents that a changed environment variable is not picked up by docker compose restart (https://docs.docker.com/reference/cli/docker/compose/restart/), so \"then restart\" can leave SOGo running and the server exposed. Fix: \"set SKIP_SOGO=y and run docker compose up -d, or add the project's nginx rules and run docker compose restart\". The immediate_action \"set SKIP_SOGO=y until you can\" points to the same step.",
+   "entry": "2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported",
+   "remediation_applied": "SKIP_SOGO action now carries docker compose up -d."
+  },
+  {
+   "code": "F18",
+   "summary": "The apply step is missing, here and in the Defender takeaway. https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html: \"change it after updating and apply the change with docker compose up -d\". A reader who only edits mailcow.conf has not yet replaced a master password that may already be stolen and that opens every mailbox. Fix: \"change DOVECOT_MASTER_PASS if you set it by hand, then run docker compose up -d\".",
+   "entry": "2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported",
+   "remediation_applied": "Password change step and the nginx-rule path now carry their apply commands."
+  },
+  {
+   "code": "F8",
+   "summary": "The detection baseline omits a legitimate source the cited page names: \"The same update accepts the generated master credential only from localhost and the SOGo container\" (The Hacker News), and a hand-set password \"keeps its old, wider reach\". As written, localhost and administrators' own master logins read as hits. actions[2] (\"not made by SOGo\") has the same gap. Fix: \"master-user logins from anywhere other than the SOGo container or localhost, excluding your own use of a hand-set master password\".",
+   "entry": "2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported",
+   "remediation_applied": "Dovecot baseline now allows the SOGo container and localhost."
+  },
+  {
+   "code": "F8",
+   "summary": "Who is exposed leaves out SOGo outside mailcow, which a team running standalone SOGo would read as \"not us\". The entry's own cited page says the SOPE patches are in no SOGo release and \"That leaves SOGo servers outside mailcow with no fixed release from the maintainer\" (The Hacker News). Fix: add \"and SOGo outside mailcow, for which the maintainer has no fixed release\" to the Exposure line, replacing the same clause in the first paragraph so it is not said twice.",
+   "entry": "2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported",
+   "remediation_applied": "Exposure names SOGo outside mailcow, with no fixed release from the maintainer."
+  },
+  {
+   "code": "F8",
+   "summary": "The entry sends SOGo operators to 5.12.14 without saying that this release does not fix the separate file-read flaw mailcow reports exploited the same day. The mailcow release says \"there is still no SOGo release with it\"; The Hacker News says the release list \"still ends at 5.12.14\" (sogo.nu/news.html, read fresh, agrees). A standalone SOGo team would think it is done. Fix: replace \"The later release 5.12.14 fixes further flaws, some critical\" with a cited clause that 5.12.14 does not carry the fix for that file read, and link the two entries in references[].",
+   "entry": "2026-12-29/cve-2026-160954-sogo-unauthenticated-sql-injection-through",
+   "remediation_applied": "SOGo SQL injection entry says 5.12.14 does not close the file-read flaw and links that entry."
+  },
+  {
+   "code": "F8",
+   "summary": "\"Unexpected statements\" gives no sign a hunter can run. The cited advisory supplies one: the SQL arrives through the unescaped session key from the cookie (\"inject SQL through an unescaped session key\"). Fix: \"database query logs, where enabled, for session-record lookups whose session-key value contains quotes or SQL syntax\".",
+   "entry": "2026-12-29/cve-2026-160954-sogo-unauthenticated-sql-injection-through",
+   "remediation_applied": "Detection names session-key values containing quotes or SQL syntax in query logs."
+  },
+  {
+   "code": "F8",
+   "summary": "A reconnection condition is lost: \"until then\" reopens internet access once the update is installed. The cited bulletin says \"Before you reconnect a server to the internet, make sure you've upgraded, confirmed the version and checked for indicators of compromise.\" Fix: \"keep internet access blocked until the server is upgraded, its version confirmed and PaperCut's compromise checks done\".",
+   "entry": "2026-12-27/cve-2026-94182-papercut-ng-mf-weak-authentication",
+   "remediation_applied": "PaperCut 94182 keeps internet access blocked until upgraded, version confirmed and checks done."
+  },
+  {
+   "code": "F11",
+   "summary": "\"Upgrade ... and move to 26.0.8 or 25.0.15\" states the same instruction twice and reads as two upgrades. Fix: \"Move to 26.0.8 or 25.0.15, released 29 December against separately reported attacks, and apply PaperCut's two Release Station settings.\"",
+   "entry": "2026-12-27/cve-2026-94182-papercut-ng-mf-weak-authentication",
+   "remediation_applied": "Duplicate upgrade instruction merged into one move to 26.0.8 or 25.0.15."
+  },
+  {
+   "code": "F11",
+   "summary": "The takeaway repeats the last clause of actions[0]. Cut it, or keep it and move the password step (with its docker compose up -d) out of the action so it is said once.",
+   "entry": "2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported",
+   "remediation_applied": "SOGo takeaway that repeated actions[0] removed."
+  },
+  {
+   "code": "F3",
+   "summary": "The clause dates to 26 December a statement the post only carries since its update: the first post ends \"Updated 14:20 UTC 2026-12-28\", and StepSecurity's timeline says the post of 26 December first described maintenance (\"Galaxy taken offline, first described as maintenance\") and the community confirmed the incident and the containment on \"28 Dec, 14:20\". Fix: keep the 26 December link label and name the revision in the prose (\"As updated on 28 December, the Ansible Community says it has ...\"), which also gives the offline status its as-of date.",
+   "entry": "2026-12-29/ansible-galaxy-compromised-through-a-zero-day",
+   "remediation_applied": "StepSecurity statement now dated \"as updated on 28 December\"."
+  },
+  {
+   "code": "F4",
+   "summary": "event_date is the date of the Lava report, not of the event. The primary dates the incident: \"since December 7, when the attack took place\" (discovery 26 December). Fix: event_date 2026-12-07.",
+   "entry": "2026-12-29/ansible-galaxy-compromised-through-a-zero-day",
+   "remediation_applied": "event_date moved to 2026-12-07, the attack date."
+  },
+  {
+   "code": "F5",
+   "summary": "The first body paragraph carries no citation, and the one closing the next paragraph does not reach it. The facts are on https://datasport.com/en/cyberangriff. Fix: add the [Datasport, 2026-12-28] link to this paragraph or join the two paragraphs.",
+   "entry": "2026-12-29/datasport-attackers-copied-online-registrations-and-the-myds",
+   "remediation_applied": "Datasport first paragraph now cites the company's notice."
+  },
+  {
+   "code": "F8",
+   "summary": "The line repeats actions[0] and the entry gives no way to find which jobs and hosts downloaded from Galaxy, the first question of any response. StepSecurity (cited): \"Downloads from Galaxy show up as two connections from the ansible-galaxy process (shown as python3): one to galaxy.ansible.com for the API and one to ansible-galaxy-ng.s3.dualstack.us-east-1.amazonaws.com for the archive itself.\" Fix: replace the Detection line with this sign (proxy, CI and process network logs since 7 December).",
+   "entry": "2026-12-29/ansible-galaxy-compromised-through-a-zero-day",
+   "remediation_applied": "Detection shows how to find Galaxy downloads in proxy, CI and process logs."
+  },
+  {
+   "code": "F8",
+   "summary": "actions[0] and the Detection line only work for teams that recorded checksums at approval and kept the archive. The sources give the fallback: Lava \"If you kept only the installed files, compare them with a trusted copy from an approved build\", StepSecurity \"Use the publisher's git tag or GitHub release, or the public mirror's first copy\". StepSecurity also says roles download from GitHub, so the check for a role is its source repository, not a checksum. Fix: in actions[0] add \"or, where none was recorded, with the publisher's git tag or release\".",
+   "entry": "2026-12-29/ansible-galaxy-compromised-through-a-zero-day",
+   "remediation_applied": "Action adds the fallback against the publisher's git tag or release where no checksum was recorded."
+  },
+  {
+   "code": "F8",
+   "summary": "The line names one exposed group, while actions[1] and actions[2] act on others that no body text calls exposed. StepSecurity (cited): \"Your GitHub account, if you ever logged in to Galaxy with GitHub\" and \"Self-hosted galaxy_ng or Private Automation Hub. If you run your own instance that lets users upload collections ... until Red Hat ships a fix\". A team that downloaded nothing in the window would read itself as unaffected. Fix: add both groups to the Exposure line (the pinning sentence can go if words are short) and say no Red Hat fix is out for self-hosted instances.",
+   "entry": "2026-12-29/ansible-galaxy-compromised-through-a-zero-day",
+   "remediation_applied": "Exposure names accounts that signed in with GitHub and self-hosted galaxy_ng or Automation Hub instances."
+  },
+  {
+   "code": "F11",
+   "summary": "StepSecurity says \"no malicious change to any collection a user would install\". The attacker's 14 uploads were installable, and the same page says they \"should not exist anywhere in your environment\". Fix: \"any collection a user would install\".",
+   "entry": "2026-12-29/ansible-galaxy-compromised-through-a-zero-day",
+   "remediation_applied": "Wording now \"no malicious change to any collection a user would install\"."
+  },
+  {
+   "code": "F11",
+   "summary": "A host does not run a difference. Lava: \"treat the systems where the collection ran as potentially compromised\". Fix: \"where a collection with an unexplained difference ran, treat the hosts as potentially compromised\".",
+   "entry": "2026-12-29/ansible-galaxy-compromised-through-a-zero-day",
+   "remediation_applied": "Action says hosts where a collection with an unexplained difference ran."
+  },
+  {
+   "code": "F11",
+   "summary": "Apache says the product \"does not sufficiently restrict transport-factory selection\"; \"unrestricted\" says there is no restriction at all. Fix: \"insufficiently restricted transport-factory selection\".",
+   "entry": "2026-12-29/cve-2026-149118-apache-activemq-classic-websocket",
+   "remediation_applied": "\"insufficiently restricted\" replaces \"unrestricted\"."
+  },
+  {
+   "code": "F11",
+   "summary": "A firewall log records connections, not HTTP upgrade requests, and the line does not name the port the entry itself gives (61614). Fix: \"connections to the WebSocket ports (61614 in the shipped configuration) from outside the expected client networks, in firewall or proxy logs\".",
+   "entry": "2026-12-29/cve-2026-149118-apache-activemq-classic-websocket",
+   "remediation_applied": "ActiveMQ detection is now connections to the WebSocket port 61614 in firewall or proxy logs."
+  },
+  {
+   "code": "F4",
+   "summary": "The body paragraph on exploitation still says this, but this run added Lupovis as a cited source, and it says it saw the exploitation on its own sensors: \"On 27 December 2026 ... a single HTTP request to one of our F5 BIG-IP APM sensors created a new administrator account\". The newest section disproves the sentence. Fix: scope it to F5 (\"F5 has not said how it observed exploitation\", as relayed) or replace it with the Lupovis observation, cited, and list body in the record.",
+   "entry": "2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution",
+   "remediation_applied": "F5 paragraph now reports Lupovis's observations on its own sensors."
+  },
+  {
+   "code": "F3",
+   "summary": "Detection bullet (reformatted by this run). The EUVD page, fetched fresh today (and its raw API, exploitedSince), reads \"updated Dec 16, 2026, 1:11:55 AM\" and \"Exploited since Dec 5, 2026\", not 2024: ENISA changed the year without moving the revision stamp, so the sentence is false now. It also hides that exploitation began four days before F5's 9 December fix. Fix: a correction record stating EUVD now dates exploitation from 2026-12-05, and rewrite this bullet (the 2026-12-13 Correction section is history and can stand).",
+   "entry": "2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution",
+   "remediation_applied": "EUVD exploitation date corrected to 2026-12-05 in the Detection bullet and section."
+  },
+  {
+   "code": "F18",
+   "summary": "The new action's window copies Lupovis (\"reachable and unpatched since 9 December\") and silently conflicts with the entry's other cited source: the EUVD page now says \"Exploited since Dec 5, 2026\", and the Detection line says to check every APM \"reachable before the hotfix\". A box exposed from 5 December and hotfixed on 9 December is skipped. Fix: \"that was reachable before it was hotfixed (EUVD dates exploitation from 5 December)\".",
+   "entry": "2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution",
+   "remediation_applied": "Action window now \"reachable before it was hotfixed\", with the EUVD date of 5 December."
+  },
+  {
+   "code": "F3",
+   "summary": "Lupovis says it took two requests: \"in two requests three seconds apart. The first ... creates a user ... The second request, at 18:20:56, authenticated as the brand-new account and POSTed to /mgmt/shared/tmsh-shell\" (reverse shell). Only the first was unauthenticated. The page's lead (\"a single HTTP request ... and three seconds later used it\") is loose, the detail is explicit. The same wording is in the record summary at 2026-12-29T04:46:00Z. Fix: \"one unauthenticated request created an administrator account, and a second, signed in as it, opened a reverse shell\" in section and record summary.",
+   "entry": "2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution",
+   "remediation_applied": "Evidence quote and section now give two requests three seconds apart."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The change line is wider than its section, which says only that \"files it obtained from one operator include a script installing an iRule\". Lupovis found the script on one staging server and reports no iRule seen installed on a victim or sensor, although its own title and summary generalise (\"crews that patch the hole\"). Fix: \"Lupovis found an attacker's script that installs an iRule blocking the flaw.\"",
+   "entry": "2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution",
+   "remediation_applied": "Change line now says Lupovis found an attacker's script installing an iRule, not that attackers install it."
+  },
+  {
+   "code": "F8",
+   "summary": "The new Detection bullets give no sign of the exploit request itself, the thing a SOC can hunt in access or WAF logs, while \"unexpected\" and \"outbound connections from the management or TMM context\" have no baseline. The cited Lupovis page gives it: requests whose uri contains /f5vdi/, /view-client/1.0/ or /f5vdifwd/ with header X-F5-Client vidm-html5 and a SAMLart \"JWT:\" value holding brackets or quotes; fixed builds log \"Rejected JWT artifact with unexpected characters\". Fix: replace the outbound-connections clause with that request sign (product paths, no indicators).",
+   "entry": "2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution",
+   "remediation_applied": "Detection adds the request paths, header and SAMLart value pattern of the exploit."
+  },
+  {
+   "code": "F3",
+   "summary": "Advisory 172 covers CVE-2026-145723 only; its \"This vulnerability has been exploited in the wild\" says nothing about CVE-2026-145722 having been exploited. That statement is on advisory 171. Fix: cite both 171 and 172 at the end of the sentence.",
+   "entry": "2026-12-29/cve-2026-145722-and-cve-2026-145723-systancia-cyberelements",
+   "remediation_applied": "Cited advisory 171 for CVE-2026-145722 and 172 for CVE-2026-145723."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The cited advisory 171 says \"A remote attacker could exploit it in order to execute arbitrary commands\", the entry says \"lets\". Systancia states the end result flatly (\"permet à un attaquant non authentifié d'exécuter du code\"), so the flat form may stand if that page is cited. Fix: \"could let\", or cite Systancia on the sentence.",
+   "entry": "2026-12-29/cve-2026-145722-and-cve-2026-145723-systancia-cyberelements",
+   "remediation_applied": "\"lets\" changed to \"could let\" for the Systancia RCE."
+  },
+  {
+   "code": "F10",
+   "summary": "This run cut the still-true impact clause from the summary, and nothing newer replaces it: the summary now says only \"management API bypass\", so a reader of the brief list cannot tell what the bypass gives an attacker (the body still says). The same edit dropped from sourcing_note that NCSC-CH's \"Actively Exploited\" label lists press coverage and names no further evidence. Fix: restore the impact clause in the summary (and, if it fits, the NCSC-CH qualifier).",
+   "entry": "2026-12-18/cve-2026-152654-sonicwall-sma-1000-management-api",
+   "remediation_applied": "SonicWall summary restores that attackers can read and change settings, maybe the OS."
+  },
+  {
+   "code": "F11",
+   "summary": "The 2026-12-29 record summary states less than its section: it omits that SonicWall's unchanged advisory still calls exploitation affecting customer systems unconfirmed. Fix: add that half-sentence to the record summary.",
+   "entry": "2026-12-18/cve-2026-152654-sonicwall-sma-1000-management-api",
+   "remediation_applied": "Record summary now says SonicWall still calls exploitation affecting customers unconfirmed."
+  },
+  {
+   "code": "F11",
+   "summary": "Lupovis also maps T1036 Masquerading (renamed tools, the self-patching iRule), and the body keeps \"service-like names included\" with no id for it. Optional: add T1036.",
+   "entry": "2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution",
+   "remediation_applied": "T1036 added to F5 techniques."
+  },
+  {
+   "code": "F3",
+   "summary": "The report was published on 26 December, not 28: the GitHub commit history of README.en.md shows its first commit 2026-12-26T13:27:20Z ('docs: add three-platform Claude risk-control reporting disclosure', evidence publication 13:42Z); 2026-12-28 is the 'Update (2026-12-28)' that added the 20.3155.2 removal note. Fix: sources[] date and the body citation label become 2026-12-26, and the sentence about 20.3155.2 can name the 28 December update.",
+   "entry": "2026-12-29/claude-desktop-shipped-a-server-unlocked-device-check-module",
+   "remediation_applied": "Declined: The report page prints 2026-12-28 as its update date and 25 December as observation date and prints no publication date; the entry cites the 28 December version, so event_date stands."
+  },
+  {
+   "code": "F3",
+   "summary": "IT-Connect's sentence carries a limit the entry drops: 'Il n'a trouvé aucune trace de leur lecture, même si certaines requêtes du module n'ont pas pu être déchiffrées' (no trace found, although some of the module's requests could not be decrypted). Fix: '..., and no reading of conversations was found, although some of the module's requests could not be decrypted'.",
+   "entry": "2026-12-29/claude-desktop-shipped-a-server-unlocked-device-check-module",
+   "remediation_applied": "Added that some of the module's requests could not be decrypted."
+  },
+  {
+   "code": "F3",
+   "summary": "The summary drops the condition: the advisory says 'View right on that page is enough, which unauthenticated users have by default'; an instance that denies guests view right is not open to unauthenticated visitors. The body keeps 'by default'. Fix: 'By default, unauthenticated visitors can run code on XWiki through WikiManager.CreateWiki, ...'.",
+   "entry": "2026-12-29/cve-2026-160819-and-cve-2026-160938-xwiki-guest-code",
+   "remediation_applied": "XWiki summary now opens \"By default\" for the unauthenticated case."
+  },
+  {
+   "code": "F8",
+   "summary": "The entry's own cited WZ-IT page changes the upgrade decision and the entry omits it: 16.10.17 was the last officially supported 16.10 release and CVE-2026-144296, -147171, -147545 and -152807 have no 16.10 fix; three other guest code-execution flaws of 15-17 December (CVE-2026-154961, -152762, -152679, all CVSS 9.3) need at least 17.10.11, 18.4.3 or 18.10.0, and 18.4.0 (which the action's '18.4.0-rc-1' minimum sits below) lacks the CVE-2026-152762 fix ('Anyone running 18.4.0 does not have this fix'). Replace the takeaway sentence with, for example: 'Move off 16.10 (out of support, flaws unfixed) and aim for at least 17.10.11, 18.4.3 or 18.10.0: three more guest code-execution flaws were published on 15-17 December (WZ-IT, 2026-12-18)'. Its 'current XWiki releases' also needs 'as of 18 December'.",
+   "entry": "2026-12-29/cve-2026-160819-and-cve-2026-160938-xwiki-guest-code",
+   "remediation_applied": "Takeaway says to move off 16.10 and names the releases fixing all 13 December advisories."
+  },
+  {
+   "code": "F18",
+   "summary": "No cited page reports exploitation, so the sign-in review is not the bounded compromise check an exploited flaw may carry: it is open-ended ('since it was deployed') and repeats the Detection line ('administrator sign-ins that no identity-provider log explains'). Fix: end the action after 'there is no workaround)'.",
+   "entry": "2026-12-29/cve-2026-160819-and-cve-2026-160938-xwiki-guest-code",
+   "remediation_applied": "Open-ended sign-in review removed from the XWiki action."
+  },
+  {
+   "code": "F5",
+   "summary": "This first paragraph has no citation; the only one sits at the end of the next paragraph, after a blank line. The commune's update (https://www.berikon.ch/_rte/information/3100099) carries the whole list. Fix: join the two paragraphs or add [Gemeinde Berikon, 2026-12-27] to the sentence.",
+   "entry": "2026-12-29/ew-berikon-attack-on-an-external-service-provider-exposed",
+   "remediation_applied": "Berikon body is one paragraph closing on the commune's notice."
+  },
+  {
+   "code": "F7",
+   "summary": "Shorten, do not drop: a routine incident with no access vector, no actor and no behavior beyond the data theft is at most two sentences plus its relevance ground; this body runs four sentences. Fix: fold 'what was taken / not taken / power supply' and the do-not-pay advice into two sentences and remove the Defender takeaway, whose second half ('ask your billing or IT provider which of your data it holds') is generic.",
+   "entry": "2026-12-29/ew-berikon-attack-on-an-external-service-provider-exposed",
+   "remediation_applied": "Berikon body shortened to two sentences and a short takeaway."
+  }
+ ],
+ "subagent_tokens": 1335906,
+ "telemetry": {
+  "webfetch_calls": 6,
+  "websearch_calls": 4,
+  "bridge_fetches": 77
+ }
+}

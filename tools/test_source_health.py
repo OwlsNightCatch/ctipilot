@@ -281,7 +281,7 @@ def test_large_interstitial_with_no_security_vocabulary_is_a_shell():
 
 
 def test_an_undated_listing_is_not_dated_from_its_headlines_or_links():
-    """v4.96: rbb24's politics listing read as an undated sitemap was called
+    """Rbb24's politics listing read as an undated sitemap was called
     stale from a date in an older article's link path."""
     import json as _json
     items = [{"title": f"Regional politics story {i} warnung sicherheit", "published": "",

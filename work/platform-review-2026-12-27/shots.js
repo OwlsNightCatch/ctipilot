@@ -61,24 +61,18 @@ const KINDS = [
   { kind: 'trends', path: 'trends/' },
   { kind: 'tags-index', path: 'tags/' },
   { kind: 'tag', path: 'tags/ransomware/', find: 'tags' },
-  { kind: 'regions-index', path: 'regions/' },
   { kind: 'region', path: 'regions/switzerland/', find: 'regions' },
-  { kind: 'sectors-index', path: 'sectors/' },
   { kind: 'sector', path: 'sectors/public-sector/', find: 'sectors' },
   { kind: 'sources-index', path: 'sources/' },
   { kind: 'source', path: 'sources/push-security/', find: 'sources' },
   { kind: 'ops', path: 'ops/' },
   { kind: 'run', path: 'runs/2026-12-22T0355Z-intel/', find: 'runs' },
   { kind: 'feeds', path: 'feeds/' },
-  { kind: 'stix', path: 'stix/' },
   { kind: 'about', path: 'about/' },
-  { kind: 'docs-index', path: 'about/docs/' },
   { kind: 'doc', path: 'about/docs/vulnerability-layer/', find: 'about/docs' },
   { kind: 'adr-index', path: 'about/docs/adr/' },
   { kind: 'adr', path: 'about/docs/adr/0061-the-site-serves-the-analytics-script-itself-with-a-hash/', find: 'about/docs/adr' },
-  { kind: 'measurements-index', path: 'about/docs/measurements/' },
   { kind: 'measurement', path: 'about/docs/measurements/2026-12-06-cost-review/', find: 'about/docs/measurements' },
-  { kind: 'prompts-index', path: 'about/prompts/' },
   { kind: 'prompt', path: 'about/prompts/verification/', find: 'about/prompts' },
   { kind: 'prompt-changelog', path: 'about/prompts/changelog/' },
   { kind: 'not-found', path: '404.html' },
@@ -88,10 +82,10 @@ const KINDS = [
 // What is done before the photo. A state whose control is gone is reported,
 // not skipped: after the redesign its selector has to be named here again.
 const STATES = {
-  menu: { click: '[data-drawer-toggle]' },
-  filter: { click: '[data-filter-toggle]' },
+  menu: { click: '.i-menu' },
+  filter: { click: 'details.filter > summary' },
   search: { click: '[data-search-open]' },
-  // A reader who saw the brief 12 hours before its newest content.
+  // A reader who has seen all but the newest findings of the page.
   returning: { seen: true },
 };
 
@@ -215,14 +209,17 @@ async function shoot(browser, base, out, row, view, scheme, engine) {
       if (m.type() !== 'error' || outside(m.location().url || '')) return; // the noise of an aborted request
       if (row.expect === 404 && /404/.test(m.text())) return;
       if ([...hosts].some((h) => m.text().includes(h))) return;
+      // Playwright puts a <style> into the page before a photo, and the policy of the site refuses it in WebKit.
+      if (engine === 'webkit' && /Refused to apply a stylesheet/i.test(m.text())) return;
       errors.push(m.text().slice(0, 300));
     });
     const state = STATES[row.state] || {};
     if (state.seen) {
-      const m = fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/"reference_ts":\s*"([^"]+)"/);
-      if (!m) rec.state_error = 'no reference_ts on the home page';
+      const list = fs.readFileSync(path.join(root, 'index.html'), 'utf8').split('id="brief-timeline"')[1] || '';
+      const times = [...new Set([...list.matchAll(/class="when">.*?<time datetime="([^"]+)"/g)].map((m) => m[1]))].sort().reverse();
+      if (times.length < 2) rec.state_error = 'the findings of the home page have one time, so no line can stand between them';
       else {
-        const seen = new Date(Date.parse(m[1]) - 12 * 3600e3).toISOString().replace(/\.\d+Z$/, 'Z');
+        const seen = times[1];
         await page.addInitScript((v) => { try { if (!localStorage.getItem('cti-brief-seen-ref')) localStorage.setItem('cti-brief-seen-ref', v); } catch (_) { /* blocked */ } }, seen);
       }
     }

@@ -6,7 +6,7 @@ The container's default transports carry a UA or an egress the publisher
 recognises as automation; the Swiss NCSC Security Hub and a handful of
 other sites either return HTTP 403 or refuse the connection outright, while
 a normal desktop browser resolves the same URLs fine. (cisa.gov walls this
-container's egress on every UA; since v4.18 its pages without a structured
+container's egress on every UA; its pages without a structured
 recipe are read with the agent-side WebFetch, which runs outside the
 container. The KEV catalogue and CSAF recipes below stay the CISA path.)
 
@@ -30,7 +30,7 @@ The script will NEVER:
 - Fetch hidden / authenticated content (the agent must respect TLP).
 - Run third-party JS or load any other origin.
 
-Fetch ladder recap (v4.18): try `feed` (RSS) → `extract` → `url` / a dedicated
+Fetch ladder recap: try `feed` (RSS) → `extract` → `url` / a dedicated
 bridge recipe (direct browser-UA GET / publisher API) → the agent-side WebFetch
 for hosts that wall the container out → `jina` (the r.jina.ai reader proxy) as
 the LAST RESORT, and keep a backup. The `url` command folds the direct GET and
@@ -50,7 +50,7 @@ Recovered earlier by the UA bump — use the feed path: databreaches.net
 (`feed https://databreaches.net/feed/`), www.darkreading.com (its /rss.xml),
 www.inside-it.ch (its /rss.xml).
 
-Fetch ladder (cheapest-first, jina LAST, the same order the research agents follow, v4.18):
+Fetch ladder (cheapest-first, jina LAST, the same order the research agents follow):
     1. RSS/Atom feed   → `feed <URL>` (structured, dated, carries outbound links)
     2. trafilatura     → `extract <URL>` (human-header GET, clean article body)
     3. direct bridge   → `url <URL>` (browser-UA GET, full raw body) or the
@@ -78,7 +78,8 @@ Usage:
     python3 tools/fetch_source.py ncsc-csh list [N]                  # NCSC CSH public dashboard (last N TLP:CLEAR posts as JSON)
     python3 tools/fetch_source.py ncsc-csh post <ID>                 # one TLP:CLEAR post (Markdown body + metadata)
     python3 tools/fetch_source.py ncsc-csh recent [N]                # one line per post: created | id | title | exploitation | CVEs | primary ref (default 10)
-    python3 tools/fetch_source.py ncsc-csh recent [N] --json         # the listing with every post's full content (the pre-v4.54 output)
+    python3 tools/fetch_source.py ncsc-csh recent [N] --json         # the listing with every
+    post's full content (large)
     python3 tools/fetch_source.py ncsc-csh recent [N] --feed         # the dashboard listing in feed shape (the planner's probe)
     python3 tools/fetch_source.py adobe [N] [--days D] [--feed]      # Adobe security bulletins, one line each, newest first (APSB id, product, date, title)
     python3 tools/fetch_source.py ico [PAGES] [--section S] [--days D] [--feed]  # the UK ICO's news and enforcement actions through the listings' search API, newest first
@@ -267,30 +268,6 @@ BROWSER_CLIENT_HINTS = {
 # to reach a previously-unlisted CTI source can do so directly; the
 # layer-3 SSRF defences above remain the gate that matters.
 #
-# A small `CLOUDFLARE_BLOCKED_HOSTS` set is retained for documentation
-# only — the bridge can still attempt these hosts, but a DIRECT hit is
-# expected to fail. The `jina` reader proxy (server-side egress + page-JS
-# execution) now defeats most such gates, so the right response is usually
-# `jina <URL>` / `url <URL>` (auto-reader-fallback), not a coverage gap.
-# Only the hosts the reader ALSO fails on (401 even to r.jina.ai) are true
-# coverage gaps served by WebSearch.
-
-# Hosts whose DIRECT fetch sits behind a Cloudflare Managed Challenge / geo /
-# WAF gate. The bridge still attempts them; the `url` command auto-falls-back
-# to the jina reader, which reaches most of these from its own egress.
-#
-# 2026-07-06 jina-fallback audit: the reader RECOVERED group-ib.com and
-# ccn-cert.cni.es (both once thought transport-dead) — group-ib now even
-# fetches direct; ccn-cert resolves via the reader. They moved to
-# fetch_method bridge / jina in sources.json and are no longer coverage gaps.
-# Kept below only the hosts NO transport reaches — the reader itself gets
-# HTTP 401: coe.int, downloads.seppmail.com. (Earlier UA-bump recoveries via
-# their feed path: databreaches.net, darkreading.com, inside-it.ch.)
-CLOUDFLARE_BLOCKED_HOSTS = frozenset({
-    "www.coe.int", "coe.int",
-    "downloads.seppmail.com",
-})
-
 NCSC_CSH_BASE = "https://security-hub.ncsc.admin.ch"
 CISA_KEV_JSON = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 
@@ -649,7 +626,7 @@ _CSH_URL_RE = re.compile(r"https?://[^\s)\]>\"']+")
 
 
 def ncsc_lines(doc: dict) -> list[str]:
-    """`ncsc-csh recent` as one line per post (v4.54: thirty posts printed
+    """`ncsc-csh recent` as one line per post (thirty posts printed
     whole were 119 K characters, four times the console, so every agent's
     first read of the home CERT overflowed): created, id, title, the post's
     exploitation status line, its CVE ids and its primary reference."""
@@ -719,7 +696,7 @@ def cisa_kev() -> Any:
 
 def kev_lines(catalog: dict, cves: list[str], since: str = "") -> list[str]:
     """One line per KEV record asked for: the CVE ids given, or every addition
-    on or after `since` (v4.56). A CVE the catalogue does not carry says so
+    on or after `since`. A CVE the catalogue does not carry says so
     with the catalogue's release date, which is what a negative claim cites."""
     rows = catalog.get("vulnerabilities") or []
     by_id = {str(r.get("cveID", "")).upper(): r for r in rows}
@@ -773,13 +750,8 @@ def kev_lines(catalog: dict, cves: list[str], since: str = "") -> list[str]:
 # `Authorization: Bearer <key>` — dedicated rate limit and the
 # `X-Engine: browser` rendering tier. Keys live ONLY in the environment
 # (the routine container's env config); they are never read from or
-# written to any file in this repo. Two variables are honoured, and each
-# may carry ONE OR MORE keys separated by commas / semicolons /
-# whitespace:
-#
-#   JINA_API_KEYS — the multi-key list (spend order = listed order)
-#   JINA_API_KEY  — the original single-key variable (kept for
-#                   compatibility; appended after JINA_API_KEYS)
+# written to any file in this repo. `JINA_API_KEYS` holds one or more keys
+# separated by commas, semicolons or whitespace, spent in the listed order.
 #
 # Key lifecycle: keys carry a finite token balance — `jina-usage` (CLI) /
 # `jina_usage()` query the dashboard API for every configured key's
@@ -935,18 +907,21 @@ def _substantive(extracted: str | None, min_alnum: int = 300) -> bool:
     return sum(ch.isalnum() for ch in body) >= min_alnum
 
 
+_ONE_KEY_NOTED = False  # the note on the wrong variable is printed once
+
+
 def _jina_keys() -> list[str]:
     """Every configured reader API key, spend order first-to-last.
 
-    Reads `JINA_API_KEYS` then `JINA_API_KEY` (either alone is fine; both
-    may carry one or more keys separated by commas, semicolons, or
-    whitespace/newlines). Duplicates collapse to their first occurrence.
+    Reads `JINA_API_KEYS`, one or more keys separated by commas,
+    semicolons or whitespace/newlines. Duplicates collapse to their first occurrence.
     Keys live ONLY in the environment — never in any file in this repo."""
-    raw = " ".join(
-        os.environ.get(var, "") for var in ("JINA_API_KEYS", "JINA_API_KEY")
-    )
+    global _ONE_KEY_NOTED
+    if not _ONE_KEY_NOTED and os.environ.get("JINA_API_KEY") and not os.environ.get("JINA_API_KEYS"):
+        _ONE_KEY_NOTED = True
+        print("# note: JINA_API_KEY is not read, so the reader has no key. Name the variable JINA_API_KEYS", file=sys.stderr)
     keys: list[str] = []
-    for tok in re.split(r"[\s,;]+", raw):
+    for tok in re.split(r"[\s,;]+", os.environ.get("JINA_API_KEYS", "")):
         tok = tok.strip()
         if tok and tok not in keys:
             keys.append(tok)
@@ -1034,8 +1009,8 @@ def _jina_fetch(target_url: str, *, fmt: str | None = None,
     `fetch` — the ORIGIN url is validated (https, not an internal address)
     before it is handed to the reader.
 
-    Credential ladder: every configured API key (`JINA_API_KEYS` /
-    `JINA_API_KEY`, spend order) is tried in turn — a key answering HTTP 402
+    Credential ladder: every configured API key (`JINA_API_KEYS`,
+    spend order) is tried in turn — a key answering HTTP 402
     (balance exhausted) or 401 (invalid/revoked) is marked dead for the rest
     of the process and the next key takes over immediately. When no live key
     remains, the request is tried ANONYMOUSLY on the reader's free tier
@@ -1092,8 +1067,8 @@ def _jina_fetch(target_url: str, *, fmt: str | None = None,
     if not creds:
         # Every configured key is inside its dead-key TTL. Keys that already
         # answered 401/402 IN THIS PROCESS are not re-probed again (a feed or
-        # listing sweep used to re-burn one request per dead key per page,
-        # v4.26). Keys known dead only from the on-disk cache get ONE re-probe
+        # listing sweep used to re-burn one request per dead key per page). Keys known dead only
+        # from the on-disk cache get ONE re-probe
         # per invocation, rotating through the pool by clock, so a topped-up
         # key is found again within a few invocations instead of being locked
         # out for the TTL.
@@ -1177,7 +1152,7 @@ def jina_page(url: str, *, html: bool = False) -> str:
     """Fetch ANY HTTPS page's body through the r.jina.ai reader proxy. This is
     the operator-facing `jina <URL>` transport — the LAST rung of the fetch
     ladder (RSS → extract → direct bridge / structured recipe → agent-side
-    WebFetch for walled hosts → jina reader, v4.18). Every reader fetch spends
+    WebFetch for walled hosts → jina reader). Every reader fetch spends
     metered API-key credit, so reach for it only when every other transport
     failed (an anti-bot/WAF/geo block, a JS-only shell) or the host is a known
     reader-required host (sources.json `fetch_method: jina`; no record pins
@@ -1188,7 +1163,7 @@ def jina_page(url: str, *, html: bool = False) -> str:
 
 def jina_usage(*, warn_below: int = JINA_LOW_BALANCE_TOKENS) -> dict[str, Any]:
     """Token-balance check across EVERY configured reader API key
-    (`JINA_API_KEYS` / `JINA_API_KEY`, spend order — read from the
+    (`JINA_API_KEYS`, spend order — read from the
     environment, never from a file). Queries Jina's dashboard API per key
     and returns the per-key wallets plus the pool totals. `warning` is a
     human-readable notice when the whole pool is dead or the combined
@@ -1200,7 +1175,7 @@ def jina_usage(*, warn_below: int = JINA_LOW_BALANCE_TOKENS) -> dict[str, Any]:
     keys = _jina_keys()
     if not keys:
         raise RuntimeError(
-            "no reader API key configured (JINA_API_KEYS / JINA_API_KEY) — "
+            "no reader API key configured (JINA_API_KEYS) — "
             "the reader is running anonymously (shared rate limit, no "
             "browser engine). Set at least one key in the environment to "
             "check usage."
@@ -1267,7 +1242,7 @@ def jina_usage(*, warn_below: int = JINA_LOW_BALANCE_TOKENS) -> dict[str, Any]:
     return out
 
 
-# --- trafilatura capture/extraction layer (v3.32, operator directive 2026-08-24) ---
+# --- trafilatura capture/extraction layer (operator directive 2026-08-24) ---
 # The operator's standing order: capture websites with trafilatura
 # (https://github.com/adbar/trafilatura), avoid the jina reader wherever
 # possible (metered keys, refilled sparsely), and avoid WebFetch's built-in
@@ -1326,7 +1301,7 @@ def _tag_attr(tag: str, name: str) -> str:
 
 
 def page_dates(html: str) -> dict:
-    """The dates a page states about itself, from its markup (v4.35):
+    """The dates a page states about itself, from its markup:
     `published` and `modified` from JSON-LD, `<meta>` and `itemprop` markers,
     and `printed`, the first `<time datetime>` value as written (it may be a
     month, "2026-12"). Each value is (date, where it came from), the date cut
@@ -1410,7 +1385,7 @@ def _visible_lines(html: str) -> list[str]:
 def text_dates(html: str, limit: int = 4) -> list[tuple[str, str]]:
     """The first `limit` distinct full dates the page prints in its visible
     text, in page order, each with its neighbouring lines as written, plus up
-    to two later ones labelled as a publication or update stamp (v4.46).
+    to two later ones labelled as a publication or update stamp.
     A date table ("Date de la première version") or a sidebar timeline sits
     outside the main text trafilatura keeps and outside the metadata
     `page_dates` reads: on 2026-12-02 two verifier findings claimed such pages
@@ -1664,7 +1639,7 @@ def stdlib_readable(html: str, url: str | None = None, *, focus_only: bool = Fal
     headings marked `#` and list items `-`. No tables, no metadata beyond the
     title: it is a degraded mode, announced once on stderr.
 
-    `focus_only` (v4.42): the text of <main>/<article> or None. None too when
+    `focus_only`: the text of <main>/<article> or None. None too when
     most of that text is link text, because a listing read as plain text loses
     the hrefs a recipe greps (the caller then keeps the slimmed markup)."""
     from html.parser import HTMLParser  # noqa: PLC0415 (stdlib, only on this path)
@@ -1982,7 +1957,7 @@ _RUN_DROP = re.compile(r"<(script|style|noscript|svg|template|head|nav|footer|as
 
 
 def paragraph_run(page: str, gap: int = 2500) -> tuple[list[str], int]:
-    """The page's densest run of prose blocks (v4.56): consecutive <p>, <h2-4>,
+    """The page's densest run of prose blocks: consecutive <p>, <h2-4>,
     <li> and <blockquote> elements no more than `gap` characters of markup
     apart, scored by the text of its paragraphs of 80+ characters. Returns the
     run as markdown-ish lines and that score. A news page puts its story in one
@@ -2021,7 +1996,7 @@ def _missed_story(extracted: str, page: str) -> str | None:
     paragraph (under 400 letters in lines of 80+ characters that are no heading
     or list item) while the page has a paragraph run of 1,500+ letters, and the
     extraction holds under 40% of that run, return the extraction's metadata
-    head with the run as its body instead (v4.56); else None. A real article
+    head with the run as its body instead; else None. A real article
     trafilatura read is never replaced (SecurityWeek: 1,883 letters of prose,
     and a longer run of teaser paragraphs below it)."""
     body = extracted
@@ -2084,7 +2059,7 @@ def inline_chips(html: str) -> str:
     "Fixed in 5.4.0-259.279" plus an "Ubuntu Pro" chip) as plain text in its
     cell, its tooltip's wording first. Extraction drops buttons, and on
     2026-12-24 a fix only Ubuntu Pro subscribers get read as open to every
-    host (v4.153)."""
+    host."""
     if "p-chip" not in html:
         return html
 
@@ -2123,7 +2098,7 @@ def _forum_post_text(seg: str, url: str, title: str) -> str:
 
 def forum_thread(html: str, url: str) -> str | None:
     """Every post of a XenForo thread page, each under its own heading with
-    its permalink and time (v4.152): trafilatura reads such a page as one
+    its permalink and time: trafilatura reads such a page as one
     post, so a vendor's advisory thread (Proxmox posts each PSA there) read
     as its first advisory and the rest of the page's batch never reached
     triage. None when the page holds fewer than two posts."""
@@ -2147,7 +2122,7 @@ def forum_post(html: str, url: str) -> str | None:
     """The one post a XenForo post link names (`/post-<id>`, `#post-<id>`,
     `/posts/<id>/`), extracted alone: the page it lands on carries a whole
     page of the thread, and the extract of it led with the thread's first
-    post (v4.152: a 2026-12-23 entry cited a Proxmox SDN advisory for the
+    post (a 2026-12-23 entry cited a Proxmox SDN advisory for the
     console flaws of the post its link named). None when the URL names no
     post or the page does not hold it."""
     m = _FORUM_POST_RE.search(url)
@@ -2214,7 +2189,7 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
 
     Returns `(markdown_text, method)`, method ∈ {github-patch, github-file, pdf, forum-post, forum-thread, trafilatura-direct,
     trafilatura-fetch, stdlib-direct, stdlib-main, paragraph-run, direct-raw, browser, jina}.
-    `paragraph-run` (v4.56) is the page's densest run of paragraphs under
+    `paragraph-run` is the page's densest run of paragraphs under
     trafilatura's metadata head, where trafilatura's text missed most of it. `stdlib-direct` is
     the degraded text fallback when trafilatura is not installed. `stdlib-main` is the
     page's <main>/<article> prose where trafilatura found no main content. `direct-raw` means the page was
@@ -2235,7 +2210,7 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
             accept="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         )
         if code == 200 and body.startswith(b"%PDF"):
-            # v4.152: an advisory served as a PDF from an address without .pdf
+            # An advisory served as a PDF from an address without .pdf
             # (CAREL's document links on 2026-12-23) was cached as 233 KB of
             # PDF bytes, which the claim scope offered the verifier as the page
             return _pdf_extract_text(url, body), "pdf"
@@ -2395,7 +2370,7 @@ def smart_fetch(url: str, _hops: int = 0) -> tuple[str, str]:
             accept="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         )
         if code == 200 and body.startswith(b"%PDF"):
-            # v4.152: an advisory served as a PDF from an address without .pdf
+            # An advisory served as a PDF from an address without .pdf
             # (CAREL's document links on 2026-12-23) was cached as 233 KB of
             # PDF bytes, which the claim scope offered the verifier as the page
             return _pdf_extract_text(url, body), "pdf"
@@ -2411,7 +2386,7 @@ def smart_fetch(url: str, _hops: int = 0) -> tuple[str, str]:
             return _note_redirect(text, url), method
         head = body[:200].lstrip()
         if code == 200 and (len(body) > 500 or (body and head[:1] in (b"{", b"["))):
-            # a short JSON answer is a whole read (v4.151: a 2026-12-22
+            # a short JSON answer is a whole read (a 2026-12-22
             # Bugzilla REST call under 500 bytes went to the metered reader)
             text = body.decode("utf-8", errors="replace")
             if not _looks_blocked(text):
@@ -2628,13 +2603,13 @@ def _euvd_row(it: dict) -> dict:
         "updated": _euvd_time(it.get("dateUpdated")),
         "exploited_since": _euvd_time(it.get("exploitedSince"))[:10],
         "summary": " ".join(str(it.get("description") or "").split())[:160],
-        # v4.150: the record's own words when its description says the flaw is
+        # The record's own words when its description says the flaw is
         # exploited, which the 160-character summary can cut (Quantum CatDV,
         # 2026-12-21, sat among router batches until S1 read the record)
         "exploited_note": (lambda m: m.group(0) if m else "")(
             EUVD_EXPLOITED_RE.search(" ".join(str(it.get("description") or "").split()))),
         "url": f"https://euvd.enisa.europa.eu/vulnerability/{it.get('id')}",
-        # v4.56: the first reference that is not a CVE index, so triage sees
+        # The first reference that is not a CVE index, so triage sees
         # whose advisory a row rests on (and a vendor batch's bulletin) without
         # a call per row (the 23:29Z S1 note).
         "ref": next((u for u in re.findall(r"https?://\S+", str(it.get("references") or ""))
@@ -2645,7 +2620,7 @@ def _euvd_row(it: dict) -> dict:
 def enisa_euvd_window(since: datetime, until: datetime, min_score: float = 9.0,
                       max_pages: int | None = None) -> dict:
     """Every EUVD record published in [since, until] at `min_score` or above,
-    plus the exploited listing's records updated in that span (v4.46). The
+    plus the exploited listing's records updated in that span. The
     `recent` listings return eight rows each: six fires from 2026-10-03 to
     11-17 rediscovered the search API by hand, and on 2026-12-02 it surfaced
     two uncovered pre-authentication flaws no feed listed. Rows are compact
@@ -2690,7 +2665,7 @@ def enisa_euvd_vendor(vendors: list[str], days: float = 7, product: str = "",
                       truncated: list | None = None) -> list[dict]:
     """Every EUVD record of the last `days` days whose vendor name contains one
     of `vendors` (case-insensitive),
-    optionally only those whose product name contains `product` (v4.64).
+    optionally only those whose product name contains `product`.
     PSIRTs with no feed (Broadcom's VMware advisories, Mitel, WatchGuard,
     Apple, the Android bulletin) reach EUVD through their CNA records within
     hours, each record carrying the advisory URL as its first reference, and
@@ -2768,7 +2743,7 @@ def euvd_vendor_title(a: dict) -> str:
 
 def euvd_vendor_feed(advisories: list[dict], count: int = 60) -> dict:
     """`enisa-euvd vendor` in `feed`'s JSON shape, which the planner's probe
-    reads (v4.64). EUVD prints record times in UTC."""
+    reads. EUVD prints record times in UTC."""
     # `count` tells the health check a quiet vendor's empty answer is a
     # working query, not a broken listing
     return {"source": "enisa-euvd", "count": min(len(advisories), count), "items": [
@@ -2791,7 +2766,7 @@ def euvd_lines(doc: dict, seen: dict | None = None, batch: int = 4,
                triaged: dict | None = None) -> list[str]:
     """One line per record, a vendor with `batch` or more records as one line,
     the records an earlier fire's S1 already triaged (`triaged`: EUVD id → run
-    id, v4.48) as one line, and the records whose CVEs `seen` (cves_seen id →
+    id) as one line, and the records whose CVEs `seen` (cves_seen id →
     first_seen) already holds as one closing line."""
     seen = seen or {}
     triaged = triaged or {}
@@ -2812,7 +2787,7 @@ def euvd_lines(doc: dict, seen: dict | None = None, batch: int = 4,
     known += [r for r in crit if r not in fresh]
     earlier = [r for r in fresh if r["id"] in triaged]
     fresh = [r for r in fresh if r["id"] not in triaged]
-    # v4.150: a row whose own description says exploited leads the list and is
+    # A row whose own description says exploited leads the list and is
     # never folded into a vendor batch
     flagged = [r for r in fresh if r.get("exploited_note")]
     by_vendor: dict = {}
@@ -2859,7 +2834,7 @@ def euvd_lines(doc: dict, seen: dict | None = None, batch: int = 4,
 EUVD_PAGE = "https://euvd.enisa.europa.eu/vulnerability/"
 # The human EUVD record page in its three citation forms. It is a script
 # shell `extract` cannot read, so the 23:29Z fire cited the API URL, which a
-# reader clicking it gets as raw JSON (v4.56).
+# reader clicking it gets as raw JSON.
 EUVD_PAGE_RE = re.compile(r"^https://euvd\.enisa\.europa\.eu/(?:vulnerability|enisa(?:/eu_vulnerability_database)?)/"
                           r"(EUVD-\d{4}-\d+)/?$", re.I)
 MSRC_PAGE_RE = re.compile(r"^https://msrc\.microsoft\.com/update-guide/(?:[a-z]{2}-[a-z]{2}/)?vulnerability/"
@@ -2867,7 +2842,7 @@ MSRC_PAGE_RE = re.compile(r"^https://msrc\.microsoft\.com/update-guide/(?:[a-z]{
 
 
 def euvd_record_text(rec: dict) -> str:
-    """One EUVD record as the reader's text (v4.56): id and CVE aliases,
+    """One EUVD record as the reader's text: id and CVE aliases,
     assigner, dates, score with version and vector, EPSS, exploited-since,
     products with versions, description and references."""
     aliases = ", ".join(a for a in str(rec.get("aliases") or "").split() if a)
@@ -2897,17 +2872,17 @@ def euvd_record_text(rec: dict) -> str:
 def structured_page(url: str) -> tuple[str, str] | None:
     """`(text, method)` for a cited page that renders only in a browser but
     whose record an API serves: an EUVD record page and an MSRC Security
-    Update Guide page (v4.56), a BSI WID portal advisory and an NCSC-NL
-    advisory page (v4.67, their CSAF documents), a SonicWall PSIRT advisory
+    Update Guide page, a BSI WID portal advisory and an NCSC-NL
+    advisory page (their CSAF documents), a SonicWall PSIRT advisory
     page and a Europol page (2026-12-18, their JSON records), an Acronis and a Red Hat
-    CVE page (2026-12-19), a CVE record page (v4.163). None for any other URL."""
+    CVE page (2026-12-19), a CVE record page. None for any other URL."""
     m = EUVD_PAGE_RE.match(url.strip())
     if m:
         return euvd_record_text(enisa_euvd_advisory(m.group(1).upper())), "euvd-api"
     m = MSRC_PAGE_RE.match(url.strip())
     if m:
         return msrc_page_text(m.group(1).upper()), "msrc-api"
-    # v4.67: the BSI WID portal and the NCSC-NL advisory page are Angular shells in
+    # The BSI WID portal and the NCSC-NL advisory page are Angular shells in
     # every transport, and the CSAF body their recipes read was cached under the
     # CSAF URL, not the portal URL entries cite (2026-12-05 retro R4: S1 spent several
     # lookups finding the cached bodies, a verifier found the BSI revision history
@@ -3219,7 +3194,7 @@ NCSC_CSH_POST_RE = re.compile(r"^https://security-hub\.ncsc\.admin\.ch/#/posts/(
 
 def csh_post_text(post: dict) -> str:
     """One NCSC.ch security-hub post as the page a reader sees: title, dates, body."""
-    # v4.122: the post API's history rows carry `type` and `timestamp`, so a
+    # The post API's history rows carry `type` and `timestamp`, so a
     # revised post prints when it changed (a verifier dating a hub revision read
     # the JSON by a second call)
     edited = [" ".join(x for x in (str(h.get("type") or ""),
@@ -3433,7 +3408,7 @@ def adobe_bulletins(doc: dict) -> list[dict]:
     """Adobe's security bulletins from the Trust Center's card API, newest
     first: {date, apsb, product, priority, cves, url}. `cardDate` is the
     publication date (`modifiedDate` was bulk-rewritten on 2026-09-30), and
-    the API returns the cards in no date order (v4.54: S1 parsed the JSON by
+    the API returns the cards in no date order (S1 parsed the JSON by
     hand twice in the 2026-12-02 20:49Z fire, once on the wrong keys)."""
     rows = []
     for c in doc.get("cards") or []:
@@ -3491,7 +3466,7 @@ def broadcom_rows(doc: dict, segment: str) -> list[dict]:
     {date, updated, id, segment, severity, title, cves, url}. The listing
     page is a JavaScript shell, so it was never probed: the VMware record
     pointed at one advisory and the probe read VMware's EUVD records instead,
-    which lag the VMSA (v4.64)."""
+    which lag the VMSA."""
     rows = []
     for x in ((doc or {}).get("data") or {}).get("list") or []:
         try:
@@ -3628,7 +3603,7 @@ def ico_feed(rows: list[dict]) -> dict:
          "link": r["url"], "published": r["date"]} for r in rows]}
 
 
-# v4.147: the Swiss parliament's affairs on cyber subjects through Curia
+# The Swiss parliament's affairs on cyber subjects through Curia
 # Vista's OData service, newest change first. The Federal Council's written
 # answers (Fragestunde, interpellations) are first-hand statements on federal
 # incidents no press feed carries, and the 2026-12-20 fire found one only
@@ -3751,7 +3726,7 @@ def parlament_feed(rows: list[dict], source: str = PARLAMENT_ODATA, note: str = 
          "link": a["url"], "published": a.get("surfaced") or a.get("event") or a["modified"]} for a in rows]}
 
 
-# v4.102: GitHub's reviewed advisories through the REST API, one compact line
+# GitHub's reviewed advisories through the REST API, one compact line
 # each. S1 read this source by hand in every fire of 2026-12-04 to 12-07 and
 # took up to 100 records with their full Markdown descriptions into context
 # to learn that most were developer libraries; the API needs no key.
@@ -3874,7 +3849,7 @@ def ghsa_feed(rows: list[dict]) -> dict:
     return {"source": GHSA_API, "items": items}
 
 
-# v4.102: Red Hat's own CVE triage through its security data API (no key).
+# Red Hat's own CVE triage through its security data API (no key).
 # S1 read the JSON by hand on three of the four fires of 2026-12-04 to 12-07.
 REDHAT_CVE_API = "https://access.redhat.com/hydra/rest/securitydata/cve.json"
 
@@ -3926,7 +3901,7 @@ def redhat_cve_feed(rows: list[dict]) -> dict:
     return {"source": REDHAT_CVE_API, "items": items}
 
 
-# v4.125: the CVE Program's own record through the CVE Services API (no key):
+# The CVE Program's own record through the CVE Services API (no key):
 # the CNA's CVSS, affected ranges and references, and CISA's ADP enrichment
 # (SSVC exploitation, KEV date). The record is a lookup that points at the
 # advisory to cite. On the 2026-12-13 audit a verifier fetched the JSON by hand
@@ -4058,7 +4033,7 @@ def cve_record_text(doc: dict) -> str:
     return "\n".join(cve_record_lines(doc, whole=True)) + "\n"
 
 
-# v4.64: an Apache or nginx autoindex listing, one row per file with its
+# An Apache or nginx autoindex listing, one row per file with its
 # last-modified stamp (Shibboleth publishes its advisories as PGP-signed text
 # files in one, and the 2026-12-02 SP flaw reached the fire only through
 # CERT-FR). Parent, sort and subdirectory links are left out.
@@ -4112,7 +4087,7 @@ def dirindex_titles(rows: list[dict], peek: int) -> None:
 
 def rl_feed(claims: list[dict], count: int) -> dict:
     """Leak-site claims in `feed`'s JSON shape, which the planner's probe
-    reads (v4.64). A claim is a discovery lead, never a citation."""
+    reads. A claim is a discovery lead, never a citation."""
     items = []
     for c in claims[:count]:
         when = c["date"].replace(" ", "T")
@@ -4228,7 +4203,7 @@ BSI_WID_API = "https://wid.cert-bund.de/content/public/securityAdvisory"
 
 def bsi_api_rows(since: datetime, max_pages: int = 20, truncated: list | None = None) -> list[tuple]:
     """WID advisories published at or after `since`, newest first, from the
-    portal's own listing API (v4.56), as `(time, id, "[STATUS] [class] title")`
+    portal's own listing API, as `(time, id, "[STATUS] [class] title")`
     like the feed's items. BSI publishes in a weekday batch (about 07:00 to
     13:00 UTC, 278 items on 2026-12-02) and the feed holds the newest 250, so a
     daily fire saw from 07:28Z on and lost the batch's first items."""
@@ -4256,9 +4231,9 @@ def bsi_api_rows(since: datetime, max_pages: int = 20, truncated: list | None = 
 def bsi_rss_lines(xml_text: str, hours: float | None = None, now: datetime | None = None,
                   older: list[tuple] | None = None) -> list[str]:
     """One line per WID advisory, newest first: `<UTC time> | <WID-SEC id> |
-    <title>` (v4.52: the raw feed is 250 items of XML, which the 2026-12-02
+    <title>` (the raw feed is 250 items of XML, which the 2026-12-02
     20:49Z S1 parsed by hand twice). `hours` keeps the items of that span.
-    `older` (v4.56): rows from `bsi_api_rows` for the part of the span the feed
+    `older`: rows from `bsi_api_rows` for the part of the span the feed
     no longer holds, merged in where the feed lacks them."""
     import xml.etree.ElementTree as ET  # noqa: PLC0415
     from email.utils import parsedate_to_datetime  # noqa: PLC0415
@@ -4367,7 +4342,7 @@ _BARE_AMP_RE = re.compile(r"&(?!#?[A-Za-z0-9]+;)")
 
 
 def _salvage_feed(body) -> str | None:
-    """A malformed feed's readable items (v4.64). The databreaches.net feed
+    """A malformed feed's readable items. The databreaches.net feed
     failed the 2026-12-03 probe on one "mismatched tag" and read cleanly an
     hour later: one broken item, or a bare ampersand, cost the whole feed.
     Escape bare ampersands and retry, then parse each item on its own under
@@ -4625,7 +4600,7 @@ def ico_uk_enforcement(count: int = 20) -> dict[str, Any]:
             "count": len(items), "total_in_sitemap": len(matches), "items": items}
 
 
-# ── Any sitemap as a dated listing (v4.35) ──────────────────────────────
+# ── Any sitemap as a dated listing ──────────────────────────────
 #
 # A blog without a feed (Blackpoint, Air) often still publishes a sitemap
 # whose <lastmod> says which posts changed. Read as feed-shaped items it lets
@@ -4702,7 +4677,7 @@ def _slug_title(url: str) -> str:
     parts = urllib.parse.urlsplit(url)
     slug = parts.path.rstrip("/").rsplit("/", 1)[-1]
     slug = re.sub(r"\.(html?|php|aspx?)$", "", slug)
-    # v4.96: a listing that names each page in its query (Aargau's press
+    # A listing that names each page in its query (Aargau's press
     # releases, `medienmitteilungen?mm=<title slug>-<uuid>_de`) titles it by
     # that slug, not by the path every page shares
     query = [v for _, v in urllib.parse.parse_qsl(parts.query) if _QUERY_SLUG_RE.match(v)]
@@ -4716,7 +4691,7 @@ def _slug_title(url: str) -> str:
 
 def _json_listing_rows(body: str, base_url: str, prefix: str) -> list[dict[str, str]] | None:
     """A JSON array of objects that each carry a link (`url`, `link` or `href`)
-    and a `title`, the index a script-rendered listing page loads (v4.148).
+    and a `title`, the index a script-rendered listing page loads.
     Returns feed-shaped rows under the prefix, newest first by the index's own
     `date` (or `published`, `lastmod`), or None when the body is not such an
     index, so the XML and HTML readings below are untouched."""
@@ -4748,7 +4723,7 @@ def _json_listing_rows(body: str, base_url: str, prefix: str) -> list[dict[str, 
 
 def sitemap_recent(sitemap_url: str, count: int = 20, prefix: str = "", match: str = "") -> dict[str, Any]:
     """`_sitemap_read`, keeping only links that match the `match` regex when
-    one is given (v4.150: tio.ch's topic page lists 150 links, 59 of them
+    one is given (tio.ch's topic page lists 150 links, 59 of them
     topic tags and section pages, and the probe printed them as new items)."""
     if not match:
         return _sitemap_read(sitemap_url, count, prefix)
@@ -4766,13 +4741,13 @@ def sitemap_recent(sitemap_url: str, count: int = 20, prefix: str = "", match: s
 
 def _sitemap_read(sitemap_url: str, count: int = 20, prefix: str = "") -> dict[str, Any]:
     if prefix.startswith("/"):
-        # a path prefix ("/blog/") is read against the sitemap's host (v4.86:
-        # the matcher compares whole URLs, so a bare path matched nothing)
+        # a path prefix ("/blog/") is read against the sitemap's host (the matcher compares whole
+        # URLs, so a bare path matched nothing)
         prefix = urllib.parse.urljoin(sitemap_url, prefix)
     body = fetch_text(sitemap_url, accept="application/xml, text/xml, */*;q=0.5")
     json_rows = _json_listing_rows(body, sitemap_url, prefix)
     if json_rows is not None:
-        # v4.148: a listing page that renders from a JSON index (OFAC's recent
+        # A listing page that renders from a JSON index (OFAC's recent
         # actions became a "Loading actions..." shell in December 2026, fed by
         # /recent-actions/index.json) is read from that index, dated by it.
         items = json_rows[:max(1, int(count))]
@@ -4787,7 +4762,7 @@ def _sitemap_read(sitemap_url: str, count: int = 20, prefix: str = "") -> dict[s
                            f"posts, one of {children[:12]}")
     rows = sitemap_entries(body, prefix)
     if not rows and "<urlset" not in body[:4000] and re.search(r"<a\s", body, re.I):
-        # v4.68: a feedless blog whose sitemap omits its posts (NCC Group) or
+        # A feedless blog whose sitemap omits its posts (NCC Group) or
         # that has none (CERT-EU's blog) still lists them on an HTML page:
         # its links under the prefix, in page order and undated, are compared
         # with the last fire's read exactly like a sitemap without dates.
@@ -4910,8 +4885,8 @@ def sec_edgar_8k(start: str | None = None, end: str | None = None,
 
 
 def edgar_feed(doc: dict) -> dict:
-    """`sec-edgar 8k` in `feed`'s JSON shape, which the planner's probe reads
-    (v4.64). The filing date is a day, and the filing index the link. The
+    """`sec-edgar 8k` in `feed`'s JSON shape, which the planner's probe reads. The filing date
+    is a day, and the filing index the link. The
     full-text search also matches filings that only mention the item in an
     exhibit (2026-12-03: two hits, Items 5.03 and 8.01), so a hit counts
     only where the filing itself reports the item."""
@@ -5081,7 +5056,7 @@ def feed_recent(feed_url: str, count: int = 20, jina: bool = True) -> dict[str, 
     return out
 
 
-# ── Google News search (local / regional press, v4.26) ───────
+# ── Google News search (local / regional press) ───────
 #
 # Swiss cantonal and communal incidents surface first in local press (nau.ch,
 # regional dailies, RTS / RSI) that no CTI feed carries. Google News exposes a
@@ -5093,12 +5068,12 @@ def feed_recent(feed_url: str, count: int = 20, jina: bool = True) -> dict[str, 
 # `site:`), then reads and cites THAT URL. Never cite a news.google.com link.
 
 # The hosts a country's own press publishes under, where the ISO code is not
-# the TLD (v4.135).
+# the TLD.
 _NEWS_HOME_TLDS = {"CH": (".ch", ".li"), "GB": (".uk",), "UK": (".uk",)}
 
 
 def _news_cut(items: list[dict[str, str]], count: int, country: str) -> list[dict[str, str]]:
-    """The `count` items news-search prints, newest first (v4.135). With more
+    """The `count` items news-search prints, newest first. With more
     items than that, each language gets an equal share and the country's own
     publishers fill it before foreign ones, then what is left goes to the
     newest of the rest. A plain newest cut let one busy edition take the whole
@@ -5131,7 +5106,7 @@ def _news_cut(items: list[dict[str, str]], count: int, country: str) -> list[dic
 
 
 def or_phrase_note(query: str) -> str:
-    """How Google News reads an OR list holding an unquoted phrase (v4.135).
+    """How Google News reads an OR list holding an unquoted phrase.
     `A OR B OR attacco informatico` is `(A OR B OR attacco) informatico`: every
     article must carry "informatico". On 2026-12-13 that query returned 1
     German article where the same list without the phrase returned 99. The
@@ -5183,7 +5158,7 @@ def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
         url = ("https://news.google.com/rss/search?" + urllib.parse.urlencode(
             {"q": q, "hl": lang, "gl": country, "ceid": f"{country}:{lang}"}, safe=":"))
         root = None
-        # v4.122: three tries, 2 s and 6 s apart: the 2026-12-10 planner's threat
+        # Three tries, 2 s and 6 s apart: the 2026-12-10 planner's threat
         # term queries met 503 twice running and its S3 slice went without them
         for attempt in (1, 2, 3):
             try:
@@ -5247,7 +5222,7 @@ def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
     return out
 
 
-# ── Publisher news sitemaps: a news-search lead to its article URL (v4.38) ──
+# ── Publisher news sitemaps: a news-search lead to its article URL ──
 #
 # Google News pointers never resolve, but news publishers commonly keep a
 # news sitemap (sitemaps.org protocol, declared in robots.txt) pairing each
@@ -5307,7 +5282,7 @@ _NEWS_DATE_RE = re.compile(r"<news:publication_date>\s*([^<\s]+)\s*</news:public
 
 def news_sitemap_entries(body: str, times: dict | None = None) -> list[tuple[str, str]]:
     """(title, url) for every <url> of a news sitemap that carries a news:title;
-    `times` collects each url's news:publication_date (v4.62)."""
+    `times` collects each url's news:publication_date."""
     out = []
     for block in _SITEMAP_URL_RE.findall(body):
         loc = _SITEMAP_TAG_RE["loc"].search(block)
@@ -5400,7 +5375,7 @@ def _best(title: str, entries: list[tuple[str, str]], min_score: float) -> list[
 def _by_time(title: str, published: str, entries: list[tuple[str, str]], times: dict,
              slack_s: int = 180, min_score: float = 0.25) -> list[dict[str, Any]]:
     """The sitemap article published within `slack_s` of the lead and sharing
-    a quarter of its words (v4.62: publishers re-title, so 20 Minuten's
+    a quarter of its words (publishers re-title, so 20 Minuten's
     "Cyberangriff auf Kläranlage: Büro-IT in der Schweiz zwei Wochen
     lahmgelegt" was Google's "Cyberangriff auf Schweizer Kläranlage: Warnung
     kam wegen einer Datei auf einem Computer in Deutschland", both 03:36Z)."""
@@ -5444,7 +5419,7 @@ def dated_sitemap_articles(base: str, days: list[str], budget: int = 8) -> list[
     indexes that are named for one of `days` (YYYY-MM-DD). 20 Minuten keeps
     one URL-only sitemap per language and day (sitemaps/de/2026-12-03.xml),
     so a lead older than its two-day news sitemap is still found by its slug
-    (v4.82, R4 of the 2026-12-06 audit: G2 could not cite four Swiss
+    (R4 of the 2026-12-06 audit: G2 could not cite four Swiss
     stories of its 170-hour window)."""
     guesses = {base + g for g in _NEWS_SITEMAP_GUESSES}
     declared = [u for u in news_sitemaps(base) if u not in guesses
@@ -5500,7 +5475,7 @@ def news_resolve(title: str, site: str, *, min_score: float = 0.7, published: st
     homepage advertises first (small and fresh), then its news sitemaps
     (about two days of titled articles). Each source is read once per host.
     With the lead's `published` time, a re-titled article is matched by its
-    news sitemap publication time (v4.62)."""
+    news sitemap publication time."""
     cache = _cache if _cache is not None else {}
     base = "https://" + site.rstrip("/").split("://", 1)[-1]
     host = urllib.parse.urlsplit(base).netloc
@@ -5562,7 +5537,7 @@ def _likely_redated(item: dict[str, Any], hit: dict[str, Any], now: datetime | N
     """A lead Google dates within the last day and a half that its
     publisher's news sitemaps do not hold, though they list at least
     REDATED_MIN_ARTICLES recent articles, is most likely an older article
-    Google re-dated after an edit (v4.69: on 2026-12-06 heise pieces from May
+    Google re-dated after an edit (on 2026-12-06 heise pieces from May
     and an October ABC story showed as 2026-12-05, each costing S1 a coverage
     check and a WebSearch)."""
     if hit.get("matches") or int(hit.get("sitemap_articles") or 0) < REDATED_MIN_ARTICLES:
@@ -5644,7 +5619,7 @@ def resolve_items(items: list[dict[str, Any]], budget_s: float = 60.0) -> None:
     stop.set()
 
 
-# ── news-search triage memory (v4.41) ─────────────────────────
+# ── news-search triage memory ─────────────────────────
 #
 # A daily fire's `news-search --days 7` lists about six days of articles the
 # previous fire's agent already triaged, and `--resolve` looks each of them
@@ -5697,7 +5672,7 @@ def _run_time(run_id: str) -> datetime | None:
 def news_seen(run_id: str, hours: int = NEWS_MEMORY_HOURS, work_root: Path | None = None) -> dict:
     """{article key: run id} for every line an earlier intel fire of the last
     `hours` showed its agents. An audit reads the intel fires of its own
-    window (v4.82, the planner passes the hours). Empty for any other run."""
+    window (the planner passes the hours). Empty for any other run."""
     now = _run_time(run_id) or _run_time(re.sub(r"Z-audit$", "Z-intel", run_id or ""))
     base = work_root or _work_root()
     if now is None or not base.is_dir():
@@ -5736,7 +5711,7 @@ def news_remember(run_id: str, items: list, work_root: Path | None = None) -> No
 def mark_covered(items: list, run_id: str | None) -> None:
     """With `--run`, each item whose title or URL names a story an in-window
     entry carries gets `covered` (coverage_lookup.title_matcher, the planner's
-    marks on probe items and the press sweep, v4.72). Never fails a search."""
+    marks on probe items and the press sweep). Never fails a search."""
     if not run_id or not items:
         return
     try:
@@ -5759,7 +5734,7 @@ def mark_covered(items: list, run_id: str | None) -> None:
 
 
 def render_news(out: dict[str, Any], langs: str = "") -> str:
-    """news-search as one line per item (v4.36): date, publisher, host,
+    """news-search as one line per item: date, publisher, host,
     language, title. The Google pointer is half of the JSON and can never be
     read or cited, so the default output leaves it out (`--json` keeps it)."""
     head = (f'news-search "{out.get("query")}" · country {out.get("country")}'
@@ -5775,7 +5750,7 @@ def render_news(out: dict[str, Any], langs: str = "") -> str:
                      "none was left out as already listed: an empty result, not a filtered one.")
         words = str(out.get("query") or "").split()
         if len(words) > 1 and "OR" not in words:
-            # v4.62: the 2026-12-03 S4 found multi-word queries empty where
+            # The 2026-12-03 S4 found multi-word queries empty where
             # single words returned the story
             lines.append("Google News matches every word of a query: to sweep, query one term or join "
                          "alternatives with OR (\"Cyberangriff OR Hackerangriff\", one list of --count items).")
@@ -5890,7 +5865,7 @@ MSRC_UPDATE_ROWS = 150
 
 
 def msrc_affected(cve_id: str) -> list[dict[str, Any]]:
-    """The per-CVE Security Updates table from the SUG service (v4.122): one
+    """The per-CVE Security Updates table from the SUG service: one
     record per affected product and platform with its KB articles and fixed
     builds, the table the Update Guide page shows under the CVE's text."""
     if not _MSRC_CVE_RE.match(cve_id):
@@ -5937,7 +5912,7 @@ def msrc_page_text(cve_id: str) -> str:
 
 
 def msrc_cve_text(rec: dict[str, Any], products: list[dict[str, Any]] | None = None) -> str:
-    """The per-CVE record as the reader's text (v4.56): what the Security Update
+    """The per-CVE record as the reader's text: what the Security Update
     Guide page shows, title, ratings, description, FAQ and mitigation articles,
     revisions. With --run it is cached under the page URL an entry cites, so the
     research close, the gate's quote check and the verifier read the same text
@@ -5971,7 +5946,7 @@ def msrc_cve_text(rec: dict[str, Any], products: list[dict[str, Any]] | None = N
     return "\n".join(out) + "\n"
 
 
-def msrc_release(release: str, top: int = 50, only_security: bool = True) -> dict[str, Any]:
+def msrc_release(release: str, top: int = 50) -> dict[str, Any]:
     """List CVEs in one MSRC release via the SUG OData filter. Returns
     `{count, total, items: [{cveNumber, cveTitle, releaseNumber, exploited,
     publiclyDisclosed, baseScore, impact}]}`. Cheaper than `msrc cvrf` for
@@ -6020,7 +5995,7 @@ MSRC_OWN = "isMariner eq false and (endswith(cveTitle,'Vulnerability') or exploi
 
 
 def _msrc_rows(flt: str, cap: int = MSRC_MAX_ROWS) -> list[dict]:
-    """Every SUG vulnerability record `flt` matches, paged with `$skip` (v4.115).
+    """Every SUG vulnerability record `flt` matches, paged with `$skip`.
     The November 2026 release held 1,114 Microsoft CVEs, 1,092 of them released
     on Patch Tuesday, and one call returns 500. No `$orderby`: the backend takes
     one sort field, so rows sharing a release time would page unstably, while
@@ -6056,7 +6031,7 @@ def _msrc_preauth_network(x: dict) -> bool:
 
 
 def msrc_rank(x: dict) -> int:
-    """Where a Security Update Guide row sits in a Patch Tuesday triage (v4.115):
+    """Where a Security Update Guide row sits in a Patch Tuesday triage:
     0 exploited (the flag, or Microsoft's "Exploitation Detected"), 1 publicly
     disclosed, 2 reachable over the network without authentication at CVSS 9.0
     or more and needing the customer's action, 3 "Exploitation More Likely",
@@ -6082,7 +6057,7 @@ def _msrc_when(x: dict, field: str) -> datetime:
 
 
 def msrc_triage(release: str, since: str | None = None, rows: list[dict] | None = None) -> str:
-    """One release's Microsoft CVEs triaged in one print (v4.115): the counts,
+    """One release's Microsoft CVEs triaged in one print: the counts,
     every row at S1's bar (exploited, publicly disclosed, pre-auth network at
     CVSS 9.0+ needing the customer's action), the "Exploitation More Likely"
     rows below it, and the cloud rows Microsoft fixed with no customer action.
@@ -6183,7 +6158,7 @@ def _clip_words(text: str, limit: int) -> str:
 
 def oracle_triage(text: str, url: str = "") -> str:
     """One Oracle Critical Patch Update or Critical Security Patch Update
-    triaged in one print (v4.117): the counts, the latest revision note, the
+    triaged in one print: the counts, the latest revision note, the
     Security Alerts the page names, every row remotely exploitable without
     authentication at CVSS 9.0+ (one line per CVE, its products joined),
     the 9.0+ rows that need a login, and the pre-auth rows below 9.0 counted
@@ -6319,14 +6294,14 @@ def msrc_recent(top: int = 20) -> dict[str, Any]:
 
 def msrc_feed(rows: list[dict], limit: int | None = None, complete_since: str | None = None) -> dict:
     """Microsoft's own CVEs, new or revised, in `feed`'s JSON shape, which the
-    planner's probe reads (v4.64). `rows` are SUG vulnerability records
+    planner's probe reads. `rows` are SUG vulnerability records
     (`msrc_own_changes`). A revision Microsoft calls "an informational change
     only" (an FAQ wording, an acknowledgement) is left out, and any other
     carries its revision text: the 2026-10-26 addition of Edge to an
     exploited CVE was such a revision, and no fire saw it.
 
     Rows go in `msrc_rank` order, each rank newest revision first, and `limit`
-    cuts after the ranking (v4.115): a Patch Tuesday lists about 1,100 rows at
+    cuts after the ranking: a Patch Tuesday lists about 1,100 rows at
     one release time, and the slice shows a record's first twelve, so the
     exploited, disclosed and pre-auth network rows come first. `complete_since`
     is the start of the span the rows cover whole, which tells the planner the
@@ -6374,7 +6349,7 @@ def msrc_own_changes(days: int = MSRC_FEED_DAYS, since: str | None = None) -> li
     reached back one day and held no Microsoft CVE): `isMariner eq false`
     drops the first, and Microsoft's naming ("<product> <impact>
     Vulnerability", or the exploited flag) the second. Every matching row is
-    read (v4.115: the 200 newest of a Patch Tuesday's 1,092 could miss its
+    read (the 200 newest of a Patch Tuesday's 1,092 could miss its
     zero-day), and `msrc_feed` ranks them."""
     since = since or _msrc_since(days)
     rows = _msrc_rows(f"latestRevisionDate gt {since} and {MSRC_OWN}")
@@ -6478,7 +6453,7 @@ def _post_json(url: str, payload: dict[str, Any], *, max_bytes: int = MAX_BODY_B
     """POST a JSON body and parse the JSON response, under the same SSRF
     defences as `fetch` (`_check_url` + safe-redirect opener + body cap).
     Kept minimal: the POST endpoints the bridge uses are OSV's read-only
-    `/v1/query`, Broadcom's advisory listing (v4.64) and the ICO's news listing, filter queries
+    `/v1/query`, Broadcom's advisory listing and the ICO's news listing, filter queries
     that take no auth and mutate nothing."""
     _check_url(url)
     data = json.dumps(payload).encode("utf-8")
@@ -7162,7 +7137,7 @@ def _pdf_extract(body: bytes) -> tuple[str, str, list[bytes], list[bytes], dict[
     return text, method, streams, content, cmap
 
 
-# v4.122: the decoders print every text-show operation on its own line, so a
+# The decoders print every text-show operation on its own line, so a
 # report reads "XRX26\n-\n023" and "CVE\n-\n2026\n-\n142748" (median line of 9 to
 # 16 characters on the BACS, Xerox, FBI and CERT Polska PDFs the 2026-12-10 and
 # 12-11 fires cited). A grep for a CVE id or a phrase found nothing, and eight
@@ -7259,7 +7234,7 @@ def pdf_text(url: str) -> dict[str, Any]:
 
 
 def pdf_body_text(url: str, body: bytes, headers: Any = None) -> dict[str, Any]:
-    """pdf_text over a body already fetched (extract and url hand a PDF here, v4.152)."""
+    """pdf_text over a body already fetched (extract and url hand a PDF here)."""
     headers = headers or {}
     if not body.startswith(b"%PDF"):
         ctype = headers.get("Content-Type", "unknown")
@@ -7304,7 +7279,7 @@ def pdf_body_text(url: str, body: bytes, headers: Any = None) -> dict[str, Any]:
 # ── CLI ───────────────────────────────────────────────────────────────
 
 
-# ── Per-run body cache (v4.26) ─────────────────────────────────
+# ── Per-run body cache ─────────────────────────────────
 #
 # Every page body a fire reads is written once under
 # work/<run-id>/quote-bodies/<sha1(url)[:16]>.<mode>.txt (first line
@@ -7360,7 +7335,7 @@ def cache_put(url: str, mode: str, text: str) -> Path | None:
 
 
 DEFAULT_PRINT_CHARS = 20000
-# v4.51: `--grep PATTERN` prints a body's metadata head and only the passages
+# `--grep PATTERN` prints a body's metadata head and only the passages
 # that match, so a read and its passage search are one call (the 2026-12-02
 # 20:49Z S1 spent about a dozen calls extracting a page, then grepping and
 # `sed`-ing its cache file, and three on a PDF whose cache file is JSON).
@@ -7378,7 +7353,7 @@ _HTML_TAG = re.compile(r"<[^>]+>")
 
 def html_lines(page: str) -> str:
     """A raw page's visible text, one block per line and table cells joined
-    with " | ", so a version table's row stays one grep line (v4.53: a
+    with " | ", so a version table's row stays one grep line (a
     verifier grepping the raw Cisco page for "First Published" got script
     noise in four calls). `_visible_lines` splits at every tag, for dates."""
     text = _HTML_DROP.sub(" ", page)
@@ -7410,7 +7385,7 @@ def _grep_line(line: str, pattern: re.Pattern, hit: bool) -> str:
 def grep_view(text: str, pattern: re.Pattern, context: int = 2, max_chars: int | None = None) -> str:
     """The body's leading `---` metadata block plus every matching line with
     `context` lines around it, numbered, overlapping windows merged. A line
-    over _GREP_LONG characters prints as windows around its matches (v4.53)."""
+    over _GREP_LONG characters prints as windows around its matches."""
     lines = text.splitlines()
     head: list[str] = []
     if lines and lines[0].strip() == "---":
@@ -7602,7 +7577,7 @@ def _emit(text: str, url: str, mode: str, max_chars: int | None) -> None:
                  "for the passages you need" if path
                  else "rerun with --run <run-id> to keep the full body on disk")
         if text.lstrip()[:1] in ("{", "["):
-            # v4.69: a cut JSON answer no longer parses (the 2026-12-06 S2
+            # A cut JSON answer no longer parses (the 2026-12-06 S2
             # piped a Parliament OData answer cut at 20,000 characters)
             where = ("the JSON is cut and will not parse: " + (
                 f"load the cached file {path.relative_to(path.parents[3])} (skip its first line, "
@@ -7641,7 +7616,7 @@ def cache_manifest(run_id: str) -> list[dict[str, Any]]:
 
 
 def _grep_argv(argv: list[str]) -> list[str]:
-    """Read grep's own habits into `--grep` (v4.56): `-i` and `-E` are dropped
+    """Read grep's own habits into `--grep`: `-i` and `-E` are dropped
     (the pattern is a case-insensitive regex already), `-F` makes the next
     pattern literal, `-A N` / `-B N` / `-C N` (or `-A2`) become `--context N`,
     and several `--grep` patterns are searched as one alternation. The 23:29Z
@@ -7698,7 +7673,7 @@ _GLOBAL_VALUE_FLAGS = ("--run", "--max-chars", "--context", "--grep")
 def _hoist_globals(argv: list[str]) -> list[str]:
     """Global flags typed after the subcommand (`extract --fresh <URL>`,
     `cached <URL> --max-chars 0`) move in front of it, where argparse reads
-    them, instead of failing as unrecognized arguments (v4.87)."""
+    them, instead of failing as unrecognized arguments."""
     head: list[str] = []
     i = 0
     while i < len(argv) and argv[i].startswith("-"):
@@ -7740,14 +7715,14 @@ def main(argv: list[str]) -> int:
     p.add_argument("--grep", metavar="PATTERN",
                    help="print only the body's metadata head and the lines matching PATTERN (a "
                         "case-insensitive regex) with --context lines around them: extract, url, pdf, "
-                        "jina and cached (v4.51). Several --grep patterns search as one alternation, "
-                        "grep's -i/-E are accepted and -F makes the pattern literal (v4.56)")
+                        "jina and cached. Several --grep patterns search as one alternation, "
+                        "grep's -i/-E are accepted and -F makes the pattern literal")
     p.add_argument("--context", type=int, default=2, metavar="N",
                    help="lines of context around each --grep match (default 2)")
     sub = p.add_subparsers(dest="cmd", required=True)
     p_cached = sub.add_parser("cached", help="print the cache path(s) of each URL for --run (exit 1 if one has "
                                              "none), with --grep the matching passages of each cached body; "
-                                             "several URLs in one call (v4.127)")
+                                             "several URLs in one call")
     p_cached.add_argument("url", nargs="+")
     sub.add_parser("manifest", help="print the --run body-cache manifest as TSV (url, mode, chars, sha256, fetched_at)")
 
@@ -7768,7 +7743,7 @@ def main(argv: list[str]) -> int:
     p_jina.add_argument("fmt", nargs="?", choices=["markdown", "html"], default="markdown",
                         help="return format (default markdown; `html` keeps simplified markup)")
 
-    sub.add_parser("jina-usage", help="remaining token balance of every configured reader key (JINA_API_KEYS / JINA_API_KEY) — warns (stderr) when the pool runs low")
+    sub.add_parser("jina-usage", help="remaining token balance of every configured reader key (JINA_API_KEYS) — warns (stderr) when the pool runs low")
 
     p_csh = sub.add_parser("ncsc-csh", help="NCSC Switzerland Cyber Security Hub")
     csh_sub = p_csh.add_subparsers(dest="csh_cmd", required=True)
@@ -7813,7 +7788,7 @@ def main(argv: list[str]) -> int:
     p_euvd_win.add_argument("--min-score", type=float, default=9.0)
     p_euvd_win.add_argument("--json", action="store_true", help="the structured rows instead of one line each")
     p_euvd_ven = euvd_sub.add_parser("vendor", help="a vendor's records of the last N days at any score, one "
-                                                    "line per advisory they cite (PSIRTs without a feed, v4.64)")
+                                                    "line per advisory they cite (PSIRTs without a feed)")
     p_euvd_ven.add_argument("vendors", nargs="+", help="EUVD vendor names, each matched as a substring "
                                                        "(VMware, Broadcom, Mitel, WatchGuard, Apple, checkpoint)")
     p_euvd_ven.add_argument("--days", type=float, default=7)
@@ -7827,7 +7802,7 @@ def main(argv: list[str]) -> int:
     p_adobe.add_argument("--days", type=int, default=None, help="only bulletins of the last N days")
     p_adobe.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
     p_bc = sub.add_parser("broadcom", help="Broadcom security advisories (VMware, Tanzu, Symantec, CA "
-                          "enterprise software), one line each, newest activity first (v4.64)")
+                          "enterprise software), one line each, newest activity first")
     p_bc.add_argument("count", nargs="?", type=int, default=20, help="advisories per segment")
     p_bc.add_argument("--days", type=int, default=None, help="only advisories published or revised in the last N days")
     p_bc.add_argument("--segment", default=",".join(BROADCOM_DEFAULT_SEGMENTS),
@@ -7841,37 +7816,37 @@ def main(argv: list[str]) -> int:
     p_ico.add_argument("--days", type=int, default=None, help="only items of the last N days")
     p_ico.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
     p_parl = sub.add_parser("parlament", help="Swiss parliamentary affairs on cyber subjects (Curia Vista "
-                            "OData, api.openparldata.ch when that host fails), newest first, one line each, v4.147")
+                            "OData, api.openparldata.ch when that host fails), newest first, one line each")
     p_parl.add_argument("--days", type=float, default=7, help="changed in the last N days (default 7)")
     p_parl.add_argument("--terms", default=",".join(PARLAMENT_TERMS),
                         help="comma-separated German title terms (default: %(default)s)")
     p_parl.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
     p_rh = sub.add_parser("redhat-cve", help="CVEs Red Hat made public in the last N days, one line each, "
-                          "with its own severity (security data API, no key, v4.102)")
+                          "with its own severity (security data API, no key)")
     p_rh.add_argument("--days", type=int, default=3)
     p_rh.add_argument("--severity", default="critical", help="comma list: critical, important, moderate, low")
     p_rh.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
     p_cr = sub.add_parser("cve-record", help="the CVE Program's record of each CVE (CVE Services API, no key): "
                           "CNA and CISA ADP CVSS, SSVC exploitation, KEV date, affected ranges, the "
                           "record's own solution and workaround text, references "
-                          "with the vendor advisory first. A lookup (v4.125): its cve.org page, which "
+                          "with the vendor advisory first. A lookup: its cve.org page, which "
                           "`extract` reads, may be cited beside a primary source for a fixed version or a "
                           "workaround only. With --run it caches the text under that page")
     p_cr.add_argument("cves", nargs="+", help="CVE ids")
     p_gh = sub.add_parser("ghsa", help="GitHub's reviewed security advisories (REST API, no key), one "
-                          "line each, newest first (v4.102)")
+                          "line each, newest first")
     p_gh.add_argument("count", nargs="?", type=int, default=50, help="advisories to read (at most 100)")
     p_gh.add_argument("--severity", default="critical", help="critical, high, medium or low")
     p_gh.add_argument("--days", type=int, default=None, help="only advisories published in the last N days")
     p_gh.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
     p_di = sub.add_parser("dirindex", help="an Apache or nginx directory listing, one line per file, "
-                          "newest first (date | file | heading | url) (v4.64)")
+                          "newest first (date | file | heading | url)")
     p_di.add_argument("url")
     p_di.add_argument("count", nargs="?", type=int, default=20)
     p_di.add_argument("--peek", type=int, default=3, help="read the heading line of the N newest files")
     p_di.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
     p_rl = sub.add_parser("ransomware-live", help="ransomware.live leak-site claims and press-reported incidents, "
-                          "one line each, newest first (v4.55)")
+                          "one line each, newest first")
     p_rl.add_argument("view", choices=["claims", "attacks", "search"],
                       help="claims: leak-site posts (recent, --country or --group). attacks: press-reported "
                            "incidents (recent or --country). search: claims naming a term")
@@ -8040,7 +8015,7 @@ def main(argv: list[str]) -> int:
             return 2
         _GREP_CONTEXT = max(0, args.context)
     if args.max_chars is None and args.run:
-        # v4.36: a page read without --max-chars printed its whole body until
+        # A page read without --max-chars printed its whole body until
         # the harness cut it at 30K characters with no hint where the rest was
         # (2026-12-02 fires: 25 to 32 reads a fire over 20K). With --run the
         # full body is cached, so print the head and say where to grep.
@@ -8212,7 +8187,7 @@ def main(argv: list[str]) -> int:
                 advs = euvd_vendor_advisories(enisa_euvd_vendor(args.vendors, args.days, args.product,
                                                                 args.min_score, truncated=trunc))
                 if args.feed:
-                    # v4.122: every advisory of the span, up to 500. The 60-item cap cut
+                    # Every advisory of the span, up to 500. The 60-item cap cut
                     # the 34-vendor watch at 2026-12-08T15:28Z on the 2026-12-10 fire, so
                     # its 74 h lookback read as a short feed and nobody read the rest
                     doc = euvd_vendor_feed(advs, count=min(max(60, len(advs)), 500))
@@ -8395,7 +8370,7 @@ def main(argv: list[str]) -> int:
                 older = None
                 complete = args.hours is not None
                 if args.hours is not None:
-                    # v4.56: the feed holds 250 items, about five hours of a
+                    # The feed holds 250 items, about five hours of a
                     # weekday batch. Backfill the rest of the span from the API.
                     first = bsi_rss_lines(raw)[0]
                     m = re.search(r"reaches back to (\S+Z)", first)
@@ -8412,7 +8387,7 @@ def main(argv: list[str]) -> int:
                                   f"{str(exc)[:120]}), the lines below are the feed's only", file=sys.stderr)
                 lines = bsi_rss_lines(raw, args.hours, older=older)
                 if args.feed:
-                    # v4.56: the probe reads the whole span, not the feed's
+                    # The probe reads the whole span, not the feed's
                     # newest 60 items (about an hour of a weekday batch), and
                     # only the advisories that carry signal: new ones, critical
                     # ones and unpatched ones. A weekday's 278 items were 244
@@ -8438,7 +8413,7 @@ def main(argv: list[str]) -> int:
             return 0
         if args.cmd == "bsi-csaf":
             doc = bsi_csaf(args.id)
-            # the portal URL is what an entry cites (v4.67): keep the reader's text there too
+            # the portal URL is what an entry cites: keep the reader's text there too
             cache_put(f"https://wid.cert-bund.de/portal/wid/securityadvisory?name={args.id.strip().upper()}",
                       "extract", csaf_text(doc))
             json.dump(doc, sys.stdout, indent=2)

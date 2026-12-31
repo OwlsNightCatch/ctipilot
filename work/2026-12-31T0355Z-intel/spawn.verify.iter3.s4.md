@@ -1,0 +1,41 @@
+# Brief verify.iter3.s4: cold-reader verification, iteration 3, role post-fix
+
+Written by `tools/claim_ledger.py`. The main agent adds the deltas of a post-fix pass and any note the gate cannot give, below.
+
+- Run id: 2026-12-31T0355Z-intel
+- Iteration: 3, role: post-fix (the changed claims, the remediated entries, the defect classes the previous pass found and a seeded sample (the scope file's `why` says which)). Scope file: work/2026-12-31T0355Z-intel/scope.iter3.s4.yaml. Write verification.iter3.s4.claims.yaml, verification.iter3.s4.findings.yaml and verification.iter3.s4.notes.yaml under work/2026-12-31T0355Z-intel/ and close with `python3 tools/verify_close.py 2026-12-31T0355Z-intel iter3.s4` in the same call: it renders the report and prints the lines you return.
+- New entries:
+  - entries/2026-12-31/cve-2026-120706-geoserver-wps-file-read-and-ssrf-sees.md
+- Updated entries (check this fire's section and every field its record names, and that the record summary states what the section states). One call writes every review: `python3 tools/entry_record.py review <id> --run-id 2026-12-31T0355Z-intel --diff --out work/2026-12-31T0355Z-intel/verify.iter3.s4.review.<k>.md` per entry, then Read each file whole, once (current state, folded history and this fire's word diff):
+  - entries/2026-08-20/cve-2026-19490-netscaler-gateway-aaa-auth-bypass.md (update, fields actions, body, sources, sourcing_note, summary)
+  - entries/2026-12-27/cve-2026-94182-papercut-ng-mf-weak-authentication.md (update, fields body, classification, cves, evidence, headline, sources, sourcing_note, summary, tags, verification)
+  - entries/2026-12-29/cve-2026-160954-sogo-unauthenticated-sql-injection-through.md (update, fields actions, body, headline, sources, summary)
+- Run record: runs/2026-12-31/2026-12-31T0355Z-intel.md belongs to shard s1 (its notes and the whole-run checks 19 and 20). Open it only for a fact one of your claims rests on.
+- Gate result (check_run.py 2026-12-31T0355Z-intel at 2026-12-31T05:59:33Z):
+  - PASS quote-literal: 35 evidence quote(s) found verbatim on their cited page
+  - PASS citation-cve: 34 CVE mention(s) found on the page their clause cites
+  - PASS citation-tokens: 160 date/version/CVSS token(s) found on the page their clause cites
+  - PASS field-tokens: 186 version(s) and score(s) in fix fields found on the entry's cited pages
+  - PASS source-date: 29 source date(s) match the publication date their page marks; 58 page(s) mark none; 5 not in the cache
+  - summary: 81 pass · 0 warn · 4 fail
+- Dedup context: `python3 tools/coverage_lookup.py check 2026-12-31T0355Z-intel <CVE|name|URL>`.
+- Previous findings and the remediation applied: work/2026-12-31T0355Z-intel/verification.iter2*.findings.yaml and work/2026-12-31T0355Z-intel/remediation.iter2.txt (check each fix first).
+
+## Deltas
+
+Iteration 2 findings on this brief's entries, numbered as in remediation.iter2.txt, each with the decision recorded there. `now:` is the text that stands. CHECK marks a fix that may not have been made. Check every applied fix against its cited passage before you walk the scope.
+
+- 9. F11 2026-12-29/cve-2026-160954-sogo-unauthenticated-sql-injection-through: The record summary states less than its section, which (since the fix for finding 158) also says the update blocks logins at OpenID providers with self-signed or private-CA certificates and that SAML2/CAS logins need testing. Fix: add that… | applied: record summary amended | now: "…of 30 December fixes several further SQL injections, some reachable without authentication, memory corruption reachable by an unauthenticated request or a received mail, and the exploited unauthenticated file read (" | CHECK: this claim is unchanged since the finding
+- 24. F3 2026-12-27/cve-2026-94182-papercut-ng-mf-weak-authentication: Dropped condition, the same defect fixed this iteration on the sibling entry only. The 10 December bulletin says 'Fixed in: PaperCut NG/MF 26.0.7 ...; 25.0.14 ... The Release Station configuration changes in Steps to resolve are also requi… | applied: fixed field adds the Release Station settings | now: "…with auth.release-station.allowed-addresses at its default; 24.x and earlier", "fixed": "26.0.7; 25.0.14, plus the 10 December Release Station settings; no 24.x fix planned", "auth": "pre-auth", "vector": "zero-click"}"
+- 28. F17 2026-12-27/cve-2026-94182-papercut-ng-mf-weak-authentication: The primary source is PaperCut's own bulletin on its own product, which the classification rule rates A (vendor PSIRT on its own product); the sibling PaperCut entry carries A. Fix: reliability A and keep classification in the record's fie… | applied: reliability A | now: "{"classification": {"credibility": 2, "reliability": "A"}, "event_date": "2026-12-18", "priority": "high", "techniques": ["T1190", "T1087", "T1136", "T1110"], "verification": "multi-source"}"
+- 29. F8 2026-12-31/cve-2026-120706-geoserver-wps-file-read-and-ssrf-sees: The cited Previdian page says 'Public proof-of-concept code is available' and its timeline records 'Public PoC available' besides the 23 December Nuclei template, which the body already reports, yet the cves[] status and tags carry no poc-… | applied: poc-public added to status and tags | now: (no claim row held the quoted text: check the file)
+- 31. F11 2026-12-31/cve-2026-120706-geoserver-wps-file-read-and-ssrf-sees: A GeoServer process reads files after any WPS Execute request, so 'or file reads' names no sign a reader can hunt, and no cited page gives a baseline. Cut 'or file reads' and keep the outbound-connection sign. | applied: cut or file reads | now: "GeoServer host: outbound connections by the GeoServer process that follow a WPS Execute request."
+- 52. F3 2026-08-20/cve-2026-19490-netscaler-gateway-aaa-auth-bypass: Introduced by this fire's edit ("Fixed builds" became "first fixed both flaws"). The cited Rapid7 page gives these builds for CVE-2026-19490 only; CVE-2026-19489 appears nowhere on it. CERT-EU lists "before 14.1-73.32 ... 13.1-37.277" for… | applied: builds sentence cites CERT-EU | now: "The builds that first fixed both flaws are 14.1-73.32, 13.1-63.21, 14.1-73.32 FIPS and 13.1-37.277 ("
+- 53. F3 2026-08-20/cve-2026-19490-netscaler-gateway-aaa-auth-bypass: SOCRadar: "When the decoded text starts with ctx=" and "a RelayState value that starts with Y3R4P". "Decodes to ctx=" reads as the whole value, so a hunter matching it exactly finds nothing. The page also says "Treat the RelayState prefix… | applied: decoded RelayState starts with ctx=, a lead | now: "…or 13.1-64.43 (13.1 FIPS/NDcPP 13.1-37.296), and review anonymous SSL VPN logins and POSTs to `/cgi/samlauth` whose decoded RelayState starts with `ctx=`, a lead to confirm against a matching identity-provider login ("
+- 54. F5 2026-08-20/cve-2026-19490-netscaler-gateway-aaa-auth-bypass: Older text this fire re-edited: no source of this entry carries the 14 August chain and the line has no citation. The chain was also a pre-authentication RCE (watchTowr: "Pre-Auth RCE CVE-2026-8452(?)"), not a "bypass". Fix: cut the clause… | applied: cut the 14 August clause | now: "NetScaler Gateway is a common internet-facing remote-access layer in European government and critical-infrastructure networks."
+- 55. F18 2026-08-20/cve-2026-19490-netscaler-gateway-aaa-auth-bypass: The bare 13.1-37.296 reads as an alternative floor for any 13.1 appliance (a standard 13.1-61.x build is numerically above it); SOCRadar's table gives it for "NetScaler ADC 13.1 FIPS and NDcPP" only, which the section says but the action d… | applied: 13.1-37.296 marked FIPS/NDcPP only | now: "…13.1-64.43, 14.1-73.64 FIPS or 13.1-37.296 (13.1 FIPS/NDcPP only) now (14.1-73.32 and 13.1-63.21 are only where this flaw was first fixed) — on builds older than 14.1-43.56 / 13.1-61.28 and on 13.1 FIPS, a Gateway or AA…"
+- 60. F11 2026-08-20/cve-2026-19490-netscaler-gateway-aaa-auth-bypass: The record summary states less than its section: add "terminate active sessions and run at least 14.1-73.64 or 13.1-64.43". | applied: record summary adds the session and build step | now: (no claim row held the quoted text: check the file)
+
+## Notes from the main agent
+
+None.

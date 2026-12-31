@@ -1,34 +1,10 @@
 #!/usr/bin/env python3
-"""Legacy re-verification queue: the v2-brief entries no audit has checked (v4.19).
+"""The high and critical entries of July to September 2026 that no audit has read claim by claim.
 
-Why this exists. 478 of the store's 966 entries (May to July 2026) were
-migrated from the v2 daily briefs by a one-shot migration, before claim
-verification, inline citations and the entry lifecycle existed. The weekly
-quality audit re-verifies only its trailing window, so before 2026-09-30 only 3
-of those entries had ever received a record from an audit. When the 2026-09-30 audit
-did look, it found claims no source makes: a state attribution a national
-authority never published (ABW water plants), victims attributed to the wrong
-exploitation wave and five CVEs marked exploited where the vendor reported one
-(Ivanti EPMM), invented kernel package versions, a regulator review that never
-opened (Eurail), statistics absent from the cited report (Dragos), plus 24
-legacy "UPDATE" entries that were never folded into the finding they update.
-
-The queue makes the backlog finite and visible. Each audit takes the next
-batch (oldest first), re-verifies every entry against fetched primaries,
-fixes what is wrong through the entry's changelog (a correction, or a fold of
-a duplicate with tools/fold_entries.py), and marks the batch done.
-
-    python3 tools/legacy_review.py --init            # (re)build the queue from the store, keeping statuses
-    python3 tools/legacy_review.py --next 20         # the next pending batch, oldest first
-    python3 tools/legacy_review.py --done <run-id> <entry-id> [...]   # mark reviewed
-    python3 tools/legacy_review.py --stats           # pending / reviewed counts
-
-The second queue (v4.158, `--unaudited` with any mode): the high and critical
-entries of July to September 2026 that no audit has read claim by claim. The
-audits of those months gave most of them one verdict per entry, before the
-claim ledger existed (2026-10-18), and later audits still found source misreads
+The audits of those months gave most of these entries one verdict per entry,
+before the claim ledger existed, and later audits still found source misreads
 in entries of that time. The weekly audit takes 30 into its truth passes until
-the queue is empty (operator decision of 2026-12-27, 15 before):
+the queue is empty (operator decision of 2026-12-27):
 
     python3 tools/legacy_review.py --unaudited --init       # add the entries, drop the ones an audit has read since
     python3 tools/legacy_review.py --unaudited --next 30    # entry files: critical first, then no audit verdict at all, then most used
@@ -36,12 +12,18 @@ the queue is empty (operator decision of 2026-12-27, 15 before):
                                                             # mark reviewed what the run's truth passes answered in full
     python3 tools/legacy_review.py --unaudited --stats
 
-State: state/legacy_review.json, {"entries": {id: {"status": "pending"|"reviewed"|"folded",
+State: state/legacy_review.json, {"entries": {id: {"status": "unaudited"|"reviewed"|"folded"|"pending",
 "run_id": …}}, "answered": {id: the last audit that answered its whole claim ledger},
 "verdicts": {id: "<audit> <its verdict on the entry>"}}. The last two outlive the
-audits' folders under work/, which keep 14 days (v4.167). An entry that no longer exists (folded into its survivor) is
-marked "folded" by --init. A row of the second queue starts as "unaudited", so
-the site's "not re-verified" label and the legacy counts leave it alone. Stdlib only.
+audits' folders under work/, which keep 14 days. --init marks an entry that no
+longer exists (folded into its survivor) "folded".
+
+`pending` is a label, no queue: 306 entries imported from the first version of
+the platform that nobody has checked against their sources. The site, the STIX
+and MISP exports and tools/lookup.py show "not re-verified" on exactly these
+rows (`load_legacy_pending` in site/build.py). They stay labelled and are not
+rechecked (operator decision of 2026-12-27), so no command here lists or changes
+them. Stdlib only.
 """
 from __future__ import annotations
 
@@ -58,6 +40,8 @@ import content_model as cm  # noqa: E402
 import work_state  # noqa: E402
 
 STATE = ROOT / "state" / "legacy_review.json"
+DESCRIPTION = ("What audits have read of the older entries (tools/legacy_review.py). `unaudited` is the audit's queue, "
+               "`pending` the label of an imported entry that nobody re-verified.")
 
 
 def _load() -> dict:
@@ -73,17 +57,6 @@ def _save(d: dict) -> None:
     STATE.write_text(json.dumps(d, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def _legacy_ids() -> tuple[set[str], dict[str, set[str]]]:
-    ids: set[str] = set()
-    audited: dict[str, set[str]] = {}
-    for e in cm.collect_entries():
-        if str(e.get("migrated_from") or "").startswith("briefs/"):
-            ids.add(e["id"])
-            audited[e["id"]] = {str(r.get("run_id")) for r in (e.get("updates") or [])
-                                if isinstance(r, dict) and "audit" in str(r.get("run_id") or "")}
-    return ids, audited
-
-
 UNAUDITED_WINDOW = ("2026-07-01", "2026-09-30")   # later entries met claim-by-claim audits from the start
 _PRIORITY = {"critical": 0, "high": 1}
 
@@ -95,8 +68,7 @@ def _audit_records(e: dict) -> list[str]:
 
 def _answered(work: Path) -> tuple[set[str], set[str]]:
     """(entries whose every ledger claim a run's truth passes gave a verdict row,
-    entries with a claim left open). A ledger names an entry above its claims
-    (v4.94) or on each claim."""
+    entries with a claim left open). A ledger names an entry above its claims or on each claim."""
     done, partly = set(), set()
     for ledger in sorted(work.glob("truth-*.ledger.yaml")):
         rows_file = ledger.with_name(ledger.name.replace(".ledger.", ".claims."))
@@ -130,7 +102,7 @@ def _newest(*sides: dict[str, str]) -> dict[str, str]:
 
 def fold_work(folders: list[Path]) -> tuple[dict, dict]:
     """(state/legacy_review.json, the same with what these audits answered and
-    how they judged each entry of the second queue's months)."""
+    how they judged each entry of the queue's months)."""
     old = _load()
     audits = sorted(f for f in folders if f.name.endswith("-audit"))
     ids = {e["id"] for e in cm.collect_entries() if UNAUDITED_WINDOW[0] <= e["id"][:10] <= UNAUDITED_WINDOW[1]
@@ -190,7 +162,7 @@ def _uses(entries: list[dict]) -> dict[str, int]:
 
 
 def unaudited(d: dict, entries: list[dict]) -> list[str]:
-    """The ids of the second queue that are still open, whatever their row says."""
+    """The ids of the queue that are still open, whatever their row says."""
     seen = _claim_audits()
     return [e["id"] for e in entries
             if UNAUDITED_WINDOW[0] <= e["id"][:10] <= UNAUDITED_WINDOW[1] and e.get("priority") in _PRIORITY
@@ -198,7 +170,17 @@ def unaudited(d: dict, entries: list[dict]) -> list[str]:
             and (d["entries"].get(e["id"]) or {}).get("status", "unaudited") == "unaudited"]
 
 
-def _main_unaudited(a, d: dict) -> int:
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--init", action="store_true")
+    g.add_argument("--next", type=int, metavar="N")
+    g.add_argument("--done", nargs="+", metavar="RUN_ID ENTRY_ID")
+    g.add_argument("--stats", action="store_true")
+    ap.add_argument("--unaudited", action="store_true", required=True, help="names the queue, the only one there is")
+    a = ap.parse_args(argv)
+    d = _load()
+    d["description"] = DESCRIPTION
     entries = list(cm.collect_entries())
     rows = d["entries"]
     if a.done:
@@ -240,48 +222,6 @@ def _main_unaudited(a, d: dict) -> int:
         return 0
     print(f"unaudited July to September high and critical: {len(open_ids)} open, "
           f"{len(open_ids) - len(verdicts)} of them without any audit verdict")
-    return 0
-
-
-def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    g = ap.add_mutually_exclusive_group(required=True)
-    g.add_argument("--init", action="store_true")
-    g.add_argument("--next", type=int, metavar="N")
-    g.add_argument("--done", nargs="+", metavar="RUN_ID ENTRY_ID")
-    g.add_argument("--stats", action="store_true")
-    ap.add_argument("--unaudited", action="store_true",
-                    help="work on the second queue: high and critical entries of July to September 2026 "
-                         "that no audit has read claim by claim")
-    a = ap.parse_args(argv)
-    d = _load()
-    d["description"] = ("Re-verification queue for entries migrated from the v2 daily briefs "
-                        "(tools/legacy_review.py; prompts/quality-audit.md Phase 1).")
-    if a.unaudited:
-        return _main_unaudited(a, d)
-    if a.init:
-        ids, audited = _legacy_ids()
-        for eid in ids:
-            d["entries"].setdefault(eid, {"status": "pending", "run_id": None})
-        for eid, rec in d["entries"].items():
-            if eid not in ids and rec.get("status") == "pending":
-                rec["status"] = "folded"
-        _save(d)
-    elif a.next:
-        ids, _ = _legacy_ids()
-        pending = sorted(eid for eid, r in d["entries"].items() if r.get("status") == "pending" and eid in ids)
-        for eid in pending[:a.next]:
-            print(eid)
-        return 0
-    elif a.done:
-        run_id, *eids = a.done
-        for eid in eids:
-            d["entries"][eid] = {"status": "reviewed", "run_id": run_id}
-        _save(d)
-    counts: dict[str, int] = {}
-    for r in d["entries"].values():
-        counts[r.get("status") or "?"] = counts.get(r.get("status") or "?", 0) + 1
-    print("legacy review:", ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
     return 0
 
 

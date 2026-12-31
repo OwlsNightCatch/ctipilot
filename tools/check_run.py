@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-"""tools/check_run.py — the v3 mechanical self-check gate.
-
-Replaces tools/check_brief.py for the per-finding entry pipeline
+"""tools/check_run.py — the mechanical self-check gate of the entry pipeline
 (docs/pipeline.md § "The mechanical gate"). The agent MUST run this script
 after writing a run's entries + run record and before the verifier spawn and
 before every commit. A non-zero exit is a hard stop on the publishing chain.
@@ -21,7 +19,7 @@ Exit codes:
     1   one or more FAIL checks
     2   script-level error (no run records, unknown run id, content_model missing)
 
-Scope model (v4.0 — docs/pipeline.md § Entry lifecycle):
+Scope model (docs/pipeline.md § Entry lifecycle):
     A "run scope" is the run record `runs/<date>/<run-id>.md` plus the NEW
     entries (frontmatter `run_id` == this run) plus the UPDATED entries (an
     `updates[]` changelog record whose `run_id` == this run). Both sets get
@@ -35,7 +33,7 @@ Scope model (v4.0 — docs/pipeline.md § Entry lifecycle):
     and run records carrying `migrated_from` get only a minimal
     parse/identity check.
 
-Design rules (carried over from check_brief.py):
+Design rules:
     - Stdlib-only. No third-party deps.
     - The parsing/validation layer is `site/content_model.py` — the single
       shared loader for entries, registry and run records — so this gate,
@@ -62,6 +60,8 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
+
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE_DIR = ROOT / "site"
@@ -93,9 +93,8 @@ WARNS: list[str] = []
 PASSES: list[str] = []
 ACKED: list[str] = []
 
-# Acknowledged-warning ledger (v3.28 zero-warning discipline). A warning on
-# settled, immutable history (a past run record's runaway duration; an
-# era-correct confirmation waiver from the 5-cap era) cannot be "fixed"
+# Acknowledged-warning ledger (zero-warning discipline). A warning on a
+# settled run record (a runaway duration, a waived confirmation) cannot be "fixed"
 # without falsifying the record — the quality audit reviews each such
 # warning and, when it is genuinely unfixable, acknowledges it here with a
 # reason. Acknowledged warnings are reported separately and do not count as
@@ -165,18 +164,14 @@ def ok(label: str, detail: str = "") -> None:
     _print("PASS", label, detail)
 
 
-# --- Ported constants -------------------------------------------------------
-# Each block below is copied from tools/check_brief.py (the v2 gate) so this
-# file is self-contained — check_brief.py is deleted once the migration
-# lands, and importing from it would leave a dangling dependency.
+# --- Constants ---------------------------------------------------------------
 
 CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}")
 
-# v2 origin: check_brief.py CHANGELOG_HEAD_RE (~line 2192). The run record's
+# The run record's
 # `prompt_version` must match the most recent `## N.M —` heading.
 CHANGELOG_HEAD_RE = re.compile(r"^##\s+(\d+\.\d+)\s+—", re.MULTILINE)
 
-# v2 origin: check_brief.py BLOCKED_SOURCE_PATTERNS (~line 677).
 # Sources that are NEVER acceptable in an entry's `sources[]` list. NVD and
 # MITRE per-CVE pages are derived data sheets — the vendor PSIRT advisory or
 # research-lab post is the primary disclosing source and must be cited
@@ -184,17 +179,17 @@ CHANGELOG_HEAD_RE = re.compile(r"^##\s+(\d+\.\d+)\s+—", re.MULTILINE)
 # every per-CVE page in the build.
 # Inline Markdown links in an entry body: `[text](https://…)`. PD-2 binds the
 # body's links and the frontmatter `sources[]` list together, so the blocked
-# patterns apply to both (v4.11).
+# patterns apply to both.
 _BODY_LINK_RE = re.compile(r"\]\((https?://[^)\s]+)\)")
 
 BLOCKED_SOURCE_PATTERNS: list[tuple[str, str, str]] = [
     # (host fragment, path regex, reason). Without regard to case: the block is on
-    # the page, not on one spelling of its address (v4.163).
+    # the page, not on one spelling of its address.
     ("nvd.nist.gov", r"(?i)^/vuln/detail/CVE-",
      "NVD per-CVE pages are derived data sheets — cite the vendor advisory or research blog instead"),
     ("cve.mitre.org", r"(?i)^/cgi-bin/cvename\.cgi",
      "MITRE per-CVE pages are derived data sheets — cite the vendor advisory or research blog instead"),
-    # v4.11: the SAME two databases, reached through their machine-readable
+    # The SAME two databases, reached through their machine-readable
     # APIs. The patterns above match only the human-facing URL forms, so
     # the CVE Services record endpoint and the NVD REST query sailed through a
     # check whose whole point is that a derived data sheet is not a source. The
@@ -212,7 +207,7 @@ BLOCKED_SOURCE_PATTERNS: list[tuple[str, str, str]] = [
     ("services.nvd.nist.gov", r"(?i)^/rest/json/cves",
      "the NVD REST API is the NVD per-CVE data sheet in JSON — read it to verify, "
      "but cite the vendor advisory or research blog as the source"),
-    # v4.163: the same records as files of the CVE list repository.
+    # The same records as files of the CVE list repository.
     ("github.com", r"(?i)^/CVEProject/cvelistV5(?:/|$)",
      "the CVE list repository holds the CVE records, derived data sheets, as files — read it to verify, "
      "but cite the vendor advisory or research blog as the source"),
@@ -221,7 +216,7 @@ BLOCKED_SOURCE_PATTERNS: list[tuple[str, str, str]] = [
      "but cite the vendor advisory or research blog as the source"),
 ]
 
-# v4.163 (docs/adr/0055): one form of the CVE record may be cited, for fix data. The fixed builds
+# docs/adr/0055: one form of the CVE record may be cited, for fix data. The fixed builds
 # of a flaw sometimes stand only there, and an entry then said they need a login
 # (Evidian, 2026-12-23). The page corroborates a fixed version or a workaround
 # beside a primary source and counts as no source of its own. What a claim takes
@@ -270,7 +265,6 @@ def cve_record_defect(entry: dict, src: dict) -> str | None:
     return None
 
 
-# v2 origin: check_brief.py BLOCKED_LANDING_PATTERNS (~line 690).
 # Generic landing / category / index pages — never an acceptable source.
 # A source must be a specific article / advisory / blog post / regulator
 # filing. Generic landings rot, get reorganised, and don't pin the claim.
@@ -308,8 +302,6 @@ def _host_path(url: str) -> tuple[str, str]:
     """Return (lowercased host, path-or-'/') for a URL. Tolerates malformed
     input by returning empty strings.
 
-    v2 origin: check_brief.py `_host_path` (~line 720), incl. the carve-out:
-
     SPA hash-router carve-out: when the actual URL path is empty/root and
     the fragment looks like a route (starts with `/`), treat the fragment
     as the meaningful path. NCSC-CH's Cyber Security Hub is the canonical
@@ -328,7 +320,6 @@ def _host_path(url: str) -> tuple[str, str]:
         return "", ""
 
 
-# v2 origin: check_brief.py NEWS_AGGREGATOR_HOSTS (~line 872).
 # News-aggregator host allowlist for the "aggregator-only sourcing" warning.
 # These are reputable news outlets per `sources.json`, but they aggregate
 # primary research and should NOT be the only sources backing an entry. An
@@ -378,7 +369,6 @@ def _host_is_aggregator(host: str) -> bool:
     return any(h == a or h.endswith("." + a) for a in NEWS_AGGREGATOR_HOSTS)
 
 
-# v2 origin: check_brief.py NATIONAL_CERT_HOSTS (~lines 972-981).
 # The national-CERT carve-out hosts — the editorial policy treats these as
 # primary disclosing parties for their own jurisdiction; a single source
 # from this set is `verification: single-source-national-cert`, not plain
@@ -429,11 +419,10 @@ def _host_is_national_cert(host: str) -> bool:
     return any(h == c or h.endswith("." + c) for c in NATIONAL_CERT_HOSTS)
 
 
-# v2 origin: check_brief.py KNOWN_UA_BLOCKED (~line 1208).
 # Hosts that reliably 403 the default UA but are otherwise alive — we treat
 # 403/429 from these as PASS during the liveness check, since the agent is
 # expected to use tools/fetch_source.py, or WebFetch for cisa.gov pages without
-# a structured recipe (v4.18), for them. A 403 here NEVER demotes
+# a structured recipe, for them. A 403 here NEVER demotes
 # the entry: the WAF is filtering this check container's UA, not telling us
 # the content is gone.
 KNOWN_UA_BLOCKED: tuple[str, ...] = (
@@ -445,13 +434,11 @@ KNOWN_UA_BLOCKED: tuple[str, ...] = (
     "ico.org.uk", "www.ico.org.uk",
 )
 
-# v2 origin: check_brief.py BRIDGE_REQUIRED_SOURCE_IDS (~lines 1319-1331).
 # Bridge-allowlist source-id matchers. Source ids in sources.json are stable
 # strings; here we list the substrings that identify a bridge-allowlisted
 # source (case-insensitive substring match against the lowered source id).
-# cisa-news and cisa-directives left the list in v4.18 (operator directive
-# 2026-09-30): their working reader is the agent-side WebFetch, since the
-# container is walled out of cisa.gov and no structured recipe covers them.
+# cisa-news and cisa-directives are not on the list: their working reader is
+# the agent-side WebFetch, since the container is walled out of cisa.gov and no structured recipe covers them.
 BRIDGE_REQUIRED_SOURCE_IDS = frozenset({
     "cisa-kev", "cisa-advisories",
     "ncsc-ch-security-hub", "ncsc-ch-incidents", "ncsc-ch-focus",
@@ -466,7 +453,6 @@ BRIDGE_REQUIRED_SOURCE_IDS = frozenset({
     "talos", "prodaft", "inside-it-ch", "acn", "csirt-acn-it",
 })
 
-# v2 origin: check_brief.py RICH_FAILURE_REQUIRED_KEYS (~line 1334).
 # Required keys in the rich `fetch_failures` entry shape.
 RICH_FAILURE_REQUIRED_KEYS = (
     "id", "url_tried", "fetch_method", "status_code",
@@ -481,7 +467,7 @@ def _failure_id_is_bridge_allowlisted(sid: str) -> bool:
     return any(needle in s for needle in BRIDGE_REQUIRED_SOURCE_IDS)
 
 
-# Taxonomy keys the gate requires (v2 set + cve_types, which the structured
+# Taxonomy keys the gate requires (cve_types included, which the structured
 # per-entry cves[] records now reference directly).
 TAXONOMY_REQUIRED_KEYS = {
     "themes", "sectors", "regions", "cve_types", "cve_vectors", "cve_auth", "cve_status",
@@ -536,10 +522,9 @@ def collect_runs_tolerant(runs_dir: Path, root: Path) -> tuple[list[dict], list[
 def check_state_json_valid() -> dict[str, Any]:
     """`state/cves_seen.json` and `sources/sources.json` must parse (they are
     live inputs to cve-sync / sources-schema); `state/source_health.json` is
-    parse-if-present (the weekly GH Action creates it — WARN when missing).
-    Returns {filename: parsed_or_None}. The v2 covered_items / run_log /
-    deep_dive_history files are retired in v3 (coverage and telemetry are
-    derived from entries/ and runs/)."""
+    parse-if-present (a fire's tools/source_health.py writes it, WARN when missing).
+    Returns {filename: parsed_or_None}. Coverage and telemetry are not state:
+    they are derived from entries/ and runs/."""
     parsed: dict[str, Any] = {}
     required = [STATE_DIR / "cves_seen.json", SOURCES_JSON]
     optional = [STATE_DIR / "source_health.json"]
@@ -616,7 +601,7 @@ def _docs_changed_by(run_id: str) -> set[str]:
 
 
 def check_work_links(root: Path = ROOT, run_id: str | None = None) -> None:
-    """No document links into work/ (v4.167). Its folders leave the tree after 14
+    """No document links into work/. Its folders leave the tree after 14
     days (tools/prune_work.py), so a link into a young one breaks as surely as one
     into an old one. A path in backticks is text and stays readable, and a GitHub
     link that names a commit keeps working. Given a run id, only the documents
@@ -888,9 +873,6 @@ def check_registry(registry_path: Path, entries: list | None = None) -> dict[str
 def check_sources_schema(sources_data: dict[str, Any] | None) -> None:
     """Validate the shape of every entry in `sources/sources.json`.
 
-    v2 origin: check_brief.py check_sources_schema (~lines 1902-2132),
-    ported essentially verbatim.
-
     The autonomous source-add path has previously produced shape drift that
     built fine *until* the static-site deploy ran and `site/build.py`
     crashed on the malformed entry. The 2026-05-15 regression:
@@ -1124,9 +1106,7 @@ def check_sources_schema(sources_data: dict[str, Any] | None) -> None:
 def _load_org_profile() -> dict[str, Any] | None:
     """Parsed org profile via `compose_prompts.py --dump`, or None when the
     composition is absent/invalid (the org-triage / classification checks
-    degrade to n/a when the profile can't be read).
-
-    v2 origin: check_brief.py _load_org_profile (~line 2665)."""
+    degrade to n/a when the profile can't be read)."""
     script = ROOT / "tools" / "compose_prompts.py"
     cfg = ROOT / "config" / "org-profile.yaml"
     if not script.exists() or not cfg.exists():
@@ -1146,7 +1126,7 @@ def _load_org_profile() -> dict[str, Any] | None:
 # --- Run-scope checks --------------------------------------------------------
 
 
-def check_run_record(run: dict[str, Any] | None, run_id: str, content_root: Path,
+def check_run_record(run: dict[str, Any] | None, run_id: str,
                      pre_verify: bool = False) -> None:
     """The run record `runs/<date>/<run-id>.md` exists and passes
     content_model.validate_run_record (identity, timestamps, counters,
@@ -1180,6 +1160,9 @@ def check_run_record(run: dict[str, Any] | None, run_id: str, content_root: Path
                "pre-verification block (expected at this stage)")
     else:
         ok("run-record", "record passes content_model.validate_run_record")
+    if not _judged(run):
+        ok("run-record", f"from before {JUDGED_FROM}: checked for its structure only")
+        return
     dur = run.get("duration_seconds")
     if isinstance(dur, (int, float)) and dur > RUNAWAY_RUN_SECONDS:
         warn("run-record",
@@ -1193,7 +1176,7 @@ def check_run_record(run: dict[str, Any] | None, run_id: str, content_root: Path
 
 
 def check_verification_counters(run: dict[str, Any], pre_verify: bool = False) -> int:
-    """v4.11: every verifier iteration's `truth` / `editorial` / `advisory`
+    """Every verifier iteration's `truth` / `editorial` / `advisory`
     counters must sum to the length of that iteration's `findings[]` list.
 
     The counters are the record's summary of the findings beneath them, and
@@ -1217,7 +1200,7 @@ def check_verification_counters(run: dict[str, Any], pre_verify: bool = False) -
     record says the run finished with nothing outstanding; its own findings
     list says otherwise.
 
-    Version-gated from v4.11 and NOT evaluated in store mode: the 140
+    Judged from VERIFIER_COUNTERS_FROM on and NOT evaluated in store mode: the 140
     historical mismatches sit on immutable run records, so a FAIL could never
     be cleared and 140 WARNs would swamp the zero-warning discipline for
     drift no fix can reach. Returns the number of mismatched iterations.
@@ -1301,10 +1284,12 @@ def _clock_inversion(run: dict[str, Any]) -> tuple[Any, Any, str] | None:
 
 
 def check_run_clock(run: dict[str, Any], store_mode: bool = False) -> bool:
-    """v3.33 telemetry-clock integrity: `completed` must be at or after every
+    """Telemetry-clock integrity: `completed` must be at or after every
     timestamp the record itself reports, so `duration_seconds` covers the whole
-    fire rather than everything up to the Phase 5 stamp. Returns True when the
-    record is inverted (the caller decides what to do with pre-v3.33 history).
+    fire, verifier loop included, rather than everything up to the Phase 5
+    stamp. An understated duration hides a stalled fire from the runaway
+    warning, the Ops dashboard and the audit. Returns True when the record is
+    inverted (the store pass reports it itself).
 
     A FAIL here is fixed by re-stamping `completed` / `duration_seconds` from
     the real end of the run — never by deleting the sub-timestamps that expose
@@ -1316,7 +1301,6 @@ def check_run_clock(run: dict[str, Any], store_mode: bool = False) -> bool:
                             "verifier timestamp")
         return False
     completed, latest, label = inv
-    v = _prompt_version_tuple(run.get("prompt_version"))
     started = _parse_iso_utc(run.get("started"))
     true_s = int((latest - started).total_seconds()) if started else None
     detail = (f"completed={run.get('completed')} precedes {label}="
@@ -1326,7 +1310,7 @@ def check_run_clock(run: dict[str, Any], store_mode: bool = False) -> bool:
         detail += (f"; recorded duration_seconds={run.get('duration_seconds')} "
                    f"understates the fire by ~{true_s - int(run.get('duration_seconds') or 0)} s "
                    f"(true wall clock at least {true_s} s)")
-    if v is not None and v >= CLOCK_INTEGRITY_FROM and not store_mode:
+    if not store_mode:
         fail("run-clock",
              f"{run.get('run_id')}: {detail}. Re-stamp `completed` and "
              "`duration_seconds` at the END of the run (Phase 6, after the "
@@ -1335,8 +1319,8 @@ def check_run_clock(run: dict[str, Any], store_mode: bool = False) -> bool:
 
 
 def _iter_no(it: dict | None):
-    """An iteration's number as records write it: `iteration:` (current shape)
-    or `n:` (older records); None only when neither is present."""
+    """An iteration's number as records write it: `n:` (most records) or
+    `iteration:`. None only when neither is present."""
     if not isinstance(it, dict):
         return None
     return it.get("iteration", it.get("n"))
@@ -1344,49 +1328,24 @@ def _iter_no(it: dict | None):
 
 def check_verification_confirmation(run: dict[str, Any], pre_verify: bool = False,
                                     store_mode: bool = False) -> None:
-    """v3.23 double-CLEAN gate: a run whose final verifier verdict is CLEAN
-    must show the previous iteration also CLEAN — an independent second pass
-    agreeing is what turns one CLEAN into a publish decision. Unconfirmed
-    final CLEAN → FAIL pre-commit unless the record explains it
+    """The double-CLEAN gate: a run whose final verifier verdict is CLEAN
+    must show the previous iteration also CLEAN. An independent second pass
+    agreeing is what turns one CLEAN into a publish decision. An unconfirmed
+    final CLEAN is a FAIL pre-commit unless the record explains it
     (`verification.confirmation_waived`, or a first CLEAN landing exactly at
     the iteration cap → WARN). NEEDS_FIXES finals are the early-exit / cap
     fail-open path with residuals and are out of scope for the gate.
-
-    Era rule: v3.23–v4.0 records were published under the opus/sonnet
-    rotation, so on those the chain must alternate definitions
-    (`verification-rotation`) and a same-model confirming pair WARNs
-    (legitimate only as a recorded spawn-failure exception, e.g. 2026-06-05's
-    classifier-blocked spawns). From v4.1 a single Sonnet 5 definition runs
-    every iteration — same-definition pairs are the expected shape and
-    neither check applies. `store_mode` (--all) downgrades FAIL to WARN —
-    published records are immutable history."""
-    v = _prompt_version_tuple(run.get("prompt_version"))
-    if v is None or v < DOUBLE_CLEAN_FROM:
-        if not store_mode:
-            ok("verification-confirmation",
-               "pre-v3.23 run — double-CLEAN gate not yet in force (informational)")
-        return
+    `store_mode` (--all) downgrades FAIL to WARN, because a published record
+    never changes."""
     rid = run.get("run_id")
     ver = run.get("verification") if isinstance(run.get("verification"), dict) else {}
     iters = [i for i in (ver.get("iterations") or []) if isinstance(i, dict)] \
         if isinstance(ver.get("iterations"), list) else []
-    # The waiver's canonical home is `verification.confirmation_waived`; one
-    # record (2026-08-06T0411Z-intel) wrote it at the top level instead, which
-    # would have hidden a fully-documented fail-open from this check had that
-    # run converged to CLEAN. Honour both placements, and nudge fresh runs to
-    # the canonical one rather than punishing immutable history.
-    waived = str(ver.get("confirmation_waived")
-                 or run.get("verification_confirmation_waived") or "").strip()
+    waived = str(ver.get("confirmation_waived") or "").strip()
     if not waived and ver.get("budget_cut") and str(run.get("kind") or "") == "audit":
-        # v4.87: an audit whose verifier budget ran out at an unconfirmed CLEAN
+        # an audit whose verifier budget ran out at an unconfirmed CLEAN
         # records it as budget_cut (quality-audit.md § Budget, item 4)
         waived = f"budget cut: {str(ver.get('budget_cut')).strip()}"
-    if (not ver.get("confirmation_waived")) and run.get("verification_confirmation_waived") \
-            and not store_mode:
-        warn("verification-confirmation",
-             f"{rid}: confirmation waiver recorded at top level as "
-             "`verification_confirmation_waived` — the canonical key is "
-             "`verification.confirmation_waived` (honoured here, but move it)")
     if not iters:
         if pre_verify and not store_mode:
             ok("verification-confirmation",
@@ -1399,37 +1358,6 @@ def check_verification_confirmation(run: dict[str, Any], pre_verify: bool = Fals
                 or str(it.get("model_id") or "").strip()
                 or str(it.get("model") or "").strip())
 
-    # Rotation integrity across the WHOLE chain — v3.23–v4.0 only. In that
-    # era hard invariant #11 said consecutive iterations never run the same
-    # definition, on every publish path, not only the CLEAN one; a recorded
-    # waiver (the classifier-blocked-spawn exception) is what made a
-    # collapsed rotation acceptable. v4.1+ runs a single definition, so the
-    # check is skipped for them.
-    single_verifier_era = v >= SINGLE_VERIFIER_FROM
-    pairs = [] if single_verifier_era else [
-        (a, b) for a, b in zip(iters, iters[1:])
-        if _ident(a) and _ident(a) == _ident(b)]
-    if single_verifier_era:
-        if not store_mode:
-            ok("verification-rotation",
-               "single verifier definition (v4.1+) — no alternation required")
-    elif pairs and not waived:
-        names = ", ".join(f"{a.get('iteration', '?')}+{b.get('iteration', '?')}" for a, b in pairs[:4])
-        emit = warn if store_mode else fail
-        emit("verification-rotation",
-             f"{rid}: {len(pairs)} consecutive same-definition iteration pair(s) "
-             f"({names}) on {_ident(pairs[0][0])} — the rotation must alternate "
-             "`cti-verification` / `cti-verification-alt` so consecutive passes run on "
-             "different models. Legitimate only as a recorded spawn-failure exception: "
-             "set verification.confirmation_waived with the reason")
-    elif pairs:
-        ok("verification-rotation",
-           f"{len(pairs)} same-definition iteration pair(s) — explained by the recorded "
-           "confirmation waiver")
-    elif not store_mode:
-        ok("verification-rotation",
-           f"rotation alternated across all {len(iters)} iteration(s)")
-
     final = iters[-1]
     if final.get("verdict") != "CLEAN":
         if not store_mode:
@@ -1439,7 +1367,7 @@ def check_verification_confirmation(run: dict[str, Any], pre_verify: bool = Fals
         return
     prev = iters[-2] if len(iters) >= 2 else None
     if final.get("role") == "fix-check" and prev is not None and prev.get("verdict") != "CLEAN":
-        # v4.60 rule 5: an early exit's fixes re-read by a fix-check pass. The
+        # decision rule 5: an early exit's fixes re-read by a fix-check pass. The
         # pass before it read every claim (or the changed ones), so every
         # published claim has had a cold read and every fix a second one.
         if not store_mode:
@@ -1452,12 +1380,9 @@ def check_verification_confirmation(run: dict[str, Any], pre_verify: bool = Fals
             warn("verification-confirmation",
                  f"{rid}: final CLEAN is unconfirmed — confirmation waived: {waived!r} "
                  "(recorded fail-open)")
-        elif len(iters) >= (VERIFIER_ITERATION_CAP if v >= CAP_EIGHT_FROM
-                            else VERIFIER_ITERATION_CAP_PRE_V327):
-            cap = (VERIFIER_ITERATION_CAP if v >= CAP_EIGHT_FROM
-                   else VERIFIER_ITERATION_CAP_PRE_V327)
+        elif len(iters) >= VERIFIER_ITERATION_CAP:
             warn("verification-confirmation",
-                 f"{rid}: first CLEAN landed at the {cap}-iteration cap "
+                 f"{rid}: first CLEAN landed at the {VERIFIER_ITERATION_CAP}-iteration cap "
                  "with no room for the confirmation pass — fail-open; set "
                  "verification.confirmation_waived with the reason")
         else:
@@ -1471,13 +1396,7 @@ def check_verification_confirmation(run: dict[str, Any], pre_verify: bool = Fals
         return
 
     ia, ib = _ident(prev), _ident(final)
-    if ia and ib and ia == ib and not single_verifier_era:
-        warn("verification-confirmation",
-             f"{rid}: confirming iterations {_iter_no(prev)} + {_iter_no(final)} both ran "
-             f"{ia} — the confirmation pass must run on a different model (rotation); "
-             "acceptable only as a recorded exception (other-model spawn blocked after "
-             "a retry) noted in the run record")
-    elif not store_mode:
+    if not store_mode:
         ok("verification-confirmation",
            f"confirmed CLEAN — iterations {_iter_no(prev)} + {_iter_no(final)} both CLEAN "
            f"on {ia or '?'} + {ib or '?'}")
@@ -1490,12 +1409,23 @@ def _main_branch() -> str:
     return compose_prompts.deployment()["main_branch"]
 
 
+def _was_newest(version: str, run: dict[str, Any], changelog: str) -> bool:
+    """Whether a fire of this run's day can have read `version` in its banner:
+    the CHANGELOG has it, and the version after it came on that day or later (a
+    day of tolerance, because headings carry a local date)."""
+    heads = re.findall(r"^##\s+(\d+\.\d+)\s+—\s+(\d{4}-\d{2}-\d{2})", changelog, re.M)
+    versions, day = [v for v, _ in heads], _run_day(run)
+    if version not in versions or not day:
+        return False
+    at = versions.index(version)
+    return at == 0 or heads[at - 1][1] >= (date.fromisoformat(day) - timedelta(days=1)).isoformat()
+
+
 def check_prompt_version(run: dict[str, Any], content_root: Path) -> None:
     """The run record's `prompt_version` must match the most recent
     `## N.M —` heading in prompts/CHANGELOG.md.
 
-    v2 origin: check_brief.py check_prompt_version (~line 2195) — the safety
-    net for the versioning rule: a prompt edit must ship the banner bump and
+    The safety net for the versioning rule: a prompt edit must ship the banner bump and
     the CHANGELOG entry in the same commit; a mismatch here means one of the
     two was skipped. Severity depends on when the check runs: FAIL while the
     run record is still uncommitted (the normal pre-commit gate — this is
@@ -1554,7 +1484,11 @@ def check_prompt_version(run: dict[str, Any], content_root: Path) -> None:
     except Exception:
         prompt_edited = None
 
-    if pre_commit and prompt_edited is not False:
+    if pre_commit and not _was_newest(badge, run, CHANGELOG.read_text(encoding="utf-8")):
+        fail("prompt-version",
+             f"run record prompt_version v{badge} was not the newest version when this fire started "
+             f"(CHANGELOG latest: v{latest}). Take it from the banner of the prompt this fire read")
+    elif pre_commit and prompt_edited is not False:
         fail("prompt-version",
              f"run record prompt_version v{badge} != CHANGELOG latest v{latest} — the prompt "
              f"banner bump and the CHANGELOG entry must ship in the same commit as the prompt "
@@ -1576,8 +1510,8 @@ def check_run_counters(run: dict[str, Any], new_entries: list[dict],
     """The record's self-reported counters must equal what is actually on
     disk: `entries_published` == NEW entry files carrying this run_id,
     `entries_updated` == existing entries carrying an `updates[]` changelog
-    record with this run_id, `updated_entry_ids` (REQUIRED on v4.0+
-    records, optional before) == exactly those entry ids, and a non-null
+    record with this run_id, `updated_entry_ids` (required, [] when none)
+    == exactly those entry ids, and a non-null
     `deep_dive` must name a deep_dive: true entry from this run. Counter
     drift means the record was written before composition finished (or an
     entry was added/dropped after the record) — the Ops dashboard, the run
@@ -1586,21 +1520,6 @@ def check_run_counters(run: dict[str, Any], new_entries: list[dict],
     actual_pub = len(new_entries)
     actual_upd_ids = sorted(e["id"] for e in updated_entries)
     actual_upd = len(actual_upd_ids)
-    if not _lifecycle_enforced(run):
-        # Pre-v4.0 records counted their `update_of` entries as published
-        # FILES ("entries_published: N incl. updates · entries_updated: of
-        # which update_of"). The v4.0 migration folded those files into
-        # their root entries as changelog records carrying `merged_from`, so
-        # the historical counters are reproduced from the folded records —
-        # the record stays true to what the fire wrote at the time.
-        folded = sum(
-            1 for e in updated_entries
-            for r in _entry_update_records(e, run_id) if r.get("merged_from"))
-        actual_pub += folded
-        actual_upd = folded
-        actual_upd_ids = sorted(
-            str(r["merged_from"]) for e in updated_entries
-            for r in _entry_update_records(e, run_id) if r.get("merged_from"))
     pub = run.get("entries_published")
     upd = run.get("entries_updated")
     if pub == actual_pub:
@@ -1618,16 +1537,10 @@ def check_run_counters(run: dict[str, Any], new_entries: list[dict],
              f"entries_updated = {upd!r} but {actual_upd} existing entr{'y' if actual_upd == 1 else 'ies'} "
              f"carry an updates[] record with run_id {run.get('run_id')!r}: {actual_upd_ids[:6]}")
     uei = run.get("updated_entry_ids")
-    if not _lifecycle_enforced(run):
-        ok("run-counters", "updated_entry_ids not required (pre-v4.0 record; historical "
-           "update entries are reproduced from their folded changelog records)")
-    elif uei is None:
-        if _lifecycle_enforced(run):
-            fail("run-counters",
-                 "updated_entry_ids missing — v4.0+ run records list every entry the fire "
-                 f"appended a changelog record to ([] when none); on disk: {actual_upd_ids[:6]}")
-        else:
-            ok("run-counters", "updated_entry_ids absent (pre-v4.0 record — optional)")
+    if uei is None:
+        fail("run-counters",
+             "updated_entry_ids missing: a run record lists every entry the fire "
+             f"appended a changelog record to ([] when none); on disk: {actual_upd_ids[:6]}")
     elif not isinstance(uei, list):
         fail("run-counters", "updated_entry_ids must be a list of entry ids")
     elif sorted(str(i) for i in uei) != actual_upd_ids:
@@ -1703,7 +1616,7 @@ def check_entry_run_binding(run: dict[str, Any], new_entries: list[dict],
             n_ts += 1
             if not (lo <= ts <= hi):
                 outside.append(f"{e['id']} updates[].at {rec.get('at')}")
-    # v4.26: a stamp later than the clock is invented, not skewed (the
+    # A stamp later than the clock is invented, not skewed (the
     # 2026-11-29 fire wrote discovered_at 04:44-04:47 at 04:37). FAIL.
     now = datetime.now(timezone.utc) + timedelta(minutes=2)
     future = [f"{e['id']} discovered_at {e.get('discovered_at')}" for e in new_entries
@@ -1731,11 +1644,11 @@ def _entry_cve_ids(entry: dict) -> set[str]:
 
 
 def check_dedup(run: dict[str, Any], new_entries: list[dict],
-                all_entries: list[dict], entries_by_id: dict[str, dict],
+                all_entries: list[dict],
                 registry: dict[str, Any] | None = None) -> None:
     """Cross-run dedup — the mechanical stage-5 of the pipeline's dedup
     ladder (docs/pipeline.md § Dedup across runs). One living entry per
-    finding (v4.0): a candidate that matches covered ground is an `updates[]`
+    finding: a candidate that matches covered ground is an `updates[]`
     record on the existing entry, never a second entry. For each NEW entry
     of this run: FAIL when any of its cves[].id appears in ANY other existing
     entry — store-wide, any age — unless that entry's id is listed in the
@@ -1744,7 +1657,7 @@ def check_dedup(run: dict[str, Any], new_entries: list[dict],
     entity keys appears on an entry from the prior 14 days, longer after a
     pause of the fires (resolving merged_into tombstones) — forcing the update-vs-new decision to be
     deliberate, except where both entries carry their own disjoint CVEs and
-    share only `product` entities (v4.154). Entries this run UPDATED are
+    share only `product` entities. Entries this run UPDATED are
     exempt: the record IS the dedup decision."""
     run_id = run.get("run_id")
     run_date_s = str(run.get("date") or "")
@@ -1795,7 +1708,7 @@ def check_dedup(run: dict[str, Any], new_entries: list[dict],
                                         for k in (p.get("entities") or []) if k}
                 if (ent_overlap and e_cves and _entry_cve_ids(p)
                         and all(str((reg.get(k) or {}).get("kind")) == "product" for k in ent_overlap)):
-                    # v4.154 (2026-12-25 retro R3): two entries with their own,
+                    # Two entries with their own,
                     # disjoint CVEs that share only a product (Debian, Ubuntu,
                     # an Apple OS) are distinct findings by their CVEs; the
                     # warning made the fire link an unrelated entry as "Builds on"
@@ -1830,10 +1743,12 @@ def check_entry_updates(scope_entries: list[dict], runs_by_id: dict[str, dict],
     `## <Type> — <at>` body sections. This check adds what needs the run
     store: every record's `run_id` must resolve to an existing run record
     (or be the run under check) — FAIL in run scope, WARN store-wide on
-    committed history; on v4.0+ runs an entry carries at most ONE record
+    committed history; an entry carries at most ONE record
     per fire (FAIL); `fields` values must be frontmatter keys or "body"
     (WARN)."""
-    known_fields = set(cm.ENTRY_DEFAULTS) | set(cm.ENTRY_REQUIRED) | {"body"}
+    # A record says what it changed, and a record of the past stays as it is:
+    # it may name a field that has left the schema since.
+    known_fields = set(cm.ENTRY_DEFAULTS) | set(cm.ENTRY_REQUIRED) | {"body"} | FORMER_ENTRY_FIELDS
     n_records = 0
     n_entries = 0
     problems_fail: list[str] = []
@@ -1882,7 +1797,7 @@ def check_silent_edits(run: dict[str, Any] | None, run_id: str,
     record with this run's id; a DELETED entry file FAILs (entries are never
     removed by a run — a wrong entry is corrected through its changelog)
     unless this fire folded it into its survivor (`merged_from`). Skipped gracefully when git is unavailable (fixture roots).
-    FAIL on v4.0+ runs; WARN on records from before the lifecycle."""
+    FAIL, or WARN while the run record is missing."""
     try:
         proc = subprocess.run(
             ["git", "status", "--porcelain", "--untracked-files=all", "--", "entries/"],
@@ -1892,7 +1807,7 @@ def check_silent_edits(run: dict[str, Any] | None, run_id: str,
     if proc is None or proc.returncode != 0:
         ok("silent-edit", "skipped — git status unavailable for the content root")
         return
-    report = fail if _lifecycle_enforced(run) else warn
+    report = fail if _judged(run) else warn
     silent: list[str] = []
     deleted: list[str] = []
     n_ok = 0
@@ -1917,7 +1832,7 @@ def check_silent_edits(run: dict[str, Any] | None, run_id: str,
             continue
         silent.append(f"{eid} (modified, run_id {e.get('run_id')!r}, no updates[] record for {run_id})")
     # A duplicate folded into the surviving entry for the same finding
-    # (tools/fold_entries.py, v4.19) is the one sanctioned removal: this
+    # (tools/fold_entries.py) is the one sanctioned removal: this
     # fire's record on the survivor names it in `merged_from`, and the build
     # keeps its permalink alive as a redirect.
     folded = {mf for e in entries_by_id.values() for r in _entry_update_records(e, run_id)
@@ -2017,31 +1932,32 @@ def check_append_only_records(run_id: str, content_root: Path,
            "record byte-identical to its committed form")
 
 
-def check_legacy_shape(run: dict[str, Any] | None, new_entries: list[dict]) -> None:
-    """v4.0 retired the weekly strategic routine and its entries are now
-    deleted: a fire is `intel` or `audit`, and no entry carries a legacy
-    field. `horizon`, `weekly_section` and the weekly-only kinds no longer
-    exist in the schema, so the only thing left to guard is the run kind
-    and the fact that no entry re-grows a retired field. FAIL on v4.0+
-    runs; earlier records are history and pass silently."""
-    if run is None or not _lifecycle_enforced(run):
-        ok("legacy-shape", "n/a (pre-v4.0 record or no run record)")
-        return
-    bad: list[str] = []
-    if run.get("kind") not in cm.ACTIVE_RUN_KINDS:
-        bad.append(f"run record kind {run.get('kind')!r} — a fire is {cm.ACTIVE_RUN_KINDS} "
-                   "(the weekly routine was retired)")
-    for e in new_entries:
-        if e.get("kind") not in cm.ACTIVE_KINDS:
-            bad.append(f"{e['id']}: kind {e.get('kind')!r} is not a kind — use {cm.ACTIVE_KINDS}")
-        for legacy in ("horizon", "weekly_section"):
-            if e.get(legacy) is not None:
-                bad.append(f"{e['id']}: `{legacy}` is a deleted field — it went with the weekly "
-                           "routine's entries and never comes back")
+def check_run_kind(run: dict[str, Any] | None) -> None:
+    """A fire is `intel` or `audit`. The parser still reads the `weekly`
+    records of a routine that no longer runs, so this is what stops a new one."""
+    if run is None:
+        ok("run-kind", "n/a (no run record)")
+    elif run.get("kind") not in cm.ACTIVE_RUN_KINDS:
+        fail("run-kind", f"run record kind {run.get('kind')!r}: a fire is one of {cm.ACTIVE_RUN_KINDS}")
+    else:
+        ok("run-kind", str(run.get("kind")))
+
+
+RETIRED_ENTRY_KEYS = ("horizon", "weekly_section")
+# Fields an old changelog record may name in `fields`, because it removed them.
+FORMER_ENTRY_FIELDS = frozenset({"update_of"})
+
+
+def check_retired_keys(new_entries: list[dict]) -> None:
+    """No new entry carries a key that left the schema. The parser takes any
+    key and nothing reads these two, so without this check one would pass
+    without a word."""
+    bad = [f"{e['id']}: `{k}` is no field of an entry, drop it"
+           for e in new_entries for k in RETIRED_ENTRY_KEYS if k in e]
     for b in bad:
-        fail("legacy-shape", b)
+        fail("entry-schema", b)
     if not bad:
-        ok("legacy-shape", "run kind and every new entry's kind are current; no legacy field")
+        ok("entry-schema", "no new entry carries a retired key")
 
 
 def report_rolling_composition(run: dict[str, Any], all_entries: list[dict]) -> None:
@@ -2077,7 +1993,7 @@ def report_rolling_composition(run: dict[str, Any], all_entries: list[dict]) -> 
 
     # Two editorial-discipline rates the verifier's F16 (priority calibration)
     # and F18 (action-item discipline) are asked to judge with no reference
-    # point (v3.31, from the 2026-08-02 audit's recommendation 4 — the cheap,
+    # point (from the 2026-08-02 audit's recommendation 4 — the cheap,
     # informational half of it). These are OBSERVATIONS, never gates: hard
     # invariant #20 forbids governing entry volume or composition by a number,
     # and nothing here fails, warns or caps anything. The trailing-28d rate is
@@ -2107,8 +2023,7 @@ def report_rolling_composition(run: dict[str, Any], all_entries: list[dict]) -> 
 def _scan_iocs(text: str, known_versions: set[str] | None = None) -> list[str]:
     """Return IOC findings for one text blob.
 
-    v2 origin: check_brief.py check_no_iocs (~lines 2245-2323), refactored
-    to a per-entry helper. Patterns checked:
+    Patterns checked:
       - SHA-256 / SHA-1 / MD5 hashes (32+ contiguous hex chars).
       - Routable IPv4 addresses (excluding RFC 5737 / 1918 / loopback /
         link-local / broadcast). **Skips version-string contexts** —
@@ -2165,7 +2080,7 @@ def _scan_iocs(text: str, known_versions: set[str] | None = None) -> list[str]:
         if _is_doc_or_private(ip):
             continue
         if known_versions and ip in known_versions:
-            continue  # a release the entry's own cves[] affected/fixed names (v4.26)
+            continue  # a release the entry's own cves[] affected/fixed names
         # Skip longer dotted-integer identifiers (SNMP/MIB OIDs such as
         # 1.3.6.1.4.1.9.9.96.1.1, and multi-part version strings): a real
         # IPv4 address is exactly four groups, so a match that continues
@@ -2198,7 +2113,7 @@ def _scan_iocs(text: str, known_versions: set[str] | None = None) -> list[str]:
     if flagged:
         findings.append(f"routable IPv4 address(es): {flagged[:3]}")
 
-    # Defanged indicators (v4.17): `evil[.]com`, `45.61.136[.]12`, `hxxps://`.
+    # Defanged indicators: `evil[.]com`, `45.61.136[.]12`, `hxxps://`.
     # Nobody defangs a benign name, so a defanged token is an indicator by the
     # writer's own admission; two live entries carried attacker domains this
     # way past the scan (tooling review 2026-09-29).
@@ -2244,9 +2159,9 @@ def check_blocked_sources(run_entries: list[dict], runs_by_id: dict[str, dict] |
     """Hard FAIL when any entry's sources[].url matches a known-bad pattern:
     NVD/MITRE/cve.org per-CVE pages (always derived, never the disclosing
     party) or generic landing / category / index URLs that point at
-    navigation, not content. v2 origin: check_blocked_source_patterns.
+    navigation, not content.
 
-    **v4.11: the body's inline links are scanned too.** PD-2 requires the
+    **The body's inline links are scanned too.** PD-2 requires the
     frontmatter `sources[]` list and the body's inline links to agree, so a
     URL pattern that is never acceptable in one is never acceptable in the
     other. Scanning only the frontmatter let a blocked URL survive in the
@@ -2256,7 +2171,7 @@ def check_blocked_sources(run_entries: list[dict], runs_by_id: dict[str, dict] |
     publisher the entry no longer listed. That run's own Phase 5.7 verifier
     caught what the gate had just passed.
 
-    **v4.163: the CVE record may be cited for fix data**, under the conditions of
+    **The CVE record may be cited for fix data**, under the conditions of
     `cve_record_defect`, in an entry first published by a run from
     ARCH_REVIEW_FROM on (`runs_by_id` says which). The body may cite it when
     `sources[]` holds the row."""
@@ -2302,7 +2217,7 @@ def check_blocked_sources(run_entries: list[dict], runs_by_id: dict[str, dict] |
         ok("blocked-source", "no source URL matches a known-bad pattern (NVD / landing / index)")
 
 
-# v4.56 follow-up: the record APIs behind two human record pages. A fire READS
+# The record APIs behind two human record pages. A fire READS
 # an EUVD or MSRC record through its API (the bridge does), but a reader who
 # clicks the citation gets raw JSON. The human pages are JS shells a plain GET
 # cannot read, which is why fires cited the API (121 store citations by
@@ -2421,7 +2336,7 @@ def cvss_version_defect(row: dict) -> str | None:
 
 def check_cvss_version(new_entries: list[dict], *, enforce: bool) -> None:
     """WARN when a scored CVE row of the fire's own new entries does not say
-    which CVSS version its score is on (v4.163). A 9.3 on 4.0 and a 9.3 on 3.1
+    which CVSS version its score is on. A 9.3 on 4.0 and a 9.3 on 3.1
     are different statements. Older entries say it in prose and stay so."""
     if not enforce:
         ok("cvss-version", "run predates the cvss_version key (informational)")
@@ -2477,9 +2392,7 @@ def _load_url_liveness_ledger() -> dict[str, str]:
     The cache is conservative: it only short-circuits on positive (2xx)
     cached entries. Cached non-2xx outcomes do NOT short-circuit; the live
     check runs and decides for itself. This keeps the gate strictly stronger
-    than (or equal to) the no-cache version.
-
-    v2 origin: check_brief.py _load_url_liveness_ledger (~line 826)."""
+    than (or equal to) the no-cache version."""
     cached: dict[str, tuple[str, str]] = {}  # url -> (status, fetched_at)
     if not WORK_DIR.exists():
         return {}
@@ -2505,7 +2418,7 @@ def _load_url_liveness_ledger() -> dict[str, str]:
 
 
 def _run_read_urls(run_id: str | None, content_root: Path, min_chars: int = 300) -> set[str]:
-    """URLs this fire read through `fetch_source.py --run` (v4.46): its body
+    """URLs this fire read through `fetch_source.py --run`: its body
     cache `work/<run-id>/quote-bodies/`, else the committed `bodies.tsv`, rows
     of at least `min_chars` characters (a 404 never reaches the cache, a
     refused read leaves no body). A page the fire read is live for this check:
@@ -2582,13 +2495,11 @@ def check_source_urls_resolve(run_entries: list[dict], *, skip: bool,
     duplicating it here so the operator gets a green/red answer locally
     without spawning a sub-agent. Use `--no-link-check` for offline runs.
     Entries carrying `migrated_from` are skipped entirely — their URLs were
-    validated when the v2 brief published and historical link rot is not
-    this run's defect. For entries this run UPDATED (v4.0 changelog), only
+    validated when they were published and historical link rot is not
+    this run's defect. For entries this run UPDATED, only
     the sources NOT present in the committed HEAD copy are checked — the
-    ones the update added.
-
-    v2 origin: check_brief.py check_source_urls_resolve (~lines 1078-1312),
-    including the SSRF defences and the pre-flight CA probe."""
+    ones the update added. SSRF
+    defences and a pre-flight CA probe come first."""
     if skip:
         warn("source-urls", "skipped (--no-link-check)")
         return
@@ -2857,7 +2768,7 @@ _MIN_PAGE_SKELETON = 600
 # see navigation chrome that clears the size floor but none of the content.
 # Their structured recipes (`bsi-csaf`, `ncsc-nl csaf`, `msrc cve`, `ncsc-csh post`) are the
 # real read: where `extract` serves the page through one (fetch_source
-# `has_structured_read`, v4.67) the page checks compare against that text, and
+# `has_structured_read`) the page checks compare against that text, and
 # the verifier checks quotes from the other hosts by hand.
 _JS_RENDERED_HOSTS = {"wid.cert-bund.de", "advisories.ncsc.nl", "msrc.microsoft.com",
                       "security-hub.ncsc.admin.ch", "psirt.global.sonicwall.com",
@@ -2930,7 +2841,7 @@ def _page_text(raw: str, mode: str) -> str | None:
         # the reader's markdown when the direct GET was walled
         mode = "jina" if "Markdown Content:" in raw[:4000] else "html"
     if mode == "jina":
-        # v4.65: the reader's rendering of a page no direct transport reads (a
+        # The reader's rendering of a page no direct transport reads (a
         # single-page app such as security-advisory.acronis.com). Its header's
         # `URL Source:` line is not page text, and the `Links/Buttons:` index
         # after the content is navigation. The title and published-time lines
@@ -2946,7 +2857,7 @@ def _page_text(raw: str, mode: str) -> str | None:
         try:
             rec = _json.loads(raw)
         except ValueError:
-            rec = {"text": raw, "notes": "", "content_streams": 1}  # plain-text cache of an older run
+            return None  # a copy cut short by a stopped fetch says nothing about the page
         notes = str(rec.get("notes") or "")
         # No text objects (a scanned report) or a handful of stray characters
         # is "not extractable", never "the document does not say it": the
@@ -3003,10 +2914,10 @@ def _page_skeletons(urls: list[str], run_id: str) -> dict[str, list[str]]:
     except OSError:
         cache_dir = None
     fetcher = ROOT / "tools" / "fetch_source.py"
-    env = {k: v for k, v in os.environ.items() if k not in ("JINA_API_KEYS", "JINA_API_KEY")}
+    env = {k: v for k, v in os.environ.items() if k != "JINA_API_KEYS"}
 
     def _reader_copy(key: str) -> list[str]:
-        # v4.65: a reader rendering an agent already paid for (`jina <URL>`, or
+        # A reader rendering an agent already paid for (`jina <URL>`, or
         # `url <URL>` after a walled direct GET) is read from the cache, never
         # fetched here: the gate spends no reader credit.
         for mode in ("jina", "url"):
@@ -3025,8 +2936,8 @@ def _page_skeletons(urls: list[str], run_id: str) -> dict[str, list[str]]:
         key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
         structured = False
         if (urlsplit(url).hostname or "").lower() in _JS_RENDERED_HOSTS or "#/" in url:
-            # v4.67: a page `extract` reads through its API record (a BSI WID or
-            # NCSC-NL advisory's CSAF, an EUVD or MSRC record, v4.122 an NCSC-CH
+            # A page `extract` reads through its API record (a BSI WID or
+            # NCSC-NL advisory's CSAF, an EUVD or MSRC record, an NCSC-CH
             # hub post) is compared with that text; any other browser-only page
             # only with a reader copy.
             structured = _fetch_source_tool().has_structured_read(url)
@@ -3101,7 +3012,7 @@ def check_evidence_quotes_literal(run_entries: list[dict], run_id: str, *, skip:
                                   updated_ids: set[str] | None = None,
                                   content_root: Path = ROOT) -> None:
     """Every evidence[] quote of this run is a contiguous passage of the page
-    it cites (v4.13).
+    it cites.
 
     A non-verbatim evidence quote (a splice of two sentences, an elided
     clause, a reworded or truncated sentence) is F4 to the verifier: 40 of the
@@ -3204,11 +3115,11 @@ def check_evidence_quotes_literal(run_entries: list[dict], run_id: str, *, skip:
     if matched:
         ok("quote-literal", f"{matched} evidence quote(s) found verbatim on their cited page")
     if unreadable:
-        # v4.85: every such quote by entry and page, so the verifier's brief
+        # Every such quote by entry and page, so the verifier's brief
         # names exactly the quotes it must check by hand (one example sent it
         # back over every quote of the fire)
         # every one, not the first eight: the verifier brief carries this line
-        # as its list of the quotes to check by hand (v4.86)
+        # as its list of the quotes to check by hand
         named = "; ".join(f"{eid}: {u}" for eid, u in unreadable)
         ok("quote-literal",
            f"{len(unreadable)} quote(s) not machine-checkable, no direct transport read "
@@ -3276,7 +3187,7 @@ def _uncited_sentences(text: str) -> list[tuple[str, bool, list[str]]]:
     """[(sentence, in a labelled line, [urls])] for every sentence that carries
     no citation of its own, and for the words after a sentence's last citation
     (2026-12-17 retro R1). `urls` is the next citation of the same paragraph or
-    labelled line: it covers the uncited sentences before it (v4.159), so one
+    labelled line: it covers the uncited sentences before it, so one
     citation after three sentences names the page for all three. The words
     after a citation get that citation's pages too. Empty when none follows."""
     out: list[tuple[str, bool, list[str]]] = []
@@ -3301,7 +3212,7 @@ def _uncited_sentences(text: str) -> list[tuple[str, bool, list[str]]]:
 
 def _covered_checks(entry: dict, texts: list[str], prior: str) -> list[tuple[str, bool, list[str], list[str]]]:
     """[(sentence, in a labelled line, covering pages, every other page the entry
-    cites)] for the uncited sentences a citation covers (v4.159), so the page
+    cites)] for the uncited sentences a citation covers, so the page
     checks read their numbers and CVE ids too (`_covered_verdict`). `prior` is
     the text the entry already carried: its sentences are not this fire's."""
     pages = list(dict.fromkeys(u for u in
@@ -3360,7 +3271,7 @@ def _cached_text_names_cve(url: str, run_id: str, cve: str) -> bool:
         if mode in ("jina", "url") and "Markdown Content:" in body[:4000]:
             body = _page_text(body, "jina") or ""  # the reader's header names the URL
         elif mode == "html" or mode == "url":
-            # v4.26: only rendered content vouches for an id — not a script
+            # Only rendered content vouches for an id — not a script
             # payload, a navigation menu, a related-articles footer, an HTML
             # comment, a hidden element or a tag attribute.
             body = re.sub(r"(?is)<!--.*?-->", " ", body)
@@ -3376,7 +3287,7 @@ def _cached_text_names_cve(url: str, run_id: str, cve: str) -> bool:
 
 def check_citation_cves(run_entries: list[dict], run_id: str, *, skip: bool,
                         updated_ids: set[str] | None = None) -> None:
-    """A clause that names a CVE id cites a page that mentions that id (v4.13).
+    """A clause that names a CVE id cites a page that mentions that id.
 
     Per-clause attribution is the verifier's largest recurring defect class
     (cti-run.md Phase 4 § Compose from the claim table, item 2: "one source per
@@ -3462,7 +3373,7 @@ def check_citation_cves(run_entries: list[dict], run_id: str, *, skip: bool,
            "transport read the cited page, or it is an image-only PDF), left to the verifier")
 
 
-# --- citation-token check (v4.26) -------------------------------------------
+# --- citation-token check -------------------------------------------
 # Dates were the largest defect class of the 2026-11-29 audit's verifier loop
 # (about 9 of 28 findings: a page's update-post date written as a release
 # date, an advisory revision date written as a fix date, a date no cited page
@@ -3588,7 +3499,7 @@ def _cached_page_texts(url: str, run_id: str) -> list[str]:
     return out
 
 
-# The cached transports the page checks read (v4.65: `jina` and `url` too, so
+# The cached transports the page checks read (`jina` and `url` too, so
 # a page only the reader renders is checked against what the reader read
 # instead of failing as an empty shell or being skipped as unread).
 _CACHE_MODES = ("html", "extract", "pdf", "jina", "url")
@@ -3618,7 +3529,7 @@ def _token_on_pages(kind: str, payload, texts: list[str]) -> bool:
         if kind == "cvss" and str(payload).endswith(".0"):
             # a page may print a whole score without its decimal ("CVSS 10",
             # "score of 9", "10/10"): the integer counts in a score context
-            # unless a decimal follows it (v4.86)
+            # unless a decimal follows it
             n = re.escape(str(payload)[:-2])
             whole = re.compile(r"(?i)(?:\b(?:cvss(?:v[234](?:\.\d)?)?|score[ds]?|rated|severity)\b[^.\d\n]{0,24}"
                                r"(?<![\d.])" + n + r"(?![\d]|\.\d)|(?<![\d.])" + n + r"\s*/\s*10\b)")
@@ -3674,7 +3585,7 @@ def check_citation_tokens(run_entries: list[dict], run_id: str, *, skip: bool,
                           updated_ids: set[str] | None = None,
                           content_root: Path = ROOT) -> None:
     """Every date, version and CVSS score a cited clause of this run's text
-    states appears on a page that clause cites (v4.26), and a release-verb
+    states appears on a page that clause cites, and a release-verb
     clause does not date a release by a revision-history date.
 
     Scope: a new entry's whole body; on an updated entry the sections this run
@@ -3779,7 +3690,7 @@ def _field_version_texts(entry: dict) -> list[tuple[str, str]]:
             for t in (v if isinstance(v, list) else [v]):
                 if isinstance(t, str) and t.strip():
                     out.append((f"cves[{i}].{k}", t))
-        # v4.85: the score too. A verifier F14 class (a score no cited page
+        # The score too. A verifier F14 class (a score no cited page
         # prints): over the 141 scores of November and December entries whose
         # cited pages this container had cached, 60 were on a readable page and
         # none was missing, 81 sat behind an unreadable one.
@@ -3812,8 +3723,8 @@ def _head_field_texts(entry: dict, content_root: Path) -> set[tuple[str, str]] |
 def check_field_tokens(run_entries: list[dict], run_id: str, *, skip: bool,
                        updated_ids: set[str] | None = None,
                        content_root: Path = ROOT) -> None:
-    """Every version a fix field states is on one of the entry's cited pages
-    (v4.40). `cves[].fixed` and `.affected`, `actions[]` and
+    """Every version a fix field states is on one of the entry's cited pages. `cves[].fixed` and
+    `.affected`, `actions[]` and
     `immediate_action` are what a defender patches from, and they carry no
     inline citation, so `citation-tokens` never saw them: the fixes a fire
     makes after its last verifier pass (released builds added to a fixed
@@ -3967,7 +3878,7 @@ def check_source_dates(run_entries: list[dict], run_id: str, *, skip: bool,
                        updated_entries: list[dict] | None = None,
                        content_root: Path = ROOT) -> None:
     """Every `sources[].date` this run wrote is the publication date its page
-    marks (v4.35). A new entry's sources and the sources an update added are
+    marks. A new entry's sources and the sources an update added are
     read from the shared body cache (raw HTML, where JSON-LD and `<meta>`
     dates live). Inline citation dates must match `sources[].date` already
     (`entry-shape`), so one check covers both. WARN: cite the publication
@@ -4056,8 +3967,7 @@ def check_evidence_binding(run_entries: list[dict]) -> None:
     insensitive substring either way, so 'Talos' binds to 'Cisco Talos').
     WARN — the shape itself (quote + publisher present) is validate_entry's
     concern; content correctness (does the source actually say the quote?)
-    stays with the verifier's F13-F15. v2 origin: check_evidence_shape's
-    binding half (~line 2540)."""
+    stays with the verifier's F13-F15."""
     unbound: list[str] = []
     bound = 0
     for e in run_entries:
@@ -4091,9 +4001,7 @@ def check_evidence_binding(run_entries: list[dict]) -> None:
 
 def check_single_source_flags(run_entries: list[dict]) -> None:
     """Consistency between the `verification:` value and the national-CERT
-    carve-out (v2 origin: check_single_source_flag ~line 957 — the v2
-    heading marker `[SINGLE-SOURCE]` is now the structured field, so the
-    mechanical residue is host/value agreement):
+    carve-out:
       - `single-source` on exactly one source whose host IS a national CERT
         → the entry almost certainly wants `single-source-national-cert`
         (the carve-out is a *stronger* guarantee and renders differently);
@@ -4101,7 +4009,7 @@ def check_single_source_flags(run_entries: list[dict]) -> None:
         national-CERT host → the carve-out is claimed but unearned.
     The impossible combination (multi-source with < 2 sources) is a
     validate_entry FAIL and not re-checked here, but for one case it cannot
-    see: a CVE record page is no second source (v4.163), a FAIL too."""
+    see: a CVE record page is no second source, a FAIL too."""
     flagged: list[str] = []
     short = [e["id"] for e in run_entries if e.get("verification") == "multi-source" and not e.get("closed_sources")
              and len(counted_sources(e)) < 2 <= len(e.get("sources") or [])]
@@ -4134,7 +4042,7 @@ def check_aggregator_only(run_entries: list[dict]) -> None:
     literal two-source bar but lacks any primary disclosure (vendor PSIRT,
     research-lab post, regulator filing, victim statement). WARN so the run
     record carries the reduced-confidence framing instead of silently
-    accepting. v2 origin: check_aggregator_only_sourcing (~line 915)."""
+    accepting."""
     flagged: list[str] = []
     for e in run_entries:
         sources = counted_sources(e)
@@ -4153,15 +4061,12 @@ def check_aggregator_only(run_entries: list[dict]) -> None:
         ok("aggregator-only", "no entry leans on news-aggregator hosts as its only sources")
 
 
-# Action-item discipline (prompts/CHANGELOG.md § 3.19): actions[] is the
-# do-now surface feeding the rendered brief's aggregated § Action Items —
-# only concrete, finding-derived, start-now tasks; empty is the normal case.
-# Mechanical residue of the editorial bar (the verifier's F18 owns the
-# judgment calls): list-length and canonical generic-advice phrases. WARN
-# severity — genericity is not machine-decidable, so the gate never blocks
-# on it. Applied to v3.19+ runs only (entries are immutable; earlier records
-# predate the bar).
-ACTIONS_DISCIPLINE_FROM = (3, 19)
+# Action-item discipline: actions[] is the do-now surface feeding the rendered
+# brief's aggregated § Action Items. It holds concrete, finding-derived,
+# start-now tasks only, and empty is the normal case. These are the mechanical
+# residue of the editorial bar (the verifier's F18 owns the judgment calls):
+# list length and canonical generic-advice phrases. WARN severity, because
+# genericity is not machine-decidable, so the gate never blocks on it.
 
 # Lowercase substrings that mark canonical generic advice — true independently
 # of any specific finding, so never an action item (cti-run.md Phase 4
@@ -4186,16 +4091,12 @@ GENERIC_ACTION_PHRASES = (
 )
 
 
-def check_actions_discipline(run_entries: list[dict], run: dict[str, Any] | None) -> None:
-    """actions[] hygiene for v3.19+ runs: WARN on a padded list (> 3 actions
+def check_actions_discipline(run_entries: list[dict]) -> None:
+    """actions[] hygiene: WARN on a padded list (> 3 actions
     on one entry — near-certain body restatement per the Phase 4 do-now bar),
     on canonical generic-advice phrases, and on the same action string shipped
     verbatim by two entries of the run (the brief's § Action Items is a union
     — the reader sees the duplicate). Empty actions[] is always fine."""
-    v = _prompt_version_tuple((run or {}).get("prompt_version"))
-    if v is None or v < ACTIONS_DISCIPLINE_FROM:
-        ok("action-items", "pre-v3.19 run — do-now bar not yet in force (informational)")
-        return
     flagged: list[str] = []
     seen: dict[str, str] = {}
     total = 0
@@ -4233,7 +4134,7 @@ def check_actions_discipline(run_entries: list[dict], run: dict[str, Any] | None
 
 
 LABELLED_LINES_FROM = (4, 64)
-TRIAGE_QUESTION_FROM = (4, 168)
+TRIAGE_QUESTION_FROM = (4, 170)
 _LABEL_ORDER = ("Exposure", "Detection", "Triage", "Defender takeaway")
 _LABEL_LINE_RE = re.compile(r"^\*\*(Exposure|Detection|Triage|Defender takeaway):\*\*", re.M)
 LABEL_SENTENCES_FROM = (4, 122)
@@ -4243,8 +4144,6 @@ REVIEW_2026_12_25_FROM = (4, 157)
 ARCH_REVIEW_FROM = (4, 163)
 # an update of an entry older than 30 days returns it on three cases only
 FEED_AGE_FROM = (4, 165)
-# no published entry is shortened for length (operator directive 2026-12-27)
-NO_TRIM_FROM = (4, 165)
 # the word budget and the change line (docs/adr/0042, 0043)
 SHORT_ENTRY_FROM = (4, 159)
 # a Detection line whose first clause says what no source gives ("the advisory
@@ -4304,7 +4203,7 @@ def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
                  "paragraph: the telemetry class the cited mechanism shows in, and the post-patch "
                  "compromise check where patching does not evict (cti-run.md Phase 4 § The "
                  "actionability contract)")
-        # v4.122: one to three sentences each (cti-run.md Phase 4 § The
+        # One to three sentences each (cti-run.md Phase 4 § The
         # actionability contract). 9 of 147 December labelled lines ran to four
         # to six, and the 2026-12-10 NemesIIS Detection line drew a finding.
         # From v4.159 on `word-budget` bounds the words instead.
@@ -4331,7 +4230,7 @@ def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
                  f"{e['id']}: labelled lines {seq} out of the contract order "
                  "(Exposure, Detection, Triage, Defender takeaway) or repeated, "
                  "one paragraph each, in that order")
-    # v4.168: the prompt asked for the Triage line and one entry in ten carried
+    # v4.170: the prompt asked for the Triage line and one entry in ten carried
     # it (36% in November). The question, not a duty: some signs have no twin.
     open_ = [e["id"] for e in run_entries if e["id"] in new_ids and v >= TRIAGE_QUESTION_FROM
              and {"Detection", "Triage"} & set(_LABEL_LINE_RE.findall(cm.split_update_sections(e.get("body") or "")[0])) == {"Detection"}]
@@ -4343,7 +4242,7 @@ def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
                              "carry the Defender takeaway, labels in contract order")
 
 
-def check_closed_sources(run_entries: list[dict], profile: dict[str, Any] | None) -> None:
+def check_closed_sources(run_entries: list[dict]) -> None:
     """closed_sources[] traceability hygiene. There is NO TLP gate: this
     pipeline never filters on TLP or a public/private flag — every file under
     intel/ is fair game to process. The one remaining concern is that a cited
@@ -4550,7 +4449,7 @@ def check_cve_sync(scope_entries: list[dict], cves_seen: dict[str, Any] | None,
     `CVE-YYYY-NNNN…` string in an entry BODY (catches body-only CVEs the
     structured records missed) — must exist in state/cves_seen.json. The
     flat index is the dedup/rotation memory; an unsynced CVE silently
-    re-qualifies as 'new' on the next run. v2 origin: check_cve_sync."""
+    re-qualifies as 'new' on the next run."""
     all_ids: dict[str, list[str]] = {}
     for e in scope_entries:
         ids = _entry_cve_ids(e) | set(CVE_RE.findall(str(e.get("body") or "")))
@@ -4595,107 +4494,52 @@ def _triage_scheme_configured(profile: dict[str, Any] | None) -> bool:
     """Whether the org profile defines vulnerability-triage categories. The
     triage-kind exemption from the Admiralty classification applies ONLY
     while a scheme exists — with none configured, triage kinds carry the
-    Admiralty block like every other kind (v3.18: no entry ships unrated)."""
+    Admiralty block like every other kind (no entry ships unrated)."""
     vt = (profile or {}).get("vulnerability_triage") or {}
     return any(isinstance(c, dict) and c.get("id") for c in (vt.get("categories") or []))
 
 
-# Rating + ATT&CK-mapping completeness became MANDATORY (FAIL, not WARN) for
-# entries composed from prompt v3.18 on (prompts/CHANGELOG.md § 3.18).
-# Entries are immutable, so records from earlier prompt versions keep the
-# old WARN severity — history stays green, the future is gated.
+# A run record from before this day (prompt v4.1) is checked for its structure
+# only (`content_model.validate_run_record`). Its fire worked with another
+# verifier setup, another iteration cap and other counters, a record never
+# changes after its fire, and no rule here is written for that time.
+JUDGED_FROM = "2026-08-28"
+# Entries whose fire ran this version or later always carry a rating and, on a
+# behavior kind, an ATT&CK mapping, whatever happened to them since
+# (`check_store_ratings`). 17 older entries were published without a rating.
 RATING_ENFORCED_FROM = (3, 18)
-# v3.21+: unknown/revoked/deprecated ATT&CK ids in a NEW run's techniques[]
-# are a FAIL at gate time — the pinned dataset is on disk when the entry is
-# composed, so shipping a dead id is a composition defect, not drift. Store
-# mode stays WARN: history is immutable, and a *later* pin update revoking a
-# previously-active id (the legitimate case) must never turn --all red.
-MAPPING_IDS_STRICT_FROM = (3, 21)
-# v3.14 added Phase 7 publish-status telemetry to the run record. A v3.14+
-# record still carrying no publish_status a day later means the Phase 7
-# amendment never landed — the operator cannot tell from state whether the
-# run actually reached the site (observed: 2026-07-09T1211Z-intel).
-PUBLISH_TELEMETRY_FROM = (3, 14)
-# v3.23+: the Phase 5.7 publish gate for a CLEAN outcome is DOUBLE-CLEAN —
-# the final two verifier iterations both return CLEAN, on two different
-# models (the opus/sonnet rotation supplies the diversity). A single
-# unconfirmed CLEAN publishes only as a recorded fail-open: a first CLEAN
-# landing exactly at the iteration cap, or an explicit
-# `verification.confirmation_waived` reason (watchdog overrun, other-model
-# spawn blocked).
-DOUBLE_CLEAN_FROM = (3, 23)
-# v4.1: one verifier definition (`cti-verification`, pinned to Claude
-# Sonnet 5) runs every Phase 5.7 iteration — the opus/sonnet rotation, the
-# `cti-verification-alt` variant and the two-DIFFERENT-models requirement are
-# retired (operator directive 2026-08-27). The double-CLEAN gate itself
-# stands: a CLEAN publish still needs the final two iterations both CLEAN.
-# Same-definition consecutive iterations are the expected shape from v4.1
-# on, so the `verification-rotation` check and the same-model WARN apply
-# only to v3.23–v4.0 records (immutable history, checked under its own
-# era's rule).
-SINGLE_VERIFIER_FROM = (4, 1)
-# v3.27 raised the Phase 5.7 cap 5 → 8 (operator directive 2026-07-18): the
-# double-CLEAN confirmation gate was churning into the 5-cap fail-open in
-# roughly half the runs; 8 gives the CLEAN chain room to converge. Records
-# from before v3.27 legitimately capped at 5 — the "first CLEAN landed at
-# the cap" waiver check resolves the cap per record's prompt_version.
-CAP_EIGHT_FROM = (3, 27)
 VERIFIER_ITERATION_CAP = 8
-VERIFIER_ITERATION_CAP_PRE_V327 = 5
-# Runs have no time limit since prompt v4.14 (operator directive 2026-09-29):
-# a fire takes as long as its work needs. What this still catches is the
+# Runs have no time limit (operator directive 2026-09-29): a fire takes as long as its work needs.
+# What this still catches is the
 # stall class, a container that hung rather than worked (76.8 h and 53.2 h
 # are on record): a fire still going a day later has stalled. Surface it,
-# never a FAIL, the record itself is the forensic evidence. Until v4.13 the
-# line sat at 3 h, which flagged legitimately long verifier loops daily.
+# never a FAIL, the record itself is the forensic evidence.
 RUNAWAY_RUN_SECONDS = 24 * 3600
 
 # The one validate_run_record error that carries store severity under --all.
 # Kept as a constant rather than inlined so the string stays pinned to
 # site/content_model.py's wording; see the --all run-record loop for why.
 _EMPTY_VERIFIER_BLOCK = "verification.iterations missing or empty"
-# v3.33+: `completed` / `duration_seconds` must cover the WHOLE fire, verifier
-# loop included. Phase 5 stamps `main.ended_at` before the mechanical gate and
-# the Phase 5.7 loop; a run that then spends another one-to-two hours looping
-# and never re-stamps records a `completed` that precedes its own last verifier
-# iteration. The 2026-08-23 audit found this on 101 of 153 records: 2026-08-19
-# recorded 3963 s while its iteration 7 ended at 07:18:13Z, a true 11 269 s —
-# past the runaway threshold that the recorded figure hid, and contradicting
-# the run's own wall-clock waiver text. Under-reported duration silently
-# defeats the runaway warning, the Ops dashboard and every audit's telemetry
-# review, so from v3.33 an inverted clock is a gate FAIL. Earlier records are
-# immutable history: `--all` counts them once, informationally, never as
-# warnings.
-CLOCK_INTEGRITY_FROM = (3, 33)
-# v4.0+: the entry lifecycle (docs/pipeline.md § Entry lifecycle). One living
-# entry per finding; every change is an `updates[]` changelog record paired
-# with a `## <Type> — <at>` body section. From v4.0 the gate FAILs: an entry
-# modified in the working tree without a record for the modifying run
-# (`silent-edit`), a run record lacking `updated_entry_ids`, more than one
-# record per entry per fire, a new entry carrying a deleted legacy field,
-# and a run record whose kind is not intel|audit (the weekly routine was
-# retired). Pre-v4 history is validated structurally only.
-ENTRY_LIFECYCLE_FROM = (4, 0)
-# v4.11+: a verifier iteration's truth/editorial/advisory counters must sum to
+# A verifier iteration's truth/editorial/advisory counters must sum to
 # the length of its own `findings[]` list (`check_verification_counters`). The
 # counters are what the residual arithmetic, the double-CLEAN gate and every
 # audit's convergence review actually read, so a transcription slip rewrites
 # what a run reports about its own verification. Measured store-wide by the
 # 2026-09-20 audit: 118 of 748 iterations on 60 of 181 records, both
-# directions. Pre-v4.11 records are immutable history and are exempt entirely
+# directions. Records from before this version are immutable history and are exempt entirely
 # — not a FAIL, not a WARN — so `--all` stays at zero for drift no fix can
-# reach; run scope FAILs from v4.11 so no future fire ships a mismatch.
+# reach; run scope FAILs, so no future fire ships a mismatch.
 VERIFIER_COUNTERS_FROM = (4, 11)
 
 # ATT&CK completeness by kind: these kinds inherently describe attacker
 # behavior (a campaign, an intrusion, an exploitable vulnerability's access
 # vector), so an empty `techniques[]` is a composition defect, never a
 # judgment call, with one exception: a routine incident on the constituency
-# whose sources state no behavior (v4.79, `_constituency_incident`).
+# whose sources state no behavior (`_constituency_incident`).
 # Research/annual-report usually map but may legitimately
 # carry no TTP content (statistics, governance) → WARN. Policy entries may
 # map nothing at all. An outage maps nothing by definition (`check_outage_form`).
-# v4.17 — the 2026-09-29 setup review's gate additions: a changelog record
+# A changelog record
 # must declare everything its fire changed, dedup reaches same-run twins and
 # primary-URL republication, reader text carries no em dash / KEV deadline /
 # pipeline narration, and the run record's counters and clock are internally
@@ -4707,7 +4551,7 @@ ATTACK_REQUIRED_KINDS = {"threat", "incident", "vulnerability"}
 ATTACK_EXPECTED_KINDS = {"research", "annual-report"}
 
 
-FLOOR_PROSE_WORDS = 120  # v4.79: two sentences plus the transfer ground
+FLOOR_PROSE_WORDS = 120  # Two sentences plus the transfer ground
 _FLOOR_LABEL_RE = re.compile(r"^\*\*(Exposure|Detection|Triage|Defender takeaway):\*\*")
 _FLOOR_LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 
@@ -4722,7 +4566,7 @@ def _floor_prose_words(body: str) -> int:
 
 
 def _constituency_incident(e: dict, profile: dict[str, Any] | None) -> bool:
-    """v4.79: a `routine` incident whose victim is in the constituency (the
+    """A `routine` incident whose victim is in the constituency (the
     profile's home region in `regions` and its sector in `sectors`) may ship
     with an empty `techniques[]` when its sources state no behavior beyond the
     impact. The incident floor allows such an entry (two sentences plus its
@@ -4745,13 +4589,24 @@ def _prompt_version_tuple(pv: Any) -> tuple[int, int] | None:
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
-def _rating_enforced(run: dict[str, Any] | None) -> bool:
-    """True when this run's prompt version is subject to the v3.18 hard
-    gates (missing rating / missing behavior-kind ATT&CK mapping → FAIL)."""
-    if run is None:
-        return False
-    v = _prompt_version_tuple(run.get("prompt_version"))
-    return v is not None and v >= RATING_ENFORCED_FROM
+def _run_day(run: dict[str, Any]) -> str:
+    """The day in the run id, "" when it holds none. The oldest weekly ids hold an ISO week."""
+    rid = str(run.get("run_id") or "")
+    if m := re.match(r"\d{4}-\d{2}-\d{2}(?=T|-)", rid):
+        return m[0]
+    m = re.match(r"(\d{4})-W(\d{2})-", rid)
+    try:
+        return date.fromisocalendar(int(m[1]), int(m[2]), 7).isoformat() if m else ""
+    except ValueError:
+        return ""
+
+
+def _judged(run: dict[str, Any] | None) -> bool:
+    """True when the rules of this gate were written for this run's fire. An
+    older record is checked for its structure only. The era comes from the day
+    in the run id, never from `prompt_version`: the fire types that field, and a
+    slip in it must not switch a rule off."""
+    return run is not None and not "" < _run_day(run) < JUDGED_FROM
 
 
 def _parse_iso_utc(value: Any) -> datetime | None:
@@ -4765,29 +4620,10 @@ def _parse_iso_utc(value: Any) -> datetime | None:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
-def _lifecycle_enforced(run: dict[str, Any] | None) -> bool:
-    """True when this run's prompt version is subject to the v4.0 entry
-    lifecycle hard gates (silent-edit, updated_entry_ids, legacy shapes)."""
-    if run is None:
-        return False
-    v = _prompt_version_tuple(run.get("prompt_version"))
-    return v is not None and v >= ENTRY_LIFECYCLE_FROM
-
-
 def _entry_update_records(entry: dict, run_id: str) -> list[dict]:
     """The entry's `updates[]` records made by `run_id`."""
     return [r for r in (entry.get("updates") or [])
             if isinstance(r, dict) and str(r.get("run_id") or "") == str(run_id)]
-
-
-def _mapping_ids_strict(run: dict[str, Any] | None) -> bool:
-    """True when this run's prompt version is subject to the v3.21 hard
-    gate: dead (unknown / revoked / deprecated) ATT&CK ids in techniques[]
-    FAIL at gate time instead of WARNing."""
-    if run is None:
-        return False
-    v = _prompt_version_tuple(run.get("prompt_version"))
-    return v is not None and v >= MAPPING_IDS_STRICT_FROM
 
 
 def check_attack_dataset() -> dict[str, Any]:
@@ -4834,7 +4670,7 @@ OUTAGE_ATTACKER_TYPES = ("actor", "campaign", "malware", "tool")
 
 def check_outage_form(scope_entries: list[dict], attack: dict[str, Any] | None = None) -> None:
     """An `outage` is a failed service of which no cited source states an attack
-    (v4.165, docs/pipeline.md). FAIL: a technique in `techniques[]`, or an entity
+    (docs/pipeline.md). FAIL: a technique in `techniques[]`, or an entity
     that stands for an attacker. A source that states an attack makes the entry
     an `incident`, a mere suspicion does not. WARN: an ATT&CK id in the main analysis, which says of a
     failure what only an attack has. Every other kind is left alone."""
@@ -4869,24 +4705,24 @@ def check_attack_mapping(scope_entries: list[dict], attack: dict[str, Any],
 
       - `techniques[]` id unknown to the pin → WARN (typo, or the pin is
         older than the id — run `tools/attack_data.py --check`); FAIL on
-        v3.21+ run scope (`strict_ids`) — the pin is on disk at compose
+        run scope (`strict_ids`) — the pin is on disk at compose
         time, so a new entry shipping a dead id is a composition defect
       - id revoked/deprecated upstream → WARN (forward pointer to
-        survivor); FAIL on v3.21+ run scope (`strict_ids`)
+        survivor); FAIL on run scope (`strict_ids`)
       - run scope only: the body names ATT&CK ids in prose but
         `techniques[]` is empty / incomplete → WARN (the machine retrieval
-        layer is missing its mirror; prompts v3.17+ compose frontmatter-first)
+        layer is missing its mirror)
       - run scope only: a behavior-kind entry (ATTACK_REQUIRED_KINDS) with
-        an EMPTY `techniques[]` → FAIL under `enforce` (v3.18: threat /
+        an EMPTY `techniques[]` → FAIL under `enforce` (threat /
         incident / vulnerability entries always support at least the access
         or exploitation vector — an empty mapping is a composition defect),
-        WARN on pre-v3.18 records; research/annual-report empty → WARN.
-        Exception (v4.79): a routine constituency incident whose sources
+        WARN on older records; research/annual-report empty → WARN.
+        Exception: a routine constituency incident whose sources
         state no behavior (`_constituency_incident`) passes with a note.
 
     In --all/store mode only the frontmatter-id checks run here: legacy
     entries are immutable and carry prose-only mappings by design (the site
-    derives them). Store-wide completeness for v3.18+ runs is enforced by
+    derives them). Store-wide completeness from RATING_ENFORCED_FROM on is enforced by
     check_store_ratings."""
     techniques = attack.get("techniques") or {}
     if not techniques:
@@ -4931,7 +4767,7 @@ def check_attack_mapping(scope_entries: list[dict], attack: dict[str, Any],
             else:
                 ok("attack-mapping",
                    f"{eid}: routine constituency incident with an empty techniques[] "
-                   "(v4.79: its sources state no behavior beyond the impact)")
+                   "(its sources state no behavior beyond the impact)")
         elif not fm and kind in ATTACK_REQUIRED_KINDS:
             n_issues += 1
             msg = (f"{eid}: {kind} entry with empty techniques[] — attacker-behavior "
@@ -4974,7 +4810,7 @@ def check_org_triage(run_entries: list[dict], profile: dict[str, Any] | None,
     """org_triage consistency with the profiled triage scheme. When the org
     profile defines vulnerability_triage categories, every triage-kind entry
     of this run MUST carry org_triage with a defined category id — FAIL under
-    `enforce` (v3.18: no entry ships unrated), WARN on pre-v3.18 records.
+    `enforce` (no entry ships unrated), WARN on older records.
     When no scheme is configured, any non-null org_triage is drift (WARN) and
     the rating duty moves to check_classification (triage kinds then carry
     the Admiralty block). Criteria *consistency* (does the category follow
@@ -5005,7 +4841,7 @@ def check_org_triage(run_entries: list[dict], profile: dict[str, Any] | None,
                 found += 1
     if problems:
         # A missing/unknown rating on a scheme-configured deployment is a
-        # hard defect from v3.18; scheme-less drift stays a WARN either way.
+        # hard defect under `enforce`; scheme-less drift stays a WARN either way.
         sev = fail if (enforce and cats) else warn
         for p in problems[:8]:
             sev("org-triage", p)
@@ -5025,9 +4861,9 @@ def check_classification(run_entries: list[dict], profile: dict[str, Any] | None
 
     Which entries MUST carry the block: every non-triage kind always; the
     triage kinds too when NO vulnerability-triage scheme is configured
-    (v3.18 — the triage-kind exemption exists only while a triage scheme
+    (the triage-kind exemption exists only while a triage scheme
     does, so no entry ever ships unrated). A missing block on a required
-    entry is a FAIL under `enforce` (v3.18+ runs) and a WARN on earlier
+    entry is a FAIL under `enforce` and a WARN on earlier
     records — historical pre-scheme entries are immutable and stay green.
     An out-of-vocabulary reliability/credibility code is always a FAIL (a
     real defect on a fresh entry). Whether the letter fits the source and
@@ -5081,7 +4917,7 @@ def check_classification(run_entries: list[dict], profile: dict[str, Any] | None
         # An entry that simultaneously declares itself single-source is
         # contradicting its own frontmatter — mechanical, not judgment, and
         # therefore the gate's job rather than an expensive verifier
-        # iteration's (v3.31; two of this window's seven F17 findings were
+        # iteration's (two of this window's seven F17 findings were
         # exactly this shape, e.g. 2026-08-05).
         if str(cls.get("credibility")) == "1" and str(e.get("verification") or "").startswith("single-source"):
             fails.append(
@@ -5128,15 +4964,21 @@ def check_source_label(new_entries: list[dict], *, enforce: bool) -> None:
         ok("source-label", "no new entry is multi-source and unconfirmed at once")
 
 
+def _rated_runs(runs: list[dict]) -> set[str]:
+    """The runs whose entries always carry a rating and a mapping."""
+    return {str(r.get("run_id")) for r in runs
+            if _judged(r) or (_prompt_version_tuple(r.get("prompt_version")) or (0, 0)) >= RATING_ENFORCED_FROM}
+
+
 def check_store_ratings(entries: list[dict], runs: list[dict],
                         profile: dict[str, Any] | None,
                         attack: dict[str, Any]) -> None:
-    """--all: every entry belonging to a v3.18+ run must carry its rating
+    """--all: every entry belonging to a run from RATING_ENFORCED_FROM on must carry its rating
     (the Admiralty classification, or org_triage per the profile's
     triage-kind split) and, on behavior kinds, a non-empty ATT&CK mapping.
-    Pre-v3.18 entries are immutable history and stay green — this sweep is
+    Older entries are immutable history and stay green — this sweep is
     what keeps `--all` permanently guarding every future report."""
-    enforced = {str(r.get("run_id")) for r in runs if _rating_enforced(r)}
+    enforced = _rated_runs(runs)
     scoped = [e for e in entries if str(e.get("run_id") or "") in enforced]
     v = f"v{RATING_ENFORCED_FROM[0]}.{RATING_ENFORCED_FROM[1]}"
     if not scoped:
@@ -5154,8 +4996,7 @@ def check_sources_touched(run: dict[str, Any], sources_data: dict[str, Any] | No
     """At least one source must have `last_successful_fetch == run.date`.
     Otherwise the Ops dashboard's stale-sources panel cannot move and the
     rotation bookkeeping has clearly been skipped. Skipped for migrated
-    runs — the v2 bookkeeping for their date is history, not this commit.
-    v2 origin: check_sources_touched_today."""
+    runs, whose bookkeeping is history and not this commit."""
     if run.get("migrated_from"):
         ok("sources-touched", "n/a (migrated run record)")
         return
@@ -5187,8 +5028,7 @@ def check_essential_coverage(run: dict[str, Any], sources_data: dict[str, Any] |
     next run's rotation self-heals. Audit runs are exempt (their sub-agents
     are retrospective passes, not source slices), as are the legacy weekly
     records. Skipped for migrated records and records without sub_agents
-    telemetry.
-    v2 origin: check_essential_coverage (~lines 1841-1878)."""
+    telemetry."""
     if run.get("migrated_from"):
         ok("essential-coverage", "n/a (migrated run record)")
         return
@@ -5198,7 +5038,7 @@ def check_essential_coverage(run: dict[str, Any], sources_data: dict[str, Any] |
            "audit sub-agents are retrospective passes, not source slices)")
         return
     if run.get("kind") == "weekly":
-        ok("essential-coverage", "n/a (legacy weekly record — the routine was retired in v4.0)")
+        ok("essential-coverage", "n/a (weekly record)")
         return
     subs = run.get("sub_agents")
     if not isinstance(subs, dict) or not subs:
@@ -5244,7 +5084,7 @@ def _record_uncommitted(rel: str) -> bool:
 
 
 def check_run_facts(run: dict[str, Any], run_id: str) -> None:
-    """v4.26: the run record's notes carry the line `tools/run_record.py facts`
+    """The run record's notes carry the line `tools/run_record.py facts`
     generates (new entries, changelog records by type and internal count,
     registry keys, cves_seen adds, KEV window, open backlog rows, re-sweep and
     truth-pass counts). Six of the 28 verifier findings of the 2026-11-29
@@ -5272,7 +5112,7 @@ def check_run_facts(run: dict[str, Any], run_id: str) -> None:
     except Exception as exc:  # noqa: BLE001
         warn("run-facts", f"could not compute the facts line: {exc}")
         return
-    # v4.45: the record's entities_added against the registry. A remediation
+    # The record's entities_added against the registry. A remediation
     # that drops or adds a key left the list stale (2026-11-28 and 2026-12-02
     # verifier F4s). One-sided: `fill --merge-entities` may keep a key the
     # base diff cannot see as new, so only a key the registry no longer has
@@ -5298,7 +5138,7 @@ def check_run_facts(run: dict[str, Any], run_id: str) -> None:
     if stated is None:
         warn("run-facts", f"{run_id}: the notes carry no `{run_record.FACTS_PREFIX}` line — "
              f"run `python3 tools/run_record.py fill {run_id}`, which writes it under the notes "
-             "heading (v4.50), and state counts in the notes only as that line gives them")
+             "heading, and state counts in the notes only as that line gives them")
     elif stated != expect:
         a, b = stated.split(" · "), expect.split(" · ")
         diff = [f"stated {x!r} / disk {y!r}" for x, y in zip(a, b) if x != y][:3]
@@ -5314,7 +5154,7 @@ def check_run_facts(run: dict[str, Any], run_id: str) -> None:
 
 
 def _check_report_facts(day: str, run_id: str, expect: str, prefix: str) -> None:
-    """v4.87: quality-audit.md has the report carry the same pasted line and
+    """`quality-audit.md` has the report carry the same pasted line and
     said this check covered it, while it read only the run record."""
     report = ROOT / "docs" / "audits" / f"{day}-quality-audit.md"
     if not report.is_file():
@@ -5331,7 +5171,7 @@ def _check_report_facts(day: str, run_id: str, expect: str, prefix: str) -> None
         if len(a) != len(b):
             diff.append(f"{len(a)} vs {len(b)} parts")
         warn("run-facts", f"{rel}: the report's facts line differs from disk: " + "; ".join(diff)
-             + f". `python3 tools/run_record.py fill {run_id}` refreshes it with the record's line (v4.128)")
+             + f". `python3 tools/run_record.py fill {run_id}` refreshes it with the record's line")
     else:
         ok("run-facts", f"{rel}: the report's facts line matches disk")
     _check_report_word_figures(report)
@@ -5342,10 +5182,10 @@ _WORD_FIGURE_RE = re.compile(r"(?<![\d,.])(\d{1,2},\d{3}|\d{1,4})\s*/\s*"
 
 
 def _check_report_word_figures(report: Path) -> None:
-    """v4.122 (2026-12-13 audit retro R1): an audit report's "N/550" and
+    """An audit report's "N/550" and
     "N/1,100" figures are main-analysis word counts, typed while the fixes
     still moved them (three closing-loop findings were such stale numbers). So
-    is "N/280 words", a count against the budget of v4.159.
+    is "N/280 words", a count against the word budget.
     A figure that is no entry's current count WARNs: quote it from the
     `# main analysis words` line `run_record.py facts` prints."""
     text = report.read_text(encoding="utf-8")
@@ -5353,11 +5193,8 @@ def _check_report_word_figures(report: Path) -> None:
                for m in _WORD_FIGURE_RE.finditer(text)]
     if not figures:
         return
-    try:
-        import entry_record as er
-        import word_budget as wb
-    except ImportError:  # pragma: no cover
-        return
+    import entry_record as er
+    import word_budget as wb
     current: set[tuple[int, int]] = set()
     for path in (ROOT / "entries").rglob("*.md"):
         try:
@@ -5397,7 +5234,7 @@ def _retro_due(run: dict[str, Any]) -> bool:
 
 def check_retro(run: dict[str, Any], run_id: str, content_root: Path,
                 pre_verify: bool = False) -> None:
-    """v4.30: every intel fire and audit leaves `retros/<date>/<run-id>.md`,
+    """Every intel fire and audit leaves `retros/<date>/<run-id>.md`,
     the agent's own account of the fire (what went well, what broke, what it
     would have liked to know, what it is unsure about, what cost the most)
     with structured suggestions the quality audit decides. Written in Phase 6
@@ -5450,7 +5287,7 @@ def check_all_retros(runs: list[dict], content_root: Path) -> None:
 
 
 def check_fetch_failure_ids(run: dict[str, Any], sources_data: Any) -> None:
-    """v4.26: a fetch_failures[].id that names no sources.json record is a
+    """A fetch_failures[].id that names no sources.json record is a
     phantom — the state digest turns those ids into rotation priorities
     (baselland-ch, f5-k-articles and juniper-support-portal circulated for
     a week). Use the source id the slice gave; a host outside the registry is
@@ -5471,8 +5308,7 @@ def check_fetch_failure_ids(run: dict[str, Any], sources_data: Any) -> None:
 
 
 def check_fetch_failures(run: dict[str, Any]) -> None:
-    """The record's fetch_failures[] rich-shape checks (v2 origin:
-    check_fetch_source_for_known_403 ~lines 1347-1480, parts 2-3):
+    """The record's fetch_failures[] shape checks:
 
     1. **Bridge-required FAIL** (`fetch-failure-bridge-required`) — an entry
        whose `id` matches a bridge-allowlisted source AND whose
@@ -5481,8 +5317,7 @@ def check_fetch_failures(run: dict[str, Any]) -> None:
        move.
     2. **Rich-shape WARN** (`fetch-failure-detail`) — an entry missing one
        of the required rich-shape keys; the Ops dashboard renders these as
-       yellow 'needs-detail' rows. Legacy `{id, code}` entries flag here
-       too (back-compat shape from migrated v2 records)."""
+       yellow 'needs-detail' rows."""
     failures = run.get("fetch_failures")
     if failures is None:
         failures = []
@@ -5500,9 +5335,7 @@ def check_fetch_failures(run: dict[str, Any]) -> None:
             continue
         attempted = [m for m in (f_.get("attempted_methods") or []) if isinstance(m, str)]
         if not attempted:
-            # Legacy entry — no attempted_methods to judge; the rich-shape
-            # WARN below flags it for upgrade instead of double-failing.
-            continue
+            continue  # nothing to judge: the rich-shape WARN below names the missing key
         if not any(m.startswith("bridge:") for m in attempted):
             bridge_skipped.append(
                 f"{sid} (attempted_methods={attempted}, no bridge:* present)")
@@ -5521,11 +5354,6 @@ def check_fetch_failures(run: dict[str, Any]) -> None:
     for f_ in failures:
         if not isinstance(f_, dict):
             thin_entries.append("non-dict entry")
-            continue
-        # Legacy {id, code} entries are back-compat — flag once per run.
-        is_legacy = "code" in f_ and "url_tried" not in f_ and "attempted_methods" not in f_
-        if is_legacy:
-            thin_entries.append(f"legacy {{id, code}} for {f_.get('id', '?')}")
             continue
         missing = [k for k in RICH_FAILURE_REQUIRED_KEYS if k not in f_]
         if missing:
@@ -5568,7 +5396,7 @@ def check_test_build(skip: bool) -> None:
     FAIL — during the v3 site rewrite the test module may legitimately be
     absent or transitional, and the gate must not block the content
     pipeline on the renderer's construction site. A real assertion failure
-    stays a FAIL. v2 origin: check_test_build."""
+    stays a FAIL."""
     if skip:
         warn("test-build", "skipped (--no-build-tests)")
         return
@@ -5583,7 +5411,10 @@ def check_test_build(skip: bool) -> None:
                 capture_output=True,
                 text=True,
                 timeout=120,
-                env=_suite_env(tmp),
+                # The gate gives the same verdict with and without a browser on
+                # the machine: the parts that drive one take minutes and are run
+                # by whoever changes the site (site/README.md).
+                env={**_suite_env(tmp), "SITE_TEST_NO_BROWSER": "1"},
             )
     except subprocess.TimeoutExpired:
         fail("test-build", "site/test_build.py timed out after 120s")
@@ -5613,7 +5444,7 @@ def check_tool_tests(skip: bool) -> None:
     no workflow and no gate ran them, so a regression in a tool surfaced only
     when a fire hit it. Each suite is network-free, most take well under a
     second, and four take 15 to 35 s, so the suites run side by side, one per
-    core and the long ones first (v4.161: 113 s one by one). A failing suite
+    core and the long ones first (113 s one by one). A failing suite
     is a FAIL like a failing site/test_build.py."""
     if skip:
         warn("tool-tests", "skipped (--no-build-tests)")
@@ -5666,7 +5497,7 @@ def check_entry_id_uniqueness(entries: list[dict]) -> None:
 
 
 def _setup_review_enforced(run: dict[str, Any] | None) -> bool:
-    """True for runs on prompt v4.17+ (the SETUP_REVIEW_FROM gate set)."""
+    """True for runs that the SETUP_REVIEW_FROM gate set judges."""
     if run is None:
         return False
     v = _prompt_version_tuple(run.get("prompt_version"))
@@ -5683,11 +5514,11 @@ _SELF_REF_RE = re.compile(
     r"|\b(?:read|located|fetched|re-fetched|checked|seen) (?:in )?th(?:is|e) run\b",
     re.IGNORECASE,
 )
-# "the run" / "the pipeline" / "the store" alone were dropped in v4.17: they
-# fired on the Windows Run dialog (every ClickFix entry), on a poisoned CI/CD
+# "the run" / "the pipeline" / "the store" alone are not matched: they
+# fire on the Windows Run dialog (every ClickFix entry), on a poisoned CI/CD
 # pipeline and on an app store, i.e. on the threat's own vocabulary.
 
-# v4.17 — the rest of the production-process vocabulary the 2026-09-29 entry
+# The rest of the production-process vocabulary the 2026-09-29 entry
 # audit found in 36 of 65 entries, mostly in `sourcing_note`: the entry
 # narrating itself ("this entry", "tracked here", "see the 2026-07-31 entry"),
 # the rating machinery ("Admiralty B", "credibility 2", "carve-out"), fetch
@@ -5706,20 +5537,20 @@ _META_REF_RE = re.compile(
     re.IGNORECASE,
 )
 
-# v4.68: the entry narrating its own composition to the reader ("The entry now
+# The entry narrating its own composition to the reader ("The entry now
 # carries", "the section adds", "covered here", "the main analysis", "a second
 # action"). The verifier filed it as F11 on every fire of 2026-12-03 to
 # 2026-12-06, mostly in record summaries, which render on the revision
 # history and in the feed. Checked on text this fire wrote: a new entry, this
-# fire's own sections and this fire's record summaries. v4.71: an ordinal
+# fire's own sections and this fire's record summaries. An ordinal
 # action counts only in an editing context, because a kill chain reads "The
 # first action after tunnelling through the WAGO controller was" and a
-# takedown "a new action against the botnet". v4.73: the contexts the store
+# takedown "a new action against the botnet". The contexts the store
 # and the verifier actually show, an edit verb before it ("Removes the old
 # action"), "now/item/line/string" after it, "and the triage advice" or
 # "and the hotfix sentences" after it, or an ordinal ending its clause
 # ("Huntress's hunt for it and a second action.").
-# v4.140: the phrasings 17 of 20 narration findings of the 2026-12-04 to
+# The phrasings 17 of 20 narration findings of the 2026-12-04 to
 # 12-13 verifier passes carried past this check: a dated section as subject
 # ("the 2026-11-29 section now says"), the entry's own fields as subject
 # ("The entry's title now describes", "the entry no longer says", "The entry
@@ -5727,7 +5558,7 @@ _META_REF_RE = re.compile(
 # here") and pointers to another entry ("under that flaw's entry"). Each
 # added form has no hit in threat prose across the 1,243 entries of
 # 2026-12-13; the store's hits are all narration in older sections.
-# v4.142: the past tense is left alone. A correction names the statement it
+# The past tense is left alone. A correction names the statement it
 # supersedes ("The 2026-12-01 section said the range was unconfirmed"), as
 # a published correction does, and the 2026-12-13 audit declined the
 # finding that asked it not to. What it may not do is narrate the edit
@@ -5780,7 +5611,7 @@ _FIELD_REF_RE = re.compile(
     r"references|affected_products|updates|tags|regions|sectors)\[\]",
 )
 
-# v4.11 — the THIRD shape in the same § Style and output discipline sentence: "PD numbers,
+# The THIRD shape in the same § Style and output discipline sentence: "PD numbers,
 # phase names, gate/verifier mechanics". The 2026-09-20 audit found a
 # `sourcing_note` shipping the literal "(PD-5)" — a prime-directive number
 # that means nothing to a reader and everything to this repo. Neither of the
@@ -5800,7 +5631,7 @@ _HOUSE_REF_RE = re.compile(
 )
 
 
-# v4.64: the verifier's most frequent final-iteration finding since
+# The verifier's most frequent final-iteration finding since
 # 2026-11-20 (F11, at least six fires) was a `sourcing_note` that ran past two
 # sentences of provenance, or pointed at another entry of the store. The rule
 # lived only in the verifier's checklist, so the composer never saw it and
@@ -5873,14 +5704,10 @@ def check_reader_text_internals(run_entries: list[dict], run_id: str | None = No
     WARN, never FAIL: the fix is always a deletion or a date substitution, and
     no claim in the entry is wrong.
 
-    **v4.11 — the body is checked too.** § Style and output discipline scopes the rule to
+    **The body is checked too.** § Style and output discipline scopes the rule to
     "entry title, headline, summary, sourcing_note, body and changelog
-    sections", and this docstring has quoted that scope since v4.9, but the
-    implementation only ever walked `READER_FIELDS` — four of the six named
-    surfaces. The 2026-09-20 audit found all three of its window's violations
-    in the body, none in a checked field, while the previous audit recorded
-    the v4.9 extension as "took" on the strength of the fields alone: an
-    enforcement surface narrower than the rule reads as compliance. The body
+    sections", and `READER_FIELDS` holds four of these six. The 2026-09-20
+    audit found all three of its window's violations in the body. The body
     walk covers the **main analysis plus the sections this fire itself wrote**
     (matched by their record's `at`), never an earlier fire's section — a
     warning the current fire cannot attribute to its own composition is one it
@@ -6016,7 +5843,7 @@ _OPEN_STATUS_RE = re.compile(
     r"(?:is|are) (?:currently |still )?preparing (?:a )?(?:fix|patch|fixed (?:build|release|version)|update)|"
     r"fix(?:es)? (?:is |are )?(?:still )?pending|"
     r"(?:has|have) not (?:yet )?(?:released|shipped|published|issued) (?:a |any )?(?:fix|patch|update)|"
-    # v4.122 (review of the 2026-12-10 fire): "the permanent fix is not yet
+    # "the permanent fix is not yet
     # available", "some branches pending", and a KEV listing state, which CISA
     # changes daily ("CISA's catalogue does not list it", "not in KEV")
     r"(?:fix|patch|update|build|release)(?:es|s)? (?:is |are )?(?:still )?not (?:yet )?(?:available|released|out)|"
@@ -6147,7 +5974,7 @@ def _cached_page_names_kev(url: str, run_id: str, cve: str) -> bool:
 
 def check_kev_tags(run_entries: list[dict], run_id: str | None = None) -> None:
     """A `cisa-kev` status this fire wrote rests on a cited page that lists it
-    (v4.122, 2026-12-13 audit retro R2: 16 entries carried the tag on no page
+    (2026-12-13 audit retro R2: 16 entries carried the tag on no page
     that names the listing, found one by one by the audit's verifier passes).
     Run scope: a new entry's cves[], and an updated entry's when this fire's
     record names `cves`. Passes on a cited cisa.gov page (the catalogue feed
@@ -6185,7 +6012,7 @@ def check_kev_tags(run_entries: list[dict], run_id: str | None = None) -> None:
 _BODY_CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}", re.I)
 
 
-# v4.136: a link the text itself marks as unproven. The rule asks cves[] for
+# A link the text itself marks as unproven. The rule asks cves[] for
 # what the primary says the actor used or tried, and the 2026-12-12 Czech
 # ministry entry names NemesIIS only as "Deník N's unconfirmed link".
 _SUSPECTED_RE = re.compile(
@@ -6215,7 +6042,7 @@ def _only_suspected(cve: str, text: str) -> bool:
     return True
 
 
-# v4.136: the verbs of a sentence that lists what an advisory fixes or rates.
+# The verbs of a sentence that lists what an advisory fixes or rates.
 _FIX_SENTENCE_RE = re.compile(
     r"\b(?:fix(?:es|ed)?|patch(?:es|ed)?|address(?:es|ed)?|resolve[sd]?|remediat\w+|correct(?:s|ed)?|"
     r"rate[sd]?|score[sd]?|assign(?:s|ed)?|disclose[sd]?|publishe[sd])\b", re.I)
@@ -6234,14 +6061,14 @@ def _named_as_fixed(cve: str, text: str) -> bool:
 
 def check_campaign_cves(run_entries: list[dict], run_id: str | None = None) -> None:
     """A threat or incident entry this fire wrote lists in `cves[]` every CVE
-    its main analysis names (v4.122, from the v4.111 rule in cti-run.md Phase 3
+    its main analysis names (cti-run.md Phase 3
     step 6: an alert on any CVE the actor used or tried must find the campaign).
     The 2026-12-10 GT13 record named six CVEs the sensors saw tried and `cves[]`
     held two. Run scope: a new entry, and an updated one whose record names
     `body`. WARN: add each the cited report says the actor used or tried
     (status `exploited`), or take a CVE named only for contrast out of the
     analysis. A CVE every mention of which the text marks as an unproven
-    link ("unconfirmed", "suspected") is no defect (v4.136)."""
+    link ("unconfirmed", "suspected") is no defect."""
     flagged = []
     for e in run_entries:
         if e.get("kind") not in ("threat", "incident"):
@@ -6263,13 +6090,13 @@ def check_campaign_cves(run_entries: list[dict], run_id: str | None = None) -> N
         warn("campaign-cves", f)
     if not flagged:
         ok("campaign-cves", "every CVE a threat or incident analysis of this fire names is in its cves[]")
-    # v4.123: a vulnerability entry names other CVEs for context (an earlier
+    # A vulnerability entry names other CVEs for context (an earlier
     # flaw, a sibling advisory), so one name is no defect. A batch is: the
     # 2026-12-13 audit's nginx update listed six newly fixed flaws by CVE in
     # its section and none in cves[], so data/cves.json and the CVE pages
     # never carried them. Three or more in one text this fire wrote, each named
-    # in a sentence that says something fixes, rates or discloses it (v4.136:
-    # the audit's Ivanti entry named two earlier flaws as an alternative cause
+    # in a sentence that says something fixes, rates or discloses it (the audit's Ivanti entry
+    # named two earlier flaws as an alternative cause
     # and a 2024 flaw as precedent, none of them this advisory's).
     batch = []
     for e in run_entries:
@@ -6299,7 +6126,7 @@ def check_cve_epss(entries: list[dict], store_mode: bool = False) -> None:
     """`cves[].epss` is the FIRST.org EPSS *probability* — a number in [0, 1].
 
     Not a percentage, not the EPSS percentile, not a string, and never carrying
-    a provenance suffix. New entries carry none (v4.163): the value moves daily and
+    a provenance suffix. New entries carry none: the value moves daily and
     a stored one is stale the next day. The check stays for the entries that have it
     and never asks for one. The store publishes itself as a machine-readable base
     for automated triage, and a consumer reading `epss: 55.85` as a probability,
@@ -6380,15 +6207,7 @@ def check_frontmatter_yaml_portability(targets: list[tuple[str, Path]]) -> None:
     repo reads it correctly — what is wrong is the serialization, and the
     zero-warning discipline is the right deadline for it.
 
-    PyYAML is not a dependency of this gate (stdlib-only by design). When it is
-    absent the check reports itself skipped rather than passing silently."""
-    try:
-        import yaml  # noqa: PLC0415 — optional dependency; see the docstring
-    except ImportError:
-        ok("frontmatter-yaml", "PyYAML not installed — portability check skipped "
-                               "(install it to exercise this check)")
-        return
-
+    That parser is PyYAML, which .claude/hooks/setup-deps.sh installs."""
     bad: list[str] = []
     for label, path in targets:
         try:
@@ -6415,7 +6234,7 @@ def check_frontmatter_yaml_portability(targets: list[tuple[str, Path]]) -> None:
 
 
 def check_frontmatter_duplicate_keys(targets: list[tuple[str, Path]]) -> None:
-    """v4.68: no key repeats inside one mapping of a frontmatter block.
+    """No key repeats inside one mapping of a frontmatter block.
 
     Every parser this store meets (content_model.parse_yaml_subset, PyYAML's
     safe_load) keeps the LAST value of a repeated key without a word, so a
@@ -6529,7 +6348,7 @@ NOTIFY_OUTCOMES = ("owed", "sent", "withheld", "failed")
 
 
 def notification_problems(run: dict, now: datetime) -> tuple[list[str], list[str]]:
-    """(FAILs, WARNs) of a record's `publish_notifications` (v4.163): one row per
+    """(FAILs, WARNs) of a record's `publish_notifications`: one row per
     message to the operator, written by `publish_run.py live` as `owed` and closed
     by `notified`. A record without the key passes. What was due is not derived
     from the entries here: a later run can raise one, and `live` wrote the set."""
@@ -6561,13 +6380,14 @@ def notification_problems(run: dict, now: datetime) -> tuple[list[str], list[str
 
 def check_all_run_records(runs: list[dict]) -> None:
     """--all: strict validate_run_record on every record EXCEPT those
-    carrying `migrated_from` — migrated v2 records predate the v3 telemetry
+    carrying `migrated_from` — the oldest records predate the telemetry
     contract (sub_agents shape, verification arithmetic) and get only a
     minimal identity check: the file parsed (the tolerant collector already
-    failed it otherwise) and run_id / date / kind are present."""
+    failed it otherwise) and run_id / date / kind are present. A record from
+    before JUDGED_FROM ends with its structure check."""
     n_err = 0
     n_migrated = 0
-    n_clock_legacy = 0
+    n_structure = 0
     now = datetime.now(timezone.utc)
     for r in runs:
         if r.get("migrated_from"):
@@ -6600,23 +6420,19 @@ def check_all_run_records(runs: list[dict]) -> None:
                 continue
             n_err += 1
             fail("run-record", e)
-        if _lifecycle_enforced(r):
-            if r.get("kind") not in cm.ACTIVE_RUN_KINDS:
-                n_err += 1
-                fail("legacy-shape",
-                     f"{r.get('run_id')}: kind {r.get('kind')!r} on a v4.0+ record — the weekly "
-                     f"routine was retired; fires are {cm.ACTIVE_RUN_KINDS}")
-            if r.get("updated_entry_ids") is None:
-                n_err += 1
-                fail("run-counters",
-                     f"{r.get('run_id')}: v4.0+ record without updated_entry_ids")
-        # Phase 7 follow-through: a v3.14+ record still carrying no
-        # publish_status a day after it started means the publish-status
-        # amendment never landed — the operator cannot tell from state
-        # whether the run reached the site (observed: 2026-07-09T1211Z).
-        v = _prompt_version_tuple(r.get("prompt_version"))
-        if (v is not None and v >= PUBLISH_TELEMETRY_FROM
-                and not r.get("publish_status")):
+        if not _judged(r):
+            n_structure += 1
+            continue
+        if r.get("kind") not in cm.ACTIVE_RUN_KINDS:
+            n_err += 1
+            fail("run-kind", f"{r.get('run_id')}: kind {r.get('kind')!r}: a fire is one of {cm.ACTIVE_RUN_KINDS}")
+        if r.get("updated_entry_ids") is None:
+            n_err += 1
+            fail("run-counters", f"{r.get('run_id')}: record without updated_entry_ids")
+        # Phase 7 follow-through: a record still carrying no publish_status a
+        # day after it started means the publish-status amendment never landed,
+        # so the operator cannot tell from state whether the run reached the site.
+        if not r.get("publish_status"):
             started = _parse_iso_utc(r.get("started"))
             if started is not None and (now - started).total_seconds() > 86400:
                 warn("run-record",
@@ -6634,33 +6450,21 @@ def check_all_run_records(runs: list[dict]) -> None:
             warn("run-record",
                  f"{r.get('run_id')}: duration_seconds={int(dur)} (~{dur / 3600:.1f} h) "
                  "exceeded the 24 h stall threshold, see the run's own notes")
-        # v3.23+ double-CLEAN gate, store severity (immutable history → WARN)
+        # store severity: a published record never changes, so WARN
         check_verification_confirmation(r, store_mode=True)
-        # v3.33 clock integrity. Pre-v3.33 records are immutable history from
-        # before the Phase 6 re-stamp existed — counted once below, never
-        # warned per record (dozens of them would drown the store report).
         if check_run_clock(r, store_mode=True):
-            rv = _prompt_version_tuple(r.get("prompt_version"))
-            if rv is not None and rv >= CLOCK_INTEGRITY_FROM:
-                n_err += 1
-                fail("run-clock",
-                     f"{r.get('run_id')}: completed={r.get('completed')} precedes the "
-                     "record's own last verifier/sub-agent timestamp — duration_seconds "
-                     "does not cover the whole fire")
-            else:
-                n_clock_legacy += 1
-    if n_clock_legacy:
-        ok("run-clock",
-           f"{n_clock_legacy} pre-v{CLOCK_INTEGRITY_FROM[0]}.{CLOCK_INTEGRITY_FROM[1]} "
-           "record(s) stamp `completed` before their own verifier loop finished — "
-           "settled history from before the Phase 6 re-stamp; their duration_seconds "
-           "under-report the fire and must not be read as wall clock")
+            n_err += 1
+            fail("run-clock",
+                 f"{r.get('run_id')}: completed={r.get('completed')} precedes the "
+                 "record's own last verifier/sub-agent timestamp — duration_seconds "
+                 "does not cover the whole fire")
     if not n_err:
         ok("run-record",
-           f"{len(runs)} run record(s) valid ({n_migrated} migrated, identity-checked only)")
+           f"{len(runs)} run record(s) valid ({n_migrated} migrated, identity-checked only, "
+           f"{n_structure} from before {JUDGED_FROM}, structure only)")
 
 
-# --- v4.17 gate additions (2026-09-29 setup review) --------------------------
+# --- what a fire declares, and duplicates ------------------------------------
 
 
 def _frontmatter_and_body(text: str) -> tuple[dict, str]:
@@ -6670,7 +6474,7 @@ def _frontmatter_and_body(text: str) -> tuple[dict, str]:
 
 def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
                                   content_root: Path, enforce: bool) -> None:
-    """A changelog record declares everything its fire changed (v4.17).
+    """A changelog record declares everything its fire changed.
 
     `silent-edit` asks only whether a modified entry carries SOME record from
     this fire, so one `internal: true, fields: [tags]` record could carry a
@@ -6733,7 +6537,7 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
             problems.append(f"{eid}: this fire changed {missing} but its changelog record's "
                             f"`fields` declares {sorted(declared) or 'nothing'} — name every "
                             "changed field (and `body` for an edit to the analysis)")
-        # v4.62: a field the record names but the fire left as it was (a fix
+        # A field the record names but the fire left as it was (a fix
         # reverted it, as the 2026-12-03 03:56Z credibility 1 back to 2) tells
         # the reader and the audit trail of a change that never happened. The
         # fire's fix-check verifier found it by reading the word diff.
@@ -6748,28 +6552,6 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
             # grade fix; a rewritten claim is not. Measure the change in the
             # prose itself (link targets stripped), in words.
             import difflib
-            # v4.101: a length-only trim of an analysis over its bound is an
-            # internal `improvement` too. Sentences cut from the main analysis
-            # (nothing added, earlier sections untouched) tell the reader
-            # nothing new, and without this path an over-length entry had no
-            # record that could shorten it (2026-12-06 audit, recommendation 3).
-            # From v4.165 on no published analysis is shortened for length, and
-            # such a record is judged like any other cut.
-            pv = _prompt_version_tuple((run or {}).get("prompt_version")) or (0, 0)
-            bound = 1100 if after.get("deep_dive") else 550
-            # From v4.159 to v4.164 only what the audit's list holds is shortened without
-            # a word to the reader: the analysis or a labelled line above 1.5 times
-            # its bound. Any smaller excess stands.
-            long = _main_words(body_before) > bound
-            if pv >= SHORT_ENTRY_FROM:
-                import word_budget
-                long = any(p.cls not in ("summary", "summary-first", "immediate_action", "action", "section",
-                                         "sourcing_note") and p.words > word_budget.TRIM_FACTOR * p.bound
-                           for p in word_budget.parts({**before, "body": body_before}))
-            trim = (pv < NO_TRIM_FROM
-                    and any(str(r.get("type")) == "improvement" for r in recs)
-                    and long
-                    and kept[1:] == prior[1:])
             def _words(parts):
                 # Removing inline ATT&CK ids (techniques[] carries the mapping) or
                 # a defanged indicator (never allowed in an entry) is a policy
@@ -6814,9 +6596,9 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
                 # opcode is a replace, so only what was inserted counts.
                 narration = any(rx.search(gone) for rx in (_META_REF_RE, _SELF_REF_RE,
                                                           _FIELD_REF_RE, _HOUSE_REF_RE))
-                if (narration or trim) and tag == "delete":
+                if narration and tag == "delete":
                     continue
-                if (narration or trim) and tag == "replace" and (j2 - j1) <= 2:
+                if narration and tag == "replace" and (j2 - j1) <= 2:
                     changed_words += j2 - j1
                     continue
                 changed_words += max(i2 - i1, j2 - j1)
@@ -6824,11 +6606,8 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
                 problems.append(f"{eid}: the analysis changed by {changed_words} words but this fire's "
                                 "only record is `internal: true` — a reader-facing change needs a "
                                 "non-internal record and its section (internal records may only "
-                                "re-point a citation or re-word a few words"
-                                + ("). No published entry is shortened for its length: put back what was cut only for that"
-                                   if pv >= NO_TRIM_FROM else
-                                   ", or, as an `improvement` on an analysis over its bound, cut sentences "
-                                   "without adding any)"))
+                                "re-point a citation or re-word a few words). No published entry is "
+                                "shortened for its length: put back what was cut only for that")
     for m in problems:
         report("changelog-fields", m)
     for m in over:
@@ -6845,10 +6624,10 @@ def _title_tokens(text: str) -> set[str]:
             if len(t) > 2 and t not in stop}
 
 
-def check_dedup_extended(run: dict[str, Any], new_entries: list[dict],
+def check_dedup_extended(new_entries: list[dict],
                          all_entries: list[dict], registry: dict[str, dict],
                          enforce: bool) -> None:
-    """Dedup shapes `check_dedup` cannot see (v4.17). (1) Two NEW entries of
+    """Dedup shapes `check_dedup` cannot see. (1) Two NEW entries of
     this fire that share a CVE: `check_dedup` compares new entries only with
     the rest of the store. (2) Republication without a CVE: a new entry whose
     primary source URL is another entry's primary AND that shares an entity
@@ -6927,7 +6706,7 @@ _NARRATIVE_RE = re.compile(
 
 def check_exploitation_consistency(run_entries: list[dict], enforce: bool) -> None:
     """An entry whose `cves[].status` says exploited must not tell the reader
-    there is no exploitation (v4.17). The 2026-09-29 tooling review found
+    there is no exploitation. The 2026-09-29 tooling review found
     three entries whose update record moved a CVE to `exploited` while the
     summary kept saying "no known exploitation" (TeamCity, ServiceNow, macOS
     Screen Sharing): the frontmatter a triage agent reads and the summary a
@@ -6966,7 +6745,7 @@ def check_exploitation_consistency(run_entries: list[dict], enforce: bool) -> No
 
 
 def check_run_record_integrity(run: dict[str, Any] | None, enforce: bool) -> None:
-    """Internal consistency of the run record's own numbers (v4.17): the
+    """Internal consistency of the run record's own numbers: the
     iteration counter equals the iterations listed, `duration_seconds`
     equals completed − started (±5 min), both stamps are UTC `Z` times, and a
     final NEEDS_FIXES carries at least one truth or editorial finding (an
@@ -7024,10 +6803,10 @@ def _committed_entry(entry_id: str, ref: str = "HEAD") -> tuple[dict, str] | Non
         return None
 
 
-TITLE_MAX = 160  # v4.27: the one-line title every list, feed and graph label shows
+TITLE_MAX = 160  # The one-line title every list, feed and graph label shows
 TITLE_LIMIT_FROM = (4, 27)  # runs composed before the rule are never re-judged by it
 SLUG_RULE_FROM = (4, 29)  # entry ids are permanent: older slugs are never re-judged
-# v4.122: the summary is the TL;DR bullet, feed description and notification text.
+# The summary is the TL;DR bullet, feed description and notification text.
 # Summaries a December record changed had a median of 118 words (27 of 41 over 100,
 # the longest 262), each update adding a sentence instead of replacing one.
 SUMMARY_MAX_WORDS = 100
@@ -7038,7 +6817,7 @@ _UPDATE_ID_RE = re.compile(r"\b(?:KB\d{5,8}|[A-Z]{2,}[A-Z0-9]*-[A-Z0-9-]*\d[A-Z0
 
 
 def _slug_defect(entry_id: str, title: str) -> str | None:
-    """Why a new entry's slug reads as a broken phrase, or None (v4.29). The
+    """Why a new entry's slug reads as a broken phrase, or None. The
     path rule was `slugify(title)` cut to 60 characters, which left ids such as
     `...-access-to-an-encrypte` and `...-session-flaw-in-the`."""
     slug = entry_id.split("/", 1)[-1]
@@ -7055,8 +6834,8 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
                            enforce: bool, title_limit: bool = True, slug_rule: bool = True,
                            summary_rule: bool = True, immediate_rule: bool = False,
                            budgeted: set[str] = frozenset()) -> None:
-    """Composition-shape checks the 2026-09-29 entry audit found missing
-    (v4.17). New entries: the body carries at least one inline citation
+    """Composition-shape checks the 2026-09-29 entry audit found missing. New entries: the body
+    carries at least one inline citation
     (FAIL); the headline stays within 120 characters, the main analysis within
     550 words (1,100 for a deep dive), every `sources[]` URL is cited inline
     or by an evidence record (WARN). All of this fire's entries: an inline
@@ -7068,14 +6847,14 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
     past the limit, a headline it lengthened past 120 characters (WARN; the
     2026-10-25 audit found 18 of 37 window entries over the limit, every one
     grown through changelog records the new-entry check never saw). A title
-    over 160 characters, on a new entry or lengthened by this fire (WARN,
-    v4.27: titles of the entries published 2026-11-15 to 12-02 had a median
+    over 160 characters, on a new entry or lengthened by this fire (WARN:
+    titles of the entries published 2026-11-15 to 12-02 had a median
     of 308 characters, and every list, feed and graph label shows them). A
-    new entry's slug cut inside a word or ending on a stopword (WARN, v4.29:
+    new entry's slug cut inside a word or ending on a stopword (WARN:
     `tools/entry_record.py path` makes the path). A summary over 100 words on a
-    new entry or one whose summary this fire changed (WARN, v4.122). An
+    new entry or one whose summary this fire changed (WARN). An
     `immediate_action` over 60 words or two sentences, on a new entry or one
-    this fire changed (WARN, v4.157: the 12 blocks of December had a median of
+    this fire changed (WARN: the 12 blocks of December had a median of
     87 words and a maximum of 163, and 29% of their first-pass claims failed).
     The length rules skip `budgeted` entries: `word-budget` replaces them there."""
     if not enforce:
@@ -7187,7 +6966,7 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
         main, sections = cm.split_update_sections(e.get("body") or "")
         texts = ([main] if str(e.get("run_id") or "") == str(run_id) else []) + \
                 [sec.get("body") or "" for sec in sections if str(sec.get("at")) in own_ats]
-        # v4.19: a citation whose page is not a sources[] record escapes the liveness,
+        # A citation whose page is not a sources[] record escapes the liveness,
         # blocked-URL and date checks (the 2026-09-30 audit lost a sources[] record while
         # five inline citations to it stayed). Checked over the new entry's main text,
         # this fire's sections, and the main text of an entry this fire rewrote (`body`).
@@ -7221,7 +7000,7 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
             tokens = {t for c in (e.get("cves") or []) if isinstance(c, dict)
                       for t in _VERSIONISH_RE.findall(str(c.get("fixed") or ""))}
             text = f"{ia.get('title') or ''} {ia.get('action') or ''}"
-            # v4.122: a table of more than four rows stays on its page, and the
+            # A table of more than four rows stays on its page, and the
             # action names the update by the bulletin or KB id `fixed` carries
             idents = {i for c in (e.get("cves") or []) if isinstance(c, dict)
                       for i in _UPDATE_ID_RE.findall(str(c.get("fixed") or ""))}
@@ -7290,7 +7069,7 @@ def _active_scope_rules() -> set[str] | None:
         return None
 
 
-# v4.157: 9 of 39 critical or high entries since 2026-11-27 had been dropped by
+# 9 of 39 critical or high entries since 2026-11-27 had been dropped by
 # an earlier fire on a reason that states no precondition. The reason is the
 # text before its reopen condition.
 _GENERIC_DROP_RE = re.compile(
@@ -7336,17 +7115,11 @@ _CONTROL_RE = re.compile(
 _EUVD_ROW_RE = re.compile(r"^\s*- EUVD-\S+ (CVE-\d{4}-\d+) (10\.0|\d\.\d)\b(.*)$", re.M)
 
 
-try:  # the subset parser reads no findings file, they are written free-form
-    import yaml as _yaml
-except ImportError:
-    _yaml = None
-
-
 def _findings_doc(text: str) -> dict:
     """One findings file, or {} where it does not parse (findings_close.py owns
-    its shape) or PyYAML is missing (check_drop_reasons warns once)."""
+    its shape). It is written free-form, so the subset parser cannot read it."""
     try:
-        doc = _yaml.safe_load(text) if _yaml else None
+        doc = yaml.safe_load(text)
     except Exception:  # noqa: BLE001
         return {}
     return doc if isinstance(doc, dict) else {}
@@ -7383,7 +7156,7 @@ def _unauthenticated_criticals(run_id: str, content_root: Path) -> tuple[list[tu
     """What the fire's own files say of flaws from the questioned score on (`_questioned_score`) that give a
     network attacker control without a login: (CVE, item title, score) for
     every findings row that says all of it, then the CVE ids with such a
-    score in the fire's CVE stream (until v4.165 the slice's EUVD window) and the ids a findings file calls
+    score in the fire's CVE stream and the ids a findings file calls
     unauthenticated in passing, each with the text that says so. The last two cover an item an agent dropped in
     its ledger, which leaves no row (MongoDB Ops Manager, 2026-12-24)."""
     rows, scored, unauth = [], {}, {}
@@ -7642,9 +7415,6 @@ def drop_problems(drops: list[tuple[str, str]], run_id: str, content_root: Path,
     kind `borderline-drop` or `out-of-window`. The gate and `--drops` both come
     through here, so what a fire hears in Phase 2 is what the gate says later."""
     problems: list[str] = []
-    if _yaml is None and any((content_root / "work" / run_id).glob("findings.[SG]*.yaml")):
-        problems.append("PyYAML is not installed, so the fire's findings files were not read and no drop was "
-                        "checked against them: `pip install -r tools/requirements.txt`, then re-run the gate")
     active = severe = None
     for _kind, line in drops:
         subject, _, reason = line.partition(" \u2014 ")
@@ -7783,7 +7553,7 @@ def report_drops(run_id: str, content_root: Path = ROOT) -> int:
 
 
 def check_drop_reasons(run: dict[str, Any] | None, run_id: str, content_root: Path) -> None:
-    """The reasons a fire logs for its dropped items (v4.157). A
+    """The reasons a fire logs for its dropped items. A
     `scope:<rule-id>` reason names an active rule of the profile's
     `scope_exclusions`, and never covers an item the fire's own findings mark
     critical, or exploited at high severity (the rule's first safeguard). The
@@ -7867,7 +7637,7 @@ def run_all_checks(entries: list[dict], runs: list[dict], taxonomy: dict,
     attack_ds = check_attack_dataset()
     # v3.18+ entries get the full (completeness-enforcing) pass below;
     # legacy entries get the id-drift pass only.
-    enforced_run_ids = {str(r.get("run_id")) for r in runs if _rating_enforced(r)}
+    enforced_run_ids = _rated_runs(runs)
     legacy_entries = [e for e in entries
                       if str(e.get("run_id") or "") not in enforced_run_ids]
     check_attack_mapping(legacy_entries, attack_ds, store_mode=True)
@@ -7887,7 +7657,7 @@ def run_all_checks(entries: list[dict], runs: list[dict], taxonomy: dict,
     check_tool_tests(skip_build_tests)
 
 
-# --- the short entry and the quiet update (v4.159) ----------------------------
+# --- the short entry and the quiet update ----------------------------
 
 _NUM_RE = re.compile(r"(?<![\w.,'\u2019/-])\d+(?:[.,'\u2019]\d+)*(?![\w])")
 # in the body a number may close a product name ("Vigor3910"), never an id or a date
@@ -8075,7 +7845,7 @@ def check_word_budget(run_entries: list[dict], run_id: str, short_ids: set[str])
 
 def check_change_lines(run: dict[str, Any] | None, run_entries: list[dict], run_id: str,
                        content_root: Path = ROOT) -> None:
-    """A fire's changelog records and the live feed (v4.159, docs/adr/0042). An
+    """A fire's changelog records and the live feed (docs/adr/0042). An
     update returns its entry to the feed only with a `change` block, and from
     v4.163 on so does a correction that changes a task or the priority of a
     critical or high entry first published at most
@@ -8207,14 +7977,15 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     check_work_links(content_root, run_id)
 
     print("\n== run record ==")
-    check_run_record(run, run_id, content_root, pre_verify=pre_verify)
+    check_run_record(run, run_id, pre_verify=pre_verify)
 
     if run is not None:
-        print("\n== verification double-CLEAN (v3.23 gate) ==")
-        check_verification_confirmation(run, pre_verify=pre_verify)
-
         print("\n== prompt-version vs CHANGELOG ==")
         check_prompt_version(run, content_root)
+
+    if _judged(run):
+        print("\n== verification double-CLEAN ==")
+        check_verification_confirmation(run, pre_verify=pre_verify)
 
         print("\n== run counters vs disk ==")
         check_run_counters(run, new_entries, updated_entries)
@@ -8261,10 +8032,10 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
         check_entry_run_binding(run, new_entries, updated_entries)
 
         print("\n== cross-run dedup (store-wide CVEs, recent entities) ==")
-        check_dedup(run, new_entries, entries, entries_by_id, registry)
+        check_dedup(run, new_entries, entries, registry)
 
         print("\n== dedup: same-fire CVE twins, primary-source republication ==")
-        check_dedup_extended(run, new_entries, entries, registry,
+        check_dedup_extended(new_entries, entries, registry,
                              enforce=_setup_review_enforced(run))
 
         print("\n== run record: counters, clock and verdict consistency ==")
@@ -8282,7 +8053,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     check_backlog_ids(run_id, content_root, entries, _git_out("show", f"HEAD:{BACKLOG}") if content_root == ROOT else None)
 
     print("\n== entry lifecycle — changelog records ==")
-    check_entry_updates(run_entries, runs_by_id, run_id, enforce=_lifecycle_enforced(run))
+    check_entry_updates(run_entries, runs_by_id, run_id, enforce=_judged(run))
 
     print("\n== entry lifecycle — no silent edits ==")
     check_silent_edits(run, run_id, entries_by_id, content_root)
@@ -8311,8 +8082,9 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     print("\n== records that return to the live feed say what changed ==")
     check_change_lines(run, updated_entries, run_id, content_root)
 
-    print("\n== v4 shape (retired weekly fields / run kind) ==")
-    check_legacy_shape(run, new_entries)
+    print("\n== run kind ==")
+    check_run_kind(run)
+    check_retired_keys(new_entries)
 
     if run is not None:
         print("\n== rolling-24h composition (informational) ==")
@@ -8337,7 +8109,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     check_aggregator_only(run_entries)
 
     print("\n== action-item discipline (do-now bar) ==")
-    check_actions_discipline(run_entries, run)
+    check_actions_discipline(run_entries)
 
     print("\n== labelled lines (actionability contract) ==")
     check_labelled_lines(run_entries, {e["id"] for e in new_entries}, run)
@@ -8349,11 +8121,10 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
         fail("org-profile", "config/org-profile.yaml exists but `compose_prompts.py --dump` could "
                             "not load it — fix the config (compose_prompts.py --check) before publishing")
     print("\n== closed-source citations (traceability, no TLP gate) ==")
-    check_closed_sources(run_entries, profile)
+    check_closed_sources(run_entries)
 
-    # From prompt v3.18, a missing rating or a missing behavior-kind ATT&CK
-    # mapping is a hard gate failure; earlier records keep WARN severity.
-    enforce_ratings = _rating_enforced(run)
+    # A missing rating or a missing behavior-kind ATT&CK mapping is a hard gate failure.
+    enforce_ratings = _judged(run)
 
     print("\n== org-triage ==")
     check_org_triage(run_entries, profile, enforce=enforce_ratings)
@@ -8368,7 +8139,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     print("\n== ATT&CK dataset + technique mapping ==")
     attack_ds = check_attack_dataset()
     check_attack_mapping(run_entries, attack_ds, enforce=enforce_ratings,
-                         strict_ids=_mapping_ids_strict(run), profile=profile)
+                         strict_ids=enforce_ratings, profile=profile)
     check_outage_form(run_entries, attack_ds)
 
     if run is not None:
@@ -8385,7 +8156,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
         print("\n== run-record facts (generated line vs disk) ==")
         check_run_facts(run, run_id)
 
-        print("\n== run retrospective (v4.30) ==")
+        print("\n== run retrospective ==")
         check_retro(run, run_id, content_root, pre_verify=pre_verify)
 
     print("\n== source URL liveness (new entries: every source; updated entries: sources added) ==")
@@ -8428,7 +8199,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
 
 def run_page_checks(since: str, cache_id: str, content_root: Path) -> int:
     """`--page-checks-since`: the cited-page checks over a date range rather
-    than one run (v4.13). The audit runs it over its window so a quote or a
+    than one run. The audit runs it over its window so a quote or a
     CVE citation that survived a fire's verifier loop reaches a truth pass as a
     concrete lead. Measured on 2026-09-29 over the 68 entries of 09-15 to
     09-29, it surfaced three non-verbatim Securelist quotes and three quotes
@@ -8437,7 +8208,7 @@ def run_page_checks(since: str, cache_id: str, content_root: Path) -> int:
     for err in errors:
         warn("entry-parse", err)
     scope = []
-    # v4.87: a timestamp bound (the audit window's start) as well as a day
+    # A timestamp bound (the audit window's start) as well as a day
     m = re.fullmatch(r"(\d{4}-\d\d-\d\d)(?:T(\d\d):(\d\d)(?::(\d\d))?Z?)?", since.strip())
     key = (f"{m[1]}T{m[2]}:{m[3]}:{m[4] or '00'}Z" if m and m[2] else since.strip()[:10])
 
@@ -8490,7 +8261,7 @@ def _summary() -> int:
 
 
 def report_dead_ack_rows(store_mode: bool) -> None:
-    """v3.33: surface acknowledgment rows that silenced nothing on this pass.
+    """Surface acknowledgment rows that silenced nothing on this pass.
 
     The audit's standing duty is that the ledger never accumulates dead rows —
     an acknowledgment whose underlying warning no longer fires (the check
@@ -8563,7 +8334,7 @@ class _Tee:
 
 
 class _QuietConsole:
-    """The console view of a run-scope gate (v4.42): what the caller must act
+    """The console view of a run-scope gate: what the caller must act
     on, not the 60-odd PASS lines. Inline PASS, WARN, FAIL and ACK lines are
     left out (the summary lists every FAIL and WARN in full), a section header
     shows only above other output it carries, and the summary's ACKNOWLEDGED
@@ -8624,7 +8395,7 @@ def _tee_gate_log(args, content_root: Path) -> None:
     run id in the real store is logged (not --all, not --root fixtures), and
     only when the run's work directory already exists.
 
-    v4.26: `--fast` invocations (the loop-internal re-checks) are not logged,
+    `--fast` invocations (the loop-internal re-checks) are not logged,
     and neither is any invocation once the run record is committed — a gate
     re-run after the fire's commit used to rewrite the committed log and
     leave a dirty tree behind the publish (2026-12-01 retrospective)."""

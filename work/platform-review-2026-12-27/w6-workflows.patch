@@ -1,0 +1,47 @@
+diff --git a/.github/workflows/auto-merge-claude.yml b/.github/workflows/auto-merge-claude.yml
+index 346f9b9a8..4b5d63a6d 100644
+--- a/.github/workflows/auto-merge-claude.yml
++++ b/.github/workflows/auto-merge-claude.yml
+@@ -77,6 +77,7 @@ concurrency:
+ jobs:
+   merge:
+     runs-on: ubuntu-latest
++    timeout-minutes: 20
+     steps:
+       - name: Clone repo (shell-only, no Actions)
+         env:
+diff --git a/.github/workflows/compose-profile.yml b/.github/workflows/compose-profile.yml
+index 8b5a007d5..193717e3c 100644
+--- a/.github/workflows/compose-profile.yml
++++ b/.github/workflows/compose-profile.yml
+@@ -51,6 +51,7 @@ concurrency:
+ jobs:
+   compose:
+     runs-on: ubuntu-latest
++    timeout-minutes: 15
+     steps:
+       - name: Clone repo (shell-only, no Actions)
+         env:
+diff --git a/.github/workflows/deploy-site.yml b/.github/workflows/deploy-site.yml
+index 8e8ee1e7f..e3abfbeb6 100644
+--- a/.github/workflows/deploy-site.yml
++++ b/.github/workflows/deploy-site.yml
+@@ -51,6 +51,7 @@ permissions:
+ jobs:
+   build-and-deploy:
+     runs-on: ubuntu-latest
++    timeout-minutes: 30
+     # No `if:` on the auto-merge conclusion: the job always builds the current
+     # `main`, so deploying after a failed merge is harmless. A skipped run
+     # used to cancel the in-flight deploy and leave the site stale.
+@@ -74,6 +75,10 @@ jobs:
+           # so the build no longer depends on adding-commit dates.
+           git fetch --no-tags origin main
+           git checkout -B main origin/main
++          # The build needs no token, so none stays on disk while it runs. The
++          # publish step below brings its own.
++          git remote remove origin
++          rm -f .git/FETCH_HEAD
+ 
+       - name: Build site bundle
+         run: python3 site/build.py

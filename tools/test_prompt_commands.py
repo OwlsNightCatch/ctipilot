@@ -133,7 +133,7 @@ def bare_recipe_spans(prose: str, subcommands: list[str]) -> list[str]:
     tools/fetch_source.py` prefix (`msrc triage <tag>`, `oracle triage
     <YYYY-Mon>`): the research definition lists about ninety this way, and
     a renamed subcommand or flag there misleads an agent as surely as in a
-    full command (v4.117). One word alone (`extract`) names a recipe in
+    full command. One word alone (`extract`) names a recipe in
     prose and is no command, and `[word]` is a placeholder."""
     out = []
     for span in re.findall(r"`([^`\n]+)`", prose):

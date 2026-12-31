@@ -1,0 +1,3 @@
+- The W3C incident post (w3.org/blog/2026/security-incident-of-19-20-december-2026/) answers 403 to the container; it reads through WebFetch.
+- The Citrix incident notice on community.citrix.com answers 403 from here; its full text is in the run's cached RSS feed (work/2026-12-29T0355Z-intel/quote-bodies/).
+- A CVE-record page (cve.org) is not citable on an entry first published before ADR 0055; the gate refuses it.

@@ -140,7 +140,7 @@ def test_malformed_suggestions_are_named():
 
 
 def test_suggestions_left_in_the_body_fail_check():
-    # v4.65: the 2026-12-04 03:55Z retro appended its suggestions below the
+    # The 2026-12-04 03:55Z retro appended its suggestions below the
     # body, so digest and dispose saw none
     with store() as root:
         call("template", RUN)
@@ -223,7 +223,7 @@ def test_digest_cost_line_carries_the_verifier_load():
         assert "a first-pass claim" not in out, out  # no scope on disk
         assert "uncompacted" not in out, out
         assert rt.verifier_load("no-such-run", root) is None
-        # v4.152: a main agent past the compaction window with no compaction
+        # A main agent past the compaction window with no compaction
         usage["agents"][0]["peak"] = 755_620
         for shard, cids in (("s1", ("aaaaaaaaaa", "bbbbbbbbbb")), ("s2", ("cccccccccc", "aaaaaaaaaa"))):
             (work / f"scope.iter1.{shard}.yaml").write_text(

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Edit state/cves_seen.json and sources/sources.json in their own format (v4.26).
+"""Edit state/cves_seen.json and sources/sources.json in their own format.
 
 Both files are `json.dumps(indent=1, ensure_ascii=True)` plus a trailing
 newline, in insertion order. A fire that re-dumps either file any other way
@@ -12,8 +12,8 @@ from the file, never assumed).
 
   cve <CVE-ID> --title T --source URL [--date YYYY-MM-DD] [--replace]
         add the record, or bump `last_seen`. An existing title or source is
-        kept unless --replace says the new one is better information (v4.31:
-        a bump that passed --title silently overwrote a curated title).
+        kept unless --replace says the new one is better information (a bump that passed --title
+        silently overwrote a curated title).
         Prints `added` or `bumped`. --source is the http(s) URL of the page,
         anything else is refused: the site and the STIX export link it.
   cve-remove <CVE-ID>            drop an id that turned out invalid
@@ -27,7 +27,7 @@ from the file, never assumed).
   promote --run-id <run-id> [--dry-run]
         flip every candidate cited by published entries from runs on 3 or
         more distinct days (run_summary's `promotion_due`) to `active`, each with
-        a dated note (v4.64: fires read the list and left it, 20min-ch sat
+        a dated note (fires read the list and left it, 20min-ch sat
         at six contributing runs). `publish_run.py close` runs it.
   ledger <run-id> [--dry-run]    the fire's source bookkeeping from its research
         agents' `source_ledger` rows (2026-12-14 retro R4: every fire wrote a
@@ -265,7 +265,7 @@ def cmd_promote(args) -> int:
 
 
 def _record_changes(run_id: str, changes: list[dict]) -> None:
-    """v4.87: `publish_run close` promotes after the fire wrote its record
+    """`publish_run close` promotes after the fire wrote its record
     keys, so the promotion goes into `sources_changed[]` here, appended once."""
     sys.path.insert(0, str(ROOT / "tools"))
     import run_record  # noqa: PLC0415
@@ -279,8 +279,7 @@ def _record_changes(run_id: str, changes: list[dict]) -> None:
 
 
 REQUIRED = ("id", "publisher", "url", "category", "status", "tier", "fetch_method", "reliability")
-# v4.122 (2026-12-13 retro R6): source-add took `fetch_method: extract` for two
-# candidates and the gate then FAILed sources-schema. Each field's vocabulary is
+# Each field's vocabulary is
 # the top-level map of the same name in sources.json (keys starting "_" are notes).
 VOCAB = {"fetch_method": "fetch_methods", "tier": "tiers", "status": "statuses",
          "reliability": "reliability_codes", "category": "categories"}
@@ -304,7 +303,7 @@ def vocab_errors(rec: dict, data: dict, keys=None) -> list[str]:
     return out
 
 
-# A candidate record's shape (v4.66): the 2026-12-04 03:55Z fire read earlier
+# A candidate record's shape: the 2026-12-04 03:55Z fire read earlier
 # records in two calls to learn it. The counters and last_successful_fetch
 # default when left out.
 SOURCE_SHAPE = {

@@ -1,0 +1,460 @@
+domain: S3
+run_id: 2026-12-29T0355Z-intel
+model: Sonnet 5.6
+model_id: claude-sonnet-5-6
+started_at: 2026-12-29T03:59:06Z
+ended_at: 2026-12-29T04:18:49Z
+duration_seconds: 1183
+self_telemetry: { webfetch_calls: 8, websearch_calls: 5, bridge_fetches: 130 }
+items:
+  - title: "Ansible Galaxy compromised through an exploited zero-day and offline since 26 December: collections downloaded since 7 December need verification"
+    sources:
+      - { url: "https://lava.security/blog/ansible-galaxy-compromise", publisher: "Lava Security", date: "2026-12-28", role: "primary" }
+      - { url: "https://forum.ansible.com/t/galaxy-ansible-com-currently-down/47041", publisher: "Ansible Community Forum", date: "2026-12-26", role: "primary" }
+      - { url: "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure", publisher: "StepSecurity", date: "2026-12-28", role: "corroborating" }
+      - { url: "https://thenextweb.com/news/ansible-galaxy-breach-lava-security-red-hat-offline", publisher: "TNW", date: "2026-12-28", role: "corroborating" }
+    discovery_trace: "first seen at: stepsecurity-blog (probe), URL https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure -> primary: Lava Security, URL https://lava.security/blog/ansible-galaxy-compromise -> operator statement: Ansible Community Forum, URL https://forum.ansible.com/t/galaxy-ansible-com-currently-down/47041 (linked by Lava); corroboration: TNW, URL https://thenextweb.com/news/ansible-galaxy-breach-lava-security-red-hat-offline"
+    summary: |
+      Ansible Community Galaxy, the public registry for Ansible collections and roles, is offline: the community team says a security incident is under investigation, that containment includes taking the site offline, rotating credentials and invalidating all Galaxy sessions, and that the site stays offline during the investigation. Lava Security, which reported it to Red Hat on 26 December, says an attacker exploited a zero-day to compromise Galaxy's production infrastructure, dates the attack to 7 December and advises anyone who downloaded collections since then, directly or through a mirror or cache, to verify them against saved archives or approved builds; it is withholding technical details. StepSecurity's reconstruction from a public mirror assesses that the importer ran ansible-doc on uploads, executing their Python code inside the import worker that holds the database password, storage access and a Kubernetes service-account token, and that uploads on 7 December targeted cloud and cluster credentials, the database and Galaxy users' GitHub OAuth tokens, returning results through Galaxy's own import error log (T1190, T1059.006, T1528). StepSecurity checked 1,026 collection versions published 7 to 26 December and found no malicious change to any installable collection, while stating this is not an all-clear. It advises self-hosted galaxy_ng or Private Automation Hub operators who accept uploads to set run_ansible_doc = False in the importer configuration, review imports since 7 December and rotate import-worker credentials, and Galaxy users to revoke the Ansible Galaxy GitHub OAuth app and rotate Galaxy API tokens.
+    claims:
+      - { text: "The Ansible Community leadership states it is aware of a security incident related to Ansible Community Galaxy", kind: fact, owner: "Ansible Community", source_url: "https://forum.ansible.com/t/galaxy-ansible-com-currently-down/47041", passage: "The Ansible Community leadership is aware of a security incident related to Ansible Community Galaxy" }
+      - { text: "Containment includes taking the site offline, credential rotation and invalidation of all Galaxy sessions", kind: fact, owner: "Ansible Community", source_url: "https://forum.ansible.com/t/galaxy-ansible-com-currently-down/47041", passage: "Containment measures (including taking the site offline, credential rotation and invalidation of all Galaxy sessions) have been implemented" }
+      - { text: "The site remains offline during the investigation", kind: fact, owner: "Ansible Community", source_url: "https://forum.ansible.com/t/galaxy-ansible-com-currently-down/47041", passage: "The site will remain offline during the investigation" }
+      - { text: "Lava says an attacker exploited a zero-day to compromise Galaxy's production infrastructure", kind: claim, owner: "Lava Security", source_url: "https://lava.security/blog/ansible-galaxy-compromise", passage: "an attacker had exploited a zero-day vulnerability to compromise Ansible Galaxy’s production infrastructure" }
+      - { text: "Organisations that downloaded collections since 7 December, directly or via mirror or cache, should verify integrity", kind: claim, owner: "Lava Security", source_url: "https://lava.security/blog/ansible-galaxy-compromise", passage: "Organizations that downloaded collections from Ansible Galaxy since December 7, when the attack took place, directly or through a mirror or cache, should verify their integrity" }
+      - { text: "Lava is withholding technical details while coordinating disclosure with Red Hat", kind: fact, owner: "Lava Security", source_url: "https://lava.security/blog/ansible-galaxy-compromise", passage: "We are withholding technical details of the vulnerability while coordinating disclosure with Red Hat." }
+      - { text: "Version pinning alone does not guarantee the downloaded code matches the reviewed release", kind: exposure, owner: "Lava Security", source_url: "https://lava.security/blog/ansible-galaxy-compromise", passage: "Version pinning alone cannot guarantee that the code downloaded from a compromised registry matches the release originally reviewed and approved." }
+      - { text: "Compare saved archive SHA-256 checksums with those recorded at approval; a fresh download only shows what Galaxy serves today", kind: interim-mitigation, owner: "Lava Security", source_url: "https://lava.security/blog/ansible-galaxy-compromise", passage: "If you saved the archive, compare its SHA-256 checksum with the one you recorded when you approved the release." }
+      - { text: "Unexplained differences: treat systems where the collection ran as potentially compromised and rotate credentials the automation could access", kind: post-compromise-check, owner: "Lava Security", source_url: "https://lava.security/blog/ansible-galaxy-compromise", passage: "If you cannot explain it, treat the systems where the collection ran as potentially compromised and rotate the credentials your automation could access." }
+      - { text: "StepSecurity assesses that the importer ran ansible-doc on uploads, executing their Python code inside the import worker", kind: assessment, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure", passage: "Galaxy's importer ran `ansible-doc` on uploaded collections, which executes their Python code inside the import worker." }
+      - { text: "The import worker holds the database password, storage access and Kubernetes service-account token", kind: assessment, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure", passage: "That worker holds the credentials Galaxy itself uses: its PostgreSQL database password, its storage access and its Kubernetes service-account token." }
+      - { text: "Uploads of 7 December targeted cloud and cluster credentials, the database and users' GitHub OAuth tokens", kind: assessment, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure", passage: "aimed at Galaxy's cloud and cluster credentials, its database, and **the GitHub OAuth tokens of Galaxy users**" }
+      - { text: "Results were read back through Galaxy's import error log, with no external server", kind: assessment, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure", passage: "Galaxy shows the import error log to the uploader, so the attacker simply read the results back." }
+      - { text: "1,026 collection versions published 7 to 26 December were recovered and checked", kind: fact, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure", passage: "We recovered **1,026 collection versions** that Galaxy published between 7 and 26 December." }
+      - { text: "No malicious change found in any installable collection, and StepSecurity states this is not an all-clear", kind: claim, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure", passage: "We found **no malicious change to any collection a user would install.**" }
+      - { text: "Public-mirror analysis is not an all-clear", kind: claim, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure", passage: "**This is not an all-clear.** It covers what public mirrors preserved." }
+      - { text: "Self-hosted galaxy_ng or Private Automation Hub: set run_ansible_doc = False in the importer configuration", kind: interim-mitigation, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure", passage: "set `run_ansible_doc = False` in the importer configuration (`/etc/galaxy-importer/galaxy-importer.cfg`)" }
+      - { text: "Revoke the Ansible Galaxy GitHub OAuth app if you ever logged in with GitHub and rotate Galaxy API tokens used for publishing", kind: post-compromise-check, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure", passage: '**Revoke the "Ansible Galaxy" GitHub OAuth app** under GitHub Settings' }
+      - { text: "Community content on Galaxy is unsigned, so signatures do not help", kind: exposure, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure", passage: "Community content on Galaxy is unsigned" }
+      - { text: "Red Hat has not said whether its hosted Automation Hub was affected", kind: fact, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure", passage: "Red Hat has not said whether it was affected." }
+      - { text: "Self-hosted operators should review imports since 7 December and rotate import-worker credentials", kind: post-compromise-check, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure", passage: "rotate the credentials your import workers hold" }
+      - { text: "Publishers should rotate Galaxy API tokens", kind: post-compromise-check, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure", passage: "**rotate Galaxy API tokens** used for publishing" }
+      - { text: "TNW relays Brian Krebs, citing Lava, that AWS access keys and platform administrator credentials were obtained; TNW did not find this in Lava's post", kind: claim, owner: "Brian Krebs (relayed by TNW)", source_url: "https://thenextweb.com/news/ansible-galaxy-breach-lava-security-red-hat-offline", passage: "the attacker obtained access keys for Amazon’s cloud and administrator credentials for the platform" }
+    evidence:
+      - { quote: "an attacker had exploited a zero-day vulnerability to compromise Ansible Galaxy’s production infrastructure", attribution: "Lava Security", source_url: "https://lava.security/blog/ansible-galaxy-compromise" }
+      - { quote: "The Ansible Community leadership is aware of a security incident related to Ansible Community Galaxy", attribution: "Ansible Community", source_url: "https://forum.ansible.com/t/galaxy-ansible-com-currently-down/47041" }
+    region_nexus: "global; any organisation that pulls Ansible Galaxy content into automation pipelines"
+    primary_sector_nexus: "indirect: infrastructure automation used in public-sector IT operations, with high-privilege execution"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1190, T1059.006, T1528, T1552]
+    affected_products: ["Ansible Community Galaxy", "galaxy_ng (self-hosted)", "Red Hat Private Automation Hub (per StepSecurity guidance)"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:ansible-galaxy-compromise-2026-12", type: incident, name: "Ansible Galaxy compromise (December 2026)", aliases: [], summary: "Exploited zero-day compromise of Ansible Community Galaxy's production infrastructure, dated to 7 December 2026 and reported by Lava Security on 26 December; Galaxy was taken offline (Ansible Community and Lava, 2026-12-28)." }
+      - { key: "product:ansible-galaxy", type: product, name: "Ansible Galaxy", aliases: ["Ansible Community Galaxy"], summary: "Public registry for Ansible collections and roles (Lava Security, 2026-12-28)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      Forum post was published 2026-12-26 and updated 14:20 UTC 2026-12-28 (no return date). TNW says Red Hat's paid Automation Platform status page listed it as working on 28 December. StepSecurity also lists what it could not check: nine replacement archives, legacy roles, Red Hat Automation Hub. Attacker namespace, collection names and hashes are deliberately not carried.
+
+  - title: "SOGo unauthenticated file read reported exploited: mailcow ships 2026-12b, SOGo upstream has no release with the fix"
+    sources:
+      - { url: "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b", publisher: "mailcow", date: "2026-12-28", role: "primary" }
+      - { url: "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html", publisher: "The Hacker News", date: "2026-12-29", role: "corroborating" }
+    discovery_trace: "first seen at: hackernews (probe), URL https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html -> primary: mailcow release notes, URL https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b"
+    summary: |
+      mailcow released 2026-12b on 28 December for a bug in SOGo, the webmail and groupware service its mail suite enables by default: anyone can read files of the SOGo container without logging in and through them reach every mailbox, and the project says it has reports of exploitation. The fix was cherry-picked from SOPE patches that had been public in SOGo's sources for more than three weeks without a SOGo release; The Hacker News reports that the flaw has no CVE identifier and that SOGo servers outside mailcow have no fixed release from the maintainer. Releases 2026-12 and 2026-12a do not contain the fix, and a version check does not help because vulnerable and patched builds both ship SOGo 5.12.14: compare the container images (fixed release: sogo 5.12.14-2, dovecot 2.3.21.1-7). The route to mailboxes is SOGo's Dovecot master credential, so a manually set DOVECOT_MASTER_PASS has to be changed after updating. If updating must wait, set SKIP_SOGO=y (turns off webmail, CalDAV, CardDAV and ActiveSync) or add the project's nginx rules (T1190).
+    claims:
+      - { text: "Unauthenticated file read in the SOGo container leads to access to every mailbox", kind: fact, owner: "mailcow", source_url: "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b", passage: "A bug in SOGo lets anyone read files of the SOGo container without a login, and with them get access to every mailbox." }
+      - { text: "All installations with SOGo enabled, the default, are affected", kind: exposure, owner: "mailcow", source_url: "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b", passage: "All installations with SOGo enabled (the default) are affected." }
+      - { text: "mailcow says it has reports of exploitation", kind: claim, owner: "mailcow", source_url: "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b", passage: "we have reports that the bug is already being exploited" }
+      - { text: "The fix was public in SOGo sources for more than three weeks with no SOGo release", kind: fact, owner: "mailcow", source_url: "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b", passage: "The fix has been public in the SOGo sources for more than three weeks, but there is still no SOGo release with it." }
+      - { text: "A manually set DOVECOT_MASTER_PASS must be changed after the update", kind: post-compromise-check, owner: "mailcow", source_url: "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b", passage: "If you set `DOVECOT_MASTER_PASS` in `mailcow.conf`, change it after the update." }
+      - { text: "SKIP_SOGO=y disables webmail, CalDAV/CardDAV and ActiveSync as a workaround", kind: interim-mitigation, owner: "mailcow", source_url: "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b", passage: "Set `SKIP_SOGO=y` in `mailcow.conf` and run `docker compose up -d`. This turns off webmail, CalDAV/CardDAV and ActiveSync." }
+      - { text: "Alternative workaround: the project nginx rules in a site custom file, then docker compose restart", kind: interim-mitigation, owner: "mailcow", source_url: "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b", passage: "Or create `data/conf/nginx/site.sogo-workaround.custom` with these lines:" }
+      - { text: "A version check does not show the gap; both builds ship SOGo 5.12.14", kind: exposure, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html", passage: "A version check will not show the gap, because both the vulnerable and the patched builds ship SOGo 5.12.14." }
+      - { text: "sogo-mailcow image 5.12.14-1 is replaced by 5.12.14-2 in 2026-12b", kind: fact, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html", passage: "| sogo-mailcow | `ghcr.io/mailcow/sogo:5.12.14-1` | `ghcr.io/mailcow/sogo:5.12.14-2` |" }
+      - { text: "dovecot-mailcow image 2.3.21.1-6 is replaced by 2.3.21.1-7", kind: fact, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html", passage: "| dovecot-mailcow | `ghcr.io/mailcow/dovecot:2.3.21.1-6` | `ghcr.io/mailcow/dovecot:2.3.21.1-7` |" }
+      - { text: "Releases 2026-12 and 2026-12a do not contain the fix", kind: fact, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html", passage: "2026-12 on December 16 and 2026-12a on December 17, need to update again, because neither contains it." }
+      - { text: "No CVE identifier yet", kind: fact, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html", passage: "The flaw does not yet carry a CVE identifier." }
+      - { text: "SOGo servers outside mailcow have no fixed release from the maintainer", kind: claim, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html", passage: "That leaves SOGo servers outside mailcow with no fixed release from the maintainer." }
+    evidence:
+      - { quote: "A bug in SOGo lets anyone read files of the SOGo container without a login, and with them get access to every mailbox.", attribution: "mailcow", source_url: "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b" }
+      - { quote: "we have reports that the bug is already being exploited", attribution: "mailcow", source_url: "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b" }
+    region_nexus: "global; mailcow and SOGo are self-hosted mail and groupware"
+    primary_sector_nexus: "direct where a public body self-hosts SOGo or mailcow"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1190, T1552.001]
+    affected_products: ["mailcow-dockerized before 2026-12b with SOGo enabled", "SOGo (no upstream release with the fix)"]
+    entity_keys: ["product:sogo"]
+    new_entities:
+      - { key: "product:mailcow", type: product, name: "mailcow", aliases: ["mailcow-dockerized"], summary: "Open-source containerised mail server suite that ships SOGo by default (mailcow release notes, 2026-12-28)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      The release notes credit TeamAggroDEV for the report and nginx rules. SOGo's release list ends at 5.12.14 (24 November, per The Hacker News). Separate SOGo CVEs published this month (CVE-2026-160954 SQLi, CVE-2026-160955 path traversal, fixed in 5.12.13) are different flaws; S9 held a claim on CVE-2026-160954.
+
+  - title: "Apache ActiveMQ Classic CVE-2026-149118: unauthenticated code execution on brokers with a WebSocket connector enabled, which older shipped configurations had on"
+    sources:
+      - { url: "https://activemq.apache.org/security-advisories.data/CVE-2026-149118-announcement.txt", publisher: "Apache ActiveMQ", date: "2026-12-27", role: "primary" }
+      - { url: "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html", publisher: "The Hacker News", date: "2026-12-28", role: "corroborating" }
+    discovery_trace: "first seen at: hackernews (probe), URL https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html -> primary: Apache ActiveMQ announcement, URL https://activemq.apache.org/security-advisories.data/CVE-2026-149118-announcement.txt (linked from https://activemq.apache.org/components/classic/security; the lists.apache.org thread did not read)"
+    summary: |
+      Apache rates CVE-2026-149118 in ActiveMQ Classic critical: an unauthenticated attacker who reaches an enabled WS or WSS connector can send a crafted HTTP upgrade request that makes the broker invoke unintended transport factories and load attacker-controlled broker configuration, which may lead to code execution as the broker process; the processing runs before authentication and authorisation, so those controls do not stop it. Affected are 5.14.0 before 5.19.13 and 6.0.0 before 6.4.1, fixed in 5.19.13 and 6.4.1. WebSocket transport is disabled by default in the current standard configuration, but the shipped activemq.xml of 5.19.6 and 6.2.5 defines an active ws connector on all interfaces at port 61614, so an installation that carried such a file through upgrades can still expose it: check the effective transportConnectors and who can reach the port (T1190). The Hacker News found no public report of exploitation and no KEV entry as of 28 December. The same weekend Apache published further ActiveMQ Classic CVEs.
+    claims:
+      - { text: "Unauthenticated attacker with access to an enabled WS or WSS connector can cause invocation of unintended transport factories and code execution", kind: fact, owner: "Apache ActiveMQ", source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-149118-announcement.txt", passage: "A remote, unauthenticated attacker with access to an enabled WebSocket (WS or WSS) connector can submit a crafted HTTP upgrade request that causes the broker to invoke unintended transport factories and load attacker-controlled broker configuration." }
+      - { text: "Authentication and authorisation do not prevent exploitation", kind: fact, owner: "Apache ActiveMQ", source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-149118-announcement.txt", passage: "The vulnerable processing occurs before broker authentication and authorization, so those controls do not prevent exploitation." }
+      - { text: "WebSocket transport is disabled by default in the standard broker configuration", kind: exposure, owner: "Apache ActiveMQ", source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-149118-announcement.txt", passage: "WebSocket transport is disabled by default in the standard broker configuration." }
+      - { text: "Fixed in 5.19.13 and 6.4.1", kind: fact, owner: "Apache ActiveMQ", source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-149118-announcement.txt", passage: "Users are recommended to upgrade to version 5.19.13 or 6.4.1, which fixes the issue." }
+      - { text: "Affected 5.14.0 before 5.19.13", kind: fact, owner: "Apache ActiveMQ", source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-149118-announcement.txt", passage: "Apache ActiveMQ 5.14.0 before 5.19.13" }
+      - { text: "Affected 6.0.0 before 6.4.1", kind: fact, owner: "Apache ActiveMQ", source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-149118-announcement.txt", passage: "Apache ActiveMQ 6.0.0 before 6.4.1" }
+      - { text: "The shipped configurations of 5.19.6 and 6.2.5 define an active ws connector on port 61614 across all interfaces", kind: exposure, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html", passage: "define the connector as active and listening on port 61614 across all interfaces." }
+      - { text: "In 5.19.7 and 6.2.6 the line is commented out", kind: fact, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html", passage: "In 5.19.7 and 6.2.6 the same line is commented out" }
+      - { text: "A configuration file kept from older releases can leave the connector enabled regardless of the running version", kind: exposure, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html", passage: "An administrator who kept a configuration file from those releases through later upgrades can still have the connector enabled, regardless of which version the broker runs now." }
+      - { text: "No public exploitation reports and no KEV entry as of 28 December", kind: claim, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html", passage: "Searches by The Hacker News found no public reports of attacks exploiting the flaw, and CISA's Known Exploited Vulnerabilities catalog had no entry for it as of today." }
+      - { text: "One of 17 CVE records Apache published for ActiveMQ Classic that weekend", kind: fact, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html", passage: "The flaw is one of 17 CVE records Apache published for ActiveMQ Classic over the same weekend." }
+    evidence:
+      - { quote: "A remote, unauthenticated attacker with access to an enabled WebSocket (WS or WSS) connector can submit a crafted HTTP upgrade request", attribution: "Apache ActiveMQ", source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-149118-announcement.txt" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect: broker middleware in public-sector integration and application stacks"
+    sector: "cross-sector"
+    cves: [CVE-2026-149118]
+    techniques: [T1190]
+    affected_products: ["Apache ActiveMQ Classic 5.14.0 to 5.19.12 and 6.0.0 to 6.4.0"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:apache-activemq", type: product, name: "Apache ActiveMQ Classic", aliases: ["Apache ActiveMQ"], summary: "Open-source Java message broker (Apache advisory, 2026-12-27)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    cve_table:
+      - { cve: CVE-2026-149118, product: "Apache ActiveMQ Classic", cvss: null, cvss_version: null, kev: false, exploited: "no public report found (The Hacker News, 2026-12-28)", affected: "5.14.0 before 5.19.13; 6.0.0 before 6.4.1", fixed: "5.19.13; 6.4.1", type: "remote code execution via WebSocket subprotocol negotiation", vector: network, auth: "none; needs an enabled and reachable WS or WSS connector", source: "https://activemq.apache.org/security-advisories.data/CVE-2026-149118-announcement.txt" }
+    extended_notes: |
+      S3 read the release configuration files of 5.19.6 and 6.2.5 (raw.githubusercontent.com/apache/activemq, tags activemq-5.19.6 and activemq-6.2.5, assembly/src/release/conf/activemq.xml): the ws connector line is active; 5.19.7 and 6.4.0 comment it out. Batch on https://activemq.apache.org/components/classic/security (not items): CVE-2026-149112 (moderate; LDAPLoginModule or EncryptableLDAPLoginModule with missing or empty userSearchMatching accepts unauthenticated clients, fixed 5.19.13/6.4.1); CVE-2026-148989 (important; TLS client-certificate authentication bypass on needClientAuth connectors after a handshake Java Error; the advisory text mixes 5.19.3 and 5.19.13 for some modules); CVE-2026-148953 (moderate, deserialisation allowlist bypass); CVE-2026-149146 (wildcard durable subscription read-authorisation bypass, the separate reactivation advisory needs an opt-in plugin); CVE-2026-147401 (pre-auth OpenWire recursion DoS); CVE-2026-158212, 155805, 154346, 154292, 154290, 153094, 151882, 151800, 151796, 148904, 144427, 142467 (other authorisation, resource and low-severity issues, not reviewed one by one). The Apache Airflow provider advisories of the same weekend are S1's subject.
+
+  - title: "Cacti 1.2.31 behind nginx with PHP-FPM and no file check: unauthenticated permanent administrator creation, no fixed release, public PoC (GHSA-qpc4-4j9q-wc9g)"
+    sources:
+      - { url: "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g", publisher: "Cacti project (GitHub advisory)", date: "2026-12-27", role: "primary" }
+      - { url: "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation", publisher: "Field Effect", date: "2026-12-28", role: "corroborating" }
+      - { url: "https://thehackernews.com/2026/12/critical-cacti-flaw-lets-attackers.html", publisher: "The Hacker News", date: "2026-12-28", role: "corroborating" }
+    discovery_trace: "first seen at: hackernews (probe), URL https://thehackernews.com/2026/12/critical-cacti-flaw-lets-attackers.html -> primary: Cacti GitHub advisory, URL https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g; corroboration: Field Effect, URL https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation (S1 released its claim on this GHSA to S3)"
+    summary: |
+      The Cacti project's advisory states that on 1.2.31 and develop, behind nginx with PHP-FPM where nginx does not check that the PHP file exists, a request that appends a login-exempt page name to an administrative page skips authentication, so a stranger can create a permanent administrator account; it affects 1.2.0 to 1.2.31, lists no patched version, has no CVE, is rated 9.8 and carries a working proof of concept (T1190, T1136.001). The advisory names the packaged default nginx server of Rocky 9 as affected and says the php packages of Fedora, CentOS Stream and Alma ship the same text. The interim fix is a file-existence check in every PHP location (or cgi.fix_pathinfo=0 for the pool). Field Effect says exploitation in the wild is not confirmed, that an account created this way stays after the nginx change, and advises reviewing administrator accounts and nginx access logs for requests containing several PHP filenames, such as an administrative script followed by logout.php. This is a separate flaw from 4HTTP2SHELL, which the store already covers.
+    claims:
+      - { text: "Behind nginx with PHP-FPM without a file check, an unauthenticated request can open any page and create a permanent administrator account", kind: fact, owner: "Cacti project", source_url: "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g", passage: "a stranger without a login can open any page and create a permanent administrator account" }
+      - { text: "The packaged default server of Rocky 9 is in this state, with the same php package text in Fedora, CentOS Stream and Alma", kind: exposure, owner: "Cacti project", source_url: "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g", passage: "This is the case in the packaged default server of Rocky 9 (its php.conf; the php packages of Fedora, CentOS Stream and Alma ship the same text)" }
+      - { text: "Affected 1.2.0 to 1.2.31, no patched version listed", kind: fact, owner: "Cacti project", source_url: "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g", passage: "affected >= 1.2.0, <= 1.2.31 · patched none listed" }
+      - { text: "Severity 9.8 Critical", kind: fact, owner: "Cacti project", source_url: "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g", passage: "Severity: 9.8 (Critical)" }
+      - { text: "No CVE identifier", kind: fact, owner: "Cacti project", source_url: "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g", passage: "CVE ID: No known CVE" }
+      - { text: "Severity 9.8 (8.1 if the nginx condition is counted as high attack complexity)", kind: fact, owner: "Cacti project", source_url: "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g", passage: "If you count the nginx condition as AC:H, it is 8.1." }
+      - { text: "Adding a file-existence check to the nginx PHP location closes the route", kind: interim-mitigation, owner: "Cacti project", source_url: "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g", passage: "if (!-f $document_root$fastcgi_script_name) { return 404; }" }
+      - { text: "Public proof-of-concept exploits exist", kind: fact, owner: "Field Effect", source_url: "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation", passage: "Public proof-of-concept (PoC) exploits are available for both vulnerabilities." }
+      - { text: "Exploitation in the wild of the authentication bypass is not confirmed", kind: claim, owner: "Field Effect", source_url: "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation", passage: "Exploitation in the wild has not been confirmed." }
+      - { text: "An account created through the bypass remains valid after the nginx configuration is corrected", kind: post-compromise-check, owner: "Field Effect", source_url: "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation", passage: "An account created through the authentication bypass remains valid after the nginx configuration is corrected." }
+      - { text: "Review nginx access logs for requests with multiple PHP filenames", kind: detection, owner: "Field Effect", source_url: "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation", passage: "for requests containing multiple PHP filenames, including administrative scripts followed by login-exempt pages such as logout.php." }
+      - { text: "Researchers report Cacti 1.2.31 does not record account creation in its application log", kind: claim, owner: "Field Effect (citing Phoenix Security)", source_url: "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation", passage: "does not record account creation" }
+      - { text: "Three setups blocked the attack in the reporter's lab: nginx file check, cgi.fix_pathinfo=0 and the EPEL package 1.2.30-2.el9", kind: claim, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/critical-cacti-flaw-lets-attackers.html", passage: "Three setups blocked the attack in the same lab: nginx with a file check, PHP-FPM with `cgi.fix_pathinfo=0`, and the EPEL package 1.2.30-2.el9 with its own nginx file." }
+      - { text: "A successful bypass exposes monitoring credentials such as SNMP community strings", kind: assessment, owner: "Field Effect", source_url: "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation", passage: "Successful exploitation of the authentication bypass can provide persistent administrative access and expose monitoring credentials." }
+    evidence:
+      - { quote: "a stranger without a login can open any page and create a permanent administrator account", attribution: "Cacti project", source_url: "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g" }
+      - { quote: "Exploitation in the wild has not been confirmed.", attribution: "Field Effect", source_url: "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation" }
+    region_nexus: "global; monitoring server used in public-sector infrastructure"
+    primary_sector_nexus: "direct where Cacti monitors public-sector networks"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1190, T1136.001]
+    affected_products: ["Cacti 1.2.0 to 1.2.31 and develop behind nginx + PHP-FPM without a file check"]
+    entity_keys: ["product:cacti"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      Precondition stops it: an nginx file check, cgi.fix_pathinfo=0, or a setup where nginx does not pass non-existent PHP files to PHP-FPM. Existing entry entries/2026-11-28/cacti-1-2-31-4http2root-guest-session-rce-zero-day.md (GHSA-5x85, exploited) is a different flaw; the composer may prefer an update record there instead of a new entry. Field Effect links 4HTTP2SHELL attempt counts, which the existing entry should be checked for rather than repeated here.
+
+  - title: "CaravanCrawler: an operator used an AI agent framework to scan all of Uzbekistan's address space and reach 37 systems in about 16 hours (Group-IB)"
+    sources:
+      - { url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", publisher: "Group-IB", date: "2026-12-28", role: "primary" }
+    discovery_trace: "first seen at: group-ib (probe), URL https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/ -> primary (no pivot needed: Group-IB analysed the operator's exposed directory)"
+    summary: |
+      Group-IB analysed an operator's exposed home directory and tracks the operator as CaravanCrawler: on 12 to 13 October 2026 the open-source PentestCode agent framework, set to the GLM-5.3 model via Venice AI and assigned all 224 announced IPv4 prefixes of Uzbekistan, recorded 9,378 hosts and logged access to 37 systems (one a honeypot) across government, financial, telecom, hosting and enterprise targets in about 16 hours. Every exploited flaw was public: ProxyShell and an Exchange Autodiscover SSRF, Check Point CVE-2024-24919, Jenkins CVE-2024-23897, Zimbra CVE-2025-68645 and GitLab CVE-2026-19478, plus default credentials, secrets in public repositories and unauthenticated Redis, MongoDB and Consul (T1190, T1078.001, T1552.001, T1606). The agents refused to test a stolen dump of more than 400,000 credentials against government and bank portals, and the operator redirected them to Exchange, where the intrusions continued; they also created an admin API key and injected a task into a production message broker. After the campaign, the same server ran PHP2Shell exploits mainly at currency-exchange sites, outcome unknown. Group-IB advises moving management interfaces behind VPN or allowlists, watching perimeter logs for automated multi-service probing from one source, and planting decoy paths and canary credentials.
+    claims:
+      - { text: "Campaign ran 13:00 UTC 12 October to 05:14 UTC 13 October 2026", kind: fact, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "The campaign ran from 13:00 UTC on 12 October to 05:14 UTC on 13 October 2026." }
+      - { text: "Framework artifacts match the open-source PentestCode project, assigned all 224 Uzbek IPv4 prefixes", kind: assessment, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "The framework, whose artifacts match the open-source PentestCode project, was assigned all 224 IPv4 prefixes announced for Uzbekistan." }
+      - { text: "Agents recorded 9,378 hosts and logged access to 37 systems, one later identified as a honeypot", kind: claim, owner: "Group-IB (from agent records)", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "the agents recorded 9,378 hosts and logged access to 37 systems across government, financial, telecommunications, hosting, and enterprise organizations; one of these was later identified as a honeypot" }
+      - { text: "The agent model was GLM-5.3 accessed through Venice AI", kind: fact, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "The framework’s configuration sets the agents’ model to GLM-5.3 from Z.ai, accessed through the Venice AI platform." }
+      - { text: "All exploited flaws were public; access also came from default credentials, leaked secrets and unauthenticated data services", kind: claim, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "Every vulnerability the agents exploited was already publicly disclosed; access also came from default credentials, leaked secrets, and unauthenticated data services." }
+      - { text: "Exchange ProxyShell exploited", kind: claim, owner: "Group-IB (from agent records)", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "through the ProxyShell vulnerabilities (CVE-2021-34473 and CVE-2021-34523)" }
+      - { text: "File reads on a Check Point gateway and a Jenkins server", kind: claim, owner: "Group-IB (from agent records)", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "arbitrary file reads on a Check Point gateway (CVE-2024-24919) and a Jenkins server (CVE-2024-23897)" }
+      - { text: "Unauthenticated file inclusion on four Zimbra mail servers", kind: claim, owner: "Group-IB (from agent records)", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "unauthenticated file inclusion on four Zimbra mail servers (CVE-2025-68645)" }
+      - { text: "GitLab CVE-2026-19478 plus secrets in public repositories used to forge administrator access", kind: claim, owner: "Group-IB (from agent records)", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "a GitLab vulnerability (CVE-2026-19478) and secrets committed to public repositories on the same GitLab server, which the agents used to forge administrator access to a production web application" }
+      - { text: "Agents refused to test the credential dump against government and bank portals", kind: fact, owner: "Group-IB (from agent records)", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "At 23:12 and 23:13 UTC, the identity sub-agents refused to test the credentials against government and then bank portals." }
+      - { text: "The stolen dump held more than 400,000 .uz credentials", kind: fact, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "test a stolen dump of more than 400,000 .uz credentials against bank and government portals" }
+      - { text: "Operator redirected the agents to Exchange servers and they complied", kind: fact, owner: "Group-IB (from agent records)", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "the operator responded: “stop all of them, and focus on only exchange servers”. The agents complied." }
+      - { text: "Agents created an admin API key on one system and injected a task into a production message broker", kind: claim, owner: "Group-IB (from agent records)", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "they created an administrator API key on one system and injected a task into a production message broker" }
+      - { text: "PHP2Shell exploitation from the same server after the campaign, outcome unknown", kind: claim, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "Because the history records commands but not their output, it is not known whether any of the attacks succeeded." }
+      - { text: "Watch perimeter logs for automated multi-service probing from one source", kind: detection, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "Monitor perimeter logs for automated, multi-service probing from a single source" }
+      - { text: "Decoy paths and canary credentials give early warning against automated agents", kind: detection, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "Plant decoy paths and canary credentials. Automated agents follow up on every finding, so a single hit is a reliable early warning." }
+      - { text: "Move management interfaces behind VPN or IP allowlist", kind: interim-mitigation, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "Move management interfaces (firewall and admin portals, RDP, SSH, databases, Kubernetes/Docker APIs, Jenkins, GitLab, Grafana etc.) behind a VPN or an IP allowlist, including those on non-standard ports." }
+    evidence:
+      - { quote: "Every vulnerability the agents exploited was already publicly disclosed; access also came from default credentials, leaked secrets, and unauthenticated data services.", attribution: "Group-IB", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/" }
+    region_nexus: "Uzbekistan campaign; technique applies to any internet-facing public-sector estate"
+    primary_sector_nexus: "government among the victim sectors (abroad)"
+    sector: "public-sector"
+    cves: [CVE-2021-34473, CVE-2021-34523, CVE-2024-24919, CVE-2024-23897, CVE-2025-68645, CVE-2026-19478, CVE-2026-109618, CVE-2026-109619]
+    techniques: [T1595.002, T1588.007, T1190, T1078.001, T1110.004, T1552.001, T1059.001, T1606]
+    affected_products: ["Microsoft Exchange Server", "Check Point Quantum Security Gateway", "Jenkins", "Zimbra Collaboration", "GitLab", "PHP"]
+    entity_keys: ["product:microsoft-exchange-server", "product:jenkins", "product:zimbra-collaboration", "product:gitlab", "tool:php2shell"]
+    new_entities:
+      - { key: "actor:caravancrawler", type: actor, name: "CaravanCrawler", aliases: [], summary: "Group-IB's name for an operator that used an AI agent framework to scan and intrude across Uzbekistan's internet-facing infrastructure in October 2026 (Group-IB, 2026-12-28)." }
+      - { key: "tool:pentestcode", type: tool, name: "PentestCode", aliases: [], summary: "Open-source LLM multi-agent penetration-testing framework derived from OpenCode, used by CaravanCrawler (Group-IB, 2026-12-28)." }
+    relation_suggestions:
+      - { subject: "actor:caravancrawler", object: "tool:pentestcode", basis: "uses: the engagement files match PentestCode (Group-IB, 2026-12-28)" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    cve_table:
+      - { cve: CVE-2021-34473, product: "Microsoft Exchange Server", cvss: 9.1, cvss_version: "3.1", kev: true, exploited: "used (agent records)", affected: "2013 CU23, 2016 CU19/CU20, 2019 CU8/CU9 before the listed builds", fixed: "Microsoft's 2021 security updates", type: "pre-auth RCE chain (ProxyShell)", vector: network, auth: none, source: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/" }
+      - { cve: CVE-2021-34523, product: "Microsoft Exchange Server", cvss: 9.0, cvss_version: "3.1", kev: true, exploited: "used (agent records)", affected: "2013 CU23, 2016 CU19/CU20, 2019 CU8/CU9 before the listed builds", fixed: "Microsoft's 2021 security updates", type: "elevation of privilege (ProxyShell)", vector: network, auth: none, source: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/" }
+      - { cve: CVE-2024-24919, product: "Check Point Quantum Security Gateway", cvss: 8.6, cvss_version: "3.1", kev: true, exploited: "used (agent records)", affected: "R80.20 to R81.20 families", fixed: "vendor hotfix (not stated by Group-IB)", type: "arbitrary file read", vector: network, auth: none, source: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/" }
+      - { cve: CVE-2024-23897, product: "Jenkins", cvss: null, cvss_version: null, kev: true, exploited: "used (agent records)", affected: "Jenkins through 2.441 and LTS before 2.426.3", fixed: "2.442; LTS 2.426.3 and 2.440.1", type: "arbitrary file read via CLI", vector: network, auth: none, source: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/" }
+      - { cve: CVE-2025-68645, product: "Zimbra Collaboration", cvss: null, cvss_version: null, kev: true, exploited: "used (agent records)", affected: "not stated by Group-IB", fixed: "not stated by Group-IB", type: "unauthenticated file inclusion", vector: network, auth: none, source: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/" }
+      - { cve: CVE-2026-19478, product: "GitLab CE/EE", cvss: null, cvss_version: null, kev: false, exploited: "used (agent records)", affected: "see existing entry", fixed: "19.2.4, 19.1.6, 19.0.8, 18.11.11 (existing entry)", type: "GraphQL code injection", vector: network, auth: none, source: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/" }
+      - { cve: CVE-2026-109618, product: "PHP", cvss: null, cvss_version: null, kev: true, exploited: "attempted (post-campaign, outcome unknown)", affected: "see existing entry", fixed: "see existing entry", type: "RCE (PHP2Shell)", vector: network, auth: none, source: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/" }
+      - { cve: CVE-2026-109619, product: "PHP", cvss: null, cvss_version: null, kev: true, exploited: "attempted (post-campaign, outcome unknown)", affected: "see existing entry", fixed: "see existing entry", type: "RCE (PHP2Shell)", vector: network, auth: none, source: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/" }
+    extended_notes: |
+      Attacker IP and engagement identifiers omitted. KEV status from the catalogue of 2026-12-28; only the GitLab CVE is not listed. ProxyShell appears in the store only as a 2026-05-16 background citation; CVE-2024-24919, CVE-2024-23897 and CVE-2025-68645 have no entry.
+
+  - title: "CVE-2026-19478 (GitLab): Group-IB reports an AI-agent operator used it, with secrets in public repositories, to forge administrator access to a production web application"
+    sources:
+      - { url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", publisher: "Group-IB", date: "2026-12-28", role: "primary" }
+    discovery_trace: "first seen at: group-ib (probe), URL https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/ -> primary (no pivot needed)"
+    summary: |
+      Group-IB reports that in its CaravanCrawler campaign (12 to 13 October 2026, Uzbekistan) the agents used CVE-2026-19478 together with secrets committed to public repositories on the same self-hosted GitLab server to forge administrator access to a production web application. The entry so far records only exploitation seen on watchTowr's honeypots. For self-managed GitLab, the consequence is that secrets in public projects need rotation in addition to patching (T1190, T1552.001, T1606).
+    claims:
+      - { text: "CVE-2026-19478 plus secrets in public repositories used to forge admin access to a production web application", kind: claim, owner: "Group-IB (from agent records)", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "a GitLab vulnerability (CVE-2026-19478) and secrets committed to public repositories on the same GitLab server, which the agents used to forge administrator access to a production web application" }
+      - { text: "Campaign ran 12 to 13 October 2026", kind: fact, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "The campaign ran from 13:00 UTC on 12 October to 05:14 UTC on 13 October 2026." }
+    evidence:
+      - { quote: "a GitLab vulnerability (CVE-2026-19478) and secrets committed to public repositories on the same GitLab server", attribution: "Group-IB", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/" }
+    region_nexus: "Uzbekistan; self-managed GitLab anywhere"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-19478]
+    techniques: [T1190, T1552.001, T1606]
+    affected_products: ["GitLab CE/EE (self-managed)"]
+    entity_keys: ["product:gitlab"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-08-19/cve-2026-19478-gitlab-graphql-unauth-data-destruction"
+    borderline: true
+    borderline_reason: "one operator, one unnamed intrusion; the entry already marks the CVE exploited. Worth a record only as a real-intrusion use with a secret-rotation consequence"
+    cve_table:
+      - { cve: CVE-2026-19478, product: "GitLab CE/EE", cvss: null, cvss_version: null, kev: false, exploited: "used (agent records)", affected: "see existing entry", fixed: "19.2.4, 19.1.6, 19.0.8, 18.11.11 (existing entry)", type: "GraphQL code injection", vector: network, auth: none, source: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/" }
+
+  - title: "PHP2Shell (CVE-2026-109618/109619): Group-IB saw the CaravanCrawler operator run exploits against currency-exchange sites, outcome unknown"
+    sources:
+      - { url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", publisher: "Group-IB", date: "2026-12-28", role: "primary" }
+    discovery_trace: "first seen at: group-ib (probe), URL https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/ -> primary (no pivot needed)"
+    summary: |
+      Group-IB found that after its October campaign the CaravanCrawler operator cloned a public PHP2Shell proof of concept and ran exploit commands against four websites and one server in Uzbekistan, mostly currency and cryptocurrency exchange services. The shell history records commands, not output, so success is unknown (T1190).
+    claims:
+      - { text: "Exploit commands targeted four websites and one server in Uzbekistan", kind: claim, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "The exploit commands targeted four websites and one server in Uzbekistan." }
+      - { text: "The operator cloned a public proof-of-concept and edited a target list", kind: claim, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "the operator cloned a public proof-of-concept, edited a target list" }
+      - { text: "Targets were mostly currency and cryptocurrency exchange services", kind: claim, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "most of them currency and cryptocurrency exchange services" }
+      - { text: "Success unknown", kind: fact, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/", passage: "it is not known whether any of the attacks succeeded" }
+    evidence:
+      - { quote: "it is not known whether any of the attacks succeeded", attribution: "Group-IB", source_url: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/" }
+    region_nexus: "Uzbekistan"
+    primary_sector_nexus: "none"
+    sector: "finance"
+    cves: [CVE-2026-109618, CVE-2026-109619]
+    techniques: [T1190, T1588.005]
+    affected_products: ["PHP"]
+    entity_keys: ["tool:php2shell"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-10-21/php-critical-release-pre-announced-cve-2026-109618-109619"
+    borderline: true
+    borderline_reason: "attempts only, outcome unknown, no constituency nexus, entry already records broad exploitation. Listed because the campaign report names the CVEs; a drop is reasonable"
+    cve_table:
+      - { cve: CVE-2026-109618, product: "PHP", cvss: null, cvss_version: null, kev: true, exploited: "attempted, outcome unknown", affected: "see existing entry", fixed: "see existing entry", type: "RCE (PHP2Shell)", vector: network, auth: none, source: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/" }
+      - { cve: CVE-2026-109619, product: "PHP", cvss: null, cvss_version: null, kev: true, exploited: "attempted, outcome unknown", affected: "see existing entry", fixed: "see existing entry", type: "RCE (PHP2Shell)", vector: network, auth: none, source: "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/" }
+
+  - title: "Unit 42: two intrusions abuse legitimate RMM tools (rogue ScreenConnect, AnyDesk fallback on a government web server) and give a four-layer hunting model"
+    sources:
+      - { url: "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/", publisher: "Palo Alto Networks Unit 42", date: "2026-12-28", role: "primary" }
+    discovery_trace: "first seen at: unit42 (probe), URL https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/ -> primary (no pivot needed: Unit 42 telemetry)"
+    summary: |
+      Unit 42 describes CL-CRI-1313, a financially motivated campaign that ships trojanised software downloads which install a rogue ScreenConnect client masquerading as Microsoft Visual C++ runtime tools, with operator configuration carried in the Authenticode signature block, then weakens defences, persists through a Run key and scheduled task and launches its payload, the Digger RAT and miner manager, from a one-shot scheduled task that breaks the ScreenConnect process chain (T1219, T1036, T1053.005, T1547.001, T1685). In a second case, CL-UNK-1332, attackers who held web shells on a Southeast Asian government web server had w3wp.exe fetch AnyDesk with curl.exe, installed it as a service with an unattended-access password, then ran the uninstall command and deleted the web shells while the service kept running (T1505.003, T1105). Hunting guidance weighs context (approved tool, first-seen, support hours), delivery (LOLBin or msiexec /qn or /quiet installs, w3wp.exe or PowerShell parents, chained RMMs), hiding (unknown relay in the ScreenConnect command line, imitated service names, unusual folders, stuffed signatures) and impact. No new vulnerability is involved.
+    claims:
+      - { text: "CL-CRI-1313 is an active, financially motivated campaign", kind: claim, owner: "Unit 42", source_url: "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/", passage: "First, we investigated an active, financially motivated campaign, tracked as CL-CRI-1313." }
+      - { text: "A rogue RMM client deploys Digger, a RAT that manages cryptominers and steals credentials", kind: fact, owner: "Unit 42", source_url: "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/", passage: "The attackers used a rogue RMM client to deploy Digger, a previously unknown RAT that manages cryptominers and steals credentials." }
+      - { text: "Rogue ScreenConnect client masquerades as Microsoft Visual C++ runtime tools", kind: detection, owner: "Unit 42", source_url: "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/", passage: "a rogue ScreenConnect client masquerading as Microsoft Visual C++ runtime tools dropping ZIP archives into temporary directories" }
+      - { text: "Operator configuration carried in the Authenticode signature block", kind: detection, owner: "Unit 42", source_url: "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/", passage: "The RMM client binary also carries the operator’s configuration inside its Authenticode signature block." }
+      - { text: "One-shot scheduled task launches the payload and breaks the process chain", kind: detection, owner: "Unit 42", source_url: "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/", passage: "Because the task runs under the Task Scheduler service, this also breaks the process chain between ScreenConnect and the payload." }
+      - { text: "Defences weakened and persistence via Run key and scheduled task", kind: detection, owner: "Unit 42", source_url: "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/", passage: "The first step weakens the host’s defenses and adds persistence through a Run key and a scheduled task." }
+      - { text: "CL-UNK-1332 compromised a Southeast Asian government web server and installed an RMM client as fallback", kind: claim, owner: "Unit 42", source_url: "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/", passage: "attackers compromised a government web server in Southeast Asia and installed an RMM client as a fallback channel into the network." }
+      - { text: "w3wp.exe downloaded AnyDesk with curl.exe and configured it from the command line", kind: detection, owner: "Unit 42", source_url: "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/", passage: "the IIS worker process w3wp.exe, downloaded the RMM client with a LOLBin (curl.exe), and installed and configured it from the command line (--install --silent, --set-password)" }
+      - { text: "AnyDesk service stays running after the uninstall command and web shell deletion", kind: post-compromise-check, owner: "Unit 42", source_url: "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/", passage: "The AnyDesk service, however, kept running and stayed connected to AnyDesk relays for persistence." }
+      - { text: "Weigh LOLBin or msiexec /qn or /quiet installs outside known deployment tooling", kind: detection, owner: "Unit 42", source_url: "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/", passage: "LOLBins: installers fetched or run by built-in Windows utilities such as curl.exe, bitsadmin.exe or certutil.exe, or silently invoked via msiexec.exe with /qn or /quiet outside known deployment tooling." }
+      - { text: "Compare the ScreenConnect relay address in the client command line with the organisation's own instance", kind: detection, owner: "Unit 42", source_url: "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/", passage: "the relay address appears in the client’s command line and can be compared with the organization’s own instance" }
+      - { text: "Treat chained RMMs as a signal", kind: detection, owner: "Unit 42", source_url: "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/", passage: "Chained RMMs: an RMM installed from within another RMM’s session, or several remote access tools staged in the same session as backup channels." }
+      - { text: "Keep an inventory of approved tools and enforce it with application control", kind: interim-mitigation, owner: "Unit 42", source_url: "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/", passage: "Maintaining an inventory of approved tools, and enforcing it through application control where possible, makes this layer far more effective." }
+    evidence:
+      - { quote: "The AnyDesk service, however, kept running and stayed connected to AnyDesk relays for persistence.", attribution: "Unit 42", source_url: "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/" }
+    region_nexus: "global; one case a government web server in Southeast Asia"
+    primary_sector_nexus: "technique applies to public-sector Windows estates that run or forbid RMM tools"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1219, T1505.003, T1053.005, T1547.001, T1036, T1685, T1105]
+    affected_products: ["ConnectWise ScreenConnect (abused)", "AnyDesk (abused)"]
+    entity_keys: ["product:connectwise-screenconnect", "product:anydesk"]
+    new_entities:
+      - { key: "actor:cl-cri-1313", type: actor, name: "CL-CRI-1313", aliases: [], summary: "Unit 42 cluster for a financially motivated campaign delivering Digger through rogue ScreenConnect clients (Unit 42, 2026-12-28)." }
+      - { key: "actor:cl-unk-1332", type: actor, name: "CL-UNK-1332", aliases: [], summary: "Unit 42 cluster for an intrusion into a Southeast Asian government web server that used AnyDesk as a fallback channel (Unit 42, 2026-12-28)." }
+      - { key: "malware:digger", type: malware, name: "Digger", aliases: [], summary: "RAT that manages cryptominers and steals credentials, deployed by CL-CRI-1313 (Unit 42, 2026-12-28)." }
+    relation_suggestions:
+      - { subject: "actor:cl-cri-1313", object: "malware:digger", basis: "uses: deployed Digger through a rogue RMM client (Unit 42, 2026-12-28)" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      CERT Orange Polska reported an earlier phase of CL-CRI-1313 in April 2026 (link in the Unit 42 text, not read). Unit 42 also found no evidence of a shared actor between the two cases. Attacker IPs, domains and hashes omitted.
+
+  - title: "Krakow city administration disconnects its IT from the internet after a 23-24 December cyberattack"
+    sources:
+      - { url: "https://krakow.pl/aktualnosci/351190,29,komunikat,cyberatak_na_urzad_miasta_krakowa___informacje_o_funkcjonowaniu_urzedu_i_dostepnosci_uslug_miejskich.html", publisher: "City of Krakow", date: "2026-12-27", role: "primary" }
+      - { url: "https://therecord.media/krakow-poland-cyberattack-outages", publisher: "The Record", date: "2026-12-28", role: "corroborating" }
+    discovery_trace: "first seen at: therecord (probe), URL https://therecord.media/krakow-poland-cyberattack-outages -> primary: City of Krakow statement, URL https://krakow.pl/aktualnosci/351190,29,komunikat,cyberatak_na_urzad_miasta_krakowa___informacje_o_funkcjonowaniu_urzedu_i_dostepnosci_uslug_miejskich.html"
+    summary: |
+      Krakow's city hall states that an attack on its IT infrastructure on 23 and 24 December left most electronic services and resident-facing systems unavailable, and that it disconnected its infrastructure from the internet, in agreement with CSIRT NASK, to protect data and stop further damage. Police, including the central cybercrime bureau, are involved. The city says no encryption or mass destruction of data has been found so far and most systems remain technically working; it cannot yet say whether the transmitted information included residents' personal data and does not rule that out. E-mail and telephone contact, cash-desk payments and document issuance are restricted, no date for full restoration is given, and The Record reports that the mKrakow app (parking, transit passes) is affected. No intrusion vector or actor is stated.
+    claims:
+      - { text: "Attack on 23 to 24 December left most electronic services unavailable", kind: fact, owner: "City of Krakow", source_url: "https://krakow.pl/aktualnosci/351190,29,komunikat,cyberatak_na_urzad_miasta_krakowa___informacje_o_funkcjonowaniu_urzedu_i_dostepnosci_uslug_miejskich.html", passage: "W wyniku cyberataku na infrastrukturę informatyczną Urzędu Miasta Krakowa, do którego doszło w dniach 23–24 grudnia, czasowo niedostępna jest większość usług elektronicznych i systemów przeznaczonych do obsługi mieszkańców." }
+      - { text: "City hall disconnected its infrastructure from the internet in agreement with CSIRT NASK", kind: fact, owner: "City of Krakow", source_url: "https://krakow.pl/aktualnosci/351190,29,komunikat,cyberatak_na_urzad_miasta_krakowa___informacje_o_funkcjonowaniu_urzedu_i_dostepnosci_uslug_miejskich.html", passage: "UMK – w uzgodnieniu z CSIRT NASK – odłączył swoją infrastrukturę od Internetu" }
+      - { text: "No encryption or mass data destruction found so far", kind: claim, owner: "City of Krakow", source_url: "https://krakow.pl/aktualnosci/351190,29,komunikat,cyberatak_na_urzad_miasta_krakowa___informacje_o_funkcjonowaniu_urzedu_i_dostepnosci_uslug_miejskich.html", passage: "Dotychczas nie stwierdzono zaszyfrowania ani masowego zniszczenia danych zgromadzonych w systemach urzędu." }
+      - { text: "Police including the central cybercrime bureau are involved", kind: fact, owner: "City of Krakow", source_url: "https://krakow.pl/aktualnosci/351190,29,komunikat,cyberatak_na_urzad_miasta_krakowa___informacje_o_funkcjonowaniu_urzedu_i_dostepnosci_uslug_miejskich.html", passage: "oraz policją, w tym Centralnym Biurem Zwalczania Cyberprzestępczości" }
+      - { text: "Personal data involvement not confirmed and not ruled out", kind: claim, owner: "City of Krakow", source_url: "https://krakow.pl/aktualnosci/351190,29,komunikat,cyberatak_na_urzad_miasta_krakowa___informacje_o_funkcjonowaniu_urzedu_i_dostepnosci_uslug_miejskich.html", passage: "czy i w jakim zakresie przesłane informacje obejmowały dane osobowe mieszkańców. Nie możemy jednak wykluczyć takiej możliwości." }
+      - { text: "No restoration date for full functionality", kind: fact, owner: "City of Krakow", source_url: "https://krakow.pl/aktualnosci/351190,29,komunikat,cyberatak_na_urzad_miasta_krakowa___informacje_o_funkcjonowaniu_urzedu_i_dostepnosci_uslug_miejskich.html", passage: "nie jest obecnie możliwe wskazanie terminu przywrócenia pełnej funkcjonalności wszystkich systemów" }
+      - { text: "Most city systems remain technically working", kind: claim, owner: "City of Krakow", source_url: "https://krakow.pl/aktualnosci/351190,29,komunikat,cyberatak_na_urzad_miasta_krakowa___informacje_o_funkcjonowaniu_urzedu_i_dostepnosci_uslug_miejskich.html", passage: "Zdecydowana większość systemów informatycznych urzędu pozostaje sprawna technicznie." }
+      - { text: "Document issuance, cash-desk payments, e-mail and telephone contact are restricted", kind: fact, owner: "City of Krakow", source_url: "https://krakow.pl/aktualnosci/351190,29,komunikat,cyberatak_na_urzad_miasta_krakowa___informacje_o_funkcjonowaniu_urzedu_i_dostepnosci_uslug_miejskich.html", passage: "w zakresie wydawania dokumentów, zaświadczeń i decyzji, dokonywania płatności w kasach urzędu, odbioru korespondencji przesyłanej pocztą e-mail oraz kontaktu telefonicznego." }
+      - { text: "The mKrakow app is affected", kind: claim, owner: "The Record", source_url: "https://therecord.media/krakow-poland-cyberattack-outages", passage: "The city’s official mobile app, mKraków, is also affected" }
+    evidence:
+      - { quote: "Dotychczas nie stwierdzono zaszyfrowania ani masowego zniszczenia danych zgromadzonych w systemach urzędu.", attribution: "City of Krakow", source_url: "https://krakow.pl/aktualnosci/351190,29,komunikat,cyberatak_na_urzad_miasta_krakowa___informacje_o_funkcjonowaniu_urzedu_i_dostepnosci_uslug_miejskich.html" }
+    region_nexus: "Poland; large municipal administration"
+    primary_sector_nexus: "public-sector (city administration)"
+    sector: "public-sector"
+    cves: []
+    techniques: []
+    affected_products: []
+    entity_keys: []
+    new_entities:
+      - { key: "incident:krakow-city-hall-cyberattack-2026-12", type: incident, name: "Krakow city hall cyberattack (December 2026)", aliases: [], summary: "Cyberattack on Krakow's city administration on 23-24 December 2026 that led it to disconnect from the internet (City of Krakow, 2026-12-27)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "a foreign city administration with no Swiss tie and no stated vector; the lesson so far is continuity (containment by disconnection). Reopen on a stated vector, actor or data theft"
+
+  - title: "Apache Syncope CVE-2026-149407: Apache says its own demo instance let an intruder reach internal systems, backups and credentials"
+    sources:
+      - { url: "https://infra.apache.org/blog/security-notice-2026.html", publisher: "Apache Software Foundation", date: "2026-12-21", role: "primary" }
+      - { url: "https://security.apache.org/projects/syncope/", publisher: "Apache Syncope (ASF security)", date: "2026-12-21", role: "primary" }
+      - { url: "https://research.checkpoint.com/2026/28th-december-threat-intelligence-report-2/", publisher: "Check Point Research", date: "2026-12-28", role: "corroborating" }
+    discovery_trace: "first seen at: checkpoint-research (probe), URL https://research.checkpoint.com/2026/28th-december-threat-intelligence-report-2/ -> primary: Apache Software Foundation notice, URL https://infra.apache.org/blog/security-notice-2026.html -> vendor advisory: URL https://security.apache.org/projects/syncope/"
+    summary: |
+      The Apache Software Foundation says that on 8 December it identified unauthorised access to parts of its internal infrastructure and traced it to a public Apache Syncope demo instance that handed out administrator credentials for testing; a component Syncope includes by default let an administrator execute commands, and the access reached some internal systems, backups and the credentials stored there. ASF does not believe project source code or releases were affected. CVE-2026-149407 is in the ConnId CMD connector bundle: an administrator with connector create or update entitlements can execute commands as the Syncope Core process (T1078, T1059). Affected are 3.0.0-M0 to 3.0.16, 4.0.0-M0 to 4.0.9 and 4.1.0-M0 to 4.1.4; 4.1.5 and 4.2.0 drop the bundle, and the advisory asks to check on every version, including after an upgrade, that the bundle JAR is gone from the configured bundles directory and to restart all Core instances.
+    claims:
+      - { text: "ASF identified unauthorised access on 8 December, traced to a public Syncope demo instance giving administrator credentials", kind: fact, owner: "Apache Software Foundation", source_url: "https://infra.apache.org/blog/security-notice-2026.html", passage: "Our investigation traced the access to a publicly accessible Apache Syncope demo instance, which gave administrator credentials for testing." }
+      - { text: "Access included some internal systems, backups and stored credentials", kind: fact, owner: "Apache Software Foundation", source_url: "https://infra.apache.org/blog/security-notice-2026.html", passage: "The access included some internal systems and backups and credentials stored there." }
+      - { text: "ASF does not believe source code or releases were affected", kind: claim, owner: "Apache Software Foundation", source_url: "https://infra.apache.org/blog/security-notice-2026.html", passage: "We do not believe any ASF project's source code or releases were affected." }
+      - { text: "Administrator with connector entitlements can execute arbitrary commands with Syncope Core privileges", kind: exposure, owner: "Apache Syncope", source_url: "https://security.apache.org/projects/syncope/", passage: "An administrator with entitlements to create or update connectors can have such a configuration tested without saving it, and so can execute arbitrary commands with the privileges of the Syncope Core process." }
+      - { text: "Affected 3.0.0-M0 to 3.0.16, 4.0.0-M0 to 4.0.9, 4.1.0-M0 to 4.1.4", kind: fact, owner: "Apache Syncope", source_url: "https://security.apache.org/projects/syncope/", passage: "from 3.0.0-M0 through 3.0.16, from 4.0.0-M0 through 4.0.9, from 4.1.0-M0 through 4.1.4" }
+      - { text: "Upgrade to 4.1.5 or 4.2.0, which no longer include the bundle", kind: fact, owner: "Apache Syncope", source_url: "https://security.apache.org/projects/syncope/", passage: "Users are recommended to upgrade to version 4.1.5 / 4.2.0, which no longer include the bundle." }
+      - { text: "Check on every version, also after upgrading, that the CMD bundle JAR is not in the bundles directory, remove it and restart all Core instances", kind: post-compromise-check, owner: "Apache Syncope", source_url: "https://security.apache.org/projects/syncope/", passage: "On all versions, including after an upgrade, check that the CMD connector bundle JAR file is not present in the configured bundles directory, remove it if it is, and restart all Core instances." }
+      - { text: "Check Point states attackers exploited the flaw through the demo instance", kind: claim, owner: "Check Point Research", source_url: "https://research.checkpoint.com/2026/28th-december-threat-intelligence-report-2/", passage: "Attackers exploited the flaw through a publicly accessible demonstration instance to access Apache’s internal systems, backups and credentials." }
+    evidence:
+      - { quote: "Our investigation traced the access to a publicly accessible Apache Syncope demo instance, which gave administrator credentials for testing.", attribution: "Apache Software Foundation", source_url: "https://infra.apache.org/blog/security-notice-2026.html" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect: identity management product"
+    sector: "cross-sector"
+    cves: [CVE-2026-149407]
+    techniques: [T1078, T1059]
+    affected_products: ["Apache Syncope 3.0.0-M0 to 3.0.16, 4.0.0-M0 to 4.0.9, 4.1.0-M0 to 4.1.4"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:apache-syncope", type: product, name: "Apache Syncope", aliases: [], summary: "Open-source identity management system (Apache advisory, 2026-12-21)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    late: true
+    borderline: true
+    borderline_reason: "needs an administrator account; the one reported exploitation used a demo that published admin credentials; CISA-ADP SSVC said exploitation none on 2026-12-21. Returned because an identity product and reported exploitation"
+    cve_table:
+      - { cve: CVE-2026-149407, product: "Apache Syncope", cvss: null, cvss_version: null, kev: false, exploited: "used against the ASF demo instance (Apache notice); CISA-ADP SSVC none as of 2026-12-21", affected: "3.0.0-M0 to 3.0.16; 4.0.0-M0 to 4.0.9; 4.1.0-M0 to 4.1.4", fixed: "4.1.5 / 4.2.0 (no 3.0.x or 4.0.x fix named)", type: "command execution through connector configuration", vector: network, auth: "administrator with connector create or update entitlements", source: "https://security.apache.org/projects/syncope/" }
+    extended_notes: |
+      CNA gives no score on the advisory; CISA-ADP scored CVSS 3.1 7.2 (PR:H). The same advisory page lists other Syncope CVEs of 21 December (CVE-2026-146684, CVE-2026-146426 among them), not reviewed here.
+candidate_sources:
+  - { id: lava-security, publisher: "Lava Security (lava.security)", url: "https://lava.security/blog", category: research, why: "first-hand discoverer of the Ansible Galaxy compromise" }
+coverage_gaps:
+  - { source_id: active-threat-press-watch, reason: "ARTEX: Orlando Health confirmation (cybersecuritynews 2026-12-29, Breitbart 2026-12-28) adds statements only, no technical account, so the earlier borderline drop stays; LeaderboardCoup lines of 12-23 are already covered; no headlines for the other names" }
+  - { source_id: horizon3-ai, reason: "4HTTP2SHELL write-up returned HTTP 403 to the container and the reader credit was spent; not needed (existing store entry and Field Effect cover it)" }
+  - { source_id: cybersixt, reason: "DarkSword/Stands article HTTP 403, reader exhausted; lead dropped (claim rests on an X post)" }
+  - { source_id: apache-lists, reason: "lists.apache.org threads do not read in the container; working route for ActiveMQ is https://activemq.apache.org/security-advisories.data/CVE-<id>-announcement.txt and for Syncope https://security.apache.org/projects/syncope/" }
+  - { source_id: theregister-security-feed, reason: "article pages redirect to tollbit.theregister.com; WebFetch on the redirect URL still works" }
+fetch_failures: []
+source_ledger:
+  - { id: akamai-sirt, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "web-skimming trend post with a product pitch" }
+  - { id: checkpoint-research, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "weekly bulletin read as lead; Syncope taken to the ASF notice; leak claims unverified" }
+  - { id: crowdstrike, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "marketing (analyst report)" }
+  - { id: csa-labs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 9, returned: 0, note: "AI-written digests and notes restating covered stories (AirDrop and Adoptium covered, wolfSSL an earlier borderline drop); titles only" }
+  - { id: cyberscoop, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Gemini cryptography guardrails: policy item" }
+  - { id: darkreading, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "overview pieces" }
+  - { id: elastic-seclabs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "CyberStrikeAI infrastructure follow-up (ARTEX and PentAGI on the same hosts); no new detection value; released" }
+  - { id: group-ib, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 3, note: "CaravanCrawler; GitLab and PHP2Shell update records" }
+  - { id: hackernews, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 9, returned: 3, note: "mailcow, ActiveMQ, Cacti kept; recap used for leads; LiteLLM released (Lupovis dropped 12-22, honeypot probing only); AdalFlow (primary StepSecurity 12-24, out of window, niche library) and CryRaster dropped; Gemini ban; Mistral earlier borderline drop with no new reopen fact" }
+  - { id: helpnetsecurity, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "tool, survey, interviews, storage" }
+  - { id: kaspersky-securelist, tier: standard, attempted: true, transport: "webfetch", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "educational C2 communication survey" }
+  - { id: malware-news, tier: standard, attempted: true, transport: "probe+feed", horizon_hours: 26, in_horizon_items: 30, returned: 0, note: "leak-site and stealer-panel posts, no primary value; page=1 read for the span before the feed window; Rajasthan government sites and Springer Nature: no constituency nexus or earlier drop" }
+  - { id: malwarebytes, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "AI-workforce review and weekly recap" }
+  - { id: securityaffairs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 5, returned: 0, note: "Claude Desktop claimed_by: S2; Dataflow, HAECHI VII, banks-and-AI, EZTV: no constituency action" }
+  - { id: securityweek, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 6, returned: 0, note: "Blackboard and PaperCut covered; Vodafone, Rogers, Dutch court no nexus; Mistral earlier borderline drop" }
+  - { id: socradar, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "weekly leak-claim roundup, unverified" }
+  - { id: sophos-xops, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "deepfake voice red-team build, generic" }
+  - { id: therecord, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 6, returned: 1, note: "Krakow kept; Arizona university, Hamburg CCC, French law firm, Coinbase dropped; science-journal disruption an earlier borderline drop" }
+  - { id: unit42, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1 }
+  - { id: symantec-security-com, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "opinion" }
+  - { id: theregister-security-feed, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "Claude metadata claimed_by: S2; Starlink patched automatically in March; Hollywood opinion" }
+  - { id: previdian, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "two 28 December KEV adds already in the main agent's kev-window.txt" }
+  - { id: stepsecurity-blog, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 1, note: "Ansible Galaxy kept; 0chain dropped (niche project, takeover unproven, generic CI hardening)" }
+  - { id: blick-ch, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 13, returned: 0, note: "no security content in the unseen titles" }
+  - { id: gitguardian, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "product and cheat sheet" }
+  - { id: blackpoint-cyber, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "evergreen marketing pages re-saved on 12-28" }
+  - { id: unit42-timely-threat-intel, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 8, returned: 0, note: "IOC note commits; ClickFix note dated 12-23; TRON and emulator notes off-scope" }
+  - { id: eaton-works, tier: standard, attempted: true, transport: "extract", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "newest 12-10" }
+  - { id: f6-press-releases, tier: standard, attempted: true, transport: "webfetch", horizon_hours: 49, in_horizon_items: 2, returned: 0, note: "Telegram account takeover and NFC banking trojan: consumer fraud" }
+  - { id: forescout-research, tier: standard, attempted: true, transport: "webfetch", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "newest visible 12-21" }
+  - { id: johnjean, tier: standard, attempted: true, transport: "extract", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "newest 12-22" }
+  - { id: nethemba, tier: standard, attempted: true, transport: "probe+feed", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "newest 10-19" }
+  - { id: nict-cynex-lettice, tier: standard, attempted: true, transport: "url", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "newest 2026-10-13" }
+  - { id: onlinereports, tier: standard, attempted: true, transport: "extract", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "no cyber items on the front page" }
+  - { id: trellix, tier: standard, attempted: true, transport: "extract", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "newest 12-08" }
+  - { id: ahnlab-asec, tier: standard, attempted: true, transport: "webfetch", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 12-27 15:00 UTC (AI-driven cloud attack post), outside the 26 h window" }
+  - { id: atos-trc, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 12-22 Rhysida report, covered" }
+retro:
+  friction: "lists.apache.org and horizon3.ai did not read and the reader credit was exhausted; the malware.news feed is shorter than the lookback and returns JSON; the Ansible story needed four sources to separate operator statement, discoverer claim and reconstruction"
+  cost: "most calls went into reading primaries for ten items (Ansible, mailcow, ActiveMQ, Cacti, CaravanCrawler paid off); the nine CSA AI digests, evergreen Blackpoint pages and blick titles cost a little for zero items"
+  suggestion: "drop csa-labs from S3 or filter its AI-written digests in the probe: nine of nine unseen items were restatements; and add the security.apache.org project pages to the Apache recipe"

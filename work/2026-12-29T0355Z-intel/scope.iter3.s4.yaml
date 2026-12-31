@@ -1,0 +1,380 @@
+# run_id: 2026-12-29T0355Z-intel
+# claims: 364
+# by_kind: {"change-line": 7, "cited": 124, "covered": 25, "derived": 48, "frontmatter": 143, "record-summary": 4, "registry": 12, "uncited": 1}
+# base: fb99efd39b7ee9df86dce8146a45b4ed06a10d97
+# iteration: 3
+# role: post-fix
+# in_scope: 154
+# why: {"changed": 44, "class-sweep": 47, "random-sample": 9, "remediated-entry": 54}
+# defect_classes: actions,attribution,count,date,exploitation,fix,modality,revision,scope,uncited,version
+# cached_pages: 67/70
+# shard: 4/4
+# in_shard: 38
+# entries: 6
+claims:
+  - claim_id: "60ef1c0539"
+    entry: 2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "On every BIG-IP APM with a VDI profile that was reachable before it was hotfixed (EUVD dates exploitation from 5 December), look for administrator accounts and iRules nobody deployed, a blocking iRule included, and unexpected executables in /tmp, and treat any as compromise."
+    tags: [date, scope, exploitation]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders :: …` to Cloud Storage: the agent's intended OneDrive/SharePoint tebibyte (never achieved). ## Defender checklist On any BIG-IP APM running a VDI/vIDM profile, look for the hands-on compromise first. - `tmsh list auth user` for an account you did not create, especially one that reads like a service account. - `tmsh list ltm rule` for a rule named `CVE-2026-14571…"
+      - "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0552 :: …## Vulnerabilities - CVE-2026-145717 · CVSS 9.8 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H · BIG-IP APM, when configured with a Virtual Desktop Infrastructure (VDI) profile, contains a vulnerability where certain undisclosed requests may lead to remote code execution (RCE). ## References - Reference <https://my.f5.com/manage/s/article/K000163963> ## Revis…"
+  - claim_id: "2d65cae532"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"A\"}, \"event_date\": \"2026-12-09\", \"priority\": \"critical\", \"techniques\": [\"T1190\", \"T1059.004\", \"T1136.001\", \"T1572\", \"T1036\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders :: …ion. - **Execution** `T1059`: Tcl in TMM; bash via `tmsh-shell`. - **Persistence** `T1136.001` Create Account: the `LdapServiceSSO` admin account. - **Defense Evasion** `T1562` Impair Defenses and `T1036` Masquerading: the self-patching iRule; the `winsync` and `f5_update` names. - **Command and Control** `T1572` Protocol Tunneling: the Chisel-class tunnel a…"
+      - "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1712/ :: dates_in_text: # printed in the page's visible text (tables and sidebars the extract may drop), page order: a source's date is the one its title or document table names - \"2026-12-09: Date de la première version › 09 décembre 2026 › Date de la dernière version\" # Avis du CERT-FR Objet : Multiples vulnérabilités dans les produits F5 ## Gestion du document Une…"
+  - claim_id: "7bc6850b10"
+    surface: "body"
+    kind: cited
+    text: "Lupovis reports exploitation of its own APM sensors: a first bare probe on 10 December and a live intrusion on 27 December ("
+    urls: ["https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders"]
+    tags: [date, exploitation]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders :: …e-day federal deadline. - **On our sensors**: a first bare probe on 10 December; a live backdoor and reverse shell on 27 December. ## What is CVE-2026-145717? When an APM client launches a published desktop, the BIG-IP `vdi` plugin takes the SAML artifact from the request and builds a Tcl command out of it: set tmm\\_apm\\_vdi\\_jwt \"\\<SAMLart value after the J…"
+  - claim_id: "580847db8c"
+    surface: "body"
+    kind: cited
+    text: "Access or WAF logs: requests to `/f5vdi/`, `/view-client/1.0/` or `/f5vdifwd/` with header `X-F5-Client: vidm-html5` and a `SAMLart` value prefixed `JWT:` that holds brackets or quotes; fixed builds log `Rejected JWT artifact with unexpected characters` ("
+    urls: ["https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders"]
+    tags: [fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders :: …https://insights.lupovis.io/ip/93.113.25.167) on port 80. A hunt-query shape for access logs or a WAF: uri contains \"/f5vdi/\" or \"/view-client/1.0/\" or \"/f5vdifwd/\" and header \"X-F5-Client\" == \"vidm-html5\" and query \"SAMLart\" matches /JWT:.\\*\\[\\\\\\[\\\\\\]\";\\]/ **Fix**: apply the F5 engineering hotfix for your branch (21.1.0, 17.5.x, 17.1.x). If you cannot patch…"
+  - claim_id: "aea1cd4c2a"
+    surface: "body"
+    kind: cited
+    text: "The EUVD record dates exploitation from 2026-12-05, four days before F5's fix ("
+    urls: ["https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151540"]
+    tags: [date, count, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+  - claim_id: "d36f2bcfb7"
+    surface: "section 2026-12-29T04:46:00Z"
+    kind: cited
+    text: "A mitigation you did not deploy therefore means compromise ("
+    urls: ["https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders :: …7-SAMLart-block` you did not install, and the directory `/var/tmp/CVE-2026-145717-hotfix/`. A virtual patch you did not deploy means someone exploited the box and closed the door. - `/tmp/f5_update` or any unexpected executable in `/tmp`; `winsync` or any unexplained large Go binary. - `/var/log/ltm` for `CVE-2026-145717 observed` or `decision=would-block`.…"
+  - claim_id: "f020f763f6"
+    surface: "section 2026-12-29T04:46:00Z"
+    kind: cited
+    text: "ENISA's record, as read on 29 December, dates exploitation from 2026-12-05, four days before F5's fix, where it earlier read 2024-12-05 ("
+    urls: ["https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151540"]
+    tags: [date, count, exploitation, fix]
+    why: changed
+    fetch: cache
+  - claim_id: "401c26d8b8"
+    surface: "section 2026-12-29T04:46:00Z"
+    kind: covered
+    text: "Lupovis reports that on 27 December one unauthenticated request to one of its BIG-IP APM sensors created an administrator account, and a second, signed in as it, opened a reverse shell; files it obtained from one operator include a script installing an iRule that blocks the same flaw, beside a tunnelling tool."
+    urls: ["https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders"]
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders :: …tracks the tactics attackers use. [Preview Insights](https://insights.lupovis.io/threat-led-def) On 27 December 2026 at **18:20:53 UTC** a single HTTP request to one of our F5 BIG-IP APM sensors created a new administrator account, and three seconds later used it to open a reverse shell. No password prompt, no session cookie, no authentication of any kind. T…"
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151540 :: …17.1.0 <*; F5 BIG-IP 17.5.0 <*. When BIG-IP APM is provisioned and a Virtual Desktop Infrastructure (VDI) profile is configured on a virtual server, undisclosed requests may lead to remote code execution (RCE). Impact: An unauthenticated remote attacker can make the Traffic Management Microkernel (TMM) run attacker-supplied code. There is no control plane e…"
+  - claim_id: "e366a9372e"
+    surface: "record 2026-12-29T04:46:00Z"
+    kind: change-line
+    text: "Lupovis found an attacker's script installing an iRule that blocks the flaw. Check APM for accounts, iRules and files nobody deployed."
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "24ca5bdd6b"
+    surface: "record 2026-12-29T04:46:00Z"
+    kind: record-summary
+    text: "Lupovis reports that on 27 December one unauthenticated request to one of its BIG-IP APM sensors created an administrator account, and a second, signed in as it, opened a reverse shell; files it obtained from one operator include a script installing an iRule that blocks the same flaw, beside a tunnelling tool. ENISA's record now dates exploitation from 2026-12-05, four days before the fix, not 2024-12-05."
+    tags: [date, count, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders :: same passage as claim 401c26d8b8"
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151540 :: same passage as claim 401c26d8b8"
+  - claim_id: "47d93b9f84"
+    entry: 2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing
+    surface: "title"
+    kind: frontmatter
+    text: "PaperCut NG and MF: chained vulnerabilities used in targeted attacks on internet-facing servers"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/ :: …products/upgrade/) as soon as possible. We’ve received reports of targeted attacks on internet-facing PaperCut servers. We’ve confirmed that combining several vulnerabilities can let an attacker run code remotely on the Application Server. If you want more of the backstory, please read our [24 December advance notice](https://www.papercut.com/kb/Main/advance…"
+      - "https://www.esentire.com/security-advisories/papercut-ng-mf-zero-day-vulnerabilities-exploited-in-ai-assisted-attacks :: …being targeted in attacks it describes as complex, AI-generated, multi-step exploit chains. The attacks involve multiple unpatched zero-day vulnerabilities; no CVE identifiers or technical details have been released. PaperCut states that it is aware of targeted exploitation of servers that can be reached from the Internet. Security updates are in development…"
+  - claim_id: "2b68960a67"
+    surface: "headline"
+    kind: frontmatter
+    text: "PaperCut NG/MF: fixes 26.0.8 and 25.0.15 are out; upgrade and check every server for compromise"
+    tags: [version, scope, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/ :: …om a compromised server. Q My team is away. What should I do? Block internet access before you finish for the holidays, and keep it blocked until you can upgrade. Q Are PaperCut Hive, PaperCut Pocket, Mobility Print or Print Deploy affected? No. ## Updates | Date | Update/action | | 29 December 2026, 10:00 AM (AEDT) | PaperCut NG/MF 26.0.8 and 25.0.15 releas…"
+      - "https://www.esentire.com/security-advisories/papercut-ng-mf-zero-day-vulnerabilities-exploited-in-ai-assisted-attacks :: …and set to be released as versions 26.0.8 and 25.0.15 on December 29th at 10:00 AM AEDT (December 28th at 23:00 UTC). As exploitation is ongoing and no patch is available, organizations must block Internet access to PaperCut NG/MF servers immediately and review servers for signs of compromise. - eSentire's Threat Response Unit (TRU) is conducting threat hun…"
+  - claim_id: "739cb3717d"
+    surface: "summary"
+    kind: frontmatter
+    text: "PaperCut released NG and MF 26.0.8 and 25.0.15 on 29 December 2026 against targeted attacks on internet-facing servers that chained up to four flaws. Versions 24 and earlier get no fix, and upgrading does not remove an attacker."
+    tags: [date, version, count, scope, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.esentire.com/security-advisories/papercut-ng-mf-zero-day-vulnerabilities-exploited-in-ai-assisted-attacks :: …is aware of targeted exploitation of servers that can be reached from the Internet. Security updates are in development and set to be released as versions 26.0.8 and 25.0.15 on December 29th at 10:00 AM AEDT (December 28th at 23:00 UTC). As exploitation is ongoing and no patch is available, organizations must block Internet access to PaperCut NG/MF servers…"
+      - "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/ :: …? No. ## Updates | Date | Update/action | | 29 December 2026, 10:00 AM (AEDT) | PaperCut NG/MF 26.0.8 and 25.0.15 released. Added a link to the [29 December security bulletin](https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/) and updated the recommended actions. | | 24 December, 2026, 4:00 PM (AEDT) | Published this notice. | *C…"
+  - claim_id: "22e764223a"
+    surface: "immediate_action"
+    kind: frontmatter
+    text: "Upgrade PaperCut NG and MF to 26.0.8 or 25.0.15 and check for compromise: PaperCut reports targeted attacks on internet-facing NG and MF servers: keep internet access blocked until upgraded and checked. Send a suspected server to incident response before changing it; otherwise install 26.0.8 or 25.0.15 (26.0.8 on macOS and Linux) and check every server."
+    tags: [version, scope, modality, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/ :: same passage as claim 2b68960a67"
+      - "https://www.esentire.com/security-advisories/papercut-ng-mf-zero-day-vulnerabilities-exploited-in-ai-assisted-attacks :: same passage as claim 2b68960a67"
+  - claim_id: "38de272378"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade every PaperCut NG and MF Application Server, Site Server and secondary print server to 26.0.8 or 25.0.15 (26.0.8 on macOS and Linux, and from 24.x or earlier), Application Server and Site Servers together on one release branch, a suspected server going to incident response first; keep inbound internet access, reverse proxies included, blocked until upgraded, version-confirmed and checked for compromise."
+    tags: [version, scope, modality, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/ :: same passage as claim 2b68960a67"
+      - "https://www.esentire.com/security-advisories/papercut-ng-mf-zero-day-vulnerabilities-exploited-in-ai-assisted-attacks :: …s topic for additional information and detection opportunities - Update to versions 26.0.8 and 25.0.15 upon their release - Determine whether PaperCut NG/MF servers can be reached from the Internet, including through firewall rules, port forwarding, reverse proxies, load balancers, and published services - Immediately block all inbound Internet access to Pap…"
+  - claim_id: "78c9f1ff27"
+    surface: "actions[2]"
+    kind: frontmatter
+    text: "Check every NG or MF installation, upgraded or not, for the 29 December bulletin's signs (new or look-alike accounts, changed administrator rights, unknown or changed scan actions, Site Servers or settings, .jar files in server/lib-ext/, a missing or edited server.log); if compromise is suspected, secure current backups, wipe and rebuild the Application Server, restore a clean earlier backup and rotate associated credentials."
+    tags: [date, scope, modality, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.esentire.com/security-advisories/papercut-ng-mf-zero-day-vulnerabilities-exploited-in-ai-assisted-attacks :: …ation - Ensure Endpoint Detection and Response (EDR) capabilities are deployed to all applicable assets - If compromise is suspected, activate incident response procedures, secure current backups, wipe and rebuild the Application Server, and restore a clean backup taken before any suspicious behavior - Treat associated credentials as exposed and rotate them…"
+      - "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/ :: …or user accounts you don’t recognize. - App log entries indicating accounts were created and later deleted, or unexpected changes to administrator rights. - Scan actions, Site Servers or configuration changes that your team didn’t make. - Plugin files you didn’t install in `[install dir]/server/lib-ext/`. - A server.log file that is missing, cut short or edi…"
+  - claim_id: "53aa5c0d20"
+    surface: "body"
+    kind: cited
+    text: "), and if compromise is suspected treat associated credentials as exposed ("
+    urls: ["https://www.esentire.com/security-advisories/papercut-ng-mf-zero-day-vulnerabilities-exploited-in-ai-assisted-attacks"]
+    tags: [modality]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.esentire.com/security-advisories/papercut-ng-mf-zero-day-vulnerabilities-exploited-in-ai-assisted-attacks :: same passage as claim 78c9f1ff27"
+  - claim_id: "3384fe4409"
+    surface: "section 2026-12-29T04:43:10Z"
+    kind: cited
+    text: "A server suspected of compromise goes to incident response before it is changed, and no server goes back on the internet until it is upgraded, its version confirmed and checked for compromise ("
+    urls: ["https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/"]
+    tags: [modality, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/ :: …econnect a server to the internet, make sure you’ve upgraded, confirmed the version and checked for indicators of compromise. ## If you can’t upgrade straight away Keep inbound internet access blocked, including through reverse proxies. Limit internal access to trusted users and devices. Review IP address restrictions under: - **Options > Advanced > Security…"
+  - claim_id: "27d2450c42"
+    surface: "section 2026-12-29T04:43:10Z"
+    kind: covered
+    text: "Installing the update does not remediate an existing compromise, and 24.x and earlier get no fix."
+    urls: ["https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/"]
+    tags: [scope, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/ :: …ecommend following your organization’s incident response procedures, as installing the update alone does not remediate an existing compromise. Q My PaperCut server is public facing, is there anything that I should be doing? Keep inbound internet access blocked until you’ve upgraded. You should check indicators of compromise as external servers are more vulne…"
+      - "https://security-hub.ncsc.admin.ch/#/posts/13424 :: …3:00 UTC on 28 December). - The most recent prior updates, including the 10 December 2026 release, do not include these fixes. A further upgrade will be required. - Fixes will not be backported to legacy branches (version 24 and earlier). Affected customers must upgrade to the current major release. - Attackers are reportedly reverse-engineering patches with…"
+  - claim_id: "45367d061d"
+    surface: "record 2026-12-29T04:43:10Z"
+    kind: change-line
+    text: "PaperCut released 26.0.8 and 25.0.15. Suspect servers go to incident response first; upgrade the rest, reconnecting only once checked."
+    tags: [version, scope, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.esentire.com/security-advisories/papercut-ng-mf-zero-day-vulnerabilities-exploited-in-ai-assisted-attacks :: same passage as claim 2b68960a67"
+      - "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/ :: …and keep it blocked until you can upgrade. Q Are PaperCut Hive, PaperCut Pocket, Mobility Print or Print Deploy affected? No. ## Updates | Date | Update/action | | 29 December 2026, 10:00 AM (AEDT) | PaperCut NG/MF 26.0.8 and 25.0.15 released. Added a link to the [29 December security bulletin](https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulleti…"
+  - claim_id: "209b349a1f"
+    entry: 2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported
+    surface: "title"
+    kind: frontmatter
+    text: "SOGo in mailcow: unauthenticated file read reported exploited, giving access to every mailbox; fixed in mailcow 2026-12b"
+    tags: [scope, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b :: …evision B [Latest](https://github.com/mailcow/mailcow-dockerized/releases/latest) ## ⚠️ Critical security update, please update now A bug in SOGo lets anyone read files of the SOGo container without a login, and with them get access to every mailbox. All installations with SOGo enabled (the default) are affected. The fix has been public in the SOGo sources f…"
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: …lt, the project warned yesterday after receiving reports of attacks. The bug lets anyone read files inside the SOGo container without signing in, and it says the information in those files can give access to every mailbox on the server. The only release with the fix is mailcow 2026-12b, published yesterday. Administrators who installed this month's earlier u…"
+  - claim_id: "3332f140e6"
+    surface: "headline"
+    kind: frontmatter
+    text: "mailcow: SOGo file read, reported exploited, reaches every mailbox; update to 2026-12b"
+    tags: [scope, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b :: same passage as claim 209b349a1f"
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: same passage as claim 209b349a1f"
+  - claim_id: "6088cf3052"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "mailcow speaks for its own suite; The Hacker News adds the image versions and the position of SOGo outside mailcow."
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: …against. Credit for the report and the nginx rules goes to a researcher using the handle TeamAggroDEV. SOGo has been a target before: a [zero-click flaw](https://thehackernews.com/2026/10/russian-apt28-breaches-nato-naval.html), CVE-2026-8496, was exploited earlier this year and fixed in version 5.12.8. [Google News](https://news.google.com/publications/CAA…"
+  - claim_id: "cbb3c8c7c7"
+    surface: "summary"
+    kind: frontmatter
+    text: "A flaw in SOGo, enabled by default in mailcow, lets anyone read container files without logging in and reach every mailbox; mailcow has reports of exploitation. Update to 2026-12b."
+    tags: [scope, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b :: …update now A bug in SOGo lets anyone read files of the SOGo container without a login, and with them get access to every mailbox. All installations with SOGo enabled (the default) are affected. The fix has been public in the SOGo sources for more than three weeks, but there is still no SOGo release with it. Scanners can easily pick that up, and we have repo…"
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: …ng a flaw in **SOGo**, the webmail and calendar service that the open-source mail server suite mailcow turns on by default, the project warned yesterday after receiving reports of attacks. The bug lets anyone read files inside the SOGo container without signing in, and it says the information in those files can give access to every mailbox on the server. The…"
+  - claim_id: "6c5e160ff5"
+    surface: "immediate_action"
+    kind: frontmatter
+    text: "Update mailcow to 2026-12b: mailcow reports exploitation of a SOGo flaw that gives access to every mailbox. Update to 2026-12b now, or set SKIP_SOGO=y and run docker compose up -d until you can."
+    tags: [scope, exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b :: same passage as claim cbb3c8c7c7"
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: same passage as claim cbb3c8c7c7"
+  - claim_id: "540b735ad3"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "mailcow: update to 2026-12b on every installation with SOGo enabled, 2026-12 and 2026-12a included, confirm the sogo 5.12.14-2 and dovecot 2.3.21.1-7 images run, and if you set DOVECOT_MASTER_PASS by hand change it and run docker compose up -d."
+    tags: [version, scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: …ow the gap, because both the vulnerable and the patched builds ship SOGo 5.12.14. The difference is in two container images. | Service | Through 2026-12a | In 2026-12b | |---|---|---| | sogo-mailcow | `ghcr.io/mailcow/sogo:5.12.14-1` | `ghcr.io/mailcow/sogo:5.12.14-2` | | dovecot-mailcow | `ghcr.io/mailcow/dovecot:2.3.21.1-6` | `ghcr.io/mailcow/dovecot:2.3.2…"
+      - "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b :: …y mailbox. All installations with SOGo enabled (the default) are affected. The fix has been public in the SOGo sources for more than three weeks, but there is still no SOGo release with it. Scanners can easily pick that up, and we have reports that the bug is already being exploited. So we cherry-picked the fix ourselves. If you set `DOVECOT_MASTER_PASS` in…"
+  - claim_id: "dd799203d7"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "A mailcow server that cannot update now: set SKIP_SOGO=y and run docker compose up -d (turns off webmail, CalDAV, CardDAV and ActiveSync), or add the project's nginx rules and run docker compose restart."
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b :: …`mailcow.conf`, change it after the update. ### You cannot update right now? Use one of these workarounds, then run `docker compose restart`: - Set `SKIP_SOGO=y` in `mailcow.conf` and run `docker compose up -d`. This turns off webmail, CalDAV/CardDAV and ActiveSync. - Or create `data/conf/nginx/site.sogo-workaround.custom` with these lines: ``` if ($request_…"
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: …a new internal credential every time Dovecot restarts. 3. If updating must wait, either set `SKIP_SOGO=y` in `mailcow.conf` and run `docker compose up -d`, which turns off webmail, CalDAV, CardDAV and ActiveSync, or create `data/conf/nginx/site.sogo-workaround.custom` with the project's rules below and run `docker compose restart`. The three nginx rules, co…"
+  - claim_id: "b48892124e"
+    surface: "actions[2]"
+    kind: frontmatter
+    text: "Check web and Dovecot logs of exposed mailcow servers for requests the project's nginx rules would block and for Dovecot master-user logins from anywhere other than the SOGo container or localhost."
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: …g. The same update accepts the generated master credential only from localhost and the SOGo container. A master password set by hand in `mailcow.conf` keeps its old, wider reach, which is why changing it is a separate step. The maintainer reports that logins, synchronization and filtering kept working on two test servers, and that the internal credential was…"
+      - "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b :: …Scripts\\] Make the host key check of the cold standby configurable by [@FreddleSpl0it](https://github.com/FreddleSpl0it) in [#7846](https://github.com/mailcow/mailcow-dockerized/pull/7846) ### Fixes & Security - \\[SOGo\\]\\[Dovecot\\] Apply SOPE fixes and restrict the internal master login by [@FreddleSpl0it](https://github.com/FreddleSpl0it) in [#7866](https:/…"
+  - claim_id: "7025835b14"
+    surface: "body"
+    kind: derived
+    text: "**Exposure:** mailcow before 2026-12b with SOGo enabled, including 2026-12 and 2026-12a, and SOGo outside mailcow, for which the maintainer has no fixed release."
+    urls: ["https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html"]
+    tags: [fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: …https://www.sogo.nu/news.html) still ends at 5.12.14, from November 24. That leaves SOGo servers outside mailcow with no fixed release from the maintainer. The flaw does not yet carry a CVE identifier. The five SOGo CVE entries published this month all cover older bugs fixed in version 5.12.13 on November 4. Among them is CVE-2026-160955, a path traversal th…"
+      - "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b :: same passage as claim 209b349a1f"
+  - claim_id: "adf84adb93"
+    entry: 2026-12-29/ew-berikon-attack-on-an-external-service-provider-exposed
+    surface: "title"
+    kind: frontmatter
+    text: "EW Berikon: attack on an external service provider exposed utility customer data"
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "08a0c037e4"
+    surface: "headline"
+    kind: frontmatter
+    text: "Berikon utility: customer data taken from an external service provider"
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "e5f98c0619"
+    surface: "summary"
+    kind: frontmatter
+    text: "The commune of Berikon (Aargau) says a targeted attack on an external IT service provider of its electricity utility took customer and contact data. Power supply was never at risk."
+    tags: [scope]
+    why: changed
+    fetch: cache
+  - claim_id: "40de1bbf30"
+    surface: "body"
+    kind: cited
+    text: "As far as known, no bank details, card data or PDF invoices were taken, and power supply was never at risk; the commune asks recipients of its or the utility's invoices not to pay for now ("
+    urls: ["https://www.berikon.ch/_rte/information/3100099"]
+    tags: [scope]
+    why: class-sweep
+    fetch: cache
+  - claim_id: "bc4ea83d9d"
+    surface: "registry incident:ew-berikon-service-provider-attack-2026-12"
+    kind: registry
+    text: "Targeted attack on an external IT service provider of the Berikon (Aargau) electricity utility that took customer and contact data; power supply was never at risk (Gemeinde Berikon, December 2026)."
+    tags: [scope]
+    why: changed
+    fetch: cache
+  - claim_id: "7ad83055a4"
+    entry: 2026-12-29/claude-desktop-shipped-a-server-unlocked-device-check-module
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "One independent analysis; the vendor's statement is read through IT-Connect."
+    why: random-sample
+    fetch: cache
+  - claim_id: "12263f1da4"
+    surface: "body"
+    kind: cited
+    text: "Run offline on Windows, it made 153 native system queries and built a 136-field report ("
+    urls: ["https://github.com/LiteLoaderCC/claude-risk-control-report/blob/main/README.en.md"]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://github.com/LiteLoaderCC/claude-risk-control-report/blob/main/README.en.md :: …uses it to decrypt a local wasm program. The outer wrapper collects a few dozen basics; the inner wasm made **153 native system queries** on Windows and built a **136-field** report. Beyond hardware, it looks at loaded modules (Frida, MinHook, Sandboxie, Proxifier, etc.), proxy hints, hosts changes, TPM, Secure Boot, listening ports, sessions, and user name…"
+  - claim_id: "4613f9c9dd"
+    surface: "body"
+    kind: covered
+    text: "One live capture showed 20 readable fields plus an encrypted block of unknown content, and no reading of conversations was found, although some of the module's requests could not be decrypted."
+    urls: ["https://www.it-connect.fr/claude-desktop-umber-finch-module-cache/"]
+    tags: [modality]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://github.com/LiteLoaderCC/claude-risk-control-report/blob/main/README.en.md :: …ustom OAuth address. With a custom base URL, event logging still targets the hardcoded first-party endpoint. Our 3p capture showed exactly that: the 102-event batch, with a `custom_base_url` marker. Claude Code also fingerprints gateways from response header prefixes: LiteLLM, Helicone, Portkey, Cloudflare AI Gateway, Kong, Braintrust, Bifrost, plus Databric…"
+  - claim_id: "6db0742ab8"
+    entry: 2026-12-29/datasport-attackers-copied-online-registrations-and-the-myds
+    surface: "body"
+    kind: cited
+    text: "On 28 December 2026, attackers copied about 100,000 online registrations and the myDS athlete database with more than one million entries: names, birth dates, contact and registration data, and for some participants the IBAN ("
+    urls: ["https://datasport.com/en/cyberangriff"]
+    tags: [date, count]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://datasport.com/en/cyberangriff :: …28 December 2026 # Cyberattack on Datasport On the morning of 28 December 2026, unknown attackers targeted Datasport's online systems. We stopped the attack. By then, the attackers had copied data: around 100,000 online registrations and the myDS athlete database with more than one million entries. We deeply regret this incident and apologise to everyone af…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://www.lupovis.io/blog/f5-bigip-cve-2026-145717-self-patching-intruders": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/7609ab7d13f4c381.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/7609ab7d13f4c381.html.txt], dates: "published 2026-12-28, modified 2026-12-28", claims: [7bc6850b10, 580847db8c, d36f2bcfb7, 401c26d8b8], also: [60ef1c0539, 2d65cae532, 24ca5bdd6b]}
+  "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151540": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/0acde2de2be6e44b.extract.txt, dates: "prints \"updated Dec 16, 2026\"", claims: [aea1cd4c2a, f020f763f6]}
+  "https://www.esentire.com/security-advisories/papercut-ng-mf-zero-day-vulnerabilities-exploited-in-ai-assisted-attacks": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/95fe70c4175cfffb.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/95fe70c4175cfffb.html.txt], dates: "published 2026-12-24, modified 2026-12-24", claims: [53aa5c0d20], also: [739cb3717d, 78c9f1ff27, 45367d061d]}
+  "https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/a9824cbf22927b14.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/a9824cbf22927b14.html.txt], dates: "prints \"Last updated December 28, 2026\"", claims: [3384fe4409, 27d2450c42], also: [47d93b9f84]}
+  "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/02f577df0603354d.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/02f577df0603354d.html.txt], dates: "published 2026-12-29, modified 2026-12-29", claims: [7025835b14], also: [6088cf3052, 540b735ad3, b48892124e]}
+  "https://www.berikon.ch/_rte/information/3100099": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/e9d573f411545bbd.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/e9d573f411545bbd.html.txt], claims: [40de1bbf30]}
+  "https://github.com/LiteLoaderCC/claude-risk-control-report/blob/main/README.en.md": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/8d2fc22c3a04e48d.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/8d2fc22c3a04e48d.html.txt], claims: [12263f1da4]}
+  "https://www.it-connect.fr/claude-desktop-umber-finch-module-cache/": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/171090136670bf1d.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/171090136670bf1d.html.txt], dates: "published 2026-12-28, modified 2026-12-29", claims: [4613f9c9dd]}
+  "https://datasport.com/en/cyberangriff": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/ce7d593e55ce1788.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/ce7d593e55ce1788.html.txt], claims: [6db0742ab8]}
+  "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/1acf6c45938100b6.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/1acf6c45938100b6.html.txt], dates: "prints \"Last updated December 28, 2026\"", also: [2b68960a67, 22e764223a, 38de272378]}
+  "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/cf684353d97f336a.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/cf684353d97f336a.html.txt], also: [209b349a1f, 3332f140e6, cbb3c8c7c7, 6c5e160ff5, dd799203d7]}

@@ -70,7 +70,7 @@ MEMORY_INDEX = ".claude/memory/MEMORY.md"
 
 # Per source: true for one deployment only. Everything else is the recipe.
 SOURCE_STATE = ("last_successful_fetch", "consecutive_failures", "consecutive_fetch_failures",
-                "consecutive_quiet_periods", "last_covered_in_brief", "contributing_runs")
+                "consecutive_quiet_periods", "contributing_runs")
 
 # The intelligence. No manifest can make it flow, whatever upstream's says.
 # A folder's own README.md explains the format and may.
@@ -84,6 +84,11 @@ def is_content(path: str) -> bool:
 
 class ForkError(RuntimeError):
     """Stops the command with exit 2."""
+
+
+def _command(args: tuple[str, ...]) -> str:
+    """The git command among its options, for a message."""
+    return next((a for a in args if a[0] != "-" and "=" not in a), args[0])
 
 
 def run_git(cwd: Path | str, args: tuple[str, ...], data: bytes | None = None, env: dict | None = None,
@@ -102,7 +107,7 @@ def run_git(cwd: Path | str, args: tuple[str, ...], data: bytes | None = None, e
             pass
         p.communicate()
         if isinstance(exc, subprocess.TimeoutExpired):
-            raise ForkError(f"git {args[0]} did not end within {limit} s and was stopped") from None
+            raise ForkError(f"git {_command(args)} did not end within {limit} s and was stopped") from None
         raise
     return subprocess.CompletedProcess(args, p.returncode, out, err)
 
@@ -111,7 +116,7 @@ def git(root: Path, *args: str, data: bytes | None = None, ok: bool = True, text
         env: dict | None = None, limit: int | None = None):
     p = run_git(root, args, data, env, limit)
     if ok and p.returncode != 0:
-        raise ForkError(f"git {args[0]} failed: {p.stderr.decode('utf-8', 'replace').strip()[-400:]}")
+        raise ForkError(f"git {_command(args)} failed: {p.stderr.decode('utf-8', 'replace').strip()[-400:]}")
     if not ok:
         return p
     return p.stdout.decode("utf-8", "surrogateescape") if text else p.stdout
@@ -200,7 +205,8 @@ def local_shallow(url: str, cwd: Path) -> bool:
     folder = cwd / (url[len("file://"):] if url.startswith("file://") else url)
     if not folder.is_dir():
         return False
-    p = git(folder, "rev-parse", "--is-shallow-repository", ok=False)
+    bare = ("--git-dir=.",) if (folder / "HEAD").is_file() else ()
+    p = git(folder, *bare, "rev-parse", "--is-shallow-repository", ok=False)
     return p.returncode == 0 and p.stdout.strip() == b"true"
 
 
@@ -219,7 +225,8 @@ class Upstream:
         self.url, self.branch = url, branch
 
     def git(self, *args: str, limit: int | None = None, **kw):
-        return git(self.dir, *args, env={**os.environ, "GIT_NO_LAZY_FETCH": "1"}, limit=limit, **kw)
+        # named, because git enters a bare repository only by name where safe.bareRepository=explicit is set
+        return git(self.dir, "--git-dir=.", *args, env={**os.environ, "GIT_NO_LAZY_FETCH": "1"}, limit=limit, **kw)
 
     def fetch(self, ref: str | None = None) -> str:
         """Fetch and return the commit of `ref` (default: the upstream branch)."""
@@ -1062,6 +1069,8 @@ def cmd_init(root: Path, a) -> int:
                   ("site", "url"): "https://cti.example.org/",
                   ("site", "github_repo"): slug.group(1) if slug else "",
                   ("site", "footer_tagline"): "",
+                  ("site", "demo_note"): "",  # an instance is no demo setup
+                  ("site", "intro"): "",  # the demo's sentence names its own readers
                   # own object ids from the first day, whatever the address becomes
                   ("stix", "id_namespace"): str(uuid.uuid4())}}
     for rel, vals in values.items():

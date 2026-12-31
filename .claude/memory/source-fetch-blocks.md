@@ -38,7 +38,7 @@ RSS feed → `fetch_source.py extract <URL>` (human-header GET + trafilatura →
 
 ## jina reader pool
 
-- Keys: `JINA_API_KEYS` list (+ legacy `JINA_API_KEY`), spend order, auto-rotate on 402/401; dead keys cached cross-process 6 h (`dead-keys.json`). **Rotation warnings followed by content mean the ladder worked** — never conclude "pool exhausted" from a sub-agent's stderr; check `jina-usage` (whole-pool report). Anonymous free tier is BEST-EFFORT (observed 401) — an exhausted pool can be a reader outage, and a dead pool is a NORMAL condition the pipeline works through (operator refills sparsely; keys never in the repo).
+- Keys: `JINA_API_KEYS`, the only variable, spend order, auto-rotate on 402/401; dead keys cached cross-process 6 h (`dead-keys.json`). **Rotation warnings followed by content mean the ladder worked** — never conclude "pool exhausted" from a sub-agent's stderr; check `jina-usage` (whole-pool report). Anonymous free tier is BEST-EFFORT (observed 401) — an exhausted pool can be a reader outage, and a dead pool is a NORMAL condition the pipeline works through (operator refills sparsely; keys never in the repo).
 - Cost savers: local 1 h disk cache (`JINA_CACHE_DIR`/`JINA_CACHE_TTL`; repeat fetches = 0 requests) + `X-Cache-Tolerance: 3600`. Quality audit runs `jina-usage` every fire.
 - Pool-dead blast radius: `fetch_method: jina` sources + recipes that silently fall back to the reader go dark; KEV survives. Never demote; probe direct alternatives and record them; needs the operator (no in-pipeline fix restores credit).
 

@@ -1,0 +1,142 @@
+domain: S8
+run_id: 2026-12-28T0355Z-intel
+model: Sonnet 5.6
+model_id: claude-sonnet-5-6
+started_at: 2026-12-28T03:59:24Z
+ended_at: 2026-12-28T04:06:37Z
+duration_seconds: 433
+self_telemetry: { webfetch_calls: 0, websearch_calls: 3, bridge_fetches: 40 }
+items:
+  - title: "Pexip Infinity: three unauthenticated code-execution flaws on Conferencing Nodes (CVE-2026-156884, CVE-2026-138599, CVE-2026-138585); only 42.2 or 41.3 closes all three"
+    sources:
+      - { url: "https://docs.pexip.com/admin/security_bulletins.htm", publisher: "Pexip (vendor security bulletins)", date: "2026-12-22", role: "primary" }
+      - { url: "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5503", publisher: "BSI CERT-Bund", date: "2026-12-22", role: "corroborating" }
+      - { url: "https://docs.pexip.com/admin/network_deployments.htm", publisher: "Pexip (network deployment documentation, undated)", date: "undated", role: "context" }
+    discovery_trace: "first seen at: cve-stream lead L09 (CVE-2026-138599, CVE record published 2026-12-28) -> primary: Pexip security bulletins, URL https://docs.pexip.com/admin/security_bulletins.htm (the December 2026 set with CVE-2026-156884 is not in the stream, its CVE records are not published) -> BSI via news-search/bsi-rss: URL https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5503 -> exposure: URL https://docs.pexip.com/admin/network_deployments.htm"
+    summary: |
+      Pexip's security bulletins list three flaws that let an unauthenticated remote attacker run code, as an unprivileged user, on a Pexip Infinity Conferencing Node. CVE-2026-138599 (CVSS 3.1 9.8, November 2026 bulletin) affects all releases before 41.2 plus 42.0 and is fixed in 41.2 and 42.1; CVE-2026-156884 (9.8) and CVE-2026-138585 (9.0, high attack complexity) from the December 2026 bulletin affect all before 41.3 plus 42.0 and 42.1, are fixed in 42.2 and 41.3, and have no mitigation, so a node upgraded only to 41.2 or 42.1 is still exposed. The 41.x line has no listed fix for some other flaws of the same two bulletins: the legacy Webapp2 code-execution flaw CVE-2026-145753 (8.3, needs a logged-in participant and chat, fixed 42.1) and several signalling denial-of-service flaws are listed as fixed only in 42.1 or 42.2. CVE-2026-138598 (7.5) also lets an unauthenticated attacker read a diagnostic snapshot on the Management Node (fixed 41.2 and 42.1). Pexip's deployment documentation describes Conferencing Nodes in a public DMZ with publicly reachable addresses, while the Management Node typically has a private one. The bulletin rows name no protocol or interface for the three code-execution flaws, give no detection guidance and do not mention exploitation; none is in CISA KEV (catalogue 2026.12.23) and one web search found no public exploit. CVE records for CVE-2026-156884 and CVE-2026-138585 returned HTTP 404 on 2026-12-28; CVE-2026-138599's record was published that day. Assessment (S8): treat nodes reachable from untrusted networks as out-of-band patch candidates and check unexplained software aborts or restarts, since the December flaws are described as causing an abort before any code execution.
+    claims:
+      - { text: "December flaws CVE-2026-156884 and CVE-2026-138585 let a remote attacker cause a software abort and potentially run code as an unprivileged user on a Conferencing Node", kind: fact, owner: "Pexip", source_url: "https://docs.pexip.com/admin/security_bulletins.htm",
+          passage: "Improper input validation allows a remote attacker to cause a software abort resulting in denial of service, and potentially execute code remotely as an unprivileged user on a Pexip Infinity Conferencing Node" }
+      - { text: "CVE-2026-156884 is CVSS 3.1 9.8 unauthenticated with no mitigation, upgrade to 42.2 or 41.3", kind: fact, owner: "Pexip", source_url: "https://docs.pexip.com/admin/security_bulletins.htm",
+          passage: "9.8 (AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H) Mitigation: None Resolution: Upgrade to Pexip Infinity v42.2 or v41.3" }
+      - { text: "CVE-2026-138585 is CVSS 3.1 9.0 with high attack complexity", kind: fact, owner: "Pexip", source_url: "https://docs.pexip.com/admin/security_bulletins.htm",
+          passage: "9.0 (AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H)" }
+      - { text: "December flaws affect all before 41.3 plus 42.0 and 42.1", kind: fact, owner: "Pexip", source_url: "https://docs.pexip.com/admin/security_bulletins.htm",
+          passage: "All before 41.3, plus 42.0 and 42.1" }
+      - { text: "CVE-2026-138599 lets a remote attacker run code as an unprivileged user on a Conferencing Node", kind: fact, owner: "Pexip", source_url: "https://docs.pexip.com/admin/security_bulletins.htm",
+          passage: "Improper input validation allows a remote attacker to execute code remotely as an unprivileged user on a Pexip Infinity Conferencing Node." }
+      - { text: "CVE-2026-138599 fixed in 42.1 or 41.2", kind: fact, owner: "Pexip", source_url: "https://docs.pexip.com/admin/security_bulletins.htm",
+          passage: "Upgrade to Pexip Infinity v42.1 or v41.2." }
+      - { text: "CVE-2026-138599 affects all before 41.2 plus 42.0", kind: fact, owner: "Pexip", source_url: "https://docs.pexip.com/admin/security_bulletins.htm",
+          passage: "All before 41.2, plus 42.0" }
+      - { text: "For CVE-2026-138599, if upgrade is not immediately possible Pexip says to ask support about mitigation options", kind: interim-mitigation, owner: "Pexip", source_url: "https://docs.pexip.com/admin/security_bulletins.htm",
+          passage: "for discussion of mitigation options if an upgrade is not immediately possible." }
+      - { text: "Legacy Webapp2 flaw CVE-2026-145753 runs code in other participants' browsers", kind: fact, owner: "Pexip", source_url: "https://docs.pexip.com/admin/security_bulletins.htm",
+          passage: "client allows a malicious user to execute code within other meeting participants" }
+      - { text: "CVE-2026-145753 can be mitigated by disabling chat", kind: interim-mitigation, owner: "Pexip", source_url: "https://docs.pexip.com/admin/security_bulletins.htm",
+          passage: "Chat can be disabled on the Pexip Infinity platform." }
+      - { text: "CVE-2026-138598 lets a remote attacker read a diagnostic snapshot on a Management Node", kind: fact, owner: "Pexip", source_url: "https://docs.pexip.com/admin/security_bulletins.htm",
+          passage: "Improper access control allows a remote attacker to access a diagnostic snapshot on a Pexip Infinity Management Node" }
+      - { text: "Restricting the Management Node to trusted networks is the stated mitigation for CVE-2026-138598", kind: interim-mitigation, owner: "Pexip", source_url: "https://docs.pexip.com/admin/security_bulletins.htm",
+          passage: "Ensure your Pexip Infinity Management Node is accessible only to trusted networks." }
+      - { text: "BSI published WID-SEC-2026-5503 on 2026-12-22 on the December flaws (DoS and potential code execution)", kind: fact, owner: "BSI CERT-Bund", source_url: "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5503",
+          passage: "Ein Angreifer kann mehrere Schwachstellen in Pexip Infinity ausnutzen, um einen Denial of Service Angriff durchzuführen und potenziell um beliebigen Programmcode auszuführen." }
+      - { text: "BSI dates the vendor bulletin release 2026-12-22", kind: fact, owner: "BSI CERT-Bund", source_url: "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5503",
+          passage: "Pexip Security Bulletins vom 2026-12-22" }
+      - { text: "Pexip documents publicly-reachable Conferencing Nodes in a public DMZ", kind: exposure, owner: "Pexip", source_url: "https://docs.pexip.com/admin/network_deployments.htm",
+          passage: "They have publicly-reachable IP addresses" }
+      - { text: "External endpoints can connect directly to the public-facing IP addresses of Conferencing Nodes", kind: exposure, owner: "Pexip", source_url: "https://docs.pexip.com/admin/network_deployments.htm",
+          passage: "can connect directly to the public-facing IP addresses of the Conferencing Nodes" }
+      - { text: "The Management Node is typically on a private address", kind: exposure, owner: "Pexip", source_url: "https://docs.pexip.com/admin/network_deployments.htm",
+          passage: "will typically be deployed with a private IP address in the local enterprise network" }
+    evidence:
+      - { quote: "Improper input validation allows a remote attacker to execute code remotely as an unprivileged user on a Pexip Infinity Conferencing Node.",
+          attribution: "Pexip", source_url: "https://docs.pexip.com/admin/security_bulletins.htm" }
+      - { quote: "Improper input validation allows a remote attacker to cause a software abort resulting in denial of service, and potentially execute code remotely as an unprivileged user on a Pexip Infinity Conferencing Node",
+          attribution: "Pexip", source_url: "https://docs.pexip.com/admin/security_bulletins.htm" }
+      - { quote: "Upgrade to Pexip Infinity v42.2 or v41.3",
+          attribution: "Pexip", source_url: "https://docs.pexip.com/admin/security_bulletins.htm" }
+    region_nexus: "global; video-conferencing platform also run on premises by public bodies (no Swiss user is named in any source read)"
+    primary_sector_nexus: "indirect (conferencing platform used by governments and healthcare: assessment, not sourced this run)"
+    sector: "public-sector"
+    cves: [CVE-2026-156884, CVE-2026-138599, CVE-2026-138585, CVE-2026-145753, CVE-2026-138598]
+    cve_table:
+      - { cve: CVE-2026-156884, product: "Pexip Infinity Conferencing Node", cvss: 9.8, cvss_version: "3.1", kev: false, exploited: "not stated", affected: "all before 41.3, plus 42.0 and 42.1", fixed: "42.2 and 41.3", type: "improper input validation, software abort and potential remote code execution", vector: "network", auth: "none", source: "Pexip bulletins" }
+      - { cve: CVE-2026-138599, product: "Pexip Infinity Conferencing Node", cvss: 9.8, cvss_version: "3.1", kev: false, exploited: "not stated", affected: "all before 41.2, plus 42.0", fixed: "42.1 and 41.2", type: "improper input validation, remote code execution", vector: "network", auth: "none", source: "Pexip bulletins" }
+      - { cve: CVE-2026-138585, product: "Pexip Infinity Conferencing Node", cvss: 9.0, cvss_version: "3.1", kev: false, exploited: "not stated", affected: "all before 41.3, plus 42.0 and 42.1", fixed: "42.2 and 41.3", type: "improper input validation, software abort and potential remote code execution", vector: "network", auth: "none", source: "Pexip bulletins" }
+      - { cve: CVE-2026-145753, product: "Pexip Infinity legacy Webapp2 client", cvss: 8.3, cvss_version: "3.1", kev: false, exploited: "not stated", affected: "all before 42.1", fixed: "42.1", type: "input sanitization, code execution in participants' browsers", vector: "network", auth: "low privilege", source: "Pexip bulletins" }
+      - { cve: CVE-2026-138598, product: "Pexip Infinity Management Node", cvss: 7.5, cvss_version: "3.1", kev: false, exploited: "not stated", affected: "36.0 through 41.1", fixed: "42.1 and 41.2", type: "improper access control, diagnostic snapshot disclosure", vector: "network", auth: "none", source: "Pexip bulletins" }
+    techniques: [T1190]
+    affected_products: ["Pexip Infinity"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:pexip-infinity", type: product, name: "Pexip Infinity", aliases: [], summary: "Self-hosted or cloud video-conferencing platform from Pexip, made of a Management Node and Conferencing Nodes (Pexip documentation; BSI WID-SEC-2026-5503, 2026-12-22)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    late: true
+    extended_notes: |
+      Single-source for the technical facts: the vendor on its own product. BSI WID-SEC-2026-5503 relays the same bulletin (severity hoch). The December set (bulletin of 2026-12-22 per BSI) was not in the store; the in-window trigger is the CVE record of CVE-2026-138599 published 2026-12-28. The 2026-12-17 BSI advisory WID-SEC-2026-5396 covers only CVE-2026-145753. The same two bulletins also list NGINX HTTP/2 flaws (CVE-2026-123007, CVE-2026-123633, fixed 41.2/42.1) and kernel flaws; the NGINX set is covered store-wide as nginx2root.
+
+  - title: "sshpiper: kubernetes and yaml plugins accept any password on pipes with stored upstream credentials (CVE-2026-160651, fixed in 1.6.4)"
+    sources:
+      - { url: "https://github.com/tg123/sshpiper/security/advisories/GHSA-37w2-qqmw-fjcw", publisher: "sshpiper project (GitHub advisory)", date: "2026-12-11", role: "primary" }
+      - { url: "https://www.vulncheck.com/advisories/sshpiper-before-1.6.4-authentication-bypass-via-kubernetes-and-yaml-plugin-testpassword", publisher: "VulnCheck", date: "2026-12-28", role: "corroborating" }
+      - { url: "https://raw.githubusercontent.com/tg123/sshpiper/v1.6.4/plugin/yaml/skel.go", publisher: "sshpiper project (source at tag v1.6.4)", date: "undated", role: "fix-verification" }
+      - { url: "https://www.cve.org/CVERecord?id=CVE-2026-160651", publisher: "CVE Program record (VulnCheck CNA), fixed version only", date: "2026-12-28", role: "fix-data" }
+    discovery_trace: "first seen at: cve-stream lead L07 (CVE-2026-160651) -> primary: project GHSA, URL https://github.com/tg123/sshpiper/security/advisories/GHSA-37w2-qqmw-fjcw -> VulnCheck advisory -> fix checked in source at tag v1.6.4"
+    summary: |
+      sshpiper is a reverse proxy (bastion) for SSH. The project advisory says that in the kubernetes and yaml plugins, a pipe that configures plugin-managed upstream credentials (kubectl_exec_cmd, private_key_secret, password_secret, or to.private_key/private_key_data) without downstream htpasswd or authorized_keys lets an unauthenticated remote user with a matching username, including a catch-all regex, log in with any password and get shell or exec access to the upstream SSH server or Kubernetes pod; in the yaml plugin an explicitly empty authorized_keys value also downgrades to password mode. Affected are versions through 1.6.3; VulnCheck and the CVE record name 1.6.4 as fixed, and the source at tag v1.6.4 fails closed for these pipes, although the 1.6.4 release notes list no security change and the advisory's GitHub record shows no patched version. The CVE record scores it 10.0 with low attack complexity; the advisory's own v3 vector says high complexity. Not in CISA KEV; neither the advisory nor VulnCheck reports exploitation. Assessment (S8): until upgraded, give every pipe with stored upstream credentials a non-empty downstream auth setting, and review SSH logins that used a password on pipes meant to be key-only.
+    claims:
+      - { text: "Unauthenticated user with a matching username can log in with an arbitrary password when plugin-managed upstream credentials are used without downstream auth", kind: fact, owner: "sshpiper project", source_url: "https://github.com/tg123/sshpiper/security/advisories/GHSA-37w2-qqmw-fjcw",
+          passage: "allowing any unauthenticated remote user with a matching username" }
+      - { text: "Precondition: pipe configures plugin-managed upstream credentials and omits downstream auth", kind: exposure, owner: "sshpiper project", source_url: "https://github.com/tg123/sshpiper/security/advisories/GHSA-37w2-qqmw-fjcw",
+          passage: "when a pipe configures plugin-managed upstream credentials" }
+      - { text: "Explicit empty authorized_keys in the yaml plugin downgrades to the password wrapper", kind: exposure, owner: "sshpiper project", source_url: "https://github.com/tg123/sshpiper/security/advisories/GHSA-37w2-qqmw-fjcw",
+          passage: "silently downgrades to the password wrapper" }
+      - { text: "Impact is full shell or exec on target SSH servers or Kubernetes pods", kind: fact, owner: "sshpiper project", source_url: "https://github.com/tg123/sshpiper/security/advisories/GHSA-37w2-qqmw-fjcw",
+          passage: "bypass bastion authentication and obtain full shell" }
+      - { text: "Advisory v3 vector states high attack complexity", kind: fact, owner: "sshpiper project", source_url: "https://github.com/tg123/sshpiper/security/advisories/GHSA-37w2-qqmw-fjcw",
+          passage: "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:H" }
+      - { text: "Affected before 1.6.4", kind: fact, owner: "VulnCheck", source_url: "https://www.vulncheck.com/advisories/sshpiper-before-1.6.4-authentication-bypass-via-kubernetes-and-yaml-plugin-testpassword",
+          passage: "sshpiper before 1.6.4 contains an authentication bypass vulnerability in the kubernetes and yaml plugins" }
+      - { text: "Source at v1.6.4 only forwards the original password when no private key is stored (yaml plugin)", kind: fact, owner: "sshpiper project", source_url: "https://raw.githubusercontent.com/tg123/sshpiper/v1.6.4/plugin/yaml/skel.go",
+          passage: "YAML has no local password verifier; only the original password may be forwarded." }
+    evidence:
+      - { quote: "allowing any unauthenticated remote user with a matching username",
+          attribution: "sshpiper project advisory", source_url: "https://github.com/tg123/sshpiper/security/advisories/GHSA-37w2-qqmw-fjcw" }
+      - { quote: "sshpiper before 1.6.4 contains an authentication bypass vulnerability in the kubernetes and yaml plugins",
+          attribution: "VulnCheck", source_url: "https://www.vulncheck.com/advisories/sshpiper-before-1.6.4-authentication-bypass-via-kubernetes-and-yaml-plugin-testpassword" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect (open-source SSH bastion, used mostly in Kubernetes environments: assessment)"
+    sector: "public-sector"
+    cves: [CVE-2026-160651]
+    cve_table:
+      - { cve: CVE-2026-160651, product: "tg123 sshpiper (kubernetes and yaml plugins)", cvss: 10.0, cvss_version: "4.0", kev: false, exploited: "not stated", affected: "before 1.6.4", fixed: "1.6.4", type: "authentication bypass", vector: "network", auth: "none", source: "GHSA-37w2-qqmw-fjcw, VulnCheck, CVE record" }
+    techniques: [T1190, T1021.004]
+    affected_products: ["sshpiper"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:sshpiper", type: product, name: "sshpiper", aliases: [], summary: "Open-source reverse proxy for SSH by tg123 (project README and advisory GHSA-37w2-qqmw-fjcw, 2026-12-11)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "pre-auth bypass on an SSH access product, so it belongs to the class that is returned, but sshpiper is niche, the flaw needs a specific pipe configuration, no exploitation is reported and the fix release is from mid-December. Reopen on reported exploitation."
+
+candidate_sources: []
+coverage_gaps:
+  - { source_id: docs-pexip, reason: "direct fetch of docs.pexip.com is reset at times ('Connection reset by peer') and extract/jina fail; `url 'https://docs.pexip.com/admin/security_bulletins.htm'` retried succeeds (jina pool exhausted)" }
+fetch_failures: []
+source_ledger:
+  - { id: enisa-euvd, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 12, returned: 2, note: "read by the stream 2026-12-28T03:56:06Z; 12 leads, 2 returned as items" }
+  - { id: github-advisory, tier: essential, attempted: false, note: "not reachable from this place, the watch reads it (last good read 2026-12-28T02:10:24Z)" }
+  - { id: cve-stream, tier: standard, attempted: true, transport: "cve-record", horizon_hours: 26, in_horizon_items: 12, returned: 2,
+      note: "L01 CVE-2026-160317 gate: Tektronix 7 Series DPO oscilloscope, unauth command injection, fixed 2.30.14 (PSA TEK-PSA-004-122026, 2026-12-11), vendor not aware of exploitation; lab instrument. L02 CVE-2026-160196 gate: AI agent orchestrator dev tool, needs attacker script on a workspace preview origin (issue 6688 scores 7.5 AC:H/UI:R vs record 9.4), fixed 0.14.6; reopen on exploitation. L03 CVE-2026-160555 gate: brook-web hobby proxy panel, unauth command injection, PoC in issue 36, no fixed release; reopen on exploitation. L04 CVE-2026-160567 gate: OpenCOOP OpenCode plugin, fixed 1.15.0, GHSA from 2026-10-04, no exploitation reported. L05 CVE-2026-160551 gate: SadFile hobby file manager, auth bypass with PoC, no fixed release; reopen on exploitation. L06 CVE-2026-160579 gate: NASA CryptoLib, GCM nonce reuse only with short IV field after counter rollover, space-link library. L08 CVE-2026-160487 gate: TRENDnet TEW-632BRP home router, EOL since 2012, unauth HNAP actions with public write-up, vendor plans no fix; reaches the never-drop edge class on mechanics, judged a consumer EOL device; reopen on exploitation. L10 CVE-2026-160690 gate: Geode game-mod index server, needs victim OAuth grant, fixed 0.61.2. L11 CVE-2026-160657 gate: Papercut SMTP (a developer SMTP capture tool, NOT PaperCut NG/MF), unauth RCE via PUT /api/rules in 8.0.0-8.1.0, fixed 8.1.1 of 2026-11-25, Docker image binds all interfaces, PoC in GHSA-p66m-wwm8-j346 (2026-11-26), no exploitation reported, not in KEV; reaches the never-drop class on mechanics, judged a test tool rather than a mail product; reopen on exploitation. L12 CVE-2026-160675 gate: polterguy Magic low-code platform, account takeover via self-registration, fixed 24.5.19; small project." }
+retro:
+  friction: "docs.pexip.com reset the direct connection on the first tries and the jina pool is empty; a retried `url` call worked. The CVE stream cannot see Pexip's December flaws (CVE records unpublished), only the vendor bulletin showed them."
+  cost: "Most calls went to the Pexip bulletin and its sibling checks, which paid off (a second RCE set the stream missed); the small-project leads cost about one call each for a drop."
+  suggestion: "For a lead whose vendor publishes one rolling bulletin page (Pexip), have the stream or S1 read the whole page for newer rows: the December set was public since 2026-12-22 (BSI WID-SEC-2026-5503) and the store never had it, so check why BSI's Pexip advisories did not reach S1 or S2 that week."

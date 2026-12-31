@@ -4,7 +4,7 @@
 Scans `entries/` for every entry whose ACTIVITY falls within the window —
 folder date (first publication) OR its last activity
 (`content_model.entry_activity_ts`), which a non-internal `update` moves, and
-a correction that returned the entry (v4.0: one living entry per finding. An
+a correction that returned the entry (one living entry per finding. An
 entry first published 40 days ago but updated 3 days ago is in-window
 coverage, while an improvement or any other correction does not re-enter it) —
 including entries published or updated by EARLIER RUNS TODAY (multiple fires
@@ -14,7 +14,7 @@ per day are first-class) and emits two artefacts under `work/<run-id>/`:
                              sub-agents Read this. The main agent loads every
                              in-window brief (title/headline/summary + keys)
                              into context for content-level compose-time dedup
-                             (v3.1: 14-day window); sub-agents Read it in their
+                             (14-day window); sub-agents Read it in their
                              isolated contexts for fetch-time dedup.
   prior_coverage_keys.json   keys-only digest — the lean metadata index
                              (no titles/headlines/summaries/URLs)
@@ -117,7 +117,7 @@ def build_records(window_days: int, today: str) -> list:
             "summary": e.get("summary"),
             "cves": [c.get("id") for c in (e.get("cves") or []) if isinstance(c, dict)],
             "entities": list(e.get("entities") or []),
-            # v4.150: the product keys its affected_products[] resolve to, so a
+            # The product keys its affected_products[] resolve to, so a
             # name lookup finds an entry that keys a product only there
             "products": sorted({k for k in (cm.product_key(str(x), aliases)
                                             for x in e.get("affected_products") or []) if k}),
@@ -210,7 +210,7 @@ def main() -> int:
     p_full = out_dir / "prior_coverage.json"
     p_keys = out_dir / "prior_coverage_keys.json"
     # One record per line, no indentation: compact on disk and greppable. Agents
-    # read it only through tools/coverage_lookup.py (v4.26), never whole.
+    # read it only through tools/coverage_lookup.py, never whole.
     p_full.write_text(_dump_lines(full), encoding="utf-8")
     p_keys.write_text(_dump_lines(keys), encoding="utf-8")
     est = p_full.stat().st_size // 4

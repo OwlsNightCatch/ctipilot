@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure one fire's token use from its own session transcripts (v4.45).
+"""Measure one fire's token use from its own session transcripts.
 
     python3 tools/session_usage.py <run-id> [--write] [--json] [--since ISO] [--session ID]
 
@@ -115,7 +115,7 @@ SPAWN_BRIEF_RE = re.compile(r"spawn\.((?:verify\.iter\d+(?:\.s\d+)?)|(?:[A-Z]{1,
 
 def agent_name(path: Path, meta: dict) -> str:
     """The pipeline's own name for a sub-agent (S1, verify.iter2, DR1), taken
-    from the brief its spawn message points at (v4.62: 2026-12-03 named its
+    from the brief its spawn message points at (2026-12-03 named its
     verifiers by their free-text descriptions, so nothing could match a
     transcript to `verify.iter2`), else its first prompt line, else its
     description."""
@@ -259,7 +259,7 @@ def measure(path: Path, since: datetime | None) -> dict:
     row["heavy"] = [{"what": what, "chars": size, "later_calls": later,
                      "token_reads_est": int(weight / CHARS_PER_TOKEN)}
                     for weight, size, later, what in heavy]
-    # What fills the context, by tool (v4.65): the top additions name single
+    # What fills the context, by tool: the top additions name single
     # reads, this names the classes (the 2026-12-04 main agent's five heaviest
     # reads were 59K of its 506K conversation tokens, the rest went unnamed).
     mix: dict[str, list] = {}
@@ -276,7 +276,7 @@ def measure(path: Path, since: datetime | None) -> dict:
 
     def _left(i: int) -> int:
         # A call's output is re-read up to the first compaction after it, the
-        # same span a tool result rides (v4.94: the 2026-12-06 audit, with four
+        # same span a tool result rides (the 2026-12-06 audit, with four
         # compactions, showed 59.6M against about a quarter of that).
         return next((b for b in boundaries if b > i), total)
     row["context_mix"] = {
@@ -287,7 +287,7 @@ def measure(path: Path, since: datetime | None) -> dict:
         # long the harness keeps it is not in the transcript.
         "own_output_token_reads_est": sum(o * max(0, _left(i) - i - 1) for i, o in enumerate(outs))}
     row["cost_usd_est"] = None if unpriced and not row["cost_usd_est"] else round(row["cost_usd_est"], 2)
-    # The agents' own telemetry line, measured (v4.64): the 2026-12-03 03:56Z
+    # The agents' own telemetry line, measured: the 2026-12-03 03:56Z
     # S3 and S4 reported bridge_fetches 0, and S2 called its 120 an estimate.
     row["telemetry"] = {"webfetch_calls": sum(1 for k, *_ in kinds.values() if k == "WebFetch"),
                         "websearch_calls": sum(1 for k, *_ in kinds.values() if k == "WebSearch"),

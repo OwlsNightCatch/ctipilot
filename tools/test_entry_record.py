@@ -230,7 +230,7 @@ migrated_from: null
 
 
 def test_kev_tag_writes_one_internal_record():
-    # v4.88: a KEV listing on a CVE the entry already calls exploited
+    # A KEV listing on a CVE the entry already calls exploited
     s = Store(KEV)
     try:
         out = er.kev_tag(s.dir, s.id, RUN, ["CVE-2026-1", "cve-2026-2"])
@@ -252,7 +252,7 @@ def test_kev_tag_writes_one_internal_record():
 
 
 def test_cvss_version_passes_through_every_write():
-    # v4.163: an optional key beside the score. The tool edits rows as text, so
+    # An optional key beside the score. The tool edits rows as text, so
     # it must neither lose the key nor take it for a reader's news.
     s = Store(KEV.replace('    cvss: "9.8"\n', '    cvss: "9.8"\n    cvss_version: "3.1"\n', 1))
     try:
@@ -558,7 +558,7 @@ def test_review_folds_untouched_history():
         assert er.review_base(s.dir, RUN) == "0123abcd"
         new = er.review(s.dir, s.id, RUN, base="HEAD~5")
         assert "shown whole" in new.splitlines()[0] and "old quote" in new, new
-        # v4.53: the word diff rides in the same file, written for one Read
+        # The word diff rides in the same file, written for one Read
         diff = er.review_diff(s.dir, s.id, "HEAD")
         assert '{+- quote: "new quote"+}' in diff and "{+Fixed in 2.0.+}" in diff, diff
         assert "diff --git" not in diff and "@@" in diff, diff
@@ -575,7 +575,7 @@ def test_review_folds_untouched_history():
 
 
 def test_review_diff_trims_context_and_long_additions():
-    """v4.105: a one-word fix no longer prints its whole paragraph a second
+    """A one-word fix no longer prints its whole paragraph a second
     time, a long addition is shortened to its ends, removed text stays whole."""
     words = " ".join(f"w{i}" for i in range(60))
     line = er._compact_diff_line(f"{words} [-old wording-]{{+new wording+}} {words}")
@@ -636,7 +636,7 @@ Priority raised.
         assert orec.get("internal") is True and orec["fields"] == ["priority"] and o["priority"] == "high", orec
         assert o["updated_at"] == "2026-05-12T04:00:00Z", "an internal record never moves updated_at"
         assert "fields [body]" in out[0] and "fields [priority]" in out[1], out
-        # v4.159: words before and after the edit, against the bound of the priority
+        # Words before and after the edit, against the bound of the priority
         assert all("; words main analysis 2 to 3/220" in ln for ln in (plan[0], out[0])), (plan, out)
         assert "words main analysis 2/280, section 2026-05-12T04:00:00Z 2/80" in out[1], out
         assert "headroom" not in "".join(plan + out)
@@ -718,7 +718,7 @@ Second summary.
         rec = e["updates"][0]
         assert rec["summary"] == "Second summary." and set(rec["fields"]) == {"body", "summary"}, rec
         assert "New section text" in e["body"] and "matched across line breaks" in out[0], out
-        # v4.154: a `--- section` replaces this fire's section whole (2026-12-25 retro R2)
+        # A `--- section` replaces this fire's section whole (2026-12-25 retro R2)
         er.apply_batch(s.dir, RUN, f"=== entry {s.id}\n--- section\nRewritten ([V](https://example.org/b)).\n",
                        check_published=False)
         e = s.entry()
@@ -1013,14 +1013,14 @@ def test_add_requires_and_refuses_a_change_line():
 
 
 def _aged(text: str, days: float = 5) -> str:
-    """The entry first published this many days ago (v4.163: age decides whether a correction returns it)."""
+    """The entry first published this many days ago (age decides whether a correction returns it)."""
     at = datetime.now(timezone.utc) - timedelta(days=days)
     assert 'discovered_at: "2026-05-10T04:00:00Z"' in text
     return text.replace('discovered_at: "2026-05-10T04:00:00Z"', f'discovered_at: "{at:%Y-%m-%dT%H:%M:%SZ}"')
 
 
 def test_a_correction_of_a_task_or_priority_returns_a_critical_or_high_entry():
-    # v4.163: whoever acted on the wrong task or priority must see the correction
+    # Whoever acted on the wrong task or priority must see the correction
     line = {"kind": "action", "line": "The port to block was wrong: block 8443, not 443."}
     task = ("Block the port.", "Block the management port.")
     quiet = VULN.replace("priority: high", "priority: notable")

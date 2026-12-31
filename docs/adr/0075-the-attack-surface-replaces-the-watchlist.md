@@ -1,6 +1,6 @@
 # 0075. The attack surface replaces the watchlist
 
-- **Status:** accepted
+- **Status:** accepted, amended by 0078
 - **Date:** 2026-12-27
 - **Deciders:** operator (decision D24 of 2026-12-27), platform review session of 2026-12-27 (design)
 

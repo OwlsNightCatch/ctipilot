@@ -1,0 +1,385 @@
+# run_id: 2026-12-29T0355Z-intel
+# claims: 364
+# by_kind: {"change-line": 7, "cited": 124, "covered": 25, "derived": 48, "frontmatter": 143, "record-summary": 4, "registry": 12, "uncited": 1}
+# base: fb99efd39b7ee9df86dce8146a45b4ed06a10d97
+# iteration: 3
+# role: post-fix
+# in_scope: 154
+# why: {"changed": 44, "class-sweep": 47, "random-sample": 9, "remediated-entry": 54}
+# defect_classes: actions,attribution,count,date,exploitation,fix,modality,revision,scope,uncited,version
+# cached_pages: 67/70
+# shard: 3/4
+# in_shard: 38
+# entries: 6
+claims:
+  - claim_id: "eb67b7daf9"
+    entry: 2026-12-29/unit-42-rogue-screenconnect-and-anydesk-hunting
+    surface: "title"
+    kind: frontmatter
+    text: "Unit 42: rogue ScreenConnect clients and AnyDesk fallback access, with a hunting model for remote-management tool abuse"
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "2926505649"
+    surface: "headline"
+    kind: frontmatter
+    text: "Unit 42: how to hunt rogue ScreenConnect and AnyDesk installs on Windows"
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "8c7f973dad"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Unit 42's own telemetry and analysis."
+    why: random-sample
+    fetch: cache
+  - claim_id: "e2978ad087"
+    surface: "summary"
+    kind: frontmatter
+    text: "Unit 42 describes two intrusions that abuse legitimate remote-management tools, one installing a rogue ScreenConnect client and one adding AnyDesk on a government web server. Hunt for unapproved installs."
+    tags: [count]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/ :: …where attackers compromised a government web server in Southeast Asia and installed an RMM client as a fallback channel into the network. Distinguishing legitimate use from misuse depends entirely on operational circumstances. Individual RMM artifacts are rarely malicious in isolation, so we evaluated both intrusions against a four-layer hunting model, focus…"
+  - claim_id: "6cb8d0254f"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"B\"}, \"event_date\": \"2026-12-28\", \"priority\": \"notable\", \"techniques\": [\"T1190\", \"T1219\", \"T1036\", \"T1059.001\", \"T1053.005\", \"T1543.003\", \"T1547.001\", \"T1685\", \"T1505.003\", \"T1105\"], \"verification\": \"single-source\"}"
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/ :: date_published: \"2026-12-28\" # JSON-LD datePublished date_modified: \"2026-12-28\" # meta article:modified_time ## Executive Summary Across campaigns ranging from financially motivated cybercrime to espionage, we have observed attackers deploying remote monitoring and management (RMM) clients to obtain the same control as a remote access Trojan (RAT). An RMM t…"
+  - claim_id: "5bda9de78b"
+    surface: "body"
+    kind: cited
+    text: "They then ran AnyDesk's uninstall command (`--remove`) and deleted the web shells, yet the service kept running ("
+    urls: ["https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/ :: …attackers ran AnyDesk’s uninstall command (--remove) and deleted their web shells. The AnyDesk service, however, kept running and stayed connected to AnyDesk relays for persistence. This channel complemented the attackers’ web shells rather than replacing them. After achieving persistence, the attackers shifted their focus to credential and data collection…"
+  - claim_id: "47ffd3896a"
+    surface: "body"
+    kind: covered
+    text: "An operator-pushed PowerShell script weakens the host's defences and persists through a Run key and a scheduled task, and launches its payload, the Digger RAT, which manages miners and steals credentials, from a one-shot scheduled task that breaks the process chain."
+    urls: ["https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/ :: …lders filled in automatically for each host: - The first step weakens the host’s defenses and adds persistence through a Run key and a scheduled task. - The second step downloads the payload and launches it through a one-time scheduled task. Because the task runs under the Task Scheduler service, this also breaks the process chain between ScreenConnect and t…"
+  - claim_id: "96ccfb89c7"
+    surface: "body"
+    kind: covered
+    text: "In a second case, CL-UNK-1332, attackers who had uploaded web shells through a Southeast Asian government's IIS document portal, whose upload form did not validate file types and ran uploaded scripts as SYSTEM, had the IIS worker process fetch AnyDesk and installed it as a service with an unattended-access password."
+    urls: ["https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/ :: …ackers behind CL-UNK-1332 installed AnyDesk on a single, carefully chosen server. The targeted government entity operates a document upload portal on an internet-facing IIS server whose upload feature did not validate file types. It accepted server-side script files and ran them with SYSTEM privileges. This allowed the attackers to drop web shells on the ser…"
+  - claim_id: "57c0fc8191"
+    surface: "body"
+    kind: derived
+    text: "PowerShell or `cmd.exe` started by the remote-access client that disables Defender or logging, or adds Run keys and scheduled tasks."
+    urls: ["https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/ :: …pering: security tools disabled, exclusions added or logging reduced, often followed by extra persistence such as Run keys and scheduled tasks - Exfiltration: file transfers through the RMM itself - LOLBin children: cmd.exe, PowerShell and other tools spawned by the RMM client - Lateral movement: connections from the endpoint to internal systems it does not…"
+  - claim_id: "4dee4c3059"
+    surface: "body"
+    kind: derived
+    text: "AnyDesk still running as a service after its uninstall command (`--remove`) was run."
+    urls: ["https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/ :: same passage as claim 5bda9de78b"
+  - claim_id: "76d5bda091"
+    surface: "registry actor:cl-cri-1313"
+    kind: registry
+    text: "Unit 42's name for a financially motivated campaign in which trojanised software installs a rogue ScreenConnect client that launches Digger, a RAT that manages miners and steals credentials (Unit 42, 2026-12-28)."
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/ :: …RI-1313. The attackers behind this cluster of activity distribute trojanized downloads of popular software that silently install a rogue RMM client. The attackers used a rogue RMM client to deploy Digger, a previously unknown RAT that manages cryptominers and steals credentials. In a second intrusion, we identified an activity cluster tracked as CL-UNK-1332…"
+  - claim_id: "4221bc56ce"
+    surface: "registry malware:digger"
+    kind: registry
+    text: "Remote access trojan, credential stealer and cryptocurrency miner manager delivered through a rogue ScreenConnect client in the campaign Unit 42 tracks as CL-CRI-1313 (Unit 42, 2026-12-28)."
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/ :: same passage as claim 6cb8d0254f"
+  - claim_id: "631ec582ff"
+    entry: 2026-12-29/cacti-behind-nginx-with-php-fpm-unauthenticated
+    surface: "title"
+    kind: frontmatter
+    text: "Cacti 1.2.0 to 1.2.31 behind nginx with PHP-FPM and no file check: unauthenticated administrator creation, no fixed release (GHSA-qpc4-4j9q-wc9g)"
+    tags: [version, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation :: …ical). It affects Cacti versions 1.2.0 through 1.2.31 and the development branch when the application runs behind nginx with PHP FastCGI Process Manager (PHP-FPM) and nginx does not check whether the requested PHP file exists. The researcher reproduced the vulnerability on Cacti 1.2.31 running on Rocky Linux 9 with its packaged configuration, and on Cacti 1.…"
+      - "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g :: …AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H - CVE ID: No known CVE - Package: ? cacti · affected >= 1.2.0, <= 1.2.31 · patched none listed - Weaknesses: CWE-20, CWE-288, CWE-424 - Credits: musicurgy (reporter) ### Summary When Cacti 1.2.31 or develop runs behind nginx with PHP-FPM and nginx does not check that the PHP file exists, a stranger without a login can open any…"
+  - claim_id: "64e7bd09d1"
+    surface: "headline"
+    kind: frontmatter
+    text: "Cacti: login bypass creates admin accounts behind nginx without a file check; no patch as of 29 December"
+    tags: [date, scope, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation :: …A-qpc4-4j9q-wc9g), is an authentication bypass with a Common Vulnerability Scoring System (CVSS) v3.1 score of 9.8 (Critical). It affects Cacti versions 1.2.0 through 1.2.31 and the development branch when the application runs behind nginx with PHP FastCGI Process Manager (PHP-FPM) and nginx does not check whether the requested PHP file exists. The researche…"
+      - "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g :: same passage as claim 631ec582ff"
+  - claim_id: "5ba038e1d8"
+    surface: "summary"
+    kind: frontmatter
+    text: "Behind nginx with PHP-FPM and no file check, anyone can create a Cacti administrator account. No patched version is listed and public exploit code exists; add the nginx check now."
+    tags: [exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation :: same passage as claim 631ec582ff"
+      - "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g :: same passage as claim 631ec582ff"
+  - claim_id: "e523041eeb"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Cacti behind nginx and PHP-FPM: add `if (!-f $document_root$fastcgi_script_name) { return 404; }` to every PHP location that lacks a file check (or set cgi.fix_pathinfo=0 for the pool after testing the other applications on it), then review all administrator accounts."
+    tags: [scope, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation :: …ended PHP file-existence check to block the authentication bypass: if (!-f $document\\_root$fastcgi\\_script\\_name) { return 404; }. This prevents nginx from forwarding requests for nonexistent PHP files. Alternatively, configure cgi.fix\\_pathinfo=0 in PHP-FPM after testing compatibility with other applications using the same pool. - **Disable guest access** t…"
+      - "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g :: …t; login, logout and the forced password change work. Not run on develop or with plugins. Please also advise this check in the nginx PHP location, and in the guide the removal of the packaged default server: `if (!-f $document_root$fastcgi_script_name) { return 404; }` AI assistance: I used Claude (Anthropic, Opus 5.6) to review the source, write the reprodu…"
+  - claim_id: "edacf7fda2"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"A\"}, \"event_date\": \"2026-12-27\", \"priority\": \"notable\", \"techniques\": [\"T1190\", \"T1136.001\"], \"verification\": \"single-source\"}"
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g :: …ate is the one its title or document table names - \"2026-12-27: GHSA-qpc4-4j9q-wc9g › Dec 27, 2026 › Package\" date_published: \"2026-12-27\" # the advisory's published time ## Advisory record (the page's sidebar and header, from GitHub's API) - Advisory: GHSA-qpc4-4j9q-wc9g - Published: 2026-12-27T21:40:40Z - Severity: Critical - CVSS v3 vector: CVSS:3.1/AV:N/…"
+  - claim_id: "5874fffaf5"
+    surface: "body"
+    kind: cited
+    text: "The EPEL package 1.2.30-2.el9 with its own nginx file is not exposed ("
+    urls: ["https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g"]
+    tags: [version]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g :: …ck, cgi.fix\\_pathinfo=0, and the EPEL package 1.2.30-2.el9 with its own nginx file. - Run in private labs: 1.2.31 on Rocky 9 with unchanged package files, and 1.2.31 and develop with the CentOS Stream php.conf text. Fedora, Alma and Rocky 10 were not run. - The number of open sites is unknown. Command execution is not claimed. ## Summary When Cacti 1.2.31 or…"
+  - claim_id: "6133c9e25f"
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** fixing nginx does not remove an account already created through the bypass, and the bypass also reads device SNMP community strings without creating any account, so where the pattern shows, rotate them ("
+    urls: ["https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g", "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation"]
+    tags: [fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g :: …can see and change every device, user and setting that an administrator can. Without creating an account, `/cacti/host.php/logout.php/?action=edit&id=1` shows a device with its SNMP community in the same way. - Closed: nginx with a file check, cgi.fix\\_pathinfo=0, and the EPEL package 1.2.30-2.el9 with its own nginx file. - Run in private labs: 1.2.31 on Roc…"
+      - "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation :: …ccessible from the internet. Stolen SNMP community strings could also allow unauthorized device queries, while credentials with broader permissions could enable configuration changes. The persistence of unauthorized administrator accounts is another concern. An account created through the authentication bypass remains valid after the nginx configuration is c…"
+  - claim_id: "efbc1a8764"
+    surface: "body"
+    kind: covered
+    text: "Behind nginx with PHP-FPM and without a file check, a request that appends a login-exempt page such as `logout.php` to an administrative page runs it without authentication and can create a permanent administrator account, because Cacti decides which pages skip the login check from the script name."
+    urls: ["https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g :: …0 were not run. - The number of open sites is unknown. Command execution is not claimed. ## Summary When Cacti 1.2.31 or develop runs behind nginx with PHP-FPM and nginx does not check that the PHP file exists, a stranger without a login can open any page and create a permanent administrator account. This is the case in the packaged default server of Rocky 9…"
+      - "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation :: …ps://phoenix.security/cacti-authentication-bypass-ghsa-qpc4-4j9q-wc9g/) in its application log. - **Review nginx access logs** for requests containing multiple PHP filenames, including administrative scripts followed by login-exempt pages such as logout.php. - **Inspect the Cacti database** for signs of 4HTTP2SHELL activity, including non-numeric values in n…"
+  - claim_id: "460233ae58"
+    surface: "body"
+    kind: derived
+    text: "**Exposure:** Cacti behind nginx with PHP-FPM where nginx does not check that the PHP file exists."
+    urls: ["https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g :: same passage as claim efbc1a8764"
+      - "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation :: same passage as claim 631ec582ff"
+  - claim_id: "5ae6a40b57"
+    surface: "body"
+    kind: derived
+    text: "That includes Rocky 9's packaged default server (the Fedora, CentOS Stream and Alma PHP packages ship the same text), nginx's published PHP example and a server set up by Cacti's nginx guide for Rocky 9/10."
+    urls: ["https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g :: …(its php.conf; the php packages of Fedora, CentOS Stream and Alma ship the same text), with nginx's own published PHP example, and on a server set up by your nginx guide for Rocky 9/10, because the packaged default server stays active on the same web root. **Severity: 9.8 (Critical)**, CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H, CWE-288. If you count the…"
+      - "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation :: …r reproduced the vulnerability on Cacti 1.2.31 running on Rocky Linux 9 with its packaged configuration, and on Cacti 1.2.31 and the development branch using the PHP configuration supplied with CentOS Stream. Fedora and AlmaLinux packages contain the same configuration, but those distributions were not tested. Apache deployments were outside the scope of the…"
+  - claim_id: "69547ed94d"
+    entry: 2026-12-29/cve-2026-160357-hitachi-content-platform
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-160357, Hitachi Content Platform: unauthenticated code execution through the metadata query interface (CVSS 9.3)"
+    tags: [cvss]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://security.hitachivantara.com/api/v1/security-advisories/29294 :: {\"advisory\":{\"title\":\"(Technical Alert) CVE-2026-160357: “Unauthenticated Remote Code Execution in Hitachi Content Platform\\\"\",\"document_number\":\"261228141630363\",\"update_date\":\"2026-12-28\",\"actions_to_be_taken\":\"Mitigation 1: Disable the metadata query API (recommended)\\nUntil a fixed version can be applied, disable the HCP metadata query API (MQE Search) u…"
+  - claim_id: "07bf94b291"
+    surface: "headline"
+    kind: frontmatter
+    text: "Hitachi Content Platform: unauthenticated code execution; disable the metadata query API now"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://security.hitachivantara.com/api/v1/security-advisories/29294 :: same passage as claim 69547ed94d"
+  - claim_id: "856d64cf8d"
+    surface: "summary"
+    kind: frontmatter
+    text: "An unauthenticated attacker may be able to run code on Hitachi Content Platform nodes through the metadata query API. No fixed version is named: disable the API and check for planted files."
+    tags: [modality, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://security.hitachivantara.com/api/v1/security-advisories/29294 :: same passage as claim 69547ed94d"
+  - claim_id: "bb5059cb8e"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Hitachi Content Platform: disable the metadata query API (MQE Search) on every node, since stopping only the indexer is not enough, and restrict gateway forwarded headers and external XML access with Hitachi support; before any cleanup, record paths and hashes of unexpected JSP files in the gateway web root and of the Java and class files generated from them."
+    tags: [scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://security.hitachivantara.com/api/v1/security-advisories/29294 :: …. Take these steps:\\n• Review the HCP gateway access logs for suspicious requests to the query endpoint (/query), Apache Solr administrative activity, and unexpected JSP files in the gateway web root, along with the Java and class files generated from them.\\n• Before cleanup, keep the evidence: record full file paths, hashes, ownership and timestamps, and ke…"
+  - claim_id: "f8f8a57122"
+    surface: "body"
+    kind: cited
+    text: "The advisory adds a second mitigation, restricting gateway forwarded headers and external XML access on every node with Hitachi's Global Support Center, and says to contact it first where the API cannot be disabled ("
+    urls: ["https://security.hitachivantara.com/api/v1/security-advisories/29294"]
+    tags: [scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://security.hitachivantara.com/api/v1/security-advisories/29294 :: …tion 1, not instead of it. It adds a second layer of protection. Apply both of the following configuration changes on every HCP node; the gateway header change alone does not block the attack. Apply these changes with help from the Global Support Center (GSC) and during an approved change window. If your environment cannot disable the metadata query API, con…"
+  - claim_id: "e112a71728"
+    surface: "body"
+    kind: cited
+    text: "Review gateway access logs for suspicious requests to `/query`, Solr administrative activity and unexpected JSP files in the gateway web root with the Java and class files generated from them ("
+    urls: ["https://security.hitachivantara.com/api/v1/security-advisories/29294"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://security.hitachivantara.com/api/v1/security-advisories/29294 :: same passage as claim bb5059cb8e"
+  - claim_id: "9e233a8532"
+    surface: "body"
+    kind: covered
+    text: "The advisory names no fixed version and recommends disabling the metadata query API on every node, which affects applications that use the HCP Search API."
+    urls: ["https://security.hitachivantara.com/api/v1/security-advisories/29294"]
+    tags: [scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://security.hitachivantara.com/api/v1/security-advisories/29294 :: …ath.\\nImportant: Disabling the metadata query API affects applications that rely on the HCP Search API. Before you make this change, confirm whether your applications use HCP search functions. Stopping only the MQE indexer does not block the vulnerable path and is not a sufficient mitigation.\\nAdditional Mitigation Steps: Restrict gateway headers and externa…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://security.hitachivantara.com/api/v1/security-advisories/29294 :: Search ×16: «…commended)\\nUntil a fixed version can be applied, disable the HCP metadata query API (MQE Search) using one of the following options.\\nOption A – System Management Console (SMC):\\n• Log…» | «…ole (SMC):\\n• Log in to the HCP System Management Console (SMC).\\n• Go to Services \\u003e Search.\\n• Clear the Enable metadata query API option.\\n• Click Update MQE Settings to save the…» (+14 more: grep the page for them)"
+      - "https://security.hitachivantara.com/api/v1/security-advisories/29294 :: API ×29: «…update_date\":\"2026-12-28\",\"actions_to_be_taken\":\"Mitigation 1: Disable the metadata query API (recommended)\\nUntil a fixed version can be applied, disable the HCP metadata query API (…» | «…y API (recommended)\\nUntil a fixed version can be applied, disable the HCP metadata query API (MQE Search) using one of the following options.\\nOption A – System Management Console (S…» (+27 more: grep the page for them)"
+      - "https://security.hitachivantara.com/api/v1/security-advisories/29294 :: HCP ×40: «…e the metadata query API (recommended)\\nUntil a fixed version can be applied, disable the HCP metadata query API (MQE Search) using one of the following options.\\nOption A – System Ma…» | «…e of the following options.\\nOption A – System Management Console (SMC):\\n• Log in to the HCP System Management Console (SMC).\\n• Go to Services \\u003e Search.\\n• Clear the Enable met…» (+38 more: grep the page for them)"
+  - claim_id: "86c5406d23"
+    entry: 2026-12-29/cve-2026-160819-and-cve-2026-160938-xwiki-guest-code
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-160819 and CVE-2026-160938, XWiki: guest code injection via WikiManager.CreateWiki and OIDC login with unverified tokens (CVSS 9.3)"
+    tags: [cvss]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/xwiki-contrib/oidc/security/advisories/GHSA-89rh-j7g3-3hrm :: (raw page) …ira.xwiki.org/browse/OIDC-309 292d1eb For more information If you have any questions or comments about this advisory: Open an issue in Jira XWiki.org Email us at Security Mailing List Attribution The issue has been reported by Clément Christiaens ( @ciaens ). Severity Critical 9.3 CVSS overall score This score calculates overall vulnerability severity from 0…"
+      - "https://github.com/xwiki-contrib/oidc/security/advisories/GHSA-89rh-j7g3-3hrm :: …- Advisory: GHSA-89rh-j7g3-3hrm - Published: 2026-12-28T15:49:15Z - Severity: Critical - CVSS v4 vector: CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N - CVE ID: CVE-2026-160938 - Package: maven org.xwiki.contrib.oidc:oidc-authenticator · affected >= 2.8.1, < 2.26.0 · patched 2.26.0 - Weaknesses: CWE-347 - Credits: ciaens (reporter) ### Imp…"
+  - claim_id: "614e418960"
+    surface: "headline"
+    kind: frontmatter
+    text: "XWiki: guest code execution and an OIDC login bypass; upgrade platform and authenticator"
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/xwiki-contrib/oidc/security/advisories/GHSA-89rh-j7g3-3hrm :: …AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N - CVE ID: CVE-2026-160938 - Package: maven org.xwiki.contrib.oidc:oidc-authenticator · affected >= 2.8.1, < 2.26.0 · patched 2.26.0 - Weaknesses: CWE-347 - Credits: ciaens (reporter) ### Impact The authenticator can accept an ID token received in the authentication response without verifying its signature. An…"
+  - claim_id: "24b4797a0b"
+    surface: "summary"
+    kind: frontmatter
+    text: "By default, unauthenticated visitors can run code on XWiki through WikiManager.CreateWiki, and the OpenID Connect Authenticator can accept unverified tokens. Upgrade XWiki and move the authenticator to 2.26.0."
+    tags: [version, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/xwiki-contrib/oidc/security/advisories/GHSA-89rh-j7g3-3hrm :: …g its signature. An unauthenticated attacker can use this to log in as any user, including administrators, and then execute arbitrary code on the server. Only instances using OpenID Connect Authenticator to authenticate users are affected. ## CVSS Score Computation Details ## Patches This vulnerability has been patched in OpenID Connect Authenticator 2.26.0.…"
+      - "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-4q5f-cqm8-gc83 :: …## Impact It's possible to execute arbitrary code on the server with the rights of the author of the page WikiManager.CreateWiki, through the `wikiId` URL parameter. View right on that page is enough, which unauthenticated users have by default, and no action from an administrator is needed. This compromises the confidentiality, integrity and availability of…"
+  - claim_id: "39f8a57399"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "Upgrade the OpenID Connect Authenticator to 2.26.0 (2.25.3 is a partial fix and there is no workaround)."
+    tags: [version, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://github.com/xwiki-contrib/oidc/security/advisories/GHSA-89rh-j7g3-3hrm :: …## CVSS Score Computation Details ## Patches This vulnerability has been patched in OpenID Connect Authenticator 2.26.0. Version 2.25.3 only contains a partial fix. ## Workarounds There is no workaround for this vulnerability. ## References d71eafe292d1eb ## For more information If you have any questions or comments about this advisory: ## Attribution The is…"
+  - claim_id: "07974450a6"
+    surface: "body"
+    kind: cited
+    text: "Releases 17.10.11, 18.4.3 or 18.10.0 and later fix all 13 advisories of 15 to 17 December, of which 16.10.18 covers 12, and as of 17 December current releases listed further embargoed fixes ("
+    urls: ["https://wz-it.com/en/blog/xwiki-vulnerabilities-december-2026-unauthenticated-rce/"]
+    tags: [date, version, scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://wz-it.com/en/blog/xwiki-vulnerabilities-december-2026-unauthenticated-rce/ :: …ault configuration. - **Target version:** 17.10.11 or later in the 17.10 branch, 18.4.3 or later in the 18.4 branch, 18.10.0 or later in the 18.10 branch. The current versions are 17.10.16, 18.4.10 and 18.10.1 ([download page](https://www.xwiki.org/xwiki/bin/view/Download/)). - **Branch 16.10:** 16.10.18 fixes twelve of the 13 advisories. There is no 16.10 v…"
+  - claim_id: "92b70e4963"
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** move off 16.10: four flaws published in 2026 have no fix there."
+    urls: ["https://wz-it.com/en/blog/xwiki-vulnerabilities-december-2026-unauthenticated-rce/"]
+    tags: [count, scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://wz-it.com/en/blog/xwiki-vulnerabilities-december-2026-unauthenticated-rce/ :: …rc-1). Seven advisories were published on 15 December (CVE-2026-152155, -152228, -152679, -152684, -152751, -152762, -152807), four on 16 December (CVE-2026-154025, -154029, -154230, -154255) and two on 17 December 2026 (CVE-2026-154961, -154997). For the Tour flaws CVE-2026-152228 and CVE-2026-154025 the affected range begins, according to the advisories, a…"
+      - "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-4q5f-cqm8-gc83 :: …the whole XWiki installation. ## CVSS Score Computation Details ## Patches This vulnerability has been patched in XWiki 16.10.18, 17.10.9 and 18.4.0-rc-1. ## Workarounds If you don't need to create wikis, the simplest workaround is to delete the page WikiManager.CreateWiki. ## References 91ae16a ## For more information If you have any questions or comments…"
+  - claim_id: "58f94d4e6c"
+    entry: 2026-12-29/cve-2026-145722-and-cve-2026-145723-systancia-cyberelements
+    surface: "body"
+    kind: cited
+    text: "A local file inclusion in the mediation server of CyberElements Gate (formerly IPdiva) and Cleanroom could let a remote attacker without credentials run commands as the zope user ("
+    urls: ["https://advisories.orangecyberdefense.com/api/advisories/171/"]
+    tags: [modality]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/171/ :: …gin S\\u00e9curit\\u00e9\", \"description\": \"Local file inclusion in the mediation server of Systancia CyberElements Gate (formerly IPdiva) through 8.9.1 and CyberElements Cleanroom through 4.6.1. A remote attacker could exploit it in order to execute arbitrary commands on the server with \\\"zope\\\" user privileges. When chained with CVE-2026-145723, this leads to…"
+  - claim_id: "c03e251763"
+    surface: "body"
+    kind: cited
+    text: "A systemd service runs a zope-owned script as root, so the chain ends in root access; Orange Cyberdefense states both flaws have been exploited in the wild ("
+    urls: ["https://advisories.orangecyberdefense.com/api/advisories/171/", "https://advisories.orangecyberdefense.com/api/advisories/172/"]
+    tags: [exploitation]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/171/ :: …execute arbitrary commands on the server with \\\"zope\\\" user privileges. When chained with CVE-2026-145723, this leads to arbitrary command execution as root. This vulnerability has been exploited in the wild.\", \"created_at\": \"2026-12-28T14:43:27.366328Z\", \"updated_at\": \"2026-12-28T14:43:27.424473Z\", \"version\": 1, \"cvss_scores\": [{\"version\": \"v3.1\", \"vector_s…"
+      - "https://advisories.orangecyberdefense.com/api/advisories/172/ :: …pe user is executed with root privileges by a systemd service. An attacker controlling the zope account can modify this script to insert arbitrary commands, which are then executed as root. This vulnerability can be chained with CVE-2026-145722 to achieve remote code execution as root. This vulnerability has been exploited in the wild.\", \"created_at\": \"2026-…"
+  - claim_id: "8391c11080"
+    entry: 2026-12-25/cleverreach-breach-intruders-exploited-an-unknown-flaw
+    surface: "body"
+    kind: cited
+    text: "The notice, as of 28 December, says the foreign access was detected at 06:02 and ended at 06:52 on 22 December 2026, and calls the pattern a generic attack on sending accounts to send phishing mail ("
+    urls: ["https://support.cleverreach.com/hc/de/articles/42002378710930-Wichtige-Informationen-zu-einem-Sicherheitsvorfall"]
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/2ecf7ef8dcb90c6d.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/2ecf7ef8dcb90c6d.html.txt], dates: "published 2026-12-28, modified 2026-12-28", claims: [5bda9de78b, 47ffd3896a, 96ccfb89c7, 57c0fc8191, 4dee4c3059], also: [e2978ad087, 6cb8d0254f, 76d5bda091, 4221bc56ce]}
+  "https://github.com/Cacti/cacti/security/advisories/GHSA-qpc4-4j9q-wc9g": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/a9b67732fc886c6b.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/a9b67732fc886c6b.html.txt], dates: "published 2026-12-27", claims: [5874fffaf5, 6133c9e25f, efbc1a8764, 460233ae58, 5ae6a40b57], also: [edacf7fda2]}
+  "https://fieldeffect.com/blog/two-unpatched-cacti-vulnerabilities-require-mitigation": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/b8ad571674eadd35.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/b8ad571674eadd35.html.txt], dates: "published 2026-12-28, modified 2026-12-28", claims: [6133c9e25f], also: [631ec582ff, 64e7bd09d1, 5ba038e1d8, e523041eeb]}
+  "https://security.hitachivantara.com/api/v1/security-advisories/29294": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/d62116f3ff1437dd.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/d62116f3ff1437dd.html.txt], claims: [f8f8a57122, e112a71728, 9e233a8532], also: [69547ed94d, 07bf94b291, 856d64cf8d, bb5059cb8e]}
+  "https://wz-it.com/en/blog/xwiki-vulnerabilities-december-2026-unauthenticated-rce/": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/d93ad58957898f4d.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/d93ad58957898f4d.html.txt], dates: "published 2026-12-18, modified 2026-12-18", claims: [07974450a6, 92b70e4963]}
+  "https://advisories.orangecyberdefense.com/api/advisories/171/": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/9806f4afc3b93f99.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/9806f4afc3b93f99.html.txt], claims: [58f94d4e6c, c03e251763]}
+  "https://advisories.orangecyberdefense.com/api/advisories/172/": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/3c7f2a97cd8bc29b.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/3c7f2a97cd8bc29b.html.txt], claims: [c03e251763]}
+  "https://support.cleverreach.com/hc/de/articles/42002378710930-Wichtige-Informationen-zu-einem-Sicherheitsvorfall": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/df63f22a7e378017.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/df63f22a7e378017.html.txt], claims: [8391c11080]}
+  "https://github.com/xwiki-contrib/oidc/security/advisories/GHSA-89rh-j7g3-3hrm": {fetch: cache, body: work/2026-12-29T0355Z-intel/quote-bodies/f7964454490b29af.extract.txt, other: [work/2026-12-29T0355Z-intel/quote-bodies/f7964454490b29af.html.txt], dates: "published 2026-12-28", also: [86c5406d23, 614e418960, 24b4797a0b, 39f8a57399]}

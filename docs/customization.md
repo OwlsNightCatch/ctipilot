@@ -12,8 +12,8 @@ This page explains the configuration.
 
 | Config | Owns | Consumed by |
 |---|---|---|
-| [`config/org-profile.yaml`](../config/org-profile.yaml) | The **intelligence lens**: org name, sector, home region, constituency, audience register, `attack_surface` ("we run this") and `scope_exclusions` ("we do not run this"), org-triage scheme, the NATO Admiralty classification scheme + triage-kind split, national-CERT carve-out list, policy/regulatory watch, local press, settings of the computed vulnerability layer (`vulnerability_layer`), publishing (`deployment`) | `tools/compose_prompts.py` → rendered into the `ORG-PROFILE` managed blocks of the intel-run master prompt (`prompts/cti-run.md` — mission, org data, and the `org-policy-watch` block, which also stands in the research agent), `prompts/verification.md`, and both agent definitions (`cti-research`, `cti-verification`). `site/build.py` additionally reads the `classification:` block at build time so the rating badges, tooltips and the entry-detail assessment panel always describe the same scheme the agents were instructed to assess (NATO doctrine fallback when the profile is absent) |
-| [`config/branding.yaml`](../config/branding.yaml) | The **published site**: name, wordmark, taglines, footer copy, logos, favicon, theme colors, fonts, chart palettes, RSS feed identity, sector feed slices, trend cohorts, analytics | `site/build.py` (via `site/branding_config.py`) at build time |
+| [`config/org-profile.yaml`](../config/org-profile.yaml) | The **intelligence lens**: org name, sector, home region, constituency, audience register, `attack_surface` ("we run this") and `scope_exclusions` ("we do not run this"), org-triage scheme, the NATO Admiralty classification scheme + triage-kind split, national-CERT carve-out list, policy/regulatory watch, local press, settings of the computed vulnerability layer (`vulnerability_layer`), publishing (`deployment`) | `tools/compose_prompts.py` → rendered into the `ORG-PROFILE` managed blocks of the intel-run master prompt (`prompts/cti-run.md`: mission, organization data and the `org-policy-watch` block, which also stands in the research agent), `prompts/verification.md`, and both agent definitions (`cti-research`, `cti-verification`). `site/build.py` additionally reads the `classification:` block at build time so that the rating on the site always describes the same scheme the agents were instructed to assess (NATO doctrine fallback when the profile is absent) |
+| [`config/branding.yaml`](../config/branding.yaml) | The **published site**: name, wordmark, texts, logos, favicon, theme colors, fonts, RSS feed identity, sector feed slices, trend cohorts, analytics | `site/build.py` (via `site/branding_config.py`) at build time |
 | [`config/product-names.yaml`](../config/product-names.yaml) | How CVE records spell a product, one id per product and vendor, their standard names (`cpe`, `purl`) and the vendor list to read. Belongs to the platform. A product it lacks goes into the `names` of your component in the profile ([how](vulnerability-layer.md#fill-the-profile)) | `tools/vuln.py` |
 | [`config/well-known-products.yaml`](../config/well-known-products.yaml) | Named groups of products in wide use, for a rule to ask for. It is not what you run: that is `attack_surface`. The operator edits it, after `python3 tools/vuln.py replay --days 30 --list <file>` ([how](vulnerability-rules.md#the-product-groups)) | `tools/vuln.py`, `site/build.py` |
 | [`config/vulnerability-rules.yaml`](../config/vulnerability-rules.yaml) | What happens with a flaw: which one gets an entry without triage, which becomes a lead, which is left alone, and how many reach one fire. You write your own rules here, by score, exploitation, age, product and attack surface ([guide with examples](vulnerability-rules.md)) | `tools/vuln.py`, `tools/check_run.py`, `site/build.py` |
@@ -22,21 +22,21 @@ Plus one asset directory:
 
 | Directory | Owns |
 |---|---|
-| [`site/branding/`](../site/branding/README.md) | Logo/favicon files, self-hosted fonts, free-form `custom.css` — upstream ships only a README here, so it never conflicts |
+| [`site/branding/`](../site/branding/README.md) | Logo/favicon files, self-hosted fonts, your own `custom.css`. Upstream ships only a README here, so it never conflicts |
 
 **The contract:** every value has an upstream default equal to the current
 ctipilot.ch deployment. An absent key (or empty string / empty list, where
 documented) means "inherit upstream". The default configs build a
-**byte-identical** site and compose byte-identical prompts — customization is
-strictly opt-in, per value.
+**byte-identical** site and compose byte-identical prompts. You change only the
+values you set.
 
-**Exception — deployment-scoped lists (no in-code default, no fallback):**
+**Exception: lists without a default in the code.**
 `feeds.sector_slices` and `trends.cohorts` in `config/branding.yaml`, and
 `national_certs`, `policy_watch` and `deployment.site_url` in
 `config/org-profile.yaml`, live ONLY in the config. The config list is the
-complete set (an empty list means none / disabled); the org-profile keys are
-required and an absent key fails validation. Changing the deployment's lens
-touches only these config files — never code, never the prompts.
+complete set, and an empty list means none. The keys in the profile are
+required, and a missing one fails validation. To change what a deployment looks
+at, you edit these files only, never code and never a prompt.
 
 ## What belongs to an instance
 
@@ -72,28 +72,46 @@ key, so you decide.
 
 ### Corporate rebrand (colors, fonts, logos)
 
-1. `config/branding.yaml` → `site:` — set `name`, `wordmark_strong` /
+1. `config/branding.yaml`, section `site:`. Set `name`, `wordmark_strong` /
    `wordmark_accent`, `tagline`, `lede`, `meta_description`,
    `footer_tagline`, `copyright_note`, `url`, `github_repo`. `tagline`
    follows `name` in every page title, so it should say what the site *is*
    rather than repeat the name. `github_repo` also switches the feedback
    links on each finding and in the footer: they open an issue form in that
-   repository, and an empty value hides them. (`footer_lede` is still a valid key but the
-   current single-row footer does not render it.)
-2. `theme:` — set any subset of the ~25 documented tokens (dark + light
-   palettes, radii, font stacks). Empty = inherit the upstream design. The
-   build emits `assets/css/branding.css` after `styles.css`, so your values
-   win without editing any upstream CSS.
+   repository, and an empty value hides them together with the star. `intro` is the first line of the live
+   page, one sentence on what the site is and for whom (empty: the first sentence of `lede`). `demo_note` is the paragraph
+   that calls this site an example setup: empty it in your instance. `hero_title` and
+   `hero_subtitle` add a paragraph of your own under "What this is". (`footer_lede` is still a
+   valid key, but no page shows it.)
+2. `theme:`. Set the values you want to change, for the dark and the light look.
+   Empty means the upstream design. These have an effect: the colors `bg`, `bg_elev`,
+   `border`, `text`, `text_muted`, `link`, `link_hover`, `accent`, `crit`, `warn`, `ok`
+   and `selection`, the fonts `sans` and `mono`, and `radius` and `topbar_h`. The
+   other names in the file are still valid, but the stylesheet does not use them.
+   The build writes `assets/css/branding.css` after `site.css`, so your values win
+   without editing any upstream CSS.
 3. Drop `logo.svg` / `favicon.svg` into `site/branding/` and reference them
-   under `logo:`. The default favicon is generated from `favicon_text` /
-   `favicon_bg` / `favicon_fg` if you only want a color/initials swap.
+   under `logo:`. Without a file the build draws the icon of the header in your accent color and
+   writes `favicon.ico`, `icon.svg`, `apple-touch-icon.png`, two PNG sizes and
+   `site.webmanifest`. `favicon_text` with `favicon_bg` / `favicon_fg` gives letters instead.
 4. Corporate webfont: put the `.woff2` files in `site/branding/fonts/`,
    declare `@font-face` in `site/branding/custom.css`, name the family in
-   `theme.fonts.sans` — the CSP already allows same-origin fonts and blocks
-   third-party font CDNs by design.
-5. `charts:` — chart palettes and accent fills for the Ops/Trends SVGs.
+   `theme.fonts.sans`. The page policy allows fonts from the site itself and
+   blocks every other host.
+5. Leave `charts:`, `logo.footer_mark` and `logo.footer_mark_text` alone. They are
+   valid keys from an earlier design, and no page uses them.
 6. Verify: `python3 site/build.py && python3 site/test_build.py`, then open
    `site/_site/index.html`.
+
+### Register the site with a search engine
+
+1. Open the engine's console (Google Search Console, Bing Webmaster Tools), add
+   your address and choose the check by HTML tag.
+2. Put the value of the tag's `content` into `config/branding.yaml` → `search:`
+   (`google` or `bing`), without the tag around it. The home page carries it
+   after the next build. Empty values, the default, write nothing.
+3. When the console accepts the site, submit `sitemap.xml`. It lists every page
+   that is meant for a search result, with the day of its last change.
 
 ### Turn analytics off (or point at your own instance)
 
@@ -103,8 +121,7 @@ analytics:
 ```
 
 removes the tracker and the event script from every page and the Umami hosts
-from the Content-Security-Policy (the build's self-check then asserts zero
-analytics tags). `fork_sync.py init` sets this in a new instance.
+from the page policy. The build then checks that no analytics tag is left. `fork_sync.py init` sets this in a new instance.
 
 With Umami on, two values under `analytics:` say what is counted. Both ship
 `"on"` and take `"on"` or `"off"`:
@@ -114,8 +131,7 @@ With Umami on, two values under `analytics:` say what is counted. Both ship
   otherwise be counted as a reader. `"off"` sends the view at once.
 - `events`: seven things a reader does are counted beside the page views, such
   as a copied finding, a download or a click on a link that leaves the site,
-  never typed or copied text. `"off"` leaves the page views alone. Today only
-  the click on an outside link is sent, the other six come with the redesign.
+  never typed or copied text. `"off"` leaves the page views alone.
 
 Only the host of `site.url` counts, and never a browser that reports
 automation. Set `site.url` to the address your readers use, or nothing is
@@ -136,7 +152,7 @@ you change the beacon host.
 
 Everything lives in `config/org-profile.yaml`:
 
-- `organization:` — name, short name, sector + additional sectors (values
+- `organization:` name, short name, sector + additional sectors (values
   from `site/taxonomy.yaml`), home region, region focus, constituency
   description, audience register.
 - `organization.press` names the country and languages of the local press
@@ -148,33 +164,32 @@ Everything lives in `config/org-profile.yaml`:
   ([guide](vulnerability-layer.md)). Optional, ships empty. What happens with
   a flaw is not set here but in `config/vulnerability-rules.yaml`
   ([guide](vulnerability-rules.md)).
-- `vulnerability_triage:` — your patch-priority scheme; every vulnerability
+- `vulnerability_triage:` your patch-priority scheme. Every vulnerability
   entry then carries a structured `org_triage: {category, rationale}`
   frontmatter block in your scheme.
-- `national_certs:` — which national CERTs / government authorities your
+- `national_certs:` which national CERTs / government authorities your
   deployment trusts as single sources for their own disclosures. Required
-  key with no in-code default; `[]` disables the carve-out entirely.
-- `policy_watch:` — the regulators and directives whose changes alter your
-  obligations (drives the intel run's S2 home-region & sector sweep; a
-  regulatory action with a transferable obligation publishes as a `policy`
-  entry).
+  key without a default in the code. `[]` switches the exception off.
+- `policy_watch:` the regulators and directives whose changes alter your
+  obligations. The research agent S2 watches them. A regulatory action that
+  obliges others too is published as a `policy` entry.
 
 Then `python3 tools/compose_prompts.py --write` (CI does it too). The
-static prompt prose is org-neutral by design — it always defers to these
-managed blocks, so a lens change is a config change, never a prompt edit.
+rest of each prompt names no organization and refers to these managed blocks, so
+you never edit a prompt for this.
 
 Site-side lens knobs live in `config/branding.yaml`: `feeds.sector_slices`
-(which per-sector RSS feeds exist — the STIX sector bundles under `/stix/`
-follow the same list) and `trends.cohorts` (which /trends/ tiles are
-tracked). `site/taxonomy.yaml` is the controlled vocabulary both draw
-from; extend it if your sector/region isn't represented.
+(which RSS feeds per sector exist, and the STIX bundles per sector under `/stix/`
+follow the same list) and `trends.cohorts` (which themes `/trends/` follows).
+Both take their values from `site/taxonomy.yaml`. Your sector or region is
+missing there? Add it.
 
-STIX export knobs (`config/branding.yaml` `stix:`): `id_namespace` — the
-uuid5 namespace behind every exported STIX id; empty derives it from
+STIX export (`config/branding.yaml`, section `stix:`): `id_namespace` is the
+uuid5 namespace behind every exported STIX id. Empty derives it from
 `site.url`. `fork_sync.py init` writes a fresh UUID into a new instance. Keep
 it: ids then survive a later domain move, whereas changing the namespace
 re-mints every object id for downstream consumers.
-`publisher_name` names the STIX identity SDO (empty → `site.name`).
+`publisher_name` names the publisher in the export. Empty means `site.name`.
 
 ### Say what you run and what you do not run
 
@@ -224,10 +239,10 @@ attack_surface:
   reports, and the suppliers for breach disclosures and compromise claims.
 - A topic you always want to know about is a standing question of the threat
   model: a `PIR-` record ([threat-model/README.md](../threat-model/README.md)).
-- A profile from before 2026-12-27 may still have a section `watchlist`. Its
-  products and suppliers are read as components and suppliers, its interests
-  are not read. The composer prints one warning that says where each value
-  goes. Move them and delete the section.
+- A key or section nobody reads, such as a typo, is ignored. The composer names
+  it in a warning. A filled section `watchlist` is an error: move its products to
+  `components` and its suppliers to `suppliers`
+  ([0078](adr/0078-an-old-watchlist-section-is-refused-not-read.md)).
 - `reviewed` is required once the block has a row. After 180 days the composer
   prints a warning.
 - The site shows the whole block, like everything else you configure. Host a
@@ -309,10 +324,10 @@ safeguard keeps. Then copy the rules into the profile and run
 
 Hard invariants are not customization surface (see CLAUDE.md § Self-evolution):
 the AI-content transparency via run records, the no-IOC rule, two-source
-verification (the carve-out *list* is yours to set; the mechanism is not),
+verification (which national CERTs count as an exception is yours to set),
 English output, the feature-branch publishing chain, the mechanical gate
 (`tools/check_run.py` exit 0), the verification sub-agent loop, the entry
-lifecycle (one living entry per finding — every change a dated `updates[]`
+lifecycle (one living entry per finding, every change a dated `updates[]`
 changelog record, never a silent edit, never a second entry), the entity
 registry as the single entity namespace, volume discipline, and memory
 commits. Weakening them in an instance is possible, because it is your
@@ -326,9 +341,9 @@ repository, but no configuration does it, and a pull can conflict with it.
 - Worked examples inside prompts/agents (e.g. the ISAC-CH closed-source
   drop fixture) keep their Swiss flavor: they document formats, not lens.
 - `tools/fetch_source.py` bridge recipes target hosts that 403 generic
-  clients (CISA, NCSC.ch, NCSC-NL, SEC EDGAR) — they are source tooling,
+  clients (CISA, NCSC.ch, NCSC-NL, SEC EDGAR). They are source tooling,
   useful to any deployment, not branding. Its SEC EDGAR User-Agent picks up
   your `site.name` automatically.
-- `site/assets/js/theme.js` stores the theme choice under the localStorage
-  key `cti.briefs.theme` — invisible to readers; left stable so existing
-  visitors keep their preference across a rebrand.
+- `site/assets/js/theme.js` keeps the reader's display choices in the browser
+  under `ctipilot_theme`, `ctipilot_font` and `ctipilot_density`. No reader sees
+  the names, and a rebrand leaves them as they are.

@@ -122,7 +122,7 @@ Three predictors were tested:
 | B, a quote gone (49 measurable) | 24 of 49 | 11 of 16 | 8 of 9 | 4 of 4 | 9 of 25 |
 | C, a `quote-literal` or `citation-cve` WARN | 4 of 51 | 3 of 17 | 3 of 9 | 3 of 4 | 0 |
 
-Reproduce A and B with `python3 docs/measurements/revision_prepass.py 2026-11-29T1406Z-audit` (needs trafilatura, see `.claude/hooks/setup-deps.sh`, or every page reads as changed). C is `python3 tools/check_run.py <cache-id> --page-checks-since <window start> --root <worktree at base.sha>`.
+C is `python3 tools/check_run.py <cache-id> --page-checks-since <window start> --root <worktree at base.sha>`.
 
 **Reading.**
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Close, commit, publish and confirm one fire in three commands (v4.44), and
+"""Close, commit, publish and confirm one fire in three commands, and
 record its notifications in a fourth.
 
     python3 tools/publish_run.py <run-id> close   # Phase 6 step 0: counters, clock, facts, page trace,
@@ -34,12 +34,13 @@ fails. `--message-file F` replaces the generated commit message, and each
 for).
 
 The repository is public and `work/` is committed whole, so `push` compares
-the lines the staged diff adds with the container's own key variables (exact
-values) and stops on a hit. It prints the variable and the file, never the
+the lines the staged diff adds, its own commit message, and the lines and
+messages of the commits that were never pushed, with the container's own key
+variables (exact values) and stops on a hit. It prints the variable and the file, never the
 value. It also names the platform files (tools, prompts, site, config, agent
 setup) a commit carries.
 
-`push` builds the whole site beside the gate (v4.157), and a build that
+`push` builds the whole site beside the gate, and a build that
 fails commits nothing.
 
 Every wait is bounded, so one call always ends inside the 600 seconds a Bash
@@ -57,7 +58,8 @@ fix and re-run), 2 usage or repository state, 3 committed but not pushed
 (re-run `push`, which skips the commit when nothing is staged) or a first
 `live` call that missed (call it once more), 4 the gate
 passes with warnings (nothing committed: fix them, or re-run with
-`--accept-warnings`).
+`--accept-warnings`), 5 committed and refused by a rule of GitHub (do the
+steps it prints, a repeat alone is refused again).
 """
 from __future__ import annotations
 
@@ -134,7 +136,7 @@ def cmd_close(root: Path, run_id: str) -> int:
         if p.returncode != 0:
             print(f"close: {label} failed\n{_tail(p.stdout + p.stderr)}")
             return 1
-    # v4.64: the candidates that earned promotion flip here, not by hand in
+    # The candidates that earned promotion flip here, not by hand in
     # Phase 5 (fires read promotion_due and left it: 20min-ch sat at six runs)
     promo = tool(root, "state_edit.py", "promote", "--run-id", run_id, "--record")
     facts = tool(root, "run_record.py", "facts", run_id)
@@ -145,7 +147,7 @@ def cmd_close(root: Path, run_id: str) -> int:
         # never replace a fuller trace (a re-run in a container without the body cache)
         trace.write_text(man.stdout, encoding="utf-8")
     snap = tool(root, "revision_watch.py", "snapshot", run_id)
-    usage = tool(root, "session_usage.py", run_id, "--write")  # v4.45: before the retro, whose facts carry it
+    usage = tool(root, "session_usage.py", run_id, "--write")  # Before the retro, whose facts carry it
     retro = tool(root, "retro.py", "template", run_id)
     print(_tail(facts.stdout, 40) if facts.returncode == 0 else f"close: facts failed\n{_tail(facts.stderr)}")
     print(f"close: bodies.tsv {'kept (fuller than this container cache)' if kept else 'written' if man.returncode == 0 else 'NOT written: ' + _tail(man.stderr, 2)}"
@@ -155,7 +157,7 @@ def cmd_close(root: Path, run_id: str) -> int:
           else f"close: promotion not applied: {_tail(promo.stderr, 2)}")
     print(_tail(retro.stdout + retro.stderr, 4))
     if retro.returncode == 0:
-        # v4.50: the template whole, so answering it needs no read-back call
+        # The template whole, so answering it needs no read-back call
         # (the 20:49Z fire read it in two calls and an earlier retro in a third,
         # each re-reading 413 K tokens of context).
         path = root / "retros" / run_id[:10] / f"{run_id}.md"
@@ -258,7 +260,7 @@ def _stage(root: Path, run_id: str) -> list[str]:
     date = run_date(run_id)
     paths = [f"entries/{date}", f"runs/{date}", f"retros/{date}", f"work/{run_id}", *FIXED_PATHS]
     present = [p for p in paths if (root / p).exists()]
-    # v4.87: a new entry in another day's folder (a fire past midnight files it
+    # A new entry in another day's folder (a fire past midnight files it
     # under its discovered_at date) is staged when its frontmatter names this run.
     for rel in sh(["git", "ls-files", "--others", "--exclude-standard", "entries/"], root).stdout.split():
         if not rel.endswith(".md") or rel.startswith(f"entries/{date}/"):
@@ -299,21 +301,49 @@ def leaked_keys(root: Path) -> list[tuple[str, str]]:
     """(variable, masked path) for every value of a key variable that an added
     line of the staged diff, or the path itself, carries. The values never leave
     this function. A removed line is no leak: taking a key out must go through."""
+    return _key_hits(root, "diff", "--cached")
+
+
+def leaked_in_commits(root: Path) -> list[tuple[str, str]]:
+    """The same for the commits this push would publish: a value that a later
+    commit took out again still leaves with the first one. Without a remote
+    main branch to compare with, nothing is read."""
+    main = f"refs/remotes/origin/{_deployment(root)['main_branch']}"
+    if sh(["git", "rev-parse", "-q", "--verify", main], root).returncode != 0:
+        return []
+    said = sh(["git", "log", "--format=%B", "HEAD", "--not", "--remotes=origin"], root).stdout
+    return (_key_hits(root, "log", "--format=", "-p", "--cc", "HEAD", "--not", "--remotes=origin")
+            + [(name, "a commit message") for value, name in _key_values().items() if value in said])
+
+
+def unpushed_base(root: Path, branch: str) -> str:
+    """The newest commit of this branch that GitHub holds: the branch's own last
+    push while main lacks it, else where the branch left main. A soft reset to it
+    joins what was never pushed into the index and loses no file."""
+    main = f"refs/remotes/origin/{_deployment(root)['main_branch']}"
+    tip = f"refs/remotes/origin/{branch}"
+    inside = lambda a, b: sh(["git", "merge-base", "--is-ancestor", a, b], root).returncode == 0  # noqa: E731
+    base = ["rev-parse", tip] if inside(tip, "HEAD") and not inside(tip, main) else ["merge-base", "HEAD", main]
+    return sh(["git", *base], root).stdout.strip()[:12]
+
+
+def _key_hits(root: Path, command: str, *args: str) -> list[tuple[str, str]]:
     values = {part.encode(): name for part, name in _key_values().items()}
     if not values:
         return []
     # a removed file adds no line, and the audit's prune of work/ removes hundreds of megabytes
-    diff = subprocess.run(["git", "-c", "core.quotepath=off", "diff", "--cached", "--diff-filter=d", "--text", "--no-color",
-                           "--no-ext-diff", "--no-textconv", "--no-renames", "-U0"], cwd=root, capture_output=True)
+    diff = subprocess.run(["git", "-c", "core.quotepath=off", command, "--diff-filter=d", "--text", "--no-color",
+                           "--no-ext-diff", "--no-textconv", "--no-renames", "-U0", *args], cwd=root, capture_output=True)
     if diff.returncode != 0:
-        raise RuntimeError(f"git diff --cached failed: {_tail(diff.stderr.decode('utf-8', 'replace'), 4)}")
+        raise RuntimeError(f"git {command} failed: {_tail(diff.stderr.decode('utf-8', 'replace'), 4)}")
     hits, path, header = [], "?", False
     for line in diff.stdout.split(b"\n"):
-        if line.startswith(b"diff --git "):
-            header, path = True, line.split(b" b/", 1)[-1].decode("utf-8", "replace")
+        head = line.startswith((b"diff --git ", b"diff --cc "))  # the second is a merge resolved by hand
+        if head:
+            header, path = True, re.split(rb"^diff --cc | b/", line, maxsplit=1)[-1].decode("utf-8", "replace")
         elif line.startswith(b"@@"):
             header = False
-        if (header and line.startswith(b"diff --git ")) or (not header and line.startswith(b"+")):
+        if head or (not header and line.startswith((b"+", b" +"))):
             hits += [(name, path) for v, name in values.items() if v in line]
     return [(name, mask_keys(path)) for name, path in dict.fromkeys(hits)]
 
@@ -368,7 +398,7 @@ def sync(root: Path, branch: str) -> str:
     answer starts with `merged` only when a merge commit or a fast-forward
     brought new work. A merge git refuses to start (a changed file it would
     overwrite) has no conflict, so merge_state.py would find nothing to do:
-    it is reported as not merged (v4.161)."""
+    it is reported as not merged."""
     main = _deployment(root)["main_branch"]
     got = net(root, "fetch", "--quiet", "origin", main)
     if got.returncode != 0:
@@ -397,7 +427,7 @@ MERGE_STEP = 15
 
 def await_merge(root: Path, branch: str, bound: float = MERGE_WAIT, step: int = MERGE_STEP) -> str:
     """Hold a push while the remote branch still carries an earlier push that
-    auto-merge has not deleted (v4.154). On 2026-12-25 a second push landed a
+    auto-merge has not deleted. On 2026-12-25 a second push landed a
     minute after the first: the first merge run took both commits and deleted
     the branch, the second failed on the missing ref, and the deploy its
     failure triggered cancelled the one in flight, so the site went 20
@@ -421,8 +451,9 @@ def await_merge(root: Path, branch: str, bound: float = MERGE_WAIT, step: int = 
         waited += step
 
 
-def push(root: Path, branch: str, tries: int = 3, wait: int = 5, end: float | None = None) -> bool:
-    """Up to `tries` pushes, all of it done by `end` (a time.monotonic value)."""
+def push(root: Path, branch: str, tries: int = 3, wait: int = 5, end: float | None = None) -> bool | None:
+    """Up to `tries` pushes, all of it done by `end` (a time.monotonic value).
+    None when a rule of GitHub refused it: the same commits never go through."""
     end = time.monotonic() + PUSH_MAX if end is None else end
     # confirm `none`: nobody promises a merge that deletes the branch, so there is nothing to wait for
     note = "" if _deployment(root)["confirm"] == "none" else await_merge(
@@ -437,6 +468,17 @@ def push(root: Path, branch: str, tries: int = 3, wait: int = 5, end: float | No
         if p.returncode == 0:
             return True
         print(f"push: attempt {attempt} failed: {_first_line(p)}")
+        if "GH013" in p.stderr or "rule violations" in p.stderr:
+            # A rule refuses the same commits each time, and a new commit on top still carries what it refused
+            print("push: a rule of GitHub refused these commits. What GitHub says:\n" + mask_keys(_tail(p.stderr, 25))
+                  + "\npush: where it names a secret in a file, that is mostly a sample a page printed:\n"
+                  f"  1. `git reset --soft {unpushed_base(root, branch)}` (keeps every file and stages it, the old commit "
+                  f"stays readable as {sh(['git', 'rev-parse', '--short', 'HEAD'], root).stdout.strip()})\n"
+                  "  2. write `[omitted]` in place of the string and `git add` the file. Refused twice for a file under "
+                  "work/: delete that file, the run record must go out\n"
+                  "  3. run `push`, and say so in the notes\n"
+                  "Never open the address that would allow the secret")
+            return None
         if attempt < tries and end - time.monotonic() > wait * attempt + 10:
             time.sleep(wait * attempt)
     return False
@@ -466,7 +508,7 @@ GATE_MAX = 480    # the same for the full gate, which runs beside the build
 
 
 def start_build(root: Path):
-    """The site build over the whole store, started beside the gate (v4.157).
+    """The site build over the whole store, started beside the gate.
     The gate runs site/test_build.py, which builds synthetic entries only, so
     an entry that crashes the real build used to show first as a site that
     stopped updating. One build takes about 110 s on one core, so it runs
@@ -578,7 +620,7 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
               + (f" ({len(warns)} warning(s) accepted: name them in the notes)" if warns else ""))
     try:
         _stage(root, run_id)
-        leaks = leaked_keys(root)
+        leaks, old = leaked_keys(root), leaked_in_commits(root)
     except RuntimeError as exc:
         print(f"push: {mask_keys(str(exc))}")
         return 2
@@ -587,6 +629,13 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
               "file (`***` stands for a value in a file name: rename that file), re-run, and say so in the notes "
               "(the key itself was not published)")
         print("\n".join(f"  - {name} in {path}" for name, path in leaks))
+        return 1
+    if old:
+        print("push: a commit of this branch that was never pushed carries the value of a key variable, nothing pushed. "
+              f"Taking it out in a new commit is not enough. Run `git reset --soft {unpushed_base(root, branch)}`, which keeps "
+              "every file and stages it, take the value out of the file, `git add` it, re-run, and say so in the notes. A value "
+              "in a commit message is gone with the reset")
+        print("\n".join(f"  - {name} in {path}" for name, path in old))
         return 1
     staged = _staged(root)
     platform = platform_files(staged)
@@ -605,6 +654,9 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
             msg = commit_message(run_id, run_record.facts(run_id), _load_record(root, run_id), platform)
         if trailers:
             msg = msg.rstrip("\n") + "\n\n" + "\n".join(trailers) + "\n"
+        if mask_keys(msg) != msg:
+            print("push: the commit message carries the value of a key variable, nothing committed: take it out and re-run")
+            return 1
         c = subprocess.run(["git", "commit", "-q", "-F", "-"], cwd=root, input=msg,
                            capture_output=True, text=True)
         if c.returncode != 0:
@@ -616,7 +668,7 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
     left = [ln for ln in sh(["git", "diff", "--name-only"], root).stdout.splitlines()
             if ln.startswith(("tools/", "prompts/", "site/", "docs/", ".claude/agents/", "config/"))]
     if left:
-        # v4.154: the 2026-12-25 fire committed its fetch_source fix apart and
+        # The 2026-12-25 fire committed its fetch_source fix apart and
         # pushed it a minute after the run, which raced the merge
         print("push: changed but left out of the commit: " + ", ".join(left[:6])
               + (f" (+{len(left) - 6} more)" if len(left) > 6 else "")
@@ -635,7 +687,7 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
                   "re-run push, which gates the merged tree first")
             return 3
         # The re-check skips the link check on purpose (the full gate ran it before the
-        # commit), so its own "skipped" line is no warning (v4.67: the 2026-12-06 fire
+        # commit), so its own "skipped" line is no warning (the 2026-12-06 fire
         # reported "1 warning, not looked into", and it was that line).
         warns = [w for w in gate_warnings(post.stdout) if not w.startswith(LINK_SKIP)]
         print(f"push: post-sync gate exit {post.returncode}, {len(warns)} warning(s)"
@@ -644,15 +696,19 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
                  "published (guard #9): nothing pushed, the commit and the merge stay local. Fix it "
                  "(a duplicate is folded or referenced, a conflict re-deduped) and re-run push"))
         if post.returncode != 0:
-            # v4.87: a FAIL the merge brought in was printed and then pushed anyway.
+            # A FAIL the merge brought in was printed and then pushed anyway.
             return 1
         if warns and post.returncode == 0:
             print("push: the post-sync gate warns: fix one this fire caused with a commit and a "
                   "second push, and leave one another run's files carry to the audit:")
             print("\n".join(f"  - {w}" for w in warns))
-    if push(root, branch, end=end):
+    done = push(root, branch, end=end)
+    if done:
         print(f"push: pushed {branch} at {sh(['git', 'rev-parse', '--short', 'HEAD'], root).stdout.strip()}")
         return 0
+    if done is None:
+        print("push: not pushed, nothing is lost: do the three steps above. The same call alone is refused again")
+        return 5
     print(f"push: not pushed, local commit kept at "
           f"{sh(['git', 'rev-parse', '--short', 'HEAD'], root).stdout.strip()}: re-run push")
     return 3
@@ -734,8 +790,8 @@ NOTIFY_OFF = "the notification channel is not in use (`deployment.notify` in con
 
 
 def notify_channel(root: Path) -> str:
-    """The channel `deployment.notify` names, "" while none is in use (v4.165,
-    operator decision of 2026-12-27). A profile that cannot be read names none:
+    """The channel `deployment.notify` names, "" while none is in use (operator decision of
+    2026-12-27). A profile that cannot be read names none:
     `compose_prompts.py --check` reports it."""
     import compose_prompts  # noqa: PLC0415
     try:
@@ -822,14 +878,14 @@ def cmd_notified(root: Path, run_id: str, a: argparse.Namespace) -> int:
         marker.unlink(missing_ok=True)
         print("notified: recorded and pushed")
         return 0
-    print("notified: recorded and committed, not pushed: run the same call once more")
+    print("notified: recorded and committed, not pushed: run the same call once more, after the steps above where a rule refused it")
     return 3
 
 
 # --------------------------------------------------------------------------- live
 
 def cmd_live(root: Path, run_id: str, deadline: int) -> int:
-    """Poll main, then the site. The first call is provisional (v4.47): when
+    """Poll main, then the site. The first call is provisional: when
     the record or the rebuild has not landed by its deadline it writes
     nothing and exits 3, and the second call is final and amends the record.
     On 2026-12-02 the merge alone took 8 minutes and a fire's one 8-minute
@@ -862,7 +918,7 @@ def cmd_live(root: Path, run_id: str, deadline: int) -> int:
         ok = push(root, branch, tries=2, end=end)
         print("live: publish-status amendment " + ("pushed" if ok else
               "push failed: the record stays 'pending' on main (operator signal)"))
-    # v4.50: what the § Output block needs, so the fire runs no `git log` after
+    # What the § Output block needs, so the fire runs no `git log` after
     added = sh(["git", "log", "--diff-filter=A", "--format=%h", "-1", "--", rel], root).stdout.strip()
     dirty = bool(sh(["git", "status", "--porcelain"], root).stdout.strip())
     print(f"live: run commit {added or 'not found'} · working tree {'dirty' if dirty else 'clean'}")

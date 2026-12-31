@@ -1,0 +1,3 @@
+- Halo status page, Pexip pages, Basware case study: no publication date in metadata (see the entries' source dates).
+- verify_in_this_iteration: Basware title, headline and summary against Equans and Islington (taken is Islington's, exposed is Equans's).
+- verify_in_this_iteration: Pexip headline, title and opening sentence against the bulletin rows.

@@ -1,0 +1,365 @@
+# run_id: 2026-12-28T0355Z-intel
+# claims: 137
+# by_kind: {"cited": 48, "covered": 9, "derived": 16, "frontmatter": 52, "record-summary": 1, "registry": 9, "uncited": 2}
+# base: 124faf07ef1375c5852cb66d9f4d259f97961589
+# iteration: 3
+# role: post-fix
+# in_scope: 71
+# why: {"changed": 16, "class-sweep": 19, "random-sample": 2, "remediated-entry": 34}
+# defect_classes: actions,attribution,date,modality,revision,scope,uncited
+# cached_pages: 36/44
+# shard: 1/2
+# in_shard: 35
+# entries: 4
+claims:
+  - claim_id: "6a9d039520"
+    entry: 2026-12-28/cve-2026-110355-imperia-cms-unauthenticated-server-side
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-110355, imperia CMS: unauthenticated server-side template injection in site_active.pl (CVSS 9.2)"
+    tags: [cvss]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://previdian.com/CVE-2026-110355 :: …meters directly into Imperia::SiteActive->process, where the TEMPLATE parameter can be used as an Imperia view template name. A crafted {SITE\\_ACTIVE} template value escapes the generated include wrapper, injects attacker-controlled template output, and then reaches the post-conversion pipeline. This allows unauthenticated server-side template injection and…"
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: …arameter can be used as an Imperia view template name. A crafted `{SITE_ACTIVE}` template value escapes the generated include wrapper, injects attacker-controlled template output, and then reaches the post-conversion pipeline. This allows unauthenticated server-side template injection and can trigger the `PHPExec` converter for command execution when a PHP b…"
+  - claim_id: "c2a98c38f9"
+    surface: "headline"
+    kind: frontmatter
+    text: "imperia CMS: attempts seen against the unauthenticated template injection; update to 11.8.0"
+    tags: [version]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: …nauthenticated server-side template injection and can trigger the `PHPExec` converter for command execution when a PHP binary is available. ## PROOF OF CONCEPT ```http GET /cgi-bin/site_active.pl?TEMPLATE={SITE_ACTIVE}X')%25}<%3fphp+system('id')%3b%3f><!--postconvert%3aPHPExec()-->{%25%23%23y(' HTTP/1.1 Host: <target> ``` ## SOLUTION Update to version 11.8.0…"
+      - "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180 :: …aussetzungen war eine serverseitige Codeausführung möglich. Der CGI-Betrieb wird heute nur noch aus Kompatibilitätsgründen unterstützt. Mit imperia 11.8.0 wird das Skript nicht mehr ausgeliefert und bei Updates aus bestehenden Installationen entfernt. ### Neue Features **ICMS-4810:** Vereinfachte Rubrikenverwaltung: Anlegen, Bearbeiten, Sortieren und Löschen…"
+  - claim_id: "2baab8fdd3"
+    surface: "summary"
+    kind: frontmatter
+    text: "Attempts are reported against CVE-2026-110355, an unauthenticated template injection in imperia CMS before 11.8.0. Only CGI installations with cgi-bin/site_active.pl enabled are affected; 11.8.0 removes the script."
+    tags: [version, scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://previdian.com/CVE-2026-110355 :: …e output, and then reaches the post-conversion pipeline. This allows unauthenticated server-side template injection and can trigger the PHPExec converter for command execution when a PHP binary is available. Vendor Product Affected Status pirobase-imperia Affected Before 11.8.0 Affected - Published 25 Dec 2026 - Exploitation Attempts Reported 29 Nov 2026 - A…"
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: same passage as claim c2a98c38f9"
+  - claim_id: "7ede2f0bb8"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Update every imperia CMS installation to 11.8.0, as the vendor advises all customers to; until then disable cgi-bin/site_active.pl on any CGI installation before 11.8.0."
+    tags: [version, scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180 :: …Kontexten eingesetzt werden. Wir empfehlen allen Kunden ein Update auf imperia 11.8.0. Technische Details stellen wir auf Anfrage zur Verfügung. **ICMS-5602:** Schwachstelle im CGI-Betrieb von imperia CMS. Betroffen sind ausschließlich Installationen, die imperia CMS über CGI betreiben und das Skript cgi-bin/site\\_active.pl aktiviert haben. Unter diesen Vor…"
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: …inary is available. ## PROOF OF CONCEPT ```http GET /cgi-bin/site_active.pl?TEMPLATE={SITE_ACTIVE}X')%25}<%3fphp+system('id')%3b%3f><!--postconvert%3aPHPExec()-->{%25%23%23y(' HTTP/1.1 Host: <target> ``` ## SOLUTION Update to version 11.8.0 ## REPORT TIMELINE - 2026-08-05: Discovery of the vulnerability - 2026-08-05: Sent vulnerability details to vendor - 20…"
+  - claim_id: "092e79c802"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "On CGI installations where site_active.pl was reachable since 20 October, when the proof of concept became public, search web server logs for requests to it and the host for processes the web server account should not start."
+    tags: [date, exploitation]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: same passage as claim c2a98c38f9"
+      - "https://previdian.com/CVE-2026-110355 :: …, \"cvss_estimated\": false, \"epss_score\": 0.04833, \"exploit_status\": { \"exploited_in_the_wild\": true, \"active_exploitation_observed\": true }, \"sensor_telemetry\": { \"attempts\": 15, \"sensors\": 6 } } ``` Timeline 1. 04:31 UTC ### Public PoC available Public proof-of-concept code published 2. 04:31 UTC ### Nuclei template available Scanner coverage available 3. 2…"
+  - claim_id: "7d40d9c026"
+    surface: "body"
+    kind: cited
+    text: "RCE Security scores the flaw 10.0 ("
+    urls: ["https://www.rcesecurity.com/advisories/cve-2026-110355/"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: …re**: 10.0 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H) - **CVE**: CVE-2026-110355 ## CREDITS This vulnerability was discovered and researched by Julien Ahrens from RCE Security GmbH. ## VERSIONS AFFECTED Imperia CMS version 11.7.2 and below ## INTRODUCTION imperia CMS - Enterprise Web Content Management. Manage content, teams, and digit…"
+  - claim_id: "e7027edc47"
+    surface: "body"
+    kind: cited
+    text: "), and Previdian lists 9.2 ("
+    urls: ["https://previdian.com/CVE-2026-110355"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://previdian.com/CVE-2026-110355 :: …- PoC and scanner references - Affected versions and enrichment - Automation-ready JSON delivery GET /api/v2/enterprise/kevs/CVE-2026-110355 Sample API response``` { \"cve_id\": \"CVE-2026-110355\", \"confidence\": \"Confirmed\", \"cvss_score\": 9.2, \"cvss_estimated\": false, \"epss_score\": 0.04833, \"exploit_status\": { \"exploited_in_the_wild\": true, \"active_exploitatio…"
+  - claim_id: "a389fd8bd5"
+    surface: "body"
+    kind: cited
+    text: "Previdian's sensors saw 15 attempts between 29 November and 20 December 2026, which do not show that any target was vulnerable or any attempt succeeded; as of 25 December, the CVE was not in CISA's KEV catalogue ("
+    urls: ["https://previdian.com/CVE-2026-110355"]
+    tags: [date, exploitation]
+    why: changed
+    fetch: cache
+    revision_bound: true
+    passages:
+      - "https://previdian.com/CVE-2026-110355 :: …ian sensors. They do not show that the target was vulnerable or that the attempt succeeded. 15 Attempts observed 6 Unique attacker IPs 4 Attacker countries LT · PK · RO · UA Sensors observed CVE-2026-110355 exploitation attempts over the last 31 days Daily events observed by Previdian sensors Updated 28 Dec 2026 28 Nov 5 Dec 12 Dec 19 Dec 28 Dec Decision sum…"
+  - claim_id: "35d91ca92a"
+    surface: "body"
+    kind: cited
+    text: "Its 11.8.0 release notes list a second fix, for editors running server-side code through unescaped input fields under certain conditions, and advise all customers to update ("
+    urls: ["https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180"]
+    tags: [version, scope, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180 :: same passage as claim c2a98c38f9"
+  - claim_id: "5faea29d96"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** installations before 11.8.0 that run imperia over CGI with `cgi-bin/site_active.pl` enabled ("
+    urls: ["https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180"]
+    tags: [version]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180 :: same passage as claim 7ede2f0bb8"
+  - claim_id: "68fcb628e5"
+    surface: "body"
+    kind: covered
+    text: "The vendor confirms that server-side code execution was possible on CGI installations with `cgi-bin/site_active.pl` enabled."
+    urls: ["https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180 :: …tallationen, die imperia CMS über CGI betreiben und das Skript cgi-bin/site\\_active.pl aktiviert haben. Unter diesen Voraussetzungen war eine serverseitige Codeausführung möglich. Der CGI-Betrieb wird heute nur noch aus Kompatibilitätsgründen unterstützt. Mit imperia 11.8.0 wird das Skript nicht mehr ausgeliefert und bei Updates aus bestehenden Installatione…"
+      - "https://previdian.com/CVE-2026-110355 :: …name. A crafted {SITE\\_ACTIVE} template value escapes the generated include wrapper, injects attacker-controlled template output, and then reaches the post-conversion pipeline. This allows unauthenticated server-side template injection and can trigger the PHPExec converter for command execution when a PHP binary is available. Vendor Product Affected Status p…"
+  - claim_id: "eb419ef2d1"
+    surface: "body"
+    kind: derived
+    text: "**Detection:** look back to at least 20 October 2026"
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "600050fb63"
+    surface: "body"
+    kind: derived
+    text: "Web server logs: requests to `cgi-bin/site_active.pl`, above all where `TEMPLATE` opens with `{SITE_ACTIVE}` and carries PHP tags or a postconvert PHPExec directive (URL-encoded in logs)."
+    tags: [scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: same passage as claim c2a98c38f9"
+      - "https://previdian.com/CVE-2026-110355 :: same passage as claim 68fcb628e5"
+  - claim_id: "0b7dcbdfc7"
+    surface: "body"
+    kind: derived
+    text: "Process creation: shells or PHP started by the web server account that the site does not normally start."
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://previdian.com/CVE-2026-110355 :: same passage as claim 6a9d039520"
+  - claim_id: "72b90d2888"
+    surface: "registry product:imperia-cms"
+    kind: registry
+    text: "Content management system of pirobase imperia (RCE Security, 2026-10-20)."
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.rcesecurity.com/advisories/cve-2026-110355/ :: …vulnerability was discovered and researched by Julien Ahrens from RCE Security GmbH. ## VERSIONS AFFECTED Imperia CMS version 11.7.2 and below ## INTRODUCTION imperia CMS - Enterprise Web Content Management. Manage content, teams, and digital channels from a central location. Flexible workflows, structured content, and an open architecture lay the foundation…"
+  - claim_id: "6b8f6cd977"
+    entry: 2026-12-28/pexip-infinity-three-unauthenticated-input-validation-flaws
+    surface: "title"
+    kind: frontmatter
+    text: "Pexip Infinity: unauthenticated input validation flaws on Conferencing Nodes (CVE-2026-156884, CVE-2026-138599; CVSS 9.8)"
+    tags: [cvss, count]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://docs.pexip.com/admin/security_bulletins.htm :: …| [CVE-2026-138599] | Improper input validation allows a remote attacker to execute code remotely as an unprivileged user on a Pexip Infinity Conferencing Node. **CVSS3.1 base score**: 9.8 (AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H) **Mitigation**: Please contact your Pexip authorized support representative for discussion of mitigation options if an upgrade is no…"
+      - "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5503 :: …xip Infinity <42.2 - Pexip Infinity 42.2 - Pexip Infinity <41.3 - Pexip Infinity 41.3 ## Vulnerabilities - CVE-2026-138584 - CVE-2026-138585 - CVE-2026-156884 ## References - WID-SEC-W-2026-5503 - CSAF Version <https://wid.cert-bund.de/.well-known/csaf/white/2026/wid-sec-w-2026-5503.json> - WID-SEC-2026-5503 - Portal Version <https://wid.cert-bund.de/portal/…"
+  - claim_id: "9fe747d462"
+    surface: "headline"
+    kind: frontmatter
+    text: "Pexip: three flaws could let attackers without a login run code on Conferencing Nodes; upgrade to 42.2 or 41.3"
+    tags: [count, modality, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5503 :: …nziell um beliebigen Programmcode auszuführen. ## Betroffene Betriebssysteme - Linux - Sonstiges - UNIX ## Products - Pexip Infinity <42.2 - Pexip Infinity 42.2 - Pexip Infinity <41.3 - Pexip Infinity 41.3 ## Vulnerabilities - CVE-2026-138584 - CVE-2026-138585 - CVE-2026-156884 ## References - WID-SEC-W-2026-5503 - CSAF Version <https://wid.cert-bund.de/.wel…"
+      - "https://docs.pexip.com/admin/security_bulletins.htm :: …lution**: Upgrade to Pexip Infinity v42.2 or v41.3 | Critical | Critical | December 2026 | All before 41.3, plus 42.0 and 42.1 | 42.2 and 41.3 | | [CVE-2026-138585] | Improper input validation allows a remote attacker to cause a software abort resulting in denial of service, and potentially execute code remotely as an unprivileged user on a Pexip Infinity Co…"
+  - claim_id: "1da29773e5"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Vendor bulletins only; CERT-Bund relays three of the December flaws. The bulletin rows report no exploitation."
+    tags: [count, scope, exploitation]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5503 :: …l-known/csaf/white/2026/wid-sec-w-2026-5503.json> - WID-SEC-2026-5503 - Portal Version <https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5503> - Pexip Security Bulletins vom 2026-12-22 <https://docs.pexip.com/admin/security_bulletins.htm> ## Revision history - 2026-12-22 v1: Initiale Fassung…"
+  - claim_id: "cca938e64d"
+    surface: "summary"
+    kind: frontmatter
+    text: "Three Pexip Infinity flaws could let an unauthenticated attacker run code on video Conferencing Nodes as an unprivileged user. Only 42.2 or 41.3 closes all three; 41.2 or 42.1 leaves two open."
+    tags: [count, scope, modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5503 :: same passage as claim 9fe747d462"
+      - "https://docs.pexip.com/admin/security_bulletins.htm :: …d 42.1 | 42.2 and 41.3 | | [CVE-2026-138585] | Improper input validation allows a remote attacker to cause a software abort resulting in denial of service, and potentially execute code remotely as an unprivileged user on a Pexip Infinity Conferencing Node. **CVSS3.1 base score**: 9.0 (AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H) **Mitigation**: None **Resolution**:…"
+  - claim_id: "adef3e3ec8"
+    surface: "body"
+    kind: cited
+    text: "Of the three, only CVE-2026-138599 has mitigation options, offered through Pexip support, if an upgrade must wait ("
+    urls: ["https://docs.pexip.com/admin/security_bulletins.htm"]
+    tags: [count, scope, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://docs.pexip.com/admin/security_bulletins.htm :: same passage as claim 6b8f6cd977"
+  - claim_id: "462c0d97d2"
+    surface: "body"
+    kind: cited
+    text: "CERT-Bund warned on 2026-12-22 that three of the December flaws can cause denial of service and potentially code execution ("
+    urls: ["https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5503"]
+    tags: [date, count]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5503 :: …eifer kann mehrere Schwachstellen in Pexip Infinity ausnutzen, um einen Denial of Service Angriff durchzuführen und potenziell um beliebigen Programmcode auszuführen. ## Betroffene Betriebssysteme - Linux - Sonstiges - UNIX ## Products - Pexip Infinity <42.2 - Pexip Infinity 42.2 - Pexip Infinity <41.3 - Pexip Infinity 41.3 ## Vulnerabilities - CVE-2026-1385…"
+  - claim_id: "dd06373e04"
+    surface: "body"
+    kind: cited
+    text: "No bulletin row reports exploitation ("
+    urls: ["https://docs.pexip.com/admin/security_bulletins.htm"]
+    tags: [exploitation]
+    why: changed
+    fetch: cache
+  - claim_id: "dce8055947"
+    surface: "body"
+    kind: cited
+    text: "), and none of the three was in CISA's catalogue of exploited flaws (release 2026.12.23) ("
+    urls: ["https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"]
+    tags: [version, count, scope, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json :: { \"title\": \"CISA Catalog of Known Exploited Vulnerabilities\", \"catalogVersion\": \"2026.12.23\", \"dateReleased\": \"2026-12-23T17:48:01.4745Z\", \"count\": 1867, \"vulnerabilities\": [ { \"cveID\": \"CVE-2026-156442\", \"vendorProject\": \"Quantum\", \"product\": \"CatDV\", \"vulnerabilityName\": \"Quantum CatDV Server Improper Neutralization of Special Elements used in an SQL Comma…"
+  - claim_id: "1c75a40318"
+    surface: "body"
+    kind: cited
+    text: "Pexip's public-DMZ design gives Transcoding Conferencing Nodes publicly-reachable addresses that external SIP and H.323 endpoints connect to directly, and privately addressed Transcoding Nodes are reached through publicly-routable Proxying Edge Nodes, which are Conferencing Nodes too ("
+    urls: ["https://docs.pexip.com/admin/network_deployments.htm"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://docs.pexip.com/admin/network_deployments.htm :: …ranscoding Conferencing Nodes If you have an on-premises deployment of privately-addressed Pexip Infinity Transcoding Conferencing Nodes, we recommend that you deploy publicly-routable Proxying Edge Nodes to connect external clients and systems to those on-premises transcoding nodes. The following examples also show how your Pexip Infinity platform may be de…"
+  - claim_id: "46a7ca3c53"
+    surface: "body"
+    kind: covered
+    text: "Pexip's November and December 2026 bulletins include three flaws in Pexip's own input validation on Conferencing Nodes that could let an unauthenticated attacker run code."
+    urls: ["https://docs.pexip.com/admin/security_bulletins.htm"]
+    tags: [count, modality]
+    why: changed
+    fetch: cache
+  - claim_id: "e01c0ec916"
+    surface: "registry product:pexip-infinity"
+    kind: registry
+    text: "Video conferencing platform of Pexip that connects different communication systems (BSI CERT-Bund, 2026-12-22)."
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5503 :: # Pexip Infinity: Mehrere Schwachstellen (WID-SEC-W-2026-5503) published 2026-12-22 · current release 2026-12-22 · version 1 · severity hoch · Bundesamt für Sicherheit in der Informationstechnik ## Produktbeschreibung Pexip Infinity ist eine skalierbare Videokonferenzplattform, die verschiedene Kommunikationssysteme miteinander verbindet. ## Angriff Ein Angr…"
+      - "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json :: …abilityName\": \"ServiceNow AI Platform Unsafe Reflection Vulnerability\", \"dateAdded\": \"2026-12-22\", \"shortDescription\": \"ServiceNow AI Platform contains a use of externally-controlled input to select classes or code (\\u201cunsafe reflection\\u201d) vulnerability that allows an unauthenticated remote attacker to bypass script sandbox restrictions and execute ar…"
+  - claim_id: "7d74f701f4"
+    entry: 2026-12-28/adesso-se-intruders-reached-its-jira-confluence-and-in-house
+    surface: "title"
+    kind: frontmatter
+    text: "adesso SE: intruders reached Mobile Solutions' Jira, Confluence and in-house access-rights tool Aurum; customers being notified"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.adesso.de/de/news/presse/adesso-informiert-ueber-sicherheitsvorfall-im-zusammenhang-mit-projekt-tools.jsp :: …so SE hat am 21. Dezember 2026 einen Cyberangriff auf Anwendungen des Geschäftsbereichs Mobile Solutions festgestellt. Betroffen sind die außerhalb der eigenen IT-Infrastruktur bei einem Dienstleister betriebenen Atlassian-Systeme Jira und Confluence sowie die adesso-eigene Entwicklung Aurum zur Einrichtung von Projektumgebungen und Verwaltung von Zugriffsre…"
+      - "https://www.heise.de/news/IT-Sicherheitsvorfall-bei-Adesso-Auch-Kunden-werden-informiert-11572213.html :: …formiert. Demnach sind Tools fürs Projektmanagement betroffen, die von der internen IT-Abteilung verwaltet werden. Es handele sich um die außerhalb der eigenen IT-Infrastruktur bei einem Dienstleister betriebenen Atlassian-Systeme Jira und Confluence sowie die Adesso-eigene Entwicklung Aurum zur Einrichtung von Projektumgebungen und Verwaltung von Zugriffsre…"
+  - claim_id: "516a813869"
+    surface: "headline"
+    kind: frontmatter
+    text: "adesso, an IT supplier with a Swiss federal portal contract, reports an intrusion into project tools"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.adesso.de/en/news/presse/easygov-2-0-adesso-awarded-seco-contract-to-revamp-the-digital-administration-portal-for-swiss-businesses.jsp :: …arded SECO Contract to Revamp the Digital Administration Portal for Swiss Businesses adesso Schweiz AG, a subsidiary of the IT service provider adesso SE, has been awarded a major contract by the State Secretariat for Economic Affairs (SECO) following a public tender for the strategic reorganisation of the EasyGov digital business platform. The potential con…"
+  - claim_id: "9fba43dec1"
+    surface: "summary"
+    kind: frontmatter
+    text: "German IT services group adesso reports an attack on the Jira, Confluence and access-rights tool Aurum of its Mobile Solutions unit, detected on 21 December 2026. Customers are being notified; no source says its Swiss subsidiary is affected."
+    tags: [date, scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.adesso.de/de/news/presse/adesso-informiert-ueber-sicherheitsvorfall-im-zusammenhang-mit-projekt-tools.jsp :: same passage as claim 7d74f701f4"
+      - "https://www.heise.de/news/IT-Sicherheitsvorfall-bei-Adesso-Auch-Kunden-werden-informiert-11572213.html :: same passage as claim 7d74f701f4"
+  - claim_id: "299879027d"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"B\"}, \"event_date\": \"2026-12-21\", \"priority\": \"routine\", \"techniques\": [\"T1213\"], \"verification\": \"single-source-victim\"}"
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.adesso.de/de/news/presse/adesso-informiert-ueber-sicherheitsvorfall-im-zusammenhang-mit-projekt-tools.jsp :: …ables and sidebars the extract may drop), page order: a source's date is the one its title or document table names - \"2026-12-24: | › 24. Dezember 2026 › adesso informiert über Sicherheitsvorfall im Zusammenhang mi\" - \"2026-12-21: Die interne IT-Abteilung der adesso SE hat am 21. Dezember 2026 einen Cyberangriff auf Anwend…\" Die interne IT-Abteilung der ades…"
+  - claim_id: "d7686cbb2d"
+    surface: "body"
+    kind: cited
+    text: "adesso's IT detected on 21 December 2026 an attack on its Mobile Solutions unit's Jira, Confluence and access-rights tool Aurum; preliminary log analysis points to first activity on 18 December, and the data taken is under review ("
+    urls: ["https://www.adesso.de/de/news/presse/adesso-informiert-ueber-sicherheitsvorfall-im-zusammenhang-mit-projekt-tools.jsp"]
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.adesso.de/de/news/presse/adesso-informiert-ueber-sicherheitsvorfall-im-zusammenhang-mit-projekt-tools.jsp :: same passage as claim 7d74f701f4"
+  - claim_id: "3ec41cf529"
+    surface: "body"
+    kind: cited
+    text: "). heise reads the notification of customers and staff as customer data being involved ("
+    urls: ["https://www.heise.de/news/IT-Sicherheitsvorfall-bei-Adesso-Auch-Kunden-werden-informiert-11572213.html"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "2298bb625d"
+    surface: "body"
+    kind: cited
+    text: "adesso Schweiz AG was awarded the State Secretariat for Economic Affairs' contract for the EasyGov 2.0 business portal ("
+    urls: ["https://www.adesso.de/en/news/presse/easygov-2-0-adesso-awarded-seco-contract-to-revamp-the-digital-administration-portal-for-swiss-businesses.jsp"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.adesso.de/en/news/presse/easygov-2-0-adesso-awarded-seco-contract-to-revamp-the-digital-administration-portal-for-swiss-businesses.jsp :: …26-09-01: | › 1. September 2026 › EasyGov 2.0: adesso Awarded SECO Contract to Revamp the Digi\" # EasyGov 2.0: adesso Awarded SECO Contract to Revamp the Digital Administration Portal for Swiss Businesses adesso Schweiz AG, a subsidiary of the IT service provider adesso SE, has been awarded a major contract by the State Secretariat for Economic Affairs (SECO…"
+  - claim_id: "54c3bef8a1"
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** if your accounts, documents or project spaces sat in adesso Mobile Solutions' Jira, Confluence or Aurum, ask which data was taken and rotate credentials or access tokens stored there."
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.adesso.de/de/news/presse/adesso-informiert-ueber-sicherheitsvorfall-im-zusammenhang-mit-projekt-tools.jsp :: same passage as claim 7d74f701f4"
+      - "https://www.heise.de/news/IT-Sicherheitsvorfall-bei-Adesso-Auch-Kunden-werden-informiert-11572213.html :: …ndele sich um die außerhalb der eigenen IT-Infrastruktur bei einem Dienstleister betriebenen Atlassian-Systeme Jira und Confluence sowie die Adesso-eigene Entwicklung Aurum zur Einrichtung von Projektumgebungen und Verwaltung von Zugriffsrechten. Die vom Sicherheitsvorfall betroffenen Kunden und Mitarbeitenden von Adesso „wurden und werden ebenfalls benachri…"
+  - claim_id: "01d2c0a599"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "record 2026-12-28T04:43:38Z"
+    kind: record-summary
+    text: "Omaha and Douglas County officials have confirmed that their 13 December cyberattack was ransomware and that data was stolen, without saying which data. The INC ransomware gang claims the attack."
+    tags: [date, modality]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://nebraskaexaminer.com/2026/12/22/omaha-and-douglas-county-confirm-data-stolen-and-ransom-demanded-in-criminal-cyberattack/ :: …yberattack (Getty Images) OMAHA — The cyberattack on City of Omaha and Douglas County computer systems has been determined to be a “ransomware attack” in which data was stolen, officials confirmed late Tuesday. The governments declined to provide many details, saying the criminal investigation is ongoing and they’re working with the FBI and other law enforce…"
+      - "https://therecord.media/omaha-cyberattack-ransomware-nebraska :: …ainst a ransomware gang since the [attack emerged on December 13](https://therecord.media/omaha-and-county-offices-closed-cyberattack). The local government is working with the FBI and other law enforcement agencies to recover from the attack but confirmed that data was stolen. A forensic analysis is still being conducted and they did not disclose what data…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://therecord.media/omaha-cyberattack-ransomware-nebraska :: Douglas ×3: «…s who stole data related to the city’s nearly 500,000 residents. Mayor John Ewing Jr. and Douglas County Board Chairman Roger Garcia published a statement on Wednesday confirming the city…» | «…is home to more than 488,000 people and is the largest city in the state. The surrounding Douglas County has another 150,000 people living along the state’s border with Iowa. The INC rans…» | «…ransomware-cyber). ## Kansas declares emergency Alongside the attacks impacting Omaha and Douglas County, several states have had to declare disasters or emergencies following cyber intru…»"
+      - "https://nebraskaexaminer.com/2026/12/22/omaha-and-douglas-county-confirm-data-stolen-and-ransom-demanded-in-criminal-cyberattack/ :: Douglas ×4: «…JSON-LD dateModified [Briefly](https://nebraskaexaminer.com/section/briefs/) # Omaha and Douglas County confirm data stolen and ransom demanded in criminal cyberattack (Getty Images) OMA…» | «…anded in criminal cyberattack (Getty Images) OMAHA — The cyberattack on City of Omaha and Douglas County computer systems has been determined to be a “ransomware attack” in which data was…» | «…rvices will resume in a tiered fashion. The statement from Omaha Mayor John Ewing Jr. and Douglas County Board Chairman Roger Garcia thanked employees and the public for patience as they…» | «…ernment agencies through a Microsoft flaw. Derek Kruse, chief information officer for the Douglas Omaha Technology Commission, or DOTComm, said the attackers used a critical security vuln…» · the raw page has 6: grep `other` too"
+      - "https://therecord.media/omaha-cyberattack-ransomware-nebraska :: INC ×4: «…Douglas County has another 150,000 people living along the state’s border with Iowa. The INC ransomware gang took credit for the attack on Tuesday evening, threatening to leak stolen…» | «…vening, threatening to leak stolen data if an undisclosed ransom is not paid in six days. INC hackers have been behind several high-profile government attacks over the last two years.…» | «…ment System](https://therecord.media/nyc-pension-fund-says-vendor-incident-exposed-data). INC has repeatedly targeted large organizations since 2024, attacking a [prominent Michigan h…» | «…overnor-moore-declares-state-emergency-protect-marylanders-against-recent-ai-driven-cyber-inc) have also filed emergency declarations due to the attacks on state unemployment systems.…»"
+      - "https://therecord.media/omaha-cyberattack-ransomware-nebraska :: Omaha ×5: «…-23\" # JSON-LD datePublished date_modified: \"2026-12-23\" # JSON-LD dateModified # City of Omaha confirms ransomware attack as states declare cyber emergencies The government of Omaha, N…» | «…of Omaha confirms ransomware attack as states declare cyber emergencies The government of Omaha, Nebraska, confirmed it is being extorted by hackers who stole data related to the city’s…» (+3 more: grep the page for them)"
+      - "https://therecord.media/omaha-cyberattack-ransomware-nebraska :: County ×5: «…ole data related to the city’s nearly 500,000 residents. Mayor John Ewing Jr. and Douglas County Board Chairman Roger Garcia published a statement on Wednesday confirming the city and co…» | «…ty Board Chairman Roger Garcia published a statement on Wednesday confirming the city and county have been facing off against a ransomware gang since the [attack emerged on December 13](…» (+3 more: grep the page for them)"
+      - "https://nebraskaexaminer.com/2026/12/22/omaha-and-douglas-county-confirm-data-stolen-and-ransom-demanded-in-criminal-cyberattack/ :: County ×6: «…dateModified [Briefly](https://nebraskaexaminer.com/section/briefs/) # Omaha and Douglas County confirm data stolen and ransom demanded in criminal cyberattack (Getty Images) OMAHA — Th…» | «…criminal cyberattack (Getty Images) OMAHA — The cyberattack on City of Omaha and Douglas County computer systems has been determined to be a “ransomware attack” in which data was stolen…» (+4 more: grep the page for them) · the raw page has 7: grep `other` too"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://www.rcesecurity.com/advisories/cve-2026-110355/": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/e92dee3ec44181e5.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/e92dee3ec44181e5.html.txt], claims: [7d40d9c026], also: [c2a98c38f9, 092e79c802, 600050fb63, 72b90d2888]}
+  "https://previdian.com/CVE-2026-110355": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/119a41fbb20df46f.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/119a41fbb20df46f.html.txt], dates: "published 2026-12-25, modified 2026-12-25, prints \"Updated 28 Dec 2026\"", claims: [e7027edc47, a389fd8bd5], also: [6a9d039520, 2baab8fdd3, 0b7dcbdfc7]}
+  "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/59eea0264310dd00.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/59eea0264310dd00.html.txt], claims: [35d91ca92a, 5faea29d96, 68fcb628e5], also: [7ede2f0bb8]}
+  "https://docs.pexip.com/admin/security_bulletins.htm": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/376a95ba0407ac8b.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/376a95ba0407ac8b.html.txt, work/2026-12-28T0355Z-intel/quote-bodies/376a95ba0407ac8b.url.txt], claims: [adef3e3ec8, dd06373e04, 46a7ca3c53], also: [6b8f6cd977]}
+  "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5503": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/80e7e55f240c0b93.extract.txt, claims: [462c0d97d2], also: [9fe747d462, 1da29773e5, cca938e64d, e01c0ec916]}
+  "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/33ec5703b8636869.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/33ec5703b8636869.html.txt], claims: [dce8055947]}
+  "https://docs.pexip.com/admin/network_deployments.htm": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/c0cc078ce22e849f.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/c0cc078ce22e849f.html.txt, work/2026-12-28T0355Z-intel/quote-bodies/c0cc078ce22e849f.url.txt], claims: [1c75a40318]}
+  "https://www.adesso.de/de/news/presse/adesso-informiert-ueber-sicherheitsvorfall-im-zusammenhang-mit-projekt-tools.jsp": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/ab6ba356889a7add.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/ab6ba356889a7add.html.txt], dates: "printed 2026-12-24", claims: [d7686cbb2d], also: [7d74f701f4, 9fba43dec1, 299879027d, 54c3bef8a1]}
+  "https://www.heise.de/news/IT-Sicherheitsvorfall-bei-Adesso-Auch-Kunden-werden-informiert-11572213.html": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/ec6aa625517c31d8.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/ec6aa625517c31d8.html.txt], dates: "published 2026-12-27, modified 2026-12-27", claims: [3ec41cf529]}
+  "https://www.adesso.de/en/news/presse/easygov-2-0-adesso-awarded-seco-contract-to-revamp-the-digital-administration-portal-for-swiss-businesses.jsp": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/c63b981ead0371a3.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/c63b981ead0371a3.html.txt], dates: "printed 2026-09-01", claims: [2298bb625d], also: [516a813869]}
+  "https://nebraskaexaminer.com/2026/12/22/omaha-and-douglas-county-confirm-data-stolen-and-ransom-demanded-in-criminal-cyberattack/": {fetch: cache, body: work/2026-12-28T0355Z-intel/quote-bodies/73b83d2b559e5ad6.extract.txt, other: [work/2026-12-28T0355Z-intel/quote-bodies/73b83d2b559e5ad6.html.txt], dates: "published 2026-12-23, modified 2026-12-23", also: [01d2c0a599]}

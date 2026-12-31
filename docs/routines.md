@@ -1,134 +1,95 @@
-# Routines & prompts catalog
+# Routines and prompts
 
-Canonical reference for **every prompt that drives this pipeline** — both the scheduled-routine
-invocation prompts you paste into <https://claude.ai/code/routines> (which live *outside* the repo,
-in the routine config) and the master / sub-agent prompts that live *inside* the repo and are loaded
-at runtime. If you are setting up or auditing the routines, start here; the operator setup steps are
-in [`docs/operating.md` § Set up the routines](operating.md#4-set-up-the-routines).
+Every text that tells an agent what to do: the one-line prompts of the two
+routines, the prompts in [`prompts/`](../prompts/), and the two sub-agent
+definitions in [`.claude/agents/`](../.claude/agents/). How to create the routines
+stands in [operating.md](operating.md#4-set-up-the-routines), what one run does step
+by step in [architecture.md](architecture.md#one-intel-run-step-by-step).
 
-There are two kinds of prompt:
+## 1. The two routines
 
-- **Routine invocation prompts** — the short text the claude.ai routine config runs on each fire.
-  Version-controlled here (in this file) so a corrected copy always exists in the repo, but the
-  *live* copy is whatever is pasted into the routine config. Keep the two in sync.
-- **In-repo prompts** — the master prompts under [`prompts/`](../prompts/) and the sub-agent
-  definitions under [`.claude/agents/`](../.claude/agents/). These are the source of truth for the
-  pipeline's behaviour; the invocation prompts mostly just `Read` them.
+A routine is configured at <https://claude.ai/code/routines>, outside this
+repository. Its prompt is one line, and the line stands here so that a correct copy
+is always in git. Keep the two the same.
 
----
-
-## 1. Routine invocation prompts (claude.ai routine config)
-
-### 1a. Intel run: operator-chosen cadence
+### 1a. Intel run: you choose the cadence
 
 ```
 Read prompts/cti-run.md and execute it.
 ```
 
-Cadence-agnostic and self-healing: each fire derives its window from the gap since the previous intel
-fire that swept (an audit record never anchors it), so missed fires catch up automatically and the cron can change without touching the prompt
-([`docs/operating.md` § Set up the routines](operating.md#4-set-up-the-routines) says what a change of cadence means).
-More fires mean lower latency, never more content — dedup republishes only the new delta.
+Several runs a day and one a day work the same. Each run takes the time since the
+last run that swept, so a missed run is caught up by the next one, and you can change
+the schedule without touching the prompt. More runs mean news sooner, never more
+findings. A backup routine is not needed. A run that starts twice does no harm,
+because covered findings are recognised: it adds what is new and nothing else.
 
-### 1b. Quality audit: operator-chosen cadence (weekly is typical)
+### 1b. Quality audit: you choose the cadence, weekly is typical
 
 ```
 Read prompts/quality-audit.md and execute it.
 ```
 
-Institutionalizes the 2026-07-11 full-store intelligence-quality audit
-([`docs/audits/2026-07-11-intelligence-quality-audit.md`](audits/2026-07-11-intelligence-quality-audit.md))
-as a standing continuous-improvement routine. Cadence-agnostic like the intel run: each fire audits
-the window since the previous full audit, the newest `-audit` record that ran coverage re-sweeps
-(default 7 days when there is none, self-healing across missed fires, and a gap over about eight days
-audits the last seven and reports the rest as an unaudited span): retrospective truth verification of every published entry
-against its primary sources, independent coverage re-sweeps diffed against the store,
-systemic/operational review (runaway runs, dark-but-green sources, discipline drift), re-check of the
-previous audit's watch items, an effectiveness check on its shipped fixes, the threat model review and
-snapshot (`tools/threat_model.py`), a sample of the drops made under a scope rule
-(`tools/scope_rules.py`), a review of every change the fires made to tools, prompts or the site
-(`tools/fire_changes.py`), the open issues of readers (`tools/reader_issues.py`), and the ATT&CK-pin freshness check (`tools/attack_data.py --check`). The **first fire of each calendar month**
-additionally runs the priority-calibration review (priority distribution vs verifier F16 drift — the
-monthly review recommended by the 07-11 audit). Output: an audit report
-`docs/audits/<date>-quality-audit.md`, a run record (`run_id` suffix `-audit`, `kind: audit`),
-recovered entries where coverage gaps still clear PD-11, `correction` / `improvement` changelog
-records appended to the published entries it found wrong or thin (an `update` record for a
-development it found on a covered story) (never a second entry, never a
-silent edit — `docs/pipeline.md` § Entry lifecycle), and fixes shipped under the versioning rule. A
-72-h `duplicate-audit` guard makes double fires safe, and a claim file on `main` keeps a second
-audit from running while one is in flight; each audit spawns at most 20 research and truth
-sub-agents, its verifier passes under their own cap (§ Session budget of the prompt). A clean audit is a healthy outcome and is reported as such.
+It reads again what the runs since the last full audit published, at most the last
+seven days. An older remainder is named in the report and not read. What it does
+stands in [architecture.md](architecture.md#the-quality-audit). Good to know when
+you schedule it:
 
-> **Retired routine (2026-08-27).** A weekly strategic run (`Read prompts/weekly-summary.md and
-> execute it.`) and its backup routine used to be the third and fourth entries here. Both were
-> removed by operator decision along with the prompt file, the `/weekly/` pages and the weekly feed;
-> the entries they produced were deleted on 2026-08-29. **If the
-> live routine config still carries either, delete them** — the prompt they `Read` no longer exists.
+- **Two audits never collide.** It stops when the last full audit is younger than 72
+  hours, and a claim file on `main` keeps a second one from starting beside it.
+- **It has a budget**: at most 20 sub-agents for research and truth checks, and a
+  limit of its own for the closing verifier.
+- **Once a month** it also checks whether the priorities still mean the same. The
+  first audit of a calendar month does this.
+- **A clean audit is a good result** and is reported as one.
+- **A partial audit** is one you order for a single task, such as a search for
+  duplicates in the whole store. It never replaces the scheduled one.
 
-**Optional: an intel-run backup.** There is no intel backup configured, and one is rarely needed —
-the intel run is cadence-agnostic and the *next* scheduled fire self-heals the missed window from the
-gap since the last run record. If you want one anyway, key it on *recency of the latest intel run
-record*, e.g. skip when `git grep -l "^kind: intel$" origin/main -- runs/<today>/` shows a record
-newer than your staleness threshold, else `Read prompts/cti-run.md and execute it.` The intel run
-has no hard duplicate guard, so its safety net is dedup (a re-scan republishes only the new delta,
-and a covered finding receives a changelog record instead of a second entry), not a hard stop.
+## 2. The prompts in the repository
 
----
+They are the source for how the pipeline behaves. To edit one, follow
+[`.claude/rules/prompt-editing.md`](../.claude/rules/prompt-editing.md): new version in
+the banner, an entry in [`prompts/CHANGELOG.md`](../prompts/CHANGELOG.md) and the edit
+in one commit. The gate compares the version of a run record with the changelog.
 
-## 2. In-repo master prompts ([`prompts/`](../prompts/))
+| Prompt | What it is for | Read by |
+|---|---|---|
+| [`cti-run.md`](../prompts/cti-run.md) | The intel run: guards, relevance rules, how an entry is written and changed, the gate, the verifier loop, publishing | Main agent of a run. The audit reads it too |
+| [`quality-audit.md`](../prompts/quality-audit.md) | The audit. It holds only what differs from the intel run and reads `cti-run.md` for the rest, so the two cannot drift apart | Main agent of an audit |
+| [`verification.md`](../prompts/verification.md) | When a claim counts as confirmed: two sources, and the exceptions | Main agents, sub-agents |
+| [`entry-template.md`](../prompts/entry-template.md) | The skeleton of an entry and of a run record, with an example of a changelog record | Main agent, when it writes |
+| [`research-missions.md`](../prompts/research-missions.md) | What each of the four research domains looks for | `tools/plan_sweep.py`, which puts it at the top of each work list |
+| [`rule-admitted.md`](../prompts/rule-admitted.md) | How to write an entry about a flaw that a vulnerability rule admitted | Main agent, when there is one |
+| [`computed-advisory.md`](../prompts/computed-advisory.md) | How to write an advisory about one of the organization's own products | Main agent, when there is one |
+| [`check-run-fixes.md`](../prompts/check-run-fixes.md) | How to repair a failure of the gate, and what to do by hand when a tool breaks | Main agent, when the gate fails |
+| [`platform-review.md`](../prompts/platform-review.md) | A review of the platform itself. No routine, you start it in a session | A commander session |
+| [`architecture-challenge.md`](../prompts/architecture-challenge.md) | Asks whether the platform is built to do the right thing. It proposes and changes nothing. You start it in a session | A commander session |
+| [`CHANGELOG.md`](../prompts/CHANGELOG.md) | What changed in which version, and why | People, the gate, the audit |
 
-The routines load these at runtime; they are the source of truth for pipeline behaviour. **Editing
-any file in this section is governed by the versioning rule** ([`.claude/rules/prompt-editing.md`](../.claude/rules/prompt-editing.md)): the same commit must carry the banner bump, a
-[`prompts/CHANGELOG.md`](../prompts/CHANGELOG.md) entry (`### Why` / `### What changed` / `### What
-stays`), and the edit. `tools/check_run.py` cross-checks each run record's `prompt_version` against
-the CHANGELOG head.
+What depends on the organization stands in blocks marked `ORG-PROFILE`. They are
+generated from [`config/org-profile.yaml`](../config/org-profile.yaml) with
+`python3 tools/compose_prompts.py --write`. Never edit a block by hand.
 
-| Prompt | Role |
+## 3. The two sub-agents
+
+Both have a context of their own and see only their brief. The versioning rule holds
+for them too. Both name the model family `sonnet` and no version, and a run record
+says which model ran. The main agent's model is set in the routine.
+
+| Definition | What it does |
 |---|---|
-| [`prompts/cti-run.md`](../prompts/cti-run.md) | **Intel-run master prompt** (fires on the operator's cadence). Defines the shared machinery once: anti-crash guards, prime directives PD-1…PD-13, entry composition discipline incl. the entry lifecycle (new entry vs `updates[]` record on the existing entry), state lifecycle, the mechanical gate (Phase 5.5), the verification loop (Phase 5.7), and the publishing chain (Phases 6–7). Everything else builds on it. |
-| [`prompts/quality-audit.md`](../prompts/quality-audit.md) | **Quality-audit run.** *Builds on* `cti-run.md` — it `Read`s that file at runtime and defines only the audit lens: retrospective truth passes over the window's published entries, independent coverage re-sweeps, systemic review, watch-item carry-forward, fix-effectiveness checks, the ATT&CK-pin freshness check, and the monthly priority-calibration review (Phase 3b, first fire of each calendar month). Root-causes every confirmed defect and ships the fix; corrections and improvements to published entries land as changelog records on those entries; report under `docs/audits/`. Shared machinery is never copied here, so the two prompts cannot drift. |
-| [`prompts/verification.md`](../prompts/verification.md) | **Two-source / fake-news verification policy.** The sourcing rules and the `verification` frontmatter enum that surfaces every entry's sourcing status. Referenced by both master prompts and by the verifier sub-agents. |
-| [`prompts/entry-template.md`](../prompts/entry-template.md) | **Canonical entry + run-record skeletons.** The frontmatter contract (incl. `updated_at` / `updates[]`) and section shape the main agent composes against, plus the worked example of appending a changelog record to an existing entry. |
-| [`prompts/check-run-fixes.md`](../prompts/check-run-fixes.md) | **Fix recipes for common `tools/check_run.py` FAILs,** consulted when the Phase 5.5 gate does not exit 0, and the way by hand when a tool breaks. |
-| [`prompts/research-missions.md`](../prompts/research-missions.md) | **The four research domains' missions.** `tools/plan_sweep.py` puts each at the top of its domain's slice. |
-| [`prompts/platform-review.md`](../prompts/platform-review.md) | **On-demand platform review.** An interactive session, not a routine: a commander delegates the reading and editing to sub-agents. |
-| [`prompts/computed-advisory.md`](../prompts/computed-advisory.md) | **Composing a computed advisory.** How a fire writes an advisory that a rule about the organization's own products asks for. Read only when there is one. |
-| [`prompts/rule-admitted.md`](../prompts/rule-admitted.md) | **Composing a due finding.** How a fire writes an entry about a flaw that a rule of `config/vulnerability-rules.yaml` admitted. Read only when there is one. |
-| [`prompts/CHANGELOG.md`](../prompts/CHANGELOG.md) | **Editorial-policy audit trail.** One entry per prompt edit; its head version must match the banner of the edited prompt and the `prompt_version` recorded in run records. Not itself a prompt the routine executes. |
+| [`cti-research.md`](../.claude/agents/cti-research.md) | Reads one domain and returns findings with their quotes. It checks each candidate against what is covered and marks a development on an old finding as such. It never writes an entry. The names S1 to S9, G1 to G3 and DR are briefs of this one definition ([who reads what](architecture.md#one-intel-run-step-by-step)) |
+| [`cti-verification.md`](../.claude/agents/cti-verification.md) | Reads what a run wrote as a stranger would, claim by claim against the cited pages. It has no tool to edit files and reports findings of the types F1 to F18. Each pass is a new agent, and `tools/claim_ledger.py` writes which claims it answers for. The audit uses it for its truth checks as well |
 
-The org-specific values inside these prompts live in `ORG-PROFILE` managed blocks generated from
-[`config/org-profile.yaml`](../config/org-profile.yaml) by `python3 tools/compose_prompts.py --write`.
-Never hand-edit a managed block; edit the config and re-compose in the same commit.
+Never use `general-purpose` for research or verification. What each definition may do,
+and why the tools of the routine have to match it:
+[operating.md](operating.md#sub-agent-capability-ceiling).
 
----
+## Keep this page true
 
-## 3. Sub-agent prompts ([`.claude/agents/`](../.claude/agents/))
-
-Isolated-context workers the main agent spawns. Model is bound by each file's YAML frontmatter
-(operator-rebindable; both pin the generic `sonnet` alias, and a run record's `model_id` fields name the generation that ran). **These are master prompts too** — the same
-versioning rule applies.
-
-| Sub-agent | Role |
-|---|---|
-| [`.claude/agents/cti-research.md`](../.claude/agents/cti-research.md) | **Research worker.** One spawned per domain: S1 to S4 of an intel run, S5 for closed-source documents when there are any, G1 to G3 for the audit's coverage re-sweeps. S6 and S7 research computed advisories, up to five each. They return one item for every advisory and never judge its relevance. S8 researches the due findings and leads of the vulnerability stream, with S9 beside it above 20 rows. Reads the compact coverage brief before fetching and checks candidates and names through `tools/coverage_lookup.py` (never the index or the registry whole); returns findings YAMLs (a covered finding comes back as `novelty: update-of:<entry-id>` so the main agent appends a changelog record instead of a second entry), never composes entries. |
-| [`.claude/agents/cti-verification.md`](../.claude/agents/cti-verification.md) | **Cold-reader verifier (generic `sonnet` pin).** Phase 5.7. Scope: the run's new entries, every existing entry it appended a changelog record to (whole entry — new section and changed fields against the sources), + the run record. Read-only; spawned fresh on every iteration until a confirmed CLEAN (two consecutive CLEAN verdicts from independent cold passes), a low-residual early exit whose fixes a `fix-check` pass re-read (v4.60), or the 8-iteration cap. Two concerns — URL truth and editorial quality (finding categories F1–F18). Each pass answers for the exact claim scope `tools/claim_ledger.py` writes for its role (`first` and `confirmation` every claim, `post-fix` the changed claims, remediated surfaces, the previous pass's defect classes and a seeded quarter, `fix-check` the changed claims and the fields that restate them, every role from the fire's cached bodies and fresh only for living advisories and uncached pages), sharded by entry when large (v4.26). The `cti-verification-alt` rotation variant was retired in v4.1. |
-
-Every agent names its model from its own system prompt. The two variables `CLAUDE_FRIENDLY_NAME` and
-`CLAUDE_MODEL_ID` are only the fallback, and they describe the main agent, not a sub-agent
-(`CLAUDE.md` § Custom sub-agents). Never spawn
-`general-purpose` for research or verification — use the named sub-agents; keep the live routine
-allow-list matched to these definitions (see [`docs/operating.md` § Sub-agent capability ceiling](operating.md#sub-agent-capability-ceiling)).
-
----
-
-## Keeping this catalog honest
-
-- When you add, remove, or rename a routine, update § 1 here and
-  [`docs/operating.md` § Set up the routines](operating.md#4-set-up-the-routines) in the same change.
-- When you change what an audit fire *writes* (report filename pattern `docs/audits/<date>-quality-audit.md`,
-  the `-audit` run-id suffix, `kind: audit`, the changelog records it appends), re-check § 1b here and
-  `prompts/quality-audit.md` Phase 0 — the audit's window anchor greps `runs/` for the newest `-audit`
-  record that carries a `G<n>:` re-sweep key (a partial audit never moves it), and the monthly calibration duty greps `docs/audits/` for a current-month `## Priority
-  calibration` heading.
-- The in-repo prompt tables (§ 2, § 3) describe roles, not versions — the live version is always the
-  banner at the top of each file and the head of [`prompts/CHANGELOG.md`](../prompts/CHANGELOG.md).
+- You add, remove or rename a routine: change section 1 here and
+  [the setup](operating.md#4-set-up-the-routines) in the same commit.
+- You add a prompt or a sub-agent: give it a line here.
+- You change how an audit names its run or its report: read Phase 0 of
+  `prompts/quality-audit.md` first. It finds the last audit by the ending `-audit` and
+  the monthly check by the heading `## Priority calibration`.

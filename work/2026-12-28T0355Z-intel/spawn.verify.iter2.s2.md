@@ -1,0 +1,44 @@
+# Brief verify.iter2.s2: cold-reader verification, iteration 2, role post-fix
+
+Written by `tools/claim_ledger.py`. The main agent adds the deltas of a post-fix pass and any note the gate cannot give, below.
+
+- Run id: 2026-12-28T0355Z-intel
+- Iteration: 2, role: post-fix (the changed claims, the remediated entries, the defect classes the previous pass found and a seeded sample (the scope file's `why` says which)). Scope file: work/2026-12-28T0355Z-intel/scope.iter2.s2.yaml. Write verification.iter2.s2.claims.yaml, verification.iter2.s2.findings.yaml and verification.iter2.s2.notes.yaml under work/2026-12-28T0355Z-intel/ and close with `python3 tools/verify_close.py 2026-12-28T0355Z-intel iter2.s2` in the same call: it renders the report and prints the lines you return.
+- New entries:
+  - entries/2026-12-28/mspbots-breach-attackers-used-the-automation-vendor-s.md
+- Updated entries (check this fire's section and every field its record names, and that the record summary states what the section states). One call writes every review: `python3 tools/entry_record.py review <id> --run-id 2026-12-28T0355Z-intel --diff --out work/2026-12-28T0355Z-intel/verify.iter2.s2.review.<k>.md` per entry, then Read each file whole, once (current state, folded history and this fire's word diff):
+  - entries/2026-08-28/claroty-danfoss-ak-sm-800a-code-of-the-day-rce.md (update, fields actions, body, cves, evidence)
+  - entries/2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net.md (update, fields sources, body)
+- Run record: runs/2026-12-28/2026-12-28T0355Z-intel.md belongs to shard s1 (its notes and the whole-run checks 19 and 20). Open it only for a fact one of your claims rests on.
+- Gate result (check_run.py 2026-12-28T0355Z-intel --pre-verify at 2026-12-28T05:21:27Z):
+  - PASS quote-literal: 16 evidence quote(s) found verbatim on their cited page
+  - PASS citation-cve: 7 CVE mention(s) found on the page their clause cites
+  - PASS citation-tokens: 22 date/version/CVSS token(s) found on the page their clause cites
+  - PASS field-tokens: 12 version(s) and score(s) in fix fields found on the entry's cited pages
+  - PASS source-date: 13 source date(s) match the publication date their page marks; 9 page(s) mark none; 1 not in the cache
+  - summary: 84 pass · 3 warn · 0 fail
+- Dedup context: `python3 tools/coverage_lookup.py check 2026-12-28T0355Z-intel <CVE|name|URL>`.
+- Previous findings and the remediation applied: work/2026-12-28T0355Z-intel/verification.iter1*.findings.yaml and work/2026-12-28T0355Z-intel/remediation.iter1.txt (check each fix first).
+
+## Deltas
+
+Iteration 1 findings on this brief's entries, numbered as in remediation.iter1.txt, each with the decision recorded there. `now:` is the text that stands. CHECK marks a fix that may not have been made. Check every applied fix against its cited passage before you walk the scope.
+
+- 1. F3 2026-08-28/claroty-danfoss-ak-sm-800a-code-of-the-day-rce: No page bounds the advice to "until the upgrade is done". The Danfoss advisory lists it as a standing mitigation ("avoiding Internet exposure of all units on public IP", and remote access "only through a secure VPN or in general over a pro… | applied: cut "until the upgrade is done" from the Danfoss section | now: "Upgrade to 5.5.2 or later; keep the management interface off the public internet."
+- 4. F11 2026-08-28/claroty-danfoss-ak-sm-800a-code-of-the-day-rce: The record is typed correction but its section states a vendor development (a fix published in the 22 December revision) and names nothing the entry had wrong. The 2026-10-13 entry records the same revision as an update (2026-12-23). The e… | applied: Danfoss record redone as update (entry restored, change re-applied) | now: "Danfoss software 5.5.2 fixes the unauthenticated stack-based buffer overflow CVE-2026-129713 in AK-SM 8xxA 5.4.0 and earlier, according to the advisory as revised on 22 December, and Danfoss will remove the option to di…" | CHECK: this claim is unchanged since the finding
+- 5. F11 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net: The record summary stops after the officials' confirmation, while the section also states "The INC ransomware gang has claimed the attack and threatened to publish the data unless paid". The summary should state what the section states. Fi… | applied: NemesIIS record summary adds the INC claim | now: "Omaha and Douglas County officials have confirmed that their 13 December cyberattack was ransomware and that data was stolen, without saying which data (" | CHECK: this claim is unchanged since the finding
+- 8. F3 2026-12-28/mspbots-breach-attackers-used-the-automation-vendor-s: The cited Hudu page says only 'MSPbots has disclosed a security breach and is asking current and past customers to revoke all API keys and access connected to its platform'; it says nothing of triage or automation tools, MSP clients or hel… | applied: MSPbots descriptor cited to SMTPedia on its own clause | now: "MSPbots, a vendor of triage and automation tools that hold credentials to the systems managed service providers (MSPs) run for clients ("
+- 10. F8 2026-12-28/mspbots-breach-attackers-used-the-automation-vendor-s: Two decision-changing steps are lost, here and everywhere in the entry. (a) Do not reconnect: Hudu 'Do not create a replacement key until MSPbots confirms it's safe to reconnect', SMTPedia 'Keep integrations switched off until MSPbots says… | applied: MSPbots actions: no new key until reconnect is safe; rotate IT Glue and Hudu passwords | now: "Revoke every API key MSPbots held (PSA, RMM, IT Glue, Hudu), issue no new one until MSPbots says reconnecting is safe, and rotate the secrets it used and the IT Glue or Hudu passwords those keys could read, former integ…"
+- 11. F8 2026-12-28/mspbots-breach-attackers-used-the-automation-vendor-s: Removal as written is not enough and destroys evidence. Guardz (cited): 'Access tokens already minted can stay live until expiry, and the removal event tells you nothing about the scopes that just vanished'; 'Revoke sessions, reset the pas… | applied: MSPbots action: export grants before removal, revoke sessions and reset the consenting admin | now: "Revoke every API key MSPbots held (PSA, RMM, IT Glue, Hudu), issue no new one until MSPbots says reconnecting is safe, and rotate the secrets it used and the IT Glue or Hudu passwords those keys could read, former integ…"
+- 12. F8 2026-12-28/mspbots-breach-attackers-used-the-automation-vendor-s: The sentence sits in the attack narrative without Guardz's conclusion, so the reads look like attacker activity. Guardz: 'A sync worker asking one question forever is the signature of a reporting product'; 'We went hunting for post-exploit… | applied: Guardz conclusion (exposed, not compromised; no role, secret or rule) added | now: "…saw scheduled Microsoft Planner plan-list reads by the integration under an administrator identity until 25 December, but no new role, app secret or mailbox rule, and judged the tenant exposed rather than compromised ("
+- 13. F8 2026-12-28/mspbots-breach-attackers-used-the-automation-vendor-s: Not runnable as written: every legitimate MSPbots sign-in matches and no sign or baseline is named. Cited facts give it: Guardz 'Sweep for new app credentials, consent grants, role assignments, inbox rules and transport rules from December… | applied: MSPbots detection bullets name the new behaviour to look for | now: "Entra ID: new app credentials, consent grants or role assignments, and non-interactive or service-principal sign-ins by the MSPbots application ID doing anything new."
+- 16. F11 2026-12-28/mspbots-breach-attackers-used-the-automation-vendor-s: Composition wording in a reader-facing field. Fix: two provenance sentences, e.g. 'Attack details are Huntress's, relayed by SMTPedia, and MSPbots' request is relayed by Hudu and SMTPedia. Guardz reports its own telemetry.' | applied: MSPbots sourcing note rewritten as provenance | now: "Attack details are Huntress's, relayed by SMTPedia, and MSPbots' request is relayed by Hudu and SMTPedia. Guardz reports its own telemetry."
+
+## Notes from the main agent
+
+- Halo status page, Pexip pages, Basware case study: no publication date in metadata (see the entries' source dates).
+- The Danfoss changelog record was redone this iteration as type update (same facts as before).
+- verify_in_this_iteration: Basware was rewritten short (routine); check each sentence against Equans, Islington and Yle (Finnish).
+- verify_in_this_iteration: MSPbots actions and detection bullets now carry steps from Guardz, Hudu and SMTPedia.
+- verify_in_this_iteration: Pexip Exposure (Proxying Edge Nodes) against the network deployments page and the KEV statement against the catalogue feed.
+- verify_in_this_iteration: imperia look-back date (20 October, RCE Security public disclosure) and the two CVSS scores.

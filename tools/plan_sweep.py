@@ -20,7 +20,7 @@ Two jobs that used to cost the main agent and the research agents many turns:
    the bridge's `feed` reader. Items published inside that record's lookback
    are listed; an item whose link an entry already cites is marked
    `seen_in`, and an item an earlier fire of the last two days already
-   triaged is marked `triaged_in` (v4.31: it sat in that fire's slice under
+   triaged is marked `triaged_in` (it sat in that fire's slice under
    a record its agent attempted, and no entry cites it, so it was dropped).
    The result decides what a research agent has to do:
      new        in-window items neither cited nor triaged before → in the
@@ -121,7 +121,7 @@ def _feed_url(s: dict) -> str | None:
 # Items a probe asks a feed for. The read costs the same at any count; 25
 # left nine feeds short of their lookback on 2026-12-02 (BSI's 25 newest
 # reached back about three hours of a 26-hour window), so the probe reads
-# deeper and flags a feed that still falls short (`assess`, v4.40).
+# deeper and flags a feed that still falls short (`assess`).
 PROBE_ITEMS = 60
 # A sitemap lists every page, and a normal day changes few lastmods, so the
 # probe asks for nearly all of them: in a site-wide re-save it then lists the
@@ -132,12 +132,12 @@ SITEMAP_PROBE_ITEMS = 400
 
 def _probe_argv(s: dict) -> list | None:
     """fetch_source.py argv that lists a record's dated items: a `--feed`
-    listing recipe, a `sitemap` health_cmd (a feedless blog's sitemap, v4.35,
+    listing recipe, a `sitemap` health_cmd (a feedless blog's sitemap,
     or a news sitemap that reaches further than the feed), else its feed.
     None when the record has none and stays a rotation candidate."""
     cmd = s.get("health_cmd")
     if isinstance(cmd, list) and cmd and str(cmd[0]) in FEED_LISTINGS and "--feed" in [str(a) for a in cmd]:
-        # a listing recipe that reads the whole span itself (v4.56: BSI's feed
+        # a listing recipe that reads the whole span itself (BSI's feed
         # holds its newest 250 items and the probe asked for 60, about an hour
         # of a weekday batch), ahead of the record's raw feed
         return [str(a) for a in cmd]
@@ -158,7 +158,7 @@ def _probe_argv(s: dict) -> list | None:
         # 2026-12-05 to 12-07): its probe tries the direct read only.
         return ["feed", url, str(PROBE_ITEMS)] + (["--no-jina"] if s.get("fetch_method") == "webfetch" else [])
     if isinstance(cmd, list) and cmd and FEED_LISTINGS.get(str(cmd[0])):
-        # a parsed listing recipe that prints feed-shaped JSON (v4.54: Adobe's
+        # a parsed listing recipe that prints feed-shaped JSON (Adobe's
         # bulletin API was read by hand twice in the 2026-12-02 20:49Z fire,
         # and NCSC.ch's listing printed every post whole)
         return FEED_LISTINGS[str(cmd[0])](str(PROBE_ITEMS))
@@ -189,14 +189,14 @@ FEED_LISTINGS = {
     "adobe": lambda n: ["adobe", n, "--feed"],
     "ncsc-csh": lambda n: ["ncsc-csh", "recent", n, "--feed"],
     "bsi-rss": lambda n: ["bsi-rss", "--hours", "48", "--feed"],
-    # v4.64: Microsoft's own CVEs and 8-K Item 1.05 filings
+    # Microsoft's own CVEs and 8-K Item 1.05 filings
     "msrc": lambda n: ["msrc", "recent", n, "--feed"],
     "sec-edgar": lambda n: ["sec-edgar", "8k", "--feed"],
-    # v4.64: Broadcom's advisory listing (VMware, Tanzu, Symantec, CA)
+    # Broadcom's advisory listing (VMware, Tanzu, Symantec, CA)
     "broadcom": lambda n: ["broadcom", n, "--feed"],
-    # v4.102: GitHub's reviewed advisories through the REST API, compact
+    # GitHub's reviewed advisories through the REST API, compact
     "ghsa": lambda n: ["ghsa", "100", "--feed"],
-    # v4.102: Red Hat's critical CVEs, the span widened to the lookback
+    # Red Hat's critical CVEs, the span widened to the lookback
     "redhat-cve": lambda n: ["redhat-cve", "--days", "3", "--feed"],
     # the ICO's news through its listing's search API (25 items a page, about
     # five weeks)
@@ -205,13 +205,13 @@ FEED_LISTINGS = {
     # deployment's --country and --feed: the global list is about a hundred
     # claims a day
     "ransomware-live": None,
-    # v4.64: a feedless PSIRT through its EUVD records, only through a
+    # A feedless PSIRT through its EUVD records, only through a
     # health_cmd that names the vendor (`enisa-euvd vendor VMware … --feed`)
     "enisa-euvd": None,
-    # v4.64: a directory listing of advisory files, only through a health_cmd
+    # A directory listing of advisory files, only through a health_cmd
     # that names the URL (`dirindex <url> 20 --feed`)
     "dirindex": None,
-    # v4.147: the Swiss parliament's cyber affairs dated by their last change,
+    # The Swiss parliament's cyber affairs dated by their last change,
     # only through a health_cmd (`parlament --days 7 --feed`)
     "parlament": None,
 }
@@ -250,7 +250,7 @@ _norm_url = coverage_lookup._norm_url
 
 def _is_page(key: str) -> bool:
     """A normalised URL that names a page, not a bare host: a host-only key
-    never marks an item cited or triaged (v4.114)."""
+    never marks an item cited or triaged."""
     return "/" in key or "#" in key
 
 
@@ -259,15 +259,15 @@ URL_KEY_LEN = 8
 
 def _url_key(url: str) -> str:
     """A short key for a normalised URL: a fire keeps one per page of a sitemap
-    it read (`work/<run-id>/sitemap-known.json`, v4.62), kept out of
-    probe.json, which agents read. Eight hex digits since v4.63 (the file is
+    it read (`work/<run-id>/sitemap-known.json`), kept out of
+    probe.json, which agents read. Eight hex digits (the file is
     committed with every fire, and a sitemap of 1,500 pages leaves a one in
     three million chance that a new page reads as known)."""
     return hashlib.sha1(_norm_url(url).encode("utf-8")).hexdigest()[:URL_KEY_LEN]
 
 
 def pack_known(known: dict, feeds: dict) -> dict:
-    """sitemap-known.json's shape (v4.63): each source's keys joined into one
+    """sitemap-known.json's shape: each source's keys joined into one
     string, and a source that read the same sitemap as an earlier one
     (ncsc-ch-focus and ncsc-ch-incidents share bacs.admin.ch's) stored as
     "=<that source>"."""
@@ -285,8 +285,8 @@ def pack_known(known: dict, feeds: dict) -> dict:
 
 
 def unpack_known(doc) -> dict:
-    """{source id: set of keys} from sitemap-known.json, packed (v4.63) or a
-    v4.62 list of 12-digit keys, cut to URL_KEY_LEN."""
+    """{source id: set of keys} from sitemap-known.json, packed or an
+    older list of 12-digit keys, cut to URL_KEY_LEN."""
     out: dict = {}
     if not isinstance(doc, dict):
         return out
@@ -356,7 +356,7 @@ _REFUSED_RE = re.compile(r"HTTP 403|HTTP 429|refus|reset by peer|timed out|timeo
 def listing_fallback(s: dict, argv: list, res: dict, since: datetime, end: float | None = None) -> tuple[list, dict]:
     """A `sitemap … --prefix P` probe the host refused, read again through the
     record's own listing page with the same prefix, whose links `sitemap`
-    parses when the page is HTML (v4.69: Danfoss's sitemap answered 403 to the
+    parses when the page is HTML (Danfoss's sitemap answered 403 to the
     04:00Z probes of 2026-12-05 and -06 while its advisories page listed the
     same nine advisories). Anything else comes back unchanged."""
     listing = str(s.get("url") or "")
@@ -371,7 +371,7 @@ def listing_fallback(s: dict, argv: list, res: dict, since: datetime, end: float
 
 
 # What one planner run may take, so that it writes its slices inside the 600 s
-# of the call that waits for it (v4.161: 349 feeds at up to 45 s each had no
+# of the call that waits for it (349 feeds at up to 45 s each had no
 # bound together, a normal read takes about 75 s). Past SWEEP_MAX no feed read
 # starts, and a watch that has not ended LATE_GRACE later is an error.
 SWEEP_MAX = 420
@@ -394,7 +394,7 @@ def _result(job, end: float):
 
 def probe_deep(argv: list, since: datetime, max_pages: int = 4, end: float | None = None) -> dict:
     """`probe_feed`, and where a WordPress feed (`…/feed/`) stops short of the
-    lookback start, its `?paged=2…` pages until one reaches back (v4.56). On
+    lookback start, its `?paged=2…` pages until one reaches back. On
     the 2026-12-02 23:29Z fire SecurityWeek's and Help Net Security's feeds
     held ten items each, about eight hours, so both probes came back partial
     and the agent was told to read the listing by hand. Nothing is read past
@@ -432,7 +432,7 @@ def _ledger_rows(path: Path) -> list:
         doc = cm.parse_yaml_subset(text)
     except Exception:  # noqa: BLE001 — agents write full YAML at times
         try:
-            import yaml  # noqa: PLC0415 — optional dependency
+            import yaml  # noqa: PLC0415 (vuln.py loads this module on a runner that installs nothing)
             doc = yaml.safe_load(text)
         except Exception:  # noqa: BLE001
             return []
@@ -450,7 +450,7 @@ def known_cves(now: datetime, hours: int = TRIAGE_MEMORY_HOURS) -> dict:
     (state/cves_seen.json). An EUVD vendor-probe item names its
     advisory's CVEs, and its link, the vendor page, is one no fire triaged by
     URL: on 2026-12-03 the watch listed GoAnywhere's CVE-2026-18543 advisory,
-    which the 2026-12-02 20:49Z fire had dropped from the EUVD window (v4.64)."""
+    which the 2026-12-02 20:49Z fire had dropped from the EUVD window."""
     out: dict = {}
     try:
         rows = json.loads((ROOT / "state" / "cves_seen.json").read_text(encoding="utf-8")).get("cves") or []
@@ -515,7 +515,7 @@ def triaged_links(run_id: str, now: datetime, hours: int = TRIAGE_MEMORY_HOURS,
 def probe_cover(run_id: str, now: datetime, hours: int = TRIAGE_MEMORY_HOURS,
                 work_root: Path | None = None) -> dict:
     """{source id: [(reach, probed_at, run id)]}: the spans earlier intel fires
-    of the last `hours` probed a source over and left nothing unseen in (v4.62).
+    of the last `hours` probed a source over and left nothing unseen in.
     A quiet or partial probe saw every in-window item cited or triaged. A new
     probe counts only where the agent its slice went to marks the record
     attempted and it showed every unseen item (MAX_ITEMS). The reach is the
@@ -588,7 +588,7 @@ def last_newest(run_id: str, now: datetime, work_root: Path | None = None) -> di
         for sid, pr in (doc.get("probes") or {}).items():
             if not isinstance(pr, dict):
                 continue
-            m = re.match(r"newest item (\d{4}-\d\d-\d\d)", str(pr.get("note") or ""))  # rows without `newest`, before v4.168
+            m = re.match(r"newest item (\d{4}-\d\d-\d\d)", str(pr.get("note") or ""))  # rows without `newest`, before v4.170
             seen = _parse_date(str(pr.get("newest") or "")) or (_parse_date(m.group(1)) if m else None)
             if seen is not None and pr.get("state") in ("new", "quiet", "partial"):
                 out[sid] = seen
@@ -660,7 +660,7 @@ def _assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
     oldest = min((ts for ts, _ in dated if ts is not None), default=None)
     # A feed whose oldest item is still inside the lookback cannot show what
     # the source published before it: never quiet, and the agent is told
-    # where the feed stops (v4.40).
+    # where the feed stops.
     short = (oldest.strftime("%Y-%m-%dT%H:%MZ")
              if oldest is not None and oldest > since and len(items) >= 2 else None)
     if short and result.get("total_in_sitemap") is not None and int(result["total_in_sitemap"]) <= len(items):
@@ -670,14 +670,14 @@ def _assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
         # which keeps only new, critical and unpatched advisories; EUVD's vendor
         # query by day): an oldest item later than the lookback start is the
         # source's quiet stretch, not a short feed (the 170 h audit sweep told
-        # G1 to re-read BSI's listing, v4.64)
+        # G1 to re-read BSI's listing)
         done = _parse_date(str(result["complete_since"]))
         if done is not None and done <= since:
             short = None
     swept = None
     if short and cover:
         # Earlier fires' probes of this source swept the hours before the
-        # feed's reach (v4.62): the lookback is covered, nothing to page.
+        # feed's reach: the lookback is covered, nothing to page.
         swept = _covered(since, now, list(cover) + [(oldest, now, "")])
         if swept is not None:
             short = None
@@ -748,7 +748,7 @@ def _assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
 
 
 BULK_REWRITE_MIN = 8
-BULK_UNKNOWN_MIN = 30   # one-day pages that read as a re-save with no other evidence (v4.122)
+BULK_UNKNOWN_MIN = 30   # one-day pages that read as a re-save with no other evidence
 BULK_SHOWN = 3
 _URL_YEAR_RE = re.compile(r"(?<![0-9])(20[0-9]{2})(?![0-9])")
 
@@ -761,7 +761,7 @@ def _older_year(link: str, day: str) -> bool:
 FEED_GAP_RE = re.compile(
     r"feed (?:misses|omits|lacks|skips|under-?collects|does not carry|doesn't carry|carries only|covers only|only carries|is incomplete)"
     r"|(?:not in|missing from|absent from) (?:the|its) feed", re.I)
-PRESS_QUIET_MIN = 15   # unseen general-press headlines with no security word: quiet (v4.65)
+PRESS_QUIET_MIN = 15   # unseen general-press headlines with no security word: quiet
 PRESS_OTHERS_SHOWN = 3  # headlines without a security word a low-yield press feed still shows
 
 
@@ -799,7 +799,7 @@ def bulk_rewrite(row: dict, listed: set | None = None) -> dict:
     known = listed or set()
     relisted = [i for i in unseen if _norm_url(i.get("link") or "") in known
                 or _url_key(i.get("link") or "") in known]
-    # v4.122: eight pages on one day is also a busy newsroom (the 2026-12-10
+    # Eight pages on one day is also a busy newsroom (the 2026-12-10
     # fire's slice called The Record's news posts a re-save). A re-save needs
     # evidence: half the day's pages listed by an earlier fire, half carrying
     # an older year in their URL (KELA's 2022 slugs), or, with neither memory
@@ -860,7 +860,7 @@ def mark_relisted(row: dict, listed: set | None = None) -> dict:
     return row
 
 
-# v4.64: words a security story's headline carries in the constituency's
+# Words a security story's headline carries in the constituency's
 # press languages. It only orders a busy feed's items (security_first), so a
 # false hit costs one shown slot and a miss leaves an item where it was.
 _SECURITY_TITLE_RE = re.compile(
@@ -877,7 +877,7 @@ _SECURITY_TITLE_RE = re.compile(
     re.I)
 
 
-# v4.68: in general press (content_scope general-news) a bare attack word is
+# In general press (content_scope general-news) a bare attack word is
 # almost always violence or war: 20min's two "security" headlines on
 # 2026-12-06 were a knife attack and a subway assault, and tagesschau, SRF and
 # VRT matched on strikes in Ukraine. Such a feed decides quiet on the
@@ -930,8 +930,8 @@ def _release_tag(month: str) -> str:
 
 def security_first(row: dict, shown: int | None = None, categories=(), general_news: bool = False) -> dict:
     """A feed with more unseen in-window items than the slice shows puts the
-    ones whose title carries a security word first, each group newest first
-    (v4.64). General-press feeds (srf-news, tagesschau, vrt-nws, the RTS
+    ones whose title carries a security word first, each group newest first. General-press feeds
+    (srf-news, tagesschau, vrt-nws, the RTS
     regions, blick-ch) held 16 to 40 in-window headlines a fire while the
     slice showed the newest twelve, so a security story further down reached
     an agent only by another route (SRF's report on BACS's ten confirmed
@@ -953,7 +953,7 @@ def security_first(row: dict, shown: int | None = None, categories=(), general_n
     if press and general_news:
         hits = [i for i in unseen if _PRESS_TITLE_RE.search(str(i.get("title") or ""))]
     if press and not hits and len(unseen) >= PRESS_QUIET_MIN and row.get("state") == "new":
-        # v4.65: general press with nothing security-related in the window.
+        # General press with nothing security-related in the window.
         # A security outlet never runs 15 unseen headlines without one word
         # of the vocabulary, and the planner's press sweep (slice.S4.md)
         # searches the home country's press by article text, not by title.
@@ -989,7 +989,7 @@ def undated_sitemap(result: dict, listed: set, cited: dict, triaged: dict | None
     """A sitemap with no lastmod (bacs.admin.ch, the national NCSC's own site,
     hunt.io, Synacktiv) still shows what was added: a page no earlier fire's
     read of the same sitemap held (`listed`, the last LISTED_MEMORY_HOURS) is
-    new (v4.63). A first read records the pages and lists nothing, so the
+    new. A first read records the pages and lists nothing, so the
     record stays a rotation candidate that fire."""
     items = result.get("items") or []
     total = int(result.get("total_in_sitemap") or len(items))
@@ -1051,7 +1051,7 @@ def listed_links(run_id: str, now: datetime, hours: int = LISTED_MEMORY_HOURS,
             for i in (row or {}).get("items") or []:
                 if i.get("link"):
                     out.setdefault(sid, set()).add(_norm_url(i["link"]))
-        # v4.62: every page of a sitemap that fire read, in or out of its
+        # Every page of a sitemap that fire read, in or out of its
         # window: KELA re-saves most of its 229 posts within a day, so the
         # in-window items alone left 56 old posts "new" on 2026-12-03.
         try:
@@ -1069,7 +1069,7 @@ _HEALTH: dict | None = None
 def _health_verdict(sid: str) -> str:
     """The source's last content verdict from state/source_health.json, where
     it changes how the agent reads the record (`webfetch-only`: the container
-    is walled out, so `WebFetch` is the reader, v4.87)."""
+    is walled out, so `WebFetch` is the reader)."""
     global _HEALTH
     if _HEALTH is None:
         try:
@@ -1127,10 +1127,8 @@ def take_rotation(ranked: list, size: int, catch_up_window: float = 0) -> list:
     (no probe, failed, stale, an undated sitemap's first read), and each is
     read over its own lookback, so one left out waits for a later fire
     without losing what it published. S3 passes its window: when the gap was
-    longer than a day (a window over CATCH_UP_HOURS) every one is taken
-    (v4.119). A research post of the gap otherwise waited for rotation, and
-    the hand sweep of ten research blogs' listing pages that v3.21 added for
-    it after a 62 h outage is the probe's work since every one has a feed."""
+    longer than a day (a window over CATCH_UP_HOURS) every one is taken. A research post of the
+    gap otherwise waited for rotation."""
     return list(ranked if catch_up_window > CATCH_UP_HOURS else ranked[:size])
 
 
@@ -1141,8 +1139,8 @@ def _probe_recipe(rec: dict) -> str:
 
 
 def failed_sweeps(domain: str, run_id: str, *, threats=None, press=None, watch=None, suppliers=None) -> str:
-    """A line for each planner sweep of the domain's slice that raised (v4.122:
-    the 2026-12-10 S3 never learnt its threat-name watch had failed on a 503,
+    """A line for each planner sweep of the domain's slice that raised (the 2026-12-10 S3 never
+    learnt its threat-name watch had failed on a 503,
     and an absent block reads as a quiet window)."""
     out = []
     for dom, doc, title, todo in (
@@ -1213,13 +1211,13 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             supplier_job = eex.submit(threat_watch, run_id, now, sweep_window(run_id, now, window_hours, "supplier_watch"), names=ours)
         eex.shutdown(wait=False)
     if probe:
-        # v4.40: the cited advisories are re-read alongside the feed probes.
+        # The cited advisories are re-read alongside the feed probes.
         rex = ThreadPoolExecutor(max_workers=1)
         watcher = rex.submit(revision_watch.check, run_id, now)
         rex.shutdown(wait=False)
     if probe:
         cited = cited_urls()
-        # v4.64: the memory spans the window at least. The audit sweeps 170 h,
+        # The memory spans the window at least. The audit sweeps 170 h,
         # and with 48 h of memory the week's fires' triaged items reached its
         # G agents as unseen again (663 in slice.S2.md on 2026-12-03).
         mem = max(TRIAGE_MEMORY_HOURS, int(window_hours))
@@ -1332,10 +1330,10 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     by_id = {s["id"]: s for s in pool}
     out_dir = ROOT / "work" / run_id
     out_dir.mkdir(parents=True, exist_ok=True)
-    # v4.69: each unseen probe item that names a covered story carries the
+    # Each unseen probe item that names a covered story carries the
     # term and the entry (coverage_lookup.title_matcher), so the agent skips
     # a coverage check on a story the brief already carries
-    # (v4.72: the press sweep's headlines too, where a follow-up on a covered
+    # (the press sweep's headlines too, where a follow-up on a covered
     # incident otherwise reads like a new one)
     press_items = (press or {}).get("items") or [] if isinstance(press, dict) else []
     watched = list(threats.get("items") or []) + list(suppliers.get("items") or [])
@@ -1345,7 +1343,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     if shown:
         import fetch_source as fs
         fs.news_remember(run_id, shown, ROOT / "work")
-    # v4.122: each mark says whether the entry cites the item's publisher and
+    # Each mark says whether the entry cites the item's publisher and
     # whether the item is dated after the entry's last update (cover_noter)
     marking = bool(probes or press_items or watched)
     matcher = coverage_lookup.title_matcher(run_id) if marking else (lambda title, link="": [])
@@ -1408,7 +1406,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         if failed:
             extra = (extra + "\n" if extra else "") + failed
         if d == "S2" and press and not press.get("error"):
-            # v4.146: the sweep is S4's alone. On 2026-12-19 S2 and S4 both
+            # The sweep is S4's alone. On 2026-12-19 S2 and S4 both
             # drilled three of its stories, a third of S2's calls.
             extra = ("## Home-country press sweep\nThe planner's incident-headline sweep of the home "
                      "country's press closes `slice.S4.md` and is S4's alone: leave its headlines to S4. "
@@ -1446,7 +1444,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     return doc
 
 
-# v4.65: the home country's press, swept once by the planner for S4 (and S2).
+# The home country's press, swept once by the planner for S4 (and S2).
 # Google News matches every word of a query, so each language is one OR list.
 # On 2026-12-04 the Swiss incidents that carried the fire (Roche, the Ticino
 # clinics) were in no probed feed and surfaced only through S4's improvised
@@ -1527,7 +1525,7 @@ def _title_has(title: str, langs, pattern=_SECURITY_TITLE_RE) -> bool:
         re.search(PRESS_TITLE_WORDS[x], title, re.I) for x in langs if x in PRESS_TITLE_WORDS)
 
 
-# An audit's window (about 170 h) gets the sweep too (v4.82, R4 of the
+# An audit's window (about 170 h) gets the sweep too (R4 of the
 # 2026-12-06 audit: G2 rebuilt the week's Swiss incident sweep by hand in
 # three languages): up to seven days, leaving out what the window's intel
 # fires already listed.
@@ -1544,7 +1542,7 @@ def _home_region() -> str:
     return entry_record.home_region(ROOT)
 
 
-# v4.151 (R4 of the 2026-12-22 fire): public-sector incidents in the
+# Public-sector incidents in the
 # neighbour countries, a municipality, a university or a public-sector IT
 # supplier, are the patterns the constituency shares. S4 found the Planet IC
 # supplier attack and the LMU breach only through its own `--country DE`
@@ -1562,7 +1560,7 @@ NEIGHBOUR_SWEEP = {
     ),
 }
 NEIGHBOUR_MAX_ITEMS = 20
-# v4.152: a neighbour headline names a cyber incident in its title (Google News
+# A neighbour headline names a cyber incident in its title (Google News
 # matches a query on the article body too: "Lago di Como, addio alla
 # spiaggetta" and a bare "Articles" on 2026-12-23), and an outlet of the home
 # country is left to the home press sweep, which lists it already
@@ -1673,8 +1671,7 @@ def press_sweep(run_id: str, now: datetime, window_hours: int, *, region: str | 
     agents saw left out (news-search's own 48 h memory), out-of-window
     articles dropped, publisher URLs resolved where the feed or news sitemap
     has them. {} when the profile names no home region. An intel fire asks for its whole window,
-    an audit for up to seven days, and an audit leaves out the articles the intel fires of its window listed
-    (v4.82)."""
+    an audit for up to seven days, and an audit leaves out the articles the intel fires of its window listed."""
     edition = press_edition(region)
     audit = str(run_id).endswith("-audit")
     if not edition:
@@ -1708,7 +1705,7 @@ def press_sweep(run_id: str, now: datetime, window_hours: int, *, region: str | 
         # what Google returned, the articles an earlier fire listed included
         got = len(out.get("items") or []) + int(out.get("hidden_seen") or 0)
         if days > 1 and got >= PRESS_FETCH - 1 and len(terms) > 1:
-            # v4.98: Google News answers an OR query with its hundred most
+            # Google News answers an OR query with its hundred most
             # relevant articles, not the newest, so a week's sweep is cut
             # across every day. The 2026-12-07 German query returned 99 of 100
             # for seven days; its seven terms asked one by one returned 29
@@ -1810,7 +1807,7 @@ def render_press(doc: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-# v4.114: the window's active threats in the English press. The home-country
+# The window's active threats in the English press. The home-country
 # sweep is local and the probes read publishers, so a development on a covered
 # campaign that broke in US newspapers reached no fire: on 2026-12-06 US
 # officials told the New York Times that China-linked operators likely used
@@ -2048,11 +2045,9 @@ _EXPLOITED_TITLE_RE = re.compile(r"exploit|zero-?day|0-?day|in the wild|under at
 def scope_matcher():
     """`(products, exploited) -> rule id or None` over the active rules, or
     None when the profile sets none (the shipped default)."""
+    import scope_rules
     try:
-        import scope_rules
         rules = scope_rules.load_rules()
-    except ImportError:
-        return None
     except (Exception, SystemExit) as exc:  # noqa: BLE001 (a rule error never costs a fire its slices)
         print(f"  scope rules not read ({type(exc).__name__}: {exc}): nothing is marked")
         return None
@@ -2099,7 +2094,7 @@ MISSIONS = ROOT / "prompts" / "research-missions.md"
 
 def mission(domain: str, path: Path = MISSIONS) -> str:
     """The `## <domain>: …` section of prompts/research-missions.md, heading
-    included, or "" when the file or the section is missing (v4.34: each
+    included, or "" when the file or the section is missing (each
     research agent reads only its own domain's mission, at the top of its
     slice, instead of all four in its definition)."""
     try:
@@ -2126,7 +2121,7 @@ def render_slice(domain: str, recs: list, window_hours: int, tasks: str = "") ->
            "fail the gate on their titles is attempted with zero items (say so in its row). "
            "An item marked `[covered? <term> → <entry>]` names a story that in-window entry "
            "carries (its parenthesis: whether the entry cites this publisher, and whether the item "
-           "is dated after the entry's last update, v4.122): open it only when its title promises "
+           "is dated after the entry's last update): open it only when its title promises "
            "a development the entry lacks, which an uncited publisher or a later date makes likely "
            "(`coverage_lookup.py check` prints the entry), and when the term is a false match, "
            "triage it as new. A mark reading `<CVE> (older entry)` names an entry outside the "
@@ -2141,10 +2136,10 @@ def render_slice(domain: str, recs: list, window_hours: int, tasks: str = "") ->
         out.append(head)
         out.append(f"url {r.get('url')}" + (f" · feed {r['rss_url']}" if r.get("rss_url") else "")
                    + (f" · recipe `{r['recipe']}`" if r.get("recipe") else "")
-                   # v4.89: what the probe ran, where it is not the recipe as written
+                   # What the probe ran, where it is not the recipe as written
                    # (the 2026-12-07 S1 re-swept `msrc recent` by hand for the exploited
                    # flag the probe's `msrc recent 60 --feed` lines already carried)
-                   # (v4.122: a probe feed that already ends in --feed printed it twice)
+                   # (a probe feed that already ends in --feed printed it twice)
                    + (f", probed as `{_probe_recipe(r)} --feed`: the probe lines below are that "
                       "read, so re-run it only for what they leave out"
                       if r.get("recipe") and _probe_recipe(r)
@@ -2189,13 +2184,13 @@ def render_slice(domain: str, recs: list, window_hours: int, tasks: str = "") ->
                                + (" [listed late: the feed did not hold it at the last fire, so it lies in your "
                                   "lookback, whatever its date]" if i.get("late") else ""))
                     if ORACLE_ADVISORY_RE.match(str(i.get("link") or "")):
-                        # v4.117: an Oracle advisory carries 600 to 1,300 risk-matrix rows
+                        # An Oracle advisory carries 600 to 1,300 risk-matrix rows
                         out.append(f"    `python3 tools/fetch_source.py --run <run-id> oracle triage {i['link']}` "
                                    "prints its counts and every row at the bar in one call"
                                    + (f" (the feed linked {i['feed_link']}, another month's advisory: "
                                       "the link follows the title)" if i.get("feed_link") else ""))
                 if len(items) > shown and str(pr.get("feed") or "").startswith("msrc"):
-                    # v4.115: a Patch Tuesday lists about 1,100 rows, ranked with the
+                    # A Patch Tuesday lists about 1,100 rows, ranked with the
                     # bar first, and `msrc triage` prints the whole bar in one call
                     months = Counter(str(i.get("published") or "")[:7] for i in items)
                     tag = _release_tag(months.most_common(1)[0][0])
@@ -2216,7 +2211,7 @@ def render_slice(domain: str, recs: list, window_hours: int, tasks: str = "") ->
                     out.append("  the host refuses or stalls this container: read the listing with `WebFetch` "
                                "(the record's fetch method, outbound-links template), and each post with "
                                "`extract` first" if r.get("fetch_method") == "webfetch" else
-                               # v4.89: a record already pinned to WebFetch (horizon3-ai from
+                               # A record already pinned to WebFetch (horizon3-ai from
                                # 2026-12-06) cost one walled extract call a fire before it
                                "  the host refuses or stalls this container: read the listing with "
                                "`fetch_source.py extract <url>` once, and where that fails too, with "
@@ -2230,7 +2225,7 @@ def render_slice(domain: str, recs: list, window_hours: int, tasks: str = "") ->
             unseen = [i for i in (pr or {}).get("items") or []
                       if "seen_in" not in i and "triaged_in" not in i]
             # A quiet record's notes stay when they say the feed misses part of
-            # the source, the one case the research rule reads it anyway (v4.87).
+            # the source, the one case the research rule reads it anyway.
             keep = (0 if state == "quiet" and not unseen and not FEED_GAP_RE.search(r["notes_tail"])
                     else NOTES_SHOWN if pr and pr.get("reaches_back_to")
                     else NOTES_READ_FEED if state in ("new", "undated", "quiet", "partial") else NOTES_SHOWN)
@@ -2279,7 +2274,7 @@ def print_plan(doc: dict) -> None:
         print(f"  WARN press: {doc['press']['note']}")
     pr, tw = doc.get("press"), doc.get("threat_watch")
     if pr or tw:
-        # v4.115: a sweep that failed or had no names shows here, not only in probe.json
+        # A sweep that failed or had no names shows here, not only in probe.json
         print("  " + " · ".join(p for p in (
             (f"press sweep failed: {pr['error']}" if pr.get("error") else
              f"press sweep: {pr.get('items', 0)} headline(s)"
@@ -2335,8 +2330,8 @@ def attempted(run_id: str, domain: str) -> list:
 def probe_items(run_id: str, ids: list[str]) -> str:
     """Every probed item of the named records, with what the slice leaves out:
     items past the slice's first twelve, and the ones an entry cites (`seen`)
-    or an earlier fire triaged (`triaged`), each with the fire that did (v4.43:
-    research agents wrote ad hoc Python against probe.json for this)."""
+    or an earlier fire triaged (`triaged`), each with the fire that did (research agents wrote
+    ad hoc Python against probe.json for this)."""
     path = ROOT / "work" / run_id / "probe.json"
     try:
         probes = json.loads(path.read_text(encoding="utf-8")).get("probes") or {}

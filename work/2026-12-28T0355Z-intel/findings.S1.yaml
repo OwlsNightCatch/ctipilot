@@ -1,0 +1,197 @@
+domain: S1
+run_id: 2026-12-28T0355Z-intel
+model: 'Sonnet 5.6'
+model_id: 'claude-sonnet-5-6'
+started_at: 2026-12-28T03:59:24Z
+ended_at: 2026-12-28T04:32:26Z
+duration_seconds: 1982
+self_telemetry: { webfetch_calls: 1, websearch_calls: 5, bridge_fetches: 65 }
+items:
+  - title: 'HaloPSA "Halo2Shell": public exploit for unauthenticated code execution as SYSTEM, hosted instances taken offline, self-hosted servers need WAF blocks or shutdown'
+    sources:
+      - { url: 'https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306', publisher: 'Halo Service Solutions (status page incident)', date: '2026-12-27', role: primary }
+      - { url: 'https://www.huntress.com/blog/halo2shell-halopsa', publisher: 'Huntress', date: '2026-12-28', role: corroborating }
+      - { url: 'https://github.com/MSPNightmare/CVEs/tree/main/0-Days/Halo/Halo2Shell', publisher: 'Sean Bales (researcher, exploit repository)', date: '2026-12-27', role: corroborating }
+      - { url: 'https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html', publisher: 'The Hacker News', date: '2026-12-28', role: corroborating }
+      - { url: 'https://fieldeffect.com/blog/halo2shell-could-compromise-windows-servers', publisher: 'Field Effect', date: '2026-12-27', role: corroborating }
+    discovery_trace: 'first seen at: field-effect, URL https://fieldeffect.com/blog/halo2shell-could-compromise-windows-servers -> pivot: Previdian FAQ, URL https://blog.previdian.com/halo2shell-halopsa/ -> primary: Halo incident notice, URL https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306 and researcher repository, URL https://github.com/MSPNightmare/CVEs/tree/main/0-Days/Halo/Halo2Shell -> Huntress and The Hacker News via news-search'
+    summary: |
+      Researcher Sean Bales published a working exploit chain for HaloPSA (the ticketing/PSA platform of Halo Service Solutions used by MSPs and internal IT teams) on 27 December 2026 at about 20:35 UTC; no CVE is assigned. Per the researcher and Huntress' static analysis, an anonymous POST to /api/Tickets carrying the Slack-import flag passes the anonymous-ticket gate and lets a caller-supplied SQL lookup run as the IIS application pool's database login, which is used to create an administrator API application; that key then stages files through email storage and triggers the bundled wkhtmltoimage renderer via an email-template preview, after which SeImpersonatePrivilege is abused to reach SYSTEM (T1190, T1098, T1059.001, T1134.001). The tested build is 2.250.112 / database 2250 and Halo has published no list of affected versions. Halo confirmed a security issue in API ticket creation, blocked it on its hosted platform, then took all hosted instances offline as a precaution; it says it patched the original flaw and confirmed further vulnerabilities, and at the last check (04:32 UTC on 28 December) had started patching all instances worldwide, with no on-premises fixed version number named. On-premises customers are told to add WAF rules blocking POST to /api/tickets and /api/kbarticle/vote and to take the instance down without a WAF; Huntress advises taking it offline. Huntress and Halo report no observed exploitation (Halo: hosted WAF logs only), and Huntress warns the database, API-key and password-reset stages start no process, so endpoint telemetry alone cannot clear a server.
+    claims:
+      - { text: 'The published chain is unauthenticated remote code execution for HaloPSA 2.250.112 / database 2250 ending in a SYSTEM shell', kind: claim, owner: 'Sean Bales', source_url: 'https://github.com/MSPNightmare/CVEs/tree/main/0-Days/Halo/Halo2Shell', passage: 'Unauthenticated remote-code-execution chain for HaloPSA **2.250.112 / database 2250**' }
+      - { text: 'Exploit released about 20:35 UTC on 27 December, no CVE assigned', kind: claim, owner: 'Huntress, relayed by The Hacker News', source_url: 'https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html', passage: 'Security firm Huntress puts the release at about 20:35 UTC yesterday, on GitHub, and says no CVE identifier has been assigned.' }
+      - { text: 'Entry point: anonymous POST to /api/Tickets with the Slack-import flag passes the anonymous gate', kind: claim, owner: 'Huntress', source_url: 'https://www.huntress.com/blog/halo2shell-halopsa', passage: 'An unauthenticated `POST` to `/api/Tickets` with HaloPSA''s Slack-import flags (`_importtype` set to `slack`) gets past the check that normally limits what anonymous callers can do.' }
+      - { text: 'SQL runs as the IIS app pool database login with read and write access', kind: claim, owner: 'Huntress', source_url: 'https://www.huntress.com/blog/halo2shell-halopsa', passage: 'A caller-supplied `sqllookup` runs attacker-controlled SQL as the IIS app pool''s database login, giving read and write access to the HaloPSA database.' }
+      - { text: 'Code execution runs through the bundled wkhtmltoimage renderer, which launches cmd.exe and a staged PowerShell script', kind: claim, owner: 'Huntress', source_url: 'https://www.huntress.com/blog/halo2shell-halopsa', passage: 'HaloPSA renders the preview with its bundled `wkhtmltoimage.exe`, and the payload gets the renderer to launch `cmd.exe` and a staged PowerShell script.' }
+      - { text: 'SYSTEM comes from abusing the app pool SeImpersonatePrivilege', kind: claim, owner: 'Huntress', source_url: 'https://www.huntress.com/blog/halo2shell-halopsa', passage: 'The exploit abuses the IIS app pool''s `SeImpersonatePrivilege` to escalate to `SYSTEM`' }
+      - { text: 'Precondition for the chain: database login with rights to insert the administrator API application (db_owner equivalent observed) and default Slack-import trust', kind: claim, owner: 'Sean Bales', source_url: 'https://github.com/MSPNightmare/CVEs/tree/main/0-Days/Halo/Halo2Shell', passage: 'Application database login with rights to insert the temporary Administrator API application (`db_owner` equivalent observed).' }
+      - { text: 'Halo has not published a complete list of affected versions; treat all self-hosted deployments as potentially vulnerable', kind: claim, owner: 'Field Effect', source_url: 'https://fieldeffect.com/blog/halo2shell-could-compromise-windows-servers', passage: 'Halo has not published a complete list of affected versions.' }
+      - { text: 'Halo identified a security issue affecting ticket creation through the API and blocked it with firewall rules on its hosted platform', kind: fact, owner: 'Halo Service Solutions', source_url: 'https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306', passage: 'We identified a security issue affecting ticket creation through the API.' }
+      - { text: 'Halo took all hosted instances offline as a precaution and reports no evidence of breach in its WAF logs', kind: claim, owner: 'Halo Service Solutions', source_url: 'https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306', passage: 'We have reviewed our WAF logs multiple times and there is no evidence of breach. We are confident that the mitigation in the WAF is sufficient but as a precaution we are taking all instances offline until the patch is ready.' }
+      - { text: 'Original flaw patched and validated, instances stay offline while remaining issues are assessed', kind: claim, owner: 'Halo Service Solutions', source_url: 'https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306', passage: 'The original vulnerability found has now been patched and the fix has been validated. We are leaving all instances offline while we assess the impact of the remaining issues.' }
+      - { text: 'Halo confirmed some of the additional published findings are valid', kind: claim, owner: 'Halo Service Solutions', source_url: 'https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306', passage: 'have confirmed the validity of some of the additional vulnerabilities' }
+      - { text: 'Hosted instances will return with anonymous access and unauthenticated functions disabled', kind: fact, owner: 'Halo Service Solutions', source_url: 'https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306', passage: 'when we will bring instances back online we will disable anonymous access and unauthenticated functions' }
+      - { text: 'Latest update (read 04:32 UTC 28 December): patching of all instances worldwide has started, next update 05:00 UTC; the notice names no fixed version number', kind: claim, owner: 'Halo Service Solutions', source_url: 'https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306', passage: 'We have started the process of patching for all instances worldwide. Next update 05:00 UTC' }
+      - { text: 'Earlier in the night: beta rollout expected at 04:30 UTC, stable release to follow', kind: claim, owner: 'Halo Service Solutions', source_url: 'https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306', passage: 'the beta rollout is now expected at 04:30. The stable release will follow.' }
+      - { text: 'On-premises: add the WAF rules, or take the instance down if no WAF is available, until a fixed version is public', kind: interim-mitigation, owner: 'Halo Service Solutions', source_url: 'https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306', passage: 'If you do not have a WAF in your on premise solution we advise to take the instance down until the version has been publicly released with the fix.' }
+      - { text: 'The WAF rules block POST requests to /api/tickets and /api/kbarticle/vote (the rules as printed stop all such POSTs, so legitimate ticket creation by that path stops too)', kind: interim-mitigation, owner: 'Halo Service Solutions', source_url: 'https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306', passage: 'The method is POST. - The path is /api/tickets RULE 2: Action: BLOCK Blocks a request when ALL of these are true: - The method is POST. - The path is /api/kbarticle/vote' }
+      - { text: 'Huntress advises taking self-hosted HaloPSA offline (every instance, test and UAT included) rather than relying on WAF rules', kind: interim-mitigation, owner: 'Huntress', source_url: 'https://www.huntress.com/blog/halo2shell-halopsa', passage: 'Take HaloPSA offline. Stop the Halo site and its services, and block access from both the internet and your internal network.' }
+      - { text: 'No exploitation observed in Huntress partner environments at its posting', kind: claim, owner: 'Huntress', source_url: 'https://www.huntress.com/blog/halo2shell-halopsa', passage: 'As of this writing, Huntress has not observed exploitation of Halo2Shell in our partners'' environments.' }
+      - { text: 'Database access, API-key creation and password reset start no processes; only IIS logs and the API application list can rule them out', kind: detection, owner: 'Huntress', source_url: 'https://www.huntress.com/blog/halo2shell-halopsa', passage: 'The earlier stages (database access, the admin API key and the password reset) do not start processes, so endpoint telemetry can''t rule them out; only IIS logs and HaloPSA''s API application list can.' }
+      - { text: 'Code-execution process tree: w3wp.exe, wkhtmltoimage.exe, cmd.exe, powershell.exe', kind: detection, owner: 'Huntress', source_url: 'https://www.huntress.com/blog/halo2shell-halopsa', passage: 'w3wp.exe wkhtmltoimage.exe cmd.exe powershell.exe' }
+      - { text: 'Preserve IIS logs and a server snapshot before rebooting or patching, because the exploit deletes its own files', kind: post-compromise-check, owner: 'Huntress', source_url: 'https://www.huntress.com/blog/halo2shell-halopsa', passage: 'Snapshot` the server and copy the IIS logs before you reboot, patch or clean up. The exploit deletes its own files.' }
+      - { text: 'Check for administrator API applications you did not create and for changed administrator passwords', kind: post-compromise-check, owner: 'Huntress', source_url: 'https://www.huntress.com/blog/halo2shell-halopsa', passage: 'Start with API applications you didn''t create' }
+      - { text: 'On any sign of compromise, rotate every password, API key and secret stored in HaloPSA (M365, RMM, other integrations) from a clean machine', kind: post-compromise-check, owner: 'Huntress', source_url: 'https://www.huntress.com/blog/halo2shell-halopsa', passage: 'From a clean machine, rotate every password, API key and secret stored in HaloPSA, including Microsoft 365, RMM, and other integrations.' }
+    evidence:
+      - { quote: 'as a precaution we are taking all instances offline until the patch is ready', attribution: 'Halo Service Solutions', source_url: 'https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306' }
+      - { quote: 'Halo2Shell moves from an anonymous web request to code execution as `NT AUTHORITY\SYSTEM`, with no login, API key or admin session needed.', attribution: 'Huntress', source_url: 'https://www.huntress.com/blog/halo2shell-halopsa' }
+      - { quote: 'As of this writing, Huntress has not observed exploitation of Halo2Shell in our partners'' environments.', attribution: 'Huntress', source_url: 'https://www.huntress.com/blog/halo2shell-halopsa' }
+    region_nexus: 'global, vendor hosts instances in the UK and EU among others; no Swiss customer named'
+    primary_sector_nexus: 'indirect: MSPs and internal IT service desks, including any that serve public bodies; none named'
+    sector: 'technology (managed service providers, IT service desks)'
+    cves: []
+    techniques: [T1190, T1098, T1059.001, T1134.001]
+    affected_products: ['HaloPSA']
+    entity_keys: []
+    new_entities:
+      - { key: 'product:halopsa', type: product, name: 'HaloPSA', aliases: ['Halo PSA'], summary: 'Professional services automation and ticketing platform of Halo Service Solutions, hosted or self-hosted on Windows/IIS, used by MSPs and internal IT teams (Huntress, 2026-12-28).' }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      Developing: re-check the Halo notice before composing (next update announced for 05:00 UTC 28 Dec; look for an on-premises fixed version number; state above is 04:32 UTC). Current notice as read shows two WAF rules that block every POST to the two paths; Huntress describes a four-rule set with conditions (Slack import type, extra actions, SQL lookup, oversized bodies) that it says can be bypassed by tweaked exploits. Same researcher as the N-able N-central "Able2Shell" chains (Huntress). No source read says anything about Halo's ITSM product (HaloITSM). Do not run the public proof of concept against production: by default it resets an administrator password (Previdian FAQ, https://blog.previdian.com/halo2shell-halopsa/).
+  - title: 'MSPbots breach: attackers used the MSP automation vendor''s Microsoft 365 application access and stored secrets; revoke every credential and app consent'
+    sources:
+      - { url: 'https://community.hudu.com/discussions/post/mspbots-security-incident-what-hudu-customers-should-do-now-OoE3U75jzVbArEg', publisher: 'Hudu (integration partner notice)', date: '2026-12-25', role: primary }
+      - { url: 'https://smtpedia.com/mspbots-breach-revoke-api-keys-microsoft-365-entra-apps/', publisher: 'SMTPedia', date: '2026-12-26', role: corroborating }
+    discovery_trace: 'first seen at: field-effect, URL https://fieldeffect.com/blog/rewst-classic-us-security-incident (passing mention) -> SMTPedia, URL https://smtpedia.com/mspbots-breach-revoke-api-keys-microsoft-365-entra-apps/ -> primary-side: Hudu notice, URL https://community.hudu.com/discussions/post/mspbots-security-incident-what-hudu-customers-should-do-now-OoE3U75jzVbArEg (the vendor CEO post is on Reddit only and was not cited)'
+    summary: |
+      MSPbots, an automation and reporting vendor for MSPs, disclosed a breach on 25 December and asked current and former customers to revoke every API key, token and application permission it holds. SMTPedia reports, citing Huntress and the MSPbots CEO's post, that on 24 December an attacker sent SQL queries through MSPbots' cloud to its agent on an MSP's PSA server, extracted a stored Microsoft 365 application secret and enabled command execution, and that on 25 December Huntress saw MSPbots Entra applications used maliciously in other partner environments (T1199, T1552, T1550.001). Hudu, a connected documentation vendor, confirms the disclosure and says the investigation has not confirmed what was accessed. Entry point, data taken and number of customers are unknown.
+    claims:
+      - { text: 'MSPbots disclosed a breach on 25 December and asked current and former customers to revoke every credential it holds; attackers used its Entra applications and stored secrets to reach M365 tenants and IT Glue', kind: claim, owner: 'MSPbots, relayed by SMTPedia', source_url: 'https://smtpedia.com/mspbots-breach-revoke-api-keys-microsoft-365-entra-apps/', passage: 'MSP software vendor MSPbots disclosed a breach on 25 December and asked current and former customers to revoke every credential it holds, after attackers used its Entra applications and stored secrets to reach Microsoft 365 tenants and IT Glue.' }
+      - { text: 'On 24 December SQL queries through MSPbots cloud to its agent on an MSP PSA server extracted a stored M365 application secret and enabled command execution', kind: claim, owner: 'Huntress, relayed by SMTPedia', source_url: 'https://smtpedia.com/mspbots-breach-revoke-api-keys-microsoft-365-entra-apps/', passage: 'Security firm Huntress said that on 24 December an attacker sent SQL queries through MSPbots'' cloud to its agent on an MSP''s PSA server, extracted a stored Microsoft 365 application secret and then enabled command execution.' }
+      - { text: 'Malicious use of MSPbots Entra applications confirmed in other partner environments, and Huntress disabled more than 1,000 of them', kind: claim, owner: 'Huntress, relayed by SMTPedia', source_url: 'https://smtpedia.com/mspbots-breach-revoke-api-keys-microsoft-365-entra-apps/', passage: 'On 25 December Huntress confirmed malicious use of MSPbots Entra applications in other partner environments and, as a precaution, disabled more than 1,000 MSPbots applications across the Microsoft 365 tenants it protects.' }
+      - { text: 'Entry point, data taken and number of affected customers unknown', kind: fact, owner: 'SMTPedia', source_url: 'https://smtpedia.com/mspbots-breach-revoke-api-keys-microsoft-365-entra-apps/', passage: 'MSPbots has not said how the attackers got in, what data they took or how many customers are affected.' }
+      - { text: 'Hudu confirms the breach notice and that the investigation has not confirmed what was accessed', kind: claim, owner: 'Hudu', source_url: 'https://community.hudu.com/discussions/post/mspbots-security-incident-what-hudu-customers-should-do-now-OoE3U75jzVbArEg', passage: 'MSPbots has disclosed a security breach and is asking current and past customers to revoke all API keys and access connected to its platform, including Hudu. Its investigation is ongoing, and it has not yet confirmed what was accessed.' }
+      - { text: 'Remove MSPbots enterprise applications and consents from every managed M365 tenant and rotate secrets they used', kind: interim-mitigation, owner: 'SMTPedia', source_url: 'https://smtpedia.com/mspbots-breach-revoke-api-keys-microsoft-365-entra-apps/', passage: 'Remove MSPbots enterprise applications** and their consents from every Microsoft 365 tenant you manage, and rotate any secrets they used.' }
+      - { text: 'Review mailboxes for new inbox rules, forwarding, unusual sends or transport rules', kind: detection, owner: 'SMTPedia', source_url: 'https://smtpedia.com/mspbots-breach-revoke-api-keys-microsoft-365-entra-apps/', passage: 'Review mailbox activity** for new inbox rules, forwarding, unusual sends or new mail transport rules in client tenants.' }
+      - { text: 'Logs from 23 December onward are worth checking', kind: detection, owner: 'SMTPedia', source_url: 'https://smtpedia.com/mspbots-breach-revoke-api-keys-microsoft-365-entra-apps/', passage: 'Logs from 23 December onward are worth checking.' }
+    evidence:
+      - { quote: 'MSPbots has disclosed a security breach and is asking current and past customers to revoke all API keys and access connected to its platform, including Hudu.', attribution: 'Hudu', source_url: 'https://community.hudu.com/discussions/post/mspbots-security-incident-what-hudu-customers-should-do-now-OoE3U75jzVbArEg' }
+    region_nexus: 'no country stated; MSPs and their client tenants'
+    primary_sector_nexus: 'indirect: only where an organisation or its MSP connected MSPbots'
+    sector: 'technology (managed service providers)'
+    cves: []
+    techniques: [T1199, T1552, T1550.001]
+    affected_products: ['MSPbots']
+    entity_keys: []
+    new_entities:
+      - { key: 'incident:mspbots-breach-2026-12', type: incident, name: 'MSPbots breach (December 2026)', aliases: [], summary: 'Breach of the MSP automation vendor MSPbots disclosed 25 December 2026; attackers used its Microsoft 365 application access and stored secrets (SMTPedia, 2026-12-26; Hudu, 2026-12-25).' }
+      - { key: 'product:mspbots', type: product, name: 'MSPbots', aliases: [], summary: 'Automation and reporting software for MSPs, connected to PSA, RMM, documentation and Microsoft 365 environments (SMTPedia, 2026-12-26).' }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: 'Confirmed supplier compromise with active abuse of customer tenants, but disclosed 25 Dec (outside the 26 h window, inside 72 h) and no Swiss or European customer named. Reopen or lift on a Huntress or MSPbots write-up, a named European MSP or public-sector customer.'
+  - title: 'Rewst Classic (US instance) unauthorised access: rotate every integration credential and review audit logs from 26 December'
+    sources:
+      - { url: 'https://status-us.rewst.io/history/fd4f7ee563a73795', publisher: 'Rewst (status page)', date: '2026-12-26', role: primary }
+      - { url: 'https://fieldeffect.com/blog/rewst-classic-us-security-incident', publisher: 'Field Effect', date: '2026-12-27', role: corroborating }
+    discovery_trace: 'first seen at: field-effect, URL https://fieldeffect.com/blog/rewst-classic-us-security-incident -> primary: Rewst US status page, URL https://status-us.rewst.io/history/fd4f7ee563a73795'
+    summary: |
+      Rewst, an automation platform MSPs use to run workflows across client environments, says it identified a security event on Rewst Classic and blocked unauthorised access to the Rewst Classic US instance (app.rewst.io); it reports no evidence that other Classic regions or the newer platform were affected. It asks Classic users to finish rotating all integration passwords and API keys, including organization-variable secrets, and to review audit logs from 26 December. Field Effect notes Rewst has not confirmed credential theft or downstream compromise.
+    claims:
+      - { text: 'Unauthorised access blocked in the Rewst Classic US instance, investigation continuing', kind: claim, owner: 'Rewst', source_url: 'https://status-us.rewst.io/history/fd4f7ee563a73795', passage: 'We have blocked the unauthorized access we identified in the Rewst Classic US instance, and we continue to investigate and monitor closely.' }
+      - { text: 'No evidence other Classic regions or the new platform were affected', kind: claim, owner: 'Rewst', source_url: 'https://status-us.rewst.io/history/fd4f7ee563a73795', passage: 'We have found no evidence that customers in other regions of Rewst Classic or those on the new Rewst platform' }
+      - { text: 'Rotate all integration passwords and API keys, including organization-variable secrets', kind: interim-mitigation, owner: 'Rewst', source_url: 'https://status-us.rewst.io/history/fd4f7ee563a73795', passage: 'Include any secrets saved in organization variables, even if you have already rotated your integration credentials.' }
+      - { text: 'Review audit logs from 26 December onward', kind: post-compromise-check, owner: 'Rewst', source_url: 'https://status-us.rewst.io/history/fd4f7ee563a73795', passage: 'Review your audit logs from December 26 onward.' }
+      - { text: 'Rewst has not confirmed credential theft or downstream customer compromise', kind: fact, owner: 'Field Effect', source_url: 'https://fieldeffect.com/blog/rewst-classic-us-security-incident', passage: 'Rewst has not confirmed credential theft or downstream customer compromise.' }
+    evidence:
+      - { quote: 'We have blocked the unauthorized access we identified in the Rewst Classic US instance', attribution: 'Rewst', source_url: 'https://status-us.rewst.io/history/fd4f7ee563a73795' }
+    region_nexus: 'US instance only'
+    primary_sector_nexus: 'none stated'
+    sector: 'technology (managed service providers)'
+    cves: []
+    techniques: []
+    affected_products: ['Rewst Classic']
+    entity_keys: []
+    new_entities:
+      - { key: 'incident:rewst-classic-unauthorized-access-2026-12', type: incident, name: 'Rewst Classic US unauthorised access (December 2026)', aliases: [], summary: 'Unauthorised access to the US instance of the Rewst Classic automation platform, blocked by Rewst (Rewst status page, 2026-12-26).' }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: 'US-only instance, no Swiss or European nexus named, no confirmed theft. Reopen on confirmed downstream abuse or European instances or customers affected.'
+  - title: 'NFS2ROOT CVE-2026-99362: Ubuntu now lists fixed linux-gcp kernels on 22.04 and 20.04 HWE; linux-nvidia 7.0 builds still work in progress'
+    sources:
+      - { url: 'https://ubuntu.com/security/CVE-2026-99362', publisher: 'Ubuntu', date: '2026-11-19', role: primary }
+    discovery_trace: 'first seen at: revision watch of slice.S1 (page changed, "Last updated 27 December 2026"), URL https://ubuntu.com/security/CVE-2026-99362 -> primary (no pivot needed)'
+    summary: |
+      Ubuntu's page for CVE-2026-99362, revised on 27 December, lists fixed Google Cloud kernels: linux-gcp 5.15.0-1128.138 on 22.04 LTS and linux-gcp-5.15 5.15.0-1128.138~20.04.1 on 20.04 LTS (Ubuntu Pro), plus the FIPS build. linux-nvidia 7.0.0-1029.31 on 26.04 LTS and linux-nvidia-7.0 on 24.04 LTS remain vulnerable, work in progress. NFS servers on the GCP kernels can now be patched; the entry's earlier flavour update named linux-gke and linux-azure-fde only.
+    claims:
+      - { text: 'Ubuntu page revised 27 December 2026', kind: fact, owner: 'Ubuntu', source_url: 'https://ubuntu.com/security/CVE-2026-99362', passage: 'Last updated 27 December 2026' }
+      - { text: 'linux-gcp fixed in 5.15.0-1128.138 on 22.04 LTS', kind: fact, owner: 'Ubuntu', source_url: 'https://ubuntu.com/security/CVE-2026-99362', passage: 'linux-gcp | 26.10 stonking | Fixed in 7.3.0-1008.8 | | | 26.04 LTS resolute | Fixed in 7.0.0-1021.23 | | | 24.04 LTS noble | Fixed in 6.8.0-1081.88 | | | 22.04 LTS jammy | Fixed in 5.15.0-1128.138' }
+      - { text: 'linux-gcp-5.15 fixed in 5.15.0-1128.138~20.04.1 on 20.04 LTS with Ubuntu Pro', kind: fact, owner: 'Ubuntu', source_url: 'https://ubuntu.com/security/CVE-2026-99362', passage: '20.04 LTS focal | Fixed in 5.15.0-1128.138\~20.04.1 (Fix available with Ubuntu Pro)' }
+      - { text: 'linux-nvidia on 26.04 LTS still vulnerable, work in progress in 7.0.0-1029.31', kind: fact, owner: 'Ubuntu', source_url: 'https://ubuntu.com/security/CVE-2026-99362', passage: 'linux-nvidia | 26.10 stonking | Not in release | | | 26.04 LTS resolute | Vulnerable work in progress in 7.0.0-1029.31' }
+    region_nexus: 'global'
+    primary_sector_nexus: 'indirect'
+    sector: 'public-sector'
+    cves: [CVE-2026-99362]
+    techniques: [T1190]
+    affected_products: ['Linux kernel NFS server (nfsd)', 'Ubuntu']
+    entity_keys: ['product:linux-kernel', 'product:ubuntu', 'trend:nfs2root-linux-nfsd-cve-2026-99362']
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: 'update-of:2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-overflow-root'
+    borderline: true
+    borderline_reason: 'Vendor''s own tracker adds fixed builds for one cloud flavour; small action change, composer may prefer to drop.'
+    cve_table:
+      - { cve: CVE-2026-99362, product: 'Linux kernel nfsd', cvss: '9.8', cvss_version: '3.1', kev: false, exploited: 'no exploitation reported (entry)', affected: 'see entry', fixed: 'Ubuntu linux-gcp 5.15.0-1128.138 (22.04); linux-gcp-5.15 5.15.0-1128.138~20.04.1 (20.04, Pro); linux-nvidia 26.04 and linux-nvidia-7.0 24.04 still unfixed', type: 'heap overflow', vector: 'network', auth: 'none', source: 'https://ubuntu.com/security/CVE-2026-99362' }
+candidate_sources:
+  - { id: huntress-status-halo, publisher: 'Halo Service Solutions status page', url: 'https://status.haloservicesolutions.com/', category: vendor, why: 'first-hand incident and patch notices for HaloPSA; reads with extract' }
+coverage_gaps:
+  - { source_id: vulncheck-advisories, reason: 'listing renders only the newest 20 rows server-side (all Magic low-code platform, 28 Dec); ?page=2 returns the same rows and the reader pool is exhausted (HTTP 402/401), so older rows of the 29 h lookback were not listed; the CVE stream covers them' }
+  - { source_id: jina, reason: 'reader pool dead (balance exhausted, free tier invalid) on 2026-12-28' }
+  - { source_id: ccb-belgium, reason: 'working recipe: url https://ccb.belgium.be/advisories (no --direct); newest advisory 24 Dec (Forgejo, exploited per vendor, already in entry 2026-12-24/cve-2026-159194-forgejo-actions-pull-request-target-runs, which does not cite CCB)' }
+  - { source_id: s4-lead, reason: 'seen in feeds and left to S4: Vodafone UK and Rogers data breaches, Coinbase Christmas Day exploit, Orlando Health confirms ARTEX disruption (BleepingComputer, 26-27 Dec) https://www.bleepingcomputer.com/ feed' }
+fetch_failures: []
+source_ledger:
+  - { id: advisories-ncsc-nl, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'probe: quiet, 0 unseen in-window item(s), newest 2026-12-24' }
+  - { id: anssi-fr, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'probe: quiet, newest 2026-12-24' }
+  - { id: bsi-de, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'probe: quiet, feed read, zero items' }
+  - { id: cert-eu, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'probe: quiet, newest 2026-12-21' }
+  - { id: cisa-advisories, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'probe: quiet, newest 2026-12-23' }
+  - { id: cisa-kev, tier: essential, attempted: true, transport: 'bridge:cisa-kev', horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'no KEV additions in the window (spawn); CVE-2026-99362 confirmed not in KEV, catalogue 2026.12.23' }
+  - { id: ncsc-ch-security-hub, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'probe: quiet, newest 2026-12-24' }
+  - { id: ncsc-uk, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'probe: quiet, newest 2026-12-16' }
+  - { id: fortinet-psirt, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'probe: quiet, newest 2026-12-14' }
+  - { id: msrc-update-guide, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'probe: quiet, newest 2026-12-23' }
+  - { id: paloalto-psirt, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'probe: quiet, newest 2026-12-24' }
+  - { id: watchtowr-intelligence, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'probe: quiet, newest 2026-12-17' }
+  - { id: mysites-guru, tier: standard, attempted: true, transport: 'probe+extract', horizon_hours: 26, in_horizon_items: 2, returned: 0, note: 'TZ Portfolio+ 2.7.7: drop, Joomla extension SQL injection, no CVE, vendor knows of no exploitation; 2FA post: marketing' }
+  - { id: pwn-ai, tier: standard, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 3, returned: 0, note: 'all three lastmod re-saves of old posts (CVE-2025-54322 is a 2025 flaw, essay, old Chrome spoofing post): titles only' }
+  - { id: truesec, tier: standard, attempted: true, transport: 'probe+extract', horizon_hours: 26, in_horizon_items: 1, returned: 0, note: 'PaperCut zero-days: restates PaperCut advance notice, already in 2026-12-25 entry (advisory unchanged since 24 Dec, re-read --fresh)' }
+  - { id: veeam-kb-security, tier: standard, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 1, returned: 0, note: 'KB4372 build-number list, not a security bulletin' }
+  - { id: oss-security, tier: standard, attempted: true, transport: 'probe+extract', horizon_hours: 26, in_horizon_items: 3, returned: 0, note: 'SQL::Abstract CVE-2026-159183: drop, library SQLi needing attacker-shaped input, patch cycle; Vim CVE-2026-160589 to 160593 and 160641: drop, local, opening crafted files, patch cycle; anacron reply: discussion only, entry covers' }
+  - { id: debian-security-tracker, tier: standard, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 1, returned: 0, note: 'DSA-6733-1 emacs: drop, desktop editor, patch cycle' }
+  - { id: field-effect, tier: standard, attempted: true, transport: 'probe+extract', horizon_hours: 26, in_horizon_items: 2, returned: 2, note: 'Halo2Shell and Rewst returned; MSPbots lead taken from it' }
+  - { id: vulncheck-advisories, tier: standard, attempted: true, transport: 'url --direct', horizon_hours: 29, in_horizon_items: 20, returned: 0, note: 'newest 20 rows are Magic low-code platform CVEs, niche; rest of lookback not listed (see coverage_gaps)' }
+  - { id: calif-codex, tier: standard, attempted: true, transport: extract, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'listing newest 2026-12-24 (AirDrop, covered)' }
+  - { id: ccb-belgium, tier: standard, attempted: true, transport: url, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'newest 2026-12-24 (Forgejo, covered)' }
+  - { id: ellio-threat-research, tier: standard, attempted: true, transport: 'feed+extract', horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'newest 2026-10-25' }
+  - { id: hivepro-threat-advisories, tier: standard, attempted: true, transport: extract, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'newest 2026-12-24' }
+  - { id: horizon3-ai, tier: standard, attempted: true, transport: webfetch, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'newest dated 2026-12-21 (Drupal, covered); CVE-2026-119618, 123890, 132165, 21606 all known to the store' }
+  - { id: karimi-honeypot-data, tier: standard, attempted: true, transport: 'url --direct', horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'newest commit 2026-10-26' }
+  - { id: msrc-blog, tier: standard, attempted: true, transport: extract, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'latest post is the IIS out-of-band guidance, covered' }
+  - { id: seppmail-status, tier: standard, attempted: true, transport: extract, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: 'newest notice 26 Dec for hotfix 15.1.2.2, covered' }
+  - { id: revision-watch, attempted: true, in_horizon_items: 14, returned: 1, note: 'previdian CVE-2026-145705: counts, CSIRT Italia/ENISA listing, entry already exploited+KEV; previdian CVE-2026-155121: counts plus a CSIRT Italia attestation not traceable to an ACN page, entry already carries the sensor sightings and the same fix; previdian CVE-2026-94182: counts only; socradar us-government NemesIIS and global campaign: glossary links added to unchanged sentences; ubuntu CVE-2026-99362: returned (linux-gcp fixed); quantum CatDV: bulletin now prints CVE-2026-156441 (9.1) and 156442 (7.7) and "observed exploitation ... CRA Article 14", entry already has both ids, exploited, KEV, 10.8.1; only its sentence that the bulletin names no CVE is now outdated; evidian: CSRF token; mysites regular labs: author boilerplate; xerox four PDFs and ncsc.ie DrayTek PDF: identical -11 lines and nothing added, a reader artefact (NemesIIS bulletin re-read carries its status text)' }
+  - { id: cve-recheck-drops, attempted: true, in_horizon_items: 0, returned: 0, note: 'xmlseclibs CVE-2026-160417: news-search empty, SimpleSAMLphp/php-saml advisory lists show only an unrelated SimpleSAMLphp CPU-DoS GHSA-m9rh-3274-rfvv (21 Dec), condition not met; Apinizer CVE-2026-160189/90/91: news-search empty, condition not met' }
+retro:
+  friction: 'The Halo status page as extracted loses the order of its updates and prints only two WAF rules while Huntress describes four conditional ones; VulnCheck listing paginates client-side and shows only 20 rows.'
+  cost: 'Halo2Shell chase (about 12 calls) paid off with the only substantial item; the 14-page revision watch cost about 12 calls for one minor update.'
+  suggestion: 'Revision watch: suppress pages whose only added lines are attempt counts or link markup (previdian counters, SOCRadar glossary links) and flag identical removed-line counts across unrelated PDFs as a reader change.'

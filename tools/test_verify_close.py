@@ -122,7 +122,7 @@ def test_a_clean_pass_with_unreadable_rows_needs_no_finding():
 
 
 def test_a_pass_whose_ok_rows_share_a_page_note_does_not_close():
-    # v4.123: the close refuses rows a script defaulted to ok with one note
+    # The close refuses rows a script defaulted to ok with one note
     ids = [f"{i:010x}" for i in range(8)]
     scope = SCOPE.split("pages:")[0] + "".join(
         f'  - claim_id: {i}\n    entry: 2026-12-03/widget-rce\n    surface: "body"\n    kind: cited\n'

@@ -16,7 +16,7 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
         --run-id <run-id> --fields tags --summary-file s.txt --internal     # a metadata-only record
 
     # an update that changes what a reader does returns the entry to the feed with
-    # a change line (v4.159). Edit the entry first: the tool reads its diff against
+    # a change line. Edit the entry first: the tool reads its diff against
     # HEAD, requires a line when a flaw is newly exploited, the priority rises, a
     # fix appears or an action is new, and refuses a kind the diff does not show
     python3 tools/entry_record.py add <entry-id> update --run-id <run-id> \\
@@ -24,12 +24,12 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
 
     # an entry first published more than 30 days ago returns with an update only when
     # newly exploited (`exploited`), raised (`priority`), both of which need the line,
-    # or when a fix it named was withdrawn or reissued (`withdrawn`, v4.165). Any other
+    # or when a fix it named was withdrawn or reissued (`withdrawn`). Any other
     # update of it is written without a line. An advisory that a rule of the
     # organization added keeps its `action` line at any age
 
     # a correction that changes a task or the priority of a critical or high entry
-    # returns the entry too (v4.163) while the entry is at most 30 days old, so it
+    # returns the entry too while the entry is at most 30 days old, so it
     # needs the same line. Any other correction takes none. `updated_at` stays, only
     # an update moves it
     python3 tools/entry_record.py add <entry-id> correction --run-id <run-id> \\
@@ -40,7 +40,7 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
         [--summary-file s.txt] [--fields cves,body | --add-fields tags] \\
         [--change-kind K|none] [--change-line L]                            # none given: re-derive the summary
 
-    # several entries in one call (v4.127): exact replacements and this fire's record on
+    # several entries in one call: exact replacements and this fire's record on
     # each, all validated before any write and all restored when one fails; `fields`
     # is written from the diff against the fire's start, as the gate's `changelog-fields` reads it
     python3 tools/entry_record.py apply --run-id <run-id> --file work/<run-id>/records/batch.txt [--check]
@@ -55,7 +55,7 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
     # counted, only what is OVER is marked) and the line-numbered paragraphs
     python3 tools/entry_record.py outline <entry-id> [<entry-id>...]
 
-    # record a CISA KEV listing on CVEs the entry already calls exploited (v4.88):
+    # record a CISA KEV listing on CVEs the entry already calls exploited:
     # `cisa-kev` added to each one's status, one internal `update` record (or
     # `cves` added to this fire's existing record); CISA's catalogue feed is
     # cited as a source with each listing's title as an evidence quote
@@ -65,7 +65,7 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
     # untouched history (earlier records, evidence, sections) folded to a line
     python3 tools/entry_record.py review <entry-id> --run-id <run-id> [--base <ref>]   # base: the fire's base.sha
 
-The summary of a reader-facing record is its section's first sentence (v4.157),
+The summary of a reader-facing record is its section's first sentence,
 so it is written once, and the claim ledger lists it once: record summaries
 were 4% of first-pass claims and 19% of them failed. `add` and `apply` derive it
 when none is given, `apply` keeps a derived one in step with the section it
@@ -201,7 +201,7 @@ _FM_KEY_RE = re.compile(r"^([a-z_]+):")
 
 
 def _migrate_legacy(lines: list[str]) -> list[str]:
-    """Bring a pre-changelog entry (about 500 written before v4.0 carry no
+    """Bring a pre-changelog entry (about 500 old ones carry no
     `updates:` or `updated_at:` key and keep the retired `update_of: null`)
     to the current key set, in the canonical order: `updated_at` after
     `discovered_at`, `updates` after the `actions` block. The 2026-12-02
@@ -522,13 +522,13 @@ def _cite_kev(lines: list[str], tagged: list[str], listing: dict) -> bool:
     return True
 
 
-# --- the change line (v4.159, docs/adr/0042) --------------------------------
+# --- the change line (docs/adr/0042) --------------------------------
 # Updates took 61% of the live feed (201 positions in 30 days) and 45% of them
 # changed nothing a defender does. An update returns its entry to the feed only
 # with a change line. The entry's own diff decides which records must carry one
 # (`required`) and which kinds a record may claim (`allowed`). A correction
-# returns on one condition of its own (v4.163, docs/adr/0060, `correction_moves`),
-# and an update of an entry older than 30 days on three (v4.165, `returning_moves`).
+# returns on one condition of its own (docs/adr/0060, `correction_moves`),
+# and an update of an entry older than 30 days on three (`returning_moves`).
 CHANGE_KINDS = cm.CHANGE_KINDS
 _EXPLOITED = {"exploited", "cisa-kev"}
 _PRIORITY_RANK = {"critical": 0, "high": 1, "notable": 2, "routine": 3}
@@ -717,7 +717,7 @@ _NO_LINE_HERE = ("a change line stands only on a reader-facing `update` record, 
 # the 80 corrections that would have returned an entry fell on two such days, so
 # the operator set a limit (2026-12-26). The gate judges with this module too.
 CORRECTION_RETURN_DAYS = 30
-# From v4.165 on an update has a limit too (operator, 2026-12-27). In the 60 days
+# An update has a limit too (operator, 2026-12-27). In the 60 days
 # before, 51 updates returned an entry older than this, and 19 of them would now.
 UPDATE_RETURN_DAYS = 30
 OLD_ENTRY_KINDS = ("exploited", "priority", "withdrawn")
@@ -764,8 +764,8 @@ def _past_return(entry: dict, rec: dict) -> str:
 
 
 def correction_moves(before: dict, after: dict) -> list[str]:
-    """Kinds for which a reader-facing correction returns its entry to the feed
-    (v4.163): it changed the priority or a task, and the entry is critical or
+    """Kinds for which a reader-facing correction returns its entry to the feed: it changed the
+    priority or a task, and the entry is critical or
     high before or after. Its age is judged apart (`_past_return`). Whoever acted on the wrong task has to learn of it. The
     diff is read and not the record's `fields`, which the gate holds to the same
     diff, so a field named without a change asks for nothing."""
@@ -859,10 +859,10 @@ def _kev_stale_text(entry: dict) -> list[str]:
 
 def kev_tag(root: Path, entry_id: str, run_id: str, cves: list[str], at: str | None = None,
             listing: dict | None = None) -> str:
-    """Record a KEV listing on CVEs the entry already calls exploited (v4.88).
+    """Record a KEV listing on CVEs the entry already calls exploited.
 
-    PD-13 calls the tag bookkeeping, and before v4.88 no fire wrote it, so
-    data/cves.json said kev false for sixteen listed CVEs. The change has
+    PD-13 calls the tag bookkeeping, and without it
+    data/cves.json says kev false for a listed CVE. The change has
     nothing to tell the reader: one internal `update` record, or `cves` added
     to the record this fire already wrote. A legacy (migrated) entry is
     refused (operator directive 2026-12-04: legacy entries stay labelled
@@ -1003,7 +1003,7 @@ def new_entry_path(root: Path, title: str, date: str, current: str | None = None
 
 
 HEADLINE_MAX, TITLE_MAX = 120, 160
-# the gate count of v4.17 to v4.158 (citation anchors included), kept for the
+# the gate count for entries from before the word budget (citation anchors included), kept for the
 # entries of those fires and the audit figures written in it
 MAIN_WORDS, DEEP_DIVE_WORDS = 550, 1100
 _LINK_TEXT_RE = re.compile(r"\[([^\]\n]*)\]\((?:https?://)[^)\s]*\)")
@@ -1085,7 +1085,7 @@ def outline(root: Path, entry_id: str) -> str:
     return "\n".join(out)
 
 
-COLLAPSE_KEYS = ("updates", "evidence", "sources")  # v4.105: sources[] too
+COLLAPSE_KEYS = ("updates", "evidence", "sources")  # Sources[] too
 _TOP_KEY_RE = re.compile(r"^[A-Za-z_][\w-]*:")
 
 
@@ -1155,7 +1155,7 @@ DIFF_LONG_ADD_WORDS = 40
 
 def _compact_diff_line(line: str, ctx: int = DIFF_CONTEXT_WORDS, long_add: int = DIFF_LONG_ADD_WORDS) -> str:
     """One word-diff line with its unchanged words trimmed to `ctx` on each
-    side of a change, and a long addition shortened to its ends (v4.105). A
+    side of a change, and a long addition shortened to its ends. A
     paragraph is one line, so a one-word fix printed the whole paragraph a
     second time under the view that already shows it: the diff was 26 % of
     the 128 review files of 2026-12-04 to 12-07. Removed text stays whole,
@@ -1189,9 +1189,9 @@ def _compact_diff_line(line: str, ctx: int = DIFF_CONTEXT_WORDS, long_add: int =
 
 
 def review_diff(root: Path, entry_id: str, base: str = "HEAD") -> str:
-    """What the fire changed in the entry, word by word (v4.53: the verifiers
+    """What the fire changed in the entry, word by word (the verifiers
     ran this `git diff` as a call of its own after every review), each change
-    with ten words of context (v4.105)."""
+    with ten words of context."""
     rel = entry_path(root, entry_id).relative_to(root).as_posix()
     proc = subprocess.run(["git", "diff", "-U0", "--word-diff=plain", base, "--", rel],
                           capture_output=True, text=True, cwd=root, timeout=30)
@@ -1207,7 +1207,7 @@ def review_diff(root: Path, entry_id: str, base: str = "HEAD") -> str:
 
 
 def review(root: Path, entry_id: str, run_id: str, base: str = "HEAD") -> str:
-    """An updated entry as a reviewer needs it (v4.43): the current state whole
+    """An updated entry as a reviewer needs it: the current state whole
     (every frontmatter key, the main analysis, the newest section) and what
     changed since `base`, with the history the run did not touch collapsed to
     one line each: earlier `updates[]` records, `evidence[]` records already at
@@ -1469,7 +1469,7 @@ def _plan_block(root: Path, b: dict, run_id: str, check_published: bool) -> dict
         if b["section"] and rec.get("internal"):
             raise RecordError(f"{eid}: this fire's record is internal and carries no section")
         if b["section"]:
-            # v4.154 (2026-12-25 retro R2): a verifier fix that rewrites this
+            # A verifier fix that rewrites this
             # fire's section whole was scripted as replacements; the section
             # under this record's own heading is replaced instead
             heading = cm.update_section_heading(str(rec.get("type")), str(rec.get("at")))
@@ -1635,7 +1635,7 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--run-id", required=True)
     d.add_argument("--base", default="HEAD")
     o = sub.add_parser("outline", help="every part against its word bound and a line-numbered paragraph map (several entries "
-                                       "in one call, v4.127)")
+                                       "in one call)")
     o.add_argument("entry", nargs="+")
     rv = sub.add_parser("review", help="an updated entry's current state and changes, history collapsed")
     rv.add_argument("entry")
@@ -1645,13 +1645,13 @@ def main(argv: list[str] | None = None) -> int:
                     help="append this fire's word diff against the base (removed [-...-], added {+...+})")
     rv.add_argument("--out", help="write the view to this file and print one line (a verifier Reads it whole)")
     kt = sub.add_parser("kev-tag", help="add cisa-kev to CVEs the entry already calls exploited, "
-                                        "with one internal record (v4.88)")
+                                        "with one internal record")
     kt.add_argument("entry")
     kt.add_argument("cves", nargs="+")
     kt.add_argument("--run-id", required=True)
     kt.add_argument("--at")
-    ap_ = sub.add_parser("apply", help="one batch file of replacements and records over several entries "
-                                       "(v4.127), all or nothing")
+    ap_ = sub.add_parser("apply", help="one batch file of replacements and records over several entries, "
+                                       "all or nothing")
     ap_.add_argument("--run-id", required=True)
     ap_.add_argument("--file", required=True, help="the batch file (format: `parse_batch`)")
     ap_.add_argument("--check", action="store_true", help="validate and print the plan, write nothing")

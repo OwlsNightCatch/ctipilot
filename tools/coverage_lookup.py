@@ -39,7 +39,7 @@ cached-input tokens over a long run. This tool replaces both reads:
                             entries name (default 2) and no registry key, name
                             or alias carries, each with the entries naming it.
                             The audit's entity hygiene registers each one or
-                            adds it as an alias (v4.78).
+                            adds it as an alias.
 
 Built on work/<run-id>/prior_coverage.json (tools/build_prior_coverage.py),
 state/cves_seen.json, entities/registry.yaml and the entry store.
@@ -86,7 +86,7 @@ def _norm_url(url: str) -> str:
     """A page's identity: scheme, `www.` and a trailing slash dropped, lower
     case, the query kept. A route fragment (`#/posts/13298`, `#!/...`) names
     the page on a hash-router site and stays, any other fragment is an anchor
-    and goes (v4.114: every NCSC.ch security hub post matched every entry
+    and goes (every NCSC.ch security hub post matched every entry
     citing any hub post). `plan_sweep` and `claim` use it too."""
     u = str(url or "").strip()
     u = re.sub(r"^https?://(www\.)?", "", u, flags=re.I)
@@ -138,8 +138,8 @@ def _brief_line(r: dict) -> str:
 def _research_line(r: dict) -> str:
     """The research agents' view of one entry: enough to recognise a story on a
     title (headline, CVEs, entity keys), none of what only composition needs
-    (the id, kind and priority, actions, the latest development: v4.43 cut the
-    id and kind, a fifth of each line, which every research call re-read).
+    (the id, kind and priority, actions, the latest development), because every
+    research call re-reads the line.
     `check` prints the full record, the id an `update-of` names included."""
     cves = r.get("cves") or []
     ents = r.get("entities") or []
@@ -247,7 +247,7 @@ def drop_matches(item: str, drops: list) -> list[str]:
         if hit:
             out.append(f"  DROPPED by {rid} (borderline-drop, reopen only when the reason no longer holds): {text}")
     if len(out) > 1:
-        # v4.89: a note like "the fifth fire to drop this thread" took the
+        # A note like "the fifth fire to drop this thread" took the
         # 2026-12-07 verifier several greps over earlier run records
         rids = [ln.split("DROPPED by ", 1)[1].split(" ", 1)[0] for ln in out]
         out.insert(0, f"  DROPPED {len(out)} times by the fires of the drop window ({', '.join(rids)}, newest "
@@ -320,7 +320,7 @@ def _iso(value) -> str:
 
 def cover_noter(run_id: str, root: Path = ROOT, *, coverage: dict | None = None):
     """A function (entry id, item link, item date) -> the note a `[covered? …]`
-    mark carries for that entry (v4.122): whether the entry already cites the
+    mark carries for that entry: whether the entry already cites the
     item's publisher, and whether the item is dated after the entry's last
     update. A covered story whose publisher the entry never cited, or that
     came out after the entry last moved, may hold a delta; the 2026-12-13 S1
@@ -361,7 +361,7 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
     """A function title, link -> [(term, entry id)] naming the in-window
     entries a probe item's title or link points at: a CVE id, a whole
     registry name or alias of an entry's entity key, or a distinctive single
-    word of one (v4.69). A single word counts only when few registry records
+    word of one. A single word counts only when few registry records
     carry it (a product family, never a vendor every record names) and the
     entry store writes it capitalized nearly every time, so a product name
     (TeamCity, PingIDM, Acronis) counts and a word that merely sits in an
@@ -377,9 +377,9 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
     product, tool, malware or actor term points at an entry only when that
     entry's title or headline names it, so an entry that lists Red Hat
     Enterprise Linux among the affected platforms is not the story of every
-    RHEL headline (v4.71, refined in v4.73). A plain word that only follows
+    RHEL headline. A plain word that only follows
     a vendor in its names (Comet of GL.iNet Comet KVM) marks only beside
-    another word of such a name (v4.75). A pointer for
+    another word of such a name. A pointer for
     the agent, never a
     verdict: a covered story can carry a development the entry lacks. On the
     2026-12-06 fire S3 spent most of its calls proving that seven of eight
@@ -492,7 +492,7 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
             out += [(c, e) for e in sorted(cves.get(c, ()), key=recency)]
             if not cves.get(c):
                 # an entry older than the coverage window carries the CVE: a
-                # development is an update record on it (v4.82: the 12-05
+                # development is an update record on it (the 12-05
                 # fire's S1 slice listed Huntback's analysis of the Zimbra
                 # CVE-2026-73570 kit unmarked, the 2026-08-20 entry outside
                 # the window, and it reached no entry until the audit)
@@ -513,7 +513,7 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
             # Smart Conductor") is an ordinary word or another vendor's product
             # on its own, so it needs another word of such a name beside it.
             # A leading word (Acronis, Synology), a coined one (vCenter) and a
-            # one-word name stand alone (v4.75)
+            # one-word name stand alone
             if (term in cowords and term not in whole_names and term not in coined_words
                     and term not in lead_words
                     and not any(f" {c} " in padded for cw in cowords[term] for c in cw)):
@@ -553,7 +553,7 @@ def cmd_brief(args) -> int:
     text = "\n".join(lines) + "\n"
     out = WORK_DIR / args.run_id / "prior_coverage_brief.md"
     out.write_text(text, encoding="utf-8")
-    # v4.31: research agents carry their read through every later request, so
+    # Research agents carry their read through every later request, so
     # they get the slim view (about 60 % of the full brief) and look matches up.
     rlines = [
         f"# Coverage for research — {args.run_id} — {len(recs)} entries active in the last "
@@ -565,8 +565,8 @@ def cmd_brief(args) -> int:
     rlines += ["", f"## Borderline drops of the last {span} days' intel fires "
                "(subject only: `check <CVE|name>` prints the reason and the reopen condition. "
                "Do not re-research unless the stated reason no longer holds)"]
-    # v4.52: the subject only. A 300-character cut lost the reopen condition on
-    # more than a tenth of the lines (v4.35), so the reason is never cut: `check`
+    # The subject only. A 300-character cut lost the reopen condition on
+    # more than a tenth of the lines, so the reason is never cut: `check`
     # prints it whole on a match, and every candidate goes through `check`
     # anyway. The main agent's brief keeps the full lines (Phase 0 step 2
     # judges which thin-evidence drop to re-check).
@@ -640,7 +640,7 @@ class Index:
         longer name or alias ("Falcon" in "CrowdStrike Falcon" and "Falcon
         C2" while the exact match is an alias of an actor), and records that
         list it in `ambiguous_labels`. A bare `name` in an entry could mean
-        any of them (v4.116: F15 findings of 2026-11-12 and 2026-12-07)."""
+        any of them (F15 findings of 2026-11-12 and 2026-12-07)."""
         q = _norm(name)
         if len(q) < 3:
             return []
@@ -728,7 +728,7 @@ def check_cve(idx: Index, cve: str, printed: set | None = None) -> list:
     by_id = {e["id"]: e for e in idx.entries}
 
     def status(e: dict | None) -> str:
-        # v4.87: the entry's own cves[].status for this CVE, which a KEV
+        # The entry's own cves[].status for this CVE, which a KEV
         # disposition turns on (PD-13), printed beside the record.
         for c in (e or {}).get("cves") or []:
             if isinstance(c, dict) and str(c.get("id", "")).upper() == cve:
@@ -816,7 +816,7 @@ def check_name(idx: Index, name: str, with_window: bool = True,
         collide.append("  A bare name in an entry could mean any record above: key the one the source "
                        "describes, and say which one it is where a reader could take it for another.")
     if not with_window and canon:
-        # v4.55: the entries that carry the key, newest activity first, with
+        # The entries that carry the key, newest activity first, with
         # their paths, so an agent never greps the store to find one (an S2
         # spent three calls at 180K context on `ls` and `grep -r`, 2026-12-02).
         aliases = cm.product_alias_index(idx.registry)
@@ -824,7 +824,7 @@ def check_name(idx: Index, name: str, with_window: bool = True,
         def carries(e: dict) -> bool:
             if any(k in (e.get("entities") or []) for k in canon):
                 return True
-            # v4.150: products resolve from affected_products[] at render time
+            # Products resolve from affected_products[] at render time
             return any(k.startswith("product:") for k in canon) and any(
                 cm.product_key(str(x), aliases) in canon for x in e.get("affected_products") or [])
 

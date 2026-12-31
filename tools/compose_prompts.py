@@ -61,13 +61,9 @@ END_RE = re.compile(r"^<!--\s*ORG-PROFILE:END\s+(?P<name>[a-z-]+)\s*-->\s*$")
 
 # Target files and the block names each MUST contain.
 TARGETS: list[tuple[str, list[str]]] = [
-    # v4.0: the weekly strategic routine (prompts/weekly-summary.md) was
-    # retired; its standing policy / regulatory watch moved into the intel
-    # run's S2 (home region & sector) domain.
     ("prompts/cti-run.md", ["daily-mission", "org-data", "org-policy-watch"]),
     ("prompts/verification.md", ["org-certs"]),
-    # v4.84: the policy watch is composed into the research definition too,
-    # since S2 sweeps it and never saw the list (it lived only in cti-run.md).
+    # The research definition gets the policy watch too, because S2 sweeps it.
     (".claude/agents/cti-research.md",
      ["research-mission", "research-audience", "research-org", "org-certs",
       "org-policy-watch"]),
@@ -114,7 +110,7 @@ LAYER_KEYS = {
     "names": {"cve", "scheme", "branch"},
     "answers": {"cve", "component", "answer", "reason", "date", "review_by"},
 }
-SURFACE_LEGACY_KEYS = {"publish"}  # ignored like the legacy `tlp` key: nothing configured is withheld
+DEPLOYMENT_KEYS = {"site_url", "main_branch", "confirm", "notify"}
 
 # When a scope rule never applies. One wording for the prompt blocks and for
 # tools/scope_rules.py. The tool can check the first one, the agent the rest.
@@ -608,7 +604,7 @@ def validate_vulnerability_layer(raw: Any, surface: dict[str, Any], raw_surface:
             "components": components if layered or any("versions" in c for c in components) else []}
 
 
-def validate_attack_surface(raw: Any, classes: set[str] | None = None, dated: bool = True) -> dict[str, Any]:
+def validate_attack_surface(raw: Any, classes: set[str] | None = None) -> dict[str, Any]:
     """Normalized `attack_surface`. An absent key means empty. `classes` are
     the known product class ids, None while site/product_classes.yaml does not
     exist. A filled block needs a review date unless `dated` is False."""
@@ -669,13 +665,25 @@ def validate_attack_surface(raw: Any, classes: set[str] | None = None, dated: bo
         })
     if text(raw, "reviewed"):
         reviewed = _iso_date(raw, "reviewed", "attack_surface").isoformat()
-    elif dated and (components or suppliers or services):
+    elif components or suppliers or services:
         raise ProfileError("attack_surface.reviewed: give the date (YYYY-MM-DD) somebody last "
                            "checked this block")
     else:
         reviewed = ""
     return {"reviewed": reviewed, "components": components,
             "suppliers": suppliers, "services": services}
+
+
+def refuse_watchlist(profile: dict[str, Any]) -> None:
+    """The attack surface took the place of this section. A plain "unknown key"
+    would hide that its rows are watched no longer."""
+    old = profile.get("watchlist")
+    if any(old.values()) if isinstance(old, dict) else old:
+        raise ProfileError(
+            "watchlist: this section is not read, so nothing in it is watched. Move its products to "
+            "attack_surface.components and its suppliers to attack_surface.suppliers, write a standing interest as a "
+            "PIR- record of the threat model, then delete the section "
+            "(docs/customization.md § Say what you run and what you do not run)")
 
 
 def scope_conflicts(rules: list[dict[str, Any]], products: list[dict[str, Any]],
@@ -693,13 +701,12 @@ def profile_warnings(parsed: dict[str, Any], today: date | None = None) -> list[
     """What a valid profile should still tell its owner. Never an error."""
     today = today or datetime.now(timezone.utc).date()
     out = [f"unknown top-level key {k!r} is ignored (typo?)"
-           for k in parsed if k not in KNOWN_TOP_KEYS | {"watchlist"}]
-    surface, _, old = fold_old_watchlist(parsed)
-    surface = surface or {}
-    out += [old] if old else []
+           for k in parsed if k not in KNOWN_TOP_KEYS]
+    surface = parsed.get("attack_surface") or {}
     rows = [(f"scope_exclusions[{i}]", r, SCOPE_RULE_KEYS)
             for i, r in enumerate(parsed.get("scope_exclusions") or [])]
-    rows.append(("attack_surface", surface, SURFACE_KEYS[""] | SURFACE_LEGACY_KEYS))
+    rows.append(("deployment", parsed.get("deployment") or {}, DEPLOYMENT_KEYS))
+    rows.append(("attack_surface", surface, SURFACE_KEYS[""]))
     for key in ("components", "suppliers", "services"):
         rows += [(f"attack_surface.{key}[{i}]", r, SURFACE_KEYS[key])
                  for i, r in enumerate(surface.get(key) or [])]
@@ -732,7 +739,7 @@ def profile_warnings(parsed: dict[str, Any], today: date | None = None) -> list[
 
 def validate_deployment(dep: Any) -> dict[str, str]:
     """`deployment` with its defaults filled in."""
-    # deployment — required section; only the publish-polling site URL now
+    # deployment — required section, the site URL that a publish polls included
     # (no in-code default: `""` is the explicit way to disable site polling).
     # There is no visibility / TLP gate: this pipeline never filters on TLP or
     # a public/private flag (everything readable, including intel/, is fair
@@ -742,10 +749,6 @@ def validate_deployment(dep: Any) -> dict[str, str]:
             "deployment: section is required (set deployment.site_url; \"\" disables site polling)")
     if not isinstance(dep, dict):
         raise ProfileError("deployment: must be a mapping")
-    if "visibility" in dep:
-        raise ProfileError(
-            "deployment.visibility is no longer supported — this pipeline does not filter on "
-            "TLP or a public/private flag; remove the key from config/org-profile.yaml")
     if "site_url" not in dep:
         raise ProfileError(
             "deployment.site_url is required (\"\" disables site polling — there is no default)")
@@ -761,56 +764,6 @@ def validate_deployment(dep: Any) -> dict[str, str]:
     if confirm == "site" and not site_url:
         raise ProfileError("deployment.confirm \"site\" needs deployment.site_url")
     return {"site_url": site_url, "main_branch": main_branch, "confirm": confirm}
-
-
-def fold_old_watchlist(profile: dict[str, Any]) -> tuple[Any, int, str]:
-    """(raw attack surface, rows added, warning) of a profile that still has the section
-    `watchlist`, which the attack surface replaced on 2026-12-27 (docs/adr/0075). Its products
-    and suppliers count as components and suppliers that nobody dated. Nothing in the old section
-    is an error: it must not stop a fire. Without the section the surface comes back untouched."""
-    own = profile.get("attack_surface")
-    if "watchlist" not in profile:
-        return own, 0, ""
-    old = profile["watchlist"] if isinstance(profile["watchlist"], dict) else {}
-    lists = {k: old.get(k) if isinstance(old.get(k), list) else [] for k in ("products", "suppliers", "interests")}
-    surface = dict(own) if isinstance(own, dict) else {}
-    added = left_out = 0
-    for source, target, keys, allowed in (
-            ("products", "components", ("name", "vendor", "exposure", "criticality", "notes"),
-             {"exposure": ALLOWED_EXPOSURE, "criticality": ALLOWED_CRITICALITY}),
-            ("suppliers", "suppliers", ("name", "relationship", "criticality", "notes"), {"criticality": ALLOWED_CRITICALITY})):
-        given = surface.get(target) or []
-        if not isinstance(given, list) or (own is not None and not isinstance(own, dict)):
-            return own, 0, "`watchlist` is an old section and is not read while `attack_surface` has an error"
-        names = {str(r.get("name") or "").strip().casefold() for r in given if isinstance(r, dict)}
-        rows = []
-        for row in lists[source]:
-            new = {k: str(row.get(k) or "").strip() for k in keys} if isinstance(row, dict) else {}
-            if not new or not all(new[k] for k in keys if k != "notes") or any(new[k] not in v for k, v in allowed.items()):
-                left_out += 1
-            elif new["name"].casefold() not in names:
-                names.add(new["name"].casefold())
-                rows.append(new)
-        surface[target] = [*given, *rows]
-        added += len(rows)
-    moves = [f"move its {len(lists['products'])} product(s) to `attack_surface.components`"] if lists["products"] else []
-    moves += [f"move its {len(lists['suppliers'])} supplier(s) to `attack_surface.suppliers`"] if lists["suppliers"] else []
-    if moves:
-        moves[-1] += " with the same keys, and set `attack_surface.reviewed`"
-    if lists["interests"]:
-        moves.append(f"write its {len(lists['interests'])} interest(s), which no fire reads any more, as standing questions "
-                     "(`PIR-` records, threat-model/README.md)")
-    if left_out:
-        moves.append(f"complete the {left_out} row(s) that lack a key or hold an unknown value and are not read")
-    return surface, added, ("`watchlist` is an old section that `attack_surface` replaced: "
-                            + "; ".join([*moves, "delete the section"]))
-
-
-def read_surface(profile: dict[str, Any], classes: set[str] | None = None) -> tuple[Any, dict[str, Any]]:
-    """(raw, normalized) `attack_surface` of a parsed profile, an old `watchlist` section folded in."""
-    raw, added, _ = fold_old_watchlist(profile)
-    own = profile.get("attack_surface") or {}
-    return raw, validate_attack_surface(raw, classes, not added or any(own.get(k) for k in ("components", "suppliers", "services")))
 
 
 def named_components(surface: dict[str, Any]) -> list[dict[str, Any]]:
@@ -878,7 +831,9 @@ def validate_profile(profile: dict[str, Any],
                            "one line each (- \"de\"), or []")
     norm_org["press"] = {"country": country.strip().upper(), "languages": [x.strip().lower() for x in languages]}
 
-    raw_surface, surface = read_surface(profile, classes)
+    refuse_watchlist(profile)
+    raw_surface = profile.get("attack_surface")
+    surface = validate_attack_surface(raw_surface, classes)
     layer = validate_vulnerability_layer(profile.get("vulnerability_layer"), surface, raw_surface)
     scope = validate_scope_exclusions(profile.get("scope_exclusions"))
     conflicts = scope_conflicts(scope, named_components(surface), surface["suppliers"])
@@ -1023,7 +978,9 @@ def load_surface(path: Path = CONFIG_PATH, layer: bool = False) -> dict[str, Any
     `vulnerability_layer`. The other blocks are not looked at: a mistake in one of them
     is an error of `--check` and must not make this one look empty."""
     parsed = _parse_config(path)
-    raw, surface = read_surface(parsed, load_product_classes())
+    refuse_watchlist(parsed)
+    raw = parsed.get("attack_surface")
+    surface = validate_attack_surface(raw, load_product_classes())
     out: dict[str, Any] = {"attack_surface": surface}
     if layer:
         out["vulnerability_layer"] = validate_vulnerability_layer(parsed.get("vulnerability_layer"), surface, raw)
@@ -1237,7 +1194,7 @@ def _render_triage(profile: dict[str, Any]) -> list[str]:
 def _render_classification(profile: dict[str, Any]) -> list[str]:
     """Intelligence-classification (Admiralty) scheme + the triage-kind split.
     Rendered into the org-data block the intel and audit main agents compose
-    from (the research agent's research-org block leaves it out, v4.32). The triage-kind exemption applies only while a
+    from (the research agent's research-org block leaves it out). The triage-kind exemption applies only while a
     vulnerability-triage scheme actually exists — with none configured, EVERY
     entry (triage kinds included) carries the Admiralty block, so no entry
     ever ships unrated."""
@@ -1294,7 +1251,7 @@ def _render_classification(profile: dict[str, Any]) -> list[str]:
 
 def _render_org_data(profile: dict[str, Any], ratings: bool = True) -> str:
     """The organization block. `ratings=False` is the research agent's
-    variant (`research-org`, v4.32): research agents never rate an entry,
+    variant (`research-org`): research agents never rate an entry,
     so the Admiralty and triage tables, about 3K characters every research
     request re-reads, stay with the composer and the verifier."""
     org = profile["organization"]
@@ -1478,7 +1435,7 @@ def _render_certs(profile: dict[str, Any]) -> str:
 
 def _render_policy_watch(profile: dict[str, Any]) -> str:
     """`org-policy-watch` block — the intel run's S2 (home region & sector)
-    standing policy / regulatory watch list (v4.0: inherited from the
+    standing policy / regulatory watch list (inherited from the
     retired weekly's W2 domain)."""
     org = profile["organization"]
     items = profile["policy_watch"]
@@ -1781,13 +1738,15 @@ def selftest() -> int:
             check(False, f"rejected: {bad}")
         except ProfileError:
             check(True, f"rejected: {bad}")
-    dep_bad = _copy.deepcopy(parsed)
-    dep_bad["deployment"] = {"visibility": "public"}
-    try:
-        validate_profile(dep_bad, tax)
-        check(False, "deployment.visibility now rejected (TLP/visibility gate removed)")
-    except ProfileError:
-        check(True, "deployment.visibility now rejected (TLP/visibility gate removed)")
+    # A key nobody reads is never silent: a retired one (`visibility`, `publish`, `watchlist`) as little as a typo.
+    odd = _copy.deepcopy(parsed)
+    odd["deployment"] = {**odd["deployment"], "visibility": "public"}
+    odd["attack_surface"] = {"publish": "false"}
+    odd["watchlist"] = {"products": []}
+    got = [w for w in profile_warnings(odd) if "unknown" in w]
+    check(len(got) == 3 and all(any(k in w for w in got) for k in ("'visibility'", "'publish'", "'watchlist'")),
+          "an unknown key at the top, in deployment and in attack_surface is reported")
+    check(validate_profile(odd, tax)["attack_surface"]["components"] == [], "and none of them stops a fire")
 
     # classification: parses, orders, and enforces its vocabulary.
     ic_p = profile["classification"]["intel_classification"]
@@ -1912,6 +1871,9 @@ def selftest() -> int:
         except ProfileError as e:
             check(needle in str(e), label)
 
+    rejected(lambda d: d.update(watchlist={"products": [{"vendor": "V", "name": "P"}]}), "attack_surface.components",
+             "a filled watchlist is an error that names the new home of its rows")
+
     RULE = {"id": "no-mainframe", "name": "Mainframe platforms",
             "match": ["Example Mainframe", "ExampleOS"], "effect": "drop",
             "reason": "no mainframe since 2020", "added": "2026-01-10", "review_by": "2026-07-10"}
@@ -1994,10 +1956,6 @@ def selftest() -> int:
           and "PRIVATE" not in sb["org-data"]
           and all(v in sb["verify-context"] for v in ("Example Hypervisor (Example Vendor)", "Example Hosting AG (MSP)", "citizen portal")),
           "a filled surface renders whole, nothing marked as private")
-    for legacy in ("true", "false", False, "maybe"):
-        old = surface_doc(publish=legacy)
-        check(validate_profile(old, tax, CLASSES) == sp and not profile_warnings(old, date(2026, 7, 1)),
-              f"a legacy publish key ({legacy!r}) is ignored without an error or a warning")
     # 4d. The computed vulnerability layer: its keys ship empty, and none of them
     # ever reaches a prompt.
     PRODUCT = {**SURFACE["components"][1], "product": "example-gateway", "version": "9.0.5",
@@ -2063,30 +2021,6 @@ def selftest() -> int:
           "an answer for a component that is gone warns and stops nothing")
     check(any("CVE-2099-10001" in w and "expired" in w for w in profile_warnings(layer_doc(answers=[ANSWER]), date(2026, 5, 1))),
           "an expired answer warns")
-    # 4e. The section `watchlist` of an old profile: read, one warning, never an error.
-    OLD = {"products": [{k: v for k, v in SURFACE["components"][1].items() if k != "class"}],
-           "suppliers": _copy.deepcopy(SURFACE["suppliers"]), "interests": ["test topic"]}
-    day = date(2026, 7, 1)
-
-    def old_doc(old: Any, surface: dict[str, Any] | None = None) -> dict[str, Any]:
-        doc = _copy.deepcopy(absent)
-        doc["watchlist"] = _copy.deepcopy(old)
-        return {**doc, **({"attack_surface": _copy.deepcopy(surface)} if surface else {})}
-
-    op, (warning, *more) = validate_profile(old_doc(OLD), tax, CLASSES), profile_warnings(old_doc(OLD), day)
-    check([c["name"] for c in op["attack_surface"]["components"]] == ["Example Hypervisor"]
-          and op["attack_surface"]["suppliers"] == sp["attack_surface"]["suppliers"]
-          and op["attack_surface"]["reviewed"] == "" and "watchlist" not in op,
-          "the products and suppliers of an old watchlist are read as attack surface")
-    check(not more and all(w in warning for w in ("attack_surface.components", "attack_surface.suppliers", "attack_surface.reviewed",
-                                                  "PIR-", "delete the section")), "one warning names the new home of each value")
-    both = validate_profile(old_doc({**OLD, "products": [*OLD["products"], {**OLD["products"][0], "name": "Second"}]}, SURFACE), tax, CLASSES)
-    check([c["name"] for c in both["attack_surface"]["components"]] == ["", "Example Hypervisor", "Second"]
-          and len(both["attack_surface"]["suppliers"]) == 1, "both filled: the attack surface wins and no name stands twice")
-    for odd in ([], "x", None, {}, {"products": "x"}, {"products": ["x", {"name": "Half"}, {**OLD["products"][0], "exposure": "bogus"}]}):
-        check(validate_profile(old_doc(odd), tax, CLASSES)["attack_surface"] == nothing["attack_surface"]
-              and len(profile_warnings(old_doc(odd), day)) == 1, f"an unreadable old watchlist stops nothing: {str(odd)[:40]}")
-    check("2 row(s)" not in warning and "3 row(s)" in profile_warnings(old_doc(odd), day)[0], "rows that are not read are counted")
     rejected(lambda d: d.update(surface_doc()), "product_classes.yaml",
              "unknown product class rejected", {"identity"})
     rejected(lambda d: d.update(surface_doc(reviewed="")), "reviewed",

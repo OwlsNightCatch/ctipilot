@@ -1,0 +1,25 @@
+# State digest 2026-12-31T03:55:52Z
+
+- last intel run: 2026-12-29T0355Z-intel started 2026-12-29T03:55:44Z (publish_status main-only)
+- window (PD-7): gap_hours 48 from 2026-12-29T0355Z-intel, window_hours 50, developing_window_hours 72 (gap over 24 h: outage backfill)
+- store: 2001 CVEs in cves_seen (146 seen in the last 14 days); sources 258 active, 121 candidate, 15 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): ag-ch-medienmitteilungen ×6 (473)
+- last 24 h: 0 new entries {}, 0 updated, critical 0, high 0, deep dives today 0
+- borderline drops of the last intel fire: 15 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - CVE-2026-132820 CVE-2026-132811 strongSwan
+  - d-you wallet relay flaw
+  - CaravanCrawler AI-agent campaign against Uzbek targets
+  - City of Krakow cyberattack
+  - Apache Software Foundation intrusion through CVE-2026-149407
+  - Federation Wallonie-Bruxelles intrusion
+  - Le Temps content scraping
+  - Kelag website access
+  - Unifyr partner portal
+  - Blackboard service restoration
+  - Basware and Alstom aggregator relay
+  - Rogers second breach of 2026
+  - French cadastre site data theft
+  - Frappe Cloud intrusion
+  - Rewst Classic unauthorised access
+- open backlog rows: 0

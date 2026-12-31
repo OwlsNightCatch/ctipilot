@@ -78,9 +78,8 @@ Either way, the credential the routine uses must have write access to this repo,
 
 [`auto-merge-claude.yml`](../.github/workflows/auto-merge-claude.yml) runs against pushes to `claude/**` branches. It needs `contents: write` on the default `GITHUB_TOKEN` so it can fast-forward `main`.
 
-- The workflow declares this in its `permissions:` block, so for most repos it works without further configuration.
-- If your repo or organization has set the default `GITHUB_TOKEN` permissions to **read-only**, the workflow's `git push origin main` is rejected and the run's output stays on the feature branch (the run's Phase 7 then reports `publish: pending`).
-- To check / fix: GitHub repo → **Settings** → **Actions** → **General** → under **Workflow permissions**, choose **Read and write permissions**, save.
+- Every workflow here declares what it needs in its own `permissions:` block. So the repository's default stays on **read**: **Settings** → **Actions** → **General** → **Workflow permissions**. Why: [security.md](security.md#steps-for-the-operator).
+- If the merge workflow's `git push origin main` is rejected all the same, a ruleset or a policy of the organization forbids it. The run's output then stays on the feature branch, and the run reports `publish: pending`.
 
 The workflow also exposes a manual `workflow_dispatch` trigger with a `branch` input, so you can merge a `claude/...` branch that was pushed before the workflow existed (or re-run after fixing an issue). GitHub repo → **Actions** → **Auto-merge claude/\* branches to main** → **Run workflow** → enter the branch name.
 
@@ -105,7 +104,7 @@ In <https://claude.ai/code/routines>, against this repository. Prepare the envir
 3. **Model variables.** Set `CLAUDE_FRIENDLY_NAME` (for example `Claude Sonnet <version>`) and `CLAUDE_MODEL_ID` (for example `claude-sonnet-<version>`) to the main agent's model. An agent reads its model from its own system prompt. The variables are only the fallback, and a record that used them says so.
 4. **Reader keys, optional.** `JINA_API_KEYS` holds one or more keys of the paid page reader, the last resort for a page nothing else can read. No source needs it today.
    - Create a key at <https://jina.ai/api-dashboard/>. A page costs roughly 5,000 to 20,000 tokens of its balance.
-   - Several keys are separated by commas and spent in that order. A key that is empty or invalid is skipped. The older variable `JINA_API_KEY` still works and comes last.
+   - Several keys are separated by commas and spent in that order. A key that is empty or invalid is skipped.
    - Keys live in the environment only. Never write one into a file, a prompt or a chat. `publish_run.py push` stops when a staged file holds the value of a key.
    - `python3 tools/fetch_source.py jina-usage` prints what is left and warns below one million tokens in total. The audit checks it too. Replace a key when it is spent, or at once when it was exposed.
    - Without a live key the reader tries the free tier, which often refuses. Treat an empty pool as this one step missing. The runs work without it.
@@ -114,7 +113,7 @@ In <https://claude.ai/code/routines>, against this repository. Prepare the envir
 **The routines**
 
 1. **Intel run**, any cadence. Prompt, exactly one line: `Read prompts/cti-run.md and execute it.`
-2. **Quality audit**, typically once a week. Prompt, exactly one line: `Read prompts/quality-audit.md and execute it.` It re-verifies and repairs what the intel runs published and reviews the platform. It also reviews what the runs changed in the tools and reads the issues of readers. What it covers and writes: [routines.md § 1b](routines.md#1b-quality-audit-operator-chosen-cadence-weekly-is-typical).
+2. **Quality audit**, typically once a week. Prompt, exactly one line: `Read prompts/quality-audit.md and execute it.` It re-verifies and repairs what the intel runs published and reviews the platform. It also reviews what the runs changed in the tools and reads the issues of readers. What it covers and writes: [routines.md § 1b](routines.md#1b-quality-audit-you-choose-the-cadence-weekly-is-typical).
 
 There is no third routine. For a review of the whole platform start an interactive session with "Read `prompts/platform-review.md` and run the platform review." To question the design itself, start one with "Read `prompts/architecture-challenge.md` and run the architecture challenge." It measures the platform against the intelligence cycle and the common standards, changes nothing, and ends in a report with ranked proposals that you decide on. Start it outside the window of a routine, because all sessions share one usage limit.
 
@@ -170,7 +169,7 @@ Each intel run reads six public sources and keeps a row for every CVE. Rules in 
 |---|---|
 | What was decided in the last days, everything that is tracked, the rules and the product groups | [`/vulnerabilities/`](https://ctipilot.ch/vulnerabilities/) |
 | Why one CVE has an entry, is a lead or neither | `python3 tools/vuln.py status CVE-2026-1234` |
-| What was decided about one CVE, and why, over the years | Its page, block "Triage history", or `python3 tools/vuln.py history CVE-2026-1234` |
+| What was decided about one CVE, and why, over the years | Its page, block "What was decided", or `python3 tools/vuln.py history CVE-2026-1234` |
 | All dropped CVEs | [`/vulnerabilities/`](https://ctipilot.ch/vulnerabilities/), filter by status |
 
 A CVE that a run dropped comes back as a lead by itself when it is exploited, when a public exploit appears, or when its score reaches one that a rule asks for. That also happens years later. [How](vulnerability-layer.md#the-history-of-a-cve).
@@ -196,7 +195,7 @@ python3 tools/vuln.py check
 python3 tools/vuln.py rules
 ```
 
-An entry by rule is the fast path: the page shows the flaw as "Entry due" from the read on that found it, the next run publishes a first entry, and later runs add details as updates.
+An entry by rule is the fast path: the page shows the flaw as "Finding due" from the read on that found it, the next run publishes a first entry, and later runs add details as updates.
 
 The replay prints how many entries and leads a day your rules would have asked for, and names each finding without an entry in the store. As shipped the rule for entries gave 25 findings in the 30 days to 2026-12-27. When you want more, widen it. When leads pile up, narrow the lead rules first: they bring about 29 a day, most from `severe-over-the-network-without-a-login`. To stop entries by rule, set `then: "lead"`.
 
@@ -239,15 +238,14 @@ Leave `snapshot`, `pin`, `unpin` and `confirm` to the audit: they change its bas
 
 ## Updating the MITRE ATT&CK pin
 
-Every ATT&CK-facing feature — entry `techniques[]` validation, the entity
-and CVE TTP sections, the [`/attack/`](https://ctipilot.ch/attack/)
-coverage matrix and its Navigator-layer exports — renders against one
-pinned release committed at
+Everything about ATT&CK uses one pinned release: the check of `techniques[]`, the
+techniques of a name or a CVE, the matrix on
+[`/attack/`](https://ctipilot.ch/attack/) and the Navigator layers. It is committed at
 [`attack/enterprise-attack.json`](../attack/enterprise-attack.json)
 (contract: [`attack/README.md`](../attack/README.md)). The quality-audit
 routine runs `python3 tools/attack_data.py --check` on every fire and records
-the result in its run record, so a stale pin surfaces on its own; any session
-(routine or operator) may perform the update:
+the result in its run record, so an old pin shows by itself. Any session may
+update it:
 
 ```sh
 python3 tools/attack_data.py --check      # exit 1 = newer upstream release exists
@@ -259,31 +257,33 @@ python3 site/build.py && python3 site/test_build.py
 Commit the regenerated JSON on a feature branch with the printed change
 summary (new / renamed / newly-revoked techniques, tactic changes) in the
 commit body. Never hand-edit the dataset and never hardcode tactic or
-technique tables anywhere — releases genuinely drift (v19 replaced Defense
-Evasion with Stealth + Defense Impairment). Revoked ids keep resolving
+technique tables anywhere, because releases differ (v19 replaced Defense
+Evasion with Stealth and Defense Impairment). Revoked ids keep resolving
 via `revoked_by` forwarding, so updating the pin never breaks entries that
-cite an older release's ids; after an update, `tools/check_run.py` FAILs (`attack-mapping`) a
+cite an older release's ids. After an update, `tools/check_run.py` FAILs (`attack-mapping`) a
 revoked/deprecated id on the run's own new and updated entries and WARNs
 on it store-wide (`--all`).
 
 ## Source-health snapshot
 
-[`tools/source_health.py`](../tools/source_health.py) is an independent health-check of every source, probed via its *actual recipe* (feed discovery for RSS sources, the documented `tools/fetch_source.py` subcommand for bridge/API sources, browser-UA HEAD→GET for the rest). Records per-source status into `state/source_health.json` (bounded history, 12 runs). Runs in each intel fire's Phase 5 with `--if-older-than 20` (at most one full sweep per 20 h, otherwise it prints the UNSOLVED list only). No workflow runs it, so a week without any fire has no check.
+[`tools/source_health.py`](../tools/source_health.py) is an independent health-check of every source, probed via its *actual recipe* (feed discovery for RSS sources, the documented `tools/fetch_source.py` subcommand for bridge/API sources, a plain request for the rest). It writes the state of each source to `state/source_health.json` and keeps the last 12 checks. It runs in Phase 5 of each intel run with `--if-older-than 20` (at most one full sweep per 20 h, otherwise it prints the UNSOLVED list only). No workflow runs it, so a week without any fire has no check.
 
-The Ops dashboard surfaces this once `state/source_health.json` exists. The signal you're looking for is the **stable** failing pattern (a source that's been unreachable for the last 3+ snapshots) versus one-fire luck (a one-off 503 on the day a run happened to probe). Use it to decide which sources to demote in `sources/sources.json` versus which to leave alone because they recovered.
+`/ops/` shows the last check under **Sources**. Look for a source that failed three checks or more in a row. One failure on one day means nothing. Runs demote a dead source by themselves ([the rule](architecture.md#the-source-list-maintains-itself)), so you act only when a source should stay and needs another address.
 
 To run manually: `python3 tools/source_health.py --dry-run --timeout 12`.
 
 ## Operations dashboard
 
-Live at [`/ops/`](https://ctipilot.ch/ops/). Built entirely from the frontmatter of the run records under `runs/**`, rendered server-side at build time. Surfaces:
+[`/ops/`](https://ctipilot.ch/ops/) is made at each build from the run records, the costs in the retrospectives and the last source check. It shows:
 
-- **Recent runs** — one row per fire: kind (intel/audit), main model, prompt version, duration, `entries_published` (new entries) / `entries_updated` (existing entries the fire appended a changelog record to, listed in `updated_entry_ids`), sub-agent allocation per S1–S4 (audit passes on audit fires), fetch failures, `sources.json` edits, publish status and the verification verdict. The page of a run adds the findings dropped by verification and what each check found. Operations links the latest run.
-- **Stale sources** live on [`/sources/`](https://ctipilot.ch/sources/) (the "Stale only" filter), not on the Ops dashboard: active sources whose `last_successful_fetch` is more than 7 days old, beside each source's reliability, status and lifecycle counters.
-- **Source health** — the recipe-level probe snapshot from `state/source_health.json`, floating only the unsolved problems (`needs-bridge` / `needs-demote` / `needs-content-fix` / `stale-content`).
-- **Cost**: one row per fire with measured usage (the retrospective's `facts.usage`, from `tools/session_usage.py`): estimated USD, calls, cache reads, output and thinking, the main agent's peak context, the costliest sub-agent, and the verifier's passes after its first pass's truth and editorial findings, with the median of the last seven intel fires. A busy fire costs about three times a quiet one, and the difference follows the verifier passes (`docs/measurements/2026-12-06-cost-review.md`).
+- **On top**: the last run, its last check, open problems, and how much is published.
+- **Runs**: one row for each run, the last 20 open and older ones by month: kind, model, version of the instructions, new and updated findings, pages not read, the last check, whether it was seen online, and how long it took. The page of a run adds what it left out and why, and what each check found.
+- **Time**: how long runs take.
+- **Cost**: an estimate in US dollars for each measured run, its dearest sub-agent, the passes of the verifier and the tokens. A busy run costs about three times a quiet one, and the verifier makes the difference ([measured](measurements/2026-12-06-cost-review.md)).
+- **Agents** and **Models**: which sub-agents came back, what each research domain returned, and which model did what.
+- **Sources**: only those with a problem, and the ones the check cannot judge. Sources that nobody has read lately stand on [`/sources/`](https://ctipilot.ch/sources/) under the filter "Not read lately".
 
-Operator-side signals to watch:
+What to watch for:
 
 | Signal | What it usually means |
 |---|---|
@@ -291,9 +291,9 @@ Operator-side signals to watch:
 | `entries_published` is zero for many runs in a row | Fine for quiet windows within a day, suspicious over several days. The notes of the run records must say *why* |
 | `verification_residual_count` above zero on consecutive runs | The verifier keeps finding the same thing. Read the notes of the records. If a check is wrong, change `.claude/agents/cti-verification.md` under the versioning rule |
 | `verification-confirmation` FAIL or WARN of the gate | The last verdict is CLEAN and the one before it was not. FAIL while there is room for another pass. WARN when the record gives the reason. Repeated waivers mean that the loop is cut short |
-| `residuals` or `cap-breach` on the dashboard | `residuals`: the last pass found one or two things, they were fixed and re-read, and the run published. Normal. `cap-breach`: eight passes were not enough and the run published anyway. Read that record |
+| "open points" in the column Check of `/ops/` | One or two: the last pass still found something, and the run published. "After 8 checks": eight passes were not enough. Read the page of that run |
 | A warning that outlives an audit | After every audit `check_run.py --all` ends with 0 warnings and 0 failures. The audit repairs the cause, or acknowledges a warning on a finished run record in `state/warning_acknowledgments.json` with a reason. If that file grows, causes are not being repaired |
-| A source under "Stale only" on `/sources/` for more than 14 days | The source is dead, blocked, or moved. Open it. Correct its `url`, or demote it |
+| A source under "Not read lately" on `/sources/` for more than 14 days | The source is dead, blocked, or moved. Open it. Correct its `url`, or demote it |
 | Many `fetch_failures` in one research domain | A publisher blocks the reader, or the network failed once. If the same host fails for several runs, its record needs another recipe |
 | A version mismatch between a run record and `prompts/CHANGELOG.md` | A prompt was edited without the version bump. The gate fails on it. Repair the bump |
 
@@ -309,16 +309,16 @@ Each finding page and the footer link to an issue form of the repository in `sit
 
 ## Sub-agent capability ceiling
 
-The research sub-agents the runs spawn (S1 to S4 on intel runs, S5 to S9 when there is work for them, G1 to G3 on audit fires) and the cold-reader verifiers are the single most dangerous configuration surface: a sub-agent that follows an injection-laced page could perform writes the parent never intended. The agent definitions in [`.claude/agents/`](../.claude/agents/) pin each role's ceiling — keep the live routine config matched to them:
+The research sub-agents the runs spawn (S1 to S4 on intel runs, S5 to S9 when there is work for them, G1 to G3 on audit fires) and the cold-reader verifiers read pages that anybody can write. A sub-agent that follows an instruction on such a page could write what the run never intended. So the definitions in [`.claude/agents/`](../.claude/agents/) limit the tools of each role. Keep the routine's configuration matched to them:
 
 | Role | Toolset |
 |---|---|
-| `cti-verification` | `Read`, `Grep`, `Glob`, `WebFetch`, `WebSearch` and `Bash`, no `Write`/`Edit`. `Bash` runs the `tools/fetch_source.py` bridge, writes the pass's own verdict files under `work/<run-id>/` (claims, findings, notes, a progress line) and runs `tools/verify_close.py`, which renders the report. Never entries, state or git: the verifier reports, the main agent owns all edits. |
+| `cti-verification` | `Read`, `Grep`, `Glob`, `WebFetch`, `WebSearch` and `Bash`, no `Write`/`Edit`. `Bash` runs the `tools/fetch_source.py` bridge, writes the pass's own verdict files under `work/<run-id>/` (claims, findings, notes, a progress line) and runs `tools/verify_close.py`, which renders the report. Never entries, state or git. The verifier reports and the main agent edits. |
 | `cti-research` | Read-only **plus** `Write`/`Edit`/`Bash` scoped by contract to `work/<run-id>/` artefacts (findings YAMLs, url-liveness ledger appends, timestamp checkpoints). Never entries, state, or git. |
 
 The main agent retains the full toolset (it has to write the entries and the run record and push the commit). Sub-agents never compose published content and never touch git directly.
 
-Verify the live routine config matches the definitions as a periodic operator-checklist task — the YAML frontmatter names the allowed tools, but the runtime is what enforces them.
+Check from time to time that the routine's configuration matches the definitions. The definition names the allowed tools, and only the runtime enforces them.
 
 ---
 
@@ -326,10 +326,10 @@ Verify the live routine config matches the definitions as a periodic operator-ch
 
 The routine credential (Claude GitHub App installation token, or the synced `gh` token) inherits its lifetime from the underlying credential. Rotate at least every 90 days, or whenever a routine operator leaves:
 
-- **Claude GitHub App** — re-install the App on the repo to roll the installation token. No prompt or routine change needed.
-- **`gh`-token sync** — re-run `gh auth refresh -h github.com -s repo` and `/web-setup` from a Claude Code CLI session.
+- **Claude GitHub App**: re-install the App on the repo to roll the installation token. No prompt or routine change needed.
+- **`gh`-token sync**: re-run `gh auth refresh -h github.com -s repo` and `/web-setup` from a Claude Code CLI session.
 
-A leaked credential lets the holder push commits as the routine. Because every routine commit appears in the git diff and every prompt edit triggers the in-prompt CHANGELOG-bump rule, a maliciously crafted run is detectable but not preventable in real time. The defensive frame is "detect and correct".
+A leaked credential lets the holder push commits as the routine. Because every routine commit appears in the git diff and every prompt edit triggers the in-prompt CHANGELOG-bump rule, a maliciously crafted run is detectable but not preventable in real time. The defensive frame is "detect and correct". The whole picture: [security.md](security.md).
 
 - **Reader keys** are replaced when they are spent, not by the calendar: [Set up the routines](#4-set-up-the-routines), step 4.
 
@@ -354,16 +354,15 @@ A leaked credential lets the holder push commits as the routine. Because every r
 | Symptom | First thing to check |
 |---|---|
 | A tool breaks during a fire | [`prompts/check-run-fixes.md`](../prompts/check-run-fixes.md) § When a tool breaks names the way by hand. The fire goes on without you. |
-| Routine fired but no commit on the feature branch | Routine container died mid-run. Check the routine's run log in claude.ai. The next fire self-heals: its gap-derived window covers everything the dead run missed. |
-| A fire happened but there is no run record under `runs/` | The worst outcome — the prompts write the run record even on zero-entry runs and sub-agent failures. Check the claude.ai run log for a crash before the Phase 6 push; if the branch pushed partially, the auto-merge may still have landed entries without a record — `python3 tools/check_run.py <run-id>` FAILs `run-record` (missing) for that run id (`--all` checks only changelog records' run ids, not an entry's own). |
-| `tools/check_run.py` FAILs blocking a commit | See [`prompts/check-run-fixes.md`](../prompts/check-run-fixes.md) — every common FAIL has a fix recipe keyed to the checker's output labels. |
-| `dedup` FAIL — a new entry shares CVE ids with an existing entry | The run tried to publish a repeat as a fresh entry. Correct outcome: delete the new file and append the delta to the existing entry as an `updates[]` changelog record with its `## Update — <at>` section (frontmatter brought to the current state), or drop it; a genuinely distinct finding that builds on the older one declares it in `references[]`. `python3 tools/coverage_lookup.py check <run-id> <CVE…>` prints the conflicting entry's full record (the in-window index and the store-wide CVE index). |
-| `silent-edit` FAIL — an entry file changed without a changelog record | A published entry was edited (or deleted) by this run without an `updates[]` record carrying this run's id. Every change to a published entry ships as a dated `update` / `correction` / `improvement` record plus its body section, or `internal: true` without one for a metadata-only fix (`docs/pipeline.md` § Entry lifecycle). The only sanctioned deletion is a duplicate folded with `tools/fold_entries.py`. |
-| Push succeeded but auto-merge workflow didn't run | GitHub Actions outage or `workflow_run` concurrency conflict. Check **Actions** → **Auto-merge claude/\* branches to main**; manually trigger via `workflow_dispatch` with the branch name. |
-| Auto-merge ran but failed loud (`::error::`) | A merge conflict outside the auto-resolved paths (`MERGERS` in `tools/merge_state.py`: the state files, the rows under `state/cves/`, `entities/registry.yaml`, `sources/sources.json` and the records under `threat-model/`). Workflow logs name the conflicting file; resolve manually and re-trigger. Entry/run-record paths are per-run unique and never conflict. |
+| Routine fired but no commit on the feature branch | Routine container died mid-run. Check the routine's run log in claude.ai. The next run covers everything the dead one missed. |
+| A fire happened but there is no run record under `runs/` | The worst outcome, because a run writes its record even without a finding and when sub-agents fail. Check the run log on claude.ai for a crash before the push. If the branch was pushed in part, entries may have landed without a record: `python3 tools/check_run.py <run-id>` FAILs `run-record` (missing) for that run id (`--all` checks only changelog records' run ids, not an entry's own). |
+| `tools/check_run.py` FAILs blocking a commit | See [`prompts/check-run-fixes.md`](../prompts/check-run-fixes.md). It has a repair for every common FAIL, by the label the checker prints. |
+| `dedup` FAIL: a new entry shares CVE ids with an existing entry | The run tried to publish a repeat as a fresh entry. Correct outcome: delete the new file and append the delta to the existing entry as an `updates[]` changelog record with its `## Update — <at>` section (frontmatter brought to the current state), or drop it. A genuinely distinct finding that builds on the older one declares it in `references[]`. `python3 tools/coverage_lookup.py check <run-id> <CVE…>` prints the conflicting entry's full record (the in-window index and the store-wide CVE index). |
+| `silent-edit` FAIL: an entry file changed without a changelog record | A published entry was edited (or deleted) by this run without an `updates[]` record carrying this run's id. Every change to a published entry ships as a dated `update` / `correction` / `improvement` record plus its body section, or `internal: true` without one for a metadata-only fix (`docs/pipeline.md` § Entry lifecycle). The only sanctioned deletion is a duplicate folded with `tools/fold_entries.py`. |
+| Push succeeded but auto-merge workflow didn't run | GitHub Actions outage or two runs at once. Check **Actions**, **Auto-merge claude/\* branches to main**, and start it by hand with the branch name. |
+| Auto-merge ran but failed loud (`::error::`) | A merge conflict outside the auto-resolved paths (`MERGERS` in `tools/merge_state.py`: the state files, the rows under `state/cves/`, `entities/registry.yaml`, `sources/sources.json` and the records under `threat-model/`). The log of the workflow names the file. Resolve it by hand and start the workflow again. Entry/run-record paths are per-run unique and never conflict. |
 | Auto-merge succeeded but `https://ctipilot.ch/` is stale | `deploy-site.yml` failure. Check **Actions** → **Deploy GitHub Pages site**. Common causes: vendored-library SHA mismatch, taxonomy validation failure, smoke-test failure. The run's Phase 7 reports this as `publish: main-only`. |
 | `/vulnerabilities/` shows an old date or "a source was not read" | One of the six public sources did not answer. No action for one run. See [the vulnerability stream](#the-vulnerability-stream-and-the-computed-layer). |
 | No intel run for longer than your cadence | The routine is paused, deleted or out of usage. Check <https://claude.ai/code/routines>. The next run catches up by itself. The [fire watch](#fire-watch) mails you about this. |
-| A routine fails at once because its prompt file is missing | The configuration still lists the weekly run or its backup (`Read prompts/weekly-summary.md …`), retired on 2026-08-27. Delete that routine. |
 | A red run of **Auto-merge** although the commit is on `main` | Two pushes to one branch crossed. Harmless. |
 | Custom domain stops resolving (`ctipilot.ch` fails) | The `CNAME` file at the repo root may have been removed. Restore it (single line: `ctipilot.ch`) and re-deploy. GitHub Pages → repo Settings → Pages should show the custom domain populated. |

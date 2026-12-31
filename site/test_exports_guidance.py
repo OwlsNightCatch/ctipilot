@@ -54,7 +54,7 @@ def compiled(entries: list[dict], guidance: dict[str, dict] | None = None,
     return stix_model.compile_stix(
         entries, {}, cves_seen_records=seen or [], attack_dataset=None, ns=NS,
         publisher_name="x", site_url=SITE, extension_schema_url=SITE + "schema.json",
-        guidance_of=lambda e: guidance.get(e["id"]) or {})
+        address_of=lambda key: f"entities/{key}/", guidance_of=lambda e: guidance.get(e["id"]) or {})
 
 
 def report(e: dict, guidance: dict | None = None) -> dict:

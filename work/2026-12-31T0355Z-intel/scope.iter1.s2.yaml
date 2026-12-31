@@ -1,0 +1,514 @@
+# run_id: 2026-12-31T0355Z-intel
+# claims: 421
+# by_kind: {"change-line": 15, "cited": 133, "covered": 23, "derived": 42, "frontmatter": 180, "record-summary": 4, "registry": 4, "uncited": 20}
+# base: 0a54ccab45c2fc1658d5dd68a29500d2a53afa97
+# iteration: 1
+# role: first
+# in_scope: 421
+# why: {"all": 421}
+# defect_classes: none
+# cached_pages: 154/177
+# shard: 2/8
+# in_shard: 54
+# entries: 5
+claims:
+  - claim_id: "d4599a4442"
+    entry: 2026-12-31/cve-2026-52728-and-cve-2020-15175-glpi-two-flaws-cisa-lists
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-52728 and CVE-2020-15175, GLPI: two flaws CISA lists as exploited, code injection in GenericObject and unprotected files"
+    tags: [count, exploitation]
+    fetch: cache
+    passages:
+      - "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json :: …-risk ; https:\\/\\/nvd.nist.gov\\/vuln\\/detail\\/CVE-2026-52728\", \"cwes\": [ \"CWE-78\", \"CWE-94\" ] }, { \"cveID\": \"CVE-2020-15175\", \"vendorProject\": \"GLPI Project \\/ Teclib\", \"product\": \"GLPI\", \"vulnerabilityName\": \"Teclib GLPI Files or Directories Accessible to External Parties Vulnerability\", \"dateAdded\": \"2026-12-29\", \"shortDescription\": \"Teclib GLPI contains a…"
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2020-7244 :: # EUVD-2020-7244 (CVE-2020-15175) Assigner: GitHub_M. Published Oct 7, 2020, 6:45:14 PM, updated Dec 30, 2026, 4:56:06 AM. CVSS 3.1 base score 7.4, vector CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N. EPSS: 69.86. Exploited since Dec 29, 2026, 12:00:00 AM. Affected products: glpi-project glpi < 9.5.2. In GLPI before version 9.5.2, the `​pluginimage.send.php​…"
+  - claim_id: "6b8e41234c"
+    surface: "headline"
+    kind: frontmatter
+    text: "GLPI: two flaws in CISA KEV; upgrade the GenericObject plugin to 2.14.16, not 2.14.15"
+    tags: [version, count, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-5wjf-f35v-r98r :: …cution via SQL Injection Critical [stonebuzz](https://github.com/stonebuzz) published GHSA-5wjf-f35v-r98r Nov 16, 2026 ## Package genericobject ## Affected versions 2.14.15 ## Patched versions 2.14.16 ## Description The `GenericObject` plugin did not properly verify permissions before processing object type configuration changes. This allowed unauthenticated…"
+      - "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-q5rg-ghpp-92cp :: …genericobject ## Affected versions 2.14.15 ## Patched versions 2.14.16 ## Description An unauthenticated SQL injection was identified in the `GenericObject` plugin. An attacker-controlled itemtype was insufficiently validated before being used, allowing blind and error-based SQL injection. ### Severity High / 10 #### CVSS v4 base metrics ##### Exploitabilit…"
+  - claim_id: "d8e834a853"
+    surface: "summary"
+    kind: frontmatter
+    text: "CISA lists a GLPI core flaw that exposes its files directory and a GenericObject plugin code injection as exploited. GenericObject 2.14.15 fixes the listed flaw but leaves unauthenticated ones: take 2.14.16."
+    tags: [version, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-5wjf-f35v-r98r :: …hed accounts on another tab or window. [Reload] to refresh your session. Dismiss alert # Unauthenticated Remote Code Execution via SQL Injection Critical [stonebuzz](https://github.com/stonebuzz) published GHSA-5wjf-f35v-r98r Nov 16, 2026 ## Package genericobject ## Affected versions 2.14.15 ## Patched versions 2.14.16 ## Description The `GenericObject` plug…"
+      - "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-q5rg-ghpp-92cp :: same passage as claim 6b8e41234c"
+  - claim_id: "ec550a8c42"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade the GLPI GenericObject plugin on every GLPI 10 server to 2.14.16; 2.14.15 closes CVE-2026-52728 but not the unauthenticated code-execution and SQL injection flaws of November."
+    tags: [version, scope, fix]
+    fetch: cache
+    passages:
+      - "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-5wjf-f35v-r98r :: same passage as claim 6b8e41234c"
+      - "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-q5rg-ghpp-92cp :: same passage as claim 6b8e41234c"
+  - claim_id: "453938e839"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "On each GLPI server, confirm that files/.htaccess is present, search web logs for requests to pluginimage.send.php that name no plugin image, and end all sessions and reset administrator passwords if the file was missing or such requests appear."
+    tags: [scope, modality]
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2020-7244 :: …26, 12:00:00 AM. Affected products: glpi-project glpi < 9.5.2. In GLPI before version 9.5.2, the `​pluginimage.send.php​` endpoint allows a user to specify an image from a plugin. The parameters can be maliciously crafted to instead delete the .htaccess file for the files directory. Any user becomes able to read all the files and folders contained in “/files…"
+      - "https://github.com/glpi-project/glpi/security/advisories/GHSA-rm52-jx9h-rwcp :: …luginimage.send.php` endpoint allows a user to specify an image from a plugin.The parameters can be maliciously crafted to instead delete the `.htaccess` file for the `files` directory. ## Impact Any user becomes able to read all the files and folders contained in “/files/”. Some of the sensitive information that is compromised are the user sessions, logs, a…"
+  - claim_id: "161160a923"
+    surface: "cves[CVE-2026-52728]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-52728\", \"cvss\": \"8.9\", \"cvss_version\": \"4.0\", \"status\": [\"exploited\", \"cisa-kev\", \"patch-available\"], \"affected\": \"GenericObject before 2.14.15 (GLPI 10)\", \"fixed\": \"2.14.15; 2.14.16 for the later unauthenticated flaws without a CVE id\", \"auth\": \"post-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-6r3j-74pf-v7q5 :: …T05:39:55Z - Severity: High - CVSS v4 vector: CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H - CVE ID: CVE-2026-52728 - Package: ? genericobject · affected 2.14.14 · patched 2.14.15 - Weaknesses: CWE-78, CWE-94 - Credits: calilkhalil (finder), kaduzambelli (finder) You signed in with another tab or window. [Reload] to refresh your session. Y…"
+      - "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-5wjf-f35v-r98r :: …z) published GHSA-5wjf-f35v-r98r Nov 16, 2026 ## Package genericobject ## Affected versions 2.14.15 ## Patched versions 2.14.16 ## Description The `GenericObject` plugin did not properly verify permissions before processing object type configuration changes. This allowed unauthenticated users to modify object type records and influence generated files, poten…"
+  - claim_id: "2f1a187856"
+    surface: "cves[CVE-2020-15175]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2020-15175\", \"cvss\": \"7.4\", \"cvss_version\": \"3.1\", \"status\": [\"exploited\", \"cisa-kev\", \"patch-available\"], \"affected\": \"GLPI 0.70 to before 9.5.2\", \"fixed\": \"9.5.2\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2020-7244 :: same passage as claim d4599a4442"
+      - "https://github.com/glpi-project/glpi/security/advisories/GHSA-rm52-jx9h-rwcp :: …header, from GitHub's API) - Advisory: GHSA-rm52-jx9h-rwcp - Published: 2020-10-07T07:35:08Z - Severity: High - CVE ID: CVE-2020-15175 - Package: ? glpi · affected >= 0.70 · patched 9.5.2 - Credits: SchneiderSec (analyst) The `pluginimage.send.php` endpoint allows a user to specify an image from a plugin.The parameters can be maliciously crafted to instead d…"
+  - claim_id: "3542cce085"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 1, \"reliability\": \"A\"}, \"event_date\": \"2026-12-29\", \"priority\": \"high\", \"techniques\": [\"T1190\", \"T1539\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json :: …\", \"vendorProject\": \"CAREL\", \"product\": \"boss Supervisors\", \"vulnerabilityName\": \"CAREL boss Supervisors Use of Weak Credentials Vulnerability\", \"dateAdded\": \"2026-12-29\", \"shortDescription\": \"CAREL boss supervisors contain a use of weak credentials vulnerability that allows a remote attacker with access to the web management interface to use predictable cre…"
+  - claim_id: "7b258165ec"
+    surface: "body"
+    kind: cited
+    text: "CVE-2020-15175 lets an unauthenticated request to `pluginimage.send.php` delete the `.htaccess` file that protects the files directory, which exposes logs and user sessions, administrator tokens included ("
+    urls: ["https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", "https://github.com/glpi-project/glpi/security/advisories/GHSA-rm52-jx9h-rwcp"]
+    fetch: fresh
+    passages:
+      - "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json :: …files or directories accessible to external parties vulnerability in the pluginimage.send.php endpoint. An unauthenticated remote attacker can submit crafted parameters that remove the .htaccess file protecting GLPI's files directory, potentially exposing sensitive files including logs and user sessions and enabling theft of administrator session credential…"
+      - "https://github.com/glpi-project/glpi/security/advisories/GHSA-rm52-jx9h-rwcp :: …- Advisory: GHSA-rm52-jx9h-rwcp - Published: 2020-10-07T07:35:08Z - Severity: High - CVE ID: CVE-2020-15175 - Package: ? glpi · affected >= 0.70 · patched 9.5.2 - Credits: SchneiderSec (analyst) The `pluginimage.send.php` endpoint allows a user to specify an image from a plugin.The parameters can be maliciously crafted to instead delete the `.htaccess` file…"
+  - claim_id: "3c50fa36fe"
+    surface: "body"
+    kind: cited
+    text: "CVE-2026-52728 lets a user with update rights on GenericObject object types inject PHP into generated locale files, and CISA reports it chained with a separate, unnamed authorization weakness to run code without a login ("
+    urls: ["https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"]
+    fetch: cache
+    passages:
+      - "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json :: …handling. An authenticated user with permission to update GenericObject object types can inject PHP code into generated locale files, leading to arbitrary code execution in the web-server context. The vulnerability has been observed chained with a separate authorization weakness to achieve unauthenticated remote code execution.\", \"requiredAction\": \"Apply mi…"
+  - claim_id: "8940792940"
+    surface: "body"
+    kind: cited
+    text: "GenericObject 2.14.15 fixes CVE-2026-52728 ("
+    urls: ["https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-6r3j-74pf-v7q5"]
+    tags: [version, fix]
+    fetch: fresh
+    passages:
+      - "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-6r3j-74pf-v7q5 :: …/AT:P/PR:H/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H - CVE ID: CVE-2026-52728 - Package: ? genericobject · affected 2.14.14 · patched 2.14.15 - Weaknesses: CWE-78, CWE-94 - Credits: calilkhalil (finder), kaduzambelli (finder) You signed in with another tab or window. [Reload] to refresh your session. You signed out in another tab or window. [Reload] to refresh your…"
+  - claim_id: "db86738a84"
+    surface: "body"
+    kind: cited
+    text: "The project's November advisories report an unauthenticated path to code execution and an unauthenticated SQL injection in 2.14.15, both fixed in 2.14.16 and without CVE ids ("
+    urls: ["https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-5wjf-f35v-r98r", "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-q5rg-ghpp-92cp"]
+    tags: [version, fix]
+    fetch: fresh
+    passages:
+      - "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-5wjf-f35v-r98r :: same passage as claim d8e834a853"
+      - "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-q5rg-ghpp-92cp :: …cated SQL injection High [stonebuzz](https://github.com/stonebuzz) published GHSA-q5rg-ghpp-92cp Nov 16, 2026 ## Package genericobject ## Affected versions 2.14.15 ## Patched versions 2.14.16 ## Description An unauthenticated SQL injection was identified in the `GenericObject` plugin. An attacker-controlled itemtype was insufficiently validated before being…"
+  - claim_id: "b50f52b16d"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** GLPI before 9.5.2; the GenericObject plugin before 2.14.16 on GLPI 10 ("
+    urls: ["https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-6r3j-74pf-v7q5", "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-5wjf-f35v-r98r", "https://github.com/glpi-project/glpi/security/advisories/GHSA-rm52-jx9h-rwcp"]
+    tags: [version]
+    fetch: fresh
+    passages:
+      - "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-6r3j-74pf-v7q5 :: …cwe.mitre.org/data/definitions/94.html) Any authenticated user with `UPDATE` permissions on GenericObject object `types` can inject arbitrary code. This issue only affects versions compatible with GLPI 10. ## Patches Upgrade to latest version (2.14.15)…"
+      - "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-5wjf-f35v-r98r :: same passage as claim 6b8e41234c"
+  - claim_id: "6a7921821b"
+    surface: "body"
+    kind: covered
+    text: "CISA added two GLPI flaws to its exploited catalogue on 2026-12-29."
+    urls: ["https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", "https://github.com/glpi-project/glpi/security/advisories/GHSA-rm52-jx9h-rwcp"]
+    tags: [date, count, exploitation]
+    fetch: fresh
+    passages:
+      - "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json :: …175\", \"vendorProject\": \"GLPI Project \\/ Teclib\", \"product\": \"GLPI\", \"vulnerabilityName\": \"Teclib GLPI Files or Directories Accessible to External Parties Vulnerability\", \"dateAdded\": \"2026-12-29\", \"shortDescription\": \"Teclib GLPI contains a files or directories accessible to external parties vulnerability in the pluginimage.send.php endpoint. An unauthentica…"
+  - claim_id: "b8f23d5ef7"
+    surface: "body"
+    kind: derived
+    text: "Web logs: requests to `pluginimage.send.php`, and requests for paths under `/files/` that were served."
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2020-7244 :: …M. CVSS 3.1 base score 7.4, vector CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N. EPSS: 69.86. Exploited since Dec 29, 2026, 12:00:00 AM. Affected products: glpi-project glpi < 9.5.2. In GLPI before version 9.5.2, the `​pluginimage.send.php​` endpoint allows a user to specify an image from a plugin. The parameters can be maliciously crafted to instead delete…"
+      - "https://github.com/glpi-project/glpi/security/advisories/GHSA-rm52-jx9h-rwcp :: same passage as claim 453938e839"
+  - claim_id: "35f9ca390a"
+    surface: "body"
+    kind: derived
+    text: "Server: a missing `.htaccess` in `files/`; object types created or changed outside administration."
+    fetch: cache
+    passages:
+      - "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-5wjf-f35v-r98r :: …configuration changes. This allowed unauthenticated users to modify object type records and influence generated files, potentially leading to arbitrary code execution in the web server context.…"
+      - "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-6r3j-74pf-v7q5 :: …special elements that could modify the syntax or behavior of the intended code segment. [Learn more on MITRE.](https://cwe.mitre.org/data/definitions/94.html) Any authenticated user with `UPDATE` permissions on GenericObject object `types` can inject arbitrary code. This issue only affects versions compatible with GLPI 10. ## Patches Upgrade to latest versi…"
+  - claim_id: "7f357821ba"
+    surface: "body"
+    kind: derived
+    text: "**Triage:** the endpoint normally serves plugin images; a request whose parameters do not name one is the signal."
+    fetch: cache
+    passages:
+      - "https://euvd.enisa.europa.eu/vulnerability/EUVD-2020-7244 :: same passage as claim 453938e839"
+      - "https://github.com/glpi-project/glpi/security/advisories/GHSA-rm52-jx9h-rwcp :: …any questions or comments about this advisory: Email us at [glpi-security@ow2.org](mailto:glpi-security@ow2.org) The `pluginimage.send.php` endpoint allows a user to specify an image from a plugin.The parameters can be maliciously crafted to instead delete the `.htaccess` file for the `files` directory. ## Impact Any user becomes able to read all the files…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json :: signal ×1: «…ework, Oracle Retail Assortment Planning, Oracle Commerce, Oracle Communications Diameter Signaling Router (DSR).\", \"requiredAction\": \"Apply updates per vendor instructions.\", \"dueDate\": \"2…»"
+      - "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json :: Triage ×533: «…ecurity Updates Based on Risk (see URL in Notes) guidance and CISA\\u2019s \\u201cForensics Triage Requirements\\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud ser…» | «…\\/news-events\\/directives\\/bod-26-04-prioritizing-security-updates-based-risk ; Forensics Triage Requirements: https:\\/\\/www.cisa.gov\\/news-events\\/directives\\/bod-26-04-implementation-g…» (+531 more: grep the page for them)"
+  - claim_id: "03e042beaa"
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** the version the CVE records name is not enough; run GenericObject 2.14.16."
+    tags: [version]
+    fetch: cache
+    passages:
+      - "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-5wjf-f35v-r98r :: same passage as claim 6b8e41234c"
+      - "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-q5rg-ghpp-92cp :: same passage as claim 6b8e41234c"
+  - claim_id: "aa82143162"
+    entry: 2026-12-31/cve-2026-162564-upc-ravada-unauthenticated-code-execution
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-162564: UPC Ravada unauthenticated code execution through trusted OIDC headers (9.8)"
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: {\"id\": 182, \"title\": \"UPC Ravada login_openid Forged OIDC Headers and Language Eval Injection\", \"discovered_date\": \"2026-11-24\", \"published_date\": \"2026-11-24\", \"ocd_published_date\": \"2026-12-30\", \"criticity\": \"high\", \"cve\": \"CVE-2026-162564\", \"cwe\": \"[\\\"CWE-95 Improper Neutralization of Directives in Dynamically Evaluated Code ('Eval Injection')\\\",\\\"CWE-290…"
+      - "https://github.com/UPC/ravada/issues/2378 :: …he Ravada process (root in my test container). The `language` column is `char(40)`, so the payload has to stay under 40 chars. The payload above is 33. **Expected behavior** The app should reject unauthenticated OIDC headers, not execute code from a language value, and validate `language` against a fixed list before calling `languages()`. **Server** - OS: Ub…"
+  - claim_id: "2d00e96cb1"
+    surface: "headline"
+    kind: frontmatter
+    text: "Ravada VDI broker: forged OIDC headers lead to code execution without a login, fixed in 2.4.8"
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …nticated Remote Code Execution\"}, {\"url\": \"https://github.com/UPC/ravada/releases/tag/v2.4.8\", \"title\": \"2.4.8\"}], \"credit\": \"Ossama AIT-EL MOUDDENE from Orange Cyberdefense France Ethical Hacking Team\", \"description\": \"UPC Ravada contains an unauthenticated remote code execution vulnerability in the rvd_front web frontend. The /login_openid endpoint trusts…"
+      - "https://github.com/UPC/ravada/issues/2378 :: …chars. The payload above is 33. **Expected behavior** The app should reject unauthenticated OIDC headers, not execute code from a language value, and validate `language` against a fixed list before calling `languages()`. **Server** - OS: Ubuntu 18.04 Docker - Ravada: master, commit [`e8a8c80`](https://github.com/UPC/ravada/commit/e8a8c80ef27b60c1f3102b8f27e0…"
+  - claim_id: "aa0e6af745"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "The Orange Cyberdefense advisory and the project issue come from the same reporting researcher; the 2.4.8 release is the vendor fix."
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …ld\": false, \"ocd_id\": null, \"references\": [{\"url\": \"https://github.com/UPC/ravada/issues/2378\", \"title\": \"Ravada unauthenticated Remote Code Execution\"}, {\"url\": \"https://github.com/UPC/ravada/releases/tag/v2.4.8\", \"title\": \"2.4.8\"}], \"credit\": \"Ossama AIT-EL MOUDDENE from Orange Cyberdefense France Ethical Hacking Team\", \"description\": \"UPC Ravada contains…"
+      - "https://github.com/UPC/ravada/issues/2378 :: …age)` triggers the eval ## Activity 1. added a commit that references this issueon Dec 14, 2026 2. Hello, Thanks for the fix. i will mention the CERT of Orangecyberdefense to assign a CVE for this, to simplify tracking & communication. [@certocd](https://github.com/certocd) Thanks. wip: verify language setting wip: install jwt package for testing wip: requir…"
+  - claim_id: "7ac3185aee"
+    surface: "summary"
+    kind: frontmatter
+    text: "Ravada 2.4.7 and earlier trust OIDC headers sent by any client, so an unauthenticated attacker can log in and run operating system commands (CVE-2026-162564)."
+    tags: [version]
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …an unauthenticated remote code execution vulnerability in the rvd_front web frontend. The /login_openid endpoint trusts client-supplied OIDC_CLAIM_preferred_username and OIDC_CLAIM_at_hash HTTP request headers without validating an OpenID Connect token, allowing a remote attacker to obtain a session as an arbitrary existing user or, when automatic user creat…"
+      - "https://github.com/UPC/ravada/issues/2378 :: date_published: \"2026-11-24\" # JSON-LD datePublished ## Repository navigation ## Description # Security report | Ravada unauthenticated RCE **Describe the bug** Unauthenticated RCE on current master. `/login_openid` trusts the `OIDC_CLAIM_preferred_username` and `OIDC_CLAIM_at_hash` request headers without validating an OIDC token. It creates or authenticate…"
+  - claim_id: "27eceab8b8"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade Ravada to 2.4.8; until then block the /login_openid path or strip client-supplied OIDC_CLAIM_ headers at the reverse proxy."
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …it\": \"Ossama AIT-EL MOUDDENE from Orange Cyberdefense France Ethical Hacking Team\", \"description\": \"UPC Ravada contains an unauthenticated remote code execution vulnerability in the rvd_front web frontend. The /login_openid endpoint trusts client-supplied OIDC_CLAIM_preferred_username and OIDC_CLAIM_at_hash HTTP request headers without validating an OpenID C…"
+      - "https://github.com/UPC/ravada/issues/2378 :: …The session is issued by `/login_openid`. Relevant code: - `script/rvd_front:307` — `/login_openid` trusts `OIDC_CLAIM_*` headers - `script/rvd_front:237` — `/login_openid` matches the public `login` regex - `lib/Ravada/Auth/OpenID.pm:62` — `login_external` accepts the username without token validation - `lib/Ravada.pm:2872` — `auto_create_users` defaults to…"
+  - claim_id: "40ee88b4f1"
+    surface: "cves[CVE-2026-162564]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-162564\", \"cvss\": \"9.8\", \"cvss_version\": \"3.1\", \"status\": [\"patch-available\", \"poc-public\"], \"affected\": \"2.4.7 and earlier\", \"fixed\": \"2.4.8\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …d_date\": \"2026-11-24\", \"published_date\": \"2026-11-24\", \"ocd_published_date\": \"2026-12-30\", \"criticity\": \"high\", \"cve\": \"CVE-2026-162564\", \"cwe\": \"[\\\"CWE-95 Improper Neutralization of Directives in Dynamically Evaluated Code ('Eval Injection')\\\",\\\"CWE-290 Authentication Bypass by Spoofing\\\"]\", \"impacts\": [\"dos\", \"ce\"], \"is_exploit_available\": false, \"is_explo…"
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …me\": \"UPC Ravada\", \"url\": \"https://github.com/UPC/ravada\", \"affected_versions\": \"[\\\"<= 2.4.7\\\"]\", \"fixed_versions\": \"[\\\"2.4.8\\\"]\"}]}…"
+  - claim_id: "60b317288c"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"B\"}, \"event_date\": \"2026-12-30\", \"priority\": \"notable\", \"techniques\": [\"T1190\", \"T1059\"], \"verification\": \"single-source\"}"
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …Perl code and operating system commands with the privileges of the rvd_front process.\", \"created_at\": \"2026-12-30T15:21:06.357752Z\", \"updated_at\": \"2026-12-30T15:21:06.394359Z\", \"version\": 1, \"cvss_scores\": [{\"version\": \"v3.1\", \"vector_string\": \"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H\", \"base_score\": \"9.8\", \"temporal_score\": null}, {\"version\": \"v4.0\", \"…"
+  - claim_id: "704aca31e7"
+    surface: "body"
+    kind: cited
+    text: "Its `/login_openid` endpoint takes the user name and token hash from client-supplied request headers without validating an OpenID Connect token, which gives a session for any user; a language value from that session then reaches a Perl string evaluation that runs operating system commands ("
+    urls: ["https://advisories.orangecyberdefense.com/api/advisories/182/"]
+    fetch: fresh
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: same passage as claim 7ac3185aee"
+  - claim_id: "c0681af269"
+    surface: "body"
+    kind: cited
+    text: "A project issue with reproduction steps is public ("
+    urls: ["https://github.com/UPC/ravada/issues/2378"]
+    fetch: cache
+    passages:
+      - "https://github.com/UPC/ravada/issues/2378 :: same passage as claim 27eceab8b8"
+  - claim_id: "a2980e043e"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** Ravada 2.4.7 and earlier with the web frontend reachable; 2.4.8 fixes it ("
+    urls: ["https://advisories.orangecyberdefense.com/api/advisories/182/"]
+    tags: [version, fix]
+    fetch: fresh
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …hange_message\": \"Advisory published.\"}], \"impacted_products\": [{\"name\": \"UPC Ravada\", \"url\": \"https://github.com/UPC/ravada\", \"affected_versions\": \"[\\\"<= 2.4.7\\\"]\", \"fixed_versions\": \"[\\\"2.4.8\\\"]\"}]}…"
+  - claim_id: "0af8aa7d11"
+    surface: "body"
+    kind: covered
+    text: "Ravada is an open-source virtual desktop broker."
+    urls: ["https://advisories.orangecyberdefense.com/api/advisories/182/"]
+    fetch: fresh
+  - claim_id: "e6e8f5afb9"
+    surface: "body"
+    kind: uncited
+    text: "Orange Cyberdefense reports no exploitation in the wild."
+    tags: [exploitation]
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: same passage as claim 2d00e96cb1"
+  - claim_id: "b4562e78a0"
+    surface: "body"
+    kind: derived
+    text: "**Detection:** frontend and proxy logs for `/login_openid` requests that carry `OIDC_CLAIM_` headers from a client, and new accounts or shell child processes of the frontend service around them."
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: same passage as claim 7ac3185aee"
+      - "https://github.com/UPC/ravada/issues/2378 :: same passage as claim 27eceab8b8"
+  - claim_id: "b8bed012b8"
+    surface: "body"
+    kind: derived
+    text: "**Triage:** in a real OIDC setup only the authenticating proxy sets these headers; the same headers arriving from an external client are the signal."
+    tags: [scope]
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: same passage as claim 7ac3185aee"
+      - "https://github.com/UPC/ravada/issues/2378 :: same passage as claim 27eceab8b8"
+  - claim_id: "2e4fbbba59"
+    entry: 2026-12-27/cve-2026-94182-papercut-ng-mf-weak-authentication
+    surface: "headline"
+    kind: frontmatter
+    text: "PaperCut NG/MF: CISA lists an unauthenticated token flaw as exploited; install 26.0.8 or 25.0.15"
+    tags: [version, exploitation]
+    fetch: cache
+    passages:
+      - "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/ :: …? No. ## Updates | Date | Update/action | | 29 December 2026, 10:00 AM (AEDT) | PaperCut NG/MF 26.0.8 and 25.0.15 released. Added a link to the [29 December security bulletin](https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/) and updated the recommended actions. | | 24 December, 2026, 4:00 PM (AEDT) | Published this notice. | *C…"
+      - "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/ :: …* | **Notes** | **CVSS rating and vector** | | [**CVE-2026-94182**](https://www.cve.org/CVERecord?id=CVE-2026-94182) PaperCut NG/MF: Improper authorization in XML-RPC endpoint | Under some circumstances an **unauthenticated** attacker with network access to the Application Server can obtain a valid token for the Release Station XML-RPC interface. With it, th…"
+  - claim_id: "d382bf93d5"
+    surface: "summary"
+    kind: frontmatter
+    text: "CISA lists CVE-2026-94182, a PaperCut NG/MF flaw that can give an unauthenticated attacker a Release Station token, as exploited since 30 December 2026. Run 26.0.8 or 25.0.15 and apply PaperCut's two Release Station settings."
+    tags: [date, version, count, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/ :: same passage as claim 2e4fbbba59"
+      - "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/ :: same passage as claim 2e4fbbba59"
+  - claim_id: "629b13fd18"
+    surface: "cves[CVE-2026-94182]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-94182\", \"cvss\": \"9.3\", \"cvss_version\": \"4.0\", \"status\": [\"exploited\", \"cisa-kev\", \"patch-available\"], \"affected\": \"earlier than 26.0.7 (25.0.14 on the 25.x branch), with auth.release-station.allowed-addresses at its default; 24.x and earlier\", \"fixed\": \"26.0.7; 25.0.14; no 24.x fix planned\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/ :: …lator/4.0#CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:A/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N) | ## Who is impacted #### PaperCut NG/MF - **CVE-2026-94182 (PaperCut NG/MF):** You are affected if you are running PaperCut NG/MF earlier than 26.0.7 (or 25.0.14 on the 25.x branch), the Application Server is reachable over the network, **and** `auth.release-station.allowed-addresses…"
+      - "https://previdian.com/CVE-2026-94182 :: …and scanner references - Affected versions and enrichment - Automation-ready JSON delivery GET /api/v2/enterprise/kevs/CVE-2026-94182 Sample API response``` { \"cve_id\": \"CVE-2026-94182\", \"confidence\": \"Confirmed\", \"cvss_score\": 9.3, \"cvss_estimated\": false, \"epss_score\": 0.0076, \"exploit_status\": { \"exploited_in_the_wild\": true, \"active_exploitation_observe…"
+  - claim_id: "af4b3a6100"
+    surface: "body"
+    kind: cited
+    text: "CISA added the flaw to its exploited catalogue on 30 December ("
+    urls: ["https://www.cisa.gov/news-events/alerts/2026/12/30/cisa-adds-eight-known-exploited-vulnerabilities-catalog"]
+    tags: [date, exploitation]
+    fetch: cache
+    passages:
+      - "https://www.cisa.gov/news-events/alerts/2026/12/30/cisa-adds-eight-known-exploited-vulnerabilities-catalog :: …26-12-30: Release Date › December 30, 2026 › CISA has added eight new vulnerabilities to its\" # CISA Adds Eight Known Exploited Vulnerabilities to Catalog CISA has added eight new vulnerabilities to its [<u>Known Exploited Vulnerabilities (KEV) Catalog</u>](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), based on evidence of active exploitatio…"
+  - claim_id: "e177835c61"
+    surface: "body"
+    kind: cited
+    text: "PaperCut's 24 December advance notice reported targeted exploitation of internet-reachable servers ("
+    urls: ["https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/"]
+    tags: [date, exploitation]
+    fetch: fresh
+    passages:
+      - "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/ :: …intelligence groups and Anthropic’s security research lab, that complex AI generated multi-step attacks are currently being developed and used against PaperCut NG/MF. We are aware of targeted exploitation of servers that can be reached from the internet. We are pre-announcing this release after consultation with industry cybersecurity experts, partners and…"
+  - claim_id: "b40be76403"
+    surface: "body"
+    kind: cited
+    text: "As of 31 December, Previdian says its sensors observed attempts from 18 to 31 December; they do not show that a target was vulnerable or that an attempt succeeded ("
+    urls: ["https://previdian.com/CVE-2026-94182"]
+    tags: [date]
+    fetch: cache
+    revision_bound: true
+    passages:
+      - "https://previdian.com/CVE-2026-94182 :: …ors. They do not show that the target was vulnerable or that the attempt succeeded. 440 Attempts observed 31 Unique attacker IPs 17 Attacker countries AM · AU · BD · DE · FR · GB · GE · HK · ID · JP · KN · NL · PL · SA · SG · TR · US 3 Sensors observed CVE-2026-94182 exploitation attempts over the last 15 days Daily events observed by Previdian sensors Updat…"
+      - "https://previdian.com/CVE-2026-94182 :: revision note: Updated 31 Dec 2026 17 Dec 20 Dec 23 Dec 26 Dec 31 Dec Decision summary Direct answers before the deeper technical record. Have exploitation attempts been observed? Yes. Previdian sensors have observed 440 exploitation attempts, 31 unique attacker IPs, and 17 countries targeting CVE-2026-94182. Firs…"
+  - claim_id: "290e1cae48"
+    surface: "section 2026-12-31T04:33:35Z"
+    kind: cited
+    text: "CISA added CVE-2026-94182 to its exploited catalogue on 30 December ("
+    urls: ["https://www.cisa.gov/news-events/alerts/2026/12/30/cisa-adds-eight-known-exploited-vulnerabilities-catalog"]
+    tags: [date, exploitation]
+    fetch: cache
+    passages:
+      - "https://www.cisa.gov/news-events/alerts/2026/12/30/cisa-adds-eight-known-exploited-vulnerabilities-catalog :: same passage as claim af4b3a6100"
+  - claim_id: "f90c6b17f3"
+    surface: "section 2026-12-31T04:33:35Z"
+    kind: cited
+    text: "PaperCut's bulletin, last updated on 17 December, had said it was not aware of exploitation ("
+    urls: ["https://www.papercut.com/kb/Main/security-bulletin-dec-2026/"]
+    tags: [date, exploitation]
+    fetch: fresh
+    passages:
+      - "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/ :: …y Bulletin. › 18 December, 2026 (AEDT) › Added FAQ clarifying the difference between release stations\" # PaperCut NG/MF Security Bulletin (10 Dec 2026) Last updated December 17, 2026 ## Summary Over the past few months PaperCut has significantly expanded its product security uplift program. This includes independent security reviews of our products by specia…"
+  - claim_id: "17b458eee2"
+    surface: "section 2026-12-31T04:33:35Z"
+    kind: cited
+    text: "Previdian saw attempts from 18 to 31 December, with no sign that any succeeded ("
+    urls: ["https://previdian.com/CVE-2026-94182"]
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://previdian.com/CVE-2026-94182 :: same passage as claim b40be76403"
+  - claim_id: "cc20bc2cb9"
+    surface: "record 2026-12-31T04:33:35Z"
+    kind: change-line
+    text: "CVE-2026-94182 is now listed as exploited. Install 26.0.8 or 25.0.15 and apply both Release Station settings."
+    tags: [version, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/ :: …and keep it blocked until you can upgrade. Q Are PaperCut Hive, PaperCut Pocket, Mobility Print or Print Deploy affected? No. ## Updates | Date | Update/action | | 29 December 2026, 10:00 AM (AEDT) | PaperCut NG/MF 26.0.8 and 25.0.15 released. Added a link to the [29 December security bulletin](https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulleti…"
+      - "https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/ :: …hanges in 26.0.8 and 25.0.15 affect how features work. [Check](https://www.papercut.com/kb/Main/26-0-8-upgrade-checklist/) which changes apply to your site and what you need to do. In particular, Release Stations on separate computers stop connecting after the upgrade unless you’ve completed the Release Station hardening steps from the 10 December bulletin.…"
+  - claim_id: "28c76e74c2"
+    surface: "record 2026-12-31T04:33:35Z"
+    kind: record-summary
+    text: "CISA added CVE-2026-94182 to its exploited catalogue on 30 December, which PaperCut's bulletin of 10 December had not reported."
+    tags: [date, exploitation]
+    fetch: cache
+    passages:
+      - "https://www.cisa.gov/news-events/alerts/2026/12/30/cisa-adds-eight-known-exploited-vulnerabilities-catalog :: …n. - [<u>CVE-2026-13403</u>](https://www.cve.org/CVERecord?id=CVE-2026-13403) Trellix HX Console Server-Side Request Forgery Vulnerability - [<u>CVE-2026-94182</u>](https://www.cve.org/CVERecord?id=CVE-2026-94182) PaperCut NG/MF Weak Authentication Vulnerability - [<u>CVE-2026-107101</u>](https://www.cve.org/CVERecord?id=CVE-2026-107101) Trellix HX Console A…"
+      - "https://previdian.com/CVE-2026-94182 :: …d.Change logUpdate December 30: The blog has been updated to include four PaperCut NG/MF CVEs that CISA added to its Known Exploited Vulnerabilities (KEV) catalog. It also adds a new early indicator of compromise from PaperCut and two new Tenable Web App Scanning plugins.Click here to review the change log... Recent mention · PaperCut Security Bulletins Pape…"
+  - claim_id: "e8801a1791"
+    entry: 2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade Samba domain controllers first, then file servers, to 4.25.4, 4.24.11 or 4.23.15; on Debian bookworm install 2:4.17.12+dfsg-0+deb12u5; where a distribution has no fixed package yet, restrict TCP 139 and 445 to trusted clients and set restrict anonymous = 2 if no client needs anonymous IPC$, which limits CVE-2026-125632 only: CVE-2026-135113 has no workaround."
+    tags: [version, scope, fix]
+    fetch: cache
+    passages:
+      - "https://www.samba.org/samba/security/CVE-2026-135112.html :: …amba 4.25.4, 4.24.11 and 4.23.15 have been issued as security releases to correct the defect. Samba administrators are advised to upgrade to these releases or apply the patch as soon as possible. ================== CVSSv3 calculation ================== CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H (8.8) The attacker needs the credentials of a computer account…"
+      - "https://www.samba.org/samba/security/CVE-2026-125636.html :: …g/samba/security/ Additionally, Samba 4.25.4, 4.24.11 and 4.23.15 have been issued as security releases to correct the defect. Samba administrators are advised to upgrade to these releases or apply the patch as soon as possible. ================== CVSSv3 calculation ================== CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H (8.8) The attacker needs the…"
+  - claim_id: "c48538c95d"
+    surface: "cves[CVE-2026-125632]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-125632\", \"cvss\": \"9.8\", \"status\": [\"patch-available\", \"mitigation-only\", \"poc-public\"], \"affected\": \"All versions of Samba since 3.4.0\", \"fixed\": \"4.25.4, 4.24.11, 4.23.15; Debian bookworm 2:4.17.12+dfsg-0+deb12u5\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, scope, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://www.samba.org/samba/security/CVE-2026-125632.html :: …=============================== == Subject: Unauthenticated heap disclosure in the svcctl == RPC service == == CVE ID#: CVE-2026-125632 == == Versions: All versions of Samba since 3.4.0 == == Summary: An anonymous client can read up to 8 KiB of == server memory per request through the svcctl == QueryServiceStatusEx call. Reporters used this == to steal passw…"
+      - "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5387 :: …Samba <4.25.4 - Open Source Samba 4.25.4 - Open Source Samba <4.24.11 - Open Source Samba 4.24.11 - Open Source Samba <4.23.15 - Open Source Samba 4.23.15 - Oracle Linux - RESF Rocky Linux - Red Hat Enterprise Linux - SUSE Linux - Ubuntu Linux ## Vulnerabilities - CVE-2026-120375 - CVE-2026-125632 - CVE-2026-125636 - CVE-2026-135112 - CVE-2026-135113 - CVE-…"
+  - claim_id: "0fb3516124"
+    surface: "body"
+    kind: cited
+    text: "Debian ships a bookworm fix for this flaw, 2:4.17.12+dfsg-0+deb12u5 ("
+    urls: ["https://security-tracker.debian.org/tracker/DLA-5016-1"]
+    tags: [version, fix]
+    fetch: fresh
+    passages:
+      - "https://security-tracker.debian.org/tracker/DLA-5016-1 :: …gin | Debian Bugs | |---|---|---|---|---|---|---| | [samba](https://security-tracker.debian.org/tracker/source-package/samba) | source | bookworm | 2:4.17.12+dfsg-0+deb12u5 | | | |…"
+  - claim_id: "8b2807679d"
+    surface: "section 2026-12-31T04:46:47Z"
+    kind: cited
+    text: "Debian shipped samba 2:4.17.12+dfsg-0+deb12u5 for bookworm in DLA-5016-1, which covers CVE-2026-125632 ("
+    urls: ["https://security-tracker.debian.org/tracker/DLA-5016-1"]
+    tags: [version, fix]
+    fetch: fresh
+    passages:
+      - "https://security-tracker.debian.org/tracker/DLA-5016-1 :: same passage as claim 0fb3516124"
+  - claim_id: "0b4a11e5dc"
+    surface: "section 2026-12-31T04:46:47Z"
+    kind: uncited
+    text: "Bookworm servers can now upgrade instead of relying on port restrictions; change passwords where hashes may have been stolen before the update."
+    tags: [modality, fix]
+    fetch: cache
+    passages:
+      - "https://www.samba.org/samba/security/CVE-2026-125632.html :: …ory of that process is exposed. Some of the attacks above may work there too; this was not tested. Password hashes and machine passwords stolen before the update stay valid after it. Administrators who suspect this issue has been exploited should change the affected passwords, including the machine account passwords of domain controllers and, on Active Direc…"
+      - "https://www.samba.org/samba/security/CVE-2026-151236.html :: …l releases. Samba administrators are advised to upgrade to these releases or apply the patch as soon as possible. Distributions building Samba against a system talloc library need to update talloc to 2.6.0 as well and rebuild Samba and the other programs using talloc against the new talloc.h header. ================== CVSSv3 calculation ================== CV…"
+  - claim_id: "27de16652e"
+    surface: "record 2026-12-31T04:46:47Z"
+    kind: change-line
+    text: "Debian bookworm now has a fixed Samba package (DLA-5016-1): upgrade instead of relying on port restrictions."
+    tags: [fix]
+    fetch: cache
+    passages:
+      - "https://www.samba.org/samba/security/CVE-2026-135115.html :: …'s \"ncalrpc dir\". It also breaks software relying on unprivileged user namespaces, such as rootless containers and some application sandboxes. ======= Credits ======= Originally reported by Aviral Srivastava. Patches provided by Volker Lendecke of SerNet and the Samba team. Advisory provided by Stefan Metzmacher of SerNet and the Samba team. ================…"
+      - "https://security-tracker.debian.org/tracker/DLA-5016-1 :: …ation below is based on the following data on fixed versions. | Package | Type | Release | Fixed Version | Urgency | Origin | Debian Bugs | |---|---|---|---|---|---|---| | [samba](https://security-tracker.debian.org/tracker/source-package/samba) | source | bookworm | 2:4.17.12+dfsg-0+deb12u5 | | | |…"
+  - claim_id: "6ea742e819"
+    entry: 2026-08-20/cve-2026-19490-netscaler-gateway-aaa-auth-bypass
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Citrix's bulletin CTX696939 could not be read directly, so its determinations are cited through CERT-EU's advisory, which reproduces the scores, preconditions and affected builds, and through Rapid7's analysis. Neither states an authentication requirement for CVE-2026-19489: it is recorded as pre-authentication because the SIP ALG path processes NAT traffic before any authentication step, an assessment rather than a quoted claim."
+    tags: [modality]
+    fetch: cache
+    passages:
+      - "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/ :: …in legitimate traffic, so check for a matching login at the identity provider. ## Mitigation and Recommendations On December 10, Citrix published bulletin [CTX697390](https://support.citrix.com/support-home/kbsearch/article?articleNumber=CTX697390), which covers further flaws and raises the minimum builds. These are the minimum builds as of December 29, 202…"
+  - claim_id: "5d7a6250b7"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Inspect every NetScaler running configuration for `add authentication samlAction`, `add authentication vserver` or `add vpn vserver`, and patch any appliance that matches to 14.1-73.32, 13.1-63.21, 14.1-73.32 FIPS or 13.1-37.277 now — on builds older than 14.1-43.56 / 13.1-61.28 and on 13.1 FIPS, a Gateway or AAA virtual server alone is enough to be exposed, with no SAML action required. A public exploit is live and sensor telemetry confirms attempts against it; review authentication and session logs on every appliance that was internet-exposed and unpatched since 2026-09-03 for signs of a successful bypass before treating it as clean. After patching, terminate every active session, since the update does not end a stolen one."
+    tags: [date, scope, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/ :: …026-19490 Exploitation? No. The upgrade closes the flaw but does not end sessions that were already issued or remove anything planted on the device. Terminate all sessions after upgrading and check the device for signs of compromise. ### Which NetScaler Versions Fix These Flaws? CVE-2026-19490 was first fixed in 14.1-73.32 and 13.1-63.21, but those builds la…"
+      - "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json :: …navailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.\", \"dueDate\": \"2026-09-03\", \"knownRansomwareCampaignUse\": \"Unknown\", \"forensicTriage\": \"No\", \"notes\": \"https:\\/\\/trueconf.com\\/blog\\/news\\/security-fixes-updates-and-advisories ; https:\\/\\/ics-cert.kaspersky.com\\/advi…"
+  - claim_id: "3caa0264db"
+    surface: "body"
+    kind: derived
+    text: "It was the second NetScaler pre-authentication bypass in five days, after the root chain published against the earlier June/July bulletin on 2026-08-15, and NetScaler Gateway is a common internet-facing remote-access layer in European government and critical-infrastructure networks."
+    tags: [date, count]
+    fetch: cache
+    passages:
+      - "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/ :: …ar/netscaler/.ns_suidcmd` and changes to `/etc/httpd.conf`, all described in earlier [research](https://unit42.paloaltonetworks.com/netscaler-zero-days-exploited/), and for the configuration archive `/var/netscaler/gui/vpn/c`, seen in separate [investigations](https://www.rapid7.com/blog/post/etr-zero-day-exploitation-of-citrix-netscaler-adc-and-gateway-cve-…"
+  - claim_id: "c3b36210c0"
+    surface: "section 2026-12-31T04:47:44Z"
+    kind: cited
+    text: "SOCRadar reports that on 24 December an automated campaign scanned 9,337 NetScaler endpoints in 69 countries and that 94 issued a session without login within four minutes; other parties later downloaded the list of vulnerable gateways ("
+    urls: ["https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/"]
+    tags: [date, count]
+    fetch: cache
+    passages:
+      - "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/ :: …nd largely automated campaign, a root payload that was planted hundreds of times and could not run, and a list of vulnerable gateways that at least 34 other IP addresses have since downloaded. ## Key Takeaways - **94 sessions without a login:** 98 of the 9,337 endpoints tested as vulnerable to CVE-2026-19490, and 94 of them returned a valid session cookie wi…"
+  - claim_id: "cc24e4d26a"
+    surface: "section 2026-12-31T04:47:44Z"
+    kind: uncited
+    text: "Upgrading does not end a stolen session: terminate every active session and review anonymous SSL VPN logins in clientless mode."
+    tags: [scope]
+    fetch: cache
+    passages:
+      - "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/ :: …nymous sessions:** look for SSL VPN logins by the user `anonymous` in clientless mode; public [analysis](https://bishopfox.com/blog/mind-the-config-detecting-and-weaponizing-netscaler-cve-2026-19490) of the flaw describes this entry for sessions created through it - **Clientless VPN use:** review `/cvpn/` requests in sessions that have no matching login - **…"
+      - "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json :: …pt to identify valid username and password combinations or establish a clientless SSL VPN session with an unauthorized user.\", \"requiredAction\": \"Apply mitigations per vendor instructions for group-lock and vpn-simultaneous-logins or discontinue use of the product for unsupported devices.\", \"dueDate\": \"2023-10-04\", \"knownRansomwareCampaignUse\": \"Known\", \"for…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/33ec5703b8636869.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/33ec5703b8636869.html.txt], claims: [7b258165ec, 3c50fa36fe, 6a7921821b], also: [d4599a4442, 3542cce085]}
+  "https://github.com/glpi-project/glpi/security/advisories/GHSA-rm52-jx9h-rwcp": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/bcf9a9806cbf4e68.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/bcf9a9806cbf4e68.html.txt, work/2026-12-31T0355Z-intel/quote-bodies/bcf9a9806cbf4e68.url.txt], dates: "published 2020-10-07", claims: [7b258165ec, b50f52b16d, 6a7921821b]}
+  "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-6r3j-74pf-v7q5": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/e1d19bcfd2d11086.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/e1d19bcfd2d11086.html.txt], dates: "published 2026-07-24", claims: [8940792940, b50f52b16d], also: [161160a923]}
+  "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-5wjf-f35v-r98r": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/58fc7be099fa5fb8.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/58fc7be099fa5fb8.html.txt], dates: "published 2026-11-16, prints \"updated 2026-11-16\"", claims: [db86738a84, b50f52b16d], also: [6b8e41234c, d8e834a853, ec550a8c42, 35f9ca390a, 03e042beaa]}
+  "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-q5rg-ghpp-92cp": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/66b67427a430617e.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/66b67427a430617e.html.txt], dates: "published 2026-11-16, prints \"updated 2026-11-16\"", claims: [db86738a84]}
+  "https://advisories.orangecyberdefense.com/api/advisories/182/": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/04a532484a428f69.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/04a532484a428f69.html.txt], claims: [704aca31e7, a2980e043e, 0af8aa7d11], also: [aa82143162, 2d00e96cb1, aa0e6af745, 7ac3185aee, 27eceab8b8, 40ee88b4f1, 60b317288c, e6e8f5afb9, b4562e78a0, b8bed012b8]}
+  "https://github.com/UPC/ravada/issues/2378": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/67b3cc51b2f6f935.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/67b3cc51b2f6f935.html.txt], dates: "published 2026-11-24", claims: [c0681af269]}
+  "https://www.cisa.gov/news-events/alerts/2026/12/30/cisa-adds-eight-known-exploited-vulnerabilities-catalog": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/bb6d18169a654a91.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/bb6d18169a654a91.html.txt], dates: "printed 2026-12-30", claims: [af4b3a6100, 290e1cae48], also: [28c76e74c2]}
+  "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/1acf6c45938100b6.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/1acf6c45938100b6.html.txt], dates: "prints \"Last updated December 28, 2026\"", claims: [e177835c61], also: [2e4fbbba59, d382bf93d5, cc20bc2cb9]}
+  "https://previdian.com/CVE-2026-94182": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/85614c180862de9c.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/85614c180862de9c.html.txt], dates: "published 2026-12-10, modified 2026-12-31, prints \"Updated 31 Dec 2026\"", claims: [b40be76403, 17b458eee2]}
+  "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/c25a31bf095e5c02.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/c25a31bf095e5c02.html.txt], dates: "prints \"Last updated December 17, 2026\"", claims: [f90c6b17f3], also: [629b13fd18]}
+  "https://security-tracker.debian.org/tracker/DLA-5016-1": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/96fa13b5a9628129.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/96fa13b5a9628129.html.txt], claims: [0fb3516124, 8b2807679d]}
+  "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/72993bf7e4bf7111.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/72993bf7e4bf7111.html.txt], dates: "published 2026-12-29, modified 2026-12-29", claims: [c3b36210c0], also: [6ea742e819, 5d7a6250b7, 3caa0264db, cc24e4d26a]}
+  "https://euvd.enisa.europa.eu/vulnerability/EUVD-2020-7244": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/29defc2f657afbff.extract.txt, dates: "prints \"updated Dec 30, 2026\"", also: [453938e839, 2f1a187856, b8f23d5ef7, 7f357821ba]}
+  "https://www.samba.org/samba/security/CVE-2026-135112.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/a211ff0ff4d20cd9.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/a211ff0ff4d20cd9.html.txt], also: [e8801a1791]}
+  "https://www.samba.org/samba/security/CVE-2026-125632.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/79c28a8399e8eaa7.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/79c28a8399e8eaa7.html.txt], also: [c48538c95d, 0b4a11e5dc]}
+  "https://www.samba.org/samba/security/CVE-2026-135115.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/13581e934d8731bd.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/13581e934d8731bd.html.txt], also: [27de16652e]}

@@ -90,7 +90,7 @@ def test_dedup_skips_a_product_only_overlap_between_distinct_cves():
              (entry(5, ["CVE-2026-2"], ["actor:x"]), 1)]
     for new, want in cases:
         cr.WARNS.clear()
-        cr.check_dedup(run, [new], [old, new], {}, reg)
+        cr.check_dedup(run, [new], [old, new], reg)
         got = [w for w in cr.WARNS if w.startswith("dedup")]
         assert len(got) == want, (new, got)
     cr.WARNS.clear()
@@ -135,7 +135,7 @@ def test_pdf_without_text_is_unreadable():
     assert cr._page_text(json.dumps(image_only), "pdf") is None
     assert cr._page_text("<!-- https://e.org/r.pdf -->\n" + json.dumps(stray), "pdf") is None
     assert "cve20264242" in sk(cr._page_text(json.dumps(good), "pdf"))
-    assert "plain text" in cr._page_text("plain text of an older cache", "pdf")
+    assert cr._page_text(json.dumps(good)[:80], "pdf") is None, "a copy cut short is no page text"
 
 
 def test_bot_challenge_page_is_unreadable():
@@ -181,7 +181,7 @@ def test_empty_single_page_app_shell_is_unreadable():
 
 
 def test_reader_copy_is_page_checked():
-    # v4.65: a page only the reader renders (an empty single-page-app shell to
+    # A page only the reader renders (an empty single-page-app shell to
     # every direct transport) is checked against the reader's cached markdown.
     # Its `URL Source:` line and the `Links/Buttons:` index are not page text.
     import hashlib
@@ -216,7 +216,7 @@ def test_reader_copy_is_page_checked():
 
 
 def test_a_structured_read_of_a_browser_only_page_is_page_checked():
-    # v4.67: `extract` reads a BSI WID portal page through its CSAF document, so
+    # `extract` reads a BSI WID portal page through its CSAF document, so
     # the cached extract body is compared instead of skipping the page.
     import hashlib
     url = "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-4427"
@@ -299,7 +299,7 @@ def test_cached_text_names_cve_when_the_next_cell_starts_with_a_digit():
 
 
 def test_cached_html_does_not_vouch_from_navigation_scripts_or_hidden_text():
-    """v4.26: only rendered content names an id — a related-advisories menu,
+    """Only rendered content names an id — a related-advisories menu,
     a script payload, an HTML comment or a hidden element does not."""
     import hashlib
     import tempfile
@@ -520,7 +520,7 @@ def test_citation_tokens_extracts_dates_versions_cvss_and_skips_own_reads():
 
 
 def test_cvss_whole_score_matches_its_integer_form():
-    # v4.86: a page that prints a whole score without its decimal still carries it
+    # A page that prints a whole score without its decimal still carries it
     assert cr._token_on_pages("cvss", "10.0", ["rated cvss 10 by the vendor"])
     assert cr._token_on_pages("cvss", "9.0", ["scored 9/10"])
     assert not cr._token_on_pages("cvss", "10.0", ["cvss 10.1 per the cna"])
@@ -614,7 +614,7 @@ def test_field_tokens_checks_fix_fields_against_the_entrys_pages():
         e["sources"] = srcs + [{"url": "https://unread.example/portal"}]
         cr.check_field_tokens([e], "r1", skip=False, updated_ids=set())
         assert not warns, "an entry with an unreadable cited page is not machine-checkable"
-        # v4.85: the CVSS score too, on any cited page
+        # The CVSS score too, on any cited page
         e["sources"] = srcs
         e["actions"] = []
         e["cves"][0]["cvss"] = "9.8"
@@ -748,7 +748,7 @@ def test_an_incident_without_techniques_still_fails_and_an_outage_is_no_attack()
 
 
 def test_an_outage_is_a_kind_with_a_section():
-    assert "outage" in cr.cm.ACTIVE_KINDS and cr.cm.KIND_DAILY_SECTION["outage"] == "active-threats"
+    assert "outage" in cr.cm.KINDS and cr.cm.KIND_DAILY_SECTION["outage"] == "active-threats"
     assert set(cr.cm.KIND_DAILY_SECTION) == set(cr.cm.KINDS)
     assert "withdrawn" in cr.cm.CHANGE_KINDS
     e = {"id": "2026-12-28/x", "kind": "outage"}
@@ -1103,7 +1103,7 @@ def test_changelog_fields_names_only_what_moved():
         _sh.rmtree(root, ignore_errors=True)
 
 
-def test_internal_improvement_may_cut_an_over_length_analysis():
+def test_an_internal_record_never_shortens_an_analysis():
     import shutil as _sh
     import tempfile as _tf
     root = Path(_tf.mkdtemp())
@@ -1123,44 +1123,13 @@ def test_internal_improvement_may_cut_an_over_length_analysis():
         git("init", "-q"); git("config", "user.email", "t@example.invalid"); git("config", "user.name", "t")
         entry.write_text(text(keep + " " + cut), encoding="utf-8")
         git("add", "-A"); git("commit", "-qm", "base")
-        # 600 words over the 550 bound: cutting 200 is a length-only trim.
-        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
-        entry.write_text(text(keep, "improvement"), encoding="utf-8")
-        cr.check_changelog_declares_diff(None, run_id, root, enforce=True)
-        assert not cr.FAILS, cr.FAILS
-        # The same cut as an internal correction still needs a section.
-        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
-        entry.write_text(text(keep, "correction"), encoding="utf-8")
-        cr.check_changelog_declares_diff(None, run_id, root, enforce=True)
-        assert cr.FAILS and "only record is `internal: true`" in cr.FAILS[0], cr.FAILS
-        # A trim that also adds a sentence is a reader-facing change.
-        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
-        entry.write_text(text(keep + " " + para(20, "n"), "improvement"), encoding="utf-8")
-        cr.check_changelog_declares_diff(None, run_id, root, enforce=True)
-        assert cr.FAILS and "only record is `internal: true`" in cr.FAILS[0], cr.FAILS
-        # Within the bound, a cut is no length trim.
-        git("add", "-A"); entry.write_text(text(keep), encoding="utf-8"); git("add", "-A")
-        git("commit", "-qm", "short")
-        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
-        entry.write_text(text(para(300, "k"), "improvement"), encoding="utf-8")
-        cr.check_changelog_declares_diff(None, run_id, root, enforce=True)
-        assert cr.FAILS and "only record is `internal: true`" in cr.FAILS[0], cr.FAILS
-        # v4.159: the bound is the budget (220 without a priority), and only
-        # an entry above 1.5 times a bound is shortened silently: 400 words may shrink, 320 not.
-        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
-        cr.check_changelog_declares_diff({"prompt_version": "4.159"}, run_id, root, enforce=True)
-        assert not cr.FAILS, cr.FAILS
-        # D4 of 2026-12-27: from v4.165 on the same cut is refused, whatever the length
-        for version, refused in (("v4.164", False), ("v4.165", True)):
+        # A cut is a reader-facing change at any length and in any record type.
+        for rtype in ("improvement", "correction"):
             cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
-            cr.check_changelog_declares_diff({"prompt_version": version}, run_id, root, enforce=True)
-            assert len(cr.FAILS) == refused, (version, cr.FAILS)
-        assert "No published entry is shortened for its length" in cr.FAILS[0] and "cut sentences" not in cr.FAILS[0], cr.FAILS
-        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
-        entry.write_text(text(para(320, "k")), encoding="utf-8"); git("add", "-A"); git("commit", "-qm", "near")
-        entry.write_text(text(para(250, "k"), "improvement"), encoding="utf-8")
-        cr.check_changelog_declares_diff({"prompt_version": "4.159"}, run_id, root, enforce=True)
-        assert cr.FAILS and "only record is `internal: true`" in cr.FAILS[0], cr.FAILS
+            entry.write_text(text(keep, rtype), encoding="utf-8")
+            cr.check_changelog_declares_diff(None, run_id, root, enforce=True)
+            assert len(cr.FAILS) == 1 and "only record is `internal: true`" in cr.FAILS[0], cr.FAILS
+            assert "No published entry is shortened for its length" in cr.FAILS[0], cr.FAILS
     finally:
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
         _sh.rmtree(root, ignore_errors=True)
@@ -1243,7 +1212,7 @@ def test_labelled_lines_takeaway_and_order():
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
         cr.check_labelled_lines(es, {"c"}, {"prompt_version": "4.63"})
         assert not cr.FAILS and not cr.WARNS, (cr.FAILS, cr.WARNS)
-        # v4.122: one to three sentences each, on a new entry
+        # One to three sentences each, on a new entry
         long = ("Narr.\n\n**Detection:** One. Two (see [it](https://x.example/a.b)). Three, e.g. v1.2 here. "
                 "Four.\n\n**Defender takeaway:** z\n")
         ls = [{"id": "n", "body": long}, {"id": "o", "body": long}]
@@ -1570,32 +1539,78 @@ def test_the_entity_window_grows_by_a_pause():
         for days, want in ((14, 0), (18, 1)):
             cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
             cadence.stretch_days = lambda n, now, **kw: days if n == 14 else n
-            cr.check_dedup(run, [new], [new, old], {})
+            cr.check_dedup(run, [new], [new, old])
             assert len(cr.WARNS) == want, (days, cr.WARNS)
     finally:
         cadence.stretch_days = saved
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
 
-def test_findings_nobody_can_parse_are_named_once():
-    """Without PyYAML both findings checks used to skip every file in silence."""
-    root, saved = Path(tempfile.mkdtemp()), cr._yaml
+def test_an_old_run_record_is_checked_for_its_structure_only():
+    row = {"iteration": 1, "verdict": "CLEAN"}
+    old = {"run_id": "2026-07-14T0410Z-intel", "path": "runs/x.md", "kind": "weekly", "prompt_version": "v4.0",
+           "started": "2026-07-14T04:10:00Z", "completed": "2026-07-14T04:20:00Z", "duration_seconds": 10 ** 6,
+           "verification": {"iterations": [dict(row, ended_at="2026-07-14T09:00:00Z")]}}
+    saved = cr.cm.validate_run_record
     try:
-        (root / "work" / "R").mkdir(parents=True)
-        for n in (1, 2):
-            (root / "work" / "R" / f"findings.S{n}.yaml").write_text("items: []\n", encoding="utf-8")
-
-        def warns():
-            cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
-            cr.check_drop_reasons({"prompt_version": "v4.160", "body": ""}, "R", root)
-            return list(cr.WARNS)
-        assert warns() == [], warns()
-        cr._yaml = None
-        got = warns()
-        assert len(got) == 1 and "PyYAML is not installed" in got[0], got
+        cr.cm.validate_run_record = lambda r: []
+        assert _judge(cr.check_all_run_records, [old]) == ([], [])
+        assert _judge(cr.check_run_record, old, old["run_id"]) == ([], [])
+        assert _judge(cr.check_all_run_records, [dict(old, prompt_version="v4.169")]) == ([], []), "the run id says the era"
+        for version in ("v4.1", "v3.169", "v0.169", "latest", None):  # a slip in the version switches no rule off
+            new = dict(old, run_id="2026-08-28T0410Z-intel", prompt_version=version)
+            assert cr._rated_runs([new]) == {new["run_id"]}, version
+            fails, warns = _judge(cr.check_all_run_records, [new])
+            for part in ("kind 'weekly'", "without updated_entry_ids", "precedes"):
+                assert any(part in f for f in fails), (version, part, fails)
+            for part in ("no publish_status", "stall threshold", "unconfirmed"):
+                assert any(part in w for w in warns), (version, part, warns)
+        cr.cm.validate_run_record = lambda r: ["run_id missing"]
+        assert _judge(cr.check_all_run_records, [old])[0] == ["run-record: run_id missing"], "its structure still counts"
     finally:
-        cr._yaml = saved
-        shutil.rmtree(root, ignore_errors=True)
+        cr.cm.validate_run_record = saved
+
+
+def test_a_new_record_names_the_version_its_fire_read():
+    log = "# L\n\n## 4.169 — 2026-12-27 (c)\n\n## 4.168 — 2026-12-27 (b)\n\n## 4.17 — 2026-10-03 (d)\n\n## 4.16 — 2026-10-02 (a)\n\n## 4.15 — 2026-10-01 (z)\n"
+    saved = cr.CHANGELOG, cr.subprocess.run
+    with tempfile.TemporaryDirectory() as d:
+        cr.CHANGELOG = Path(d) / "CHANGELOG.md"
+        cr.CHANGELOG.write_text(log, encoding="utf-8")
+        committed, edited = False, False
+
+        def git(cmd, **_):
+            out = ("" if committed else " M x") if "status" in cmd else ("prompts/x.md" if edited else "")
+            return subprocess.CompletedProcess(cmd, 0, stdout=out)
+        judge = lambda version, day="2026-12-27": _judge(cr.check_prompt_version, {  # noqa: E731
+            "run_id": f"{day}T0355Z-intel", "path": "runs/x.md", "date": day, "prompt_version": version}, Path(d))
+        try:
+            cr.subprocess.run = git
+            for edited in (False, True):
+                assert judge("v4.169") == ([], [])
+                for slip in ("v3.169", "v0.169", "v4.16", "v4.170", "garbage"):
+                    fails, _ = judge(slip)
+                    assert len(fails) == 1 and "banner of the prompt" in fails[0], (slip, fails)
+            assert len(judge("v4.168")[0]) == 1, "this fire edited a prompt and did not bump it"
+            edited = False
+            fails, warns = judge("v4.168")
+            assert not fails and "trails" in warns[0], "another fire moved the version on"
+            committed = True
+            assert judge("v3.169")[0] == [], "a committed record never changes"
+        finally:
+            cr.CHANGELOG, cr.subprocess.run = saved
+
+
+def test_a_new_entry_with_a_retired_key_fails():
+    fails, _ = _judge(cr.check_retired_keys, [{"id": "a", "horizon": "strategic"}, {"id": "b", "weekly_section": None}, {"id": "c"}])
+    assert len(fails) == 2 and "horizon" in fails[0] and "weekly_section" in fails[1], fails
+    assert _judge(cr.check_retired_keys, [{"id": "c"}]) == ([], [])
+
+
+def test_a_fire_is_an_intel_run_or_an_audit():
+    assert _judge(cr.check_run_kind, {"kind": "intel"}) == ([], []) == _judge(cr.check_run_kind, None)
+    fails, _ = _judge(cr.check_run_kind, {"kind": "weekly"})
+    assert len(fails) == 1 and "weekly" in fails[0], fails
 
 
 def test_the_suites_run_side_by_side_and_every_failure_is_named():
@@ -1773,7 +1788,7 @@ def test_composition_narration_warns_on_this_fires_text_and_summaries():
 
 
 def test_v4140_narration_forms_warn_and_threat_prose_passes():
-    """v4.140: the phrasings 17 of 20 verifier narration findings of 2026-12-04 to 12-13 carried."""
+    """The phrasings 17 of 20 verifier narration findings of 2026-12-04 to 12-13 carried."""
     run_id = "2026-12-12T0356Z-intel"
     rec = {"at": "2026-12-12T05:00:00Z", "run_id": run_id, "type": "update", "fields": ["body"],
            "summary": "Nestle's statements reach the entry through two outlets."}
@@ -1968,7 +1983,7 @@ def test_a_campaign_entry_lists_the_cves_its_analysis_names():
            "cves": [{"id": "CVE-2026-1001"}, {"id": "cve-2026-2002"}]},
           {"id": "j", "kind": "incident", "run_id": "2026-12-01T0355Z-intel", "body": body,
            "updates": [dict(rec, fields=["summary"])], "cves": []},
-          # v4.136: a link the text marks as unproven is not a CVE the actor used
+          # A link the text marks as unproven is not a CVE the actor used
           {"id": "u", "kind": "incident", "run_id": run_id, "cves": [], "updates": [],
            "body": "The only reported path is Deník N's unconfirmed link to NemesIIS, CVE-2026-3003, "
                    "which Microsoft fixed.\n\nAnalysts suspect CVE-2026-3003 again.\n"}]
@@ -1983,7 +1998,7 @@ def test_a_campaign_entry_lists_the_cves_its_analysis_names():
 
 
 def test_a_vulnerability_text_naming_a_cve_batch_lists_it():
-    # v4.123: the 2026-12-13 audit's nginx update named six newly fixed CVEs, cves[] none
+    # The 2026-12-13 audit's nginx update named six newly fixed CVEs, cves[] none
     run_id = "2026-12-13T1406Z-audit"
     rec = {"at": "2026-12-13T15:29:53Z", "run_id": run_id, "type": "update", "fields": ["body"], "summary": "s"}
     batch = "nginx 1.31.11 fixes CVE-2026-137663, CVE-2026-141128 and CVE-2026-141132."
@@ -1995,7 +2010,7 @@ def test_a_vulnerability_text_naming_a_cve_batch_lists_it():
            "cves": []},
           {"id": "o", "kind": "vulnerability", "run_id": "2026-11-19T0355Z-intel", "body": body,
            "updates": [dict(rec, run_id="2026-12-02T0355Z-intel")], "cves": []},
-          # v4.136: three names as context (an alternative cause, a precedent) are no batch
+          # Three names as context (an alternative cause, a precedent) are no batch
           {"id": "p", "kind": "vulnerability", "run_id": run_id, "updates": [], "cves": [],
            "body": "Previdian cannot attribute the attempt to it rather than CVE-2026-12744 and "
                    "CVE-2026-12745. The 2024 bypass CVE-2024-7593 has been in KEV since 24 September 2024.\n"}]
@@ -2710,7 +2725,7 @@ def test_a_detection_line_without_a_triage_line_is_a_question_and_no_warning():
           {"id": "n3", "body": "Narr.\n\n**Defender takeaway:** z\n"}]
     cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
     try:
-        for version, asked in (("4.168", True), ("4.167", False)):
+        for version, asked in (("4.170", True), ("4.169", False)):
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 cr.check_labelled_lines(es, {"n1", "n2", "n3"}, {"prompt_version": version})
@@ -3009,6 +3024,16 @@ def test_notification_rows_are_well_formed_and_do_not_stay_owed():
     fails, warns = _judge(cr.check_all_run_records, [{"run_id": "R", "started": "2026-12-01T00:00:00Z", "prompt_version": "4.163",
                                                       "publish_notifications": owed + ["x"]}])
     assert any("is no mapping" in f for f in fails) and any("still owed" in w for w in warns), (fails, warns)
+
+
+def test_an_old_record_may_name_a_field_that_left_the_schema():
+    # `update_of` left the schema, and the records that removed it stay as they are
+    rec = lambda f: {"id": "2026-06-07/x", "updates": [{"at": "2026-08-29T00:00:00Z", "run_id": "R", "type": "correction", "fields": [f]}]}
+    for field, warned in (("update_of", 0), ("no_such_field", 1)):
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        cr.check_entry_updates([rec(field)], {"R": {}}, store_mode=True)
+        assert not cr.FAILS and len(cr.WARNS) == warned, (field, cr.FAILS, cr.WARNS)
+    assert "update_of" not in cr.cm.ENTRY_DEFAULTS, "the field itself stays out of the schema"
 
 
 if __name__ == "__main__":

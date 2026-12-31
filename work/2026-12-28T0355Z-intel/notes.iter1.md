@@ -1,0 +1,5 @@
+- Halo status page: it is a living incident page whose metadata states no date; its visible text prints "December 28, 2026 4:31AM UTC" (latest update) and "December 27, 2026 11:38PM UTC". Its printed WAF rules block every POST to /api/tickets and /api/kbarticle/vote; Huntress describes narrower rules. The entry follows the vendor page.
+- Pexip security bulletins and network-deployment pages carry no date. The bulletin table has one row per CVE with month, affected and fixed versions: CVE-2026-138599 is a November 2026 row, CVE-2026-156884 and CVE-2026-138585 are December rows. 19 CVEs across both months.
+- Basware: the Rhätische Bahn page is Basware's own undated customer case study. No public Basware statement on the breach was found.
+- pirobase imperia release page: dated 2026-08-26; German. The researcher advisory (RCE Security) is dated 2026-10-20.
+- verify_in_this_iteration: the Danfoss correction record (software 5.5.2 fixes CVE-2026-129713, affected 5.4.0 and earlier) against both Danfoss advisories and the Claroty post, including that 5.5.2 is newer than the R4.3.1 fix build.

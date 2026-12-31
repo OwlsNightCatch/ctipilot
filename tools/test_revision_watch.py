@@ -204,7 +204,7 @@ def test_home_region_incidents_without_a_victim_page_are_listed_for_s4():
     doc = {"victim_pages": [], "changed": [], "unfollowed": got}
     s4 = rw.render(doc, victim=True)
     assert "no victim page cited" in s4, s4
-    # v4.150: the line names the press host the entry rests on
+    # The line names the press host the entry rests on
     assert "- 2026-12-12/bedag-cyberattack (bedag cyberattack; primary press.example)" in s4, s4
     assert "id: victim-page" in s4
     assert rw.unfollowed_incidents(now, region="") == []
@@ -333,7 +333,7 @@ def test_a_page_that_answers_404_is_gone_not_unreadable():
     text = rw.render(doc)
     assert "Gone (HTTP 404 or 410" in text and "last read by 2026-12-01T0400Z-intel" in text, text
     assert "Unreadable this fire" not in text, text
-    # v4.122: the header counts a gone page apart from the unreadable ones
+    # The header counts a gone page apart from the unreadable ones
     assert " 0 unreadable, 1 gone, " in text.splitlines()[0], text.splitlines()[0]
     assert ", 0 unreadable, 1 gone" in rw.summary_line(doc), rw.summary_line(doc)
     doc = rw.check("2026-12-03T0400Z-intel", when, days=14, workers=1,
@@ -730,7 +730,7 @@ def test_a_dated_revision_note_ranks_first_and_is_marked():
 
 
 def test_a_fixed_build_row_worded_as_an_upgrade_is_a_signal_line():
-    # v4.148: Synology's revision added "Upgrade to <build> or above" rows with
+    # Synology's revision added "Upgrade to <build> or above" rows with
     # no signal word, and the slice tagged the page "no signal words"
     row = "| DSM 7.2.2 | Critical | Upgrade to 7.2.2-72806-11 or above. |"
     assert rw.SIGNAL.search(row), row

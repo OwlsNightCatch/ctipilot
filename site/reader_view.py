@@ -313,8 +313,22 @@ def _cut_at(w: list[str], limit: int, need_verb: bool) -> int:
     return cut
 
 
+# How the first store marked a second text about one finding:
+# "**UPDATE (originally covered 2026-05-20):** Microsoft ...".
+_OLD_MARK_RE = re.compile(r"(?:\*\*)?UPDATE \((?=[^\n]{0,80}originally covered)(?:[^()\n]|\([^()\n]*\))*\)\s*:?(?:\*\*)?:?[ \t]*")
+
+
+def without_old_mark(entry: dict[str, Any]) -> dict[str, Any]:
+    """The entry as a page shows it, without that mark. The file keeps it."""
+    def clean(v: Any) -> Any:
+        return _OLD_MARK_RE.sub("", v) if isinstance(v, str) else v
+    recs = [{**r, "summary": clean(r.get("summary"))} if isinstance(r, dict) else r for r in entry.get("updates") or []]
+    return {**entry, "body": clean(entry.get("body")), "summary": clean(entry.get("summary")), **({"updates": recs} if recs else {}),
+            **({"evidence": [{**q, "quote": clean(q.get("quote"))} if isinstance(q, dict) else q for q in entry["evidence"]]} if entry.get("evidence") else {})}
+
+
 def first_sentence(text: str, limit: int = LINE_WORDS) -> str:
-    sents = wb.split_sentences(wb.plain_prose(text))
+    sents = wb.split_sentences(wb.plain_prose(_OLD_MARK_RE.sub("", text or "")))
     if not sents:
         return ""
     return clip(sents[0] if len(sents[0].split()) <= limit else _news(sents[0]), limit)
@@ -477,7 +491,7 @@ def cut(md: str, bound: int) -> tuple[str, str]:
 
 def fold_label(rest: str, limit: int = 8) -> str:
     """The first words of what a fold hides, so the reader can decide."""
-    w = re.sub(r"\s*\((?:https?:[^)]*|[^()]*\d{4}-\d\d-\d\d)\)", "", wb.plain_prose(rest)).split()
+    w = re.sub(r"\s*\((?:https?:[^)]*|[^()]*\d{4}-\d\d-\d\d)\)", "", re.sub(r"^\s*(?:[-*]|\d+[.)])\s+", "", wb.plain_prose(rest))).split()
     text = " ".join(w[:limit]).rstrip(",;:.")
     return text + ("…" if len(w) > limit else "")
 
@@ -577,6 +591,7 @@ def attacker_needs(cve: dict[str, Any]) -> str:
 
 _A = r'<a [^>]*href="https?://[^>]*>[^<]*</a>'
 _CITE_RE = re.compile(r"\s*\((?P<links>(?:[a-z ,;:]{0,24}" + _A + r"[;, ]*(?:and )?)+)\)")
+_OWN_ATTRS_RE = re.compile(r'\s*\b(?:class|title)="[^"]*"')
 _A_RE = re.compile(r'<a (?P<attrs>[^>]*?href="(?P<u>https?://[^"]*)"[^>]*)>(?P<t>[^<]*)</a>')
 
 
@@ -600,7 +615,14 @@ def cite_numbers(text: str, entry: dict[str, Any]) -> str:
             n = idx.get(a.group("u"))
             if not n:
                 return m.group(0)
-            t = a.group("t")
-            marks.append(f'<a class="cite" {a.group("attrs")} title="{t}" aria-label="Source {n}: {t}">{n}</a>')
+            t = named(a)
+            marks.append(f'<a class="cite" {_OWN_ATTRS_RE.sub("", a.group("attrs")).strip()} title="{t}" aria-label="Source {n}: {t}">{n}</a>')
         return '<span class="cites">' + "".join(marks) + "</span>"
-    return _CITE_RE.sub(group, text)
+
+    def named(a: re.Match[str]) -> str:
+        # The renderer shortens a source named twice in a row to "ibid." and
+        # keeps its name in the title. A reader gets the name.
+        said = re.search(r'title="([^"]*)"', a.group("attrs"))
+        return said.group(1) if a.group("t") == "ibid." and said else a.group("t")
+    return _A_RE.sub(lambda a: a.group(0) if a.group("t") != "ibid." else f'<a {_OWN_ATTRS_RE.sub("", a.group("attrs")).strip()}>{named(a)}</a>',
+                     _CITE_RE.sub(group, text))

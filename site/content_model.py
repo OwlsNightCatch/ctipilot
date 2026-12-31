@@ -41,6 +41,29 @@ TAXONOMY_PATH = ROOT / "site" / "taxonomy.yaml"
 ATTACK_DATASET_PATH = ROOT / "attack" / "enterprise-attack.json"
 
 # ---------------------------------------------------------------------------
+# Characters no page may hold
+# ---------------------------------------------------------------------------
+
+# What no text of the site needs and a reader cannot see. The first group turns
+# the direction of what follows, so a name or an address reads as another one.
+# The tag characters carry hidden words. An XML file with one of the last group
+# is broken, and a lone surrogate cannot be written at all: one such character
+# in a headline would stop every build.
+UNSEEN_RE = re.compile("[\u202a-\u202e\u2066-\u2069\U000e0000-\U000e007f\ufffe\uffff\ud800-\udfff]")
+
+
+def without_unseen(value: Any) -> Any:
+    """A parsed structure, every text of it without such a character."""
+    if isinstance(value, str):
+        return value if value.isascii() else UNSEEN_RE.sub("", value)
+    if isinstance(value, list):
+        return [without_unseen(v) for v in value]
+    if isinstance(value, dict):
+        return {without_unseen(k): without_unseen(v) for k, v in value.items()}
+    return value
+
+
+# ---------------------------------------------------------------------------
 # Controlled structural enums (editorial vocabularies live in site/taxonomy.yaml)
 # ---------------------------------------------------------------------------
 
@@ -59,11 +82,6 @@ KINDS = (
     "annual-report",
     "policy",
 )
-# Every kind in KINDS is writable. The weekly routine's own kinds
-# (`synthesis`, `outlook`), its `horizon` axis and its `weekly_section`
-# vocabulary were deleted along with its entries; nothing in the store
-# carries them and no parser accepts them.
-ACTIVE_KINDS = KINDS
 PRIORITIES = ("critical", "high", "notable", "routine")
 VERIFICATIONS = (
     "multi-source",
@@ -832,7 +850,6 @@ ENTRY_DEFAULTS = {
     "confidence": "high",
     "updated_at": None,
     "updates": [],
-    "update_of": None,       # RETIRED (v4.0) — accepted only as null on legacy files
     "references": [],
     "deep_dive": False,
     "deep_dive_category": None,
@@ -841,7 +858,6 @@ ENTRY_DEFAULTS = {
     "rule_admission": None,  # a rule of config/vulnerability-rules.yaml admitted it, not triage (docs/pipeline.md)
     "classification": None,
     "surface_hit": False,
-    "watchlist_hit": False,  # the old name of surface_hit, read on published entries, written by none
     "actions": [],
     "migrated_from": None,
 }
@@ -851,7 +867,7 @@ ENTRY_REQUIRED = ("schema", "kind", "title", "headline", "summary", "discovered_
 
 def surface_hit(entry: dict) -> bool:
     """The entry is in because it names something of the organization's attack surface."""
-    return bool(entry.get("surface_hit") or entry.get("watchlist_hit"))
+    return bool(entry.get("surface_hit"))
 
 
 def load_entry(path: Path, root: Path = ROOT) -> dict:
@@ -1309,8 +1325,8 @@ def merged_ids(rec: object) -> list[str]:
 
     A string for the v4.0 migration's one-to-one folds; a list when a later
     consolidation folds several duplicate entries of one finding into the
-    surviving entry in a single record (v4.19). Consumers (redirect stubs,
-    link resolution) always go through this helper."""
+    surviving entry in a single record (v4.19). Consumers (link
+    resolution) always go through this helper."""
     mf = rec.get("merged_from") if isinstance(rec, dict) else None
     if mf is None or mf == "":
         return []
@@ -1520,8 +1536,7 @@ def validate_entry(entry: dict, taxonomy: dict, registry_keys=None) -> list:
         if not isinstance(c, dict) or not _is_str(c.get("title")) or not _is_str(c.get("provider")):
             err(f"closed_sources[{i}] requires title + provider")
         # No TLP validation or gating: this pipeline never filters on TLP.
-        # Everything the agents can read (including intel/) is fair game; a
-        # `tlp` key on a legacy drop is an ignored provenance annotation.
+        # Everything the agents can read (including intel/) is fair game.
 
     # single-source consistency
     if len(sources) <= 1 and not closed and entry.get("verification") == "multi-source":
@@ -1540,7 +1555,7 @@ def validate_entry(entry: dict, taxonomy: dict, registry_keys=None) -> list:
 
     # reference links
     if entry.get("update_of") is not None:
-        err("update_of is retired (v4.0) — developments and corrections are appended "
+        err("update_of is retired — developments and corrections are appended "
             "to the existing entry as `updates[]` records, never a second entry")
     for ref in entry.get("references") or []:
         if not ENTRY_ID_RE.match(str(ref)):

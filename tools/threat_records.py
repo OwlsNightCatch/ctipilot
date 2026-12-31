@@ -38,7 +38,7 @@ OUTCOMES = ("answered", "partial", "nothing-found")
 APPEND_ONLY = ("evidence", "answers", "changes")
 COMMON = {"id", "type", "title", "status", "origin", "created_at", "created_by", "review_by", "priority",
           "sources", "changes"}
-LEGACY = {"publish"}  # ignored, like the legacy `tlp` key: no record is withheld
+LEGACY = {"publish"}  # ignored: no record is withheld
 FIELDS = {"pir": {"question", "elements", "domain", "every_days", "search_terms"},
           "rfi": {"requester", "question", "ltiov", "elements", "domain", "every_days", "search_terms", "answers"},
           "event": {"starts", "ends", "lead_days", "why", "hypotheses", "watch_terms", "regions", "domain", "actions", "evidence"},

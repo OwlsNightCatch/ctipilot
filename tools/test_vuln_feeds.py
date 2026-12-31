@@ -14,6 +14,7 @@ import copy
 import io
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -461,6 +462,24 @@ def test_hostile_text_is_cut():
     for score in (99, "NaN", "inf", True, -1, None):
         m["value"][0].update(baseScore=score)
         assert "score" not in read("msrc", lambda u, q: m)[0]["CVE-2026-142748"], score
+
+
+def test_an_address_holds_no_substitution_quote_bracket_or_hidden_character():
+    good = "https://vendor.example/a;v=1/b_(c)?x=1&y=2#z"
+    assert vf._url(good) == good and re.fullmatch(vs.WEB + "{4,400}", good)
+    # these stay, real addresses have them, so the quotes on a command line are still needed
+    assert all(vf._url(f"https://a.example/{x}") for x in (";id", "&id", "a)b", "x*"))
+    for bad in ("https://a.example/$(id)", "https://a.example/`id`", "https://a.example/x|sh", "https://a.example/;{id,-a}", "https://a.example/x\\y",
+                "https://a.example/x](javascript:alert(1))", "https://a.example/x\n- row", "https://a.example/ x", "https://a.example/a'b", "https://a.example/a\u202egpj.exe",
+                "https://a.example/a\u200bb", "https://ex\u0430mple.org/a", "https://a.example/a\x07b", "javascript:alert(1)",
+                "data:text/html,x", "file:///etc/passwd", "//a.example/x", None, 7):
+        assert vf._url(bad) == "" and not re.fullmatch(vs.WEB + "{4,400}", str(bad)), bad
+
+
+def test_a_day_is_a_real_day_in_plain_digits():
+    for text, want in (("2026-12-27T10:00:00Z", "2026-12-27"), ("2026-12-27", "2026-12-27"), ("\uff12\uff10\uff12\uff16-01-02", ""), ("2026-99-99", ""),
+                       ("0001-01-01T00:00:00", "0001-01-01"), ("2026-02-30", ""), ("2026-12-271", ""), ("../../../etc", ""), ("", ""), (None, "")):
+        assert vs._day(text) == want, text
 
 
 def test_the_way_in_from_every_version_of_a_vector():

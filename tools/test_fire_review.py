@@ -25,11 +25,11 @@ def _fire(root: Path) -> None:
     (work / "verification.iter1.s1.md").write_text("closed\n", encoding="utf-8")
     (work / "verification.iter2.findings.yaml").write_text("[]\n", encoding="utf-8")
     (work / "remediation.iter1.txt").write_text(
-        "1 | applied | modality | could let\n"
+        "1 | applied | version | 9.8 is no fixed version\n"
         "2 | declined | - | the gate's dedup check requires it in references[]\n"
-        "3 | applied | modality | may\n", encoding="utf-8")
-    (work / "hedges.iter1.txt").write_text(
-        "aaaaaaaaaa e1 (title): flat\ndddddddddd e2 (summary): flat\n", encoding="utf-8")
+        "3 | applied | version | 7.2\n", encoding="utf-8")
+    (work / "unplaced.iter1.txt").write_text(
+        "aaaaaaaaaa e1 (title): 9.8\ndddddddddd e2 (summary): 7.2\n", encoding="utf-8")
 
 
 def test_review_counts_classes_list_yield_and_gate_declines():
@@ -41,12 +41,11 @@ def test_review_counts_classes_list_yield_and_gate_declines():
         assert r["iterations"] == 2 and r["first"] == 3 and r["truth"] == 2, r
         # the F11 is advisory: its own count, no class, no editorial
         assert r["editorial"] == 0 and r["advisory"] == 1, r
-        assert r["classes"] == {"modality": 2}, r["classes"]
-        assert r["lists"]["hedges"] == {"flags": 2, "found": 1, "own": 1, "missed": 1}, r["lists"]
-        assert r["lists"]["unplaced"] is None
+        assert r["classes"] == {"version": 2}, r["classes"]
+        assert r["lists"] == {"unplaced": {"flags": 2, "found": 1, "own": 1, "missed": 1}}, r["lists"]
         assert len(r["declined_gate"]) == 1 and "#2" in r["declined_gate"][0], r["declined_gate"]
         text = fr.render([r])
-        assert "hedges: 2 flag(s), 1 with a first-pass finding, 1 of its own class, 1 own-class" in text, text
+        assert "unplaced: 2 flag(s), 1 with a first-pass finding, 1 of its own class, 1 own-class" in text, text
         assert "(2 truth, 0 editorial, 1 advisory)" in text, text
         assert "Findings declined for the gate: 1" in text, text
 
@@ -134,12 +133,12 @@ def test_the_sheet_trial_reports_the_restating_rate_and_its_exit_rule():
         assert fr.with_sheet(RUN, root), "a committed sheet marks a trial fire"
 
 
-def test_a_fire_without_a_hedge_list_says_nothing_about_it():
+def test_a_fire_without_its_list_says_so():
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
         _fire(root)
-        (root / "work" / RUN / "hedges.iter1.txt").unlink()
-        assert "hedges" not in fr.render([fr.review(RUN, root)])
+        (root / "work" / RUN / "unplaced.iter1.txt").unlink()
+        assert fr.review(RUN, root)["lists"] == {"unplaced": None} and "unplaced" in fr.render([fr.review(RUN, root)])
 
 
 def test_latency_and_dropped_first_over_the_new_high_entries():

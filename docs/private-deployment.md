@@ -82,7 +82,7 @@ Edit configuration only:
 - `config/org-profile.yaml`: organization, sector, region, attack surface, exclusions, trusted CERTs, policy watch.
 - `config/branding.yaml`: name, colors, fonts, logos, feeds. Set `site.url` to your address. `init` leaves a placeholder.
 - `site/branding/`: logo and font files, `custom.css`.
-- `README.md`: it becomes the `/about/` page.
+- `README.md`: the front page of your repository. The site does not show it. The page `/about/` takes its texts from `config/branding.yaml`.
 - `CNAME`: only for GitHub Pages with your own domain.
 
 ```sh
@@ -90,6 +90,8 @@ python3 tools/compose_prompts.py --write
 python3 tools/check_run.py --all
 python3 site/build.py
 ```
+
+The gate needs PyYAML. A Claude session installs it at its start. On your own machine run `python3 -m pip install -r tools/requirements.txt` once, also before `python3 tools/fork_sync.py pull`, which runs the gate.
 
 The recipes stand in [docs/customization.md](customization.md).
 
@@ -198,7 +200,7 @@ python3 tools/fork_sync.py status    # what upstream has that you lack, with its
 python3 tools/fork_sync.py pull      # brings it into the working tree, on a new branch
 ```
 
-`pull` needs a clean tree and a connection to upstream. It commits nothing and pushes nothing. It ends with the test suites, the gate and a site build, then prints the commit commands. Read `git diff` before you commit: you are taking code and agent instructions from another repository. `pull --ref <commit>` takes a state you have reviewed instead of the newest one.
+`pull` needs a clean tree and a connection to upstream. It commits nothing and pushes nothing. It ends with the test suites, the gate and a site build, then prints the commit commands. Read `git diff` before you commit: you are taking code and agent instructions from another repository. **The pull runs upstream's code before that**: its own newer version, the test suites, the gate and the site build. If you want to read it first, do so in a separate clone and take exactly that state with `pull --ref <commit>`: [security.md](security.md#an-instance-and-its-upstream).
 
 | What | What a pull does |
 |---|---|

@@ -1,0 +1,64 @@
+[
+ {
+  "category": [
+   "vulns",
+   "active-breaking"
+  ],
+  "consecutive_failures": 0,
+  "consecutive_fetch_failures": 0,
+  "consecutive_quiet_periods": 1,
+  "fetch_method": "api",
+  "health_cmd": [
+   "enisa-euvd",
+   "window",
+   "--hours",
+   "48"
+  ],
+  "id": "enisa-euvd",
+  "language": [
+   "en"
+  ],
+  "last_successful_fetch": "2026-12-29",
+  "notes": "EU vulnerability database mandated by NIS2 Art. 12(2), operated by ENISA — the EU counterpart to CISA KEV for exploitation ground truth, plus CVSS/EPSS-enriched coverage of newly published vulnerabilities. Records carry EUVD-YYYY-NNNNN ids aliased to CVE/GHSA ids, references to vendor advisories, `baseScore`/`epss`, and — on the exploited listing — `exploitedSince` (EU-side actively-exploited signal to read NEXT TO cisa-kev every run; the two catalogs overlap but neither is a superset). tier: essential, read on EVERY intel run by the planner: `plan_sweep.py` runs `python3 tools/fetch_source.py enisa-euvd window --hours <window>` (every record at 9.0+ the window published, the search API paged, plus the exploited listing's records updated in the window) and closes slice.S1.md with the compact rows (v4.46). The `recent {lastvulnerabilities|criticals|exploited}` listings return eight rows each: a spot check, never the sweep. Drill one record with `enisa-euvd advisory <EUVD-id>`. REQUIRED FETCH METHOD: the bridge api subcommands only — the SPA at euvd.enisa.europa.eu returns an empty <noscript> shell to WebFetch (not a fetch failure; recipe transition per the agent definition). The JSON API lives on the separate services host euvdservices.enisa.europa.eu (bridge re-pointed 2026-05-11). Citation discipline: the API JSON is the data, never the citation — cite the vendor advisory / CERT primary the record references (CVE primary-source order puts EUVD below vendor/CERT but above researcher write-ups); where the EUVD entry itself is the source, cite the human detail page https://euvd.enisa.europa.eu/enisa/eu_vulnerability_database/<EUVD-id>, never the search/listing URL. | 2026-07-09 added as tier: essential on operator request (EUVD ground truth next to CISA KEV): all three listing endpoints verified live and current same day — lastvulnerabilities, criticals, and exploited each returned in-window JSON (exploited carries exploitedSince; e.g. EUVD-2026-40121 / CVE-2026-56290",
+  "publisher": "ENISA EU Vulnerability Database (EUVD)",
+  "reliability": "A",
+  "status": "active",
+  "tier": "essential",
+  "url": "https://euvd.enisa.europa.eu/",
+  "probe": {
+   "state": "read",
+   "read_at": "2026-12-31T03:56:06Z",
+   "items": []
+  }
+ },
+ {
+  "category": [
+   "vulns"
+  ],
+  "consecutive_failures": 0,
+  "consecutive_fetch_failures": 0,
+  "consecutive_quiet_periods": 4,
+  "fetch_method": "bridge",
+  "id": "github-advisory",
+  "language": [
+   "en"
+  ],
+  "last_successful_fetch": "2026-12-23",
+  "notes": "GitHub-maintained advisory database — high-volume, machine-readable open-source ecosystem advisories (added 2026-05-08). 2026-05-08 audit: WebFetch returned 5 advisories all 2026-05-07 (rust-openssl, utcp-http, netbox, etc.). For per-ecosystem filtering use /advisories?type=...&query=...; for GraphQL / API see https://docs.github.com/en/graphql/reference/objects#securityadvisory. Candidate — promote to active after 3 runs. | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH → webfetch https://github.com/advisories (listing, dated GHSA items) then webfetch https://github.com/advisories/<GHSA-ID> for affected packages/CVE/severity/CWE. AVOID: Nothing to avoid for browsing; for programmatic/per-ecosystem filtering use /advisories?type=...&query=... or the GraphQL securityAdvisory API.. | 2026-07-05 root-cause + recipe fix: the 403 is NOT a browser-UA / anti-bot refusal — github.com AND api.github.com are blocked by the agent egress proxy itself (each session is bound to its configured repository; every other github.com path returns HTTP 403 with body `sessions are bound to their configured repositories`). No UA / header / Sec-CH-UA set recovers it (re-confirmed across chrome/firefox/googlebot/curl/minimal), and it behaves identically in the routine container. FETCH → bridge (OSV.dev, the reachable full mirror of the GitHub Advisory Database — every GHSA id, aliased to its CVE): `python3 tools/fetch_source.py osv query <ecosystem> <package> [version]` for advisories affecting a package of the attack surface (ecosystem ∈ npm|PyPI|Go|Maven|crates.io|NuGet|RubyGems|Packagist…), and `python3 tools/fetch_source.py osv vuln <GHSA-or-CVE>` to drill one advisory. fetch_method flipped webfetch→bridge; github.com/advisories stays the human citation URL. | 2026-07-05 admiralty audit: B — curated/reviewed advisory DB, canonical for GHSA namespace + some original research (mixed with CVE mirror); live, keep active. | 2026-08-10: RECIPE FINDING (B1, Wazuh cluster): a GHSA page's ",
+  "publisher": "GitHub Advisory Database",
+  "reliability": "B",
+  "status": "active",
+  "tier": "standard",
+  "url": "https://github.com/advisories",
+  "health_cmd": [
+   "ghsa",
+   "100",
+   "--feed"
+  ],
+  "probe": {
+   "state": "unreachable",
+   "read_at": "2026-12-31T02:44:16Z",
+   "items": []
+  }
+ }
+]

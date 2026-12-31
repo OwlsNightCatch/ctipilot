@@ -31,7 +31,7 @@ import vuln_known as vk  # noqa: E402
 import vuln_names as vn  # noqa: E402
 import vuln_rules as vr  # noqa: E402
 import vuln_sources as vs  # noqa: E402
-from merge_state import ROW_KEYS, id_order, in_shape, join_findings as join, join_open, join_row  # noqa: E402, so that a merge and a write give the same bytes
+from merge_state import ROW_KEYS, id_order, in_shape, join_row  # noqa: E402, so that a merge and a write give the same bytes
 
 FOLDER = "state/cves"
 FIRST_DAY = "2026-11-27"  # the first day with a file of its own. It never moves, or a row would stand in two files

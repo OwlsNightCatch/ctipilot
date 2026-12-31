@@ -35,7 +35,7 @@
     'copy-link': FINDING,
     'copy-tasks': FINDING,
     'download': { file: ['stix', 'misp', 'json', 'csv'] },
-    'filter': { filter: ['priority', 'kind', 'region', 'tag', 'text'] },
+    'filter': { filter: ['priority', 'kind', 'region', 'tag', 'list', 'text'] },
     'window': { window: ['6', '12', '24', '48', '72', '168', 'last-visit'] },
     'open-external': { link: outside, place: ['body', 'sources', 'quote', 'facts', 'record', 'menu', 'footer'] }
   };

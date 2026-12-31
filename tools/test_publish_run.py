@@ -29,7 +29,7 @@ _HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("publish_run_under_test", _HERE / "publish_run.py")
 pr = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pr)
-pr.time.sleep = lambda s: None  # the push retry and the merge wait (v4.154) never really sleep here
+pr.time.sleep = lambda s: None  # the push retry and the merge wait never really sleep here
 
 RUN = "2026-12-03T0355Z-intel"
 ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.org",
@@ -37,7 +37,8 @@ ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.org"
 
 
 def git(root: Path, *args: str) -> str:
-    return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True,
+    bare = ["--git-dir=."] if (root / "HEAD").is_file() else []  # the remote, which git may enter only by name
+    return subprocess.run(["git", *bare, *args], cwd=root, check=True, capture_output=True, text=True,
                           env=ENV).stdout
 
 
@@ -187,11 +188,37 @@ def test_a_key_of_the_container_in_the_diff_stops_the_push():
         (r.root / "work" / RUN / "raw.bin").unlink()
         with contextlib.redirect_stdout(io.StringIO()):
             assert r.push() == 0, "taken out, the push goes through"
-        # a commit that removes a leaked key is what an operator wants to push
+        # a value in a commit that nobody pushed yet leaves with the push, also when a later one takes it out
         (r.root / "old").write_text(key + "\n", encoding="utf-8")
         git(r.root, "add", "old")
         git(r.root, "commit", "-qm", "leak")
+        leak = git(r.root, "rev-parse", "HEAD").strip()
         git(r.root, "rm", "-q", "old")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 1
+        out = buf.getvalue()
+        assert "never pushed" in out and "JINA_API_KEYS in old" in out and key not in out, out
+        assert git(r.root, "rev-parse", "HEAD").strip() == leak, "nothing committed"
+        # the way out it prints: one soft reset, and nothing of the fire is lost
+        base = re.search(r"git reset --soft ([0-9a-f]{12})", out)[1]
+        git(r.root, "reset", "-q", "--soft", base)
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert r.push() == 0
+        assert key not in git(r.root, "log", "-p", "--format=%B", "origin/main..HEAD")
+        # a message is published like a file
+        git(r.root, "commit", "-q", "--allow-empty", "-m", f"note {key}")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 1
+        assert "JINA_API_KEYS in a commit message" in buf.getvalue() and key not in buf.getvalue(), buf.getvalue()
+        (r.root / "old").write_text(key + "\n", encoding="utf-8")
+        git(r.root, "add", "old")
+        git(r.root, "commit", "-qm", "leak again")
+        git(r.root, "rm", "-q", "old")
+        # a commit that removes a key which is public already is what an operator wants to push
+        git(r.root, "push", "-q", "origin", "HEAD:refs/heads/published")
+        git(r.root, "fetch", "-q", "origin")
         with contextlib.redirect_stdout(io.StringIO()):
             assert r.push() == 0
     finally:
@@ -342,7 +369,7 @@ def test_warnings_stop_the_commit_until_accepted():
 
 
 def test_post_sync_gate_drops_its_own_link_skip_and_prints_real_warnings():
-    # v4.67: the re-check after the sync runs --no-link-check, and its "skipped" line
+    # The re-check after the sync runs --no-link-check, and its "skipped" line
     # is no warning; any other one is printed so the fire can name it.
     import io
     from contextlib import redirect_stdout
@@ -535,6 +562,41 @@ def test_main_is_refused_and_a_failed_push_keeps_the_commit():
         r.close()
 
 
+def test_a_push_that_a_rule_of_github_refuses_names_the_file_and_the_way_out():
+    r = Repo()
+    page = r.root / "work" / RUN / "page.txt"
+    page.write_text("a page prints sk_sample_0001\n", encoding="utf-8")
+    hook = r.tmp / "origin.git" / "hooks" / "pre-receive"
+    hook.write_text("#!/bin/sh\nwhile read old new ref; do\n  if git log -p --format= \"$new\" --not --all | grep -q '^+.*sk_sample'; then\n"
+                    "    echo 'error: GH013: Repository rule violations found' >&2\n    echo '- Push cannot contain secrets' >&2\n"
+                    f"    echo '  path: work/{RUN}/page.txt:1' >&2\n    exit 1\n  fi\ndone\n", encoding="utf-8")
+    hook.chmod(0o755)
+    waits, kept = [], (pr.time.sleep, pr.await_merge)
+    pr.time.sleep = lambda s: waits.append(s) if s >= 1 else None   # subprocess polls a child with short sleeps
+    try:
+        for again in (False, True):   # the second time an own earlier push stands on GitHub and is not on main yet
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                assert r.push() == 5
+            said = out.getvalue()
+            assert f"work/{RUN}/page.txt:1" in said and said.count("attempt") == 1 and "re-run push" not in said and not waits, said
+            record = git(r.root, "show", f"HEAD:runs/2026-12-03/{RUN}.md")
+            base = re.search(r"git reset --soft ([0-9a-f]{12})", said)[1]
+            tip = "origin/claude/test-branch" if again else "origin/main"
+            assert git(r.root, "rev-parse", tip).startswith(base), said
+            git(r.root, "reset", "-q", "--soft", base)
+            page.write_text("a page prints [omitted]\n", encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                assert r.push() == 0, out.getvalue()
+            assert git(r.root, "show", f"origin/claude/test-branch:runs/2026-12-03/{RUN}.md") == record, "the record is never lost"
+            pr.await_merge = lambda *a, **k: ""
+            page.write_text("a page prints sk_sample_0002\n", encoding="utf-8")
+    finally:
+        pr.time.sleep, pr.await_merge = kept
+        r.close()
+
+
 def test_a_first_live_poll_that_misses_is_provisional():
     r = Repo()
     rec = r.root / "runs" / "2026-12-03" / f"{RUN}.md"
@@ -612,7 +674,7 @@ def _other_fire(r: Repo, path: str, text: str) -> None:
 
 def test_a_merge_git_refused_is_never_reported_as_merged():
     """git refuses to start a merge over a changed, uncommitted file. No path
-    conflicts then, which merge_state.py answered with 0 (v4.161)."""
+    conflicts then, which merge_state.py answered with 0."""
     r = Repo()
     try:
         _stub(r.root, "merge_state.py", 0)

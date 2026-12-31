@@ -1,0 +1,131 @@
+domain: S3
+run_id: 2026-12-28T0355Z-intel
+model: Sonnet 5.6
+model_id: claude-sonnet-5-6
+started_at: 2026-12-28T03:59:24Z
+ended_at: 2026-12-28T04:09:45Z
+duration_seconds: 621
+self_telemetry: { webfetch_calls: 3, websearch_calls: 6, bridge_fetches: 55 }
+items:
+  - title: "imperia CMS CVE-2026-110355: exploitation attempts reported against the unauthenticated site_active.pl template injection; update to 11.8.0"
+    sources:
+      - { url: "https://www.rcesecurity.com/advisories/cve-2026-110355/", publisher: "RCE Security", date: "2026-10-20", role: "primary" }
+      - { url: "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180", publisher: "pirobase imperia (release notes 11.8.0, last edited 26.08.2026)", date: "2026-08-26", role: "corroborating" }
+      - { url: "https://previdian.com/CVE-2026-110355", publisher: "Previdian", date: "2026-12-25", role: "corroborating" }
+    discovery_trace: "first seen at: previdian (page new to the sitemap), URL https://previdian.com/CVE-2026-110355 -> primary: RCE Security advisory, URL https://www.rcesecurity.com/advisories/cve-2026-110355/ -> vendor release notes linked from that advisory, URL https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180"
+    summary: |
+      imperia CMS before 11.8.0 has an unauthenticated server-side template injection in the script cgi-bin/site_active.pl, whose TEMPLATE parameter is used as a view template name; it turns into command execution when a PHP binary is available on the server (RCE Security, which names 11.7.2 and below as affected and published a proof of concept with its advisory on 2026-10-20).
+      The vendor narrows exposure to installations that run imperia over CGI with that script enabled, says CGI operation is supported only for compatibility, and says 11.8.0 no longer ships the script and removes it from existing installations on update.
+      Previdian reports exploitation attempts seen by its sensors between 29 November and 20 December 2026 and says they do not show that a target was vulnerable or that an attempt succeeded; the CVE is not in CISA KEV.
+      The vendor's 11.8.0 notes also fix a second flaw in which editors could, under certain conditions, run server-side code through unescaped input fields.
+    claims:
+      - { text: "RCE Security names imperia CMS 11.7.2 and below as affected", kind: fact, owner: "RCE Security", source_url: "https://www.rcesecurity.com/advisories/cve-2026-110355/", passage: "Imperia CMS version 11.7.2 and below" }
+      - { text: "The unauthenticated cgi-bin/site_active.pl endpoint passes request parameters into Imperia::SiteActive->process, with TEMPLATE usable as a view template name", kind: fact, owner: "RCE Security", source_url: "https://www.rcesecurity.com/advisories/cve-2026-110355/", passage: "The unauthenticated cgi-bin/site_active.pl endpoint passes request parameters directly into Imperia::SiteActive->process, where the TEMPLATE parameter can be used as an Imperia view template name." }
+      - { text: "Command execution follows when a PHP binary is available", kind: exposure, owner: "RCE Security", source_url: "https://www.rcesecurity.com/advisories/cve-2026-110355/", passage: "for command execution when a PHP binary is available." }
+      - { text: "RCE Security publishes a proof of concept with the advisory", kind: fact, owner: "RCE Security", source_url: "https://www.rcesecurity.com/advisories/cve-2026-110355/", passage: "PROOF OF CONCEPT" }
+      - { text: "Fixed in 11.8.0", kind: fact, owner: "RCE Security", source_url: "https://www.rcesecurity.com/advisories/cve-2026-110355/", passage: "Update to version 11.8.0" }
+      - { text: "Only installations running imperia over CGI with cgi-bin/site_active.pl enabled are affected", kind: exposure, owner: "pirobase imperia", source_url: "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180", passage: "Betroffen sind ausschließlich Installationen, die imperia CMS über CGI betreiben und das Skript cgi-bin/site_active.pl aktiviert haben." }
+      - { text: "CGI operation is supported only for compatibility reasons", kind: exposure, owner: "pirobase imperia", source_url: "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180", passage: "Der CGI-Betrieb wird heute nur noch aus Kompatibilitätsgründen unterstützt." }
+      - { text: "11.8.0 no longer ships the script and removes it from existing installations on update", kind: interim-mitigation, owner: "pirobase imperia", source_url: "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180", passage: "Mit imperia 11.8.0 wird das Skript nicht mehr ausgeliefert und bei Updates aus bestehenden Installationen entfernt." }
+      - { text: "11.8.0 also fixes a flaw letting editors run server-side code through unescaped input fields under certain conditions", kind: fact, owner: "pirobase imperia", source_url: "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180", passage: "über Eingabefelder ohne Escaping serverseitigen Code ausführen, auch wenn die Ausgabe selbst nicht für serverseitige Codeausführung konfiguriert war." }
+      - { text: "Previdian sensors observed exploitation attempts from 29 November to 20 December 2026 (15 attempts, 6 source addresses)", kind: claim, owner: "Previdian", source_url: "https://previdian.com/CVE-2026-110355", passage: "Previdian sensors have observed 15 exploitation attempts, 6 unique attacker IPs, and 4 countries targeting CVE-2026-110355. First observed Nov 29, 2026; last observed Dec 20, 2026." }
+      - { text: "The attempts do not show that a target was vulnerable or that an attempt succeeded", kind: claim, owner: "Previdian", source_url: "https://previdian.com/CVE-2026-110355", passage: "They do not show that the target was vulnerable or that the attempt succeeded." }
+      - { text: "Previdian lists CVSS 9.2 (Critical)", kind: claim, owner: "Previdian", source_url: "https://previdian.com/CVE-2026-110355", passage: "CVSS 9.2 · Critical" }
+      - { text: "RCE Security scores it CVSSv4 10.0, higher than the CNA's 9.2", kind: claim, owner: "RCE Security", source_url: "https://www.rcesecurity.com/advisories/cve-2026-110355/", passage: "CVSSv4 Score: 10.0" }
+      - { text: "Not listed in CISA KEV", kind: fact, owner: "Previdian", source_url: "https://previdian.com/CVE-2026-110355", passage: "Not in CISA KEV" }
+      - { text: "University of Münster offers imperia CMS for departmental web presences (undated service page, meta date 2023-10-31)", kind: fact, owner: "Universität Münster", source_url: "https://www.uni-muenster.de/IT/en/services/kommunikation/imperia/", passage: 'The content management system (CMS) "Imperia" is available to you for the maintenance of the internet presence of your department.' }
+    evidence:
+      - { quote: "Previdian sensors have observed 15 exploitation attempts, 6 unique attacker IPs, and 4 countries targeting CVE-2026-110355.", attribution: "Previdian", source_url: "https://previdian.com/CVE-2026-110355" }
+      - { quote: "Betroffen sind ausschließlich Installationen, die imperia CMS über CGI betreiben und das Skript cgi-bin/site_active.pl aktiviert haben.", attribution: "pirobase imperia", source_url: "https://portal.pirobase-imperia.com/pb/imperia/releases/imperia-1180" }
+    region_nexus: "German-language CMS used at German universities (University of Münster); no Swiss user found in one search this run"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-110355]
+    cve_table:
+      - { cve: CVE-2026-110355, product: "pirobase imperia CMS", cvss: 9.2, cvss_version: "4.0", kev: false, exploited: "attempts observed by Previdian sensors; success not shown", affected: "before 11.8.0 (RCE Security: 11.7.2 and below); vendor: CGI operation with cgi-bin/site_active.pl enabled", fixed: "11.8.0", type: "server-side template injection to command execution", vector: "network", auth: "none", source: "CVE record (CNA mitre, score); RCE Security advisory; vendor release notes" }
+    techniques: [T1190]
+    affected_products: ["imperia CMS"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:imperia-cms", type: product, name: "imperia CMS", aliases: ["imperia"], summary: "Enterprise web content management system from pirobase imperia (RCE Security, 2026-10-20)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    late: true
+    borderline: true
+    borderline_reason: "exploitation rests on one vendor's sensors (attempts only) and no Swiss user was found; the 2026-12-26 drop reopens 'on exploitation', which Previdian now reports"
+    extended_notes: |
+      Detection concept: web access logs for any request to cgi-bin/site_active.pl (the vendor keeps CGI mode only for compatibility, and 11.8.0 removes the script), plus child processes of the web server running as the CMS user. Do not reproduce the RCE Security request.
+      Disclosure was 2026-10-20 and the CVE record was published 2026-12-25; earlier fire 2026-12-26 dropped it for no exploitation report.
+      CVSS disagreement: CNA MITRE 9.2 (AT:P, PHP binary needed) vs RCE Security 10.0.
+
+  - title: "CVE-2026-142748 (NemesIIS): Omaha and Douglas County confirm ransomware with data theft after the IIS intrusion; INC Ransom claims it"
+    sources:
+      - { url: "https://nebraskaexaminer.com/2026/12/22/omaha-and-douglas-county-confirm-data-stolen-and-ransom-demanded-in-criminal-cyberattack/", publisher: "Nebraska Examiner", date: "2026-12-23", role: "primary" }
+      - { url: "https://therecord.media/omaha-cyberattack-ransomware-nebraska", publisher: "The Record", date: "2026-12-23", role: "corroborating" }
+    discovery_trace: "first seen at: Active-threat press watch (INC Ransom line, Cybersecurity Insiders 2026-12-25, URL https://www.cybersecurity-insiders.com/inc-ransom-targets-city-of-omaha-and-douglas-county-through-microsoft-nemesiis-security-vulnerability/) -> news-search '\"Omaha\" \"Douglas County\" ransomware DOTComm' -> pivot: Nebraska Examiner and The Record, URLs above"
+    summary: |
+      Officials of the City of Omaha and Douglas County (Nebraska, USA) confirmed that the 13 December attack on their shared city-county IT network was ransomware and that data was stolen; they did not say what was taken (Nebraska Examiner, The Record).
+      DOTComm, the technology agency serving both, had said the attackers used NemesIIS (CVE-2026-142748) to get in, which the store's entry already carries.
+      The Record reports that the INC ransomware group claimed the attack on the evening of 22 December, threatening to publish the data if an undisclosed ransom is not paid within six days; officials have not confirmed that claim.
+      The Record also reports that the attack took down all government internet and phone networks and police department systems, and that 911 stayed available with a substitute non-emergency number.
+    claims:
+      - { text: "Officials confirmed the attack was ransomware and data was stolen", kind: fact, owner: "City of Omaha and Douglas County officials", source_url: "https://nebraskaexaminer.com/2026/12/22/omaha-and-douglas-county-confirm-data-stolen-and-ransom-demanded-in-criminal-cyberattack/", passage: "has been determined to be a “ransomware attack” in which data was stolen, officials confirmed late Tuesday." }
+      - { text: "DOTComm's CIO said the attackers used NemesIIS to enter the shared city-county IT network", kind: claim, owner: "DOTComm CIO Derek Kruse", source_url: "https://nebraskaexaminer.com/2026/12/22/omaha-and-douglas-county-confirm-data-stolen-and-ransom-demanded-in-criminal-cyberattack/", passage: "said the attackers used a critical security vulnerability in Microsoft’s framework, dubbed NemesIIS, to enter the shared city-county IT network." }
+      - { text: "Officials had said the intrusion was part of a larger AI attack on municipal and government agencies through a Microsoft flaw", kind: claim, owner: "City and county officials", source_url: "https://nebraskaexaminer.com/2026/12/22/omaha-and-douglas-county-confirm-data-stolen-and-ransom-demanded-in-criminal-cyberattack/", passage: "was part of a larger AI attack on municipal and government agencies through a Microsoft flaw." }
+      - { text: "INC claimed the attack and threatens to leak data unless paid within six days", kind: claim, owner: "INC Ransom (as reported by The Record)", source_url: "https://therecord.media/omaha-cyberattack-ransomware-nebraska", passage: "The INC ransomware gang took credit for the attack on Tuesday evening, threatening to leak stolen data if an undisclosed ransom is not paid in six days." }
+      - { text: "The attack took down government internet and phone networks and police department systems", kind: claim, owner: "The Record", source_url: "https://therecord.media/omaha-cyberattack-ransomware-nebraska", passage: "took down all government internet and phone networks as well as police department systems" }
+      - { text: "911 stayed available for emergencies with a substitute non-emergency number", kind: claim, owner: "The Record", source_url: "https://therecord.media/omaha-cyberattack-ransomware-nebraska", passage: "911 is available for emergencies but the city has had to provide another number for non-emergencies." }
+    evidence:
+      - { quote: "has been determined to be a “ransomware attack” in which data was stolen, officials confirmed late Tuesday.", attribution: "Nebraska Examiner", source_url: "https://nebraskaexaminer.com/2026/12/22/omaha-and-douglas-county-confirm-data-stolen-and-ransom-demanded-in-criminal-cyberattack/" }
+      - { quote: "The INC ransomware gang took credit for the attack on Tuesday evening", attribution: "The Record", source_url: "https://therecord.media/omaha-cyberattack-ransomware-nebraska" }
+    region_nexus: "United States (Nebraska): shared IT agency of a city and a county; no Swiss nexus"
+    primary_sector_nexus: "direct"
+    sector: "public-sector"
+    cves: [CVE-2026-142748]
+    cve_table:
+      - { cve: CVE-2026-142748, product: "Microsoft .NET Framework (ASP.NET on IIS)", cvss: 9.8, cvss_version: "3.1", kev: true, exploited: "used to enter the city-county network (DOTComm statement)", affected: "as in the existing entry", fixed: "December 2026 .NET Framework update, as in the existing entry", type: "code injection to remote code execution", vector: "network", auth: "none", source: "existing entry; CVE record (CNA microsoft)" }
+    techniques: [T1190]
+    affected_products: ["Microsoft .NET Framework ASP.NET on IIS"]
+    entity_keys: ["actor:inc-ransom", "product:microsoft-net-framework", "product:microsoft-iis"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net"
+    borderline: true
+    borderline_reason: "US victim and no new defender step; adds confirmed ransomware and data theft at a public-sector victim the entry names only as an outage with a NemesIIS link, plus a claim by INC Ransom (threat-model name)"
+    extended_notes: |
+      Store check: the entry's body says DOTComm identified NemesIIS and WOWT reported a cyberattack and criminal investigation; it has no ransomware, data theft or INC statement for Omaha.
+      Date wording differs: Nebraska Examiner puts the officials' confirmation on Tuesday 22 December, The Record calls the statement Wednesday's. The six-day deadline counts from 22 December, so about 28 December.
+      The Cybersecurity Insiders lead also says DOTComm was compromised in late November citing Telegram sources; not used, it predates the 8 December patch and no official source states it.
+surface_sweep: { duty: none }
+candidate_sources: []
+coverage_gaps:
+  - { source_id: kaspersky-securelist, reason: "feed via WebFetch holds four items, newest 2026-12-24, outside the 50 h lookback" }
+  - { source_id: unregistered, reason: "https://www.orlandohealth.com/updates answered HTTP 429 to extract and WebFetch (reader out of credit); the victim's ARTEX statement is relayed only through Security Affairs; story stays dropped" }
+fetch_failures: []
+source_ledger:
+  - { id: csa-labs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 8, returned: 0, note: "digests and off-scope (Dutch Meta glasses, ECB cash) on titles; Adminer image lag already in 2026-12-26 entry; AI non-production note relays Cloudflare 12-22 (dropped 2026-12-23); SyncJack (CodeAnt, CVE-2026-138002, published 2026-12-20) outside window, no exploitation, niche runtime (claimed, dropped)" }
+  - { id: hackernews, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Vim CVE-2026-160591 (claimed, dropped): local, user must open a crafted file, patched in 9.2.1608, no exploitation reported, regular patch cycle" }
+  - { id: malware-news, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 27, returned: 0, note: "leak-site claims without victim confirmation (TheGentlemen, Bravox, Mimori, Rhysida school); single-author C2-panel writeups incl. MicroAlpha fake SmallPDF installer and fake PDF invoice backdoor (no victims, no nexus); PaperCut repost has no new fact; Kimsuky Korea, Rajasthan, Chinese universities, FreakHosting, Springer (dropped 12-27) no nexus; rest opinion or tutorial" }
+  - { id: sans-isc, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Wireshark 5.0.1 release, regular patch cycle (title only)" }
+  - { id: securityaffairs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 6, returned: 0, note: "newsletters; Vodafone UK (no nexus, no technical detail); GPS spoofing of British flights (no nexus); Orlando Health ARTEX (claimed): victim now names ARTEX but no technical account, the 2026-12-26 drop reason still holds" }
+  - { id: theregister-security-feed, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Windows printing history column (title only)" }
+  - { id: previdian, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "CVE-2026-110355 imperia CMS, exploitation attempts meet the 2026-12-26 reopen condition" }
+  - { id: kaspersky-securelist, tier: standard, attempted: true, transport: "webfetch", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest post 2026-12-24" }
+  - { id: kela-cyber, tier: standard, attempted: true, transport: "extract", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest post 2026-12-22" }
+  - { id: lava-security, tier: standard, attempted: true, transport: "extract", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest post 2026-12-16" }
+  - { id: mozilla-ca-compliance-bugzilla, tier: standard, attempted: true, transport: "url", horizon_hours: 50, in_horizon_items: 10, returned: 0, note: "SECOM serial-number and delayed-revocation bugs, DigiCert, D-Trust OCSP, CFCA, Amazon: CA compliance with no constituency effect" }
+  - { id: nomios-uk-cdoc, tier: standard, attempted: true, transport: "extract", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "page dated and last modified 2026-12-21" }
+  - { id: spycloud-labs, tier: standard, attempted: true, transport: "extract+sitemap", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest dated post 2026-12-18 (identity threat vs identity theft explainer)" }
+  - { id: striga-research, tier: standard, attempted: true, transport: "extract+sitemap", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "nothing beyond the covered h2oodwink write-up" }
+  - { id: atos-trc, tier: standard, attempted: true, transport: "extract", horizon_hours: 29, in_horizon_items: 0, returned: 0, note: "newest threat research 2026-12-22 (Rhysida framework, covered)" }
+  - { id: ahnlab-asec, tier: standard, attempted: true, transport: "webfetch", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest post 2026-12-22" }
+  - { id: blackfield-ch, tier: standard, attempted: true, transport: "extract+feed", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "only the covered 2026-10-21 SMB post" }
+  - { id: threat-watch, tier: watch, attempted: true, transport: "news-search+extract", horizon_hours: 26, in_horizon_items: 12, returned: 1, note: "Omaha/Douglas County returned (update-of NemesIIS entry). ShinyHunters indictment (claimed, released): AP relay of the 12-21 unsealing, drop reason of 2026-12-22 holds, no public-body victim named. Singapore ARTEX statement: drop of 2026-12-27 holds. SafePay Apple claim and profiles: unconfirmed leak claim or recap. ARTEX developer story (WSJ 2026-12-20) outside window, ThreatBook link already in the entry. FBI ARTEX and opinion pieces: covered" }
+retro:
+  friction: "orlandohealth.com answers 429 to every transport with the reader out of credit; a guessed article URL returned 404 once (my error)."
+  cost: "Most calls went into probed aggregator items and the Omaha pivot; a weekend window left 12 of 17 records empty or off-scope, only previdian and the INC watch line paid off."
+  suggestion: "Drop or demote the malware.news C2-panel series and CSA daily digests from the probe (all of their 2026-12-27 items failed the gate), and let the planner print a newest-post date for dateless listings such as SpyCloud."

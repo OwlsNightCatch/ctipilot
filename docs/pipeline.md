@@ -1,4 +1,4 @@
-# The intelligence pipeline — data model (v4, normative)
+# The intelligence pipeline: data model (normative)
 
 This document is the single normative specification of the content model:
 per-finding **entries** (one living record per finding, with a dated
@@ -8,35 +8,27 @@ producer (the run prompts and the tools they call) and every consumer
 exactly this contract. If code and this document disagree, this document
 wins and the code is the bug.
 
-**v4.0 (2026-08-27) in one paragraph.** Two routines remain — the intel run
-(`prompts/cti-run.md`, any cadence) and the quality audit
-(`prompts/quality-audit.md`); the weekly strategic routine is retired, its
-`/weekly/` pages are gone, and its entries were deleted outright on
-2026-08-29 (with them went the `horizon` axis, the `weekly_section` field
-and the `synthesis`/`outlook` kinds). A finding has exactly **one** entry for its
-whole life: developments, corrections and improvements are appended to that
-entry as timestamped `updates[]` changelog records with matching body
-sections, an update with a change line returns the entry to the live brief,
-and the old `update_of` second-entry mechanism is retired (the historical
-update entries were folded into their roots by the one-shot
-`tools/migrate_updates.py`, since removed and kept in git history).
-See § Entry lifecycle.
+Two routines write the store: the intel run (`prompts/cti-run.md`, any
+cadence) and the weekly quality audit (`prompts/quality-audit.md`). A
+finding has exactly **one** entry for its whole life: developments,
+corrections and improvements are appended to that entry as timestamped
+`updates[]` changelog records with matching body sections, and an update
+with a change line returns the entry to the live brief. See § Entry
+lifecycle.
 
 ## Why this model exists
 
-v2 produced one monolithic Markdown brief per day. That capped intelligence
-latency at the routine cadence: something disclosed at 09:00 waited for the
-next morning's fire. v3 turns the product into a **pipeline**: the run
-prompt (`prompts/cti-run.md`) can fire any number of times per day, each
-fire publishes only the *new* verified signal since the previous fire as
-individual entry files, and the "brief" is a **rendering** over a reader-
-chosen time window (default: last 24 h). Because every finding is a
-standalone file with complete structured metadata, downstream automation
+The product is a **pipeline**, so that intelligence does not wait for a
+daily brief: the run prompt (`prompts/cti-run.md`) can fire any number of
+times per day, each fire publishes only the *new* verified signal since the
+previous fire as individual entry files, and the "brief" is a **rendering**
+over a reader-chosen time window (default: last 24 h). Because every finding
+is a standalone file with complete structured metadata, downstream automation
 (sector feeds, entity timelines, trend analytics) consumes the pipeline
-directly — no Markdown scraping. Consumers poll the feeds and data files. The
-repository calls no outside system for them.
+directly, without scraping Markdown. Consumers poll the feeds and data files.
+The repository calls no outside system for them.
 
-Two properties are non-negotiable and carried over from v2 unchanged:
+Two properties are non-negotiable:
 
 1. **More runs must not mean more content.** Entry volume is governed by a
    strict relevance/actionability gate (see § Relevance discipline), not by a
@@ -60,59 +52,48 @@ attack/enterprise-attack.json  # pinned MITRE ATT&CK release (see § The ATT&CK 
 attack/README.md               # ATT&CK dataset contract + update procedure
 runs/YYYY-MM-DD/<run-id>.md    # one run record per fire: frontmatter = telemetry, body = verification notes
 runs/README.md                 # run-record contract pointer
-retros/YYYY-MM-DD/<run-id>.md  # one retrospective per intel fire and audit (v4.30, § Run retrospectives)
+retros/YYYY-MM-DD/<run-id>.md  # one retrospective per intel fire and audit (§ Run retrospectives)
 retros/dispositions/<by>.yaml  # decisions on retro suggestions, one file per deciding run or session
-state/cves_seen.json           # flat fast-lookup CVE index (kept from v2)
-state/source_health.json       # source accessibility snapshots (kept from v2)
-state/warning_acknowledgments.json  # audit-reviewed ledger of settled-history check_run.py WARNs (v3.28)
-state/coverage_backlog.md      # verified-but-unpublished items every fire re-gates (v3.31)
+state/cves_seen.json           # flat fast-lookup CVE index
+state/source_health.json       # source accessibility snapshots
+state/warning_acknowledgments.json  # audit-reviewed ledger of settled-history check_run.py WARNs
+state/coverage_backlog.md      # verified-but-unpublished items every fire re-gates
 threat-model/                  # requirements, events and scenarios, one file each (§ Threat model)
 state/cves/                    # one row for every CVE, files by day of publication (§ Vulnerability rows)
 state/cve_stream.json          # leads and due findings of the last 14 days, and what became of each (§ Vulnerability stream)
 state/cve_history.jsonl        # what a fire decided about each CVE, and what brought it back (§ CVE history)
 state/threat_model.json        # the audits' threat model snapshots and expiring pins (§ Threat model)
-state/legacy_review.json       # re-verification queues: v2-migrated entries (`pending`), and high and critical entries
-                               # of July to September 2026 no audit read claim by claim (`unaudited`)
+state/legacy_review.json       # the entries that carry the label "not re-verified" (`pending`), and the audit's queue of high
+                               # and critical entries of July to September 2026 no audit read claim by claim (`unaudited`)
 state/watch_snapshots.json     # the newest snapshot of each watched page, as hashes (§ What work/ keeps)
 state/claim_readings.json      # who read each claim ok, against which text of its page (§ What work/ keeps)
 state/threat_memory.json       # when a fire last searched a name or asked a question (§ What work/ keeps)
 state/audit_results.json       # audits: verdicts without a count, settled claims sampled, claims no pass has read (§ What work/ keeps)
-sources/sources.json           # curated source list (kept from v2)
+sources/sources.json           # curated source list
 work/<run-id>/                 # per-run forensic artefacts of the last 14 days (§ What work/ keeps)
 site/content_model.py          # THE shared parser/loader/validator for entries, registry, runs
 site/threat_landscape.py       # ranks the threat model's landscape from the entries (§ Threat model)
 site/product_classes.yaml      # product class vocabulary: what kind of technology a product is
 ```
 
-Retired from v2 (no backwards compatibility): `briefs/` (migrated into
-`entries/` by the one-shot `tools/migrate_briefs.py`, then deleted, as was
-the tool on 2026-10-20),
-`state/covered_items.json` (coverage is now derived by scanning `entries/`),
-`state/deep_dive_history.json` (derived from entries with `deep_dive: true`),
-`state/run_log.json` (replaced by `runs/`).
-
 ## Run identity — multiple runs per day
 
 ```
-run_id = <YYYY-MM-DD>T<HHMM>Z-<fire>      fire ∈ { intel, audit }   (weekly: legacy records only)
+run_id = <YYYY-MM-DD>T<HHMM>Z-<fire>      fire ∈ { intel, audit }
 e.g.     2026-07-03T0412Z-intel           runs/2026-07-03/2026-07-03T0412Z-intel.md
 ```
 
 - UTC, minute precision. Lexically sortable. Deterministic: a same-minute
-  retry computes the same `run_id` and updates the same record in place
-  (idempotent retry, same rationale as v2's sha8 scheme).
+  retry computes the same `run_id` and updates the same record in place.
 - The suffix names the **fire type** and the frontmatter `kind` carries the
-  same value. A v4+ fire is `intel` or `audit` (`content_model.ACTIVE_RUN_KINDS`);
-  `weekly` remains in the validated vocabulary only so the historical weekly
-  run records keep validating — the weekly routine was retired in v4.0 and
-  `check_run.py` FAILs a new record carrying it. (v3.24 made audit fires
-  `kind: audit`; before that they carried `kind: intel` with the `-audit`
-  suffix as the only discriminator.) Consumers distinguish run types by
-  `kind`; the run-id suffix stays as the human-readable mirror.
+  same value: `intel` or `audit` (`content_model.ACTIVE_RUN_KINDS`).
+  `check_run.py` FAILs a new record of another kind. The parser still reads
+  the 21 stored records of kind `weekly`, whose routine no longer runs.
+  Consumers distinguish run types by `kind`; the run-id suffix stays as the
+  human-readable mirror.
 - `work/<run-id>/` uses the identical string.
-- Migrated v2 runs keep their historical ids (`2026-07-03-04ba8283`,
-  `2026-W26-b78503e7`) as filenames under `runs/<date>/`; only new runs use
-  the timestamped form. Consumers treat `run_id` as an opaque sortable string
+- The oldest run records have other ids (`2026-07-03-04ba8283`,
+  `2026-W26-b78503e7`). Consumers treat `run_id` as an opaque sortable string
   and read timing from the frontmatter, never by parsing the id.
 
 ## Entry files — the atomic intelligence unit
@@ -185,11 +166,11 @@ affected_products: []          # official product names ("Vendor Product" string
                                # product-specific
 cves:                          # [] when the entry carries no CVE
   - id: CVE-2026-34038
-    cvss: "9.9"                # the base score alone, quoted, from a cited page. null when no record scores it ("n/a" and annotated values are legacy, the site outputs the leading score)
+    cvss: "9.9"                # the base score alone, quoted, from a cited page. null when no record scores it ("n/a" and annotated values stand on old entries only, the site outputs the leading score)
     cvss_version: "3.1"        # the version of that score, quoted: "4.0", "3.1", "3.0" or "2.0". On entries
-                               # since v4.163, null without a score (`cvss-version` WARNs). The site shows
+                               # null without a score (`cvss-version` WARNs). The site shows
                                # it as "CVSS 3.1: 9.9"
-                               # `epss` is legacy: a FIRST.org probability in [0, 1]. New entries carry
+                               # `epss` stands on old entries only: a FIRST.org probability in [0, 1]. New entries carry
                                # none, because the value changes daily. `cve-epss` checks the range where
                                # an older entry has one
     type: rce                  # taxonomy cve_types
@@ -204,7 +185,7 @@ sources:
     date: "2026-07-02"
     role: primary              # primary | corroborating — first source is the most primary
 closed_sources: []             # [{title, provider, date, ref}] — intel/ drop citations, never URLs (no TLP gate)
-evidence:                      # quotes binding claims to fetched sources — quote is ALWAYS English (v4.2)
+evidence:                      # quotes binding claims to fetched sources — quote is ALWAYS English
   - quote: "An authenticated remote command injection vulnerability (CWE-78) in Coolify…"
     publisher: "coollabsio GHSA"
     source_url: "https://github.com/coollabsio/coolify/security/advisories/GHSA-qqrq-r9h4-x6wp"
@@ -235,7 +216,7 @@ classification:                # NATO Admiralty code. Vulnerability is a triage 
                                # reliability A–F (of the sourcing) + credibility 1–6 (of the item),
                                # assessed independently — config/org-profile.yaml `classification:`.
 surface_hit: false             # true only when the entry is in because it names something of the profile's
-                               # attack_surface. Older entries carry the same fact as `watchlist_hit`
+                               # attack_surface
 actions: []                    # imperative, entry-specific defender actions (strings) — feed § Action Items
 updates: []                    # the changelog — append-only, oldest first (§ Entry lifecycle):
 # updates:
@@ -250,9 +231,9 @@ updates: []                    # the changelog — append-only, oldest first (§
 #       line: "Exploited since 2 July. Patch today."   # at most 25 words, no citation
 #     fields: [cves, priority, summary]   # optional: frontmatter fields changed in place ("body" for
 #                                         # an edit to the main analysis)
-#     merged_from: null                   # the entry id(s) folded into this one: a v3 update_of entry
-#                                         # (migration) or duplicates folded by tools/fold_entries.py (list)
-migrated_from: null            # v2 provenance (briefs/YYYY-MM-DD.md) — migration tool only
+#     merged_from: null                   # the entry id(s) folded into this one by
+#                                         # tools/fold_entries.py (a list, on old records one id)
+migrated_from: null            # the daily brief an old entry came from. New entries: null
 ---
 
 Body: the main analysis in Markdown, followed, when the entry has been
@@ -273,7 +254,7 @@ only. Every part has a word bound (§ The word budget).
 
 ### Field semantics and hard rules
 
-- **`title`**: one line, ≤ 160 chars (the gate WARNs above 160 on a new entry or a title this fire lengthened, v4.27): the CVE or name, vendor and product, the flaw or event, CVSS for a vulnerability. Versions, exploitation status and counts live in `summary`, `headline` and the body. Lists, feeds, graph labels and the entry page heading show it, the live brief's cards show `headline`.
+- **`title`**: one line, ≤ 160 chars (the gate WARNs above 160 on a new entry or a title this fire lengthened): the CVE or name, vendor and product, the flaw or event, CVSS for a vulnerability. Versions, exploitation status and counts live in `summary`, `headline` and the body. Lists, feeds, graph labels and the entry page heading show it, the live brief's cards show `headline`.
 - **`headline`** — bold-lead TL;DR headline, ≤ 120 chars (the gate WARNs above 120 on a new entry; 160 is the parser's hard limit), no trailing period.
 - **`summary`** — the load-bearing standalone digest. Never empty.
 - **`discovered_at`** — the moment *this pipeline* first published the
@@ -297,9 +278,8 @@ only. Every part has a word bound (§ The word budget).
   `entities/registry.yaml`. New entities are added to the registry in the
   same commit. Never invent a second key for a known entity — check aliases.
 - **`cves[]`** — one record per CVE, always with `type`/`vector`/`auth`/
-  `status` from the taxonomy. Multi-CVE items carry one record per CVE
-  (the v2 "per-CVE breakdown" is now structural). Axis semantics: `vector`
-  encodes the victim-interaction requirement (`zero-click` = attacker-
+  `status` from the taxonomy. Multi-CVE items carry one record per CVE.
+  Axis semantics: `vector` encodes the victim-interaction requirement (`zero-click` = attacker-
   initiated, no victim interaction — independent of auth state), `auth`
   encodes the authentication precondition; an authenticated, no-interaction
   bug is correctly `vector: zero-click` + `auth: post-auth`.
@@ -321,10 +301,9 @@ only. Every part has a word bound (§ The word budget).
   hallucination. A `threat`/`incident`/`vulnerability` entry never ships
   with an empty mapping (FAIL), except a `routine` incident whose victim is
   in the constituency (the profile's home region and sector) and whose
-  sources state no behavior at all (v4.79): the incident floor keeps it
+  sources state no behavior at all: the incident floor keeps it
   rather than drop it or invent an access vector. An `outage` always has an
-  empty mapping. Entries that predate this field (the migrated/early-v3
-  tail) carry their mappings as in-prose T-ids only; consumers derive
+  empty mapping. Entries older than this field carry their mappings as in-prose T-ids only; consumers derive
   their effective set via `content_model.entry_technique_ids` (frontmatter
   ∪ dataset-known prose ids) — the tail is not bulk-rewritten, so that
   derivation path stays.
@@ -339,8 +318,8 @@ only. Every part has a word bound (§ The word budget).
   substance and news is discovery, and for a CVE the order is vendor advisory >
   national CERT > ENISA EUVD > researcher write-up > aggregator, and NVD and
   MITRE per-CVE pages are never cited). Homepage / listing / category / per-CVE-database URLs
-  are FAIL-blocked (same pattern list as v2, in `tools/check_run.py`), with one
-  exception since v4.163
+  are FAIL-blocked (the pattern list is in `tools/check_run.py`), with one
+  exception
   ([0055](adr/0055-the-cve-record-may-be-cited-for-fixed-versions-and.md)): the
   page `https://www.cve.org/CVERecord?id=CVE-…` may stand in `sources[]` for
   **fixed versions and workarounds only**. Its role is `corroborating`, the
@@ -354,30 +333,28 @@ only. Every part has a word bound (§ The word budget).
 - **`evidence[]`** — required when any CVE `status` includes `exploited` and
   on every `immediate_action` entry. Each quote must be a verbatim substring
   of a page fetched this run, attributed to a listed source's publisher.
-  **English-only (v4.2, operator directive 2026-08-28):** a non-English
+  **English-only:** a non-English
   source is quoted as a marked English translation in `quote` ("… (translated
   from German)"), with the verbatim source-language text in the optional
   `original` field — the verification surface. The renderer shows only
   `quote`; reader-facing prose quotes the same way and never carries
   untranslated non-English text.
-- **`verification`/`sourcing_note`** — `single-source*` values replace the v2
-  `[SINGLE-SOURCE]` heading flag; renderers surface them as badges.
+- **`verification`/`sourcing_note`** — renderers show the `single-source*` values as badges.
   `multi-source` says that a second party observed or assessed the finding
   itself. Credibility 2 says "not independently confirmed", so the two do not
-  stand together on a new entry (`source-label` WARNs, v4.163).
+  stand together on a new entry (`source-label` WARNs).
 - **`confidence`** is the composer's own word on the entry as a whole: `high`,
   `medium` or `low`. No prompt and no tool defines what separates the three,
   so the field has no scale of its own. It is not the Admiralty credibility:
   that digit rates how well the reported information is confirmed, on six
   defined steps, and it is one half of the entry's rating. `check_run.py`
   only checks that the value is one of the three, and the entry page shows it
-  under Details. A missing field counts as `high`. Nothing else reads it: no
+  in the part "Rating". A missing field counts as `high`. Nothing else reads it: no
   filter, feed, data file or export.
   The `confidence` of a STIX report comes from the credibility digit, not from
   this field. A consumer that weighs an entry uses `classification` and
   `verification`.
-- **`update_of`** — RETIRED in v4.0. The gate FAILs any non-null value:
-  developments and corrections are `updates[]` records on the existing
+- **No second entry.** The gate FAILs a non-null `update_of`: developments and corrections are `updates[]` records on the existing
   entry, never a second entry. (A long-running campaign's routine drip is
   consolidated, typically about one update record a week; every material
   development ships when it lands.)
@@ -389,12 +366,12 @@ only. Every part has a word bound (§ The word budget).
   the entry answers. It never changes the entry's relevance, priority or
   sourcing, and each id must name an existing record.
 - **`actions[]`** — only actions derived from this entry's own content,
-  held to the do-now bar (`prompts/cti-run.md` Phase 4 § `actions[]`, v3.19):
+  held to the do-now bar (`prompts/cti-run.md` Phase 4 § `actions[]`):
   concrete, self-contained, start-now tasks — never generic advice, never a
   restatement of the body's detection/hardening guidance. **Empty is the
   normal case for many entries.** The rendered brief's § Action Items is the
   union over the window, so every marginal action dilutes it for the reader.
-- **`migrated_from`** — non-null marks a v2-brief import. Migrated entries
+- **`migrated_from`** — non-null marks an entry made from an old daily brief. Such entries
   may carry placeholder `evidence[]`, empty `entities`/`actions`/
   `techniques`, and news-register bodies; **machine consumers (triage
   agents, exporters) should treat `migrated_from != null` as a
@@ -419,10 +396,10 @@ only. Every part has a word bound (§ The word budget).
 
 | value | meaning | rendering |
 |---|---|---|
-| `critical` | "stop reading and act now" — the v2 Immediate-Action bar, unchanged and still intentionally extremely high | callout above TL;DR; `immediate_action` block REQUIRED; the operator's notification, once a channel is in use (below) |
-| `high` | leads the window — a reader who reads only the TL;DR must see it | TL;DR bullet (headline + summary) |
-| `notable` | standard item | section body |
-| `routine` | hygiene a responder still acts on, held short (incl. the incident floor for a constituency incident whose sources state no behaviour) | section body, after notable |
+| `critical` | "stop reading and act now", an extremely high bar on purpose | first group of the live brief and of the day page, `immediate_action` REQUIRED, the operator's notification, once a channel is in use (below) |
+| `high` | leads the window: a reader with one minute must see it | second group |
+| `notable` | standard item | third group |
+| `routine` | hygiene a responder still acts on, held short (incl. the incident floor for a constituency incident whose sources state no behaviour) | last group |
 
 `priority: critical` ⇔ `immediate_action` present (both directions —
 enforced by `tools/check_run.py`). The bar for `critical` is ALL of: newly
@@ -441,9 +418,12 @@ is not in use yet:** while `deployment.notify` in `config/org-profile.yaml` is
 empty, `live` says so in one line, writes no row, and nothing is sent. There is no
 other push: every other consumer polls the feeds and data files.
 
-### Kinds — what renders where
+### Kinds: what a finding is about
 
-| `kind` | brief section (`content_model.KIND_DAILY_SECTION`) | writable by v4+ runs |
+The pages group findings by priority and show the kind as a label and a filter.
+The section names below group the body of an item in the daily feed (`feed.xml`).
+
+| `kind` | section of the daily feed (`content_model.KIND_DAILY_SECTION`) | writable |
 |---|---|---|
 | `threat` | § Active Threats, Trending Actors, Notable Incidents, Outages & Disclosures | yes |
 | `incident` | § Active Threats (incident / disclosure flavour) | yes |
@@ -453,13 +433,10 @@ other push: every other consumer polls the feeds and data files.
 | `annual-report` | § Research, Reports & Policy (one-time treatment per PD-9) | yes |
 | `policy` | § Research, Reports & Policy — a regulatory action or deadline with a transferable obligation for the constituency (PD-11 c) | yes |
 
-Every kind is writable — `content_model.ACTIVE_KINDS` is `KINDS`. The
-weekly routine's own kinds (`synthesis`, `outlook`) went with its entries
-on 2026-08-29, along with the `horizon` axis and `weekly_section`;
-`check_run.py` FAILs an entry that re-grows any of them. Orthogonal flags
-relocate an entry at render time: `deep_dive: true` ⇒ § Deep Dive (and not
+`check_run.py` FAILs an entry of any other kind. Orthogonal flags
+move an entry in that feed: `deep_dive: true` ⇒ § Deep Dive (and not
 its kind section); an entry with a changelog record dated inside the
-rendered day/window additionally appears in § Updates to Prior Coverage
+day additionally appears in § Updates to Prior Coverage
 (rendered from that record — see § Rendering).
 
 ## Entry lifecycle — one living entry per finding
@@ -467,9 +444,7 @@ rendered day/window additionally appears in § Updates to Prior Coverage
 A finding is published once and then **maintained in place**. The same
 file carries the original analysis, every later development, every
 correction and every improvement, each as a dated, attributed changelog
-record. This replaces the v3 "immutable entry + `update_of` second entry"
-model (retired 2026-08-27, operator decision): a reader — human or triage
-agent — opens one URL and sees the current state of the finding *and* how
+record. A reader, human or triage agent, opens one URL and sees the current state of the finding *and* how
 it got there. An update that changes what a defender does returns the entry to
 the live brief with one line that says so, on an entry older than 30 days only
 when it is newly exploited, raised or its fix is withdrawn. So does a correction
@@ -492,16 +467,15 @@ updates:
       line: "…"                     # at most 25 words, plain text, no citation
     fields: [cves, priority]        # optional: the frontmatter fields this record changed in place;
                                     # "body" when the main analysis itself was edited (corrections)
-    internal: false                 # optional (v4.2): true = a pipeline-internal fix (metadata /
+    internal: false                 # optional: true = a pipeline-internal fix (metadata /
                                     # frontmatter hygiene, structured-field corrections with no
                                     # reader-facing delta). It never shortens an entry for its
                                     # length: nobody does (docs/adr/0066).
                                     # Internal records have NO body section,
                                     # are never rendered anywhere on the site, and never move
                                     # updated_at — the changelog documents them for the operator only
-    merged_from: null               # optional: the entry id folded into this record by the v4.0
-                                    # migration, or a list of duplicate ids folded by
-                                    # tools/fold_entries.py (v4.19); the build redirects each old URL
+    merged_from: null               # optional: a list of the duplicate ids tools/fold_entries.py
+                                    # folded into this record (on old records one id)
 updated_at: "2026-07-05T04:40:12Z"  # == at of the last `type: update` non-internal record; null when none
 ```
 
@@ -517,8 +491,7 @@ nothing to tell the reader is an internal record. The main analysis is
 everything above the first such heading and must remain a complete,
 readable entry on its own.
 
-**Only `type: update` moves `updated_at` (v4.2, operator directive
-2026-08-28).** It mirrors the last non-internal `type: update` record and is
+**Only `type: update` moves `updated_at`.** It mirrors the last non-internal `type: update` record and is
 `null` when the entry has none. A `correction` or `improvement` changes the
 entry in place, and its section renders on the entry page and in the day
 page's § Updates. A correction that returns its entry to the brief (§ The
@@ -545,8 +518,8 @@ Rules, all enforced by `tools/check_run.py` (`entry-updates`, `silent-edit`, and
    several ways writes one record covering all of them; two fires write two
    records. Records are append-only and strictly increasing in `at`; a
    record is never edited or removed by a later fire — the changelog is
-   the audit trail. The entry's *content* carries no such immutability
-   (operator directive 2026-08-28): a later fire may revise the
+   the audit trail. The entry's *content* carries no such immutability:
+   a later fire may revise the
    frontmatter, the main analysis, and the text of earlier `## <Type> —
    <at>` sections alike — a wrong earlier update is fixed where it stands —
    provided the fire's own record cleanly declares the change (a further
@@ -564,15 +537,13 @@ Rules, all enforced by `tools/check_run.py` (`entry-updates`, `silent-edit`, and
    *absorbed* into the analysis silently: the section is where the reader
    learns what happened when.
 6. **Who may update.** Any intel run (its own dedup decision, PD-8) and the
-   quality audit (soundness corrections, completeness improvements). The
-   audit's former "immutability-exception ledger" is retired — the
-   changelog *is* the ledger, and it lives with the entry.
+   quality audit (soundness corrections, completeness improvements).
 7. **Cadence discipline.** A long-running campaign's routine drip is
    consolidated, typically about one `update` record a week, and every
    material development ships when it lands; bookkeeping
    that changes nothing a reader would act on (a `cisa-kev` flag on a CVE
-   the entry already calls exploited) is never a reader-facing record. Since
-   v4.88 that flag is still written, through one internal record
+   the entry already calls exploited) is never a reader-facing record. That
+   flag is still written, through one internal record
    (`tools/entry_record.py kev-tag`), because `data/cves.json` and the site's
    KEV filters read it.
 
@@ -691,7 +662,7 @@ A `threat` or `incident` entry with at least four Detection list items gets
   it, each with a link to its record.
   § History is the changelog as one list, newest first: date, what moved,
   one line. Each record opens to its section, the run and the changed
-  fields. A long history keeps its newest four rows open. The anchors
+  fields. A long history shows its newest three rows, the rest behind "earlier". The anchors
   `#updates`, `#revision-history` and `#update-<at>` stay, and a jump to a
   folded record opens it. Quotes and the numbered sources stand in folds.
 - **Feeds**: `feed-items.xml` and the sector feeds emit one item per entry
@@ -702,31 +673,28 @@ A `threat` or `incident` entry with at least four Detection list items gets
   moment and carries `updated_at` + a compact `updates[]` (`at`, `type`,
   `summary`), so a consumer that polls it can alert on a critical/high
   entry's update.
-- **Redirects**: for every id in a record's `merged_from` (a string or a
-  list), the build emits a meta-refresh stub at the folded entry's old
-  permalink pointing at the living entry, anchored to the record's section
-  (the entry top for an internal record); noindex, excluded from the sitemap.
+- **Folded ids**: an id in a record's `merged_from` (a string or a list) has no
+  page. A link to it, in an entry, a run record or a document, leads to the
+  living entry. The site has no redirect (operator, 2026-12-27).
 - **Run records**: `entries_updated` counts the entries a fire appended a
   record to and `updated_entry_ids[]` names them (§ Run records); the run's
   detail page and the ops dashboard list them beside its new entries.
 
-**Duplicate folding (v4.19).** A second entry for a finding that already has
-one is folded, never left standing: legacy "UPDATE (originally covered …)"
-entries without `update_of`, same-day brief/deep-dive twins from the v2
-migration, and any later duplicate. The composer brings the survivor to the
+**Duplicate folding.** A second entry for a finding that already has one is
+folded, never left standing. The composer brings the survivor to the
 current verified state with one record for the fire (material facts only the
-duplicate held are carried over with their citations; unverified legacy text
+duplicate held are carried over with their citations; unverified text
 is not), then `python3 tools/fold_entries.py --run <run-id> --into <survivor>
 <duplicate>…` adds the ids to that record's `merged_from`, re-points
 `references[]` in other entries (each gets an internal record, or its existing
 record for the fire gains `references`) and registry `relations[].source`,
 and deletes the duplicate files. `check_run.py` `silent-edit` FAILs any other
 deleted entry file. The quality audit owns consolidation (Phase 3 item 13,
-for pairs touching its window) and the legacy re-verification queue
-(`state/legacy_review.json`, `tools/legacy_review.py`). The queue and the
-store-wide duplicate scan run only in partial audits that the operator orders
-(`prompts/quality-audit.md` § Secondary work). Until then legacy entries keep
-their label ([0026](adr/0026-legacy-entries-stay-labelled.md)).
+for pairs touching its window). The store-wide duplicate scan runs only in a
+partial audit that the operator orders (`prompts/quality-audit.md` § Secondary
+work). The entries made from old daily briefs that no audit re-verified are not
+queued for work. They keep their label
+([0026](adr/0026-legacy-entries-stay-labelled.md)).
 
 ## Relevance discipline — volume follows relevance, not cadence or a count
 
@@ -748,8 +716,7 @@ a rule about any CVE (§ Rule admission), or a rule about the organization's own
 products (§ Rule advisory). Such an entry is composed and never triaged, and
 everything else in this document applies to it.
 
-The gate is applied for two properties whose weight differs by severity
-(v4.2, operator directive 2026-08-28):
+The gate is applied for two properties whose weight differs by severity:
 
 - **Sound** — everything published is relevant, accurate, and actionable;
   very low false positives; no marginal, off-scope, or unverified item.
@@ -824,8 +791,7 @@ entities:
 
 Entity types: `actor | campaign | malware | tool | incident | report |
 trend | policy | product` (`trend` tracks named vulnerability/technique waves,
-`policy` tracks named regulatory items — both inherited from v2 coverage
-tracking; `product` records are derived from `affected_products[]`, § Products).
+`policy` tracks named regulatory items; `product` records are derived from `affected_products[]`, § Products).
 
 Rules: `key` is `<type>:<kebab-slug>`, globally unique, never renamed once
 published (entries reference it). Aliases must not collide with another
@@ -862,7 +828,7 @@ record's own `name` or one of its `aliases` (compared case-insensitively, and
 that is an English word, a person's first name, or another vendor's product
 name, and make sure every entry about the entity keys it explicitly.
 `coverage_lookup.py entity` prints a `SHARES THE NAME` line for every other
-live record whose name or alias carries the looked-up name (v4.116), so a
+live record whose name or alias carries the looked-up name, so a
 composer keys the record the source describes and says which one is meant
 where a reader could take it for the other.
 
@@ -920,7 +886,7 @@ Two consequences worth stating plainly:
   spelling to the winner's `aliases` (or tombstone it with `merged_into`) and
   re-run the tool. Every entry that named the old spelling follows, because
   none of them ever stored the key.
-- **A name with or without its leading vendor word is one product (v4.116).**
+- **A name with or without its leading vendor word is one product.**
   A new spelling ("LiteLLM 1.80") resolves to the record that already holds
   the other form ("BerriAI LiteLLM"), and the tool tombstones a record of the
   bare name onto the vendor-qualified one unless it carries a summary or
@@ -1052,7 +1018,8 @@ neighbourhood by default (`?hops=` widens to 2 hops or the full connected
 component), extended node by node via expand — and nothing else: nodes
 outside the grown view are not drawn at all, not even dimmed; with no
 seed, nothing is drawn. The page searches `data/graph-names.json` (id, label,
-type, connections) and loads `data/graph.json` with the first pick. Within the view:
+type, connections) and loads `data/graph.json` with the first pick. A node without a
+page of its own carries `at`, the address where its name stands. Within the view:
 type-filtering (entities / CVEs / techniques as a toggleable layer),
 curated/derived edge toggles (both also bound reachability), hover
 neighborhoods, a node detail panel (summary, typed relations, supporting
@@ -1088,8 +1055,8 @@ three parts:
    `check_run.py`).
 2. **Per-entry effective techniques —
    `content_model.entry_technique_ids`.** The union of the entry's
-   `techniques[]` frontmatter (canonical, v3.17+) and dataset-known T-ids
-   in its body prose (the only mapping surface of the pre-v3.17 tail, which
+   `techniques[]` frontmatter (canonical) and dataset-known T-ids
+   in its body prose (the only mapping surface of the oldest entries, which
    is not bulk-rewritten), revoked ids resolved forward. Exposed per entry in
    `data/briefbook.json` and `data/alerts.json` as `techniques[]`.
 3. **Derived aggregations (`site/build.py`).** Per entity AND per CVE:
@@ -1101,16 +1068,16 @@ three parts:
    layer format 4.5, score = supporting-entry count), and every entry that
    maps a technique exports its own layer beside its permalink
    (`<permalink>attack-layer.json`, score 1 per technique, linked from the
-   rail's ATT&CK group). `/attack/` also writes three static layers of the
+   techniques of its page). `/attack/` also writes three static layers of the
    brief's own coverage, `attack/layer-7d.json`, `layer-30d.json` and
    `layer-all.json` (score = entries mapping the technique whose latest
    activity falls in the window), to lay over a team's detection coverage
    layer. The `/attack/` page
-   renders the full matrix heat-shaded by store-wide coverage, carries the
-   per-technique definitions-and-evidence directory, and offers the
-   client-side multi-entity overlap view (union / overlap≥2 /
-   common-to-all) over `data/attack.json` — Navigator-layer semantics
-   without leaving the site, plus layer export of any comparison.
+   shows the matrix with the number of findings for each technique, of the last
+   30 days or of all time, and lists the definitions with their findings. Under
+   "Compare" the reader picks up to eight names and sees which techniques any,
+   two or more, or all of them share (`data/attack.json`), and saves the result
+   as a Navigator layer.
    **Only entries ABOUT the entity contribute** (an `entities[]` key, an
    `affected_products[]` string for a product, a `cves[]` id for a CVE).
    An entry that names the entity in passing ("sells footholds to Qilin,
@@ -1307,8 +1274,8 @@ Fields of `state/cve_stream.json` that other tools may read:
 
 | Field | Meaning |
 |---|---|
-| `version` | 2 since v4.166. Version 1 is read, and the next write brings it up to date |
-| `leads[].rule`, `why` | The name of the rule, and the fact behind it: `exploited`, `public-exploit`, `critical` (a rule that asks for a score) or `rule`. On a CVE that came back `why` is the new fact. Leads from before v4.166 have an old word in `rule` |
+| `version` | 2. Version 1 is read, and the next write brings it up to date |
+| `leads[].rule`, `why` | The name of the rule, and the fact behind it: `exploited`, `public-exploit`, `critical` (a rule that asks for a score) or `rule`. On a CVE that came back `why` is the new fact. The oldest leads have another word in `rule` |
 | `leads[].product_id`, `vendor_id` | The ids of this platform, null when unknown |
 | `leads[].cpe`, `purl`, `vendor_cpe` | The standard names, lists and one word. Never used to match |
 | `leads[].found_at` | When a run between two fires found it (`run_id` ends with `-watch`, id `W01` and up), else null |
@@ -1342,8 +1309,8 @@ When two branches changed the file, the merge keeps the higher `version`, the le
 | `exploited` | It is exploited now and an entry says so already, so no lead was due | `kev`, `cisa`, `euvd`, `msrc` | `stream-close`, `watch` |
 
 - `at`, `run` and `what` identify an event. A second call for the same run adds nothing, and an event is never edited or removed.
-- `facts` is the public record at that moment. `by` says who gave the score, `scored` whether a rule that asks for a score held. `exploited` is there only when EUVD or Microsoft said it. `facts` is null for drops built from old run records (`history --backfill`).
-- `rule`, optional, is the name of the rule. Events from before v4.166 have none.
+- `facts` is the public record at that moment. `by` says who gave the score, `scored` whether a rule that asks for a score held. `exploited` is there only when EUVD or Microsoft said it. `facts` is null where the record was not read, and for drops from before the history was kept.
+- `rule`, optional, is the name of the rule. The oldest events have none.
 - `name`, optional, is the product as the public record or the drop line writes it, never a component of the profile.
 - A lead that is carried over is no event. An entry that was published, updated or corrected is not stored either: the site derives it from the entry.
 - An id is a CVE id or a `GHSA-…` id. An event stays under the id it was written for, also when the advisory gets a CVE id later.
@@ -1351,7 +1318,7 @@ When two branches changed the file, the merge keeps the higher `version`, the le
 - Two branches merge by CVE and event. Leads that rest on the profile's products have the same file under `state/vuln/`.
 - `publish_run.py push` writes it before the gate, the build and the commit, so all three see it. A failure prints a line and never stops a publish. `state/cves_seen.json` stays the index the gate checks.
 
-On the site the history gives the status on `/vulnerabilities/`, the block "Triage history" on the page of a CVE, a page for a CVE that was only a lead or a drop, and `data/cve-history.json` (every CVE with its state and events, `status: incomplete` when a part of the state file could not be read). In `data/cves.json` each CVE has `triage` with `state`, `since` and `came_back`. `data/cves.csv` has the columns `state` and `came_back`. It holds only CVEs that an entry carries, so its `state` is always `entry`. In the data files the fourth state is `named`: a text or `state/cves_seen.json` has the id, and nothing was decided about it. On `/vulnerabilities/` such a CVE is `tracked`.
+On the site the history gives the status on `/vulnerabilities/`, the block "What was decided" on the page of a CVE, a page for a CVE that was only a lead or a drop, and `data/cve-history.json` (every CVE with its state and events, `status: incomplete` when a part of the state file could not be read). In `data/cves.json` each CVE has `triage` with `state`, `since` and `came_back`. `data/cves.csv` has the columns `state` and `came_back`. It holds only CVEs that an entry carries, so its `state` is always `entry`. In the data files the fourth state is `named`: a text or `state/cves_seen.json` has the id, and nothing was decided about it. On `/vulnerabilities/` such a CVE is `tracked`.
 
 ### Rule advisory
 
@@ -1376,9 +1343,8 @@ rule_advisory:
 ## Run records — `runs/YYYY-MM-DD/<run-id>.md`
 
 One file per fire: `run_record.py init` writes its skeleton before Phase 1, and the tools complete it through Phase 6. Frontmatter is the
-complete machine-readable telemetry record (the v2 `run_log.json` entry,
-relocated); the body is the human-readable **verification & coverage
-notes** — the v2 brief § 7, relocated to a dedicated, per-run home.
+complete machine-readable telemetry record; the body is the human-readable **verification & coverage
+notes**.
 
 Run records are immutable once their fire completes (unlike entries, which
 are living records — a run record is telemetry about one fire and has no
@@ -1407,7 +1373,7 @@ to the run record). Normal fires omit `stood_down`.
 ---
 schema: 1
 run_id: 2026-07-03T0412Z-intel
-kind: intel                    # intel | audit (matches the run-id suffix; `weekly` = legacy records)
+kind: intel                    # intel | audit (matches the run-id suffix)
 date: "2026-07-03"
 started: "2026-07-03T04:12:03Z"
 completed: "2026-07-03T04:31:40Z"
@@ -1419,7 +1385,7 @@ window_hours: 24               # recency window this run covered: gap_hours + 2,
 gap_hours: 7                   # hours since the previous intel run that swept (PD-7, an audit never anchors it)
 entries_published: 3           # NEW entry files this run (run_id == this run)
 entries_updated: 1             # existing entries this run appended an updates[] record to
-updated_entry_ids:             # v4.0: their ids — len == entries_updated; [] when none
+updated_entry_ids:             # their ids — len == entries_updated; [] when none
   - 2026-07-01/some-earlier-entry
 deep_dive: null                # entry id of a deep-dive entry published this run, or null
 sub_agents:                    # S1 to S4, S5 to S9 when there is work for them. Audit fires: truth-pass and re-sweep workers
@@ -1434,17 +1400,17 @@ sub_agents:                    # S1 to S4, S5 to S9 when there is work for them.
     items_returned: 2
     returned: true
     telemetry: {webfetch_calls: 8, websearch_calls: 0, bridge_fetches: 14}
-    subagent_tokens: 412000    # v4.26: from the completion notification (`run_record.py subagent`)
+    subagent_tokens: 412000    # from the completion notification (`run_record.py subagent`)
 probe:                         # what `fill` takes from the planner and from the stream
   probed: 350                  # source records the planner read
-  quiet: [bsi-de, enisa-euvd]  # swept by a tool, so no agent has to: feeds without news, and since v4.166
+  quiet: [bsi-de, enisa-euvd]  # swept by a tool, so no agent has to: feeds without news, and
                                # the records whose source the vulnerability stream read (EUVD, GitHub).
                                # `essential-coverage` counts them as attempted
   new: 37                      # items in the feeds that had some
   failed: []                   # records whose feed failed or is outdated. An agent gets them
-fetch_failures: []             # rich v2 shape: {id, url_tried, fetch_method, status_code,
+fetch_failures: []             # {id, url_tried, fetch_method, status_code,
                                #  error_class, error_message, attempted_methods, mitigation_applied, covered_anyway}
-bridge_uses: []                # {id, method, outcome}. Optional: since v4.168 no fire is asked for it
+bridge_uses: []                # {id, method, outcome}. Optional: since v4.170 no fire is asked for it
 sources_changed: []            # {id, change, from, to, reason}
 entities_added: []             # registry keys added this run
 entries_dropped_by_verification: 0
@@ -1456,7 +1422,7 @@ publish_status: pending        # pending | ok | main-only — machine-auditable 
                                # record on main but the site rebuild never confirmed) and pushes the
                                # amendment. A record still `pending` on main means the fire died
                                # before Phase 7 or the amendment push failed — an operator signal
-                               # either way. Absent on records that predate v3.14.
+                               # either way.
 publish_checked_at: null       # UTC timestamp of the Phase 7 poll that set publish_status
 publish_note: null             # free-text reason detail (e.g. "site polling disabled",
                                # "auto-merge pending at deadline")
@@ -1464,36 +1430,33 @@ publish_notifications:         # optional: one row per entry, and one per messag
                                # pipeline. `live` writes `owed` in the same amendment,
                                # `publish_run.py <run-id> notified` the outcome, committed as
                                # `run: <run-id> notifications`. Absent when there was nothing to
-                               # notify, while no channel is in use (`deployment.notify`),
-                               # and on records before v4.163
+                               # notify, while no channel is in use (`deployment.notify`)
   - about: 2026-12-25/some-entry   # an entry id, or `pipeline`
     outcome: sent              # owed (printed, no outcome yet) | sent | withheld | failed
     reason: "…"                # on withheld and failed only
     at: "2026-12-25T05:10:00Z"
-truth_entries_read: 89         # audits only, v4.163: entries the truth passes read
+truth_entries_read: 89         # audits only: entries the truth passes read
 truth_entries_factual_error: 9 # audits only: of these, with a factual error by the audit's final verdict
 verification_iterations: 2
 verification_residual_count: 0 # never 0 when the final iteration was NEEDS_FIXES
 verification:
-  confirmation_waived: null    # optional (v3.23+): non-null string ONLY when the run published
+  confirmation_waived: null    # optional: non-null string ONLY when the run published
                                # on a CLEAN that no second pass confirmed (single CLEAN at the
                                # iteration cap, confirmation spawn blocked) — the reason, verbatim. Normal confirmed-CLEAN
                                # publishes omit it. `check_run.py` FAILs an unconfirmed final
-                               # CLEAN on v3.23+ records unless this (or the cap) explains it,
-                               # or it is a `fix-check` after a NEEDS_FIXES (rule 5, v4.60).
-  budget_cut: null             # optional (v4.87, audits only): the reason an audit's verifier budget
-                               # (claims, v4.129) ended the loop, written by `run_record.py verification render
+                               # CLEAN unless this (or the cap) explains it,
+                               # or it is a `fix-check` after a NEEDS_FIXES (rule 5).
+  budget_cut: null             # optional (audits only): the reason an audit's verifier budget
+                               # (claims) ended the loop, written by `run_record.py verification render
                                # --budget-cut`, and it explains an unconfirmed final CLEAN as a WARN
-  iterations:                  # v3.23+: a CLEAN publish requires the final TWO iterations both
-                               # CLEAN — so a CLEAN publish has ≥2 iterations. v4.1+: both run
-                               # the single `cti-verification` definition (generic `sonnet` pin); the
-                               # two-different-models requirement of v3.23–v4.0 is retired
+  iterations:                  # a CLEAN publish requires the final TWO iterations both CLEAN,
+                               # each a cold pass of the one `cti-verification` definition
     - n: 1
-      role: first              # v4.26: first | post-fix | confirmation, v4.60: fix-check (the scope claim_ledger.py wrote)
-      shards: 1                # v4.26: parallel verifiers that together formed this iteration
+      role: first              # first | post-fix | confirmation | fix-check (the scope claim_ledger.py wrote)
+      shards: 1                # parallel verifiers that together formed this iteration
       model: "…"
       model_id: "…"
-      subagent_type: cti-verification   # the verifier definition spawned (single since v4.1)
+      subagent_type: cti-verification   # the verifier definition spawned
       started_at: "…"
       ended_at: "…"
       duration_seconds: 240
@@ -1501,12 +1464,12 @@ verification:
       truth: 0                 # F1–F4 + F13–F15
       editorial: 0             # F5–F10 + F12 + F16–F18
       advisory: 0              # F11
-      claims_in_scope: 214     # v4.17: the claim-ledger claims this pass had to answer for
-      claims_checked: 214      # v4.17: rows in verification.iter<N>.claims.yaml (== in-scope
+      claims_in_scope: 214     # the claim-ledger claims this pass had to answer for
+      claims_checked: 214      # rows in verification.iter<N>.claims.yaml (== in-scope
                                # for a complete pass; an incomplete pass's CLEAN never counts)
-      complete: true           # v4.26: every in-scope claim answered
-      subagent_tokens: 520000  # v4.26: summed over the iteration's shards
-      findings: []             # rich per-finding records, v2 shape; a `(low confidence)`
+      complete: true           # every in-scope claim answered
+      subagent_tokens: 520000  # summed over the iteration's shards
+      findings: []             # rich per-finding records; a `(low confidence)`
                                # finding (and on audits a non-F4 `(pre-existing)` one) counts
                                # as advisory
     - n: 2                     # the confirmation pass — an independent cold read, also CLEAN
@@ -1526,14 +1489,14 @@ verification:
 
 ## Verification & coverage notes
 
-The v2 § 7 content, per run: borderline drops with reasons, single-source
+Per run: borderline drops with reasons, single-source
 items and their carve-outs, reduced-confidence inclusions, contradictions,
 out-of-window drops, stalled sub-agents, and the parseable lines —
 `Coverage gaps: …`, `Attack surface: …`, `Closed-source intake: …`,
 `Essential-coverage: …`.
 ```
 
-Since v4.122 a note records a decision, not the facts behind it: it names
+A note records a decision, not the facts behind it: it names
 the entry it concerns by id and says what was decided, a dropped or held
 item gives the rule it failed and the one fact the decision turns on, and
 no note retells what an entry or its sources say. The generated facts line
@@ -1541,7 +1504,7 @@ already lists every new entry and record. A finding on the notes is fixed by
 cutting the note and never on its own keeps the verifier loop going
 (`prompts/cti-run.md` Phase 5.7 § Decision rules).
 
-Since v4.26 every count, clock and id in the record is generated, never
+Every count, clock and id in the record is generated, never
 typed: `tools/run_record.py fill` writes the counters (`entries_published`,
 `entries_updated`, `updated_entry_ids`, `entities_added`), `restamp` the
 clock (`completed`, `duration_seconds` from `main.started_at`), `subagent`
@@ -1559,15 +1522,15 @@ read <n> records, <n> leads, <n> dropped, <n> due findings (…)`, with the due
 findings by outcome and those carried) also at zero, and on audits the G-sweep
 and truth-pass counts),
 and `fill` writes that line under the notes heading and refreshes it on
-every run (v4.50: never pasted). `check_run.py` WARNs (`run-facts`) when the
+every run. `check_run.py` WARNs (`run-facts`) when the
 line drifts from disk.
 
-Each day page ends with the notes of that day's runs, folded, newest first,
-and `/runs/<run-id>/` shows one run's notes whole. The landing page shows
+Each day page ends with one line for each run of that day, and
+`/runs/<run-id>/` shows one run's notes whole. The landing page shows
 none. The run tables of the Ops dashboard are built from `runs/**`
 frontmatter, its cost rows from `retros/**`.
 
-## Run retrospectives — `retros/YYYY-MM-DD/<run-id>.md` (v4.30)
+## Run retrospectives — `retros/YYYY-MM-DD/<run-id>.md`
 
 Every intel fire and every audit ends with the agent's own account of the
 fire, written in Phase 6 step 0 after the verifier loop and committed with
@@ -1612,8 +1575,8 @@ with a condition, or marks it a duplicate, recording the decision with
 two writers never touch one file; the latest decision per suggestion wins
 and the retro file itself is never rewritten by a decision. `retro.py
 digest` lists what is open across retros, most-named targets first, and
-with `--prompt` prints a brief for an improvement agent. The gate FAILs a
-v4.30+ intel or audit run without a well-formed retro (full gate only, not
+with `--prompt` prints a brief for an improvement agent. The gate FAILs an
+intel or audit run without a well-formed retro (full gate only, not
 `--pre-verify`), WARNs a facts block that drifted from the run record, and
 under `--all` WARNs every suggestion undecided after 21 days.
 
@@ -1625,8 +1588,7 @@ under `--all` WARNs every suggestion undecided after 21 days.
    included. Records carry: entry id, title,
    headline, `summary`, kind, CVE ids, entity keys, primary URL,
    `discovered_at`, `updated_at`, the record count and the last record's
-   summary. The file is the tools' index, never read whole by an agent
-   (v4.26).
+   summary. The file is the tools' index, never read whole by an agent.
 2. **Compose-time dedup (14 days, by lookup).** `tools/coverage_lookup.py
    brief` renders the index as a compact coverage brief, one line per entry
    (id, last activity, headline, CVE ids, entity keys, latest development),
@@ -1636,7 +1598,7 @@ under `--all` WARNs every suggestion undecided after 21 days.
    with the run's candidate list) prints the full record of every entry a
    candidate matches (a name more than three in-window entries carry
    prints its three most relevant whole and a line for each other, and
-   an entry appears whole once per call, v4.76). The main agent never writes a new entry for a
+   an entry appears whole once per call). The main agent never writes a new entry for a
    candidate whose CVE ids or entity keys match an in-window entry from
    **any** run in those 14 days: the candidate is either an `updates[]`
    record on that entry (material delta) or nothing.
@@ -1648,7 +1610,7 @@ under `--all` WARNs every suggestion undecided after 21 days.
    aliases, tombstones followed), never by reading the registry whole. A
    name the registry never got resolves to nothing, so the weekly audit
    runs `coverage_lookup.py unkeyed` and keys or aliases every actor
-   designation two or more entries name (v4.78).
+   designation two or more entries name.
 4. **Fetch-time dedup.** Research sub-agents read the coverage brief before
    fetching and run `coverage_lookup.py check` on anything close, skipping
    already-covered items unless they hold a material delta (returned as
@@ -1656,14 +1618,14 @@ under `--all` WARNs every suggestion undecided after 21 days.
    with `tools/claim.py` (ledger `work/<run-id>/claimed.tsv`) before
    drilling it, so two domains never research the same item: a shared CVE
    id, URL or key refuses the claim, and a claim whose words match another
-   agent's asks the agent to compare them (v4.40).
+   agent's asks the agent to compare them.
 5. **Mechanical gate.** `tools/check_run.py` FAILs a new entry whose CVE set
    intersects **any** existing entry (store-wide, any age) unless the new
    entry lists that entry in `references[]` — the explicit, reviewable
    statement that this is a distinct finding building on the older one, not
    a duplicate — and WARNs on entity-key overlap inside 14 days, except
    where both entries carry their own disjoint CVEs and share only
-   `product` entities (v4.154: a shared Debian or Ubuntu product is no
+   `product` entities (a shared Debian or Ubuntu product is no
    relation between two different flaws). Entries updated by the run are
    exempt (the record IS the dedup decision).
 
@@ -1677,8 +1639,8 @@ under `--all` WARNs every suggestion undecided after 21 days.
   of the summary and the facts. A changed row leads with the change line and
   then names the finding. Quiet updates wait in a closed list under the feed,
   with the other corrections that moved a task or the priority.
-  The reader picks 6, 12, 24, 48 or 72 hours or 7 days, or loads one more
-  day. The default is **24 h**, server-rendered and readable without
+  The reader picks the last 24 hours, 2, 3 or 7 days, and a button under the
+  feed adds one more day. The default is **24 h**, server-rendered and readable without
   JavaScript. For any other window JS picks the rows from
   `data/timeline.json` (last ~35 days of entries by activity + run records,
   `data/briefbook.json` without the card HTML and the `guidance` lines, plus
@@ -1700,25 +1662,24 @@ under `--all` WARNs every suggestion undecided after 21 days.
 - **`/daily/YYYY-MM-DD/`** — one settled page per **completed** UTC day
   (the still-rolling day lives only in the landing-page brief), in the layout of the
   live brief: the rows by priority, the critical group first, smaller updates and
-  corrections behind folds, the tasks on their own tab, and the notes of that
-  day's runs folded at the end. `/daily/` is the
+  corrections behind folds, the tasks on their own tab, and one line for each run of
+  that day at the end, with a link to its page. `/daily/` is the
   newest-first archive; daily RSS keys on these.
 - **`/entries/YYYY-MM-DD/<slug>/`**: the entry permalink, decision first.
-  Title and last change, the facts a responder checks first (product, CVE,
-  exploitation, fix), "Do now", what happened, the labelled lines as
-  Affected, Detect, Rule out and Decide, then History. A long analysis shows
-  its summary with the full text behind a fold, and `## Depth`, quotes and
-  sources fold too. All other metadata stands in Details. Order and folds are
+  Title and last change, "Do now", the facts a responder checks first (product,
+  CVE, exploitation, fix), what happened, the labelled lines as Affected, Detect,
+  Triage and Decide, then the reference part: sources, quotes, techniques,
+  rating, history and the record. A long analysis shows its summary with the
+  full text behind a fold, and `## Depth` and quotes fold too. Order and folds are
   decided at render time (`site/reader_view.py`), so an entry of any age gets
-  the same page and no file changes. Folded v3 update entries' old URLs
-  redirect here (`merged_from`).
+  the same page and no file changes.
 - **Feeds** — `feed-items.xml` (one item per entry, `<pubDate>` =
   `discovered_at` — true discovery latency, not commit time — **plus one
   item per changelog record**, `<pubDate>` = its `at`) + the sector
   slices from `config/branding.yaml` `feeds.sector_slices` (this
   deployment: `feed-public-sector.xml`) + the act-now slice
   `feed-signal.xml` (critical, high or exploited) + the daily digest feed.
-  There is no weekly feed. The first category of an item in a per-entry feed is
+  The first category of an item in a per-entry feed is
   its finding's priority (`priority:critical`, `priority:high`,
   `priority:notable`, `priority:routine`). Filter on it, not on the title.
 - **`data/alerts.json`** — last 7 days (by activity moment) of
@@ -1743,21 +1704,20 @@ under `--all` WARNs every suggestion undecided after 21 days.
   techniques it maps, its resolved product keys and its Navigator layer.
   The detection engineer's queue, beside the responder's Action Items.
   An incident that maps no technique is left out, since its sources state
-  no behaviour (v4.79) and its Detection line could only say so.
-- **`/threat-model/` + `data/threat-model.json`** (`/threat-map/` redirects):
+  no behaviour and its Detection line could only say so.
+- **`/threat-model/` + `data/threat-model.json`**:
   the threat model (§ Threat model), one payload for the page and the JSON. It
   shows the whole organization part (attack surface, services, suppliers,
   scope exclusions), every requirement, event and scenario, the landscape
   with its evidence and confidence, what is moving, the trend against the
   audit's snapshot, the audit's active pins and what the model does not know.
-- **The legacy flag**: an entry `state/legacy_review.json` lists as
-  `pending` (v2-migrated, no audit has re-verified it) renders the
+- **The label "not re-verified"**: an entry `state/legacy_review.json` lists as
+  `pending` (made from an old daily brief, and no audit re-verified it) renders the
   verification label "not re-verified" on every card and a caveat on its
   page, and carries `legacy_unverified: true` in `data/briefbook.json`,
   `data/alerts.json`, `data/actions.json` and the STIX property extension,
   and the label `not-re-verified` on its STIX report.
-  The store text is untouched. The first build after an audit marks the
-  entry reviewed drops the flag.
+  The store text is untouched.
 - **`/attack/` + `data/attack.json` + `entities/<key>/attack-layer.json`**
   — the ATT&CK coverage matrix, its client-side overlap dataset, and the
   per-entity, per-entry and per-window Navigator layer exports (§ The
@@ -1781,8 +1741,8 @@ under `--all` WARNs every suggestion undecided after 21 days.
   registry key, CVE id) under the branding-URL namespace, so one finding
   keeps one object forever, the shared-object graph carries the
   cross-brief connections, and re-ingestion is idempotent. A report's `modified` is
-  its latest changelog record of any type, or the audit that re-verified a
-  legacy entry when that came later (such a report carries the label
+  its latest changelog record of any type, or the audit that re-verified an
+  old entry when that came later (such a report carries the label
   `not-re-verified` until then), a vulnerability's the last change of
   an entry that states it (or its `last_seen`, when later). An object whose text
   form changed, or that carries that label, is never dated before
@@ -1791,7 +1751,7 @@ under `--all` WARNs every suggestion undecided after 21 days.
   A CVE in several entries lists affected and fix per finding. Deliberately
   no TAXII server: a static host cannot satisfy the TAXII 2.1 media-type
   / header / filtering MUSTs.
-- **`/misp/`: the MISP feed** (`site/misp_model.py`, 2026-12-06). The
+- **`/misp/`: the MISP feed** (`site/misp_model.py`). The
   store as a static feed a MISP instance subscribes to by URL (source
   format "MISP Feed"): `manifest.json`, one `<uuid>.json` event per entry
   and `hashes.csv`. The event uuid is the uuid of the entry's STIX report
@@ -1801,20 +1761,16 @@ under `--all` WARNs every suggestion undecided after 21 days.
   because the store is IOC-free. Tags: `type:OSINT`, the `admiralty-scale`
   taxonomy for the rating, the `mitre-attack-pattern` galaxy per mapped
   technique, and plain `ctipilot:` tags for priority, kind, registry
-  entities and the legacy label. The event timestamp follows the latest
+  entities and that label. The event timestamp follows the latest
   changelog record of any type, like the STIX report's `modified`, and the
-  audit that re-verified a legacy entry when that came later. An event
+  audit that re-verified an old entry when that came later. An event
   with tasks is never dated before `stix_model.TEXT_FORMAT_AT`.
 - **Entity pages, trends, ops, search** — all derived from entries +
-  registry + runs, same URLs as v2. An entity, CVE or product page is laid
-  out for the analyst who pivots onto it to decide what to do: the fact
-  strip, "Do now" and the guidance lines of the finding that changed last
-  (older tasks and other findings' guidance fold), then § Findings, every
+  registry + runs. An entity, CVE or product page is for
+  the analyst who has to decide what to do: "Do now", the facts, then every
   entry about the entity as the same row the landing page uses, the newest
-  open, older ones and passing mentions in folds. The typed relationships,
-  the hunting pivots (CVEs exploited first, affected products, tags), the
-  collapsed ATT&CK profile, coverage statistics and the cited sources
-  follow. Covered techniques are searchable.
+  open, older ones and passing mentions in folds. The guidance lines, the
+  techniques, the connections, the cited sources and the record follow. Covered techniques are searchable.
 
 ## What `work/` keeps
 
@@ -1838,14 +1794,14 @@ A fire commits its folder `work/<run-id>/`. The weekly audit removes the folders
 
 ## The mechanical gate
 
-`tools/check_run.py` replaces `tools/check_brief.py`. Read-only, stdlib-only, exit 0 required
+`tools/check_run.py`: read-only, exit 0 required
 before the verifier spawns and before every commit. Validates: frontmatter
 parses and every field is schema- and taxonomy-valid; folder-date/
 discovered_at/slug consistency; source-URL block-list + liveness (honouring
 `work/<run-id>/url-liveness.tsv`); evidence shape/presence; evidence quotes
-literal-searched on their cited page (`quote-literal`, v4.13, WARN on a quote
+literal-searched on their cited page (`quote-literal`, WARN on a quote
 that is not a contiguous passage of the page) and every CVE id in a cited
-clause found on that clause's cited page (`citation-cve`, v4.13, WARN), both
+clause found on that clause's cited page (`citation-cve`, WARN), both
 over the direct transports only with bodies cached under
 `work/<run-id>/quote-bodies/` (`--page-checks-since DATE` runs the pair over
 a date range, the audit's pre-pass; every full run-scope invocation before the record is
@@ -1857,8 +1813,7 @@ and source-entry resolution — § Relationships);
 the entry lifecycle (`updates[]` shape, `updated_at` mirror, strictly
 increasing `at`, 1:1 body-section pairing, record `run_id` resolution, no
 silent edit — an entry modified without a record for the modifying run
-FAILs; `update_of` retired — any non-null value FAILs; entries carry no
-deleted legacy field); `references[]` resolution;
+FAILs, a non-null `update_of` FAILs); `references[]` resolution;
 cross-run dedup (store-wide CVE overlap FAILs unless declared in
 `references[]`); run counters vs disk (`entries_published`,
 `entries_updated` + `updated_entry_ids`, `deep_dive`); rolling-24 h
@@ -1869,20 +1824,19 @@ counters and prompt-version cross-check against `prompts/CHANGELOG.md`);
 closed-source citation traceability to `intel/` (no TLP gate); org-triage and
 Admiralty-classification vocabulary/placement; the ATT&CK layer (pinned
 dataset present + invariant-clean — FAIL; `techniques[]` ids unknown /
-revoked / deprecated in the pin — FAIL on the run's own entries (v3.21),
+revoked / deprecated in the pin — FAIL on the run's own entries,
 WARN store-wide; prose-mapped ids missing from the frontmatter — WARN); and
 the site smoke tests (`site/test_build.py`). A link into `work/` FAILs, because
 the folder leaves the tree (`work-link`): `--all` reads `README.md`, `docs/` and
 `prompts/`, the gate on one run only the documents among them that this run
 changed.
 
-v4.17 additions (run scope, gated on the run's prompt version):
+Checks of what a fire wrote (run scope):
 `changelog-fields` (a record's `fields` must name every frontmatter field
 its fire changed, plus `body` for an analysis edit; an analysis edit of more
 than 12 words carried only by `internal: true` records FAILs, since an
-internal record may only re-point a citation or re-word a few words. Runs from
-v4.101 to v4.164 could also cut an analysis over its bound that way. From v4.165
-on no published entry is shortened for its length); `dedup-extended` (two new entries
+internal record may only re-point a citation or re-word a few words. No published
+entry is shortened for its length); `dedup-extended` (two new entries
 of one fire sharing a CVE, or a new entry sharing another entry's primary
 source URL plus an entity or most of its title, FAIL unless declared in
 `references[]`); `run-integrity` (iteration counter vs iterations listed,
@@ -1890,9 +1844,9 @@ source URL plus an entity or most of its title, FAIL unless declared in
 editorial finding); `entry-shape` (a new body with no inline citation FAILs;
 headline over 120 characters, a part over its bound of § The word budget
 (entries of earlier versions keep 550 words, 1,100 for a deep dive, judged
-when a fire grows the analysis past it, v4.24), a title over 160 characters on a new entry or lengthened by this fire (v4.27), a new entry's slug cut inside a word or ending on a stopword (v4.29), an uncited `sources[]` URL, an inline citation date differing from
+when a fire grows the analysis past it), a title over 160 characters on a new entry or lengthened by this fire, a new entry's slug cut inside a word or ending on a stopword, an uncited `sources[]` URL, an inline citation date differing from
 its `sources[]` record, an inline citation whose URL has no `sources[]`
-record (v4.19), `no-patch` beside a fixed version, a critical
+record, `no-patch` beside a fixed version, a critical
 `immediate_action` naming no fixed version — WARN); `exploitation-consistency`
 (WARN on a sentence denying exploitation of a CVE the entry marks exploited);
 `reader-text-internals` extended to em dashes, KEV remediation deadlines and
@@ -1915,7 +1869,7 @@ id, § Rule advisory). A run without the file gets no warning. `backlog-ids` war
 that this fire closed in `state/coverage_backlog.md` names an entry id that does
 not exist.
 
-v4.26 additions: `citation-tokens` (WARN when a date, version or CVSS score
+Checks against the cited pages and the disk: `citation-tokens` (WARN when a date, version or CVSS score
 in a cited clause the run added or changed is absent from that clause's
 cited page, and when a "released / fixed / patched on <date>" clause finds
 the date only in the page's revision history; absence clauses are exempt);
@@ -1929,30 +1883,28 @@ the clock at gate time); the IOC scan exempts four-part versions the entry's
 fire's cache and skips the site and tool test suites, for fix loops; the
 full gate still runs before every verifier spawn and before commit.
 
-v4.35 addition: `source-date` (WARN when a `sources[].date` a run wrote is the
+`source-date` (WARN when a `sources[].date` a run wrote is the
 page's update stamp or two or more days from the publication date the page
 marks and prints, while the page prints the cited date nowhere or only as an
 update stamp; a URL cited once per revision is exempt). `--page-checks-since`
 runs it with the other page checks.
 
-v4.40 addition: `field-tokens` (WARN when a version that `cves[].fixed`,
+`field-tokens` (WARN when a version that `cves[].fixed`,
 `cves[].affected`, `actions[]` or `immediate_action` states appears on none
 of the entry's cited pages; a new entry's fields and an updated entry's
 changed fields, a version left unverifiable while one of the entry's cited
 pages is unreadable). These fields carry no inline citation, so
 `citation-tokens` never read them. `--page-checks-since` runs it too.
-Since v4.85 it also checks the `cves[].cvss` score the same way (the CNA
+It also checks the `cves[].cvss` score the same way (the CNA
 or EUVD record is cited when the advisory prints none).
 
-
-
-v4.64 addition: `labelled-lines` (FAIL on a new entry without a
+`labelled-lines` (FAIL on a new entry without a
 `**Defender takeaway:**` paragraph in its main analysis, WARN on an updated
 one; WARN when a new entry with an exploited or KEV-listed CVE has no
 `**Detection:**` paragraph, and when the labelled lines are out of the
 Exposure, Detection, Triage, Defender takeaway order or repeated).
 
-v4.159 additions: `word-budget` (WARN when a part of an entry first published
+`word-budget` (WARN when a part of an entry first published
 by a fire of v4.159 or later runs past 1.25 times its bound, § The word
 budget, when a labelled line stands below `## Depth`, or when a citation label
 runs past 12 words before its date. On an entry an earlier fire published, only
@@ -1962,8 +1914,8 @@ note, and the published text is never cut),
 version or CVE id that neither the body nor a field holds),
 `change-line` (FAIL when a reader-facing `update` makes one of the four moves
 without a change line or an `internal` record makes one, or a line breaks the
-rules of § The change line, which since v4.163 also hold for a correction that
-returns its entry and since v4.165 refuse most lines on an entry older than 30 days, WARN above 25 words, NOTE on any other `correction` or
+rules of § The change line, which also hold for a correction that
+returns its entry and refuse most lines on an entry older than 30 days, WARN above 25 words, NOTE on any other `correction` or
 `improvement` that makes one of the moves and on a quiet `update` that moves
 a target). The takeaway is optional beside
 `actions[]`. `citation-cve` and `citation-tokens` also read the uncited
@@ -1972,19 +1924,19 @@ entry's other pages (WARN "cite that page"). A labelled line passes when any
 page of the entry states the value, and an unread covering page leaves the
 value to the verifier.
 
-v4.165 addition: `outage-form` (FAIL on an `outage` with a technique in
+`outage-form` (FAIL on an `outage` with a technique in
 `techniques[]` or an `actor:`, `campaign:`, `malware:` or `tool:` key, WARN when
 its main analysis names an ATT&CK id).
 
-v4.79 addition: `incident-floor` (WARN when a `routine` constituency
+`incident-floor` (WARN when a `routine` constituency
 incident kept with an empty `techniques[]` runs more than 120 words before
 its labelled lines: the floor is two sentences plus the transfer ground).
 
-v4.89 addition: `status-as-of` (WARN when a run's new or changed text states
+`status-as-of` (WARN when a run's new or changed text states
 an open fix status that can change, such as "no patch yet" or "a fix is
 pending", without the date it was read).
 
-v4.163 additions, on new entries and runs only: `source-label` (WARN on
+On new entries and runs only: `source-label` (WARN on
 `multi-source` beside credibility 2, § Field semantics), `cvss-version` (WARN
 on a score without a version, another value than the four, or a version without
 a score), the CVE record as a source for fix data (FAIL outside the conditions

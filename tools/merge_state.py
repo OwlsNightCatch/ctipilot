@@ -42,7 +42,7 @@ Record semantics (keys are permanent, lists are append-mostly):
 - state/coverage_backlog.md  row-level merge; a row struck on either side is
                          struck; an open row edited on both sides keeps the
                          longer (notes are appended, never rewritten).
-- state/legacy_review.json  union by entry id; `reviewed` beats `pending`
+- state/legacy_review.json  union by entry id; `reviewed` beats any other status
                          (a review is never undone by a merge), so two
                          sessions that marked different entries both keep
                          their marks. `answered` and `verdicts`: the later
@@ -339,7 +339,7 @@ def merge_source_health(base_text, ours_text, theirs_text) -> str:
             runs[snap["fetched_at"]] = snap
     cap = newer.get("history_cap") or older.get("history_cap") or 12
     merged["runs"] = [runs[k] for k in sorted(runs)][-int(cap):]
-    # v4.26: the tool's own one-record-per-line form (history rows compacted
+    # The tool's own one-record-per-line form (history rows compacted
     # to counts + flagged ids), so a merge never re-expands the file.
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -604,7 +604,7 @@ def merge_backlog(base_text, ours_text, theirs_text) -> str:
 
 
 def merge_legacy_review(base_text, ours_text, theirs_text) -> str:
-    """Legacy re-verification queue: a dict of entry id -> {status, run_id}.
+    """What audits have read of older entries: entry id -> {status, run_id}.
     Two sessions mark different entries; a review recorded on
     either side survives, and an entry both sides reviewed keeps ours."""
     base = _load_json(base_text, "legacy_review base") or {}
@@ -1433,18 +1433,18 @@ def _selftest() -> int:
     check(mb.count("Item one") == 1, "backlog struck row once")
 
     # legacy_review: two waves mark different entries; one entry reviewed on one side only.
-    lb = {"schema": 1, "entries": {"a": {"status": "pending", "run_id": None},
-                                   "b": {"status": "pending", "run_id": None},
+    lb = {"schema": 1, "entries": {"a": {"status": "unaudited", "run_id": None},
+                                   "b": {"status": "unaudited", "run_id": None},
                                    "c": {"status": "pending", "run_id": None}}}
     lo = json.loads(json.dumps(lb)); lo["entries"]["a"] = {"status": "reviewed", "run_id": "w03"}
     lt = json.loads(json.dumps(lb)); lt["entries"]["b"] = {"status": "reviewed", "run_id": "w04"}
-    lt["entries"]["d"] = {"status": "pending", "run_id": None}
+    lt["entries"]["d"] = {"status": "unaudited", "run_id": None}
     ml = json.loads(merge_legacy_review(d(lb), d(lo), d(lt)))["entries"]
     check(ml["a"]["status"] == "reviewed" and ml["b"]["status"] == "reviewed", "legacy both reviews kept")
     check(ml["c"]["status"] == "pending" and "d" in ml, "legacy untouched and added rows kept")
-    lt2 = json.loads(json.dumps(lo)); lt2["entries"]["a"] = {"status": "pending", "run_id": None}
+    lt2 = json.loads(json.dumps(lo)); lt2["entries"]["a"] = {"status": "unaudited", "run_id": None}
     ml2 = json.loads(merge_legacy_review(d(lb), d(lo), d(lt2)))["entries"]
-    check(ml2["a"]["status"] == "reviewed", "legacy reviewed beats pending")
+    check(ml2["a"]["status"] == "reviewed", "legacy reviewed beats an open row")
 
     # a threat model record: two fires append, one side also corrects a comment
     rec = ("---\nid: EVT-2026-op\ntype: event\ntitle: \"Vote\"\nstatus: upcoming\npriority: medium\norigin: operator\n"

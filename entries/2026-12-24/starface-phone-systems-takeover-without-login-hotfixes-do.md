@@ -9,7 +9,7 @@ summary: >
   10.0.2.10, 11.0.0.19) close the vector but leave an existing compromise in place. Take the web interface offline,
   patch, check for foreign modules and rotate stored credentials.
 discovered_at: "2026-12-24T04:34:29Z"
-updated_at: null
+updated_at: "2026-12-31T04:46:19Z"
 event_date: "2026-12-23"
 run_id: 2026-12-24T0355Z-intel
 priority: high
@@ -66,7 +66,15 @@ watchlist_hit: false
 actions:
   - "Take every STARFACE web interface off the internet (ports 80 and 443, VPN only) and install hotfix 9.0.3.13, 10.0.2.10 or 11.0.0.19; no hotfix is listed below version 9, so keep such a system offline and upgrade it."
   - "Check each system for modules, SIP peers, administrators, SSH keys and scheduled tasks nobody created and for unexplained calls since 20 December; on a hit, have the provider block the SIP trunk credentials at once, snapshot the VM and export logs and call lists before deleting anything, then reinstall, rotate every stored credential at its target system and, with STARFACE Connect, change the system's hardware ID."
-updates: []
+updates:
+  - at: "2026-12-31T04:46:19Z"
+    run_id: 2026-12-31T0355Z-intel
+    type: update
+    summary: >
+      STARFACE's page, updated 30 December 2026, says its partners now have clean-up modules that remove
+      the malware known so far; installation and checks are done only by the partner, so customers should
+      contact theirs.
+    fields: [body]
 migrated_from: null
 ---
 
@@ -77,3 +85,7 @@ STARFACE, a German telephone-system vendor, confirms targeted attacks on its sys
 **Detection:** in the module list, modules no administrator installed; in the telephony configuration, SIP peers and copies of Asterisk files nobody created; in call records and the provider's itemised bill since 20 December, calls nobody made, above all to 0800 numbers at night or weekends; on the system, unknown files in the web directory, new administrators, unknown SSH keys and scheduled tasks ([Fluxpunkt, 2026-12-22](https://www.fluxpunkt.de/blog/fluxpunkt-blog-1/angriffswelle-auf-starface-anlagen-29)). A clean module list is not proof.
 
 **Defender takeaway:** disconnect the web interface from the internet at once ([heise Security, 2026-12-23](https://www.heise.de/news/Jetzt-handeln-Angriffe-auf-Starface-Telefonanlagen-11570389.html)). An update alone leaves an attacker in place: on a compromised system have the provider block the SIP trunk credentials at once and issue new ones only after cleanup, snapshot the VM and export logs and call lists before deleting anything, remove the known malicious modules with Fluxpunkt's Shield module (STARFACE 10 and later), plan a reinstall (at once where protection needs are high, such as control rooms, critical infrastructure and health), restore only backups made on 19 December or earlier, and then change every other stored credential, Entra app secrets and directory service accounts included ([Fluxpunkt, 2026-12-22](https://www.fluxpunkt.de/blog/fluxpunkt-blog-1/angriffswelle-auf-starface-anlagen-29)); with STARFACE Connect, also change the system's hardware ID after cleanup, which renews the Connect credentials ([STARFACE release notes, 2026-12-23](https://www.starface.de/support/de/versionhistory.php); [Fluxpunkt, 2026-12-22](https://www.fluxpunkt.de/blog/fluxpunkt-blog-1/angriffswelle-auf-starface-anlagen-29)). STARFACE's release notes list hotfixes only for branches 9, 10 and 11 ([STARFACE release notes, 2026-12-23](https://www.starface.de/support/de/versionhistory.php)); for older systems Fluxpunkt advises isolating them and upgrading to STARFACE 11 ([Fluxpunkt, 2026-12-22](https://www.fluxpunkt.de/blog/fluxpunkt-blog-1/angriffswelle-auf-starface-anlagen-29)).
+
+## Update — 2026-12-31T04:46:19Z
+
+STARFACE's page, updated 30 December 2026, says its partners now have clean-up modules that remove the malware known so far and that the vendor has reported the incident to the authorities. Installation and checks are done only by the partner, so customers should contact theirs ([STARFACE, 2026-12-23](https://starface.com/sicherheitsvorfall-bei-starface-telefonanlagen/)). Fluxpunkt's page, updated 29 December, says STARFACE released one module for systems and one for backups ([Fluxpunkt, 2026-12-22](https://www.fluxpunkt.de/blog/fluxpunkt-blog-1/angriffswelle-auf-starface-anlagen-29)). The modules cover only known malware, so the call, account and module checks still apply.

@@ -1,0 +1,408 @@
+# run_id: 2026-12-31T0355Z-intel
+# claims: 522
+# by_kind: {"change-line": 15, "cited": 194, "covered": 38, "derived": 40, "frontmatter": 205, "record-summary": 19, "registry": 4, "uncited": 7}
+# base: 0a54ccab45c2fc1658d5dd68a29500d2a53afa97
+# iteration: 5
+# role: post-fix
+# in_scope: 75
+# why: {"changed": 20, "class-sweep": 12, "random-sample": 10, "remediated-entry": 33}
+# defect_classes: attribution,exploitation,revision,scope,version
+# cached_pages: 78/84
+# shard: 1/2
+# in_shard: 38
+# entries: 13
+claims:
+  - claim_id: "9b6fa683a0"
+    entry: 2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-160795, SOGo: unauthenticated file read reported exploited"
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: …olen.** *Other CVE IDs will be added once they are created* - File read without authentication (actively exploited) -> fixed. [CVE-2026-160795](https://www.cve.org/CVERecord?id=CVE-2026-160795) - Several SQL injections, some without authentication -> fixed - Memory leaks and memory corruption, by a request without authentication or by a received mail -> fixe…"
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: …s not change passwords that may already have been stolen.** *Other CVE IDs will be added once they are created* - File read without authentication (actively exploited) -> fixed. [CVE-2026-160795](https://www.cve.org/CVERecord?id=CVE-2026-160795) - Several SQL injections, some without authentication -> fixed - Memory leaks and memory corruption, by a request…"
+  - claim_id: "2d8f729401"
+    surface: "headline"
+    kind: frontmatter
+    text: "SOGo file read, reported exploited: update mailcow to 2026-12b, standalone SOGo to 5.12.15"
+    tags: [version, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: …l vulnerabilities, some critical, have been reported and fixed in this version 5.12.15 or since the nightly of the 30th of December 2026: `sogo_5.12.15.20261231`. **These vulnerabilities affect previous versions of SOGo. Please update both SOGo and SOPE as soon as possible, then restart SOGo.** The most urgent one lets anyone read files on the server without…"
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: …critical, have been reported and fixed in this version 5.12.15 or since the nightly of the 30th of December 2026: `sogo_5.12.15.20261231`. **These vulnerabilities affect previous versions of SOGo. Please update both SOGo as soon as possible.** The most urgent one lets anyone read files on the server without logging in, including `sogo.conf` and its passwords…"
+  - claim_id: "2d4219d34d"
+    surface: "summary"
+    kind: frontmatter
+    text: "A SOGo flaw lets anyone read server files without logging in and may reach mailboxes (in mailcow, every mailbox); exploitation is reported. Update mailcow to 2026-12b, standalone SOGo and SOPE to 5.12.15."
+    tags: [version, scope, modality, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: …of December 2026: `sogo_5.12.15.20261231`. **These vulnerabilities affect previous versions of SOGo. Please update both SOGo and SOPE as soon as possible, then restart SOGo.** The most urgent one lets anyone read files on the server without logging in, including `sogo.conf` and its passwords. See [our security advisory](https://github.com/Alinto/sogo/securit…"
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: same passage as claim 2d8f729401"
+  - claim_id: "fda3dd01d8"
+    surface: "immediate_action"
+    kind: frontmatter
+    text: "Update mailcow to 2026-12b or SOGo to 5.12.15: mailcow reports exploitation of a SOGo flaw that gives access to every mailbox in mailcow. Update to 2026-12b now, or set SKIP_SOGO=y and run docker compose up -d until you can; update standalone SOGo and SOPE to 5.12.15."
+    tags: [version, scope, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …mary SOGo 5.12.14 and earlier let anyone read files on the server without logging in. The flaw is in SOPE, the framework SOGo is built on. mailcow has received reports of attacks, so please act now. You are affected if your web server passes a raw backslash to SOGo: `proxy_pass``nocanon`option, which our default configuration uses ## Fix Update to SOGo 5.12.…"
+      - "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b :: …update now A bug in SOGo lets anyone read files of the SOGo container without a login, and with them get access to every mailbox. All installations with SOGo enabled (the default) are affected. The fix has been public in the SOGo sources for more than three weeks, but there is still no SOGo release with it. Scanners can easily pick that up, and we have repo…"
+  - claim_id: "e2c720ff3c"
+    surface: "actions[2]"
+    kind: frontmatter
+    text: "Standalone SOGo: update SOGo and SOPE to 5.12.15 and restart. On every exposed server, mailcow included, check web logs for the forms the nginx rules block, Dovecot logs (mailcow) for master-user logins not from SOGo or localhost, and database, LDAP and mail logs for unknown addresses; after a status 200 hit or a log gap, change sogo.conf secrets and the mail master password."
+    tags: [version, scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …around or the update first. 2. Change every password and secret in `sogo.conf` (database, LDAP, OpenID...) and any mail server master password SOGo can read. 3. Check your database, LDAP and mail server logs for connections from unknown addresses. If you do not have enough logs and your server was exposed, we recommend changing these passwords anyway. ## Sum…"
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: same passage as claim 2d4219d34d"
+  - claim_id: "0d46eab45c"
+    surface: "body"
+    kind: cited
+    text: "), and SOGo 5.12.14 and earlier where the web server passes a raw backslash, such as nginx with a plain `proxy_pass` or Apache with `nocanon`, which SOGo's default Apache configuration uses ("
+    urls: ["https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v"]
+    tags: [version]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …-22 ### Summary SOGo 5.12.14 and earlier let anyone read files on the server without logging in. The flaw is in SOPE, the framework SOGo is built on. mailcow has received reports of attacks, so please act now. You are affected if your web server passes a raw backslash to SOGo: - nginx with a plain `proxy_pass` - Apache with the `nocanon` option, which our de…"
+  - claim_id: "b3ebe5283f"
+    surface: "section 2026-12-31T04:44:48Z"
+    kind: cited
+    text: "Then, or if an exposed server's logs fall short, change every password and secret in `sogo.conf` and the mail master password ("
+    urls: ["https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v"]
+    tags: [scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: same passage as claim e2c720ff3c"
+  - claim_id: "b0071490a1"
+    surface: "section 2026-12-31T04:44:48Z"
+    kind: covered
+    text: "Search web and SOGo logs for requests to `/SOGo/WebServerResources/` or `/SOGo/y/` with a backslash (raw or encoded) or an encoded slash: status 200 means a file was very probably read."
+    urls: ["https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v"]
+    tags: [modality]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …you attacked? Search your web server and SOGo logs. This command lists every attempt (adjust the paths to your system, for example `/var/log/httpd/` on RHEL): This one lists only the requests that succeeded: How to read the results: Status 200:a file was very probably read. The request shows which one.Status 403 or 404 only:someone tried, but these requests…"
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: …n, how many servers were hit, or whether any mail was read, and they give no indicators for administrators to check logs against. Credit for the report and the nginx rules goes to a researcher using the handle TeamAggroDEV. SOGo has been a target before: a [zero-click flaw](https://thehackernews.com/2026/10/russian-apt28-breaches-nato-naval.html), CVE-2026-8…"
+  - claim_id: "80c1fb39ce"
+    surface: "record 2026-12-31T04:44:48Z"
+    kind: change-line
+    text: "Standalone SOGo now has a fix: update SOGo and SOPE to 5.12.15 and search web logs for successful backslash requests."
+    tags: [version, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: same passage as claim fda3dd01d8"
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: same passage as claim 2d4219d34d"
+  - claim_id: "595871bfb1"
+    surface: "record 2026-12-31T04:44:48Z"
+    kind: record-summary
+    text: "SOGo 5.12.15 of 30 December fixes the file read, now CVE-2026-160795, for standalone installations too; update SOGo and SOPE, restart, and after a successful exploit request, or where logs fall short, change every password and secret in sogo.conf and the mail master password."
+    tags: [date, version, scope, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: same passage as claim 2d4219d34d"
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …:18Z · updated 2026-12-30T16:00:37Z - Severity: Critical - CVSS v4 vector: CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:H/SI:H/SA:N - CVE ID: CVE-2026-160795 - Package: ? SOGo · affected <= 5.12.14 · patched 5.12.15 - Weaknesses: CWE-22 ### Summary SOGo 5.12.14 and earlier let anyone read files on the server without logging in. The flaw is in SOPE, th…"
+  - claim_id: "044f016f6d"
+    entry: 2026-12-31/us-agencies-name-public-key-algorithms-to-migrate-first
+    surface: "title"
+    kind: frontmatter
+    text: "US agencies list algorithms for accelerated migration; Windows, Chrome and Edge plan to drop P-256 CA trust in 2027"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://blog.google/security/keeping-https-connections-safe-in-chrome/ :: …raphy-migration-timeline/) across the web for over a [decade](https://security.googleblog.com/2016/07/experimenting-with-post-quantum.html), and is working to shift the ecosystem at a further accelerated pace to reflect increased urgency. As of March 15, 2027, Chrome intends to stop trusting Certification Authority (CA) keys using ECDSA P-256 (secp256r1) in…"
+      - "https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html :: …eitig ersetzen. - Ein Fall mit dringlichem Handlungsbedarf ist Google Trust Services. Die Zertifizierungsstelle plant, ihre P-256-Zwischenzertifikate innerhalb von 90 Tagen nach der Ankündigung vom 3. Dezember 2026 zu widerrufen. - Windows IT- und Anwendungsverantwortliche sollten schnellstmöglich prüfen, ob Anwendungen für die Zertifikatsprüfung auf Windows…"
+  - claim_id: "4d5027caf2"
+    surface: "headline"
+    kind: frontmatter
+    text: "Check public TLS chains for ECDSA P-256 CA keys ahead of planned Windows, Chrome and Edge distrust"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html :: …e/security/keeping-https-connections-safe-in-chrome/)\" und \"[Chrome will soon block certificate chains that include P-256 CA keys](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o)\" sowie \"[December 2026 - ECDSA P-256 Intermediate CA Revocation](https://developers.google.com/public-key-infrastructure/updates/december2026-ecdsa-intermediate-revoca…"
+      - "https://blogs.windows.com/msedgedev/2026/12/04/post-quantum-certificate-changes-coming-to-microsoft-edge/ :: …ny site certificate that chains to a CA with an ECDSA P-256 key. Visitors to the site will see a full-page warning. To remain trusted, the site needs a replacement certificate whose chain has no ECDSA P-256 CA keys. We recommend sites choose a CA that complies with [CNSA 1.0](https://www.rfc-editor.org/rfc/rfc9151). Site owners should check the key of CA cer…"
+  - claim_id: "c4ab37d044"
+    surface: "summary"
+    kind: frontmatter
+    text: "US agencies list algorithms to migrate on an accelerated timeline, including ECDSA P-256. Separately, Windows plans to remove trust in P-256 roots on 23 February 2027, and Chrome and Edge plan to stop trusting P-256 CA chains in March."
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://blog.google/security/keeping-https-connections-safe-in-chrome/ :: …-post-quantum.html), and is working to shift the ecosystem at a further accelerated pace to reflect increased urgency. As of March 15, 2027, Chrome intends to stop trusting Certification Authority (CA) keys using ECDSA P-256 (secp256r1) in certificate chains that lead to a root included in the [Chrome Root Store](https://chromium.googlesource.com/chromium/sr…"
+      - "https://blogs.windows.com/msedgedev/2026/12/04/post-quantum-certificate-changes-coming-to-microsoft-edge/ :: …timeline for Microsoft Edge. By March 15, 2027, Edge plans to stop trusting ECDSA P-256 (secp256r1) keys in certification authority (CA) certificates. Edge is also working towards supporting Merkle Tree Certificates for post-quantum authentication in early 2027. These changes also apply to apps using [Microsoft WebView2](https://developer.microsoft.com/en-u…"
+  - claim_id: "b9dff8ea8f"
+    surface: "body"
+    kind: cited
+    text: "Chrome intends to stop trusting publicly rooted chains with a P-256 CA key from 15 March 2027; a later update of the post says locally trusted private PKIs are not blocked ("
+    urls: ["https://blog.google/security/keeping-https-connections-safe-in-chrome/"]
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://blog.google/security/keeping-https-connections-safe-in-chrome/ :: same passage as claim c4ab37d044"
+  - claim_id: "11211d9da5"
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** mitigate DSA, IKE groups 22 to 24 and pairing-based cryptography immediately and start moving off P-256 and Ed25519 now ("
+    urls: ["https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4687735/usg-follow-up-joint-statement-on-post-quantum-cryptography/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4687735/usg-follow-up-joint-statement-on-post-quantum-cryptography/ :: …ed Diffie-Hellman groups, and pairing-based cryptography are the most vulnerable and should be mitigated immediately by configuring or updating to approved cryptography, implementing other compensating controls which eliminate exposure to adversary attack, and/or adding layers of protection until full configuration or updates can be implemented. - Elliptic c…"
+  - claim_id: "a9ea5d23a6"
+    surface: "body"
+    kind: cited
+    text: "Google Trust Services plans to revoke its P-256 intermediates within 90 days of 3 December ("
+    urls: ["https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html"]
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html :: same passage as claim 044f016f6d"
+  - claim_id: "e127efabef"
+    entry: 2026-12-23/cve-2026-156569-webmin-pam-conversation-login-bypass-to-root
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-156569, Webmin full PAM conversation login: unauthenticated bypass to root (CVSS 9.3)"
+    tags: [cvss]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.vulncheck.com/advisories/webmin-through-2.680-authentication-bypass-via-pam-conversation-login-field-injection :: …- Affecting - webmin \\<= 2.680 - CWE - CWE-287 Improper Authentication - CVSS 9.3 - CVSS V4 Vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N - Credit Prismiq Security, Ilia Ross, Jamie Cameron - Description Webmin through 2.680 contains an authentication bypass vulnerability in miniserv's full PAM conversation login that allows unauthen…"
+      - "https://raw.githubusercontent.com/0x45dd/CVE-2026-156569/main/README.md :: # CVE-2026-156569: Webmin PAM Authentication Bypass Leading to Root Access **THE FULL PROOF OF CONCEPT WILL BE RELEASED IN THIS REPOSITORY AS SOON AS A PATCHED WEBMIN RELEASE IS PUBLISHED.** An unauthenticated attacker can forge a successful login in Webmin through 2.680 when full PAM conversation login is in use. According to the CVE record, this gives a ro…"
+  - claim_id: "471313efd8"
+    surface: "headline"
+    kind: frontmatter
+    text: "Webmin: root login bypass with full PAM conversations on now listed as exploited; upgrade to 2.690"
+    tags: [exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://webmin.com/security/ :: …ermin-2.570-released/). ### Webmin prior to 2.690 and Usermin prior to 2.590[#](https://webmin.com/security/#webmin-prior-to-2690-and-usermin-prior-to-2590) #### Sudo check bypassed when full PAM conversations are enabled \\[CVE-2026-158983\\][#](https://webmin.com/security/#sudo-check-bypassed-when-full-pam-conversations-are-enabled-cve-2026-158983) - If Webm…"
+      - "https://www.vulncheck.com/advisories/webmin-through-2.680-authentication-bypass-via-pam-conversation-login-field-injection :: …ugh 2.680 contains an authentication bypass vulnerability in miniserv's full PAM conversation login that allows unauthenticated attackers to forge successful logins via whitespace field injection. Attackers can insert spaces and extra fields into the Host header or username so a failed PAM login is parsed as success, gaining root sessions and executing OS co…"
+  - claim_id: "885116ea02"
+    surface: "summary"
+    kind: frontmatter
+    text: "Whitespace in the login name or Host header can turn a failed full-PAM-conversation login in Webmin into a root session. The option is off by default, VulnCheck lists the flaw as exploited, and Webmin 2.690 fixes it."
+    tags: [exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/webmin/webmin/releases/tag/2.690 :: (raw page) Release 2.690 · webmin/webmin · GitHub Skip to content You signed in with another tab or window. Reload to refresh your session. You signed out in another tab or window. Reload to refresh your session. You switched accounts on another tab or window. Reload to refresh your session. Dismiss alert {{ message }} 2.690 Latest Latest Compare Choose a tag to compa…"
+      - "https://www.vulncheck.com/advisories/webmin-through-2.680-authentication-bypass-via-pam-conversation-login-field-injection :: …ticated attackers to forge successful logins via whitespace field injection. Attackers can insert spaces and extra fields into the Host header or username so a failed PAM login is parsed as success, gaining root sessions and executing OS commands. - VulnCheck KEV [This advisory is in the VulnCheck KEV database](https://api.vulncheck.com/v3/index/vulncheck-ke…"
+  - claim_id: "8abd541766"
+    surface: "section 2026-12-31T04:45:21Z"
+    kind: cited
+    text: "As of 31 December, Webmin's security page also lists CVE-2026-158983: with sudo login enabled together with full PAM conversations or local authentication, all users are treated as sudo-capable; fixed in Webmin 2.690 and Usermin 2.590 ("
+    urls: ["https://webmin.com/security/"]
+    tags: [date, scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://webmin.com/security/ :: same passage as claim 471313efd8"
+  - claim_id: "aece24bbc1"
+    surface: "record 2026-12-31T04:45:21Z"
+    kind: change-line
+    text: "VulnCheck lists the login bypass as exploited and Webmin 2.690 fixes it: upgrade now."
+    tags: [exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://webmin.com/security/ :: …icate, and Usermin credential fixes in [Webmin 2.670 and Usermin 2.570](https://webmin.com/changelog/webmin-2.670-and-usermin-2.570-released/). ### Webmin prior to 2.690 and Usermin prior to 2.590[#](https://webmin.com/security/#webmin-prior-to-2690-and-usermin-prior-to-2590) #### Sudo check bypassed when full PAM conversations are enabled \\[CVE-2026-158983\\…"
+      - "https://www.vulncheck.com/advisories/webmin-through-2.680-authentication-bypass-via-pam-conversation-login-field-injection :: date_printed: \"2026-12-21\" # time datetime, as the page writes it Advisories # Webmin through 2.680 Authentication Bypass via PAM Conversation Login Field Injection [Go back](https://www.vulncheck.com/advisories) - Severity critical - Date - Affecting - webmin \\<= 2.680 - CWE - CWE-287 Improper Authentication - CVSS 9.3 - CVSS V4 Vector CVSS:4.0/AV:N/AC:L/AT…"
+  - claim_id: "b2eba768ec"
+    entry: 2026-12-31/mobiliar-raises-data-exposure-to-nearly-700-000-customers
+    surface: "title"
+    kind: frontmatter
+    text: "Mobiliar raises the data exposure from its early-December attack to nearly 700,000 customers"
+    tags: [count]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "01ac49c323"
+    surface: "headline"
+    kind: frontmatter
+    text: "Mobiliar: attackers accessed data of nearly 700,000 customers, expect targeted phishing"
+    tags: [count]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "baffe99648"
+    surface: "summary"
+    kind: frontmatter
+    text: "Swiss insurer Mobiliar now puts the customers whose data attackers could view at nearly 700,000, up from more than 10,000. Names, customer numbers and e-mail addresses were exposed, in some cases also contract and claims documents."
+    tags: [modality]
+    why: changed
+    fetch: cache
+  - claim_id: "1672c35c10"
+    surface: "body"
+    kind: cited
+    text: "The insurer now says nearly 700,000 customers are affected ("
+    urls: ["https://www.cash.ch/news/top-news/mobiliar-knapp-700000-kunden-von-cyberattacke-betroffen-995538"]
+    tags: [count, revision]
+    why: class-sweep
+    fetch: cache
+  - claim_id: "282e549a91"
+    surface: "body"
+    kind: cited
+    text: "): on current knowledge, names, customer numbers and e-mail addresses could be viewed, in some cases also contract and claims documents, but not passwords ("
+    urls: ["https://www.cash.ch/news/top-news/mobiliar-knapp-700000-kunden-von-cyberattacke-betroffen-995538"]
+    tags: [modality]
+    why: random-sample
+    fetch: cache
+  - claim_id: "2b8ae67cd7"
+    entry: 2026-12-31/cve-2026-81735-ui-tars-mcp-servers-open-to-the-network
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-81735: UI-TARS MCP servers open to the network without authentication (10.0)"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution :: …visories) - Severity critical - Date - Affecting - UI-TARS-desktop >= 0, \\< c2ad42e3eb9b27830db41a3e6f51ca7179d9b168 - CWE - CWE-306 Missing Authentication for Critical Function - CVSS 10.0 - CVSS V4 Vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H - References - Credit Avishai Gonen (Pluto Security) - Description startServer.ts in the…"
+      - "https://pluto.security/blog/cvss-10-in-bytedance/ :: …top, and what to do today.** ## TL;DR - **Under attack now:** VulnCheck has added CVE-2026-81735 (CVSS 10.0) to its [Known Exploited Vulnerabilities catalog](https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution). - **What an attacker gets:** a shell, or a…"
+  - claim_id: "a1ebe41ce0"
+    surface: "headline"
+    kind: frontmatter
+    text: "UI-TARS MCP servers: exposed HTTP mode gives shell or file access; npm fix out, path flaws remain"
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://pluto.security/blog/cvss-10-in-bytedance/ :: …every-interface-without-authentication-exposing-arbitrary-command-execution). - **What an attacker gets:** a shell, or access to files, on the machine running the server. In HTTP mode, the MCP servers that ship with [UI-TARS-desktop](https://github.com/bytedance/UI-TARS-desktop) listen on every network interface and never ask for credentials. - **Updating do…"
+      - "https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution :: date_printed: \"2026-08-27\" # time datetime, as the page writes it Advisories # UI-TARS-desktop @agent-infra MCP Servers Bind Every Interface Without Authentication, Exposing Arbitrary Command Execution [Go back](https://www.vulncheck.com/advisories) - Severity critical - Date - Affecting - UI-TARS-desktop >= 0, \\< c2ad42e3eb9b27830db41a3e6f51ca7179d9b168 - C…"
+  - claim_id: "507b7418f4"
+    surface: "summary"
+    kind: frontmatter
+    text: "In HTTP mode, ByteDance's UI-TARS MCP servers listened on all interfaces without authentication (CVE-2026-81735), listed by VulnCheck as exploited. The filesystem server keeps unfixed path flaws."
+    tags: [scope, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape :: …026, ByteDance released version 1.2.30 of three MCP servers from its UI-TARS project. The release fixes CVE-2026-81735, which left the servers open to the network without authentication and which VulnCheck lists as exploited. The filesystem server in the same release, `@agent-infra/mcp-server-filesystem`, still has two older path validation flaws that let it…"
+      - "https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution :: …is advisory is in the VulnCheck KEV database](https://api.vulncheck.com/v3/index/vulncheck-kev?cve=CVE-2026-81735) ## Ready to get Started? Explore VulnCheck, a next-generation Cyber Threat Intelligence platform, which provides exploit and vulnerability intelligence to help you prioritize and remediate vulnerabilities that matter. - Vulnerability Prioritizat…"
+  - claim_id: "66a540b5fa"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** hosts that started a server on `mcp-http-server` 1.2.4 or older (command and filesystem servers up to 1.2.29) with a port and no host argument on a reachable network ("
+    urls: ["https://pluto.security/blog/cvss-10-in-bytedance/"]
+    tags: [version]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://pluto.security/blog/cvss-10-in-bytedance/ :: …line ends in `'::'`, that copy is exposed whenever it is started without an explicit host. On npm, that means `mcp-http-server` 1.2.0 through 1.2.4, and the command and filesystem servers from 1.2.0 through 1.2.29. ## Disclosure timeline | Date | Event | |---|---| | June 24, 2025 | The default changes from loopback to every interface | | June 8, 2026 | We r…"
+  - claim_id: "e12a746f28"
+    entry: 2026-08-24/synkloader-teams-helpdesk-impersonation-six-module-loader
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** the strongest control here is a tenant configuration rather than a detection, because the chain depends on an unsolicited external Teams message reaching a user at all — restricting or disabling external and cross-tenant Teams chat removes the path Expel saw, and an allow-list of genuinely federated partner domains is usually workable."
+    tags: [scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-29-Fake-IT-Support-Campaign-Delivers-SynkLoader-Variants-and-28-Extension-Cloud-Exfiltration.txt :: ….blob.core.windows\\[.\\]net (DefenderUpdate.bat staging host) \\- tracemesh.blob.core.windows\\[.\\]net (exfiltration destination) \\- devanvil.blob.core.windows\\[.\\]net (exfiltration destination) Command and control server info (for cloud-hosted entries, block exact hostnames only; do not block shared cloud IP addresses or parent domains): \\- servpackage\\[.\\]com…"
+      - "https://expel.com/blog/synkloader-when-you-throw-in-everything-but-the-kitchen-sink/ :: …This is based on the fact that AI coding tools have a tendency to be overly verbose with code comments, whereas threat actors rarely leave any at all, and when they do they’re usually full of abbreviations and slang. The VNC module also failed to work, since we were running a Python script which emulated the loader’s behavior, rather than actually running th…"
+  - claim_id: "ff7b65fd3b"
+    entry: 2026-10-28/deadtag-expired-tag-domains-coruna-darksword-iphone-kits
+    surface: "section 2026-12-31T04:47:44Z"
+    kind: cited
+    text: "One loader covers iOS 18.0 to 18.7 and also names files for iOS 26; the flaws the stealer relies on were fixed by iOS 26.3 and 18.7.7. iVerify recommends iOS 27.3.1, 18.7.13 where iOS 27 cannot run, or 16.7.16 or 15.8.8 on older iPhones, and searching DNS and proxy logs from 19 June 2026 for the bucket hostnames it lists; no match does not clear a phone ("
+    urls: ["https://www.iverify.com/blog/iphone-stealer-hides-server-list-nike-facebook-telegram-logos"]
+    tags: [date, version, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.iverify.com/blog/iphone-stealer-hides-server-list-nike-facebook-telegram-logos :: …iOS 27. The oldest supported iPhones, which cannot run iOS 18, need [iOS 16.7.16 or iOS 15.8.8](https://support.apple.com/en-us/100100). Apple fixed flaws used by Coruna on those phones in March 2026. The flaws that the iOS 18 stealer relies on were fixed by iOS 26.3 and iOS 18.7.7, but other DarkSword-based kits began trying public iOS 27 exploits in late…"
+  - claim_id: "76cc0dad90"
+    entry: 2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure
+    surface: "body"
+    kind: cited
+    text: "Debian fixes CVE-2026-125632 and CVE-2026-135113: bookworm 2:4.17.12+dfsg-0+deb12u5 ("
+    urls: ["https://security-tracker.debian.org/tracker/DLA-5016-1"]
+    tags: [version, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://security-tracker.debian.org/tracker/DLA-5016-1 :: …gin | Debian Bugs | |---|---|---|---|---|---|---| | [samba](https://security-tracker.debian.org/tracker/source-package/samba) | source | bookworm | 2:4.17.12+dfsg-0+deb12u5 | | | |…"
+  - claim_id: "cbe85c1441"
+    entry: 2026-12-27/cve-2026-94182-papercut-ng-mf-weak-authentication
+    surface: "summary"
+    kind: frontmatter
+    text: "On 30 December CISA listed CVE-2026-94182, a PaperCut NG/MF flaw that can give an unauthenticated attacker a Release Station token, as exploited. Run 26.0.8 or 25.0.15 and apply PaperCut's two Release Station settings."
+    tags: [date, version, count, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/ :: …? No. ## Updates | Date | Update/action | | 29 December 2026, 10:00 AM (AEDT) | PaperCut NG/MF 26.0.8 and 25.0.15 released. Added a link to the [29 December security bulletin](https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/) and updated the recommended actions. | | 24 December, 2026, 4:00 PM (AEDT) | Published this notice. | *C…"
+      - "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/ :: …* | **Notes** | **CVSS rating and vector** | | [**CVE-2026-94182**](https://www.cve.org/CVERecord?id=CVE-2026-94182) PaperCut NG/MF: Improper authorization in XML-RPC endpoint | Under some circumstances an **unauthenticated** attacker with network access to the Application Server can obtain a valid token for the Release Station XML-RPC interface. With it, th…"
+  - claim_id: "499e9ea0b9"
+    entry: 2026-12-29/claude-desktop-shipped-a-server-unlocked-device-check-module
+    surface: "section 2026-12-31T04:47:53Z"
+    kind: cited
+    text: "Managed installs and Linux apt installs need IT action to update ("
+    urls: ["https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude"]
+    why: random-sample
+    fetch: cache
+  - claim_id: "c9f1610741"
+    entry: 2026-12-31/cve-2026-120706-geoserver-wps-file-read-and-ssrf-sees
+    surface: "body"
+    kind: derived
+    text: "GeoServer host: outbound connections by the GeoServer process that follow a WPS Execute request."
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://github.com/geoserver/geoserver/security/advisories/GHSA-5v3x-f56f-2xm8 :: …nd a WPS Execute request that causes GeoServer to make HTTP requests to other servers (SSRF), and read local files accessible to the GeoServer process. This applies to installations where: GeoServer installations without native GDAL are not affected. ## Mitigation Use one of: `GDAL_SKIP=VRT`. GDAL 3.12 and newer restrict raw raster band sources to files next…"
+      - "https://previdian.com/CVE-2026-120706 :: …ative GDAL followed /vsicurl/ or local-file source references. Because inline input contains no URL, GeoServer URL checks were not applied. An unauthenticated attacker could therefore cause server-side requests and read local files accessible to the GeoServer process. Installations without native GDAL are not affected. This issue is fixed in versions 2.27.7,…"
+  - claim_id: "1da655a357"
+    entry: 2026-12-31/cve-2026-162357-and-two-9-6-flaws-ubiquiti-unifi-os
+    surface: "body"
+    kind: cited
+    text: "CVE-2026-162355 and CVE-2026-162356 (9.6) let a low-privileged network user read sensitive data and potentially alter external user accounts or an external directory ("
+    urls: ["https://advisories.ncsc.nl/advisory?id=NCSC-2026-0603"]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0603 :: …es - CVE-2026-162355 · CVSS 9.6 CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:N · A file path vulnerability in UniFi OS allows a low-privilege network attacker to access sensitive data and potentially alter external user accounts without authorization. - CVE-2026-162356 · CVSS 9.6 CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:N · A Missing Authorization vulnerabil…"
+  - claim_id: "c162cb5e8a"
+    entry: 2026-12-31/hyflock-ransomware-intrusion-from-a-fortigate-vpn-account
+    surface: "body"
+    kind: cited
+    text: "The operator deleted three storage-array volumes of about 420 TB, one holding live file shares, used a vulnerable K7 driver to stop Microsoft Defender, ran the encryptor and had its scripts send the ransom note to a victim printer, although no log line shows an encrypted file ("
+    urls: ["https://ransom-isac.org/blog/hyflock-behind-the-mask/"]
+    tags: [count]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://ransom-isac.org/blog/hyflock-behind-the-mask/ :: …rator controls. | | 4 December | Deletion of three storage-array volumes, about 420 TB. One volume held live file shares, not only backups. About 96 TiB of data was in use 20 minutes before the deletion. | | 4 December | A vulnerable K7 driver used to stop Microsoft Defender. Afterwards 29 hosts showed no Defender process. On two hosts Defender restarted wit…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/5ab9b9a384ebefb8.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/5ab9b9a384ebefb8.html.txt], dates: "published 2026-12-29, modified 2026-12-30, prints \"updated 2026-12-30\"", claims: [0d46eab45c, b3ebe5283f, b0071490a1], also: [fda3dd01d8, e2c720ff3c, 80c1fb39ce]}
+  "https://blog.google/security/keeping-https-connections-safe-in-chrome/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/9cef87e0fc908a5a.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/9cef87e0fc908a5a.html.txt], dates: "published 2026-12-03, modified 2026-12-11", claims: [b9dff8ea8f], also: [044f016f6d, c4ab37d044]}
+  "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4687735/usg-follow-up-joint-statement-on-post-quantum-cryptography/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/ca3d1452191ea6b0.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/ca3d1452191ea6b0.html.txt], claims: [11211d9da5]}
+  "https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/eb558019e1367172.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/eb558019e1367172.html.txt], dates: "modified 2026-12-18", claims: [a9ea5d23a6], also: [4d5027caf2]}
+  "https://webmin.com/security/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/8be618d6b4a4a31e.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/8be618d6b4a4a31e.html.txt], dates: "published 2026-11-16, modified 2026-11-16", claims: [8abd541766], also: [471313efd8, aece24bbc1]}
+  "https://www.cash.ch/news/top-news/mobiliar-knapp-700000-kunden-von-cyberattacke-betroffen-995538": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/6a83b8dbf149156f.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/6a83b8dbf149156f.html.txt], dates: "published 2026-12-30, modified 2026-12-30", claims: [1672c35c10, 282e549a91]}
+  "https://pluto.security/blog/cvss-10-in-bytedance/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/8e0f5fca5a623fce.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/8e0f5fca5a623fce.html.txt], dates: "published 2026-12-28, modified 2026-12-28", claims: [66a540b5fa], also: [a1ebe41ce0]}
+  "https://www.iverify.com/blog/iphone-stealer-hides-server-list-nike-facebook-telegram-logos": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/371b02429c2c32b6.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/371b02429c2c32b6.html.txt], dates: "published 2026-12-29, modified 2026-12-29", claims: [ff7b65fd3b]}
+  "https://security-tracker.debian.org/tracker/DLA-5016-1": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/96fa13b5a9628129.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/96fa13b5a9628129.html.txt, work/2026-12-31T0355Z-intel/quote-bodies/96fa13b5a9628129.url.txt], claims: [76cc0dad90]}
+  "https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/02098b1a61cb41f2.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/02098b1a61cb41f2.html.txt], dates: "printed 2026-12-29, modified 2026-12-29", claims: [499e9ea0b9]}
+  "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0603": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/ea403fa942f0b162.extract.txt, claims: [1da655a357]}
+  "https://ransom-isac.org/blog/hyflock-behind-the-mask/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/68742cb517f80933.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/68742cb517f80933.html.txt], dates: "published 2026-12-30, modified 2026-12-30", claims: [c162cb5e8a]}
+  "https://www.sogo.nu/news/2026/sogo-v51215-released.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/02d040b4236bc0a2.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/02d040b4236bc0a2.html.txt], also: [9b6fa683a0]}
+  "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/61d5d253cd8c3e99.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/61d5d253cd8c3e99.html.txt], also: [2d8f729401, 2d4219d34d, 595871bfb1]}
+  "https://www.vulncheck.com/advisories/webmin-through-2.680-authentication-bypass-via-pam-conversation-login-field-injection": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/9ea1d7a0239d7243.extract.txt, dates: "printed 2026-12-21", also: [e127efabef]}
+  "https://github.com/webmin/webmin/releases/tag/2.690": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/65526e0150bb8e8f.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/65526e0150bb8e8f.html.txt], also: [885116ea02]}
+  "https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/37824a5d15802b87.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/37824a5d15802b87.html.txt], dates: "printed 2026-08-27", also: [2b8ae67cd7]}
+  "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/c6e2d6390314610f.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/c6e2d6390314610f.html.txt], also: [507b7418f4]}
+  "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-29-Fake-IT-Support-Campaign-Delivers-SynkLoader-Variants-and-28-Extension-Cloud-Exfiltration.txt": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/7ddf05748fdb7ae5.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/7ddf05748fdb7ae5.html.txt, work/2026-12-31T0355Z-intel/quote-bodies/7ddf05748fdb7ae5.url.txt], also: [e12a746f28]}
+  "https://www.papercut.com/kb/Main/advance-notice-papercut-ng-mf-security-update-scheduled-for-tuesday-29-december-2026/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/1acf6c45938100b6.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/1acf6c45938100b6.html.txt], dates: "prints \"Last updated December 28, 2026\"", also: [cbe85c1441]}
+  "https://github.com/geoserver/geoserver/security/advisories/GHSA-5v3x-f56f-2xm8": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/6682a7b8dec9af38.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/6682a7b8dec9af38.html.txt, work/2026-12-31T0355Z-intel/quote-bodies/6682a7b8dec9af38.url.txt], dates: "published 2026-11-23", also: [c9f1610741]}

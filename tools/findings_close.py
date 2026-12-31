@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Close a research agent's sweep in one call (v4.55).
+"""Close a research agent's sweep in one call.
 
     python3 tools/findings_close.py <run-id> <name> [--check]
 
@@ -89,7 +89,7 @@ def _bodies(work: Path, url: str) -> list[str]:
     return [_skeleton(t) for t in _texts(work, url)]
 
 
-# v4.157: the four claim kinds a responder acts on, each with the wording that
+# The four claim kinds a responder acts on, each with the wording that
 # marks such a passage on a page. 56 of 74 first-pass findings on a missing
 # responder fact quoted a passage no findings file carried. A sentence that
 # says there is none (no workarounds) is no passage.

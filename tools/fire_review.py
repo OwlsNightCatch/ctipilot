@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
-"""What each intel fire's verifier loop says about the platform (v4.156).
+"""What each intel fire's verifier loop says about the platform.
 
-The quality audit's Phase 3 item 16 reads this once per audit. Until
-2026-12-25 a daily review session read the same signals by hand after every
-fire, and its fixes (most of v4.87 to v4.154) came from three of them:
+The quality audit's Phase 3 item 16 reads this once per audit:
 
 - the first pass's defect classes (`remediation.iter1.txt`), which name the
   composer rule, tool lint or research brief to strengthen,
 - the first pass's truth-defect rate on the restating fields (title, headline,
   summary, immediate action, actions, labelled lines) beside the other claims
   (`claims.iter1.yaml`). It judges the restating sheet (`claim_ledger.py
-  --sheet`), a trial from v4.157: after five fires the sheet stays only if
+  --sheet`), a trial: after five fires the sheet stays only if
   that rate is at or below the other claims' rate over the same fires,
 - the yield of the advisory lists `claim_ledger.py --role` prints before the
-  spawn (`unplaced.iter1.txt`, on fires before v4.157 `hedges.iter1.txt` too): flags, flags the first
+  spawn (`unplaced.iter1.txt`): flags, flags the first
   pass then found, and first-pass findings of the list's own class it missed,
 - the yield of the later passes by the reason a claim was in scope and by how
   many earlier passes had read it `ok` (`scope.iterN*.yaml`), which says which
@@ -48,8 +46,7 @@ per CVE to the public CVE API, at most CVE_CALLS per review, about 0.2 s each,
 nothing but the CVE id in the request. `--no-cve-records` leaves them out. The
 vulnerability layer's own copy of the CVE list is no source for them: it is not
 committed, so a fresh container has none, and its trimmed record keeps the day
-only. A fire before v4.154 has no committed advisory lists
-and says so.
+only. A fire without committed advisory lists says so.
 """
 from __future__ import annotations
 
@@ -73,7 +70,7 @@ TRUTH = {"F1", "F2", "F3", "F4", "F13", "F14", "F15"}
 CID = re.compile(r"\b[0-9a-f]{10}\b")
 GATE_WORDS = re.compile(r"\b(gate|check_run|dedup|re-raises|warning returns|the check)\b|references\[\]", re.I)
 # the remediation class a list's flags belong to
-LIST_CLASS = {"hedges": {"modality"}, "unplaced": {"count", "version", "date"}}
+LIST_CLASS = {"unplaced": {"count", "version", "date"}}
 
 
 def first_pass_gap(work: Path) -> str:
@@ -189,7 +186,7 @@ def _rate(pair: tuple[int, int]) -> str:
 
 
 def with_sheet(run_id: str, root: Path = ROOT) -> bool:
-    """The fire ran under a prompt that orders the sheet (v4.157), or left one."""
+    """The fire ran under a prompt that orders the sheet, or left one."""
     if (root / "work" / run_id / "sheet.md").is_file():
         return True
     import check_run  # noqa: PLC0415
@@ -238,8 +235,7 @@ def review(run_id: str, root: Path = ROOT) -> dict:
     for name, own in LIST_CLASS.items():
         path = work / f"{name}.iter1.txt"
         if not path.is_file():
-            if name != "hedges":  # retired in v4.157, read where a past fire left it
-                lists[name] = None
+            lists[name] = None
             continue
         flagged = [ln.split()[0] for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
         hits = [c for c in flagged if c in by_claim]
@@ -379,7 +375,7 @@ def _versions(since: str, root: Path) -> dict[str, tuple[int, int]]:
 def updates(since: str, root: Path = ROOT) -> list[tuple]:
     """[(type, kind or "", entry, priority, change line or summary)] of the
     reader-facing updates by fires under the change line rule since a date, and of
-    the corrections that returned their entry (v4.163), returned ones first. A
+    the corrections that returned their entry, returned ones first. A
     quiet correction is the normal case and stays out."""
     versions, out = _versions(since, root), []
     if not any(v >= wb.SINCE for v in versions.values()):

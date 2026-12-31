@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Folders under work/ older than 14 days leave the tree (v4.167).
+"""Folders under work/ older than 14 days leave the tree.
 
     python3 tools/prune_work.py [--now YYYY-MM-DDTHH:MM:SSZ]   # what would leave and what stays, changes nothing
     python3 tools/prune_work.py --save                         # first: save into state/ what later fires need of them

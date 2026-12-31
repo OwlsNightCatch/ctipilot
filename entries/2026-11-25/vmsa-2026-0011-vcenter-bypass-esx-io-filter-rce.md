@@ -2,25 +2,22 @@
 schema: 1
 kind: vulnerability
 title: "VMSA-2026-0011, VMware vCenter CVE-2026-123903 Directory Service authentication bypass (CVSS 9.8), listed by CISA as exploited, and two ESX flaws (9.8)"
-headline: "vCenter CVE-2026-123903 auth bypass is on CISA KEV and exploited; ESX I/O filter flaws may allow code execution"
+headline: "vCenter: CVE-2026-123903 and CVE-2026-149566 are listed as exploited; move to the VMSA-2026-0012 builds"
 summary: >
-  CISA added vCenter CVE-2026-123903, the second Directory Service authentication bypass after
-  CVE-2026-123890 (CVSS 3.1 9.8), to its KEV catalogue on 2026-12-15. Hive Pro reported on
-  2026-12-10 that an AI-assisted actor used a public proof of concept against an unpatched
-  internet-facing vCenter in Japan, created an administrator and extracted the SAML signing and
-  Kerberos master keys. vCenter 9.1.2, 9.0.2.0300 and 8.0 U3m fix it, as do VMSA-2026-0012's vCenter
-  9.1.2.0100, 9.0.2.0400 and 8.0 U3n, needed for three further flaws; VMSA-2026-0011's ESX I/O filter
-  flaws CVE-2026-123910 and CVE-2026-123911 (9.8 each) may let an attacker with network access
-  execute code on the host.
+  CISA lists vCenter CVE-2026-123903 (authentication bypass, CVSS 9.8) as exploited, and since
+  30 December 2026 also CVE-2026-149566, a command injection needing an administrator. Hive Pro reported an AI-assisted actor who exploited an unpatched vCenter in Japan, created an administrator and extracted the SAML signing and Kerberos master keys. VMSA-2026-0012's 9.1.2.0100,
+  9.0.2.0400 and 8.0 U3n fix both; the ESX I/O filter flaws CVE-2026-123910 and CVE-2026-123911 (9.8)
+  may allow code execution on the host.
 discovered_at: "2026-11-25T04:41:00Z"
-updated_at: "2026-12-20T15:44:06Z"
+updated_at: "2026-12-31T04:34:42Z"
 event_date: "2026-11-24"
 run_id: 2026-11-25T0356Z-intel
 priority: critical
 immediate_action:
-  title: "Patch vCenter CVE-2026-123903 and check SSO for a planted administrator today"
+  title: "Update vCenter to the VMSA-2026-0012 builds and check SSO for a planted administrator today"
   action: >
-    CISA lists the vCenter Directory Service authentication bypass CVE-2026-123903 as exploited, and Hive Pro reports an intruder who used it to create an SSO administrator and extract the SAML signing key. Update vCenter to 9.1.2.0100, 9.0.2.0400 or 8.0 U3n, the VMSA-2026-0012 builds that also carry this fix, and take vCenter's directory, management and web ports off untrusted networks. Review the SSO administrator groups for accounts nobody approved, and rotate the STS signing certificate and key if vCenter was reachable before the update.
+    Update every vCenter to 9.1.2.0100, 9.0.2.0400 or 8.0 U3n, which fix both exploited flaws, CVE-2026-123903
+    and CVE-2026-149566. Take its directory, management and web ports off untrusted networks, check SSO administrators for planted accounts, and rotate the STS signing certificate and key if vCenter was reachable before the update.
 tags: [vulnerabilities, auth-bypass, rce, pre-auth, actively-exploited, cisa-kev, patch-available, poc-public]
 regions: [global]
 sectors: [technology]
@@ -79,7 +76,7 @@ cves:
     type: rce
     vector: zero-click
     auth: admin-required
-    status: [patch-available]
+    status: [exploited, cisa-kev, patch-available]
     affected: "vCenter 9.1.x, 9.0.x and 8.0 before the VMSA-2026-0012 builds"
     fixed: "vCenter 9.1.2.0100, 9.0.2.0400, 8.0 U3n (VMSA-2026-0012); VCF 5.x: async patch to 8.0 U3n (KB344935); Telco Cloud Platform and Infrastructure: KB467817"
   - id: CVE-2026-149567
@@ -144,6 +141,10 @@ sources:
     publisher: "Broadcom (VMSA-2026-0012 questions and answers)"
     date: "2026-12-17"
     role: corroborating
+  - url: "https://www.cisa.gov/news-events/alerts/2026/12/30/cisa-adds-eight-known-exploited-vulnerabilities-catalog"
+    publisher: "CISA"
+    date: "2026-12-30"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "An unattributed, AI-assisted threat actor weaponized CVE-2026-123903"
@@ -155,6 +156,9 @@ evidence:
   - quote: "By 10 December we had logged 23 of these binds from 13 sources"
     publisher: "Lupovis"
     source_url: "https://www.lupovis.io/blog/vcenter-cve-2026-123903-exploitation-before-kev"
+  - quote: "Broadcom VMware vCenter OS Command Injection Vulnerability"
+    publisher: "CISA"
+    source_url: "https://www.cisa.gov/news-events/alerts/2026/12/30/cisa-adds-eight-known-exploited-vulnerabilities-catalog"
 verification: multi-source
 sourcing_note: "Broadcom is the vendor and CISA lists the flaw as exploited; the intrusion details rest on Hive Pro's advisory, which does not say how it obtained them and names no victim beyond the target country, Japan, while Lupovis's sensor telemetry names no victim either. Where Broadcom's release notes and response matrices disagree on which CVEs a build resolves, Broadcom's advisory says the versions in its response matrix are the latest available and contain all the fixes."
 confidence: high
@@ -166,9 +170,14 @@ org_triage: null
 classification:
   reliability: A
   credibility: 2
+rule_admission:
+  ids: ["due-dfe17f9e"]
+  rule: "exploited-in-a-well-known-product"
+  family: "virtualization"
+  computed_at: "2026-12-31T03:56:06Z"
 watchlist_hit: false
 actions:
-  - "Update every vCenter below 9.1.2, 9.0.2.0300 or 8.0 U3m now, preferably to 9.1.2.0100, 9.0.2.0400 or 8.0 U3n, the VMSA-2026-0012 builds that also carry these fixes, and block vCenter's LDAP, directory RPC, appliance management, SSH and web ports from untrusted networks, because CISA lists CVE-2026-123903 as exploited and Broadcom lists no workaround."
+  - "Update every vCenter below 9.1.2.0100, 9.0.2.0400 or 8.0 U3n now, November builds included, and block vCenter's LDAP, directory RPC, appliance management, SSH and web ports from untrusted networks, because CISA lists CVE-2026-123903 and CVE-2026-149566 as exploited and Broadcom lists no workaround."
   - "On every vCenter that was reachable from an untrusted network before the update, review the SSO Administrators, SystemConfiguration.Administrators, LicenseService.Administrators and BashShellAdministrators groups for accounts nobody approved, rotate the STS signing certificate and key, and reset vCenter and ESX credentials, because Hive Pro reports an intruder who created an administrator, extracted the SAML signing key and harvested password verifiers, and patching removes none of it."
   - "Update every ESX host to ESXi-9.1.2.0-25946735, ESXi-9.0.2.0200-25953133 or ESXi80U3m-25926933 and, on ESX 8.x hosts that must wait, restrict TCP 9080 on the host firewall to the vCenter Server address as KB463535 describes, because CVE-2026-123910 and CVE-2026-123911 may let an attacker with network access execute code on the host and the restriction resolves only a small portion of the advisory's issues."
 updates:
@@ -209,6 +218,15 @@ updates:
       Console in 13.1.2. VCF 5.x reaches the vCenter fix through an async patch to 8.0 U3n, and Telco
       Cloud Platform and Infrastructure through KB467817.
     fields: [actions, body, cves, immediate_action, sources, summary]
+  - at: "2026-12-31T04:34:42Z"
+    run_id: 2026-12-31T0355Z-intel
+    type: update
+    change:
+      kind: exploited
+      line: "CVE-2026-149566 is now listed as exploited. November vCenter builds stay vulnerable: update to 9.1.2.0100, 9.0.2.0400 or 8.0 U3n."
+    summary: >
+      CISA added CVE-2026-149566 to its exploited catalogue on 30 December.
+    fields: [actions, cves, evidence, headline, immediate_action, rule_admission, sources, summary, body]
 migrated_from: null
 ---
 
@@ -241,3 +259,7 @@ Lupovis reports that its sensors logged the first exploitation attempt against C
 ## Update — 2026-12-20T15:44:06Z
 
 Broadcom's VMSA-2026-0012 of 2026-12-17 fixes three further vCenter flaws, CVE-2026-149565, CVE-2026-149566 and CVE-2026-149567 (CVSS up to 8.8), in vCenter 9.1.2.0100 and 8.0 U3n, and its revision VMSA-2026-0012.1 of 2026-12-18 adds 9.0.2.0400 as the fixed 9.0 build; the same advisory fixes Workstation and Fusion flaws in 26H2 and a Remote Console flaw in 13.1.2 ([Broadcom, 2026-12-17](https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39937)). Broadcom's README for this advisory says VMSA-2026-0012's fixed vCenter versions also contain these fixes ([Broadcom, 2026-11-24](https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0011/README.md)). Its questions and answers say that a vCenter on 9.1.2 or 8.0 U3m from this advisory still needs the new update, while hosts already on this advisory's fixed ESX builds need no further ESX update ([Broadcom, 2026-12-17](https://brcm.tech/vmsa-2026-0012-qna)). For the vCenter in VMware Cloud Foundation 5.x the fix is an async patch to 8.0 U3n (KB344935), and Telco Cloud Platform and Telco Cloud Infrastructure fix it per KB467817 ([Broadcom, 2026-12-17](https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39937)).
+
+## Update — 2026-12-31T04:34:42Z
+
+CISA added CVE-2026-149566 to its exploited catalogue on 30 December ([CISA, 2026-12-30](https://www.cisa.gov/news-events/alerts/2026/12/30/cisa-adds-eight-known-exploited-vulnerabilities-catalog)). It is an OS command injection needing administrator privileges and network access, with no workaround, and Broadcom's advisory, which reports no exploitation, fixes it only in vCenter 9.1.2.0100, 9.0.2.0400 and 8.0 U3n ([Broadcom, 2026-12-17](https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39937)).

@@ -1,0 +1,104 @@
+{
+ "n": 3,
+ "role": "post-fix",
+ "model": "Sonnet 5.6 (`claude-sonnet-5-6`)",
+ "model_id": "unknown",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2026-12-29T05:48:46Z",
+ "ended_at": "2026-12-29T05:53:21Z",
+ "duration_seconds": 275,
+ "verdict": "NEEDS_FIXES",
+ "truth": 2,
+ "editorial": 2,
+ "advisory": 9,
+ "claims_in_scope": 154,
+ "claims_checked": 154,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "The cited guide says 'The tool can delete what it created and put the settings back' and 'Its clean-up works through Halo, so it does not touch the request logs'. 'Deletes its traces' drops 'can' and widens it to all traces, so a reader may think the IIS evidence the bullet above relies on is wiped. Write: 'the tool can delete what it created and restore settings, although not the request logs'.",
+   "entry": "2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated",
+   "remediation_applied": "HaloPSA clean-result bullet says the tool can delete what it created and restore settings, though not request logs (Halo guide wording)."
+  },
+  {
+   "code": "F3",
+   "summary": "Halo's guide makes the sign narrower: 'one client address, a few minutes apart, a client that is not a browser, and answers in the 200s'. The Triage line, whose job is to separate benign from hostile, drops the non-browser and success conditions, so normal admin work (ticket, email, template preview from one browser) would match. Write 'the three together from one non-browser client, answered 2xx'.",
+   "entry": "2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated",
+   "remediation_applied": "Triage line now requires the three IIS requests from one non-browser client, answered 2xx."
+  },
+  {
+   "code": "F18",
+   "summary": "Ordinary web and proxy access logs record method, path and status, not request bodies, and a SOAP Fault is in the body (bulletin: 'Deserialisation of an inbound SOAP fault'), so as written the log check returns nothing on a default setup. Name logs that keep request bodies (WAF or proxy body logging), and leave the process check as the one that works without them.",
+   "entry": "2026-12-29/citrix-endpoint-management-cloud-breached-through-apache",
+   "remediation_applied": "Citrix action and detection say the SOAP Fault check needs logs that keep request bodies."
+  },
+  {
+   "code": "F13",
+   "summary": "(low confidence) The record summary puts both ids inside the exploitation sentence, but Halo reports exploitation of 'the zero-day vulnerability published yesterday' (singular), only VulnCheck's 160777 page shows its KEV listing, and cves[] marks 160778 patch-available only. A reader can take 160778 as exploited. Name only 160777 as the exploited one, or move 160778 to the 'also fixes' position.",
+   "entry": "2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated",
+   "remediation_applied": "Record summary ties exploitation to CVE-2026-160777 only and says the fixed builds also fix CVE-2026-160778."
+  },
+  {
+   "code": "F13",
+   "summary": "(low confidence) Same ambiguity in the section: 'whose flaws are now' can read as both CVEs being exploited, which no cited page states for CVE-2026-160778. Fix together with the record summary.",
+   "entry": "2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated",
+   "remediation_applied": "HaloPSA section names CVE-2026-160777 as the exploited flaw and CVE-2026-160778 as fixed with it."
+  },
+  {
+   "code": "F11",
+   "summary": "The main-analysis sentence this fire added reports a 26 December event under a 21 December citation without naming the post's update (the section does). Start it 'An update to W3C's post says'.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "W3C main analysis names the later update to the post before the 26 December statement."
+  },
+  {
+   "code": "F11",
+   "summary": "The change kind is 'exploited', but the delta reports no new exploitation of the flaw (the post does not tie the second intrusion to it) and asks nothing new of a team that already upgraded to 26.12.22. Make the record quiet (drop the change line), or change its kind so the second intrusion is not read as a further exploitation.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "Declined: Kind stays \"exploited\": the change-record tool requires it when a CVE first appears with exploited status, and the change line states the discovery and the CVE id without claiming new exploitation."
+  },
+  {
+   "code": "F11",
+   "summary": "Citrix reports one attacker ('an attacker gained unauthorized access ... and copied customer data'). Write 'An attacker exploited'.",
+   "entry": "2026-12-29/citrix-endpoint-management-cloud-breached-through-apache",
+   "remediation_applied": "Citrix summary says \"An attacker exploited\", matching the notice."
+  },
+  {
+   "code": "F18",
+   "summary": "The fallback cannot be run as written: a git tag has no collection archive checksum to compare with. StepSecurity (https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure) compares files with a tag (\"we compared every packaged file with the tagged source. All matched, except files that are generated at build time (MANIFEST.json, FILES.json)\") and checksums only with a kept archive or a mirror copy (\"If you kept the original .tar.gz, compare SHA-256 values directly\"). Any mismatch a responder gets by hashing a tag-built archive feeds the next clause, host compromise and credential rotation. \"where an unexplained difference ran\" also loses its subject (Lava: \"the systems where the collection ran\"). Fix: \"compare collection archive SHA-256 checksums with those recorded at approval; without one, compare the installed files with the publisher's git tag or release; where a collection with an unexplained difference ran, treat those hosts ...\".",
+   "entry": "2026-12-29/ansible-galaxy-compromised-through-a-zero-day",
+   "remediation_applied": "Ansible fallback now compares installed files with the publisher's git tag or release, and names the collection that ran."
+  },
+  {
+   "code": "F11",
+   "summary": "\"maybe the OS too\" has no verb of its own, so it reads as \"read and change the OS\". The advisory (https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2026-0024) says \"the attacker may be able to take control of the underlying operating system\". Fix: \"It lets attackers read and change settings and, where SSH is reachable, may let them take control of the operating system.\"",
+   "entry": "2026-12-18/cve-2026-152654-sonicwall-sma-1000-management-api",
+   "remediation_applied": "SonicWall summary states the operating-system takeover as its own clause, only where SSH is reachable."
+  },
+  {
+   "code": "F8",
+   "summary": "(low confidence) 'and later' can be read to cover 18.5 and 18.6, which lack some of these fixes. The cited WZ-IT page (https://wz-it.com/en/blog/xwiki-vulnerabilities-december-2026-unauthenticated-rce/) says: 'On the intermediate versions 18.5 to 18.9 all fixes are included from 18.7.0'. A team on 18.5 or 18.6 could skip the upgrade. Fix: add 'on 18.5 to 18.9, from 18.7.0'. The page's own summary sentence has the same wording, so this is a clarity gap, not a false copy.",
+   "entry": "2026-12-29/cve-2026-160819-and-cve-2026-160938-xwiki-guest-code",
+   "remediation_applied": "XWiki takeaway adds that 18.5 to 18.9 include all fixes from 18.7.0."
+  },
+  {
+   "code": "F11",
+   "summary": "The body and page state cryptomining but techniques[] has no id for it. Unit 42 (https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/): 'a previously unknown mining-focused RAT we named Digger' and 'GPU mining for financial gain'. Fix: add T1496.001 (Compute Hijacking) to techniques.",
+   "entry": "2026-12-29/unit-42-rogue-screenconnect-and-anydesk-hunting",
+   "remediation_applied": "Added T1496.001 for Digger's GPU mining."
+  },
+  {
+   "code": "F11",
+   "summary": "Two bulletin qualifiers are compressed away in actions[2]. The page says to restore 'a clean backup taken before any suspicious behavior was detected' (the previous action said 'from before the suspicious behaviour'), and names 'Unexpected plug-ins in server/lib-ext/ (this directory usually contains no *.jar files for most installs)', while the action lists any '.jar files'. Fix: 'unexpected .jar files in server/lib-ext/' and 'restore a clean backup from before the suspicious behaviour'.",
+   "entry": "2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing",
+   "remediation_applied": "PaperCut actions[2] says unexpected .jar files and a backup from before the suspicious behaviour."
+  }
+ ],
+ "subagent_tokens": 731767,
+ "telemetry": {
+  "webfetch_calls": 2,
+  "websearch_calls": 0,
+  "bridge_fetches": 23
+ }
+}

@@ -1,83 +1,111 @@
-/* theme.js — reader display & accessibility preferences.
+/* theme.js: how the page looks to this reader, and the dialogs.
 
-   Manages three <html> attributes, each persisted in localStorage and
-   applied synchronously on script execution (before first paint, so no
-   flash of the wrong state):
+   Three choices, each kept in localStorage and put on <html> before the first
+   paint, so nothing flashes:
 
-     data-theme     = "light" | "dark"     (absent → follow prefers-color-scheme)
-     data-font      = "dyslexic"           (absent → default font)
-     data-density   = "comfortable"        (absent → default line-height)
-     data-ai-ack                           (present → the AI-disclosure bar
-                                            was dismissed; CSS hides it)
+     data-theme     = "light" | "dark"     (absent: the system decides)
+     data-font      = "dyslexic"           (absent: the normal font)
+     data-density   = "comfortable"        (absent: the normal line spacing)
 
-   Loaded without `defer` in <head> so the attributes land before the
-   first paint.
+   It also sets data-js, which shows the controls that need a script. That is
+   why this file loads in <head> without `defer`.
 
-   Wires the display/accessibility popover + the mobile drawer copies:
-     [data-theme-set="system|light|dark"]  segmented buttons
-     [data-font-toggle]                     dyslexia-friendly switch
-     [data-density-toggle]                  comfortable-spacing switch
+   [data-display-open] opens the dialog with the three choices. The dialog is
+   built here when it is first opened, so no page carries its markup.
+   window.siteDialog(id, heading) builds any dialog of the site: a native
+   <dialog>, so the browser keeps the focus inside, closes it on Escape and
+   hands the focus back.
 */
 (function () {
   'use strict';
 
-  var TKEY = 'ctipilot_theme', FKEY = 'ctipilot_font', DKEY = 'ctipilot_density';
-  var THEMES = ['system', 'light', 'dark'];
+  var html = document.documentElement;
+  html.setAttribute('data-js', '');
 
   function ls(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (_) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
 
-  var theme = ls(TKEY, 'system');
-  if (THEMES.indexOf(theme) < 0) theme = 'system';
-  var dys = ls(FKEY, '0') === '1';
-  var aiAck = ls('ctipilot_ai_ack', '0') === '1';
-  var comfy = ls(DKEY, '0') === '1';
-
-  function apply() {
-    var h = document.documentElement;
-    if (theme === 'light' || theme === 'dark') h.setAttribute('data-theme', theme);
-    else h.removeAttribute('data-theme');
-    if (dys) h.setAttribute('data-font', 'dyslexic'); else h.removeAttribute('data-font');
-    if (comfy) h.setAttribute('data-density', 'comfortable'); else h.removeAttribute('data-density');
-    if (aiAck) h.setAttribute('data-ai-ack', '');
+  // key of the attribute, key in the storage, stored value to attribute value
+  var CHOICES = {
+    theme: { store: 'ctipilot_theme', attr: 'data-theme', values: { light: 'light', dark: 'dark' }, none: 'system' },
+    font: { store: 'ctipilot_font', attr: 'data-font', values: { 1: 'dyslexic' }, none: '0' },
+    density: { store: 'ctipilot_density', attr: 'data-density', values: { 1: 'comfortable' }, none: '0' }
+  };
+  var now = {};
+  function apply(key) {
+    var c = CHOICES[key], v = c.values[now[key]];
+    if (v) html.setAttribute(c.attr, v); else html.removeAttribute(c.attr);
   }
+  Object.keys(CHOICES).forEach(function (key) {
+    var v = ls(CHOICES[key].store, CHOICES[key].none);
+    now[key] = CHOICES[key].values[v] ? v : CHOICES[key].none;
+    apply(key);
+  });
 
-  // Apply immediately (before paint).
-  apply();
+  window.siteDialog = function (id, heading) {
+    var d = document.createElement('dialog');
+    d.className = 'dlg';
+    d.id = id;
+    d.setAttribute('aria-labelledby', id + '-h');
+    d.innerHTML = '<div class="dlg-h"><h2 id="' + id + '-h">' + heading + '</h2>'
+      + '<button class="icon i-close" type="button" aria-label="Close"></button></div>';
+    d.querySelector('button').addEventListener('click', function () { d.close(); });
+    // A click beside the dialog closes it. The dialog has a padding, so the
+    // place of the click decides, not its target.
+    d.addEventListener('click', function (e) {
+      if (e.target !== d) return;
+      var r = d.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+    });
+    // The button that opened it may stand in a menu that has closed since.
+    d.addEventListener('close', function () {
+      if (document.activeElement && document.activeElement !== document.body && document.activeElement.offsetParent) return;
+      var b = Array.prototype.find.call(document.querySelectorAll('.bar [popovertarget]'), function (x) { return x.offsetParent; });
+      if (b) b.focus();
+    });
+    document.body.appendChild(d);
+    return d;
+  };
 
+  var ROWS = [
+    ['Colours', [['theme', 'system', 'System'], ['theme', 'light', 'Light'], ['theme', 'dark', 'Dark']]],
+    ['Font', [['font', '0', 'Normal'], ['font', '1', 'Easier to read with dyslexia']]],
+    ['Line spacing', [['density', '0', 'Normal'], ['density', '1', 'More']]]
+  ];
+  var dialog = null;
   function sync() {
-    document.querySelectorAll('[data-theme-set]').forEach(function (b) {
-      var on = b.getAttribute('data-theme-set') === theme;
-      b.classList.toggle('active', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    dialog.querySelectorAll('[data-set]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(now[b.getAttribute('data-set')] === b.value));
     });
-    document.querySelectorAll('[data-font-toggle]').forEach(function (b) {
-      b.setAttribute('aria-checked', dys ? 'true' : 'false');
-      var sw = b.querySelector('.sw'); if (sw) sw.classList.toggle('on', dys);
+  }
+  function build() {
+    dialog = window.siteDialog('display', 'Display');
+    ROWS.forEach(function (row) {
+      var f = document.createElement('fieldset');
+      f.innerHTML = '<legend>' + row[0] + '</legend><div class="opts">' + row[1].map(function (o) {
+        return '<button type="button" data-set="' + o[0] + '" value="' + o[1] + '">' + o[2] + '</button>';
+      }).join('') + '</div>';
+      dialog.appendChild(f);
     });
-    document.querySelectorAll('[data-density-toggle]').forEach(function (b) {
-      b.setAttribute('aria-checked', comfy ? 'true' : 'false');
-      var sw = b.querySelector('.sw'); if (sw) sw.classList.toggle('on', comfy);
+    var p = document.createElement('p');
+    p.className = 'dlg-note';
+    p.textContent = 'Kept in this browser only.';
+    dialog.appendChild(p);
+    dialog.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-set]');
+      if (!b) return;
+      var key = b.getAttribute('data-set');
+      now[key] = b.value;
+      save(CHOICES[key].store, b.value);
+      apply(key);
+      sync();
     });
   }
 
-  function wire() {
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('[data-display-open]')) return;
+    if (!dialog) build();
     sync();
-    document.querySelectorAll('[data-theme-set]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        theme = b.getAttribute('data-theme-set'); save(TKEY, theme); apply(); sync();
-      });
-    });
-    document.querySelectorAll('[data-font-toggle]').forEach(function (b) {
-      b.addEventListener('click', function () { dys = !dys; save(FKEY, dys ? '1' : '0'); apply(); sync(); });
-    });
-    document.querySelectorAll('[data-density-toggle]').forEach(function (b) {
-      b.addEventListener('click', function () { comfy = !comfy; save(DKEY, comfy ? '1' : '0'); apply(); sync(); });
-    });
-  }
-
-  if (document.readyState !== 'loading') wire();
-  else document.addEventListener('DOMContentLoaded', wire);
-
-  window.Theme = { get: function () { return theme; } };
+    dialog.showModal();
+  });
 })();

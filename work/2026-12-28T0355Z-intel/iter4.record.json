@@ -1,0 +1,92 @@
+{
+ "n": 4,
+ "role": "confirmation",
+ "model": "Sonnet 5.6",
+ "model_id": "claude-sonnet-5-6",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2026-12-28T05:38:29Z",
+ "ended_at": "2026-12-28T05:48:20Z",
+ "duration_seconds": 591,
+ "verdict": "NEEDS_FIXES",
+ "truth": 1,
+ "editorial": 5,
+ "advisory": 5,
+ "claims_in_scope": 137,
+ "claims_checked": 137,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F8",
+   "summary": "adesso's release says 'Die internen Systeme und weitere Projektmanagementinstanzen aus anderen Geschäftsbereichen von adesso sind von dem Vorfall nicht betroffen und stehen regulär zur Verfügung' (heise repeats it). The entry omits this, the one statement that tells an adesso customer, and a Swiss reader thinking of the EasyGov contract, who is not exposed; the summary only says no source says the Swiss subsidiary is affected. Fix: replace the heise sentence (it adds nothing to adesso's own notice to affected customers) with 'adesso says its internal systems and the project-management instances of its other business units are not affected', cited to the release, and drop heise from the sourcing_note if nothing else rests on it.",
+   "entry": "2026-12-28/adesso-se-intruders-reached-its-jira-confluence-and-in-house",
+   "remediation_applied": "replaced the heise sentence with adesso's statement that internal systems and other units' project instances are unaffected, plus its own notification sentence; heise dropped from sources and sourcing_note"
+  },
+  {
+   "code": "F8",
+   "summary": "Hudu's notice says 'Self-hosted customers: Preserve your web server or reverse proxy access logs now and review them for unfamiliar API activity.' The Detection bullet names no log, and actions[2] names 'documentation-tool audit logs', so a self-hosted Hudu operator is not told which rotating log holds the API-key reads. Fix: add to the bullet 'on self-hosted Hudu, in the web server or reverse proxy access logs' with the Hudu citation, and name those logs in actions[2].",
+   "entry": "2026-12-28/mspbots-breach-attackers-used-the-automation-vendor-s",
+   "remediation_applied": "Detection bullet and actions[2] name the self-hosted Hudu web server or reverse proxy access logs, cited to Hudu"
+  },
+  {
+   "code": "F3",
+   "summary": "The page only recommends this ('we recommend that you deploy publicly-routable Proxying Edge Nodes'), and in its own third-party call control scenario external SIP and H.323 endpoints reach the privately addressed Transcoding Nodes 'via a firewall traversal / video call control solution such as a Cisco VCS', not via Proxying Edge Nodes. Fix: 'for privately addressed Transcoding Nodes Pexip recommends publicly-routable Proxying Edge Nodes, which are Conferencing Nodes too'.",
+   "entry": "2026-12-28/pexip-infinity-three-unauthenticated-input-validation-flaws",
+   "remediation_applied": "Proxying Edge Nodes now stated as Pexip's recommendation"
+  },
+  {
+   "code": "F11",
+   "summary": "This introduces a second, different set of three (CERT-Bund lists CVE-2026-138584, -138585, -156884, and Pexip rates -138584 denial of service only) between 'Of the three' and 'none of the three', so a reader cannot tell which three are meant, and it changes no decision. Fix: cut the sentence and the CERT-Bund body citation (the source and the sourcing note can stay), or keep it out of the run of 'three' sentences. The freed words could carry Pexip's stopgap for CVE-2026-145753 on 41.x (chat can be disabled; Webapp3 is not affected).",
+   "entry": "2026-12-28/pexip-infinity-three-unauthenticated-input-validation-flaws",
+   "remediation_applied": "CERT-Bund sentence moved to the end of the paragraph and no longer names a second set of three"
+  },
+  {
+   "code": "F11",
+   "summary": "The routine entry's main analysis is 123 words against a bound of 100 (gate word-budget note), and the Exposure line largely repeats the opening condition of actions[0] ('If your organisation uses or has used Basware for incoming or outgoing invoices'). Fix: cut the line, or keep only the suppliers-and-customers clause in the first paragraph.",
+   "entry": "2026-12-28/basware-intruders-took-historical-supplier-and-invoice",
+   "remediation_applied": "Exposure line cut to suppliers and customers"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The entry says nothing about a service disruption, but this secondary aggregator (2026-12-24), not cited by the entry, says several Basware services have been unavailable since the attack, disrupting reception and processing of supplier invoices ('Plusieurs services de Basware ont depuis été rendus indisponibles'). For a user of the service this matters. Fix only if a customer or Basware statement carries it: add one clause with that citation.",
+   "entry": "2026-12-28/basware-intruders-took-historical-supplier-and-invoice",
+   "remediation_applied": "Declined: routine-floor entry; the disruption claim rests on an uncited aggregator and no customer or Basware statement was found, and actions[0] already covers the integration decision"
+  },
+  {
+   "code": "F8",
+   "summary": "The latest 27 December status update (19:00 EST, https://status.blackboard.com/incidents/c35ypdd8l8zq) says 'We have begun restoration of services for most customers ... we will restore Stage / Test environments first, followed by Production', and the 6:30pm ET letter says 'We have already begun restoration'; 'planned' is the earlier 13:06 EST state. An institution cannot tell that the window for the SAML change is now and that Test comes back first, where sign-in can be checked. Replace the clause with: Blackboard said on 27 December it had begun restoring most customers, test environments before production, and expected all services within 24 to 36 hours.",
+   "entry": "2026-12-28/blackboard-lms-unauthorised-access-to-some-customer",
+   "remediation_applied": "status page says restoration has begun for most customers, test environments first; sentence updated"
+  },
+  {
+   "code": "F8",
+   "summary": "The WAF stopgap drops the condition under which it holds. Field Effect (cited, fieldeffect.com/blog/halo2shell-could-compromise-windows-servers) says \"Verify that the rules actively block requests rather than only logging them, and that variations in URL capitalization cannot bypass enforcement.\" Huntress gives the exploit request as POST /api/Tickets (capital T), as the entry's own second action and Detection line do, so a case-sensitive rule on /api/tickets typed from this action lets the chain through. Fix: in actions[0] require the rule to be in block mode and to match any capitalisation (Field Effect also says to stop direct access to the server that bypasses the WAF).",
+   "entry": "2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated",
+   "remediation_applied": "actions[0] requires block mode, any capitalisation and no direct route around the WAF (Field Effect recommendation re-read)"
+  },
+  {
+   "code": "F8",
+   "summary": "The clause tells a team nothing to do and leaves out the step it can take now. The advisory (dsa-2026-12-01) lists under Mitigations \"Configure the units to Strict mode, which ensures higher security levels on the product\", and neither the section nor any other part of the entry says to set it. That decides what to do for units not yet on 5.5.2. Fix: replace the clause in the 2026-12-28 section, and in the record summary, with wording such as \"and lists setting units to Strict mode as a mitigation, an option it will stop customers from disabling\".",
+   "entry": "2026-08-28/claroty-danfoss-ak-sm-800a-code-of-the-day-rce",
+   "remediation_applied": "section names Strict mode as a listed mitigation (advisory Mitigations list re-read); record summary stays the section's first sentence"
+  },
+  {
+   "code": "F11",
+   "summary": "T1059.003 (Windows command shell) is a described behaviour with no id: Huntress says the payload gets the renderer \"to launch `cmd.exe` and a staged PowerShell script\", and the entry's Detection and Triage lines name cmd.exe.",
+   "entry": "2026-12-28/halopsa-halo2shell-public-exploit-chain-for-unauthenticated",
+   "remediation_applied": "T1059.003 added"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The registry holds actor:inc-ransom (aliases INC, Lynx), and this section names INC as claiming the Omaha attack, but entities carries no such key (the record fields are sources and body). Add the key with \"entities\" in the record fields if a gang's own claim is enough to list the entry on the actor page; otherwise leave it.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "Declined: the gang's claim concerns the Omaha victim incident, not exploitation of this flaw; keying it would list the flaw on the actor page"
+  }
+ ],
+ "subagent_tokens": 601740,
+ "telemetry": {
+  "webfetch_calls": 1,
+  "websearch_calls": 13,
+  "bridge_fetches": 21
+ }
+}

@@ -11,7 +11,7 @@ summary: >
   triggering alerts based on unknown addresses or geolocations. Expel assesses at low to medium confidence that the
   toolkit belongs to a ransomware group or an access broker.
 discovered_at: "2026-08-24T09:13:00Z"
-updated_at: null
+updated_at: "2026-12-31T04:47:44Z"
 event_date: "2026-08-20"
 run_id: 2026-08-24T0410Z-intel
 priority: high
@@ -21,7 +21,7 @@ regions: [global, europe]
 sectors: [public-sector, technology, finance]
 entities:
   - malware:synkloader
-techniques: [T1566.003, T1684.001, T1204.002, T1036.005, T1620, T1059.001, T1056.002, T1090, T1113, T1082, T1057, T1007, T1018, T1078, T1053.005]
+techniques: [T1566.003, T1684.001, T1204.002, T1036.005, T1620, T1059.001, T1056.002, T1090, T1113, T1082, T1057, T1007, T1018, T1078, T1053.005, T1566.004, T1567.002]
 affected_products: ["Microsoft Teams"]
 cves: []
 sources:
@@ -29,6 +29,10 @@ sources:
     publisher: "Expel"
     date: "2026-08-20"
     role: primary
+  - url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-29-Fake-IT-Support-Campaign-Delivers-SynkLoader-Variants-and-28-Extension-Cloud-Exfiltration.txt"
+    publisher: "Palo Alto Networks Unit 42"
+    date: "2026-12-29"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "The loader ships a long chain of attack tools, which bridge multiple separate programming languages, with some modules using as many as three programming languages at once."
@@ -37,8 +41,13 @@ evidence:
     publisher: "Expel"
   - quote: "When combined with the system password phishing model, threat actors can use the infected user’s username and password to log into both internal and external company systems, all without triggering alerts based on logins from unknown IPs or geolocations."
     publisher: "Expel"
-verification: single-source
-sourcing_note: "Expel alone describes this toolkit, from its own investigation of an alert on 2026-08-18. The assessment that it belongs to a ransomware group or an access broker is Expel's, at low to medium confidence."
+  - quote: "Since our Dec. 9, 2026 TTI post on fake IT support scams, this wave deploys SynkLoader (nn.py) variants."
+    publisher: "Palo Alto Networks Unit 42"
+    source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-29-Fake-IT-Support-Campaign-Delivers-SynkLoader-Variants-and-28-Extension-Cloud-Exfiltration.txt"
+verification: multi-source
+sourcing_note: >
+  Expel found SynkLoader in its own incident work and reverse-engineered it; its ransomware or access-broker
+  assessment is its own. Unit 42 later saw SynkLoader variants in intrusions at one organisation.
 confidence: medium
 references: []
 deep_dive: false
@@ -51,6 +60,13 @@ watchlist_hit: false
 actions:
   - "Restrict external and cross-tenant Microsoft Teams chat to an allow-list of federated domains, or disable it — the delivery depends on an unsolicited message from an outside tenant reaching an end user, and this is a tenant setting rather than a detection."
 updates:
+  - at: "2026-12-31T04:47:44Z"
+    run_id: 2026-12-31T0355Z-intel
+    type: update
+    summary: >
+      Unit 42 reports a fake IT-support campaign deploying SynkLoader variants: three confirmed intrusions
+      at one organisation, with bulk upload of files to attacker storage in two.
+    fields: [body, evidence, sources, sourcing_note, techniques, verification]
   - at: "2026-12-27T15:15:54Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
@@ -69,7 +85,11 @@ The two halves that matter together are PhishLocker and TrafficRedirector. Expel
 
 **Triage:** a real IT service desk contacting a user over Teams and asking them to install something is not unusual, which is what makes this work — the discriminators are tenant and provenance, not behaviour. Genuine internal support messages come from a sender inside the organisation's own verified domain, not from an `onmicrosoft.com` default-domain address belonging to a different tenant, and genuine software arrives through the organisation's own management or software-distribution channel rather than as an operator-supplied link to consumer-facing cloud storage. On the endpoint, an MSI that installs an embedded Python interpreter and DLLs bearing Visual C++ runtime names outside a legitimate application directory is the anomaly; the runtime names are the masquerade, so the signal is the location and the installing parent, not the filename. For the lock-screen module, the missing background blur behind the focused password prompt is the clearest giveaway, and the fake screen accepts any input as the password ([Expel, 2026-08-20](https://expel.com/blog/synkloader-when-you-throw-in-everything-but-the-kitchen-sink/)).
 
-**Defender takeaway:** the strongest control here is a tenant configuration rather than a detection, because the chain depends on an unsolicited external Teams message reaching a user at all — restricting or disabling external and cross-tenant Teams chat removes the delivery path outright, and an allow-list of genuinely federated partner domains is usually workable. Where the message does land, the highest-value telemetry is not the MSI but the two later stages: an outbound, long-lived connection from a workstation that then carries inbound-initiated traffic to internal services is the proxy, and a successful interactive logon from an internal workstation's own address to systems that user has no history of reaching is the stolen password in use — which is exactly the case an unknown-location rule will not raise. Because the profiler enumerates AD domain and machine counts from a standard user context, an unusual burst of domain and host enumeration from a single workstation shortly after a Teams conversation with an external tenant is a good pivot.
+**Defender takeaway:** the strongest control here is a tenant configuration rather than a detection, because the chain depends on an unsolicited external Teams message reaching a user at all — restricting or disabling external and cross-tenant Teams chat removes the path Expel saw, and an allow-list of genuinely federated partner domains is usually workable. Where the message does land, the highest-value telemetry is not the MSI but the two later stages: an outbound, long-lived connection from a workstation that then carries inbound-initiated traffic to internal services is the proxy, and a successful interactive logon from an internal workstation's own address to systems that user has no history of reaching is the stolen password in use — which is exactly the case an unknown-location rule will not raise. Because the profiler enumerates AD domain and machine counts from a standard user context, an unusual burst of domain and host enumeration from a single workstation shortly after a Teams conversation with an external tenant is a good pivot.
+
+## Update — 2026-12-31T04:47:44Z
+
+Unit 42 reports a fake IT-support campaign, 20 November to 10 December, deploying SynkLoader variants: actors pose as help-desk staff over external chat and voice calls. Of three confirmed intrusions at one organisation, two ran the same azcopy upload of files with 28 extensions to attacker storage, about 43.8 GB on 27 November ([Unit 42, 2026-12-29](https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-29-Fake-IT-Support-Campaign-Delivers-SynkLoader-Variants-and-28-Extension-Cloud-Exfiltration.txt)). Watch for python(w).exe in a random 9-character folder under %LOCALAPPDATA%, and azcopy.exe from Downloads with `--include-after` and a long extension list ([Unit 42, 2026-12-29](https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-29-Fake-IT-Support-Campaign-Delivers-SynkLoader-Variants-and-28-Extension-Cloud-Exfiltration.txt)).
 
 ## Correction — 2026-12-27T15:15:54Z
 
