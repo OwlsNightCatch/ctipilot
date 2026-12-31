@@ -101,7 +101,7 @@ open for every phase. `detect` and `detect-site` must reach `main` in one push.
 | What | Budget | Measured need at 12 months |
 |---|---|---|
 | `state/cves/`, rows | 200 MB, the mark of ADR 0074, unchanged | 105 MB |
-| `state/cve_facts/` | 300 MB | about 255 MB |
+| `state/cve_facts/` | 350 MB (was 300 MB until the review of 2026-12-31) | about 279 MB by the review's count, final number in record 0084 |
 | One facts file | 16 MiB | 5.0 MiB on a patch day of 2,774 rows |
 | One row file | 4 MiB, unchanged | 1.04 MiB |
 | The facts on the site | 100 MiB, in parts the page does not load | 64 MiB, once |

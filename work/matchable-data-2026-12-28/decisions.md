@@ -173,3 +173,28 @@ small function in the test suite.** No new package (ADR 0039).
 
 **D25. The existing TLP marking of the STIX export stays.** The change is
 additive, and operator decision 1 forbids a new field, not an old one.
+
+## After the review of the facts stream, 2026-12-31
+
+Source: `review.facts.md`. The store itself held (old rows get no line, a second
+read writes nothing, a spoiled facts file never costs a row). Four must-fix items
+and these decisions:
+
+- **D26. A cut list says how much was left out.** A product carries `cpe_cut` and
+  `ranges_cut` with the number of names and ranges left out. Nothing backfills, so
+  the mark has to exist before the first line is written.
+- **D27. A range with `changes[]` is never dropped.** Where the changes only repeat
+  the fix, the range counts as clear. Otherwise the range is kept from its own
+  bounds and `ranges_complete` is false. The first build dropped every such range
+  (7.5% of the records lost one).
+- **D28. A line that failed to write is retried and visible.** The store's first
+  day is the earliest `seen` of a row that has a line. A row first seen on or
+  after it without a line gets one at its next rebuild, and `vuln.py check` lists
+  such rows. This keeps D2: no day constant in the code.
+- **D29. The reopen mark of the store is 350 MB**, not 300. The review counts
+  279 MB at 12 months against the 259 MB of the first record, and D27 adds ranges.
+  One file stays at 16 MiB.
+- **D30. Record 0084 amends 0050 in one point:** the history also holds a `weaker`
+  event for a CVE no rule raised. The site and `vuln.py history` get words for
+  such a line that claim no finding and no decision. The facts implementer takes
+  `site/cve_history.py` for this one point.
