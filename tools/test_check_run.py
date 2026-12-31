@@ -3253,7 +3253,7 @@ def test_the_gate_refuses_in_code_what_the_site_build_stops_on():
         f"this test, or name it in `_BUILD_STOPS_NO_STOP` with the reason: {sorted(names ^ (set(cr._BUILD_STOPS) | set(cr._BUILD_STOPS_NO_STOP)))}")
     import inspect
     gate, site = inspect.getsource(cr._build_stops), (cr.SITE_DIR / "build.py").read_text(encoding="utf-8")
-    assert all(f"bs.{n}" in gate for n in cr._BUILD_STOPS) and "_key_shapes(form)" in gate
+    assert all(f"bs.{n}" in gate for n in cr._BUILD_STOPS) and "_key_shapes(written)" in gate
     assert all(f"build_stops.{n}" in site for n in names), "the build no longer reads a pattern of site/build_stops.py"
     # a text pattern of the self check stands in the shared module: the three left in it read no text of an entry
     local = inspect.getsource(build.self_check).count("re.compile(") + inspect.getsource(build.redirects).count("re.compile(")
@@ -3297,6 +3297,91 @@ def test_the_gate_refuses_in_code_what_the_site_build_stops_on():
     assert prose("The page holds `<meta http-equiv=\"refresh\">` and `CODE` and `utm`.") == []
     old = {"id": "2026-06-06/old", "body": f"Text `[SINGLE-SOURCE {dash} one]`.\n\n**Detection:** a paragraph with `w3wp.exe`."}
     assert _code_fails(old) == []
+
+
+def test_the_scan_sees_what_the_build_sees():
+    """The build removes control characters and direction overrides when it
+    loads an entry, and scans after that. The gate reads each text as written
+    and as loaded (the build's own `_strip_controls`), and refuses a character
+    a reader cannot see: in any text what the load removes, in code every one."""
+    import ast
+    import collections
+    import html
+    import json
+    import build_stops as bs
+    import build
+    key, dash, rlo = "ghp_" + "Z9" * 18, bs.EM_DASH, "\u202e"
+    assert cr._key_shapes("") == [] and cr._BUILD_KEY_SCAN[1] is build._strip_controls, "the gate strips with the build's own function"
+    assert cr._as_loaded(f"a{rlo}b\x01c\x7fd\te\nf") == "abcd\te\nf"
+
+    def held(line: str) -> list[str]:
+        return _code_fails(_code_entry(rule=f"  ```commands derived\n  {line}\n  ```"))
+
+    def prose(text: str, where: str = "**Defender takeaway:** Patch first.") -> list[str]:
+        e = _code_entry()
+        e["body"] = e["body"].replace(where, where + " " + text) if where != "narrative" else text + "\n\n" + e["body"]
+        return _code_fails(e)
+
+    # a stop with a removed character inside it: the build finds it after the load, the text as written hides it
+    def keyed(t: str) -> bool:
+        return bool(build.scan_for_secrets(t) or build.scan_for_secrets(json.dumps(t)))
+
+    cut = {
+        "a direction override in a key": (f"grep -c ghp_{rlo}{'Z9' * 18} config", keyed, "shape of a key"),
+        "a control character in a key": (f"grep -c ghp_\x01{'Z9' * 18} config", keyed, "shape of a key"),
+        "a delete character in a key": (f"grep -c ghp_\x7f{'Z9' * 18} config", keyed, "shape of a key"),
+        "in the refresh attribute": (f"grep -c http-equiv={rlo}refresh index.html", lambda t: bs.REFRESH_RE.search(html.escape(t)), "http-equiv=refresh"),
+        "in a tracking parameter": (f"grep -c '?utm{rlo}_source=' access.log", lambda t: bs.UTM_RE.search(html.escape(t)), "tracking parameter"),
+        "in a placeholder": (f"echo $CODE{rlo}1", lambda t: bs.CODE_PLACEHOLDER_STRICT_RE.search(t), "renderer placeholder"),
+    }
+    for name, (line, build_hits, word) in cut.items():
+        assert not build_hits(line) and build_hits(build._strip_controls(line)), (name, "the case of this test is none any more")
+        fails = held(line)
+        assert len(fails) == 2 and word in fails[0] and "The site build stops or warns on it" in fails[0], (name, fails)
+        assert "the site removes when it loads the entry (U+" in fails[1] and "take them out" in fails[1], (name, fails)
+    # the same in prose, in an inline span and in a field: the stop and the character, each by its name
+    for text, word in ((f"The file holds `ghp_{rlo}{'Z9' * 18}`.", "a string in the shape of a key"), (f"It prints `CODE{rlo}1`.", "the word `CODE`"),
+                       (f"The page sets http-equiv={rlo}refresh.", "`http-equiv=refresh`")):
+        fails = prose(text, "narrative")
+        assert len(fails) == 2 and f"the body outside its code blocks holds {word}" in fails[0], (text, fails)
+        assert "U+202E right-to-left override" in fails[1], fails
+    # a character the load removes is refused wherever it stands, also where it hides no stop
+    assert any("the body outside its code blocks holds character(s) the site removes" in f for f in prose(f"A name{rlo} reads backwards.", "narrative"))
+    field = _code_entry()
+    field["summary"] = "A flaw\x07."
+    assert any("summary holds character(s) the site removes" in f and "U+0007 control character" in f for f in _code_fails(field))
+    # in code no character a reader cannot see: zero width, a mark of direction, a soft hyphen, a line separator
+    for ch, name in (("\u200b", "zero width space"), ("\u200f", "right-to-left mark"), ("\u00ad", "soft hyphen"),
+                     ("\u2028", "line separator"), ("\ufeff", "zero width no-break space"), ("\u2060", "word joiner")):
+        assert build._strip_controls(ch) == ch, "the load keeps this one, so only the gate stands before the page"
+        fails = held(f"grep -c pass{ch}word config")
+        assert len(fails) == 1 and f"character(s) a reader cannot see (U+{ord(ch):04X} {name})" in fails[0], (name, fails)
+        assert prose(f"A word{ch} with it.", "narrative") == [], "prose may need one (a joiner, a mark in a name)"
+    assert held("grep -c\tpassword config") == [] and held("grep -c p\u00e4ssword config") == []
+    # an em dash in an inline span of a line that only the site reads as a labelled line: the ticket text carries it
+    span = f"`setup {dash} done`"
+    assert prose(f"The log says {span}.", "narrative") == [], "the control: a span of the story is spared by the build"
+    for name, e in (("a variant of a label", dict(_code_entry(), body=_code_entry()["body"] + f"\n\n**Triage note:** the log says {span}.")),
+                    ("another variant", dict(_code_entry(), body=_code_entry()["body"].replace("**Defender takeaway:** Patch first.",
+                                                                                              f"**Defender note:** the log says {span}."))),
+                    ("a label inside a paragraph", dict(_code_entry(), body=_code_entry()["body"].replace(
+                        "How the flaw works", f"How the flaw works. **Triage:** the log says {span}. More"))),
+                    ("the takeaway of a changelog section", dict(_code_entry(), body=_code_entry()["body"].replace(
+                        "\n\n**Defender takeaway:** Patch first.", "") + f"\n\n## Update \u2014 2026-12-31T10:00:00Z\n\nNew facts.\n\n"
+                        f"**Defender takeaway:** the log says {span}."))):
+        fails = _code_fails(e)
+        assert len(fails) == 1 and "inline code span of a labelled line holds an em dash" in fails[0], (name, fails)
+    # the self check records an error or a warning at these places and no other. A new one is a new stop
+    fn = next(n for n in ast.parse((cr.SITE_DIR / "build.py").read_text(encoding="utf-8")).body
+              if isinstance(n, ast.FunctionDef) and n.name == "self_check")
+    sites = collections.Counter(f"{n.func.value.id}.{n.func.attr}" for n in ast.walk(fn)
+                                if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                                and n.func.attr in ("append", "extend") and isinstance(n.func.value, ast.Name))
+    assert dict(sites) == {"errors.append": 7, "errors.extend": 1, "warnings.append": 6, "emdash_pages.append": 2,
+                           "utm_pages.append": 1, "umami_warnings.append": 1}, (
+        f"`self_check` of site/build.py records at other places than before: {dict(sorted(sites.items()))}. A check that "
+        "text of an entry can reach, a plain `in text` test included, gets its pattern in site/build_stops.py and a row in "
+        "`_BUILD_STOPS` of tools/check_run.py, so that the gate refuses what the build stops on. Then set these numbers")
 
 
 def test_only_entries_of_new_fires_are_held_to_the_detection_form():

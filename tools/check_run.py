@@ -2229,11 +2229,49 @@ def _key_shapes(text: str) -> list[str]:
             if str(SITE_DIR) not in sys.path:
                 sys.path.insert(0, str(SITE_DIR))
             import build  # noqa: PLC0415
-            _BUILD_KEY_SCAN.append(build.scan_for_secrets)
+            _BUILD_KEY_SCAN.extend((build.scan_for_secrets, build._strip_controls))
         except Exception as exc:  # noqa: BLE001
             why = f"the key scan of site/build.py did not load ({type(exc).__name__}), so no block is cleared"
-            _BUILD_KEY_SCAN.append(lambda _text: [(why, "")])
+            _BUILD_KEY_SCAN.extend((lambda _text: [(why, "")], lambda text: text))
     return [label for label, _ in _BUILD_KEY_SCAN[0](text)]
+
+
+def _as_loaded(text: str) -> str:
+    """`text` as the site build holds it once it has loaded the entry: without
+    the control characters and the direction overrides that `_strip_controls`
+    of site/build.py removes. The build's own function, through the import the
+    key scan makes."""
+    if not _BUILD_KEY_SCAN:
+        _key_shapes("")
+    return _BUILD_KEY_SCAN[1](text)
+
+
+def _unseen(text: str, code: bool = False) -> list[str]:
+    """The characters of `text` that a reader cannot see, each finding with what
+    to do. In any text: what the site removes at load (`_as_loaded`), so the
+    page would show another text than the one written and verified. In code
+    (`code`) also every other control and format character (zero width, a mark
+    of direction, a soft hyphen) and the two line separators: a reader copies a
+    block. Tab and line break stay."""
+    if text.isascii() and not any(ch < " " and ch not in "\t\n\r" or ch == "\x7f" for ch in text):
+        return []
+    import unicodedata  # noqa: PLC0415
+    removed = {ch for ch in set(text) if _as_loaded(ch) != ch}
+    hidden = {ch for ch in set(text) - removed if ch not in "\t\n\r"
+              and unicodedata.category(ch) in ("Cc", "Cf", "Zl", "Zp", "Cs")} if code else set()
+
+    def names(chars: set[str]) -> str:
+        return ", ".join(f"U+{ord(ch):04X}" + (f" {unicodedata.name(ch).lower()}" if unicodedata.name(ch, "") else " control character")
+                         for ch in sorted(chars)[:4]) + (f" and {len(chars) - 4} more" if len(chars) > 4 else "")
+
+    out = []
+    if removed:
+        out.append(f"character(s) the site removes when it loads the entry ({names(removed)}): take them out. A reader "
+                   "cannot see them, and the page would not show the text as it was written and verified")
+    if hidden:
+        out.append(f"character(s) a reader cannot see ({names(hidden)}): take them out. A reader copies the block, and "
+                   "they go with it")
+    return out
 
 
 def sigma_defects(text: str) -> list[str]:
@@ -2336,23 +2374,47 @@ def _build_stops(text: str, dash: bool = True) -> list[str]:
     data files, where a letter outside ASCII is an escape). A tracking
     parameter is refused behind `&` too, where the escaped page hides it from
     the build. `dash` is False for prose: the build takes the em dash out of
-    it and spares it in an inline code span."""
+    it and spares it in an inline code span.
+
+    The build scans what it loaded, and loading removes control characters and
+    direction overrides (`_as_loaded`). So the text is read twice, as written
+    and as loaded: a pattern with such a character inside it is found too."""
     import html  # noqa: PLC0415
     bs = _site_stops()
-    escaped = html.escape(text)
-    hit = {
-        "PLACEHOLDER_BYTE": bs.PLACEHOLDER_BYTE in text,
-        "CODE_PLACEHOLDER_STRICT_RE": bool(bs.CODE_PLACEHOLDER_STRICT_RE.search(text)),
-        "EM_DASH": dash and bs.EM_DASH in text,
-        "REFRESH_RE": bool(bs.REFRESH_RE.search(escaped)),
-        "UTM_RE": bool(bs.UTM_RE.search(text) or bs.UTM_RE.search(escaped)),
-    }
+    loaded = _as_loaded(text)
+    hit = dict.fromkeys(_BUILD_STOPS, False)
+    keys: set[str] = set()
+    for form in (text, loaded) if loaded != text else (text,):
+        escaped = html.escape(form)
+        hit["PLACEHOLDER_BYTE"] |= bs.PLACEHOLDER_BYTE in form
+        hit["CODE_PLACEHOLDER_STRICT_RE"] |= bool(bs.CODE_PLACEHOLDER_STRICT_RE.search(form))
+        hit["EM_DASH"] |= dash and bs.EM_DASH in form
+        hit["REFRESH_RE"] |= bool(bs.REFRESH_RE.search(escaped))
+        hit["UTM_RE"] |= bool(bs.UTM_RE.search(form) or bs.UTM_RE.search(escaped))
+        keys.update(k for written in (form, escaped, json.dumps(form)) for k in _key_shapes(written))
     out = [f"{words}: {fix}" for name, (words, fix) in _BUILD_STOPS.items() if hit[name]]
-    keys = sorted({k for form in (text, escaped, json.dumps(text)) for k in _key_shapes(form)})
+    keys = sorted(keys)
     if keys:
         out.append(f"a string in the shape of a key ({', '.join(keys)}): describe the value in words (`<token>`), "
                    "never a sample of one")
     return out
+
+
+def _ticket_lines(body: str) -> list[str]:
+    """The labelled lines of a body that the ticket text of its page may carry
+    as they are, by both readers of labels: the gate's (`word_budget.labelled`,
+    a label that opens a paragraph) and the site's (`reader_view.labelled_runs`,
+    which also takes a label inside a paragraph and a variant of its words),
+    and the takeaway of a changelog section, which the site lifts when the
+    main analysis has none."""
+    import word_budget as wb  # noqa: PLC0415
+    if str(SITE_DIR) not in sys.path:
+        sys.path.insert(0, str(SITE_DIR))
+    import reader_view  # noqa: PLC0415
+    main, sections = cm.split_update_sections(body)
+    return ([text for _, text in wb.labelled(main)] + [run["md"] for run in reader_view.labelled_runs(main)[1]]
+            + [run["md"] for sec in sections for run in reader_view.labelled_runs(sec.get("body") or "")[1]
+               if run["kind"] == "takeaway"])
 
 
 def _strings(value: Any, name: str):
@@ -2376,8 +2438,9 @@ def check_detection_code(scope_entries: list[dict], profile: dict[str, Any] | No
     deployment reads, and a block taken over has the citation of its source on
     its item. No block holds an indicator or a link. No block, and no other
     text of an entry in scope, holds what the site build stops or warns on
-    (`_build_stops`): a fire that passed the gate never breaks the site. A
-    `sigma` block has the structure of a rule
+    (`_build_stops`): a fire that passed the gate never breaks the site. No
+    text holds a character the site removes at load, and no block one a reader
+    cannot see (`_unseen`). A `sigma` block has the structure of a rule
     (`sigma_defects`), which is why the site may call it structure checked.
     All FAIL: each is fixed in the entry in a minute. `profile` is the loaded
     org profile, or None to load it when a block names a format that is not shipped."""
@@ -2405,8 +2468,9 @@ def check_detection_code(scope_entries: list[dict], profile: dict[str, Any] | No
         prose = [("the body outside its code blocks", wb.strip_code(body))] + fields
         problems += [f"{name} holds {found}. The site build stops or warns on it"
                      for name, text in prose for found in _build_stops(text, dash=False)]
+        problems += [f"{name} holds {found}" for name, text in prose for found in _unseen(text)]
         dash = _site_stops().EM_DASH
-        if dash in body and any(dash in span for _, text in wb.labelled(cm.split_update_sections(body)[0])
+        if dash in body and any(dash in span for text in _ticket_lines(body)
                                 for span in _INLINE_SPAN_RE.findall(wb.strip_code(text))):
             problems.append("an inline code span of a labelled line holds " + ": ".join(_BUILD_STOPS["EM_DASH"])
                             + ". The site build stops on it, since the ticket text of the page carries the line as it is")
@@ -2431,6 +2495,7 @@ def check_detection_code(scope_entries: list[dict], profile: dict[str, Any] | No
             # the whole block as the site writes it, the tags and the cited pages of a rule included
             problems += [f"{name} holds {found}. The site build stops or warns on it"
                          for found in _build_stops(f"{fmt} {code['origin']} {code['license'] or ''}\n{text}")]
+            problems += [f"{name} holds {found}" for found in _unseen(text, code=True)]
             if fmt not in formats():
                 problems.append(f"{name}: `{fmt}` is no format this deployment reads ({', '.join(sorted(formats()))}). "
                                 "Write the item as prose, or as `sigma` or `commands` where the sources support it. An "

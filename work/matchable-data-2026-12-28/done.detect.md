@@ -406,3 +406,148 @@ entries, with both sets of tools: 0 fails, the same output.
 - The gate was not run in run scope: it writes `work/<run-id>/gate.log`.
 - No full site build with a planted entry was run. The test asserts the
   build's patterns on each block instead.
+
+## The scan sees what the build sees
+
+Review `review.detect-site.md`, finding M2 and the gate side of S2, S5 and S6.
+Round of 2026-12-31, on HEAD `2e14f793e`. Nothing committed. `site/build.py`
+and every other file of the site implementer are untouched.
+
+### M2: both fixes, and why
+
+The build removes control characters and direction overrides when it loads an
+entry (`_strip_controls`) and scans after that. The gate now does both things
+the review names:
+
+1. **It scans what the build scans.** `_build_stops` in `tools/check_run.py`
+   reads each text twice, as written and as loaded (`_as_loaded`), each in the
+   three forms (as it stands, escaped, JSON string). Reason: parity must hold
+   for whatever the strip lets through, today and after the site changes the
+   strip.
+2. **It refuses the character.** `_unseen(text)` FAILs any text of an entry
+   that the load changes: a block, the body outside its blocks, every text of
+   the frontmatter. Reason: the page would show another text than the one
+   written, and the verifier's claim of a block is hashed over the code as
+   written. The message names each character by code point and name
+   ("U+202E right-to-left override", "U+0007 control character") and says to
+   take it out.
+
+All six rows of the review are refused now, each with two findings (the stop
+and the character). The test first asserts that the build's own pattern misses
+the line as written and hits it after `build._strip_controls`.
+
+**The function is the build's own, no copy.** `_as_loaded` calls
+`build._strip_controls` through the import that `_key_shapes` already makes
+for `scan_for_secrets`. It fails closed with that import. The test asserts
+`cr._BUILD_KEY_SCAN[1] is build._strip_controls`.
+
+This differs from one sentence of the order. `_strip_controls` cannot be
+imported without importing all of `site/build.py`, and the order says to scan
+with a proven equal in that case. I did not write the equal: the gate imports
+all of the build in the same step anyway, for the key scan, so an equal would
+save no import and add a second place. If the equal is wanted, it is
+`cm.UNSEEN_RE.sub("", <control pattern>.sub("", text))` with one copied
+pattern, and one line in the test.
+
+### S6: characters nobody sees, in code
+
+`_unseen(text, code=True)` on each block also refuses every other character
+of the classes Cc, Cf, Zl, Zp and Cs, tab and line break excepted: zero width
+space, right-to-left mark, soft hyphen, line separator, byte order mark, word
+joiner (all six tested). The load keeps these, so only the gate stands before
+the page. In prose they stay legal, as `site/content_model.py` says a finding
+may need one. Two bodies on file hold one (U+200B, U+2060), no block does.
+
+### S2: the em dash under a label only the site reads
+
+Yes, the gate can see it with the same call. The check of round D32 read
+`wb.labelled` of the main analysis. `_ticket_lines(body)` now gives it the
+lines of both readers: the gate's, the site's (`reader_view.labelled_runs`,
+which imports only `content_model` and `word_budget`), and the takeaway of
+every changelog section. All four cases of the review are refused (a label
+variant, a second variant, a label inside a paragraph, the takeaway of an
+update section when the main analysis has none). The control passes: a span
+of the story. 0 hits over the 1,358 entries.
+
+### S5: the parity test
+
+Three ways to drift are seen now:
+
+- a new name in `site/build_stops.py` (as before),
+- a new `re.compile` in `self_check` or `redirects` (as before),
+- **new:** a new place where `self_check` records something. The test counts
+  the `append` and `extend` calls of `self_check` by list (`errors`,
+  `warnings`, `emdash_pages`, `utm_pages`, `umami_warnings`). A stop written
+  as a plain `in text` test must record somewhere, so it fails the test with
+  the instruction what to do.
+
+Still unseen: a new condition joined to an existing place (`or` in an `if`
+that is there), and a stop outside `self_check` and `redirects`
+(`track_problems`, `_xml_validate`). Only the table closes these.
+
+### Owed to the site side
+
+1. **The table.** `site/build_stops.py` gets one table of the stops, each
+   with its name, whether it stops or warns, and the form of text it reads.
+   `self_check` runs every check of entry text from that table and from no
+   other place. The gate reads the same table, and the parity test then
+   compares two tables and drops its counts. Needs a change of
+   `site/build.py`.
+2. **Two functions to move** into `site/build_stops.py`, so that the gate
+   reads them without importing the build: `_strip_controls` with
+   `_CONTROL_CHAR_RE`, and `scan_for_secrets` with `_SECRET_PATTERNS` and
+   `_SECRET_ANCHORS`. The gate then changes two lines in `_key_shapes`.
+3. **The two feed warnings** (`**` left in a feed, an unrendered link) are
+   checks of the rendered feed, no pattern on text. The gate does not run
+   them: an orphan `**` in a Detection sign passes the gate and gives three
+   build warnings (the review's case, not fixed). To close it the site would
+   offer the function that renders the feed content of one entry, and both
+   patterns in the shared module.
+4. **When `self_check` gains or loses a place that records**, the numbers in
+   `test_the_scan_sees_what_the_build_sees` are set again. The failure says
+   so. They hold for the tree of this round, the site implementer's
+   uncommitted `site/build.py` included.
+5. **S1** (two readers of labels): the gate now follows
+   `reader_view.labelled_runs` for the ticket lines, so a fix there reaches
+   the gate without a change.
+
+### Not done here
+
+- S3 and S4 have a gate side the review names (FAIL a block below
+  `## Depth`, FAIL a repeated Detection label on an entry with code). Each is
+  one small check in `check_detection_code`. The order did not list them, and
+  the site side may fix them where they arise.
+- The gate reads text and the build reads renderings. A stop that exists only
+  after Markdown is rendered (a backslash before the underscore of a key, for
+  example) is not seen. Not tested.
+
+### Texts
+
+`prompts/check-run-fixes.md` (words in the `detection-code` row),
+`prompts/CHANGELOG.md` (the sentence of 4.171 extended, 4.171 is not on
+main), `docs/pipeline.md` (one hunk at the `detection-code` sentence, far
+from the site implementer's two hunks in that file).
+
+### Files of this round
+
+`tools/check_run.py`, `tools/test_check_run.py`, `prompts/check-run-fixes.md`,
+`prompts/CHANGELOG.md`, `docs/pipeline.md` (one hunk), this file.
+
+### Checks
+
+```
+python3 tools/test_check_run.py        134/134 passed
+python3 tools/test_prompt_commands.py  8/8 passed
+python3 tools/check_run.py --all       40 pass · 1 warn · 0 fail · 16 acknowledged
+```
+
+The one warning is main's: the audit run `2026-12-27T1406Z`. The full gate ran
+the site tests and the tool tests inside it, with the site implementer's
+uncommitted files: no failure.
+
+**Proof that no entry on file reads differently.** `git archive HEAD` in a
+scratch folder (removed afterwards) against this tree, each with
+`python3 tools/check_run.py --all --verbose --no-build-tests`: 131 lines each,
+`cmp` identical. Measured before the change: no text of the 1,358 entries is
+changed by `build._strip_controls`, and no entry holds an em dash in a span
+of a line that either reader takes as labelled.
