@@ -2,3 +2,7 @@
 - An entry published before 2026-12-27 may not cite cve.org: a missing cve.org citation there is no finding.
 - `(pre-existing)` findings of the first pass are carried forward in the audit report and stand unfixed on purpose.
 - The `fields` lists of this fire's records are measured against the commit the fire started from.
+- The first attempt at this pass was lost to a usage limit on 2026-12-27. The run resumed on 2026-12-31, so records and new entries carry that day. `as of 27 December` in a section names the day the page was read.
+- `main` moved in between. Entries that the fires of 12-28, 12-29 and 12-31 changed carry their records beside this run's. Their text is theirs and in scope only where this run's record touches it.
+- verify_in_this_iteration: `2026-12-29/cve-2026-160819-and-cve-2026-160938-xwiki-guest-code`: this run's record, its three CVE rows, the action's versions and the Detection line against XWiki's advisories and NCSC Switzerland's post 13402.
+- verify_in_this_iteration: `2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net`: this run's shortened section against Microsoft's guide and WOWT.
