@@ -3695,6 +3695,9 @@ def _token_on_pages(kind: str, payload, texts: list[str]) -> bool:
     if kind == "date":
         y, mo, d, _ = payload
         rends = _date_renderings(y, mo, d)
+        # "5 December" in the entry, 2026-12-05 on the page (Unit 42's notes, 2026-12-27 audit)
+        if not y and any(re.search(rf"(?<![\d-])20\d\d-{mo:02d}-{d:02d}(?!\d)", t) for t in texts):
+            return True
         for t in texts:
             for r in rends:
                 for mm in re.finditer(re.escape(r), t):
@@ -4317,6 +4320,7 @@ def check_actions_discipline(run_entries: list[dict]) -> None:
 
 
 LABELLED_LINES_FROM = (4, 64)
+TRIAGE_QUESTION_FROM = (4, 170)
 _LABEL_ORDER = ("Exposure", "Detection", "Triage", "Defender takeaway")
 _LABEL_LINE_RE = re.compile(r"^\*\*(Exposure|Detection|Triage|Defender takeaway):\*\*", re.M)
 LABEL_SENTENCES_FROM = (4, 122)
@@ -4446,6 +4450,13 @@ def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
                  f"{e['id']}: labelled lines {seq} out of the contract order "
                  "(Exposure, Detection, Triage, Defender takeaway) or repeated, "
                  "one paragraph each, in that order")
+    # v4.170: the prompt asked for the Triage line and one entry in ten carried
+    # it (36% in November). The question, not a duty: some signs have no twin.
+    open_ = [e["id"] for e in run_entries if e["id"] in new_ids and v >= TRIAGE_QUESTION_FROM
+             and {"Detection", "Triage"} & set(_LABEL_LINE_RE.findall(cm.split_update_sections(e.get("body") or "")[0])) == {"Detection"}]
+    if open_:
+        note("labelled-lines", f"{len(open_)} new entr{'y has' if len(open_) == 1 else 'ies have'} a Detection line and no Triage line: {', '.join(open_)}. "
+             "Would a search for that sign also return normal activity? Then say which, and what separates the two. When nothing normal leaves the sign, leave the line out")
     if not bad:
         ok("labelled-lines", f"{len(run_entries)} entr{'y' if len(run_entries) == 1 else 'ies'} "
                              "carry the Defender takeaway, labels in contract order")
@@ -6122,6 +6133,44 @@ def check_status_as_of(run_entries: list[dict], run_id: str | None = None) -> No
            "every open vendor status this fire wrote carries its date")
 
 
+_TRANSLATED_RE = re.compile(r"\(translated from [A-Z][a-z]+\)")
+
+
+def check_translation_marker(run_entries: list[dict], run_id: str | None = None) -> None:
+    """"(translated from German)" marks a quotation. On a paraphrase it says nothing.
+
+    Run scope only, over the same text as `status-as-of` minus the actions: WARN
+    when no quotation mark stands between the previous marker, or the start of
+    the paragraph, and the marker."""
+    flagged: list[str] = []
+    for e in run_entries:
+        is_new = run_id is not None and str(e.get("run_id") or "") == str(run_id)
+        own = [r for r in (e.get("updates") or [])
+               if run_id is None or str(r.get("run_id") or "") == str(run_id)]
+        if not is_new and not own:
+            continue
+        named = {str(f).split(".")[0].split("[")[0] for r in own for f in (r.get("fields") or [])}
+        main, sections = cm.split_update_sections(e.get("body") or "")
+        surfaces = [(f, e.get(f)) for f in ("title", "headline", "summary") if is_new or f in named]
+        if is_new:
+            surfaces.append(("body", main))
+        own_ats = {str(r.get("at")) for r in own}
+        surfaces += [(f"body section {s.get('at')}", s.get("body")) for s in sections if str(s.get("at")) in own_ats]
+        for field, val in surfaces:
+            for para in re.split(r"\n\s*\n", val if isinstance(val, str) else ""):
+                start = 0
+                for m in _TRANSLATED_RE.finditer(para):
+                    if not re.search("[\"\u201c\u201d\u201e\u00ab\u00bb]", para[start:m.start()]):
+                        flagged.append(f"{e['id']}: {field} has {m.group(0)!r} on a sentence without a quotation: "
+                                       "take the marker out, or quote the words it stands for")
+                    start = m.end()
+    if flagged:
+        for f in flagged:
+            warn("translation-marker", f)
+    else:
+        ok("translation-marker", "every translation marker this fire wrote stands on a quotation")
+
+
 _KEV_WORDS_RE = re.compile(r"Known Exploited Vulnerabilit|\bKEV\b", re.I)
 
 
@@ -6652,14 +6701,16 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
     rewritten analysis and a `cves[].status` moved from exploited to
     patch-available past every check, invisibly: internal records never
     render (reproduced by the 2026-09-29 tooling review on the TeamCity
-    entry). This diffs each modified entry against HEAD and requires every
-    changed top-level frontmatter key (except `updates` / `updated_at`,
+    entry). This diffs each modified entry against the commit the fire
+    started from (`_fire_refs`: against HEAD, a commit in the middle of a run
+    hid what it held) and requires every changed top-level frontmatter key (except `updates` / `updated_at`,
     which the changelog itself moves) to be named in this fire's `fields`,
     plus `body` when the main analysis or an earlier section changed; a body
     change carried only by internal records FAILs. The verifier found 38
     `fields` mismatches by hand in September."""
+    ref = _fire_refs(run_id)[-1] if content_root == ROOT else "HEAD"
     try:
-        proc = subprocess.run(["git", "diff", "--name-only", "HEAD", "--", "entries/"],
+        proc = subprocess.run(["git", "diff", "--name-only", ref, "--", "entries/"],
                               capture_output=True, text=True, cwd=content_root, timeout=15)
     except Exception:
         proc = None
@@ -6671,7 +6722,7 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
     over: list[str] = []
     n = 0
     for rel in [p for p in proc.stdout.split("\n") if p.strip().endswith(".md")]:
-        show = subprocess.run(["git", "show", f"HEAD:{rel}"], capture_output=True, text=True,
+        show = subprocess.run(["git", "show", f"{ref}:{rel}"], capture_output=True, text=True,
                               cwd=content_root, timeout=15)
         path = content_root / rel
         if show.returncode != 0 or not path.is_file():
@@ -6696,7 +6747,7 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
                                    for sec in secs_a if str(sec.get("at")) not in own_ats]
         main_b, secs_b = cm.split_update_sections(body_before)
         prior = [main_b.strip()] + [f"{sec.get('at')}\n{(sec.get('body') or '').strip()}"
-                                    for sec in secs_b]
+                                    for sec in secs_b if str(sec.get("at")) not in own_ats]
         if kept != prior:
             changed.add("body")
         declared = {str(f) for r in recs for f in (r.get("fields") or [])}
@@ -6714,7 +6765,7 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
                        if f in before or f in after)
         if extra:
             over.append(f"{eid}: this fire's record names {extra} in `fields` but the field is "
-                        "unchanged against HEAD (a later fix reverted it?): drop it with "
+                        "unchanged since the fire began (a later fix reverted it?): drop it with "
                         f"`python3 tools/entry_record.py amend {eid} --run-id {run_id} --fields <the rest>`")
         if "body" in changed and all(r.get("internal") for r in recs):
             # A citation re-pointed or a few words re-attributed is a metadata-
@@ -7536,6 +7587,47 @@ def _estate_guess_drops(lines: list[str], run_id: str, content_root: Path) -> li
     return out
 
 
+def _group_drops(lines: list[str]) -> list[str]:
+    """One message per line that drops three or more products, without a CVE id,
+    on one generic phrase. No other check can judge it: OpenWrt's unauthenticated
+    heap corruption went out inside such a group (2026-12-23)."""
+    out = []
+    for line in lines:
+        subject, _, reason = line.partition(" \u2014 ")
+        reason = re.split(r"\breopen\b", reason, maxsplit=1, flags=re.I)[0]
+        names = [x for x in re.split(r",\s*(?:and\s+)?|\s+and\s+", re.sub(r"\([^)]*\)", " ", subject)) if x.strip()]
+        generic = _GENERIC_DROP_RE.search(reason)
+        if len(names) >= 3 and generic and not re.search(r"CVE-\d{4}-\d+", line, re.I) \
+                and not _PRECONDITION_RE.search(_NO_PRECONDITION_RE.sub(" ", reason)):
+            out.append(f"{subject[:90]!r} drops {len(names)} products on {generic.group(0)[:60]!r}, with no CVE or advisory id: give each its own "
+                       "line, its id and what stops the attack, or put it through the gate")
+    return out
+
+
+_BORROWED_REASON_RE = re.compile(r"\bsame (?:reason(?:s|ing)?|grounds?|logic) as\b[^.;]*|\b(?:as|see) above\b", re.I)
+_UNNAMED_REST_RE = re.compile(r"CVE-\d{4}-\d+[^\u2014]*?\b(?:and|plus|\+)\s+(?:its\s+)?(?:\d+|two|three|four|five|six|seven|eight|nine|ten|other|several)\s+"
+                              r"(?:other\s+|more\s+|further\s+)?(?:siblings?|others|flaws?|CVEs?|related)\b", re.I)
+
+
+def _borrowed_drops(lines: list[str]) -> list[str]:
+    """One message per drop line whose reason points at another line, or that
+    drops flaws it does not name. XWiki's guest code execution in a standard
+    setup went out on 2026-12-22 as "CVE-2026-152679 and three siblings \u2014 same
+    reasoning as Xen Orchestra", so no check read a reason and three CVE pages
+    show no decision."""
+    out = []
+    for line in lines:
+        subject, _, reason = line.partition(" \u2014 ")
+        borrowed = _BORROWED_REASON_RE.search(re.split(r"\breopen\b", reason, maxsplit=1, flags=re.I)[0])
+        if borrowed:
+            out.append(f"{subject[:90]!r} gives {borrowed.group(0)[:60]!r} as its reason: name what stops this flaw itself, "
+                       "or put it through the gate")
+        rest = _UNNAMED_REST_RE.search(subject)
+        if rest:
+            out.append(f"{subject[:90]!r} drops flaws it does not name: write each CVE id out, because the tools read the ids there")
+    return out
+
+
 def drop_problems(drops: list[tuple[str, str]], run_id: str, content_root: Path, *,
                   estate_guess: bool | None = None) -> list[str]:
     """Every drop line of a fire that rests on a reason the rules refuse.
@@ -7569,7 +7661,8 @@ def drop_problems(drops: list[tuple[str, str]], run_id: str, content_root: Path,
                                 "high one, so it goes through the normal gate")
                 break
     borderline = [line for kind, line in drops if kind == "borderline-drop"]
-    problems += _generic_critical_drops(borderline, run_id, content_root) + _generic_lead_drops(run_id, content_root)
+    problems += _generic_critical_drops(borderline, run_id, content_root) + _generic_lead_drops(run_id, content_root) \
+        + _group_drops(borderline) + _borrowed_drops(borderline)
     if QUESTION_ESTATE_GUESS_DROPS if estate_guess is None else estate_guess:
         problems += _estate_guess_drops(borderline, run_id, content_root)
     return problems
@@ -8129,6 +8222,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
 
     print("\n== open vendor status carries its date ==")
     check_status_as_of(run_entries, run_id)
+    check_translation_marker(run_entries, run_id)
 
     print("\n== a cisa-kev status rests on a cited page ==")
     check_kev_tags(run_entries, run_id)

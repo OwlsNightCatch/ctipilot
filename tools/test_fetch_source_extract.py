@@ -15,7 +15,11 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import io
+import json
+import subprocess
 import sys
+import types
+import unittest.mock
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -89,8 +93,9 @@ def test_slim_html_keeps_what_recipes_grep():
     assert len(out) < len(LISTING) / 2, (len(out), len(LISTING))
 
 
-def _ladder(page: str, jina):
-    saved = (fs.fetch, fs._trafilatura_fetch, fs._jina_fetch, fs.extract_readable)
+def _ladder(page: str, jina, browser=lambda url: None):
+    saved = (fs.fetch, fs._trafilatura_fetch, fs._jina_fetch, fs.extract_readable, fs._browser_render)
+    fs._browser_render = browser
     fs.fetch = lambda url, accept=None: (200, page.encode(), {})
     fs._trafilatura_fetch = lambda url: None
     fs._jina_fetch = jina
@@ -98,7 +103,7 @@ def _ladder(page: str, jina):
     try:
         return fs.extract_page("https://vendor.example/advisories")
     finally:
-        fs.fetch, fs._trafilatura_fetch, fs._jina_fetch, fs.extract_readable = saved
+        fs.fetch, fs._trafilatura_fetch, fs._jina_fetch, fs.extract_readable, fs._browser_render = saved
 
 
 def test_listing_comes_back_slimmed_without_reader_credit():
@@ -130,6 +135,53 @@ def test_client_rendered_shell_is_never_dumped():
             assert "client-rendered shell" in str(exc) and "WebFetch" in str(exc), exc
         else:
             raise AssertionError("a shell must fail with guidance, not return its markup")
+
+
+def test_a_shell_is_rendered_in_the_browser_before_the_reader():
+    no_credit = lambda url: (_ for _ in ()).throw(AssertionError("no reader credit"))
+    text, method = _ladder(SHELL, no_credit, browser=lambda url: "Advisory text")
+    assert (text, method) == ("Advisory text", "browser")
+    # a page that is no shell, or that served a challenge, never opens the browser
+    never = lambda url: (_ for _ in ()).throw(AssertionError("no browser"))
+    assert _ladder(LISTING, no_credit, browser=never)[1] == "direct-raw"
+    blocked = "<html><head><title>Just a moment...</title></head><body>" + "x " * 400 + "cf-challenge</body></html>"
+    assert _ladder(blocked, lambda url: "Title: x\n\nMarkdown Content:\ntext", browser=never)[1] == "jina"
+
+
+def test_a_rendered_page_keeps_its_table_cells_and_drops_a_challenge():
+    prose = "RSA has addressed a critical vulnerability in the CT-KIP service. " * 12
+    page = {"status": 200, "url": "https://vendor.example/a", "text": "RSA-2026-21\nCVE-2026-103052\nCritical\n" + prose * 2,
+            "html": "<html><body><main><p>" + prose + "</p></main></body></html>"}
+    saved = (fs.subprocess.run, fs._check_url)
+    fs._check_url = lambda url: None
+    run = lambda page, rc=0: lambda *a, **k: types.SimpleNamespace(returncode=rc, stdout=json.dumps(page).encode())
+    try:
+        with unittest.mock.patch("shutil.which", return_value="/usr/bin/node"):
+            fs.subprocess.run = run(page)
+            text = fs._browser_render("https://vendor.example/a")
+            assert "CVE-2026-103052" in text and "## Visible text of the rendered page" in text, text
+            for bad in (dict(page, status=404), dict(page, text="Loading"), dict(page, url="https://vendor.example/login"),
+                        dict(page, html="<html><title>Just a moment...</title><body>cf-challenge</body></html>")):
+                fs.subprocess.run = run(bad)
+                assert fs._browser_render("https://vendor.example/a") is None, bad
+            fs.subprocess.run = run(page, rc=1)
+            assert fs._browser_render("https://vendor.example/a") is None
+        with unittest.mock.patch("shutil.which", return_value=None):
+            assert fs._browser_render("https://vendor.example/a") is None
+    finally:
+        fs.subprocess.run, fs._check_url = saved
+
+
+def test_the_renderer_refuses_private_addresses():
+    import shutil
+    if not shutil.which("node"):
+        return
+    code = ("const r=require(process.argv[1]);(async()=>{const o=[];for(const h of ['127.0.0.1','10.1.2.3','169.254.169.254',"
+            "'172.16.0.1','192.168.1.1','100.64.0.1','::1','fd00::1','::ffff:10.0.0.1'])o.push(r.privateAddress(h));"
+            "o.push(!r.privateAddress('93.184.216.34'));o.push(!(await r.allowed('http://example.com/')));"
+            "o.push(!(await r.allowed('https://127.0.0.1/')));o.push(!(await r.allowed('file:///etc/passwd')));console.log(o.every(Boolean))})()")
+    out = subprocess.run(["node", "-e", code, str(_HERE / "render_page.js")], capture_output=True, text=True, timeout=30)
+    assert out.stdout.strip() == "true", out
 
 
 def test_a_missing_page_never_reaches_the_reader():
@@ -1939,6 +1991,48 @@ def test_the_euvd_window_reads_a_long_span_whole():
         assert fs.enisa_euvd_window(now - timedelta(hours=24), now)["truncated"], "a day keeps its five pages"
     finally:
         fs.euvd_json = saved
+
+
+def test_a_brotli_body_nobody_asked_for_is_decoded_or_refused():
+    # grafana.com, 2026-12-27: `content-encoding: br` on a request for identity
+    import shutil
+    if not shutil.which("node"):
+        return
+    page = b"<html>" + b"advisory " * 400 + b"</html>"
+    packed = subprocess.run(["node", "-e", "process.stdin.pipe(require('zlib').createBrotliCompress()).pipe(process.stdout)"],
+                            input=page, capture_output=True, timeout=60).stdout
+    assert packed and packed != page
+    head = {"Content-Encoding": "br"}
+    assert fs._inflate_unrequested(packed, head, 10_000) == page
+    for body, cap, said in ((packed, 100, "exceeds cap"), (b"not brotli at all", 10_000, "does not decode")):
+        try:
+            fs._inflate_unrequested(body, head, cap)
+            raise AssertionError("no refusal")
+        except RuntimeError as exc:
+            assert said in str(exc), exc
+
+
+def test_a_github_commit_page_reads_as_its_patch_and_a_text_file_as_itself():
+    # the page loads its diff by script: Unit 42's Domino post of 2026-12-21
+    asked = []
+    patch = b"From 0123abc Mon Sep 17 00:00:00 2001\nSubject: [PATCH] Add post\n\n+The server task starts a shell\n"
+
+    def fake(url, **kw):
+        asked.append(url)
+        return 200, patch, {}
+    old, fs.fetch = fs.fetch, fake
+    try:
+        text, method = fs.extract_page("https://github.com/o/r/commit/0123abcdef?diff=split#top")
+        assert method == "github-patch" and "+The server task starts a shell" in text
+        assert asked == ["https://github.com/o/r/commit/0123abcdef.patch"], asked
+        patch = b"A note\n"
+        assert fs.extract_page("https://github.com/o/r/blob/main/d/2026-12-21-x.txt#L3") == ("A note\n", "github-file")
+        assert asked[1:] == ["https://raw.githubusercontent.com/o/r/main/d/2026-12-21-x.txt"], asked
+        assert fs.github_source("https://github.com/o/r/blob/main/x.py") is None and len(asked) == 2
+        patch = b"<html>rate limited</html>"
+        assert fs.github_source("https://github.com/o/r/commit/0123abcdef") is None, "no patch falls back to the page"
+    finally:
+        fs.fetch = old
 
 
 def test_reader_keys_come_from_one_variable_only():

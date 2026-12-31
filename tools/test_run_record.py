@@ -632,8 +632,9 @@ def test_keys_writes_the_fires_own_keys_from_the_shape():
         rec = sb.load()
         assert rec["fetch_failures"][0]["status_code"] == 403, rec["fetch_failures"]
         assert rec["fetch_failures"][0]["attempted_methods"] == ["bridge:url", "bridge:extract", "jina"]
-        assert rec["bridge_uses"][0]["id"] == "cisa-kev" and rec["sources_changed"][0]["id"] == "example-source"
-        assert rec["deep_dive"] is None and rec["entries_dropped_by_verification"] == 0, rec
+        assert "bridge_uses" not in rr.KEYS_SHAPE, "no fire is asked for it since v4.170"
+        assert not rec.get("bridge_uses") and rec["sources_changed"][0]["id"] == "example-source"
+        assert rec["deep_dive"] is None and not rec.get("entries_dropped_by_verification"), rec
         assert sb.body() == before, "the notes are untouched"
         bad = sb.work / "bad.yaml"
         bad.write_text("fetch_failures:\n  - id: x\n    url_tried: https://a\nentries_published: 4\n"

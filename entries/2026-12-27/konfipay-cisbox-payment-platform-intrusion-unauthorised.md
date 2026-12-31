@@ -51,11 +51,18 @@ classification:
 watchlist_hit: false
 actions:
   - "If your organisation pays through konfipay: check every transaction and open order on connected bank and PayPal accounts since 17 December, report unauthorised payments to the bank, set up EBICS access anew and delete linked PayPal API keys."
-updates: []
+updates:
+  - at: "2026-12-31T07:44:21Z"
+    run_id: 2026-12-27T1406Z-audit
+    type: improvement
+    internal: true
+    summary: >
+      The data named are the names and e-mail addresses of users, not login names.
+    fields: [body]
 migrated_from: null
 ---
 
-A cisbox customer e-mail, relayed by BornCity, says unauthorised parties had access to parts of the konfipay payment platform from 17 December, retrieved data and in some cases submitted unauthorised payments. The company took konfipay offline on 23 December, blocked the abused access, began exchanging EBICS keys and informed the banks and the Baden-Württemberg state criminal police. The data named is user names and e-mail addresses, bank details and EBICS access, which cisbox treats as compromised; payment data may also be affected ([BornCity, 2026-12-25](https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/)). The operator's status notice of 25 December confirms a security incident, a precautionary shutdown and an investigation, but S-EDV says it does not confirm the period, EBICS or payment details ([S-EDV, 2026-12-26](https://s-edv.com/news/konfipay-sicherheitsvorfall-dezember-2026-ebics-konten-pruefen)). No source states how the intruders got in.
+A cisbox customer e-mail, relayed by BornCity, says unauthorised parties had access to parts of the konfipay payment platform from 17 December, retrieved data and in some cases submitted unauthorised payments. The company took konfipay offline on 23 December, blocked the abused access, began exchanging EBICS keys and informed the banks and the Baden-Württemberg state criminal police. The data named is users' names and e-mail addresses, bank details and EBICS access, which cisbox treats as compromised; payment data may also be affected ([BornCity, 2026-12-25](https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/)). The operator's status notice of 25 December confirms a security incident, a precautionary shutdown and an investigation, but S-EDV says it does not confirm the period, EBICS or payment details ([S-EDV, 2026-12-26](https://s-edv.com/news/konfipay-sicherheitsvorfall-dezember-2026-ebics-konten-pruefen)). No source states how the intruders got in.
 
 **Exposure:** konfipay customers. cisbox's product page, as of 27 December, lists Swiss and Liechtenstein banks among those integrated ([cisbox, 2025-03-11](https://www.cisbox.com/konfipay/)). BornCity notes that konfipay processes data on customers' behalf, so an affected customer may have its own notification duty (Art. 33 GDPR, 72 hours from awareness) ([BornCity, 2026-12-25](https://borncity.com/blog/2026/12/26/sicherheits-news-sammelbeitrag-zum-26-12-2026/)).
 

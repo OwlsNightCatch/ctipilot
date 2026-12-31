@@ -203,7 +203,7 @@ def test_a_shallow_clone_says_what_it_lacks():
         # its oldest commit looks as if it had added every file, so it is not read
         assert r.shas["titled"][:9] not in out, out
         rc, out, _ = _run(shallow, "--since", r.shas["first"])
-        assert rc == 3 and "does not hold the commit" in out and "git fetch --shallow-since=<YYYY-MM-DDTHH:MM:SSZ, before that commit> origin" in out, out
+        assert rc == 3 and "does not hold the commit" in out and "git fetch --shallow-since=<YYYY-MM-DDTHH:MM:SSZ, before that commit> origin main" in out, out
         rc, out, _ = _run(shallow, "--since", "2026-12-05")
         assert rc == 0 and "INCOMPLETE" not in out, out
     finally:
@@ -218,7 +218,7 @@ def test_the_printed_fetch_call_is_enough():
         subprocess.run(["git", "clone", "-q", "--depth", "2", f"file://{r.root}", str(shallow)], check=True, capture_output=True)
         rc, out, _ = _run(shallow, "--since", "2026-12-02")
         call = out.split("Run `", 1)[1].split("`", 1)[0]
-        assert rc == 3 and call == "git fetch --shallow-since=2026-11-25T00:00:00Z origin", out
+        assert rc == 3 and call == "git fetch --shallow-since=2026-11-25T00:00:00Z origin main", out
         subprocess.run(call.split(), cwd=shallow, check=True, capture_output=True)
         assert fc.is_shallow(shallow), "the clone is deeper and still shallow"
         rc, out, _ = _run(shallow, "--since", "2026-12-02")

@@ -157,6 +157,8 @@ import posixpath
 import re
 import socket
 import ssl
+import shutil
+import subprocess
 import sys
 import warnings
 import time
@@ -412,13 +414,38 @@ def _read_capped(resp, max_bytes: int) -> bytes:
     return bytes(buf)
 
 
+_UNBROTLI_JS = """const z=require('zlib');const c=[];process.stdin.on('data',d=>c.push(d)).on('end',()=>{
+try{process.stdout.write(z.brotliDecompressSync(Buffer.concat(c),{maxOutputLength:+process.argv[1]}))}
+catch(e){process.stderr.write(e.code==='ERR_BUFFER_TOO_LARGE'?'cap':String(e.message));process.exitCode=1}});"""
+
+
+def _unbrotli(body: bytes, max_bytes: int) -> bytes:
+    """Decode a Brotli body through node's zlib: Python has no decoder of its
+    own. Grafana's site answers now and then in Brotli although the request asks
+    for `identity`, and the raw bytes then reached the caches and the revision
+    watch, which took each such read for a new layout and compared nothing
+    (2026-12-27). Raises when it cannot decode, so the next transport is tried
+    and noise is never handed on as a page."""
+    node = shutil.which("node")
+    if not node:
+        raise RuntimeError("the server sent a Brotli body and node is not installed to decode it")
+    r = subprocess.run([node, "-e", _UNBROTLI_JS, str(max_bytes)], input=body, capture_output=True, timeout=60)
+    if r.returncode:
+        why = r.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(f"refused: decoded response body exceeds cap of {max_bytes} bytes" if why == "cap"
+                           else f"the server sent a Brotli body that does not decode ({why[:120]})")
+    return r.stdout
+
+
 def _inflate_unrequested(body: bytes, headers: dict[str, str], max_bytes: int) -> bytes:
-    """Decode a gzip or deflate body the server sent although the request
+    """Decode a gzip, deflate or Brotli body the server sent although the request
     asked for `identity`. Some publishers ignore the header (kb.cert.org does,
     2026-09-29), and returning the compressed bytes made every CERT/CC note
     look like binary noise to extraction and to the gate's quote check. The
     output is capped at `max_bytes` like any other body."""
     enc = next((v for k, v in headers.items() if k.lower() == "content-encoding"), "").lower()
+    if enc.strip() == "br":
+        return _unbrotli(body, max_bytes)
     if "gzip" in enc or body[:2] == b"\x1f\x8b":
         wbits = 16 + zlib.MAX_WBITS
     elif "deflate" in enc:
@@ -2124,6 +2151,33 @@ def _pdf_extract_text(url: str, body: bytes) -> str:
     return f"PDF document: {url}\n({rec['notes']}, {rec['chars']} characters)\n\n" + rec["text"]
 
 
+_GITHUB_COMMIT_RE = re.compile(r"^(https://github\.com/[^/?#]+/[^/?#]+/commit/[0-9a-f]{7,40})/?(?:[?#].*)?$")
+
+
+_GITHUB_TEXT_RE = re.compile(r"^https://github\.com/([^/?#]+/[^/?#]+)/blob/([^?#]+\.(?:txt|md))(?:[?#].*)?$", re.I)
+
+
+def github_source(url: str) -> tuple[str, str] | None:
+    """A GitHub commit page as its patch (message, date, changed lines), and
+    the page of a text or Markdown file as that file, each with its method.
+    Both pages load their content by script, so the extract held a title and no
+    line, and a research agent logged Unit 42's 2026-12-21 post on HCL Domino,
+    which is published as a commit, as unreadable. None for any other address
+    and when GitHub does not serve the text."""
+    commit, page = _GITHUB_COMMIT_RE.match(url), _GITHUB_TEXT_RE.match(url)
+    if not commit and not page:
+        return None
+    raw = commit.group(1) + ".patch" if commit else "https://raw.githubusercontent.com/" + "/".join(page.groups())
+    try:
+        code, body, _ = fetch(raw, accept="text/plain,*/*;q=0.8")
+    except Exception:  # noqa: BLE001 - the page itself is the fallback
+        return None
+    text = body.decode("utf-8", errors="replace")
+    if code != 200 or not text.strip() or (commit and not text.startswith("From ")):
+        return None
+    return text, "github-patch" if commit else "github-file"
+
+
 def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
     """Readable-page ladder — the standard way to CAPTURE an article body.
 
@@ -2133,8 +2187,8 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
       3. the r.jina.ai reader (metered)   — only when both direct rungs fail
          or the page needs JS to render its content.
 
-    Returns `(markdown_text, method)`, method ∈ {pdf, forum-post, forum-thread, trafilatura-direct,
-    trafilatura-fetch, stdlib-direct, stdlib-main, paragraph-run, direct-raw, jina}.
+    Returns `(markdown_text, method)`, method ∈ {github-patch, github-file, pdf, forum-post, forum-thread, trafilatura-direct,
+    trafilatura-fetch, stdlib-direct, stdlib-main, paragraph-run, direct-raw, browser, jina}.
     `paragraph-run` is the page's densest run of paragraphs under
     trafilatura's metadata head, where trafilatura's text missed most of it. `stdlib-direct` is
     the degraded text fallback when trafilatura is not installed. `stdlib-main` is the
@@ -2142,9 +2196,12 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
     reachable but not article-shaped (extraction found no main content):
     the markup is returned through `slim_html`, so its links, dates and
     JSON data survive without the scripts. A client-rendered shell (no
-    visible text, no JSON data) is not returned: it goes to the reader,
-    which renders JavaScript, and fails with a pointer to WebFetch when the
-    reader cannot help."""
+    visible text, no JSON data) is not returned: `browser` renders it with the
+    container's own Chromium, else it goes to the reader, and it fails with a
+    pointer to WebFetch when neither can help."""
+    hosted = github_source(url)
+    if hosted:
+        return hosted
     direct_err = ""
     raw: str | None = None
     try:
@@ -2224,6 +2281,10 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
             return slim, "direct-raw"
         shell = (f"a client-rendered shell ({len(raw) // 1024} KB of markup, "
                  f"{visible} characters of visible text)")
+    if shell:
+        rendered = _browser_render(url)
+        if rendered:
+            return rendered, "browser"
     try:
         rendered = _jina_fetch(url)
         if shell and _reader_text_alnum(rendered) < SHELL_TEXT_MIN:
@@ -2246,6 +2307,44 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
             f"all transports failed for {url}: direct=({direct_err}); "
             f"trafilatura=(no readable body); jina=({str(e)[:160]})"
         ) from None
+
+
+RENDER_SCRIPT = Path(__file__).resolve().parent / "render_page.js"
+RENDER_TIMEOUT = 75  # seconds, above the script's own limits (25 to load, 20 to settle)
+
+
+def _browser_render(url: str) -> str | None:
+    """The text of a client-rendered page after its own scripts ran in the
+    browser this container ships (Playwright's Chromium), or None.
+
+    Only `extract_page` calls it, and only for a page that answered the plain
+    GET with an empty shell: never for one that refused the request or served a
+    challenge, and a rendering that turns out to be a challenge or a sign-in
+    page is dropped. Six verifier passes of the 2026-12-26 fire each re-read
+    RSA-2026-21 through a summarising fetch, because no rung had its text.
+    Without Node, Playwright or a browser it returns None and the reader is next."""
+    import shutil
+    node = shutil.which("node")
+    if not node or not RENDER_SCRIPT.is_file():
+        return None
+    _check_url(url)
+    try:
+        proc = subprocess.run([node, str(RENDER_SCRIPT), url], capture_output=True, timeout=RENDER_TIMEOUT)
+        page = json.loads(proc.stdout.decode("utf-8", errors="replace")) if proc.returncode == 0 else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    if not page or int(page.get("status") or 0) >= 400:
+        return None
+    html, text = str(page.get("html") or ""), str(page.get("text") or "").strip()
+    seen = sum(ch.isalnum() for ch in text)
+    if seen < SHELL_TEXT_MIN or _looks_blocked(html) or reader_signin(f"Final URL: {page.get('url')}\n{text}", url):
+        return None
+    body = extract_readable(html, url) or ""
+    kept = sum(ch.isalnum() for ch in re.sub(r"\A---\n.*?\n---\n", "", body, count=1, flags=re.S))
+    if kept < 0.95 * seen:
+        # trafilatura drops short table cells, on RSA's page the advisory id, the CVE ids and the severity
+        body = body.rstrip() + "\n\n## Visible text of the rendered page\n\n" + re.sub(r"\n\s*\n+", "\n\n", text) + "\n"
+    return body
 
 
 _API_URL_RE = re.compile(r"(?:/rest/|/api/|/graphql\b|\.json(?:[?#]|$)|[?&](?:format|output)=json\b)", re.I)

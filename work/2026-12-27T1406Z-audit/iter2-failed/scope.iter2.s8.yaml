@@ -1,0 +1,1055 @@
+# run_id: 2026-12-27T1406Z-audit
+# claims: 945
+# by_kind: {"change-line": 9, "cited": 323, "covered": 176, "derived": 71, "frontmatter": 245, "record-summary": 48, "uncited": 73}
+# base: 2fa6ea32897234577429083bac346b7f1c0f298b
+# iteration: 2
+# role: post-fix
+# in_scope: 886
+# why: {"changed": 288, "class-sweep": 273, "random-sample": 20, "remediated-entry": 305}
+# defect_classes: actions,attribution,count,cvss,date,exploitation,fix,modality,revision,scope,uncited,version
+# cached_pages: 434/462
+# shard: 8/8
+# in_shard: 110
+# entries: 10
+claims:
+  - claim_id: "e80fd79824"
+    entry: 2026-12-27/hcl-domino-server-intrusion-a-java-remote-shell-run
+    surface: "title"
+    kind: frontmatter
+    text: "HCL Domino server intrusion: a Java remote shell run by Domino's own JVM, and a signed driver altered to pass SHA-256 blocklists"
+    why: changed
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: …A-256 hash—bypassing SHA-256 blocklists. - The original driver has a valid checksum; the two mutated signed copies do not. The copy used in this intrusion has ASCII \"ABCD\" written into the checksum field. Four files share this Authentihash on VirusTotal, with the earliest mutated copy submitted on 2026-10-26, about six weeks before the observed intrusion. -…"
+  - claim_id: "b2ee77dd1c"
+    surface: "headline"
+    kind: frontmatter
+    text: "Intruder on an HCL Domino server ran a Java remote shell and tried to load a signed driver with a changed hash"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: …va implant (legitimate service; do not block parent domain) Payloads (SHA-256 hashes): - 7952da743b84edaeb7e87ac57a8d0d01697f0ac660b86dd4f54fcdf57bf7e62c - commons-codec-ext-1.15.jar, Java WebSocket PTY remote shell - 4eb2a328bbcdcba9c34478b888b9e7b10e8313ca7bb816ed716b0ee33d23ebe7 - hash-mutated AmdTools64.sys (checksum field changed), signed, used in this…"
+  - claim_id: "b7a525c225"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Unit 42's note on one intrusion is the only source."
+    tags: [scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: …THORS: - Anikait Panigrahi, Saide Sheikh, Joseph Ganter REFERENCES: - https://www.linkedin.com/posts/java-byovd-ugcPost-7540904190907252736-JLi6/ - https://x.com/Unit42_Intel/status/2135138504908657063 NOTES: - Observed a signed AMD driver (AmdTools64.sys 1.7.16.218) modified in one place only: the 4-byte PE checksum field. Because the checksum is excluded f…"
+  - claim_id: "b182eb5ec8"
+    surface: "summary"
+    kind: frontmatter
+    text: "In an intrusion that Unit 42 describes, an HCL Domino web server started a custom Java remote shell. The intruder then tried to load a signed AMD driver altered to change its SHA-256 while its signature stays valid. Block vulnerable drivers by Authentihash too."
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: …rom Authenticode hashing, the file retains its valid Microsoft signature and original Authentihash while changing its SHA-256 hash—bypassing SHA-256 blocklists. - The original driver has a valid checksum; the two mutated signed copies do not. The copy used in this intrusion has ASCII \"ABCD\" written into the checksum field. Four files share this Authentihash…"
+  - claim_id: "4d18998d75"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"B\"}, \"event_date\": \"2026-12-05\", \"priority\": \"notable\", \"techniques\": [\"T1059.001\", \"T1059.003\", \"T1059.006\", \"T1105\", \"T1036.005\", \"T1071.001\", \"T1033\", \"T1543.003\"], \"verification\": \"single-source\"}"
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: …service alone does not indicate this intrusion. Here, the context was decisive: python.exe creating a service from the root of C:\\ as SYSTEM. - Intrusion timeline (UTC, 2026-12-05): -- 04:57:06: nhttp.exe spawns cmd.exe /c start powershell (Script A), which runs javaw.exe -jar on jackson-databind.jar in the Domino jvm\\bin folder. No child processes or netwo…"
+  - claim_id: "19dc9cfeac"
+    surface: "body"
+    kind: cited
+    text: "Unit 42 does not say how the attacker got in, names no actor and saw no persistence or lateral movement in the hours afterwards ("
+    urls: ["https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: …reate a kernel driver service for c:\\Nu0wg2fv.sys; -- No persistence (scheduled tasks, services, Run keys, new accounts) or new internal connections (SMB, RPC, WinRM, RDP, SSH) were observed in the hours afterward. - Hunting ideas: -- Web server workers (nhttp.exe, w3wp.exe, httpd, tomcat) spawning cmd.exe, powershell.exe, or javaw.exe. -- PowerShell resolvi…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: afterwards ×0: not on the cached body"
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: attacker ×0: not on the cached body"
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: Unit ×1: «…tps://www.linkedin.com/posts/java-byovd-ugcPost-7540904190907252736-JLi6/ - https://x.com/Unit42_Intel/status/2135138504908657063 NOTES: - Observed a signed AMD driver (AmdTools64.sys 1.…»"
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: persistence ×1: «…5:06:08: python.exe attempts to create a kernel driver service for c:\\Nu0wg2fv.sys; -- No persistence (scheduled tasks, services, Run keys, new accounts) or new internal connections (SMB, RPC…»"
+  - claim_id: "8ed6d05b6c"
+    surface: "body"
+    kind: cited
+    text: "The altered copies had no detections on VirusTotal on 11 December 2026 ("
+    urls: ["https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt"]
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "9e22714f38"
+    surface: "body"
+    kind: cited
+    text: "**Detection:** four signs, in process, file, network and driver telemetry ("
+    urls: ["https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt"]
+    tags: [count]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: …(Script A), which runs javaw.exe -jar on jackson-databind.jar in the Domino jvm\\bin folder. No child processes or network activity observed; file was not recovered. -- 05:02:30: nhttp.exe spawns cmd.exe and PowerShell again (Script B), enabling TLS 1.2, downloading commons-codec-ext-1.15.zip via iwr, saving it as commons-codec-ext-1.15.jar in jvm\\bin, and l…"
+  - claim_id: "a653252b98"
+    surface: "body"
+    kind: cited
+    text: "Python creating the service as SYSTEM, with the file in the root of the system drive, was the telling context ("
+    urls: ["https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: …is unknown and they are not listed as IOCs. -- Because this driver is widely used in cheat tooling, seeing an AmdTools64 service alone does not indicate this intrusion. Here, the context was decisive: python.exe creating a service from the root of C:\\ as SYSTEM. - Intrusion timeline (UTC, 2026-12-05): -- 04:57:06: nhttp.exe spawns cmd.exe /c start powershell…"
+  - claim_id: "fc62d19cc9"
+    surface: "body"
+    kind: covered
+    text: "On 5 December 2026 the HTTP worker of an HCL Domino server started `cmd.exe` and PowerShell twice within about five minutes."
+    urls: ["https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt"]
+    tags: [date, count]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: …On 2026-12-05, python.exe was utilised to create a kernel service for c:\\Nu0wg2fv.sys on a Windows server. Service creation was attempted. - The intrusion used a custom front end. The HCL Domino HTTP worker (nhttp.exe) spawned cmd.exe and PowerShell twice, five minutes apart. Both scripts locate the Domino directory via a wildcard process lookup (gps -name '…"
+  - claim_id: "f6842a97ac"
+    surface: "body"
+    kind: covered
+    text: "The second script downloaded a Java archive into the folder of Domino's own JVM, named to look like a common library, and ran it with Domino's `javaw.exe`."
+    urls: ["https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: …owerShell twice, five minutes apart. Both scripts locate the Domino directory via a wildcard process lookup (gps -name 'nse*r'). The first ran a pre-existing JAR in the Domino JVM folder; the second downloaded a custom Java WebSocket remote shell masquerading as commons-codec-ext-1.15.jar, communicating with a CloudFront-lookalike domain registered and moved…"
+  - claim_id: "5dc49e09c5"
+    surface: "body"
+    kind: covered
+    text: "The archive is a custom remote shell that connects out over a WebSocket and opens an interactive command prompt."
+    urls: ["https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: …nse*r'). The first ran a pre-existing JAR in the Domino JVM folder; the second downloaded a custom Java WebSocket remote shell masquerading as commons-codec-ext-1.15.jar, communicating with a CloudFront-lookalike domain registered and moved to Cloudflare the same day the JAR was built (2026-11-29). About three minutes after the shell launched, python.exe att…"
+  - claim_id: "0d5ee4eb80"
+    surface: "body"
+    kind: covered
+    text: "About three minutes later the operator had installed Python and used it to try to create a kernel driver service."
+    urls: ["https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt"]
+    tags: [count]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: same passage as claim fc62d19cc9"
+  - claim_id: "216705f0b2"
+    surface: "body"
+    kind: covered
+    text: "The driver is a signed AMD tool driver, already listed as vulnerable in LOLDrivers, with only the four bytes of its PE checksum changed."
+    urls: ["https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt"]
+    tags: [count, scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: …(internal name AMDToolsDriver, PDB path C:\\Projects\\AMDToolsDriver\\src\\AMD Special Tools Driver\\x64\\Release\\amdtools64.pdb, compiled 2020-05-27). Signed by Microsoft Windows Hardware Compatibility Publisher on 2020-05-27. The original is listed in LOLDrivers (entry 1bab0fae-7908-4fae-9db7-73562c7d92cd, SHA-256 eee1fb0995f1916820e25d6b4ee03ed7276ab66894f9654…"
+  - claim_id: "b8b1182f62"
+    surface: "body"
+    kind: covered
+    text: "Windows leaves that field out of the signature hash, so the Microsoft signature and the Authentihash stay valid while the SHA-256 is new."
+    urls: ["https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: same passage as claim b182eb5ec8"
+  - claim_id: "8ca4fd6145"
+    surface: "body"
+    kind: covered
+    text: "Blocklists by SHA-256 miss it."
+    urls: ["https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "9c7987cb03"
+    surface: "body"
+    kind: derived
+    text: "a web server worker (Domino, IIS, Apache or Tomcat) that starts a shell or a Java process"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: …or new internal connections (SMB, RPC, WinRM, RDP, SSH) were observed in the hours afterward. - Hunting ideas: -- Web server workers (nhttp.exe, w3wp.exe, httpd, tomcat) spawning cmd.exe, powershell.exe, or javaw.exe. -- PowerShell resolving an application directory via wildcard process lookup (gps -name 'xx*x') and launching javaw.exe -jar from it. -- java…"
+  - claim_id: "b8d7f254be"
+    surface: "body"
+    kind: derived
+    text: "a Java process that runs a new archive from a product's own JVM folder, unpacks a terminal helper into a temporary pty4j folder, or starts an interactive `cmd.exe`"
+    why: changed
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: …ng an application directory via wildcard process lookup (gps -name 'xx*x') and launching javaw.exe -jar from it. -- javaw.exe or java.exe executing an unexpected or newly dropped JAR from a product's jvm\\bin directory. -- javaw.exe or java.exe dropping winpty-agent.exe into a temp pty4j-win-x86-64-* directory or spawning an interactive cmd.exe. Both winpty-a…"
+  - claim_id: "f22981897d"
+    surface: "body"
+    kind: derived
+    text: "a server JVM that opens outbound WebSocket connections to a newly registered domain"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: …re. -- Server JVMs opening outbound WebSocket connections (TCP/443) to newly registered domains, especially CDN-lookalike subdomains on low-reputation parent domains. -- Kernel driver services created from a drive root (c:\\<8 random chars>.sys), or signed drivers with a novel SHA-256 whose Authentihash matches a known vulnerable driver. Block by Authentihash…"
+  - claim_id: "b6fe875941"
+    surface: "body"
+    kind: derived
+    text: "a kernel driver service whose file lies in the root of a drive, or a signed driver whose PE checksum is wrong"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: …e subdomains on low-reputation parent domains. -- Kernel driver services created from a drive root (c:\\<8 random chars>.sys), or signed drivers with a novel SHA-256 whose Authentihash matches a known vulnerable driver. Block by Authentihash, not only SHA-256. -- Drivers containing device interface GUID {1232175B-1C34-41FD-B101-342D47B828AC} alongside TscDrif…"
+  - claim_id: "729067f025"
+    surface: "body"
+    kind: derived
+    text: "**Triage:** the same AMD driver is common in game-cheat tools, so its service alone does not show this intrusion."
+    urls: ["https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: same passage as claim a653252b98"
+  - claim_id: "6d33ec3793"
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** put the Authentihash of known vulnerable drivers into your block rules."
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt :: …sys), or signed drivers with a novel SHA-256 whose Authentihash matches a known vulnerable driver. Block by Authentihash, not only SHA-256. -- Drivers containing device interface GUID {1232175B-1C34-41FD-B101-342D47B828AC} alongside TscDriftThread and RegisterTscDrift regardless of hash, or signed drivers with an invalid PE checksum field (e.g., 41 42 43 44)…"
+  - claim_id: "6667aa4080"
+    surface: "body"
+    kind: derived
+    text: "A rule on SHA-256 fails after a four-byte change."
+    tags: [count]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "e3a83f1c3f"
+    entry: 2026-07-23/check-point-smartconsole-auth-bypass-cve-2026-16232
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-16232 — Check Point SmartConsole: authentication bypass to full admin, exploited in the wild (CVSS 9.3)"
+    tags: [cvss, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://blog.checkpoint.com/security/security-advisory-action-required-active-exploitation-of-check-point-smartconsole-authentication-bypass-cve-2026-16232/ :: …| CVE | Description | CVSS | Affected Products | Affected Versions | In the Wild | SK | |---|---|---|---|---|---|---| | CVE-2026-16232 | Authentication bypass with SmartConsole login using application token – Management | 9.3 | Security Management, Multi-Domain Management | R81.10, R81.20, R82, R82.10 (older versions impacted as well) | Yes, for a handful o…"
+      - "https://www.cisa.gov/news-events/alerts/2026/07/22/cisa-adds-two-known-exploited-vulnerabilities-catalog :: …(https://www.cisa.gov/known-exploited-vulnerabilities-catalog), based on evidence of active exploitation. - [CVE-2026-16232](https://www.cve.org/CVERecord?id=CVE-2026-16232) Check Point SmartConsole Improper Authentication Vulnerability - [CVE-2026-50522](https://www.cve.org/CVERecord?id=CVE-2026-50522) Microsoft SharePoint Deserialization of Untrusted Data…"
+  - claim_id: "8b879d5d52"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "The CVSS scores are Check Point's own. NCSC-NL lists 10.0 for CVE-2026-16232 and CVE-2026-62144 and 9.4 for CVE-2026-62145 on the CVSS 4.0 scale."
+    tags: [cvss]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://advisories.ncsc.nl/2026/ncsc-2026-0264.html :: …ncsc.nl/vulnerability.html?id=2026/cve-2026-16232) - CVSS (v4) 10.0 - [CVE-2026-62145](https://vulnerabilities.ncsc.nl/vulnerability.html?id=2026/cve-2026-62145) - CVSS (v4) 9.4 - [CVE-2026-62144](https://vulnerabilities.ncsc.nl/vulnerability.html?id=2026/cve-2026-62144) - CVSS (v4) 10.0 ### Producten ## **Check Point** ### Disclaimer The Netherlands Cyber S…"
+      - "https://www.cert.ssi.gouv.fr/avis/CERTFR-2026-AVI-0912/ :: …rd?id=CVE-2026-16232) - Référence CVE CVE-2026-62144 [https://www.cve.org/CVERecord?id=CVE-2026-62144](https://www.cve.org/CVERecord?id=CVE-2026-62144) - Référence CVE CVE-2026-62145 [https://www.cve.org/CVERecord?id=CVE-2026-62145](https://www.cve.org/CVERecord?id=CVE-2026-62145) <!-- table rows the extract dropped, as the page prints them (cells split by |…"
+  - claim_id: "82b808e764"
+    surface: "summary"
+    kind: frontmatter
+    text: "CVE-2026-16232 (CVSS 9.3) is an authentication bypass in the Check Point SmartConsole login of Security Management and Multi-Domain Security Management (R81.10 to R82.10, older versions as well). An unauthenticated attacker who can reach a Management Server whose Trusted Clients list does not restrict GUI clients logs in as a full administrator. Check Point confirms exploitation against a handful of customers, CISA lists the flaw as exploited, and a Jumbo Hotfix is available."
+    tags: [cvss, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://blog.checkpoint.com/security/security-advisory-action-required-active-exploitation-of-check-point-smartconsole-authentication-bypass-cve-2026-16232/ :: …CVE-2026-16232 | Authentication bypass with SmartConsole login using application token – Management | 9.3 | Security Management, Multi-Domain Management | R81.10, R81.20, R82, R82.10 (older versions impacted as well) | Yes, for a handful of customers with specific configurations. | [sk185169](https://support.checkpoint.com/results/sk/sk185169) | | CVE-2026-…"
+      - "https://www.cisa.gov/news-events/alerts/2026/07/22/cisa-adds-two-known-exploited-vulnerabilities-catalog :: same passage as claim e3a83f1c3f"
+  - claim_id: "838fd6fcd5"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Restrict SmartConsole 'Trusted Clients' (the GUI-client IP allow-list) on every internet-reachable Check Point Security Management and Multi-Domain Management server to known administrator addresses now, and apply the 2026-07-22 Jumbo Hotfix. Check the setting on every server: in Rapid7's testing the unrestricted list was the default."
+    tags: [date, scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.rapid7.com/blog/post/ra-check-point-smartconsole-authentication-bypass-technical-analysis-cve-2026-16232 :: …leges, and modify the security policy or security configuration.** Exploitation requires network access to the Management Server and for a Trusted Clients configuration that does not restrict GUI clients, which in our testing was a default setting. This vulnerability was reported as being [exploited](https://www.rapid7.com/blog/post/etr-cve-2026-16232-critic…"
+      - "https://blog.checkpoint.com/security/security-advisory-action-required-active-exploitation-of-check-point-smartconsole-authentication-bypass-cve-2026-16232/ :: date_published: \"2026-07-22\" # JSON-LD datePublished date_modified: \"2026-07-23\" # JSON-LD dateModified # Security Advisory – Action Required – July 2026 Security Update **Lotem Finkelstein, VP Research** As part of Check Point’s Frontier AI Readiness Program, we are releasing a jumbo hotfix with security and hardening fixes for our firewall and management p…"
+  - claim_id: "ce1af9b60d"
+    surface: "cves[CVE-2026-16232]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-16232\", \"cvss\": \"9.3\", \"status\": [\"exploited\", \"cisa-kev\", \"poc-public\", \"patch-available\"], \"affected\": \"Security Management and Multi-Domain Security Management R81.10, R81.20, R82, R82.10; older versions as well\", \"fixed\": \"Jumbo Hotfix Accumulator: R82.10 Take 36+, R82 Take 118+, R81.20 Take 158+\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [cvss, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://blog.checkpoint.com/security/security-advisory-action-required-active-exploitation-of-check-point-smartconsole-authentication-bypass-cve-2026-16232/ :: …| CVE | Description | CVSS | Affected Products | Affected Versions | In the Wild | SK | |---|---|---|---|---|---|---| | CVE-2026-16232 | Authentication bypass with SmartConsole login using application token – Management | 9.3 | Security Management, Multi-Domain Management | R81.10, R81.20, R82, R82.10 (older versions impacted as well) | Yes, for a handful of…"
+      - "https://www.rapid7.com/blog/post/ra-check-point-smartconsole-authentication-bypass-technical-analysis-cve-2026-16232 :: …en ask the legacy management service to mint a new SmartConsole single sign-on (SSO) ticket. Rapid7 Labs has reproduced CVE-2026-16232 against affected R81.20 and R82.10 versions of the target software. Our [proof-of-concept](https://github.com/sfewer-r7/CVE-2026-16232) (PoC) exploit script can be used to successfully validate if a target is either vulnerabl…"
+  - claim_id: "25596e0293"
+    surface: "cves[CVE-2026-62144]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-62144\", \"cvss\": \"9.3\", \"status\": [\"patch-available\"], \"affected\": \"Security Management / Multi-Domain Security Management on R77.30, R80.x, R81/R81.10/R81.20, R82/R82.10 prior to fix\", \"fixed\": \"Jumbo Hotfix Accumulator: R82.10 Take 36+, R82 Take 118+, R81.20 Take 158+\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [cvss, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://blog.checkpoint.com/security/security-advisory-action-required-active-exploitation-of-check-point-smartconsole-authentication-bypass-cve-2026-16232/ :: …handful of customers with specific configurations. | [sk185169](https://support.checkpoint.com/results/sk/sk185169) | | CVE-2026-62144 | Management authentication bypass and privilege escalation | 9.3 | Security Management, Multi-Domain Management | R81.10, R81.20, R82, R82.10 (older versions impacted as well) | No | [sk185152](https://support.checkpoint.com…"
+      - "https://advisories.ncsc.nl/2026/ncsc-2026-0264.html :: …) 10.0 - [CVE-2026-62145](https://vulnerabilities.ncsc.nl/vulnerability.html?id=2026/cve-2026-62145) - CVSS (v4) 9.4 - [CVE-2026-62144](https://vulnerabilities.ncsc.nl/vulnerability.html?id=2026/cve-2026-62144) - CVSS (v4) 10.0 ### Producten ## **Check Point** ### Disclaimer The Netherlands Cyber Security Center (henceforth: NCSC-NL) maintains this page to e…"
+  - claim_id: "eb424c434a"
+    surface: "body"
+    kind: cited
+    text: "The flaw sits in the SmartConsole login process of Check Point Security Management and Multi-Domain Security Management: an unauthenticated remote attacker who can reach the Management Server obtains an application login token and uses it to authenticate to SmartConsole with full administrative privileges, from which they can rewrite firewall security policy and configuration ("
+    urls: ["https://www.rapid7.com/blog/post/ra-check-point-smartconsole-authentication-bypass-technical-analysis-cve-2026-16232"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.rapid7.com/blog/post/ra-check-point-smartconsole-authentication-bypass-technical-analysis-cve-2026-16232 :: …agement Server and Multi-Domain Security Management Server (MDS). **By leveraging CVE-2026-16232, an unauthenticated attacker can obtain an application login token, use this token to log in through SmartConsole with full administrator privileges, and modify the security policy or security configuration.** Exploitation requires network access to the Managemen…"
+  - claim_id: "58c0fd0393"
+    surface: "body"
+    kind: cited
+    text: "The precondition is that the attacker can reach the Management Server over the network and that no Trusted-Clients (GUI-client IP allow-list) restriction applies ("
+    urls: ["https://www.rapid7.com/blog/post/ra-check-point-smartconsole-authentication-bypass-technical-analysis-cve-2026-16232"]
+    why: changed
+    fetch: cache
+  - claim_id: "787ee9307d"
+    surface: "body"
+    kind: cited
+    text: "Check Point describes a server reachable from the internet, states this \"only affects a very specific configuration\" and confirms active exploitation against \"a handful of customers with specific configurations\" ("
+    urls: ["https://blog.checkpoint.com/security/security-advisory-action-required-active-exploitation-of-check-point-smartconsole-authentication-bypass-cve-2026-16232/"]
+    tags: [scope, exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://blog.checkpoint.com/security/security-advisory-action-required-active-exploitation-of-check-point-smartconsole-authentication-bypass-cve-2026-16232/ :: …ntified one of those in the wild, affecting a handful of customers. This only affects a very specific configuration — when Management is exposed directly to the internet without IP restrictions. All affected customers have been notified. All Smart-1 Cloud customers are already protected. This is exactly why programs like BLAST exist: to find and close gaps b…"
+  - claim_id: "8d33cd66a9"
+    surface: "section 2026-07-25T04:38:26Z"
+    kind: cited
+    text: "Check Point scores CVE-2026-62144 at 9.3 and CVE-2026-62145 at 7.5 ("
+    urls: ["https://blog.checkpoint.com/security/security-advisory-action-required-active-exploitation-of-check-point-smartconsole-authentication-bypass-cve-2026-16232/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://blog.checkpoint.com/security/security-advisory-action-required-active-exploitation-of-check-point-smartconsole-authentication-bypass-cve-2026-16232/ :: …62144 | Management authentication bypass and privilege escalation | 9.3 | Security Management, Multi-Domain Management | R81.10, R81.20, R82, R82.10 (older versions impacted as well) | No | [sk185152](https://support.checkpoint.com/results/sk/sk185152) | | CVE-2026-62145 | Local privilege escalation in GaiaOS WebUI – Gateway | 7.5 | Firewall, Multi-Domain Ma…"
+  - claim_id: "30543bad01"
+    surface: "section 2026-07-25T04:38:26Z"
+    kind: cited
+    text: "), and NCSC-NL gives 10.0 and 9.4 on the CVSS 4.0 scale ("
+    urls: ["https://advisories.ncsc.nl/2026/ncsc-2026-0264.html"]
+    tags: [cvss]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://advisories.ncsc.nl/2026/ncsc-2026-0264.html :: …ulnerability.html?id=2026/cve-2026-62145) - CVSS (v4) 9.4 - [CVE-2026-62144](https://vulnerabilities.ncsc.nl/vulnerability.html?id=2026/cve-2026-62144) - CVSS (v4) 10.0 ### Producten ## **Check Point** ### Disclaimer The Netherlands Cyber Security Center (henceforth: NCSC-NL) maintains this page to enhance access to its information and security advisories. T…"
+  - claim_id: "afc115fb61"
+    surface: "section 2026-07-25T04:38:26Z"
+    kind: cited
+    text: "CVE-2026-62144 lets an unauthenticated network attacker \"run any command on the Management including run-script and exec-command on Security Gateway\" — i.e. arbitrary command execution against a Security Management or Multi-Domain Security Management server, and by extension against every gateway that server manages, whenever the Management is reachable without firewall protection or with an unrestricted Trusted Clients (GUI clients) list ("
+    urls: ["https://support.checkpoint.com/results/sk/sk185152"]
+    tags: [scope]
+    why: changed
+    fetch: fresh
+  - claim_id: "210d6a07c0"
+    surface: "section 2026-07-25T04:38:26Z"
+    kind: cited
+    text: "CVE-2026-62145 is a Gaia Portal escalation in which \"an authenticated attacker with read-only access [can] run commands as root,\" affecting Security Gateways and Security Management alike (Spark Gateways excepted) ("
+    urls: ["https://support.checkpoint.com/results/sk/sk185153"]
+    tags: [scope]
+    why: changed
+    fetch: fresh
+  - claim_id: "5f977305f7"
+    surface: "section 2026-07-25T04:38:26Z"
+    kind: cited
+    text: "Both span the same version range as the exploited CVE-2026-16232 (R77.30 through R81.20/R82/R82.10 prior to fix) and both close with the same Jumbo Hotfix Accumulator line ("
+    urls: ["https://support.checkpoint.com/results/sk/sk185152"]
+    tags: [exploitation, fix]
+    why: remediated-entry
+    fetch: fresh
+  - claim_id: "910199b8bb"
+    surface: "section 2026-07-29T05:15:00Z"
+    kind: cited
+    text: "Detection, for that retrospective question: the patched build rejects a login whose supplied DN does not match the certificate DN, and it rejects a login with no authenticated SIC identity, which is the path the published proof of concept takes ("
+    urls: ["https://www.rapid7.com/blog/post/ra-check-point-smartconsole-authentication-bypass-technical-analysis-cve-2026-16232"]
+    tags: [exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.rapid7.com/blog/post/ra-check-point-smartconsole-authentication-bypass-technical-analysis-cve-2026-16232 :: …n. If the client presents no certificate, as in our PoC, certificateDn is empty and the check at \\[5\\] rejects the login. If the client presents a certificate with some other DN, the mismatch check at \\[4\\] rejects the forged server DN. To make the supplied server DN survive the patched checks, the attacker would need an authenticated client certificate whos…"
+  - claim_id: "ae05ac0da9"
+    surface: "section 2026-07-29T05:15:00Z"
+    kind: covered
+    text: "The two statements fit together."
+    urls: ["https://www.rapid7.com/blog/post/ra-check-point-smartconsole-authentication-bypass-technical-analysis-cve-2026-16232"]
+    tags: [count]
+    why: class-sweep
+    fetch: cache
+  - claim_id: "f148ec8357"
+    surface: "section 2026-07-29T05:15:00Z"
+    kind: covered
+    text: "Network reach is a condition in both, and Rapid7 adds that the missing restriction may be the default, so verify the Trusted Clients setting directly."
+    urls: ["https://www.rapid7.com/blog/post/ra-check-point-smartconsole-authentication-bypass-technical-analysis-cve-2026-16232"]
+    tags: [modality]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.rapid7.com/blog/post/ra-check-point-smartconsole-authentication-bypass-technical-analysis-cve-2026-16232 :: same passage as claim 838fd6fcd5"
+      - "https://blog.checkpoint.com/security/security-advisory-action-required-active-exploitation-of-check-point-smartconsole-authentication-bypass-cve-2026-16232/ :: …lnerabilities: 1. Limit Trusted Clients (GUI clients) to trusted IP addresses/subnets. 2. Protect Management access with Firewall, restrict access to trusted IP addresses, and verify that implied rules for control connections are enabled. ### Solution Install the latest Jumbo hotfix released today (July 22, 2026). ### Need support? If you need help assessing…"
+  - claim_id: "2525735711"
+    surface: "section 2026-07-29T05:15:00Z"
+    kind: uncited
+    text: "Watch patched servers for both errors; on servers that were unpatched during the window, the telemetry to reconstruct from is the management server's own administrator audit trail — a full-administrator session, and any policy or configuration change it made, that cannot be tied to a known administrator authenticating from a known client."
+    tags: [attribution, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.rapid7.com/blog/post/ra-check-point-smartconsole-authentication-bypass-technical-analysis-cve-2026-16232 :: …r vulnerable or patched. The vendor supplied patches have been confirmed to successfully remediate the vulnerability and prevent our PoC script from succeeding. ## Analysis SmartConsole is the desktop client administrators use to manage Check Point policy and configuration. A SmartConsole login crosses two generations of management plumbing over the network.…"
+      - "https://blog.checkpoint.com/security/security-advisory-action-required-active-exploitation-of-check-point-smartconsole-authentication-bypass-cve-2026-16232/ :: …utlined below. During a routine BLAST review, we discovered a few vulnerabilities. Following a thorough analysis, we identified one of those in the wild, affecting a handful of customers. This only affects a very specific configuration — when Management is exposed directly to the internet without IP restrictions. All affected customers have been notified. Al…"
+  - claim_id: "2bd24c091c"
+    surface: "section 2026-12-27T15:22:48Z"
+    kind: cited
+    text: "Check Point rates CVE-2026-16232 and CVE-2026-62144 at CVSS 9.3 each, not 9.1 and an unscored \"High\" ("
+    urls: ["https://blog.checkpoint.com/security/security-advisory-action-required-active-exploitation-of-check-point-smartconsole-authentication-bypass-cve-2026-16232/"]
+    tags: [cvss]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://blog.checkpoint.com/security/security-advisory-action-required-active-exploitation-of-check-point-smartconsole-authentication-bypass-cve-2026-16232/ :: same passage as claim e3a83f1c3f"
+  - claim_id: "100f32da3e"
+    surface: "section 2026-12-27T15:22:48Z"
+    kind: cited
+    text: "On patched servers the published proof of concept fails for lack of a client certificate, so look for that rejection as well as for a mismatched name ("
+    urls: ["https://www.rapid7.com/blog/post/ra-check-point-smartconsole-authentication-bypass-technical-analysis-cve-2026-16232"]
+    tags: [exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.rapid7.com/blog/post/ra-check-point-smartconsole-authentication-bypass-technical-analysis-cve-2026-16232 :: …ken, and then ask the legacy management service to mint a new SmartConsole single sign-on (SSO) ticket. Rapid7 Labs has reproduced CVE-2026-16232 against affected R81.20 and R82.10 versions of the target software. Our [proof-of-concept](https://github.com/sfewer-r7/CVE-2026-16232) (PoC) exploit script can be used to successfully validate if a target is eithe…"
+  - claim_id: "4ea950790c"
+    entry: 2026-12-27/geneva-university-hospitals-hug-storage-failure-takes
+    surface: "title"
+    kind: frontmatter
+    text: "Geneva University Hospitals (HUG): storage failure takes hospital IT down, automatic failover did not trigger"
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "8fdca25c29"
+    surface: "headline"
+    kind: frontmatter
+    text: "HUG outage: one of two mirrored data centres half failed, and the switch to the second never happened"
+    tags: [count, scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.rts.ch/info/regions/geneve/2026/article/hug-une-importante-panne-informatique-perturbe-les-soins-29455754.html :: …vité, empêchant ainsi la bascule automatique vers le second centre de données. Le remplacement de l’un de ces centres de données était déjà prévu. \"Nous avons un data center flambant neuf qui est maintenant en cours d’activation\", a indiqué Robert Mardini. Le transfert des données et des serveurs est en cours et devrait prendre une année. Le Grand Conseil ge…"
+      - "https://www.bluewin.ch/fr/infos/suisse/hug-un-mat-riel-d-fectueux-l-origine-de-la-panne-li.3727432 :: …oujours en charge.» Elle évoque «une panne aléatoire, comme peut en subir tout composant électromécanique.» Alors que les HUG disposent de deux centres de données, le second aurait dû prendre le relais. «Le système de gestion chargé de la bascule d'un centre de données à l'autre voyant toujours de l'activité, la bascule ne s'est donc pas déclenchée», relève…"
+  - claim_id: "c694c3590d"
+    surface: "summary"
+    kind: frontmatter
+    text: "A storage failure took down IT at Geneva University Hospitals on 21 December, and automatic failover to the second data centre did not trigger. HUG postponed 49 operations and rules out a cyberattack as of 22 December. Test failover with a primary that half fails."
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.rts.ch/info/regions/geneve/2026/article/hug-une-importante-panne-informatique-perturbe-les-soins-29455754.html :: same passage as claim 8fdca25c29"
+      - "https://www.bluewin.ch/fr/infos/suisse/hug-un-mat-riel-d-fectueux-l-origine-de-la-panne-li.3727432 :: …s HUG disposent de deux centres de données, le second aurait dû prendre le relais. «Le système de gestion chargé de la bascule d'un centre de données à l'autre voyant toujours de l'activité, la bascule ne s'est donc pas déclenchée», relève la responsable. Des analyses seront menées pour comprendre ce qui s'est passé. ## Opérations reportées Anne-Claire Plisk…"
+  - claim_id: "016396f3f8"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"A\"}, \"event_date\": \"2026-12-21\", \"priority\": \"notable\", \"verification\": \"single-source\"}"
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.rts.ch/info/regions/geneve/2026/article/hug-une-importante-panne-informatique-perturbe-les-soins-29455754.html :: date_published: \"2026-12-21\" # JSON-LD datePublished date_modified: \"2026-12-21\" # JSON-LD dateModified [Hôpital en souffrance](https://www.rts.ch/info/regions/geneve/) [En savoir plus](https://www.rts.ch/entreprise/2025/article/charte-sur-l-utilisation-de-l-ia-a-la-rts-29020587.html) # Opérations reportées et patients déplacés en raison de la panne informat…"
+  - claim_id: "4c5e7bc968"
+    surface: "body"
+    kind: cited
+    text: "HUG rules out a cyberattack and says it found no trace of external malicious activity ("
+    urls: ["https://www.hug.ch/node/51236"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "7580fd4243"
+    surface: "body"
+    kind: cited
+    text: "The head of digital transformation says it was under warranty, maintained and not obsolete ("
+    urls: ["https://www.bluewin.ch/fr/infos/suisse/hug-un-mat-riel-d-fectueux-l-origine-de-la-panne-li.3727432"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "36275cd6d0"
+    surface: "body"
+    kind: cited
+    text: "The director general had spoken of an obsolete component on the first day ("
+    urls: ["https://www.rts.ch/info/regions/geneve/2026/article/hug-une-importante-panne-informatique-perturbe-les-soins-29455754.html"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "5d247715e6"
+    surface: "body"
+    kind: cited
+    text: "HUG postponed 49 planned operations and carried out 23 urgent ones ("
+    urls: ["https://www.rts.ch/info/regions/geneve/2026/article/hug-la-panne-informatique-est-en-grande-partie-resolue-29456341.html"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "2695a2ff01"
+    surface: "body"
+    kind: cited
+    text: "The outage also hit Plexus Santé, the logistics platform HUG shares with Lausanne's university hospital CHUV ("
+    urls: ["https://www.rts.ch/info/regions/geneve/2026/article/hug-une-importante-panne-informatique-perturbe-les-soins-29455754.html"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.rts.ch/info/regions/geneve/2026/article/hug-une-importante-panne-informatique-perturbe-les-soins-29455754.html :: …hacune. La panne a affecté Plexus Santé, la plateforme logistique commune aux HUG et au CHUV, qui dépend de l'informatique genevoise. À Lausanne, le CHUV assure toutefois que les soins ne sont pas touchés et que ses équipes se sont réorganisées pour sécuriser les approvisionnements. ## Un retour à la normale encore incertain On ignore encore quand aura lieu…"
+  - claim_id: "6008108d50"
+    surface: "body"
+    kind: covered
+    text: "At 03:45 on 21 December a central IT component failed at Geneva University Hospitals and had to be replaced."
+    urls: ["https://www.hug.ch/node/51236"]
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "61946cdf32"
+    surface: "body"
+    kind: covered
+    text: "HUG runs two mirrored data centres, but its systems kept detecting residual activity on the main infrastructure, and that blocked the automatic switch to the backup site."
+    urls: ["https://www.hug.ch/node/51236"]
+    tags: [count]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.hug.ch/node/51236 :: …t de deux centres de données fonctionnant en miroir, les systèmes ont continué à détecter une activité résiduelle sur l'infrastructure principale. Cette situation a empêché le basculement automatique vers le centre de données de secours. La panne n’était par conséquent pas liée à une cyberattaque. Aucune trace d’activité malveillante externe n’a été constaté…"
+      - "https://www.rts.ch/info/regions/geneve/2026/article/hug-une-importante-panne-informatique-perturbe-les-soins-29455754.html :: same passage as claim 8fdca25c29"
+  - claim_id: "dc0208ba43"
+    surface: "body"
+    kind: covered
+    text: "Essential systems came back step by step from 23:30."
+    urls: ["https://www.hug.ch/node/51236"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "78505b902f"
+    surface: "body"
+    kind: covered
+    text: "The defective hardware sat in part of the storage system of one data centre, where the hospital's applications run."
+    urls: ["https://www.bluewin.ch/fr/infos/suisse/hug-un-mat-riel-d-fectueux-l-origine-de-la-panne-li.3727432"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.bluewin.ch/fr/infos/suisse/hug-un-mat-riel-d-fectueux-l-origine-de-la-panne-li.3727432 :: …n numérique, revient sur les causes de la panne. Elle explique qu'un «matériel défectueux» a lâché «dans une partie du système de stockage de l'un de nos deux centres de données en opérations, là où se trouvent les applications de l'hôpital.» Elle précise que ce matériel n'était pas obsolète. «Il était sous garantie et sous contrat de maintenance, et le four…"
+      - "https://www.rts.ch/info/regions/geneve/2026/article/hug-une-importante-panne-informatique-perturbe-les-soins-29455754.html :: same passage as claim 8fdca25c29"
+  - claim_id: "ff49fc22ba"
+    surface: "body"
+    kind: covered
+    text: "Staff worked on paper without e-mail, the public website was still unreachable in the late afternoon, and RTS says about 30 emergency patients went to the Hôpital de la Tour."
+    urls: ["https://www.rts.ch/info/regions/geneve/2026/article/hug-une-importante-panne-informatique-perturbe-les-soins-29455754.html"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.rts.ch/info/regions/geneve/2026/article/hug-une-importante-panne-informatique-perturbe-les-soins-29455754.html :: …une partie du choc. Selon les informations de la RTS, une trentaine de patients issus des urgences des HUG ont été redirigés vers l'Hôpital de la Tour depuis lundi matin. Les cliniques des Grangettes et de La Colline en ont récupéré cinq chacune. La panne a affecté Plexus Santé, la plateforme logistique commune aux HUG et au CHUV, qui dépend de l'informatiq…"
+  - claim_id: "d99a746166"
+    surface: "body"
+    kind: derived
+    text: "**Exposure:** any mirrored pair whose failover waits for the primary to go silent."
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "846a50ab03"
+    surface: "body"
+    kind: derived
+    text: "A shared service hosted at one partner, like Plexus Santé here, can affect every partner."
+    tags: [scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.rts.ch/info/regions/geneve/2026/article/hug-une-importante-panne-informatique-perturbe-les-soins-29455754.html :: …rigés vers l'Hôpital de la Tour depuis lundi matin. Les cliniques des Grangettes et de La Colline en ont récupéré cinq chacune. La panne a affecté Plexus Santé, la plateforme logistique commune aux HUG et au CHUV, qui dépend de l'informatique genevoise. À Lausanne, le CHUV assure toutefois que les soins ne sont pas touchés et que ses équipes se sont réorgani…"
+  - claim_id: "2649a3690d"
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** test failover with a primary that fails only in part, such as storage lost while hosts still answer."
+    tags: [scope]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "e851a4b57e"
+    surface: "body"
+    kind: derived
+    text: "Write down who may force the switch by hand, and after how long."
+    tags: [modality]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "f362d0c564"
+    entry: 2026-08-28/isolated-vm-toctou-type-confusion-sandbox-escape
+    surface: "title"
+    kind: frontmatter
+    text: "isolated-vm sandbox escape (GHSA-864f-rcv7-6rh4): type confusion in ExternalCopy's transferList lets sandboxed code take over the host process"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4 :: …mpact Type confusion / memory corruption (CWE-843 / CWE-704) in the host process, reachable by untrusted code executing inside an isolate: a sandbox escape, defeating the guest/host boundary that is isolated-vm's entire purpose. Minimum demonstrated impact is a reliable, controlled-address crash (denial of service) triggerable by any guest that has been give…"
+      - "https://www.endorlabs.com/learn/ghsa-864f-rcv7-6rh4-critical-type-confusion-vulnerability-in-isolated-vm :: …ng CVE assignment) in isolated-vm, a widely used library for running untrusted JavaScript inside a V8 `Isolate`. A type confusion in `ExternalCopy`'s handling of the `transferLis`t option lets code running inside the sandbox corrupt memory in the host process. Starting from nothing but a single `ivm.Reference,` the standard way hosts hand a sandbox any capab…"
+  - claim_id: "39e75404c4"
+    surface: "headline"
+    kind: frontmatter
+    text: "Sandboxed code can escape isolated-vm, the sandbox under n8n and other automation platforms; fixed in 7.0.1 and 6.2.0"
+    tags: [version, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4 :: …- Advisory: GHSA-864f-rcv7-6rh4 - Published: 2026-08-07T23:23:42Z - Severity: Critical - CVE ID: No known CVE - Package: npm isolated-vm · affected <=7.0.0 · patched 7.0.1, 6.2.0 - Credits: cristianstaicu (reporter) ### Summary `ivm.ExternalCopy(value, { transferList })` walks the `transferList` array twice and trusts the first walk's type check when perform…"
+      - "https://www.endorlabs.com/learn/ghsa-864f-rcv7-6rh4-critical-type-confusion-vulnerability-in-isolated-vm :: …4f-rcv7-6rh4` | `<7.0.1` | August 8, 2026 | Fixed | Critical | | `isolated-vm` | `GHSA-864f-rcv7-6rh4` | `<6.2.0` | August 8, 2026 | Fixed | Critical | ## Introduction Running untrusted JavaScript safely is one of the hardest problems in the Node.js ecosystem, and [its history is littered with failures](https://www.usenix.org/system/files/usenixsecurity23-al…"
+  - claim_id: "eff911220a"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "The maintainer's advisory and Endor Labs, which found the flaw, both describe it. GHSA-864f-rcv7-6rh4 was its only identifier as of 2026-08-28."
+    tags: [date, scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.endorlabs.com/learn/ghsa-864f-rcv7-6rh4-critical-type-confusion-vulnerability-in-isolated-vm :: …hamdan_1.pdf). `vm2,` for years the default answer, accumulated more than twenty documented breakouts before being deprecated. We [wrote about one of the most recent](https://www.endorlabs.com/learn/cve-2026-22709-critical-sandbox-escape-in-vm2-enables-arbitrary-code-execution) ones. The reason `vm2` kept failing is architectural: it tried to build a securit…"
+  - claim_id: "8750a3ea56"
+    surface: "summary"
+    kind: frontmatter
+    text: "Endor Labs found a type-confusion vulnerability in isolated-vm, the Node.js sandboxing library (1M+ weekly downloads) that gives untrusted JavaScript its own V8 Isolate. A time-of-check-to- time-of-use flaw in ExternalCopy's transferList marshaling lets a guest use a getter to swap a validated ArrayBuffer for an attacker-chosen value on a second, unchecked read, yielding a controlled-address read/write primitive and full guest-to-host escape. No CVE assigned as of 2026-08-28; fixed in isolated-vm 7.0.1 and 6.2.0."
+    tags: [date, version, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4 :: …npm isolated-vm · affected <=7.0.0 · patched 7.0.1, 6.2.0 - Credits: cristianstaicu (reporter) ### Summary `ivm.ExternalCopy(value, { transferList })` walks the `transferList` array twice and trusts the first walk's type check when performing the second walk's cast. Because array elements are re-read through `Get()`, an accessor (index getter) on the array…"
+      - "https://www.endorlabs.com/learn/ghsa-864f-rcv7-6rh4-critical-type-confusion-vulnerability-in-isolated-vm :: same passage as claim 39e75404c4"
+  - claim_id: "3feaea3171"
+    surface: "body"
+    kind: cited
+    text: "Host code that passes a caller-influenced array as `transferList` is affected even without a guest ("
+    urls: ["https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4 :: …isolate and shares even one `Reference` into it is affected. Host code that passes a caller-influenced array as `transferList` is affected directly, without any guest.…"
+  - claim_id: "5c4d25eddf"
+    surface: "body"
+    kind: cited
+    text: "A host Node.js process that dies with a segmentation fault (exit code 139) while it runs sandboxed code is a sign worth following up: the published crash proof ends that way ("
+    urls: ["https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4 :: …pecific. Minimal, guest-reachable crash. The only host→guest capability is one `ivm.Reference`; the guest obtains the `ExternalCopy` constructor and confuses the double walk with a stateful getter: Run: `node poc.js`. Result: the host process dies with SIGSEGV (exit 139), faulting in `v8::ArrayBuffer::IsDetachable` at address `0x4141414100000047` - the gette…"
+  - claim_id: "3d65bd913b"
+    surface: "body"
+    kind: covered
+    text: "Endor Labs (credited discoverer, no CVE assigned as of 2026-08-28) found that the isolation primitive itself held; what broke is the C++ marshaling code that copies values across the boundary: \"we did not break the V8 Isolate."
+    urls: ["https://www.endorlabs.com/learn/ghsa-864f-rcv7-6rh4-critical-type-confusion-vulnerability-in-isolated-vm"]
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.endorlabs.com/learn/ghsa-864f-rcv7-6rh4-critical-type-confusion-vulnerability-in-isolated-vm :: …dary is what a sandbox escape has to defeat. The most important takeaway is that what was not broken was the isolation primitive itself. V8's Isolate boundary held. What failed was the C++ glue code that marshals values across that boundary. A perfectly sound building block was undermined by the binding layer wrapped around it. ### Affected versions | Packag…"
+  - claim_id: "cf9a63b8a6"
+    surface: "body"
+    kind: covered
+    text: "isolated-vm (1M+ weekly downloads) is the sandbox of record for a wide range of AI-agent and automation platforms that execute model- or user-generated code: Endor Labs names n8n (which recommends isolated-vm for its Code-node task runners), Activepieces, Mastra AI (its \"code mode\" tool-orchestration execution), Budibase (which migrated off the deprecated vm2), Sim.ai, Directus and Rocket.Chat as production consumers whose guest/host boundary is this exact library."
+    urls: ["https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4 :: …boundary that is isolated-vm's entire purpose. Minimum demonstrated impact is a reliable, controlled-address crash (denial of service) triggerable by any guest that has been given an `ivm.Reference` (the standard way to grant a sandbox any capability). Maximum demonstrated impact is control-flow hijack of the host process, i.e. potential remote code executi…"
+      - "https://www.endorlabs.com/learn/ghsa-864f-rcv7-6rh4-critical-type-confusion-vulnerability-in-isolated-vm :: …equirement is executing model- or user-generated code safely: \\- [n8n](https://github.com/n8n-io/n8n) (200k GitHub stars), the popular workflow-automation platform, runs untrusted Code-node scripts in sandboxed task runners and recommends isolated-vm for that isolation. \\- [Activepieces](https://github.com/activepieces/activepieces) (23k GitHub stars) uses i…"
+  - claim_id: "88ea4f52c8"
+    surface: "body"
+    kind: covered
+    text: "An attacker who can run code inside the sandbox can use the flaw, which is exactly what these platforms let users or models do."
+    urls: ["https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4"]
+    why: changed
+    fetch: cache
+  - claim_id: "d01696dce3"
+    surface: "body"
+    kind: derived
+    text: "**Triage:** any self-hosted platform advertising sandboxed code execution via isolated-vm should confirm its patched version directly — a version check against the platform's own release notes rather than against isolated-vm's version alone, since embedders bundle it at different cadences."
+    urls: ["https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4"]
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4 :: …ijack of the host process, i.e. potential remote code execution in the host. Any embedder that runs untrusted code in an isolate and shares even one `Reference` into it is affected. Host code that passes a caller-influenced array as `transferList` is affected directly, without any guest.…"
+      - "https://www.endorlabs.com/learn/ghsa-864f-rcv7-6rh4-critical-type-confusion-vulnerability-in-isolated-vm :: …), the popular workflow-automation platform, runs untrusted Code-node scripts in sandboxed task runners and recommends isolated-vm for that isolation. \\- [Activepieces](https://github.com/activepieces/activepieces) (23k GitHub stars) uses isolated-vm to sandbox the JavaScript in its automation \"pieces\", restricting them to browser-like semantics with no Node…"
+  - claim_id: "1b3f937ae7"
+    surface: "section 2026-12-27T15:19:30Z"
+    kind: cited
+    text: "There are two ways to reach the flaw: code that runs inside the sandbox, and host code that passes a caller-influenced array as `transferList`, which is affected without any guest ("
+    urls: ["https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4"]
+    tags: [count]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4 :: …n an `ivm.Reference` (the standard way to grant a sandbox any capability). Maximum demonstrated impact is control-flow hijack of the host process, i.e. potential remote code execution in the host. Any embedder that runs untrusted code in an isolate and shares even one `Reference` into it is affected. Host code that passes a caller-influenced array as `transf…"
+  - claim_id: "03b10aab54"
+    surface: "section 2026-12-27T15:19:30Z"
+    kind: cited
+    text: "Endor Labs' full escape takes several stages rather than one call ("
+    urls: ["https://www.endorlabs.com/learn/ghsa-864f-rcv7-6rh4-critical-type-confusion-vulnerability-in-isolated-vm"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.endorlabs.com/learn/ghsa-864f-rcv7-6rh4-critical-type-confusion-vulnerability-in-isolated-vm :: same passage as claim eff911220a"
+  - claim_id: "83149d8f1f"
+    surface: "section 2026-12-27T15:19:30Z"
+    kind: cited
+    text: "The published proof crashes the host process with a segmentation fault, so failed attempts can be visible ("
+    urls: ["https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4 :: dates_in_text: # printed in the page's visible text (tables and sidebars the extract may drop), page order: a source's date is the one its title or document table names - \"2026-08-07: GHSA-864f-rcv7-6rh4 › Aug 7, 2026 › Package\" date_published: \"2026-08-07\" # the advisory's published time ## Advisory record (the page's sidebar and header, from GitHub's API)…"
+  - claim_id: "f77910b6dc"
+    surface: "record 2026-12-27T15:19:30Z"
+    kind: record-summary
+    text: "Code inside the sandbox can reach the flaw, and so can a caller whose array the host code passes as `transferList`, without any guest. Endor Labs' full escape takes several stages rather than one call."
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4 :: …acking is possible from a fully in-guest position (a single realistic endowment, no debugger, no external tooling). ## Impact Type confusion / memory corruption (CWE-843 / CWE-704) in the host process, reachable by untrusted code executing inside an isolate: a sandbox escape, defeating the guest/host boundary that is isolated-vm's entire purpose. Minimum dem…"
+      - "https://www.endorlabs.com/learn/ghsa-864f-rcv7-6rh4-critical-type-confusion-vulnerability-in-isolated-vm :: …cated. We [wrote about one of the most recent](https://www.endorlabs.com/learn/cve-2026-22709-critical-sandbox-escape-in-vm2-enables-arbitrary-code-execution) ones. The reason `vm2` kept failing is architectural: it tried to build a security boundary *inside a single V8 context* using JavaScript-level tricks (proxies, prototype scrubbing), and untrusted code…"
+  - claim_id: "a9c2e5973a"
+    entry: 2026-08-28/sourcerer-joomla-unauth-rce-patch-bypass-of-patch-bypass
+    surface: "headline"
+    kind: frontmatter
+    text: "Sourcerer for Joomla: run 18.0.0; the August fix 16.0.0 closed the exploited flaw but is affected by two later ones"
+    tags: [version, count, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/ :: …Update, 23 November 2026: Sourcerer 16.0.0 is no longer enough Sourcerer 16.0.0 closes [CVE-2026-74253](https://mysites.guru/vulnerabilities/CVE-2026-74253/) but is affected by the later [CVE-2026-129425](https://mysites.guru/vulnerabilities/CVE-2026-129425/). Update to Sourcerer 18.0.0, and to ReReplacer 16.4.0, Snippets 11.2.0 and Users Anywhere 3.1.0 if…"
+  - claim_id: "99095bfc30"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "mySites.guru is the technical source, and it relays the Joomla Security Strike Team's confirmation of exploitation from its own correspondence with a member of that team."
+    tags: [exploitation]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/ :: …exposed throughout. 5. The JSST confirms exploitation, and 15.0.0 still does not close it David Jardin of the Joomla Security Strike Team tells us the flaw has been exploited since roughly 19 August. Regular Labs releases 15.0.0 the same day, reworking the permission model into No, Yes, Only Verified and Default policies. It is not tagged a security fix, and…"
+  - claim_id: "3ae9b3d2b4"
+    surface: "summary"
+    kind: frontmatter
+    text: "CVE-2026-74253 (CVSS 4.0 10.0) in Regular Labs' Sourcerer, the Joomla extension that renders embedded PHP/JS/CSS, has been exploited since roughly 2026-08-19 per the Joomla Security Strike Team — two days after the vendor's first \"fix\" shipped and seven days before a working one existed. 16.0.0 (26 Aug) was the first release to close it, but it is affected by two later flaws, and the discloser now says to run 18.0.0. The Joomla CNA re-scoped the CVE's affected range in place from 1.0.0-13.1.1 to 1.0.0-15.0.0, meaning sites that updated to 14.0.0, 14.0.1 or 15.0.0 in good faith were exploitable throughout."
+    tags: [date, version, cvss, count, exploitation, revision, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/ :: …cerer 16.0.0 is the fix. The CVE record was re-scoped on 26 August and now puts the affected range at 1.0.0 to 15.0.0, so 14.0.0, 14.0.1 and 15.0.0 are affected too, despite each having been published as a fix - **It is being exploited in the wild**, since roughly 19 August per the Joomla Security Strike Team, which is two days *after* the first fix was rele…"
+  - claim_id: "cb553e2f42"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade Sourcerer to 18.0.0 on every Joomla site, with ReReplacer 16.4.0, Snippets 11.2.0, Users Anywhere 3.1.0 and Articles Anywhere 20.1.1 or later where installed, and treat any site that updated to 14.0.0, 14.0.1 or 15.0.0 between 17 and 26 August as having been exploitable the entire window regardless of what the extension manager reported: check it for administrator accounts you did not create and for files that changed outside a deployment."
+    tags: [date, version, count, scope, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/ :: ….guru/vulnerabilities/CVE-2026-74253/) but is affected by the later [CVE-2026-129425](https://mysites.guru/vulnerabilities/CVE-2026-129425/). Update to Sourcerer 18.0.0, and to ReReplacer 16.4.0, Snippets 11.2.0 and Users Anywhere 3.1.0 if any of them is installed. See [Sourcerer 18.0.0 Stops Inserted PHP Running Under the Article’s Trust](https://mysites.gu…"
+  - claim_id: "6fc87552d8"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "Do not rely on HTML-escaping as a compensating control while awaiting the upgrade — Sourcerer decodes HTML entities inside its own tags by design, so escaped input still executes."
+    tags: [fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/ :: …any other way simply ran - From 14.0.0, a block executes only if the plugin can trace it to a trusted source: **article content, or a Custom module whose rendered text still matches what is stored** - HTML-escaping is not a mitigation. Sourcerer decodes HTML entities inside its own tags on purpose, so WYSIWYG-authored code works - **PHP execution is enabled…"
+  - claim_id: "20c63f3aa3"
+    surface: "body"
+    kind: derived
+    text: "**Triage:** any site that \"patched\" Sourcerer to 14.x or 15.0.0 between 17 and 26 August must be brought to 18.0.0 and treated as having been exposed the entire window regardless of what its extension manager reported."
+    tags: [date, version, scope, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/ :: …any of them is installed. See [Sourcerer 18.0.0 Stops Inserted PHP Running Under the Article’s Trust](https://mysites.guru/blog/sourcerer-18-rereplacer-snippets-users-anywhere-security/). Update, 31 October 2026: Sourcerer 17.0.1 and Articles Anywhere 20.1.1 16.0.0 is no longer enough. A new issue, [CVE-2026-102802](https://mysites.guru/vulnerabilities/CVE-2…"
+  - claim_id: "b37f099faf"
+    surface: "section 2026-12-27T15:11:41Z"
+    kind: cited
+    text: "Articles Anywhere needs 20.1.1 ("
+    urls: ["https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/"]
+    tags: [version]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/ :: …r the including article’s trust. The minimum safe Sourcerer is now [17.0.1, together with Articles Anywhere 20.1.1](https://mysites.guru/blog/articles-anywhere-sourcerer-users-anywhere-october-2026-security/) if that is installed. Updated 26 August 2026: this post has changed substantially since it was first published When we first published this on 17 Augus…"
+      - "https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/ :: revision note: Update, 31 October 2026: Sourcerer 17.0.1 and Articles Anywhere 20.1.1 16.0.0 is no longer enough. A new issue, [CVE-2026-102802](https://mysites.guru/vulnerabilities/CVE-2026-102802/) (published 2 November at CVSS 4.0 8.9 High), lets PHP in an article pulled in by Articles Anywhere run under the in…"
+  - claim_id: "b60d05d7ff"
+    surface: "section 2026-12-27T15:11:41Z"
+    kind: covered
+    text: "Sourcerer 16.0.0 is no longer enough."
+    urls: ["https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/"]
+    tags: [version]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/ :: …ru/blog/sourcerer-18-rereplacer-snippets-users-anywhere-security/). Update, 31 October 2026: Sourcerer 17.0.1 and Articles Anywhere 20.1.1 16.0.0 is no longer enough. A new issue, [CVE-2026-102802](https://mysites.guru/vulnerabilities/CVE-2026-102802/) (published 2 November at CVSS 4.0 8.9 High), lets PHP in an article pulled in by Articles Anywhere run unde…"
+      - "https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/ :: revision note: Update, 23 November 2026: Sourcerer 16.0.0 is no longer enough Sourcerer 16.0.0 closes [CVE-2026-74253](https://mysites.guru/vulnerabilities/CVE-2026-74253/) but is affected by the later [CVE-2026-129425](https://mysites.guru/vulnerabilities/CVE-2026-129425/). Update to Sourcerer 18.0.0, and to ReRe…"
+  - claim_id: "cd4c0a7442"
+    surface: "section 2026-12-27T15:11:41Z"
+    kind: covered
+    text: "It closes CVE-2026-74253, but two later flaws run PHP that companion extensions insert: CVE-2026-102802 with Articles Anywhere, and CVE-2026-129425 with ReReplacer, Snippets or Users Anywhere."
+    urls: ["https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/"]
+    tags: [count]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/ :: same passage as claim cb553e2f42"
+      - "https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/ :: same passage as claim b37f099faf"
+  - claim_id: "5625592405"
+    surface: "section 2026-12-27T15:11:41Z"
+    kind: covered
+    text: "The page's update of 23 November 2026 says to run Sourcerer 18.0.0, and ReReplacer 16.4.0, Snippets 11.2.0 and Users Anywhere 3.1.0 where they are installed."
+    urls: ["https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/"]
+    tags: [date, version]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/ :: …es/CVE-2026-129425/). Update to Sourcerer 18.0.0, and to ReReplacer 16.4.0, Snippets 11.2.0 and Users Anywhere 3.1.0 if any of them is installed. See [Sourcerer 18.0.0 Stops Inserted PHP Running Under the Article’s Trust](https://mysites.guru/blog/sourcerer-18-rereplacer-snippets-users-anywhere-security/). Update, 31 October 2026: Sourcerer 17.0.1 and Articl…"
+      - "https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/ :: same passage as claim b37f099faf"
+  - claim_id: "acf0055405"
+    surface: "record 2026-12-27T15:11:41Z"
+    kind: record-summary
+    text: "Sourcerer 16.0.0 is no longer enough: two later flaws run PHP that companion extensions insert. Update to 18.0.0, and update the companion extensions with it."
+    tags: [version, count]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/ :: same passage as claim 20c63f3aa3"
+  - claim_id: "d14724553e"
+    entry: 2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "Update Siemens TIA Administrator to V3.3.1, the User Management Component to V2.15.4.1 and WinCC OA V3.21 to V3.21.7, and on the products Siemens lists with no fix or no planned fix (SIMATIC WinCC V7/V8, WinCC Unified, WinCC Runtime Professional, WinCC Companion, PCS neo, the Profiling Tool, COMOS Walkinside, the Project Server Web Administration Tool, SICAM PAS CC and SICAM SCC) disable Brotli compression and decompression at the application or proxy layer where it is not required, adding the IIS request-filtering rule that denies br in the Content-Encoding header on PCS neo; for SINEC INS, SITOP Manager, SCALANCE LPE9413 and LPE9433 and the SINEMA Remote Connect Edge Client Siemens gives neither a fix nor a workaround, so keep them off untrusted networks; on every Industrial Edge Management instance running Common Configurator uninstall all Management Applications and put it behind a firewall or WAF."
+    tags: [version, scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cert-portal.siemens.com/productcert/html/ssa-242944.html :: …or TIA Administrator, WinCC OA V3.21 and User Management Component (UMC); Added INTRALOG WMS Kronos, SIMATIC PCS neo, SINEC INS, SITOP Manager, SCALANCE LPE9403, LPE9423, LPE9413, LPE9433, SINEMA Remote Connect Client and SINEMA Remote Connect Edge Client as \"Affected Product\". | | V1.2 (2026-11-24): | Updated remediation for INTRALOG WMS Kronos. Corrected e…"
+      - "https://cert-portal.siemens.com/productcert/html/ssa-045512.html :: …y required. | | SICAM SCC All versions >= V7.01 affected by CVE-2026-111497 | Currently no fix is planned Temporarily disable Brotli compression and decompression at the application or proxy layer if it is not strictly required. | | blueplanet 87.0 TL3 – 165 TL3 (GEN1 / GEN2) All versions not affected by CVE-2026-111497 CVE-2026-111497 | No external or user-…"
+  - claim_id: "b69518e734"
+    surface: "body"
+    kind: cited
+    text: "Siemens' SSA-045512 lists Desigo CC, SENTRON Powermanager and Integrated PA Suite Tester, remedied by the latest .NET security updates, two SICAM products with no fix planned, and Gridscale X DSA and PSS®E, fixed in V5.4 and V36.8.0, and scores the flaw CVSS 3.1 9.8 ("
+    urls: ["https://cert-portal.siemens.com/productcert/html/ssa-045512.html"]
+    tags: [version, cvss, count, scope, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://cert-portal.siemens.com/productcert/html/ssa-045512.html :: …(1 product(s): Gridscale X PSS®E < V36.8.0) - vendor_fix: Update to V5.4 or later version (1 product(s): Gridscale X DSA >= V5.3 < V5.4) - vendor_fix: Install the latest .NET security updates via Windows Update. (5 product(s): Integrated PA Suite Tester, SENTRON Powermanager V8, SENTRON Powermanager V9, Desigo CC family V8, Desigo CC family V9)…"
+  - claim_id: "230a85964c"
+    surface: "body"
+    kind: cited
+    text: "); on a management instance running Common Configurator uninstall all Management Applications ("
+    urls: ["https://cert-portal.siemens.com/productcert/html/ssa-443410.html"]
+    tags: [scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://cert-portal.siemens.com/productcert/html/ssa-443410.html :: …the text above flattens) ### CVE-2026-111497 (CVSS 9.8) - product status: known_affected 10 - mitigation: Uninstall all Management Applications and protect your IEM instance with a Firewall/WAF until a fix is available (1 product(s): Common Configurator (CC on IEM)) - none_available: Currently no fix is available (1 product(s): Common Configurator (CC on IE…"
+  - claim_id: "63b1199cea"
+    surface: "section 2026-11-22T14:49:25Z"
+    kind: cited
+    text: "MiVoice Business, OpenScape SESAP, Contact Center, Xpert and Endpoint Management have planned updates only ("
+    urls: ["https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0010"]
+    tags: [scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0010 :: …Scape Endpoint Management <sup>1</sup> | Affected | V1 R2.5.1 and earlier | Planned update | | OpenScape WLAN Phone | Not Affected | | | | OpenScape Xpert Clients 6010P/6020P | Not Affected | | | Note <sup>1</sup> : Mitel product specific assessment, risk rated as low when deployed according to Mitel recommended guidelines. This section will be updated as Mi…"
+  - claim_id: "2f4cee1662"
+    surface: "section 2026-12-27T15:08:43Z"
+    kind: cited
+    text: "Siemens gives neither a fix nor a workaround for SINEC INS, SITOP Manager, SCALANCE LPE9413 and LPE9433 and the SINEMA Remote Connect Edge Client ("
+    urls: ["https://cert-portal.siemens.com/productcert/html/ssa-242944.html"]
+    tags: [fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cert-portal.siemens.com/productcert/html/ssa-242944.html :: same passage as claim d14724553e"
+  - claim_id: "4b9ce97e82"
+    surface: "section 2026-12-27T15:08:43Z"
+    kind: cited
+    text: "There Siemens says to disable Brotli compression and decompression at the application or proxy layer where it is not required ("
+    urls: ["https://cert-portal.siemens.com/productcert/html/ssa-045512.html"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cert-portal.siemens.com/productcert/html/ssa-045512.html :: …6-111497](https://cert-portal.siemens.com/productcert/html/ssa-045512.html#cve-2026-111497) | Currently no fix is planned Temporarily disable Brotli compression and decompression at the application or proxy layer if it is not strictly required. | | Known Not Affected Products | Reason | |---|---| | All versions not affected by [CVE-2026-111497](https://cert-…"
+  - claim_id: "1e4816e83f"
+    surface: "section 2026-12-27T15:08:43Z"
+    kind: covered
+    text: "SICAM PAS CC and SICAM SCC have no fix either."
+    urls: ["https://cert-portal.siemens.com/productcert/html/ssa-045512.html"]
+    tags: [scope, fix]
+    why: changed
+    fetch: cache
+  - claim_id: "3f0362b143"
+    surface: "section 2026-12-27T15:08:43Z"
+    kind: uncited
+    text: "The action now names all of them."
+    tags: [scope]
+    why: changed
+    fetch: cache
+  - claim_id: "45686f6815"
+    surface: "record 2026-12-27T15:08:43Z"
+    kind: record-summary
+    text: "Siemens gives neither a fix nor a workaround for SINEC INS, SITOP Manager, SCALANCE LPE9413 and LPE9433 and the SINEMA Remote Connect Edge Client. SICAM PAS CC and SICAM SCC have no fix, only the step to disable Brotli."
+    tags: [scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cert-portal.siemens.com/productcert/html/ssa-242944.html :: same passage as claim d14724553e"
+      - "https://cert-portal.siemens.com/productcert/html/ssa-045512.html :: …via Windows Update. | | SENTRON Powermanager V9 All versions affected by CVE-2026-111497 | Install the latest .NET security updates via Windows Update. | | SICAM PAS CC All versions >= V6.02 affected by CVE-2026-111497 | Currently no fix is planned Temporarily disable Brotli compression and decompression at the application or proxy layer if it is not strictl…"
+  - claim_id: "2190da0d6a"
+    entry: 2026-08-28/claroty-danfoss-ak-sm-800a-code-of-the-day-rce
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade every Danfoss AK-SM 800A refrigeration system manager to software 5.5.2, which also closes the unauthenticated stack overflow CVE-2026-129713, and take the units off the public internet: CISA lists CVE-2025-41450 as exploited."
+    tags: [version, scope, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/ :: …this vulnerability. **Remediations** - This vulnerability bas been fixed in Danfoss AK-SM 8xxA Series software version 5.5.2. - Further, we will remove the option that customers can disable the product Strict mode. **Mitigations** - Follow the instructions provided in the product’s manual, avoiding Internet exposure of all units on public IP • Make sure rem…"
+      - "https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog :: …CVE-2023-25915](https://www.cve.org/CVERecord?id=CVE-2023-25915) Danfoss AK-SM 800A Series Improper Input Validation Vulnerability - [CVE-2025-41450](https://www.cve.org/CVERecord?id=CVE-2025-41450) Danfoss AK-SM 800A Series Improper Authentication Vulnerability - [CVE-2026-103406](https://www.cve.org/CVERecord?id=CVE-2026-103406) Hewlett Packard Enterprise…"
+  - claim_id: "63060a7cee"
+    surface: "cves[CVE-2026-129713]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-129713\", \"cvss\": \"9.3\", \"status\": [\"patch-available\"], \"affected\": \"Danfoss AK-SM 8xxA software 5.4.0 and earlier\", \"fixed\": \"Software 5.5.2\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/ :: …icated CGI handler **Advisory Information** Advisory ID: **DSA-2026-12-01** - CVE numbers and CVSS scores - CVE number: CVE-2026-129713 - CVSS:9.3 **Summary** Stack-Based Buffer Overflow in Danfoss AK-SM 8xxA Series **Affected products and services** - Danfoss AK-SM 8xxA - version 5.4.0 and earlier **Vulnerability description** A stack-based buffer overflow…"
+      - "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/ :: same passage as claim 2190da0d6a"
+  - claim_id: "81f83852e2"
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** firmware R4.3.1 or later closes these flaws, and software 5.5.2 also closes the unauthenticated stack overflow CVE-2026-129713 ("
+    urls: ["https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/"]
+    tags: [version]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/ :: …overflow in Danfoss AK-SM 8xxA unauthenticated CGI handler **Advisory Information** Advisory ID: **DSA-2026-12-01** - CVE numbers and CVSS scores - CVE number: CVE-2026-129713 - CVSS:9.3 **Summary** Stack-Based Buffer Overflow in Danfoss AK-SM 8xxA Series **Affected products and services** - Danfoss AK-SM 8xxA - version 5.4.0 and earlier **Vulnerability desc…"
+  - claim_id: "8da0cecc15"
+    surface: "body"
+    kind: cited
+    text: "Keep the management interface off the public internet; CISA lists CVE-2025-41450 as exploited without naming a campaign ("
+    urls: ["https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog"]
+    tags: [exploitation]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog :: same passage as claim 2190da0d6a"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog :: Keep ×0: not on the cached body"
+      - "https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog :: CVE-2025-41450 ×2: «…d?id=CVE-2023-25915) Danfoss AK-SM 800A Series Improper Input Validation Vulnerability - [CVE-2025-41450](https://www.cve.org/CVERecord?id=CVE-2025-41450) Danfoss AK-SM 800A Series Improper Auth…» | «…proper Input Validation Vulnerability - [CVE-2025-41450](https://www.cve.org/CVERecord?id=CVE-2025-41450) Danfoss AK-SM 800A Series Improper Authentication Vulnerability - [CVE-2026-103406](http…»"
+      - "https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog :: CISA ×13: «…e one its title or document table names - \"2026-11-25: Release Date › November 25, 2026 › CISA has added 10 new vulnerabilities to its\" # CISA Adds 10 Known Exploited Vulnerabilities t…» | «…11-25: Release Date › November 25, 2026 › CISA has added 10 new vulnerabilities to its\" # CISA Adds 10 Known Exploited Vulnerabilities to Catalog CISA has added 10 new vulnerabilities…» (+11 more: grep the page for them)"
+  - claim_id: "03a761ec57"
+    surface: "section 2026-12-27T15:13:50Z"
+    kind: cited
+    text: "Danfoss now names a fix for CVE-2026-129713, the unauthenticated stack overflow in AK-SM 8xxA software 5.4.0 and earlier: software 5.5.2, in the advisory's revision of 22 December ("
+    urls: ["https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/"]
+    tags: [date, version, revision, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/ :: …E numbers and CVSS scores - CVE number: CVE-2026-129713 - CVSS:9.3 **Summary** Stack-Based Buffer Overflow in Danfoss AK-SM 8xxA Series **Affected products and services** - Danfoss AK-SM 8xxA - version 5.4.0 and earlier **Vulnerability description** A stack-based buffer overflow in an unauthenticated CGI handler of the Danfoss AK-SM 8xxA Series controller al…"
+  - claim_id: "e4baf422bd"
+    surface: "section 2026-12-27T15:13:50Z"
+    kind: uncited
+    text: "An upgrade to R4.3.1 alone leaves that flaw open."
+    tags: [fix]
+    why: class-sweep
+    fetch: cache
+  - claim_id: "42ddb866aa"
+    entry: 2026-11-26/1password-employee-github-account-backend-compromise
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** organisations with accounts in 1Password's U.S. environment (1Password.com), since names, email addresses and identifiers were copied for a subset of users, especially those using automated identity-provider provisioning or account recovery, because tokens in those emailed links were among the data; 1Password says it sent notices to all customers whose data was included ("
+    urls: ["https://1password.com/blog/security-incident-root-cause-remediation-nov-2026"]
+    tags: [scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://1password.com/blog/security-incident-root-cause-remediation-nov-2026 :: …are kept on separate infrastructure, so the Canadian (1Password.ca), European (1Password.eu), and other environments were not affected. Not all user records were downloaded, and we have sent notices to all customers whose data was included. ### Secure Remote Password (SRP) Vaults, the items in them, and the keys that protect them are encrypted with a key de…"
+  - claim_id: "48cf584cc5"
+    surface: "body"
+    kind: cited
+    text: "For your own GitHub organization, the attacker's path to look for is ruleset reads and secret-name listings across many repositories by one token, new branches that overwrite workflow files, and release-pattern tags not created by the release automation ("
+    urls: ["https://1password.com/blog/security-incident-technical-analysis-nov-2026"]
+    tags: [fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://1password.com/blog/security-incident-technical-analysis-nov-2026 :: …discovered in Stage Three. `GET /repositories/{id}/contents/.github/workflows/{existing}.yaml 200` #### Step two: Create a new branch, overwrite the workflow, and let CI run it The threat actor created a new branch, `audit-<repo>-<number>`, from the latest commit on main. Branch protection only covered main and release branches, so the new branch was unprot…"
+  - claim_id: "ed665ccf47"
+    surface: "section 2026-12-19T04:58:32Z"
+    kind: cited
+    text: "A credential hard-coded in a stolen repository gave only a file listing of one non-production storage bucket, and a bot account's personal access token returned 404 on the repositories it was tried against, the organization having disabled classic personal access tokens earlier in 2026 ("
+    urls: ["https://1password.com/blog/security-incident-technical-analysis-nov-2026"]
+    tags: [scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://1password.com/blog/security-incident-technical-analysis-nov-2026 :: …'s personal access token against several repositories. All repositories returned `404`, and the threat actor never tried the token again. Earlier in 2026 we disabled GitHub classic personal access token for this organization access in favor of fine‑grained access tokens. #### Successful (but not useful): - **Second AWS access key:** The threat actor used thi…"
+  - claim_id: "f9c7984317"
+    surface: "section 2026-12-27T15:14:51Z"
+    kind: cited
+    text: "The bot account's token returned 404 on the several repositories the attacker tried it against ("
+    urls: ["https://1password.com/blog/security-incident-technical-analysis-nov-2026"]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://1password.com/blog/security-incident-technical-analysis-nov-2026 :: …ed the threat actor to test and expand access. #### Failed - **Bot account token:** The threat actor tried a bot account's personal access token against several repositories. All repositories returned `404`, and the threat actor never tried the token again. Earlier in 2026 we disabled GitHub classic personal access token for this organization access in favor…"
+  - claim_id: "52dbecdf2f"
+    surface: "record 2026-12-27T15:14:51Z"
+    kind: record-summary
+    text: "The copied contact details are names, email addresses and the language setting, not sign-in addresses. The bot account's token failed on the several repositories the attacker tried it against."
+    why: changed
+    fetch: cache
+    passages:
+      - "https://1password.com/blog/security-incident-root-cause-remediation-nov-2026 :: …s on November 26. ## What was taken | **Data** | **What it is** | |---|---| | Profile and contact details | Names, email addresses, and language setting | | Internal identifiers and account metadata | Account and user identifiers, and timestamps such as account creation | | User metadata | User status, type, permissions, and preferences | | SRP and sign-in m…"
+      - "https://www.bleepingcomputer.com/news/security/1password-customer-data-stolen-after-employee-github-account-breach/ :: …cting indications that an employee's GitHub account had been compromised. The attacker used the account to access private source code repositories and inject malicious code into backend services that downloaded customer account records. The stolen data includes: - Customer names and email addresses - Account and user IDs - Account creation and last sign-in t…"
+  - claim_id: "8d89f1fa4a"
+    entry: 2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce
+    surface: "cves[CVE-2026-114938]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-114938\", \"cvss\": \"8.1\", \"status\": [\"poc-public\", \"patch-available\"], \"affected\": \"OpenJDK 17.0.6 and later, 21, 25 and 27 up to 17.0.21.0.3, 21.0.13.0.3, 25.0.5.0.3 and 27.0.1.0.3 on x86-64 with AVX-512 VBMI; Oracle Java SE 8u511b33-perf\", \"fixed\": \"Oracle builds 17.0.21.1, 21.0.13.1, 25.0.5.1, 27.0.1.1 and 8u513-perf; Cisco plans Secure Workload 4.1 for February 2027 and Secure Network Analytics patches in 7.6.1, 7.6.0 and 7.5.3 with the date to be determined, and lists further affected products in its advisory; Atlassian Data Center fixed releases Jira and Jira Service Management 10.3.28 and 11.3.14, Confluence 9.2.30, 10.2.22 and 11.1.0, Bitbucket 9.4.28, 10.2.10 and 10.5.3, Bamboo 10.2.27, 12.1.14 and 13.0.2; Elasticsearch and Logstash 8.19.26, 9.4.10 and 9.5.7, Elastic Cloud Enterprise 3.8.7 and 4.2.2; Tanzu Foundation Core 3.1.19, 3.1.20 and 3.3.11, with no fixed 11.0 release; Splunk lists AppDynamics On-Premises Virtual Appliance and Events Service 26.7.2 and Controller and Enterprise Console 26.7.4 as fixed, with Observability Cloud in progress and Splunk UBA now unaffected; Mitel Performance Analytics 3.6.0 to 3.6.4 affected with an update planned in 3.6.5; Siemens fixes Industrial Edge Management Pro in V1.15.21 and V2.3.3 and Virtual in V3.0.3, Sinteso Works, SintesoView, Cerberus Remote and the Cerberus Engineering tool in V13.0.1.R and SWING in V4.1.1.R, and has no fix yet for Siveillance Control, Siveillance Control Pro or Desigo CC Advanced Reporting V8 and V9; HPE lists fixed Central On-Premises 2.5.8.13 and 3.0.4.5, NetEdit 2.20.0, AirWave 8.3.0.8, SD-WAN Orchestrator 9.7.2.41110 and 9.7.1.42066, a ClearPass 6.14.1 hotfix patch and Intune-SCEP extension 1.8.0, and has no date for Analytics and Location Engine 5.2.1\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, scope, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://cert-portal.siemens.com/productcert/html/ssa-810379.html :: …r recommendations from section Mitigations | | F-FX2061-XL_xx_x (SWING) All versions >= V4.1.0.R < V4.1.1.R affected by CVE-2026-114938 | Update to V4.1.1.R or later version See further recommendations from section Mitigations | | F-FXS2002 Sinteso Works All versions >= V13.0.0.R < V13.0.1.R affected by CVE-2026-114938 | Update to V13.0.1.R or later version…"
+      - "https://www.tenable.com/blog/java4shell-cve-2026-114938-frequently-asked-questions-about-openjdk-rce-vulnerability :: …erprise Performance Pack | 8u511b33-perf | 8u513-perf | | Java 17 | 17.0.21.0.3 | 17.0.21.1 | | Java 21 | 21.0.13.0.3 | 21.0.13.1 | | Java 25 | 25.0.5.0.3 | 25.0.5.1 | | Java 27 | 27.0.1.0.3 | 27.0.1.1 | For Oracle GraalVM, see [Oracle’s advisory](https://www.oracle.com/security-alerts/cspunov2026.html). According to the Cyber Centre, the fixed builds are 17…"
+  - claim_id: "0c5bfa473e"
+    surface: "record 2026-12-27T15:13:50Z"
+    kind: record-summary
+    text: "Confluence Data Center 11.1.0 is among Atlassian's released fixed versions."
+    tags: [version, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://equixly.com/blog/2026/11/17/cve-2026-114938-pre-auth-heap-overflow-in-java-17-21-and-25/ :: …Inventory Java runtimes now, including bundled JDKs and container base images, and prioritize internet-facing services that decode Base64 from clients. - Check products that bundle their own Java, such as Atlassian Data Center and the Jenkins and Keycloak container images: they need an update from their vendor. ## Who is not affected If your Java services ru…"
+      - "https://openjdk.org/groups/vulnerability/advisories/2026-11-17 :: # OpenJDK Vulnerability Advisory: 2026/11/17 The following vulnerabilities in OpenJDK source code were fixed in this release. The affected versions are 27.0.1.0.3, 25.0.5.0.3, 21.0.13.0.3, 17.0.21.0.3, 11.0.33, 8u512, and earlier. Please note that defense-in-depth issues are not assigned CVEs. We recommend that you upgrade as soon as possible. The current an…"
+  - claim_id: "7f7ad4cbfa"
+    entry: 2026-12-17/cisco-asa-and-ftd-cve-2026-131524-vpn-web-server-heap
+    surface: "body"
+    kind: cited
+    text: "A fleet already on the September builds is therefore fixed for CVE-2026-131524 only ("
+    urls: ["https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV"]
+    tags: [scope, fix]
+    why: class-sweep
+    fetch: cache
+  - claim_id: "ce26ee8b7c"
+    surface: "record 2026-12-27T15:05:03Z"
+    kind: record-summary
+    text: "Cites the Cisco advisory that says the September releases do not include the fixes for the four further flaws."
+    tags: [count, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV :: …l Threat Defense, and Secure Firewall Management Center Software Hardening Release: September 2026](https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-asaftdfmc-uvpPROhN). However, those releases do not include the fixes for the vulnerabilities that are described in the security advisory [Cisco Secure Firewall Ad…"
+      - "https://censys.com/advisory/cve-2026-131524/ :: …ith a remediation due date of December 19, 2026. | | **Patch Status** | Fixed in the first fixed releases of Cisco’s September 2026 hardening release, published September 16, 2026. These are minimums: they do not include the fixes in Cisco’s December 16, 2026 SSL VPN advisory. No workarounds. | ## Censys ARC Perspective Censys observed roughly 132,000 hosts…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/ed8cb53bf9a1e382.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/ed8cb53bf9a1e382.html.txt], claims: [19dc9cfeac, 8ed6d05b6c, 9e22714f38, a653252b98, fc62d19cc9, f6842a97ac, 5dc49e09c5, 0d5ee4eb80, 216705f0b2, b8b1182f62, 8ca4fd6145, 729067f025], also: [e80fd79824, b2ee77dd1c, b7a525c225, b182eb5ec8, 4d18998d75, 9c7987cb03, b8d7f254be, f22981897d, b6fe875941, 6d33ec3793]}
+  "https://www.rapid7.com/blog/post/ra-check-point-smartconsole-authentication-bypass-technical-analysis-cve-2026-16232": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/d11a3add06e88420.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/d11a3add06e88420.url.txt], dates: "published 2026-07-28, modified 2026-12-13", claims: [eb424c434a, 58c0fd0393, 910199b8bb, ae05ac0da9, f148ec8357, 100f32da3e], also: [838fd6fcd5, 2525735711]}
+  "https://blog.checkpoint.com/security/security-advisory-action-required-active-exploitation-of-check-point-smartconsole-authentication-bypass-cve-2026-16232/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/813ae17bbd381f6b.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/813ae17bbd381f6b.html.txt], dates: "published 2026-07-22, modified 2026-07-23", claims: [787ee9307d, 8d33cd66a9, 2bd24c091c], also: [e3a83f1c3f, 82b808e764, ce1af9b60d, 25596e0293]}
+  "https://advisories.ncsc.nl/2026/ncsc-2026-0264.html": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/19ceaf13c19265a3.extract.txt, claims: [30543bad01], also: [8b879d5d52]}
+  "https://support.checkpoint.com/results/sk/sk185152": {fetch: fresh, body: null, claims: [afc115fb61, 5f977305f7]}
+  "https://support.checkpoint.com/results/sk/sk185153": {fetch: fresh, body: null, claims: [210d6a07c0]}
+  "https://www.hug.ch/node/51236": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/3cd2ba9c2d68097e.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/3cd2ba9c2d68097e.html.txt], dates: "modified 2026-12-22", claims: [4c5e7bc968, 6008108d50, 61946cdf32, dc0208ba43]}
+  "https://www.bluewin.ch/fr/infos/suisse/hug-un-mat-riel-d-fectueux-l-origine-de-la-panne-li.3727432": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/b4c8387e5727a02b.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/b4c8387e5727a02b.html.txt], dates: "published 2026-12-24, modified 2026-12-24", claims: [7580fd4243, 78505b902f]}
+  "https://www.rts.ch/info/regions/geneve/2026/article/hug-une-importante-panne-informatique-perturbe-les-soins-29455754.html": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/67d04321685233d1.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/67d04321685233d1.html.txt], dates: "published 2026-12-21, modified 2026-12-21", claims: [36275cd6d0, 2695a2ff01, ff49fc22ba], also: [8fdca25c29, c694c3590d, 016396f3f8, 846a50ab03]}
+  "https://www.rts.ch/info/regions/geneve/2026/article/hug-la-panne-informatique-est-en-grande-partie-resolue-29456341.html": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/04e3437a0c6c70a3.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/04e3437a0c6c70a3.html.txt], dates: "published 2026-12-22, modified 2026-12-22", claims: [5d247715e6]}
+  "https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/22998be4cc88d336.extract.txt, dates: "published 2026-08-07", claims: [3feaea3171, 5c4d25eddf, cf9a63b8a6, 88ea4f52c8, d01696dce3, 1b3f937ae7, 83149d8f1f], also: [f362d0c564, 39e75404c4, 8750a3ea56, f77910b6dc]}
+  "https://www.endorlabs.com/learn/ghsa-864f-rcv7-6rh4-critical-type-confusion-vulnerability-in-isolated-vm": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/1632cbf8f70bc13c.extract.txt, dates: "modified 2026-08-20", claims: [3d65bd913b, 03b10aab54], also: [eff911220a]}
+  "https://mysites.guru/blog/sourcerer-14-unverified-content-php-execution/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/0f6544c0cc2fa02f.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/0f6544c0cc2fa02f.html.txt], dates: "published 2026-08-17, modified 2026-12-22, prints \"Updated 26 August 2026\"", claims: [b37f099faf, b60d05d7ff, cd4c0a7442, 5625592405], also: [a9c2e5973a, 99095bfc30, 3ae9b3d2b4, cb553e2f42, 6fc87552d8, 20c63f3aa3, acf0055405]}
+  "https://cert-portal.siemens.com/productcert/html/ssa-045512.html": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/9be4610f66c4d37e.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/9be4610f66c4d37e.html.txt], claims: [b69518e734, 4b9ce97e82, 1e4816e83f]}
+  "https://cert-portal.siemens.com/productcert/html/ssa-443410.html": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/97a863462fa4cafa.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/97a863462fa4cafa.html.txt], claims: [230a85964c]}
+  "https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0010": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/c1aa3a562c40a488.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/c1aa3a562c40a488.html.txt], dates: "prints \"Last Updated: 2026-12-17\"", claims: [63b1199cea]}
+  "https://cert-portal.siemens.com/productcert/html/ssa-242944.html": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/9e89959c9b4915f6.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/9e89959c9b4915f6.html.txt], claims: [2f4cee1662], also: [d14724553e, 45686f6815]}
+  "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/97d5efbb5c62c556.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/97d5efbb5c62c556.html.txt], claims: [81f83852e2, 03a761ec57], also: [2190da0d6a, 63060a7cee]}
+  "https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/b368c84bce94ed6c.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/b368c84bce94ed6c.html.txt], dates: "printed 2026-11-25", claims: [8da0cecc15]}
+  "https://1password.com/blog/security-incident-root-cause-remediation-nov-2026": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/b37218f7dddbfc57.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/b37218f7dddbfc57.html.txt], dates: "published 2026-12-17, modified 2026-12-17", claims: [42ddb866aa], also: [52dbecdf2f]}
+  "https://1password.com/blog/security-incident-technical-analysis-nov-2026": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/1d46e6945cb86e74.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/1d46e6945cb86e74.html.txt], dates: "published 2026-12-17, modified 2026-12-17", claims: [48cf584cc5, ed665ccf47, f9c7984317]}
+  "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/3da195cc2bb2d794.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/3da195cc2bb2d794.html.txt], claims: [7f7ad4cbfa], also: [ce26ee8b7c]}
+  "https://cert-portal.siemens.com/productcert/html/ssa-810379.html": {fetch: fresh, body: work/2026-12-27T1406Z-audit/quote-bodies/01f6102d687a1203.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/01f6102d687a1203.html.txt], also: [8d89f1fa4a]}
+  "https://equixly.com/blog/2026/11/17/cve-2026-114938-pre-auth-heap-overflow-in-java-17-21-and-25/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/fe29f9fc323807e0.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/fe29f9fc323807e0.html.txt], dates: "published 2026-11-17, modified 2026-11-17", also: [0c5bfa473e]}

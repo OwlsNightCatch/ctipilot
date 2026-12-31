@@ -1482,7 +1482,7 @@ probe:                         # what `fill` takes from the planner and from the
   failed: []                   # records whose feed failed or is outdated. An agent gets them
 fetch_failures: []             # {id, url_tried, fetch_method, status_code,
                                #  error_class, error_message, attempted_methods, mitigation_applied, covered_anyway}
-bridge_uses: []                # {id, method, outcome}
+bridge_uses: []                # {id, method, outcome}. Optional: since v4.170 no fire is asked for it
 sources_changed: []            # {id, change, from, to, reason}
 entities_added: []             # registry keys added this run
 entries_dropped_by_verification: 0

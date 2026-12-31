@@ -1,6 +1,6 @@
 # Architecture Challenge
 
-> **Prompt version:** v4.167 (tracked in `prompts/CHANGELOG.md` with the master prompts). **Status:** ready, run on demand.
+> **Prompt version:** v4.170 (tracked in `prompts/CHANGELOG.md` with the master prompts). **Status:** ready, run on demand.
 >
 > **How it runs:** a fresh interactive Claude Code session on the most capable model available, started on `main` with "Read `prompts/architecture-challenge.md` and run the architecture challenge." The session is the **commander**, as in `prompts/platform-review.md`. This program judges and proposes. It changes no tool, prompt, rule or entry. What the operator approves is built afterwards by a platform review.
 

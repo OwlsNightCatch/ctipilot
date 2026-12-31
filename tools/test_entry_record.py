@@ -1276,6 +1276,31 @@ def test_the_age_rule_spares_internal_records_older_runs_and_rule_made_advisorie
         s.close()
 
 
+def test_a_commit_in_the_middle_of_a_run_narrows_no_record():
+    """The 2026-12-27 audit committed between two rounds of fixes, and the second
+    round cut 44 records down to the fields that had changed since that commit."""
+    s = _git_store(_aged(VULN))
+    git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *a],  # noqa: E731
+                                    cwd=s.dir, capture_output=True, text=True, check=True).stdout.strip()
+    try:
+        head = git("rev-parse", "HEAD")
+        s.path.write_text(s.text().replace("Block the port.", "Block the management port."), encoding="utf-8")
+        er.add(s.dir, s.id, "improvement", RUN, ["actions", "body"], None, SEC, False)
+        git("commit", "-qam", "fire, first round")
+        fix = f"=== entry {s.id}\n--- section\nFixed in 2.0, says the vendor ([Vendor, 2026-05-11](https://example.org/advisory)).\n"
+        assert er.fire_ref(s.dir, RUN) == "HEAD", "no base.sha: nothing else to measure against"
+        (s.dir / "work" / RUN).mkdir(parents=True)
+        (s.dir / "work" / RUN / "base.sha").write_text(head + "\n", encoding="utf-8")
+        assert er.fire_ref(s.dir, RUN) == head
+        er.apply_batch(s.dir, RUN, fix, check_published=False)
+        assert s.entry()["updates"][-1]["fields"] == ["actions", "body"], s.entry()["updates"][-1]
+        # a merge that moved the branch past the start measures against origin/main
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+        assert er.fire_ref(s.dir, RUN) == git("rev-parse", "HEAD")
+    finally:
+        s.close()
+
+
 def test_apply_takes_the_line_of_a_correction():
     s = _git_store(_aged(VULN))
     try:

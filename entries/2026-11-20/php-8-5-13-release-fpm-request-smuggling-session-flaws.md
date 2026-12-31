@@ -6,7 +6,7 @@ headline: "PHP 8.5.13, 8.4.28, 8.3.37, 8.2.36: FPM request smuggling to code exe
 summary: >
   The PHP project released 8.5.13, 8.4.28, 8.3.37, 8.2.36 and 8.6.0 on 2026-11-19 with fixes for up to 18 CVEs per branch. The most direct is CVE-2026-129289: PHP-FPM keeps unread php://input bytes on a persistent FastCGI connection, so an unauthenticated multipart request can plant a second FastCGI request and run PHP code as the worker, but only behind a front end that reuses FastCGI connections, which standard nginx and Apache setups do not. The release also fixes CVE-2026-115560, left open in October, and follow-ups to the incomplete fix for the exploited PHP2Shell flaw CVE-2026-109619; no source reports exploitation of this release's CVEs or a public proof of concept.
 discovered_at: "2026-11-20T05:04:00Z"
-updated_at: "2026-12-06T15:02:20Z"
+updated_at: "2026-12-31T07:44:21Z"
 event_date: "2026-11-19"
 run_id: 2026-11-20T0356Z-intel
 priority: notable
@@ -34,8 +34,17 @@ cves:
     vector: zero-click
     auth: pre-auth
     status: [patch-available]
-    affected: "PHP before 8.2.36, 8.3.37, 8.4.28 and 8.5.13 with session upload progress enabled and an object gadget chain in the application"
+    affected: "PHP before 8.2.36, 8.3.37, 8.4.28 and 8.5.13 with session upload progress enabled, session data that is written with one serializer and read with another, and an object gadget chain"
     fixed: "8.2.36; 8.3.37; 8.4.28; 8.5.13; 8.6.0"
+  - id: CVE-2026-151113
+    cvss: "9.2"
+    epss: null
+    type: memory-corruption
+    vector: zero-click
+    auth: pre-auth
+    status: [patch-available]
+    affected: "PHP before 8.2.37, 8.3.38, 8.4.29, 8.5.14 and 8.6.1 run as an Apache module (mod_php)"
+    fixed: "8.2.37; 8.3.38; 8.4.29; 8.5.14; 8.6.1"
   - id: CVE-2026-126714
     cvss: "9.2"
     epss: null
@@ -107,6 +116,10 @@ sources:
     publisher: "PHP project (GHSA-fm2m-fjf5-v3cp)"
     date: "2026-11-19"
     role: primary
+  - url: "https://github.com/php/php-src/security/advisories/GHSA-6mvj-rw88-vq2q"
+    publisher: "PHP project (GitHub advisory)"
+    date: "2026-12-17"
+    role: corroborating
   - url: "https://github.com/php/php-src/security/advisories/GHSA-g3vh-838c-65v7"
     publisher: "PHP project (GHSA-g3vh-838c-65v7)"
     date: "2026-11-19"
@@ -192,6 +205,14 @@ updates:
       of 2026-11-20, is no longer online; The Register reports that the identifier was reserved in October
       for an RCE bug, and NCSC.ch lists exploitation as unknown.
     fields: [body, sources, sourcing_note]
+  - at: "2026-12-31T07:44:21Z"
+    run_id: 2026-12-27T1406Z-audit
+    type: update
+    summary: >
+      PHP 8.6.1, 8.5.14, 8.4.29, 8.3.38 and 8.2.37 of 17 December replace the November builds as the
+      versions to run and fix the critical mod_php flaw CVE-2026-151113. Applications that share a session
+      store with different serializers are also exposed to CVE-2026-115560.
+    fields: [body, cves, sources]
 migrated_from: null
 ---
 
@@ -209,7 +230,7 @@ CVE-2026-129474, PHP 8.5 only, is exposed on the built-in defaults, because fata
 
 ## Improvement — 2026-11-22T14:58:11Z
 
-CVE-2026-129481 and CVE-2026-129182 follow up the fix for CVE-2026-109619 ([PHP, 2026-11-19](https://github.com/php/php-src/security/advisories/GHSA-g3vh-838c-65v7); [PHP, 2026-11-19](https://github.com/php/php-src/security/advisories/GHSA-2fjv-p558-g82m)), the PHP2Shell session flaw that CISA has listed as exploited since 2026-10-26 ([CISA, 2026-11-20](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json)); hosts still on the October builds remain on the incomplete fix for an exploited flaw. No source reports exploitation of the follow-ups themselves.
+CVE-2026-129481 and CVE-2026-129182 follow up the fix for CVE-2026-109619 ([PHP, 2026-11-19](https://github.com/php/php-src/security/advisories/GHSA-g3vh-838c-65v7); [PHP, 2026-11-19](https://github.com/php/php-src/security/advisories/GHSA-2fjv-p558-g82m)), the PHP2Shell session flaw that CISA has listed as exploited since 2026-10-26 ([CISA, 2026-11-20](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json)); hosts still on the October builds of 8.3 and later remain on the incomplete fix for an exploited flaw. No source reports exploitation of the follow-ups themselves.
 
 ## Update — 2026-12-06T15:02:20Z
 
@@ -218,3 +239,9 @@ Cisco's advisory on CVE-2026-126714, the PHP session flaw it references as phpAf
 ## Correction — 2026-12-20T16:02:22Z
 
 The watchTowr FAQ on CVE-2026-115560, cited for the flaw's October background and for a statement that no exploitation was reported as of 2026-11-20, is no longer online. The Register reports that the PHP Foundation reserved the identifier in October for an RCE bug that would get no emergency fix, only an informational advisory with a mitigation ([The Register, 2026-11-18](https://theregister.com/patches/2026/11/18/another-critical-php-security-release-has-dropped/5310911)), and NCSC.ch lists exploitation as unknown ([NCSC.ch, 2026-11-19](https://security-hub.ncsc.admin.ch/#/posts/13212)).
+
+## Update — 2026-12-31T07:44:21Z
+
+PHP 8.6.1, 8.5.14, 8.4.29, 8.3.38 and 8.2.37 of 17 December replace the November builds as the versions to run. They fix 15 more flaws ([PHP, 2026-11-19](https://www.php.net/ChangeLog-8.php)). In CVE-2026-151113, rated critical, one unauthenticated request can crash a worker and may run code where Apache runs PHP in-process (mod_php). PHP demonstrated it with a local `ErrorDocument 400` that points to a PHP script, and says the underlying problem is wider. Until the update, set `ErrorDocument 400 default` and `ErrorDocument 500 default` there, which does not cover every path; PHP-FPM is not affected ([PHP, 2026-12-17](https://github.com/php/php-src/security/advisories/GHSA-6mvj-rw88-vq2q)).
+
+For CVE-2026-115560, applications that share one session store but use different serializers are exposed too, not only one that switches at runtime. Where upload progress is enabled explicitly, all of them must use the same `session.serialize_handler`, even after the update ([PHP, 2026-11-19](https://github.com/php/php-src/security/advisories/GHSA-658j-r8rw-q6mx)).

@@ -1,0 +1,1014 @@
+# run_id: 2026-12-27T1406Z-audit
+# claims: 851
+# by_kind: {"change-line": 7, "cited": 274, "covered": 168, "derived": 69, "frontmatter": 232, "record-summary": 17, "uncited": 84}
+# base: 2fa6ea32897234577429083bac346b7f1c0f298b
+# iteration: 1
+# role: first
+# in_scope: 851
+# why: {"all": 851}
+# defect_classes: none
+# cached_pages: 438/467
+# shard: 3/8
+# in_shard: 107
+# entries: 11
+claims:
+  - claim_id: "ad7f8f78f3"
+    entry: 2026-08-03/cve-2026-18577-n-able-n-central-auth-bypass-exploited
+    surface: "summary"
+    kind: frontmatter
+    text: "N-able confirms in-the-wild exploitation of an authentication bypass that gives an unauthenticated attacker administrative access to the N-central RMM console. The attackers used its Take Control feature to reach managed endpoints and registered a Cloudflare tunnel service that survives revocation of N-central access. The first two fixes were not enough: N-able requires Hotfix 2 (build 2026.3.1.10) even where Hotfix 1 (2026.3.1.7) is installed. Hosted instances need no action."
+    tags: [version, count, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/08/n-central-attackers-reach-managed.html :: …ed by N-able, the vulnerability allowed the attackers to obtain administrative access remotely and then leverage the Take Control feature to connect to systems within the N‑central managed environment. Upon gaining access to those devices, the threat actors registered a new service for a Cloudflare Tunnel, enabling persistence even after access to the N‑cent…"
+      - "https://www.n-able.com/blog/n-central-security-update-august-2-2026 :: …he attack A threat actor exploited a vulnerability in N-central that allowed remote administrative access without authentication. Once inside, they used N-central’s Take Control feature to connect to managed devices, and registered Cloudflare tunnel services on those devices to maintain persistence even after their access to N-central was revoked. Hotfix 1 a…"
+  - claim_id: "17f2114aca"
+    surface: "immediate_action"
+    kind: frontmatter
+    text: "Upgrade N-able N-central to 2026.3.1.10 or later and hunt the Take Control pivot: Upgrade every self-hosted N-central server to 2026.3.1.10 (Hotfix 2) or later, even where 2026.3.1.7 is installed, because attackers without credentials gained administrative access and reached managed systems. Then treat any server that was reachable from the internet since 31 July as possibly compromised, as the patch does not remove a tunnel on an endpoint."
+    tags: [date, version, scope, modality, fix]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/08/n-central-attackers-reach-managed.html :: same passage as claim ad7f8f78f3"
+      - "https://therecord.media/china-hackers-ransomware-microsoft :: …//www.huntress.com/blog/n-able-vulnerability-exploitation). Practically, it allows attackers with no credentials whatsoever to gain full administrative control of an N-central server. Because MSPs use N-central to remotely manage their clients’ machines, that single compromised server becomes a gateway to every endpoint it controls. One breach at one provide…"
+  - claim_id: "45be8a02ce"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade every self-hosted N-able N-central server to 2026.3.1.10 (Hotfix 2) or later, even where 2026.3.1.7 is installed, and hunt every server that ran an older build while reachable from the internet for new accounts, a renamed tunnel client and a kernel driver in a remote-support tool's ProgramData directory."
+    tags: [version, scope, fix]
+    fetch: cache
+    passages:
+      - "https://www.n-able.com/blog/n-central-security-update-august-2-2026 :: …hed guidance the same day, registered CVE-2026-18556, and released Hotfix 1 (2026.3.1.7) on August 2, and registered CVE-2026-18577. When continued monitoring on August 6 surfaced a related attack path, we released Hotfix 2 (2026.3.1.10) the same day with additional hardening measures that build on and supersede Hotfix 1. Our support team is prioritizing upg…"
+      - "https://www.huntress.com/blog/n-able-vulnerability-exploitation :: …hardening measures. Hotfix 2 (2026.3.1.10) is required for organizations running N-central on-premises even if they've applied Hotfix 1 (2026.3.1.7). Organizations are advised to upgrade immediately, following [<u>N-able's upgrade instructions</u>](https://status.n-able.com/2026/08/06/n-central-2026-3-hotfix-2-additional-mitigation-for-cve-2026-18577/). N-ab…"
+  - claim_id: "d10aaf6b97"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "For any N-central instance reachable from untrusted networks since 31 July, review console sign-in and Take Control session logs for sessions that match no ticket, and check the endpoints they touched for a service registered as Cloudflared and an svchost.exe under a user's Documents folder."
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/n-able-vulnerability-exploitation :: …ding* As our recommendations below outline, it is important for organizations to apply the hotfix and review N-central Take Control activity in their environment. In its release notes, N-able has also said to review users' documents folder for files called `svchost.exe` and look for registered service names called `Cloudflared`. We have not seen either of th…"
+      - "https://www.n-able.com/blog/n-central-security-update-august-2-2026 :: …- A file named “svchost.exe” in a user’s Documents directory - A registered service named “Cloudflared” - Unusual Take Control activity or unauthorized actions on managed endpoints - Suspicious logins to your N-central server - Unexpected creation of new users - Unexplained user password resets - Traffic from the following IP addresses: 173\\[.\\]249\\[.\\]252\\…"
+  - claim_id: "62e436c03e"
+    surface: "actions[2]"
+    kind: frontmatter
+    text: "Sweep managed endpoints for any remote-monitoring agent the organisation did not provision, whichever product it is."
+    fetch: cache
+    passages:
+      - "https://therecord.media/china-hackers-ransomware-microsoft :: …026-18577](https://www.cve.org/CVERecord?id=CVE-2026-18577) — a vulnerability in N-central, a remote monitoring and management (RMM) console used by thousands of managed service providers to administer client endpoints. Microsoft has not formally confirmed the access vector, but noted that StormEncryptor deployments began the same day the flaw was disclosed.…"
+      - "https://www.sophos.com/en-us/blog/nable-ncentral-exploitation-results-in-rmm-tool-deployment :: …ed.exe. The threat actor used the “tasklist” command with output piped to “findstr ms” and “findstr soph” to identify hosts running Microsoft Defender or Sophos agents, respectively. When a security product was identified, the PhantomKiller endpoint detection and response (EDR) evasion tool loaded a driver named k.sys, which was located in C:\\ProgramData\\Any…"
+  - claim_id: "ecf0a3011f"
+    surface: "cves[CVE-2026-18556]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-18556\", \"cvss\": \"8.2\", \"status\": [\"exploited\", \"cisa-kev\", \"patch-available\"], \"affected\": \"N-able N-central through 2026.1, per the CVE record that owns the identifier; the KEV catalog entry carries no version field.\", \"fixed\": \"Fixed after 2026.1; CVE-2026-18577 bypasses that fix, so 2026.3 Hotfix 2 (build 2026.3.1.10)\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/08/n-central-attackers-reach-managed.html :: …2). It impacts all versions prior to 2026.3.1.7. It's worth noting that CVE-2026-18577 relates to an incomplete fix for CVE-2026-18556 (CVSS score: 8.2). Both vulnerabilities, which allow authentication bypass and account takeover in susceptible versions, have been [flagged](https://thehackernews.com/2026/08/cisa-adds-exploited-n-able-n-central.html) as [act…"
+      - "https://www.n-able.com/blog/n-central-security-update-august-2-2026 :: …registered CVE-2026-18577. When continued monitoring on August 6 surfaced a related attack path, we released Hotfix 2 (2026.3.1.10) the same day with additional hardening measures that build on and supersede Hotfix 1. Our support team is prioritizing upgrade assistance. If you need help, please reach out at [me.n-able.com](https://me.n-able.com) and we will…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://thehackernews.com/2026/08/n-central-attackers-reach-managed.html :: CVE-2026-18556 ×1: «…ior to 2026.3.1.7. It's worth noting that CVE-2026-18577 relates to an incomplete fix for CVE-2026-18556 (CVSS score: 8.2). Both vulnerabilities, which allow authentication bypass and account ta…»"
+      - "https://www.n-able.com/blog/n-central-security-update-august-2-2026 :: CVE-2026-18556 ×1: «…and security teams mobilized immediately. We published guidance the same day, registered CVE-2026-18556, and released Hotfix 1 (2026.3.1.7) on August 2, and registered CVE-2026-18577. When cont…»"
+      - "https://www.sophos.com/en-us/blog/nable-ncentral-exploitation-results-in-rmm-tool-deployment :: CVE-2026-18556 ×2: «…ce of the platform in both hosted and on-premises implementations. An incomplete fix for [CVE-2026-18556](https://nvd.nist.gov/vuln/detail/CVE-2026-18556) published on August 1 has been [reporte…» | «…implementations. An incomplete fix for [CVE-2026-18556](https://nvd.nist.gov/vuln/detail/CVE-2026-18556) published on August 1 has been [reported](https://thehackernews.com/2026/08/n-able-says-…»"
+      - "https://therecord.media/china-hackers-ransomware-microsoft :: CVE-2026-18577 ×2: «…n under 24 hours. In this latest campaign, Microsoft said the group is likely exploiting [CVE-2026-18577](https://www.cve.org/CVERecord?id=CVE-2026-18577) — a vulnerability in N-central, a remot…» | «…oft said the group is likely exploiting [CVE-2026-18577](https://www.cve.org/CVERecord?id=CVE-2026-18577) — a vulnerability in N-central, a remote monitoring and management (RMM) console used by…»"
+      - "https://therecord.media/china-hackers-ransomware-microsoft :: Hotfix ×2: «…x. N-able said the attackers found a way around an initial patch and shipped an emergency hotfix on August 2 before then issuing a second emergency hotfix on August 6, [warning](https://…» | «…patch and shipped an emergency hotfix on August 2 before then issuing a second emergency hotfix on August 6, [warning](https://www.n-able.com/blog/n-central-security-update-august-6-202…»"
+      - "https://www.cisa.gov/news-events/alerts/2026/08/04/cisa-adds-three-known-exploited-vulnerabilities-catalog :: CVE-2026-18556 ×2: «…ps://www.cve.org/CVERecord?id=CVE-2026-9198) IBM Langflow Code Injection Vulnerability - [CVE-2026-18556](https://www.cve.org/CVERecord?id=CVE-2026-18556) N-able N-central Authentication Bypass…» | «…Langflow Code Injection Vulnerability - [CVE-2026-18556](https://www.cve.org/CVERecord?id=CVE-2026-18556) N-able N-central Authentication Bypass Using an Alternate Path or Channel Vulnerability…»"
+  - claim_id: "73556866bf"
+    surface: "body"
+    kind: cited
+    text: "N-able then required Hotfix 2, build 2026.3.1.10, even where Hotfix 1 was installed ("
+    urls: ["https://status.n-able.com/2026/08/06/n-central-2026-3-hotfix-2-additional-mitigation-for-cve-2026-18577/"]
+    tags: [version]
+    fetch: fresh
+  - claim_id: "ebec9a371c"
+    surface: "body"
+    kind: cited
+    text: "In web-application and authentication logs on the N-central server itself, the signal is administrative activity and remote-control sessions with no corresponding legitimate credential use — Huntress points defenders at the console's UI and remote-access logs and flags sessions whose viewer account presents as a vendor support identity, or that target domain controllers and file servers, or that fall outside the team's working pattern, and names the Take Control log directory on managed Windows endpoints ("
+    urls: ["https://www.huntress.com/blog/n-able-vulnerability-exploitation"]
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/n-able-vulnerability-exploitation :: …z` files, whose **creation times align with suspicious N-able sessions** - Important caveat: these logs are also created during **legitimate** Take Control usage, so: - Presence alone is **not** proof of compromise. - Treat them as a **pivot** and validate against: - Viewer IP (one of the IOC IPs below). - Viewer identity (support account vs your own technic…"
+  - claim_id: "a9bf64cc4d"
+    surface: "body"
+    kind: cited
+    text: "In service-installation telemetry the durable artifact is an unexpected service registered under the name `Cloudflared`, and in file-system terms a binary named `svchost.exe` sitting in a user's Documents folder — both named by N-able as the things to look for on a device you suspect ("
+    urls: ["https://status.n-able.com/2026/08/02/n-central-2026-3-hotfix-1-mitigation-for-cve-2026-18577/"]
+    fetch: fresh
+  - claim_id: "0701fd85e9"
+    surface: "body"
+    kind: cited
+    text: "The discriminators are the surrounding facts: whether the session maps to a ticket or technician, whether the viewer identity is one of your own staff, the criticality of the target host, and the time of day ("
+    urls: ["https://www.huntress.com/blog/n-able-vulnerability-exploitation"]
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/n-able-vulnerability-exploitation :: …t** and validate against: - Viewer IP (one of the IOC IPs below). - Viewer identity (support account vs your own technicians). - Target host criticality and time‑of‑day. Taken together, N-central UI logs, network indicators, and endpoint Take Control logs can help you reconstruct whether this tradecraft has been used against your environment. ### 3. Network…"
+  - claim_id: "c9d4d6986b"
+    surface: "body"
+    kind: covered
+    text: "so the endpoint agent that would normally carry this investigation is frequently absent from the one host that matters most."
+    urls: ["https://www.huntress.com/blog/n-able-vulnerability-exploitation"]
+    fetch: cache
+    passages:
+      - "https://www.sophos.com/en-us/blog/nable-ncentral-exploitation-results-in-rmm-tool-deployment :: same passage as claim 62e436c03e"
+      - "https://thehackernews.com/2026/08/n-central-attackers-reach-managed.html :: …against Windows device endpoints in N‑central. \"A clean result should not be interpreted as a guarantee that your environment has not been impacted,\" it said. \"Our investigation is ongoing and additional indicators may be identified over time. We strongly recommend this be used as one layer of your assessment, alongside a thorough review of your environment…"
+  - claim_id: "10e988d337"
+    surface: "body"
+    kind: covered
+    text: "Detection therefore leans on the server's own application logs and on what the pivot leaves behind downstream."
+    urls: ["https://www.huntress.com/blog/n-able-vulnerability-exploitation"]
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/n-able-vulnerability-exploitation :: …ironments after gaining initial access, as seen in Figure 1a. *Figure 1a: Timeline of threat actors tearing through downstream hosts on two impacted organizations* Below are the Windows Application Event Logs reflecting Event IDs 4102, 8192, and 8193 for a compromised organization. These show the threat actor first making the malicious connection via \"MSP Su…"
+      - "https://www.microsoft.com/en-us/security/blog/2026/04/06/storm-1175-focuses-gaze-on-vulnerable-web-facing-assets-in-high-tempo-medusa-ransomware-operations/ :: …network (VPN). If certain servers must be accessible on the public internet, position them behind a [web application firewall (WAF)](https://azure.microsoft.com/products/web-application-firewall/), [reverse proxy](https://microsoft.github.io/reverse-proxy/articles/getting-started.html), or [perimeter network](https://learn.microsoft.com/azure/architecture/r…"
+  - claim_id: "9e8c25dba9"
+    surface: "body"
+    kind: derived
+    text: "so they are a pivot rather than a detection."
+    urls: ["https://www.huntress.com/blog/n-able-vulnerability-exploitation"]
+    fetch: cache
+  - claim_id: "0179afbafb"
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** 2026.3.1.10 or later closes the door but does not evict anything already through it — a Cloudflare tunnel registered on a downstream endpoint keeps working after the N-central server is fixed or its access revoked, which is the vendor's own stated purpose for it."
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/08/n-central-attackers-reach-managed.html :: …the threat actors registered a new service for a Cloudflare Tunnel, enabling persistence even after access to the N‑central server was revoked. N-able has confirmed that a limited number of customers have been affected by the exploitation activity. Customers running an on-premise version are advised to update their instances to 026.3.1.10 immediately. The co…"
+      - "https://www.n-able.com/blog/n-central-security-update-august-2-2026 :: …tication. Once inside, they used N-central’s Take Control feature to connect to managed devices, and registered Cloudflare tunnel services on those devices to maintain persistence even after their access to N-central was revoked. Hotfix 1 addressed the original access point. Continued monitoring identified a related attack path, which Hotfix 2 addresses with…"
+  - claim_id: "b376d10059"
+    surface: "section 2026-08-05T04:12:23Z"
+    kind: cited
+    text: "The actor created a new domain account under a backup-product name, reset the passwords of existing domain administrator accounts, and enumerated accounts, domain-administrator group membership and installed security products before moving on ("
+    urls: ["https://www.sophos.com/en-us/blog/nable-ncentral-exploitation-results-in-rmm-tool-deployment"]
+    fetch: cache
+    passages:
+      - "https://www.sophos.com/en-us/blog/nable-ncentral-exploitation-results-in-rmm-tool-deployment :: …eat actor created a new domain account named “veeam” and reset the passwords of several existing domain administrator accounts. Several “net user” commands were executed to enumerate existing accounts within the network. Additionally, two network reconnaissance commands were executed: - nltest /dclist: - net group “domain admins” /domain With the remote cont…"
+  - claim_id: "99eb4da5cf"
+    surface: "section 2026-08-05T04:12:23Z"
+    kind: covered
+    text: "Alongside them a Cloudflare Tunnel client was deployed and renamed to a Microsoft-update-styled filename, giving persistent outbound tunnelling that blends into ordinary update traffic by name, and an endpoint-detection-evasion tool Sophos names PhantomKiller loaded a kernel driver from a remote-support tool's ProgramData directory — in one instance terminating the endpoint vendor's own file-scanner process."
+    urls: ["https://www.sophos.com/en-us/blog/nable-ncentral-exploitation-results-in-rmm-tool-deployment"]
+    fetch: cache
+    passages:
+      - "https://www.sophos.com/en-us/blog/nable-ncentral-exploitation-results-in-rmm-tool-deployment :: …endpoint detection and response (EDR) evasion tool loaded a driver named k.sys, which was located in C:\\ProgramData\\AnyDesk. In one instance, PhantomKiller (named 9.exe) terminated the Sophos File Scanner process (sophosfilescanner.exe). ## Recommendations, countermeasures, and indicators CTU™ researchers advise organizations that use N-central to apply the…"
+      - "https://www.microsoft.com/en-us/security/blog/2026/04/06/storm-1175-focuses-gaze-on-vulnerable-web-facing-assets-in-high-tempo-medusa-ransomware-operations/ :: …ovement activity. Storm-1175 has a rotation of tools to accomplish these subsequent attack stages. Most commonly, we observe the use of living-off-the-land binaries (LOLBins), including PowerShell and PsExec, followed by the use of Cloudflare tunnels (renamed to mimic legitimate binaries like *conhost.exe*) to move laterally over Remote Desktop Protocol (RDP…"
+  - claim_id: "5403095f9c"
+    surface: "section 2026-08-05T04:12:23Z"
+    kind: uncited
+    text: "In account-management telemetry, new domain accounts and password resets of domain administrators are the first artefact."
+    fetch: cache
+    passages:
+      - "https://www.n-able.com/blog/n-central-security-update-august-2-2026 :: …Control activity or unauthorized actions on managed endpoints - Suspicious logins to your N-central server - Unexpected creation of new users - Unexplained user password resets - Traffic from the following IP addresses: 173\\[.\\]249\\[.\\]252\\[.\\]200 185\\[.\\]156\\[.\\]46\\[.\\]150 23\\[.\\]234\\[.\\]94\\[.\\]43 37\\[.\\]153\\[.\\]90\\[.\\]88 37\\[.\\]19\\[.\\]210\\[.\\]32 68\\[.\\]235…"
+      - "https://www.sophos.com/en-us/blog/nable-ncentral-exploitation-results-in-rmm-tool-deployment :: same passage as claim b376d10059"
+  - claim_id: "15c11b17a2"
+    surface: "section 2026-08-05T04:12:23Z"
+    kind: uncited
+    text: "In process-creation telemetry with parent lineage, bursts of account and group enumeration on the hosts the console reaches are worth a look."
+    fetch: cache
+    passages:
+      - "https://www.sophos.com/en-us/blog/nable-ncentral-exploitation-results-in-rmm-tool-deployment :: …counts. Several “net user” commands were executed to enumerate existing accounts within the network. Additionally, two network reconnaissance commands were executed: - nltest /dclist: - net group “domain admins” /domain With the remote control ability granted through exploitation of N-central, the threat actor deployed numerous RMM tools to accessible endpoi…"
+  - claim_id: "941a5289da"
+    surface: "section 2026-08-05T04:12:23Z"
+    kind: derived
+    text: "**Defender takeaway:** for N-central specifically, an instance that was internet-reachable below 2026.3.1.10 should be treated as an incident until the artefacts above are ruled out, not as a patched system."
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://therecord.media/china-hackers-ransomware-microsoft :: …servers across its partner base were still unpatched, with 28.6% of self-hosted instances remaining exposed. Huntress said that anyone running N-central in a “higher-risk” environment “where you cannot meaningfully reduce exposure” may need to consider turning the tool off. However, it cautioned “taking N-central offline means losing central visibility, patc…"
+      - "https://www.huntress.com/blog/n-able-vulnerability-exploitation :: …:40 PM ET** N-able has released a second hotfix for N-central that supersedes its original hotfix to provide additional hardening measures. Hotfix 2 (2026.3.1.10) is required for organizations running N-central on-premises even if they've applied Hotfix 1 (2026.3.1.7). Organizations are advised to upgrade immediately, following [<u>N-able's upgrade instructi…"
+  - claim_id: "f6967fb2a3"
+    surface: "section 2026-08-12T04:48:00Z"
+    kind: cited
+    text: "And the patch gap was wide: The Record cites Huntress with more than half of reachable cloud servers unpatched at first and 28.6% of self-hosted ones, while Huntress's own post now says almost all cloud-hosted servers are patched ("
+    urls: ["https://therecord.media/china-hackers-ransomware-microsoft"]
+    tags: [scope, revision, fix]
+    fetch: cache
+    passages:
+      - "https://therecord.media/china-hackers-ransomware-microsoft :: …otfix on August 6, [warning](https://www.n-able.com/blog/n-central-security-update-august-6-2026) customers the first was not enough. Even after the patches were available, Huntress said it found more than half of reachable N-central cloud servers across its partner base were still unpatched, with 28.6% of self-hosted instances remaining exposed. Huntress sa…"
+  - claim_id: "70ce544d6c"
+    surface: "section 2026-08-12T04:48:00Z"
+    kind: covered
+    text: "The structural point is the one this constituency should carry: a single compromised RMM server is a gateway to every endpoint it manages, so one breach at one provider can cascade across its whole client base."
+    urls: ["https://therecord.media/china-hackers-ransomware-microsoft"]
+    tags: [scope]
+    fetch: cache
+    passages:
+      - "https://therecord.media/china-hackers-ransomware-microsoft :: …nts’ machines, that single compromised server becomes a gateway to every endpoint it controls. One breach at one provider can cascade into dozens of ransomware incidents across its entire client base. In 2021, a similar [supply-chain attack](https://therecord.media/kaseya-more-than-1500-downstream-businesses-impacted-by-ransomware-attack) on an RMM tool from…"
+      - "https://www.sophos.com/en-us/blog/nable-ncentral-exploitation-results-in-rmm-tool-deployment :: …ero-day vulnerability. Sophos Counter Threat Unit™ (CTU) researchers identified a single compromised organization in Sophos customer telemetry and have observed no evidence that compromises are widespread. The victim was compromised at approximately 08:00 UTC on August 3, and the threat actor used the compromised N-central server to access high-value endpoin…"
+  - claim_id: "353dc4c750"
+    surface: "section 2026-12-27T15:11:41Z"
+    kind: cited
+    text: "N-able requires Hotfix 2, build 2026.3.1.10, even where Hotfix 1 is installed, and hosted instances need no action ("
+    urls: ["https://status.n-able.com/2026/08/06/n-central-2026-3-hotfix-2-additional-mitigation-for-cve-2026-18577/"]
+    tags: [version]
+    fetch: fresh
+  - claim_id: "48837df99d"
+    surface: "section 2026-12-27T15:11:41Z"
+    kind: cited
+    text: "Sophos describes PhantomKiller as an evasion tool that loads a kernel driver, not as the driver, and does not say that the new domain account was created on the N-central server ("
+    urls: ["https://www.sophos.com/en-us/blog/nable-ncentral-exploitation-results-in-rmm-tool-deployment"]
+    fetch: cache
+    passages:
+      - "https://www.sophos.com/en-us/blog/nable-ncentral-exploitation-results-in-rmm-tool-deployment :: same passage as claim 99eb4da5cf"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.sophos.com/en-us/blog/nable-ncentral-exploitation-results-in-rmm-tool-deployment :: PhantomKiller ×2: «…soft Defender or Sophos agents, respectively. When a security product was identified, the PhantomKiller endpoint detection and response (EDR) evasion tool loaded a driver named k.sys, which was…» | «…oaded a driver named k.sys, which was located in C:\\ProgramData\\AnyDesk. In one instance, PhantomKiller (named 9.exe) terminated the Sophos File Scanner process (sophosfilescanner.exe). ## Reco…»"
+      - "https://www.sophos.com/en-us/blog/nable-ncentral-exploitation-results-in-rmm-tool-deployment :: Sophos ×6: «…august-4-2026) indicating that exploitation began on July 31 as a zero-day vulnerability. Sophos Counter Threat Unit™ (CTU) researchers identified a single compromised organization in So…» | «…os Counter Threat Unit™ (CTU) researchers identified a single compromised organization in Sophos customer telemetry and have observed no evidence that compromises are widespread. The vic…» (+4 more: grep the page for them)"
+      - "https://www.sophos.com/en-us/blog/nable-ncentral-exploitation-results-in-rmm-tool-deployment :: N-central ×34: «…n-able.com/event/201456/) disclosing active exploitation of a vulnerability affecting the N-central remote monitoring and management (RMM) platform. The vulnerability ([CVE-2026-18577](http…» | «…confirmed the assertion. N-able published a [hotfix](https://status.n-able.com/2026/08/02/n-central-2026-3-hotfix-1-mitigation-for-cve-2026-18577/) to address CVE-2026-18577 on August 2 and…» (+32 more: grep the page for them)"
+  - claim_id: "b2c793b4e2"
+    surface: "section 2026-12-27T15:11:41Z"
+    kind: covered
+    text: "Build 2026.3.1.7 does not close this flaw for good."
+    urls: ["https://status.n-able.com/2026/08/06/n-central-2026-3-hotfix-2-additional-mitigation-for-cve-2026-18577/"]
+    tags: [version]
+    fetch: fresh
+    passages:
+      - "https://thehackernews.com/2026/08/n-central-attackers-reach-managed.html :: …stomer's environment on July 31, 2026, leading to the discovery of unknown threat actors exploiting a then-zero-day flaw in the N‑central server (CVE-2026-18577, CVSS score: 8.2). It impacts all versions prior to 2026.3.1.7. It's worth noting that CVE-2026-18577 relates to an incomplete fix for CVE-2026-18556 (CVSS score: 8.2). Both vulnerabilities, which al…"
+      - "https://www.n-able.com/blog/n-central-security-update-august-2-2026 :: …y. - **Aug 1** First public guidance issued; upgrade recommendation posted. First CVE registered. - **Aug 2** Second CVE registered. Hotfix 1 (2026.3.1.7) released and mitigation deployed to hosted environments. Customers notified directly. - **Aug 6** Related attack path identified through continued monitoring. Hotfix 2 (2026.3.1.10) released same day and m…"
+  - claim_id: "1abdb06866"
+    entry: 2026-08-28/johnson-controls-ccure9000-victor-unauth-rce
+    surface: "title"
+    kind: frontmatter
+    text: "Johnson Controls C-CURE 9000 / victor: unauthenticated adjacent-network flaw in access-control servers and connected clients (CVE-2026-21655, CVSS 9.6)"
+    tags: [cvss]
+    fetch: cache
+    passages:
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: …w an unauthenticated attacker on the adjacent network to achieve arbitrary code execution on the C-CURE 9000 or victor application server, as well as connected clients (e.g., workstations of physical security personnel). Such an attack could impact physical security controls. CVE-2026-21655 is the case number for the vulnerability, which has a CVSS V3 base s…"
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: …cumstances, successful exploitation of this vulnerability could allow an unauthenticated attacker on an adjacent network to achieve arbitrary code execution on the C-CURE 9000, victor application server and victor, as well as connected clients (e.g., workstations of physical security personnel). Such attack could impact physical security controls.\", \"title\":…"
+  - claim_id: "1b90034b25"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "CISA's structured advisory is the one source, and ISSSource republishes its first version. The advisory tags CVE-2026-21655 as CWE-918 (SSRF) while its remediation text names a deserialization path."
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: …\"category\": \"vendor\", \"name\": \"Johnson Controls\" } ] }, \"vulnerabilities\": [ { \"cve\": \"CVE-2026-21655\", \"cwe\": { \"id\": \"CWE-918\", \"name\": \"Server-Side Request Forgery (SSRF)\" }, \"notes\": [ { \"category\": \"summary\", \"text\": \"Under certain circumstances, successful exploitation of this vulnerability could allow an unauthenticated attacker on an adjacent network…"
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: …pplication server, as well as connected clients (e.g., workstations of physical security personnel). Such an attack could impact physical security controls. CVE-2026-21655 is the case number for the vulnerability, which has a CVSS V3 base score of 8.8. There is also a V4 base score of 8.7. ###### **Information Disclosure** Additionally, under certain circums…"
+  - claim_id: "5f30a62ce6"
+    surface: "summary"
+    kind: frontmatter
+    text: "CISA's ICSA-26-204-01 (Update A, 2026-08-11) covers three CVEs in Johnson Controls C-CURE 9000 and victor. CVE-2026-21655 (CVSS 9.6) could let an unauthenticated, adjacent-network attacker run arbitrary code on the C-CURE 9000/victor application server, on victor itself, and on connected clients including physical-security-personnel workstations. No known public exploitation. CISA lists no vendor fix for the two victor Web flaws, only mitigations."
+    tags: [date, cvss, count, scope, modality, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: same passage as claim 1abdb06866"
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: same passage as claim 1abdb06866"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: Web ×1: «…vulnerability could allow an attacker to forge server-side HTTP requests from the victor Web application. This could end up leveraged to interact with internal services running on th…»"
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: Update ×1: «…or, and on a global basis. No known exploit targets these vulnerabilities. In terms of an update, Johnson Controls recommends the following: - Upgrade to C-CURE 9000/victor version 3.20…»"
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: Update ×4: «…ww.cisa.gov/news-events/news/targeted-cyber-intrusion-detection-and-mitigation-strategies-update-b\" }, { \"category\": \"external\", \"summary\": \"Recommended Practices\", \"url\": \"https://www.c…» | «…shing-attacks\" } ], \"title\": \"Johnson Controls C-CURE 9000 and Victor application server (Update A)\", \"tracking\": { \"current_release_date\": \"2026-08-11T06:00:00.000000Z\", \"generator\": {…» | «…-13, and JCI-PSA-2026-16.\" }, { \"date\": \"2026-08-11T06:00:00.000000Z\", \"legacy_version\": \"Update A\", \"number\": \"2\", \"summary\": \"Update A - Made changes to affected products and mitigatio…» | «…: \"2026-08-11T06:00:00.000000Z\", \"legacy_version\": \"Update A\", \"number\": \"2\", \"summary\": \"Update A - Made changes to affected products and mitigations.\" } ], \"status\": \"final\", \"version\"…»"
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: ICSA-26-204-01 ×5: «…\"https://www.cisa.gov/\" }, \"references\": [ { \"category\": \"self\", \"summary\": \"ICS Advisory ICSA-26-204-01 JSON\", \"url\": \"https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white…» | «…, \"url\": \"https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json\" }, { \"category\": \"self\", \"summary\": \"ICSA Advisory ICSA-26-204-01 - Web Version\", \"…» (+3 more: grep the page for them)"
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: Web ×7: «…cks:\", \"title\": \"Recommended Practices\" }, { \"category\": \"general\", \"text\": \"Do not click web links or open attachments in unsolicited email messages.\", \"title\": \"Recommended Practice…» | «…/icsa-26-204-01.json\" }, { \"category\": \"self\", \"summary\": \"ICSA Advisory ICSA-26-204-01 - Web Version\", \"url\": \"https://www.cisa.gov/news-events/ics-advisories/icsa-26-204-01\" }, { \"c…» (+5 more: grep the page for them)"
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: CISA ×29: «…dgments\": [ { \"names\": [ \"Harrison Neal\" ], \"summary\": \"reported these vulnerabilities to CISA\" } ], \"category\": \"csaf_security_advisory\", \"csaf_version\": \"2.0\", \"distribution\": { \"tex…» | «…n\": { \"text\": \"Disclosure is not limited\", \"tlp\": { \"label\": \"WHITE\", \"url\": \"https://www.cisa.gov/news-events/news/traffic-light-protocol-tlp-definitions-and-usage\" } }, \"lang\": \"en-U…» (+27 more: grep the page for them)"
+  - claim_id: "c9287e9274"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Block inbound connections to port 8999 from untrusted network segments on every C-CURE 9000 / victor server, then upgrade to C-CURE 9000 v3.20+ / victor Application Server v4.20+ / victor v8.0+. Keep the block in front of victor Web after the upgrade, because the advisory lists no vendor fix for it."
+    tags: [version, scope, fix]
+    fetch: cache
+    passages:
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: …n: Isolate the C-CURE 9000 and victor application servers on a dedicated network segment and restrict access to port 8999 to only authorized systems that require connectivity. - Firewall/access control lists: Implement strict firewall rules to block all unnecessary inbound connections to port 8999 from untrusted network segments. - Intrusion detection/preven…"
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: …URE 9000 v3.20 or later\", \"product_ids\": [ \"CSAFPID-0001\" ] }, { \"category\": \"vendor_fix\", \"details\": \"Johnson Controls recommends the following upgrades to address the vulnerable deserialization path: Upgrade victor Application Server to v4.20 or later\", \"product_ids\": [ \"CSAFPID-0002\", \"CSAFPID-0003\" ] }, { \"category\": \"vendor_fix\", \"details\": \"Johnson Con…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: Block ×1: «…require connectivity. - Firewall/access control lists: Implement strict firewall rules to block all unnecessary inbound connections to port 8999 from untrusted network segments. - Intru…»"
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: Block ×3: «…e attack surface: \\n Firewall / access control lists - Implement strict firewall rules to block all unnecessary inbound connections to port 8999 from untrusted network segments. \\n Intr…» | «…e attack surface: \\n Firewall / access control lists - Implement strict firewall rules to block all unnecessary inbound connections to port 8999 from untrusted network segments. \\n Intr…» | «…e attack surface: \\n Firewall / access control lists - Implement strict firewall rules to block all unnecessary inbound connections to port 8999 from untrusted network segments. \\n Intr…»"
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: C-CURE ×5: «…rison Neal, could allow an attacker with network access to achieve remote code execution. C-CURE 9000 and the victor Application Server are security management software platforms by John…» | «…rol, video surveillance, and event monitoring. The following versions of Johnson Controls C-CURE 9000 and Victor application server are affected: Up to and including v2.90\\_v3.0. Under c…» (+3 more: grep the page for them)"
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: C-CURE ×5: «…ts/news/avoiding-social-engineering-and-phishing-attacks\" } ], \"title\": \"Johnson Controls C-CURE 9000 and Victor application server (Update A)\", \"tracking\": { \"current_release_date\": \"20…» | «…ry\": \"product_version_range\", \"name\": \"<=v3.10.1\", \"product\": { \"name\": \"Johnson Controls C-CURE 9000: <=v3.10.1\", \"product_id\": \"CSAFPID-0001\" } } ], \"category\": \"product_name\", \"name\":…» (+3 more: grep the page for them)"
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: Server ×9: «…h network access to achieve remote code execution. C-CURE 9000 and the victor Application Server are security management software platforms by Johnson Controls (Software House and Americ…» | «…monitoring. The following versions of Johnson Controls C-CURE 9000 and Victor application server are affected: Up to and including v2.90\\_v3.0. Under certain circumstances, successful ex…» (+7 more: grep the page for them)"
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: Application ×10: «…attacker with network access to achieve remote code execution. C-CURE 9000 and the victor Application Server are security management software platforms by Johnson Controls (Software House and…» | «…, and event monitoring. The following versions of Johnson Controls C-CURE 9000 and Victor application server are affected: Up to and including v2.90\\_v3.0. Under certain circumstances, succes…» (+8 more: grep the page for them)"
+  - claim_id: "07dfa88162"
+    surface: "cves[CVE-2026-21653]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-21653\", \"cvss\": \"9.6\", \"status\": [\"mitigation-only\"], \"affected\": \"victor Web <v7.0\", \"fixed\": \"no vendor fix listed for victor Web, mitigations only\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, scope, fix]
+    fetch: cache
+    passages:
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: …n the local network, potentially leading to unauthorized information disclosure or lateral movement within the network. CVE-2026-21653 is the case number for the vulnerability, which has a CVSS V3 base score of 9.6. There is also a V4 base score of 9.4. Also, Under certain circumstances, successful exploitation of this vulnerability could result in low privi…"
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: …N/S:C/C:H/I:H/A:H\", \"version\": \"3.1\" }, \"products\": [ \"CSAFPID-0001\", \"CSAFPID-0002\", \"CSAFPID-0003\" ] } ] }, { \"cve\": \"CVE-2026-21653\", \"cwe\": { \"id\": \"CWE-918\", \"name\": \"Server-Side Request Forgery (SSRF)\" }, \"notes\": [ { \"category\": \"summary\", \"text\": \"Under certain circumstances, successful exploitation of this vulnerability could allow an attacker to fo…"
+  - claim_id: "f64b710341"
+    surface: "cves[CVE-2026-34496]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-34496\", \"cvss\": \"8.0\", \"status\": [\"mitigation-only\"], \"affected\": \"victor Web ≤v7.1\", \"fixed\": \"no vendor fix listed for victor Web, mitigations only\", \"auth\": \"post-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, scope, fix]
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: …g\": \"CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H\", \"version\": \"3.1\" }, \"products\": [ \"CSAFPID-0004\" ] } ] }, { \"cve\": \"CVE-2026-34496\", \"cwe\": { \"id\": \"CWE-250\", \"name\": \"Execution with Unnecessary Privileges\" }, \"notes\": [ { \"category\": \"summary\", \"text\": \"Under certain circumstances, successful exploitation of this vulnerability could result in low privil…"
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: …a/definitions/250.html\" }, { \"category\": \"external\", \"summary\": \"www.cve.org\", \"url\": \"https://www.cve.org/CVERecord?id=CVE-2026-34496\" }, { \"category\": \"external\", \"summary\": \"www.first.org\", \"url\": \"https://www.first.org/cvss/calculator/3.1#CVSS:3.1/AV:A/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H\" }, { \"category\": \"external\", \"summary\": \"www.first.org\", \"url\": \"https:…"
+  - claim_id: "4c204f5628"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"A\"}, \"event_date\": \"2026-08-11\", \"priority\": \"high\", \"techniques\": [\"T1210\"], \"verification\": \"single-source\"}"
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: …026-07, JCI-PSA-2026-13, and JCI-PSA-2026-16.\" }, { \"date\": \"2026-08-11T06:00:00.000000Z\", \"legacy_version\": \"Update A\", \"number\": \"2\", \"summary\": \"Update A - Made changes to affected products and mitigations.\" } ], \"status\": \"final\", \"version\": \"2\" } }, \"product_tree\": { \"branches\": [ { \"branches\": [ { \"branches\": [ { \"category\": \"product_version_range\", \"n…"
+  - claim_id: "aee7051204"
+    surface: "body"
+    kind: cited
+    text: "The mitigations are strict firewall rules that block unnecessary inbound connections to port 8999 from untrusted segments, intrusion-prevention signatures for .NET deserialization payloads on that port, application allow-listing on the server and least privilege for the server process ("
+    urls: ["https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json"]
+    fetch: fresh
+    passages:
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: …l / access control lists - Implement strict firewall rules to block all unnecessary inbound connections to port 8999 from untrusted network segments. \\n Intrusion detection / prevention - Deploy IDS/IPS signatures tuned to detect known .NET deserialization exploit payloads (e.g., ysoserial.net patterns) targeting port 8999. \\n Application whitelisting - Enfo…"
+  - claim_id: "b24df2c71c"
+    surface: "body"
+    kind: covered
+    text: "CVE-2026-21655 (CVSS 3.1: 9.6 Critical, `AV:A/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H`) affects C-CURE 9000 ≤v3.10.1, victor Application Server ≤v4.10, and victor ≤v7.0."
+    urls: ["https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json"]
+    tags: [version, cvss]
+    fetch: fresh
+    passages:
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: …ame\": \"<=v3.10.1\", \"product\": { \"name\": \"Johnson Controls C-CURE 9000: <=v3.10.1\", \"product_id\": \"CSAFPID-0001\" } } ], \"category\": \"product_name\", \"name\": \"C-CURE 9000\" }, { \"branches\": [ { \"category\": \"product_version_range\", \"name\": \"<=v4.10\", \"product\": { \"name\": \"Johnson Controls victor Application Server: <=v4.10\", \"product_id\": \"CSAFPID-0002\" } } ], \"c…"
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: same passage as claim 1abdb06866"
+  - claim_id: "c6c0c6c941"
+    surface: "body"
+    kind: covered
+    text: "CVE-2026-21653 (CVSS 3.1: 9.6) affects victor Web <v7.0 and could let an attacker forge server-side HTTP requests to reach internal services."
+    urls: ["https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json"]
+    tags: [version, cvss, modality]
+    fetch: fresh
+    passages:
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: …aseScore\": 9.6, \"baseSeverity\": \"CRITICAL\", \"vectorString\": \"CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H\", \"version\": \"3.1\" }, \"products\": [ \"CSAFPID-0001\", \"CSAFPID-0002\", \"CSAFPID-0003\" ] } ] }, { \"cve\": \"CVE-2026-21653\", \"cwe\": { \"id\": \"CWE-918\", \"name\": \"Server-Side Request Forgery (SSRF)\" }, \"notes\": [ { \"category\": \"summary\", \"text\": \"Under certain ci…"
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: …le on the local network, potentially leading to unauthorized information disclosure or lateral movement within the network. CVE-2026-21653 is the case number for the vulnerability, which has a CVSS V3 base score of 9.6. There is also a V4 base score of 9.4. Also, Under certain circumstances, successful exploitation of this vulnerability could result in low p…"
+  - claim_id: "ed351dc48c"
+    surface: "body"
+    kind: covered
+    text: "CVE-2026-34496 (CVSS 3.1: 8.0, CWE-250 Execution with Unnecessary Privileges) affects victor Web ≤v7.1 and could let low-privilege users reach unauthorized pages such as Users and Logs."
+    urls: ["https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json"]
+    tags: [version, cvss, modality]
+    fetch: fresh
+    passages:
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: …CRITICAL\", \"vectorString\": \"CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H\", \"version\": \"3.1\" }, \"products\": [ \"CSAFPID-0004\" ] } ] }, { \"cve\": \"CVE-2026-34496\", \"cwe\": { \"id\": \"CWE-250\", \"name\": \"Execution with Unnecessary Privileges\" }, \"notes\": [ { \"category\": \"summary\", \"text\": \"Under certain circumstances, successful exploitation of this vulnerability cou…"
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: …rivilege users accessing unauthorized pages such as users and logs. Successful exploitation could allow an attacker to view sensitive system information, user account details, and audit logs beyond their intended access level, potentially enabling further attacks or unauthorized administrative actions. CVE-2026-34496 is the case number for the vulnerability,…"
+  - claim_id: "d2fdf528b7"
+    surface: "body"
+    kind: covered
+    text: "For both victor Web flaws the advisory lists mitigations and no vendor fix: the v8.0 upgrade is named for victor itself."
+    urls: ["https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json"]
+    tags: [version, scope, fix]
+    fetch: fresh
+    passages:
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: …4.20 or later\", \"product_ids\": [ \"CSAFPID-0002\", \"CSAFPID-0003\" ] }, { \"category\": \"vendor_fix\", \"details\": \"Johnson Controls recommends the following upgrades to address the vulnerable deserialization path: Upgrade victor to v8.0 or later\", \"product_ids\": [ \"CSAFPID-0003\" ] }, { \"category\": \"mitigation\", \"details\": \"Johnson Controls recommends the following…"
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: …able deserialization path. ###### **Mitigations** In other mitigations, Johnson Controls suggests: - Network segmentation: Isolate the C-CURE 9000 and victor application servers on a dedicated network segment and restrict access to port 8999 to only authorized systems that require connectivity. - Firewall/access control lists: Implement strict firewall rules…"
+  - claim_id: "d55b1d3eab"
+    surface: "body"
+    kind: uncited
+    text: "The advisory's exploitation field reads \"none\" for all three."
+    tags: [count, scope, exploitation]
+    fetch: cache
+  - claim_id: "a586b5c129"
+    surface: "body"
+    kind: uncited
+    text: "Worth flagging rather than silently resolving: CISA's own structured advisory data tags both CVE-2026-21655 and CVE-2026-21653 with CWE-918 (Server-Side Request Forgery), even though the remediation text for CVE-2026-21655 speaks of \"the vulnerable deserialization path\" — a CWE-502-class mechanism under a CWE-918 label."
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: …3.1\" }, \"products\": [ \"CSAFPID-0001\", \"CSAFPID-0002\", \"CSAFPID-0003\" ] } ] }, { \"cve\": \"CVE-2026-21653\", \"cwe\": { \"id\": \"CWE-918\", \"name\": \"Server-Side Request Forgery (SSRF)\" }, \"notes\": [ { \"category\": \"summary\", \"text\": \"Under certain circumstances, successful exploitation of this vulnerability could allow an attacker to forge server-side HTTP requests fr…"
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: same passage as claim c6c0c6c941"
+  - claim_id: "f3adc562c2"
+    surface: "body"
+    kind: uncited
+    text: "**Triage:** the detection anchor is unexpected inbound connections to TCP/8999 on any C-CURE 9000/victor application server, and process activity for `SoftwareHouse.CrossFire.Server.exe` that deviates from its normal service-account behaviour — a deserialization exploit against this component would manifest as that process spawning child processes or making outbound connections it does not make during ordinary operation."
+    tags: [exploitation]
+    fetch: cache
+    passages:
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: …to block all unnecessary inbound connections to port 8999 from untrusted network segments. - Intrusion detection/prevention: Deploy IDS/IPS signatures tuned to detect known .NET deserialization exploit payloads (e.g., ysoserial.net patterns) targeting port 8999. - Application whitelisting: Enforce application whitelisting on application server hosts to prev…"
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: …essary inbound connections to port 8999 from untrusted network segments. \\n Intrusion detection / prevention - Deploy IDS/IPS signatures tuned to detect known .NET deserialization exploit payloads (e.g., ysoserial.net patterns) targeting port 8999. \\n Application whitelisting - Enforce application whitelisting on application server hosts to prevent unauthori…"
+  - claim_id: "84e46cb985"
+    surface: "section 2026-12-27T14:57:31Z"
+    kind: cited
+    text: "The upgrade to v8.0 first given for them is the fix for victor itself, against CVE-2026-21655 ("
+    urls: ["https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json"]
+    tags: [version, fix]
+    fetch: fresh
+    passages:
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: same passage as claim d2fdf528b7"
+  - claim_id: "ba17849ddc"
+    surface: "section 2026-12-27T14:57:31Z"
+    kind: covered
+    text: "CISA's advisory lists no vendor fix for the two victor Web flaws, CVE-2026-21653 and CVE-2026-34496, only mitigations."
+    urls: ["https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json"]
+    tags: [count, scope, fix]
+    fetch: fresh
+    passages:
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: …tps://cwe.mitre.org/data/definitions/250.html\" }, { \"category\": \"external\", \"summary\": \"www.cve.org\", \"url\": \"https://www.cve.org/CVERecord?id=CVE-2026-34496\" }, { \"category\": \"external\", \"summary\": \"www.first.org\", \"url\": \"https://www.first.org/cvss/calculator/3.1#CVSS:3.1/AV:A/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H\" }, { \"category\": \"external\", \"summary\": \"www.fir…"
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: …iew sensitive system information, user account details, and audit logs beyond their intended access level, potentially enabling further attacks or unauthorized administrative actions. CVE-2026-34496 is the case number for the vulnerability, which has a CVSS V3 base score of 8. There is also a V4 base score of 8.7. The product sees use mainly in the critical…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: Web ×1: «…vulnerability could allow an attacker to forge server-side HTTP requests from the victor Web application. This could end up leveraged to interact with internal services running on th…»"
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: CVE-2026-21653 ×1: «…ly leading to unauthorized information disclosure or lateral movement within the network. CVE-2026-21653 is the case number for the vulnerability, which has a CVSS V3 base score of 9.6. There is…»"
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: CVE-2026-34496 ×1: «…ccess level, potentially enabling further attacks or unauthorized administrative actions. CVE-2026-34496 is the case number for the vulnerability, which has a CVSS V3 base score of 8. There is a…»"
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: CVE-2026-21653 ×2: «…\"3.1\" }, \"products\": [ \"CSAFPID-0001\", \"CSAFPID-0002\", \"CSAFPID-0003\" ] } ] }, { \"cve\": \"CVE-2026-21653\", \"cwe\": { \"id\": \"CWE-918\", \"name\": \"Server-Side Request Forgery (SSRF)\" }, \"notes\": [ {…» | «…category\": \"external\", \"summary\": \"www.cve.org\", \"url\": \"https://www.cve.org/CVERecord?id=CVE-2026-21653\" }, { \"category\": \"external\", \"summary\": \"www.first.org\", \"url\": \"https://www.first.org/c…»"
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: CVE-2026-34496 ×2: «…I:N/S:C/C:H/I:H/A:H\", \"version\": \"3.1\" }, \"products\": [ \"CSAFPID-0004\" ] } ] }, { \"cve\": \"CVE-2026-34496\", \"cwe\": { \"id\": \"CWE-250\", \"name\": \"Execution with Unnecessary Privileges\" }, \"notes\": […» | «…category\": \"external\", \"summary\": \"www.cve.org\", \"url\": \"https://www.cve.org/CVERecord?id=CVE-2026-34496\" }, { \"category\": \"external\", \"summary\": \"www.first.org\", \"url\": \"https://www.first.org/c…»"
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: Web ×7: «…cks:\", \"title\": \"Recommended Practices\" }, { \"category\": \"general\", \"text\": \"Do not click web links or open attachments in unsolicited email messages.\", \"title\": \"Recommended Practice…» | «…/icsa-26-204-01.json\" }, { \"category\": \"self\", \"summary\": \"ICSA Advisory ICSA-26-204-01 - Web Version\", \"url\": \"https://www.cisa.gov/news-events/ics-advisories/icsa-26-204-01\" }, { \"c…» (+5 more: grep the page for them)"
+  - claim_id: "62984209fe"
+    surface: "section 2026-12-27T14:57:31Z"
+    kind: uncited
+    text: "A site that runs victor Web keeps the firewall block on port 8999 after the upgrade and asks Johnson Controls for the fixed victor Web version."
+    tags: [fix]
+    fetch: cache
+    passages:
+      - "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/ :: …son Controls recommends the following: - Upgrade to C-CURE 9000/victor version 3.20 or later, which addresses the vulnerable deserialization path. ###### **Mitigations** In other mitigations, Johnson Controls suggests: - Network segmentation: Isolate the C-CURE 9000 and victor application servers on a dedicated network segment and restrict access to port 899…"
+      - "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json :: …easures to help reduce the risk of exploitation. Johnson Controls recommends following both steps in the mitigation guidance. However, until an upgrade is completed, the defensive measures outlined will reduce the attack surface: \\n Firewall / access control lists - Implement strict firewall rules to block all unnecessary inbound connections to port 8999 fro…"
+  - claim_id: "d82c20e70c"
+    surface: "section 2026-12-27T14:57:31Z"
+    kind: uncited
+    text: "ISSSource republished CISA's first version of the advisory, so the assessment rests on one source."
+    fetch: cache
+  - claim_id: "c2b2d2c933"
+    entry: 2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol
+    surface: "headline"
+    kind: frontmatter
+    text: "CODESYS Control: unauthenticated RCE (9.8) now fixed on Linux and ARM runtimes too; restrict online services"
+    tags: [fix]
+    fetch: cache
+    passages:
+      - "https://www.acn.gov.it/portale/w/codesys-disponibile-poc-per-lo-sfruttamento-della-cve-2026-127148 :: …con score CVSS v3.1 pari a 9.8 - è dovuta a una non adeguata verifica della lunghezza dei pacchetti dei servizi online elaborati dai componenti `CmpChannelMgr` e `CmpChannelMgrEmbedded` del sistema runtime CODESYS Control. Un attaccante remoto non autenticato potrebbe sfruttare tale vulnerabilità, inviando un pacchetto di rete opportunamente predisposto al p…"
+      - "https://plc2shell.com/en/plc2shell-vulnerability/ :: …](https://plc2shell.com/en/plc2shell-vulnerability/#CVE-2026-127148) (CVSS 9.8), allows an unauthenticated attacker to execute arbitrary code on an affected CODESYS Control Runtime and thereby take control of vulnerable systems, e.g. PLCs. During our research, we demonstrated code execution on Windows, Linux and VxWorks runtimes, as well as on an OEM PLC bui…"
+  - claim_id: "47d4d37164"
+    surface: "summary"
+    kind: frontmatter
+    text: "CERT@VDE published CODESYS GmbH's advisory VDE-2026-169 on 2026-11-30: CVE-2026-127148 (CVSS 3.1 9.8) lets an unauthenticated remote attacker run code on a controller with one crafted packet sent through the CODESYS online protocol. Windows and RTE products are fixed in version 3.5.22.50, the Linux, ARM and PLC-vendor runtimes in 4.24.0.0 (released 2026-12-17), while devices with an embedded runtime wait for their manufacturer's firmware. Ostorlab reports two public proof-of-concept repositories, and Limes Security logged the first exploit attempt on its honeypots on 2026-12-16; the advisory says nothing about exploitation."
+    tags: [date, version, cvss, count, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://plc2shell.com/en/plc2shell-vulnerability/changelog/ :: …sions for Windows-based runtimes (3.5.22.50) and CODESYS Visualization (4.11.0.0). The fix for Linux-based runtimes (4.24.0.0) is planned for December 2026. No vendor advisory found yet. [Source](https://certvde.com/de/advisories/VDE-2026-169/) 17. Advisory published: PLC2Shell, pre-auth RCE in CODESYS Control Runtime (CVE-2026-127148, CVSS 9.8) and further…"
+      - "https://blog.ostorlab.co/codesys-control-runtime-pre-auth-rce-cve-2026-127148.html :: …en Linux and embedded products wait for 4.24.0.0, planned for December 2026. - CERT@VDE rates [CVE-2026-127148](https://appcards.ostorlab.co/cards/cve/CVE-2026-127148?utm_source=blog&utm_medium=appcards&utm_campaign=codesys-control-runtime-pre-auth-rce-cve-2026-127148) CVSS v3.1 9.8 Critical. Public proof-of-concept code was published on 2026-12-01 and 2026-…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://plc2shell.com/en/plc2shell-vulnerability/changelog/ :: CERT ×1: «…re affected in all versions; fixes will follow, a security advisory will be published via CERT@VDE. [Source](https://www.lenze.com/fileadmin/lenze/documents/en/Cyber_Security_Statement…»"
+      - "https://www.vivavis.com/update-zu-kritischer-codesys-schwachstelle-cve-2026-127148-plc2shell-neue-erkenntnisse-und-sicherheitsupdate-fuer-release-9-x/ :: CODESYS ×1: «…D datePublished date_modified: \"2026-12-22\" # JSON-LD dateModified # Update zu kritischer CODESYS-Schwachstelle CVE-2026-127148 (PLC2Shell): Neue Erkenntnisse und Sicherheitsupdate für Re…»"
+      - "https://www.certvde.com/en/advisories/VDE-2026-169/ :: CERT ×1: «…load/). ## Acknowledgments CODESYS GmbH thanks the following parties for their efforts: - CERT@VDE for coordination (see [https://www.certvde.com](https://www.certvde.com) ) - f0rw4rd…»"
+      - "https://www.certvde.com/en/advisories/VDE-2026-169/ :: GmbH ×1: «…www.codesys.com/download/](https://www.codesys.com/download/). ## Acknowledgments CODESYS GmbH thanks the following parties for their efforts: - CERT@VDE for coordination (see [https:/…» · the raw page has 2: grep `other` too"
+      - "https://www.certvde.com/en/advisories/VDE-2026-171/ :: CERT ×1: «…load/). ## Acknowledgments CODESYS GmbH thanks the following parties for their efforts: - CERT@VDE for coordination (see [https://www.certvde.com](https://www.certvde.com) ) - ABB for…»"
+      - "https://www.certvde.com/en/advisories/VDE-2026-171/ :: GmbH ×1: «…www.codesys.com/download/](https://www.codesys.com/download/). ## Acknowledgments CODESYS GmbH thanks the following parties for their efforts: - CERT@VDE for coordination (see [https:/…» · the raw page has 2: grep `other` too"
+  - claim_id: "fc57d210ff"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Restrict the CODESYS online-protocol service and the web-visualization HTTP and WebSocket service of every CODESYS Control runtime to named engineering workstations and operator panels by firewall or segmentation and update the Windows and RTE products to 3.5.22.50 and the Linux, ARM and PLC-vendor SL runtimes to 4.24.0.0; for controllers with an embedded runtime, get the firmware from the device maker and keep the restriction until it is installed."
+    tags: [version, scope]
+    fetch: cache
+    passages:
+      - "https://plc2shell.com/en/plc2shell-vulnerability/changelog/ :: same passage as claim 47d4d37164"
+      - "https://plc2shell.com/en/plc2shell-vulnerability/detect/ :: …ity/detect/#windows) - Runtime: `CODESYSControlService.exe`, gateway: `GatewayService.exe` (TCP 1217). - The CODESYS IDE installs both, so engineering workstations often run a SoftPLC too. - The file version of `CODESYSControlService.exe` is the runtime version; fixed from 3.5.22.50. ### Linux[#](https://plc2shell.com/en/plc2shell-vulnerability/detect/#linux…"
+  - claim_id: "8e9d56cb22"
+    surface: "cves[CVE-2026-127148]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-127148\", \"cvss\": \"9.8\", \"status\": [\"poc-public\", \"patch-available\"], \"affected\": \"CODESYS Control RTE (SL), Control Win (SL), Runtime Toolkit and the other Windows products 3.0.0.0 up to below 3.5.22.50; Control for Linux SL, Linux ARM SL, PFC100, PFC200, PLCnext, Raspberry Pi and the other SL runtimes 3.5.0.0 up to below 4.24.0.0\", \"fixed\": \"3.5.22.50 for the Windows and RTE products; 4.24.0.0 for the Linux, ARM and PLC-vendor SL runtimes\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://blog.ostorlab.co/codesys-control-runtime-pre-auth-rce-cve-2026-127148.html :: …in 3.5.22.50, and thirteen Linux and embedded products wait for 4.24.0.0, planned for December 2026. - CERT@VDE rates [CVE-2026-127148](https://appcards.ostorlab.co/cards/cve/CVE-2026-127148?utm_source=blog&utm_medium=appcards&utm_campaign=codesys-control-runtime-pre-auth-rce-cve-2026-127148) CVSS v3.1 9.8 Critical. Public proof-of-concept code was publishe…"
+      - "https://plc2shell.com/en/plc2shell-vulnerability/ :: …bility/internet-exposure/) ## Discovered Vulnerabilities[#](https://plc2shell.com/en/plc2shell-vulnerability/#control) [CVE-2026-127148](https://www.cve.org/CVERecord?id=CVE-2026-127148) **9.8**Critical - Product CODESYS Control RTE (SL) - Affected versions all versions from `3.0.0.0` before `3.5.22.50` - Found by Felix Eberstaller (f0rw4rd), Limes Security…"
+  - claim_id: "b48f9d0490"
+    surface: "cves[CVE-2026-127071]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-127071\", \"cvss\": \"8.1\", \"status\": [\"patch-available\"], \"affected\": \"CODESYS Control runtimes with an active web server: Windows and RTE products 3.5.22.0 up to below 3.5.22.50; Linux, ARM and PLC-vendor SL runtimes 4.21.0.0 up to below 4.24.0.0\", \"fixed\": \"3.5.22.50 for the Windows and RTE products; 4.24.0.0 for the Linux, ARM and PLC-vendor SL runtimes\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+    fetch: cache
+    passages:
+      - "https://certvde.com/en/advisories/VDE-2026-116/ :: …an out-of-bounds read to disclose process memory contents on the affected device. ## Mitigation For CVE-2026-79626 and CVE-2026-127071: Disable the WebSocket of the endpoint if it is not required, by adding the following setting in the configuration file of the CODESYS Control runtime system (CODESYSControl.cfg) in the section \\[CmpWebServer\\] WebSocketSupp…"
+      - "https://certvde.com/en/advisories/VDE-2026-116/ :: ….22.50, vers:generic/>=3.5.0.0\\|\\<3.5.22.50 | | | CODESYS Control RTE (for Beckhoff CX) SL | vers:generic/>=3.5.22.0\\|\\<3.5.22.50, vers:generic/>=3.5.0.0\\|\\<3.5.22.50 | | | CODESYS Control Win (SL) | vers:generic/>=3.5.22.0\\|\\<3.5.22.50, vers:generic/>=3.5.0.0\\|\\<3.5.22.50 | | | CODESYS Control for BeagleBone SL | vers:generic/>=4.21.0.0\\|\\<4.24.0.0, vers:ge…"
+  - claim_id: "feb6a766a7"
+    surface: "cves[CVE-2026-79626]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-79626\", \"cvss\": \"7.5\", \"status\": [\"patch-available\"], \"affected\": \"CODESYS Control runtimes with an active web server: Windows and RTE products 3.5.22.0 up to below 3.5.22.50; Linux, ARM and PLC-vendor SL runtimes 4.21.0.0 up to below 4.24.0.0\", \"fixed\": \"3.5.22.50 for the Windows and RTE products; 4.24.0.0 for the Linux, ARM and PLC-vendor SL runtimes\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+    fetch: cache
+    passages:
+      - "https://certvde.com/en/advisories/VDE-2026-116/ :: …his flaw to trigger an out-of-bounds read to disclose process memory contents on the affected device. ## Mitigation For CVE-2026-79626 and CVE-2026-127071: Disable the WebSocket of the endpoint if it is not required, by adding the following setting in the configuration file of the CODESYS Control runtime system (CODESYSControl.cfg) in the section \\[CmpWebSer…"
+      - "https://certvde.com/en/advisories/VDE-2026-116/ :: same passage as claim b48f9d0490"
+  - claim_id: "4e99c02300"
+    surface: "cves[CVE-2026-127072]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-127072\", \"cvss\": \"7.5\", \"status\": [\"patch-available\"], \"affected\": \"CODESYS Control runtimes with an active web server: Windows and RTE products 3.5.0.0 up to below 3.5.22.50; Linux, ARM and PLC-vendor SL runtimes 3.5.0.0 up to below 4.24.0.0\", \"fixed\": \"3.5.22.50 for the Windows and RTE products; 4.24.0.0 for the Linux, ARM and PLC-vendor SL runtimes\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+    fetch: cache
+    cve_uncached: true  # no cached page of this entry names the CVE
+    passages:
+      - "https://api-www.codesys.com/fileadmin/user_upload/CODESYS_Group/Ecosystem/Up-to-Date/Security/Security-Advisories/Advisory2026-17_RTS-300.pdf :: …S Remote Target Visu • CODESYS Safety SIL2 • CODESYS Gateway • CODESYS Edge Gateway for Windows • CODESYS HMI (SL) • CODESYS OPC DA Server SL • CODESYS PLCHandler • CODESYS Development System 3 The following products are affected in all versions from 3.5.0.0 and before 4.24.0.0. • CODESYS Control for BeagleBone SL • CODESYS Control for emPC-A/iMX6 SL • CODES…"
+      - "https://plc2shell.com/en/plc2shell-vulnerability/changelog/ :: …in the CVE records of all seven CODESYS Control CVEs. 15. Added direct links to the machine-readable CSAF 2.0 advisories (VDE-2026-154, -169, -170) in the advisory and the vendor tracker. 16. Tracker launched. CODESYS has released fixed versions for Windows-based runtimes (3.5.22.50) and CODESYS Visualization (4.11.0.0). The fix for Linux-based runtimes (4.2…"
+  - claim_id: "90948470c2"
+    surface: "body"
+    kind: cited
+    text: "The Linux, ARM and PLC-vendor runtimes (Control for Linux SL, Linux ARM SL, PFC100 and PFC200 SL, PLCnext SL, Raspberry Pi SL and others) are fixed in 4.24.0.0, released on 2026-12-17 ("
+    urls: ["https://plc2shell.com/en/plc2shell-vulnerability/"]
+    tags: [date, version, fix]
+    fetch: cache
+    passages:
+      - "https://plc2shell.com/en/plc2shell-vulnerability/ :: …lt on the CODESYS runtime. This post gives an overview of the first published vulnerabilities. Fixed versions are available for all affected CODESYS products; the update for the Linux-based runtimes (4.24.0.0) followed on December 17, 2026. Devices with an embedded runtime still need firmware from their manufacturer. We are intentionally withholding exploita…"
+  - claim_id: "41ab623d55"
+    surface: "body"
+    kind: cited
+    text: "Update the Windows and RTE products to 3.5.22.50 and the Linux, ARM and PLC-vendor runtimes to 4.24.0.0 now ("
+    urls: ["https://api-www.codesys.com/fileadmin/user_upload/CODESYS_Group/Ecosystem/Up-to-Date/Security/Security-Advisories/Advisory2026-17_RTS-300.pdf"]
+    tags: [version]
+    fetch: cache
+    passages:
+      - "https://api-www.codesys.com/fileadmin/user_upload/CODESYS_Group/Ecosystem/Up-to-Date/Security/Security-Advisories/Advisory2026-17_RTS-300.pdf :: same passage as claim 4e99c02300"
+  - claim_id: "3728213ed9"
+    surface: "body"
+    kind: cited
+    text: "), and keep that restriction on devices still waiting for their maker's firmware: two public proof-of-concept repositories exist; Limes's honeypots logged the first exploit attempt on 2026-12-16, with nothing following ("
+    urls: ["https://plc2shell.com/en/plc2shell-vulnerability/changelog/"]
+    tags: [date, count, exploitation]
+    fetch: cache
+    passages:
+      - "https://plc2shell.com/en/plc2shell-vulnerability/changelog/ :: …y2026-17_RTS-300.pdf) 5. First PLC2Shell exploit attempt on our honeypots: on 16 December a source on the Internet sent the exploit trigger (CVE-2026-127148) to a honeypot. Nothing followed. Status changed to 'Exploitation attempts observed'. 6. New Detect page: how to find CODESYS SoftPLCs on Windows and Linux hosts and detect CODESYS and PLC2Shell attacks…"
+  - claim_id: "abb1f16bf3"
+    surface: "body"
+    kind: covered
+    text: "Windows and RTE products (Control RTE SL, Control Win SL, the Runtime Toolkit, Gateway, HMI SL and others) are fixed in 3.5.22.50."
+    urls: ["https://plc2shell.com/en/plc2shell-vulnerability/"]
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://plc2shell.com/en/plc2shell-vulnerability/ :: …ch the affected products and versions automatically against your asset inventory. 2. **Apply updates:** Update Windows-based products and toolkits to version 3.5.22.50, Linux-based CODESYS Control SL products to version 4.24.0.0, CODESYS Visualization to version 4.11.0.0, and the CODESYS Automation Server Connector and CODESYS Service Tool to version 1.40.0.…"
+      - "https://www.acn.gov.it/portale/w/codesys-disponibile-poc-per-lo-sfruttamento-della-cve-2026-127148 :: …ette | Versioni corrette | |---|---|---| | Control RTE (SL) | 3.x, versione 3.5.22.40 e precedenti | 3.5.22.50 | | Control RTE (for Beckhoff CX) SL | | | | Control Win (SL) | | | | Development System 3 | | | | Edge Gateway for Windows | | | | Gateway | | | | HMI (SL) | | | | OPC DA Server SL | | | | PLCHandler | | | | Remote Target Visu | | | | Runtime Toolk…"
+  - claim_id: "f09b0d22ab"
+    surface: "section 2026-12-05T04:43:24Z"
+    kind: cited
+    text: "Limes says its PLC2Shell research found about 40 CODESYS flaws, the first thirteen of them published by CERT@VDE between 17 and 30 November 2026 ("
+    urls: ["https://plc2shell.com/en/plc2shell-vulnerability/"]
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://plc2shell.com/en/plc2shell-vulnerability/ :: …ulnerability research on CODESYS, we have identified approximately 40 vulnerabilities in the CODESYS Control Runtime, CODESYS Visualization, and the engineering components. The research project is called PLC2Shell. The first thirteen of our vulnerabilities were published by CERT@VDE between November 17 and 30, 2026. The most severe of these, [CVE-2026-127148…"
+  - claim_id: "f7ac06146d"
+    surface: "section 2026-12-05T04:43:24Z"
+    kind: cited
+    text: "Limes credits Luca Borzacchiello of Nozomi Networks with finding CVE-2026-127148 and one of the advisory's other flaws independently ("
+    urls: ["https://plc2shell.com/en/plc2shell-vulnerability/"]
+    fetch: cache
+    passages:
+      - "https://plc2shell.com/en/plc2shell-vulnerability/ :: …rtvde.com/de/advisories/VDE-2026-169/) | CVE-2026-127148 and CVE-2026-127149 were also found independently by Luca Borzacchiello (Nozomi Networks). ## HMI: CODESYS Visualization[#](https://plc2shell.com/en/plc2shell-vulnerability/#visualization) The vulnerabilities in CODESYS Visualization affect the development environment. A tampered runtime or an attacker…"
+  - claim_id: "c92f00d186"
+    surface: "section 2026-12-27T15:02:57Z"
+    kind: cited
+    text: "CODESYS released version 4.24.0.0 on 2026-12-17, so the Linux, ARM and PLC-vendor SL runtimes now have a fix for CVE-2026-127148 as well ("
+    urls: ["https://api-www.codesys.com/fileadmin/user_upload/CODESYS_Group/Ecosystem/Up-to-Date/Security/Security-Advisories/Advisory2026-17_RTS-300.pdf", "https://plc2shell.com/en/plc2shell-vulnerability/"]
+    tags: [date, version, fix]
+    fetch: cache
+    passages:
+      - "https://api-www.codesys.com/fileadmin/user_upload/CODESYS_Group/Ecosystem/Up-to-Date/Security/Security-Advisories/Advisory2026-17_RTS-300.pdf :: …Change: 2026-12-17 Identifiers, Type and Severity CVE-2026-127146, CVE-2026-127147, CVE-2026-127148, CVE-2026-127149, CVE-2026-127150 CERT@VDE: VDE-2026-169 CODESYS: RTS-300, RTS-301, RTS-304, RTS-306, RTS-310, RTS-357, RTS-368, CDS-99497, CDS-99500, CDS-99505, CDS-99504, CDS-99499 CWE-863: Incorrect Authorization CWE-191: Integer Underflow (Wrap or Wraparou…"
+      - "https://plc2shell.com/en/plc2shell-vulnerability/ :: …During our research, we demonstrated code execution on Windows, Linux and VxWorks runtimes, as well as on an OEM PLC built on the CODESYS runtime. This post gives an overview of the first published vulnerabilities. Fixed versions are available for all affected CODESYS products; the update for the Linux-based runtimes (4.24.0.0) followed on December 17, 2026.…"
+  - claim_id: "0f4f7c28a5"
+    surface: "section 2026-12-27T15:02:57Z"
+    kind: cited
+    text: "Devices with an embedded runtime still need firmware from their manufacturer ("
+    urls: ["https://plc2shell.com/en/plc2shell-vulnerability/"]
+    fetch: cache
+    passages:
+      - "https://plc2shell.com/en/plc2shell-vulnerability/ :: …ble for all affected CODESYS products; the update for the Linux-based runtimes (4.24.0.0) followed on December 17, 2026. Devices with an embedded runtime still need firmware from their manufacturer. We are intentionally withholding exploitation details while affected products are being updated. ## What's actually at stake?[#](https://plc2shell.com/en/plc2she…"
+  - claim_id: "141a2325a3"
+    surface: "section 2026-12-27T15:02:57Z"
+    kind: cited
+    text: "It adds CU73x devices on release 5.x as affected in all versions, and says 7.x to 9.x devices are exploitable only where the PLC function was activated through ACOS ET ("
+    urls: ["https://www.vivavis.com/update-zu-kritischer-codesys-schwachstelle-cve-2026-127148-plc2shell-neue-erkenntnisse-und-sicherheitsupdate-fuer-release-9-x/"]
+    tags: [scope, exploitation, fix]
+    fetch: cache
+  - claim_id: "6cf0836a1d"
+    surface: "section 2026-12-27T15:02:57Z"
+    kind: covered
+    text: "VIVAVIS has a fixpack for ACOS 750 release 9.x and is preparing updates for 5.x, 7.x and 8.x."
+    urls: ["https://www.vivavis.com/update-zu-kritischer-codesys-schwachstelle-cve-2026-127148-plc2shell-neue-erkenntnisse-und-sicherheitsupdate-fuer-release-9-x/"]
+    tags: [fix]
+    fetch: cache
+    passages:
+      - "https://www.vivavis.com/update-zu-kritischer-codesys-schwachstelle-cve-2026-127148-plc2shell-neue-erkenntnisse-und-sicherheitsupdate-fuer-release-9-x/ :: …rheitsupdate** VIVAVIS hat ein Fixpack zur Behebung der Schwachstelle für Release 9.x veröffentlicht. Die Installationsdateien sowie Dokumentation zu dem aktuellen Release stehen ab sofort über das VIVAVIS Downloadportal zur Verfügung. Bei einem Upgrade von Release 7.x bzw. 8.x auf Release 9.x ist Folgendes zu beachten: – Für CU74x (ACOS 750) und GW23A (ACOS…"
+      - "https://plc2shell.com/en/plc2shell-vulnerability/changelog/ :: …+and+Safety+Notice&p_File_Name=SEVD-2026-341-01.pdf) 2. VIVAVIS published an update: a Fixpack for ACOS 750 Release 9.x is available. CU73x devices with Release 5.x are also affected. On Releases 7.x–9.x, the flaw can only be exploited if the PLC function is enabled. Fixes for 5.x, 7.x and 8.x are in preparation. [Source](https://www.vivavis.com/update-zu-kr…"
+  - claim_id: "530df9f3d5"
+    surface: "record 2026-12-27T15:02:57Z"
+    kind: change-line
+    text: "CODESYS released 4.24.0.0 on 17 December, the first fix for the Linux, ARM and PLC-vendor runtimes. Update them, and ask device makers for firmware."
+    tags: [date, version, fix]
+    fetch: cache
+    passages:
+      - "https://plc2shell.com/en/plc2shell-vulnerability/ :: same passage as claim 90948470c2"
+      - "https://plc2shell.com/en/plc2shell-vulnerability/changelog/ :: …026-118496, CVE-2026-118497, CVE-2026-118498; VDE-2026-145 and VDE-2026-146, fixed in 1.40.0.0). 4. CODESYS released version 4.24.0.0: the fix for the Linux-based CODESYS Control SL runtimes is now available (CODESYS Security Advisories 2026-17 and 2026-18, version 2.0). Devices with an embedded runtime still need firmware from their manufacturer. [Source](h…"
+  - claim_id: "c135ff1e60"
+    entry: 2026-08-24/bacs-halbjahresbericht-2026-1-poland-sabotage-dream-job
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "BACS reports on its own national caseload. It credits the detail of the Polish case and the Static Tundra attribution to CERT.PL, the help-desk pattern to Unit 42 and the photovoltaic study to the National Test Institute for Cybersecurity."
+    tags: [attribution]
+    fetch: cache
+    passages:
+      - "https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf :: …in der Lieferkett e (bacs.admin.ch) 58 Russian Government Cyber Actors Targeting Networking Devices, Critical Infrastructure (fbi.gov), Russian state-sponsored espionage group Static Tundra compromises unpatched end-of-life network device s (blog.talosintelligence.com) 59 Energy Sector Incident Report – 29 December 2025 (cert.pl) Seite 19 von 23 3 Krypto-Die…"
+  - claim_id: "b5b03952b6"
+    surface: "body"
+    kind: cited
+    text: "And in a multi-stage case BACS describes, an employee's business mailbox was buried under email bombing, after which the attackers contacted the victim over Microsoft Teams **posing as IT help-desk staff**, talked them into granting remote access, and installed malware disguised as an update, citing Unit 42's write-up of the pattern ("
+    urls: ["https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf"]
+    fetch: cache
+    passages:
+      - "https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf :: …e E-Mail-Postfach eines Angestellten mit « E-Mail-Bombing» überzogen worden war, kontaktierten die Angreifer das Opfer anschliessend via Microsoft Teams und gaben sich als Mitarbeite nde des IT-Help d esk aus. Dabei überzeugten sie das Opfer, ihnen F ernzugriff zu gewähren, wodurch sie eine als Update getarnte Malware installieren konnten.12 Im Berichtszeitr…"
+      - "https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf :: revision note: Updated June 2) (unit42.paloaltonetworks.com) 14 BSI – Was ist ein virtuelles privates Netzwerk (VPN)? (bsi.bund.de) 15 Siehe z. B. CSH – [Advisory] Adobe Commerce & Magento: Unauthenticated RCE via PolyShel l (security-hub.ncsc.admin.ch) und PayPal Felt Safe Until It Wasn’t (sourcedefense.com) 16 A…"
+  - claim_id: "a78e8acf98"
+    surface: "body"
+    kind: uncited
+    text: "Separately, 200 mandatory reports were processed under the critical-infrastructure notification duty in force since 1 April 2025 — and their sector split matters most to public bodies: **the public sector and IT/telecommunications continue to be the most frequent reporters, at 19.4% and 18.6% respectively** — BACS's own word is \"weiterhin\", continuing, so this is a persistent ranking rather than a new development."
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf :: …ahr 2026 bearbeitet worden sind. Diese verteilten sich auf verschiedene Sektoren, wobei der öf-fentliche Sektor (19.4 %) und die IT und Telekommunikation (18.6 %) weiterhin am häufigsten Cyberangriff e gemeldet haben (vgl. Abb. 1). Mit knapp 26 Prozent ist der unbefugte Zugriff (Hacking) auf Systeme noch immer die am meisten gemeldete Angriffsart. Hierbei ha…"
+  - claim_id: "6a668fb59b"
+    surface: "body"
+    kind: uncited
+    text: "Reports of fraudulent threatening calls made in the name of authorities fell 64% year on year to 3,817, and BACS says the tightening of the telecommunications services ordinance against call spoofing probably contributed to it in particular — noting the measures likely took effect before they formally came into force."
+    tags: [modality]
+    fetch: cache
+    passages:
+      - "https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf :: …), bei CEO-Betrug (258, -57 % 3) oder auch bei « betrügerische Droha nrufe im Namen von Behör-den » (3'817, -64 % 3). Bei L etzterem dürfte besonders die Verschärfung der Verordnung über Fernmeldedienste (FDV) 4 hinsichtlich des Call-Spoofing zur positiven Entwicklung beigetragen 1 Informationen zur Meldepflicht (bacs.admin.ch) 2 Angriff auf die Verfügbarkei…"
+  - claim_id: "0a79936ac0"
+    surface: "body"
+    kind: covered
+    text: "On initial access BACS reports no Switzerland-specific tradecraft, only global patterns — and three of them are worth a hunt."
+    urls: ["https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf"]
+    tags: [count, scope]
+    fetch: cache
+    passages:
+      - "https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf :: …eitgebers vom Opfer nach solchen Vermögenswerten. Initial er Zugang In Bezug auf den initialen Zugang («Initial Access») zur Kompromittierung von Systemen be-obachtete das BACS keine Schweiz-spezifischen Vorgehen, sondern allgemeine globale Ent- 5 Romance Scam (bacs.admin.ch) 6 Woche 23/2026: Stellensuchende im Visier – Phishing, Betrug und Schadsoftware im…"
+  - claim_id: "39982a4639"
+    surface: "body"
+    kind: covered
+    text: "Malware by email remains a principal vector, with fake invoices among the most frequent pretexts; **ClickFix**, where the victim is induced to run the malicious command themselves, remains widespread, as does the fake-software-update variant, illustrated by a campaign that told targets to install a Zoom update to join a meeting."
+    urls: ["https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf"]
+    fetch: cache
+    passages:
+      - "https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf :: …e einzuspielen, ist wei-terhin sehr beliebt. Ein Beispiel dazu ist eine Kampagne, bei welcher Angreifer Opfer für die angebliche Teilnahme an einem Meeting aufforderten, ein angebliches Update für die Zoom-App herunterzuladen und zu installieren. 11 Neben den eben genannten Methoden nutzen An-greifer auch mehrstufige Verfahren: Nachdem z. B. das geschäftlich…"
+      - "https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf :: same passage as claim b5b03952b6"
+  - claim_id: "2becd225e4"
+    surface: "body"
+    kind: covered
+    text: "In the reporting period BACS identified **at least 191 Swiss WordPress sites** that attackers had compromised and seeded with malicious JavaScript, which makes a visitor's browser fetch further malicious code automatically — with blockchains increasingly used to host and distribute that code."
+    urls: ["https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf"]
+    fetch: cache
+    passages:
+      - "https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf :: …mindestens 191 Schweizer Websites mit einem WordPress-CMS, die Angr eifer kompromittiert und auf denen sie schädlichen Jav a Script-Code platzier t hatten. Dieser veranlasst den Web b rowser des Besuchers der Webs ite automatisch dazu, Schadcode nachzuladen.10 Dabei spielen vermehrt auch Blockchains eine Rolle, über welche zunehmend Schadcode gehostet und v…"
+  - claim_id: "9908f0fb52"
+    surface: "body"
+    kind: uncited
+    text: "BACS also records several large software-supply-chain compromises with global reach in the period, in which the compromise of widely used open-source projects spread credential-stealing software broadly and **Swiss organisations were among those affected** — citing the Trivy tag compromise."
+    fetch: cache
+    passages:
+      - "https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf :: same passage as claim c135ff1e60"
+  - claim_id: "ba19fafdef"
+    surface: "body"
+    kind: uncited
+    text: "The report's second chapter is a full anatomy of the coordinated wave of 29 December 2025 against Polish energy assets."
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf :: …64 SYNDIS ist eine SCADA-Software-Suite des polnischen Unternehmens Mikronika, die auf standardmässigen Windows-basierten Arbeitsstationen als Mensch-Maschine-Schnittstellen (HMIs) läuft. 65 Energy Sector Incident Report – 29 December 2025 (cert.pl) 66 I ndustrial control system (ICS) (csrc.nist.gov) 67 Als Perimeter-Firewall wurde ein FortiGate-Gerät verwen…"
+  - claim_id: "57d291914f"
+    surface: "section 2026-12-27T14:57:31Z"
+    kind: cited
+    text: "In the BACS case the mailbox was flooded by email bombing before the attackers posed as IT support on Microsoft Teams ("
+    urls: ["https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf"]
+    fetch: cache
+    passages:
+      - "https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf :: same passage as claim b5b03952b6"
+  - claim_id: "7bb530a2ee"
+    surface: "section 2026-12-27T14:57:31Z"
+    kind: cited
+    text: "BACS counts fake invoices among the most frequent email pretexts and does not call them the most frequent ("
+    urls: ["https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf"]
+    fetch: cache
+  - claim_id: "1611d06599"
+    surface: "section 2026-12-27T14:57:31Z"
+    kind: covered
+    text: "No source links the help-desk case BACS describes to Expel's SynkLoader case, which was first published as the same delivery chain."
+    urls: ["https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf"]
+    tags: [scope]
+    fetch: cache
+  - claim_id: "1d71208d78"
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Vates' own pages and GitHub advisories are one source. The CVE ids and scores come from NCSC Switzerland's post, which rests on them."
+    fetch: cache
+    passages:
+      - "https://security-hub.ncsc.admin.ch/#/posts/13401 :: # [Advisory] Xen Orchestra: Unauthenticated Root RCE & LDAP Bypass created 2026-12-21 · history Published 2026-12-21 · https://security-hub.ncsc.admin.ch/#/posts/13401 Multiple critical vulnerabilities have been disclosed in Vates' Xen Orchestra virtualization management platform, including an unauthenticated remote code execution flaw in the appliance updat…"
+      - "https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-639q-f4mp-w69f :: …4a18cd3b7089e8a301a323) (xo-server 5.213.0, xo-server-auth-ldap 0.10.12, ldapts 6.0.0 from `yarn.lock`). Built from source and tested. - `xo-server-auth-ldap` has depended on ldapts `^6.0.0` since 0.10.7 (commit [`3dca7f2`](https://github.com/vatesfr/xen-orchestra/commit/3dca7f2a71e1637a83f9e7626da39cfac35960d8)); the `?? ''` default arrived in ldapts 5.0.0.…"
+  - claim_id: "8167475259"
+    surface: "cves[CVE-2026-91974]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-91974\", \"cvss\": \"9.3\", \"cvss_version\": \"4.0\", \"status\": [\"poc-public\", \"patch-available\"], \"affected\": \"Xen Orchestra Appliance before 6.10.2 (xoa-updater before 0.53.0)\", \"fixed\": \"appliance 6.11.0; Xen Orchestra 6.10.2; xoa-updater 0.53.0\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://security-hub.ncsc.admin.ch/#/posts/13401 :: …bjects`, and unmasked host logs. - **Available Mitigations:** - Vendor patches available ##### CVEs IN THIS ADVISORY: - CVE-2026-91974 CVSS 4.0: 9.3 (CRITICAL) - Unauthenticated RCE via updater WebSocket - CVE-2026-91976 CVSS 4.0: 9.2 (CRITICAL) - LDAP authentication bypass via null password - CVE-2026-91975 CVSS 4.0: 8.7 (HIGH) - Cleartext xoa SSH password…"
+      - "https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-2rm4-7pjj-q4gq :: …v3 vector: CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H - CVE ID: No known CVE - Package: npm xoa-updater · affected < 0.53.0 · patched 0.53.0 - Weaknesses: CWE-532 - Credits: p0sql (finder) ### Summary Xen Orchestra Appliance provides a documented mechanism to set or recover the password of the `xoa` SSH account by writing it to the XenStore entry of the g…"
+  - claim_id: "fe28d00abe"
+    surface: "cves[CVE-2026-91976]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-91976\", \"cvss\": \"9.2\", \"cvss_version\": \"4.0\", \"status\": [\"poc-public\", \"patch-available\"], \"affected\": \"Xen Orchestra and the appliance before 6.10.2 (xo-server-auth-ldap up to 0.10.12), with a directory that accepts unauthenticated binds\", \"fixed\": \"Xen Orchestra 6.10.2; xo-server-auth-ldap 0.10.14\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://security-hub.ncsc.admin.ch/#/posts/13401 :: …le ##### CVEs IN THIS ADVISORY: - CVE-2026-91974 CVSS 4.0: 9.3 (CRITICAL) - Unauthenticated RCE via updater WebSocket - CVE-2026-91976 CVSS 4.0: 9.2 (CRITICAL) - LDAP authentication bypass via null password - CVE-2026-91975 CVSS 4.0: 8.7 (HIGH) - Cleartext xoa SSH password exposed via XenStore ##### REFERENCES: Primary: - Source Advisory: https://github.com/…"
+      - "https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-639q-f4mp-w69f :: …C:H/PR:N/UI:N/S:U/C:H/I:H/A:H - CVE ID: No known CVE - Package: npm xo-server-auth-ldap · affected <= 0.10.12 · patched 0.10.14 - Weaknesses: CWE-287, CWE-1287 - Credits: hgrgr (reporter) ### Summary `session.signIn` accepts `password: null`. The empty-password guard in `authenticateUser` only rejects the exact string `''`, and the LDAP plugin only checks `p…"
+  - claim_id: "6b83b7ad7a"
+    surface: "cves[CVE-2026-91975]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-91975\", \"cvss\": \"8.7\", \"cvss_version\": \"4.0\", \"status\": [\"poc-public\", \"patch-available\"], \"affected\": \"xoa-updater before 0.53.0, where the xoa SSH password was set through XenStore\", \"fixed\": \"xoa-updater 0.53.0\", \"auth\": \"post-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://security-hub.ncsc.admin.ch/#/posts/13401 :: …ed RCE via updater WebSocket - CVE-2026-91976 CVSS 4.0: 9.2 (CRITICAL) - LDAP authentication bypass via null password - CVE-2026-91975 CVSS 4.0: 8.7 (HIGH) - Cleartext xoa SSH password exposed via XenStore ##### REFERENCES: Primary: - Source Advisory: https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-49m6-wr7w-2vch - Source Advisory: https://…"
+      - "https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-2rm4-7pjj-q4gq :: same passage as claim 8167475259"
+  - claim_id: "0ec6a00a50"
+    surface: "body"
+    kind: cited
+    text: "The project's own GitHub advisory for this flaw, rated High, includes a proof-of-concept script and a lab run against OpenLDAP set to accept unauthenticated binds in which a null-password sign-in as a directory user returns an admin session ("
+    urls: ["https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-639q-f4mp-w69f"]
+    tags: [exploitation]
+    fetch: fresh
+    passages:
+      - "https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-639q-f4mp-w69f :: …DN with an empty password). Directories that accept unauthenticated binds return success for it. Microsoft Active Directory does so unless `DenyUnauthenticatedBind` is set, and OpenLDAP does with `olcAllows: bind_anon_dn`. On those directories, anyone who knows an LDAP login name can sign in to Xen Orchestra as that user without the password, including XO a…"
+  - claim_id: "8c5f317ef6"
+    surface: "section 2026-12-27T15:56:11Z"
+    kind: cited
+    text: "NCSC Switzerland lists a proof of concept ("
+    urls: ["https://security-hub.ncsc.admin.ch/#/posts/13401"]
+    tags: [exploitation]
+    fetch: fresh
+    passages:
+      - "https://security-hub.ncsc.admin.ch/#/posts/13401 :: …artext appliance SSH password to compromise all managed pools and XCP-ng hosts. - **Current exploitation status**: Proof of Concept Available ##### AFFECTED PRODUCTS: - Xen Orchestra (Vates) - For specific versions, please check the references. ##### VULNERABILITY DETAILS: - **Prerequisites:** CVE-2026-91974: network access to `/api/updater` plus an attacker…"
+  - claim_id: "4101479648"
+    surface: "section 2026-12-27T15:56:11Z"
+    kind: cited
+    text: "Anyone who can read the XCP-ng host's XenStore access log, or a central copy of it, can take over the appliance ("
+    urls: ["https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-2rm4-7pjj-q4gq"]
+    fetch: fresh
+    passages:
+      - "https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-2rm4-7pjj-q4gq :: …SSH account. - Through the host logs anyone with read access to `xenstored-access.log` on an XCP-ng host or in a centralized log repository can use the plaintext password to take control of the appliance through the `xoa` SSH account. - Credential theft by observation is possible in the web interface, as the password is displayed on screen whenever the XenS…"
+  - claim_id: "8c84677d2b"
+    surface: "section 2026-12-27T15:56:11Z"
+    kind: covered
+    text: "The flaws now have CVE ids: CVE-2026-91974 (updater), CVE-2026-91976 (LDAP sign-in) and CVE-2026-91975 (SSH password)."
+    urls: ["https://security-hub.ncsc.admin.ch/#/posts/13401"]
+    fetch: fresh
+    passages:
+      - "https://security-hub.ncsc.admin.ch/#/posts/13401 :: …r patches available ##### CVEs IN THIS ADVISORY: - CVE-2026-91974 CVSS 4.0: 9.3 (CRITICAL) - Unauthenticated RCE via updater WebSocket - CVE-2026-91976 CVSS 4.0: 9.2 (CRITICAL) - LDAP authentication bypass via null password - CVE-2026-91975 CVSS 4.0: 8.7 (HIGH) - Cleartext xoa SSH password exposed via XenStore ##### REFERENCES: Primary: - Source Advisory: ht…"
+  - claim_id: "fd710feb46"
+    surface: "section 2026-12-27T15:56:11Z"
+    kind: covered
+    text: "The password flaw was missing here: a password set for the `xoa` SSH account through XenStore stands there in clear text."
+    urls: ["https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-2rm4-7pjj-q4gq"]
+    fetch: fresh
+    passages:
+      - "https://security-hub.ncsc.admin.ch/#/posts/13401 :: …estra virtualization management platform, including an unauthenticated remote code execution flaw in the appliance updater service, a null-password LDAP authentication bypass, and cleartext exposure of the appliance SSH password in XenStore. Attackers with network access can execute code as root, impersonate any LDAP user including administrators, or recover…"
+  - claim_id: "8546c736d2"
+    surface: "section 2026-12-27T15:56:11Z"
+    kind: uncited
+    text: "Change that password, because an update does not clear old logs."
+    fetch: cache
+    passages:
+      - "https://security-hub.ncsc.admin.ch/#/posts/13401 :: …1975 exposure paths include the web UI, `xo.getAllObjects`, and unmasked host logs. - **Available Mitigations:** - Vendor patches available ##### CVEs IN THIS ADVISORY: - CVE-2026-91974 CVSS 4.0: 9.3 (CRITICAL) - Unauthenticated RCE via updater WebSocket - CVE-2026-91976 CVSS 4.0: 9.2 (CRITICAL) - LDAP authentication bypass via null password - CVE-2026-91975…"
+  - claim_id: "e88a77ee25"
+    entry: 2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws
+    surface: "cves[CVE-2026-123007]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-123007\", \"cvss\": \"9.2 (CVSS 4.0)\", \"status\": [\"poc-public\", \"patch-available\"], \"affected\": \"NGINX Open Source 1.9.5 to 1.31.8 with HTTP/2 enabled; NGINX Plus 37.1.0 to before 37.3.0.1 and 37.0.0 to before 37.0.8.1; NGINX Plus R33 to R36; Veeam Software Appliance and Infrastructure Appliance 13.1\", \"fixed\": \"nginx 1.31.9 and 1.30.7; NGINX Plus 37.3.0.1 and 37.0.8.1; none for NGINX Plus R33 to R36; Veeam Updater package for the 13.1 appliances since 2026-11-25\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [date, version, cvss, scope, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://www.wiz.io/blog/nginx-http2-rce-vulnerabilities :: …2026-123633: 1.19.7 1.30.7 stable; 1.31.9 mainline NGINX Plus CVE-2026-123633: R33; 37.0.0 37.0.7.1; 37.2.0.1 NGINX OSS CVE-2026-123007: 1.9.5 1.30.7 stable; 1.31.9 mainline NGINX Plus CVE-2026-123007: R33; 37.0.0 37.0.8.1; 37.3.0.1 If you cannot upgrade immediately, temporarily disable HTTP/2 on affected NGINX instances: - Test application compatibility, [r…"
+      - "https://nginx.org/en/security_advisories.html :: …61584) [CVE-2026-42055](https://www.cve.org/CVERecord?id=CVE-2026-42055) Not vulnerable: 1.31.2+, 1.30.3+ Vulnerable: 1.13.10-1.31.1 - Buffer overread in the ngx\\_http\\_charset\\_module [Advisory](https://my.f5.com/manage/s/article/K000161585) [CVE-2026-48142](https://www.cve.org/CVERecord?id=CVE-2026-48142) Not vulnerable: 1.31.2+, 1.30.3+ Vulnerable: 0.3.50…"
+  - claim_id: "f6496cd1d2"
+    surface: "cves[CVE-2026-123633]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-123633\", \"cvss\": \"9.2 (CVSS 4.0)\", \"status\": [\"patch-available\"], \"affected\": \"NGINX Open Source 1.19.7 to 1.31.8 with HTTP/2 enabled; NGINX Plus before 37.2.0.1 and 37.0.7.1 and R33 to R36; Veeam Software Appliance and Infrastructure Appliance 13.1\", \"fixed\": \"nginx 1.31.9 and 1.30.7; NGINX Plus 37.2.0.1 and 37.0.7.1 or later (per CERT.at, 37.3.0.1 and 37.0.8.1 carry the fixes for four of the five); none for NGINX Plus R33 to R36; Veeam Updater package for the 13.1 appliances since 2026-11-25\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [date, version, cvss, count, scope, fix]
+    fetch: cache
+    passages:
+      - "https://www.wiz.io/blog/nginx-http2-rce-vulnerabilities :: …t affected version or branch Fixed releases NGINX OSS CVE-2026-123633: 1.19.7 1.30.7 stable; 1.31.9 mainline NGINX Plus CVE-2026-123633: R33; 37.0.0 37.0.7.1; 37.2.0.1 NGINX OSS CVE-2026-123007: 1.9.5 1.30.7 stable; 1.31.9 mainline NGINX Plus CVE-2026-123007: R33; 37.0.0 37.0.8.1; 37.3.0.1 If you cannot upgrade immediately, temporarily disable HTTP/2 on affe…"
+      - "https://nginx.org/en/security_advisories.html :: same passage as claim e88a77ee25"
+  - claim_id: "a6bd7ca265"
+    surface: "cves[CVE-2026-121810]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-121810\", \"cvss\": \"9.2 (CVSS 4.0)\", \"status\": [\"patch-available\"], \"affected\": \"NGINX Open Source 1.25.0 to 1.31.8 with HTTP/3; NGINX Plus before 37.3.0.1 and 37.0.8.1 and R33 to R36\", \"fixed\": \"nginx 1.31.9 and 1.30.7; NGINX Plus 37.3.0.1 and 37.0.8.1; none for NGINX Plus R33 to R36\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, scope, fix]
+    fetch: cache
+    passages:
+      - "https://nginx.org/en/security_advisories.html :: …1.30.7+ Vulnerable: 1.9.5-1.31.8 - Use-after-free in HTTP/3 [Advisory](https://my.f5.com/manage/s/article/K000163927) [CVE-2026-121810](https://www.cve.org/CVERecord?id=CVE-2026-121810) Not vulnerable: 1.31.9+, 1.30.7+ Vulnerable: 1.25.0-1.31.8 - Use-after-free in HTTP/2 [Advisory](https://my.f5.com/manage/s/article/K000163928) [CVE-2026-123633](https://www…"
+      - "https://www.rapid7.com/blog/post/ve-cve-2026-123007-critical-nginx-http-2-integer-underflow-leads-to-rce-fixed :: …rable Versions** | **Fixed Version** | | NGINX Plus | 37.1.0 - 37.2.0.1 | 37.3.0.1 | | NGINX Plus | 37.0.0 - 37.0.7.1 | 37.0.8.1 | | NGINX Plus | R34 - R36 | None | | NGINX Open Source | 1.31.0 - 1.31.8 | 1.31.9 | | NGINX Open Source | 1.9.5 - 1.30.6 | 1.30.7 | For the latest remediation information, please see the vendor [advisory](https://my.f5.com/manage/…"
+  - claim_id: "b818604832"
+    surface: "cves[CVE-2026-113425]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-113425\", \"cvss\": \"9.2 (CVSS 4.0)\", \"status\": [\"patch-available\"], \"affected\": \"NGINX Open Source 0.5.33 to 1.31.8 with the mail proxy; NGINX Plus 37.1.0 to before 37.3.0.1, 37.0.0 to before 37.0.8.1 and R33 to R36\", \"fixed\": \"nginx 1.31.9 and 1.30.7; NGINX Plus 37.3.0.1 and 37.0.8.1; none for NGINX Plus R33 to R36\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, scope, fix]
+    fetch: cache
+    passages:
+      - "https://www.cert.at/de/warnungen/2026/11/kritische-sicherheitslucken-in-nginx-plus-und-nginx-open-source-updates-verfugbar :: …6-113425: 37.1.0 bis 37.2.0 sowie 37.0.0 bis 37.0.7 - NGINX Plus Rx - R34 bis R36 (alle vier Schwachstellen) - R33 (nur CVE-2026-113425) Für F5 Distributed Cloud und NGINX One Console ist laut F5 noch nicht geklärt, ob sie betroffen sind. ## Abhilfe F5 stellt Updates bereit, die alle vier Schwachstellen beheben: - NGINX Open Source 1.31.9 bzw. 1.30.7 - NGINX…"
+      - "https://www.rapid7.com/blog/post/ve-cve-2026-123007-critical-nginx-http-2-integer-underflow-leads-to-rce-fixed :: same passage as claim a6bd7ca265"
+  - claim_id: "1a05cc49d1"
+    surface: "section 2026-11-26T05:07:20Z"
+    kind: cited
+    text: "Synology's SA-26:20, revised on 2026-11-24 and 2026-11-26, now lists fixed builds beyond DSM 7.4 and 7.3: 7.2.2-72806-11 for DSM 7.2.2, 7.2.1-69057-14 for DSM 7.2.1, 7.1.1-42962-10 for DSM 7.1 and 1.5.6-68000 for BeeStation OS 1.5, with DSM Enterprise 1.0 still listed as ongoing ("
+    urls: ["https://www.synology.com/en-global/support/security/Synology_SA_26_20"]
+    tags: [date, version, revision, fix]
+    fetch: fresh
+    passages:
+      - "https://www.synology.com/en-global/support/security/Synology_SA_26_20 :: …ease. | | 2 | 2026-11-20 | Update fix status for DSM 7.3 and DSM 7.4. | | 3 | 2026-11-24 | Update fix status for APM 1.2, APM 2.0, DSM 7.1, DSM 7.2.1, and DSM 7.2.2. | | 4 | 2026-11-25 | Update fix status for APM 1.0 and APM 1.1. | | 5 | 2026-11-26 | Update fix status for BeeStation OS 1.5. | | 6 | 2026-12-09 | Update fix status for DSM 6.2. | | 7 | 2026-12-…"
+  - claim_id: "0b304451e8"
+    surface: "section 2026-12-27T15:13:50Z"
+    kind: cited
+    text: "R33 is affected by CVE-2026-123007 and CVE-2026-123633 as well, and no fix is listed for R33 to R36 ("
+    urls: ["https://www.wiz.io/blog/nginx-http2-rce-vulnerabilities"]
+    tags: [scope, fix]
+    fetch: cache
+    passages:
+      - "https://www.wiz.io/blog/nginx-http2-rce-vulnerabilities :: …Below is a summary of these additional CVEs, as well as the two critical HTTP/2 remote code execution flaws detailed in this post (captured in the first two rows of the table): CVE Description Impact CVSS Affected Versions CVE-2026-123007 Memory corruption in HTTP/2 flow control Exploitable in default configurations with HTTP/2 enabled 9.2 1.9.5-1.31.8 CVE-…"
+  - claim_id: "14f7f8fc06"
+    surface: "section 2026-12-27T15:13:50Z"
+    kind: covered
+    text: "NGINX Plus 37.2.0.1 and 37.0.7.1 do not fix the mail proxy flaw CVE-2026-113425: every build before 37.3.0.1 and 37.0.8.1 is affected."
+    urls: ["https://www.wiz.io/blog/nginx-http2-rce-vulnerabilities"]
+    tags: [version, scope, fix]
+    fetch: cache
+    passages:
+      - "https://www.wiz.io/blog/nginx-http2-rce-vulnerabilities :: …OSS CVE-2026-123633: 1.19.7 1.30.7 stable; 1.31.9 mainline NGINX Plus CVE-2026-123633: R33; 37.0.0 37.0.7.1; 37.2.0.1 NGINX OSS CVE-2026-123007: 1.9.5 1.30.7 stable; 1.31.9 mainline NGINX Plus CVE-2026-123007: R33; 37.0.0 37.0.8.1; 37.3.0.1 If you cannot upgrade immediately, temporarily disable HTTP/2 on affected NGINX instances: - Test application compatib…"
+      - "https://www.rapid7.com/blog/post/ve-cve-2026-123007-critical-nginx-http-2-integer-underflow-leads-to-rce-fixed :: …ndor supplied fixes are available. | **Product** | **Vulnerable Versions** | **Fixed Version** | | NGINX Plus | 37.1.0 - 37.2.0.1 | 37.3.0.1 | | NGINX Plus | 37.0.0 - 37.0.7.1 | 37.0.8.1 | | NGINX Plus | R34 - R36 | None | | NGINX Open Source | 1.31.0 - 1.31.8 | 1.31.9 | | NGINX Open Source | 1.9.5 - 1.30.6 | 1.30.7 | For the latest remediation information,…"
+  - claim_id: "32cc2d7701"
+    entry: 2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack
+    surface: "body"
+    kind: cited
+    text: "), and CSIRT Italia says to check actual temperatures and alarms, where available with instruments independent of the supervision platform ("
+    urls: ["https://www.acn.gov.it/portale/w/misure-urgenti-di-verifica-e-mitigazione-per-operatori-della-distribuzione-alimentare-e-della-filiera-del-freddo"]
+    fetch: cache
+    passages:
+      - "https://www.acn.gov.it/portale/w/misure-urgenti-di-verifica-e-mitigazione-per-operatori-della-distribuzione-alimentare-e-della-filiera-del-freddo :: …stivamente le procedure di gestione degli incidenti e di effettuare immediata segnalazione all’Agenzia per la Cybersicurezza Nazionale tramite i canali istituzionali del CSIRT Italia. Le attività di contenimento devono essere coordinate con i responsabili degli impianti, isolando i sistemi interessati e limitando gli accessi sospetti, nel rispetto delle cond…"
+  - claim_id: "c7fa797be6"
+    surface: "section 2026-10-15T03:49:00Z"
+    kind: cited
+    text: "Censys, which scans for Danfoss StoreView control panels, says Danfoss has not confirmed the initial access vector and points to three AK-SM 800A flaws that Danfoss patched more than a year earlier: CVE-2025-41450 (March 2025), which Censys says could allow an unauthenticated actor to log in as an administrator with a code computed from the current calendar date, and CVE-2025-41451 and CVE-2025-41452 (August 2025), which it says could allow authenticated users to run commands and disrupt the management interface ("
+    urls: ["https://censys.com/blog/frostbitten-in-france-a-danfoss-storeview-internet-exposure-report/"]
+    tags: [count, modality, fix]
+    fetch: cache
+    passages:
+      - "https://censys.com/blog/frostbitten-in-france-a-danfoss-storeview-internet-exposure-report/ :: …ng outdated firmware. - Danfoss patched several vulnerabilities in its AK-SM 800A controllers more than a year earlier: - [CVE-2025-41450](https://nvd.nist.gov/vuln/detail/cve-2025-41450), disclosed in March 2025, allowed an unauthenticated actor to log in as an administrator using a code that could be computed from the current calendar date, without needing…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://censys.com/blog/frostbitten-in-france-a-danfoss-storeview-internet-exposure-report/ :: AK-SM ×1: «…newer models running outdated firmware. - Danfoss patched several vulnerabilities in its AK-SM 800A controllers more than a year earlier: - [CVE-2025-41450](https://nvd.nist.gov/vuln/d…»"
+      - "https://censys.com/blog/frostbitten-in-france-a-danfoss-storeview-internet-exposure-report/ :: Censys ×4: «…t, a pattern we look at in more detail in our [2026 State of the Internet Report](https://censys.com/2026-state-of-the-internet-report/). On the night of 11 October, attackers switched h…» | «…fically the Danfoss StoreView product. We reviewed every [Danfoss StoreView control panel Censys](https://platform.censys.io/search?q=host.services.endpoints.http.html_title+%3D+%22Danfo…» | «…View product. We reviewed every [Danfoss StoreView control panel Censys](https://platform.censys.io/search?q=host.services.endpoints.http.html_title+%3D+%22Danfoss+StoreView%22+or+host.s…» | «…we have all the dates, we can format them to match the HTTP Last-Modified header value in Censys (which we will not show here). ## Search Queries Because of the sensitivity of this matte…» · the raw page has 43: grep `other` too"
+      - "https://censys.com/blog/frostbitten-in-france-a-danfoss-storeview-internet-exposure-report/ :: CVE-2025-41450 ×6: «…atched several vulnerabilities in its AK-SM 800A controllers more than a year earlier: - [CVE-2025-41450](https://nvd.nist.gov/vuln/detail/cve-2025-41450), disclosed in March 2025, allowed an un…» | «…controllers more than a year earlier: - [CVE-2025-41450](https://nvd.nist.gov/vuln/detail/cve-2025-41450), disclosed in March 2025, allowed an unauthenticated actor to log in as an administrator…» (+4 more: grep the page for them)"
+      - "https://censys.com/blog/frostbitten-in-france-a-danfoss-storeview-internet-exposure-report/ :: Danfoss ×20: «…rche-cooperative-u). - The attacks affected the Internet-exposed management interfaces of Danfoss refrigeration controllers. While Danfoss has not confirmed the exact initial access vecto…» | «…ed the Internet-exposed management interfaces of Danfoss refrigeration controllers. While Danfoss has not confirmed the exact initial access vector, it says most affected controllers were…» (+18 more: grep the page for them)"
+  - claim_id: "949d763a00"
+    surface: "section 2026-11-26T05:06:30Z"
+    kind: cited
+    text: "): CVE-2023-25914, a path traversal that could let an attacker read system files of the underlying server through the XML interface, CVE-2023-25915, an improper input validation that could let a remote attacker run arbitrary commands, and CVE-2025-41450, an authentication bypass that could let an attacker generate a web report exposing internal IP addresses, usernames and store names ("
+    urls: ["https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"]
+    tags: [modality]
+    fetch: cache
+    passages:
+      - "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json :: …\\/\\/nvd.nist.gov\\/vuln\\/detail\\/CVE-2023-25914\", \"cwes\": [ \"CWE-22\" ] }, { \"cveID\": \"CVE-2023-25915\", \"vendorProject\": \"Danfoss\", \"product\": \"AK-SM 800A Series\", \"vulnerabilityName\": \"Danfoss AK-SM 800A Series Improper Input Validation Vulnerability\", \"dateAdded\": \"2026-11-25\", \"shortDescription\": \"Danfoss AK-SM 800A Series contains an improper input validat…"
+  - claim_id: "b077edfdee"
+    surface: "section 2026-12-27T15:14:51Z"
+    kind: cited
+    text: "Censys says CVE-2025-41450 could allow an unauthenticated administrator login and that the two later flaws could allow authenticated users to run commands ("
+    urls: ["https://censys.com/blog/frostbitten-in-france-a-danfoss-storeview-internet-exposure-report/"]
+    tags: [count, modality]
+    fetch: cache
+    passages:
+      - "https://censys.com/blog/frostbitten-in-france-a-danfoss-storeview-internet-exposure-report/ :: …- [CVE-2025-41450](https://nvd.nist.gov/vuln/detail/cve-2025-41450), disclosed in March 2025, allowed an unauthenticated actor to log in as an administrator using a code that could be computed from the current calendar date, without needing the admin password. - [CVE-2025-41451](https://nvd.nist.gov/vuln/detail/cve-2025-41451) and [CVE-2025-41452](https://nv…"
+  - claim_id: "54e65fb609"
+    surface: "section 2026-12-27T15:14:51Z"
+    kind: cited
+    text: "CSIRT Italia asks for independent instruments where they are available ("
+    urls: ["https://www.acn.gov.it/portale/w/misure-urgenti-di-verifica-e-mitigazione-per-operatori-della-distribuzione-alimentare-e-della-filiera-del-freddo"]
+    fetch: cache
+    passages:
+      - "https://www.acn.gov.it/portale/w/misure-urgenti-di-verifica-e-mitigazione-per-operatori-della-distribuzione-alimentare-e-della-filiera-del-freddo :: same passage as claim 32cc2d7701"
+  - claim_id: "27684d3e7b"
+    surface: "section 2026-12-27T15:14:51Z"
+    kind: covered
+    text: "Three statements were firmer than their sources."
+    urls: ["https://censys.com/blog/frostbitten-in-france-a-danfoss-storeview-internet-exposure-report/"]
+    tags: [count]
+    fetch: cache
+  - claim_id: "42ddb866aa"
+    entry: 2026-11-26/1password-employee-github-account-backend-compromise
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** organisations with accounts in 1Password's U.S. environment (1Password.com), since names, email addresses and identifiers were copied for a subset of users, especially those using automated identity-provider provisioning or account recovery, because tokens in those emailed links were among the data; 1Password says it sent notices to all customers whose data was included ("
+    urls: ["https://1password.com/blog/security-incident-root-cause-remediation-nov-2026"]
+    tags: [scope]
+    fetch: cache
+    passages:
+      - "https://1password.com/blog/security-incident-root-cause-remediation-nov-2026 :: …are kept on separate infrastructure, so the Canadian (1Password.ca), European (1Password.eu), and other environments were not affected. Not all user records were downloaded, and we have sent notices to all customers whose data was included. ### Secure Remote Password (SRP) Vaults, the items in them, and the keys that protect them are encrypted with a key de…"
+  - claim_id: "48cf584cc5"
+    surface: "body"
+    kind: cited
+    text: "For your own GitHub organization, the attacker's path to look for is ruleset reads and secret-name listings across many repositories by one token, new branches that overwrite workflow files, and release-pattern tags not created by the release automation ("
+    urls: ["https://1password.com/blog/security-incident-technical-analysis-nov-2026"]
+    tags: [fix]
+    fetch: cache
+    passages:
+      - "https://1password.com/blog/security-incident-technical-analysis-nov-2026 :: …discovered in Stage Three. `GET /repositories/{id}/contents/.github/workflows/{existing}.yaml 200` #### Step two: Create a new branch, overwrite the workflow, and let CI run it The threat actor created a new branch, `audit-<repo>-<number>`, from the latest commit on main. Branch protection only covered main and release branches, so the new branch was unprot…"
+  - claim_id: "ed665ccf47"
+    surface: "section 2026-12-19T04:58:32Z"
+    kind: cited
+    text: "A credential hard-coded in a stolen repository gave only a file listing of one non-production storage bucket, and a bot account's personal access token returned 404 on the repositories it was tried against, the organization having disabled classic personal access tokens earlier in 2026 ("
+    urls: ["https://1password.com/blog/security-incident-technical-analysis-nov-2026"]
+    tags: [scope]
+    fetch: cache
+    passages:
+      - "https://1password.com/blog/security-incident-technical-analysis-nov-2026 :: …'s personal access token against several repositories. All repositories returned `404`, and the threat actor never tried the token again. Earlier in 2026 we disabled GitHub classic personal access token for this organization access in favor of fine‑grained access tokens. #### Successful (but not useful): - **Second AWS access key:** The threat actor used thi…"
+  - claim_id: "807184951b"
+    surface: "section 2026-12-27T15:14:51Z"
+    kind: cited
+    text: "The copied contact details are names, email addresses and the language setting, not sign-in addresses ("
+    urls: ["https://1password.com/blog/security-incident-root-cause-remediation-nov-2026"]
+    fetch: cache
+    passages:
+      - "https://1password.com/blog/security-incident-root-cause-remediation-nov-2026 :: …s on November 26. ## What was taken | **Data** | **What it is** | |---|---| | Profile and contact details | Names, email addresses, and language setting | | Internal identifiers and account metadata | Account and user identifiers, and timestamps such as account creation | | User metadata | User status, type, permissions, and preferences | | SRP and sign-in m…"
+  - claim_id: "f9c7984317"
+    surface: "section 2026-12-27T15:14:51Z"
+    kind: cited
+    text: "The bot account's token returned 404 on the several repositories the attacker tried it against ("
+    urls: ["https://1password.com/blog/security-incident-technical-analysis-nov-2026"]
+    fetch: cache
+    passages:
+      - "https://1password.com/blog/security-incident-technical-analysis-nov-2026 :: …ed the threat actor to test and expand access. #### Failed - **Bot account token:** The threat actor tried a bot account's personal access token against several repositories. All repositories returned `404`, and the threat actor never tried the token again. Earlier in 2026 we disabled GitHub classic personal access token for this organization access in favor…"
+  - claim_id: "1c999d60e9"
+    entry: 2026-12-17/drupal-core-sa-core-2026-020-cve-2026-154269-json-api-access
+    surface: "body"
+    kind: derived
+    text: "Drupal 11.0 to 11.3 receive no security coverage and get no fixed release of their own, while Drupal 10 is fixed in 10.6.24."
+    urls: ["https://www.drupal.org/psa-2026-12-21"]
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://www.cisa.gov/news-events/alerts/2026/12/17/cisa-adds-three-known-exploited-vulnerabilities-catalog :: …wed Inputs Vulnerability - [CVE-2026-151754](https://www.cve.org/CVERecord?id=CVE-2026-151754) Barracuda Email Security Gateway OS Command Injection Vulnerability - [CVE-2026-154269](https://www.cve.org/CVERecord?id=CVE-2026-154269) Drupal Core Missing Authorization Vulnerability These types of vulnerabilities are a frequent attack vector for malicious cyber…"
+  - claim_id: "53a2316cc8"
+    surface: "section 2026-12-27T15:05:03Z"
+    kind: cited
+    text: "Drupal 10 has a fix: the advisory ships 10.6.24, and its sentence that \"Drupal 11.3.x and below are end-of-life\" stands under its Drupal 11 releases ("
+    urls: ["https://www.drupal.org/sa-core-2026-020"]
+    tags: [version, fix]
+    fetch: cache
+  - claim_id: "fde481d6a8"
+    surface: "section 2026-12-27T15:05:03Z"
+    kind: uncited
+    text: "The takeaway had read as if every release below 11.3 were without one."
+    tags: [scope, fix]
+    fetch: cache
+  - claim_id: "8d89f1fa4a"
+    entry: 2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce
+    surface: "cves[CVE-2026-114938]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-114938\", \"cvss\": \"8.1\", \"status\": [\"poc-public\", \"patch-available\"], \"affected\": \"OpenJDK 17.0.6 and later, 21, 25 and 27 up to 17.0.21.0.3, 21.0.13.0.3, 25.0.5.0.3 and 27.0.1.0.3 on x86-64 with AVX-512 VBMI; Oracle Java SE 8u511b33-perf\", \"fixed\": \"Oracle builds 17.0.21.1, 21.0.13.1, 25.0.5.1, 27.0.1.1 and 8u513-perf; Cisco plans Secure Workload 4.1 for February 2027 and Secure Network Analytics patches in 7.6.1, 7.6.0 and 7.5.3 with the date to be determined, and lists further affected products in its advisory; Atlassian Data Center fixed releases Jira and Jira Service Management 10.3.28 and 11.3.14, Confluence 9.2.30, 10.2.22 and 11.1.0, Bitbucket 9.4.28, 10.2.10 and 10.5.3, Bamboo 10.2.27, 12.1.14 and 13.0.2; Elasticsearch and Logstash 8.19.26, 9.4.10 and 9.5.7, Elastic Cloud Enterprise 3.8.7 and 4.2.2; Tanzu Foundation Core 3.1.19, 3.1.20 and 3.3.11, with no fixed 11.0 release; Splunk lists AppDynamics On-Premises Virtual Appliance and Events Service 26.7.2 and Controller and Enterprise Console 26.7.4 as fixed, with Observability Cloud in progress and Splunk UBA now unaffected; Mitel Performance Analytics 3.6.0 to 3.6.4 affected with an update planned in 3.6.5; Siemens fixes Industrial Edge Management Pro in V1.15.21 and V2.3.3 and Virtual in V3.0.3, Sinteso Works, SintesoView, Cerberus Remote and the Cerberus Engineering tool in V13.0.1.R and SWING in V4.1.1.R, and has no fix yet for Siveillance Control, Siveillance Control Pro or Desigo CC Advanced Reporting V8 and V9; HPE lists fixed Central On-Premises 2.5.8.13 and 3.0.4.5, NetEdit 2.20.0, AirWave 8.3.0.8, SD-WAN Orchestrator 9.7.2.41110 and 9.7.1.42066, a ClearPass 6.14.1 hotfix patch and Intune-SCEP extension 1.8.0, and has no date for Analytics and Location Engine 5.2.1\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, scope, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://cert-portal.siemens.com/productcert/html/ssa-810379.html :: …r recommendations from section Mitigations | | F-FX2061-XL_xx_x (SWING) All versions >= V4.1.0.R < V4.1.1.R affected by CVE-2026-114938 | Update to V4.1.1.R or later version See further recommendations from section Mitigations | | F-FXS2002 Sinteso Works All versions >= V13.0.0.R < V13.0.1.R affected by CVE-2026-114938 | Update to V13.0.1.R or later version…"
+      - "https://equixly.com/blog/2026/11/17/cve-2026-114938-pre-auth-heap-overflow-in-java-17-21-and-25/ :: …2 | 62 | | == or X== | −2 | 1 | 63 | | Product | Affected | Fixed build | | Oracle Java SE 17 | 17.0.6 to 17.0.21.0.3 | 17.0.21.1 | | Oracle Java SE 21, 25, and 27 | 21.0.13.0.3, 25.0.5.0.3, and 27.0.1.0.3 and earlier | 21.0.13.1, 25.0.5.1, and 27.0.1.1 | | Oracle Java SE 8 Performance Pack | 8u511b33-perf | 8u513-perf | | Oracle GraalVM for JDK 17 and 21 |…"
+  - claim_id: "0c5bfa473e"
+    surface: "record 2026-12-27T15:13:50Z"
+    kind: record-summary
+    text: "Confluence Data Center 11.1.0 is among Atlassian's released fixed versions."
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://equixly.com/blog/2026/11/17/cve-2026-114938-pre-auth-heap-overflow-in-java-17-21-and-25/ :: …Inventory Java runtimes now, including bundled JDKs and container base images, and prioritize internet-facing services that decode Base64 from clients. - Check products that bundle their own Java, such as Atlassian Data Center and the Jenkins and Keycloak container images: they need an update from their vendor. ## Who is not affected If your Java services ru…"
+      - "https://openjdk.org/groups/vulnerability/advisories/2026-11-17 :: # OpenJDK Vulnerability Advisory: 2026/11/17 The following vulnerabilities in OpenJDK source code were fixed in this release. The affected versions are 27.0.1.0.3, 25.0.5.0.3, 21.0.13.0.3, 17.0.21.0.3, 11.0.33, 8u512, and earlier. Please note that defense-in-depth issues are not assigned CVEs. We recommend that you upgrade as soon as possible. The current an…"
+  - claim_id: "ab5bcb7368"
+    entry: threat-model/events/EVT-2027-wef-davos
+    surface: "changes[1]"
+    kind: record-summary
+    text: "Confirmed, next review by 2027-01-29: The Forum's own page gives 18 to 22 January 2027 in Davos-Klosters: https://events.weforum.org/en/events/world-economic-forum-annual-meeting-2027/home"
+    urls: ["https://events.weforum.org/en/events/world-economic-forum-annual-meeting-2027/home"]
+    tags: [date]
+    fetch: fresh
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://status.n-able.com/2026/08/06/n-central-2026-3-hotfix-2-additional-mitigation-for-cve-2026-18577/": {fetch: fresh, body: null, claims: [73556866bf, 353dc4c750, b2c793b4e2]}
+  "https://www.huntress.com/blog/n-able-vulnerability-exploitation": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/fb0cf1c77d488ce3.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/fb0cf1c77d488ce3.html.txt], dates: "published 2026-09-05", claims: [ebec9a371c, 0701fd85e9, c9d4d6986b, 10e988d337, 9e8c25dba9], also: [d10aaf6b97]}
+  "https://status.n-able.com/2026/08/02/n-central-2026-3-hotfix-1-mitigation-for-cve-2026-18577/": {fetch: fresh, body: null, claims: [a9bf64cc4d]}
+  "https://www.sophos.com/en-us/blog/nable-ncentral-exploitation-results-in-rmm-tool-deployment": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/25817893be7dc8b8.extract.txt, dates: "published 2026-08-04", claims: [b376d10059, 99eb4da5cf, 48837df99d], also: [15c11b17a2]}
+  "https://therecord.media/china-hackers-ransomware-microsoft": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/a66a1bbfddfe7f56.extract.txt, dates: "published 2026-08-10, modified 2026-08-10", claims: [f6967fb2a3, 70ce544d6c], also: [62e436c03e, 941a5289da]}
+  "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json": {fetch: fresh, body: work/2026-12-27T1406Z-audit/quote-bodies/6201f49ae5bbb96a.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/6201f49ae5bbb96a.html.txt], claims: [aee7051204, b24df2c71c, c6c0c6c941, ed351dc48c, d2fdf528b7, 84e46cb985, ba17849ddc], also: [1b90034b25, f64b710341, 4c204f5628, a586b5c129]}
+  "https://plc2shell.com/en/plc2shell-vulnerability/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/d93898d3b5a06f4b.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/d93898d3b5a06f4b.html.txt], dates: "published 2026-12-02, modified 2026-12-21", claims: [90948470c2, abb1f16bf3, f09b0d22ab, f7ac06146d, c92f00d186, 0f4f7c28a5], also: [530df9f3d5]}
+  "https://api-www.codesys.com/fileadmin/user_upload/CODESYS_Group/Ecosystem/Up-to-Date/Security/Security-Advisories/Advisory2026-17_RTS-300.pdf": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/0dfb187818ab00a3.pdf.txt, claims: [41ab623d55, c92f00d186], also: [4e99c02300]}
+  "https://plc2shell.com/en/plc2shell-vulnerability/changelog/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/2b254c813349a8cd.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/2b254c813349a8cd.html.txt], dates: "printed 2026-12-22, modified 2026-12-22", claims: [3728213ed9], also: [47d4d37164, fc57d210ff]}
+  "https://www.vivavis.com/update-zu-kritischer-codesys-schwachstelle-cve-2026-127148-plc2shell-neue-erkenntnisse-und-sicherheitsupdate-fuer-release-9-x/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/d4771c49031ddf80.extract.txt, dates: "published 2026-12-22, modified 2026-12-22", claims: [141a2325a3, 6cf0836a1d]}
+  "https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/9febd403e9311a12.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/9febd403e9311a12.pdf.txt], claims: [b5b03952b6, 0a79936ac0, 39982a4639, 2becd225e4, 57d291914f, 7bb530a2ee, 1611d06599], also: [c135ff1e60, a78e8acf98, 6a668fb59b, 9908f0fb52, ba19fafdef]}
+  "https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-639q-f4mp-w69f": {fetch: fresh, body: work/2026-12-27T1406Z-audit/quote-bodies/64fdcac3d82c6279.extract.txt, dates: "published 2026-12-01", claims: [0ec6a00a50]}
+  "https://security-hub.ncsc.admin.ch/#/posts/13401": {fetch: fresh, body: work/2026-12-27T1406Z-audit/quote-bodies/6b94df18c3838869.extract.txt, claims: [8c5f317ef6, 8c84677d2b], also: [1d71208d78, 8167475259, fe28d00abe, 6b83b7ad7a, 8546c736d2]}
+  "https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-2rm4-7pjj-q4gq": {fetch: fresh, body: work/2026-12-27T1406Z-audit/quote-bodies/ed3037cf746adf99.extract.txt, dates: "published 2026-11-30", claims: [4101479648, fd710feb46]}
+  "https://www.synology.com/en-global/support/security/Synology_SA_26_20": {fetch: fresh, body: work/2026-12-27T1406Z-audit/quote-bodies/b48f79c7cb072069.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/b48f79c7cb072069.html.txt], claims: [1a05cc49d1]}
+  "https://www.wiz.io/blog/nginx-http2-rce-vulnerabilities": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/ff0c2dfa0648642c.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/ff0c2dfa0648642c.html.txt], dates: "published 2026-11-18, modified 2026-11-18", claims: [0b304451e8, 14f7f8fc06], also: [e88a77ee25, f6496cd1d2]}
+  "https://www.acn.gov.it/portale/w/misure-urgenti-di-verifica-e-mitigazione-per-operatori-della-distribuzione-alimentare-e-della-filiera-del-freddo": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/0fd11e16df8ed142.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/0fd11e16df8ed142.html.txt], claims: [32cc2d7701, 54e65fb609]}
+  "https://censys.com/blog/frostbitten-in-france-a-danfoss-storeview-internet-exposure-report/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/26420fe394893ba1.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/26420fe394893ba1.html.txt], dates: "published 2026-10-14, modified 2026-12-14", claims: [c7fa797be6, b077edfdee, 27684d3e7b]}
+  "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/33ec5703b8636869.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/33ec5703b8636869.html.txt], claims: [949d763a00]}
+  "https://1password.com/blog/security-incident-root-cause-remediation-nov-2026": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/b37218f7dddbfc57.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/b37218f7dddbfc57.html.txt], dates: "published 2026-12-17, modified 2026-12-17", claims: [42ddb866aa, 807184951b]}
+  "https://1password.com/blog/security-incident-technical-analysis-nov-2026": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/1d46e6945cb86e74.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/1d46e6945cb86e74.html.txt], dates: "published 2026-12-17, modified 2026-12-17", claims: [48cf584cc5, ed665ccf47, f9c7984317]}
+  "https://www.drupal.org/psa-2026-12-21": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/6fd737d9eebc7d00.html.txt, claims: [1c999d60e9]}
+  "https://www.drupal.org/sa-core-2026-020": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/057c44a00f415a16.html.txt, claims: [53a2316cc8]}
+  "https://events.weforum.org/en/events/world-economic-forum-annual-meeting-2027/home": {fetch: fresh, body: null, claims: [ab5bcb7368]}
+  "https://thehackernews.com/2026/08/n-central-attackers-reach-managed.html": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/5dcfe0f4cb8f4408.extract.txt, dates: "published 2026-08-08, modified 2026-08-08", also: [ad7f8f78f3, 17f2114aca, ecf0a3011f, 0179afbafb]}
+  "https://www.n-able.com/blog/n-central-security-update-august-2-2026": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/2cd57e742511b5bf.extract.txt, dates: "published 2026-08-10, modified 2026-08-13", also: [45be8a02ce, 5403095f9c]}
+  "https://www.isssource.com/johnson-controls-updates-c-cure-9000-victor/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/c04ad5911f509993.extract.txt, dates: "published 2026-07-24, modified 2026-07-24", also: [1abdb06866, 5f30a62ce6, c9287e9274, 07dfa88162, f3adc562c2, 62984209fe]}
+  "https://www.acn.gov.it/portale/w/codesys-disponibile-poc-per-lo-sfruttamento-della-cve-2026-127148": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/aef39bdde989748c.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/aef39bdde989748c.html.txt], also: [c2b2d2c933]}
+  "https://blog.ostorlab.co/codesys-control-runtime-pre-auth-rce-cve-2026-127148.html": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/a5df91419dfe77ff.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/a5df91419dfe77ff.html.txt], dates: "published 2026-12-03, modified 2026-12-05", also: [8e9d56cb22]}
+  "https://certvde.com/en/advisories/VDE-2026-116/": {fetch: fresh, body: work/2026-12-27T1406Z-audit/quote-bodies/80b89a2cac76a8ca.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/80b89a2cac76a8ca.html.txt], also: [b48f9d0490, feb6a766a7]}
+  "https://nginx.org/en/security_advisories.html": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/99f0691d574e72bd.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/99f0691d574e72bd.html.txt, work/2026-12-27T1406Z-audit/quote-bodies/99f0691d574e72bd.url.txt], also: [a6bd7ca265]}
+  "https://www.cert.at/de/warnungen/2026/11/kritische-sicherheitslucken-in-nginx-plus-und-nginx-open-source-updates-verfugbar": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/14963833ca44e035.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/14963833ca44e035.html.txt], also: [b818604832]}
+  "https://cert-portal.siemens.com/productcert/html/ssa-810379.html": {fetch: fresh, body: work/2026-12-27T1406Z-audit/quote-bodies/01f6102d687a1203.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/01f6102d687a1203.html.txt], also: [8d89f1fa4a]}
+  "https://equixly.com/blog/2026/11/17/cve-2026-114938-pre-auth-heap-overflow-in-java-17-21-and-25/": {fetch: cache, body: work/2026-12-27T1406Z-audit/quote-bodies/fe29f9fc323807e0.extract.txt, other: [work/2026-12-27T1406Z-audit/quote-bodies/fe29f9fc323807e0.html.txt], dates: "published 2026-11-17, modified 2026-11-17", also: [0c5bfa473e]}

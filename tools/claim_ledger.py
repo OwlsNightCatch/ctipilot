@@ -75,6 +75,7 @@ import os
 import re
 import subprocess
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 import yaml
@@ -1732,6 +1733,31 @@ def sheet_text(claims: list[dict], rows: dict[str, list[str]]) -> str:
     return "\n".join(out) + "\n"
 
 
+def sibling_lines(run_id: str, entries: list[dict], days: int = 14) -> list[str]:
+    """Under each entry this run publishes, the other entries active in the
+    last `days` that carry one of its product keys, with summary and actions
+    (2026-12-27 audit). A new PaperCut entry of that day's fire left out the
+    active-attack warning that a critical entry on the same product carried,
+    and the first pass had to find it."""
+    by_date = lambda e: str(e.get("updated_at") or e.get("discovered_at") or "")[:10]
+    products = lambda e: {k for k in e.get("entities") or [] if str(k).startswith("product:")}
+    new = [e for e in entries if str(e.get("run_id") or "") == run_id]
+    floor = max((by_date(e) for e in new), default="")
+    out: list[str] = []
+    if not floor:
+        return out
+    floor = (date.fromisoformat(floor) - timedelta(days=days)).isoformat()
+    for e in new:
+        for o in sorted(entries, key=by_date, reverse=True):
+            shared = products(e) & products(o)
+            if o is e or not shared or by_date(o) < floor:
+                continue
+            out += [f"- {e['id']} shares {', '.join(sorted(shared))} with {o['id']} ({o.get('priority')}, active {by_date(o)})",
+                    f"  summary: {' '.join(str(o.get('summary') or '').split())}"]
+            out += [f"  action: {a}" for a in o.get("actions") or []]
+    return ["", "## Same product, other entry: does yours leave out or contradict what this one tells the reader?"] + out if out else []
+
+
 def research_rows(work: Path) -> dict[str, list[str]]:
     """source URL -> the research agents' verbatim passages and quotes."""
     out: dict[str, list[str]] = {}
@@ -3171,6 +3197,9 @@ def main(argv=None) -> int:
     if args.sheet:
         scope, _ = build_scope(claims, run_id=args.run_id, iteration=1, role="first", work=work)
         print(sheet_text(scope, research_rows(work)), end="")
+        siblings = sibling_lines(args.run_id, check_run.collect_entries_tolerant(ROOT / "entries", ROOT)[0])
+        if siblings:
+            print("\n".join(siblings))
         return 0
     for c in claims:
         c["tags"] = tags(c["text"])
