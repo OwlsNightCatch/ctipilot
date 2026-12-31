@@ -193,6 +193,7 @@ fetch_failures:
     mitigation_applied: <what you did, or "none — coverage gap">
     covered_anyway: false
 ```
+
 ## Discovery trace (MANDATORY on every item)
 
 Where you **first saw** the lead (slice record id or the exact search query, with the full URL actually fetched) and every pivot to the **primary**, each with its URL. Never collapse or invent a step. Shapes: `first seen at: <source-id>, URL <url> → primary (no pivot needed)`, `first seen at: <cert-source-id>, URL <url> → primary: vendor PSIRT, URL <url>`, `first seen at: WebSearch ("<query>") → pivot: <publisher>, URL <url> → primary: <publisher>, URL <url>`. An S3 item found through the press watch that closes your slice opens with `first seen at: Active-threat press watch`, because the audit counts the watch's yield from that line. The main agent uses the trace to verify the chain reached the primary and to credit coverage.
