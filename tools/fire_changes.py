@@ -120,6 +120,15 @@ def classify(commits: list[dict]) -> None:
                       else "other" if c["session"] else "")
 
 
+def _remote(root: Path) -> str:
+    """The remote this checkout reads from (tools/gitconf.py), `origin` when nothing names another."""
+    try:
+        import gitconf  # noqa: PLC0415
+        return gitconf.resolve(root).pull_remote
+    except Exception:  # noqa: BLE001 (a hint must never stop the review)
+        return "origin"
+
+
 def collect(root: Path, since: str) -> dict:
     """{commits, merges, late, fetch}: the classified commits since a date or
     after a commit that touched PATHS. `late` says why the range is cut."""
@@ -132,12 +141,12 @@ def collect(root: Path, since: str) -> dict:
         picked, merges = ([c for c in rows if c["at"] >= start] for rows in (commits, merges))
         # Git reads a bare date at the present time of day, so the time stands in full.
         # The margin holds a commit before the range, which shows that the clone reaches it.
-        fetch = f"git fetch --shallow-since={(start - timedelta(days=FETCH_MARGIN)):%Y-%m-%dT%H:%M:%SZ} origin"
+        fetch = f"git fetch --shallow-since={(start - timedelta(days=FETCH_MARGIN)):%Y-%m-%dT%H:%M:%SZ} {_remote(root)}"
         if shallow and commits and min(c["at"] for c in commits) > start:
             late = f"this shallow clone begins at {min(c['at'] for c in commits):%Y-%m-%dT%H:%MZ}, after {since}"
     else:
         sha = resolve(root, since)
-        fetch = "git fetch --shallow-since=<YYYY-MM-DDTHH:MM:SSZ, before that commit> origin"
+        fetch = f"git fetch --shallow-since=<YYYY-MM-DDTHH:MM:SSZ, before that commit> {_remote(root)}"
         if not sha:
             if not shallow:
                 raise Usage(f"--since {since!r} is no date (YYYY-MM-DD) and no commit of this clone")

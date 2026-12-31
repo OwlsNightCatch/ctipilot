@@ -114,7 +114,7 @@ from typing import Any, Iterable
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = Path(__file__).resolve().parent
-OUT = SITE / "_site"
+OUT = Path(os.environ.get("CTIPILOT_SITE_OUT") or SITE / "_site")  # `python3 tools/ci.py site --out DIR` sets it, as a full path
 
 # Shared v3 content model — THE parser/loader/validator for entries,
 # the entity registry and run records (sibling module; sys.path[0] is
@@ -201,7 +201,6 @@ LIVE_TITLE = (BRANDING["site"].get("live_title") or NAV_LIVE_LABEL).strip()
 DEMO_NOTE = (BRANDING["site"].get("demo_note") or "").strip()
 
 DEFAULT_SITE_URL = BRANDING["site"]["url"].rstrip("/") + "/"
-DEFAULT_GITHUB_REPO = BRANDING["site"]["github_repo"].strip()
 
 # Theme override layer — empty strings across config/branding.yaml (the
 # upstream default) yield an empty override, no branding.css is emitted,
@@ -968,8 +967,8 @@ _URL_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 
 def github_repo() -> str:
     """`owner/name` of the repository on GitHub, "" when the deployment names
-    none. The site then carries no GitHub link and never calls its API."""
-    return os.environ.get("GITHUB_REPO", DEFAULT_GITHUB_REPO).strip()
+    none. The site then carries no GitHub link to itself and never calls its API."""
+    return branding_config.github_repo(BRANDING)
 
 
 def _feedback_url(path: str) -> str:
@@ -6150,9 +6149,10 @@ def fetch_github_metadata(repo: str, *, timeout: float = 6.0) -> dict[str, Any]:
     """Best-effort fetch of `https://api.github.com/repos/<repo>`
     so the bar can say how many stars the repository has. Returns `{url, stars,
     full_name}` on success; empty dict on any failure (network down, rate
-    limited, parse error, blocked address). The build never fails on this:
-    without a count the star links the repository and says no number."""
-    if not repo or "/" not in repo:
+    limited, parse error, blocked address) and, without a call, when
+    `site.github_stars` is off. The build never fails on this: without a count
+    the star links the repository and says no number."""
+    if not repo or "/" not in repo or BRANDING["site"]["github_stars"] == "off":
         return {}
     api = f"https://api.github.com/repos/{repo}"
     try:
@@ -7152,10 +7152,22 @@ def _doc_tables(html: str) -> str:
     return re.sub(r'<div class="table-wrap"><table>.*?</table></div>', one, html, flags=re.S)
 
 
+_UPSTREAM_ADDRESS = rf"https://github\.com/{re.escape(branding_config.DEFAULTS['site']['github_repo'])}(?![\w-])(?:\.git)?(?:/[^\s<>()\"'`]*)?"
+
+
+def _without_upstream_address(md: str) -> str:
+    """The text without the platform's address on GitHub, for a site without a
+    repository there: a link keeps its words, a command says what to fill in."""
+    md = re.sub(rf"\[([^\]\n]+)\]\({_UPSTREAM_ADDRESS}\)", r"\1", md, flags=re.I)
+    return re.sub(_UPSTREAM_ADDRESS, "<address of the upstream repository>", md, flags=re.I)
+
+
 def doc_html(md: str, *, prefix: str, src_dir: str, site_url: str, heading_base: int | None = None, anchor_prefix: str = "") -> str:
     """The text of a file of the repository, ready for a page. Ids of
     the sessions that wrote a record stay in the file."""
     md = re.sub(r"\bsession_[0-9A-Za-z]{10,}", "an agent session", md_without_comments(md))
+    if not github_repo():
+        md = _without_upstream_address(md)
     kw: dict[str, Any] = {"heading_base": heading_base, "anchor_prefix": anchor_prefix} if heading_base else {}
     html = _rewrite_about_links(render_markdown(md, **kw), prefix=prefix, src_dir=src_dir, site_url=site_url)
     return _soft_code(_doc_tables(html))
@@ -7570,16 +7582,40 @@ def _ops_canonical_model(name: Any) -> str:
 VERIFIER_ITERATION_CAP = 8  # prompts/cti-run.md Phase 5.7, cap 8 with fail-open
 
 
-def _ops_model_label(model: Any, model_id: Any = None) -> str:
+# `claude-sonnet-5`, also behind a provider (`anthropic/claude-sonnet-5`).
+_CLAUDE_ID_RE = re.compile(r"(?i)(?:^|[/.])(?=claude-(?:[a-z]+-)?\d)")
+
+
+def _other_model_name(model: Any, model_id: Any, harness: Any) -> str:
+    """The name of a model that is not Claude, "" where the record does not
+    show one. No list of model families: the evidence is the id of the record.
+    With a `harness` the launcher of a local run wrote it, so any id counts.
+    Without one an agent did, so it needs a digit ("opus-tier" and "unknown"
+    are no ids). A name that says Claude beside another model's id is
+    what a local model says when asked, and the id is shown instead."""
+    name, mid = (" ".join(x.replace("`", "").split()) if isinstance(x, str) else "" for x in (model, model_id))
+    name, mid = ("" if x.lower().startswith("unknown") else x for x in (name, mid))
+    if _CLAUDE_ID_RE.search(mid) or not (harness or re.search(r"\d", mid)):
+        return ""
+    return dedash(_clip_words(mid if not name or "claude" in name.lower() else name, 60))
+
+
+def _ops_model_label(model: Any, model_id: Any = None, harness: Any = None) -> str:
     """Resolve a run/sub-agent record's model to a canonical Ops tag, preferring
     the self-reported friendly `model` but falling back to the canonical
     `model_id` when the friendly string doesn't resolve. Returns "unknown" only
     when neither field identifies a `<Family> <Version>` — the genuine
     identification gap the Ops page surfaces (e.g. the env-var fallback pair
-    "Anthropic Claude (Opus-tier)" / "opus-tier")."""
+    "Anthropic Claude (Opus-tier)" / "opus-tier"). A model that is not Claude
+    keeps its own name (`_other_model_name`). `harness` is the key of the run
+    record, also for the agents of the run."""
+    other = _other_model_name(model, model_id, harness)
+    if other:
+        return other
     label = _ops_canonical_model(model)
     if label == "unknown" and model_id:
-        label = _ops_canonical_model(model_id)
+        at = _CLAUDE_ID_RE.search(str(model_id))
+        label = _ops_canonical_model(str(model_id)[at.end():] if at else model_id)
     return label
 
 
@@ -7704,7 +7740,8 @@ def _verification_confirmation(run: dict[str, Any]) -> dict[str, Any]:
 def load_retro_usage(root: Path | None = None) -> dict[str, dict[str, Any]]:
     """{run id: facts.usage} from every retrospective under retros/<date>/
     (written by tools/publish_run.py close from the fire's own transcripts,
-    tools/session_usage.py). Retros without measured usage are skipped."""
+    tools/session_usage.py). Retros without measured usage are skipped. A
+    local model has no price, so its usage has calls and `cost_usd_est: null`."""
     base = (root or ROOT) / "retros"
     out: dict[str, dict[str, Any]] = {}
     if not base.is_dir():
@@ -7720,7 +7757,7 @@ def load_retro_usage(root: Path | None = None) -> dict[str, dict[str, Any]]:
             except Exception:  # noqa: BLE001 (a malformed retro is retro.py check's job)
                 continue
             usage = ((fm or {}).get("facts") or {}).get("usage") if isinstance(fm, dict) else None
-            if isinstance(usage, dict) and usage.get("cost_usd_est") is not None:
+            if isinstance(usage, dict) and (usage.get("cost_usd_est") is not None or usage.get("calls")):
                 out[path.stem] = usage
     return out
 
@@ -7799,8 +7836,8 @@ def _took(seconds: Any) -> str:
     return f"{m} min" if m < 60 else f"{m // 60} h {m % 60:02d} min"
 
 
-def _model_words(model: Any, model_id: Any = None) -> str:
-    label = _ops_model_label(model, model_id)
+def _model_words(model: Any, model_id: Any = None, harness: Any = None) -> str:
+    label = _ops_model_label(model, model_id, harness)
     return "Not stated" if label == "unknown" else label.removeprefix("Claude ")
 
 
@@ -7855,7 +7892,7 @@ def _runs_table(runs: list[dict[str, Any]], *, prefix: str, caption: str) -> str
         words, cls = run_check_words(r)
         online, on_cls = _PUBLISH_WORDS.get(str(r.get("publish_status") or ""), ("Not on record", "muted"))
         version = str(r.get("prompt_version") or "").lstrip("v")
-        sub = ", ".join(x for x in (_run_name(r), _model_words(r.get("model"), r.get("model_id")), f"v{version}" if version else "") if x)
+        sub = ", ".join(x for x in (_run_name(r), _model_words(r.get("model"), r.get("model_id"), r.get("harness")), f"v{version}" if version else "") if x)
         rows.append([
             components.cell(_run_link(r, prefix), sub_html=_escape(sub)),
             components.cell(r.get("entries_published") or 0, cls="num", label="New"),
@@ -7890,34 +7927,39 @@ def render_ops_cost_table(runs_desc: list[dict[str, Any]],
                           limit: int = 20) -> str:
     """What the runs cost: the median, a bar for each research run, and one
     row for each run with a measurement, newest first. The checks and what
-    the first one found stand in the row, because the cost follows them."""
+    the first one found stand in the row, because the cost follows them. A cost
+    of None is unknown and never free: the row says so, and the median and the
+    bars leave the run out."""
     rows: list[list[str]] = []
     research: list[tuple[str, float]] = []
-    n_measured = 0
+    n_measured = n_unpriced = 0
     for r in runs_desc:
         u = usage_by_run.get(str(r.get("run_id") or ""))
         if not u:
             continue
         n_measured += 1
-        cost = float(u.get("cost_usd_est") or 0)
-        if r.get("kind", "intel") == "intel":
+        cost = None if u.get("cost_usd_est") is None else float(u["cost_usd_est"])
+        if cost is None:
+            n_unpriced += 1
+        elif r.get("kind", "intel") == "intel":
             research.append((str(r.get("date") or r.get("run_id") or "")[:10], cost))
         if len(rows) >= limit:
             continue
         agents = [a for a in u.get("by_agent") or [] if isinstance(a, dict)]
         main = next((a for a in agents if a.get("name") == "main"), {})
-        top = max((a for a in agents if a.get("name") != "main"), key=lambda a: a.get("cost_usd_est") or 0, default=None)
+        top = max((a for a in agents if a.get("name") != "main" and a.get("cost_usd_est") is not None), key=lambda a: a["cost_usd_est"], default=None)
+        partly = cost is not None and any(a.get("cost_usd_est", 0) is None for a in agents)
         its = [i for i in ((r.get("verification") or {}).get("iterations") or []) if isinstance(i, dict)]
         first = f'first: {its[0].get("truth") or 0} on facts, {its[0].get("editorial") or 0} on wording' if its else ""
         thinking = int(u.get("thinking_tokens") or 0)
         rows.append([
             components.cell(_run_link(r, prefix), sub_html=f"v{_escape(str(r.get('prompt_version')).lstrip('v'))}" if r.get("prompt_version") else ""),
-            components.cell(f"${cost:.2f}", cls="num", label="Cost"),
+            components.cell("Not priced" if cost is None else f"${cost:.2f}", cls="num", label="Cost", sub_html="and a part without a price" if partly else ""),
             components.cell(f'{_escape(agent_words(top.get("name")))} <span class="nb">${float(top.get("cost_usd_est") or 0):.2f}</span>' if top else "",
                             label="Dearest helper"),
             components.cell(len(its) or "", cls="num", label="Checks", sub_html=_escape(first)),
             components.cell(f'{int(u.get("calls") or 0):,} calls, {_tokens(u.get("output_tokens"))} written', label="Work", sub_html=", ".join(x for x in (
-                f"{_tokens(thinking)} of it thinking" if thinking else "", f'{_tokens(u.get("cache_read_tokens"))} read again',
+                f"{_tokens(thinking)} of it thinking" if thinking else "", f'{_tokens(u.get("cache_read_tokens"))} read again' if u.get("cache_read_tokens") else "",
                 f'at most {_tokens(main["peak"])} at once' if main.get("peak") else "") if x)),
         ])
     if not rows:
@@ -7933,7 +7975,11 @@ def render_ops_cost_table(runs_desc: list[dict[str, Any]],
                                        words=[f"${c:.0f}" for _d, c in shown]) if len(shown) > 2 else ""))
     table_help = ("<p class=\"small\">A call is one request to a model. The other numbers of the work are tokens, which are parts of words. Read again is text that the model "
                   "already had. At once is the most that the main agent held in mind.</p>")
-    return (out + "<p class=\"small\">Estimated from the logs of the run, within a few percent of the bill. Prices in US dollars.</p>"
+    if n_measured > n_unpriced:
+        out += "<p class=\"small\">Estimated from the logs of the run, within a few percent of the bill. Prices in US dollars.</p>"
+    if n_unpriced:
+        out += f"<p class=\"small\">{_plural(n_unpriced, 'run')} used a model without a price: the work is counted, the cost is not known.</p>"
+    return (out
             + components.closed_block(f"{len(rows)} of {_plural(n_measured, 'measured run')}" if n_measured > len(rows) else _plural(n_measured, "measured run"),
                                       components.table(["Run", "Cost", "Dearest helper", "Checks", "Work"], rows,
                                                        caption="Cost of each measured run") + table_help))
@@ -7964,13 +8010,13 @@ def _models_section(runs_desc: list[dict[str, Any]]) -> str:
     """One table and no picture of the same numbers."""
     by: dict[str, Counter[str]] = defaultdict(Counter)
     for r in runs_desc:
-        by[_model_words(r.get("model"), r.get("model_id"))]["main"] += 1
+        by[_model_words(r.get("model"), r.get("model_id"), r.get("harness"))]["main"] += 1
         for a in (r.get("sub_agents") or {}).values():
             if isinstance(a, dict):
-                by[_model_words(a.get("model"), a.get("model_id"))]["research"] += 1
+                by[_model_words(a.get("model"), a.get("model_id"), r.get("harness"))]["research"] += 1
         for it in ((r.get("verification") or {}).get("iterations") or []):
             if isinstance(it, dict):
-                by[_model_words(it.get("model"), it.get("model_id"))]["check"] += 1
+                by[_model_words(it.get("model"), it.get("model_id"), r.get("harness"))]["check"] += 1
     if not by:
         return ""
     order = sorted(by.items(), key=lambda kv: (kv[0] == "Not stated", -sum(kv[1].values())))
@@ -8196,7 +8242,7 @@ def _run_checks(run: dict[str, Any], *, prefix: str, names: dict[str, str]) -> s
         counts = _pass_counts(it)
         rows.append([components.cell(f"Check {_escape(str(n))}"), components.cell(verdict, cls="ok" if clean else "", label="Result"),
                      *(components.cell("" if c is None else c, cls="num", label=w) for c, w in zip(counts, ("Facts", "Wording", "Advice"))),
-                     components.cell(_escape(_model_words(it.get("model"), it.get("model_id"))), cls="t", label="Model"),
+                     components.cell(_escape(_model_words(it.get("model"), it.get("model_id"), run.get("harness"))), cls="t", label="Model"),
                      components.cell(_took(it.get("duration_seconds")), cls="num", label="Took")])
         found = [f for f in it.get("findings") or [] if isinstance(f, dict)]
         if not found:
@@ -8224,6 +8270,9 @@ def _run_checks(run: dict[str, Any], *, prefix: str, names: dict[str, str]) -> s
     return out + details
 
 
+_HARNESS_WORDS = {"claude-code": "Claude Code", "opencode": "OpenCode"}
+
+
 def _run_helpers(run: dict[str, Any]) -> str:
     """One row for each helper of the run."""
     def number(tele: dict[str, Any], name: str) -> int | None:
@@ -8249,9 +8298,13 @@ def _run_helpers(run: dict[str, Any]) -> str:
             components.cell(items if back and items is not None else "" if back else "Did not come back", cls="num" if back else "warn", label="Reports" if back else ""),
             components.cell(f"{used} of {given}" if given else used or "", cls="num", label="Sources with news"),
             components.cell(", ".join(looks), sub_html=f"{tokens:,} tokens" if isinstance(tokens, int) and tokens else "", label="Looked at" if looks else ""),
-            components.cell(_escape(_model_words(a.get("model"), a.get("model_id"))), cls="t", label="Model"),
+            components.cell(_escape(_model_words(a.get("model"), a.get("model_id"), run.get("harness"))), cls="t", label="Model"),
             components.cell(_took(a.get("duration_seconds") or tele.get("duration_seconds")), cls="t", label="Took")])
-    main = f"<p>The main agent ran on {_escape(_model_words(run.get('model'), run.get('model_id')))}.</p>" if _ops_model_label(run.get("model"), run.get("model_id")) != "unknown" else ""
+    ran_on = _model_words(run.get("model"), run.get("model_id"), run.get("harness"))
+    harness = _clip_words(str(run.get("harness") or ""), 40)
+    if harness:  # only a local run names its harness
+        ran_on += f" in {_HARNESS_WORDS.get(harness, harness)}"
+    main = f"<p>The main agent ran on {_escape(ran_on)}.</p>" if not ran_on.startswith("Not stated") else ""
     missing = [agent_words(k).lower() for k in ("S1", "S2", "S3", "S4") if k not in recorded] if run.get("kind", "intel") == "intel" and recorded else []
     out = main + (components.table(["Helper", "Reports", "Sources with news", "Looked at", "Model", "Took"], rows, caption="The helpers of this run")
                   if rows else components.empty("No helper is on record for this run."))

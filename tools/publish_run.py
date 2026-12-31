@@ -43,6 +43,15 @@ setup) a commit carries.
 `push` builds the whole site beside the gate, and a build that
 fails commits nothing.
 
+The remotes, the main branch, the prefix of fire branches and the commit
+identity come from tools/gitconf.py (`deployment` of config/org-profile.yaml,
+the environment wins). With `deployment.publish: merge` nobody merges while the
+session runs: `push` does not wait for an earlier push to be merged, and `live`
+looks at the main branch once, says that the launcher merges after the session,
+writes nothing and exits 0. The launcher then runs `tools/ci.py merge <branch>
+--local`, this tool's `live`, and the merge once more. `push` refuses the main
+branch in both modes.
+
 Every wait is bounded, so one call always ends inside the 600 seconds a Bash
 call allows: `PUSH_MAX` and `LIVE_MAX` are what a whole call may take, and
 each git command on the network has its own limit. One that expires counts
@@ -101,9 +110,10 @@ LIVE_MAX = 585    # the same for `live`
 def net(root: Path, *args: str, limit: float = NET_MAX) -> subprocess.CompletedProcess:
     """One git command that talks to the remote. An expired limit is a failed
     command (exit 124), never an exception and never a hang."""
+    import gitconf  # noqa: PLC0415
     from fork_sync import ForkError, run_git  # noqa: PLC0415 (its process group ends with git)
     try:
-        p = run_git(root, args, limit=max(1, int(limit)))
+        p = run_git(root, (*gitconf.auth_args(root), *args), env=gitconf.auth_env(), limit=max(1, int(limit)))
     except ForkError as exc:
         return subprocess.CompletedProcess(args, 124, "", str(exc))
     return subprocess.CompletedProcess(args, p.returncode, p.stdout.decode("utf-8", "replace"),
@@ -308,20 +318,33 @@ def leaked_in_commits(root: Path) -> list[tuple[str, str]]:
     """The same for the commits this push would publish: a value that a later
     commit took out again still leaves with the first one. Without a remote
     main branch to compare with, nothing is read."""
-    main = f"refs/remotes/origin/{_deployment(root)['main_branch']}"
-    if sh(["git", "rev-parse", "-q", "--verify", main], root).returncode != 0:
+    main, there = _published_main(root)
+    if not main:
         return []
-    said = sh(["git", "log", "--format=%B", "HEAD", "--not", "--remotes=origin"], root).stdout
-    return (_key_hits(root, "log", "--format=", "-p", "--cc", "HEAD", "--not", "--remotes=origin")
+    said = sh(["git", "log", "--format=%B", "HEAD", "--not", f"--remotes={there}"], root).stdout
+    return (_key_hits(root, "log", "--format=", "-p", "--cc", "HEAD", "--not", f"--remotes={there}")
             + [(name, "a commit message") for value, name in _key_values().items() if value in said])
+
+
+def _published_main(root: Path) -> tuple[str, str]:
+    """(remote-tracking ref of the main branch, the name its remote's refs stand
+    under) for the remote a push goes to. Where reading and pushing go to two
+    remotes and this clone never fetched the second, the first one stands in:
+    what it holds is published too. Empty when neither is known."""
+    g = _git(root)
+    for push in (True, False) if g.split else (True,):
+        if sh(["git", "rev-parse", "-q", "--verify", g.ref(push=push)], root).returncode == 0:
+            return g.ref(push=push), g.tracking(push)
+    return "", ""
 
 
 def unpushed_base(root: Path, branch: str) -> str:
     """The newest commit of this branch that GitHub holds: the branch's own last
     push while main lacks it, else where the branch left main. A soft reset to it
     joins what was never pushed into the index and loses no file."""
-    main = f"refs/remotes/origin/{_deployment(root)['main_branch']}"
-    tip = f"refs/remotes/origin/{branch}"
+    g = _git(root)
+    main = _published_main(root)[0] or g.ref(push=True)
+    tip = g.ref(branch, push=True)
     inside = lambda a, b: sh(["git", "merge-base", "--is-ancestor", a, b], root).returncode == 0  # noqa: E731
     base = ["rev-parse", tip] if inside(tip, "HEAD") and not inside(tip, main) else ["merge-base", "HEAD", main]
     return sh(["git", *base], root).stdout.strip()[:12]
@@ -368,17 +391,26 @@ def _deployment(root: Path) -> dict:
     return compose_prompts.deployment(root / "config" / "org-profile.yaml")
 
 
+def _git(root: Path):
+    """The git settings in force (tools/gitconf.py): the remotes, the main
+    branch, the prefix of fire branches and who merges. The environment wins
+    over the profile's block."""
+    import gitconf  # noqa: PLC0415
+    return gitconf.resolve(root, _deployment(root))
+
+
 def on_main_branch(root: Path, branch: str) -> bool:
     """True on `main`, the configured main branch, the remote's default branch,
     or no branch. The last one catches a repository whose main branch has
     another name while the profile does not say so."""
-    if branch in ("main", _deployment(root)["main_branch"], "HEAD", ""):
+    g = _git(root)
+    if branch in ("main", g.main_branch, "HEAD", ""):
         return True
-    ref = sh(["git", "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], root)
+    ref = sh(["git", "symbolic-ref", "--quiet", "--short", g.ref("HEAD", push=True)], root)
     if ref.returncode == 0:
-        return branch == ref.stdout.strip().removeprefix("origin/")
+        return branch == ref.stdout.strip().removeprefix(f"{g.tracking(push=True)}/")
     # Not every checkout records it (the cloud container's does not): ask the remote.
-    out = net(root, "ls-remote", "--symref", "origin", "HEAD").stdout
+    out = net(root, "ls-remote", "--symref", g.push_remote, "HEAD").stdout
     return f"ref: refs/heads/{branch}\tHEAD" in out.splitlines()
 
 
@@ -399,20 +431,24 @@ def sync(root: Path, branch: str) -> str:
     brought new work. A merge git refuses to start (a changed file it would
     overwrite) has no conflict, so merge_state.py would find nothing to do:
     it is reported as not merged."""
-    main = _deployment(root)["main_branch"]
-    got = net(root, "fetch", "--quiet", "origin", main)
+    g = _git(root)
+    main = g.name()
+    got = net(root, "fetch", "--quiet", *g.fetch_args())
     if got.returncode != 0:
         return f"fetch failed: pushed without a sync ({_first_line(got)})"
+    if g.split:
+        # What the push remote holds is what "published" is measured against. A miss here costs nothing.
+        net(root, "fetch", "--quiet", *g.fetch_args(push=True))
     before = sh(["git", "rev-parse", "HEAD"], root).stdout
-    msg = f"sync: merge origin/{main} into {branch} before publish"
-    p = sh(["git", "merge", "--no-edit", "-m", msg, f"origin/{main}"], root)
+    msg = f"sync: merge {main} into {branch} before publish"
+    p = sh(["git", "merge", "--no-edit", "-m", msg, main], root)
     if p.returncode == 0:
-        return "merged" if sh(["git", "rev-parse", "HEAD"], root).stdout != before else f"nothing new on origin/{main}"
+        return "merged" if sh(["git", "rev-parse", "HEAD"], root).stdout != before else f"nothing new on {main}"
     if not _merging(root):
         return f"not merged: {_first_line(p)}"
     if tool(root, "merge_state.py", "resolve").returncode == 0:
         c = sh(["git", "commit", "-q", "-m",
-                f"sync: merge origin/{main} (state files merged structurally by tools/merge_state.py)"], root)
+                f"sync: merge {main} (state files merged structurally by tools/merge_state.py)"], root)
         if c.returncode == 0:
             return "merged (state files resolved by merge_state.py)"
         sh(["git", "merge", "--abort"], root)
@@ -438,7 +474,8 @@ def await_merge(root: Path, branch: str, bound: float = MERGE_WAIT, step: int = 
     waited, end = 0, time.monotonic() + bound
     head = sh(["git", "rev-parse", "HEAD"], root).stdout.strip()
     while True:
-        ls = net(root, "ls-remote", "--heads", "origin", branch, limit=min(NET_MAX, max(10, end - time.monotonic())))
+        ls = net(root, "ls-remote", "--heads", _git(root).push_remote, branch,
+                 limit=min(NET_MAX, max(10, end - time.monotonic())))
         if ls.returncode != 0:
             return ""  # the push itself reports the transport failure
         tip = ls.stdout.split()[0] if ls.stdout.strip() else ""
@@ -455,8 +492,12 @@ def push(root: Path, branch: str, tries: int = 3, wait: int = 5, end: float | No
     """Up to `tries` pushes, all of it done by `end` (a time.monotonic value).
     None when a rule of GitHub refused it: the same commits never go through."""
     end = time.monotonic() + PUSH_MAX if end is None else end
-    # confirm `none`: nobody promises a merge that deletes the branch, so there is nothing to wait for
-    note = "" if _deployment(root)["confirm"] == "none" else await_merge(
+    # confirm `none`: nobody promises a merge that deletes the branch, so there is nothing to wait for.
+    # publish `merge`: the launcher merges after the session, so the earlier push stays until then.
+    import gitconf  # noqa: PLC0415
+    g = _git(root)
+    named = not gitconf.is_address(g.push_remote)  # `-u` would write an address into .git/config
+    note = "" if _deployment(root)["confirm"] == "none" or g.publish == "merge" else await_merge(
         root, branch, bound=min(MERGE_WAIT, max(0, end - time.monotonic() - NET_MAX)))
     if note:
         print(f"push: {note}")
@@ -464,8 +505,10 @@ def push(root: Path, branch: str, tries: int = 3, wait: int = 5, end: float | No
         left = end - time.monotonic()
         if attempt > 1 and left < 10:
             break
-        p = net(root, "push", "-q", "-u", "origin", branch, limit=min(UPLOAD_MAX, max(10, left)))
+        p = net(root, "push", "-q", *(["-u"] if named else []), g.push_remote, branch, limit=min(UPLOAD_MAX, max(10, left)))
         if p.returncode == 0:
+            if not named:  # git moves the remote-tracking ref of a named remote itself
+                sh(["git", "update-ref", g.ref(branch, push=True), f"refs/heads/{branch}"], root)
             return True
         print(f"push: attempt {attempt} failed: {_first_line(p)}")
         if "GH013" in p.stderr or "rule violations" in p.stderr:
@@ -574,7 +617,7 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
     branch = _branch(root)
     if on_main_branch(root, branch):
         print(f"push: on {branch or 'no branch'}: nothing committed. Work on a feature branch "
-              "(`git checkout -b claude/<name>`), this tool never pushes from the main branch")
+              f"(`git checkout -b {_git(root).branch_prefix}<name>`), this tool never pushes from the main branch")
         return 2
     write_history(root, run_id)
     if not skip_checks:
@@ -676,7 +719,7 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
     state = sync(root, branch)
     print(f"push: sync {state}")
     if state.startswith("not merged"):
-        print(f"push: the branch goes out without the newest {_deployment(root)['main_branch']}, so this gate did not "
+        print(f"push: the branch goes out without the newest {_git(root).main_branch}, so this gate did not "
               "see a concurrent fire's entries. The merge workflow still merges it. A file git names above is "
               "committed (`git add <path>`) or restored, then `push` once more syncs")
     if state.startswith("merged") and not skip_checks:
@@ -945,6 +988,12 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     root = Path(a.root).resolve()
     run_date(a.run_id)
+    import gitconf  # noqa: PLC0415
+    try:
+        gitconf.apply_identity(_git(root))
+    except gitconf.GitConfError as exc:
+        print(f"publish_run: {exc}", file=sys.stderr)
+        return 2
     if a.step == "close":
         return cmd_close(root, a.run_id)
     if a.step == "push":

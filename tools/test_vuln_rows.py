@@ -863,14 +863,14 @@ def test_a_watch_without_rules_says_so_and_ends_well():
         assert said[0].startswith("RULES NOT READ") and "line 7: rule 'x'" in said[0] and "nothing was written" in said[0] and (root / "state" / "cve_stream.json").read_bytes() == kept, said
         assert said[1:] == [] or all(x.startswith("::warning") for x in said[1:])
         import os
-        before = os.environ.get("GITHUB_ACTIONS")
-        os.environ["GITHUB_ACTIONS"] = "true"
+        before = os.environ.get("CTIPILOT_GITHUB_ANNOTATIONS")
+        os.environ["CTIPILOT_GITHUB_ANNOTATIONS"] = "1"
         try:
             with damaged_config("rules"):
                 said = []
                 vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW, say=said.append)
         finally:
-            os.environ.pop("GITHUB_ACTIONS") if before is None else os.environ.update(GITHUB_ACTIONS=before)
+            os.environ.pop("CTIPILOT_GITHUB_ANNOTATIONS") if before is None else os.environ.update(CTIPILOT_GITHUB_ANNOTATIONS=before)
         assert len(said) == 2 and said[1].startswith("::warning title=") and "line 7" in said[1] and "\n" not in said[1], said
     before, command = vt.watch, vuln.watch_command
     try:

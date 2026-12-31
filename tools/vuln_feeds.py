@@ -29,12 +29,14 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import fetch_source as fs
 import vuln_sources as vs
@@ -290,13 +292,30 @@ def _github_marks(x: dict):
     return [(row["id"], {**marks, **_score(row["cvss"], row["vector"], "cna"), "gone": gone})]
 
 
+def _on_github() -> bool:
+    """Whether this deployment's repository is on GitHub (`site.github_repo` in config/branding.yaml). A config
+    that cannot be read is no yes: the source works without a token."""
+    if (site := str(Path(__file__).resolve().parents[1] / "site")) not in sys.path:
+        sys.path.append(site)
+    try:
+        import branding_config
+        return bool(branding_config.github_repo())
+    except Exception:  # noqa: BLE001, the build says what is wrong with the config
+        return False
+
+
 def _token(url: str) -> str:
-    """The token of the environment, for api.github.com and no other host. One that is no header value is none:
-    the error about it would print it."""
+    """The token of the environment, for api.github.com and no other host: CTIPILOT_GITHUB_TOKEN, else what GitHub's
+    own runner and tools call it, GITHUB_TOKEN and GH_TOKEN, only where this deployment is on GitHub. On another host
+    a variable of that name was given to somebody else. One that is no header value is none: the error about it would
+    print it."""
     at = urllib.parse.urlsplit(url)
     if at.scheme != "https" or at.netloc != "api.github.com":
         return ""
-    token = os.environ.get("GITHUB_TOKEN", "").strip() or os.environ.get("GH_TOKEN", "").strip()
+    said = lambda name: os.environ.get(name, "").strip()  # noqa: E731
+    token = said("CTIPILOT_GITHUB_TOKEN")
+    if not token and (theirs := said("GITHUB_TOKEN") or said("GH_TOKEN")) and _on_github():
+        token = theirs
     return token if re.fullmatch(r"[\w.\-]+", token, re.A) else ""
 
 

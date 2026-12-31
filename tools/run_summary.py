@@ -66,6 +66,16 @@ import content_model as cm  # noqa: E402
 UNREGISTERED_ID = "unregistered"
 
 
+def _deepen_hint(n: int) -> str:
+    """The command that fetches more history of the main branch, on the remote and branch in force."""
+    try:
+        import gitconf  # noqa: PLC0415
+        s = gitconf.resolve(ROOT)
+        return f"git fetch --deepen {n} {s.remote()} {s.main_branch}"
+    except Exception:  # noqa: BLE001: a hint never stops the tool
+        return f"git fetch --deepen {n} origin main"
+
+
 def _unregistered_ids(failure_ids, known_ids: set) -> list:
     """fetch_failures ids naming no sources.json record, the sentinel left out."""
     return sorted(sid for sid in failure_ids if sid not in known_ids and sid != UNREGISTERED_ID)
@@ -688,7 +698,7 @@ def _why_unknown(run: str) -> str:
                 f"work/{run}` finds the commits, `git show <commit>:work/{run}/<file>` prints a file)")
     if not (work / "base.sha").is_file():
         return "the fire recorded no base commit"
-    return "the fire's base commit is not in this clone (`git fetch --deepen 100 origin main`, then run this again)"
+    return f"the fire's base commit is not in this clone (`{_deepen_hint(100)}`, then run this again)"
 
 
 LONG_UNSWEPT_HOURS = 30   # PD-7's catch-up class starts here: more than a missed hour or two

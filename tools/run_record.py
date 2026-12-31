@@ -62,6 +62,11 @@ of those values is on disk. This tool computes them.
                             record: verification_iterations,
                             verification_residual_count and `verification:`.
 
+On a local runner the launcher exports the harness and the models it started
+(`CTIPILOT_HARNESS`, `CTIPILOT_MODEL_NAME` / `_ID`, `CTIPILOT_SUBAGENT_MODEL_NAME`
+/ `_ID`). They go into `harness`, `model` and `model_id` whatever an agent typed.
+The cloud routine sets none of them, and its records carry no `harness`.
+
 Every write edits the run record's frontmatter in place (one top-level key or
 one sub_agents child at a time); the body is never touched. Stdlib only.
 """
@@ -70,6 +75,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -756,6 +762,33 @@ SKELETON_BODY = f"""
 """
 
 
+def launcher_model(sub_agent: bool = False) -> tuple[str, str] | None:
+    """(name, id) of the model the launcher of a local run configured, None
+    where it set none, as in the cloud routine. A sub-agent without a pair of
+    its own runs on the main agent's model. A name without an id leaves the id
+    unknown: it is never filled from what an agent said about itself."""
+    for prefix in (*(["CTIPILOT_SUBAGENT_MODEL"] if sub_agent else []), "CTIPILOT_MODEL"):
+        name, mid = (" ".join(os.environ.get(f"{prefix}_{k}", "").split()) for k in ("NAME", "ID"))
+        if name or mid:
+            return name or mid, mid or "unknown"
+    return None
+
+
+def true_model(typed: tuple[str | None, str | None], sub_agent: bool = False) -> tuple[str, str]:
+    """The model for the record: the launcher's where it set one, else what the
+    agent typed. A local model asked for its name may say anything, also
+    "Claude". A typed id that differs is printed and not recorded: the
+    agent's own words stay in its files under work/<run-id>/."""
+    known = launcher_model(sub_agent)
+    if known is None:
+        return typed
+    name, mid = (str(x or "").strip() for x in typed)
+    said = mid if mid not in ("", "unknown") else name
+    if said not in ("", "unknown", *known):
+        print(f"model: {known[0]} ({known[1]}), as the launcher configured it. The agent wrote {said[:80]!r}")
+    return known
+
+
 def cmd_init(args) -> int:
     path = record_path(args.run_id)
     if path.exists() and not args.force:
@@ -786,8 +819,11 @@ def cmd_init(args) -> int:
     elif window is None or gap is None:
         print(f"init: a {kind} run names its --window-hours and --gap-hours", file=sys.stderr)
         return 2
+    model, model_id = true_model((args.model, args.model_id))
+    harness = " ".join(os.environ.get("CTIPILOT_HARNESS", "").split())
     fm = {"schema": 1, "run_id": args.run_id, "kind": kind, "date": m.group(1),
-          "started": args.started, "model": args.model, "model_id": args.model_id,
+          "started": args.started, **({"harness": harness} if harness else {}),
+          "model": model, "model_id": model_id,
           "prompt_version": args.prompt_version or banner_version(kind),
           "window_hours": _num(window), "gap_hours": _num(gap),
           "entries_published": 0, "entries_updated": 0, "updated_entry_ids": [],
@@ -1035,7 +1071,7 @@ def _ledger(run_id: str, name: str) -> list[dict]:
 
 
 def cmd_subagent(args) -> int:
-    model, model_id = parse_model_line(args.model_line)
+    model, model_id = true_model(parse_model_line(args.model_line), sub_agent=True)
     ts = parse_timestamps(args.timestamps_line)
     for key, fname in (("started_at", f"{args.name}.started_at"), ("ended_at", f"{args.name}.ended_at")):
         if key not in ts and (WORK / args.run_id / fname).is_file():
@@ -1276,8 +1312,8 @@ def cmd_ingest(args) -> int:
     started, ended = _stamps(run_id, n)
     a, b = _parse_iso(started), _parse_iso(ended)
     heads = _headers(run_id, n)
-    model, model_id = parse_model_line(args.model_line or next(
-        (h["model_line"] for h in heads if h.get("model_line")), None))
+    model, model_id = true_model(parse_model_line(args.model_line or next(
+        (h["model_line"] for h in heads if h.get("model_line")), None)), sub_agent=True)
     record = {
         "n": n, "role": args.role, "model": model, "model_id": model_id,
         "subagent_type": "cti-verification",
@@ -1367,10 +1403,12 @@ POLL_STEP = 20  # seconds between two looks
 
 def _poll_main(rel: str, deadline: float, interval: int, main: str = "main") -> bool:
     import time  # noqa: PLC0415
+    import gitconf  # noqa: PLC0415
     from publish_run import NET_MAX, net  # noqa: PLC0415
+    g = gitconf.resolve(ROOT)  # the remote a push goes to holds what is published
     while True:
-        net(ROOT, "fetch", "--quiet", "origin", main, limit=min(NET_MAX, max(5, deadline - time.time())))
-        if subprocess.run(["git", "cat-file", "-e", f"origin/{main}:{rel}"], cwd=ROOT,
+        net(ROOT, "fetch", "--quiet", *g.fetch_args(main, push=True), limit=min(NET_MAX, max(5, deadline - time.time())))
+        if subprocess.run(["git", "cat-file", "-e", f"{g.name(main, push=True)}:{rel}"], cwd=ROOT,
                           capture_output=True).returncode == 0:
             return True
         if time.time() + interval > deadline:
@@ -1402,18 +1440,27 @@ def cmd_publish(args) -> int:
         deadline = time.time() + args.deadline_seconds
         sys.path.insert(0, str(ROOT / "tools"))
         import compose_prompts  # noqa: PLC0415
+        import gitconf  # noqa: PLC0415
         dep = compose_prompts.deployment()
-        site, main, confirm = dep["site_url"], dep["main_branch"], dep["confirm"]
+        g = gitconf.resolve(ROOT, dep)
+        site, main, confirm = dep["site_url"], g.main_branch, dep["confirm"]
+        there, later = g.name(push=True), g.publish == "merge"
         if confirm == "none":
             status, note = "ok", "branch pushed, nothing polled (deployment.confirm: none)"
-        elif not _poll_main(rel, deadline, POLL_STEP, main):
-            status, note = "pending", f"run record not on origin/{main} at the poll deadline"
+        elif not _poll_main(rel, time.time() + POLL_STEP if later else deadline, POLL_STEP, main):
+            if later:
+                # Nobody merges while the session runs, so a poll would only wait out its
+                # deadline. One look, nothing written: the record says `pending` since `init`.
+                print(f"publish: pending (run record not on {there}: the launcher merges this branch after the session "
+                      "and records the status then, deployment.publish: merge). Nothing was polled or written")
+                return 0
+            status, note = "pending", f"run record not on {there} at the poll deadline"
         elif confirm == "main":
-            status, note = "ok", f"run record on origin/{main}, no site poll (deployment.confirm: main)"
+            status, note = "ok", f"run record on {there}, no site poll (deployment.confirm: main)"
         elif _poll_site(site, run_id, deadline, POLL_STEP):
-            status, note = "ok", f"run record on origin/{main} and run id in the live briefbook.json"
+            status, note = "ok", f"run record on {there} and run id in the live briefbook.json"
         else:
-            status, note = "main-only", f"run record on origin/{main}; site rebuild not confirmed by the deadline"
+            status, note = "main-only", f"run record on {there}; site rebuild not confirmed by the deadline"
         if status != "ok" and args.provisional:
             # The merge queue alone took 8 minutes on 2026-12-02, so a
             # first poll that misses is not yet a verdict. Nothing is written.
@@ -1480,8 +1527,9 @@ def main(argv=None) -> int:
     p.add_argument("--started", required=True, help="UTC ISO 8601 Z, the fire's verified start")
     p.add_argument("--window-hours", type=float, help="default for an intel run: from the last sweep on record")
     p.add_argument("--gap-hours", type=float, help="default for an intel run: from the last sweep on record")
-    p.add_argument("--model", required=True, help="the friendly name your system prompt states, e.g. 'Sonnet 5.5'")
-    p.add_argument("--model-id", required=True, help="the exact model id your system prompt states")
+    typed = launcher_model() is None  # a local run needs neither: the launcher named the model
+    p.add_argument("--model", required=typed, help="the friendly name your system prompt states, e.g. 'Sonnet 5.5'")
+    p.add_argument("--model-id", required=typed, help="the exact model id your system prompt states")
     p.add_argument("--prompt-version", help="default: the prompt banner")
     p.add_argument("--force", action="store_true")
     p = sub.add_parser("facts")

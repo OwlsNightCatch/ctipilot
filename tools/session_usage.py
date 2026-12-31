@@ -28,6 +28,13 @@ five-minute write (a handful of tokens per call). A model PRICES does not
 know is counted but left unpriced. The operator's usage report (`retro.py usage`) is
 authoritative where one is attached.
 
+A local model (tools/fire.sh, the `CTIPILOT_*` variables) has no price. Its
+calls and tokens are counted as far as the server reports them, its cost is
+unknown and never zero. OpenCode writes no such transcripts, so there is
+nothing to measure under `CTIPILOT_HARNESS=opencode`. `CLAUDE_CONFIG_DIR` moves
+the whole directory, session history included
+(https://code.claude.com/docs/en/env-vars, read 2026-12-31).
+
 Haiku has no row in PRICES on purpose. The app reports 0.4 to 1.4 M Haiku
 input tokens a fire (the summaries `WebFetch` makes), but those calls are not
 in the transcripts: nine runs of 2026-12-20 to 2026-12-27 recorded at most
@@ -59,7 +66,18 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PROJECTS = Path.home() / ".claude" / "projects"
+
+
+def projects_dir() -> Path:
+    """Where Claude Code keeps the transcripts: under `CLAUDE_CONFIG_DIR` when
+    that moved them, else in the home directory."""
+    home = Path.home() / ".claude" / "projects"
+    moved = os.environ.get("CLAUDE_CONFIG_DIR", "").strip()
+    moved_to = Path(moved).expanduser() / "projects" if moved else home
+    return moved_to if moved_to.is_dir() else home
+
+
+PROJECTS = projects_dir()
 
 # USD per million tokens: (uncached input, five-minute cache write, one-hour
 # cache write, cache read, output). Sonnet solved from billed totals 2026-12-03.
@@ -83,9 +101,29 @@ def _ts(value) -> datetime | None:
         return None
 
 
+def _priced_run() -> bool:
+    """False on a local run whose launcher named only models that are not
+    Claude: a Claude id in its transcripts is an alias of the local server,
+    and a price for it would be invented."""
+    ids = [os.environ.get(k, "").strip() for k in ("CTIPILOT_MODEL_ID", "CTIPILOT_SUBAGENT_MODEL_ID")]
+    return not any(ids) or any("claude" in i.lower() for i in ids)
+
+
+def _is_claude(model: str | None) -> bool:
+    return "claude" in (model or "").lower() and _priced_run()
+
+
 def family(model: str | None) -> str | None:
-    low = (model or "").lower()
-    return next((f for f in PRICES if f in low), None)
+    # a local `qwen3-opus-distill` is no Opus
+    return next((f for f in PRICES if f in model.lower()), None) if _is_claude(model) else None
+
+
+def _n(value) -> int:
+    """A token count, 0 for one that a server left out or wrote as words."""
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
 
 
 def _lines(path: Path):
@@ -199,7 +237,13 @@ def measure(path: Path, since: datetime | None) -> dict:
         msg = doc.get("message") or {}
         usage = msg.get("usage")
         mid = msg.get("id") or doc.get("requestId")
-        if not isinstance(usage, dict) or not mid or msg.get("model") == "<synthetic>":
+        if msg.get("model") == "<synthetic>":
+            continue
+        if msg.get("model") and not _is_claude(msg["model"]):
+            # a local server may send no usage and no message id: still a call
+            usage = usage if isinstance(usage, dict) else {}
+            mid = mid or doc.get("uuid")
+        if not isinstance(usage, dict) or not mid:
             continue
         if mid not in calls:
             order.append(mid)
@@ -221,12 +265,12 @@ def measure(path: Path, since: datetime | None) -> dict:
     for mid in order:
         c = calls[mid]
         u = c["usage"]
-        inp = int(u.get("input_tokens") or 0)
-        cw = int(u.get("cache_creation_input_tokens") or 0)
-        cr = int(u.get("cache_read_input_tokens") or 0)
-        out = int(u.get("output_tokens") or 0)
+        inp = _n(u.get("input_tokens"))
+        cw = _n(u.get("cache_creation_input_tokens"))
+        cr = _n(u.get("cache_read_input_tokens"))
+        out = _n(u.get("output_tokens"))
         split = u.get("cache_creation") if isinstance(u.get("cache_creation"), dict) else {}
-        cw1h = min(cw, int(split.get("ephemeral_1h_input_tokens") or 0))
+        cw1h = min(cw, _n(split.get("ephemeral_1h_input_tokens")))
         details = u.get("output_tokens_details") if isinstance(u.get("output_tokens_details"), dict) else {}
         ctx = inp + cw + cr
         row["input"] += inp
@@ -234,7 +278,7 @@ def measure(path: Path, since: datetime | None) -> dict:
         row["cache_write_1h"] += cw1h
         row["cache_read"] += cr
         row["output"] += out
-        row["thinking"] += int(details.get("thinking_tokens") or 0)
+        row["thinking"] += _n(details.get("thinking_tokens"))
         row["peak"] = max(row["peak"], ctx)
         if row["prefix"] is None:
             row["prefix"] = ctx
@@ -271,7 +315,7 @@ def measure(path: Path, since: datetime | None) -> dict:
         slot[2] += size * max(later, 0)
     def _visible(u: dict) -> int:
         details = u.get("output_tokens_details") if isinstance(u.get("output_tokens_details"), dict) else {}
-        return max(0, int(u.get("output_tokens") or 0) - int(details.get("thinking_tokens") or 0))
+        return max(0, _n(u.get("output_tokens")) - _n(details.get("thinking_tokens")))
     outs = [_visible(calls[mid]["usage"]) for mid in order]
 
     def _left(i: int) -> int:
@@ -286,13 +330,17 @@ def measure(path: Path, since: datetime | None) -> dict:
         # and text) is re-read by the calls after it. Thinking is left out: how
         # long the harness keeps it is not in the transcript.
         "own_output_token_reads_est": sum(o * max(0, _left(i) - i - 1) for i, o in enumerate(outs))}
-    row["cost_usd_est"] = None if unpriced and not row["cost_usd_est"] else round(row["cost_usd_est"], 2)
+    row["cost_usd_est"] = None if (unpriced or not _priced_run()) and not row["cost_usd_est"] else round(row["cost_usd_est"], 2)
     # The agents' own telemetry line, measured: the 2026-12-03 03:56Z
     # S3 and S4 reported bridge_fetches 0, and S2 called its 120 an estimate.
     row["telemetry"] = {"webfetch_calls": sum(1 for k, *_ in kinds.values() if k == "WebFetch"),
                         "websearch_calls": sum(1 for k, *_ in kinds.values() if k == "WebSearch"),
                         "bridge_fetches": sum(n for k, n, *_ in kinds.values() if k == "Bash")}
     return row
+
+
+def has_transcripts() -> bool:
+    return os.environ.get("CTIPILOT_HARNESS", "").strip().lower() != "opencode"
 
 
 def locate(session: str | None, projects: Path) -> Path | None:
@@ -325,6 +373,8 @@ def scope_since(run_id: str, main: Path, root: Path, override: str | None) -> da
 
 def collect(run_id: str, root: Path = ROOT, projects: Path = PROJECTS,
             session: str | None = None, since: str | None = None) -> dict | None:
+    if not has_transcripts():
+        return None  # the newest transcript on the machine would be another session's
     main = locate(session or os.environ.get("CLAUDE_CODE_SESSION_ID"), projects)
     if main is None:
         return None
@@ -356,9 +406,10 @@ def collect(run_id: str, root: Path = ROOT, projects: Path = PROJECTS,
                                                        "thinking", "compactions")}
     costs = [a["cost_usd_est"] for a in agents if a["cost_usd_est"] is not None]
     totals["cost_usd_est"] = round(sum(costs), 2) if costs else None
+    unpriced = sorted({str(a["model"] or "an unnamed model") for a in agents if a["cost_usd_est"] is None})
     return {"run_id": run_id, "measured_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "scope_since": start.strftime("%Y-%m-%dT%H:%M:%SZ") if start else "session start",
-            "prices": PRICES_NOTE, "totals": totals, "agents": agents}
+            "prices": PRICES_NOTE if costs else f"not priced: no price for {', '.join(unpriced)}", "totals": totals, "agents": agents}
 
 
 def _k(n) -> str:
@@ -422,6 +473,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"session_usage: --since {args.since!r} is not an ISO time", file=sys.stderr)
         return 2
     root = Path(args.root)
+    if not has_transcripts():
+        print("session_usage: OpenCode keeps no transcript this tool reads, nothing measured")
+        return 0
     doc = collect(args.run_id, root, Path(args.projects), args.session, args.since)
     if doc is None:
         print("session_usage: no session transcript in this container, nothing measured")

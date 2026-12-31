@@ -712,8 +712,9 @@ def cmd_pull(root: Path, a) -> int:
     if man.problems:
         raise ForkError("upstream's manifest does not hold: " + "; ".join(man.problems[:3]))
     branch = git(root, "rev-parse", "--abbrev-ref", "HEAD").strip()
-    if not branch.startswith("claude/"):
-        branch = f"claude/upstream-{tip[:10]}"
+    prefix = _own_git(root).branch_prefix  # the instance's own fire branches, `claude/` unless it names another
+    if not branch.startswith(prefix):
+        branch = f"{prefix}upstream-{tip[:10]}"
         there = git(root, "rev-list", "--count", f"HEAD..refs/heads/{branch}", "--", ok=False)
         if there.returncode == 0 and there.stdout.strip() != b"0":
             raise ForkError(f"{branch} already holds this pull with commits of its own: publish that branch, or delete "
@@ -787,7 +788,7 @@ def finish_pull(root: Path, inst: dict, no_gate: bool) -> int:
     print(f"pull: {len(names)} file(s) to commit. Read `git diff`, then:\n"
           f"  git add --pathspec-from-file={listing}\n"
           f"  git commit -m \"upstream: platform v{inst.get('synced_version')} ({inst['synced_commit'][:10]})\"\n"
-          f"  git push -u origin {git(root, 'rev-parse', '--abbrev-ref', 'HEAD').strip()}")
+          f"  git push -u {_own_git(root).push_remote} {git(root, 'rev-parse', '--abbrev-ref', 'HEAD').strip()}")
     return 0
 
 
@@ -884,8 +885,14 @@ def mixed_pulls(root: Path) -> list[tuple[str, list[str]]]:
 
 def on_main(root: Path, commit: str) -> bool:
     """Whether the published main branch holds the commit: then nobody can fix it."""
-    main = compose_prompts.deployment(root / "config/org-profile.yaml")["main_branch"]
-    return git(root, "merge-base", "--is-ancestor", commit, f"refs/remotes/origin/{main}", ok=False).returncode == 0
+    return git(root, "merge-base", "--is-ancestor", commit, _own_git(root).ref(push=True), ok=False).returncode == 0
+
+
+def _own_git(root: Path):
+    """The instance's own remotes, main branch and branch prefix (tools/gitconf.py).
+    Never upstream's: that address stands in config/instance.yaml."""
+    import gitconf  # noqa: PLC0415
+    return gitconf.resolve(root)
 
 
 def cmd_check(root: Path, a) -> int:
@@ -1006,10 +1013,12 @@ def cmd_init(root: Path, a) -> int:
     unknown = [p for p in files if man.cls(p) is None]
     if unknown and not a.adopt:
         raise ForkError(f"unclassified paths, init would not know what to do with them: {', '.join(unknown[:5])}")
-    origin = git(root, "remote", "get-url", "origin", ok=False).stdout.decode().strip()
+    import gitconf  # noqa: PLC0415
+    own = _own_git(root).push_remote  # where this copy's pushes go: `origin` unless the deployment names another
+    origin = gitconf.remote_address(root, own, push=True)
     if a.apply and same_repo(origin, url):
-        raise ForkError("`origin` names the upstream repository, so a push would change it. Point origin at yours "
-                        "first: git remote rename origin upstream && git remote add origin <your repository>")
+        raise ForkError(f"`{own}` names the upstream repository, so a push would change it. Point {own} at yours "
+                        f"first: git remote rename {own} upstream && git remote add {own} <your repository>")
     if a.apply and changed_files(root):
         raise ForkError("the working tree has changes: commit or stash them first")
     up = Upstream(root, url, branch)

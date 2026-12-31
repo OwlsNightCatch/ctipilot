@@ -646,7 +646,7 @@ def _fire_refs(run_id: str) -> list[str]:
     f = WORK_DIR / run_id / "base.sha"
     base = (_git_out("rev-parse", "--verify", "-q", f"{f.read_text(encoding='utf-8').strip()}^{{commit}}") or "").strip() \
         if f.is_file() else ""
-    main = (_git_out("merge-base", "HEAD", f"origin/{_main_branch()}") or "").strip()
+    main = (_git_out("merge-base", "HEAD", _main_ref()) or "").strip()
     if base and main:
         if _git_out("merge-base", "--is-ancestor", base, main) is not None:
             return [main]
@@ -1409,6 +1409,16 @@ def _main_branch() -> str:
     return compose_prompts.deployment()["main_branch"]
 
 
+def _main_ref() -> str:
+    """`origin/main`: the main branch as the remote this checkout reads from
+    holds it. The remote, and the branch where the environment names one, come
+    from tools/gitconf.py."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import gitconf  # noqa: PLC0415
+    git = gitconf.resolve(ROOT)
+    return git.name(git.main_branch if git.sources.get("main_branch") == "environment" else _main_branch())
+
+
 def _was_newest(version: str, run: dict[str, Any], changelog: str) -> bool:
     """Whether a fire of this run's day can have read `version` in its banner:
     the CHANGELOG has it, and the version after it came on that day or later (a
@@ -1478,7 +1488,7 @@ def check_prompt_version(run: dict[str, Any], content_root: Path) -> None:
     prompt_edited: bool | None = None
     try:
         proc = subprocess.run(
-            ["git", "diff", "--name-only", f"origin/{_main_branch()}", "--", "prompts", ".claude/agents"],
+            ["git", "diff", "--name-only", _main_ref(), "--", "prompts", ".claude/agents"],
             capture_output=True, text=True, cwd=ROOT, timeout=15)
         prompt_edited = bool(proc.stdout.strip()) if proc.returncode == 0 else None
     except Exception:
@@ -5375,7 +5385,8 @@ def _suite_env(tmp: str) -> dict:
     the gate removes afterwards. The suites create fixture trees with
     `tempfile.mkdtemp` and leave them, 46 directories a gate pass, and a
     fire runs the full gate several times against a fixed disk allowance."""
-    return {**os.environ, "TMPDIR": tmp, "TEMP": tmp, "TMP": tmp}
+    # A runner's git settings (tools/gitconf.py) never reach a suite: its made-up repositories use the defaults.
+    return {**{k: v for k, v in os.environ.items() if not k.startswith("CTIPILOT_")}, "TMPDIR": tmp, "TEMP": tmp, "TMP": tmp}
 
 
 def check_test_build(skip: bool) -> None:
@@ -5423,7 +5434,7 @@ def check_test_build(skip: bool) -> None:
          "\n        ".join(tail))
 
 
-SLOW_SUITES = ("test_filled_profile.py", "test_vuln.py", "test_fork_sync.py", "test_publish_run.py")
+SLOW_SUITES = ("test_filled_profile.py", "test_vuln.py", "test_fork_sync.py", "test_publish_run.py", "test_ci.py")
 SUITE_MAX = 240   # seconds for one suite, which shares the cores with three others and the site build
 
 

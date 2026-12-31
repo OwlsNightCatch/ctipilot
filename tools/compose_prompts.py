@@ -110,7 +110,8 @@ LAYER_KEYS = {
     "names": {"cve", "scheme", "branch"},
     "answers": {"cve", "component", "answer", "reason", "date", "review_by"},
 }
-DEPLOYMENT_KEYS = {"site_url", "main_branch", "confirm", "notify"}
+DEPLOYMENT_KEYS = {"site_url", "main_branch", "confirm", "notify", "pull_remote", "push_remote", "branch_prefix",
+                   "commit_name", "commit_email", "publish"}
 
 # When a scope rule never applies. One wording for the prompt blocks and for
 # tools/scope_rules.py. The tool can check the first one, the agent the rest.
@@ -126,6 +127,12 @@ SCOPE_SAFEGUARDS = (
 )
 # How a fire confirms that it is published (`deployment.confirm`).
 CONFIRM_MODES = ("site", "main", "none")
+# Who brings a fire's branch to the main branch (`deployment.publish`): something else, or the launcher after the session.
+PUBLISH_MODES = ("branch", "merge")
+# The git settings of `deployment` (tools/gitconf.py reads them, and the environment wins there). Empty means today's value.
+GIT_KEYS = ("pull_remote", "push_remote", "branch_prefix", "commit_name", "commit_email", "publish")
+BRANCH_PREFIX = "claude/"
+REMOTE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 CATEGORY_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,15}$")
 
 
@@ -755,15 +762,45 @@ def validate_deployment(dep: Any) -> dict[str, str]:
     site_url = str(dep.get("site_url") or "").strip()
     if site_url and not re.match(r"^https?://\S+$", site_url):
         raise ProfileError(f"deployment.site_url {site_url!r} must be an http(s) URL or empty")
-    main_branch = str(dep.get("main_branch") or "main").strip()
-    if not re.match(r"^(?!claude/)[A-Za-z0-9][A-Za-z0-9._/-]*$", main_branch):
-        raise ProfileError(f"deployment.main_branch {main_branch!r} is no branch name, or a claude/ branch")
+    git = validate_git(dep)
+    main_branch = git.pop("main_branch") or "main"
     confirm = str(dep.get("confirm") or ("site" if site_url else "main")).strip()
     if confirm not in CONFIRM_MODES:
         raise ProfileError(f"deployment.confirm {confirm!r} is none of {', '.join(CONFIRM_MODES)}")
     if confirm == "site" and not site_url:
         raise ProfileError("deployment.confirm \"site\" needs deployment.site_url")
-    return {"site_url": site_url, "main_branch": main_branch, "confirm": confirm}
+    return {"site_url": site_url, "main_branch": main_branch, "confirm": confirm, **git}
+
+
+def validate_git(dep: dict[str, Any]) -> dict[str, str]:
+    """The git settings of `deployment` as written, empty where the default
+    holds. tools/gitconf.py checks the same way what the environment sets,
+    so a wrong value reads the same from both."""
+    got = {k: str(dep.get(k) or "").strip() for k in ("main_branch", *GIT_KEYS)}
+    prefix = got["branch_prefix"] or BRANCH_PREFIX
+    if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._/-]*/$", prefix) or "//" in prefix or ".." in prefix:
+        raise ProfileError(f"deployment.branch_prefix {prefix!r} is no branch prefix: letters, digits, `.`, `_`, `-` "
+                           "and `/`, with a `/` at the end")
+    main_branch = got["main_branch"] or "main"
+    if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$", main_branch) or main_branch.startswith(prefix):
+        raise ProfileError(f"deployment.main_branch {main_branch!r} is no branch name, or a {prefix} branch")
+    for key in ("pull_remote", "push_remote"):
+        remote = got[key]
+        if not remote or REMOTE_NAME_RE.match(remote):
+            continue
+        if remote.startswith("-") or re.search(r"\s", remote):
+            raise ProfileError(f"deployment.{key} {remote!r} is neither a remote name nor an address")
+        if re.match(r"(?i)^https?://[^/@]*@", remote):
+            # the value is never printed: it may be a token
+            raise ProfileError(f"deployment.{key} carries a user or a password in its address. Write the address without "
+                               "them: the token comes from the variable CTIPILOT_GIT_TOKEN, the user from CTIPILOT_GIT_USER")
+    if re.search(r"[<>\n\r]", got["commit_name"]):
+        raise ProfileError("deployment.commit_name must be one line without `<` and `>`")
+    if got["commit_email"] and not re.match(r"^[^\s<>@]+@[^\s<>@]+$", got["commit_email"]):
+        raise ProfileError(f"deployment.commit_email {got['commit_email']!r} is no mail address")
+    if got["publish"] and got["publish"] not in PUBLISH_MODES:
+        raise ProfileError(f"deployment.publish {got['publish']!r} is none of {', '.join(PUBLISH_MODES)}")
+    return got
 
 
 def named_components(surface: dict[str, Any]) -> list[dict[str, Any]]:
@@ -999,14 +1036,14 @@ def load_scope_exclusions(path: Path = CONFIG_PATH) -> list[dict[str, Any]]:
 
 
 def deployment(path: Path = CONFIG_PATH) -> dict[str, str]:
-    """site_url, main_branch and confirm for the publishing tools. The other
-    blocks are not looked at. A block that cannot be read gives the defaults:
+    """site_url, main_branch, confirm and the git settings for the publishing
+    tools. The other blocks are not looked at. A block that cannot be read gives the defaults:
     `--check` reports it, and it must not stop a fire from publishing its run
     record."""
     try:
         return validate_deployment(_parse_config(path).get("deployment"))
     except (ProfileError, OSError):
-        return {"site_url": "", "main_branch": "main", "confirm": "main"}
+        return {"site_url": "", "main_branch": "main", "confirm": "main", **dict.fromkeys(GIT_KEYS, "")}
 
 
 def _parse_config(path: Path) -> dict[str, Any]:
@@ -1676,8 +1713,8 @@ def selftest() -> int:
     check(profile["vulnerability_triage"]["default_category"] == "P2", "triage default")
     import copy as _copy
     check(profile["deployment"] == {"site_url": "https://test.example/", "main_branch": "main",
-                                    "confirm": "site"},
-          "deployment.site_url taken from the config, branch and confirmation at their defaults")
+                                    "confirm": "site", **dict.fromkeys(GIT_KEYS, "")},
+          "deployment.site_url taken from the config, branch and confirmation at their defaults, no git setting")
     dep_missing = _copy.deepcopy(parsed)
     del dep_missing["deployment"]
     try:
@@ -1730,8 +1767,18 @@ def selftest() -> int:
             check(False, f"press rejected: {bad}")
         except ProfileError:
             check(True, f"press rejected: {bad}")
+    dep_variant["deployment"] = {"site_url": "", "main_branch": "claude/x", "branch_prefix": "fire/", "pull_remote": "mirror",
+                                 "push_remote": "ssh://git@git.example.org/cti.git", "commit_name": "CTI Runner",
+                                 "commit_email": "cti@example.org", "publish": "merge"}
+    dp = validate_profile(dep_variant, tax)["deployment"]
+    check((dp["main_branch"], dp["branch_prefix"], dp["pull_remote"], dp["publish"]) == ("claude/x", "fire/", "mirror", "merge"),
+          "the git settings are taken as written, and another prefix frees the name claude/x")
     for bad in ({"site_url": "", "confirm": "site"}, {"site_url": "", "confirm": "yes"},
-                {"site_url": "", "main_branch": "claude/x"}):
+                {"site_url": "", "main_branch": "claude/x"}, {"site_url": "", "main_branch": "fire/x", "branch_prefix": "fire/"},
+                {"site_url": "", "branch_prefix": "fire"}, {"site_url": "", "branch_prefix": "/"}, {"site_url": "", "publish": "main"},
+                {"site_url": "", "pull_remote": "https://user:secret@git.example.org/cti.git"},
+                {"site_url": "", "push_remote": "https://token@git.example.org/cti.git"}, {"site_url": "", "push_remote": "--upload-pack=x"},
+                {"site_url": "", "commit_email": "nobody"}, {"site_url": "", "commit_name": "a <b>"}):
         dep_variant["deployment"] = bad
         try:
             validate_profile(dep_variant, tax)
@@ -2117,6 +2164,8 @@ def main() -> int:
             print(node if isinstance(node, str) else json.dumps(node, ensure_ascii=False))
             return 0
         in_sync, messages = compose(write=args.write)
+        import harness_files  # noqa: PLC0415  (the OpenCode layer is generated from the definitions composed above)
+        in_sync, messages = harness_files.after_compose(args.write, in_sync, messages)
     except ProfileError as e:
         print(f"compose_prompts: ERROR: {e}", file=sys.stderr)
         return 2

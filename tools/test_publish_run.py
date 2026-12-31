@@ -26,6 +26,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
+for _name in [k for k in os.environ if k.startswith("CTIPILOT_")]:
+    del os.environ[_name]  # a runner's own git settings (tools/gitconf.py) never reach these made-up repositories
 spec = importlib.util.spec_from_file_location("publish_run_under_test", _HERE / "publish_run.py")
 pr = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pr)
@@ -1135,6 +1137,68 @@ def test_notified_refuses_what_it_cannot_record():
             assert pr.main([RUN, "notified", "--root", str(r.root), "--sent", "pipeline"]) == 2
     finally:
         os.environ.pop("TEST_API_KEY", None)
+        r.close()
+
+
+def test_with_two_remotes_the_push_and_the_key_scan_go_to_the_one_that_is_pushed_to():
+    """`origin` is read from, an address is pushed to (tools/gitconf.py). The
+    key scan of the commits never pushed stays, also before that address was
+    ever fetched, and the token for git is one of the keys it knows."""
+    r = Repo()
+    forge, token = r.tmp / "forge.git", "tok-" + "5e6f7a8b" * 3
+    names = {"CTIPILOT_PUSH_REMOTE": str(forge), "CTIPILOT_GIT_TOKEN": token}
+    saved = {k: os.environ.get(k) for k in names}
+    try:
+        subprocess.run(["git", "clone", "-q", "--bare", str(r.remote), str(forge)], check=True, env=ENV)
+        os.environ.update(names)
+        _other_fire(r, "entries/other.md", "another fire\n")  # origin moves, the forge does not know yet
+        (r.root / "old").write_text(f"header: {token}\n", encoding="utf-8")
+        git(r.root, "add", "old")
+        git(r.root, "commit", "-qm", "leak")
+        git(r.root, "rm", "-q", "old")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 1
+        assert "never pushed" in buf.getvalue() and "CTIPILOT_GIT_TOKEN in old" in buf.getvalue() and token not in buf.getvalue(), buf.getvalue()
+        git(r.root, "reset", "-q", "--soft", re.search(r"git reset --soft ([0-9a-f]{12})", buf.getvalue())[1])
+        (r.root / "work" / RUN / "gate.log").write_text(f"Authorization: {token}\n", encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 1
+        assert f"CTIPILOT_GIT_TOKEN in work/{RUN}/gate.log" in buf.getvalue() and token not in buf.getvalue(), buf.getvalue()
+        (r.root / "work" / RUN / "gate.log").write_text("clean\n", encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 0
+        out = buf.getvalue()
+        assert "push: sync merged" in out and (r.root / "entries" / "other.md").is_file(), out  # read from origin
+        heads = lambda repo: git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads").split()  # noqa: E731
+        assert "claude/test-branch" in heads(forge) and "claude/test-branch" not in heads(r.remote), "pushed to the forge only"
+        assert git(r.root, "rev-parse", "refs/remotes/ctipilot-push/claude/test-branch") == git(r.root, "rev-parse", "HEAD")
+        config = (r.root / ".git" / "config").read_text(encoding="utf-8")
+        assert "forge.git" not in config and token not in config, "an address and a token are never written to .git/config"
+        assert token not in git(forge, "log", "-p", "--format=%B", "claude/test-branch")
+        # the main branch is refused where it is pushed to, whatever the remote
+        git(r.root, "checkout", "-q", "main")
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert r.push() == 2
+    finally:
+        for k, v in saved.items():
+            os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        r.close()
+
+
+def test_a_setting_that_cannot_be_used_stops_before_anything_is_committed():
+    r = Repo()
+    try:
+        os.environ["CTIPILOT_PUBLISH"] = "direct"
+        before = git(r.root, "rev-parse", "HEAD")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            assert r.push() == 2
+        assert "CTIPILOT_PUBLISH" in err.getvalue() and git(r.root, "rev-parse", "HEAD") == before, err.getvalue()
+    finally:
+        os.environ.pop("CTIPILOT_PUBLISH", None)
         r.close()
 
 

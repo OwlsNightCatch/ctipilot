@@ -17,11 +17,15 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
+# The gate of a local run starts this suite with the launcher's variables set.
+for _k in [k for k in os.environ if k.startswith("CTIPILOT_")]:
+    del os.environ[_k]
 
 
 def _load():
@@ -779,6 +783,100 @@ def test_model_and_timestamp_parsers():
         "**Model:** Anthropic Claude (specific model not determined)"
     ts = rr.parse_timestamps("**Timestamps:** started_at=2026-12-03T05:00:00Z · ended_at=2026-12-03T05:10:00Z")
     assert ts["duration_seconds"] == 600
+
+
+@contextlib.contextmanager
+def _launched(**env):
+    """The variables the launcher of a local run exports."""
+    os.environ.update({f"CTIPILOT_{k}": v for k, v in env.items()})
+    try:
+        yield
+    finally:
+        for k in env:
+            del os.environ[f"CTIPILOT_{k}"]
+
+
+QWEN = {"HARNESS": "opencode", "MODEL_NAME": "Qwen3 Coder 30B", "MODEL_ID": "qwen3-coder:30b"}
+
+
+def _init(sb, run, *model):
+    (sb.root / "prompts").mkdir(exist_ok=True)
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        assert rr.main(["init", run, "--started", f"{run[:10]}T03:55:00Z", "--window-hours", "24", "--gap-hours", "24",
+                        "--prompt-version", "v9.9", *model]) == 0
+    return sb.root / "runs" / run[:10] / f"{run}.md", out.getvalue()
+
+
+def _agents(sb, run):
+    """A research sub-agent and a verifier pass that both call themselves Claude."""
+    (sb.root / "work" / run / "verification.iter1.md").write_text(
+        HEADER.format(s="2026-12-04T05:00:00Z", e="2026-12-04T05:10:00Z", d=600), encoding="utf-8")
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        assert rr.main(["subagent", run, "S1", "--model-line", "**Model:** Sonnet 5.5 (`claude-sonnet-5-5`)"]) == 0
+        assert rr.main(["verification", "ingest", run, "1", "--role", "first"]) == 0
+        assert rr.main(["verification", "render", run]) == 0
+    return out.getvalue()
+
+
+def test_without_a_launcher_the_record_is_what_the_agents_typed():
+    run = "2026-12-04T0355Z-intel"
+    with Sandbox() as sb:
+        path, out = _init(sb, run, "--model", "Sonnet 5.5", "--model-id", "claude-sonnet-5-5")
+        out += _agents(sb, run)
+        rec = cm.load_run_record(path)
+        assert "harness" not in path.read_text(encoding="utf-8") and "launcher" not in out, out
+        assert path.read_text(encoding="utf-8").startswith(
+            "---\nschema: 1\nrun_id: 2026-12-04T0355Z-intel\nkind: intel\ndate: 2026-12-04\n"
+            "started: \"2026-12-04T03:55:00Z\"\nmodel: Sonnet 5.5\nmodel_id: claude-sonnet-5-5\nprompt_version: v9.9\n"), \
+            path.read_text(encoding="utf-8")[:300]
+        for row in (rec, rec["sub_agents"]["S1"], rec["verification"]["iterations"][0]):
+            assert (row["model"], row["model_id"]) == ("Sonnet 5.5", "claude-sonnet-5-5"), row
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            try:
+                rr.main(["init", "2026-12-05T0355Z-intel", "--started", "2026-12-05T03:55:00Z"])
+                raise AssertionError("a cloud fire names its model")
+            except SystemExit as exc:
+                assert exc.code == 2 and "--model" in err.getvalue(), err.getvalue()
+
+
+def test_the_launcher_names_harness_and_models_whatever_an_agent_typed():
+    run = "2026-12-04T0355Z-intel"
+    with Sandbox() as sb, _launched(**QWEN):
+        path, out = _init(sb, run, "--model", "Claude Sonnet 4", "--model-id", "claude-sonnet-4")
+        assert "launcher configured it. The agent wrote 'claude-sonnet-4'" in out, out
+        out = _agents(sb, run)
+        assert out.count("The agent wrote 'claude-sonnet-5-5'") == 2, out
+        rec = cm.load_run_record(path)
+        assert rec["harness"] == "opencode", rec
+        for row in (rec, rec["sub_agents"]["S1"], rec["verification"]["iterations"][0]):
+            assert (row["model"], row["model_id"]) == ("Qwen3 Coder 30B", "qwen3-coder:30b"), row
+        text = path.read_text(encoding="utf-8")
+        assert "claude" not in text.lower(), "the record keeps no trace of the wrong name"
+        head = (sb.root / "work" / run / "verification.iter1.md").read_text(encoding="utf-8")
+        assert "claude-sonnet-5-5" in head, "the agent's own words stay in its report"
+
+
+def test_sub_agents_can_run_on_a_model_of_their_own():
+    run = "2026-12-04T0355Z-intel"
+    with Sandbox() as sb, _launched(**QWEN, SUBAGENT_MODEL_NAME="GLM 4.6", SUBAGENT_MODEL_ID="glm-4.6"):
+        path, out = _init(sb, run)  # a local run need not name a model
+        assert "launcher" not in out, out
+        _agents(sb, run)
+        rec = cm.load_run_record(path)
+        assert (rec["model"], rec["model_id"]) == ("Qwen3 Coder 30B", "qwen3-coder:30b"), rec
+        for row in (rec["sub_agents"]["S1"], rec["verification"]["iterations"][0]):
+            assert (row["model"], row["model_id"]) == ("GLM 4.6", "glm-4.6"), row
+
+
+def test_half_a_pair_is_never_completed_from_what_an_agent_said():
+    with _launched(MODEL_ID="qwen3-coder:30b"):
+        assert rr.true_model(("Claude", "claude-x")) == ("qwen3-coder:30b", "qwen3-coder:30b")
+    with _launched(MODEL_NAME=" Qwen3  Coder ", SUBAGENT_MODEL_NAME="", SUBAGENT_MODEL_ID=""):
+        assert rr.true_model(("Claude", "claude-x"), sub_agent=True) == ("Qwen3 Coder", "unknown")
+    assert rr.launcher_model() is None and rr.true_model(("a", "b"), sub_agent=True) == ("a", "b")
 
 
 def test_an_empty_or_unknown_run_id_writes_nothing():

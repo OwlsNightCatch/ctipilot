@@ -41,6 +41,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BRANDING_PATH = Path(os.environ.get("BRANDING_YAML") or ROOT / "config" / "branding.yaml")
 BRANDING_ASSETS_DIR = Path(__file__).resolve().parent / "branding"
 VENDOR_DIR = Path(__file__).resolve().parent / "assets" / "vendor"
+REPO_VAR = "CTIPILOT_GITHUB_REPO"   # wins over site.github_repo, see github_repo()
 
 
 class BrandingError(Exception):
@@ -94,6 +95,8 @@ DEFAULTS: dict[str, Any] = {
         "copyright_note": "Published under the MIT License.\nMade in Switzerland.",
         "url": "https://ctipilot.ch/",
         "github_repo": "OwlsNightCatch/ctipilot",
+        # The star count in the bar ("on" / "off", empty is "on").
+        "github_stars": "",
         "lang": "en",
         "locale": "en_US",
         # Labels of the three briefs in the bar (Live / Daily / Changes). Empty → the
@@ -255,6 +258,8 @@ def _validate(b: dict[str, Any]) -> None:
     for k in ("human_signal", "events"):
         if b["analytics"][k] not in ("on", "off", ""):
             raise BrandingError(f"config/branding.yaml: analytics.{k} must be 'on' or 'off', got {b['analytics'][k]!r}")
+    if b["site"]["github_stars"] not in ("on", "off", ""):
+        raise BrandingError(f"config/branding.yaml: site.github_stars must be 'on' or 'off', got {b['site']['github_stars']!r}")
     if provider == "umami":
         um = b["analytics"]["umami"]
         for k in ("website_id", "script_host", "beacon_host"):
@@ -387,6 +392,21 @@ def load_branding(path: Path = BRANDING_PATH) -> dict[str, Any]:
 
 
 # --- Derived artifacts -------------------------------------------------------
+
+def github_repo(branding: dict[str, Any] | None = None) -> str:
+    """`owner/name` of this deployment's repository on GitHub, "" when it has
+    none. The one answer for the site, tools/reader_issues.py and the token of
+    tools/vuln_feeds.py. CTIPILOT_GITHUB_REPO wins over `site.github_repo`.
+    There an empty value is "not set", as for every CTIPILOT_ variable, and
+    `none` says that no repository is on GitHub."""
+    mine = os.environ.get(REPO_VAR, "").strip()
+    repo = mine or str((branding or load_branding())["site"].get("github_repo") or "").strip()
+    if repo.lower() == "none":
+        return ""
+    if repo and not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
+        raise BrandingError(f"{REPO_VAR if mine else 'config/branding.yaml: site.github_repo'} {repo!r} is no <owner>/<name>")
+    return repo
+
 
 def _css_decls(section: dict[str, str], keys: tuple[str, ...]) -> list[str]:
     return [

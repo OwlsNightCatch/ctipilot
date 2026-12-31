@@ -1200,6 +1200,14 @@ def _counts(old: dict, doc: dict) -> dict:
 
 # --- between two fires --------------------------------------------------------
 
+def _github_job() -> bool:
+    """Whether a failure is also printed as a warning of a GitHub job: the pipeline asks for it with
+    CTIPILOT_GITHUB_ANNOTATIONS, or GitHub's own runner says so where this deployment is on GitHub."""
+    if os.environ.get("CTIPILOT_GITHUB_ANNOTATIONS", "").strip():
+        return True
+    return os.environ.get("GITHUB_ACTIONS") == "true" and vf._on_github()
+
+
 def watch(out: Path, net, names: vn.Names, entry_rows: list[dict], entry_cves: dict, now: datetime, say=print, products: vk.Known | None = None, scope: list[dict] = (), rules: vr.Rules | None = None) -> bool:
     """Reads on from the last fire, without a run and without an agent. What meets a rule waits in the state file for
     the next fire. True when it wrote. A source that was not read changes nothing, the next read starts at the same place."""
@@ -1213,7 +1221,7 @@ def watch(out: Path, net, names: vn.Names, entry_rows: list[dict], entry_cves: d
     except (ValueError, OSError) as exc:
         said = " ".join((str(exc) or type(exc).__name__).split())
         say(f"RULES NOT READ, so no source was read, nothing was written and the place in each source stays: {said}")
-        if os.environ.get("GITHUB_ACTIONS") == "true":  # a line that the page of the job shows. The job itself goes on
+        if _github_job():  # a line that the page of a GitHub job shows. The job itself goes on
             say(f"::warning title=Vulnerability rules not read::{said.replace('%', '%25')}")
         return False
     got = read(net, names, products, rules, entry_rows, state, now, now, out / vw.FOLDER, history)
