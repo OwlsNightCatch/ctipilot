@@ -260,7 +260,8 @@ def test_key_variable_names():
 def test_platform_files_are_named_and_threat_model_records_are_staged():
     r = Repo()
     try:
-        for p in ("threat-model/events/EVT-2027-x.md", "state/threat_model.json", "state/cve_stream.json", "state/vuln/advisories.json", "tools/new_tool.py", "docs/x.md"):
+        for p in ("threat-model/events/EVT-2027-x.md", "state/threat_model.json", "state/cve_stream.json", "state/vuln/advisories.json", "tools/new_tool.py", "docs/x.md",
+                  "intel/2026-12-01/provider-example-intel-a1.md", "intel/2026-11-30/provider-example-intel-b2.md", "intel/2026-12-01/a-drop.md"):
             (r.root / p).parent.mkdir(parents=True, exist_ok=True)
             (r.root / p).write_text("x\n", encoding="utf-8")
         git(r.root, "add", "tools/new_tool.py", "docs/x.md")
@@ -269,6 +270,9 @@ def test_platform_files_are_named_and_threat_model_records_are_staged():
             assert r.push() == 0
         files = git(r.root, "ls-tree", "-r", "--name-only", "HEAD")
         assert "threat-model/events/EVT-2027-x.md" in files and all(p in files for p in ("state/threat_model.json", "state/cve_stream.json", "state/vuln/advisories.json")), files
+        # what a fire wrote from a provider's answer is staged, on whichever day it asked. A drop is the operator's
+        assert "intel/2026-12-01/provider-example-intel-a1.md" in files and "intel/2026-11-30/provider-example-intel-b2.md" in files, files
+        assert "a-drop.md" not in files, files
         # the stub tools of Repo() are untracked, so only the staged one is in the commit
         assert "platform files in this commit: tools/new_tool.py\n" in buf.getvalue(), buf.getvalue()
         assert "\n- platform files: tools/x.py, site/y.py\n" in pr.commit_message(RUN, {}, {}, ["tools/x.py", "site/y.py"])

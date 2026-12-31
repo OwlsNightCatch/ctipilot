@@ -391,6 +391,39 @@ def stream_counts(run_id: str) -> dict | None:
         return None
 
 
+def provider_reads(run_id: str) -> list[dict] | None:
+    """Each intel provider of the profile (`intel_providers`, docs/adr/0086) and whether this fire read it, from the
+    lines its agents wrote to work/<run-id>/providers/calls.tsv: provider id, agent, `answered`, `empty`, `failed` or
+    `skipped`, the query, and the file written or the reason. A provider is read when one call got an answer, an
+    empty one included. Otherwise the last reason on file stands for it. None while the profile names no provider,
+    so the facts line of such a fire is what it was."""
+    try:
+        import compose_prompts  # noqa: PLC0415
+        providers = compose_prompts.load_intel_providers(ROOT / "config" / "org-profile.yaml")
+    except Exception:  # noqa: BLE001 (a profile that does not load is the finding of `compose_prompts.py --check`)
+        return None
+    if not providers:
+        return None
+    rows: dict = {}
+    try:
+        text = (WORK / run_id / "providers" / "calls.tsv").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        text = ""
+    for ln in text.splitlines():
+        cols = [c.strip() for c in ln.split("\t")]
+        if len(cols) >= 3:
+            rows.setdefault(cols[0], []).append(cols)
+    out = []
+    for p in providers:
+        mine = rows.get(p["id"], [])
+        read = any(c[2] in ("answered", "empty") for c in mine)
+        reason = next((c[4] for c in reversed(mine) if len(c) > 4 and c[4] and c[2] not in ("answered", "empty")), "")
+        reason = re.sub(r"\s+", " ", reason)[:80] or ("no reason on file" if mine else "no agent asked it")
+        out.append({"id": p["id"], "read": read, "calls": sum(c[2] != "skipped" for c in mine),  # a skipped one was never called
+                    "max_calls": p["max_calls"], **({} if read else {"reason": reason})})
+    return out
+
+
 def swept_quietly(run_id: str, plan_doc: dict) -> list[str]:
     """The sources a read of the tools swept, so that no agent has to: the feeds the planner found quiet, and the
     records whose source the CVE stream read. A fire without a lead or a due finding spawns no S8, and nobody else
@@ -435,6 +468,8 @@ def facts(run_id: str) -> dict:
                              "new_items": sum(len(d.get("new") or []) for d in plan.values())}
     if stream := stream_counts(run_id):
         out["cve_stream"] = stream
+    if providers := provider_reads(run_id):
+        out["intel_providers"] = providers
     gs = {}
     for f in sorted((WORK / run_id).glob("findings.G*.yaml")):
         items = [i for i in _yaml_items(f) if isinstance(i, dict)]
@@ -536,6 +571,10 @@ def facts_line(f: dict) -> str:
             n = sum(due.values())
             parts[-1] += f", {n} due finding{'s' if n != 1 else ''}" + (f" ({', '.join(f'{v} {k}' for k, v in due.items())})" if due else "") + (
                 f", {cs['due_carried']} more for the next fire" if cs.get("due_carried") else "")
+    if f.get("intel_providers"):
+        parts.append("intel providers: " + ", ".join(
+            f"{p['id']} " + (f"read ({p['calls']} of {p['max_calls']} calls{', over its limit' if p['calls'] > p['max_calls'] else ''})"
+                             if p["read"] else f"not read ({p['reason']})") for p in f["intel_providers"]))
     if f.get("resweep_items"):
         parts.append("re-sweep items " + ", ".join(
             f"{k} {v['items']} ({v['borderline']} borderline)" for k, v in f["resweep_items"].items()))

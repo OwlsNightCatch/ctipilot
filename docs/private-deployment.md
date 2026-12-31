@@ -107,6 +107,24 @@ With a `product` and a `version` on a component, `python3 tools/vuln.py update` 
 
 **Expect a full first fire.** Your own products take many of its 30 places for leads, and other leads can wait for the next fire. That is no fault and settles within a few fires.
 
+### Connect an intel provider
+
+An intel provider is closed source intelligence behind an MCP server that the agents of a fire may ask. The platform ships none. Three steps connect one:
+
+1. **Declare the server in your runtime.** Either a file `.mcp.json` at the root of your repository, or a connector of the account that runs the routine. A `.mcp.json` is a new top-level path: name it under `own_paths` in `config/instance.yaml`. Its address may stand in the file of a private repository. **A key never stands in the repository.** It lives in the environment of the routine, and the file refers to it by a variable with a name of your own (the runtime reads variables with well-known credential names as empty there).
+2. **Name the provider in the profile.** `intel_providers` in `config/org-profile.yaml`, with the server's name as the runtime knows it ([customization.md](customization.md#name-an-intel-provider)). No address, key or token: the composer refuses them.
+3. **Compose.** `python3 tools/compose_prompts.py --write` writes the rules into the prompts and `mcp__<server>__*` into the `tools:` line of each agent definition the provider lists. Commit the composed files with the profile.
+
+**Check on your runtime.** The platform has no provider to test with, and the documentation of the runtime was silent on three points when this was built (2026-12-28). Try each once, with a fire by hand, before you rely on it:
+
+- **Does a research worker see the tools?** The runtime may load the tools of an MCP server only on demand. Whether a subagent with a pinned `tools:` line finds such a tool is not documented. If the worker reports that it has no tool of the server, set the server to load its tools always (`alwaysLoad` in its `.mcp.json` entry).
+- **Does a cloud environment reach the server?** A connector needs no allowed domain. For a remote server from `.mcp.json` under limited network access, expect to add its host to the allowed domains of the environment.
+- **Does the key arrive?** Keys are stored as secrets of the environment. Whether a variable in a header of the server's entry receives one is not documented.
+
+A server that is not connected stops nothing: the agent still starts, the provider is not read, and the run record says so with the reason (`intel providers: <id> not read (…)` on its facts line). An interactive session asks once before it uses a server of `.mcp.json`, and an unattended fire loads it without asking.
+
+**What leaves your organization.** A query tells the provider which flaw, product or actor you look at, and when. The prompts keep everything about your own systems, people and cases out of a query, and every call leaves a line with its query in `work/<run-id>/providers/calls.tsv`, which you can read back. **What enters your repository.** The text of an answer that an entry cites is committed under `intel/`, readable by everyone who can read the repository.
+
 ### Choose what gets an entry and what becomes a lead
 
 [`config/vulnerability-rules.yaml`](../config/vulnerability-rules.yaml) holds rules that say what happens with a flaw: an entry without triage, a lead for an agent, or nothing. Write as many as you need, by score, exploitation, age, product and your own attack surface. The [guide](vulnerability-rules.md) explains every word and has rules to copy. As shipped, an exploited flaw in a well-known product gets an entry when it is at most 90 days old, and other severe or exploited flaws are leads.
@@ -233,7 +251,8 @@ Upstream never writes to these places:
 | Your own workflows | `.github/workflows/instance-<name>.yml` |
 | Logos, fonts, CSS | `site/branding/` |
 | Requirements, events and scenarios | `threat-model/` |
-| Closed-source documents | `intel/<date>/` |
+| Closed-source documents | `intel/<date>/` (not under a name that starts with `provider-`, which a fire writes) |
+| The MCP server of an intel provider | your runtime: `.mcp.json` (under `own_paths`) or a connector. Its name goes into `intel_providers` of the profile |
 | Any other new path (your runbooks, a new folder), or a platform file you replaced for good | list it under `own_paths` in `config/instance.yaml` |
 
 A path in `own_paths` is yours completely. A pull never touches it, so you also miss upstream's fixes to it.

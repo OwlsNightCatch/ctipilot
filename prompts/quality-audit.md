@@ -1,6 +1,6 @@
 # CTI Quality Audit: Master Prompt
 
-> **Prompt version:** v4.172: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). Print this banner at run start.
+> **Prompt version:** v4.173: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). Print this banner at run start.
 >
 > **Runtime:** Claude Code routine on Anthropic-managed cloud infrastructure, fired **on an operator-chosen cadence** (typically weekly, recommended after the day's intel fires, the prompt is schedule-agnostic and self-healing: the window is always the gap since the previous full audit). Same delegation model as the intel run: the main agent owns diffing, root-causing, fixing and publishing. Bulk source fetching runs in sub-agents.
 >
@@ -127,7 +127,7 @@ Batches are named `TA`, `TB`, … and each pass's name is `truth-T<batch>`: it s
 
 ## Phase 2: Independent coverage re-sweeps (sub-agents, parallel with Phase 1; no time limit)
 
-Spawn `subagent_type: cti-research` with the intel run's Phase 1 brief contract (`work/<run-id>/spawn.G<n>.md`: the audit window as `window_hours`, the slices `python3 tools/plan_sweep.py "$RUN_ID" --window-hours <audit window hours> --now "$STARTED" --size 40` writes (G1 takes `slice.S1.md`, G2 `slice.S2.md` and `slice.S4.md`, G3 `slice.S3.md`. `slice.S4.md` ends with the home-country press sweep over the audit window, up to seven days, leaving out what the window's intel fires listed, then any victim-page changes), the coverage brief and `coverage_lookup.py` for dedup, the ISO date), exactly one spawn per gap domain, never split into partial passes (§ Session budget):
+Spawn `subagent_type: cti-research` with the intel run's Phase 1 brief contract (`work/<run-id>/spawn.G<n>.md`: the audit window as `window_hours`, the slices `python3 tools/plan_sweep.py "$RUN_ID" --window-hours <audit window hours> --now "$STARTED" --size 40` writes (G1 takes `slice.S1.md`, G2 `slice.S2.md` and `slice.S4.md`, G3 `slice.S3.md`. `slice.S4.md` ends with the home-country press sweep over the audit window, up to seven days, leaving out what the window's intel fires listed, then any victim-page changes), the coverage brief and `coverage_lookup.py` for dedup, the ISO date), exactly one spawn per gap domain, never split into partial passes (§ Session budget). A G brief names an intel provider of the profile (point 7 of that contract) only where the provider's `when` names what that re-sweep works on, the calls of an audit are those of one fire, and a truth pass reads the file under `intel/`, never the provider:
 
 | Sub-agent | Domain |
 |---|---|

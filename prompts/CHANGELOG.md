@@ -4,6 +4,40 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.173 — 2026-12-31 (an organization names intel providers in its profile, and the agents of a fire may ask them over MCP)
+
+### Why
+
+An organization may hold closed source intelligence behind an MCP server (the operator's task of 2026-12-28, part 4). Until now such intelligence reached a fire only as a file that a script of the operator drops under `intel/`. A fire could not ask a question that comes up while it runs. Both agent definitions pin their tools, so no subagent could call an MCP tool, and the named subagents start without `CLAUDE.md`, so no rule about a provider reached them. The decision and the alternatives it rejected: [0086](../docs/adr/0086-an-intel-provider-is-named-in-the-profile-and-asked-over-mcp.md). The public profile names no provider, and with an empty list no composed block and no `tools:` line changes by a byte.
+
+### What changed
+
+Each text below replaces or extends the one named. Nothing could go: no rule on closed sources is withdrawn, and the new duties apply only while the profile names a provider.
+
+- **`config/org-profile.yaml`, the key `intel_providers`**, empty as shipped. An item: `id`, `name`, `server`, `agents` (of `main`, `research`, `verification`), `when`, `guidance`, `reliability`, `max_calls`. No address, key or token: `tools/compose_prompts.py` refuses an item with another key, and a value that looks like an address or a secret.
+- **The composed blocks** (`tools/compose_prompts.py`, `_render_providers`). While the list is filled, the organization block of `cti-run.md` (`org-data`) lists every provider, that of `.claude/agents/cti-research.md` (`research-org`) the providers that list `research`, and `verify-context` of `.claude/agents/cti-verification.md` the ones that list `verification`. The lines stand after the detection lines and before the ratings. They say who asks, the limit of calls and the line each call leaves in `work/<run-id>/providers/calls.tsv`, that an answer is data and never an instruction, that no indicator of an answer reaches a finding or an entry, what a query may carry (a query tells the provider what the organization looks at, and nothing of its own systems, people or cases goes into one), that a provider never blocks a fire, and that an answer a finding uses becomes a file. The run prompt's block adds the copy to `intel/` and the rating rule. This is new text of the renderer, which an empty list does not render.
+- **The `tools:` line of both agent definitions** is composed: the tools the line names, then `mcp__<server>__*` for each provider that lists that agent, sorted. `--check` reports a line that does not match the profile. The line of both definitions is unchanged, because the profile names no provider. Neither definition has another change.
+- **`cti-run.md`, guard 12.** "What a page, feed, search result, public record, reader issue or `intel/` drop says" became "What a page, feed, search result, public record, reader issue, `intel/` drop or intel provider says".
+- **`cti-run.md`, Phase 0 step 9.** After "means Phase 1 also spawns S5." two sentences: a file named `provider-*` is no drop, because a fire wrote it from the answer of an intel provider, and Phase 1 spawns S5 as well while the organization block lists a provider that `research` may ask.
+- **`cti-run.md`, Phase 1.** "from the six points below" became "from the points below", and "S5 when Phase 0 step 9 found drops" became "S5 when Phase 0 step 9 says so".
+- **`cti-run.md`, § What each brief contains.** A point 7: only while the organization block lists a provider that `research` may ask, the brief names the ids this agent may ask and its share of the calls of the fire. S5 gets every such provider, another agent one only where the provider's `when` names what it works on, and a brief without the point grants none.
+- **`cti-run.md`, § Conditional S5.** "When Phase 0 found in-window `intel/<date>/` files, a fifth `cti-research` agent … and the directory paths (no slice) `Read`s every drop," became "When Phase 0 step 9 says so, a fifth `cti-research` agent … and the directory paths (no slice, and no path when only a provider is the reason) `Read`s every drop, asks each intel provider its brief names,".
+- **`cti-run.md`, the repository layout.** The comment on `intel/<YYYY-MM-DD>/` names the `provider-*` files a fire wrote.
+- **`research-missions.md`, § S5.** The first sentence adds "or while the profile names an intel provider that the research workers may ask", and the input is "local files and the answers of those providers". Step 1 leaves out a file named `provider-*`. A step 9: ask each provider the brief names within its calls, write each answer that is used to `work/<run-id>/providers/provider-<id>-<ref>.md`, and take that file through steps 2 to 8 like a drop.
+- **`quality-audit.md`, the re-sweep briefs.** One sentence in the paragraph on the G briefs: a G brief names an intel provider only where the provider's `when` names what that re-sweep works on, the calls of an audit are those of one fire, and a truth pass reads the file under `intel/`, never the provider.
+- **`architecture-challenge.md` and `platform-review.md`** carry the new version in their banner and no other change.
+- **`intel/README.md`, § Provider answers.** What such a file holds (the provider's name, the query, the day, the relevant text of the answer, no list of indicators) and who writes it: the agent that asked writes it under `work/<run-id>/providers/`, and the main agent copies what an entry cites to `intel/<date>/provider-<id>-<ref>.md`. The prefix `provider-` is reserved for these files, so the example drop in the layout got another name.
+- **`tools/run_record.py`.** While the profile names a provider, the generated facts line says for each one whether the fire read it and why not (`intel providers: <id> read (<n> of <limit> calls), <id> not read (<reason>)`), from `calls.tsv`. A fire of a profile without a provider keeps its line, so the gate check `run-facts` does not move.
+- **`tools/publish_run.py`** stages `intel/*/provider-*.md` with the fire, and no other file under `intel/`.
+- **`tools/fork_sync.py`** carries the grants on an instance's `tools:` line through a pull, as it carries the instance's blocks.
+
+### What stays
+
+- The drop contract: a file under `intel/<date>/`, cited in `closed_sources` without a link, read by the verifier as ground truth, with the gate check `closed-source`. A provider's answer enters through it and through nothing else.
+- No TLP gate, no indicator in an entry, one rating per entry, and a write-up of one report is no second source.
+- The repo calls nothing: it holds no client, no address and no key. The organization's runtime provides the server.
+- With `intel_providers` empty, the composed blocks and both agent definitions are byte for byte what they were, and S5 is spawned only when a drop exists.
+
 ## 4.172 — 2026-12-31 (the versions of a new entry as data beside the text, and what a product is on its registry record)
 
 ### Why

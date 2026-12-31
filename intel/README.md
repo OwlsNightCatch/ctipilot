@@ -18,9 +18,15 @@ exist, and otherwise skip the whole machinery at zero cost.
 intel/
   README.md            ← this file (the only permanent inhabitant)
   2026-07-02/          ← one folder per drop date (UTC, YYYY-MM-DD)
-    provider-x-flash-2026-07-02.md
+    flash-report-2026-07-02.md
     isac-ch-weekly-27.md
+    provider-example-intel-EI-2026-118.md   ← written by a fire, see "Provider answers"
 ```
+
+A name that starts with `provider-` is reserved for the files a fire writes
+from the answer of an intel provider. Name your own drops otherwise: the
+intake agent takes a `provider-` file for one that a fire has already
+processed and does not read it as a new drop.
 
 The folder date is the **drop date**, not necessarily the document's
 publication date (that lives in the front-matter). The runs process every
@@ -86,6 +92,62 @@ Document body — the full text of the closed-source report.
   from the document, and the verification sub-agent `Read`s the referenced
   drop file as ground truth to confirm every claim — closed-source entries
   get the same anti-hallucination treatment as public ones.
+
+## Provider answers
+
+An organization may name intel providers in `intel_providers` of
+`config/org-profile.yaml`: closed source intelligence behind an MCP server
+that the agents of a fire may ask
+([docs/customization.md](../docs/customization.md) § Name an intel provider).
+What an entry cites from such an answer becomes a file here, so that the
+citation, the `closed-source` check and the verifier work as they do for a
+drop.
+
+- **Who writes it.** The agent that asked (by default the intake agent S5)
+  writes `work/<run-id>/providers/provider-<id>-<ref>.md`. The main agent of
+  the fire copies the files an entry cites, unchanged, to
+  `intel/<date>/provider-<id>-<ref>.md`, where `<date>` is the UTC day of the
+  query, and `tools/publish_run.py` commits them with the fire. An answer no
+  entry cites stays under `work/` and leaves with that folder. Nobody else
+  writes a `provider-` file, and nobody edits one afterwards.
+- **`<id>`** is the provider's `id` in the profile. **`<ref>`** is the
+  provider's own id of the document when the answer gives one, else the id and
+  the UTC time of the query (`q-20261231T0412Z`). It holds letters, digits,
+  `.`, `_` and `-` only, and the entry cites exactly this string as `ref`.
+- **What it holds.**
+
+  ```markdown
+  ---
+  title: "Example Actor targets public administrations"
+  provider: "Example Intel"
+  date: "2026-12-30"
+  ref: "EI-2026-118"
+  reliability: "B"
+  query: "Example Actor, last 7 days"
+  asked: "2026-12-31T04:12:00Z"
+  run: "2026-12-31T0355Z-intel"
+  ---
+
+  The text of the answer that the finding rests on, as the provider
+  returned it.
+  ```
+
+  `provider` is the provider's `name` in the profile, as citations write it.
+  `date` is the date of the document behind the answer, or the day of the
+  query when the answer names none. `reliability` is the provider's default
+  letter from the profile. `query` is what was asked, `asked` when, and `run`
+  the fire that asked. The body is the relevant text of the answer, unchanged,
+  because every quote of a finding must be a substring of it. What the finding
+  does not rest on is left out, and a line `[…]` marks each cut.
+- **No indicator lists.** A drop of yours may hold a whole report. A file a
+  fire writes holds less: a list of hashes, addresses, domains or file names
+  in an answer is cut, with a line that says so. No indicator reaches an
+  entry in either case.
+- **What the query said.** A query tells the provider what the organization
+  looks at. It carries a CVE id, a product, a vendor, an actor, a malware, a
+  campaign, a technique or a time window, and nothing of the organization's
+  own systems, people or cases. The file shows the query, so an audit can read
+  what was asked.
 
 ## How to feed it
 

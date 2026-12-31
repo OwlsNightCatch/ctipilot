@@ -316,6 +316,8 @@ The research sub-agents the runs spawn (S1 to S4 on intel runs, S5 to S9 when th
 | `cti-verification` | `Read`, `Grep`, `Glob`, `WebFetch`, `WebSearch` and `Bash`, no `Write`/`Edit`. `Bash` runs the `tools/fetch_source.py` bridge, writes the pass's own verdict files under `work/<run-id>/` (claims, findings, notes, a progress line) and runs `tools/verify_close.py`, which renders the report. Never entries, state or git. The verifier reports and the main agent edits. |
 | `cti-research` | Read-only **plus** `Write`/`Edit`/`Bash` scoped by contract to `work/<run-id>/` artefacts (findings YAMLs, url-liveness ledger appends, timestamp checkpoints). Never entries, state, or git. |
 
+While `intel_providers` of the profile names a provider, the composer adds `mcp__<server>__*` to the `tools:` line of each definition the provider lists ([0086](adr/0086-an-intel-provider-is-named-in-the-profile-and-asked-over-mcp.md)). Such an agent reads pages that anybody can write and can send a query to the provider. The rules on what a query may carry, the limit of calls per fire and the line per call in `work/<run-id>/providers/calls.tsv` bound that, and only the tool list is enforced by the runtime. As shipped the list is empty and neither definition names an MCP tool.
+
 The main agent retains the full toolset (it has to write the entries and the run record and push the commit). Sub-agents never compose published content and never touch git directly.
 
 Check from time to time that the routine's configuration matches the definitions. The definition names the allowed tools, and only the runtime enforces them.

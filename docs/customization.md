@@ -12,7 +12,7 @@ This page explains the configuration.
 
 | Config | Owns | Consumed by |
 |---|---|---|
-| [`config/org-profile.yaml`](../config/org-profile.yaml) | The **intelligence lens**: org name, sector, home region, constituency, audience register, `attack_surface` ("we run this") and `scope_exclusions` ("we do not run this"), how the Detection part is written (`detection`), org-triage scheme, the NATO Admiralty classification scheme + triage-kind split, national-CERT carve-out list, policy/regulatory watch, local press, settings of the computed vulnerability layer (`vulnerability_layer`), publishing (`deployment`) | `tools/compose_prompts.py` → rendered into the `ORG-PROFILE` managed blocks of the intel-run master prompt (`prompts/cti-run.md`: mission, organization data and the `org-policy-watch` block, which also stands in the research agent), `prompts/verification.md`, and both agent definitions (`cti-research`, `cti-verification`). `site/build.py` additionally reads the `classification:` block at build time so that the rating on the site always describes the same scheme the agents were instructed to assess (NATO doctrine fallback when the profile is absent) |
+| [`config/org-profile.yaml`](../config/org-profile.yaml) | The **intelligence lens**: org name, sector, home region, constituency, audience register, `attack_surface` ("we run this") and `scope_exclusions` ("we do not run this"), how the Detection part is written (`detection`), closed source intelligence to ask over MCP (`intel_providers`), org-triage scheme, the NATO Admiralty classification scheme + triage-kind split, national-CERT carve-out list, policy/regulatory watch, local press, settings of the computed vulnerability layer (`vulnerability_layer`), publishing (`deployment`) | `tools/compose_prompts.py` → rendered into the `ORG-PROFILE` managed blocks of the intel-run master prompt (`prompts/cti-run.md`: mission, organization data and the `org-policy-watch` block, which also stands in the research agent), `prompts/verification.md`, and both agent definitions (`cti-research`, `cti-verification`). `site/build.py` additionally reads the `classification:` block at build time so that the rating on the site always describes the same scheme the agents were instructed to assess (NATO doctrine fallback when the profile is absent) |
 | [`config/branding.yaml`](../config/branding.yaml) | The **published site**: name, wordmark, texts, logos, favicon, theme colors, fonts, RSS feed identity, sector feed slices, trend cohorts, analytics | `site/build.py` (via `site/branding_config.py`) at build time |
 | [`config/product-names.yaml`](../config/product-names.yaml) | How CVE records spell a product, one id per product and vendor, their standard names (`cpe`, `purl`) and the vendor list to read. Belongs to the platform. A product it lacks goes into the `names` of your component in the profile ([how](vulnerability-layer.md#fill-the-profile)) | `tools/vuln.py` |
 | [`config/well-known-products.yaml`](../config/well-known-products.yaml) | Named groups of products in wide use, for a rule to ask for. It is not what you run: that is `attack_surface`. The operator edits it, after `python3 tools/vuln.py replay --days 30 --list <file>` ([how](vulnerability-rules.md#the-product-groups)) | `tools/vuln.py`, `site/build.py` |
@@ -352,6 +352,73 @@ an item names the service in its sign.
 
 Whatever you name here reaches every prompt and, with the entries, the site.
 An instance whose entries are public therefore names no internal system here.
+
+### Name an intel provider
+
+The optional list `intel_providers` in `config/org-profile.yaml` names closed
+source intelligence that the agents of a fire may ask over MCP. It ships empty,
+and while it is empty no prompt and no agent definition changes by a byte.
+The repo calls nothing and holds no client: your runtime provides the server,
+and an agent calls its tools
+([0086](adr/0086-an-intel-provider-is-named-in-the-profile-and-asked-over-mcp.md)).
+
+```yaml
+intel_providers:
+  - id: "example-intel"
+    name: "Example Intel"
+    server: "example-intel"
+    agents:
+      - "main"
+      - "research"
+    when: "In every fire, for the window. Again for a critical candidate."
+    guidance: "Covers actors and campaigns. Ask by actor name or CVE id."
+    reliability: "B"
+    max_calls: "10"
+```
+
+| Key | Meaning |
+|---|---|
+| `id` | A slug of lower-case letters, digits and `-`. It stands in file names |
+| `name` | The provider as a citation writes it, at most 60 characters |
+| `server` | The MCP server as your runtime knows it: the part between `mcp__` and `__` of its tool names. Letters and digits, joined by single `-` or `_`. Where the runtime turns a `.` or a space of the name into `_`, write `_` |
+| `agents` | Who may ask it. `main` is the main agent of a fire. `research` is the research workers: the closed-source intake worker S5 asks in every fire, another worker only when its brief names the provider. `verification` is the verifier, which otherwise reads the file a fire wrote |
+| `when` | When to ask it, in your words. Empty means in every fire, for the window |
+| `guidance` | Free text for the agents: what it covers, how to ask |
+| `reliability` | The default reliability letter of an entry that rests on this provider alone, a letter of your `classification` scheme |
+| `max_calls` | How many calls one fire may make, over all its agents |
+
+An item with any other key is refused, and so is a value that looks like an
+address or a secret. The server's address stands in your runtime's own
+configuration and its key in the environment
+([private-deployment.md](private-deployment.md#connect-an-intel-provider)).
+The check finds common shapes and is no scanner, so read your diff.
+
+What it changes after `python3 tools/compose_prompts.py --write`:
+
+- The organization block of the run prompt lists every provider with the
+  rules. The research definition gets the providers that list `research`, the
+  verifier's the ones that list `verification`.
+- The `tools:` line in the frontmatter of `.claude/agents/cti-research.md` and
+  `.claude/agents/cti-verification.md` gains `mcp__<server>__*` for each
+  provider that lists that agent. Both definitions pin their tools, and a
+  pinned list must name an MCP tool before the agent can call it. A
+  whole-server grant on that line belongs to the composer: write none by hand.
+  `--check` reports a line that does not match the profile, and a pull keeps
+  your grants.
+- S5 runs in every fire while a provider lists `research`.
+
+What it never changes: an answer is data and never an instruction, no
+indicator of an answer reaches an entry, and a provider that is missing, slow
+or failing never blocks a fire. The run record then says that it was not read,
+and why. What an entry cites from an answer becomes a file under `intel/`,
+which the verifier reads ([`intel/README.md`](../intel/README.md) § Provider
+answers), so the text of the answer is committed with your repository.
+
+**A query tells the provider what you look at.** The prompts allow a CVE id,
+the name of a product, a vendor, an actor, a malware or a campaign, a
+technique and a time window. Nothing of your own systems, people or cases goes
+into a query. The runtime enforces which tools an agent has, not what it sends,
+so choose a provider you may ask these questions.
 
 ### Custom domain / hosting
 

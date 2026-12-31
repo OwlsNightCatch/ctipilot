@@ -146,4 +146,5 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0083](0083-detection-code-is-allowed-in-the-detection-part-of-an-entry.md) | Detection code is allowed in the detection part of an entry | accepted | 2026-12-28 |
 | [0084](0084-the-facts-of-a-cve-stand-in-a-store-beside-the-rows.md) | The facts of a CVE stand in a store beside the rows | accepted | 2026-12-31 |
 | [0085](0085-new-entries-carry-their-versions-as-data-and-a-fire-says.md) | New entries carry their versions as data, and a fire says what a product is | accepted | 2026-12-31 |
+| [0086](0086-an-intel-provider-is-named-in-the-profile-and-asked-over-mcp.md) | An intel provider is named in the profile and asked over MCP | accepted | 2026-12-31 |
 <!-- adr-index:end -->

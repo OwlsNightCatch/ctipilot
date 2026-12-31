@@ -90,7 +90,7 @@ brief:
 | S2 | Home region and sector, regional press, the policy watch | Every run |
 | S3 | Research blogs and investigative reports | Every run |
 | S4 | Incidents, breach notices, outages, and the organization's suppliers | Every run |
-| S5 | Documents under `intel/` | When there are new ones |
+| S5 | Documents under `intel/`, and the intel providers of the profile | When there are new ones, and in every fire while the profile names a provider for `research` |
 | S6, S7 | Vendor pages for advisories about the organization's own products, up to five each | When a rule asks for one |
 | S8, S9 | Due findings and leads of the vulnerability stream | When there are rows. S9 above 20 |
 
@@ -225,6 +225,7 @@ means for safety: [security.md](security.md#who-can-publish).
 | `retros/dispositions/<by>.yaml` | The decision on each suggestion | Audit or an operator session, `retro.py dispose` | `retro.py digest`, gate |
 | `threat-model/{requirements,events,scenarios}/` | What the organization asks and expects, one file each | Operator (all three), agents (events and scenarios) through `tools/threat_model.py` | Sweep planner, both routines, `/threat-model/` |
 | `intel/<date>/` | Closed-source documents, dropped by the operator. Usually empty | The operator's script | Intake agent S5, verifier, gate |
+| `intel/<date>/provider-<id>-<ref>.md` | What an entry cites from the answer of an intel provider (`intel_providers` of the profile, asked over MCP). Absent while the profile names none | The main agent of a fire, from `work/<run-id>/providers/` | Verifier, gate |
 | `state/` | Shared state files, see [below](#state-one-writer-per-file) | See below | See below |
 | `sources/sources.json` | The source list, about 390 records. Each record is also its reading recipe | `tools/state_edit.py` | Sweep planner, `source_health.py`, `/sources/` |
 | `attack/enterprise-attack.json` | The pinned MITRE ATT&CK release | `tools/attack_data.py --update` only | Gate, site, `attack_data.py --lookup` |
@@ -332,7 +333,7 @@ An instance puts its own session rules into `.claude/rules/instance-<topic>.md`.
 
 | File | Holds | Reaches |
 |---|---|---|
-| [`org-profile.yaml`](../config/org-profile.yaml) | Who the platform serves, attack surface, scope exclusions, triage and rating schemes, trusted national CERTs, policy watch, local press, settings of the computed layer, publishing | The prompts and agents through `tools/compose_prompts.py`, the tools and the site directly |
+| [`org-profile.yaml`](../config/org-profile.yaml) | Who the platform serves, attack surface, scope exclusions, triage and rating schemes, trusted national CERTs, policy watch, local press, how detection is written, intel providers, settings of the computed layer, publishing | The prompts and agents through `tools/compose_prompts.py` (the blocks, and the `tools:` line of the agent definitions for an intel provider), the tools and the site directly |
 | [`branding.yaml`](../config/branding.yaml) | Name, colours, logos, feed slices, trend groups, analytics | The site, through `site/branding_config.py` |
 | [`product-names.yaml`](../config/product-names.yaml) | How CVE records spell a product, one id per product and vendor, and which version rules were tested | The computed layer |
 | [`well-known-products.yaml`](../config/well-known-products.yaml) | Named groups of products in wide use, for a rule to ask for. Not the attack surface of anyone, and no word on what happens with a flaw | The rules, `/vulnerabilities/` |

@@ -387,6 +387,23 @@ directly below it, the only fenced block in an entry (§ Detection code).
   addresses of both stay blocked. The gate checks these conditions. The
   verifier checks what the citation supports: a claim that cites the CVE
   record for anything else is a finding.
+- **`closed_sources[]`** — `{title, provider, date, ref}`, a closed document
+  the entry rests on, cited without a link. It traces to a file under
+  `intel/<date>/` whose name holds the `ref`, which the verifier reads as
+  ground truth (the gate check `closed-source` WARNs without one). Two things
+  put a file there ([`intel/README.md`](../intel/README.md)): the operator's
+  script drops a document, or a fire writes what an entry cites from the
+  answer of an intel provider, as `provider-<id>-<ref>.md`
+  ([0086](adr/0086-an-intel-provider-is-named-in-the-profile-and-asked-over-mcp.md)).
+  A provider is closed source intelligence behind an MCP server, named in
+  `intel_providers` of `config/org-profile.yaml`, empty as shipped. The agent
+  that asks writes each call to `work/<run-id>/providers/calls.tsv` and each
+  answer it uses to a file beside it, and the main agent copies the cited
+  ones to `intel/`. The provider's default reliability letter is the default
+  for an entry that rests on it alone. A query carries a CVE id, a product, an
+  actor or a technique, and nothing of the organization's own systems, people
+  or cases. No indicator of an answer reaches an entry, and a provider that
+  fails never stops a fire.
 - **`evidence[]`** — required when any CVE `status` includes `exploited` and
   on every `immediate_action` entry. Each quote must be a verbatim substring
   of a page fetched this run, attributed to a listed source's publisher.
@@ -1654,7 +1671,10 @@ Per run: borderline drops with reasons, single-source
 items and their carve-outs, reduced-confidence inclusions, contradictions,
 out-of-window drops, stalled sub-agents, and the parseable lines —
 `Coverage gaps: …`, `Attack surface: …`, `Closed-source intake: …`,
-`Essential-coverage: …`.
+`Essential-coverage: …`. While the profile names an intel provider, the
+generated facts line says for each one whether the fire read it, and why not
+(`intel providers: <id> read (<n> of <limit> calls), <id> not read
+(<reason>)`), from `work/<run-id>/providers/calls.tsv`.
 ```
 
 A note records a decision, not the facts behind it: it names

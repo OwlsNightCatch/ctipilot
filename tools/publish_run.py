@@ -82,6 +82,9 @@ FIXED_PATHS = ["entities/registry.yaml", "state/cves_seen.json", "state/source_h
                "state/legacy_review.json",
                "state/cve_stream.json", "state/cve_history.jsonl", "state/cves", "state/cve_facts", "state/vuln",  # the last only where the profile names products
                ".claude/memory"]  # a path that does not exist yet is left out
+# What a fire wrote from the answer of an intel provider, for an entry to cite (intel/README.md, docs/adr/0086).
+# Never another file under intel/: a drop is the operator's, and the operator's script commits it.
+PROVIDER_FILES = "provider-*.md"
 
 
 def sh(cmd: list[str], root: Path, capture: bool = True, timeout: int | None = None):
@@ -260,6 +263,7 @@ def _stage(root: Path, run_id: str) -> list[str]:
     date = run_date(run_id)
     paths = [f"entries/{date}", f"runs/{date}", f"retros/{date}", f"work/{run_id}", *FIXED_PATHS]
     present = [p for p in paths if (root / p).exists()]
+    present += sorted(f.relative_to(root).as_posix() for f in (root / "intel").glob(f"*/{PROVIDER_FILES}"))
     # A new entry in another day's folder (a fire past midnight files it
     # under its discovered_at date) is staged when its frontmatter names this run.
     for rel in sh(["git", "ls-files", "--others", "--exclude-standard", "entries/"], root).stdout.split():
