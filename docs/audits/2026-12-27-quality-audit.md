@@ -210,6 +210,8 @@ Not due: the monthly review ran on 2026-12-06. Item 12 of Phase 3 re-graded the 
 
 **Warning sweep:** Phase 0 started at 0 warnings, 0 failures and 30 acknowledged. This audit added and removed no acknowledgment. The cleanup of v4.169 took 14 out.
 
+**Pruned:** 289 folders of `work/` from before 16 December left the repository (577 MB, decision 0077). Git history keeps them, and `state/` keeps what later fires need of them.
+
 ## 8. Run retrospectives
 
 11 suggestions of the 12-26 and 12-27 fires were open. All are decided (`retros/dispositions/2026-12-27T1406Z-audit.yaml`):
