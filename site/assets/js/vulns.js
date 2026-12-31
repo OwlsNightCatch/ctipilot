@@ -12,7 +12,9 @@
  * shown under the rows: every score with its vector, the KEV listing, the
  * addresses behind a claim, the products with their ranges. They stand in
  * parts of their own (index.facts_parts, data/vulns/facts/), and the part of
- * the CVE's day is loaded only then. A row without a line says so.
+ * the CVE's day is loaded only then (every part of a day that was cut). A
+ * row without a line says so, and a line that could not be read is never
+ * shown as no line.
  *
  * The filters stand in the address (status, exploited, score, days, family,
  * q). Nothing is stored in the browser, no request leaves this site, and a
@@ -47,7 +49,7 @@
     var SHOWN = 8;                // products, ranges or CPE names of one CVE before the rest folds
 
     var index = null, parts = {}, run = 0, shown = 0, found = [], status = '';
-    var held = { key: '', lines: {} };  // the facts of one day, the last one asked for
+    var held = { key: '', lines: {}, unread: {} };  // the facts of one day, the last one asked for
 
     // ── the address ──────────────────────────────────────────────────
     function setSelect(name, value) {
@@ -151,7 +153,9 @@
     }
 
     // ── one row (cve_stream.row_cells) ───────────────────────────────
-    function clean(s) { return String(s).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').replace(/\u2014/g, '-'); }
+    // Marks of direction, characters without a width and separators of lines: no word of a public record needs one.
+    var MARKS = /[\u061c\u200b-\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/g;
+    function clean(s) { return String(s).replace(MARKS, '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').replace(/\u2014/g, '-'); }
     function put(n, kids) {
       [].concat(kids === undefined ? [] : kids).forEach(function (k) {
         if (k !== null && k !== '') n.appendChild(typeof k === 'string' ? document.createTextNode(clean(k)) : k);
@@ -245,7 +249,7 @@
     // address a link only when it starts with http or https.
     function listOf(v) { return Array.isArray(v) ? v : []; }
     function mapOf(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
-    function said(v) { return typeof v === 'string' || typeof v === 'number' ? String(v) : ''; }
+    function said(v) { return typeof v === 'string' || typeof v === 'number' ? String(v).replace(MARKS, '') : ''; }
     function code(v) { return el('code', '', said(v)); }
     /** `text` with `kid` where {} stands. */
     function fill(text, kid) {
@@ -343,21 +347,27 @@
       var show = function (line, lost) {
         if (mine !== run) return;
         var none = [W.none + ' '].concat(index.facts_since ? fill(W.since, dayTag(index.facts_since)) : W.never, ' ' + W.nothing);
+        // A line that is on file and could not be read is not "no facts".
+        var broken = held.unread[x.id] === true && W.unread || spoiled && W.damaged;
         factsBox.textContent = '';
         put(factsBox, head.concat(lost ? [el('p', 'warn', W.lost), el('p', 'btns', button(W.again, function () { showFacts(id, mine); }))]
-          : line ? factsOf(x, mapOf(line), W) : el('p', '', none)));
+          : line ? factsOf(x, mapOf(line), W) : broken ? el('p', 'warn', broken + ' ' + W.nothing) : el('p', '', none)));
       };
       // The file of a CVE follows from its day of publication: the day, or the month of a CVE from before the rows.
       var pub = said(x.pub), old = pub < said(mapOf(index.coverage).rows_from), key = old ? pub.slice(0, 7) : pub;
       var files = pub ? listOf(index.facts_parts).filter(function (p) { return p.kind === (old ? 'older' : 'day') && p.pub === key; }) : [];
       var name = files.map(function (p) { return p.file; }).join(' ');
-      if (!files.length) { show(null); return; }
+      var spoiled = files.some(function (p) { return p.damaged === true; });
+      if (!files.length) { held = { key: '', lines: {}, unread: {} }; show(null); return; }
       if (held.key === name) { show(held.lines[x.id]); return; }
       put(factsBox, head.concat(el('p', 'muted', W.loading)));
       Promise.all(files.map(function (p) { return get(p.file); })).then(function (docs) {
-        var lines = Object.create(null);
-        docs.forEach(function (doc) { listOf(mapOf(doc).lines).forEach(function (l) { if (mapOf(l).id) lines[said(l.id)] = l; }); });
-        held = { key: name, lines: lines };
+        var lines = Object.create(null), unread = Object.create(null);
+        docs.forEach(function (doc) {
+          listOf(mapOf(doc).lines).forEach(function (l) { if (mapOf(l).id) lines[said(l.id)] = l; });
+          listOf(mapOf(doc).unread).forEach(function (i) { if (said(i)) unread[said(i)] = true; });
+        });
+        held = { key: name, lines: lines, unread: unread };
         show(lines[x.id]);
       }, function () { show(null, true); });
     }

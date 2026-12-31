@@ -50,16 +50,20 @@ ATTACK_DATASET_PATH = ROOT / "attack" / "enterprise-attack.json"
 # is broken, and a lone surrogate cannot be written at all: one such character
 # in a headline would stop every build.
 UNSEEN_RE = re.compile("[\u202a-\u202e\u2066-\u2069\U000e0000-\U000e007f\ufffe\uffff\ud800-\udfff]")
+# What a text from a stranger loses besides: the marks of direction, the characters without a width and the two
+# separators of lines. A finding may need one of them (a joiner inside a sign, a mark in a name written from right to
+# left), so they stay in what the pipeline wrote. A public record anybody can write needs none of them.
+MARKS_RE = re.compile(UNSEEN_RE.pattern[:-1] + "\u061c\u200b-\u200f\u2028\u2029\ufeff]")
 
 
-def without_unseen(value: Any) -> Any:
-    """A parsed structure, every text of it without such a character."""
+def without_unseen(value: Any, marks: bool = False) -> Any:
+    """A parsed structure, every text of it without such a character. `marks`: without the marks of MARKS_RE too."""
     if isinstance(value, str):
-        return value if value.isascii() else UNSEEN_RE.sub("", value)
+        return value if value.isascii() else (MARKS_RE if marks else UNSEEN_RE).sub("", value)
     if isinstance(value, list):
-        return [without_unseen(v) for v in value]
+        return [without_unseen(v, marks) for v in value]
     if isinstance(value, dict):
-        return {without_unseen(k): without_unseen(v) for k, v in value.items()}
+        return {without_unseen(k, marks): without_unseen(v, marks) for k, v in value.items()}
     return value
 
 

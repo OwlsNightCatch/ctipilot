@@ -307,6 +307,10 @@ _UNSEEN = "a\u202eb\u2066c\U000e0041d\ufffee\ud83df"
 assert_eq("what a reader cannot see is stripped", _strip_controls(_UNSEEN), "abcdef")
 assert_eq("in every text and key of a parsed file", content_model.without_unseen({_UNSEEN: [_UNSEEN, 1, None]}), {"abcdef": ["abcdef", 1, None]})
 assert_eq("other letters stay", content_model.without_unseen("Zürich שלום 日本 👩‍💻"), "Zürich שלום 日本 👩‍💻")
+_MARKS = "\u061c\u200b\u200c\u200d\u200e\u200f\u2028\u2029\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff"
+assert_eq("a text from a public record loses the marks of direction, the characters without a width and the separators of lines too, in every text and key",
+          content_model.without_unseen({"a" + _MARKS: ["Zü" + "".join(c + "x" for c in _MARKS) + "rich שלום", 1, None]}, marks=True), {"a": ["Zü" + "x" * len(_MARKS) + "rich שלום", 1, None]})
+assert_eq("a text of the pipeline keeps the ones a name may need", [hex(ord(c)) for c in content_model.without_unseen(_MARKS)], ["0x61c", "0x200b", "0x200c", "0x200d", "0x200e", "0x200f", "0x2028", "0x2029", "0xfeff"])
 assert_eq("a record is cleaned in its prose, its quotes and its addresses", build.normalise_entry_text(
     {"title": _UNSEEN, "body": _UNSEEN, "url": _UNSEEN, "sources": [{"quote": _UNSEEN, "url": _UNSEEN}]}),
     {"title": "abcdef", "body": "abcdef", "url": "abcdef", "sources": [{"quote": "abcdef", "url": "abcdef"}]})
@@ -4932,7 +4936,9 @@ with tempfile.TemporaryDirectory() as _td:
     cve_stream.vfa.write(_r / "state" / "cve_facts", {
         "CVE-2099-88001": ("2026/2026-12-01.jsonl", _FACT),
         "CVE-2099-88002": ("2026/2026-12-01.jsonl", {"id": "CVE-2099-88002", "cvss": [{"score": 5.0, "vector": _SECRET_SAMPLES[next(iter(_SECRET_SAMPLES))], "by": "cna"}], "unstated": ["affected"]}),
-        "CVE-2099-88003": ("older/2026-06.jsonl", {"id": "CVE-2099-88003", "unstated": ["cvss", "affected"]})})
+        "CVE-2099-88003": ("older/2026-06.jsonl", {"id": "CVE-2099-88003", "unstated": ["cvss", "affected"]}),
+        # A line whose row the site does not list: it goes out only when the setting of the site says "all".
+        "CVE-2099-88009": ("older/2026-05.jsonl", {"id": "CVE-2099-88009", "unstated": ["cvss", "affected"]})})
     (_r / "state" / "cves_seen.json").write_text(json.dumps({"cves": [{"id": "CVE-2023-34362", "title": "An older flaw", "first_seen": "2026-06-30", "last_seen": "2026-06-30"}]}), encoding="utf-8")
     (_r / "state" / "vuln" / "advisories.json").write_text(json.dumps(_adv), encoding="utf-8")
     # A made-up profile: the live one holds whatever its organization filled in.
@@ -5075,9 +5081,16 @@ zebra_block_nobody_knows:
         _vi["facts_since"], {k: _vi["coverage"][k] for k in ("computed", "reviewed", "row_absent", "facts_absent")}, len(_vi["coverage"]["sources"]),
         [w for w in ("first written on or after 2026-12-01", "A row without a facts line says nothing", "Nobody reviewed them") if w not in " ".join(_vi["coverage"]["text"])]),
         ("2026-12-01", {"computed": True, "reviewed": False, "row_absent": "no statement", "facts_absent": "no statement"}, 6, []))
+    assert_eq("the index says as data from which day the facts are those of the whole store, that no line was left out, and how many lines of a part have a row listed here",
+              (_vi["coverage"]["facts_complete_from"], _vi["facts_unread"], [(p["file"], p["rows_listed"], p["unread"], p["damaged"]) for p in _vi["facts_parts"]],
+               [json.loads(_files[f'data/vulns/{p["file"]}'])["unread"] for p in _vi["facts_parts"]]),
+              (cve_stream.back_to(_vi["today"], _vi["days"]), 0, [("facts/day/2026-12-01.json", 2, 0, False), ("facts/older/2026-06.json", 1, 0, False)], [[], []]))
+    assert_eq("the facts on the site are those of the listed rows, and the index names the folder of the repository that holds every line",
+              (_vi["coverage"]["facts_on_site"], _vi["coverage"]["facts_store"], "CVE-2099-88009" in "".join(_files[n] for n in _vd), (_r / _vi["coverage"]["facts_store"] / "older" / "2026-05.jsonl").is_file()),
+              ("listed", "state/cve_facts/", False, True))
     assert_eq("the page has the place for the facts of one CVE, says since when there are any, and keeps its label", [w for w in (
         '<div class="more-text" data-vn-facts hidden></div>', "Facts are on file for rows first written on or after", "The rows come from public records and are not reviewed.") if w not in _vp], [])
-    assert_eq("llms.txt names the parts of the facts and the fifth state of a CVE's history", [w for w in ("facts_parts[]", "facts_since", "sha256", "named|weaker") if w not in _files.get("llms.txt", "")], [])
+    assert_eq("llms.txt names the parts of the facts and the fifth state of a CVE's history", [w for w in ("facts_parts[]", "facts_since", "sha256", "named|weaker", "rows_listed", "facts_unread", "facts_complete_from", "unread[]", "facts_on_site", "facts_store") if w not in _files.get("llms.txt", "")], [])
     _r38 = next(x for x in _vd["data/vulns/decided.json"]["rows"] if x["id"] == "CVE-2026-34038")
     assert_eq("the row of a covered CVE has its entry, its page, whose score it is and who says exploited, with the KEV day",
               (_r38["status"], _r38["entry"][0], _r38["page"], _r38["score"], _r38["exploited"]), ("entry", "2026-06-30/full-gateway", True, [9.4, "4.0", "cna"], {"by": ["kev", "euvd"], "since": "2021-11-03"}))
@@ -5146,6 +5159,21 @@ zebra_block_nobody_knows:
         print("  skip browser check: " + (_bc.stdout.strip() if _bc else "node is not installed"))
     else:
         assert_eq("site/browser_check.js passes on the small repository", (_bc.returncode, (_bc.stdout + _bc.stderr)[-1500:] if _bc.returncode else ""), (0, ""))
+    # ── the same repository with the other value of the one setting: every facts line of the store on the site ──
+    _a = Path(_td) / "all-facts"
+    shutil.copytree(_r, _a, ignore=shutil.ignore_patterns("_site", "__pycache__"))
+    _cs = (_a / "site" / "cve_stream.py").read_text(encoding="utf-8")
+    assert_eq("one line of site/cve_stream.py holds the setting", _cs.count('\nFACTS_ON_SITE = "listed"\n'), 1)
+    (_a / "site" / "cve_stream.py").write_text(_cs.replace('\nFACTS_ON_SITE = "listed"\n', '\nFACTS_ON_SITE = "all"\n'), encoding="utf-8")
+    _ra = [subprocess.run([sys.executable, str(_a / "site" / "build.py")], capture_output=True, text=True, env=_env) for _ in range(2)]
+    _af = {p.relative_to(_a / "site" / "_site").as_posix(): p.read_text(encoding="utf-8", errors="replace") for p in (_a / "site" / "_site").rglob("*") if p.is_file()}
+    _ai = json.loads(_af.get("data/vulns/index.json", "{}"))
+    assert_eq("with the setting on all the build publishes every line of the store, says so as data, and a second build writes nothing",
+              ([r.returncode for r in _ra], re.findall(r"writes=\d+", _ra[1].stdout), (_ai.get("coverage") or {}).get("facts_on_site"), (_ai.get("coverage") or {}).get("facts_complete_from"),
+               [(p["file"], p["lines"], p["rows_listed"]) for p in _ai.get("facts_parts", [])], "CVE-2099-88009" in _af.get("data/vulns/facts/older/2026-05.json", "")),
+              ([0, 0], ["writes=0"], "all", None, [("facts/day/2026-12-01.json", 2, 2), ("facts/older/2026-06.json", 1, 1), ("facts/older/2026-05.json", 1, 0)], True))
+    assert_eq("and the two values differ in that part, the index, the page of the rows and nothing else",
+              sorted(n for n in set(_af) | set(_files) if _af.get(n) != _files.get(n)), ["data/vulns/facts/older/2026-05.json", "data/vulns/index.json", "vulnerabilities/index.html"])
     # ── the same repository, where every text field holds markup: it stays text ──
     print("== a whole build of hostile text ==")
     _h = Path(_td) / "hostile"

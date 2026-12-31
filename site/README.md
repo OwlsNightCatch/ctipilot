@@ -142,9 +142,10 @@ site/
 │                          # citation numbers. Pure functions, no HTML page.
 ├── cve_stream.py          # The page vulnerabilities/ and data/vulns/: the rows of
 │                          # state/cves/ with their status, the rules, the product
-│                          # groups, an instance's computed advisories. The facts of those
-│                          # rows from state/cve_facts/ go out in parts of their own
-│                          # (data/vulns/facts/). Also the CPE and
+│                          # groups, an instance's computed advisories. The facts of the
+│                          # listed rows from state/cve_facts/ go out in parts of their own
+│                          # (data/vulns/facts/). One setting, FACTS_ON_SITE beside KEEP_DAYS,
+│                          # switches to every line of the store. Also the CPE and
 │                          # package URL line of a product page and the line on an entry
 │                          # that a rule admitted.
 ├── cve_history.py         # The triage history of a CVE: one state (entry, lead,
@@ -192,7 +193,8 @@ site/
 ├── test_cve_pages.py      # Tests of the two CVE modules on the fixtures of
 │                          # tools/fixtures/vuln/. test_build.py runs it too.
 ├── test_vulns.js          # Runs vulns.js without a browser on the files of a build and prints
-│                          # what a search shows: `node site/test_vulns.js <folder> '<searches>'`.
+│                          # what a search shows: `node site/test_vulns.js <folder> '<searches>'`
+│                          # (without arguments: how to call it, exit code 2).
 │                          # test_cve_pages.py runs it for the facts of a CVE.
 ├── README.md              # this file
 └── assets/
@@ -350,14 +352,33 @@ _site/
     │                                     #   index.json gives each part its bytes and sha256, and carries
     │                                     #   `coverage`: what is read, from which day, and that a missing row
     │                                     #   or a missing facts line says nothing. Computed, not reviewed.
-    │                                     #   facts/day/<date>.json, facts/older/<YYYY-MM>.json: the facts of
-    │                                     #   those rows (state/cve_facts/: every score with its vector, the KEV
-    │                                     #   listing, links behind a claim, products with CPE names and version
-    │                                     #   ranges), one line per CVE as the store holds it, by day of
-    │                                     #   publication, for a CVE from before the rows by month. Listed in
-    │                                     #   index.json `facts_parts[]` with bytes and sha256, first day in
-    │                                     #   `facts_since`. No row part holds a fact, and the page loads a
-    │                                     #   facts part only for one CVE id. No folder while no row has a line
+    │                                     #   facts/day/<date>.json, facts/older/<YYYY-MM>.json: the facts line
+    │                                     #   of every row listed here (state/cve_facts/: every score with its
+    │                                     #   vector, the KEV listing, links behind a claim, products with CPE
+    │                                     #   names and version ranges), one line per CVE, by day of publication,
+    │                                     #   for a CVE from before the rows by month. So the facts follow the
+    │                                     #   window of the rows: every CVE published on or after
+    │                                     #   `coverage.facts_complete_from` has its line here, an earlier one
+    │                                     #   while its row is listed. `coverage.facts_store` names the folder of
+    │                                     #   the repository that holds every line (state/cve_facts/, the same
+    │                                     #   files by day): a consumer who needs an older line reads it there.
+    │                                     #   With FACTS_ON_SITE = "all" in site/cve_stream.py every line of the
+    │                                     #   store goes out (`coverage.facts_on_site`: listed or all,
+    │                                     #   `rows_listed` of a part: the lines whose row is listed). That is
+    │                                     #   about 261 MiB after 12 months, against about 70 MiB with listed.
+    │                                     #   Listed in index.json `facts_parts[]` with bytes and sha256. The
+    │                                     #   first day of the store stands in `facts_since`.
+    │                                     #   A line is the store's, without the characters nobody can see: marks
+    │                                     #   of direction, characters without a width and separators of lines
+    │                                     #   are removed, so the site's copy of a text may differ from the
+    │                                     #   store's by these. A line that cannot be read, or that holds a number
+    │                                     #   which is no JSON number, is left out: its id stands in `unread[]`
+    │                                     #   of the part, the part counts it in `unread` or is `damaged` when no
+    │                                     #   id can be read, and `facts_unread` counts all. The page then says
+    │                                     #   that the facts could not be read, never that there are none.
+    │                                     #   No row part holds a fact, and the page loads facts only for one
+    │                                     #   CVE id. A day that was cut at 4 MiB loads all its parts.
+    │                                     #   No folder while no row has a line
     ├── threat-model.json                 # the /threat-model/ payload: organization, requirements (with the
     │                                     #   entries that answer them), events, scenarios, and landscape (rows
     │                                     #   per ranking with confidence and evidence entry ids, patterns,
