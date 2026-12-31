@@ -32,7 +32,7 @@ NOW = datetime(2026, 12, 27, 11, 0, tzinfo=timezone.utc)
 CURSOR = "2026-12-26T20:00:00Z"
 READERS = {"euvd": vf.euvd, "msrc": vf.msrc, "github": vf.github}
 KEYS = {"exploited", "since", "poc", "score", "way", "ref", "title", "vendor", "product", "pub", "mod", "gone", "src",
-        "ghsa", "no_action"}  # the last two are additions to the interface, see the module's docstring
+        "ghsa", "no_action", "vector"}  # the last three are additions to the interface, see the module's docstring
 
 
 @contextlib.contextmanager
@@ -86,7 +86,7 @@ def refused(name, answer, *needles):
 def test_euvd_gives_score_way_and_who_exploits():
     got, asked = read("euvd")
     assert got["CVE-2026-160167"] == {
-        "src": "euvd", "score": [6.9, "4.0", "euvd"], "way": "NNN", "vendor": "TastSong", "product": "CrazyCar",
+        "src": "euvd", "score": [6.9, "4.0", "euvd"], "way": "NNN", "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N/E:P", "vendor": "TastSong", "product": "CrazyCar",
         "title": got["CVE-2026-160167"]["title"], "pub": "2026-12-27", "mod": "2026-12-27"}, got["CVE-2026-160167"]
     assert "ref" not in got["CVE-2026-160167"], "a database of flaws is not the vendor's advisory"
     assert got["CVE-2026-16040"]["mod"] == "2026-12-27" and not {"score", "way", "vendor"} & set(got["CVE-2026-16040"]), "0.0 without a version is no score, `Unknown` no vendor"
@@ -128,10 +128,21 @@ def test_euvd_reads_the_second_page_and_stops_at_what_was_read():
     assert [q["page"] for _, q, _, _ in asked if not q.get("exploited")] == ["0", "1"], "in another order every page is read"
 
 
+def test_a_mark_keeps_the_vector_of_its_score_as_the_source_writes_it():
+    """For the facts of a CVE (tools/vuln_facts.py): the vector stands beside the score it belongs to, and no score is made from one."""
+    assert vf._score(9.8, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", "euvd") == {"score": [9.8, "3.1", "euvd"], "way": "NNN", "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    for bad in ("CVSS:3.1/AV:N; rm -rf /", "CVSS:3.1/AV:N/<b>", "A" * 201, "CVSS:3.1/AV:N\u202e", None, 7, ["CVSS:3.1/AV:N"]):
+        got = vf._score(7.5, bad, "cna")
+        assert got["score"][0] == 7.5 and got["vector"] == "", (bad, got)
+    assert vf._score(0, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", "cna") == {} and vf._score("x", "", "cna") == {}, "a vector alone is no score"
+    got = read("euvd")[0]
+    assert all(set(m) <= KEYS and ("vector" not in m or "score" in m) for m in got.values()), "a mark without a score has no vector"
+
+
 def test_msrc_gives_exploitation_and_its_own_score():
     got, asked = read("msrc")
     row = got["CVE-2026-142748"]
-    assert row == {"src": "msrc", "exploited": ["msrc"], "score": [9.8, "3.1", "cna"], "way": "NNN", "vendor": "Microsoft", "product": ".NET Framework",
+    assert row == {"src": "msrc", "exploited": ["msrc"], "score": [9.8, "3.1", "cna"], "way": "NNN", "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:F/RL:O/RC:C", "vendor": "Microsoft", "product": ".NET Framework",
                    "title": ".NET Framework Remote Code Execution Vulnerability", "pub": "2026-12-08", "mod": "2026-12-23",
                    "ref": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748"}, row
     assert "since" not in row, "a revision for another reason is not the day it was exploited"
@@ -169,7 +180,7 @@ def test_msrc_reads_the_second_page_and_wants_every_row():
 def test_github_keeps_an_advisory_without_a_cve():
     got, asked = read("github")
     assert got["GHSA-xjv7-6w92-42r7"] == {
-        "src": "github", "score": [6.9, "4.0", "cna"], "way": "NNN", "product": "pip:marimo", "title": "marimo vulnerable to proxy abuse of /mpl/{port}/",
+        "src": "github", "score": [6.9, "4.0", "cna"], "way": "NNN", "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N", "product": "pip:marimo", "title": "marimo vulnerable to proxy abuse of /mpl/{port}/",
         "ref": "https://github.com/advisories/GHSA-xjv7-6w92-42r7", "pub": "2025-10-01", "mod": "2026-12-27"}, got["GHSA-xjv7-6w92-42r7"]
     q = asked[0][1]
     assert q["type"] == "reviewed" and q["sort"] == "updated" and q["modified"] == ">=2026-12-26T19:00:00Z" and "severity" not in q

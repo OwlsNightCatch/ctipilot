@@ -9,6 +9,7 @@
     returned    a dropped CVE met a new fact, and a rule raises it         exploited, public-exploit, critical
     admitted    an `entry` rule took it, so an entry follows without triage   exploited, score, rule
     exploited   an entry covers it already, and now somebody exploits it  kev, cisa
+    weaker      a source took back what it said, so the row says less       kev-removed, cisa-not-active, no-public-exploit
 
 The last word is `why`, the reason from the facts: `critical` and `score` say that a rule asked for a score, `rule` that none
 of the other words fits. `rule` beside it is the name of the rule in config/vulnerability-rules.yaml. Events from before
@@ -17,7 +18,8 @@ the rules had names have no such key.
 `settle()` writes what one fire did, from its stream file, its run record and the entries. Called twice it
 changes nothing. The events of another run are never touched. What an entry says itself (published, updated,
 corrected) is stored nowhere: site/cve_history.py derives it, and `timeline()` here uses that same code.
-A drop is a decision about publishing and not about risk. Commands: tools/vuln.py. Guide: docs/vulnerability-layer.md.
+A drop is a decision about publishing and not about risk. `weaker` decides nothing either: it is written for any CVE with a
+row, so a line can hold that event alone. Commands: tools/vuln.py. Guide: docs/vulnerability-layer.md.
 """
 from __future__ import annotations
 
@@ -35,8 +37,9 @@ import vuln_sources as vs  # noqa: E402
 from merge_state import id_order  # noqa: E402
 
 PUBLIC, ESTATE = "state/cve_history.jsonl", "state/vuln/cve_history.jsonl"
-DECIDES = ("lead", "returned", "admitted", "dropped")  # `exploited` changes no state
-ORDER = {"lead": 0, "returned": 0, "admitted": 0, "exploited": 1, "dropped": 2}
+DECIDES = ("lead", "returned", "admitted", "dropped")  # `exploited` and `weaker` change no state
+ORDER = {"lead": 0, "returned": 0, "admitted": 0, "exploited": 1, "weaker": 1, "dropped": 2}
+WEAKER = ("kev-removed", "cisa-not-active", "no-public-exploit")  # the strongest first: one event names one reason, its note the others
 NOTE, SHOWN = 400, 5        # characters of a note, earlier events on a lead that came back
 LATE_DAYS = 7               # a listing can reach the KEV catalogue some days after its own date
 DROP = re.compile(r"\bborderline-drop:\s*")
@@ -96,6 +99,12 @@ def write(path: Path, history: dict[str, list[dict]]) -> bool:
     tmp.write_text(text, encoding="utf-8")
     tmp.replace(path)
     return True
+
+
+def decided(events) -> list[dict]:
+    """The events without `weaker`. A CVE that has only that kind was never raised or dropped: whoever asks "does the history
+    know this flaw" asks for these."""
+    return [e for e in events or () if e["what"] != "weaker"]
 
 
 def last(events: list[dict]) -> dict | None:
@@ -277,6 +286,22 @@ def called(lead: dict) -> str:
     return product if not vendor or product.lower().startswith(vendor.lower()) else f"{vendor} {product}"
 
 
+def weaker(was: dict | None, now: dict | None) -> list[str]:
+    """The reasons of WEAKER that hold between the row on file and the row that replaces it. CISA took its listing back, CISA's
+    assessment no longer says `active`, or no source names a public exploit any more. The last is no loss when somebody
+    new says exploited in the same change: CISA's word then moved from "a public exploit" to "exploited"."""
+    by = lambda r: set(((r or {}).get("exploited") or {}).get("by") or ())  # noqa: E731
+    if not was or not now:
+        return []
+    lost = by(was) - by(now)
+    quiet = bool(was.get("poc")) and not now.get("poc") and not by(now) - by(was)
+    return [w for w, yes in zip(WEAKER, ("kev" in lost, "cisa" in lost, quiet)) if yes]
+
+
+WEAKER_WORDS = {"kev-removed": "CISA KEV no longer lists it", "cisa-not-active": "CISA's assessment no longer says that it is exploited",
+                "no-public-exploit": "no source names a public exploit any more"}
+
+
 def _event(at: str, run: str, what: str, why: str, note: str, had: dict | None, name: str, rule: str = "") -> dict:
     return {"at": at, "run": run, "what": what, "why": why, "note": note, "facts": had, **({"name": name} if name else {}), **({"rule": rule} if rule else {})}
 
@@ -304,7 +329,7 @@ def stream_events(run_id: str, doc: dict, origin: str, held: dict, history: dict
             raised = "exploited" if hit["by"] else lead.get("why") or "critical" if lead["origin"] == "stream" else lead["rule"]
             if disposition.startswith("covered:"):
                 by = next((w for w in ("kev", "cisa", "euvd", "msrc") if w in hit["by"]), "")
-                if past and by and not any(e["what"] == "exploited" or e["why"] == "exploited" for e in past):
+                if decided(past) and by and not any(e["what"] == "exploited" or e["why"] == "exploited" for e in past):
                     mine.append(_event(begin, run_id, "exploited", by, why_back("exploited", c), had, said))
             elif not before or before["what"] in ("dropped", "admitted"):  # admitted: the finding ended and a rule still wants a look
                 back = bool(before) and bool(lead.get("returned"))
@@ -323,6 +348,9 @@ def stream_events(run_id: str, doc: dict, origin: str, held: dict, history: dict
     for due in [*(doc.get("due") or []), *(doc.get("due_carried") or [])] if origin == "stream" else ():
         for cve, mine in _due_events(run_id, doc, due, held, history, begin, now):
             out.setdefault(cve, []).extend(mine)
+    for x in doc.get("weaker") or [] if origin == "stream" else ():  # whatever was decided about the flaw, and also when nothing was
+        if x.get("why") in WEAKER:
+            out.setdefault(x["cve"], []).append(_event(begin, run_id, "weaker", x["why"], x.get("note") or "", x.get("facts"), x.get("name") or ""))
     return out
 
 
@@ -337,7 +365,7 @@ def _due_events(run_id: str, doc: dict, due: dict, held: dict, history: dict, be
         name, rule = said.get("name") or called(due), said.get("rule") or due["rule"]
         if kind == "covered":
             by = next((w for w in ("kev", "cisa", "euvd", "msrc") if w in hit["by"]), "")
-            if past and by and not any(e["what"] == "exploited" or e["why"] == "exploited" for e in past):
+            if decided(past) and by and not any(e["what"] == "exploited" or e["why"] == "exploited" for e in past):
                 mine.append(_event(begin, run_id, "exploited", by, why_back("exploited", {"exploited": hit}), had, name))
         elif before.get("what") != "admitted" or hit["by"] and before["why"] != "exploited":
             mine.append(_event(begin, run_id, "admitted", "exploited" if hit["by"] else "score" if (had or {}).get("scored") else "rule", "", had, name, rule))

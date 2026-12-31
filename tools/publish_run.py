@@ -80,7 +80,7 @@ FIXED_PATHS = ["entities/registry.yaml", "state/cves_seen.json", "state/source_h
                "state/coverage_backlog.md", "state/threat_model.json", "threat-model", "sources/sources.json",
                "state/watch_snapshots.json", "state/threat_memory.json", "state/audit_results.json", "state/claim_readings.json",
                "state/legacy_review.json",
-               "state/cve_stream.json", "state/cve_history.jsonl", "state/cves", "state/vuln",  # the last only where the profile names products
+               "state/cve_stream.json", "state/cve_history.jsonl", "state/cves", "state/cve_facts", "state/vuln",  # the last only where the profile names products
                ".claude/memory"]  # a path that does not exist yet is left out
 
 

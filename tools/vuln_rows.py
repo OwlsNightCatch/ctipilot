@@ -10,6 +10,9 @@
     status()   entry, lead, dropped or tracked, computed from the row, the history and the entries
     load(), pick(), write(), check()   the files. `root` is always the folder state/cves
 
+What a matcher of another project needs of a flaw (every score, the products with their ranges) stands beside the rows
+in state/cve_facts/, written by tools/vuln_facts.py. A row never waits for it.
+
 What the platform decided stands in state/cve_history.jsonl, what it published in entries/. A row repeats neither,
 so a decision rewrites no row. No network and no clock. The rules: config/vulnerability-rules.yaml, asked by
 `vuln_rules.Judge`. The columns, normative: docs/pipeline.md. Guide: docs/vulnerability-layer.md.
@@ -319,6 +322,14 @@ def write(root: Path, rows: list[dict]) -> list[str]:
         tmp.write_bytes(text)
         tmp.replace(path)
     return [name for name, *_ in todo]
+
+
+def readable(root: Path, rows: list[dict]) -> None:
+    """Raises `Damaged` when `write` would refuse one of the files of `rows`. For whoever writes something else beside the
+    rows first (the facts, tools/vuln_facts.py): a refused row file must move nothing."""
+    for name in sorted({path_of(r) for r in rows}):
+        if (root / name).exists():
+            _read(root / name, [], whole=True)
 
 
 def line(row: dict) -> str:

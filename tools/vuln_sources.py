@@ -29,6 +29,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterator
 
+import vuln_engine as ve
+
 CVE_LIST = "https://github.com/CVEProject/cvelistV5"
 KEV_URLS = ("https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json",
             "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json")
@@ -230,6 +232,71 @@ def _day(text) -> str:
 # them, and a shell or Markdown still reads them: an address stands in single quotes on a command line. Each of the 12,399 on file fits.
 WEB = r"https?://[A-Za-z0-9._~:/?#@!&()*+,;=%-]"
 
+# What a record states for a matcher of another project (state/cve_facts/, tools/vuln_facts.py). Each string is text from outside:
+# it fits its pattern and its length, or it is left out. None is corrected, converted or completed. A CPE name stands in either form,
+# 2.3 or the older URI, with the escapes of the standard except those of a quote, a bracket, a backtick, a pipe and `$`.
+CPE_NAME = re.compile(r"cpe:2\.3:[aho*-](?::(?:[A-Za-z0-9._*?-]|\\[!#%&()+,/:;=@^~_*?\\-])+){10}|cpe:/[aho](?::[A-Za-z0-9._~%-]*){1,6}", re.A)
+PACKAGE = re.compile(r"[A-Za-z0-9@][A-Za-z0-9@/._:+~-]*(?: [A-Za-z0-9@/._:+~-]+)*", re.A)  # some authors write a name in words
+PURL = re.compile(r"pkg:[A-Za-z][A-Za-z0-9.+-]*/[A-Za-z0-9._~%+@/:=&?#-]+", re.A)
+SEVERITY = re.compile(r"none|low|medium|high|critical", re.I | re.A)
+VECTOR = re.compile(r"[A-Za-z0-9.:/]{1,200}", re.A)
+NAME_MAX, ADDRESS_MAX = 200, 200       # characters of a CPE name, a package name or a package URL, and of an address
+PRODUCTS_MAX, CPES_MAX, EXPLOIT_REFS = 50, 50, 3  # products of one record, CPE names of one product, addresses tagged `exploit`
+
+
+def name(text, limit: int) -> str:
+    """A name of a vendor or a product. It is compared with other names, so it gets no "…" where it is cut."""
+    return plain(" ".join(re.sub(r"[<>`]+", " ", plain(text, 4000)).split()), limit).strip()
+
+
+def fits(text, pattern: re.Pattern, limit: int = NAME_MAX) -> str:
+    """`text` when it is a string that fits `pattern` whole and is no longer than `limit`, else ""."""
+    return text if isinstance(text, str) and len(text) <= limit and pattern.fullmatch(text) else ""
+
+
+def address(text, limit: int = ADDRESS_MAX) -> str:
+    return fits(text, _ADDRESS, limit)
+
+
+_ADDRESS = re.compile(WEB + "{4,}")
+
+
+def _product(a: dict) -> dict:
+    """One `affected` row of a record as the facts keep it, without ids. A key without a value is left out, `ranges_complete` never."""
+    cpes = list(dict.fromkeys(c for c in a.get("cpes") if fits(c, CPE_NAME))) if isinstance(a.get("cpes"), list) else []
+    said = ve.stated(a)
+    out = {"vendor": name(a.get("vendor"), 60), "product": name(a.get("product"), 80), "cpe": cpes[:CPES_MAX], "package": fits(a.get("packageName"), PACKAGE),
+           "purl": fits(a.get("packageURL"), PURL, 300), "collection": address(a.get("collectionURL")),
+           "default": a.get("defaultStatus") if a.get("defaultStatus") in ("affected", "unaffected", "unknown") else "", **said}
+    return {k: v for k, v in out.items() if v not in (None, "", [])}
+
+
+def _stated(raw: dict, metrics: list, kev_ref) -> dict | None:
+    """What `trim` keeps for the facts beside `cvss` and `affected`, whose shape other code relies on: every score with its vector and
+    what else its author states of it, the address of CISA's listing, the addresses tagged `exploit`, and the products. None when
+    the record has a shape nobody foresaw: then the flaw gets no facts line, and its row is written all the same."""
+    try:
+        return _stated_of(raw, metrics, kev_ref)
+    except Exception:  # noqa: BLE001, the row never waits for the facts
+        return None
+
+
+def _stated_of(raw: dict, metrics: list, kev_ref) -> dict:
+    cna = raw["containers"].get("cna") or {}
+    scores = []
+    for by, m in metrics:
+        for k, v in m.items() if isinstance(m, dict) else ():
+            if k.startswith("cvss") and isinstance(v, dict) and isinstance(v.get("baseScore"), (int, float)) and not isinstance(v["baseScore"], bool) and 0 <= v["baseScore"] <= 10:
+                vector, key = fits(v.get("vectorString"), VECTOR), re.fullmatch(r"cvssV(\d)_(\d)", k)
+                scores.append({"score": float(v["baseScore"]), "version": ve.version_of(vector) or (f"{key[1]}.{key[2]}" if key else ""),
+                               "severity": fits(v.get("baseSeverity"), SEVERITY, 10), "vector": vector, "by": by})
+    boxes = [b for b in (cna, *(raw["containers"].get("adp") or [])) if isinstance(b, dict)]
+    each = lambda b, key: [x for x in (b.get(key) if isinstance(b.get(key), list) else []) if isinstance(x, dict)]  # noqa: E731
+    tagged = [u for b in boxes for r in each(b, "references") if isinstance(r.get("tags"), list) and "exploit" in r["tags"] and (u := address(r.get("url")))]
+    rows = each(cna, "affected")
+    return {"cvss": [{k: v for k, v in s.items() if v != ""} for s in scores], "kev_ref": address(kev_ref), "exploit": list(dict.fromkeys(tagged))[:EXPLOIT_REFS],
+            "affected": [_product(a) for a in rows[:PRODUCTS_MAX]], "cut": max(0, len(rows) - PRODUCTS_MAX)}
+
 
 def _ssvc(content: dict) -> dict:
     """CISA's assessment. A value outside its vocabulary counts as none."""
@@ -276,9 +343,10 @@ def _poc(raw: dict, ssvc: dict | None) -> list[str]:
 
 def trim(raw: dict) -> dict:
     """The fields of a CVE record the layer uses, `affected` as its author wrote it. The text
-    fields are data from outside: they are shown shortened and never acted on."""
+    fields are data from outside: they are shown shortened and never acted on. `stated` holds what
+    the facts of the CVE keep (`_stated`), `cvss` and `affected` keep their shape."""
     meta = raw["cveMetadata"]
-    cna, ssvc, kev = raw["containers"].get("cna") or {}, None, ""
+    cna, ssvc, kev, kev_ref = raw["containers"].get("cna") or {}, None, "", ""
     metrics = [("cna", m) for m in cna.get("metrics") or []]
     for adp in raw["containers"].get("adp") or []:
         by = "cisa" if str((adp.get("providerMetadata") or {}).get("shortName") or "").upper().startswith("CISA") else "other"
@@ -288,7 +356,7 @@ def trim(raw: dict) -> dict:
             if other.get("type") == "ssvc":
                 ssvc = _ssvc(content)
             elif other.get("type") == "kev":
-                kev = _day(content.get("dateAdded"))
+                kev, kev_ref = _day(content.get("dateAdded")), content.get("reference")
             metrics.append((by, m))
     if ssvc is None and re.match(r"cisa|icscert$", str(meta.get("assignerShortName") or "").lower()):  # CISA wrote the record itself, so its word stands there
         ssvc = next((_ssvc(m["other"].get("content") or {}) for m in cna.get("metrics") or [] if (m.get("other") or {}).get("type") == "ssvc"), None)
@@ -305,6 +373,7 @@ def trim(raw: dict) -> dict:
     return {"cve": meta["cveId"], "state": meta["state"], "published": _day(meta.get("datePublished")),
             "updated": _day(meta.get("dateUpdated")), "assigner": meta.get("assignerShortName") or "",
             "title": headline(cna.get("title")) or headline(text), "text": plain(text, 1500), "ssvc": ssvc, "kev": kev, "cvss": cvss, "ref": ref, "affected": affected,
+            "stated": _stated(raw, metrics, kev_ref),
             **({"poc": poc} if (poc := _poc(raw, ssvc)) else {}), **{k: text for k in TEXT_FIELDS if (text := said(cna.get(k)))}}
 
 
@@ -445,13 +514,22 @@ def read_kev(urls: tuple[str, ...] = KEV_URLS) -> dict[str, str]:
     return {cve: row["added"] for cve, row in read_kev_rows(urls).items()}
 
 
+def kev_row(v: dict) -> dict:
+    """One listing of the catalogue: {added, vendor, product, title}, and {due, ransomware} when the listing states them. `ransomware`
+    is the catalogue's own word, today `Known` or `Unknown`."""
+    word = v.get("knownRansomwareCampaignUse")
+    more = {"due": _day(v.get("dueDate")), "ransomware": word if isinstance(word, str) and re.fullmatch(r"[A-Za-z][A-Za-z ]{0,19}", word) else ""}
+    return {"added": v["dateAdded"][:10], "vendor": plain(v.get("vendorProject"), 120), "product": plain(v.get("product"), 120),
+            "title": plain(v.get("vulnerabilityName"), 160), **{k: x for k, x in more.items() if x}}
+
+
 def read_kev_rows(urls: tuple[str, ...] = KEV_URLS) -> dict[str, dict]:
-    """{CVE id: {added, vendor, product, title}}. A catalogue that shrank to nothing is an error, not good news."""
+    """{CVE id: {added, vendor, product, title, due, ransomware}}, the last two where the listing states them. A catalogue that shrank
+    to nothing is an error, not good news."""
     errors = []
     for url in urls:
         try:
-            out = {v["cveID"]: {"added": v["dateAdded"][:10], "vendor": plain(v.get("vendorProject"), 120), "product": plain(v.get("product"), 120),
-                                "title": plain(v.get("vulnerabilityName"), 160)} for v in json.loads(get(url))["vulnerabilities"]}
+            out = {v["cveID"]: kev_row(v) for v in json.loads(get(url))["vulnerabilities"]}
             if len(out) < 1000:
                 raise SourceError(f"{url}: only {len(out)} rows")
             return out

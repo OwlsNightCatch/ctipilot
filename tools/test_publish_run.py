@@ -470,9 +470,12 @@ def test_a_new_row_file_of_the_stream_is_committed():
         day = r.root / "state" / "cves" / "2026" / "2026-12-28.jsonl"
         day.parent.mkdir(parents=True)
         day.write_text('{"id":"CVE-2026-1"}\n', encoding="utf-8")
+        facts = r.root / "state" / "cve_facts" / "2026" / "2026-12-28.jsonl"  # the facts of that row, beside it
+        facts.parent.mkdir(parents=True)
+        facts.write_text('{"id":"CVE-2026-1","unstated":["cvss","affected"]}\n', encoding="utf-8")
         assert r.push() == 0
         files = git(r.root, "show", "--name-only", "--format=", "HEAD").split()
-        assert "state/cves/2026/2026-12-28.jsonl" in files, files
+        assert "state/cves/2026/2026-12-28.jsonl" in files and "state/cve_facts/2026/2026-12-28.jsonl" in files, files
     finally:
         r.close()
 

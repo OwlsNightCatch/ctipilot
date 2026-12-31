@@ -11,6 +11,7 @@ the source does not say it:
     since      the day the source gives for that. Microsoft gives none
     score      [number, CVSS version, by], `by` is "euvd", or "cna" when the source wrote the record
     way        three letters, see `way`
+    vector     the vector of that score as the source writes it
     ref, title, vendor, product, pub, mod     as the row has them
     gone       the day GitHub withdrew an advisory without a CVE
     src        "euvd", "msrc" or "github"
@@ -173,7 +174,8 @@ def way(vector) -> str:
 
 
 def _score(number, vector, by: str) -> dict:
-    """{score, way}, empty without a real score. 0.0 stands for none at all three sources."""
+    """{score, way, vector}, empty without a real score. 0.0 stands for none at all three sources. The vector is the source's own
+    string, for the facts of the CVE (tools/vuln_facts.py), "" when it is none."""
     vector = vector if isinstance(vector, str) else ""
     try:
         n = 0.0 if isinstance(number, bool) else float(number or 0)
@@ -182,7 +184,7 @@ def _score(number, vector, by: str) -> dict:
     if not 0 < n <= 10:
         return {}
     m = re.match(r"CVSS:(\d\.\d)/", vector)
-    return {"score": [n, m[1] if m else "2.0" if "Au:" in vector else "", by], "way": way(vector)}
+    return {"score": [n, m[1] if m else "2.0" if "Au:" in vector else "", by], "way": way(vector), "vector": vs.fits(vector, vs.VECTOR)}
 
 
 # --- ENISA EUVD ---------------------------------------------------------------
