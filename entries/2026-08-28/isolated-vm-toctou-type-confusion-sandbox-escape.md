@@ -54,7 +54,7 @@ watchlist_hit: false
 actions:
   - "Upgrade isolated-vm to 7.0.1 (mainline) or 6.2.0 (6.x backport) on any self-hosted platform that uses it as a code-execution sandbox — n8n, Activepieces, Mastra AI, Budibase, Sim.ai, Directus and Rocket.Chat are all named production consumers — and treat any AI-agent or workflow-automation deployment that executes model- or user-generated code through this library as exposed until confirmed patched."
 updates:
-  - at: "2026-12-27T15:19:30Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -75,6 +75,6 @@ isolated-vm (1M+ weekly downloads) is the sandbox of record for a wide range of 
 
 **Triage:** any self-hosted platform advertising sandboxed code execution via isolated-vm should confirm its patched version directly — a version check against the platform's own release notes rather than against isolated-vm's version alone, since embedders bundle it at different cadences. A host Node.js process that dies with a segmentation fault (exit code 139) while it runs sandboxed code is a sign worth following up: the published crash proof ends that way ([isolated-vm maintainer, 2026-08-08](https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4)).
 
-## Correction — 2026-12-27T15:19:30Z
+## Correction — 2026-12-31T07:44:21Z
 
 There are two ways to reach the flaw: code that runs inside the sandbox, and host code that passes a caller-influenced array as `transferList`, which is affected without any guest ([isolated-vm maintainer, 2026-08-08](https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4)). Endor Labs' full escape takes several stages rather than one call ([Endor Labs, 2026-08-20](https://www.endorlabs.com/learn/ghsa-864f-rcv7-6rh4-critical-type-confusion-vulnerability-in-isolated-vm)). The published proof crashes the host process with a segmentation fault, so failed attempts can be visible ([isolated-vm maintainer, 2026-08-08](https://github.com/laverdet/isolated-vm/security/advisories/GHSA-864f-rcv7-6rh4)).

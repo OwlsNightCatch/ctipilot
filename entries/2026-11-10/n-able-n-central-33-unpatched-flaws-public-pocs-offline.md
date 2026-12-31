@@ -789,7 +789,7 @@ updates:
       reported in the November 9 disclosures; servers reach it through Hotfix 5, and Agents and Probes
       move to 2026.4.2.8.
     fields: [actions, body, cves, headline, sources, summary, title]
-  - at: "2026-12-27T15:05:03Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -857,6 +857,6 @@ Rapid7's CVE-2026-125958 post, updated after N-able released Hotfix 5 on 2026-12
 
 N-able posted the release notes of N-central 2026.4.2 (build 2026.4.2.8) on 2026-12-14, gives 17 December as the date it is available to on-premises customers, and tells on-premises customers to upgrade their servers to it as soon as possible, after first upgrading to 2026.4 Hotfix 5 (build 2026.4.1.57); hosted and on-premises customers alike must upgrade every Agent and Probe to 2026.4.2.8, whichever earlier hotfix they come from ([N-able Status, 2026-12-14](https://status.n-able.com/2026/12/14/n-central-2026-4-2-release-notes/)). N-able says the release completes the remediation of the security issues reported in the November 9 disclosures ([N-able, 2026-12-18](https://www.n-able.com/blog/continuing-to-strengthen-n-central-version-2026-4-2-now-generally-available)). It also fixes CVE-2026-151699, which could let an authenticated attacker run commands on managed Windows devices when legacy API protections are not enabled, and the Linux kernel flaw CVE-2026-99288 ([N-able Status, 2026-12-14](https://status.n-able.com/2026/12/14/n-central-2026-4-2-release-notes/)).
 
-## Correction — 2026-12-27T15:05:03Z
+## Correction — 2026-12-31T07:44:21Z
 
 N-central 2026.4.2 was not available to on-premises customers on 14 December. N-able posted the release notes that day and gives 17 December 2026 as the date for on-premises customers ([N-able Status, 2026-12-14](https://status.n-able.com/2026/12/14/n-central-2026-4-2-release-notes/)).

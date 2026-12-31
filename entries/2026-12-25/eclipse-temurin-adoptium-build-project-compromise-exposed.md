@@ -12,7 +12,7 @@ summary: >
   with Temurin release files, but its statement does not cover the package repositories. Pause apt installs from
   packages.adoptium.net.
 discovered_at: "2026-12-25T04:24:00Z"
-updated_at: "2026-12-27T15:22:50Z"
+updated_at: "2026-12-31T07:44:21Z"
 event_date: "2026-12-24"
 run_id: 2026-12-25T0355Z-intel
 priority: high
@@ -71,7 +71,7 @@ watchlist_hit: false
 actions:
   - "Pause apt installs and upgrades from packages.adoptium.net, including adoptium-ca-certificates, until Adoptium reports a review of its package repositories (it says the secrets are rotated), and search CI job logs from 12:49 UTC on 24 December for installs from it and pulls of adoptopenjdk/* images, saving suspect files and logs before replacing anything."
 updates:
-  - at: "2026-12-27T15:22:50Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: update
     change:
@@ -95,6 +95,6 @@ The signing key was then used to re-sign a modified Temurin 17 Linux x64 marketp
 
 **Defender takeaway:** Pause apt installs and upgrades from the Adoptium repository until the project confirms that it has reviewed the repository, keep `gpgcheck=1` (zypper also `pkg_gpgcheck=1`), set `verify-signature: true` on `actions/setup-java` v6, pin `adoptopenjdk/*` images to a digest from before 24 December, and quarantine rather than delete cached or mirrored Adoptium files fetched since 12:49 UTC that day ([StepSecurity, 2026-12-24](https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin)).
 
-## Update — 2026-12-27T15:22:50Z
+## Update — 2026-12-31T07:44:21Z
 
 Adoptium says its investigation and integrity checks to date have found no evidence of tampering with Eclipse Temurin release binaries, that all affected secrets are rotated and that its download API is back online. These statements of 24 and 25 December do not address the package repositories, the marketplace listing or the release signing key ([Rescana, 2026-12-25](https://www.rescana.com/post/eclipse-adoptium-temurin-ci-compromise-release-secrets-signing-key-verify-downloads-now)). The investigation and the integrity checks continue ([Adoptium, 2026-12-25](https://github.com/adoptium/adoptium.net/pull/1606)), so the pause on apt installs from `packages.adoptium.net` stays in place.

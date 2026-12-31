@@ -103,7 +103,7 @@ updates:
       7.2.0 through 7.2.12 as affected, fixed in FortiOS 7.0.17 and FortiProxy 7.0.20 and 7.2.13; FortiOS
       7.2, 7.4 and 7.6 are not affected.
     fields: [actions, body, classification, cves, evidence, sources]
-  - at: "2026-12-27T15:05:03Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -134,6 +134,6 @@ Six authorities — the FBI, CISA, the Department of Defense Cyber Crime Center,
 
 Fortinet's advisory FG-IR-24-535, which covers both CVE-2024-55591 and CVE-2025-24472, lists FortiOS 7.0.0 through 7.0.16 and FortiProxy 7.0.0 through 7.0.19 and 7.2.0 through 7.2.12 as affected, fixed in FortiOS 7.0.17 and FortiProxy 7.0.20 and 7.2.13; FortiOS 7.2, 7.4 and 7.6 are not affected ([Fortinet PSIRT FG-IR-24-535](https://fortiguard.fortinet.com/psirt/FG-IR-24-535)). The exposure is those builds, not every unpatched FortiOS or FortiProxy appliance.
 
-## Correction — 2026-12-27T15:05:03Z
+## Correction — 2026-12-31T07:44:21Z
 
 Gunra gets in "primarily through the exploitation of known vulnerabilities in internet-facing devices", firewall and VPN appliances included. The two FortiOS and FortiProxy flaws are the ones the FBI observed, not the only way in ([CISA et al., 2026-08-10](https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-222a)). File-integrity monitoring is one way to see the OTP backdoor. The same one-time-password value used across sessions or users is another.

@@ -92,7 +92,7 @@ updates:
       Europol's release of 2026-12-14 lists 13 participating countries, Singapore among them, where
       Eurojust counts 12.
     fields: [sources, sourcing_note, summary, body]
-  - at: "2026-12-27T15:13:50Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: improvement
     internal: true

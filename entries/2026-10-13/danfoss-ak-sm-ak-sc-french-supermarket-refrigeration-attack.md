@@ -772,7 +772,7 @@ updates:
       AK-SM 800A, the id under which, Midnight Blue says, its six pre-authentication overflows are
       registered; Danfoss also says it will remove the option to disable Strict mode.
     fields: [actions, body, cves, evidence, headline, summary, tags]
-  - at: "2026-12-27T15:14:51Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -919,6 +919,6 @@ Danfoss's AK-SM 800A software page as of 2026-12-20 lists software version 5.5.2
 
 Danfoss revised its advisory DSA-2026-12-01 on 2026-12-22 ([Danfoss, 2026-11-20](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/)). It now lists the unauthenticated stack-based buffer overflow in AK-SM 8xxA firmware 5.4.0 and earlier (CVE-2026-129713, CVSS 9.3) as fixed in software 5.5.2 and says Danfoss will remove the option to disable Strict mode ([Danfoss, 2026-11-20](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/)). Midnight Blue, which reports six pre-authentication overflows, says they are registered together under that id; Danfoss's advisory describes one overflow ([Midnight Blue, 2026-11-11](https://www.midnightblue.nl/blog/multiple-rce-danfoss-aksm800a); [Danfoss, 2026-11-20](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/)).
 
-## Correction — 2026-12-27T15:14:51Z
+## Correction — 2026-12-31T07:44:21Z
 
 Censys says CVE-2025-41451 and CVE-2025-41452 could allow authenticated users to run commands and disrupt the management interface ([Censys, 2026-10-14](https://censys.com/blog/frostbitten-in-france-a-danfoss-storeview-internet-exposure-report/)). CISA says CVE-2025-41450 could let an attacker generate a web report with internal IP addresses, usernames and store names ([CISA KEV catalogue, 2026-11-25](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json)). CSIRT Italia asks operators to check temperatures and alarms with independent instruments where they are available ([CSIRT Italia, 2026-11-04](https://www.acn.gov.it/portale/w/misure-urgenti-di-verifica-e-mitigazione-per-operatori-della-distribuzione-alimentare-e-della-filiera-del-freddo)).

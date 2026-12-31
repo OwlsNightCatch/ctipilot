@@ -73,7 +73,7 @@ actions:
   - "Alert on a new MFA-authenticator registration occurring within minutes of a device-code sign-in from a residential-proxy IP the account has never used — that co-occurrence is Helix's persistence artifact and is otherwise indistinguishable from normal user activity."
   - "Hunt SharePoint/Graph access logs for enumeration using contentclass:STS_Site and wildcard search queries at automation speed from a non-browser (python-requests) user-agent, followed by bulk downloads — the automated-collection stage is the most reliable fingerprint."
 updates:
-  - at: "2026-12-27T15:15:54Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -89,6 +89,6 @@ The device-code-phishing-defeats-Conditional-Access primitive itself was covered
 
 **Defender takeaway:** the identity-based entry techniques (vishing, device-code phishing, MFA-registration persistence) are now shared tradecraft across the fragmenting data-extortion ecosystem, so detections built for Helix apply to BlackFile/ShinyHunters successors too. **Triage:** legitimate device-code authentication is rare in modern tenants (mostly CLI/headless flows), and a new MFA registration or a manager phone call can each be benign alone — the signal is the *sequence* within a short window: a device-code sign-in from a never-seen residential IP, then a new Authenticator registered minutes later, then automated `python-requests` SharePoint enumeration and bulk download disproportionate to the user's baseline.
 
-## Correction — 2026-12-27T15:15:54Z
+## Correction — 2026-12-31T07:44:21Z
 
 Not every Helix case has a confirmed phone call. Where voice phishing was not confirmed, ReliaQuest keeps social engineering as its working hypothesis ([ReliaQuest, 2026-07-08](https://reliaquest.com/blog/threat-spotlight-helix-new-name-in-data-extortion-ecosystem)), so start a hunt from the device-code sign-in and the new authenticator, not from a reported call.

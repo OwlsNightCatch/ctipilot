@@ -131,7 +131,7 @@ updates:
       CISA added CVE-2026-107101, CVE-2026-107105 and CVE-2026-13403 to its Known Exploited
       Vulnerabilities catalogue on 2026-12-30, so all three are listed as exploited.
     fields: [body, classification, cves, evidence, sources, sourcing_note, title]
-  - at: "2026-12-27T15:08:43Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -156,6 +156,6 @@ Trellix's own advisory, first posted on 2026-12-14 and last updated on 2026-12-1
 
 CISA added CVE-2026-107101, CVE-2026-107105 and CVE-2026-13403 to its Known Exploited Vulnerabilities catalogue on 2026-12-30, so all three are now listed as exploited ([CISA KEV, 2026-12-30](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json)).
 
-## Correction — 2026-12-27T15:08:43Z
+## Correction — 2026-12-31T07:44:21Z
 
 Trellix does not ask customers to cut the console off from every untrusted network. It asks them to limit direct internet access to the controller, and to take DMZ appliances and agent addresses off the internet or put an inspecting proxy in front of them ([Trellix, 2026-12-14](https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/)).

@@ -6,7 +6,7 @@ headline: "Malicious skills topped skills.sh's Hot list; 4,628 carry a Windows i
 summary: >
   JFrog Security Research counts about 10,000 malicious skills on skills.sh, on 33 surge.sh sites and in 488 GitHub "-kit" repositories, with inflated-looking install counts lifting them up its Hot and Trending lists. In the 4,628 skills JFrog confirmed, the coding agent is told to run a script on install that drops a two-stage Windows infostealer for browser passwords and cookies, wallet extension data and Steam and Roblox sessions. On macOS and ordinary Linux newer builds send only machine details. JFrog says the campaign seemed over as of 24 December, but machines that installed a skill may still be infected.
 discovered_at: "2026-12-22T04:33:30Z"
-updated_at: "2026-12-27T15:08:43Z"
+updated_at: "2026-12-31T07:44:21Z"
 event_date: "2026-12-21"
 run_id: 2026-12-22T0355Z-intel
 priority: notable
@@ -46,7 +46,7 @@ classification:
 watchlist_hit: false
 actions: []
 updates:
-  - at: "2026-12-27T15:08:43Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: update
     change:
@@ -70,7 +70,7 @@ JFrog advises against hunting on skill or file names, which differ between sampl
 
 **Defender takeaway:** allow-list skill sources for coding agents instead of installing from a directory's ranking, since a Hot or Trending position may itself have been gamed here.
 
-## Update — 2026-12-27T15:08:43Z
+## Update — 2026-12-31T07:44:21Z
 
 JFrog says the campaign seems to be over: it has seen no new malicious skills on skills.sh as of 24 December. Machines that installed one may still be infected. Its count has grown to about 10,000 skills, 4,628 of them confirmed to carry the loader ([JFrog Security Research, 2026-12-21](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/)).
 

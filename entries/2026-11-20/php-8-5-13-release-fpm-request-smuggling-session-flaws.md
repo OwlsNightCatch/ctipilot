@@ -6,7 +6,7 @@ headline: "PHP 8.5.13, 8.4.28, 8.3.37, 8.2.36: FPM request smuggling to code exe
 summary: >
   The PHP project released 8.5.13, 8.4.28, 8.3.37, 8.2.36 and 8.6.0 on 2026-11-19 with fixes for up to 18 CVEs per branch. The most direct is CVE-2026-129289: PHP-FPM keeps unread php://input bytes on a persistent FastCGI connection, so an unauthenticated multipart request can plant a second FastCGI request and run PHP code as the worker, but only behind a front end that reuses FastCGI connections, which standard nginx and Apache setups do not. The release also fixes CVE-2026-115560, left open in October, and follow-ups to the incomplete fix for the exploited PHP2Shell flaw CVE-2026-109619; no source reports exploitation of this release's CVEs or a public proof of concept.
 discovered_at: "2026-11-20T05:04:00Z"
-updated_at: "2026-12-27T15:13:50Z"
+updated_at: "2026-12-31T07:44:21Z"
 event_date: "2026-11-19"
 run_id: 2026-11-20T0356Z-intel
 priority: notable
@@ -205,7 +205,7 @@ updates:
       of 2026-11-20, is no longer online; The Register reports that the identifier was reserved in October
       for an RCE bug, and NCSC.ch lists exploitation as unknown.
     fields: [body, sources, sourcing_note]
-  - at: "2026-12-27T15:13:50Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: update
     summary: >
@@ -240,7 +240,7 @@ Cisco's advisory on CVE-2026-126714, the PHP session flaw it references as phpAf
 
 The watchTowr FAQ on CVE-2026-115560, cited for the flaw's October background and for a statement that no exploitation was reported as of 2026-11-20, is no longer online. The Register reports that the PHP Foundation reserved the identifier in October for an RCE bug that would get no emergency fix, only an informational advisory with a mitigation ([The Register, 2026-11-18](https://theregister.com/patches/2026/11/18/another-critical-php-security-release-has-dropped/5310911)), and NCSC.ch lists exploitation as unknown ([NCSC.ch, 2026-11-19](https://security-hub.ncsc.admin.ch/#/posts/13212)).
 
-## Update — 2026-12-27T15:13:50Z
+## Update — 2026-12-31T07:44:21Z
 
 PHP 8.6.1, 8.5.14, 8.4.29, 8.3.38 and 8.2.37 of 17 December replace the November builds as the versions to run. They fix 15 more flaws ([PHP, 2026-11-19](https://www.php.net/ChangeLog-8.php)). In CVE-2026-151113, rated critical, one unauthenticated request can crash a worker and may run code where Apache runs PHP in-process (mod_php). PHP demonstrated it with a local `ErrorDocument 400` that points to a PHP script, and says the underlying problem is wider. Until the update, set `ErrorDocument 400 default` and `ErrorDocument 500 default` there, which does not cover every path; PHP-FPM is not affected ([PHP, 2026-12-17](https://github.com/php/php-src/security/advisories/GHSA-6mvj-rw88-vq2q)).
 

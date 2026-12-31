@@ -83,7 +83,7 @@ watchlist_hit: false
 actions:
   - "Patch every UniFi OS Server, Protect, Talk, Access, Network and Connect deployment to the fixed releases now: UniFi OS Server 5.1.37, UniFi OS consoles and gateways 5.1.31 (Network Attached Storage 5.1.32, Express 4.0.17), UniFi Protect 7.2.105, UniFi Talk 5.3.2, UniFi Access 4.3.5, UniFi Network 10.5.67, UniFi Connect 3.24.22 and Enterprise Audio/Video Bridge 1.0.11. Three of the 22 flaws are unauthenticated and score CVSS 10.0."
 updates:
-  - at: "2026-12-27T14:57:31Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -100,6 +100,6 @@ Vendor patches are available for the full set — per Heise Security's reporting
 
 UniFi's product breadth — OS management plane, physical access control, video surveillance, telephony — means this single bulletin touches several distinct functional surfaces in the same estate at once. **Triage:** in the absence of a published exploitation narrative, the defensible detection posture is process- and configuration-anomaly monitoring on UniFi OS management interfaces — unexpected administrative session creation not tied to a known operator login, and command-execution telemetry on the underlying host that does not correspond to a documented UniFi OS operation — since neither NCSC Switzerland nor Heise describes the requests an exploit would use.
 
-## Correction — 2026-12-27T14:57:31Z
+## Correction — 2026-12-31T07:44:21Z
 
 The hardware consoles and several other products have their own fixed versions, which the first version left out. For the CVSS 10.0 authentication bypass CVE-2026-77550 it is 5.1.31 for Cloud Keys, video recorders, Enterprise Network Attached Storage, Dream Machines, Dream Routers, Enterprise Firewall Core, gateways, Dream Wall and Express 7, 5.1.32 for Network Attached Storage and 4.0.17 for Express. The Enterprise Audio/Video Bridge, open to unauthenticated command injection, needs 1.0.11 ([Heise Security, 2026-08-27](https://www.heise.de/news/Ubiquiti-schliesst-mehrere-kritische-Sicherheitsluecken-11431726.html)). The remark that criminals attacked an earlier set of UniFi OS flaws is Heise's, not NCSC Switzerland's.

@@ -48,7 +48,7 @@ watchlist_hit: false
 actions:
   - "Enforce FIDO2/WebAuthn hardware-bound second factors for any public-administration or law-enforcement staff who use Gmail or Google identities: the relay defeats TOTP and SMS codes."
 updates:
-  - at: "2026-12-27T15:19:30Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -63,6 +63,6 @@ The core technical escalation over prior campaigns is a **real-time second-facto
 
 **Defender takeaway:** the campaign is written in Polish for Polish targets, but the panel works against any workforce that signs in with Google identities. The operational consequence is concrete: TOTP and SMS OTP no longer bound the risk for high-value targets — only phishing-resistant, hardware-bound FIDO2/WebAuthn does. The strongest detection signal is not credential entry but the near-simultaneous automated login from an unfamiliar ASN immediately after a user touches a flagged phishing URL.
 
-## Correction — 2026-12-27T15:19:30Z
+## Correction — 2026-12-31T07:44:21Z
 
 CERT Polska published its report on 12 June 2026, not on 8 July. The phishing mails come from Gmail accounts made for the purpose or from compromised mailboxes, and the phishing domains only host the fake login page, so a hunt for those domains among mail senders finds nothing ([CERT Polska, 2026-06-12](https://cert.pl/en/posts/2026/06/UNC1151-gmail-campaign/)).

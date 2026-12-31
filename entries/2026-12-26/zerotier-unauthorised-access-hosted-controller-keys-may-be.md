@@ -68,7 +68,7 @@ updates:
       A second update to ZeroTier's post says networks on self-hosted controllers are unaffected. It also
       points, in initial analysis, to a zero-day in the Legacy Central codebase, now patched.
     fields: [body, evidence, summary, tags, techniques]
-  - at: "2026-12-27T15:10:03Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     change:
@@ -90,6 +90,6 @@ ZeroTier says it detected unauthorised access to its systems on 21 December, wit
 
 The post's second update, a FAQ two days after the first notice, says networks on self-hosted controllers are unaffected, because ZeroTier never held their keys. It also points, in initial analysis, to a previously unknown zero-day in the Legacy Central codebase, now patched ([ZeroTier, 2026-12-25](https://status.zerotier.com/api/posts/PEAUZTB)).
 
-## Correction — 2026-12-27T15:10:03Z
+## Correction — 2026-12-31T07:44:21Z
 
 The task to create new networks applies to networks on ZeroTier-hosted controllers. ZeroTier never held the keys of controllers its customers run themselves, and their networks are unaffected ([ZeroTier, 2026-12-25](https://status.zerotier.com/api/posts/PEAUZTB)).

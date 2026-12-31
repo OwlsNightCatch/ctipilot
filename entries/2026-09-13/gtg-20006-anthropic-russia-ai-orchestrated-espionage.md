@@ -73,7 +73,7 @@ classification:
 watchlist_hit: false
 actions: []
 updates:
-  - at: "2026-12-27T14:57:31Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -92,6 +92,6 @@ Hunt and detection concepts, telemetry class first: device-code authentication f
 
 **Defender takeaway:** an organization in this actor's target profile should treat any device-code authentication grant followed by a new device registration as a compromise indicator worth immediate investigation, and should not assume a once-detected malware family stays detected — this actor's own AI agents are built to modify and redeploy it the moment a security product flags it. **Triage:** a device-code sign-in is legitimate for a narrow set of CLI, IoT and shared-device scenarios; the same flow immediately followed by a new device registration on an account that has never used device-code auth before, or by mailbox-export activity from that newly registered device, is the discriminator that separates this pattern from routine device-code use.
 
-## Correction — 2026-12-27T14:57:31Z
+## Correction — 2026-12-31T07:44:21Z
 
 The hotel WiFi lures were not limited to travellers with a link to Ukraine, as first published. Every guest who joined the WiFi of a hotel that used one of the compromised vendors had traffic, device identifier and IP address sent to the actor, and lures for Windows, Android and iOS malware were staged from there ([Anthropic, 2026-09-10](https://www.anthropic.com/threat-intelligence-report-september-2026)). Staff who used the WiFi of such a hotel need a compromise check of the phone or computer they used, besides the device-code and device-registration checks above. No source states how the named implants persist on a host.

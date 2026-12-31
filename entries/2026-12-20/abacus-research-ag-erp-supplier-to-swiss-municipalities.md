@@ -59,7 +59,7 @@ classification:
 watchlist_hit: false
 actions: []
 updates:
-  - at: "2026-12-27T15:10:03Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: improvement
     summary: >
@@ -74,6 +74,6 @@ Abacus Research AG said in its first notice on 2026-12-09 that an AI-supported c
 
 **Defender takeaway:** no change for Abacus ERP installations on the vendor's statement that customer systems are not affected; an Abacus customer or partner firm should confirm through a known channel any unexpected request that arrives in the name of Abacus staff or an Abacus sales partner, since their contact information is in the attacker's hands ([Netzwoche, 2026-12-16](https://www.netzwoche.ch/news/2026-12-09/abacus-research-kaempft-gegen-ki-gestuetzten-cyberangriff)).
 
-## Improvement — 2026-12-27T15:10:03Z
+## Improvement — 2026-12-31T07:44:21Z
 
 Abacus's incident page is behind a password login as of 27 December 2026 ([Abacus Research AG, 2026-12-14](https://www.abacus.ch/cyberangriff)), so its notices are cited as Netzwoche reports them. The closing notice of 14 December says that the attack went along with ransomware, that the encryption was prevented and that no ransom was paid ([Netzwoche, 2026-12-16](https://www.netzwoche.ch/news/2026-12-09/abacus-research-kaempft-gegen-ki-gestuetzten-cyberangriff)).

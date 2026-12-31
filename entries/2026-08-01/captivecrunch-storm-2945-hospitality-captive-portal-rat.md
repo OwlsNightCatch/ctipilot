@@ -11,7 +11,7 @@ summary: >
   passwords, Microsoft 365 SSO tokens and Wi-Fi credentials. Since 16 July some landing pages also drive Entra ID
   device-code phishing. Microsoft saw the campaign resume on 29 September 2026.
 discovered_at: "2026-08-01T04:24:59Z"
-updated_at: "2026-12-27T14:57:31Z"
+updated_at: "2026-12-31T07:44:21Z"
 event_date: "2026-07-31"
 run_id: 2026-08-01T0409Z-intel
 priority: high
@@ -66,7 +66,7 @@ actions:
   - "Enforce always-on, full-tunnel VPN on corporate devices so DNS and web traffic leave through the corporate network before touching a venue gateway — ReliaQuest names this one control as effective protection against the DNS poisoning it investigated on hospitality gateways."
   - "Restrict the Entra ID device-code authentication flow via Conditional Access, or block it where no device requires it, since a portion of CaptiveCrunch landing pages have been redirecting users into that flow since 16 July."
 updates:
-  - at: "2026-12-27T14:57:31Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: update
     summary: >
@@ -99,6 +99,6 @@ The most consequential item it takes is not a password. Microsoft records that "
 
 **Defender takeaway:** for a Swiss or European public-sector organisation the exposed asset is the travelling official, and the lure appears as soon as the device joins the venue network — before any browsing, in response to an automatic connectivity check. Three controls follow directly from the mechanics rather than from general hygiene. First, remove the AitM position: Microsoft's own guidance is to prefer private connectivity such as mobile hotspots, eSIM cellular data or satellite over public Wi-Fi, to consider enterprise-managed travel routers that tunnel back to corporate infrastructure before anything sensitive is reached, and to use MDM policy to prevent managed devices connecting to non-provisioned networks ([Microsoft Threat Intelligence, 2026-07-31](https://www.microsoft.com/en-us/security/blog/2026/07/31/captivecrunch-midnight-blizzard-targets-travelers-worldwide-for-malware-delivery-and-credential-theft/)). Second, treat the identity leg as the objective: restrict or block device-code flow, prefer phishing-resistant methods, and enable Continuous Access Evaluation so a revocation actually lands ([Microsoft Threat Intelligence, 2026-07-31](https://www.microsoft.com/en-us/security/blog/2026/07/31/captivecrunch-midnight-blizzard-targets-travelers-worldwide-for-malware-delivery-and-credential-theft/)). Third, plan eviction rather than cleanup — the persistence watchdog and the stolen refresh and WAM tokens mean that reimaging the laptop without revoking the identity's tokens leaves the intrusion live in the tenant. ReliaQuest offers the most compact version of the first control, assessing that organisations "can close the primary exposure with one control: enforce always-on, full-tunnel VPN on corporate devices", which routes all traffic including DNS through the corporate network before it reaches the hotel gateway ([ReliaQuest, 2026-07-23](https://reliaquest.com/blog/threat-spotlight-dns-poisoning-tactics-expand-to-hospitality/)). Microsoft also recommends minimising what staff disclose at guest-network registration and never reusing corporate credentials there ([Microsoft Threat Intelligence, 2026-07-31](https://www.microsoft.com/en-us/security/blog/2026/07/31/captivecrunch-midnight-blizzard-targets-travelers-worldwide-for-malware-delivery-and-credential-theft/)).
 
-## Update — 2026-12-27T14:57:31Z
+## Update — 2026-12-31T07:44:21Z
 
 Storm-2945 resumed the CaptiveCrunch campaign on 29 September 2026, again through manipulated traffic and captive portals in the hospitality sector. Microsoft considers it likely that continued access to upstream providers made the quick return possible, and it saw a Rust variant of CornFlake on victims that received the infostealer ([Microsoft Threat Intelligence, 2026-07-31](https://www.microsoft.com/en-us/security/blog/2026/07/31/captivecrunch-midnight-blizzard-targets-travelers-worldwide-for-malware-delivery-and-credential-theft/)). The travel controls above stay in force, and a hunt for the Go build alone misses the new one. The first version named government and diplomatic travellers as targets, which no cited page does.

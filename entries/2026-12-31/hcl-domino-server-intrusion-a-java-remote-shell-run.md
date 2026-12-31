@@ -5,7 +5,7 @@ title: "HCL Domino server intrusion: a Java remote shell run by Domino's own JVM
 headline: "Intruder on an HCL Domino server ran a Java remote shell and tried to load a signed driver with a changed hash"
 summary: >
   In an intrusion that Unit 42 describes, an HCL Domino web server started a custom Java remote shell. The intruder then tried to load a signed AMD driver altered to change its SHA-256 while its signature stays valid. Block vulnerable drivers by Authentihash too.
-discovered_at: "2026-12-27T15:30:21Z"
+discovered_at: "2026-12-31T07:44:21Z"
 updated_at: null
 event_date: "2026-12-05"
 run_id: 2026-12-27T1406Z-audit

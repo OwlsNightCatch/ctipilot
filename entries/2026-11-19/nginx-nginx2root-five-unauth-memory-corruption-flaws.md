@@ -406,7 +406,7 @@ updates:
       which the 2026-12-13 update described as still pending, so the product needs the update rather than
       HTTP/2 turned off.
     fields: [actions, body, sources, summary]
-  - at: "2026-12-27T15:13:50Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -494,6 +494,6 @@ ArubaOS-CX is impacted only where gNMI is enabled and port 9339 is reachable; HP
 
 Synology's SA-26:20 has listed DSM Enterprise 1.0 as fixed in 1.0.1-101205-1 or 1.0.1-101795-1 or above since its revision of 2026-12-11, two days before an earlier update described that fix as still ongoing, so the product needs the update rather than HTTP/2 turned off ([Synology, 2026-11-19](https://www.synology.com/en-global/support/security/Synology_SA_26_20)).
 
-## Correction — 2026-12-27T15:13:50Z
+## Correction — 2026-12-31T07:44:21Z
 
 NGINX Plus 37.2.0.1 and 37.0.7.1 do not fix the mail proxy flaw CVE-2026-113425. F5's release notes list its fix under 37.3.0.1 and 37.0.8.1 ([F5, 2026-11-23](https://docs.nginx.com/nginx/releases/)), although CERT.at's affected range ends at 37.2.0 and 37.0.7 ([CERT.at, 2026-11-18](https://www.cert.at/de/warnungen/2026/11/kritische-sicherheitslucken-in-nginx-plus-und-nginx-open-source-updates-verfugbar)). R33 is affected by CVE-2026-123007 and CVE-2026-123633 as well ([Wiz, 2026-11-18](https://www.wiz.io/blog/nginx-http2-rce-vulnerabilities)), and there are no updates for R33 to R36 ([CERT.at, 2026-11-18](https://www.cert.at/de/warnungen/2026/11/kritische-sicherheitslucken-in-nginx-plus-und-nginx-open-source-updates-verfugbar)). F5's CVE record lists R33 for CVE-2026-121810 too.

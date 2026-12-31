@@ -91,7 +91,7 @@ updates:
       event_date moved from the disclosure date to 2026-11-19, the day 1Password's timeline says malicious
       code reached production and data was downloaded.
     fields: [event_date]
-  - at: "2026-12-27T15:14:51Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -121,6 +121,6 @@ The malicious service read whole tables with its own production credentials, wro
 
 The stolen user records carry a last successful authentication time only for activity before early 2023, since 1Password no longer tracks it there ([1Password, 2026-12-17](https://1password.com/blog/security-incident-technical-analysis-nov-2026)), and 1Password says it has no evidence of attempts to guess or abuse the confirmation-code flows ([1Password, 2026-12-17](https://1password.com/blog/security-incident-root-cause-remediation-nov-2026)). It notified all affected customers by 2026-12-01 ([1Password, 2026-11-25](https://1password.com/blog/update-on-nov-2026-security-incident)); it also blocks inbound remote access to corporate devices with a technical control and is deprecating internal use of Linux corporate devices ([1Password, 2026-12-17](https://1password.com/blog/security-incident-root-cause-remediation-nov-2026)).
 
-## Correction — 2026-12-27T15:14:51Z
+## Correction — 2026-12-31T07:44:21Z
 
 The copied contact details are names, email addresses and the language setting, not sign-in addresses ([1Password, 2026-12-17](https://1password.com/blog/security-incident-root-cause-remediation-nov-2026)). The bot account's token returned 404 on the several repositories the attacker tried it against ([1Password, 2026-12-17](https://1password.com/blog/security-incident-technical-analysis-nov-2026)).

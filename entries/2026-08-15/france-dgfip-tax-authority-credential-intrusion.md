@@ -267,7 +267,7 @@ updates:
       name Zéro Logement Vacant, and ZATAZ calls xMetah the gang's third man rather than an uninvolved
       individual.
     fields: [body, entities]
-  - at: "2026-12-27T15:02:57Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -357,6 +357,6 @@ The ten-year maximum ZATAZ reports belongs to the offence prepared under the pos
 
 The ministry's statement of 2026-08-14 says the access rested on the misuse of a DGFiP agent's and an authorised third party's credentials ([Ministère de l'Économie et des Finances, 2026-08-14](https://presse.economie.gouv.fr/acces-illegitime-au-systeme-dinformation-de-la-direction-generale-des-finances-publiques/)); it does not say that no vulnerability was exploited, and ANSSI's report attributes the compromise to weaknesses in three areas ([ANSSI, 2026-09-29](https://cyber.gouv.fr/actualites/lanssi-publie-le-rapport-dincident-sur-les-cyberattaques-ayant-touche-la-dgfip/)). That ANSSI's sensors sit only at the inter-ministry network's edges, without access to application logs, is The Hacker News's account ([The Hacker News, 2026-09-29](https://thehackernews.com/2026/09/french-tax-data-theft-using-stolen.html)), not a statement on ANSSI's page. The prosecutor's victim list as ZATAZ reports it does not name Zéro Logement Vacant ([ZATAZ.COM, 2026-09-04](https://www.zataz.com/deux-suspects-interpelles-apres-le-piratage-du-fisc/)), and ZATAZ calls xMetah the gang's "third man", not an uninvolved individual ([ZATAZ.COM, 2026-09-05](https://www.zataz.com/zerobytes-deux-arrestations-et-des-alias-a-demeler/)).
 
-## Correction — 2026-12-27T15:02:57Z
+## Correction — 2026-12-31T07:44:21Z
 
 The CNIL's formal notice names the missing multi-factor authentication on two remote portals as one of the DGFiP's security failures ([CNIL, 2026-12-10](https://www.cnil.fr/fr/mise-en-demeure-dgfip)). So multi-factor authentication belongs beside the monitoring of export volumes, which the takeaway of 21 August had put in its place.

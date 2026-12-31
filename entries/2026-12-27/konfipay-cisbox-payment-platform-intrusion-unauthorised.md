@@ -52,7 +52,7 @@ watchlist_hit: false
 actions:
   - "If your organisation pays through konfipay: check every transaction and open order on connected bank and PayPal accounts since 17 December, report unauthorised payments to the bank, set up EBICS access anew and delete linked PayPal API keys."
 updates:
-  - at: "2026-12-27T15:10:03Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: improvement
     internal: true

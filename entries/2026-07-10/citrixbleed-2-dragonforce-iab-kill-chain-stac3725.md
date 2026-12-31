@@ -93,7 +93,7 @@ updates:
       versions 12.1 and 13.0 end of life and vulnerable; replaying a stolen session token maps to web
       session cookie use.
     fields: [actions, body, cves, sectors, sources, summary, techniques]
-  - at: "2026-12-27T15:10:03Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: improvement
     internal: true

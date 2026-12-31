@@ -55,7 +55,7 @@ watchlist_hit: false
 actions:
   - "Enumerate which external contractors, their personally-managed devices and your own developers' machines currently hold developer keys or standing access to your systems, and scope each one by what a compromise of that single device would reach. The researcher saw a couple of contractors with access to up to 30 companies."
 updates:
-  - at: "2026-12-27T14:57:31Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -75,6 +75,6 @@ Two European public bodies are named, Digitaal Vlaanderen and Italy's Supreme Ju
 
 **Defender takeaway:** the Flemish statement speaks of one affected workstation and does not say whose it was. The agency learned of its own compromise from its national CERT relaying an outside researcher, five months before the public disclosure. Coinbase, by contrast, says its own controls flagged risks in a contractor's set-up before the researcher's tip ([WIRED, 2026-08-05](https://www.wired.com/story/a-security-pro-hacked-north-korean-hackers-he-found-theyd-breached-hundreds-of-networks-worldwide/)). For a public-sector estate the practical question is not "are our contractors trained against fake recruiters" but "what would one compromised contractor device reach".
 
-## Correction — 2026-12-27T14:57:31Z
+## Correction — 2026-12-31T07:44:21Z
 
 The Flemish government does not say that a contractor's workstation was compromised, as the first version did. Its statement names only "the affected workstation" and potentially exposed credentials that were revoked and rotated ([WIRED, 2026-08-05](https://www.wired.com/story/a-security-pro-hacked-north-korean-hackers-he-found-theyd-breached-hundreds-of-networks-worldwide/)). The contractor's personal device belongs to the case of Boston Children's Hospital.

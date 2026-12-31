@@ -83,7 +83,7 @@ updates:
       Attackers have exploited CVE-2026-32475 since 19 August, the day 4.2.2 shipped, according to
       Wordfence. One operator sent the exploit to 90 sites in December and 13 forms accepted it.
     fields: [cves, evidence, headline, sources, sourcing_note, summary, tags, title, body]
-  - at: "2026-12-27T15:02:57Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: improvement
     internal: true

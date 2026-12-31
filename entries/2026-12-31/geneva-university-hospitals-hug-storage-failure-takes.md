@@ -5,7 +5,7 @@ title: "Geneva University Hospitals (HUG): storage failure takes hospital IT dow
 headline: "HUG outage: one of two mirrored data centres half failed, and the switch to the second never happened"
 summary: >
   A storage failure took down IT at Geneva University Hospitals on 21 December, and automatic failover to the second data centre did not trigger. HUG postponed 49 operations and rules out a cyberattack as of 22 December. Test failover with a primary that half fails.
-discovered_at: "2026-12-27T15:30:21Z"
+discovered_at: "2026-12-31T07:44:21Z"
 updated_at: null
 event_date: "2026-12-21"
 run_id: 2026-12-27T1406Z-audit

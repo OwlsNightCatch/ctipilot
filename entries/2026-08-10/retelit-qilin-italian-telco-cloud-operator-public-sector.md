@@ -73,7 +73,7 @@ classification:
 watchlist_hit: false
 actions: []
 updates:
-  - at: "2026-12-27T14:57:31Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -101,6 +101,6 @@ One detail deserves emphasis because it inverts the reassurance the 7% figure is
 
 **Defender takeaway:** the transferable exposure here is not Retelit's, it is the pattern of depending on a connectivity or hosting provider whose incident you will learn about from journalism rather than from the provider. Two questions follow for any public-sector body with a comparable supplier. First, what is the contractual notification trigger and timeline, and would a two-month gap between an incident and public disclosure have breached it — Retelit says it informed affected customers promptly, which is compatible with the public silence and is exactly why the contractual channel, not the press channel, is the one to test. Second, and more concretely: if that provider also holds your backups or your continuity capability, the provider's own incident scope and your recovery capability are the same variable. Establish now whether your restore path depends on infrastructure that shares a failure domain with the provider's production estate, because that is the question the affected customers in this case discovered the answer to during a live recovery.
 
-## Correction — 2026-12-27T14:57:31Z
+## Correction — 2026-12-31T07:44:21Z
 
 The accounts of who was told conflict. Retelit says it informed the affected customers, and IrpiMedia saw an internal document from the first days of June, the period in which it says the company probably discovered the compromise and told its customers. Numerous customers later told IrpiMedia that nothing had reached them ([IrpiMedia, 2026-08-04](https://irpimedia.irpi.eu/retelit-operatore-cloud-e-telecomunicazioni-attacco-informatico/)).

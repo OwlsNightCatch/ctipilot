@@ -67,13 +67,13 @@ updates:
       Unit 42 reports a fake IT-support campaign deploying SynkLoader variants: three confirmed intrusions
       at one organisation, with bulk upload of files to attacker storage in two.
     fields: [body, evidence, sources, sourcing_note, techniques, verification]
-  - at: "2026-12-27T15:15:54Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
       Expel describes what the operators can do with a captured password and the tunnel, not a use it
       observed.
-    fields: [body, headline, sourcing_note, summary, techniques, title]
+    fields: [body, headline, summary, techniques, title]
 migrated_from: null
 ---
 
@@ -91,6 +91,6 @@ The two halves that matter together are PhishLocker and TrafficRedirector. Expel
 
 Unit 42 reports a fake IT-support campaign, 20 November to 10 December, deploying SynkLoader variants: actors pose as help-desk staff over external chat and voice calls. Of three confirmed intrusions at one organisation, two ran the same azcopy upload of files with 28 extensions to attacker storage, about 43.8 GB on 27 November ([Unit 42, 2026-12-29](https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-29-Fake-IT-Support-Campaign-Delivers-SynkLoader-Variants-and-28-Extension-Cloud-Exfiltration.txt)). Watch for python(w).exe in a random 9-character folder under %LOCALAPPDATA%, and azcopy.exe from Downloads with `--include-after` and a long extension list ([Unit 42, 2026-12-29](https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-29-Fake-IT-Support-Campaign-Delivers-SynkLoader-Variants-and-28-Extension-Cloud-Exfiltration.txt)).
 
-## Correction — 2026-12-27T15:15:54Z
+## Correction — 2026-12-31T07:44:21Z
 
 Expel describes what the operators can do with a captured password and the tunnel, not a use it observed. The clearest sign of the fake lock screen is the missing background blur, on Windows 11 as well ([Expel, 2026-08-20](https://expel.com/blog/synkloader-when-you-throw-in-everything-but-the-kitchen-sink/)).

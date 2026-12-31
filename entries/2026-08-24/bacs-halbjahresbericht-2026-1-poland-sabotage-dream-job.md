@@ -56,7 +56,7 @@ classification:
 watchlist_hit: false
 actions: []
 updates:
-  - at: "2026-12-27T14:57:31Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -89,6 +89,6 @@ In Switzerland such reports have risen steadily over five years to more than 20 
 
 **Defender takeaway:** three concrete shifts follow for a Swiss public-sector or critical-infrastructure defender. First, treat the mandatory-reporting sector split as a statement about your own peer group rather than someone else's: the public sector remains the largest reporting share, and the dominant reported entry is a phished mailbox reused to phish further, so mailbox-compromise detection and containment is the highest-yield place to spend effort. Second, the Poland anatomy is an argument for auditing basics on OT-adjacent estate — internet-reachable remote access without MFA, reused and factory-default credentials on controllers, RTUs, relays and HMI workstations, unsegmented paths from office IT to control systems, and the ability of a Group Policy push to reach control workstations at all — and for treating a stolen firewall configuration from any past incident as a live credential exposure until every password in it is rotated. Third, the credential-reuse step that reached Exchange, Teams and SharePoint to hunt ICS and SCADA documentation means an OT-relevant document search in collaboration platforms is a hunt worth building, independently of whether the OT network itself shows anything.
 
-## Correction — 2026-12-27T14:57:31Z
+## Correction — 2026-12-31T07:44:21Z
 
 No source links the help-desk case BACS describes to Expel's SynkLoader case, which was first published as the same delivery chain. In the BACS case the mailbox was flooded by email bombing before the attackers posed as IT support on Microsoft Teams ([BACS, 2026-08-24](https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf)). BACS counts fake invoices among the most frequent email pretexts and does not call them the most frequent ([BACS, 2026-08-24](https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/08/24/25a75eab-7e61-467e-aeeb-47a7329ad921.pdf)).

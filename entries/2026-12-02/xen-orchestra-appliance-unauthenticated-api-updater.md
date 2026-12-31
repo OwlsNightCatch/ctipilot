@@ -91,7 +91,7 @@ watchlist_hit: false
 actions:
   - "Update every Xen Orchestra Appliance to 6.11.0 and Xen Orchestra to 6.10.2, the releases Vates names as fixed, and until then allow only trusted networks to reach /api/updater."
 updates:
-  - at: "2026-12-27T15:56:11Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: improvement
     summary: >
@@ -116,7 +116,7 @@ VSA-2026-071 lists the appliance before 6.10.2 as affected and names appliance 6
 
 **Defender takeaway:** update to the fixed releases now: Vates says the updater flaw can lead to full compromise of its stack ([Vates VSA-2026-071, 2026-11-30](https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071)), and the same product's earlier authentication bypass was exploited ([Vates VSA-2026-062, 2026-11-10](https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/)). Until then limit /api/updater to trusted networks ([Vates VSA-2026-071, 2026-11-30](https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071)), and where sign-in uses Active Directory or OpenLDAP, switch off unauthenticated binds on the directory ([Vates VSA-2026-074, 2026-11-30](https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-074)).
 
-## Improvement — 2026-12-27T15:56:11Z
+## Improvement — 2026-12-31T07:44:21Z
 
 The flaws now have CVE ids: CVE-2026-91974 (updater), CVE-2026-91976 (LDAP sign-in) and CVE-2026-91975 (SSH password). NCSC Switzerland's post on the three lists a proof of concept ([NCSC Switzerland, 2026-12-21](https://security-hub.ncsc.admin.ch/#/posts/13401)).
 

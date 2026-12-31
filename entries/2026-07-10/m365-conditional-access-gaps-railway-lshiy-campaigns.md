@@ -114,7 +114,7 @@ updates:
       - techniques
       - body
     merged_from: 2026-08-01/device-code-phishing-bl-networks-second-wave-2026
-  - at: "2026-12-27T14:57:31Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -143,6 +143,6 @@ The distinction from the earlier wave is the delta. The Railway campaign, which 
 
 **Triage:** a successful sign-in from a commodity hosting provider is not by itself an incident — remote workers use VPNs, and small suppliers legitimately host services there. Three facts read together separate the two: the sign-in succeeded, it is tied to the device-code flow rather than an ordinary interactive or browser-based authentication, and the hosting provider makes no business sense for that particular user's normal working pattern. The strongest variant is cross-tenant — the same autonomous system appearing behind successful sign-ins for multiple unrelated identities or organisations in a short window, which reads as operational rather than coincidental. Because the flow itself is a genuine Microsoft authentication path and MFA may legitimately have been satisfied, neither the presence of MFA nor a clean risk score is evidence against the finding.
 
-## Correction — 2026-12-27T14:57:31Z
+## Correction — 2026-12-31T07:44:21Z
 
 Look for the gap in your own Conditional Access policies. Huntress describes tenants that had scoped MFA to specific apps and not to "All Cloud Apps" ([Huntress, 2026-07-09](https://www.huntress.com/blog/conditional-access-misconfigurations)), and no source reports that the attackers changed a tenant's MFA settings. Continuous Access Evaluation is not among the controls Huntress names for either wave.

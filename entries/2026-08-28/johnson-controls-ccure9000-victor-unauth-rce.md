@@ -82,7 +82,7 @@ actions:
   - "Block inbound connections to port 8999 from untrusted network segments on every C-CURE 9000 / victor server, then upgrade to C-CURE 9000 v3.20+ / victor Application Server v4.20+ / victor v8.0+. Keep the block in front of victor Web after the upgrade, because the advisory lists no vendor fix for it."
   - "Monitor for .NET deserialization exploit signatures (patterns resembling ysoserial.net gadget chains) in traffic to TCP/8999 on C-CURE 9000/victor application servers, and log SoftwareHouse.CrossFire.Server.exe process activity in detail as a compromise-assessment baseline for any instance that was reachable on an adjacent network before patching."
 updates:
-  - at: "2026-12-27T14:57:31Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -100,6 +100,6 @@ Worth flagging rather than silently resolving: CISA's own structured advisory da
 
 Physical access-control systems sit at the boundary between IT and physical security across government and critical-infrastructure facilities, so an unauthenticated code-execution path that names "connected clients" as reachable — explicitly including the workstations physical-security staff use — is a case where a network intrusion has a stated potential to become a physical-security failure. **Triage:** the detection anchor is unexpected inbound connections to TCP/8999 on any C-CURE 9000/victor application server, and process activity for `SoftwareHouse.CrossFire.Server.exe` that deviates from its normal service-account behaviour — a deserialization exploit against this component would manifest as that process spawning child processes or making outbound connections it does not make during ordinary operation.
 
-## Correction — 2026-12-27T14:57:31Z
+## Correction — 2026-12-31T07:44:21Z
 
 CISA's advisory lists no vendor fix for the two victor Web flaws, CVE-2026-21653 and CVE-2026-34496, only mitigations. The upgrade to v8.0 first given for them is the fix for victor itself, against CVE-2026-21655 ([CISA / Johnson Controls, ICSA-26-204-01, 2026-08-11](https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-204-01.json)). A site that runs victor Web keeps the firewall block on port 8999 after the upgrade and asks Johnson Controls for the fixed victor Web version. ISSSource republished CISA's first version of the advisory, so the assessment rests on one source.

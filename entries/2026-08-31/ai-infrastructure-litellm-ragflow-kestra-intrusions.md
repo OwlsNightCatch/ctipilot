@@ -122,7 +122,7 @@ updates:
       Starlette advisory was published on 2026-05-21, and in the Kestra case the remote script ran without
       being written as a standalone script file first, not without anything written to disk.
     fields: [body, sources, summary]
-  - at: "2026-12-27T15:02:57Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -156,6 +156,6 @@ Initial access differed — command execution from a gateway process, possible S
 
 Microsoft assesses with high confidence that initial access to the LiteLLM gateway likely occurred through exploitation of its exposed surface and names CVE-2026-42271, chained with CVE-2026-48710, as the relevant public vulnerability path; it does not state the chain as the confirmed entry ([Microsoft Threat Intelligence, 2026-08-26](https://www.microsoft.com/en-us/security/blog/2026/08/26/when-ai-infrastructure-becomes-target-securing-gateways-control-points/)). The Starlette advisory was published on 2026-05-21 ([Starlette GHSA-86qp-5c8j-p5mr](https://github.com/Kludex/starlette/security/advisories/GHSA-86qp-5c8j-p5mr)). In the Kestra case Microsoft says the remote script ran without being written as a standalone script file first, not that nothing was written to disk.
 
-## Correction — 2026-12-27T15:02:57Z
+## Correction — 2026-12-31T07:44:21Z
 
 Microsoft does not confirm that the LiteLLM vulnerability chain was used. It assesses that initial access likely came through the exposed LiteLLM gateway, "consistent with the vulnerability chain", and it calls the first RAGFlow activity possible SSRF-style reconnaissance ([Microsoft Threat Intelligence, 2026-08-26](https://www.microsoft.com/en-us/security/blog/2026/08/26/when-ai-infrastructure-becomes-target-securing-gateways-control-points/)). The first version stated both as fact.

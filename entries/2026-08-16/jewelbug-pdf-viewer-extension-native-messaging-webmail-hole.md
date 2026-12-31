@@ -55,7 +55,7 @@ classification:
 watchlist_hit: false
 actions: []
 updates:
-  - at: "2026-12-27T15:19:30Z"
+  - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
@@ -83,6 +83,6 @@ Scale, in the group's own bookkeeping: the victim database holds more than one m
 
 **Defender takeaway:** the transferable exposure is architectural, not geographic. Any administration that concentrates several independent bodies onto one shared webmail or portal platform has created a single template whose write access is worth more than any one tenant — the Swiss cantonal and communal model of shared e-government hosting has exactly this shape. Two controls follow directly from the mechanics: treat write access to a shared front-end template as a tier-zero privilege with change review and file-integrity monitoring on the template itself, since one `<script>` line in the shared template reached every tenant here, and watch the hosting administrators' accounts, whose stolen credentials gave the group that write access; and inventory native-messaging host registrations across the managed browser estate, because that registry key is the documented seam between a browser extension and the operating system, and nothing about the browser's own sandbox constrains what the helper on the other side of it does.
 
-## Correction — 2026-12-27T15:19:30Z
+## Correction — 2026-12-31T07:44:21Z
 
 The script tag was not the whole compromise: the group first hooked the hosting provider's administrators and stole the credentials that gave it write access to the shared template ([Symantec, 2026-08-13](https://www.security.com/threat-intelligence/jewelbug-crypto-fraud-espionage)).
