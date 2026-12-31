@@ -2152,6 +2152,7 @@ def check_no_iocs(run_entries: list[dict]) -> None:
             if isinstance(c, dict):
                 for k in ("affected", "fixed"):
                     versions.update(re.findall(r"\d+(?:\.\d+){3}", str(c.get(k) or "")))
+                versions.update(v for _, v in _structured_versions(c) if re.fullmatch(r"\d+(?:\.\d+){3}", v))
         findings = _scan_iocs(blob, versions)
         if findings:
             hit = True
@@ -2596,6 +2597,129 @@ def check_cvss_version(new_entries: list[dict], *, enforce: bool) -> None:
         warn("cvss-version", h)
     if not hits:
         ok("cvss-version", "every score in a new entry names its CVSS version")
+
+
+# The prompt version that gave a cves[] row its versions as data
+# (`affected_ranges`, `fixed_versions`, `ranges_complete`). An entry first
+# published by a fire of this version or later says `ranges_complete` on every
+# row. An older entry is never asked for the keys and never gets them: nothing
+# is backfilled. `entry_record.RANGES_SINCE` is the same number, held in step by
+# a test. The shape of the keys is `content_model.range_defects`, wherever they are.
+STRUCTURED_VERSIONS_FROM = (4, 172)
+
+
+def check_structured_versions(new_entries: list[dict], updated_entries: list[dict], owed: set[str],
+                              content_root: Path = ROOT) -> None:
+    """FAIL: a cves[] row of a new entry in `owed` (first published from
+    STRUCTURED_VERSIONS_FROM on) without `ranges_complete`, and an older entry
+    that a fire gave the keys (`entry_record.ranges_backfill`)."""
+    import entry_record as er
+    bad = rows = 0
+    for e in new_entries:
+        if e["id"] not in owed:
+            continue
+        cves = [c for c in e.get("cves") or [] if isinstance(c, dict)]
+        rows += len(cves)
+        silent = [str(c.get("id") or "?") for c in cves if "ranges_complete" not in c]
+        if silent:
+            bad += 1
+            fail("structured-versions",
+                 f"{e['id']}: {', '.join(silent)} without `ranges_complete`. Every cves[] row of a new entry carries "
+                 "`affected_ranges`, `fixed_versions` and `ranges_complete`: the ranges and fixed versions a cited "
+                 "page states, `[]`, `[]` and `false` when none states a clear one")
+    for e in updated_entries:
+        why = er.ranges_backfill(content_root, e["id"])
+        if why:
+            bad += 1
+            fail("structured-versions", f"{e['id']}: {why}")
+    if not bad:
+        ok("structured-versions", f"{rows} cves[] row(s) of this fire's new entries say `ranges_complete`" if rows
+           else "no new entry of this fire owes structured versions")
+
+
+# --- What a product is (the `summary` of a `product:` record) ----------------
+PRODUCT_SUMMARY_WORDS = 35
+_SUMMARY_CITATION_RE = re.compile(r"\s*\(([^()]*\S),\s*(\d{4}-\d{2}-\d{2})\)\s*\.?\s*$")
+
+
+def product_summary_defects(rec: dict) -> list[str]:
+    """Shape defects of a product record that names the page its summary rests
+    on. A record without `summary_source` has none: the summaries on file
+    before the key stay as they are."""
+    if "summary_source" not in rec:
+        return []
+    out = []
+    src, summary = rec.get("summary_source"), str(rec.get("summary") or "").strip()
+    if not isinstance(src, str) or not re.match(r"https?://\S+$", src.strip()):
+        out.append(f"`summary_source` is {src!r}: the http or https address of the page the summary rests on")
+    if not summary:
+        out.append("`summary_source` without a `summary`: write what the product is, or take the key out")
+        return out
+    m = _SUMMARY_CITATION_RE.search(summary)
+    if not m:
+        out.append("the summary does not close with `(Publisher, YYYY-MM-DD)`: the publisher of the page and its "
+                   "date, or the day it was read when the page carries none")
+    import word_budget as wb
+    n = wb.reader_words(summary[:m.start()] if m else summary)
+    if n > PRODUCT_SUMMARY_WORDS:
+        out.append(f"the summary has {n} words without its citation, at most {PRODUCT_SUMMARY_WORDS}: what the "
+                   "product is and what it does, one or two plain sentences")
+    return out
+
+
+def _registry_at(ref: str, content_root: Path) -> dict[str, dict] | None:
+    try:
+        show = subprocess.run(["git", "show", f"{ref}:entities/registry.yaml"], capture_output=True, text=True,
+                              cwd=content_root, timeout=30)
+        if show.returncode != 0:
+            return None
+        doc = cm.parse_yaml_subset(show.stdout)
+    except Exception:  # noqa: BLE001 (no git, no comparison)
+        return None
+    return {str(r["key"]): r for r in (doc.get("entities") or []) if isinstance(r, dict) and r.get("key")} \
+        if isinstance(doc, dict) else None
+
+
+def check_product_summaries(registry: dict, *, run_id: str | None = None, new_entries: list[dict] | None = None,
+                            content_root: Path = ROOT) -> None:
+    """What a product is, in the `summary` of its `product:` record. FAIL, on
+    every record that carries `summary_source`: no http(s) address, no summary,
+    no closing citation, more than PRODUCT_SUMMARY_WORDS words. FAIL, in run
+    scope: a product summary this fire wrote or changed (the registry against
+    the commit the fire started from) without `summary_source`, since the
+    verifier opens that page. NOTE, which counts as nothing: the products of
+    this fire's new entries that have no summary. An empty summary is legal:
+    no page that says what the product is, no summary."""
+    products = {k: r for k, r in registry.items() if isinstance(r, dict) and str(k).startswith("product:")}
+    bad = 0
+    for key, rec in sorted(products.items()):
+        for why in product_summary_defects(rec):
+            bad += 1
+            fail("product-summary", f"{key}: {why}")
+    if run_id is not None:
+        ref = _fire_refs(run_id)[-1] if content_root == ROOT else "HEAD"
+        before = _registry_at(ref, content_root)
+        for key, rec in sorted(products.items()) if before is not None else []:
+            now = " ".join(str(rec.get("summary") or "").split())
+            was = " ".join(str((before.get(key) or {}).get("summary") or "").split())
+            if now and now != was and not rec.get("summary_source"):
+                bad += 1
+                fail("product-summary",
+                     f"{key}: this fire wrote the summary and names no `summary_source`. Add the address of the "
+                     "vendor's product page or documentation it rests on, or take the summary out")
+        aliases = cm.product_alias_index(registry)
+        named = {cm.product_key(str(raw), aliases): str(raw)
+                 for e in new_entries or [] for raw in e.get("affected_products") or []}
+        bare = sorted(raw for key, raw in named.items()
+                      if key and key in registry and not str(registry[key].get("summary") or "").strip())
+        if bare:
+            note("product-summary",
+                 f"{len(bare)} product(s) of this fire's new entries have no summary ({', '.join(bare[:8])}"
+                 + (", …" if len(bare) > 8 else "") + "): write one where the vendor's product page or "
+                 "documentation says what the product is, and leave it empty where none does")
+    if not bad:
+        sourced = sum(1 for r in products.values() if r.get("summary_source"))
+        ok("product-summary", f"{sourced} product summar{'y' if sourced == 1 else 'ies'} with a source, each in form")
 
 
 def check_cvss_format(new_entries: list[dict], *, store_mode: bool = False) -> None:
@@ -3923,9 +4047,33 @@ def check_citation_tokens(run_entries: list[dict], run_id: str, *, skip: bool,
            "(not machine-checkable; left to the verifier)")
 
 
+def _structured_versions(cve: dict) -> list[tuple[str, str]]:
+    """[(key path, version)] of the structured versions of one cves[] row
+    (`affected_ranges[]`, `fixed_versions[]`). The start "0" is no version of a
+    page: it says "from the first version"."""
+    out: list[tuple[str, str]] = []
+    ranges = cve.get("affected_ranges")
+    for n, r in enumerate(ranges if isinstance(ranges, list) else []):
+        for k in ("introduced", "fixed", "last_affected"):
+            v = r.get(k) if isinstance(r, dict) else None
+            if isinstance(v, str) and v.strip() and v.strip() != "0":
+                out.append((f"affected_ranges[{n}].{k}", v.strip()))
+    fixed = cve.get("fixed_versions")
+    out += [(f"fixed_versions[{n}]", v.strip()) for n, v in enumerate(fixed if isinstance(fixed, list) else [])
+            if isinstance(v, str) and v.strip()]
+    return out
+
+
+# A whole value of a structured key is one version, whatever its form: the
+# tokenizer of running text only sees versions of three parts or more.
+_WHOLE_VERSION = "\x00version\x00"
+
+
 def _field_version_texts(entry: dict) -> list[tuple[str, str]]:
     """[(field, text)] of the structured fields a defender patches from:
-    `cves[].fixed` and `cves[].affected`, `actions[]`, `immediate_action`."""
+    `cves[].fixed` and `cves[].affected`, `actions[]`, `immediate_action`, and
+    every version of `cves[].affected_ranges` and `.fixed_versions`, marked
+    with `_WHOLE_VERSION` so that it is looked up as it stands."""
     out: list[tuple[str, str]] = []
     for i, c in enumerate(entry.get("cves") or []):
         if not isinstance(c, dict):
@@ -3935,6 +4083,7 @@ def _field_version_texts(entry: dict) -> list[tuple[str, str]]:
             for t in (v if isinstance(v, list) else [v]):
                 if isinstance(t, str) and t.strip():
                     out.append((f"cves[{i}].{k}", t))
+        out += [(f"cves[{i}].{where}", _WHOLE_VERSION + v) for where, v in _structured_versions(c)]
         # The score too. A verifier F14 class (a score no cited page
         # prints): over the 141 scores of November and December entries whose
         # cited pages this container had cached, 60 were on a readable page and
@@ -3997,7 +4146,11 @@ def check_field_tokens(run_entries: list[dict], run_id: str, *, skip: bool,
         urls = [src.get("url") for src in e.get("sources") or []
                 if isinstance(src, dict) and str(src.get("url") or "").startswith("https://")]
         for field, text in fields:
-            toks = [t for t in _clause_tokens(text) if t[0] in ("version", "cvss")]
+            if text.startswith(_WHOLE_VERSION):
+                text = text[len(_WHOLE_VERSION):]
+                toks = [("version", text, text.lower())]   # the cached pages are lower case
+            else:
+                toks = [t for t in _clause_tokens(text) if t[0] in ("version", "cvss")]
             if toks and urls:
                 todo.append((e["id"], field, text, toks, urls))
     if not todo:
@@ -7922,6 +8075,7 @@ def run_all_checks(entries: list[dict], runs: list[dict], taxonomy: dict,
 
     print("\n== all: product entities ==")
     check_product_sync(entries, registry)
+    check_product_summaries(registry, content_root=content_root)
 
     print("\n== all: ATT&CK dataset + techniques[] ids ==")
     attack_ds = check_attack_dataset()
@@ -8304,6 +8458,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     # product spellings it introduced and the store gate carried them to the audit.
     print("\n== affected products resolve to registry product records ==")
     check_product_sync(run_entries, registry or {})
+    check_product_summaries(registry or {}, run_id=run_id, new_entries=new_entries, content_root=content_root)
 
     print("\n== frontmatter YAML portability ==")
     _yaml_targets = [(e["id"], content_root / "entries" / f"{e['id']}.md")
@@ -8393,6 +8548,8 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     check_record_api_citations(new_entries, earlier_entries=entries)
     check_cvss_format(new_entries)
     check_cvss_version(new_entries, enforce=pv is not None and pv >= ARCH_REVIEW_FROM)
+    check_structured_versions(new_entries, updated_entries,
+                              _short_entry_ids(new_entries, runs_by_id, run, STRUCTURED_VERSIONS_FROM), content_root)
 
     print("\n== evidence binding ==")
     check_evidence_binding(run_entries)

@@ -107,6 +107,12 @@ cves:
     status: [exploited, cisa-kev, patch-available]
     affected: "≤ N.N.N"
     fixed: "N.N.N+1"
+    affected_ranges:                 # the same boundaries as data, from the cited page. [] when none states a clear range
+      - product: "{Vendor} {Product}"   # a name of affected_products[], as written there
+        introduced: "0"              # "0": from the first version. Every version quoted, as the page prints it
+        fixed: "N.N.N+1"             # the first version without the flaw, or `last_affected: "N.N.N"`, never both
+    fixed_versions: ["N.N.N+1"]      # [] when none is stated
+    ranges_complete: true            # false when a range is missing, cut or bound to a condition
 sources:
   - url: "https://vendor.example/psirt/advisory-id"
     publisher: "Vendor PSIRT"

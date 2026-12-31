@@ -557,6 +557,71 @@ def test_outline_names_the_detection_items_and_counts_no_code():
     assert "check" in er.change_moves(before, after)[1] and "check" not in er.change_moves(before, before)[1]
 
 
+RANGES = ("""    fixed: null
+    affected_ranges:
+      - product: "Vendor One"
+        introduced: "0"
+        last_affected: "1.9"
+    fixed_versions: []
+    ranges_complete: false
+""")
+
+
+def test_structured_versions_go_on_an_entry_that_has_them_or_is_new_enough():
+    if shutil.which("git") is None:
+        print("  skip test_structured_versions_go_on_an_entry_that_has_them_or_is_new_enough: no git")
+        return
+    assert er.RANGES_SINCE == (4, 172)
+    with_keys = VULN.replace("    fixed: null\n", RANGES)
+    s = _git_store(VULN)
+    try:
+        rid = cm.parse_yaml_subset(cm.split_frontmatter(VULN)[0])["run_id"]
+        record = s.dir / "runs" / rid[:10] / f"{rid}.md"
+        record.parent.mkdir(parents=True)
+        assert er.ranges_backfill(s.dir, s.id) == "" and "Structured versions" not in er.outline(s.dir, s.id), \
+            "an older entry without the keys is asked for nothing"
+        # nothing is backfilled: an entry from before the keys never gets them, with or without a run record
+        s.path.write_text(with_keys, encoding="utf-8")
+        for version in (None, "v4.171"):
+            if version:
+                record.write_text(f"---\nrun_id: {rid}\nprompt_version: {version}\n---\n", encoding="utf-8")
+            assert "This entry is older" in er.ranges_backfill(s.dir, s.id), version
+            _raises(lambda: er.add(s.dir, s.id, "improvement", RUN, ["cves"], "Ranges added.", None, True), "This entry is older")
+            assert s.text() == with_keys, "a refused record leaves the file as it was"
+        # an entry first published with the keys takes them in a later fire, as an internal record on `cves`
+        record.write_text(f"---\nrun_id: {rid}\nprompt_version: v4.172\n---\n", encoding="utf-8")
+        assert er.ranges_backfill(s.dir, s.id) == ""
+        er.add(s.dir, s.id, "improvement", RUN, ["cves"], "Ranges added from the vendor's table.", None, True)
+        rec = s.entry()["updates"][-1]
+        assert rec["fields"] == ["cves"] and rec.get("internal") is True and rec.get("change") is None, rec
+        out = er.outline(s.dir, s.id)
+        assert "Structured versions (keep them in step with `affected` and `fixed`): CVE-2026-1111 1 range(s), 0 fixed, not complete" in out, out
+        s.path.write_text(VULN, encoding="utf-8")
+        assert "CVE-2026-1111 NO ranges_complete" in er.outline(s.dir, s.id), "a new enough row that says nothing is named"
+    finally:
+        s.close()
+    # an entry that has the keys keeps the right to change them, whatever its run record says
+    s = _git_store(with_keys)
+    try:
+        s.path.write_text(with_keys.replace('last_affected: "1.9"', 'last_affected: "1.10"'), encoding="utf-8")
+        assert er.ranges_backfill(s.dir, s.id) == ""
+        assert "1 range(s), 0 fixed, not complete" in er.outline(s.dir, s.id)
+        plan = ("=== entry " + s.id + "\ntype: improvement\ninternal: true\nfields: cves\n--- summary\nRange corrected.\n")
+        s.path.write_text(with_keys, encoding="utf-8")
+        blocks = er.parse_batch(plan + '--- replace\n        last_affected: "1.9"\n--- with\n        last_affected: "1.10"\n')
+        assert er._plan_block(s.dir, blocks[0], RUN, False)["text"].count('"1.10"') == 1
+    finally:
+        s.close()
+    # the batch path refuses a backfill like `add` does
+    s = _git_store(VULN)
+    try:
+        plan = ("=== entry " + s.id + "\ntype: improvement\ninternal: true\nfields: cves\n--- summary\nRanges added.\n"
+                "--- replace\n    fixed: null\n--- with\n" + RANGES)
+        _raises(lambda: er._plan_block(s.dir, er.parse_batch(plan)[0], RUN, False), "This entry is older")
+    finally:
+        s.close()
+
+
 def test_review_folds_untouched_history():
     if shutil.which("git") is None:
         print("  skip test_review_folds_untouched_history: no git")

@@ -313,7 +313,7 @@ def _refusals(entry_id: str, problems: list[str]) -> list[str]:
 
 
 def _refuse_bad_change(root: Path, path: Path, original: str, entry_id: str, run_id: str) -> None:
-    problems = _refusals(entry_id, record_problems(root, entry_id, run_id))
+    problems = _refusals(entry_id, record_problems(root, entry_id, run_id)) + _backfill(root, entry_id)
     if problems:
         path.write_text(original, encoding="utf-8")
         raise RecordError(f"{entry_id}: " + "; ".join(problems))
@@ -1047,6 +1047,49 @@ def _first_fire_version(root: Path, fm: dict) -> tuple[int, int]:
     return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
 
 
+# The prompt version that gave a cves[] row its versions as data (`affected_ranges`, `fixed_versions`,
+# `ranges_complete`). The gate's `STRUCTURED_VERSIONS_FROM` is the same number, held in step by a test.
+RANGES_SINCE = (4, 172)
+
+
+def ranges_backfill(root: Path, entry_id: str, text: str | None = None) -> str:
+    """Why the entry may not carry structured versions, or "". A fire adds or
+    changes them on an entry that has them (at HEAD) or that was first
+    published from RANGES_SINCE on. An older entry never gets them: nothing is
+    backfilled, and its `affected` and `fixed` texts carry the versions."""
+    path = entry_path(root, entry_id)
+    now = _entry_of(path.read_text(encoding="utf-8") if text is None else text)
+    if not any(cm.has_range_keys(c) for c in now.get("cves") or []) or _first_fire_version(root, now) >= RANGES_SINCE:
+        return ""
+    show = subprocess.run(["git", "show", f"HEAD:{path.relative_to(root).as_posix()}"], capture_output=True,
+                          text=True, cwd=root, timeout=15)
+    if show.returncode == 0 and any(cm.has_range_keys(c) for c in _entry_of(show.stdout).get("cves") or []):
+        return ""
+    return ("`affected_ranges`, `fixed_versions` and `ranges_complete` stand on entries first published with them. "
+            "This entry is older: take the keys out, `affected` and `fixed` carry its versions")
+
+
+def _backfill(root: Path, entry_id: str, text: str | None = None) -> list[str]:
+    why = ranges_backfill(root, entry_id, text)
+    return [why] if why else []
+
+
+def _ranges_line(root: Path, fm: dict) -> str:
+    """One line of the outline on the structured versions of the rows, for an
+    entry that has them or owes them. An older entry gets none."""
+    rows = [c for c in fm.get("cves") or [] if isinstance(c, dict)]
+    if not rows or not (any(cm.has_range_keys(c) for c in rows) or _first_fire_version(root, fm) >= RANGES_SINCE):
+        return ""
+
+    def said(c: dict) -> str:
+        if "ranges_complete" not in c:
+            return "NO ranges_complete"
+        n, f = len(c.get("affected_ranges") or []), len(c.get("fixed_versions") or [])
+        return f"{n} range(s), {f} fixed, {'complete' if c.get('ranges_complete') is True else 'not complete'}"
+    return "Structured versions (keep them in step with `affected` and `fixed`): " + " · ".join(
+        f"{c.get('id')} {said(c)}" for c in rows)
+
+
 def outline(root: Path, entry_id: str) -> str:
     """A map of the entry for an update: read only the paragraph you change
     (`Read` with offset and limit). Every part stands against its bound, in
@@ -1073,6 +1116,8 @@ def outline(root: Path, entry_id: str) -> str:
             + (f" [{i['code']['format']} {i['code']['origin']}, {len(i['code']['text'].splitlines())} lines, no word counted]"
                if i["code"] else "") for i in items))
     marks += wb.detection_defects(whole)
+    if line := _ranges_line(root, fm):
+        marks.append(line)
     ups = [u for u in fm.get("updates") or [] if isinstance(u, dict)]
     out = [f"{path.relative_to(root).as_posix()}  {fm.get('kind')}/{fm.get('priority')}"
            + ("  deep dive" if fm.get("deep_dive") else ""),
@@ -1549,6 +1594,7 @@ def _plan_block(root: Path, b: dict, run_id: str, check_published: bool) -> dict
         if change.get("kind") == "none":
             change = {}
         problems = _refusals(eid, record_problems(root, eid, run_id, text, {**rec, "change": change or None}))
+        problems += _backfill(root, eid, text)
         if problems:
             raise RecordError(f"{eid}: " + "; ".join(problems))
     return {"id": eid, "path": path, "original": original, "text": text, "mode": mode,

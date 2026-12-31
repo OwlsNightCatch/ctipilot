@@ -191,9 +191,12 @@ def _field_claims(e: dict, fields: set[str] | None) -> list[dict]:
             if isinstance(c, dict):
                 add(f"cves[{c.get('id')}]", json.dumps(
                     # `cvss_version` only where the row has one: a null key would give every
-                    # older row a new claim id, and a settled claim is known by its id
-                    {k: c.get(k) for k in ("id", "cvss", "cvss_version", "status", "affected", "fixed", "auth", "vector")
-                     if k != "cvss_version" or c.get(k)},
+                    # older row a new claim id, and a settled claim is known by its id. The
+                    # structured versions the same way, only where the row carries the key:
+                    # one claim per row, never one per range (docs/adr/0043)
+                    {k: c.get(k) for k in ("id", "cvss", "cvss_version", "status", "affected", "fixed", "auth", "vector",
+                                           *cm.RANGE_ROW_KEYS)
+                     if (k != "cvss_version" or c.get(k)) and (k not in cm.RANGE_ROW_KEYS or c.get(k) is not None)},
                     ensure_ascii=False))
     # The entry's ratings as one claim, so a fix to any of them changes a
     # claim id and a post-fix or fix-check pass re-reads it (a priority or
@@ -867,16 +870,18 @@ def registry_claims(fire: dict[str, list], base: str | None, root: Path = ROOT) 
         return []
     out: list[dict] = []
 
-    def add(eid: str, surface: str, text: str):
+    def add(eid: str, surface: str, text: str, urls: list | None = None):
         out.append({"claim_id": _cid(eid, surface, text), "entry": eid, "surface": surface,
-                    "kind": "registry", "text": text, "urls": []})
+                    "kind": "registry", "text": text, "urls": urls or []})
 
     for key, rec in now.items():
         was = old.get(key) or {}
         owner = next((eid for eid, keys in fire.items() if key in keys), None)
         summary = _flat(rec.get("summary"))
         if owner and summary and summary != _flat(was.get("summary")):
-            add(owner, f"registry {key}", summary)
+            # what a product is rests on the page its record names, which no entry cites
+            page = _flat(rec.get("summary_source"))
+            add(owner, f"registry {key}", summary, [page] if page.startswith(("http://", "https://")) else None)
         before = {(r.get("to"), r.get("type"), _flat(r.get("note")))
                   for r in was.get("relations") or [] if isinstance(r, dict)}
         for r in rec.get("relations") or []:
@@ -990,9 +995,17 @@ def _local(url: str, root: Path = ROOT) -> Path | None:
     return root / url if url.startswith("entries/") and (root / url).is_file() else None
 
 
+def _product_aliases(root: Path) -> dict:
+    try:
+        return cm.product_alias_index(cm.load_registry(root / "entities" / "registry.yaml"))
+    except (OSError, cm.YamlSubsetError):
+        return {}
+
+
 def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]:
     claims: list[dict] = []
     fire: dict[str, list] = {}
+    aliases = None
     for e in cm.collect_entries(root / "entries", root):
         is_new = str(e.get("run_id") or "") == run_id
         recs = [r for r in (e.get("updates") or [])
@@ -1000,6 +1013,11 @@ def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]
         if not is_new and not recs:
             continue
         fire[e["id"]] = [str(k) for k in e.get("entities") or []]
+        if is_new and e.get("affected_products"):
+            # A product is no key of `entities`: it resolves from `affected_products[]`. The
+            # summary a fire writes for a product of its new entry is a claim of that entry.
+            aliases = _product_aliases(root) if aliases is None else aliases
+            fire[e["id"]] += [k for k in cm.entry_product_keys(e, aliases) if k not in fire[e["id"]]]
         main, sections = cm.split_update_sections(e.get("body") or "")
         if is_new:
             claims += _field_claims(e, None)
@@ -1483,6 +1501,8 @@ def _mention_hits(line: str) -> int:
 _CVE_SURFACE_RE = re.compile(r"^cves\[(CVE-\d{4}-\d{4,7})\]$", re.IGNORECASE)
 # the keys of a cves[] claim's JSON text: every advisory table header carries them
 _CVE_KEYS = {"cvss", "status", "affected", "fixed", "auth", "vector", "null", "none", "true", "false"}
+# the keys of the structured versions in that text: words of every page, so they find no window
+_RANGE_KEYS_RE = re.compile(r'"(?:%s)":' % "|".join((*cm.RANGE_ROW_KEYS, *cm.RANGE_ITEM_KEYS)))
 
 
 def cve_passages(cve_id: str, claim_text: str, pages: dict[str, str | None],
@@ -1497,7 +1517,7 @@ def cve_passages(cve_id: str, claim_text: str, pages: dict[str, str | None],
     four verifier passes of the 2026-12-06 audit looked every row up by hand."""
     cid = cve_id.lower()
     # the tokenizer splits `cvss_version`, and "version" stands in every advisory
-    toks = {t.lower() for t in _TOKEN_RE.findall(claim_text.replace('"cvss_version"', ""))
+    toks = {t.lower() for t in _TOKEN_RE.findall(_RANGE_KEYS_RE.sub("", claim_text.replace('"cvss_version"', "")))
             if t.lower() not in _STOP and t.lower() not in _CVE_KEYS and t.lower() != cid}
     ranked = []
     for u, page in pages.items():
@@ -2078,6 +2098,8 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
     # on the pages the entry already cited)
     entry_urls: dict[str, list[str]] = {}
     for c in claims:
+        if c.get("kind") == "registry":
+            continue  # the page a product summary rests on is no page of the entry
         for u in c["urls"]:
             if u not in entry_urls.setdefault(c["entry"], []):
                 entry_urls[c["entry"]].append(u)

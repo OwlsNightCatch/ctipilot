@@ -156,6 +156,34 @@ def _quotes(items: list[dict]) -> list[tuple[str, str, str]]:
             if isinstance(ev, dict) and (ev.get("original") or ev.get("quote")):
                 out.append((f"item {i} ({title}) evidence {k}", str(ev.get("source_url") or ev.get("url") or ""),
                             str(ev.get("original") or ev.get("quote"))))
+        for k, ps in enumerate(it.get("product_summaries") or [], 1):
+            if isinstance(ps, dict) and ps.get("passage"):
+                out.append((f"item {i} ({title}) product summary {k}", str(ps.get("source_url") or ""), str(ps["passage"])))
+    return out
+
+
+PRODUCT_SUMMARY_WORDS = 35   # the gate's bound (`check_run.PRODUCT_SUMMARY_WORDS`)
+
+
+def product_summary_problems(items: list[dict]) -> list[str]:
+    """What a product is, as the worker returns it: `{product, text,
+    source_url, passage}`, the text within the bound, and a passage of the
+    vendor's page it rests on (checked on the cached page like a claim's)."""
+    out = []
+    for i, it in enumerate(items, 1):
+        rows = it.get("product_summaries") or []
+        for k, ps in enumerate(rows if isinstance(rows, list) else [rows], 1):
+            where = f"item {i} ({str(it.get('title') or '')[:60]}) product summary {k}"
+            if not isinstance(ps, dict):
+                out.append(f"{where}: a mapping of product, text, source_url and passage")
+                continue
+            gone = [f for f in ("product", "text", "source_url", "passage") if not str(ps.get(f) or "").strip()]
+            if gone:
+                out.append(f"{where}: no {', '.join(gone)}. Leave the row out when no page of the vendor says what the "
+                           "product is")
+            n = len(str(ps.get("text") or "").split())
+            if n > PRODUCT_SUMMARY_WORDS:
+                out.append(f"{where}: {n} words, at most {PRODUCT_SUMMARY_WORDS}")
     return out
 
 
@@ -292,6 +320,7 @@ def check(work: Path, name: str) -> tuple[list[str], dict]:
     except ValueError:
         pass  # a broken plan is the planner's finding
     problems += unknown_requirements(items)
+    problems += product_summary_problems(items)
     found, by_hand = 0, []
     for where, url, text in _quotes(items):
         skel = _skeleton(text)

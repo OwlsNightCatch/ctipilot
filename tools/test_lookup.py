@@ -155,6 +155,17 @@ def test_a_score_names_its_cvss_version_when_the_row_has_one():
     assert "CVE-2026-2223 |" in out, "a version without a score says nothing"
 
 
+def test_a_row_carries_its_structured_versions_and_an_older_row_no_key():
+    ranges = [{"product": "Example Server", "introduced": "0", "fixed": "41.3"}]
+    e = entry("2026-12-31/x", cves=[{"id": "CVE-2026-2231", "fixed": "41.3", "affected_ranges": ranges,
+                                     "fixed_versions": ["41.3"], "ranges_complete": False},
+                                    {"id": "CVE-2026-2232", "fixed": "2"}])
+    new, old = lookup.record(store(), e, "")["cves"]
+    assert new["affected_ranges"] == ranges and new["fixed_versions"] == ["41.3"] and new["ranges_complete"] is False
+    assert not set(old) & set(lookup.cm.RANGE_ROW_KEYS), "a row without the keys says nothing, also not null"
+    json.dumps(new)
+
+
 def test_json_carries_the_same_fields():
     _, out = run("SMA1000", "--json")
     doc = json.loads(out)

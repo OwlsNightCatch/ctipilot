@@ -3257,6 +3257,211 @@ def test_only_entries_of_new_fires_are_held_to_the_detection_form():
     assert cr._short_entry_ids(es, runs, None) == {e["id"] for e in es} - {orphan["id"]}, "the word budget keeps its own version"
 
 
+def _row(**kw):
+    return {"id": "CVE-2026-1111", "vector": "network", "auth": "pre-auth", "status": ["patch-available"],
+            "affected": "All before 41.3, plus 42.0 and 42.1", "fixed": "42.2 and 41.3", **kw}
+
+
+RANGES = [{"product": "Example Server", "introduced": "0", "fixed": "41.3"},
+          {"product": "Example Server", "introduced": "42.0", "last_affected": "42.1"}]
+
+
+def test_structured_versions_have_one_shape_wherever_they_stand():
+    names = ["Example Server"]
+    d = lambda **kw: cr.cm.range_defects(_row(**kw), names)  # noqa: E731
+    assert d() == [], "a row without the keys has no defect: the keys stand on new entries only"
+    assert d(affected_ranges=RANGES, fixed_versions=["41.3", "42.2"], ranges_complete=True) == []
+    assert d(affected_ranges=[], fixed_versions=[], ranges_complete=False) == [], "nothing stated is a legal statement"
+    assert d(affected_ranges=[{"product": "Example Server", "introduced": "42.0"}], fixed_versions=[],
+             ranges_complete=True) == [], "a range without an end is open: no fixed version yet"
+    assert d(affected_ranges=[dict(RANGES[0], scheme="semver")], fixed_versions=["41.3"], ranges_complete=True) == []
+    cases = [
+        (dict(affected_ranges=RANGES), "the three keys come together, `fixed_versions`, `ranges_complete` missing"),
+        (dict(ranges_complete=False), "the three keys come together, `affected_ranges`, `fixed_versions` missing"),
+        # the parser reads an unquoted 42.10 as the number 42.1: silent data loss
+        (dict(affected_ranges=[dict(RANGES[0], fixed=42.10)], fixed_versions=[], ranges_complete=True),
+         "affected_ranges[0].fixed is 42.1, a YAML float: quote every version"),
+        (dict(affected_ranges=RANGES, fixed_versions=[41], ranges_complete=True), "fixed_versions[0] is 41, a YAML int"),
+        (dict(affected_ranges=RANGES, fixed_versions=["42.2 and 41.3"], ranges_complete=True),
+         "fixed_versions[0] is '42.2 and 41.3': one version as the cited page prints it"),
+        (dict(affected_ranges=[dict(RANGES[0], fixed="no fix planned")], fixed_versions=[], ranges_complete=False),
+         "affected_ranges[0].fixed is 'no fix planned': one version"),
+        (dict(affected_ranges=[dict(RANGES[0], last_affected="41.2")], fixed_versions=[], ranges_complete=True),
+         "has `fixed` and `last_affected`: one end only"),
+        (dict(affected_ranges=[dict(RANGES[0], product="Example Server 41")], fixed_versions=[], ranges_complete=True),
+         "product 'Example Server 41' is none of the entry's `affected_products[]`"),
+        (dict(affected_ranges=[{"product": "Example Server", "fixed": "41.3"}], fixed_versions=[], ranges_complete=True),
+         "affected_ranges[0] has no `introduced`"),
+        (dict(affected_ranges=[dict(RANGES[0], status="affected")], fixed_versions=[], ranges_complete=True),
+         "has the key `status`, which is none of"),
+        (dict(affected_ranges=["before 41.3"], fixed_versions=[], ranges_complete=False), "affected_ranges[0] is 'before 41.3': a mapping"),
+        (dict(affected_ranges=None, fixed_versions=[], ranges_complete=False), "`affected_ranges` is None: a list of ranges"),
+        (dict(affected_ranges=RANGES, fixed_versions="41.3", ranges_complete=True), "`fixed_versions` is '41.3': a list"),
+        (dict(affected_ranges=RANGES, fixed_versions=[], ranges_complete="true"), "`ranges_complete` is 'true': `true` or `false`"),
+        (dict(affected_ranges=[], fixed_versions=["41.3"], ranges_complete=True), "`ranges_complete: true` without a range"),
+        # a key that looks like one of the three and is not would pass in silence
+        (dict(affected_range=RANGES), "key `affected_range` is none of affected_ranges, fixed_versions, ranges_complete"),
+        (dict(fixed_version=["41.3"]), "key `fixed_version` is none of"),
+        (dict(range_complete=True), "key `range_complete` is none of"),
+        (dict(affected_versions=["41.0"]), "key `affected_versions` is none of"),
+    ]
+    for kw, want in cases:
+        got = d(**kw)
+        assert any(want in g for g in got), (kw, got)
+    # the keys other rows of the store carry stay legal
+    assert d(note="x", cvss_note="y", status_note="z", epss=0.4, cvss_version="3.1") == []
+    # the build and the gate see the same check: it stands in the content model
+    taxonomy = {"cve_vectors": {"network"}, "cve_auth": {"pre-auth"}, "cve_status": {"patch-available"}}
+    e = {"id": "2026-12-31/x", "affected_products": names, "cves": [_row(affected_ranges=RANGES)]}
+    assert any("CVE-2026-1111: the three keys come together" in m for m in cr.cm.validate_entry(e, taxonomy))
+    # the subset parser keeps a quoted version and turns a bare one into a number
+    doc = cr.cm.parse_yaml_subset('fixed_versions: ["42.10", 42.10]\nranges_complete: true\n')
+    assert doc == {"fixed_versions": ["42.10", 42.1], "ranges_complete": True}, doc
+    # no row of the store has a defect (a copy without entries has no row)
+    rows = [(e["id"], c, e.get("affected_products")) for e in cr.cm.collect_entries(cr.ROOT / "entries", cr.ROOT)
+            for c in e.get("cves") or [] if isinstance(c, dict)]
+    assert not [i for i, c, names in rows if cr.cm.range_defects(c, names)]
+
+
+def test_a_new_entry_says_ranges_complete_on_every_row_and_an_older_one_is_never_asked():
+    runs = {"OLD": {"prompt_version": "4.171"}}
+    new = {"id": "2026-12-31/new", "run_id": "NEW", "cves": [_row(), _row(id="CVE-2026-2222", affected_ranges=[],
+                                                                       fixed_versions=[], ranges_complete=False)]}
+    full = dict(new, id="2026-12-31/full", cves=[_row(affected_ranges=RANGES, fixed_versions=["41.3"], ranges_complete=True)])
+    bare = dict(new, id="2026-12-31/no-cve", cves=[])
+    old = dict(new, id="2026-12-20/old", run_id="OLD")
+    orphan = dict(new, id="2026-12-21/orphan", run_id="GONE")
+    es = [new, full, bare, old, orphan]
+    for run in ({"run_id": "NEW", "prompt_version": "4.172"}, {"run_id": "NEW", "prompt_version": "v4.180"}):
+        owed = cr._short_entry_ids(es, runs, run, cr.STRUCTURED_VERSIONS_FROM)
+        assert owed == {new["id"], full["id"], bare["id"]}, owed
+        fails, warns = _judge(cr.check_structured_versions, es, [], owed)
+        assert not warns and len(fails) == 1, (fails, warns)
+        assert fails[0].startswith("structured-versions: 2026-12-31/new: CVE-2026-1111 without `ranges_complete`"), fails
+    # a fire that started on the prompt before the keys owes nothing, whenever it publishes
+    assert cr._short_entry_ids(es, runs, {"run_id": "NEW", "prompt_version": "4.171"}, cr.STRUCTURED_VERSIONS_FROM) == set()
+    assert _judge(cr.check_structured_versions, es, [], set()) == ([], [])
+
+
+def test_structured_versions_start_with_the_prompt_that_states_them():
+    head = cr.CHANGELOG_HEAD_RE.search((cr.ROOT / "prompts" / "CHANGELOG.md").read_text(encoding="utf-8"))
+    assert cr._prompt_version_tuple(head.group(1)) >= cr.STRUCTURED_VERSIONS_FROM, "the gate asks for keys no prompt states yet"
+    import entry_record as er
+    assert er.RANGES_SINCE == cr.STRUCTURED_VERSIONS_FROM, "the record tool and the gate start the keys with the same version"
+    import findings_close as fc
+    assert fc.PRODUCT_SUMMARY_WORDS == cr.PRODUCT_SUMMARY_WORDS, "the worker and the gate hold a summary to the same bound"
+    prompt = (cr.ROOT / "prompts" / "cti-run.md").read_text(encoding="utf-8")
+    assert all(f"`{k}`" in prompt for k in cr.cm.RANGE_ROW_KEYS) and "`summary_source`" in prompt
+    template = (cr.ROOT / "prompts" / "entry-template.md").read_text(encoding="utf-8")
+    assert all(f"{k}:" in template for k in cr.cm.RANGE_ROW_KEYS)
+    worker = (cr.ROOT / ".claude" / "agents" / "cti-research.md").read_text(encoding="utf-8")
+    assert all(k in worker for k in (*cr.cm.RANGE_ROW_KEYS, "product_summaries"))
+
+
+def test_every_structured_version_is_looked_up_on_the_cited_pages():
+    tmp = Path(tempfile.mkdtemp())
+    saved = (cr.WORK_DIR, cr.warn, cr.ok, cr._CACHE_ONLY)
+    warns = []
+    try:
+        import hashlib
+        cr.WORK_DIR = tmp
+        cr._CACHE_ONLY = True
+        cr.warn = lambda label, detail="": warns.append((label, detail))
+        cr.ok = lambda *a, **k: None
+        (tmp / "r1" / "quote-bodies").mkdir(parents=True)
+        url = "https://vendor.example/sa-1"
+        key = hashlib.sha1(url.encode()).hexdigest()[:16]
+        (tmp / "r1" / "quote-bodies" / f"{key}.extract.txt").write_text(
+            f"<!-- {url} -->\n" + "All versions before 41.3 are affected, and 42.0 through 42.1-RC2. Fixed in 141.5. " * 30)
+        row = _row(affected="before 41.3", fixed="41.3", affected_ranges=[
+            {"product": "Example Server", "introduced": "0", "fixed": "41.3"},
+            {"product": "Example Server", "introduced": "42.0", "last_affected": "42.1-rc2"}],
+            fixed_versions=["41.3"], ranges_complete=True)
+        e = {"id": "2026-12-31/x", "run_id": "r1", "body": "", "updates": [], "sources": [{"url": url}], "cves": [row]}
+        cr.check_field_tokens([e], "r1", skip=False, updated_ids=set())
+        assert not warns, f"a version of two parts is found, the start \"0\" is no version of a page: {warns}"
+        # a version no cited page carries is a claim without a source, in a range and in the list alike
+        row["affected_ranges"][1]["last_affected"] = "42.3"
+        row["fixed_versions"] = ["41.3", "41.5"]
+        cr.check_field_tokens([e], "r1", skip=False, updated_ids=set())
+        got = " | ".join(d for _, d in warns)
+        assert len(warns) == 2 and "cves[0].affected_ranges[1].last_affected states version '42.3'" in got, warns
+        assert "cves[0].fixed_versions[1] states version '41.5'" in got, "41.5 inside 141.5 is another number"
+    finally:
+        cr.WORK_DIR, cr.warn, cr.ok, cr._CACHE_ONLY = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+    # a release of four parts that only a structured key names is no address
+    body = "Appliances that answer as 12.5.40.7 are open to the flaw."
+    plain = {"id": "2026-12-31/y", "body": body, "cves": [_row()]}
+    keyed = dict(plain, cves=[_row(affected_ranges=[], fixed_versions=["12.5.40.7"], ranges_complete=False)])
+    assert _judge(cr.check_no_iocs, [plain])[0] and not _judge(cr.check_no_iocs, [keyed])[0]
+
+
+def test_what_a_product_is_names_its_page_and_keeps_its_bound():
+    cite = " (Example Corp, 2026-12-31)."
+    rec = lambda **kw: {"key": "product:example-server", "type": "product", "name": "Example Server", **kw}  # noqa: E731
+    d = cr.product_summary_defects
+    page = "https://vendor.example/products/example-server"
+    assert d(rec()) == [] and d(rec(summary="A summary from before the key, of any length. " * 12)) == [], \
+        "a record without `summary_source` is not judged: the summaries on file stay as they are"
+    assert d(rec(summary="Application server that runs business applications" + cite, summary_source=page)) == []
+    assert d(rec(summary=" ".join(["word"] * 35) + cite, summary_source=page)) == [], "the citation is not counted"
+    assert any("36 words without its citation, at most 35" in m
+               for m in d(rec(summary=" ".join(["word"] * 36) + cite, summary_source=page)))
+    assert any("does not close with `(Publisher, YYYY-MM-DD)`" in m for m in d(rec(summary="A server.", summary_source=page)))
+    assert any("`summary_source` without a `summary`" in m for m in d(rec(summary_source=page)))
+    for bad in ("vendor.example/products", "ftp://vendor.example/x", "", None, "https://vendor.example/a b"):
+        assert any("the http or https address" in m for m in d(rec(summary="A server" + cite, summary_source=bad))), bad
+    if shutil.which("git") is None:
+        print("  skip the run scope of test_what_a_product_is_names_its_page_and_keeps_its_bound: no git")
+        return
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        reg = tmp / "entities" / "registry.yaml"
+        reg.parent.mkdir()
+
+        def write(**summaries):
+            text = "schema: 1\nentities:\n"
+            for slug, name in (("example-server", "Example Server"), ("old-gateway", "Old Gateway"), ("bare-tool", "Bare Tool")):
+                text += f'  - key: "product:{slug}"\n    type: product\n    name: {name}\n    aliases: []\n'
+                for k, v in (summaries.get(slug.replace("-", "_")) or {}).items():
+                    text += f'    {k}: "{v}"\n'
+            reg.write_text(text, encoding="utf-8")
+            return cr.cm.load_registry(reg)
+        on_file = {"summary": "Gateway of Example Corp, with fifty words that nobody counts" + cite}
+        write(old_gateway=on_file)
+        g = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *a],  # noqa: E731
+                                      cwd=tmp, capture_output=True, text=True, check=True)
+        g("init", "-q"); g("add", "-A"); g("commit", "-qm", "base")
+        new = [{"id": "2026-12-31/x", "run_id": "r1", "affected_products": ["Example Server", "Bare Tool", "Old Gateway", "Microsoft"]}]
+        judge = lambda registry: _judge(cr.check_product_summaries, registry, run_id="r1", new_entries=new, content_root=tmp)  # noqa: E731
+        # nothing written: the record on file passes, and the products without a summary are a note, never a warning
+        notes, keep = [], cr.note
+        cr.note = lambda label, detail="": notes.append(detail)
+        try:
+            assert judge(write(old_gateway=on_file)) == ([], [])
+            assert len(notes) == 1 and "2 product(s) of this fire's new entries have no summary (Bare Tool, Example Server)" in notes[0], notes
+            # a summary this fire wrote needs the page it rests on
+            wrote = {"summary": "Application server that runs business applications" + cite}
+            fails, warns = judge(write(old_gateway=on_file, example_server=wrote))
+            assert not warns and len(fails) == 1 and "product:example-server: this fire wrote the summary and names no `summary_source`" in fails[0], fails
+            assert judge(write(old_gateway=on_file, example_server={**wrote, "summary_source": page})) == ([], [])
+            # so does a summary on file that this fire changed
+            fails, _ = judge(write(old_gateway={"summary": "Gateway of Example Corp" + cite}))
+            assert len(fails) == 1 and "product:old-gateway: this fire wrote the summary" in fails[0], fails
+        finally:
+            cr.note = keep
+        # the whole store: only the shape of a record that names its page
+        assert _judge(cr.check_product_summaries, write(old_gateway=on_file, example_server=wrote), content_root=tmp) == ([], [])
+        fails, _ = _judge(cr.check_product_summaries, write(example_server={"summary": "A server.", "summary_source": page}),
+                          content_root=tmp)
+        assert len(fails) == 1 and "does not close with" in fails[0], fails
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    # no record on file fails
+    assert _judge(cr.check_product_summaries, cr.cm.load_registry(cr.ROOT / "entities" / "registry.yaml")) == ([], [])
+
+
 def test_the_detection_form_starts_with_the_prompt_that_states_it():
     head = cr.CHANGELOG_HEAD_RE.search((cr.ROOT / "prompts" / "CHANGELOG.md").read_text(encoding="utf-8"))
     assert cr._prompt_version_tuple(head.group(1)) >= cr.DETECTION_ITEMS_FROM, "the gate asks for a form no prompt states yet"

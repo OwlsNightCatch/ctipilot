@@ -18,7 +18,8 @@ of `entities/registry.yaml`. Everything else in that file is untouched, so
 the diff is the products and nothing else.
 
 What it preserves: every curated field on an existing product record —
-`name`, `summary`, `aliases`, `relations`, `merged_into`, `first_seen`. The
+`name`, `summary`, `summary_source` (the page the summary rests on),
+`aliases`, `relations`, `merged_into`, `first_seen`. The
 tool only ADDS the spellings it found in the corpus. Merging two products is
 therefore an edit, not a migration: add the loser's name to the winner's
 `aliases` (or tombstone it with `merged_into`) and re-run; the entries that
@@ -214,6 +215,7 @@ def build_records(entries: list[dict], registry: dict) -> tuple[list[dict], dict
             "name": str(ent.get("name") or key.split(":", 1)[-1]),
             "aliases": [a for a in (ent.get("aliases") or []) if isinstance(a, str)],
             "summary": str(ent.get("summary") or ""),
+            "summary_source": str(ent.get("summary_source") or ""),
             "first_seen": str(ent.get("first_seen") or ""),
             "merged_into": str(ent.get("merged_into") or ""),
             "relations": [r for r in (ent.get("relations") or []) if isinstance(r, dict)],
@@ -255,7 +257,7 @@ def build_records(entries: list[dict], registry: dict) -> tuple[list[dict], dict
             rec = recs[key] = {
                 "key": key, "type": "product",
                 "name": name or content_model.product_display_name(raw),
-                "aliases": [], "summary": "", "first_seen": "",
+                "aliases": [], "summary": "", "summary_source": "", "first_seen": "",
                 "merged_into": "", "relations": [],
             }
         if raw != rec["name"] and raw not in rec["aliases"]:
@@ -295,6 +297,8 @@ def render_block(records: list[dict]) -> str:
             out.append("    aliases: []\n")
         if r["summary"]:
             out.append(f'    summary: {content_model._dump_scalar(r["summary"])}\n')
+        if r.get("summary_source"):
+            out.append(f'    summary_source: {content_model._dump_scalar(r["summary_source"])}\n')
         if r["first_seen"]:
             out.append(f'    first_seen: {r["first_seen"]}\n')
         if r["merged_into"]:

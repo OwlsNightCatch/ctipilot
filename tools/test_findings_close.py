@@ -193,6 +193,23 @@ def test_a_changed_word_or_a_missing_ledger_row_writes_nothing():
     assert not (work / "S2.ended_at").exists() and "ended_at" not in (work / "findings.S2.yaml").read_text()
 
 
+def test_what_a_product_is_rests_on_a_passage_of_its_page():
+    row = ('    product_summaries:\n      - { product: "Widget Server", text: "%s", source_url: "%s",\n'
+           '          passage: "%s" }\nsource_ledger:')
+    said = "The vendor is aware of limited, targeted exploitation of CVE-2026-1111."
+    base = FINDINGS % (PAGE, PAGE, PAGE, WF_PAGE, "limited, targeted exploitation of CVE-2026-1111", PAGE)
+    _work("", findings=base.replace("source_ledger:", row % ("Server software that serves widgets.", PAGE, said), 1))
+    rc, out = _run("--check")
+    assert rc == 0, out
+    _work("", findings=base.replace("source_ledger:", row % ("Server software that serves widgets.", PAGE,
+                                                             "Widget Server is the leading platform for widget delivery."), 1))
+    rc, out = _run("--check")
+    assert rc == 1 and "product summary 1: not on the cached page" in out, out
+    _work("", findings=base.replace("source_ledger:", row % ("word " * 36, "", said), 1))
+    rc, out = _run("--check")
+    assert rc == 1 and "product summary 1: no source_url" in out and "36 words, at most 35" in out, out
+
+
 def test_an_audit_resweep_answers_for_the_slices_its_brief_names():
     work = _work("limited, targeted exploitation of CVE-2026-1111")
     for n, ids in (("S2", ["cert-at"]), ("S4", ["heise", "ico-uk"])):

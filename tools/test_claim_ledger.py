@@ -1325,6 +1325,87 @@ def test_a_new_registry_record_and_relation_note_are_claims_of_the_entry_naming_
         st.close()
 
 
+def test_structured_versions_join_the_claim_of_their_row_only_where_the_row_has_them():
+    def row(**kw):
+        e = {"id": "2026-12-31/x", "cves": [{"id": "CVE-2026-1111", "cvss": "9.3", "status": ["no-patch"],
+                                             "affected": "All before 41.3", "fixed": "41.3", **kw}]}
+        got = cl._field_claims(e, {"cves"})
+        assert len(got) == 1, "one claim per row, never one per range"
+        return got[0]
+    old = row()
+    assert not any(k in old["text"] for k in cl.cm.RANGE_ROW_KEYS), old["text"]
+    assert old["claim_id"] == cl._cid("2026-12-31/x", "cves[CVE-2026-1111]", json.dumps(
+        {"id": "CVE-2026-1111", "cvss": "9.3", "status": ["no-patch"], "affected": "All before 41.3", "fixed": "41.3",
+         "auth": None, "vector": None}, ensure_ascii=False)), "a row on file keeps its claim id"
+    ranges = [{"product": "Example Server", "introduced": "0", "fixed": "41.3"},
+              {"product": "Example Server", "introduced": "42.0", "last_affected": "42.1"}]
+    new = row(affected_ranges=ranges, fixed_versions=["41.3"], ranges_complete=True)
+    said = json.loads(new["text"])
+    assert said["affected_ranges"] == ranges and said["fixed_versions"] == ["41.3"] and said["ranges_complete"] is True
+    # an empty statement is a statement: "no range stated" and "not complete" are read too
+    empty = json.loads(row(affected_ranges=[], fixed_versions=[], ranges_complete=False)["text"])
+    assert empty["affected_ranges"] == [] and empty["ranges_complete"] is False, empty
+    assert new["claim_id"] != old["claim_id"] != row(affected_ranges=ranges[:1], fixed_versions=["41.3"],
+                                                     ranges_complete=False)["claim_id"]
+    # the keys are no words to look for: the window with the boundary wins
+    page = ("CVE-2026-1111 in the product: introduced, fixed and last affected are explained here. " + "Filler text. " * 80
+            + "CVE-2026-1111: Example Server before 41.3, and 42.0 through 42.1. " + "Filler text. " * 80)
+    got = cl.cve_passages("CVE-2026-1111", new["text"], {"https://psirt.example/a": page}, k=1)
+    assert "42.0 through 42.1" in got[0], got
+
+
+def test_what_a_product_is_is_a_claim_of_the_new_entry_that_names_the_product():
+    if not _git_or_skip("test_what_a_product_is_is_a_claim_of_the_new_entry_that_names_the_product"):
+        return
+    st = Store()
+    try:
+        reg = st.dir / "entities" / "registry.yaml"
+        reg.parent.mkdir()
+        head = 'schema: 1\nentities:\n'
+        bare = ('  - key: "product:example-server"\n    type: product\n    name: Example Server\n    aliases: ["Example Server 4"]\n'
+                '  - key: "product:old-gateway"\n    type: product\n    name: Old Gateway\n    aliases: []\n')
+        reg.write_text(head + bare, encoding="utf-8")
+        new = st.dir / "entries" / "2026-10-21" / "new-flaw.md"
+        new.parent.mkdir(parents=True)
+        new.write_text('---\nschema: 1\nkind: vulnerability\ntitle: "New flaw"\nheadline: "New flaw"\nsummary: >\n  New.\n'
+                       f'discovered_at: "2026-10-21T09:00:00Z"\nrun_id: {RUN}\npriority: notable\n'
+                       'affected_products: ["Example Server 4"]\ntags: [vulnerability]\n---\n\n'
+                       "The vendor fixed the flaw ([Vendor, 2026-10-21](https://example.org/advisory)).\n", encoding="utf-8")
+        st.path.write_text(st.path.read_text(encoding="utf-8").replace(
+            "priority: notable\n", 'priority: notable\naffected_products: ["Old Gateway"]\n', 1), encoding="utf-8")
+        env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.org",
+               "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.org"}
+        for cmd in (["git", "add", "."], ["git", "commit", "-qm", "registry"]):
+            subprocess.run(cmd, cwd=st.dir, check=True, env=env, capture_output=True)
+        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=st.dir, check=True,
+                              capture_output=True, text=True).stdout.strip()
+        page = "https://vendor.example/products/example-server"
+        reg.write_text(head + bare.replace(
+            '    name: Example Server\n    aliases: ["Example Server 4"]\n',
+            '    name: Example Server\n    aliases: ["Example Server 4"]\n    summary: "Application server of Example Corp that runs '
+            f'business applications (Example Corp, 2026-10-21)."\n    summary_source: "{page}"\n').replace(
+            "    name: Old Gateway\n    aliases: []\n",
+            '    name: Old Gateway\n    aliases: []\n    summary: "Gateway of Example Corp (Example Corp, 2026-10-21)."\n'
+            '    summary_source: "https://vendor.example/products/old-gateway"\n'), encoding="utf-8")
+        st.fire(earlier_edit=False)
+        got = {c["surface"]: c for c in cl.build(RUN, base, root=st.dir) if c["kind"] == "registry"}
+        assert list(got) == ["registry product:example-server"], \
+            f"the product of the new entry, and not the one an updated entry names: {list(got)}"
+        claim = got["registry product:example-server"]
+        assert claim["entry"] == "2026-10-21/new-flaw" and claim["urls"] == [page], claim
+        assert "Application server of Example Corp" in claim["text"]
+        # the product page is the claim's page and no page of the entry
+        work = st.dir / "work" / RUN
+        work.mkdir(parents=True)
+        scope, _ = cl.build_scope(cl.build(RUN, base, root=st.dir), run_id=RUN, iteration=1, role="first",
+                                  work=work, root=st.dir)
+        mine = next(c for c in scope if c["surface"] == "registry product:example-server")
+        assert mine["urls"] == [page], mine
+        assert all(page not in str(c.get("passages") or "") for c in scope if c["kind"] != "registry")
+    finally:
+        st.close()
+
+
 def test_a_citation_covers_the_uncited_sentences_before_it():
     # One citation after three sentences names the page for all three,
     # and each sentence stays a claim row of its own

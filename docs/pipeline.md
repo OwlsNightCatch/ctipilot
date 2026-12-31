@@ -123,7 +123,7 @@ Full contract: § Entry lifecycle.
 The frontmatter block is parsed by `site/content_model.py` (stdlib-only —
 no PyYAML). It accepts a strict subset of YAML: 2-space indentation, no
 tabs, no flow style except `[]` / inline `[a, b]` lists of plain scalars,
-`- ` list items (scalar or single-level mapping), one level of nested
+`- ` list items (scalar or mapping, which may hold a list of mappings in turn, as `cves[].affected_ranges` does), one level of nested
 mapping for block fields, `>`/`|` block scalars, `null`/`true`/`false`
 literals, full-line comments only. Producers MUST stay inside this subset;
 `tools/check_run.py` fails the commit on anything the parser rejects.
@@ -178,8 +178,18 @@ cves:                          # [] when the entry carries no CVE
     vector: zero-click         # taxonomy cve_vectors
     auth: post-auth            # taxonomy cve_auth
     status: [patch-available]  # taxonomy cve_status
-    affected: "≤ 4.0.0-beta.462"
+    affected: "≤ 4.0.0-beta.462"   # the reader's text, in the vendor's words
     fixed: "4.0.0-beta.469"
+    affected_ranges:           # the same boundaries as data. On entries first published by a fire of
+                               # v4.172 or later, never added to an older one. [] when no cited
+                               # page states a clear range
+      - product: "Coolify"     # a name of affected_products[], as written there
+        introduced: "0"        # "0": from the first version
+        fixed: "4.0.0-beta.469"    # the first version without the flaw, or `last_affected`, the
+                               # last version with it. Never both, neither for an open range.
+                               # `scheme` is optional, as on a facts line of a CVE
+    fixed_versions: ["4.0.0-beta.469"]   # every first fixed version once, [] when none is stated
+    ranges_complete: true      # false when a range is missing, cut or bound to a condition
 sources:
   - url: "https://github.com/coollabsio/coolify/security/advisories/GHSA-qqrq-r9h4-x6wp"
     publisher: "coollabsio GHSA"
@@ -288,6 +298,33 @@ directly below it, the only fenced block in an entry (§ Detection code).
   initiated, no victim interaction — independent of auth state), `auth`
   encodes the authentication precondition; an authenticated, no-interaction
   bug is correctly `vector: zero-click` + `auth: post-auth`.
+  **Structured versions.** `affected` and `fixed` are text for a reader. A
+  row of an entry first published by a fire of v4.172 or later also carries
+  the versions as data, for a machine that matches an inventory:
+  `affected_ranges[]`, `fixed_versions[]` and `ranges_complete`, always the
+  three together. A range is `{product, introduced, fixed}` or `{product,
+  introduced, last_affected}`, with the keys of a CVE's facts line
+  (§ Facts of a CVE, [0084](adr/0084-the-facts-of-a-cve-stand-in-a-store-beside-the-rows.md)):
+  `product` is one of the entry's `affected_products[]` verbatim (the build
+  resolves it to the `product:` key, the entry stores none), `introduced` is
+  `"0"` from the first version, `fixed` is the first version without the
+  flaw and `last_affected` the last version with it. A range has one end or
+  none (an open range, no fix yet), and `scheme` is optional. Every version
+  is one quoted string as the cited page prints it: an unquoted `42.10` is
+  the number 42.1, so a YAML number FAILs. The values are transcribed from
+  the cited page and never computed. A range rests on a cited advisory,
+  never on the CVE record, and a fixed version may rest on either
+  ([0055](adr/0055-the-cve-record-may-be-cited-for-fixed-versions-and.md)).
+  What no cited page states stays empty: `[]`, `[]` and `ranges_complete:
+  false`. `ranges_complete: true` says that the ranges hold everything the
+  cited page says about affected versions, and needs at least one. It is
+  `false` when a range is missing, when a version table stayed on its page,
+  or when a condition limits who is affected: the condition, "no fix
+  planned" and every other word stay in `affected` and `fixed`. It never
+  says that a version outside the ranges is safe. The keys are one claim
+  with their row for the verifier. A row without the keys says nothing: no
+  entry from before them gets them, and `entry_record.py` and the gate
+  refuse a backfill.
 - **`techniques[]`** — the entry's MITRE ATT&CK technique ids, validated
   against `T####`/`T####.###` (format — FAIL) and against the pinned
   ATT&CK dataset `attack/enterprise-attack.json` (existence + lifecycle:
@@ -679,7 +716,8 @@ Code is allowed in one place of an entry: a fenced block under an item of the
 
 `detection_items()` in `tools/word_budget.py` is the one reader of the form:
 per item the class, the sign and the block with its format, origin, license
-and text. The gate, `entry_record.py outline` and the claim ledger use it.
+and text. The gate, `entry_record.py outline`, the claim ledger and the site
+(`reader_view.detection_items`, for the pages and `data/hunts.json`) use it.
 The ledger gives the verifier one claim per block (`kind: detection-code`),
 with the citation of its own item, beside the claims of the prose, whose ids
 a block never moves. The id of a block's claim is hashed over the code as it
@@ -918,7 +956,7 @@ stages (`content_model.product_key`):
 `tools/sync_products.py` keeps the registry's product block in step with the
 store: it reads every `affected_products[]` string, upserts one record per
 product, and **preserves every curated field** it finds (name, summary,
-aliases, relations, merged_into). `--check` reports drift and exits 1;
+summary_source, aliases, relations, merged_into). `--check` reports drift and exits 1;
 `check_run.py --all` warns when a spelling resolves to no record.
 
 Two consequences worth stating plainly:
@@ -939,7 +977,19 @@ Two consequences worth stating plainly:
   where the entry itself declared it in `affected_products[]`. That keeps the
   actor/campaign graph from drowning in generic software nodes.
 
-A product record carries no `summary` unless an operator writes one: it is a
+**What a product is.** A product name often says nothing, so the `summary`
+of a product record says what the product is and what it does: one or two
+plain sentences of at most 35 words without the closing "(Publisher,
+YYYY-MM-DD)", no marketing words. `summary_source` holds the address of the
+page it rests on, the vendor's own product page or documentation. One source
+is enough. A fire writes both keys in Phase 5 for each product of its new
+entries whose record has no summary, from what the research worker returned
+with its passage. Where no page of the vendor says what the product is, the
+summary stays empty: it is never written from the name. Nothing is
+backfilled, so a record gets its summary when a new entry names its product,
+and the summaries on file from before the key stay as they are, without it.
+The summary is a claim: the ledger hands it to the verifier with its page
+(`registry product:<slug>`). A record without a summary is legal and is a
 derived index node, not an analytical claim. Vendor-only strings
 ("Microsoft", "Linux") never become entities — a node attached to a third of
 the store is not a pivot. Products are absent from the STIX export: the
@@ -1258,9 +1308,9 @@ When two branches changed a file, the merge joins it row by row. The side with t
 
 ### Facts of a CVE
 
-A row is what the rules read: one score, one product. A project that matches an inventory needs every score, the products and their version ranges. They stand in `state/cve_facts/`, in the file with the name of the row's file, one JSON object a line, sorted by id ([0082](adr/0082-the-facts-of-a-cve-stand-in-a-store-beside-the-rows.md)). Computed from the same reads as the row, without a model and without a further request. Not reviewed.
+A row is what the rules read: one score, one product. A project that matches an inventory needs every score, the products and their version ranges. They stand in `state/cve_facts/`, in the file with the name of the row's file, one JSON object a line, sorted by id ([0084](adr/0084-the-facts-of-a-cve-stand-in-a-store-beside-the-rows.md)). Computed from the same reads as the row, without a model and without a further request. Not reviewed.
 
-**Which CVE has a line.** A line is written when a row is put on file that was not there. A row that has a line gets it again with every read that makes the row again, and it is written when a fact differs. A row from before the store has no line and never gets one. **A row without a line says nothing**: not "no score", not "no product". No day in the code decides this. The first day of the store is the earliest `seen` of a row with a line.
+**Which CVE has a line.** A line is written when a row is put on file that was not there. A row that has a line gets it again with every read that makes the row again, and it is written when a fact differs. A row from before the store has no line and never gets one. **A row without a line says nothing**: not "no score", not "no product". No day in the code decides this. The first day of the store is the earliest `seen` of a row with a line, and the code reads it from the store. A row first seen on or after that day without a line is owed one: its line could not be made or written. It gets the line in the read that reads its record again. Until then `python3 tools/vuln.py check` names it, and beside it each line that does not hold the score of its row.
 
 A key without a value is left out, except `ranges_complete`.
 
@@ -1268,33 +1318,36 @@ A key without a value is left out, except `ranges_complete`.
 |---|---|
 | `id` | As on the row |
 | `cvss` | Every score a source states: those of the record in its order, then those of the other sources. Each `{score, version, severity, vector, by}`. `severity` only where the source writes one, in its spelling. `by` is `cna`, `cisa`, `other` (another party in the record) or `euvd`. No date, because the record gives none for a score. No score is computed from a vector |
-| `kev` | `{added, due, ransomware}` as the KEV catalogue states them, while it lists the flaw. `ransomware` is the catalogue's own word. When CISA changes a detail or takes the listing back, the line follows at the next read of the catalogue |
+| `kev` | `{added, due, ransomware}` as the KEV catalogue states them, while it lists the flaw. `added` and `due` are days, and one that is no day is left out. `ransomware` is the catalogue's own word. When CISA changes a detail or takes the listing back, the line follows at the next read of the catalogue |
 | `links` | The addresses a source states behind a claim. `kev`: the address in CISA's part of the record, only while `kev` stands. `ref`: the references the record tags `exploit`, three at most. No address is built |
 | `affected` | The products of the record in its order, see below. A product that names nothing is left out |
 | `cut` | How many products the record names beyond the 50 that are kept. Absent when none |
-| `unstated` | What no source that was read states: `cvss`, `affected`. A line always has `cvss` or names it here, and the same for `affected`. A flaw whose record was not read (`src` of the row is without `cve`) has `affected` here |
+| `unstated` | What is not on the line because nobody stated it where the code reads. `cvss`: no source that was read gives a score. `affected`: the author's part of the record names no product, or the record was not read (`src` of the row is without `cve`). The products that another party adds to a record are not read, and a row can carry a product name from another source. A line always has `cvss` or names it here, and the same for `affected` |
 
 A product of `affected`:
 
 | Key | Meaning |
 |---|---|
-| `vendor`, `product` | As the record writes them. `n/a` and the like are left out |
+| `vendor`, `product` | As the record writes them, the first 60 and 80 characters, as on the row. A longer name is cut there without a mark. `n/a` and the like are left out |
 | `vendor_id`, `product_id` | The ids of the naming table (`config/product-names.yaml`), each only where the table knows exactly one |
 | `cpe` | The CPE names of the record's `cpes`, as written, in either form, 50 at most. None is converted or built |
+| `cpe_cut` | How many CPE names the record gives beyond the 50. Absent when none. With it, a name that is not in `cpe` is not "not listed" |
 | `package`, `purl`, `collection` | The record's `packageName`, `packageURL` and `collectionURL` |
 | `default` | The record's `defaultStatus`: `affected`, `unaffected` or `unknown`. It says what the record holds about every version that no range names |
 | `ranges` | One `{scheme, introduced, fixed}` or `{scheme, introduced, last_affected}` for each affected entry with an upper bound. `scheme` is the record's `versionType`, absent when it gives none. `introduced` is `"0"` when the record starts at the first version. An open end gives `introduced` alone. 50 at most |
-| `versions` | The single versions the record calls affected |
+| `ranges_cut` | How many ranges the record gives beyond the 50. Absent when none |
+| `versions` | The single versions the record calls affected, 50 at most |
+| `versions_cut` | How many single versions the record gives beyond the 50. Absent when none |
 | `fixed_versions` | Every exclusive upper bound of an affected range, and every version at which a range turns to unaffected |
 | `ranges_complete` | Always written. `true`: every statement of the record about affected versions of this product stands in `ranges` and `versions`. `false`: the record says more than they hold, or less than a matcher needs |
 
-`ranges_complete` is `false` when the product has no versions, when its `default` is `affected`, when an entry carries a change inside its range, has the status `unknown`, or gives a version in words, with a wildcard or not at all, and when a list was cut at 50. It never says that a version outside the ranges is safe: `default` says what the record holds about the rest. No version is compared with another, so a range is the record's word and not a checked one. A `scheme` names how the author orders versions, and a consumer that does not know a scheme cannot order them.
+`ranges_complete` is `false` when the product has no versions, when its `default` is `affected`, when an entry has the status `unknown`, gives a version in words, with a wildcard or not at all, or names a `versionType` that is no plain word, when a list was cut at 50, and when the guard masked a version. An entry with `changes[]` keeps the range of its own bounds. Where the one change only repeats the fix (`unaffected` at the version the range ends before), the range is clear. Every other change sets `ranges_complete` to `false`: the range on the line is then wider than what the record states, and `fixed_versions` holds the versions inside it at which the record turns to unaffected. An entry whose bounds are no plain versions gives no range. It never says that a version outside the ranges is safe: `default` says what the record holds about the rest. No version is compared with another, so a range is the record's word and not a checked one. A `scheme` names how the author orders versions, and a consumer that does not know a scheme cannot order them.
 
 Every string comes from a record that anybody can write. Each fits a pattern and a length (a CPE name 200 characters, a version 80, an address 200), or it is left out. A string in the shape of a key is masked.
 
-One file holds at most 16 MiB. A file that would pass the mark is not written, which costs the lines of that day and no row. `python3 tools/vuln.py status <CVE>` prints the line, `check` names a line without a row, and `readback` reads every line back against its bytes. A damaged line costs that line. When two branches changed a file, the merge joins it by id and a line is one unit: a line that one side changed is that side's, and of two changed lines the longer one stays.
+One file holds at most 16 MiB. A file that would pass the mark is not written, which costs the lines of that day and no row. `python3 tools/vuln.py status <CVE>` prints the line, `check` names a line without a row, a file that is none of the store, the rows that are owed a line and the first day of the store, and `readback` reads every line back against its bytes. A damaged line costs that line, in a read, a write and a merge. When two branches changed a file, the merge joins it by id and a line is one unit: a line that one side changed is that side's, and of two changed lines the longer one stays. A line has no date, so the longer one can be the older one: a score or a product that the author took back between the two reads stays on the line until the record changes again. A listing of the KEV catalogue does not, every read of the catalogue corrects it.
 
-Not in a line: EPSS, the record's `cpeApplicability`, entries with the status `unaffected`, a CPE name made from another form, and an address made from an id.
+Not in a line: EPSS, the record's `cpeApplicability`, `platforms`, `modules`, `programFiles`, `programRoutines` and `repo`, the products that another party adds to a record, entries with the status `unaffected`, a CPE name made from another form, and an address made from an id. A range of the scheme `git` therefore stands without its repository.
 
 ### Leads
 
@@ -1397,11 +1450,11 @@ When two branches changed the file, the merge keeps the higher `version`, the le
 - `name`, optional, is the product as the public record or the drop line writes it, never a component of the profile.
 - A lead that is carried over is no event. An entry that was published, updated or corrected is not stored either: the site derives it from the entry.
 - An id is a CVE id or a `GHSA-…` id. An event stays under the id it was written for, also when the advisory gets a CVE id later.
-- The last of `lead`, `returned`, `admitted` and `dropped` decides the status (§ Vulnerability rows). An `exploited` or `weaker` event changes none, and a CVE with `weaker` events alone is `tracked`.
+- The last of `lead`, `returned`, `admitted` and `dropped` decides the status (§ Vulnerability rows). An `exploited` or `weaker` event changes none, and a CVE with `weaker` events alone is `tracked`. Two `weaker` events are two facts: a merge takes the event of a watch and that of a fire for one only when they give the same reason on the same day.
 - Two branches merge by CVE and event. Leads that rest on the profile's products have the same file under `state/vuln/`.
 - `publish_run.py push` writes it before the gate, the build and the commit, so all three see it. A failure prints a line and never stops a publish. `state/cves_seen.json` stays the index the gate checks.
 
-On the site the history gives the status on `/vulnerabilities/`, the block "What was decided" on the page of a CVE, a page for a CVE that was only a lead or a drop, and `data/cve-history.json` (every CVE with its state and events, `status: incomplete` when a part of the state file could not be read). In `data/cves.json` each CVE has `triage` with `state`, `since` and `came_back`. `data/cves.csv` has the columns `state` and `came_back`. It holds only CVEs that an entry carries, so its `state` is always `entry`. In the data files the fourth state is `named`: a text or `state/cves_seen.json` has the id, and nothing was decided about it. On `/vulnerabilities/` such a CVE is `tracked`.
+On the site the history gives the status on `/vulnerabilities/`, the block "What was decided" on the page of a CVE, a page for a CVE that was only a lead or a drop, and `data/cve-history.json` (every CVE with its state and events, `status: incomplete` when a part of the state file could not be read). In `data/cves.json` each CVE has `triage` with `state`, `since` and `came_back`. `data/cves.csv` has the columns `state` and `came_back`. It holds only CVEs that an entry carries, so its `state` is always `entry`. In the data files the fourth state is `named`: a text or `state/cves_seen.json` has the id, and nothing was decided about it. The fifth is `weaker`: no entry holds or names the CVE and no rule raised it, and a source took back what it said (`reason` says what, `since` when). It claims no finding and no decision, and `python3 tools/vuln.py history <CVE>` says the same. On `/vulnerabilities/` such a CVE is `tracked`.
 
 ### Rule advisory
 
@@ -1787,7 +1840,24 @@ under `--all` WARNs every suggestion undecided after 21 days.
   techniques it maps, its resolved product keys and its Navigator layer.
   The detection engineer's queue, beside the responder's Action Items.
   An incident that maps no technique is left out, since its sources state
-  no behaviour and its Detection line could only say so.
+  no behaviour and its Detection line could only say so. `detection` is the
+  Markdown text of the line and never changes its form. A record whose
+  Detection part is a list of items (§ Detection code) carries
+  `detection_items[]` beside it, the same list as data: `{telemetry, text,
+  code}` per item. `telemetry` is the value of `telemetry_classes` the item
+  opens with, `text` the sign as Markdown with its citation. `code` stands
+  only on an item with a block: `{format, origin, license, text}`, `origin`
+  `derived` or `source`, `license` only on a block taken from a source,
+  `text` the code without its fence and its indent. The key is optional: a
+  record of an entry from before the list form does not have it, so
+  `site/data_keys.json` does not list it. This is the one file that holds
+  the items as data. `data/alerts.json`, `data/briefbook.json`, the feeds,
+  the STIX report and the MISP event carry the Detection text as it is, with
+  its code, so no id of an older entry moves and `TEXT_FORMAT_AT` stays. On
+  the pages a block stands under its item with one line that names its
+  format, its origin and how far it was checked: "structure checked, not
+  tested on live data" for `sigma`, "not checked, not tested" for any other
+  format.
 - **`/threat-model/` + `data/threat-model.json`**:
   the threat model (§ Threat model), one payload for the page and the JSON. It
   shows the whole organization part (attack surface, services, suppliers,
@@ -1980,7 +2050,25 @@ changed fields, a version left unverifiable while one of the entry's cited
 pages is unreadable). These fields carry no inline citation, so
 `citation-tokens` never read them. `--page-checks-since` runs it too.
 It also checks the `cves[].cvss` score the same way (the CNA
-or EUVD record is cited when the advisory prints none).
+or EUVD record is cited when the advisory prints none), and every version
+of `cves[].affected_ranges` and `cves[].fixed_versions` as it stands, a
+version of two parts included (the start `"0"` is no version of a page).
+
+`structured-versions` (FAIL when a `cves[]` row of a new entry of a fire of
+v4.172 or later carries no `ranges_complete`, and when a fire gives the
+three keys to an entry that was published before them and did not have
+them). Their shape is part of `entry-schema` wherever they stand, on a run,
+on `--all` and in the site build (`content_model.range_defects`): the three
+keys together, a list of mappings with known keys, `product` one of
+`affected_products[]`, every version a quoted string that is one version,
+never both ends, `ranges_complete` a boolean that needs a range when true,
+and no key that only looks like one of the three.
+`product-summary` (FAIL when a product record with `summary_source` has no
+http or https address there, no summary, no closing "(Publisher,
+YYYY-MM-DD)" or more than 35 words before it, on a run and on `--all`. FAIL
+on a run when a product summary differs from the commit the fire started
+from and the record names no `summary_source`. A note, which counts as
+nothing, names the products of the run's new entries without a summary).
 
 `labelled-lines` (FAIL on a new entry without a
 `**Defender takeaway:**` paragraph in its main analysis, WARN on an updated
