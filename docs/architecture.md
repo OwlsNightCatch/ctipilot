@@ -574,6 +574,7 @@ bytes.
 | `site/stix_model.py`, `site/misp_model.py` | The STIX 2.1 bundles and the MISP feed |
 | `site/branding_config.py` | Reads `config/branding.yaml` |
 | `site/taxonomy.yaml`, `site/product_classes.yaml` | The allowed values for tags, regions, sectors and CVE fields, and the classes of technology |
+| `site/build_stops.py` | Text patterns the build's self check stops on (em dash, refresh, tracking parameter), in a module the gate can import without the build |
 | `site/data_keys.json` | The keys each JSON endpoint promises. A test compares |
 | `site/assets/css/site.css` | The one stylesheet |
 | `site/assets/js/` | The page scripts: display settings, search, live page, vulnerabilities, matrix, graph, reader events |

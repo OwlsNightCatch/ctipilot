@@ -5,6 +5,7 @@ Pure functions over one entry, no HTML page and no import from build.py:
   change_of / feed_state   does an update return the entry to the feed
   split_analysis           main analysis -> narrative, labelled lines, depth
   as_bullets, cut          a labelled line as a list, cut at its word budget
+  detection_items          the Detection list as data, read by the gate's parser
   cite_numbers             "(Publisher, date)" links as small source numbers
   first_sentence, fix_state, attacker_needs
 
@@ -388,12 +389,15 @@ def _kind(label: str) -> str:
 def labelled_runs(md: str) -> tuple[str, list[dict[str, str]]]:
     """(the text without its labelled lines, `[{kind, md}]` in order). A run
     goes to the end of its paragraph and takes the list below it. No word is
-    lost: a label that says more than its name stays in front of its text."""
+    lost: a label that says more than its name stays in front of its text.
+    Code is read as the gate reads it (`word_budget.labelled`, docs/adr/0083):
+    an empty line inside a fence ends no paragraph, and a fence that hangs on
+    a list item belongs to the run, also where an empty line cut it off."""
     keep: list[str] = []
     runs: list[dict[str, str]] = []
     in_list = False
-    for block in re.split(r"\n\s*\n", (md or "").strip()):
-        if in_list and _LIST_RE.match(block):
+    for block in wb.paragraphs((md or "").strip()):
+        if in_list and (_LIST_RE.match(block) or wb._HANGING_FENCE_RE.match(block)):
             runs[-1]["md"] = (runs[-1]["md"] + "\n\n" + block.strip("\n")).strip()
             continue
         hits = list(LABEL_RE.finditer(block))
@@ -516,6 +520,61 @@ def _cut(md: str, bound: int) -> tuple[str, str]:
             n += words(p)
         head.append(block)
     return md, ""
+
+
+# === DETECTION ITEMS ===================================================
+
+def detection_items(entry: dict[str, Any], md: str | None = None) -> list[dict[str, Any]]:
+    """The Detection list of an entry as data: `[{telemetry, text, code}]`,
+    read by the parser the gate uses (`word_budget.detection_items`), so the
+    site and the gate cannot read one entry in two ways. `telemetry` is the
+    slug of `telemetry_classes` in site/taxonomy.yaml the item opens with (None
+    where it opens with none), `text` the sign as Markdown on one line with its
+    citation. `code` stands only on an item with a fenced block: `{format,
+    origin, license, text}`, `license` only where the block was taken from a
+    source. [] for an entry whose first fire ran before the list form
+    (`wb.ITEMS_SINCE`) and that holds no code, so an older Detection text, a
+    list too, stays the text it is on every page and in every file.
+
+    The body is read, as the gate reads it. A page passes `md`, the Detection
+    text it is about to show (`split_analysis`), and gets the items of exactly
+    that text from the same parser."""
+    main = content_model.split_update_sections(entry.get("body") or "")[0] if md is None else "**Detection:** " + md
+    items = wb.detection_items(main)
+    listed = _RUN_VERSIONS.get(str(entry.get("run_id") or ""), (0,)) >= wb.ITEMS_SINCE
+    if not items or not (listed or any(i["code"] for i in items)):
+        return []
+    out: list[dict[str, Any]] = []
+    for i in items:
+        rec: dict[str, Any] = {"telemetry": i["class"], "text": i["sign"]}
+        code = i["code"]
+        if code:
+            taken = code["origin"] == "source" and code["license"]
+            rec["code"] = {"format": code["format"], "origin": code["origin"],
+                           **({"license": code["license"]} if taken else {}), "text": code["text"]}
+        out.append(rec)
+    return out
+
+
+def detection_lead(md: str) -> str:
+    """What a Detection text says above its list: the period to search, or ""."""
+    m = wb.LIST_ITEM_RE.search(md or "")
+    return (md[:m.start()] if m else md or "").strip()
+
+
+def open_items(lead: str, items: list[str], bound: int) -> int:
+    """How many items of a Detection list stay open, by the rules of `cut`:
+    whole items up to `bound` words with the lead, at least one, on to the
+    last one that names a clean-up or evidence step, and all of them when
+    less than FOLD_MIN words would fold. `items` is the prose of each item.
+    Code is no part of it, so no cut counts or splits code."""
+    n, keep = words(lead), 0
+    for text in items:
+        if keep and n + words(text) > bound:
+            break
+        n, keep = n + words(text), keep + 1
+    keep = max([keep] + [i + 1 for i, text in enumerate(items) if _KEEP_RE.search(text)])
+    return keep if sum(map(words, items[keep:])) >= FOLD_MIN else len(items)
 
 
 # === FACTS =============================================================

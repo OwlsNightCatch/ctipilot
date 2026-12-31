@@ -1706,7 +1706,8 @@ _DATA_MAPS = re.compile(r"(^|\.)(cves|techniques|relation_types|mentions|by|list
 def data_shapes(v, path="", out=None):
     """{path of a record type: [key set of each record]} of one parsed file.
     site/data_keys.json lists the keys every record of a type had at v4.158:
-    outside readers use them, so a key may be added there and none removed."""
+    outside readers use them, so a key may be added there and none removed.
+    What the file promises and what is optional: `data_key_defects`."""
     out = {} if out is None else out
     if isinstance(v, dict) and _DATA_MAPS.search(path):
         for x in v.values():
@@ -1720,6 +1721,48 @@ def data_shapes(v, path="", out=None):
             data_shapes(x, path + "[]", out)
     return out
 
+
+def data_key_defects(want: dict, shapes: dict) -> list[tuple[str, str, str]]:
+    """What the records in `shapes` break of site/data_keys.json (`want`), as
+    (type, key, what). A key named plainly is promised: every record of its
+    type has it. A key named with `?` is optional: a record may have it and
+    no record must, so the type below it may be missing from a file. A type
+    that names an optional key names all its keys: there a key that is neither
+    promised nor optional is a defect. A type without one may gain a key."""
+    out: set[tuple[str, str, str]] = set()
+    for path, names in want.items():
+        must = {k for k in names.split() if not k.endswith("?")}
+        may = {k[:-1] for k in names.split() if k.endswith("?")}
+        for rec in shapes.get(path, []):
+            out |= {(path, k, "promised and missing") for k in must - rec}
+            out |= {(path, k, "neither promised nor optional") for k in (rec - must - may if may else ())}
+    return sorted(out)
+
+
+print("== the keys of the data files: promised and optional ==")
+_dk_want = {"hunts:items[]": "id detection detection_items?", "hunts:items[].detection_items[]": "telemetry text code?",
+            "hunts:items[].detection_items[].code": "format origin text license?", "cves:cves{}": "id"}
+_dk_item = {"telemetry", "text"}
+for _name, _shapes_in, _defects in (
+        ("a record without an optional key keeps the promise", {"hunts:items[]": [{"id", "detection"}]}, []),
+        ("a record with it does too, and so do an item with code and one without, a block with a license and one without",
+         {"hunts:items[]": [{"id", "detection"}, {"id", "detection", "detection_items"}], "hunts:items[].detection_items[]": [_dk_item, _dk_item | {"code"}],
+          "hunts:items[].detection_items[].code": [{"format", "origin", "text"}, {"format", "origin", "text", "license"}]}, []),
+        ("a promised key that is gone is a defect", {"hunts:items[]": [{"id", "detection_items"}]}, [("hunts:items[]", "detection", "promised and missing")]),
+        ("inside an optional record a promised key is still promised",
+         {"hunts:items[].detection_items[]": [{"text", "code"}], "hunts:items[].detection_items[].code": [{"format", "text", "license"}]},
+         [("hunts:items[].detection_items[]", "telemetry", "promised and missing"), ("hunts:items[].detection_items[].code", "origin", "promised and missing")]),
+        ("a key that is neither promised nor optional is a defect where the type names optional keys",
+         {"hunts:items[]": [{"id", "detection", "sigma_file"}], "hunts:items[].detection_items[]": [_dk_item | {"pattern"}]},
+         [("hunts:items[]", "sigma_file", "neither promised nor optional"), ("hunts:items[].detection_items[]", "pattern", "neither promised nor optional")]),
+        ("a type that names no optional key may gain one, as it always could", {"cves:cves{}": [{"id", "cvss_version"}]}, []),
+        ("a type the file does not name is not judged", {"hunts:items[].detection_items[].code.more": [{"x"}]}, [])):
+    assert_eq(f"data keys: {_name}", data_key_defects(_dk_want, _shapes_in), _defects)
+_dk_file = json.loads((ROOT / "site" / "data_keys.json").read_text(encoding="utf-8"))
+assert_eq("site/data_keys.json: the items of a hunt record and their code are optional, and nothing else is",
+          {p: v for p, v in _dk_file.items() if "?" in v},
+          {"hunts:items[]": _dk_file["hunts:items[]"], "hunts:items[].detection_items[]": "code? telemetry text", "hunts:items[].detection_items[].code": "format license? origin text"})
+assert_in("site/data_keys.json: the hunt record names the items as optional", " detection_items? ", _dk_file["hunts:items[]"])
 
 # ---------------------------------------------------------------------
 # briefbook.json / alerts.json shapes
@@ -3929,6 +3972,233 @@ assert_in("an entry with only an Exposure line still guides on the entity page",
           "Only the exposure line here.",
           build.render_entity_guidance({"key": "actor:x", "type": "actor", "title": "X"}, [_exp_only], prefix=""))
 
+print("== the Detection list and its code (docs/adr/0083) ==")
+# One reading: the site reads the list with the parser of the gate
+# (tools/word_budget.py), and its own split of the labelled lines knows a
+# fence by the same rule. Every text below goes through both.
+_wb = reader_view.wb
+_F = "`" * 3
+_D_RULE = ("title: Interpreter started by a package install\nstatus: experimental\nlogsource:\n  category: process_creation\n"
+           "detection:\n  selection_parent:\n    ParentImage|endswith:\n      - '/node'\n  selection_child:\n"
+           "    - Image|endswith: '/osascript'\n  condition: all of selection_*")
+_D_CITE = "([Example PSIRT, 2026-06-30](https://example.com/advisory-full-detect))"
+
+
+def _d_hung(code: str, info: str = "sigma derived") -> str:
+    return "\n".join(["  " + _F + info, *("  " + ln if ln else "" for ln in code.split("\n")), "  " + _F])
+
+
+_D_FIRST = f"- Process creation: `osascript` or `powershell.exe -enc` started under `node` or `npm` (Sysmon EID 1, auditd `execve`) {_D_CITE}."
+_D_SECOND = "- Network telemetry: DNS over HTTPS to a resolver that is not the corporate one."
+_D_THIRD = f"- File system: a new script in the folder of the package {_D_CITE}."
+_D_CHECK = "find . -path '*/node_modules/*' -name '*.sh' -newer package.json"
+_D_LIST = "\n".join([_D_FIRST, _d_hung(_D_RULE), _D_SECOND, _D_THIRD, _d_hung(_D_CHECK, "commands source license=CC-BY-4.0")])
+DET_BODY = (f"A package runs an install script that starts an interpreter {_D_CITE}.\n\n"
+            f"**Detection:** Search the last 30 days.\n\n{_D_LIST}\n\n"
+            "**Triage:** builds start interpreters under `node` too. The sign is the interpreter and the foreign resolver in one process tree.\n\n"
+            "**Defender takeaway:** the update is not enough, because stolen sessions stay valid.")
+_D_CASES = {
+    "a fence under its item": DET_BODY,
+    "a fence under the last item": f"Story.\n\n**Detection:**\n\n{_D_SECOND}\n{_D_FIRST}\n{_d_hung(_D_RULE)}\n\n**Triage:** builds do it too.",
+    "a fence with an empty line": f"Story.\n\n**Detection:**\n\n{_D_FIRST}\n{_d_hung(_D_RULE.replace('detection:', chr(10) + 'detection:'))}\n{_D_SECOND}\n\n**Triage:** builds do it too.",
+    "a fence between two items, behind an empty line": f"Story.\n\n**Detection:**\n\n{_D_FIRST}\n\n{_d_hung(_D_RULE)}\n{_D_SECOND}\n\n**Triage:** builds do it too.",
+    "a list without code": f"Story.\n\n**Detection:**\n\n{_D_SECOND}\n- Mail flow: a new forwarding rule.\n\n**Triage:** builds do it too.",
+    "a paragraph": "Story.\n\n**Detection:** proxy logs for the login path.\n\n**Triage:** builds do it too.",
+}
+_rv_versions = dict(reader_view._RUN_VERSIONS)
+reader_view.set_run_versions([mk_run(run_id="listed", prompt_version="v%d.%d" % _wb.ITEMS_SINCE), mk_run(run_id="before", prompt_version="v4.170")])
+for _name, _body in _D_CASES.items():
+    _e = mk_entry("det", body=_body, run_id="listed")
+    _parts, _gate = reader_view.split_analysis(_e), dict(_wb.labelled(_body))
+    assert_eq(f"{_name}: the site and the gate read the same Detection text, and Triage stays a line of its own",
+              (_parts["detection"], _parts["triage"][:6], _parts["narrative"].split(" ")[0] in ("A", "Story.")),
+              (_gate["Detection"].strip()[:1].upper() + _gate["Detection"].strip()[1:], "Builds", True))
+    _want = [{"telemetry": i["class"], "text": i["sign"], **({"code": {k: v for k, v in i["code"].items() if v is not None}} if i["code"] else {})}
+             for i in _wb.detection_items(_body)]
+    assert_eq(f"{_name}: the items of the body and of the text a page shows are the gate's own",
+              (reader_view.detection_items(_e), reader_view.detection_items(_e, _parts["detection"])), (_want, _want))
+    assert_eq(f"{_name}: no line of the code falls into the story or into another line",
+              [k for k in ("narrative", "triage", "takeaway", "exposure") if _F in _parts[k] or "condition:" in _parts[k]], [])
+E_DET = mk_entry("full-detect", day="2026-06-30", ts="2026-06-30T06:00:00Z", priority="high", kind="threat", techniques=["T1059"],
+                 run_id="listed", title="Fixture package with an install script", headline="Fixture package starts an interpreter", body=DET_BODY)
+DET_ITEMS = [
+    {"telemetry": "process-creation", "text": _D_FIRST[len("- Process creation: "):], "code": {"format": "sigma", "origin": "derived", "text": _D_RULE}},
+    {"telemetry": "network-telemetry", "text": _D_SECOND[len("- Network telemetry: "):]},
+    {"telemetry": "file-system", "text": _D_THIRD[len("- File system: "):],
+     "code": {"format": "commands", "origin": "source", "license": "CC-BY-4.0", "text": _D_CHECK}},
+]
+assert_eq("the items as data: class, sign, and code only where a block hangs, a license only on code taken over", reader_view.detection_items(E_DET), DET_ITEMS)
+assert_eq("the keys stand in one order", [list(i) for i in reader_view.detection_items(E_DET)] + [list(i["code"]) for i in DET_ITEMS if "code" in i],
+          [["telemetry", "text", "code"], ["telemetry", "text"], ["telemetry", "text", "code"], ["format", "origin", "text"], ["format", "origin", "license", "text"]])
+assert_eq("every class is one of the taxonomy", {i["telemetry"] for i in DET_ITEMS} <= set(TAXONOMY["telemetry_classes"]), True)
+assert_eq("an older entry with a list has no items, whatever its list says", [reader_view.detection_items(mk_entry("det-old", body=_D_CASES["a list without code"], run_id=r))
+                                                                             for r in ("before", "no-such-run")], [[], []])
+_d_old_code = reader_view.detection_items(mk_entry("det-old", body=f"Story.\n\n**Detection:**\n\n- **Shell history:** a new `curl` line {_D_CITE}.\n{_d_hung(_D_CHECK, 'commands derived')}", run_id="before"))
+assert_eq("an older entry that gained code has them, so the code never stands without its line", (
+    [i["telemetry"] for i in _d_old_code], _d_old_code[0]["code"]["format"]), ([None], "commands"))
+assert_eq("what a text says above its list", [reader_view.detection_lead(t) for t in ("Search 30 days.\n\n- a\n- b", "- a\n- b", "No list.", "")],
+          ["Search 30 days.", "", "No list.", ""])
+# The cut: whole items, the code no word of it.
+_d_long = ["one two three four five six seven eight nine ten."] * 12
+assert_eq("a list within its bound stays whole, and one just over it too (a fold for a few words costs more than it saves)",
+          [reader_view.open_items("", _d_long[:n], 45) for n in (4, 5, 9)], [4, 5, 9])
+assert_eq("a long list opens with the items its bound holds, the lead counted, and at least one",
+          [reader_view.open_items(lead, _d_long, b) for lead, b in (("", 45), ("Search the last thirty days first.", 45), ("", 5))], [4, 3, 1])
+assert_eq("an item that names a clean-up or evidence step never waits", reader_view.open_items("", _d_long[:9] + ["Preserve the logs before you do it."] + _d_long[:8], 45), 10)
+_d_many = "\n".join(f"- Process creation: sign {n} of a long list, said in about ten words here.\n{_d_hung(_D_RULE)}" for n in range(12))
+_e = mk_entry("det-many", body=f"Story.\n\n**Detection:**\n\n{_d_many}", run_id="listed", priority="high", techniques=["T1059"])
+_d_page = build._line_section(_e, reader_view.split_analysis(_e), "detection", prefix="../../../", base_url=None)
+_d_open, _, _d_fold = _d_page.partition("<details")
+assert_eq("the cut moves whole items: every block is whole on its side of the fold, and none is counted",
+          ([p.count("<pre>") == p.count("</pre>") == p.count("<figure") == p.count("</figure>") == p.count("<li>") for p in (_d_open, _d_fold)],
+           _d_open.count("<li>") + _d_fold.count("<li>"), _d_open.count("<li>"), reader_view.words(reader_view.split_analysis(_e)["detection"])), ([True, True], 12, 7, 12 * 14))
+assert_in("and the fold says what it hides", "<summary>More: Process creation: sign 7 of a long list…</summary>", _d_page)
+# Pages.
+_d_sec = build._line_section(E_DET, reader_view.split_analysis(E_DET), "detection", prefix="../../../", base_url=None)
+assert_in("the finding page: the lead, then each item with its class", '<div class="prose"><p>Search the last 30 days.</p><ul><li><b>Process creation:</b> <code>osascript</code>', _d_sec)
+assert_in("the code stands under its item as it was written, with the line that says what it is",
+          "</span>.<figure class=\"code\"><pre><code>title: Interpreter started by a package install\nstatus: experimental\n", _d_sec)
+assert_eq("the line names the format, the origin and how far the code was checked, in the fixed words", re.findall(r"<figcaption class=\"small\">([^<]*)</figcaption>", _d_sec), [
+    "Sigma rule, written from the cited source: structure checked, not tested on live data.",
+    "Commands of a manual check, taken from the cited source under the license CC-BY-4.0: not checked, not tested."])
+assert_eq("no fence line and no backtick of a fence reaches the page, and a citation is its number",
+          (_F in _d_sec, "sigma derived" in _d_sec, "license=" in _d_sec, _d_sec.count('class="cite"')), (False, False, False, 2))
+_d_whole = render_entry_page(E_DET, entries_by_id={}, registry={}, runs_by_id={}, day_pages=set(), site_url="https://x.example/",
+                             cachebust="t", prefix="../../../", canonical=f'https://x.example/entries/{E_DET["id"]}/')
+assert_eq("the page of the finding holds the Detect part once, and no inline style", (_d_whole.count(_d_sec), " style=" in _d_whole), (1, False))
+assert_in("its ticket text has the label on a line of its own, so the first item is an item", f"**Detection:** Search the last 30 days.\n\n{_D_FIRST}\n  {_F}sigma derived\n",
+          build.entry_ticket_md(E_DET, "https://x.example/"))
+_e = mk_entry("det-nolead", body=f"Story.\n\n**Detection:**\n\n{_D_LIST}", run_id="listed")
+assert_in("also without a lead", f"\n\n**Detection:**\n\n{_D_FIRST}\n", build.entry_ticket_md(_e, "https://x.example/"))
+_d_guide = build.render_entity_guidance({"key": "actor:x", "type": "actor", "title": "X"}, [E_DET], prefix="../../")
+assert_eq("the page of a name shows the same list, without the numbers of a source list it does not have",
+          (_d_guide.count('<figure class="code">'), _d_guide.count("not tested"), 'class="cite"' in _d_guide), (2, 2, False))
+# data/hunts.json and /hunt/.
+_d_old = mk_entry("det-old", day="2026-06-30", ts="2026-06-30T05:00:00Z", priority="high", techniques=["T1190"], run_id="before", body=_D_CASES["a list without code"])
+_d_hunts = build.build_hunts([E_DET, _d_old], ref_ts=REF_TS, site_url="https://x.example/")
+_d_rec = {i["id"].split("/")[-1]: i for i in _d_hunts["items"]}
+assert_eq("hunts.json: a record in the list form has its items beside the text, which stays the Markdown it is",
+          (_d_rec["full-detect"]["detection_items"], _d_rec["full-detect"]["detection"], list(_d_rec["full-detect"])[-3:]),
+          (DET_ITEMS, f"Search the last 30 days.\n\n{_D_LIST}", ["detection", "detection_items", "triage"]))
+_HUNT_KEYS = ["id", "permalink", "markdown_url", "layer_url", "priority", "kind", "headline", "last_changed_at", "exploited", "kev",
+              "techniques", "affected_products", "product_keys", "detection", "triage"]
+assert_eq("the record of an older entry has the keys it always had", list(_d_rec["det-old"]), _HUNT_KEYS)
+assert_in("the comment of the file names the new key", "detection_items[]", _d_hunts["_comment"])
+_d_hunt = build.render_hunt_page(_d_hunts, {e["id"]: e for e in (E_DET, _d_old)}, site_url="https://x.example/", cachebust="t", prefix="../", canonical="https://x.example/hunt/")
+assert_eq("the hunt page: each item with its class, the code under it with its line, an older list as it was",
+          (_d_hunt.count("<b>Process creation:</b>"), _d_hunt.count('<figure class="code"><pre><code>'), _d_hunt.count("structure checked, not tested on live data"),
+           _d_hunt.count("not checked, not tested"), "<li>Mail flow: a new forwarding rule.</li>" in _d_hunt, " style=" in _d_hunt), (1, 2, 1, 1, True, False))
+_d_fold = build._hunt_row(build.build_hunts([_e_many := mk_entry("det-many", body=f"Story.\n\n**Detection:**\n\n{_d_many}", run_id="listed", priority="high", techniques=["T1059"])],
+                                            ref_ts=REF_TS, site_url="https://x.example/")["items"][0], _e_many, prefix="../")
+_d_fold = _d_fold.split("<dt>Detect</dt>")[1].split("</dd>")[0]
+assert_eq("its cut keeps every block whole too, at the bound of that page",
+          [(p.count("<pre>") == p.count("</pre>") == p.count("<li>"), p.count("<li>")) for p in _d_fold.partition("<details")[::2]], [(True, 3), (True, 9)])
+# Every other export: the text as it is, with its code.
+_d_guid = build._alert_guidance(E_DET)
+assert_eq("alerts.json and briefbook.json keep the Markdown with its code, and gain no key",
+          (_d_guid["detection"], sorted(_d_guid)), (f"Search the last 30 days.\n\n{_D_LIST}", ["detection", "exposure", "latest_update_takeaway", "takeaway", "triage"]))
+_d_feed = build._feed_guidance_html(E_DET, "https://x.example/")
+assert_in("the feed: a text with a lead keeps it on the line of the label", "<p><strong>Detection:</strong> Search the last 30 days.</p>\n<ul><li>Process creation: ", _d_feed)
+assert_in("and carries the code", "<pre><code>title: Interpreter started by a package install\n", _d_feed)
+_d_lines = [components.code_line(format="sigma", origin="derived"), components.code_line(format="commands", origin="source", license="CC-BY-4.0")]
+assert_eq("the feed: under each block stands the line of the page, as plain text, in the item of its block",
+          re.findall(r"</code></pre><p>([^<]*)</p></li>", _d_feed), _d_lines)
+assert_eq("page and feed take the line from one function, so the words cannot drift",
+          (re.findall(r'<figcaption class="small">([^<]*)</figcaption>', _d_sec), _d_lines),
+          (_d_lines, ["Sigma rule, written from the cited source: structure checked, not tested on live data.",
+                      "Commands of a manual check, taken from the cited source under the license CC-BY-4.0: not checked, not tested."]))
+assert_eq("the feed: an item without code has no such line, and no markup of the page comes along",
+          (_d_feed.count("<li>"), _d_feed.count("<pre>"), "<figure" in _d_feed, " class=" in _d_feed.split("feed-guidance", 1)[1], "`" * 3 in _d_feed), (3, 2, False, False, False))
+assert_in("the feed: an item names its class and keeps its citation as a link", '<li>File system: a new script in the folder of the package (<a href="https://example.com/advisory-full-detect"', _d_feed)
+assert_in("the feed: an older list goes as the Markdown it is, as it always did, and the next line follows it",
+          '<div class="feed-guidance">' + build.render_markdown("**Detection:**\n\n" + build.entry_insights(_d_old)["detection"], base_url="https://x.example/" + build.entry_url_path(_d_old),
+                                                                repo_links=build._entry_repo_links(_d_old, "https://x.example/")) + "<p><strong>Triage:</strong>",
+          build._feed_guidance_html(_d_old, "https://x.example/"))
+_d_feed = build._feed_guidance_html(_e, "https://x.example/")
+assert_in("the feed: a text that starts as a list has its label on a line of its own, so the first item is an item (it was a paragraph that began with a hyphen)",
+          "<p><strong>Detection:</strong></p>\n<ul><li>Process creation: <code>osascript</code>", _d_feed)
+assert_eq("and that list holds every item", (_d_feed.count("<li>"), _d_feed.count("<ul>"), "<p>- " in _d_feed or ">- Process" in _d_feed), (3, 1, False))
+assert_in("a paragraph keeps the label in front of it", "<p><strong>Detection:</strong> Proxy logs for the login path.</p>",
+          build._feed_guidance_html(mk_entry("det-para", body=_D_CASES["a paragraph"]), "https://x.example/"))
+
+print("== the patterns the self check stops on stand in one small module ==")
+import build_stops  # noqa: E402
+assert_eq("site/build_stops.py holds the patterns as the build had them, letter for letter",
+          [(x.pattern, x.flags & ~re.UNICODE) for x in (build_stops.CODE_SPAN_RE, build_stops.REFRESH_RE, build_stops.UTM_RE)],
+          [(r"<(pre|code)\b[^>]*>.*?</\1>", re.DOTALL | re.IGNORECASE), (r'http-equiv=["\']?refresh', re.IGNORECASE), (r"[?&]utm_[a-z_]+=", re.IGNORECASE)])
+assert_eq("the build reads its em dash from there", (build._EM_DASH, build_stops.EM_DASH, len(build_stops.EM_DASH)), ("\u2014", "\u2014", 1))
+_bs_src = (ROOT / "site" / "build_stops.py").read_text(encoding="utf-8")
+assert_eq("the module imports nothing of the site, so the gate can read it without the build",
+          sorted(set(re.findall(r"(?m)^(?:import|from) (\w+)", _bs_src))), ["__future__", "re"])
+_bs_build = (ROOT / "site" / "build.py").read_text(encoding="utf-8")
+assert_eq("and the build keeps no copy of a pattern that stands there", [x for x in ("utm_[a-z_]+=", "http-equiv=[", "<(pre|code)") if x in _bs_build], [])
+
+print("== the Detection list: no entry on file reads differently ==")
+
+
+def _old_labelled_runs(md: str) -> tuple[str, list[dict[str, str]]]:
+    """`reader_view.labelled_runs` as it was before it knew a fence."""
+    rv = reader_view
+    keep: list[str] = []
+    runs: list[dict[str, str]] = []
+    in_list = False
+    for block in re.split(r"\n\s*\n", (md or "").strip()):
+        if in_list and rv._LIST_RE.match(block):
+            runs[-1]["md"] = (runs[-1]["md"] + "\n\n" + block.strip("\n")).strip()
+            continue
+        hits = list(rv.LABEL_RE.finditer(block))
+        in_list = bool(hits)
+        head = block[:hits[0].start()] if hits else block
+        if head.strip():
+            keep.append(head.rstrip())
+        for i, m in enumerate(hits):
+            text = block[m.end():hits[i + 1].start() if i + 1 < len(hits) else len(block)].strip()
+            text = text[:1].upper() + text[1:]
+            label = m.group("label").strip()
+            if set(re.findall(r"[a-z]+", label.lower())) - rv._PLAIN_LABEL:
+                text = f"**{label}:** {text}"
+            runs.append({"kind": rv._kind(label), "md": text})
+    out = []
+    for i, b in enumerate(keep):
+        h = rv._HEAD_RE.match(b)
+        nxt = rv._HEAD_RE.match(keep[i + 1]) if i + 1 < len(keep) else None
+        bare = h and "\n" not in b.strip()
+        if not (bare and (i + 1 == len(keep) or (nxt and len(nxt.group(1)) <= len(h.group(1))))):
+            out.append(b)
+    return "\n\n".join(out), [r for r in runs if r["md"]]
+
+
+# The store test. Every entry on file that is not of the list form: its
+# Detection text, its hunt record and the guidance every export carries are
+# what the reading before the change gives. An entry of the list form is new,
+# and its items are meant to be there. It expects no number of entries: the
+# store of an organization's own instance may be empty or hold other entries.
+reader_view.set_run_versions(content_model.collect_runs())
+_s_moved: list[tuple[str, str]] = []
+_s_same = _s_listed = 0
+for _e in map(build.normalise_entry_text, content_model.collect_entries()):
+    if reader_view.detection_items(_e):
+        _s_listed += 1
+        continue
+    _s_same += 1
+    _main, _secs = content_model.split_update_sections(_e.get("body") or "")
+    _then = [_old_labelled_runs(t) for t in (_main, *(s.get("body") or "" for s in _secs))]
+    if [reader_view.labelled_runs(t) for t in (_main, *(s.get("body") or "" for s in _secs))] != _then:
+        _s_moved.append((_e["id"], "the labelled lines"))
+    _first = {k: next((r["md"] for r in _then[0][1] if r["kind"] == k), "") for k in reader_view.LINES}
+    _guid = build._alert_guidance(_e)
+    # (the takeaway of the exports may be that of the newest changelog section, so it is not compared here)
+    if _first["detection"] != build.entry_insights(_e)["detection"] or any(_guid[k] != (_first[k] or None) for k in ("exposure", "detection", "triage")):
+        _s_moved.append((_e["id"], "the guidance of the exports"))
+    for _rec in build.build_hunts([_e], ref_ts=content_model.parse_ts(build.entry_last_changed_at(_e)), site_url="https://x.example/")["items"]:
+        if list(_rec) != _HUNT_KEYS or _rec["detection"] != _first["detection"] or _rec["triage"] != (_first["triage"] or None):
+            _s_moved.append((_e["id"], "the hunt record"))
+    if _first["detection"] and f"**Detection:** {_first['detection']}\n" not in build.entry_ticket_md(_e, "https://x.example/"):
+        _s_moved.append((_e["id"], "the ticket text"))
+assert_eq(f"{_s_same} entries on file read as before the list form, {_s_listed} are of it", _s_moved[:5], [])
+reader_view._RUN_VERSIONS.clear()
+reader_view._RUN_VERSIONS.update(_rv_versions)
+
 print("== threat model: landscape ==")
 _TM_REG = {
     "actor:testfox": {"key": "actor:testfox", "name": "TestFox", "type": "actor"},
@@ -4614,6 +4884,14 @@ with tempfile.TemporaryDirectory() as _td:
     _p.write_text(content_model.compose_frontmatter_doc(
         {"schema": 1, "run_id": "2026-07-01T0400Z-intel", "kind": "intel", "started": "2026-07-01T04:00:00Z",
          "completed": "2026-07-01T05:00:00Z", "model": "Claude"}, "Swept for SCN-numbat."), encoding="utf-8")
+    # One entry of a fire from the list form on (docs/adr/0083): its Detection part is a list of items, two with code.
+    _p = _r / "runs" / "2026-06-30" / "2026-06-30T0600Z-intel.md"
+    _p.parent.mkdir(parents=True)
+    _p.write_text(content_model.compose_frontmatter_doc(
+        {"schema": 1, "run_id": "2026-06-30T0600Z-intel", "kind": "intel", "started": "2026-06-30T06:00:00Z", "completed": "2026-06-30T06:30:00Z",
+         "model": "Claude", "prompt_version": "v%d.%d" % reader_view.wb.ITEMS_SINCE}, "A fire of the list form."), encoding="utf-8")
+    (_r / E_DET["path"]).write_text(content_model.compose_frontmatter_doc(
+        {k: v for k, v in E_DET.items() if k not in ("id", "date", "slug", "path", "body")} | {"run_id": "2026-06-30T0600Z-intel"}, DET_BODY), encoding="utf-8")
     _tr_write(_r / "threat-model")
     (_r / "threat-model" / "requirements" / "RFI-2026-004.md").write_text(
         _RFI_NEW.replace("2026-06-28/tm-home", _TM_ENTRIES[1]["id"]), encoding="utf-8")
@@ -4702,10 +4980,30 @@ zebra_block_nobody_knows:
     _shapes = {f"{n[5:-5]}:{p}": rows for n, t in _files.items() if re.fullmatch(r"data/(vulns/)?[\w-]+\.json", n)
                for p, rows in data_shapes(json.loads(t)).items()}
     _want = json.loads((ROOT / "site" / "data_keys.json").read_text(encoding="utf-8"))
-    assert_eq("no record of a data/*.json file lost a key of site/data_keys.json",
-              [(p, k) for p, keys in _want.items() for k in keys.split()
-               if p != "site:github" and any(k not in r for r in _shapes.get(p, []))], [])  # no GitHub here
-    assert_eq("and the small repository has a record of every type", sorted(set(_want) - set(_shapes)), [])
+    assert_eq("no record of a data/*.json file lost a key of site/data_keys.json, and none has a key the file names neither as promised nor as optional",
+              [d for d in data_key_defects(_want, _shapes) if d[0] != "site:github"], [])  # no GitHub here
+    assert_eq("and the small repository has a record of every type, the optional ones too (its finding in the list form has them)", sorted(set(_want) - set(_shapes)), [])
+    _hk = [r for r in _shapes.get("hunts:items[]", [])]
+    assert_eq("its hunt file holds records with the items and records without, and both pass",
+              (any("detection_items" in r for r in _hk), any("detection_items" not in r for r in _hk)), (True, True))
+    # Detection items and code, as the build writes them.
+    _dh = {x["id"]: x for x in json.loads(_files.get("data/hunts.json", '{"items": []}'))["items"]}
+    assert_eq("the built hunts.json: the finding in the list form has its items beside its text, the older finding the keys it always had",
+              (_dh.get(E_DET["id"], {}).get("detection_items"), _dh.get(E_DET["id"], {}).get("detection"), list(_dh.get("2026-06-30/full-gateway", {}))),
+              (DET_ITEMS, f"Search the last 30 days.\n\n{_D_LIST}", sorted(_HUNT_KEYS)))    # the file is written with its keys sorted
+    assert_eq("its page and the hunt page show each block under its item, with the line that says what it is",
+              [(t.count('<figure class="code"><pre><code>'), t.count("structure checked, not tested on live data"), t.count("not checked, not tested"), t.count("<b>Process creation:</b>"))
+               for t in (_files.get(f'entries/{E_DET["id"]}/index.html', ""), _files.get("hunt/index.html", ""))], [(2, 1, 1, 1)] * 2)
+    assert_eq("the items stand in hunts.json alone: no other data file, feed or export has the key",
+              [n for n, t in _files.items() if "detection_items" in t and n.endswith((".json", ".xml", ".csv")) and n != "data/hunts.json"], [])
+    _dg = [a["guidance"]["detection"] for a in json.loads(_files.get("data/alerts.json", '{"alerts": []}'))["alerts"] if a["id"] == E_DET["id"]]
+    _ds = [o["description"] for o in json.loads(_files.get("stix/bundle.json", '{"objects": []}'))["objects"] if o["type"] == "report" and "Fixture package" in o["description"]]
+    _dm = [a["value"] for n, t in _files.items() if n.startswith("misp/") and "Fixture package" in t for a in json.loads(t).get("Event", {}).get("Attribute", []) if a["comment"] == "Detection"]
+    assert_eq("alerts.json, the STIX report and the MISP event carry the text as it is, with its code",
+              (_dg, [f"\n\nDetection: Search the last 30 days.\n\n{_D_LIST}\n\nTriage: " in d for d in _ds], _dm), ([f"Search the last 30 days.\n\n{_D_LIST}"], [True], [f"Search the last 30 days.\n\n{_D_LIST}"]))
+    assert_in("the feed has it with the label on the line of its lead", "&lt;strong&gt;Detection:&lt;/strong&gt; Search the last 30 days.&lt;/p&gt;" if "&lt;strong&gt;Detection" in _files.get("feed-items.xml", "")
+              else "<strong>Detection:</strong> Search the last 30 days.</p>", _files.get("feed-items.xml", ""))
+    assert_in("the entry's Markdown twin is the file as it was written, fence line and all", f"  {_F}commands source license=CC-BY-4.0\n  {_D_CHECK}\n  {_F}", _files.get(f'entries/{E_DET["id"]}/index.md', ""))
     _vp, _vd = _files.get("vulnerabilities/index.html", ""), {n: json.loads(t) for n, t in _files.items() if n.startswith("data/vulns/")}
     assert_true("the build writes the page of the vulnerabilities and its parts", _vp and {"data/vulns/index.json", "data/vulns/decided.json", "data/vulns/on-file.json",
                 "data/vulns/older.json", "data/vulns/day/2026-12-01.json"} <= set(_files))

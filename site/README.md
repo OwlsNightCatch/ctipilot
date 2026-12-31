@@ -120,6 +120,16 @@ labelled line shows up to its word budget (`tools/word_budget.py`), the rest
 folds. Nothing in an entry file changes, and an entry without tasks, labelled
 lines or updates gets the same page with fewer parts.
 
+A Detection part in the list form (an entry of a fire from v4.171 on, or an
+older one that gained code) is read by the parser the gate uses:
+`reader_view.detection_items` calls `detection_items` of
+`tools/word_budget.py`, and `labelled_runs` knows a fence by the same rule.
+The finding page, `/hunt/` and the page of a name show each item with its
+class, and a code block under its item through `components.code_block`, with
+the line that names its format, its origin and how far it was checked. The
+fold moves whole items and counts no code (`reader_view.open_items`). An
+older Detection text, a list too, goes the way it always went.
+
 ```
 site/
 ├── build.py               # Stdlib-only Python SSG. Single entrypoint.
@@ -155,8 +165,12 @@ site/
 ├── threat_landscape.py    # The rankings of the threat model page
 ├── stix_model.py          # The STIX 2.1 export
 ├── misp_model.py          # The MISP feed
+├── build_stops.py         # Text patterns the build's self check stops on (em dash, refresh,
+│                          # tracking parameter), importable without the build
 ├── data_keys.json         # The keys every record of a data/*.json file promises. A key may be
-│                          # added to the files, none removed: the tests compare
+│                          # added to the files, none removed: the tests compare. A key named with
+│                          # `?` is optional: a record may have it and no record must, and a type
+│                          # that names one names all its keys, so an unnamed key fails there
 ├── test_build.py          # Stdlib-only smoke tests (Markdown render, content-
 │                          # model round-trip, section assembly, briefbook/
 │                          # alerts shape, feeds, branding contract).
@@ -329,7 +343,10 @@ _site/
     │                                     #   off_map shares, hit_rate, new names, the audit's pins)
     ├── hunts.json                        # the /hunt/ backlog: every entry with a Detection line changed in the
     │                                     #   last 30 days, by priority (detection, triage, techniques, layer_url)
-    │                                     #   without outages, which have no attacker
+    │                                     #   without outages, which have no attacker. A record whose Detection
+    │                                     #   part is a list of items has `detection_items[]` beside the text:
+    │                                     #   {telemetry, text, code: {format, origin, license, text}}, `code` only
+    │                                     #   on an item with a block. The one file with the items as data
     ├── graph.json                        # the threat graph: entity/CVE/technique nodes +
     │                                     #   curated typed edges (with source entries) +
     │                                     #   derived co-occurrence/CVE/technique edges

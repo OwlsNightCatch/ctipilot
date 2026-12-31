@@ -143,6 +143,7 @@ from content_model import (  # noqa: E402
 # config/branding.yaml + site/branding/ and merge upstream freely — no
 # identity literal may be reintroduced below this point. See
 # docs/customization.md.
+import build_stops  # noqa: E402  (sibling module: the text patterns the self check stops on, shared with the gate)
 import components  # noqa: E402  (sibling module: every part a page is built from)
 import icons  # noqa: E402  (sibling module: the icon files)
 import branding_config  # noqa: E402  (sibling module; sys.path[0] is site/)
@@ -699,7 +700,7 @@ def _strip_controls(text: str) -> str:
 #
 # Code spans, fenced code and verbatim source quotes are never touched —
 # see `normalise_entry_text` for the quote carve-out.
-_EM_DASH = "—"
+_EM_DASH = build_stops.EM_DASH
 # The neutral "no value" mark in tables, KPI tiles and meta rows. A lone
 # dash used to fill that slot; the design's dot does the same job without
 # reintroducing the character this module exists to remove.
@@ -4434,6 +4435,38 @@ def _cut_prose(entry: dict[str, Any], md: str, bound: int, *, prefix: str, base_
                                           _entry_prose(entry, rest, prefix=prefix, base_url=base_url)) if rest else "")
 
 
+def _fold_line(rest: str) -> str:
+    return f"More: {reader_view.fold_label(rest)}"
+
+
+def _detect_list(entry: dict[str, Any], md: str, bound: int, *, prefix: str, base_url: str | None, line=_fold_line) -> str:
+    """The Detect text of an entry in the list form (docs/adr/0083): what it
+    says above its list, then each item with its class and, under it, its code
+    with the line that says what the code is (`components.code_block`). Items
+    beyond `bound` words wait behind one line, named by `line`: whole items,
+    and the code is never counted or split. "" for an older Detection text,
+    which the caller shows as it always did."""
+    items = reader_view.detection_items(entry, md)
+    if not items:
+        return ""
+    links = _entry_repo_links(entry, prefix)
+    lead = reader_view.detection_lead(md)
+    said = [(f"{_facet_name(i['telemetry'])}: " if i["telemetry"] else "") + i["text"] for i in items]
+
+    def item(i: dict[str, Any]) -> str:
+        code = i.get("code")
+        return ("<li>" + (f"<b>{_escape(_facet_name(i['telemetry']))}:</b> " if i["telemetry"] else "")
+                + _cite(entry, render_inline(i["text"], base_url=base_url, repo_links=links))
+                + (components.code_block(_strip_controls(code["text"]), format=code["format"], origin=code["origin"],
+                                         license=code.get("license") or "") if code else "") + "</li>")
+
+    def show(some: list[dict[str, Any]], above: str = "") -> str:
+        return components.prose(above + "<ul>" + "".join(map(item, some)) + "</ul>")
+    n = reader_view.open_items(lead, said, bound)
+    out = show(items[:n], _cite(entry, render_markdown(lead, base_url=base_url, heading_base=3, repo_links=links)) if lead else "")
+    return out + (components.closed_block(line(said[n]), show(items[n:])) if items[n:] else "")
+
+
 _BODY = {"data-region": "body"}
 
 
@@ -4486,9 +4519,10 @@ def _line_section(entry: dict[str, Any], lines: dict[str, str], kind: str, *, pr
     """Affected, Detect, Triage or Decide as a part of the page, `more` below the text."""
     label, name = next((x, n) for k, x, n in _LINE_LABELS if k == kind)
     md = lines.get(kind) or ""
+    listed = _detect_list(entry, md, reader_view.wb.LABELS[name], prefix=prefix, base_url=base_url) if md and kind == "detection" else ""
     if md and kind in ("exposure", "detection"):
         md = reader_view.as_bullets(md)
-    body = (_cut_prose(entry, md, reader_view.wb.LABELS[name], prefix=prefix, base_url=base_url) if md else "") + more
+    body = (listed or (_cut_prose(entry, md, reader_view.wb.LABELS[name], prefix=prefix, base_url=base_url) if md else "")) + more
     return components.section(label, body, data=_BODY) if body else ""
 
 
@@ -5380,7 +5414,14 @@ HUNTS_COMMENT = (
     "markdown_url, layer_url, priority, kind, headline, last_changed_at, "
     "exploited, kev, techniques[], affected_products[], product_keys[], "
     "detection, triage}. layer_url is the entry's ATT&CK Navigator layer, "
-    "null when it maps no technique. Page: hunt/. See docs/pipeline.md."
+    "null when it maps no technique. A record whose Detection text is a "
+    "list of items carries detection_items[] beside it, the same list as "
+    "data: {telemetry, text, code}. telemetry is a value of "
+    "telemetry_classes in the taxonomy, text the sign as Markdown. code "
+    "stands only on an item with detection code: {format, origin, license, "
+    "text}, origin derived (written from the cited source) or source (taken "
+    "from it, then with its license). The structure of a sigma block was "
+    "checked. No code was run on live data. Page: hunt/. See docs/pipeline.md."
 )
 
 
@@ -5412,6 +5453,7 @@ def build_hunts(
         if e.get("kind") == "outage" or (e.get("kind") == "incident" and not tids):
             continue
         permalink = site_url + entry_url_path(e)
+        listed = reader_view.detection_items(e)
         items.append({
             "id": e["id"],
             "permalink": permalink,
@@ -5427,6 +5469,9 @@ def build_hunts(
             "affected_products": [str(p) for p in (e.get("affected_products") or [])],
             "product_keys": list(_ENTRY_PRODUCT_KEYS.get(str(e["id"]), [])),
             "detection": ins["detection"],
+            # Only beside a Detection text in the list form (docs/adr/0083):
+            # the record of an older entry keeps exactly the keys it had.
+            **({"detection_items": listed} if listed else {}),
             "triage": ins["triage"] or None,
         })
     items.sort(key=lambda r: (r["last_changed_at"], r["id"]), reverse=True)
@@ -6226,7 +6271,8 @@ def _hunt_row(it: dict[str, Any], entry: dict[str, Any], *, prefix: str) -> str:
         facts=components.facts_line(
             cves=_lead_cve_ids(entry), kind=str(entry.get("kind") or ""), exploited=exploited_words(entry), fix=reader_view.fix_state(entry)[0],
             origin=_origin_word(entry), when=entry_news_at(entry), when_word="changed" if _was_changed(entry) else "", href=lambda c: f"{prefix}entities/{c}/"),
-        detect_html=_hunt_text(entry, it["detection"], prefix=prefix),
+        detect_html=_detect_list(entry, it["detection"], HUNT_LINE_WORDS, prefix=prefix, base_url=url, line=_hunt_label)
+        or _hunt_text(entry, it["detection"], prefix=prefix),
         triage_html=_hunt_text(entry, it["triage"], prefix=prefix) if it.get("triage") else "",
         data={"data-entry-id": it["id"], "data-entities": " ".join(entry_match_keys(entry))})
 
@@ -8757,15 +8803,45 @@ _FEED_GUIDANCE = (("exposure", "Exposure"), ("detection", "Detection"),
                   ("triage", "Triage"), ("takeaway", "Defender takeaway"))
 
 
+def _labelled_md(label: str, text: str) -> str:
+    """A labelled line as Markdown. A text that opens with a list has its
+    label on a line of its own: on the line of the label its first item would
+    be no item, and the list would begin with the second."""
+    return f"**{label}:**{chr(10) * 2 if reader_view.wb.LIST_ITEM_RE.match(text) else ' '}{text}"
+
+
 def _feed_guidance_html(entry: dict[str, Any], site_url: str) -> str:
     """The entry's labelled guidance lines as plain HTML for a feed client
     (no site CSS there): a bold label opens each run, as in the entry."""
     ins = entry_insights(entry)
     rl = _entry_repo_links(entry, site_url)
     url = site_url + entry_url_path(entry)
-    parts = [render_markdown(f"**{label}:** {ins[kind]}", base_url=url, repo_links=rl)
+    parts = [kind == "detection" and _feed_detect_html(entry, ins[kind], base_url=url, repo_links=rl)
+             or render_markdown(_labelled_md(label, ins[kind]), base_url=url, repo_links=rl)
              for kind, label in _FEED_GUIDANCE if ins.get(kind)]
     return f'<div class="feed-guidance">{"".join(parts)}</div>' if parts else ""
+
+
+def _feed_detect_html(entry: dict[str, Any], md: str, *, base_url: str, repo_links: Any) -> str:
+    """The Detection text of an entry in the list form (docs/adr/0083) for a
+    feed client: the label with what the text says above its list, each item
+    with its class, a block under its item, and under each block the line the
+    page shows there (`components.code_line`), as plain text. "" for an older
+    Detection text, which goes into the feed as it always did."""
+    items = reader_view.detection_items(entry, md)
+    if not items:
+        return ""
+    lead = reader_view.detection_lead(md)
+
+    def item(i: dict[str, Any]) -> str:
+        code = i.get("code")
+        return ("<li>" + (f"{_escape(_facet_name(i['telemetry']))}: " if i["telemetry"] else "")
+                + render_inline(i["text"], base_url=base_url, repo_links=repo_links)
+                + (f"<pre><code>{_escape(_strip_controls(code['text']))}</code></pre>"
+                   f"<p>{_escape(components.code_line(format=code['format'], origin=code['origin'], license=code.get('license') or ''))}</p>"
+                   if code else "") + "</li>")
+    return (render_markdown("**Detection:**" + (f" {lead}" if lead else ""), base_url=base_url, repo_links=repo_links)
+            + "\n<ul>" + "".join(map(item, items)) + "</ul>")
 
 
 def _update_feed_item(entry: dict[str, Any], record: dict[str, Any], *,
@@ -9887,9 +9963,10 @@ def entry_ticket_md(entry: dict[str, Any], site_url: str) -> str:
     if acts:
         out += ["**Defender actions:**"] + [f"- {t}" for t in acts] + [""]
     ins = entry_insights(entry)
+    listed = bool(reader_view.detection_items(entry))    # an older text keeps the line it had
     for kind, label in _FEED_GUIDANCE:
         if ins.get(kind):
-            out += [f"**{label}:** {ins[kind]}", ""]
+            out += [_labelled_md(label, ins[kind]) if listed and kind == "detection" else f"**{label}:** {ins[kind]}", ""]
     cited = [(i, x) for i, x in enumerate(entry.get("sources") or [])
              if isinstance(x, dict) and x.get("url")]
     srcs = [ix for ix in cited if not content_model.is_cve_record(ix[1]["url"])]
@@ -10128,8 +10205,10 @@ def render_entity_guidance(entity: dict[str, Any], subject_entries: list[dict[st
         for kind, label, _name in _LINE_LABELS:
             md = parts.get(kind) or ""
             if md:
+                # no fold on this page: a bound no text reaches
+                listed = _detect_list(e, md, len(md), prefix=prefix, base_url=None) if kind == "detection" else ""
                 md = reader_view.as_bullets(md) if kind in ("exposure", "detection") else md
-                out += f"<h3>{label}</h3>{_without_marks(_entry_prose(e, md, prefix=prefix, base_url=None))}"
+                out += f"<h3>{label}</h3>{_without_marks(listed or _entry_prose(e, md, prefix=prefix, base_url=None))}"
         if out:
             said.append((e, out))
     if not said:
@@ -11382,7 +11461,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 - [vulns/index.json]({site_url}data/vulns/index.json): NOT REVIEWED. Start here for the CVE rows: status and last read of each source, holes[], rules{{lead,entry}}, the list of well-known products, totals, counts[] by day of publication, words, and parts[]{{file,kind,day,rows,bytes}}, each beside this file. [decided.json]({site_url}data/vulns/decided.json) has every row of the last 90 days that is an entry, a due entry, a lead or a drop, and older exploited ones. [on-file.json]({site_url}data/vulns/on-file.json) has the CVEs decided earlier or only named in an entry, [older.json]({site_url}data/vulns/older.json) old CVEs whose record changed, and day/YYYY-MM-DD.json all CVEs published on that day. A row: id, status (entry|due|lead|dropped|tracked), score[number,version,who], exploited{{by[],since}}, poc[], rule, src[], known, no_action, ref, entry[id,headline], why, day. A key without a value is left out, and a CVE that is absent is not cleared
 - [cve-history.json]({site_url}data/cve-history.json): the triage history of every CVE, keyed by id: state (entry|lead|dropped|named), since, reason (why it was dropped), came_back (when a dropped one returned), events[{{at,what,why,note,facts,entry,url,run,name}}] (what covered: a report was left out while an entry held the CVE, which is no drop). entry is the only published state. A drop is a decision about publishing, not about risk, and a CVE that is missing here is not cleared
 - [cves.csv]({site_url}data/cves.csv): the same CVE records as one CSV row each (cve, cvss, exploited, kev, max_priority, status, products, affected, fixed, entry_count, last_changed_at, latest_entry_url, state, came_back, kev_since, cvss_version), lists joined with "|", for a SIEM lookup table
-- [hunts.json]({site_url}data/hunts.json): the hunt backlog as JSON, every entry with a Detection line changed in the last 30 days: priority, techniques[], product_keys[], layer_url, detection and triage as Markdown
+- [hunts.json]({site_url}data/hunts.json): the hunt backlog as JSON, every entry with a Detection line changed in the last 30 days: priority, techniques[], product_keys[], layer_url, detection and triage as Markdown, and detection_items[] where the Detection part is a list of items (telemetry class, sign, and the code of an item that has a block)
 - [alerts.json]({site_url}data/alerts.json): critical/high entries changed in the last 7 days (alert on a new id or a changed last_changed_at), with actions, CVEs, affected products, exploitation flags and each entry's exposure, detection, triage and takeaway lines as separate fields
 - [changes.json]({site_url}data/changes.json): every changelog record of the last 35 days, newest first: at, id, permalink (opens the record), priority, type (update|correction|improvement), returns (true: the record changes what a team does and brought the finding back to the live brief. With type correction the earlier task or priority was wrong), kind ({"|".join(content_model.CHANGE_KINDS)}, or null), line (the change in one sentence), derived (true: kind and line were read from the record's fields and summary), summary, fields[]. The newest such change of an entry is `latest_change` in actions.json and alerts.json
 - [threat-model.json]({site_url}data/threat-model.json): the organization's threat model, "what matters most to us and why". organization (surface: components, suppliers and services in use, exclusions: what is not in use), requirements[] (pir and rfi: question, state, entries[] that answer it, answer: the one that stands or null, replaced_answers[]: history, never current), events[] (starts, ends, why, hypotheses[], actions[]), scenarios[] (actors[], vectors[], techniques[], product_classes[], impact, evidence[]), each with state and live. landscape.rows{{exposure,sector_technique,incident,vector,product_class,technique,actor}}[] with rank, weight, confidence, entries, here (home region), here_sector, trend and evidence[] entry ids, plus patterns, hit_rate, off_map, new_names and pins. It ranks and never filters: absence or a low rank is no reason to drop an alert
@@ -11472,7 +11551,7 @@ def redirects(root: Path) -> list[str]:
     """Every file of a built site that sends a reader on by itself. There is
     none by the operator's order: a page that is gone is gone, and the
     not-found page helps on (docs/pipeline.md, "The site")."""
-    refresh, jump = re.compile(r'http-equiv=["\']?refresh', re.I), re.compile(r"\blocation\.replace\s*\(")
+    refresh, jump = build_stops.REFRESH_RE, re.compile(r"\blocation\.replace\s*\(")
     return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file() and (
         p.suffix == ".html" and refresh.search(p.read_text(encoding="utf-8", errors="replace"))
         or p.suffix == ".js" and jump.search(p.read_text(encoding="utf-8", errors="replace"))))
@@ -11669,7 +11748,7 @@ def self_check(
                 errors.append(f"feed {fp.name}: XML parse error · {e}")
     # No UTM parameters in any URL on the site. Cosmetic / privacy-tracking
     # hygiene; not a delivery failure.
-    utm_re = re.compile(r"[?&]utm_[a-z_]+=", re.IGNORECASE)
+    utm_re = build_stops.UTM_RE
     utm_pages: list[str] = []
     page_texts = list(texts["html"].items()) + list(texts["xml"].items())
     for path, text in page_texts:
@@ -11691,7 +11770,7 @@ def self_check(
     # raw `index.md` twins are excluded on purpose: they are the content
     # store's verbatim source, not rendered copy.
     emdash_pages: list[str] = []
-    code_span_re = re.compile(r"<(pre|code)\b[^>]*>.*?</\1>", re.DOTALL | re.IGNORECASE)
+    code_span_re = build_stops.CODE_SPAN_RE
     for path, text in page_texts:
         # `<pre>` / `<code>` hold verbatim specimens: YAML templates, shell
         # snippets, ASCII diagrams and format specs quoted from the repo's

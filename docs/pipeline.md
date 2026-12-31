@@ -1849,8 +1849,9 @@ under `--all` WARNs every suggestion undecided after 21 days.
   only on an item with a block: `{format, origin, license, text}`, `origin`
   `derived` or `source`, `license` only on a block taken from a source,
   `text` the code without its fence and its indent. The key is optional: a
-  record of an entry from before the list form does not have it, so
-  `site/data_keys.json` does not list it. This is the one file that holds
+  record of an entry from before the list form does not have it, and
+  `site/data_keys.json` names it with `?`, as it names `code` and
+  `license`. This is the one file that holds
   the items as data. `data/alerts.json`, `data/briefbook.json`, the feeds,
   the STIX report and the MISP event carry the Detection text as it is, with
   its code, so no id of an older entry moves and `TEXT_FORMAT_AT` stays. On
