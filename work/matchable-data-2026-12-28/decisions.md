@@ -312,3 +312,29 @@ blocks whole, a second build writes nothing.
   scanned too.
 - The site reads a label-shaped text inside a fence as text, like the gate (the
   review's S1, a real second reading). The other should-fix items are taken.
+
+## After the review of the data files and the matching contract, 2026-12-31
+
+Source: `review.site-data.md`. The reviewer wrote a matcher of 58 lines from
+`docs/matching.md` alone and decided 30 inventory rows against 411 real facts
+lines and four scratch entries: every case came out as the page says. Lands after
+three small fixes, each a place where the page promised what the data does not
+hold.
+
+- **D44. A single version that is a range in words makes its product
+  incomplete.** About 3% of the items of `versions[]` are a range in one text
+  ("3.1.9-3.6.3") on products marked complete, and a matcher that follows the
+  page answered "miss" for an affected version. The item stays as the record
+  writes it, and the product gets `ranges_complete: false`. The rule may err only
+  towards `false`.
+- **D45. `data/entries.json` says which entries no audit has verified.** 306 of
+  1,358 entries are migrated ones that the site labels "not re-verified". The
+  record carries the existing key `legacy_unverified`, and the page no longer
+  calls every entry verified.
+- **D46. A folded product record gives its target's id.** The page said that two
+  records with one name give no id, and a folded record and its target share a
+  name, so 15 real products got none. Follow `merged_into` first, then count.
+- The page says how two products of one line that disagree are combined (the
+  stronger result stands: hit before follow-up before miss), that `default:
+  affected` gives a follow-up and never a hit, because unaffected ranges are not
+  on a line, and that an entry without a CVE row is a follow-up.
