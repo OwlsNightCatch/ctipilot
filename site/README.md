@@ -343,7 +343,8 @@ _site/
     │                                     #   + mentions: CVEs entries only name in their text → entry ids
     │                                     #   + triage: state, since, came_back
     ├── entries.json                      # every entry for a tool that matches an inventory, in the order of the
-    │                                     #   ids: id, kind, priority, the dates, permalink, affected_products[] with
+    │                                     #   ids: id, headline, kind, priority, legacy_unverified (true: no audit
+    │                                     #   re-verified it), the dates, permalink, affected_products[] with
     │                                     #   the product and vendor ids they resolve to, cves[] with affected and
     │                                     #   fixed as text and, where the entry has them, affected_ranges[],
     │                                     #   fixed_versions[], ranges_complete. A row without the three keys has none
@@ -553,7 +554,9 @@ names another file:
 ## Data for a tool that matches an inventory
 
 `data/entries.json` holds every entry with the ids of its products and its CVE
-rows, and every product record by id. A `cves[]` row of an entry that carries
+rows, and every product record by id. Each record says in `legacy_unverified`,
+the key of `briefbook.json`, `alerts.json` and `actions.json`, whether it is a
+migrated entry that no audit re-verified. A `cves[]` row of an entry that carries
 `affected_ranges`, `fixed_versions` and `ranges_complete` has them there as
 data, each range with the id of its product. A row without them gets none of
 the three keys. Every data file with an object at the top says `schema` (`1`):

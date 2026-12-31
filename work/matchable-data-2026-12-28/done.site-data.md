@@ -215,3 +215,71 @@ Product names as the subject of intelligence (registry, sources, naming table, p
 7. **The coverage numbers of `docs/matching.md` carry the date 2026-12-31** and age. `coverage` in `index.json` has the live values. The shares (6% with a product id, 23% with a CPE name, 64% complete) are my measurement on the 2,995 lines, and they replace the "one in six" of the gap report, which this sample does not confirm.
 8. **The index schema is loose inside `words`, `families` and `rules.list`**: a matcher does not read them.
 9. **Step 1, rule 3 (a name equals a name) is a proposal for a person**, by design. Only 22 product records have a CPE name and 3 a package URL, so most inventory products get their id this way.
+
+## Fix round
+
+After `review.site-data.md` and decisions D44 to D46. Nothing committed. Files changed: `site/build.py`, `site/test_build.py`, `site/data_keys.json`, `site/schemas/entries.schema.json`, `site/schemas/vulns-facts.schema.json`, `site/schemas/vulns-index.schema.json`, `site/stix_model.py` (comments only), `site/README.md`, `docs/matching.md`, `docs/pipeline.md` (two sentences about `data/entries.json`).
+
+### What was asked, and what was done
+
+| Point | Done |
+|---|---|
+| Must fix 1 (D45) | A record of `data/entries.json` has `legacy_unverified`, always there and a truth value, as `briefbook.json`, `alerts.json` and `actions.json` have it (`bool(entry.get("legacy_unverified"))`, set by `main()` from `state/legacy_review.json`). 306 of 1,358 records say `true`. The schema requires it, `site/data_keys.json` promises it. The file's `_comment`, the schema's description, `llms.txt`, `docs/matching.md` (the table, the reading order, the field list, the table of absent values, the follow-up list, coverage), `docs/pipeline.md` and `site/README.md` no longer call every entry verified: they say what the key means and that a matcher reports what such an entry states as not re-verified |
+| Must fix 2 (D46) | Step 1 of the page: follow `merged_into` first, then count the keys that remain. One key is the id, two or more give none. The proof matcher does the same. The small repository has a second folded record whose name is an alias of its target, and the inventory row `Rowgate` of the first two cases fits both records: one test shows that counting records would give no id. On the real build 15 names fit two records and none fits two keys after `merged_into` |
+| Must fix 3 (D44) | One sentence in the field list of a facts line: an item of `versions[]` is the record's text and can be a range in words, such a product is never complete, and a matcher compares an item as text only. The schema's description of `versions` says the same |
+| Several products or ranges of one CVE | New paragraph "Several answers for one CVE" under step 4: decide each, the stronger result stands, hit before follow-up before miss. The proof matcher gives one result for a line. A fixture line has two products with one CPE name in the older form (a complete range, and `default: affected` without a version): a miss and a follow-up give a follow-up, a hit and a follow-up give a hit |
+| `default` | New paragraph "`default` decides nothing": `affected` with nothing that holds the installed version is a follow-up and never a hit, with the reason, and `unaffected` and `unknown` change no result. Also a row in the table of absent values. The schema now holds the three words (`enum`) |
+| An entry without a CVE row | Step 3 names it as a follow-up of another kind ("the finding names your product"), reported apart with `headline`, `kind` and `permalink`. A row in the table, a line in the follow-up list, and the count in coverage: 772 of 1,358 entries today (the store test prints it). The fixture incident names the product, has no CVE row and is the entry that no audit re-verified: the proof matcher reports it as `follow-up`, `not re-verified` |
+| The two rules that were my reading | Stand on the page as they were. Point 6 of the list of open questions above is closed by the coordinator's decision |
+
+### Should fix
+
+| Item | Done |
+|---|---|
+| S4 title | `headline` in every record, with the meaning it has in the other data files (the entry's `headline`, not its `title`). No entry on file has an empty one. `data/entries.json` grows from 1,317,264 to 1,530,836 bytes |
+| S5 key list | `site/data_keys.json` has `vulns/facts:` (`lines part schema unread`), `vulns/facts:lines[]` (`id`) and `vulns/facts:lines[].affected[]` (`ranges_complete`). The key test now reads every facts part as that one type. Only what is always there is promised: the other keys of a line stand only where the record gives them, and the schema names them |
+| S6 (a) | `dependentRequired` on a `cves[]` row of `entries.schema.json`: each of the three structured keys needs the other two. The checker of the suite learned the word, and `broken_records` breaks each of the six pairs |
+| S6 (b) | `default` is an `enum` of the three words. The store's writer writes no other (`tools/vuln_sources.py` l.271) |
+| S6 (c) | `links.kev[]` and `links.ref[]` have `^https?://`. The store's writer lets no other address pass (`address()` in `tools/vuln_sources.py`) |
+| S7 | See below |
+| S8 | `llms.txt` says "START HERE to match an inventory" at the page How to match and no longer at `entries.json`, whose line points to the page for the reading order |
+| S9 | The coverage section keeps its date. It gives 68.6% of the CVE records of thirty days (20,911 records) with every product complete, says that the number counts records and not products, and links record 0084. The shares of the products are rounded, and the page says why: two counts over the same week took the set differently (2,995 and 3,652 lines) |
+| N6 | `damaged` on an item of `facts_parts[]` has a row in the table of absent values, and the schema describes it as `site/cve_stream.py` sets it |
+
+Not built: N8 (the em dash on a line of `docs/pipeline.md` that is older than this change, and the hunk of another stream in the first commit) and N10 (whether the promise about `schema` wants a decision record: the coordinator's call). N1 to N5, N7 and N9 name no change for this stream.
+
+### `site/stix_model.py`
+
+Four comments changed, no code: "consumers (e.g. …)" is now "consumers of STIX bundles" (l.16), "ATT&CK / … convention" is "the ATT&CK convention" (l.32), "… rejects unknown types" is "consumers refuse unknown types" (l.45), "(… supports both)" is "(consumers of STIX bundles accept both)" (l.100). Proof that no output byte changes: the syntax tree of the file without its module docstring equals that of the committed file, the docstring is read nowhere, and the two scratch builds below differ in no STIX file.
+
+### Proof
+
+Scratch trees from `git archive HEAD` (e074f1b88), one of them with this stream's files and only this stream's two hunks of `docs/pipeline.md`. Both built:
+
+- 15,741 files in both, none gone, none new. 7 differ: `data/entries.json`, the three schemas under `data/schemas/`, `about/docs/matching/index.html`, `about/docs/pipeline/index.html`, `llms.txt`. No page of an entry, no feed, no STIX or MISP file.
+- `data/entries.json`: `products{}` and `generated_at` equal. Between the records only `headline` and `legacy_unverified` differ, and the `_comment`. 306 records marked, 772 without a CVE row, no empty headline. Against the built `briefbook.json` (275 records), `alerts.json` (83) and `actions.json` (147): the mark and the headline of every shared entry are equal.
+- The store test in `site/test_build.py` prints: "1358 entries on file: 0 with versions as data, 6 with a described product, 306 marked as not re-verified, 772 without a CVE row, and every other page as before".
+
+### Commands, last lines
+
+```
+site/test_build.py            All tests passed.            (1,964 ok lines, exit 0, in the working tree and in the scratch tree)
+site/test_components.py       All component tests passed.  (exit 0)
+site/test_cve_pages.py        288 of 288 checks passed     (exit 0)
+site/test_exports_guidance.py 53/53 passed                 (exit 0)
+tools/test_filled_profile.py  54/54 passed in 62 s         (exit 0)
+tools/test_fork_sync.py       30/30 passed                 (exit 0)
+tools/test_prompt_commands.py 8/8 passed                   (exit 0)
+site/build.py                 writes=11 skips=15730 · site size: 296.2 MiB in 15741 files, no warning
+site/build.py (second)        writes=0 skips=15741, no warning
+tools/check_run.py --all      summary: 40 pass · 1 warn · 0 fail · 16 acknowledged (exit 0, the warning is the duration of 2026-12-27T1406Z-audit)
+```
+
+A first run of `site/test_build.py` in the working tree failed in the small repository's build on "markdown placeholder leak in about/prompts/check-run-fixes/index.html". That was the other implementer's `prompts/check-run-fixes.md` while it was half done. It passed in the scratch tree without that file, and in the working tree once their file was finished. `node site/browser_check.js`: no browser starts in the sandbox.
+
+### Open
+
+1. `legacy_unverified: false` covers two cases the data does not tell apart: an entry that a fire's verifier passed, and a migrated entry that an audit re-verified. The other data files have the same limit.
+2. The 65 entries with the status `unaudited` in `state/legacy_review.json` (high and critical entries no audit has read claim by claim) are `false`, as in every other data file.
+3. The rounded shares of products in the coverage section are still my measurement and the reviewer's, not a number a command of the repository prints.
+4. `docs/pipeline.md` in the working tree holds four uncommitted hunks. Two are this stream's (at l.1880 and l.1946, about `data/entries.json`). The two about the gate (at l.2168 and l.2184) belong to the stream of commit 46560fc18.

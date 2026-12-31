@@ -1880,7 +1880,9 @@ under `--all` WARNs every suggestion undecided after 21 days.
   <text>`. `cvss_version` is the CVSS version of the score or null, and the last
   column of the CSV.
 - **`data/entries.json`**: every entry for a tool that matches an inventory,
-  in the order of the ids: `id`, `kind`, `priority`, `discovered_at`,
+  in the order of the ids: `id`, `headline`, `kind`, `priority`,
+  `legacy_unverified` (the key of the other data files, see the label "not
+  re-verified" below), `discovered_at`,
   `updated_at`, `last_changed_at`, `permalink`, `markdown_url`,
   `affected_products[]` as `{name, product_id, vendor_id}` (an id is null
   where the name resolves to none) and `cves[]` as `{id, affected, fixed}`. A
@@ -1946,7 +1948,8 @@ under `--all` WARNs every suggestion undecided after 21 days.
   `pending` (made from an old daily brief, and no audit re-verified it) renders the
   verification label "not re-verified" on every card and a caveat on its
   page, and carries `legacy_unverified: true` in `data/briefbook.json`,
-  `data/alerts.json`, `data/actions.json` and the STIX property extension,
+  `data/alerts.json`, `data/actions.json`, `data/entries.json` and the STIX
+  property extension,
   and the label `not-re-verified` on its STIX report.
   The store text is untouched.
 - **`/attack/` + `data/attack.json` + `entities/<key>/attack-layer.json`**
@@ -2168,8 +2171,10 @@ Exposure, Detection, Triage, Defender takeaway order or repeated).
 `detection-items` (FAIL when an entry first published by a fire of v4.171 or
 later writes its `**Detection:**` part as a paragraph, gives it a lead-in of
 more than one sentence, opens an item with no class of `telemetry_classes`,
-or writes the label in another form than `**Detection:**`. An older entry is
-never held to the form, whatever updates it).
+writes the label in another form than `**Detection:**`, or has a second
+Detection part, by the gate's reading of labels or by the site's. An older
+entry is never held to the form, whatever updates it, and keeps the warning
+on a repeated label).
 `detection-code` (FAIL, on the run and on `--all`, wherever a fence appears:
 a block outside a Detection item, in any text of the frontmatter or in a
 changelog section, an empty line before or inside it, a second block on one
@@ -2184,11 +2189,14 @@ name the entry's own `sources[]` pages under `references` and its tags.
 The check also refuses what the site build stops or warns on, in a block
 and in every other text of the entry: a key-shaped string, `http-equiv=refresh`
 without a quote, a tracking parameter, a renderer placeholder, and an em
-dash in a block or in an inline span of a labelled line. It runs the
-build's own patterns, `site/build_stops.py` and the key scan of
-`site/text_guard.py`, never a copy, on the text as written and as the build
-loads it, and a test fails when the build gets a stop the gate does not
-run. An entry that passed the gate does not stop the build. A control
+dash in a block or in an inline span of a labelled line. It asks every row
+of `table()` in `site/build_stops.py`, the list the build's self check
+runs, and the key scan of `site/text_guard.py`, never a copy, on the text
+as written and as the build loads it. On the entries of a run it also asks
+the build's `entry_feed_warnings`, so Markdown that would reach a feed as
+written (two asterisks, a link) is refused before the build warns on it. A
+test fails when the table gets a row the gate does not refuse a case of.
+An entry that passed the gate does not stop the build. A control
 character or a direction override, which the site removes at load, is
 refused in any text of the entry, and in a block every character a reader
 cannot see, a zero width character and a mark of direction included).

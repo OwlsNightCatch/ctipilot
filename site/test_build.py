@@ -3659,7 +3659,7 @@ print("== data for a matcher: schemas (docs/matching.md) ==")
 # the checker passes over. Standard library only (docs/adr/0039).
 _SCHEMA_ANNOTATIONS = {"$schema", "$id", "$defs", "title", "description"}
 _SCHEMA_RULES = {"$ref", "type", "enum", "const", "pattern", "minimum", "minItems", "maxItems", "required", "properties", "additionalProperties",
-                 "propertyNames", "items", "not"}
+                 "propertyNames", "items", "not", "dependentRequired"}
 _SCHEMA_TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "null": type(None)}
 
 
@@ -3703,6 +3703,7 @@ def schema_defects(schema: dict, value, root: dict | None = None, at: str = "$",
                 out += schema_defects(schema["items"], x, root, f"{at}[{i}]", f"{rule}/items", seen)
     if isinstance(value, dict):
         out += [(at, f"{rule}/required/{k}") for k in schema.get("required", []) if k not in value]
+        out += [(at, f"{rule}/dependentRequired/{k}/{d}") for k, deps in schema.get("dependentRequired", {}).items() if k in value for d in deps if d not in value]
         for k, x in value.items():
             if "propertyNames" in schema:
                 out += schema_defects(schema["propertyNames"], k, root, f"{at}.{k}", f"{rule}/propertyNames", None)
@@ -3796,6 +3797,16 @@ def broken_records(schema: dict, good) -> tuple[list[str], list[str]]:
                         here.setdefault(k, "9.9")
                 if not any(p == where and r.startswith(want) for p, r in schema_defects(schema, bad)):
                     passed.append(want)
+        for name, deps in part.get("dependentRequired", {}).items():   # the key stays and each key it needs goes, one at a time
+            for dep in deps:
+                bad = copy.deepcopy(good)
+                here = bad if place == "$" else (lambda holder, key: holder[key])(*_at(bad, place))
+                if name not in here or dep not in here:
+                    unreached.append(f"{rule}/dependentRequired/{name}/{dep}")
+                    continue
+                here.pop(dep)
+                if (place, f"{rule}/dependentRequired/{name}/{dep}") not in schema_defects(schema, bad):
+                    passed.append(f"{rule}/dependentRequired/{name}/{dep}")
     return unreached, passed
 
 
@@ -3818,7 +3829,8 @@ _M_RANGE = {"scheme": "semver", "introduced": "2.0.0", "fixed": "2.4.1"}
 _M_LAST = {"introduced": "0", "last_affected": "1.4"}
 _M_GOOD = {
     "entries": {"_comment": "c", "schema": 1, "generated_at": "2026-07-04T08:00:00Z", "entries": [{
-        "id": "2026-07-03/rowgate-ranges", "kind": "vulnerability", "priority": "high", "discovered_at": "2026-07-03T04:21:09Z", "updated_at": "2026-07-03T08:00:00Z",
+        "id": "2026-07-03/rowgate-ranges", "headline": "A headline", "kind": "vulnerability", "priority": "high", "legacy_unverified": False,
+        "discovered_at": "2026-07-03T04:21:09Z", "updated_at": "2026-07-03T08:00:00Z",
         "last_changed_at": "2026-07-03T08:00:00Z", "permalink": "https://x.example/entries/2026-07-03/rowgate-ranges/",
         "markdown_url": "https://x.example/entries/2026-07-03/rowgate-ranges/index.md",
         "affected_products": [{"name": "Example Rowgate", "product_id": "product:rowgate", "vendor_id": "vendor:example"}],
@@ -3857,12 +3869,24 @@ _M_GOOD = {
 }
 for _n, _s in _sch.items():
     _unreached, _passed = broken_records(_s, _M_GOOD[_n])
-    _count = sum(len(p.get("required", [])) + sum(k in p for k in ("type", "const", "enum", "pattern", "minimum", "minItems", "maxItems", "propertyNames", "not")) for _, p in _schema_parts(_s, _s))
+    _count = sum(len(p.get("required", [])) + sum(k in p for k in ("type", "const", "enum", "pattern", "minimum", "minItems", "maxItems", "propertyNames", "not"))
+                 + sum(len(d) for d in p.get("dependentRequired", {}).values()) for _, p in _schema_parts(_s, _s))
     assert_eq(f"{_n}.schema.json accepts a whole record, and each of its {_count} rules refuses a record that breaks it alone", (_unreached, _passed), ([], []))
 assert_eq("a range with both ends, a row with a list where a version stands, and a product id that is no id are refused by name", (
     schema_defects(_sch["vulns-facts"], {"schema": 1, "part": "facts/day/x", "unread": [], "lines": [{"id": "CVE-2099-1", "affected": [{"ranges_complete": True, "ranges": [{"introduced": "1", "fixed": "2", "last_affected": "2"}]}]}]}),
     schema_defects(_sch["entries"], dict(_M_GOOD["entries"], products={"rowgate": {"name": "x"}}))[:1]),
     ([("$.lines[0].affected[0].ranges[0]", "#/$defs/range/not")], [("$.products.rowgate", "#/properties/products/propertyNames/pattern")]))
+_m_row = _M_GOOD["entries"]["entries"][0]["cves"][0]
+_m_prod = _M_GOOD["vulns-facts"]["lines"][0]["affected"][0]
+assert_eq("the three structured keys of a CVE row stand together: a row with one or two of them is refused, a row with none passes", (
+    [sorted({r for _, r in schema_defects(_sch["entries"]["$defs"]["cve"], {k: v for k, v in _m_row.items() if k not in gone}, _sch["entries"])})
+     for gone in (("fixed_versions", "ranges_complete"), ("affected_ranges",), ("affected_ranges", "fixed_versions", "ranges_complete"))]),
+    [["#/dependentRequired/affected_ranges/fixed_versions", "#/dependentRequired/affected_ranges/ranges_complete"],
+     ["#/dependentRequired/fixed_versions/affected_ranges", "#/dependentRequired/ranges_complete/affected_ranges"], []])
+assert_eq("a default that is none of the three words, and an address behind a claim that is no http or https address, are refused", (
+    schema_defects(_sch["vulns-facts"]["$defs"]["product"], dict(_m_prod, default="maybe"), _sch["vulns-facts"]),
+    schema_defects(_sch["vulns-facts"]["$defs"]["line"], dict(_M_GOOD["vulns-facts"]["lines"][0], links={"kev": ["javascript:alert(1)"], "ref": ["data:text/html,x"]}), _sch["vulns-facts"])),
+    ([("$.default", "#/properties/default/enum")], [("$.links.kev[0]", "#/properties/links/properties/kev/items/pattern"), ("$.links.ref[0]", "#/properties/links/properties/ref/items/pattern")]))
 assert_eq("a key that a schema does not name is allowed: a file may gain a key while schema stays 1",
           schema_defects(_sch["entries"], dict(_M_GOOD["entries"], later="x")), [])
 
@@ -3893,10 +3917,13 @@ assert_eq("one record for each entry, in the order of the ids whatever order the
            names={"product:rowgate": {"cpe": ["cpe:2.3:a:example:rowgate"], "purl": ["pkg:generic/rowgate"]}}, vendors={"product:rowgate": "vendor:example"}) == _ei),
           (sorted(e["id"] for e in (E_RANGE, E_CRIT, E_CVE_OLD)), True))
 _er = next(e for e in _ei["entries"] if e["id"] == E_RANGE["id"])
-assert_eq("a record: id, kind, priority, the dates, and the two addresses of the finding", {k: v for k, v in _er.items() if k not in ("affected_products", "cves")}, {
-    "id": "2026-07-03/rowgate-ranges", "kind": "vulnerability", "priority": "high", "discovered_at": "2026-07-03T04:21:09Z", "updated_at": None,
+assert_eq("a record: id, headline, kind, priority, whether nobody re-verified it, the dates, and the two addresses of the finding", {k: v for k, v in _er.items() if k not in ("affected_products", "cves")}, {
+    "id": "2026-07-03/rowgate-ranges", "headline": "Headline rowgate-ranges", "kind": "vulnerability", "priority": "high", "legacy_unverified": False, "discovered_at": "2026-07-03T04:21:09Z", "updated_at": None,
     "last_changed_at": "2026-07-03T04:21:09Z", "permalink": "https://x.example/entries/2026-07-03/rowgate-ranges/",
     "markdown_url": "https://x.example/entries/2026-07-03/rowgate-ranges/index.md"})
+assert_eq("an entry that the build marks as not re-verified says so, with the key of the other data files, and every other entry says false",
+          ([build.entry_index_record(dict(E_RANGE, legacy_unverified=_m_mark), site_url="https://x.example/", registry=_M_REG, prod_aliases=content_model.product_alias_index(_M_REG), vendors={})["legacy_unverified"]
+            for _m_mark in (True, False)], {e["legacy_unverified"] for e in _ei["entries"]}), ([True, False], {False}))
 assert_eq("an entry with an update names it, and the day of its last change", [(e["updated_at"], e["last_changed_at"]) for e in _ei["entries"] if e["id"] == E_CRIT["id"]],
           [(UPD_AT, build.entry_last_changed_at(E_CRIT))])
 assert_eq("each product as the entry writes it, with the ids it resolves to: a folded key leads to the record that took it, an unknown name has null", _er["affected_products"], [
@@ -4073,6 +4100,10 @@ _st_reg = content_model.load_registry()
 _st_alias = content_model.product_alias_index(_st_reg)
 _st_entries = [build.normalise_entry_text(e) for e in content_model.collect_entries()]
 build._FACTS.clear()
+_st_pending = build.load_legacy_pending(ROOT / "state" / "legacy_review.json")   # as main() marks them
+for _st_e in _st_entries:
+    if _st_e["id"] in _st_pending:
+        _st_e["legacy_unverified"] = True
 _st_index = build.build_entries_index(_st_entries, ref_ts=REF_TS, site_url="https://x.example/", registry=_st_reg, prod_aliases=_st_alias)
 _st_rec = {e["id"]: e for e in _st_index["entries"]}
 _st_moved: list[tuple[str, str]] = []
@@ -4095,7 +4126,11 @@ for _st_e in _st_entries:
         _st_moved.append((_st_e["id"], "the texts of a CVE row"))
     if [a["name"] for a in _st_one["affected_products"]] != [str(p) for p in _st_e.get("affected_products") or []] or _st_one["last_changed_at"] != build.entry_last_changed_at(_st_e):
         _st_moved.append((_st_e["id"], "its products or its last change"))
-assert_eq(f"{len(_st_entries)} entries on file: {_st_keys} with versions as data, {_st_notes} with a described product, and every other page as before", _st_moved[:5], [])
+    if _st_one["headline"] != str(_st_e.get("headline") or "") or _st_one["legacy_unverified"] is not (_st_e["id"] in _st_pending):
+        _st_moved.append((_st_e["id"], "its headline, or whether an audit re-verified it"))
+_st_marked = sum(e["legacy_unverified"] for e in _st_index["entries"])
+assert_eq(f"{len(_st_entries)} entries on file: {_st_keys} with versions as data, {_st_notes} with a described product, {_st_marked} marked as not re-verified, "
+          f"{sum(not e['cves'] for e in _st_index['entries'])} without a CVE row, and every other page as before", _st_moved[:5], [])
 assert_eq("the file of the entries of the store passes its schema, and so does each product of the registry", schema_defects(_sch["entries"], json.loads(json.dumps(_st_index)))[:5], [])
 assert_eq("a second making of it gives the same bytes", json.dumps(build.build_entries_index(list(reversed(_st_entries)), ref_ts=REF_TS, site_url="https://x.example/", registry=_st_reg), sort_keys=True)
           == json.dumps(_st_index, sort_keys=True), True)
@@ -5524,7 +5559,9 @@ with tempfile.TemporaryDirectory() as _td:
         # A product with what it is and the page that says so, and a key that was folded into it.
         '  - key: "product:rowgate"\n    name: "Example Rowgate"\n    type: product\n    summary: "A gateway for rows."\n'
         '    summary_source: "https://vendor.example/rowgate"\n    aliases: ["Rowgate"]\n'
-        '  - key: "product:old-rowgate"\n    name: "Old Rowgate"\n    type: product\n    aliases: []\n    merged_into: "product:rowgate"\n', encoding="utf-8")
+        '  - key: "product:old-rowgate"\n    name: "Old Rowgate"\n    type: product\n    aliases: []\n    merged_into: "product:rowgate"\n'
+        # A folded key whose name is an alias of its target, as 15 pairs of the store are: one product, not two (D46).
+        '  - key: "product:rowgate-classic"\n    name: "Rowgate"\n    type: product\n    aliases: []\n    merged_into: "product:rowgate"\n', encoding="utf-8")
     for _e, _more in ((_TM_ENTRIES[0], ["RFI-2026-002", "PIR-001"]), (_TM_ENTRIES[1], ["RFI-2026-002"])):
         _fm = {k: v for k, v in _e.items() if k not in ("id", "date", "slug", "path", "body", "entities")}
         _fm |= {"requirements": _more, "actions": ["Answer for RFI-2026-002."]}
@@ -5549,7 +5586,11 @@ with tempfile.TemporaryDirectory() as _td:
     _home = build.threat_landscape.org_lens(_r / "tools" / "fixtures" / "filled-profile.yaml")
     _near = {k: v for k, v in _TM_ENTRIES[1].items() if k not in ("id", "date", "slug", "path", "body")}
     _near |= {"title": "Fixture incident at home", "headline": "Fixture incident at home", "discovered_at": "2026-06-30T05:00:00Z",
-              "regions": [_home["home_region"]], "sectors": _home["sectors"][:1]}
+              "regions": [_home["home_region"]], "sectors": _home["sectors"][:1],
+              # It names the product and has no CVE row, and no audit re-verified it (state/legacy_review.json below).
+              "affected_products": ["Rowgate"]}
+    (_r / "state").mkdir(exist_ok=True)
+    (_r / "state" / "legacy_review.json").write_text(json.dumps({"entries": {"2026-06-30/full-incident": {"status": "pending"}}}), encoding="utf-8")
     (_r / "entries" / "2026-06-30" / "full-incident.md").write_text(
         content_model.compose_frontmatter_doc(_near, "Files were encrypted."), encoding="utf-8")
     _p = _r / "runs" / "2026-07-01" / "2026-07-01T0400Z-intel.md"
@@ -5615,7 +5656,10 @@ with tempfile.TemporaryDirectory() as _td:
     cve_stream.vfa.write(_r / "state" / "cve_facts", {
         "CVE-2099-88001": ("2026/2026-12-01.jsonl", _FACT), "CVE-2099-88004": ("2026/2026-12-01.jsonl", _FACT4),
         "CVE-2099-88002": ("2026/2026-12-01.jsonl", {"id": "CVE-2099-88002", "cvss": [{"score": 5.0, "vector": _SECRET_SAMPLES[next(iter(_SECRET_SAMPLES))], "by": "cna"}], "unstated": ["affected"]}),
-        "CVE-2099-88003": ("older/2026-06.jsonl", {"id": "CVE-2099-88003", "unstated": ["cvss", "affected"]}),
+        # Two products of one line with one CPE name in the older form: one complete with a range, one that is affected by default and names no version.
+        "CVE-2099-88003": ("older/2026-06.jsonl", {"id": "CVE-2099-88003", "affected": [
+            {"vendor": "Example", "product": "Rowgate", "cpe": ["cpe:/a:example:rowgate"], "ranges": [{"scheme": "semver", "introduced": "1.0.0", "fixed": "2.0.0"}], "ranges_complete": True},
+            {"vendor": "Example", "product": "Rowgate packages", "cpe": ["cpe:/a:example:rowgate"], "default": "affected", "ranges_complete": False}], "unstated": ["cvss"]}),
         # A line whose row the site does not list: it goes out only when the setting of the site says "all".
         "CVE-2099-88009": ("older/2026-05.jsonl", {"id": "CVE-2099-88009", "unstated": ["cvss", "affected"]})})
     (_r / "state" / "cves_seen.json").write_text(json.dumps({"cves": [{"id": "CVE-2023-34362", "title": "An older flaw", "first_seen": "2026-06-30", "last_seen": "2026-06-30"}]}), encoding="utf-8")
@@ -5684,6 +5728,11 @@ zebra_block_nobody_knows:
                   "attack surface not read", _res.stderr)
     _shapes = {f"{n[5:-5]}:{p}": rows for n, t in _files.items() if re.fullmatch(r"data/(vulns/)?[\w-]+\.json", n)
                for p, rows in data_shapes(json.loads(t)).items()}
+    # Every facts part is one type, `vulns/facts:`. A line promises its id and a product `ranges_complete`: every other key of a
+    # line stands only where the record gives it (site/schemas/vulns-facts.schema.json names them all).
+    for _fk_name in sorted(n for n in _files if re.fullmatch(r"data/vulns/facts/[\w/-]+\.json", n)):
+        for _fk_path, _fk_rows in data_shapes(json.loads(_files[_fk_name])).items():
+            _shapes.setdefault(f"vulns/facts:{_fk_path}", []).extend(_fk_rows)
     _want = json.loads((ROOT / "site" / "data_keys.json").read_text(encoding="utf-8"))
     assert_eq("no record of a data/*.json file lost a key of site/data_keys.json, and none has a key the file names neither as promised nor as optional",
               [d for d in data_key_defects(_want, _shapes) if d[0] != "site:github"], [])  # no GitHub here
@@ -5703,7 +5752,7 @@ zebra_block_nobody_knows:
                  "fixed_versions": ["2.4.1", "3.1.2"], "ranges_complete": False}], ["affected", "fixed", "id"]))
     assert_eq("its products map has the record with what the product is and the page that says so, and the folded key leads to it",
               _ej["products"], {"product:rowgate": {"name": "Example Rowgate", "vendor_id": None, "aliases": ["Rowgate"], "summary": "A gateway for rows.", "summary_source": "https://vendor.example/rowgate"},
-                                "product:old-rowgate": {"name": "Old Rowgate", "merged_into": "product:rowgate"}})
+                                "product:old-rowgate": {"name": "Old Rowgate", "merged_into": "product:rowgate"}, "product:rowgate-classic": {"name": "Rowgate", "merged_into": "product:rowgate"}})
     _top = {n: json.loads(t) for n, t in _files.items() if re.fullmatch(r"data/[\w-]+\.json", n)}
     assert_eq("every data file with an object at the top says schema 1, and the one with a list at the top is a list as before",
               (sorted(n for n, d in _top.items() if isinstance(d, dict) and d.get("schema") != 1), sorted(n for n, d in _top.items() if not isinstance(d, dict))), ([], ["data/search.json"]))
@@ -5732,7 +5781,7 @@ zebra_block_nobody_knows:
               '<span>A gateway for rows.</span> <span class="muted"><a href="https://vendor.example/rowgate" target="_blank" rel="noopener noreferrer">Source</a></span>', _rg)
     assert_eq("an entry without the keys, whose CVE has no line and whose product no summary, has none of the three parts",
               [(n, w) for n, t in _files.items() if n.startswith("entries/") and n.endswith(".html") and "full-ranges" not in n
-               for w in ("Versions as data", "Public records", "A gateway for rows.") if w in t], [])
+               for w in ("Versions as data", "Public records", "A gateway for rows.") if w in t and (w, n) != ("A gateway for rows.", "entries/2026-06-30/full-incident/index.html")], [])
     assert_in("the page of the product names the page its description rests on",
               '<dt>Described by</dt><dd><a href="https://vendor.example/rowgate" target="_blank" rel="noopener noreferrer">vendor.example</a></dd>', _files.get("entities/product:rowgate/index.html", ""))
     assert_eq("llms.txt and the feeds page name the file of the entries, its schemas and the page that says how to match", [(n, w) for n in ("llms.txt", "feeds/index.html") for w in (
@@ -5753,7 +5802,7 @@ zebra_block_nobody_knows:
                 and ("last_affected" not in r or _m_order(v) <= _m_order(r["last_affected"])))
 
     def _m_version(v: str, ranges: list, versions: list, fixed: list, complete: bool, line: bool) -> str:
-        """Step 4 of the page."""
+        """Step 4 of the page. `default` is not asked: it decides nothing."""
         if v in versions:
             return "hit"
         for r in ranges:
@@ -5762,41 +5811,61 @@ zebra_block_nobody_knows:
                 return "follow-up" if line and not complete and inside else "hit"
         return "miss" if complete and (ranges or versions) else "follow-up"
 
+    _M_RANK = ("hit", "follow-up", "miss")   # one CVE, several products or ranges: the stronger result stands
+
     def _m_match(inv: dict, files: dict) -> list:
         products = json.loads(files["data/entries.json"])["products"]
-        named = [k for k, p in products.items() if inv["product"].lower() in [x.lower() for x in (p["name"], *p.get("aliases", []))]]  # step 1, rule 3
-        pid = products[named[0]].get("merged_into", named[0]) if len(named) == 1 else None
+        # Step 1, rule 3: follow merged_into first, then count the keys. A folded record and its target are one product.
+        named = {p.get("merged_into", k) for k, p in products.items() if inv["product"].lower() in [x.lower() for x in (p["name"], *p.get("aliases", []))]}
+        pid = next(iter(named)) if len(named) == 1 else None
         out = []
         for part in json.loads(files["data/vulns/index.json"])["facts_parts"]:          # step 2: the products of the facts lines
             for line in json.loads(files["data/vulns/" + part["file"]])["lines"]:
+                got = []
                 for p in line.get("affected", []):
                     by = ("cpe" if inv.get("cpe") and any(_m_cpe(c) == _m_cpe(inv["cpe"]) for c in p.get("cpe", [])) else
                           "package" if inv.get("purl") and p.get("purl", "").split("@")[0] == inv["purl"].split("@")[0] else
                           "id" if pid and p.get("product_id") == pid else None)
                     if by:
-                        out.append((line["id"], "line", by, _m_version(inv["version"], p.get("ranges", []), p.get("versions", []), p.get("fixed_versions", []), p["ranges_complete"], True)))
+                        got.append((_m_version(inv["version"], p.get("ranges", []), p.get("versions", []), p.get("fixed_versions", []), p["ranges_complete"], True), by))
+                if got:                                                                  # one result for the line
+                    result, by = min(got, key=lambda g: _M_RANK.index(g[0]))
+                    out.append((line["id"], "line", by, result))
         for e in json.loads(files["data/entries.json"])["entries"]:                     # step 3: the findings
             if pid and any(a["product_id"] == pid for a in e["affected_products"]):
-                for c in e["cves"] or [{"id": None}]:
+                how = "id, not re-verified" if e["legacy_unverified"] else "id"
+                for c in e["cves"] or [{"id": None}]:                                   # no CVE row: the finding names the product, a follow-up
                     mine = [r for r in c.get("affected_ranges", []) if r["product_id"] == pid]
-                    out.append((c["id"], e["id"], "id", _m_version(inv["version"], mine, [], [], c["ranges_complete"], False) if mine else "follow-up"))
+                    out.append((c["id"], e["id"], how, _m_version(inv["version"], mine, [], [], c["ranges_complete"], False) if mine else "follow-up"))
         return sorted(out, key=str)
 
     _M_CPE = "cpe:2.3:a:example:rowgate:{}:*:*:*:*:*:*:*"
     _M_ENTRY = "2026-06-30/full-ranges"
+    _M_NAMED = (None, "2026-06-30/full-incident", "id, not re-verified", "follow-up")   # the finding without a CVE row that names the product
     for _what, _inv, _want in (
-            ("a hit: the CPE name fits a line whose range holds the version, and the product id fits the line and the finding of another CVE, whose range holds it too, but that line has a fix inside its range",
+            ("a hit: the CPE name fits a line whose range holds the version, and the product id fits the line and the finding of another CVE, whose range holds it too, but that line has a fix inside "
+             "its range. The name stands on a folded record and on its target, which are one product. A third line has two products with that CPE name in the older form: a miss and a follow-up are a follow-up",
              {"product": "Rowgate", "version": "2.3.0", "cpe": _M_CPE.format("2.3.0")},
-             [("CVE-2099-88001", "line", "cpe", "hit"), ("CVE-2099-88004", _M_ENTRY, "id", "hit"), ("CVE-2099-88004", "line", "id", "follow-up")]),
+             [("CVE-2099-88001", "line", "cpe", "hit"), ("CVE-2099-88003", "line", "cpe", "follow-up"), ("CVE-2099-88004", _M_ENTRY, "id", "hit"), ("CVE-2099-88004", "line", "id", "follow-up"), _M_NAMED]),
             ("a miss: the line is complete and its range ends before the version, and nothing else decides it",
              {"product": "Rowgate", "version": "2.4.1", "cpe": _M_CPE.format("2.4.1")},
-             [("CVE-2099-88001", "line", "cpe", "miss"), ("CVE-2099-88004", _M_ENTRY, "id", "follow-up"), ("CVE-2099-88004", "line", "id", "follow-up")]),
-            ("an incomplete range: a version below the one range of the finding is a follow-up and never a miss",
-             {"product": "Example Rowgate", "version": "1.9.0"}, [("CVE-2099-88004", _M_ENTRY, "id", "follow-up"), ("CVE-2099-88004", "line", "id", "follow-up")]),
+             [("CVE-2099-88001", "line", "cpe", "miss"), ("CVE-2099-88003", "line", "cpe", "follow-up"), ("CVE-2099-88004", _M_ENTRY, "id", "follow-up"), ("CVE-2099-88004", "line", "id", "follow-up"), _M_NAMED]),
+            ("two products of one line that disagree: a hit and a follow-up are a hit. The product that is affected by default and names no version gives the follow-up, never a hit of its own",
+             {"product": "Rowgate", "version": "1.5.0", "cpe": "cpe:/a:example:rowgate:1.5.0"},
+             [("CVE-2099-88001", "line", "cpe", "miss"), ("CVE-2099-88003", "line", "cpe", "hit"), ("CVE-2099-88004", _M_ENTRY, "id", "follow-up"), ("CVE-2099-88004", "line", "id", "follow-up"), _M_NAMED]),
+            ("an incomplete range: a version below the one range of the finding is a follow-up and never a miss. A finding without a CVE row that names the product is a follow-up, and says that nobody re-verified it",
+             {"product": "Example Rowgate", "version": "1.9.0"}, [("CVE-2099-88004", _M_ENTRY, "id", "follow-up"), ("CVE-2099-88004", "line", "id", "follow-up"), _M_NAMED]),
             ("a branch without a range: the finding has the fix of the 3 branch and no range for it, so the version is a follow-up",
-             {"product": "Old Rowgate", "version": "3.0.5"}, [("CVE-2099-88004", _M_ENTRY, "id", "follow-up"), ("CVE-2099-88004", "line", "id", "follow-up")]),
+             {"product": "Old Rowgate", "version": "3.0.5"}, [("CVE-2099-88004", _M_ENTRY, "id", "follow-up"), ("CVE-2099-88004", "line", "id", "follow-up"), _M_NAMED]),
             ("nothing: a product that no record, line or finding names", {"product": "Rowlamp", "version": "2.3.0", "cpe": "cpe:2.3:a:example:rowlamp:2.3.0:*:*:*:*:*:*:*"}, [])):
         assert_eq(f"matching by docs/matching.md, {_what}", _m_match(_inv, _files), _want)
+    _m_two = [k for k, p in _ej["products"].items() if "rowgate" in [x.lower() for x in (p["name"], *p.get("aliases", []))]]
+    assert_eq("the name of that inventory row fits two records, a folded one and its target: counted as records they would give no id", sorted(_m_two), ["product:rowgate", "product:rowgate-classic"])
+    _m_marks = {f: {x["id"]: x["legacy_unverified"] for x in json.loads(_files[f"data/{f}.json"])[k]} for f, k in (("entries", "entries"), ("alerts", "alerts"), ("actions", "items"), ("briefbook", "entries"))}
+    assert_eq("entries.json marks the entry that no audit re-verified, and only that one, and says of each entry what alerts.json, actions.json and briefbook.json say of it",
+              ([i for i, v in _m_marks["entries"].items() if v], [(f, i) for f in ("alerts", "actions", "briefbook") for i, v in _m_marks[f].items() if _m_marks["entries"][i] is not v],
+               all(m for m in _m_marks.values())), (["2026-06-30/full-incident"], [], True))
+    assert_eq("and each record has the headline of its entry", (_ee[_M_ENTRY]["headline"], _ee["2026-06-30/full-incident"]["headline"]), ("Fixture rowgate flaw", "Fixture incident at home"))
     assert_true("and the branch without a range has its fixed version in the data, for the reader who follows up",
                 "3.1.2" in _ee[_M_ENTRY]["cves"][0]["fixed_versions"] and not any(r["introduced"].startswith("3") for r in _ee[_M_ENTRY]["cves"][0]["affected_ranges"]))
     # Detection items and code, as the build writes them.

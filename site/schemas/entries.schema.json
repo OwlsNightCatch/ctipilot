@@ -1,7 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "title": "data/entries.json",
- "description": "Every entry of the store and the product records by key, for a tool that matches an inventory. Entries are researched and verified by agents. docs/matching.md says how to read it. A key may be added while schema stays 1, and none is renamed or removed.",
+ "description": "Every entry of the store and the product records by key, for a tool that matches an inventory. Entries are researched by agents, and no person reviewed them. legacy_unverified says whether agents verified an entry against its sources. docs/matching.md says how to read it. A key may be added while schema stays 1, and none is renamed or removed.",
  "type": "object",
  "required": [
   "_comment",
@@ -42,8 +42,10 @@
    "type": "object",
    "required": [
     "id",
+    "headline",
     "kind",
     "priority",
+    "legacy_unverified",
     "discovered_at",
     "updated_at",
     "last_changed_at",
@@ -58,6 +60,10 @@
      "pattern": "^\\d{4}-\\d{2}-\\d{2}/[a-z0-9][a-z0-9-]*$",
      "description": "Permanent: <day>/<slug>."
     },
+    "headline": {
+     "type": "string",
+     "description": "What the finding is, in one line. Text, as the other data files give it."
+    },
     "kind": {
      "type": "string"
     },
@@ -68,6 +74,10 @@
       "notable",
       "routine"
      ]
+    },
+    "legacy_unverified": {
+     "type": "boolean",
+     "description": "false: agents verified the entry against its sources. true: it was made from an old daily brief and no audit re-verified it. Report what such an entry states as not re-verified. The same key as in briefbook.json, alerts.json and actions.json."
     },
     "discovered_at": {
      "type": "string",
@@ -182,6 +192,20 @@
      "type": "boolean",
      "description": "true: affected_ranges holds every range the cited pages state. false: they say more, or state no range with its start."
     }
+   },
+   "dependentRequired": {
+    "affected_ranges": [
+     "fixed_versions",
+     "ranges_complete"
+    ],
+    "fixed_versions": [
+     "affected_ranges",
+     "ranges_complete"
+    ],
+    "ranges_complete": [
+     "affected_ranges",
+     "fixed_versions"
+    ]
    }
   },
   "range": {
@@ -226,7 +250,7 @@
    }
   },
   "product": {
-   "description": "A product record of the registry. A record with merged_into is a key that was folded into another one.",
+   "description": "A product record of the registry. A record with merged_into is a key that was folded into another one: it and its target are one product, under the target's key.",
    "type": "object",
    "required": [
     "name"
