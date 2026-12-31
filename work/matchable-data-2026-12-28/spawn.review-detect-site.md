@@ -20,11 +20,15 @@ with code, and `docs/adr/0083-...md` is the decision.
 ```
 git show 5485d2112 --stat
 git show 5485d2112 -- site/ docs/ .claude/memory/design-system.md
-git diff 5485d2112 -- tools/check_run.py tools/test_check_run.py site/build.py site/build_stops.py prompts/check-run-fixes.md prompts/CHANGELOG.md
+git show 9ee68005e -- site/build_stops.py site/build.py site/test_build.py
+git show 4a334f443 -- tools/check_run.py tools/test_check_run.py prompts/check-run-fixes.md
 ```
 
-The second diff is the gate's side of D32 (the gate refuses in code what the build
-stops on). It may be uncommitted: read it from the working tree.
+The last two are the gate's side of D32 (the gate refuses in code and in prose
+what the build stops on): in the first, only the move of patterns into
+`site/build_stops.py` is yours, and in the second only `_build_stops` and its
+tests (the same commits carry other streams' work: the facts of a CVE on the
+site, structured versions and product summaries).
 
 ## What to check
 
