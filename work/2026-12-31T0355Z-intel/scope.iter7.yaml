@@ -1,0 +1,202 @@
+# run_id: 2026-12-31T0355Z-intel
+# claims: 525
+# by_kind: {"change-line": 15, "cited": 196, "covered": 39, "derived": 40, "frontmatter": 205, "record-summary": 19, "registry": 4, "uncited": 7}
+# base: 0a54ccab45c2fc1658d5dd68a29500d2a53afa97
+# iteration: 7
+# role: fix-check
+# in_scope: 18
+# why: {"changed": 7, "remediated-entry": 11}
+# defect_classes: none
+# cached_pages: 25/25
+claims:
+  - claim_id: "57b2556db1"
+    entry: 2026-12-29/cve-2026-149118-apache-activemq-classic-websocket
+    surface: "headline"
+    kind: frontmatter
+    text: "ActiveMQ brokers under active intrusion: patch, change default logins and keep Jolokia closed"
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …ights](https://insights.lupovis.io/cve/CVE-2026-34197). ## What to do - **Patch** to ActiveMQ Classic 5.19.13 or 6.4.1. That covers CVE-2026-149118 as well as CVE-2026-34197 and its bypass. - **Change the console login** and keep `/admin` and `/api/jolokia/` off the internet. Remove the WS and WSS transport connectors from `activemq.xml` if nothing uses them…"
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …ould reach the application server over the internal network only. - **HaloPSA**: 2.250.115 (stable) or 2.264.9 (beta) or later for self-hosted servers. - **ActiveMQ Classic**: 5.19.13 or 6.4.1, change `admin:admin`, keep `/api/jolokia/` off the internet and remove unused WS/WSS connectors. ### Hunt on Linux \\# miner directories and files ls -la /tmp/.vsync-\\…"
+  - claim_id: "9c984a8db7"
+    surface: "summary"
+    kind: frontmatter
+    text: "An unauthenticated attacker who reaches an enabled WebSocket connector of ActiveMQ Classic may run code on the broker. One intrusion used the older Jolokia flaw with the default login; which flaw a mining crew used on 19 brokers is unknown. Upgrade to 5.19.13 or 6.4.1."
+    tags: [version, modality, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html :: …**Apache ActiveMQ Classic** message broker can allow an attacker to run code without logging in on any installation that keeps a WebSocket connector enabled and reachable. The fixed releases, 5.19.13 and 6.4.1, were already out when Apache disclosed the flaw over the weekend, alongside 11 advisories for Apache Airflow provider packages. The vulnerability, t…"
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …* (27 December 2026): the WebSocket transport passes an unrecognised subprotocol name on to the transport factory, so a `vm://` URI with a `brokerConfig` parameter reaches the same loader with no login at all. Only brokers with a WS or WSS connector enabled are exposed. Fixed in 5.19.13 and 6.4.1 ([Apache security page](https://activemq.apache.org/components…"
+  - claim_id: "a7b4daba18"
+    surface: "section 2026-12-31T04:46:04Z"
+    kind: cited
+    text: "A mining crew ran its payload on 19 brokers by one of the two flaws; Lupovis could not tell which for each broker ("
+    urls: ["https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118", "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s"]
+    tags: [count, modality]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …n 27 December: its exploit, its payloads, its listener and every command it sent into the shells. Those commands have a signature. Each one ends with a random marker so a program can tell where its output stops. Outputs are labelled and trimmed. Forty-two helper scripts were written on the spot and pushed in as base64, most of them with tidy usage comments i…"
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …r log. It tells a different story: a Monero mining crew had a PaperCut route running from **25 December**, added a HaloPSA route the day after the [Halo2Shell](https://www.lupovis.io/blog/halo2shell-numa-anonymous-tickets-24-days-before) proof of concept, and got 19 ActiveMQ brokers to run its payload in 22 minutes on the afternoon of 29 December. This post…"
+  - claim_id: "bc062c62c1"
+    surface: "section 2026-12-31T04:46:04Z"
+    kind: covered
+    text: "Lupovis reports intrusions into ActiveMQ brokers: an operator it assesses to be an AI agent used CVE-2026-34197 with the default login and moved from the broker into an Alfresco database."
+    urls: ["https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118", "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s"]
+    tags: [modality]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …one, check the console password, because the older route still works and is still being used. Our sensors have recorded the full CVE-2026-34197 request, with a `brokerConfig` payload, since September, and we track both CVEs on [Lupovis Insights](https://insights.lupovis.io/cve/CVE-2026-34197). ## What to do - **Patch** to ActiveMQ Classic 5.19.13 or 6.4.1.…"
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …9118](https://insights.lupovis.io/cve/CVE-2026-149118). The same broker trick is now in this crew's kit. `amq.xml` is a Spring bean file that a broker loads when it is handed a `brokerConfig=xbean:` URI, either through the Jolokia API with the default `admin:admin` login (CVE-2026-34197) or through the WebSocket transport with no login (CVE-2026-149118). The…"
+  - claim_id: "d70f7156dc"
+    surface: "record 2026-12-31T04:46:04Z"
+    kind: change-line
+    text: "Intrusions hit ActiveMQ brokers: change default logins, block Jolokia and unused WS/WSS connectors, and search for vm:// connectors."
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …later for self-hosted servers. - **ActiveMQ Classic**: 5.19.13 or 6.4.1, change `admin:admin`, keep `/api/jolokia/` off the internet and remove unused WS/WSS connectors. ### Hunt on Linux \\# miner directories and files ls -la /tmp/.vsync-\\* /var/lib/.sysd-\\* 2>/dev/null find / -xdev \\( -name 'p2s\\_kdev\\*' -o -name 'kdevw.sh' \\ -o -name '.wsingle' \\) 2>/dev/…"
+      - "https://security-tracker.debian.org/tracker/CVE-2026-34197 :: …-HTTP bridge at /api/jolokia/ on the web console. The default Jolokia access policy permits exec operations on all ActiveMQ MBeans (org.apache.activemq:\\*), including BrokerService.addNetworkConnector(String) and BrokerService.addConnector(String). An authenticated attacker can invoke these operations with a crafted discovery URI that triggers the VM transpo…"
+  - claim_id: "88a3bd95fa"
+    surface: "record 2026-12-31T04:46:04Z"
+    kind: record-summary
+    text: "Lupovis reports intrusions into ActiveMQ brokers: an operator it assesses to be an AI agent used CVE-2026-34197 with the default login and moved into an Alfresco database, and a mining crew ran its payload on 19 brokers by one of the two flaws, which for each is unknown. Apache also fixed two authentication bypasses, CVE-2026-149112 and CVE-2026-154292, in the same releases. Lupovis advises changing the console login, keeping /admin and /api/jolokia/ off the internet, removing unused WS and WSS connectors and searching for vm:// connectors."
+    tags: [count, modality, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: same passage as claim bc062c62c1"
+      - "https://www.rapid7.com/db/vulnerabilities/cve-2026-45505/ :: …f fix in CVE-2026-34197. Original description from CVE-2026-34197. Apache ActiveMQ exposes the Jolokia JMX-HTTP bridge at /api/jolokia/ on the web console. The default Jolokia access policy permits exec operations on all ActiveMQ MBeans (org.apache.activemq:\\*), including BrokerService.addNetworkConnector(String) and BrokerService.addConnector(String). An au…"
+  - claim_id: "e1ed395600"
+    entry: 2026-12-31/zabbix-server-and-proxy-psk-and-certificate-checks-skipped
+    surface: "title"
+    kind: frontmatter
+    text: "Zabbix server and proxy: PSK and certificate checks skipped when a host's connection type changes"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: …host over an unencrypted connection 1. TLDR The vulnerability is that Zabbix server and Zabbix proxy skip the PSK and certificate checks for a host when its connection type is different from the last time it connected. An attacker who can reach the trapper port (10051) can therefore pretend to be a host that only allows PSK connections. The attacker only ne…"
+      - "https://www.zabbix.com/documentation/7.4/en/manual/introduction/whatsnew :: …tion A new `icmppingretry[<target>,<retries>,<backoff>,<size>,<timeout>,<options>]` [simple check](https://www.zabbix.com/documentation/7.4/en/manual/config/items/itemtypes/simple_checks#icmppingretry) has been added for host accessibility monitoring by ICMP ping with the ability to modify retries. ## Functions #### Timestamp tracking New [history functions]…"
+  - claim_id: "1d0ad1e76b"
+    surface: "headline"
+    kind: frontmatter
+    text: "Zabbix: an unencrypted client can read a PSK-only host's secret macros; unfixed as of 31 December"
+    tags: [date, scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: …r it to be true according to Zabbix’s threat model. 1. Anyone can read the active checks and secret macros of a PSK-only host over an unencrypted connection 1. TLDR The vulnerability is that Zabbix server and Zabbix proxy skip the PSK and certificate checks for a host when its connection type is different from the last time it connected. An attacker who can…"
+  - claim_id: "d47f471dff"
+    surface: "summary"
+    kind: frontmatter
+    text: "When a host's connection type changes, Zabbix server and proxy skip its PSK and certificate check. Where the real agent has connected before (a server also needs autoregistration), an unencrypted client knowing the host name can read its secrets. Unresolved on 31 December 2026."
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: same passage as claim e1ed395600"
+      - "https://www.zabbix.com/documentation/7.4/en/manual/introduction/whatsnew :: …olling position will now be bottom if new values are configured to be positioned at the bottom. This is useful for reading the latest values of logs. #### Real-time widget editing While [editing widgets](https://www.zabbix.com/documentation/7.4/en/manual/web_interface/frontend_sections/dashboards#editing-widgets), you can now preview widget configuration cha…"
+  - claim_id: "388c43a0b5"
+    surface: "body"
+    kind: cited
+    text: "This is a researcher's report on Zabbix's tracker, published with a reproducer, that Zabbix has not confirmed; the ticket was unresolved as of 31 December 2026 ("
+    urls: ["https://support.zabbix.com/browse/ZBX-28543"]
+    tags: [date]
+    why: changed
+    fetch: cache
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://support.zabbix.com/browse/ZBX-28543 :: december ×0: not on the cached body"
+      - "https://support.zabbix.com/browse/ZBX-28543 :: ticket ×0: not on the cached body"
+      - "https://support.zabbix.com/browse/ZBX-28543 :: unresolved ×1: «…-29: 5 kB › 2026 Dec 29 21:24 › Activity\" - **Type:** Defect (Security) - **Resolution:** Unresolved - **Priority:** Trivial - None - **Affects Version/s:** None - **Component/s:** None - No…»"
+      - "https://support.zabbix.com/browse/ZBX-28543 :: Zabbix ×45: «…** None - **Component/s:** None - None Hello, This is a disclosure for a vulnerability in Zabbix that was found by Anthropic using their models and agents. I have reviewed the vulnerabil…» | «…els and agents. I have reviewed the vulnerability and consider it to be true according to Zabbix’s threat model. 1. Anyone can read the active checks and secret macros of a PSK-only host…» (+43 more: grep the page for them)"
+  - claim_id: "a43720d453"
+    surface: "body"
+    kind: cited
+    text: "), and CERT-Bund marks the flaw unpatched ("
+    urls: ["https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599"]
+    why: changed
+    fetch: cache
+  - claim_id: "01451c5afb"
+    entry: 2026-12-31/cve-2026-136270-glibc-setuid-programs-keep-output-charset
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-136270: glibc setuid programs keep OUTPUT_CHARSET, local root through translated messages (7.8)"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://access.redhat.com/security/cve/cve-2026-136270 :: # CVE-2026-136270 (Red Hat): glibc: Privilege escalation in AT_SECURE programs using OUTPUT_CHARSET environment variable Public date: 2026-12-08T17:18:00Z Red Hat severity: Important · CVSS 3 7.8 (CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H) · CWE-15 Bugzilla: https://bugzilla.redhat.com/show_bug.cgi?id=2584374 ## Description The OUTPUT_CHARSET environment…"
+      - "https://ubuntu.com/security/CVE-2026-136270 :: …26-12-16: Last updated › 16 December 2026 › Ubuntu priority\" # CVE-2026-136270 Publication date 8 December 2026 Last updated 16 December 2026 Ubuntu priority ## CVSS 3 severity score ## Description The OUTPUT\\_CHARSET environment variable is not sanitized and is passed to AT\\_SECURE programs in the GNU C Library versions from 2.2 to 2.44, which may allow an…"
+  - claim_id: "38f9a52147"
+    surface: "headline"
+    kind: frontmatter
+    text: "glibc: local users can get root through su or sudo messages; default English RHEL installs are exploitable"
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://wakefield.co/research/glibc-local-privilege-escalation :: …the attack relies on, from glibc 2.32 and 2.33. RHEL 8 and Debian 11 have them as backports. Every currently supported distribution we tested has them. - Translations for at least one language are installed. Desktop installs have them, and so do many servers. We got root on the systems below. Unless otherwise noted, we used official images with their defaul…"
+      - "https://www.bleepingcomputer.com/news/linux/26-year-old-linux-glibc-flaw-gives-hackers-root-on-most-distros/ :: …vironment variable, which allows users to choose the text encoding for error messages when running privileged (setuid) programs such as su, sudo, passwd, and umount. Normally, text in computer memory ends with an invisible \"stop sign\" so the system knows where the message finishes, but when an attacker forces the program to translate its error message into U…"
+  - claim_id: "55ca9bd47e"
+    surface: "summary"
+    kind: frontmatter
+    text: "A glibc flaw lets a local user gain root through setuid programs such as su and sudo (CVE-2026-136270). Fixes for current Linux distribution releases shipped from 8 December, none yet for OpenShift node images; the technical write-up is public since 29 December."
+    tags: [date, scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.bleepingcomputer.com/news/linux/26-year-old-linux-glibc-flaw-gives-hackers-root-on-most-distros/ :: …cal privilege escalation flaw in the GNU C Library (glibc) allows unprivileged local attackers to gain root on default installations of major Linux distributions. Tracked as [CVE-2026-136270](https://security-tracker.debian.org/tracker/CVE-2026-136270) and dubbed \"[**glib\\*hit**](https://glibchit.com/),\" this high-severity vulnerability affects Linux devices…"
+      - "https://access.redhat.com/security/cve/cve-2026-136270 :: same passage as claim 01451c5afb"
+  - claim_id: "044f016f6d"
+    entry: 2026-12-31/us-agencies-name-public-key-algorithms-to-migrate-first
+    surface: "title"
+    kind: frontmatter
+    text: "US agencies list algorithms for accelerated migration; Windows, Chrome and Edge plan to drop P-256 CA trust in 2027"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://blog.google/security/keeping-https-connections-safe-in-chrome/ :: …raphy-migration-timeline/) across the web for over a [decade](https://security.googleblog.com/2016/07/experimenting-with-post-quantum.html), and is working to shift the ecosystem at a further accelerated pace to reflect increased urgency. As of March 15, 2027, Chrome intends to stop trusting Certification Authority (CA) keys using ECDSA P-256 (secp256r1) in…"
+      - "https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html :: …eitig ersetzen. - Ein Fall mit dringlichem Handlungsbedarf ist Google Trust Services. Die Zertifizierungsstelle plant, ihre P-256-Zwischenzertifikate innerhalb von 90 Tagen nach der Ankündigung vom 3. Dezember 2026 zu widerrufen. - Windows IT- und Anwendungsverantwortliche sollten schnellstmöglich prüfen, ob Anwendungen für die Zertifikatsprüfung auf Windows…"
+  - claim_id: "4d5027caf2"
+    surface: "headline"
+    kind: frontmatter
+    text: "Check public TLS chains for ECDSA P-256 CA keys ahead of planned Windows, Chrome and Edge distrust"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html :: …e/security/keeping-https-connections-safe-in-chrome/)\" und \"[Chrome will soon block certificate chains that include P-256 CA keys](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o)\" sowie \"[December 2026 - ECDSA P-256 Intermediate CA Revocation](https://developers.google.com/public-key-infrastructure/updates/december2026-ecdsa-intermediate-revoca…"
+      - "https://blogs.windows.com/msedgedev/2026/12/04/post-quantum-certificate-changes-coming-to-microsoft-edge/ :: …ny site certificate that chains to a CA with an ECDSA P-256 key. Visitors to the site will see a full-page warning. To remain trusted, the site needs a replacement certificate whose chain has no ECDSA P-256 CA keys. We recommend sites choose a CA that complies with [CNSA 1.0](https://www.rfc-editor.org/rfc/rfc9151). Site owners should check the key of CA cer…"
+  - claim_id: "c4ab37d044"
+    surface: "summary"
+    kind: frontmatter
+    text: "US agencies list algorithms to migrate on an accelerated timeline, including ECDSA P-256. Separately, Windows plans to remove trust in P-256 roots on 23 February 2027, and Chrome and Edge plan to stop trusting P-256 CA chains in March."
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://blog.google/security/keeping-https-connections-safe-in-chrome/ :: …-post-quantum.html), and is working to shift the ecosystem at a further accelerated pace to reflect increased urgency. As of March 15, 2027, Chrome intends to stop trusting Certification Authority (CA) keys using ECDSA P-256 (secp256r1) in certificate chains that lead to a root included in the [Chrome Root Store](https://chromium.googlesource.com/chromium/sr…"
+      - "https://blogs.windows.com/msedgedev/2026/12/04/post-quantum-certificate-changes-coming-to-microsoft-edge/ :: …timeline for Microsoft Edge. By March 15, 2027, Edge plans to stop trusting ECDSA P-256 (secp256r1) keys in certification authority (CA) certificates. Edge is also working towards supporting Merkle Tree Certificates for post-quantum authentication in early 2027. These changes also apply to apps using [Microsoft WebView2](https://developer.microsoft.com/en-u…"
+  - claim_id: "7e07c35d46"
+    surface: "body"
+    kind: cited
+    text: "Chrome intends to stop trusting publicly rooted chains with a P-256 CA key from 15 March 2027; an update of 2026-12-11 says locally trusted private PKIs are not blocked ("
+    urls: ["https://blog.google/security/keeping-https-connections-safe-in-chrome/"]
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://blog.google/security/keeping-https-connections-safe-in-chrome/ :: …s of March 15, 2027, Chrome intends to stop trusting Certification Authority (CA) keys using ECDSA P-256 (secp256r1) in certificate chains that lead to a root included in the [Chrome Root Store](https://chromium.googlesource.com/chromium/src/+/main/net/data/ssl/chrome_root_store/root_store.md). Websites whose certificates chain to a P-256 CA will need a new…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/4461386bca8799e9.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/4461386bca8799e9.html.txt], dates: "published 2026-12-29, modified 2026-12-29", claims: [a7b4daba18, bc062c62c1], also: [57b2556db1]}
+  "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/7ba0480d6389d371.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/7ba0480d6389d371.html.txt], dates: "published 2026-12-29, modified 2026-12-29", claims: [a7b4daba18, bc062c62c1], also: [d70f7156dc, 88a3bd95fa]}
+  "https://support.zabbix.com/browse/ZBX-28543": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/edd8cbf81e04723f.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/edd8cbf81e04723f.html.txt], dates: "printed 2026-12-29", claims: [388c43a0b5], also: [e1ed395600, 1d0ad1e76b, d47f471dff]}
+  "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/09798d94a2f904f8.extract.txt, claims: [a43720d453]}
+  "https://blog.google/security/keeping-https-connections-safe-in-chrome/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/9cef87e0fc908a5a.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/9cef87e0fc908a5a.html.txt], dates: "published 2026-12-03, modified 2026-12-11", claims: [7e07c35d46], also: [044f016f6d, c4ab37d044]}
+  "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/28c1c0e3862a227a.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/28c1c0e3862a227a.html.txt], dates: "published 2026-12-28, modified 2026-12-28", also: [9c984a8db7]}
+  "https://access.redhat.com/security/cve/cve-2026-136270": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/de1b585efe3d2a33.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/de1b585efe3d2a33.html.txt], also: [01451c5afb]}
+  "https://wakefield.co/research/glibc-local-privilege-escalation": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/8aff43deddcae3a8.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/8aff43deddcae3a8.html.txt], dates: "published 2026-12-29, modified 2026-12-29", also: [38f9a52147]}
+  "https://www.bleepingcomputer.com/news/linux/26-year-old-linux-glibc-flaw-gives-hackers-root-on-most-distros/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/c054d645650f3b24.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/c054d645650f3b24.html.txt], dates: "published 2026-12-30, modified 2026-12-30", also: [55ca9bd47e]}
+  "https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/eb558019e1367172.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/eb558019e1367172.html.txt], dates: "modified 2026-12-18", also: [4d5027caf2]}

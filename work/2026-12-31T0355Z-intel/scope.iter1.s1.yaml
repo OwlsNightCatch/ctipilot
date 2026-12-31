@@ -1,0 +1,491 @@
+# run_id: 2026-12-31T0355Z-intel
+# claims: 421
+# by_kind: {"change-line": 15, "cited": 133, "covered": 23, "derived": 42, "frontmatter": 180, "record-summary": 4, "registry": 4, "uncited": 20}
+# base: 0a54ccab45c2fc1658d5dd68a29500d2a53afa97
+# iteration: 1
+# role: first
+# in_scope: 421
+# why: {"all": 421}
+# defect_classes: none
+# cached_pages: 154/177
+# shard: 1/8
+# in_shard: 52
+# entries: 5
+claims:
+  - claim_id: "57b2556db1"
+    entry: 2026-12-29/cve-2026-149118-apache-activemq-classic-websocket
+    surface: "headline"
+    kind: frontmatter
+    text: "ActiveMQ brokers under active intrusion: patch, change default logins and keep Jolokia closed"
+    tags: [fix]
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …ights](https://insights.lupovis.io/cve/CVE-2026-34197). ## What to do - **Patch** to ActiveMQ Classic 5.19.13 or 6.4.1. That covers CVE-2026-149118 as well as CVE-2026-34197 and its bypass. - **Change the console login** and keep `/admin` and `/api/jolokia/` off the internet. Remove the WS and WSS transport connectors from `activemq.xml` if nothing uses them…"
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …ould reach the application server over the internal network only. - **HaloPSA**: 2.250.115 (stable) or 2.264.9 (beta) or later for self-hosted servers. - **ActiveMQ Classic**: 5.19.13 or 6.4.1, change `admin:admin`, keep `/api/jolokia/` off the internet and remove unused WS/WSS connectors. ### Hunt on Linux \\# miner directories and files ls -la /tmp/.vsync-\\…"
+  - claim_id: "255a131ea5"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Apache states the flaws; the intrusions and the mining crew rest on Lupovis sensor observations."
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: date_published: \"2026-12-29\" # JSON-LD datePublished date_modified: \"2026-12-29\" # JSON-LD dateModified # A Monero crew turned the PaperCut and Halo2Shell flaws into mining routes within a day Active Campaign Detected Across the Sensor Fleet Published: 29 December 2026 By: Xavier Bellekens Severity: Critical See how Lupovis ranks products at risk and tracks…"
+  - claim_id: "56b5858c8a"
+    surface: "summary"
+    kind: frontmatter
+    text: "An unauthenticated attacker who reaches an enabled WebSocket connector of ActiveMQ Classic may run code on the broker. Intrusions use the older Jolokia flaw with default logins. Upgrade to 5.19.13 or 6.4.1."
+    tags: [version, modality, fix]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html :: …**Apache ActiveMQ Classic** message broker can allow an attacker to run code without logging in on any installation that keeps a WebSocket connector enabled and reachable. The fixed releases, 5.19.13 and 6.4.1, were already out when Apache disclosed the flaw over the weekend, alongside 11 advisories for Apache Airflow provider packages. The vulnerability, t…"
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …* (27 December 2026): the WebSocket transport passes an unrecognised subprotocol name on to the transport factory, so a `vm://` URI with a `brokerConfig` parameter reaches the same loader with no login at all. Only brokers with a WS or WSS connector enabled are exposed. Fixed in 5.19.13 and 6.4.1 ([Apache security page](https://activemq.apache.org/components…"
+  - claim_id: "27f30274cd"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade ActiveMQ Classic to 5.19.13 or 6.4.1; until then remove the ws and wss transport connectors or block their ports from untrusted networks, and change any default console login."
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …later for self-hosted servers. - **ActiveMQ Classic**: 5.19.13 or 6.4.1, change `admin:admin`, keep `/api/jolokia/` off the internet and remove unused WS/WSS connectors. ### Hunt on Linux \\# miner directories and files ls -la /tmp/.vsync-\\* /var/lib/.sysd-\\* 2>/dev/null find / -xdev \\( -name 'p2s\\_kdev\\*' -o -name 'kdevw.sh' \\ -o -name '.wsingle' \\) 2>/dev/…"
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: same passage as claim 57b2556db1"
+  - claim_id: "a5f7b9c616"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "Keep /admin and /api/jolokia/ off untrusted networks, and search activemq.log for network connectors with vm:// and brokerConfig=xbean, and the broker JVM for spawned shells."
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: same passage as claim 57b2556db1"
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …. - **Hunt the broker**: Jolokia POSTs whose body contains `addNetworkConnector` or `removeNetworkConnector`; network connectors in `activemq.log` with `vm://` and `brokerConfig=xbean:`; outbound HTTP from the broker JVM fetching an XML file; the broker's Java process starting `bash`. - **Hunt the database**: `COPY ... TO PROGRAM` in PostgreSQL logs (log sta…"
+  - claim_id: "feffccfab3"
+    surface: "cves[CVE-2026-34197]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-34197\", \"cvss\": null, \"status\": [\"exploited\", \"patch-available\", \"cisa-kev\"], \"affected\": \"before 5.19.4 and 6.0.0 before 6.2.3\", \"fixed\": \"5.19.4; 6.2.3\", \"auth\": \"post-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …s with `admin:admin`. Fixed in 5.19.4 and 6.2.3 ([Apache advisory](https://activemq.apache.org/security-advisories.data/CVE-2026-34197-announcement.txt)), and a later bypass of that fix is tracked as [CVE-2026-45505](https://www.rapid7.com/db/vulnerabilities/cve-2026-45505/). - **[CVE-2026-149118](https://insights.lupovis.io/cve/CVE-2026-149118)** (27 Decemb…"
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …was typing, and what to look for in your own logs. We do not name the victim. ## The two ActiveMQ bugs at a glance - **[CVE-2026-34197](https://insights.lupovis.io/cve/CVE-2026-34197)** (April 2026, in CISA's KEV catalog): the Jolokia bridge at `/api/jolokia/` lets a logged-in console user call any broker MBean operation, including `addNetworkConnector`. A c…"
+  - claim_id: "e1d9585079"
+    surface: "cves[CVE-2026-149112]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-149112\", \"cvss\": null, \"status\": [\"patch-available\"], \"affected\": \"before 5.19.13 and 6.0.0 before 6.4.1, with LDAP login and an empty userSearchMatching\", \"fixed\": \"5.19.13; 6.4.1\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+    fetch: cache
+    passages:
+      - "https://activemq.apache.org/security-advisories.data/CVE-2026-149112-announcement.txt :: …/activemq.apache.org/ https://lists.apache.org/thread/3dlfkvbkwwzq0c0q7lg5q0dhkp1cw38c https://www.cve.org/CVERecord?id=CVE-2026-149112…"
+      - "https://activemq.apache.org/security-advisories.data/CVE-2026-149112-announcement.txt :: …0.0 before 6.4.1 - Apache ActiveMQ All before 5.19.13 - Apache ActiveMQ All 6.0.0 before 6.4.1 - Apache ActiveMQ before 5.19.13 - Apache ActiveMQ 6.0.0 before 6.4.1 Description: Apache ActiveMQ may accept unauthenticated clients when a broker uses LDAPLoginModule or EncryptableLDAPLoginModule with a missing or empty userSearchMatching setting. The login modu…"
+  - claim_id: "cdac3cc02f"
+    surface: "cves[CVE-2026-154292]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-154292\", \"cvss\": null, \"status\": [\"patch-available\"], \"affected\": \"before 5.19.13 and 6.4.0, blocking TLS transports\", \"fixed\": \"5.19.13; 6.4.1\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+    fetch: cache
+    passages:
+      - "https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt :: …/activemq.apache.org/ https://lists.apache.org/thread/3vqfkrjwhfzcnvz6jwd27cjlqm0xk086 https://www.cve.org/CVERecord?id=CVE-2026-154292…"
+      - "https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt :: ….19.13; Apache ActiveMQ: from 6.4.0 before 6.4.1, before 5.19.13. Users are recommended to upgrade to version 6.4.1, or 5.19.13, which fixes this issue. References: https://activemq.apache.org/ https://lists.apache.org/thread/3vqfkrjwhfzcnvz6jwd27cjlqm0xk086 https://www.cve.org/CVERecord?id=CVE-2026-154292…"
+  - claim_id: "c7ddf32cd0"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 1, \"reliability\": \"A\"}, \"event_date\": \"2026-12-27\", \"priority\": \"notable\", \"techniques\": [\"T1190\", \"T1078.001\", \"T1059.004\", \"T1053.003\", \"T1496\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …ue | Where | |---|---| | T1190 Exploit Public-Facing Application | PaperCut XML-RPC, HaloPSA, ActiveMQ | | T1059.007 JavaScript | `convert()` in the PaperCut script engine | | T1059.004 / T1059.001 / T1059.003 | `pc.sh`, `pcw-pc-*.ps1`, `wstage.bat` | | T1053.003 Cron | \\*/5 wrapper restart | | T1053.005 Scheduled Task | `EdgeUpdSvc<tag>`, `WinCacheSync` (SY…"
+  - claim_id: "db5e73ac30"
+    surface: "body"
+    kind: cited
+    text: "Lupovis saw an operator it assesses to be an AI agent use the older Jolokia flaw CVE-2026-34197, with the shipped default login, on 26 December, and a mining crew hit 19 brokers on 29 December by either flaw ("
+    urls: ["https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118", "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s"]
+    tags: [date, modality, fix]
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …atch came from. The operator saved a console error page from the victim broker, Jetty 9.4.53 asking for a login, and called its workspace `w35_3210`, the number that also names both payload files. ### 2. One Jolokia call The exploit, `amq_jolokia_rce.py`, is under 40 lines. It sends the shipped `admin:admin` login, removes any existing connector called `NC`…"
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …9118](https://insights.lupovis.io/cve/CVE-2026-149118). The same broker trick is now in this crew's kit. `amq.xml` is a Spring bean file that a broker loads when it is handed a `brokerConfig=xbean:` URI, either through the Jolokia API with the default `admin:admin` login (CVE-2026-34197) or through the WebSocket transport with no login (CVE-2026-149118). The…"
+  - claim_id: "abdd89ec38"
+    surface: "body"
+    kind: cited
+    text: "Firewall or proxy logs: connections to the WebSocket ports (61614 in the shipped configuration,"
+    urls: ["https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html"]
+    tags: [fix]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html :: …ross all interfaces. In 5.19.7 and 6.2.6 the same line is commented out, under a note that the extra transports are off by default to reduce the attack surface, and the files shipped with 5.19.12 and 6.4.0 keep it off. An administrator who kept a configuration file from those releases through later upgrades can still have the connector enabled, regardless of…"
+  - claim_id: "8956adc174"
+    surface: "body"
+    kind: cited
+    text: "Broker and web logs: Jolokia POSTs with `addNetworkConnector`, `activemq.log` connectors with `vm://` and `brokerConfig=xbean:` ("
+    urls: ["https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118"]
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: same passage as claim a5f7b9c616"
+  - claim_id: "ac59f08087"
+    surface: "body"
+    kind: cited
+    text: "Debian's trixie security build is still listed vulnerable to CVE-2026-149118 ("
+    urls: ["https://security-tracker.debian.org/tracker/CVE-2026-149118"]
+    fetch: fresh
+    passages:
+      - "https://security-tracker.debian.org/tracker/CVE-2026-149118 :: …security&s=CVE-2026-149118), [fulldisc](https://marc.info/?l=full-disclosure&s=CVE-2026-149118), [Debian ELTS](https://deb.freexian.com/extended-lts/tracker/CVE-2026-149118), [Red Hat](https://bugzilla.redhat.com/show_bug.cgi?id=CVE-2026-149118), [Ubuntu](https://ubuntu.com/security/CVE-2026-149118), [Gentoo](https://bugs.gentoo.org/show_bug.cgi?id=CVE-2026-…"
+  - claim_id: "e3809af7f0"
+    surface: "body"
+    kind: derived
+    text: "**Detection:**"
+    urls: ["https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html"]
+    fetch: cache
+  - claim_id: "80185bc61f"
+    surface: "body"
+    kind: derived
+    text: "from outside the expected client networks."
+    urls: ["https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html", "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118"]
+    fetch: cache
+  - claim_id: "a974054f3e"
+    surface: "body"
+    kind: derived
+    text: "Process creation: the broker's Java process fetching XML or starting `bash`."
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …nnectors in `activemq.log` with `vm://` and `brokerConfig=xbean:`; outbound HTTP from the broker JVM fetching an XML file; the broker's Java process starting `bash`. - **Hunt the database**: `COPY ... TO PROGRAM` in PostgreSQL logs (log statements for superusers), new logins from the broker's container address, and any change to password properties in `alf_n…"
+  - claim_id: "8123c2b804"
+    surface: "section 2026-12-31T04:46:04Z"
+    kind: cited
+    text: "Lupovis reports intrusions into ActiveMQ brokers: an operator it assesses to be an AI agent used CVE-2026-34197 with the default login and moved from the broker into an Alfresco database, and a mining crew ran its payload on 19 brokers ("
+    urls: ["https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118", "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s"]
+    tags: [modality]
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …one, check the console password, because the older route still works and is still being used. Our sensors have recorded the full CVE-2026-34197 request, with a `brokerConfig` payload, since September, and we track both CVEs on [Lupovis Insights](https://insights.lupovis.io/cve/CVE-2026-34197). ## What to do - **Patch** to ActiveMQ Classic 5.19.13 or 6.4.1.…"
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: same passage as claim db5e73ac30"
+  - claim_id: "19b2267898"
+    surface: "section 2026-12-31T04:46:04Z"
+    kind: cited
+    text: "The same releases also fix an LDAP login bypass, CVE-2026-149112 ("
+    urls: ["https://activemq.apache.org/security-advisories.data/CVE-2026-149112-announcement.txt"]
+    tags: [fix]
+    fetch: cache
+    passages:
+      - "https://activemq.apache.org/security-advisories.data/CVE-2026-149112-announcement.txt :: …ulness Security Team (finder) References: https://activemq.apache.org/ https://lists.apache.org/thread/3dlfkvbkwwzq0c0q7lg5q0dhkp1cw38c https://www.cve.org/CVERecord?id=CVE-2026-149112…"
+  - claim_id: "c160d32540"
+    surface: "section 2026-12-31T04:46:04Z"
+    kind: cited
+    text: "), and a client-certificate bypass, CVE-2026-154292 ("
+    urls: ["https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt"]
+    fetch: cache
+    passages:
+      - "https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt :: ….13, which fixes this issue. References: https://activemq.apache.org/ https://lists.apache.org/thread/3vqfkrjwhfzcnvz6jwd27cjlqm0xk086 https://www.cve.org/CVERecord?id=CVE-2026-154292…"
+  - claim_id: "e3ce9fdc07"
+    surface: "record 2026-12-31T04:46:04Z"
+    kind: change-line
+    text: "Intrusions hit ActiveMQ through the older Jolokia flaw: change default console logins, block Jolokia and search for vm:// connectors."
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: same passage as claim 27f30274cd"
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …tements for superusers), new logins from the broker's container address, and any change to password properties in `alf_node_properties` that did not come through Alfresco. - **Fix the Docker defaults**: no `alfresco` / `alfresco` database password, no superuser role for the application login, and network policies so the message broker cannot reach the databa…"
+  - claim_id: "54ae065260"
+    entry: 2026-12-24/cve-2026-154967-yootheme-pro-unauthenticated-php-function
+    surface: "headline"
+    kind: frontmatter
+    text: "YOOtheme Pro flaw: Joomla sites are being compromised; update and hunt for web shells"
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/ :: …stom text file only on Joomla sites. WordPress sites with YOOtheme Pro still need 5.0.60 or later. [YOOtheme Pro Sites Are Being Hacked: Update to 5.0.60 and Check for Web ShellsRead the full post](https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/) ## Timeline 1. YOOtheme releases YOOtheme Pro 5.0.60, 4.5.37 and 5.1.0 Beta 4 They fix [CVE-2026-…"
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: …ity-release/#why-joomla-does-not-offer-4539-as-an-update). 2. There is no setting that protects a site instead. The update is the fix. 3. Sites are being compromised, so check each one afterwards for [the files described below](https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/#the-backdoors-we-are-finding-on-yootheme-pro-sites) and anything els…"
+  - claim_id: "bb8b9ccf5d"
+    surface: "summary"
+    kind: frontmatter
+    text: "CVE-2026-154967 in YOOtheme Pro lets a visitor with no account run PHP functions; mySites.guru has seen compromised Joomla sites since 24 December. Update, then clean up before changing passwords."
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: …e Pro Sites Since 24 December 2026 we have seen Joomla sites that ran an affected YOOtheme Pro version compromised. The first sites we examined ran 5.0.59, the flaw lets a guest run PHP functions, and two of the attackers’ own files name [CVE-2026-154967](https://mysites.guru/vulnerabilities/CVE-2026-154967/). We do not have an access log showing the exploit…"
+      - "https://yootheme.com/support/yootheme-pro/changelog :: …Fix undefined variable warning in Smart Search results when › 5.0.57 – December 7, 2026 › Fixed\" # YOOtheme Pro Changelog Changelog ## 5.0.60 – December 23, 2026 ### Security - CVE-2026-154967: Fix insufficient validation of directives in GraphQL queries - Fix insufficient session validation in the customizer preview (Joomla) - Fix insufficient file type va…"
+  - claim_id: "904c290edb"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Update every Joomla and WordPress site running YOOtheme Pro to 5.0.60, or 5.1.0 Beta 4 on the beta line (4.5.39 by manual zip install on Joomla 3)."
+    tags: [version, scope]
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/ :: …. Still on an affected version? Update first Install YOOtheme Pro 5.0.60 or later, 4.5.39 or later, or 5.1.0 Beta 4. Joomla does not offer 4.5.39, the line used on [Joomla 3 sites](https://joomla3security.com/vendors/yootheme/): download it from your YOOtheme account and install it by hand. Updating closes the flaw and leaves the attackers’ files in place, s…"
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: …## What to Do Now on Joomla and WordPress Sites Do this today and not in January. 1. Update every site running YOOtheme Pro to the fixed version on its line: 5.0.60, 4.5.39 or 5.1.0 Beta 4. That includes sites you updated to 5.0.59, and WordPress sites. Joomla sites on 4.5.x need [the zip installed by hand](https://mysites.guru/blog/yootheme-pro-5-0-60-secur…"
+  - claim_id: "130ac28d23"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "On every Joomla site that ran an affected version, keep files and access logs, hunt all sites in the hosting account for web shells and readable configuration.php copies, remove them, then change database, Joomla, SMTP, admin, FTP and hosting secrets."
+    tags: [scope]
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/ :: …ion.php`. Change every one that is the same: it is exposed now. A different value is an old one. If step 2 found a web shell, change all three anyway, and the administrator, FTP and hosting passwords too. Change the database password at your host and in `configuration.php` together, or the site cannot connect to its database. 4. Check the access log. Request…"
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: …he SMTP password if Joomla has one, and the administrator, FTP and hosting passwords. These shells could read `configuration.php`, and `rx09_pwn.php` and the `custom-*.txt` copies showed it to anyone. 9. Check the administrators. Look for administrator accounts you do not recognise. On WordPress, look in the database too, and read the end of the theme's `fun…"
+  - claim_id: "5cb5e50255"
+    surface: "cves[CVE-2026-154967]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-154967\", \"cvss\": \"9.3\", \"status\": [\"exploited\", \"patch-available\"], \"affected\": \"4.5.0 to 4.5.36; 5.0.0 to 5.0.59; 5.1.0 Beta 1 to Beta 3\", \"fixed\": \"4.5.38 (install 4.5.39); 5.0.60; 5.1.0 Beta 4\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: …shells appear on a site that was already on 5.0.60, next to sites that were still vulnerable. - The Joomla CNA scores [CVE-2026-154967](https://mysites.guru/vulnerabilities/CVE-2026-154967/) 9.3 Critical, for 5.0.0 to 5.0.59 and for 4.5.0 to 4.5.36. - 5.0.60 also fixes three Medium flaws that need a login: [CVE-2026-155572](https://mysites.guru/vulnerabilit…"
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: …emails customers a Critical Security Update: install 4.5.37, 5.0.60 or 5.1.0 Beta 4. 4. YOOtheme releases YOOtheme Pro 4.5.38 Fixes a PHP fatal error in 4.5.37. 4.5.39 has since replaced it. 5. mySites.guru flags affected Joomla sites and emails customers YOOtheme Pro 5.0.0 to 5.0.59 and 5.1.0 Beta 1 to Beta 3 are flagged, and so are 4.5.0 to 4.5.36. 6. The…"
+  - claim_id: "d697fbfaab"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 1, \"reliability\": \"B\"}, \"event_date\": \"2026-12-23\", \"priority\": \"high\", \"techniques\": [\"T1190\", \"T1059\", \"T1505.003\", \"T1552.001\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: date_published: \"2026-12-23\" # JSON-LD datePublished date_modified: \"2026-12-29\" # JSON-LD dateModified # YOOtheme Pro Sites Are Being Hacked: Update to 5.0.60 and Check for Web Shells By [Phil E. Taylor](https://mysites.guru/authors/phil-taylor/). Published , updated . Check for a newer version before you update Any version numbers in this post were correct…"
+      - "https://yootheme.com/support/yootheme-pro/changelog :: dates_in_text: # printed in the page's visible text (tables and sidebars the extract may drop), page order: a source's date is the one its title or document table names - \"2026-12-23: Changelog › 5.0.60 – December 23, 2026 › Security\" - \"2026-12-17: Fix Menu element showing categories and tags without items i › 5.0.59 – December 17, 2026 › Security\" - \"2026-…"
+  - claim_id: "f5475663c7"
+    surface: "body"
+    kind: cited
+    text: "Since 24 December mySites.guru has found web shells and a hidden kit that restores its own files on Joomla sites that ran an affected version; updating does not remove them, and it has no access log showing the exploit request itself ("
+    urls: ["https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/"]
+    tags: [date, exploitation]
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: …om 24 December we are finding web shells on Joomla sites that ran an affected version, and a hidden kit that puts its own files back. Updating does not remove them. [Check yours](https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/#how-to-check-your-site-for-the-attackers-files). - Clean all the sites in one hosting account together. We have seen…"
+  - claim_id: "a1b14dbc9c"
+    surface: "body"
+    kind: cited
+    text: "On 29 December it added that attackers leave readable copies of `configuration.php` under `/templates/` ("
+    urls: ["https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/"]
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/ :: …emplates/ have names that start with .g- and put the web shell back when it is deleted. 4. mySites.guru adds a check for readable copies of configuration.php Text files in /templates/ named custom-, then random letters and digits. Audits started after 11:05 UTC include the check. ## Further Reading - [YOOtheme Pro changelog](https://yootheme.com/support/yoot…"
+  - claim_id: "82751ccd93"
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** treat any site that ran an affected version since 24 December as possibly compromised, and do not rely on Joomla to offer the fix on the 4.5.x line."
+    tags: [date, modality, fix]
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/ :: same passage as claim 904c290edb"
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: …dPress sites. Joomla sites on 4.5.x need [the zip installed by hand](https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/#why-joomla-does-not-offer-4539-as-an-update). 2. There is no setting that protects a site instead. The update is the fix. 3. Sites are being compromised, so check each one afterwards for [the files described below](https://mysi…"
+  - claim_id: "309f8c8408"
+    surface: "section 2026-12-31T04:47:15Z"
+    kind: cited
+    text: "mySites.guru has seen Joomla sites that ran an affected YOOtheme Pro version compromised since 24 December, with web shells and a self-restoring kit that updating does not remove ("
+    urls: ["https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/"]
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: same passage as claim f5475663c7"
+  - claim_id: "961203af3e"
+    surface: "section 2026-12-31T04:47:15Z"
+    kind: cited
+    text: "), and readable copies of `configuration.php` under `/templates/` ("
+    urls: ["https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/"]
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/ :: same passage as claim a1b14dbc9c"
+  - claim_id: "bc9f520fd3"
+    surface: "section 2026-12-31T04:47:15Z"
+    kind: uncited
+    text: "Delete the attacker files before changing passwords."
+    fetch: cache
+  - claim_id: "2825eea238"
+    surface: "record 2026-12-31T04:47:15Z"
+    kind: change-line
+    text: "YOOtheme Pro Joomla sites are being compromised since 24 December: update, hunt for web shells, then rotate credentials."
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/ :: same passage as claim 54ae065260"
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: same passage as claim 54ae065260"
+  - claim_id: "8f1f3e1426"
+    entry: 2026-12-29/cve-2026-160819-and-cve-2026-160938-xwiki-guest-code
+    surface: "title"
+    kind: frontmatter
+    text: "XWiki: guest code execution through WikiManager.CreateWiki, dashboards and notification preferences, and OIDC login with unverified tokens"
+    fetch: cache
+    passages:
+      - "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-4q5f-cqm8-gc83 :: …## Impact It's possible to execute arbitrary code on the server with the rights of the author of the page WikiManager.CreateWiki, through the `wikiId` URL parameter. View right on that page is enough, which unauthenticated users have by default, and no action from an administrator is needed. This compromises the confidentiality, integrity and availability of…"
+      - "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-rjhx-rfp9-55j5 :: …knowledge are required. | | Attack Requirements | None | Standard XWiki setup is required. | | Privileges Required | None | An attack can be performed with guest user. | | User Interaction | None | The attack doesn't need any interaction to be performed. | | Vulnerable System Confidentiality | High | The attacker could execute arbitrary code, which could al…"
+  - claim_id: "366ff3fe46"
+    surface: "summary"
+    kind: frontmatter
+    text: "By default, unauthenticated visitors can run code on XWiki through WikiManager.CreateWiki and two further flaws, and the OpenID Connect Authenticator can accept unverified tokens. Upgrade XWiki and move the authenticator to 2.26.0."
+    tags: [version, count, fix]
+    fetch: cache
+    passages:
+      - "https://github.com/xwiki-contrib/oidc/security/advisories/GHSA-89rh-j7g3-3hrm :: …g its signature. An unauthenticated attacker can use this to log in as any user, including administrators, and then execute arbitrary code on the server. Only instances using OpenID Connect Authenticator to authenticate users are affected. ## CVSS Score Computation Details ## Patches This vulnerability has been patched in OpenID Connect Authenticator 2.26.0.…"
+      - "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-4q5f-cqm8-gc83 :: same passage as claim 8f1f3e1426"
+  - claim_id: "139cb12f6c"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade XWiki to the current release of your branch (16.10.18, 17.10.9 or 18.4.0 fix these guest flaws); where wikis are not created, delete the page WikiManager.CreateWiki now."
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-4q5f-cqm8-gc83 :: …the whole XWiki installation. ## CVSS Score Computation Details ## Patches This vulnerability has been patched in XWiki 16.10.18, 17.10.9 and 18.4.0-rc-1. ## Workarounds If you don't need to create wikis, the simplest workaround is to delete the page WikiManager.CreateWiki. ## References 91ae16a ## For more information If you have any questions or comments…"
+      - "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-wf4j-mqqr-3jm2 :: …atform-dashboard-macro · affected >= 3.3-milestone-2 · patched 17.10.9,18.4.0,16.10.18 - Package: maven org.xwiki.platform:xwiki-platform-rendering-macro-dashboard · affected >= 3.0-milestone-1 · patched none listed - Weaknesses: CWE-94 - Credits: ciaens (reporter) ### Impact XWiki dashboard template is injecting an XWiki document title in a translation that…"
+  - claim_id: "ba75d02fa3"
+    surface: "cves[CVE-2026-161903]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-161903\", \"cvss\": null, \"status\": [\"patch-available\"], \"affected\": \"XWiki since 3.0-milestone-1 (dashboard gadget titles)\", \"fixed\": \"16.10.18, 17.10.9, 18.4.0\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+    fetch: cache
+    passages:
+      - "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-wf4j-mqqr-3jm2 :: …41:54Z - Severity: Critical - CVSS v4 vector: CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N - CVE ID: CVE-2026-161903 - Package: maven org.xwiki.platform:xwiki-platform-dashboard-macro · affected >= 3.3-milestone-2 · patched 17.10.9,18.4.0,16.10.18 - Package: maven org.xwiki.platform:xwiki-platform-rendering-macro-dashboard · affected >= 3.…"
+  - claim_id: "18c765af42"
+    surface: "cves[CVE-2026-161908]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-161908\", \"cvss\": null, \"status\": [\"patch-available\"], \"affected\": \"XWiki since 13.2-rc-1 (notification preferences sheet)\", \"fixed\": \"16.10.18, 17.10.9, 18.4.0\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+    fetch: cache
+    passages:
+      - "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-rjhx-rfp9-55j5 :: …08:14Z - Severity: Critical - CVSS v4 vector: CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N - CVE ID: CVE-2026-161908 - Package: maven org.xwiki.platform:xwiki-platform-notifications-ui · affected >= 13.2-rc-1 · patched 17.10.9,18.4.0,16.10.18 - Weaknesses: CWE-94 - Credits: ciaens (reporter) ### Impact It's possible for an attacker to expl…"
+  - claim_id: "d7343836f2"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** XWiki before the fixed releases: the wiki-creation flaw from 5.4 ("
+    urls: ["https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-4q5f-cqm8-gc83"]
+    tags: [fix]
+    fetch: fresh
+    passages:
+      - "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-4q5f-cqm8-gc83 :: …atform-wiki-ui-mainwiki · affected >= 5.4, < 16.10.18 · patched 16.10.18 - Package: maven org.xwiki.platform:xwiki-platform-wiki-ui-mainwiki · affected >= 17.0.0-rc-1, < 17.10.9 · patched 17.10.9 - Package: maven org.xwiki.platform:xwiki-platform-wiki-ui-mainwiki · affected >= 18.0.0-rc-1, < 18.4.0-rc-1 · patched 18.4.0-rc-1 - Weaknesses: CWE-94 - Credits: c…"
+  - claim_id: "c91a18335d"
+    surface: "body"
+    kind: cited
+    text: "), gadget titles from 3.0-milestone-1 and notification preferences from 13.2-rc-1 ("
+    urls: ["https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-wf4j-mqqr-3jm2", "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-rjhx-rfp9-55j5"]
+    fetch: fresh
+    passages:
+      - "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-wf4j-mqqr-3jm2 :: …y a guest user and impacts all XWiki Standard since 3.0-milestone-1. ## CVSS Score Computation Details ## Patches The vulnerability has been patched in XWiki 18.4.0 and 17.10.9 by disabling support of XWiki Syntax in dashboard gadget titles. ## Workarounds There is no known workaround except upgrading. ## References 3fe4b02 ## For more information If you hav…"
+      - "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-rjhx-rfp9-55j5 :: …atform-notifications-ui · affected >= 13.2-rc-1 · patched 17.10.9,18.4.0,16.10.18 - Weaknesses: CWE-94 - Credits: ciaens (reporter) ### Impact It's possible for an attacker to exploit the XWikiUserNotificationsSheet to inject a script executed with privileged user by relying on a bad escaping of a document reference. This vulnerability impact any instance of…"
+  - claim_id: "bb1bae8b2e"
+    surface: "section 2026-12-31T04:50:55Z"
+    kind: cited
+    text: "The project rates both Critical; they are fixed in 16.10.18, 17.10.9 and 18.4.0 ("
+    urls: ["https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-wf4j-mqqr-3jm2", "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-rjhx-rfp9-55j5"]
+    tags: [version, fix]
+    fetch: fresh
+    passages:
+      - "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-wf4j-mqqr-3jm2 :: …AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N - CVE ID: CVE-2026-161903 - Package: maven org.xwiki.platform:xwiki-platform-dashboard-macro · affected >= 3.3-milestone-2 · patched 17.10.9,18.4.0,16.10.18 - Package: maven org.xwiki.platform:xwiki-platform-rendering-macro-dashboard · affected >= 3.0-milestone-1 · patched none listed - Weaknesses: CWE-94 - C…"
+      - "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-rjhx-rfp9-55j5 :: …AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N - CVE ID: CVE-2026-161908 - Package: maven org.xwiki.platform:xwiki-platform-notifications-ui · affected >= 13.2-rc-1 · patched 17.10.9,18.4.0,16.10.18 - Weaknesses: CWE-94 - Credits: ciaens (reporter) ### Impact It's possible for an attacker to exploit the XWikiUserNotificationsSheet to inject a script execu…"
+  - claim_id: "31746ef49a"
+    surface: "section 2026-12-31T04:50:55Z"
+    kind: covered
+    text: "XWiki published two more flaws that need no account on 29 December: code execution through dashboard gadget titles (CVE-2026-161903, no workaround) and through the notification preferences sheet (CVE-2026-161908, workaround: escape the document reference in `XWiki.Notifications.Code.XWikiUserNotificationsSheet`)."
+    urls: ["https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-wf4j-mqqr-3jm2", "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-rjhx-rfp9-55j5"]
+    tags: [date, count]
+    fetch: fresh
+    passages:
+      - "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-wf4j-mqqr-3jm2 :: …- Advisory: GHSA-wf4j-mqqr-3jm2 - Published: 2026-12-29T13:41:54Z - Severity: Critical - CVSS v4 vector: CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N - CVE ID: CVE-2026-161903 - Package: maven org.xwiki.platform:xwiki-platform-dashboard-macro · affected >= 3.3-milestone-2 · patched 17.10.9,18.4.0,16.10.18 - Package: maven org.xwiki.platfo…"
+      - "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-rjhx-rfp9-55j5 :: same passage as claim bb1bae8b2e"
+  - claim_id: "8430fce39b"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "headline"
+    kind: frontmatter
+    text: "vCenter: CVE-2026-123903 and CVE-2026-149566 are listed as exploited; move to the VMSA-2026-0012 builds"
+    tags: [exploitation]
+    fetch: cache
+    passages:
+      - "https://www.cisa.gov/news-events/alerts/2026/12/30/cisa-adds-eight-known-exploited-vulnerabilities-catalog :: …05) Trellix HX Console Authentication Bypass Using an Alternate Path or Channel Vulnerability - [<u>CVE-2026-149566</u>](https://www.cve.org/CVERecord?id=CVE-2026-149566) Broadcom VMware vCenter OS Command Injection Vulnerability - [<u>CVE-2026-160616</u>](https://www.cve.org/CVERecord?id=CVE-2026-160616) PaperCut NG/MF Insufficient Granularity of Access Con…"
+      - "https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-9-0-and-later/9-0/release-notes/patch-releases-9-0-0-x/vsphere/vcenter/vcenter-9-0-2-0300-release-notes.html :: …e following sections ## Introduction VMware vCenter 9.0.2.0300 | 24 NOV 2026 | Build 25937208 Check for additions and updates to these release notes. ## What's New - This release resolves CVE-2026-123903, CVE-2026-123904, CVE-2026-123905, CVE-2026-123906, CVE-2026-123907, CVE-2026-123908, and CVE-2026-123909. For more information on these vulnerabilities and…"
+  - claim_id: "326f084382"
+    surface: "summary"
+    kind: frontmatter
+    text: "CISA lists vCenter CVE-2026-123903 (authentication bypass, CVSS 9.8) as exploited, and since 30 December 2026 also CVE-2026-149566, a command injection needing an administrator. Hive Pro reported an AI-assisted actor exploiting an unpatched vCenter in Japan. VMSA-2026-0012's 9.1.2.0100, 9.0.2.0400 and 8.0 U3n fix both; the ESX I/O filter flaws CVE-2026-123910 and CVE-2026-123911 (9.8) may allow code execution on the host."
+    tags: [date, version, cvss, modality, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903 :: …| Available | ## Attack Details 1. #1 CVE-2026-123903 is a critical (CVSS 9.8) authentication bypass in the VMware Directory Service (vmdir), the LDAP directory behind vCenter Single Sign-On. Broadcom disclosed it in VMSA-2026-0011 on November 24, 2026, with no workaround. Five days later, the actor targeted an unpatched, internet-facing vCenter Server 8.0.0…"
+      - "https://www.lupovis.io/blog/vcenter-cve-2026-123903-exploitation-before-kev :: …AP on TCP 389 and LDAPS on TCP 636. - **Fixed in**: vCenter 8.0 U3m, 9.0.2.0300 and 9.1.2; VMware Cloud Foundation 5.2.5. Check the advisory for your build. - **Severity**: CVSS 9.8. No workaround from the vendor. - **Exploited**: yes, according to CISA (KEV since 15 December 2026). - **On our sensors**: the first SRP bind at 00:11 UTC on 27 November; 23 bin…"
+  - claim_id: "e71f415821"
+    surface: "immediate_action"
+    kind: frontmatter
+    text: "Update vCenter to the VMSA-2026-0012 builds and check SSO for a planted administrator today: Update every vCenter to 9.1.2.0100, 9.0.2.0400 or 8.0 U3n, which fix both exploited flaws, CVE-2026-123903 and CVE-2026-149566. Take its directory, management and web ports off untrusted networks and check SSO administrators for planted accounts."
+    tags: [version, scope, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903 :: …t cover this fix, so use the standard update path. Treat end-of-support versions (7.0, 6.7, 6.5) as vulnerable. 2. 02 ### Take vCenter Off the Internet Block external access to vCenter LDAP (TCP 389/636), the vmdir RPC ports (2012, 2014, 2020), VAMI (5480), SSH (22) and the web interface (443). Allow management traffic only from dedicated admin networks or j…"
+      - "https://www.rapid7.com/blog/post/etr-cve-2026-123903-critical-vmware-directory-service-authentication-bypass-affects-vcenter :: …re-vcenter/) when CVE-2026-123890 was reported as being exploited in the wild. Both of these vulnerabilities affect the VMware Directory Service in vCenter and can give an attacker access to the vCenter without credentials. CVE-2026-123890 was reachable over RPC while CVE-2026-123903 is reachable over LDAP. As of this writing, there are no known public repor…"
+  - claim_id: "989fd26b9a"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Update every vCenter below 9.1.2.0100, 9.0.2.0400 or 8.0 U3n now, November builds included, and block vCenter's LDAP, directory RPC, appliance management, SSH and web ports from untrusted networks, because CISA lists CVE-2026-123903 and CVE-2026-149566 as exploited and Broadcom lists no workaround."
+    tags: [version, scope, exploitation]
+    fetch: cache
+    passages:
+      - "https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903 :: …3m, 9.0.2.0300 or 9.1.2 (VCF 5.x: 5.2.5) as an emergency change, since Broadcom lists no workaround. Quick Patch does not cover this fix, so use the standard update path. Treat end-of-support versions (7.0, 6.7, 6.5) as vulnerable. 2. 02 ### Take vCenter Off the Internet Block external access to vCenter LDAP (TCP 389/636), the vmdir RPC ports (2012, 2014, 20…"
+      - "https://www.rapid7.com/blog/post/etr-cve-2026-123903-critical-vmware-directory-service-authentication-bypass-affects-vcenter :: same passage as claim e71f415821"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903 :: Update ×1: «…ce Broadcom lists no workaround. Quick Patch does not cover this fix, so use the standard update path. Treat end-of-support versions (7.0, 6.7, 6.5) as vulnerable. 2. 02 ### Take vCenter…»"
+      - "https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903 :: RPC ×1: «…e vCenter Off the Internet Block external access to vCenter LDAP (TCP 389/636), the vmdir RPC ports (2012, 2014, 2020), VAMI (5480), SSH (22) and the web interface (443). Allow manage…»"
+      - "https://www.rapid7.com/blog/post/etr-cve-2026-123903-critical-vmware-directory-service-authentication-bypass-affects-vcenter :: LDAP ×1: «…edentials. CVE-2026-123890 was reachable over RPC while CVE-2026-123903 is reachable over LDAP. As of this writing, there are no known public reports of exploitation of CVE-2026-123903…»"
+      - "https://www.rapid7.com/blog/post/etr-cve-2026-123903-critical-vmware-directory-service-authentication-bypass-affects-vcenter :: RPC ×1: «…an attacker access to the vCenter without credentials. CVE-2026-123890 was reachable over RPC while CVE-2026-123903 is reachable over LDAP. As of this writing, there are no known publ…»"
+      - "https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-9-0-and-later/9-1/release-notes/vmware-cloud-foundation-9-1-2-0-release-notes/vcenter-9-1-2-0-release-notes.html :: Update ×1: «…ed with .zst.bin. If you use scripts or tools that process backup files by name, you must update such scripts. The backup and restore workflow does not change. **After breaking Enhanced…»"
+      - "https://techdocs.broadcom.com/us/en/vmware-cis/vsphere/vsphere/8-0/release-notes/vcenter-server-update-and-patch-release-notes/vsphere-vcenter-server-80u3m-release-notes.html :: LDAP ×1: «…t check on file server. The issue occurs because querying the Active Directory domain for LDAP SRV records returns multiple duplicate entries for the same Domain Controller hostname. A…»"
+  - claim_id: "a48b18bf49"
+    surface: "cves[CVE-2026-149566]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-149566\", \"cvss\": \"7.2\", \"status\": [\"exploited\", \"cisa-kev\", \"patch-available\"], \"affected\": \"vCenter 9.1.x, 9.0.x and 8.0 before the VMSA-2026-0012 builds\", \"fixed\": \"vCenter 9.1.2.0100, 9.0.2.0400, 8.0 U3n (VMSA-2026-0012); VCF 5.x: async patch to 8.0 U3n (KB344935); Telco Cloud Platform and Infrastructure: KB467817\", \"auth\": \"admin-required\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39937 :: …vmsa-2026-0012-qna) | | VMware Cloud Foundation, VMware vSphere Foundation | vCenter | 9.0.x.x | Any | CVE-2026-149565, CVE-2026-149566, CVE-2026-149567 | [8.8](https://www.first.org/cvss/calculator/3.1#CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H), [7.2](https://www.first.org/cvss/calculator/3.1#CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H), [7.2](https://w…"
+      - "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39937 :: …/I:H/A:H), [7.2](https://www.first.org/cvss/calculator/3.1#CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:N) | Important | [9.1.2.0100](https://techdocs.broadcom.com/bin/gethidpage?ux-context-string=vcenter-9-1-2-patches&appid=vcf-9-1&language=en&format=rendered) | None | [FAQ](https://brcm.tech/vmsa-2026-0012-qna) | | VMware Cloud Foundation, VMware vSphere Fou…"
+  - claim_id: "e4fe78ad34"
+    surface: "section 2026-12-31T04:34:42Z"
+    kind: cited
+    text: "CISA added CVE-2026-149566 to its exploited catalogue on 30 December ("
+    urls: ["https://www.cisa.gov/news-events/alerts/2026/12/30/cisa-adds-eight-known-exploited-vulnerabilities-catalog"]
+    tags: [date, exploitation]
+    fetch: cache
+    passages:
+      - "https://www.cisa.gov/news-events/alerts/2026/12/30/cisa-adds-eight-known-exploited-vulnerabilities-catalog :: …26-12-30: Release Date › December 30, 2026 › CISA has added eight new vulnerabilities to its\" # CISA Adds Eight Known Exploited Vulnerabilities to Catalog CISA has added eight new vulnerabilities to its [<u>Known Exploited Vulnerabilities (KEV) Catalog</u>](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), based on evidence of active exploitatio…"
+  - claim_id: "d384a3dced"
+    surface: "section 2026-12-31T04:34:42Z"
+    kind: cited
+    text: "It is an OS command injection needing administrator privileges and network access, with no workaround, and Broadcom's advisory, which reports no exploitation, fixes it only in vCenter 9.1.2.0100, 9.0.2.0400 and 8.0 U3n ("
+    urls: ["https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39937"]
+    tags: [version, scope, exploitation, fix]
+    fetch: fresh
+    passages:
+      - "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39937 :: …:L/A:N) | Important | [9.0.2.0400](https://techdocs.broadcom.com/bin/gethidpage?ux-context-string=vcenter-9-0-2-0-4&appid=vcf-9-0&language=en&format=rendered) | None | [FAQ](https://brcm.tech/vmsa-2026-0012-qna) | | VMware vCenter | N/A | 8.0 | Any | CVE-2026-149565, CVE-2026-149566, CVE-2026-149567 | [8.8](https://www.first.org/cvss/calculator/3.1#CVSS:3.1/…"
+  - claim_id: "34869a4cb1"
+    surface: "record 2026-12-31T04:34:42Z"
+    kind: change-line
+    text: "CVE-2026-149566 is now listed as exploited. November vCenter builds stay vulnerable: update to 9.1.2.0100, 9.0.2.0400 or 8.0 U3n."
+    tags: [version, exploitation]
+    fetch: cache
+    passages:
+      - "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39937 :: same passage as claim d384a3dced"
+      - "https://brcm.tech/vmsa-2026-0012-qna :: …ave already applied the ESX 9.1.2.0000 update you may want to focus on vCenter as part of this advisory. The vCenter fixed version for 9.1.x in this advisory is also numbered 9.1.2.0100, and that vCenter update is required. Please refer to the VMSA itself, which lists the CVE numbers, describes each issue, and shows which products and versions each one affec…"
+  - claim_id: "7a698da264"
+    entry: 2026-12-22/cve-2026-149358-carel-boss-hvac-r-supervisors-predictable
+    surface: "cves[CVE-2026-149358]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-149358\", \"cvss\": \"9.3\", \"status\": [\"exploited\", \"patch-available\", \"cisa-kev\"], \"affected\": \"boss, boss one and boss micro before Service Pack 1.15.0; boss mini before Service Pack 1.15.0 hotfix 20260501; release 2.x not affected\", \"fixed\": \"Service Pack 1.15.0; boss mini: Service Pack 1.15.0 hotfix 20260501\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://www.acn.gov.it/portale/w/rilevata-vulnerabilita-in-prodotti-carel :: …# Descrizione e potenziali impatti La vulnerabilità identificata con [CVE-2026-149358](https://www.cve.org/CVERecord?id=CVE-2026-149358) - di tipo *\"Use of Weak Credentials\"* e con score CVSS v4.0 pari a 9.3 - è dovuta all’utilizzo di credenziali prevedibili da parte di un account di servizio privilegiato integrato nei supervisori CAREL boss. Un attaccante r…"
+      - "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1750/ :: …1.15.0 hotfix 20260501 - boss one versions antérieures à Service Pack 1.15.0 - boss versions antérieures à Service Pack 1.15.0 ## Résumé Une vulnérabilité a été découverte dans les produits Carel. Elle permet à un attaquant de provoquer un contournement de la politique de sécurité. | Identifiants | CVSS | |---|---| | CVE-2026-149358 | 9.3 | ## Exploitation |…"
+  - claim_id: "13263eb2e8"
+    surface: "record 2026-12-31T04:51:00Z"
+    kind: record-summary
+    text: "CISA lists CVE-2026-149358 in its Known Exploited Vulnerabilities catalog, which the CVE status now records."
+    tags: [exploitation]
+    fetch: cache
+    passages:
+      - "https://cmslr.carel.com/documents/d/global/202673_security_advisory :: …corrected in the releases listed above. The disclosure has been coordinated with CSIRT Italia. References: CWE-1391. CVE identifier: CVE-2026-149358. Terms of use This document is draft on the basis of the information to date available, therefore, the information included therein is subject to change without notice and should not be construed as a commitment…"
+      - "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json :: …; Forensics Triage Requirements: https:\\/\\/www.cisa.gov\\/news-events\\/directives\\/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; https:\\/\\/nvd.nist.gov\\/vuln\\/detail\\/CVE-2026-149358\", \"cwes\": [ \"CWE-1391\" ] }, { \"cveID\": \"CVE-2026-152654\", \"vendorProject\": \"SonicWall\", \"product\": \"SMA1000 Appliances\", \"vulnerabilityName\": \"Soni…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/4461386bca8799e9.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/4461386bca8799e9.html.txt], dates: "published 2026-12-29, modified 2026-12-29", claims: [db5e73ac30, 8956adc174, 80185bc61f, 8123c2b804], also: [57b2556db1, feffccfab3, a974054f3e]}
+  "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/7ba0480d6389d371.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/7ba0480d6389d371.html.txt], dates: "published 2026-12-29, modified 2026-12-29", claims: [db5e73ac30, 8123c2b804], also: [255a131ea5, 27f30274cd, a5f7b9c616, c7ddf32cd0, e3ce9fdc07]}
+  "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/28c1c0e3862a227a.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/28c1c0e3862a227a.html.txt], dates: "published 2026-12-28, modified 2026-12-28", claims: [abdd89ec38, e3809af7f0, 80185bc61f], also: [56b5858c8a]}
+  "https://security-tracker.debian.org/tracker/CVE-2026-149118": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/af41a55bc369938a.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/af41a55bc369938a.html.txt], claims: [ac59f08087]}
+  "https://activemq.apache.org/security-advisories.data/CVE-2026-149112-announcement.txt": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/9ebac752303b1a0f.html.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/9ebac752303b1a0f.url.txt], claims: [19b2267898], also: [e1d9585079]}
+  "https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/07bcffbbb3f44ab1.html.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/07bcffbbb3f44ab1.url.txt], claims: [c160d32540], also: [cdac3cc02f]}
+  "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/a24d46f3275b73cc.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/a24d46f3275b73cc.html.txt], dates: "published 2026-12-23, modified 2026-12-29", claims: [f5475663c7, 309f8c8408], also: [bb8b9ccf5d, 5cb5e50255, d697fbfaab]}
+  "https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/acfb0a9742b4dbe5.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/acfb0a9742b4dbe5.html.txt], dates: "published 2026-12-29, modified 2026-12-29", claims: [a1b14dbc9c, 961203af3e], also: [54ae065260, 904c290edb, 130ac28d23, 82751ccd93, 2825eea238]}
+  "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-4q5f-cqm8-gc83": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/934f20e2852b6600.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/934f20e2852b6600.html.txt], dates: "published 2026-12-28", claims: [d7343836f2], also: [8f1f3e1426, 139cb12f6c]}
+  "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-wf4j-mqqr-3jm2": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/6501d409c806b5f1.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/6501d409c806b5f1.html.txt, work/2026-12-31T0355Z-intel/quote-bodies/6501d409c806b5f1.url.txt], dates: "published 2026-12-29", claims: [c91a18335d, bb1bae8b2e, 31746ef49a], also: [ba75d02fa3]}
+  "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-rjhx-rfp9-55j5": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/ac285d6f739ac6e7.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/ac285d6f739ac6e7.html.txt], dates: "published 2026-12-29", claims: [c91a18335d, bb1bae8b2e, 31746ef49a], also: [18c765af42]}
+  "https://www.cisa.gov/news-events/alerts/2026/12/30/cisa-adds-eight-known-exploited-vulnerabilities-catalog": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/bb6d18169a654a91.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/bb6d18169a654a91.html.txt], dates: "printed 2026-12-30", claims: [e4fe78ad34], also: [8430fce39b]}
+  "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39937": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/6e27a6cf3fef807e.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/6e27a6cf3fef807e.html.txt], claims: [d384a3dced], also: [a48b18bf49, 34869a4cb1]}
+  "https://github.com/xwiki-contrib/oidc/security/advisories/GHSA-89rh-j7g3-3hrm": {fetch: fresh, body: work/2026-12-31T0355Z-intel/quote-bodies/f7964454490b29af.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/f7964454490b29af.html.txt], dates: "published 2026-12-28", also: [366ff3fe46]}
+  "https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/d8a9d068904bca15.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/d8a9d068904bca15.html.txt], dates: "published 2026-12-10, prints \"modified: 2026-12-10\"", also: [326f084382, e71f415821, 989fd26b9a]}
+  "https://www.acn.gov.it/portale/w/rilevata-vulnerabilita-in-prodotti-carel": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/ae5c158340632d06.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/ae5c158340632d06.html.txt], also: [7a698da264]}
+  "https://cmslr.carel.com/documents/d/global/202673_security_advisory": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/809ec537df5ae342.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/809ec537df5ae342.html.txt], also: [13263eb2e8]}

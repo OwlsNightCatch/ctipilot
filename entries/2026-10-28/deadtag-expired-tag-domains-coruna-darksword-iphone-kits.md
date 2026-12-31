@@ -12,7 +12,7 @@ summary: >
   iPhones on older iOS through a website visit and will require users on vulnerable iOS versions to update; it names no kit, but a WhatsApp spokesperson, speaking on background to
   The Hacker News, named DarkSword and Coruna as the major strains the company is concerned about.
 discovered_at: "2026-10-28T03:54:00Z"
-updated_at: "2026-12-06T14:56:07Z"
+updated_at: "2026-12-31T04:47:44Z"
 event_date: "2026-10-22"
 run_id: 2026-10-28T0256Z-intel
 priority: notable
@@ -21,7 +21,7 @@ tags: [supply-chain, mobile, cryptocrime]
 regions: [global, europe]
 sectors: []
 entities: ["campaign:deadtag", "tool:coruna", "tool:darksword"]
-techniques: [T1584.001, T1189, T1203, T1555.001]
+techniques: [T1584.001, T1189, T1203, T1555.001, T1102.001, T1027.003]
 affected_products: ["Apple iOS"]
 cves: []
 sources:
@@ -40,6 +40,10 @@ sources:
   - url: "https://thehackernews.com/2026/12/whatsapp-to-force-iphone-users-to.html"
     publisher: "The Hacker News"
     date: "2026-12-01"
+    role: corroborating
+  - url: "https://www.iverify.com/blog/iphone-stealer-hides-server-list-nike-facebook-telegram-logos"
+    publisher: "iVerify"
+    date: "2026-12-29"
     role: corroborating
 closed_sources: []
 evidence:
@@ -100,6 +104,14 @@ updates:
       communicating its forced iOS update to users, a link that until then rested on the outlet's own
       reading.
     fields: [body, summary]
+  - at: "2026-12-31T04:47:44Z"
+    run_id: 2026-12-31T0355Z-intel
+    type: update
+    summary: >
+      iVerify reports that the DarkSword-derived P7 stealer hides its server list in logo images. The firm
+      saw thousands of infected iPhones in late December and names fixed iOS releases and bucket hostnames
+      to search DNS and proxy logs for.
+    fields: [sources, techniques, body]
 migrated_from: null
 ---
 
@@ -120,3 +132,7 @@ WhatsApp's Help Center says its security teams detected malware being used to in
 ## Update — 2026-12-06T14:56:07Z
 
 The Hacker News revised its report on 2026-12-05: on background, a WhatsApp spokesperson told it that the company is still analysing but confirmed that DarkSword and Coruna are the major strains it is concerned about in asking users to update, which moves the link between WhatsApp's warning and the two kits from the outlet's reading to a company statement ([The Hacker News, 2026-12-01](https://thehackernews.com/2026/12/whatsapp-to-force-iphone-users-to.html)).
+
+## Update — 2026-12-31T04:47:44Z
+
+iVerify reports that the DarkSword-derived P7 stealer now reads its command-and-control list from the pixels of logo images on public cloud storage. The firm saw thousands of infected iPhones in more than 90 countries, France and Germany among those with many, sending data to the kit's customers in late December. One loader covers iOS 18.0 to 18.7 and also names files for iOS 26; the flaws the stealer relies on were fixed by iOS 26.3 and 18.7.7. iVerify recommends iOS 27.3.1, 18.7.13 where iOS 27 cannot run, or 16.7.16 or 15.8.8 on older iPhones, and searching DNS and proxy logs from 19 June 2026 for the bucket hostnames it lists; no match does not clear a phone ([iVerify, 2026-12-29](https://www.iverify.com/blog/iphone-stealer-hides-server-list-nike-facebook-telegram-logos)).

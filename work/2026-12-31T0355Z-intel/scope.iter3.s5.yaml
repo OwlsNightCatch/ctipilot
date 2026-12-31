@@ -1,0 +1,419 @@
+# run_id: 2026-12-31T0355Z-intel
+# claims: 514
+# by_kind: {"change-line": 15, "cited": 185, "covered": 39, "derived": 42, "frontmatter": 202, "record-summary": 19, "registry": 4, "uncited": 8}
+# base: 0a54ccab45c2fc1658d5dd68a29500d2a53afa97
+# iteration: 3
+# role: post-fix
+# in_scope: 304
+# why: {"changed": 93, "class-sweep": 67, "random-sample": 7, "remediated-entry": 137}
+# defect_classes: actions,attribution,count,date,exploitation,fix,modality,revision,scope,uncited,version
+# cached_pages: 160/172
+# shard: 5/8
+# in_shard: 39
+# entries: 5
+claims:
+  - claim_id: "e78d3c3742"
+    entry: 2026-08-20/cve-2026-19490-netscaler-gateway-aaa-auth-bypass
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Citrix's bulletin CTX696939 could not be read directly, so its determinations are cited through CERT-EU's advisory, which reproduces the scores, preconditions and affected builds, and through Rapid7's analysis. Neither source states an authentication requirement for CVE-2026-19489; pre-authentication is an assessment."
+    tags: [modality]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://cert.europa.eu/publications/security-advisories/2026-010/ :: …ler ADC (formerly Citrix ADC) and NetScaler Gateway (formerly Citrix Gateway) \\[1\\]. CERT-EU recommends updating affected devices as soon as possible. ## Technical Details The vulnerability **CVE-2026-19489** (CVSS: 8.8) is a memory overflow vulnerability that can lead to unpredictable behaviour or Denial of Service. The vulnerability **CVE-2026-19490** (CVS…"
+      - "https://www.rapid7.com/blog/post/etr-cve-2026-19490-critical-vulnerability-affecting-citrix-netscaler-adc-and-netscaler-gateway/ :: …:** - \"add authentication samlAction.\\*\" - **Auth or VPN vserver is configured:** - \"add authentication vserver .\\*\" - \"add vpn vserver .\\*\" For the latest guidance, please refer to the official [Citrix advisory](https://support.citrix.com/support-home/kbsearch/article?articleNumber=CTX696939). ## Rapid7 customers ### Exposure Command, InsightVM, and Nexpose…"
+  - claim_id: "7fee7b1597"
+    surface: "summary"
+    kind: frontmatter
+    text: "CVE-2026-19490, a NetScaler ADC and Gateway authentication bypass (9.3), is exploited and CISA-listed. On 14.1-43.56, 13.1-61.28 and later it needs a SAML action; earlier builds and 13.1 FIPS are exposed with any Gateway or AAA virtual server. Run at least 14.1-73.64 or 13.1-64.43 and terminate sessions."
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://cert.europa.eu/publications/security-advisories/2026-010/ :: …alg.*` The vulnerability CVE-2026-19490 requires the appliance to be configured as a Gateway (SSL VPN, ICA Proxy, CVPN, RDP Proxy) or an AAA virtual server. On versions 14.1-43.56 or later and 13.1-61.28 or later, the issue is applicable only when a SAML action is configured; on earlier builds and 13.1 FIPS, Gateway or AAA virtual server configuration is suf…"
+      - "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/ :: …thing planted on the device. Terminate all sessions after upgrading and check the device for signs of compromise. ### Which NetScaler Versions Fix These Flaws? CVE-2026-19490 was first fixed in 14.1-73.32 and 13.1-63.21, but those builds lack later fixes. As of December 29, 2026, the minimum builds are 14.1-73.64 and 13.1-64.43. Versions 12.1 and 13.0 have n…"
+  - claim_id: "1af7b11ed8"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Inspect every NetScaler running configuration for `add authentication samlAction`, `add authentication vserver` or `add vpn vserver`, and upgrade any appliance that matches to at least 14.1-73.64, 13.1-64.43, 14.1-73.64 FIPS or 13.1-37.296 (13.1 FIPS/NDcPP only) now (14.1-73.32 and 13.1-63.21 are only where this flaw was first fixed) — on builds older than 14.1-43.56 / 13.1-61.28 and on 13.1 FIPS, a Gateway or AAA virtual server alone is enough to be exposed, with no SAML action required. A public exploit is live and sensor telemetry confirms attempts against it; review authentication and session logs on every appliance that was internet-exposed and unpatched since 2026-09-03 for signs of a successful bypass before treating it as clean. After patching, terminate every active session, since the update does not end a stolen one."
+    tags: [date, scope, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cert.europa.eu/publications/security-advisories/2026-010/ :: …RDP Proxy) or an AAA virtual server. On versions 14.1-43.56 or later and 13.1-61.28 or later, the issue is applicable only when a SAML action is configured; on earlier builds and 13.1 FIPS, Gateway or AAA virtual server configuration is sufficient. Customers can determine if the appliance meets the precondition by inspecting their NetScaler configuration for…"
+      - "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/ :: same passage as claim 7fee7b1597"
+  - claim_id: "e65c94df34"
+    surface: "body"
+    kind: cited
+    text: "The builds that first fixed both flaws are 14.1-73.32, 13.1-63.21, 14.1-73.32 FIPS and 13.1-37.277 ("
+    urls: ["https://cert.europa.eu/publications/security-advisories/2026-010/"]
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://cert.europa.eu/publications/security-advisories/2026-010/ :: …etScaler ADC and NetScaler Gateway version 13.1 before 13.1-63.21 - NetScaler ADC FIPS before 14.1-73.32 FIPS - NetScaler ADC FIPS and NDcPP before 13.1-37.277 The vulnerability CVE-2026-19489 requires SIP ALG(Session Initiation Protocol Application Layer Gateway) to be enabled on a Large Scale NAT (LSN) group configuration. Customers can determine if the ap…"
+  - claim_id: "8e438d123c"
+    surface: "body"
+    kind: covered
+    text: "Detection here is thin by nature — an authentication bypass on an appliance leaves no failed-credential trail, because the point of it is that the credential step does not happen."
+    urls: ["https://cert.europa.eu/publications/security-advisories/2026-010/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cert.europa.eu/publications/security-advisories/2026-010/ :: …w vulnerability that can lead to unpredictable behaviour or Denial of Service. The vulnerability **CVE-2026-19490** (CVSS: 9.3) is an authentication bypass using an alternate path. ## Affected Products The following supported versions of NetScaler ADC and NetScaler Gateway are affected: - NetScaler ADC and NetScaler Gateway version 14.1 before 14.1-73.32 - N…"
+      - "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/ :: …d to find unpatched builds: 407 endpoints, 96 of them among the 98 | | CVE-2026-141110 | SVM authentication bypass | 9.4 | Port check only: 91 IP addresses had TCP/9771 open, which does not prove they are vulnerable | | [CVE-2025-5777](https://socradar.io/blog/cve-2025-5777-citrixbleed-2-netscaler-gateway-devices/) | Memory overread (CitrixBleed 2) | 9.3 | O…"
+  - claim_id: "cc096f7ae3"
+    surface: "body"
+    kind: covered
+    text: "The telemetry class that carries signal is the authentication and session record on the Gateway or AAA virtual server itself: a session established for a user identity with no preceding credential-validation or SAML assertion-processing event for that same session, and session establishment from addresses or client profiles that do not match the population that normally reaches the appliance."
+    urls: ["https://cert.europa.eu/publications/security-advisories/2026-010/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cert.europa.eu/publications/security-advisories/2026-010/ :: …ly when a SAML action is configured; on earlier builds and 13.1 FIPS, Gateway or AAA virtual server configuration is sufficient. Customers can determine if the appliance meets the precondition by inspecting their NetScaler configuration for the specified string: **SAML action configuration**: `add authentication samlAction.*` **Auth or VPN vserver**: `add au…"
+      - "https://www.rapid7.com/blog/post/etr-cve-2026-19490-critical-vulnerability-affecting-citrix-netscaler-adc-and-netscaler-gateway/ :: …was published for [CVE-2026-19490](https://nvd.nist.gov/vuln/detail/CVE-2026-19490), a critical authentication bypass vulnerability affecting Citrix NetScaler ADC and NetScaler Gateway. The vulnerability carries a CVSS v4.0 base score of 9.3 and can be exploited remotely by an unauthenticated attacker over the network without user interaction or elevated pri…"
+  - claim_id: "b10e50b87b"
+    surface: "body"
+    kind: covered
+    text: "Because CVE-2026-19489 manifests as unpredictable behaviour or a service failure rather than as a login, an unexplained NetScaler restart or packet-engine fault on an appliance carrying an LSN group with SIP ALG belongs in the same review rather than in capacity triage."
+    urls: ["https://cert.europa.eu/publications/security-advisories/2026-010/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cert.europa.eu/publications/security-advisories/2026-010/ :: …d devices as soon as possible. ## Technical Details The vulnerability **CVE-2026-19489** (CVSS: 8.8) is a memory overflow vulnerability that can lead to unpredictable behaviour or Denial of Service. The vulnerability **CVE-2026-19490** (CVSS: 9.3) is an authentication bypass using an alternate path. ## Affected Products The following supported versions of Ne…"
+      - "https://www.rapid7.com/blog/post/etr-cve-2026-19490-critical-vulnerability-affecting-citrix-netscaler-adc-and-netscaler-gateway/ :: …patching cycles. ## Mitigation guidance Organizations running affected NetScaler ADC or NetScaler Gateway appliances should review the official NetScaler [advisory](https://support.citrix.com/support-home/kbsearch/article?articleNumber=CTX696939) and apply the required updates to affected systems on an emergency basis. Fixed versions for affected products ar…"
+  - claim_id: "757494bd90"
+    surface: "body"
+    kind: derived
+    text: "NetScaler Gateway is a common internet-facing remote-access layer in European government and critical-infrastructure networks."
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cert.europa.eu/publications/security-advisories/2026-010/ :: …plication Layer Gateway) to be enabled on a Large Scale NAT (LSN) group configuration. Customers can determine if the appliance meets the precondition by inspecting their NetScaler configuration for the specified string: `add lsn group.*sipalg.*` The vulnerability CVE-2026-19490 requires the appliance to be configured as a Gateway (SSL VPN, ICA Proxy, CVPN,…"
+      - "https://www.rapid7.com/blog/post/etr-cve-2026-19490-critical-vulnerability-affecting-citrix-netscaler-adc-and-netscaler-gateway/ :: …vileges. NetScaler ADC and NetScaler Gateway are widely deployed enterprise networking products commonly positioned at or near the network perimeter. NetScaler ADC provides application delivery, traffic management, load balancing, SSL/TLS offloading, and application security capabilities, while NetScaler Gateway provides secure remote access and VPN function…"
+  - claim_id: "73eec19aa5"
+    surface: "section 2026-12-31T04:47:44Z"
+    kind: cited
+    text: "SOCRadar reports that on 24 December an automated campaign scanned 9,337 NetScaler endpoints in 69 countries and that 94 issued a session without login within four minutes ("
+    urls: ["https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/"]
+    tags: [date, count]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/ :: …Mass Exploitation Hits 94 NetScaler Endpoints On the morning of December 24, 2026, an operator scanned 9,337 Citrix NetScaler endpoints in 69 countries for CVE-2026-19490, an authentication bypass that Citrix had fixed four months earlier. Less than four minutes after the scan began, 94 of those endpoints (92 unique IP addresses) had issued the operator a v…"
+  - claim_id: "2885808321"
+    surface: "section 2026-12-31T04:47:44Z"
+    kind: cited
+    text: "Run at least 14.1-73.64 or 13.1-64.43 (13.1 FIPS/NDcPP 13.1-37.296), and review anonymous SSL VPN logins and POSTs to `/cgi/samlauth` whose decoded RelayState starts with `ctx=`, a lead to confirm against a matching identity-provider login ("
+    urls: ["https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/ :: …14.1 | 14.1-73.64 | | NetScaler ADC and Gateway 13.1 | 13.1-64.43 | | NetScaler ADC 14.1 FIPS | 14.1-73.64 FIPS | | NetScaler ADC 13.1 FIPS and NDcPP | 13.1-37.296 | | NetScaler SVM (SDX), upgraded separately | 14.1-73.64 or 13.1-64.43 | | Versions 12.1 and 13.0 | No fix available, move to a supported version | - **End every session after upgrading:** a pat…"
+  - claim_id: "ce7688bdd2"
+    surface: "section 2026-12-31T04:47:44Z"
+    kind: covered
+    text: "Upgrading does not end a stolen session: terminate every active session."
+    urls: ["https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/"]
+    tags: [scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/ :: …t and traces in the code point to an agent handling part of the work, assessed with medium confidence - **Patching does not end a stolen session:** upgrade to 14.1-73.64 or 13.1-64.43, then terminate every active session ## What the Server Shows One server handled everything: scanning, exploitation, the listener meant to receive callbacks from hacked devices…"
+  - claim_id: "320ff7267b"
+    surface: "record 2026-12-31T04:47:44Z"
+    kind: record-summary
+    text: "SOCRadar reports an automated campaign that on 24 December got sessions without login on 94 NetScaler endpoints; terminate active sessions and run at least 14.1-73.64 or 13.1-64.43."
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/ :: same passage as claim 7fee7b1597"
+      - "https://cert.europa.eu/publications/security-advisories/2026-010/ :: same passage as claim 1af7b11ed8"
+  - claim_id: "ecee9fe0c7"
+    entry: 2026-12-17/dirty-wrap-cve-2026-145930-linux-ktls-page-cache-write-gives
+    surface: "headline"
+    kind: frontmatter
+    text: "Dirty Wrap Linux kTLS local root: ENISA lists it exploited since 30 December; patch or livepatch"
+    tags: [date, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status :: …ers since December 17, 2026. CageFS and LVE don't protect…\" ## Issue Are my servers affected by CVE-2026-145930 (\"Dirty Wrap\"), and how do I protect them? It's a kernel TLS (kTLS) bug that lets any local unprivileged user get root by overwriting the cached copy of a file they can only read, such as `/bin/su`. Public exploit code exists, and the exploit file…"
+      - "https://agus.red/DirtyWrap :: …caus\" [← Vulnerabilities](https://agus.red/vulns/) Linux · net/tls · kTLS # Dirty Wrap A bug in the Linux kernel's TLS module lets any local user change the cached contents of files it can only read. The exploit uses it to rewrite `su` in memory and become root on every kernel since 2018. One script. One second. Six distros. ## Impact **An unprivileged user…"
+  - claim_id: "1a38b193fb"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "The mechanism, reliability and tested distributions are the exploit author's own account; The Hacker News adds kernel and distribution status. ENISA's record carries the score and an unsourced exploitation flag, and CloudLinux, which reports a public exploit file found on shared hosting servers, lists fixed AlmaLinux and CloudLinux kernels."
+    tags: [exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status :: …iting the cached copy of a file they can only read, such as `/bin/su`. Public exploit code exists, and the exploit file has been found on shared hosting servers since December 17, 2026. CageFS and LVE don't protect against this bug. ## Environment - Affected: CloudLinux 7 Hybrid, 8, 9 and 10 - Affected: AlmaLinux, Rocky Linux, Red Hat Enterprise Linux (RHEL)…"
+      - "https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-145930.json :: { \"threat_severity\" : \"Important\", \"public_date\" : \"2026-12-16T15:12:16Z\", \"bugzilla\" : { \"description\" : \"kernel: kernel: Unauthorized modification of read-only file cache contents via improper TLS buffer cursor tracking\", \"id\" : \"2600731\", \"url\" : \"https://bugzilla.redhat.com/show_bug.cgi?id=2600731\" }, \"cvss3\" : { \"cvss3_base_score\" : \"7.8\", \"cvss3_scorin…"
+  - claim_id: "8c8567b9da"
+    surface: "summary"
+    kind: frontmatter
+    text: "One of the discoverers of Dirty Wrap (CVE-2026-145930) published a working exploit on 2026-12-16 for a flaw in the Linux kernel's kTLS path that lets an unprivileged local user change the in-memory contents of a file it can only read and so become root, on every kernel since 4.20. Fixed stable kernels shipped on 2026-12-14, Debian, Red Hat, AlmaLinux and CloudLinux have fixed kernels, and ENISA has marked the flaw exploited since 30 December; the researcher's interim mitigation is to stop the tls module from loading."
+    tags: [date, scope, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status :: same passage as claim ecee9fe0c7"
+      - "https://agus.red/DirtyWrap :: same passage as claim ecee9fe0c7"
+  - claim_id: "f8543f03f3"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Patch or livepatch Linux hosts where unprivileged users or footholds can run code; where that waits and the host uses no bonding, no kTLS and no network driver that depends on tls, add `install tls /bin/false` and run `modprobe -r bonding tls`. Reboot any host you suspect was attacked."
+    tags: [fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://ubuntu.com/security/CVE-2026-145930 :: …el tls module: $ sudo modprobe -r bonding tls $ echo \"install tls /bin/false\" | sudo tee /etc/modprobe.d/dirtywrap.conf If the tls module is being used by kernel drivers or userspace programs, disabling it may not be possible. ## Status | Package | Ubuntu Release | Status | |---|---|---| | linux | 26.10 stonking | Vulnerable work in progress in 7.3.0-27.27 |…"
+      - "https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html :: …n entry and by then unloading it: `echo \"install tls /bin/false\" | sudo tee /etc/modprobe.d/dirtywrap.conf` `sudo modprobe -r bonding tls` Blocking the module with a blacklist is not enough, because the bonding module pulls it in, and limiting unprivileged user namespaces does not help on hosts that load kTLS on their own, as some Ubuntu and SLES systems on…"
+  - claim_id: "cf1e8ced4b"
+    surface: "cves[CVE-2026-145930]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-145930\", \"cvss\": \"7.8\", \"cvss_version\": \"3.1\", \"status\": [\"exploited\", \"poc-public\", \"patch-available\"], \"affected\": \"Linux kernel since 4.20 with kTLS, including the 4.18 kernel of RHEL 8.10 where the code is backported; RHEL 7.9 is not affected\", \"fixed\": \"The first fixed stable kernels, released 2026-12-14: 6.1.195, 6.6.165, 6.12.122, 6.18.68 and 7.3.9, and 7.4-rc6 in mainline on 2026-12-06; Debian 12 and 13 kernels 6.1.195-1 and 6.12.122-1; RHEL 8 4.18.0-553.201.1.el8_10, RHEL 9 5.14.0-741.38.1.el9_9, RHEL 10 6.12.0-264.29.1.el10_3\", \"auth\": \"post-auth\", \"vector\": \"local\"}"
+    tags: [date, version, cvss, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://agus.red/DirtyWrap :: …*: A fix is released on all supported stable versions (6.1.195, 6.6.165, 6.12.122, 6.18.68 and 7.3.9) - **2026-12-16**: CVE-2026-145930 is assigned ## Credits Discovered by: Kyle Zeng, Eddy Tsalolikhin, and [Juan Agustin Niccolini](https://agus.red/about/) Fixed by: Juan Agustin Niccolini Exploit developed by: Juan Agustin Niccolini Kyle Zeng was the first t…"
+      - "https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-145930.json :: …00Z\", \"advisory\" : \"RHSA-2026:120186\", \"cpe\" : \"cpe:/a:redhat:enterprise_linux:8::nfv\", \"package\" : \"kernel-rt-0:4.18.0-553.201.1.rt7.542.el8_10\" }, { \"product_name\" : \"Red Hat Enterprise Linux 8\", \"release_date\" : \"2026-12-21T00:00:00Z\", \"advisory\" : \"RHSA-2026:120186\", \"cpe\" : \"cpe:/a:redhat:enterprise_linux:8::realtime\", \"package\" : \"kernel-rt-0:4.18.0-55…"
+  - claim_id: "9b9644b48f"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"B\"}, \"event_date\": \"2026-12-16\", \"priority\": \"high\", \"techniques\": [\"T1068\", \"T1611\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://ubuntu.com/security/CVE-2026-145930 :: …ate is the one its title or document table names - \"2026-12-16: Publication date › 16 December 2026 › Last updated\" - \"2026-12-27: Last updated › 27 December 2026 › Ubuntu priority\" # CVE-2026-145930 Publication date 16 December 2026 Last updated 27 December 2026 Ubuntu priority ## CVSS 3 severity score ## Description In the Linux kernel, the following vulne…"
+      - "https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-145930.json :: same passage as claim 1a38b193fb"
+  - claim_id: "37dbe17ab0"
+    surface: "body"
+    kind: cited
+    text: "Red Hat has released fixed kernels since 2026-12-21 (RHEL 8 4.18.0-553.201.1.el8_10, RHEL 9 5.14.0-741.38.1.el9_9, RHEL 10 6.12.0-264.29.1.el10_3) ("
+    urls: ["https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-145930.json"]
+    tags: [date, version, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-145930.json :: ….34.el10nv\" }, { \"product_name\" : \"Red Hat Enterprise Linux 10\", \"release_date\" : \"2026-12-21T00:00:00Z\", \"advisory\" : \"RHSA-2026:120680\", \"cpe\" : \"cpe:/o:redhat:enterprise_linux:10.3\", \"package\" : \"kernel-0:6.12.0-264.29.1.el10_3\" }, { \"product_name\" : \"Red Hat Enterprise Linux 10\", \"release_date\" : \"2026-12-23T00:00:00Z\", \"advisory\" : \"RHSA-2026:122199\", \"…"
+  - claim_id: "ea779dd9e2"
+    surface: "body"
+    kind: cited
+    text: "), while Ubuntu's page, updated 27 December, lists its 22.04 to 26.04 kernels as vulnerable with work in progress ("
+    urls: ["https://ubuntu.com/security/CVE-2026-145930"]
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://ubuntu.com/security/CVE-2026-145930 :: …ackage | Ubuntu Release | Status | |---|---|---| | linux | 26.10 stonking | Vulnerable work in progress in 7.3.0-27.27 | | | 26.04 LTS resolute | Vulnerable work in progress in 7.0.0-60.60 | | | 24.04 LTS noble | Vulnerable work in progress in 6.8.0-166.166 | | | 22.04 LTS jammy | Vulnerable work in progress in 5.15.0-219.229 | | | 20.04 LTS focal | Vulnerab…"
+  - claim_id: "9f10ad4080"
+    surface: "section 2026-12-31T04:50:55Z"
+    kind: cited
+    text: "Red Hat has released fixed kernels for RHEL 8, 9 and 10 ("
+    urls: ["https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-145930.json"]
+    tags: [fix]
+    why: changed
+    fetch: cache
+  - claim_id: "822e41e42d"
+    surface: "record 2026-12-31T04:50:55Z"
+    kind: change-line
+    text: "ENISA now marks Dirty Wrap exploited. Patch or livepatch Linux hosts where users or footholds run code, and reboot suspected ones."
+    tags: [modality, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://ubuntu.com/security/CVE-2026-145930 :: same passage as claim f8543f03f3"
+      - "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status :: same passage as claim ecee9fe0c7"
+  - claim_id: "35be16b21c"
+    surface: "record 2026-12-31T04:50:55Z"
+    kind: record-summary
+    text: "ENISA marks Dirty Wrap exploited since 30 December without naming a source; CloudLinux reports the public exploit file found on shared hosting servers since 17 December, and Red Hat, AlmaLinux and CloudLinux have fixed kernels."
+    tags: [date, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status :: same passage as claim 1a38b193fb"
+      - "https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html :: …ls without a reboot, said on December 18 that it will not ship livepatches for the flaw on older Debian 12 and 13 kernels. Its [status page](https://cloudlinux.statuspage.io/incidents/zdvpwb9r7qz3) had called those livepatches planned a day earlier. Debian 12 and 13 servers instead need the fixed Debian kernel, `6.1.195-1` or `6.12.122-1`, and a reboot into…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status :: Red ×1: «…ironment - Affected: CloudLinux 7 Hybrid, 8, 9 and 10 - Affected: AlmaLinux, Rocky Linux, Red Hat Enterprise Linux (RHEL) and Oracle Linux (RHCK) 8, 9 and 10 - Affected: Debian 12 and…»"
+      - "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status :: Hat ×1: «…ment - Affected: CloudLinux 7 Hybrid, 8, 9 and 10 - Affected: AlmaLinux, Rocky Linux, Red Hat Enterprise Linux (RHEL) and Oracle Linux (RHCK) 8, 9 and 10 - Affected: Debian 12 and 13…»"
+      - "https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html :: CloudLinux ×2: «…s the better fix where it is available. ### Update: No Livepatch for Older Debian Kernels CloudLinux, whose KernelCare service patches running kernels without a reboot, said on December 18 t…» | «…hip livepatches for the flaw on older Debian 12 and 13 kernels. Its [status page](https://cloudlinux.statuspage.io/incidents/zdvpwb9r7qz3) had called those livepatches planned a day earlier.…»"
+      - "https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html :: Hat ×2: «…inux distribution families in their default configurations, including Ubuntu, Debian, Red Hat Enterprise Linux, and Fedora. Reaching root this way needs an attacker who can already ru…» | «…ty update, while its bookworm packages are still marked vulnerable as of publication. Red Hat rates the flaw Important and gave it a preliminary severity score of 7.8. It had not list…»"
+      - "https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html :: Red ×3: «…or Linux distribution families in their default configurations, including Ubuntu, Debian, Red Hat Enterprise Linux, and Fedora. Reaching root this way needs an attacker who can alread…» | «…to the kernel. The flaw, as set out in the researcher's [technical analysis](https://agus.red/DirtyWrap), allows a program that can only read a file to make the kernel overwrite that…» | «…curity update, while its bookworm packages are still marked vulnerable as of publication. Red Hat rates the flaw Important and gave it a preliminary severity score of 7.8. It had not…»"
+      - "https://agus.red/DirtyWrap :: Red ×5: «…aintainer says he prefers it addressed at the root caus\" [← Vulnerabilities](https://agus.red/vulns/) Linux · net/tls · kTLS # Dirty Wrap A bug in the Linux kernel's TLS module lets a…» | «…nterrupt it. `Loading…````plaintext $ python3 DirtyWrap.py # id uid=0(root) gid=1002(agus.red) groups=1002(agus.red) ``` To undo it, run as root: `echo 3 > /proc/sys/vm/drop_caches`.…» (+3 more: grep the page for them)"
+  - claim_id: "e1ed395600"
+    entry: 2026-12-31/zabbix-server-and-proxy-psk-and-certificate-checks-skipped
+    surface: "title"
+    kind: frontmatter
+    text: "Zabbix server and proxy: PSK and certificate checks skipped when a host's connection type changes"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: …host over an unencrypted connection 1. TLDR The vulnerability is that Zabbix server and Zabbix proxy skip the PSK and certificate checks for a host when its connection type is different from the last time it connected. An attacker who can reach the trapper port (10051) can therefore pretend to be a host that only allows PSK connections. The attacker only ne…"
+      - "https://www.zabbix.com/documentation/7.4/en/manual/introduction/whatsnew :: …tion A new `icmppingretry[<target>,<retries>,<backoff>,<size>,<timeout>,<options>]` [simple check](https://www.zabbix.com/documentation/7.4/en/manual/config/items/itemtypes/simple_checks#icmppingretry) has been added for host accessibility monitoring by ICMP ping with the ability to modify retries. ## Functions #### Timestamp tracking New [history functions]…"
+  - claim_id: "1d0ad1e76b"
+    surface: "headline"
+    kind: frontmatter
+    text: "Zabbix: an unencrypted client can read a PSK-only host's secret macros; unfixed as of 31 December"
+    tags: [date, scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: …r it to be true according to Zabbix’s threat model. 1. Anyone can read the active checks and secret macros of a PSK-only host over an unencrypted connection 1. TLDR The vulnerability is that Zabbix server and Zabbix proxy skip the PSK and certificate checks for a host when its connection type is different from the last time it connected. An attacker who can…"
+  - claim_id: "d47f471dff"
+    surface: "summary"
+    kind: frontmatter
+    text: "When a host's connection type changes, Zabbix server and proxy skip its PSK and certificate check. Where the real agent has connected before (a server also needs autoregistration), an unencrypted client knowing the host name can read its secrets. Unresolved on 31 December 2026."
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: same passage as claim e1ed395600"
+      - "https://www.zabbix.com/documentation/7.4/en/manual/introduction/whatsnew :: …olling position will now be bottom if new values are configured to be positioned at the bottom. This is useful for reading the latest values of logs. #### Real-time widget editing While [editing widgets](https://www.zabbix.com/documentation/7.4/en/manual/web_interface/frontend_sections/dashboards#editing-widgets), you can now preview widget configuration cha…"
+  - claim_id: "c41f1a0a28"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Restrict the Zabbix trapper port 10051 on every server and proxy to known agents, proxies and the web frontend, or, on 7.4 and later, set TLSListen=required where all clients use TLS, until a fixed release is out."
+    tags: [scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599 :: ….19-7.0.33 - Zabbix Zabbix 7.4.3-7.4.17 - Zabbix Zabbix 8.0.0-8.0.1 - Zabbix Zabbix master ## References - WID-SEC-W-2026-5599 - CSAF Version <https://wid.cert-bund.de/.well-known/csaf/white/2026/wid-sec-w-2026-5599.json> - WID-SEC-2026-5599 - Portal Version <https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599> - Zabbix Security Advis…"
+      - "https://support.zabbix.com/browse/ZBX-28543 :: …ility in Zabbix that was found by Anthropic using their models and agents. I have reviewed the vulnerability and consider it to be true according to Zabbix’s threat model. 1. Anyone can read the active checks and secret macros of a PSK-only host over an unencrypted connection 1. TLDR The vulnerability is that Zabbix server and Zabbix proxy skip the PSK and c…"
+  - claim_id: "c962240057"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"B\"}, \"event_date\": \"2026-12-29\", \"priority\": \"notable\", \"techniques\": [\"T1190\", \"T1552\"], \"verification\": \"single-source\"}"
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: …ables and sidebars the extract may drop), page order: a source's date is the one its title or document table names - \"2026-12-29: 5 kB › 2026 Dec 29 21:24 › Activity\" - **Type:** Defect (Security) - **Resolution:** Unresolved - **Priority:** Trivial - None - **Affects Version/s:** None - **Component/s:** None - None Hello, This is a disclosure for a vulnerab…"
+      - "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599 :: …9 - Portal Version <https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599> - Zabbix Security Advisory ZBX-28543 vom 2026-12-29 <https://support.zabbix.com/browse/ZBX-28543> ## Revision history - 2026-12-29 v1: Initiale Fassung…"
+  - claim_id: "af9e417b6a"
+    surface: "body"
+    kind: cited
+    text: "This is a researcher's report on Zabbix's tracker that Zabbix has not confirmed; the ticket was unresolved as of 31 December 2026, and CERT-Bund marks the flaw unpatched ("
+    urls: ["https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599"]
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599 :: CERT-Bund ×2: «….1 - Zabbix Zabbix master ## References - WID-SEC-W-2026-5599 - CSAF Version <https://wid.cert-bund.de/.well-known/csaf/white/2026/wid-sec-w-2026-5599.json> - WID-SEC-2026-5599 - Portal Ver…» | «…af/white/2026/wid-sec-w-2026-5599.json> - WID-SEC-2026-5599 - Portal Version <https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599> - Zabbix Security Advisory ZBX-285…»"
+      - "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599 :: Zabbix ×13: «# Zabbix: Schwachstelle ermöglicht Umgehen von Sicherheitsvorkehrungen und Offenlegung von Informa…» | «…erity mittel · Bundesamt für Sicherheit in der Informationstechnik ## Produktbeschreibung Zabbix ist ein Open-Source Netzwerk-Monitoringsystem. ## Angriff Ein entfernter, anonymer Angrei…» (+11 more: grep the page for them)"
+  - claim_id: "fd3d36a8b8"
+    surface: "body"
+    kind: cited
+    text: "`TLSListen=required`, a setting new in 7.4 ("
+    urls: ["https://www.zabbix.com/documentation/7.4/en/manual/introduction/whatsnew"]
+    why: changed
+    fetch: cache
+  - claim_id: "3b599309f4"
+    surface: "body"
+    kind: cited
+    text: "), blocks unencrypted requests but is not the default ("
+    urls: ["https://support.zabbix.com/browse/ZBX-28543"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: …ed to only allow PSK. Hosts that were created manually with their own PSK and hosts that only allow certificates are also affected. Setting \\`TLSListen=required\\` blocks unencrypted requests, but it is not set by default. The \\[encryption documentation\\]([https://www.zabbix.com/documentation/current/en/manual/encryption](https://www.zabbix.com/documentation/…"
+  - claim_id: "8430fce39b"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "headline"
+    kind: frontmatter
+    text: "vCenter: CVE-2026-123903 and CVE-2026-149566 are listed as exploited; move to the VMSA-2026-0012 builds"
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.cisa.gov/news-events/alerts/2026/12/30/cisa-adds-eight-known-exploited-vulnerabilities-catalog :: …05) Trellix HX Console Authentication Bypass Using an Alternate Path or Channel Vulnerability - [<u>CVE-2026-149566</u>](https://www.cve.org/CVERecord?id=CVE-2026-149566) Broadcom VMware vCenter OS Command Injection Vulnerability - [<u>CVE-2026-160616</u>](https://www.cve.org/CVERecord?id=CVE-2026-160616) PaperCut NG/MF Insufficient Granularity of Access Con…"
+      - "https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-9-0-and-later/9-0/release-notes/patch-releases-9-0-0-x/vsphere/vcenter/vcenter-9-0-2-0300-release-notes.html :: …e following sections ## Introduction VMware vCenter 9.0.2.0300 | 24 NOV 2026 | Build 25937208 Check for additions and updates to these release notes. ## What's New - This release resolves CVE-2026-123903, CVE-2026-123904, CVE-2026-123905, CVE-2026-123906, CVE-2026-123907, CVE-2026-123908, and CVE-2026-123909. For more information on these vulnerabilities and…"
+  - claim_id: "677422f7d6"
+    surface: "summary"
+    kind: frontmatter
+    text: "CISA lists vCenter CVE-2026-123903 (authentication bypass, CVSS 9.8) as exploited, and since 30 December 2026 also CVE-2026-149566, a command injection needing an administrator. Hive Pro reported an AI-assisted actor who exploited an unpatched vCenter in Japan, created an administrator and extracted the SAML signing and Kerberos master keys. VMSA-2026-0012's 9.1.2.0100, 9.0.2.0400 and 8.0 U3n fix both; the ESX I/O filter flaws CVE-2026-123910 and CVE-2026-123911 (9.8) may allow code execution on the host."
+    tags: [date, version, cvss, modality, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903 :: …| Available | ## Attack Details 1. #1 CVE-2026-123903 is a critical (CVSS 9.8) authentication bypass in the VMware Directory Service (vmdir), the LDAP directory behind vCenter Single Sign-On. Broadcom disclosed it in VMSA-2026-0011 on November 24, 2026, with no workaround. Five days later, the actor targeted an unpatched, internet-facing vCenter Server 8.0.0…"
+      - "https://www.lupovis.io/blog/vcenter-cve-2026-123903-exploitation-before-kev :: …AP on TCP 389 and LDAPS on TCP 636. - **Fixed in**: vCenter 8.0 U3m, 9.0.2.0300 and 9.1.2; VMware Cloud Foundation 5.2.5. Check the advisory for your build. - **Severity**: CVSS 9.8. No workaround from the vendor. - **Exploited**: yes, according to CISA (KEV since 15 December 2026). - **On our sensors**: the first SRP bind at 00:11 UTC on 27 November; 23 bin…"
+  - claim_id: "095cc98078"
+    surface: "immediate_action"
+    kind: frontmatter
+    text: "Update vCenter to the VMSA-2026-0012 builds and check SSO for a planted administrator today: Update every vCenter to 9.1.2.0100, 9.0.2.0400 or 8.0 U3n, which fix both exploited flaws, CVE-2026-123903 and CVE-2026-149566. Take its directory, management and web ports off untrusted networks, check SSO administrators for planted accounts, and rotate the STS signing certificate and key if vCenter was reachable before the update."
+    tags: [version, scope, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.rapid7.com/blog/post/etr-cve-2026-123903-critical-vmware-directory-service-authentication-bypass-affects-vcenter :: …re-vcenter/) when CVE-2026-123890 was reported as being exploited in the wild. Both of these vulnerabilities affect the VMware Directory Service in vCenter and can give an attacker access to the vCenter without credentials. CVE-2026-123890 was reachable over RPC while CVE-2026-123903 is reachable over LDAP. As of this writing, there are no known public repor…"
+      - "https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903 :: …# Take vCenter Off the Internet Block external access to vCenter LDAP (TCP 389/636), the vmdir RPC ports (2012, 2014, 2020), VAMI (5480), SSH (22) and the web interface (443). Allow management traffic only from dedicated admin networks or jump hosts protected by multi-factor authentication, so no directory service is reachable from outside. 3. 03 ### Hunt fo…"
+  - claim_id: "34869a4cb1"
+    surface: "record 2026-12-31T04:34:42Z"
+    kind: change-line
+    text: "CVE-2026-149566 is now listed as exploited. November vCenter builds stay vulnerable: update to 9.1.2.0100, 9.0.2.0400 or 8.0 U3n."
+    tags: [version, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39937 :: …:L/A:N) | Important | [9.0.2.0400](https://techdocs.broadcom.com/bin/gethidpage?ux-context-string=vcenter-9-0-2-0-4&appid=vcf-9-0&language=en&format=rendered) | None | [FAQ](https://brcm.tech/vmsa-2026-0012-qna) | | VMware vCenter | N/A | 8.0 | Any | CVE-2026-149565, CVE-2026-149566, CVE-2026-149567 | [8.8](https://www.first.org/cvss/calculator/3.1#CVSS:3.1/…"
+      - "https://brcm.tech/vmsa-2026-0012-qna :: …ave already applied the ESX 9.1.2.0000 update you may want to focus on vCenter as part of this advisory. The vCenter fixed version for 9.1.x in this advisory is also numbered 9.1.2.0100, and that vCenter update is required. Please refer to the VMSA itself, which lists the CVE numbers, describes each issue, and shows which products and versions each one affec…"
+  - claim_id: "f4a0f65004"
+    entry: 2026-12-24/starface-phone-systems-takeover-without-login-hotfixes-do
+    surface: "section 2026-12-31T04:46:19Z"
+    kind: cited
+    text: "Installation and checks are done only by the partner, so customers should contact theirs ("
+    urls: ["https://starface.com/sicherheitsvorfall-bei-starface-telefonanlagen/"]
+    tags: [scope]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "2ee695fe72"
+    surface: "section 2026-12-31T04:46:19Z"
+    kind: cited
+    text: "Fluxpunkt reports one module for systems and one for backups ("
+    urls: ["https://www.fluxpunkt.de/blog/fluxpunkt-blog-1/angriffswelle-auf-starface-anlagen-29"]
+    why: changed
+    fetch: cache
+  - claim_id: "333a6a8f30"
+    surface: "section 2026-12-31T04:46:19Z"
+    kind: covered
+    text: "STARFACE's page, updated 30 December 2026, says its partners now have clean-up modules that remove the malware known so far and that the vendor has reported the incident to the authorities."
+    urls: ["https://starface.com/sicherheitsvorfall-bei-starface-telefonanlagen/"]
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.fluxpunkt.de/blog/fluxpunkt-blog-1/angriffswelle-auf-starface-anlagen-29 :: …dev`.`read_modules/list` nicht allein vertrauen — STARFACE listet entfernte Module bis zum Tomcat-Neustart weiter; bestätige echte Treffer über `read_shield` (modules_removed) + `list_webroot`. BeaconInstall löscht sein eigenes Modul → verlasse dich dort auf Cron/`.sfhcs`/C2/Log, nicht auf die Modulliste. `modules.log` rotiert; Persistenz- und Webroot-Prüfun…"
+  - claim_id: "34d8e0fccd"
+    surface: "record 2026-12-31T04:46:19Z"
+    kind: record-summary
+    text: "STARFACE's page, updated 30 December 2026, says its partners now have clean-up modules that remove the malware known so far; installation and checks are done only by the partner, so customers should contact theirs."
+    tags: [date, scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.heise.de/news/Jetzt-handeln-Angriffe-auf-Starface-Telefonanlagen-11570389.html :: …l-bei-starface-telefonanlagen/) – Kunden erhalten es über ihren Starface-Partner, den sie dafür kontaktieren müssen. Mindestens bis zur Installation davon müssen IT-Verantwortliche das Webinterface umgehend vom Internet trennen – der Zugriff sollte etwa nur mittels VPN möglich sein. Eine Kompromittierung der Anlage lasse sich in der administrativen Weboberfl…"
+      - "https://www.fluxpunkt.de/blog/fluxpunkt-blog-1/angriffswelle-auf-starface-anlagen-29 :: same passage as claim 333a6a8f30"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://cert.europa.eu/publications/security-advisories/2026-010/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/9fc8e3def2977eee.extract.txt, claims: [e65c94df34, 8e438d123c, cc096f7ae3, b10e50b87b], also: [e78d3c3742, 7fee7b1597, 1af7b11ed8, 757494bd90]}
+  "https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/72993bf7e4bf7111.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/72993bf7e4bf7111.html.txt], dates: "published 2026-12-29, modified 2026-12-29", claims: [73eec19aa5, 2885808321, ce7688bdd2], also: [320ff7267b]}
+  "https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-145930.json": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/f01fa5f810fcfdbe.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/f01fa5f810fcfdbe.html.txt], claims: [37dbe17ab0, 9f10ad4080]}
+  "https://ubuntu.com/security/CVE-2026-145930": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/86b53e7117d7eba9.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/86b53e7117d7eba9.html.txt], dates: "prints \"Last updated 27 December 2026\"", claims: [ea779dd9e2], also: [f8543f03f3, 9b9644b48f, 822e41e42d]}
+  "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/09798d94a2f904f8.extract.txt, claims: [af9e417b6a], also: [c41f1a0a28]}
+  "https://www.zabbix.com/documentation/7.4/en/manual/introduction/whatsnew": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/10350ecc18895883.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/10350ecc18895883.html.txt], claims: [fd3d36a8b8]}
+  "https://support.zabbix.com/browse/ZBX-28543": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/edd8cbf81e04723f.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/edd8cbf81e04723f.html.txt], dates: "printed 2026-12-29", claims: [3b599309f4], also: [e1ed395600, 1d0ad1e76b, d47f471dff, c962240057]}
+  "https://starface.com/sicherheitsvorfall-bei-starface-telefonanlagen/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/779a00b928b75b72.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/779a00b928b75b72.html.txt], dates: "published 2026-12-23, modified 2026-12-30", claims: [f4a0f65004, 333a6a8f30]}
+  "https://www.fluxpunkt.de/blog/fluxpunkt-blog-1/angriffswelle-auf-starface-anlagen-29": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/4096eb653867d6ff.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/4096eb653867d6ff.html.txt], dates: "published 2026-12-22, modified 2026-12-30", claims: [2ee695fe72]}
+  "https://cloudlinux.zendesk.com/hc/en-us/articles/32647222344732-CVE-2026-145930-Dirty-Wrap-CloudLinux-and-KernelCare-status": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/a5a7eddf061dad83.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/a5a7eddf061dad83.html.txt], dates: "printed 2026-12-25", also: [ecee9fe0c7, 1a38b193fb, 8c8567b9da, 35be16b21c]}
+  "https://agus.red/DirtyWrap": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/42eed5abbb3e01e9.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/42eed5abbb3e01e9.html.txt], dates: "printed 2026-12-16", also: [cf1e8ced4b]}
+  "https://www.cisa.gov/news-events/alerts/2026/12/30/cisa-adds-eight-known-exploited-vulnerabilities-catalog": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/bb6d18169a654a91.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/bb6d18169a654a91.html.txt], dates: "printed 2026-12-30", also: [8430fce39b]}
+  "https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/d8a9d068904bca15.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/d8a9d068904bca15.html.txt], dates: "published 2026-12-10, prints \"modified: 2026-12-10\"", also: [677422f7d6]}
+  "https://www.rapid7.com/blog/post/etr-cve-2026-123903-critical-vmware-directory-service-authentication-bypass-affects-vcenter": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/c2d9c9d48347efce.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/c2d9c9d48347efce.html.txt], dates: "published 2026-11-25, modified 2026-11-25", also: [095cc98078]}
+  "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39937": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/6e27a6cf3fef807e.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/6e27a6cf3fef807e.html.txt], also: [34869a4cb1]}
+  "https://www.heise.de/news/Jetzt-handeln-Angriffe-auf-Starface-Telefonanlagen-11570389.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/5457805c288b8b20.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/5457805c288b8b20.html.txt], dates: "published 2026-12-23, modified 2026-12-24", also: [34d8e0fccd]}

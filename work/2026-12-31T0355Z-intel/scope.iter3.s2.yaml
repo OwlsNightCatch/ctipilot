@@ -1,0 +1,416 @@
+# run_id: 2026-12-31T0355Z-intel
+# claims: 514
+# by_kind: {"change-line": 15, "cited": 185, "covered": 39, "derived": 42, "frontmatter": 202, "record-summary": 19, "registry": 4, "uncited": 8}
+# base: 0a54ccab45c2fc1658d5dd68a29500d2a53afa97
+# iteration: 3
+# role: post-fix
+# in_scope: 304
+# why: {"changed": 93, "class-sweep": 67, "random-sample": 7, "remediated-entry": 137}
+# defect_classes: actions,attribution,count,date,exploitation,fix,modality,revision,scope,uncited,version
+# cached_pages: 160/172
+# shard: 2/8
+# in_shard: 39
+# entries: 5
+claims:
+  - claim_id: "9b6fa683a0"
+    entry: 2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-160795, SOGo: unauthenticated file read reported exploited"
+    tags: [exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: …olen.** *Other CVE IDs will be added once they are created* - File read without authentication (actively exploited) -> fixed. [CVE-2026-160795](https://www.cve.org/CVERecord?id=CVE-2026-160795) - Several SQL injections, some without authentication -> fixed - Memory leaks and memory corruption, by a request without authentication or by a received mail -> fixe…"
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: …s not change passwords that may already have been stolen.** *Other CVE IDs will be added once they are created* - File read without authentication (actively exploited) -> fixed. [CVE-2026-160795](https://www.cve.org/CVERecord?id=CVE-2026-160795) - Several SQL injections, some without authentication -> fixed - Memory leaks and memory corruption, by a request…"
+  - claim_id: "2d8f729401"
+    surface: "headline"
+    kind: frontmatter
+    text: "SOGo file read, reported exploited: update mailcow to 2026-12b, standalone SOGo to 5.12.15"
+    tags: [version, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: …l vulnerabilities, some critical, have been reported and fixed in this version 5.12.15 or since the nightly of the 30th of December 2026: `sogo_5.12.15.20261231`. **These vulnerabilities affect previous versions of SOGo. Please update both SOGo and SOPE as soon as possible, then restart SOGo.** The most urgent one lets anyone read files on the server without…"
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: …critical, have been reported and fixed in this version 5.12.15 or since the nightly of the 30th of December 2026: `sogo_5.12.15.20261231`. **These vulnerabilities affect previous versions of SOGo. Please update both SOGo as soon as possible.** The most urgent one lets anyone read files on the server without logging in, including `sogo.conf` and its passwords…"
+  - claim_id: "2d4219d34d"
+    surface: "summary"
+    kind: frontmatter
+    text: "A SOGo flaw lets anyone read server files without logging in and may reach mailboxes (in mailcow, every mailbox); exploitation is reported. Update mailcow to 2026-12b, standalone SOGo and SOPE to 5.12.15."
+    tags: [version, scope, modality, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: …of December 2026: `sogo_5.12.15.20261231`. **These vulnerabilities affect previous versions of SOGo. Please update both SOGo and SOPE as soon as possible, then restart SOGo.** The most urgent one lets anyone read files on the server without logging in, including `sogo.conf` and its passwords. See [our security advisory](https://github.com/Alinto/sogo/securit…"
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: same passage as claim 2d8f729401"
+  - claim_id: "fda3dd01d8"
+    surface: "immediate_action"
+    kind: frontmatter
+    text: "Update mailcow to 2026-12b or SOGo to 5.12.15: mailcow reports exploitation of a SOGo flaw that gives access to every mailbox in mailcow. Update to 2026-12b now, or set SKIP_SOGO=y and run docker compose up -d until you can; update standalone SOGo and SOPE to 5.12.15."
+    tags: [version, scope, exploitation]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …mary SOGo 5.12.14 and earlier let anyone read files on the server without logging in. The flaw is in SOPE, the framework SOGo is built on. mailcow has received reports of attacks, so please act now. You are affected if your web server passes a raw backslash to SOGo: `proxy_pass``nocanon`option, which our default configuration uses ## Fix Update to SOGo 5.12.…"
+      - "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b :: …update now A bug in SOGo lets anyone read files of the SOGo container without a login, and with them get access to every mailbox. All installations with SOGo enabled (the default) are affected. The fix has been public in the SOGo sources for more than three weeks, but there is still no SOGo release with it. Scanners can easily pick that up, and we have repo…"
+  - claim_id: "d165720af3"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "A mailcow server that cannot update now: set SKIP_SOGO=y and run docker compose up -d (turns off webmail, CalDAV, CardDAV and ActiveSync), or add the project's nginx rules and run docker compose restart. Standalone SOGo: make the sogod port unreachable from outside and add the advisory's Apache or nginx block rules."
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b :: …`mailcow.conf`, change it after the update. ### You cannot update right now? Use one of these workarounds, then run `docker compose restart`: - Set `SKIP_SOGO=y` in `mailcow.conf` and run `docker compose up -d`. This turns off webmail, CalDAV/CardDAV and ActiveSync. - Or create `data/conf/nginx/site.sogo-workaround.custom` with these lines: ``` if ($request_…"
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: …a new internal credential every time Dovecot restarts. 3. If updating must wait, either set `SKIP_SOGO=y` in `mailcow.conf` and run `docker compose up -d`, which turns off webmail, CalDAV, CardDAV and ActiveSync, or create `data/conf/nginx/site.sogo-workaround.custom` with the project's rules below and run `docker compose restart`. The three nginx rules, co…"
+  - claim_id: "f58db54e78"
+    surface: "actions[2]"
+    kind: frontmatter
+    text: "Standalone SOGo: update SOGo and SOPE to 5.12.15 and restart. On exposed servers, check web logs for the forms the nginx rules block, Dovecot logs (mailcow) for master-user logins not from SOGo or localhost, and database, LDAP and mail logs for unknown addresses; after a status 200 hit or a log gap, change sogo.conf secrets and the mail master password."
+    tags: [version]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …around or the update first. 2. Change every password and secret in `sogo.conf` (database, LDAP, OpenID...) and any mail server master password SOGo can read. 3. Check your database, LDAP and mail server logs for connections from unknown addresses. If you do not have enough logs and your server was exposed, we recommend changing these passwords anyway. ## Sum…"
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: same passage as claim 2d4219d34d"
+  - claim_id: "6bd72e0770"
+    surface: "cves[CVE-2026-160795]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-160795\", \"cvss\": null, \"status\": [\"exploited\", \"patch-available\"], \"affected\": \"SOGo 5.12.14 and earlier; mailcow before 2026-12b with SOGo enabled\", \"fixed\": \"SOGo and SOPE 5.12.15; mailcow 2026-12b\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …00:37Z - Severity: Critical - CVSS v4 vector: CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:H/SI:H/SA:N - CVE ID: CVE-2026-160795 - Package: ? SOGo · affected <= 5.12.14 · patched 5.12.15 - Weaknesses: CWE-22 ### Summary SOGo 5.12.14 and earlier let anyone read files on the server without logging in. The flaw is in SOPE, the framework SOGo is built on.…"
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: …*Other CVE IDs will be added once they are created* - File read without authentication (actively exploited) -> fixed. [CVE-2026-160795](https://www.cve.org/CVERecord?id=CVE-2026-160795) - Several SQL injections, some without authentication -> fixed - Memory leaks and memory corruption, by a request without authentication or by a received mail -> fixed - Aut…"
+  - claim_id: "cb2d4ba618"
+    surface: "body"
+    kind: cited
+    text: "), and SOGo 5.12.14 and earlier where the web server passes a raw backslash, such as nginx with a plain `proxy_pass` or Apache with `nocanon` ("
+    urls: ["https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v"]
+    tags: [version]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …-22 ### Summary SOGo 5.12.14 and earlier let anyone read files on the server without logging in. The flaw is in SOPE, the framework SOGo is built on. mailcow has received reports of attacks, so please act now. You are affected if your web server passes a raw backslash to SOGo: - nginx with a plain `proxy_pass` - Apache with the `nocanon` option, which our de…"
+  - claim_id: "289690b410"
+    surface: "body"
+    kind: covered
+    text: "A bug in SOGo, the webmail and groupware service that mailcow enables by default, lets anyone read files of the SOGo container without logging in and, in mailcow, through them get access to every mailbox."
+    urls: ["https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b"]
+    tags: [scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b :: …evision B [Latest](https://github.com/mailcow/mailcow-dockerized/releases/latest) ## ⚠️ Critical security update, please update now A bug in SOGo lets anyone read files of the SOGo container without a login, and with them get access to every mailbox. All installations with SOGo enabled (the default) are affected. The fix has been public in the SOGo sources f…"
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: …ng a flaw in **SOGo**, the webmail and calendar service that the open-source mail server suite mailcow turns on by default, the project warned yesterday after receiving reports of attacks. The bug lets anyone read files inside the SOGo container without signing in, and it says the information in those files can give access to every mailbox on the server. The…"
+  - claim_id: "345e5dbc28"
+    surface: "body"
+    kind: covered
+    text: "All mailcow installations with SOGo enabled are affected, and mailcow says it has reports of exploitation."
+    urls: ["https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b"]
+    tags: [scope, exploitation]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b :: …y mailbox. All installations with SOGo enabled (the default) are affected. The fix has been public in the SOGo sources for more than three weeks, but there is still no SOGo release with it. Scanners can easily pick that up, and we have reports that the bug is already being exploited. So we cherry-picked the fix ourselves. If you set `DOVECOT_MASTER_PASS` in…"
+      - "https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html :: …only release with the fix is mailcow 2026-12b, published yesterday. Administrators who installed this month's earlier updates, 2026-12 on December 16 and 2026-12a on December 17, need to update again, because neither contains it. Older installations running SOGo fall under the same warning, which names no oldest affected version. A version check will not sh…"
+  - claim_id: "d3ce39eee4"
+    surface: "section 2026-12-31T04:44:48Z"
+    kind: cited
+    text: "); update SOGo and SOPE and restart ("
+    urls: ["https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: same passage as claim 2d4219d34d"
+  - claim_id: "9eafcc9384"
+    surface: "section 2026-12-31T04:44:48Z"
+    kind: cited
+    text: "After a status 200 hit, check database, LDAP and mail server logs for connections from unknown addresses; after such a hit, or if an exposed server's logs do not reach back far enough, change every password and secret in `sogo.conf` and the mail master password ("
+    urls: ["https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v"]
+    tags: [scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: same passage as claim f58db54e78"
+  - claim_id: "a39c176ecb"
+    surface: "section 2026-12-31T04:44:48Z"
+    kind: covered
+    text: "Exposure needs a web server that passes a raw backslash to SOGo."
+    urls: ["https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …SOGo is built on. mailcow has received reports of attacks, so please act now. You are affected if your web server passes a raw backslash to SOGo: `proxy_pass``nocanon`option, which our default configuration uses ## Fix Update to SOGo 5.12.15 ## Workaround Make sure the sogod port (20000 by default) is not reachable from outside, then add these rules and rel…"
+  - claim_id: "8e1bcdf9ae"
+    surface: "section 2026-12-31T04:44:48Z"
+    kind: covered
+    text: "Where the update must wait, keep the sogod port unreachable from outside and add the advisory's block rules."
+    urls: ["https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …s a raw backslash to SOGo: `proxy_pass``nocanon`option, which our default configuration uses ## Fix Update to SOGo 5.12.15 ## Workaround Make sure the sogod port (20000 by default) is not reachable from outside, then add these rules and reload the web server. Apache, in each virtual host serving SOGo (requires mod\\_rewrite): nginx, in the server block (rules…"
+      - "https://www.sogo.nu/news/2026/sogo-v51215-released.html :: …is block. This is a side effect of one of the security fixes. It will be corrected in the nightly build of 31 December, and the correction will be part of SOGo 5.12.16. We are waiting for more feedback on 5.12.15 before releasing it, so please [report any other problem](https://bugs.sogo.nu/) you find. Do not wait for 5.12.16 to update. **OpenID: the certifi…"
+  - claim_id: "80c1fb39ce"
+    surface: "record 2026-12-31T04:44:48Z"
+    kind: change-line
+    text: "Standalone SOGo now has a fix: update SOGo and SOPE to 5.12.15 and search web logs for successful backslash requests."
+    tags: [version, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: same passage as claim fda3dd01d8"
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: same passage as claim 2d4219d34d"
+  - claim_id: "f8a1b3c6f0"
+    surface: "record 2026-12-31T04:44:48Z"
+    kind: record-summary
+    text: "SOGo 5.12.15 of 30 December fixes the file read, now CVE-2026-160795, for standalone installations too; update SOGo and SOPE, restart, and after a successful exploit request change every password and secret."
+    tags: [date, version, scope, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v :: …:18Z · updated 2026-12-30T16:00:37Z - Severity: Critical - CVSS v4 vector: CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:H/SI:H/SA:N - CVE ID: CVE-2026-160795 - Package: ? SOGo · affected <= 5.12.14 · patched 5.12.15 - Weaknesses: CWE-22 ### Summary SOGo 5.12.14 and earlier let anyone read files on the server without logging in. The flaw is in SOPE, th…"
+      - "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15 :: same passage as claim 2d4219d34d"
+  - claim_id: "1f60c63760"
+    entry: 2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade Samba domain controllers first, then file servers, to 4.25.4, 4.24.11 or 4.23.15; on Debian bookworm install 2:4.17.12+dfsg-0+deb12u5, on trixie 2:4.22.11+dfsg-0+deb13u3; where a distribution has no fixed package yet, restrict TCP 139 and 445 to trusted clients and set restrict anonymous = 2 if no client needs anonymous IPC$, which limits CVE-2026-125632 only: CVE-2026-135113 has no workaround."
+    tags: [version, scope, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.samba.org/samba/security/CVE-2026-135112.html :: …amba 4.25.4, 4.24.11 and 4.23.15 have been issued as security releases to correct the defect. Samba administrators are advised to upgrade to these releases or apply the patch as soon as possible. ================== CVSSv3 calculation ================== CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H (8.8) The attacker needs the credentials of a computer account…"
+      - "https://www.samba.org/samba/security/CVE-2026-125636.html :: …g/samba/security/ Additionally, Samba 4.25.4, 4.24.11 and 4.23.15 have been issued as security releases to correct the defect. Samba administrators are advised to upgrade to these releases or apply the patch as soon as possible. ================== CVSSv3 calculation ================== CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H (8.8) The attacker needs the…"
+  - claim_id: "1b7bcb38e4"
+    surface: "cves[CVE-2026-125632]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-125632\", \"cvss\": \"9.8\", \"status\": [\"patch-available\", \"mitigation-only\", \"poc-public\"], \"affected\": \"All versions of Samba since 3.4.0\", \"fixed\": \"4.25.4, 4.24.11, 4.23.15; Debian bookworm 2:4.17.12+dfsg-0+deb12u5, trixie 2:4.22.11+dfsg-0+deb13u3\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, scope, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.samba.org/samba/security/CVE-2026-125632.html :: …=============================== == Subject: Unauthenticated heap disclosure in the svcctl == RPC service == == CVE ID#: CVE-2026-125632 == == Versions: All versions of Samba since 3.4.0 == == Summary: An anonymous client can read up to 8 KiB of == server memory per request through the svcctl == QueryServiceStatusEx call. Reporters used this == to steal passw…"
+      - "https://security-tracker.debian.org/tracker/CVE-2026-135113 :: …/security-tracker.debian.org/tracker/source-package/samba) ([PTS](https://tracker.debian.org/pkg/samba)) | bookworm | 2:4.17.12+dfsg-0+deb12u4 | vulnerable | | | bookworm (security) | 2:4.17.12+dfsg-0+deb12u5 | fixed | | | trixie | 2:4.22.11+dfsg-0+deb13u1 | vulnerable | | | trixie (security) | 2:4.22.11+dfsg-0+deb13u3 | fixed | | | forky, sid | 2:4.25.4+dfs…"
+  - claim_id: "80786327f4"
+    surface: "cves[CVE-2026-135113]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-135113\", \"cvss\": \"9.8\", \"status\": [\"patch-available\"], \"affected\": \"All versions of Samba since 4.0.0 (AD DC)\", \"fixed\": \"4.25.4, 4.24.11, 4.23.15; Debian bookworm 2:4.17.12+dfsg-0+deb12u5, trixie 2:4.22.11+dfsg-0+deb13u3\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, scope, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.samba.org/samba/security/CVE-2026-135113.html :: …=============================== == Subject: Pre-authentication heap overflow in the == AD DC LDAP server == == CVE ID#: CVE-2026-135113 == == Versions: All versions of Samba since 4.0.0 == == Summary: An unauthenticated client can write data of == its choice behind the end of a heap buffer == in the LDAP server of an Active Directory == Domain Controller, wh…"
+      - "https://security-tracker.debian.org/tracker/CVE-2026-135113 :: same passage as claim 1b7bcb38e4"
+  - claim_id: "3ac761e326"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** every Samba server before 4.25.4, 4.24.11 and 4.23.15; CVE-2026-125632 reaches standalone servers, members and domain controllers ("
+    urls: ["https://www.samba.org/samba/security/CVE-2026-125632.html"]
+    tags: [version, scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.samba.org/samba/security/CVE-2026-125632.html :: …= Patches addressing this issue have been posted to: https://www.samba.org/samba/security/ Additionally, Samba 4.25.4, 4.24.11 and 4.23.15 have been issued as security releases to correct the defect. Samba administrators are advised to upgrade to these releases or apply the patch as soon as possible. ================== CVSSv3 calculation ================== C…"
+  - claim_id: "79d70d4401"
+    surface: "body"
+    kind: cited
+    text: "Debian fixes this flaw and CVE-2026-135113: bookworm 2:4.17.12+dfsg-0+deb12u5 ("
+    urls: ["https://security-tracker.debian.org/tracker/DLA-5016-1"]
+    tags: [version, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://security-tracker.debian.org/tracker/DLA-5016-1 :: …gin | Debian Bugs | |---|---|---|---|---|---|---| | [samba](https://security-tracker.debian.org/tracker/source-package/samba) | source | bookworm | 2:4.17.12+dfsg-0+deb12u5 | | | |…"
+  - claim_id: "94631a5c03"
+    surface: "body"
+    kind: cited
+    text: ") and trixie 2:4.22.11+dfsg-0+deb13u3 ("
+    urls: ["https://security-tracker.debian.org/tracker/CVE-2026-135113", "https://security-tracker.debian.org/tracker/CVE-2026-125632"]
+    tags: [version]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://security-tracker.debian.org/tracker/CVE-2026-135113 :: …12+dfsg-0+deb12u5 | | [DLA-5016-1](https://security-tracker.debian.org/tracker/DLA-5016-1) | | | [samba](https://security-tracker.debian.org/tracker/source-package/samba) | source | trixie | 2:4.22.11+dfsg-0+deb13u3 | | [DSA-6719-1](https://security-tracker.debian.org/tracker/DSA-6719-1) | | | [samba](https://security-tracker.debian.org/tracker/source-packag…"
+      - "https://security-tracker.debian.org/tracker/CVE-2026-125632 :: …| 2:4.25.4+dfsg-1 | fixed | | samba | source | bookworm | 2:4.17.12+dfsg-0+deb12u5 | DLA-5016-1 | | samba | source | trixie | 2:4.22.11+dfsg-0+deb13u3 | DSA-6719-1 | | samba | source | (unstable) | 2:4.25.4+dfsg-1 |…"
+  - claim_id: "cde43b19e1"
+    surface: "section 2026-12-31T04:46:47Z"
+    kind: cited
+    text: "Debian shipped samba 2:4.17.12+dfsg-0+deb12u5 for bookworm in DLA-5016-1, covering CVE-2026-125632 and CVE-2026-135113 ("
+    urls: ["https://security-tracker.debian.org/tracker/DLA-5016-1"]
+    tags: [version, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://security-tracker.debian.org/tracker/DLA-5016-1 :: same passage as claim 79d70d4401"
+  - claim_id: "aafe4cdc55"
+    surface: "section 2026-12-31T04:46:47Z"
+    kind: cited
+    text: "); trixie in 2:4.22.11+dfsg-0+deb13u3 ("
+    urls: ["https://security-tracker.debian.org/tracker/CVE-2026-135113", "https://security-tracker.debian.org/tracker/CVE-2026-125632"]
+    tags: [version]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://security-tracker.debian.org/tracker/CVE-2026-135113 :: same passage as claim 94631a5c03"
+      - "https://security-tracker.debian.org/tracker/CVE-2026-125632 :: same passage as claim 94631a5c03"
+  - claim_id: "27de16652e"
+    surface: "record 2026-12-31T04:46:47Z"
+    kind: change-line
+    text: "Debian bookworm now has a fixed Samba package (DLA-5016-1): upgrade instead of relying on port restrictions."
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://security-tracker.debian.org/tracker/CVE-2026-125632 :: …rg/tracker/DLA-5016-1), [DSA-6719-1](https://security-tracker.debian.org/tracker/DSA-6719-1) | The table below lists information on source packages. The information below is based on the following data on fixed versions. <!-- table rows the extract dropped, as the page prints them (cells split by |) --> | Source Package | Release | Version | Status | | samba…"
+      - "https://security-tracker.debian.org/tracker/CVE-2026-135113 :: …ng data on fixed versions. | Package | Type | Release | Fixed Version | Urgency | Origin | Debian Bugs | |---|---|---|---|---|---|---| | [samba](https://security-tracker.debian.org/tracker/source-package/samba) | source | bookworm | 2:4.17.12+dfsg-0+deb12u5 | | [DLA-5016-1](https://security-tracker.debian.org/tracker/DLA-5016-1) | | | [samba](https://securit…"
+  - claim_id: "5917754ac1"
+    entry: 2026-12-31/ncsc-nl-ai-tool-probing-of-account-onboarding-apis-at-dutch
+    surface: "title"
+    kind: frontmatter
+    text: "NCSC-NL: AI-tool probing of account onboarding APIs at Dutch financial firms, other sectors could follow"
+    tags: [modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.ncsc.nl/nieuws/cyberdreiging-voor-nederlandse-financiele-sector :: …aanvallen zijn over het algemeen verkennend van aard: aanvallers proberen met behulp van AI-tools zoals ARTEX nieuwe klantaccounts te registreren, onboardingflows te omzeilen en systemen te verkennen. ## Wat we zien Op basis van de meldingen die we ontvangen herkennen we de volgende patronen bij aanvalspogingen: - Misbruik van registratie- en onboardingflow…"
+      - "https://nltimes.nl/2026/12/29/dutch-municipalities-warn-delayed-benefit-payments-bng-bank-security-incident :: …tion was disrupted, though for most corporations BNG serves only as a lender. The incident at BNG coincides with precautionary restrictions at several other Dutch financial institutions. Private bank InsingerGilissen temporarily suspended online payment traffic after detecting an irregularity at an external payment provider, though clients can still execute…"
+  - claim_id: "4349944a1a"
+    surface: "headline"
+    kind: frontmatter
+    text: "NCSC-NL: AI-driven probing of signup APIs at Dutch financial firms, check your onboarding logs"
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "690b7f048c"
+    surface: "summary"
+    kind: frontmatter
+    text: "NCSC-NL reports attackers using AI tools such as ARTEX against account registration APIs and says other sectors could be hit soon. Separately, a BNG Bank security incident has delayed municipal benefit payments."
+    tags: [modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://nltimes.nl/2026/12/29/dutch-municipalities-warn-delayed-benefit-payments-bng-bank-security-incident :: …Photos](https://depositphotos.com/license.html) # Dutch municipalities warn of delayed benefit payments after BNG Bank security incident A growing number of Dutch municipalities reported delays on Tuesday in paying out welfare benefits, special assistance, and living allowances after public-sector lender BNG Bank took [key systems offline](https://nltimes.nl…"
+      - "https://www.ncsc.nl/nieuws/cyberdreiging-voor-nederlandse-financiele-sector :: same passage as claim 5917754ac1"
+  - claim_id: "abb1a03f91"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"A\"}, \"event_date\": \"2026-12-30\", \"priority\": \"notable\", \"techniques\": [\"T1595\", \"T1190\", \"T1110.003\"], \"verification\": \"single-source-national-cert\"}"
+    tags: [date]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.ncsc.nl/nieuws/cyberdreiging-voor-nederlandse-financiele-sector :: dates_in_text: # printed in the page's visible text (tables and sidebars the extract may drop), page order: a source's date is the one its title or document table names - \"2026-12-30: Nieuws › 30 december 2026 › Dit is een nieuwsbericht in navolging van ons eerdere berich\" # Cyberdreiging voor Nederlandse financiële sector - Nieuws - 30 december 2026 Dit is…"
+      - "https://www.binnenlandsbestuur.nl/financien/liveblog-bng-bank-ook-woensdag-nog-geen-herstel-verwacht :: date_published: \"2026-12-30\" # JSON-LD datePublished date_modified: \"2026-12-30\" # JSON-LD dateModified [Warmtenetten bij nieuwbouw BNG](https://www.binnenlandsbestuur.nl/ruimte-en-milieu/bng/warmtenetten-bij-nieuwbouw-aanpak-financiering) # Liveblog problemen BNG Bank: Armoedefonds: paniek enigszins gezakt In dit liveblog kunt u de laatste ontwikkelingen vo…"
+  - claim_id: "77ac666b37"
+    surface: "body"
+    kind: cited
+    text: "Many municipalities report having found other ways to pay ("
+    urls: ["https://www.binnenlandsbestuur.nl/financien/liveblog-bng-bank-ook-woensdag-nog-geen-herstel-verwacht"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "673743d647"
+    surface: "body"
+    kind: cited
+    text: "**Detection:** registration and onboarding endpoint logs for bursts per IP address or device, accounts created without a valid identity check, temporary e-mail accounts and, sometimes, sign-up addresses built from specialist staff names (for example a name with a digit added); login logs for password spraying and brute force ("
+    urls: ["https://www.ncsc.nl/nieuws/cyberdreiging-voor-nederlandse-financiele-sector"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.ncsc.nl/nieuws/cyberdreiging-voor-nederlandse-financiele-sector :: …taande maatregelen te overwegen: - Monitoring en logging - Controleer logs op ongebruikelijke registratiepogingen, vooral via API’s en onboardingflows. - Let op accounts die zijn aangemaakt zonder valide identiteitscontrole of tegenrekening. In het bijzonder als meerdere accounts worden aangemaakt vanaf hetzelfde IP-adres of met hetzelfde e-mailadres. - Herz…"
+  - claim_id: "40ea85dc49"
+    surface: "body"
+    kind: covered
+    text: "Attackers try, with AI tools such as [ARTEX](2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse), to register customer accounts through APIs, skip onboarding steps through a hidden function and probe systems; NCSC-NL says many attempts fail."
+    urls: ["https://www.ncsc.nl/nieuws/cyberdreiging-voor-nederlandse-financiele-sector"]
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.ncsc.nl/nieuws/cyberdreiging-voor-nederlandse-financiele-sector :: same passage as claim 5917754ac1"
+      - "https://nltimes.nl/2026/12/29/dutch-municipalities-warn-delayed-benefit-payments-bng-bank-security-incident :: …payments through an advisor. Online savings bank Ayvens Bank, which serves more than 280,000 customers across the Netherlands and Germany, disabled customer logins due to \"increased cyber activity\". NIBC restored customer access to existing savings accounts on Tuesday afternoon after temporarily shutting down its platform, though opening new accounts remains…"
+  - claim_id: "b487e32bb9"
+    entry: 2026-12-24/cve-2026-137688-qemu-vhost-net-use-after-free-lets-guest
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "On RHEL libvirt hosts with untrusted guests, set the virtio interface backend to qemu, shut each guest down and start it again (an in-guest reboot is not enough) and check that its QEMU command line shows vhost=off or no vhost option."
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://access.redhat.com/security/cve/CVE-2026-137688 :: …s. ## Mitigation Disable vhost-net on untrusted or multi-tenant guest VMs ~~~ Steps: 1. Shut down the guest VM (a reboot from inside the guest is not sufficient). 2. Edit its configuration: virsh edit <guest-name> 3. In each virtio network interface, add this line after <model type='virtio'/>: <backend type='qemu'/> 4. Start the guest again. 5. Verify with:…"
+      - "https://security-tracker.debian.org/tracker/CVE-2026-137688 :: | **Name** | CVE-2026-137688 | | **Description** | A flaw was found in QEMU's vhost-net implementation. A guest with a virtio-net device on the vhost-net data path can re-arm a virtqueue whose rings QEMU has already freed, causing the host kernel's vhost worker to write used-ring entries into freed QEMU heap memory, including a guest-chosen buffer index and…"
+  - claim_id: "05aac46049"
+    surface: "section 2026-12-31T04:46:47Z"
+    kind: cited
+    text: "As of 31 December, Red Hat's page advises disabling vhost-net on untrusted or multi-tenant guests: shut the guest down, set the virtio interface backend to `qemu`, start it again (a reboot from inside the guest is not enough) and verify that its QEMU command line shows `vhost=off` or no vhost option ("
+    urls: ["https://access.redhat.com/security/cve/CVE-2026-137688"]
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://access.redhat.com/security/cve/CVE-2026-137688 :: same passage as claim b487e32bb9"
+  - claim_id: "c4175f8b44"
+    surface: "section 2026-12-31T04:46:47Z"
+    kind: cited
+    text: "RHEL 8, 9, 10 and OpenShift packages are still marked affected, and the change costs some CPU and network throughput ("
+    urls: ["https://access.redhat.com/security/cve/CVE-2026-137688"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://access.redhat.com/security/cve/CVE-2026-137688 :: …ns fully functional; expect a modest increase in host CPU usage and slightly lower VM network throughput. ## Package states (unfixed or not affected) | Product | Package | State | | Red Hat Enterprise Linux 10 | qemu-kvm | Affected | | Red Hat Enterprise Linux 6 | qemu-kvm | Not affected | | Red Hat Enterprise Linux 7 | qemu-kvm | Not affected | | Red Hat En…"
+  - claim_id: "523d38f421"
+    surface: "record 2026-12-31T04:46:47Z"
+    kind: change-line
+    text: "Red Hat now gives a mitigation: take vhost-net off untrusted guests on RHEL libvirt hosts until packages ship."
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://access.redhat.com/security/cve/CVE-2026-137688 :: …eges of this confined context — it cannot reach other guests' resources or host files beyond what its sVirt label permits. ## Mitigation Disable vhost-net on untrusted or multi-tenant guest VMs ~~~ Steps: 1. Shut down the guest VM (a reboot from inside the guest is not sufficient). 2. Edit its configuration: virsh edit <guest-name> 3. In each virtio network…"
+      - "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-879002 :: …the link names it, 2026-12-23T19:23:27+0100) ### Subject: PSA-2026-00148-1: QEMU guest to host escape via vhost-net **Advisory date**: 2026-12-23 **Packages**: pve-qemu-kvm **Details**: A bug in QEMU's handling of vhost-net buffers shared between the guest and host could be exploited to modify arbitrary memory of the QEMU process, resulting in code execution…"
+  - claim_id: "17b0da473d"
+    entry: 2026-12-31/cve-2026-113588-redcap-unauthenticated-visitors-can-be
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "CERT Polska coordinated the disclosure; CCB Belgium relays it and states the score of CVE-2026-113588."
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://ccb.belgium.be/advisories/warning-critical-vulnerability-redcap-patch-immediately :: …e version 17.5.1 **Type:** CWE-636: Not Failing Securely ('Failing Open') **CVE/CVSS:** CVE-2026-113588: 9.2 (CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N) ## Source **Cert.PL** - [Advisory by Cert.PL](https://cert.pl/en/posts/2026/12/CVE-2026-113586/) ## Risk Outsiders can gain administrator rights through survey pages. An unauthenticated…"
+      - "https://cert.pl/en/posts/2026/12/CVE-2026-113586/ :: …Marek Figielski (Vanilla.pl) for the responsible vulnerability report. More about the coordinated vulnerability disclosure process at CERT Polska can be found at [https://cert.pl/en/cvd/](https://cert.pl/en/cvd/). <!-- table rows the extract dropped, as the page prints them (cells split by |) --> | Vulnerability type (CWE) | Improperly controlled modificati…"
+  - claim_id: "b33d5d267d"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade every REDCap instance to 17.5.1 or later; until then, restrict access to survey URLs."
+    tags: [version, scope, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://ccb.belgium.be/advisories/warning-critical-vulnerability-redcap-patch-immediately :: …: Critical vulnerability in RedCAP, Patch Immediately! **Last update:** 30/12/2026 **Affected software:** - REDCap before version 17.5.1 **Type:** CWE-636: Not Failing Securely ('Failing Open') **CVE/CVSS:** CVE-2026-113588: 9.2 (CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N) ## Source **Cert.PL** - [Advisory by Cert.PL](https://cert.pl/en/…"
+      - "https://cert.pl/en/posts/2026/12/CVE-2026-113586/ :: …ter configuration. Denylist contains one key, so every other row in `redcap_config` stays writable from any settings page. An authenticated user holding only Control Center configuration access (`access_system_config`), without superuser privileges, can write arbitrary `redcap_config` keys from any Control Center settings page, including keys that are never…"
+  - claim_id: "e5ac16e36d"
+    surface: "cves[CVE-2026-113591]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-113591\", \"cvss\": null, \"status\": [\"patch-available\"], \"affected\": \"before 17.5.1\", \"fixed\": \"17.5.1\", \"auth\": \"post-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://cert.pl/en/posts/2026/12/CVE-2026-113586/ :: …WE-89](https://cwe.mitre.org/data/definitions/89.html)) | | **Report source** | Report to CERT Polska | | **CVE ID** | [CVE-2026-113591](https://www.cve.org/CVERecord?id=CVE-2026-113591) | | **Publication date** | 29 December 2026 | | **Vendor** | Vanderbilt University | | **Product** | REDCap | | **Vulnerable versions** | All before 17.5.1 | | **Vulnerabili…"
+      - "https://cert.pl/en/posts/2026/12/CVE-2026-113586/ :: …e. Critically, due to CVE-2026-113588 these actions can be performed by an unauthenticated attacker. The vulnerability [CVE-2026-113591](https://www.cve.org/CVERecord?id=CVE-2026-113591): REDCap is missing authorization checks in its break-the-glass (GlassBreaker) functionality. In a project with an EHR (Electronic Health Record) configured, an authenticated…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/5ab9b9a384ebefb8.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/5ab9b9a384ebefb8.html.txt], dates: "published 2026-12-29, modified 2026-12-30, prints \"updated 2026-12-30\"", claims: [cb2d4ba618, 9eafcc9384, a39c176ecb, 8e1bcdf9ae], also: [fda3dd01d8, f58db54e78, 6bd72e0770, 80c1fb39ce, f8a1b3c6f0]}
+  "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/cf684353d97f336a.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/cf684353d97f336a.html.txt], claims: [289690b410, 345e5dbc28], also: [d165720af3]}
+  "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/61d5d253cd8c3e99.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/61d5d253cd8c3e99.html.txt], claims: [d3ce39eee4], also: [2d8f729401, 2d4219d34d]}
+  "https://www.samba.org/samba/security/CVE-2026-125632.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/79c28a8399e8eaa7.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/79c28a8399e8eaa7.html.txt], claims: [3ac761e326], also: [1b7bcb38e4]}
+  "https://security-tracker.debian.org/tracker/DLA-5016-1": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/96fa13b5a9628129.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/96fa13b5a9628129.html.txt, work/2026-12-31T0355Z-intel/quote-bodies/96fa13b5a9628129.url.txt], claims: [79d70d4401, cde43b19e1]}
+  "https://security-tracker.debian.org/tracker/CVE-2026-135113": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/22728c6ac1e722dd.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/22728c6ac1e722dd.html.txt], claims: [94631a5c03, aafe4cdc55]}
+  "https://security-tracker.debian.org/tracker/CVE-2026-125632": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/aecbb8c084aa4971.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/aecbb8c084aa4971.html.txt], claims: [94631a5c03, aafe4cdc55], also: [27de16652e]}
+  "https://www.binnenlandsbestuur.nl/financien/liveblog-bng-bank-ook-woensdag-nog-geen-herstel-verwacht": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/ad1c26c2cdcd18de.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/ad1c26c2cdcd18de.html.txt], dates: "published 2026-12-30, modified 2026-12-30", claims: [77ac666b37]}
+  "https://www.ncsc.nl/nieuws/cyberdreiging-voor-nederlandse-financiele-sector": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/caca484e13344bcf.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/caca484e13344bcf.html.txt, work/2026-12-31T0355Z-intel/quote-bodies/caca484e13344bcf.url.txt], claims: [673743d647, 40ea85dc49], also: [5917754ac1, abb1a03f91]}
+  "https://access.redhat.com/security/cve/CVE-2026-137688": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/f4427e33d6f2fce6.extract.txt, claims: [05aac46049, c4175f8b44], also: [b487e32bb9, 523d38f421]}
+  "https://www.sogo.nu/news/2026/sogo-v51215-released.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/02d040b4236bc0a2.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/02d040b4236bc0a2.html.txt], also: [9b6fa683a0]}
+  "https://www.samba.org/samba/security/CVE-2026-135112.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/a211ff0ff4d20cd9.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/a211ff0ff4d20cd9.html.txt], also: [1f60c63760]}
+  "https://www.samba.org/samba/security/CVE-2026-135113.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/a79985b4577f15ab.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/a79985b4577f15ab.html.txt], also: [80786327f4]}
+  "https://nltimes.nl/2026/12/29/dutch-municipalities-warn-delayed-benefit-payments-bng-bank-security-incident": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/b9039262dcf9af2a.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/b9039262dcf9af2a.html.txt], dates: "published 2026-12-29, modified 2026-12-29", also: [690b7f048c]}
+  "https://ccb.belgium.be/advisories/warning-critical-vulnerability-redcap-patch-immediately": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/52275f60a1326c0b.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/52275f60a1326c0b.html.txt, work/2026-12-31T0355Z-intel/quote-bodies/52275f60a1326c0b.url.txt], also: [17b0da473d, b33d5d267d]}
+  "https://cert.pl/en/posts/2026/12/CVE-2026-113586/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/b73ca24ba3a2bdf3.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/b73ca24ba3a2bdf3.html.txt], also: [e5ac16e36d]}

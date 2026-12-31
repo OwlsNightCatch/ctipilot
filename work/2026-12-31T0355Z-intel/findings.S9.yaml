@@ -1,0 +1,126 @@
+domain: S9
+run_id: 2026-12-31T0355Z-intel
+model: Sonnet 5.6
+model_id: claude-sonnet-5-6
+started_at: 2026-12-31T03:59:00Z
+ended_at: 2026-12-31T04:06:27Z
+duration_seconds: 447
+self_telemetry: { webfetch_calls: 0, websearch_calls: 2, bridge_fetches: unknown }
+items:
+  - title: "Apache ActiveMQ Classic 5.19.13 and 6.4.1 also fix LDAP login and client-certificate bypasses that need no WebSocket connector (CVE-2026-149112, CVE-2026-154292)"
+    sources:
+      - { url: "https://activemq.apache.org/security-advisories.data/CVE-2026-149112-announcement.txt", publisher: "Apache ActiveMQ", date: "2026-12-27", role: "primary" }
+      - { url: "https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt", publisher: "Apache ActiveMQ", date: "2026-12-27", role: "primary" }
+      - { url: "https://activemq.apache.org/security-advisories.data/CVE-2026-148989-announcement.txt", publisher: "Apache ActiveMQ", date: "2026-12-27", role: "primary" }
+      - { url: "https://activemq.apache.org/security-advisories.data/CVE-2026-154290-announcement.txt", publisher: "Apache ActiveMQ", date: "2026-12-27", role: "primary" }
+      - { url: "https://activemq.apache.org/security-advisories.data/CVE-2026-148953-announcement.txt", publisher: "Apache ActiveMQ", date: "2026-12-27", role: "primary" }
+      - { url: "https://activemq.apache.org/components/classic/security", publisher: "Apache ActiveMQ", date: "2026-12-27", role: "corroborating" }
+    discovery_trace: "first seen at: vulnerability stream leads L20 (CVE-2026-154290) and L21 (CVE-2026-148953, CVE-2026-148989), slice.S8.md → CVE records, URL https://www.cve.org/CVERecord?id=CVE-2026-154290 → Apache announcement mails read through the lists.apache.org API, URL https://lists.apache.org/api/thread.lua?id=18d5jmwo6ghh68pwclvxvdh7hn3ts6mp → primary: ActiveMQ Classic security page, URL https://activemq.apache.org/components/classic/security → per-CVE announcement files linked there (the same batch adds CVE-2026-149112 and CVE-2026-154292, which were not leads of this fire)"
+    summary: |
+      The releases the store already names for CVE-2026-149118 (5.19.13 and 6.4.1) also fix authentication flaws that do not depend on a WebSocket connector. Apache states that a broker using LDAPLoginModule or EncryptableLDAPLoginModule with a missing or empty userSearchMatching setting may accept a client-supplied username without verifying the LDAP credentials (CVE-2026-149112); the bypass grants no LDAP groups, so destination ACLs that require group membership still hold. Blocking TLS transports (ssl://, mqtt+ssl://; nio transports not affected) can accept connections without a client certificate (CVE-2026-154292). needClientAuth=true can also be bypassed if a handshake fails with a Java Error (CVE-2026-148989), and on 6.4.0 stricter client requirements can be lost when a connector is restarted over JMX or Jolokia (CVE-2026-154290). The activemq-client library has a deserialization allowlist bypass through dynamic proxy interfaces (CVE-2026-148953), so applications that deserialize ObjectMessage need the library update as well as the broker. The advisories read do not mention exploitation and none of the five CVEs is in CISA KEV.
+    claims:
+      - { text: "CVE-2026-149112: a broker using LDAPLoginModule or EncryptableLDAPLoginModule with a missing or empty userSearchMatching setting may accept unauthenticated clients", kind: exposure, owner: "Apache ActiveMQ",
+          source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-149112-announcement.txt",
+          passage: "Apache ActiveMQ may accept unauthenticated clients when a broker uses LDAPLoginModule or EncryptableLDAPLoginModule with a missing or empty userSearchMatching setting." }
+      - { text: "The login module accepts the client-supplied username without verifying the LDAP credentials", kind: fact, owner: "Apache ActiveMQ",
+          source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-149112-announcement.txt",
+          passage: "The login module ignores a failed authentication result and accepts the client-supplied username without verifying the client’s LDAP credentials." }
+      - { text: "The LDAP bypass grants no LDAP groups and does not by itself bypass group-based destination ACLs", kind: fact, owner: "Apache ActiveMQ",
+          source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-149112-announcement.txt",
+          passage: "The bypass does not grant LDAP groups or, by itself, bypass destination ACLs that require group membership." }
+      - { text: "CVE-2026-149112 is fixed in 5.19.13 and 6.4.1", kind: fact, owner: "Apache ActiveMQ",
+          source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-149112-announcement.txt",
+          passage: "Users are recommended to upgrade to version 5.19.13 or 6.4.1, which fixes the issue." }
+      - { text: "CVE-2026-154292: blocking transports (ssl://, mqtt+ssl://) in 6.4.0 and 5.19.12 let clients connect without a client certificate", kind: fact, owner: "Apache ActiveMQ",
+          source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt",
+          passage: "Incorrect configuration of blocking transports (ie configured via ssl://, mqtt+ssl://, etc) in ActiveMQ server transports in Apache ActiveMQ 6.4.0 and 5.19.12 on all platforms allows connections without client certificate to establish connection." }
+      - { text: "nio transports are not affected by CVE-2026-154292", kind: exposure, owner: "Apache ActiveMQ",
+          source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt",
+          passage: "Non-blocking transports (aka \"nio\" are not impacted)" }
+      - { text: "The affected list of CVE-2026-154292 names every version before 5.19.13, wider than the description's 5.19.12", kind: fact, owner: "Apache ActiveMQ",
+          source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt",
+          passage: "Apache ActiveMQ Broker before 5.19.13" }
+      - { text: "CVE-2026-148989: a remote attacker who can make the TLS handshake fail with a Java Error could bypass client-certificate authentication on connectors with needClientAuth=true", kind: fact, owner: "Apache ActiveMQ",
+          source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-148989-announcement.txt",
+          passage: "A remote attacker able to trigger this condition could bypass TLS client-certificate authentication on connectors configured with needClientAuth=true" }
+      - { text: "CVE-2026-148989 precondition: the handshake fails with a Java Error such as OutOfMemoryError", kind: exposure, owner: "Apache ActiveMQ",
+          source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-148989-announcement.txt",
+          passage: "If the handshake subsequently fails with a Java Error, such as an OutOfMemoryError, cleanup may not stop command processing." }
+      - { text: "CVE-2026-154290 (6.4.0 only): restarting a connector over JMX or Jolokia may drop stricter TLS client requirements such as mandatory mTLS", kind: fact, owner: "Apache ActiveMQ",
+          source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-154290-announcement.txt",
+          passage: "may lead to unintentional dropping of stricter TLS client requirements when a connector is stopped and started using an administrative operation via JMX or Jolokia" }
+      - { text: "CVE-2026-148953: deserialization allowlist bypass in the activemq-client component through dynamic proxy interfaces", kind: fact, owner: "Apache ActiveMQ",
+          source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-148953-announcement.txt",
+          passage: "A deserialization allowlist bypass in the activemq-client component of Apache ActiveMQ Classic allows an attacker able to supply a crafted serialized messageto bypass trusted-package restrictions on dynamic proxy interfaces." }
+      - { text: "Impact of CVE-2026-148953 depends on what is on the receiving application's classpath", kind: fact, owner: "Apache ActiveMQ",
+          source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-148953-announcement.txt",
+          passage: "Impact depends on the interfaces and initialization code present on the receiving application's classpath." }
+      - { text: "The same security page also lists authorization bypasses for wildcard and composite destinations", kind: fact, owner: "Apache ActiveMQ",
+          source_url: "https://activemq.apache.org/components/classic/security",
+          passage: "Write authorization bypass for composite destinations with SimpleAuthorizationMap" }
+    evidence:
+      - { quote: "Apache ActiveMQ may accept unauthenticated clients when a broker uses LDAPLoginModule or EncryptableLDAPLoginModule with a missing or empty userSearchMatching setting.",
+          attribution: "Apache ActiveMQ", source_url: "https://activemq.apache.org/security-advisories.data/CVE-2026-149112-announcement.txt" }
+    region_nexus: "global, no constituency-specific nexus stated"
+    primary_sector_nexus: "indirect: message broker used as integration middleware"
+    sector: "technology"
+    cves: [CVE-2026-149112, CVE-2026-154292, CVE-2026-148989, CVE-2026-154290, CVE-2026-148953]
+    cve_table:
+      - { cve: CVE-2026-149112, product: "Apache ActiveMQ Classic (JAAS LDAP login module)", cvss: null, cvss_version: null, kev: false, exploited: "not stated by the vendor", affected: "before 5.19.13; 6.0.0 before 6.4.1, with a missing or empty userSearchMatching", fixed: "5.19.13; 6.4.1", type: auth-bypass, vector: zero-click, auth: pre-auth, source: "https://activemq.apache.org/security-advisories.data/CVE-2026-149112-announcement.txt" }
+      - { cve: CVE-2026-154292, product: "Apache ActiveMQ Classic (blocking TLS transports)", cvss: null, cvss_version: null, kev: false, exploited: "not stated by the vendor", affected: "before 5.19.13; 6.4.0 before 6.4.1 (description names 6.4.0 and 5.19.12)", fixed: "5.19.13; 6.4.1", type: auth-bypass, vector: zero-click, auth: pre-auth, source: "https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt" }
+      - { cve: CVE-2026-148989, product: "Apache ActiveMQ Classic (blocking SSL transport)", cvss: null, cvss_version: null, kev: false, exploited: "not stated by the vendor", affected: "before 5.19.13; 6.0.0 before 6.4.1", fixed: "5.19.13; 6.4.1", type: auth-bypass, vector: zero-click, auth: pre-auth, source: "https://activemq.apache.org/security-advisories.data/CVE-2026-148989-announcement.txt" }
+      - { cve: CVE-2026-154290, product: "Apache ActiveMQ Classic (connector restart)", cvss: null, cvss_version: null, kev: false, exploited: "not stated by the vendor", affected: "6.4.0 before 6.4.1, after a connector stop and start over JMX or Jolokia", fixed: "6.4.1", type: auth-bypass, vector: zero-click, auth: "pre-auth after an administrative connector restart", source: "https://activemq.apache.org/security-advisories.data/CVE-2026-154290-announcement.txt" }
+      - { cve: CVE-2026-148953, product: "Apache ActiveMQ Classic (activemq-client)", cvss: null, cvss_version: null, kev: false, exploited: "not stated by the vendor", affected: "before 5.19.13; 6.0.0 before 6.4.1", fixed: "5.19.13; 6.4.1", type: deserialization, vector: "crafted serialized message", auth: "attacker must be able to supply a serialized message", source: "https://activemq.apache.org/security-advisories.data/CVE-2026-148953-announcement.txt" }
+    techniques: [T1190]
+    affected_products: ["Apache ActiveMQ Classic"]
+    entity_keys: ["product:apache-activemq"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: update-of:2026-12-29/cve-2026-149118-apache-activemq-classic-websocket
+    borderline: true
+    borderline_reason: "No exploitation or public PoC seen and each flaw needs a specific configuration; the covered entry already names the fixed releases, so the delta is that brokers without WebSocket connectors need them too. Reopen on exploitation or a public PoC."
+    extended_notes: |
+      Why a delta: the covered entry's Exposure line applies only where a WS or WSS connector is enabled, so a reader without one may defer the upgrade. Checks a responder can run from the advisories: the JAAS LDAP login configuration for userSearchMatching, and transportConnector URIs that use blocking ssl:// with needClientAuth=true.
+      S8 holds L07 (CVE-2026-158212, same release, ActiveMQ connection takeover); merge if S8 returns an ActiveMQ item.
+      Contradictions in the vendor texts: CVE-2026-154292's description names 6.4.0 and 5.19.12 while its affected list says before 5.19.13; CVE-2026-148989's description writes "before 5.19.3" for the All and distribution artifacts while its list says before 5.19.13.
+      Dates: the announcement mails are stamped 2026-12-26 17:17 UTC and the CVE records publish 2026-12-27 (the .txt files print no date). Older than the 50 h window; surfaced by this fire's stream.
+      Apache publishes severity words only (low to important). CISA-ADP scores on the CVE records: 149112 9.1, 154292 7.5, 148989 9.1, 154290 9.8, 148953 9.8.
+surface_sweep: { duty: none }
+candidate_sources: []
+coverage_gaps:
+  - { source_id: unregistered, reason: "recipe: lists.apache.org thread pages are JS shells on extract; `url 'https://lists.apache.org/api/thread.lua?id=<mid>'` returns the announcement body and `url 'https://lists.apache.org/api/stats.lua?list=<list>&domain=<project>.apache.org&d=lte%3D10d'` enumerates a project's advisory mails. activemq.apache.org/security-advisories.data/*.txt reads with `url`, not `extract`." }
+fetch_failures: []
+source_ledger:
+  - { id: enisa-euvd, tier: essential, attempted: true, transport: "probe", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "read by the stream (slice read state 2026-12-31T03:56:06Z)" }
+  - { id: github-advisory, tier: standard, attempted: false, note: "slice read state: not reachable from this place, the watch reads it (last good read 2026-12-31T02:44:16Z)" }
+  - id: cve-stream
+    tier: standard
+    attempted: true
+    transport: cve-record
+    horizon_hours: 50
+    in_horizon_items: 17
+    returned: 1
+    note: >
+      Every lead sourced beyond the CVE record; none of the CVEs of L14 to L30 is in CISA KEV (catalogue 2026.12.30) and no advisory read states exploitation.
+      L14 CVE-2026-160890 gate: dumbproxy needs a man in the middle and an upstream URL combining utls-fp with sni or peername; vendor High; before 1.52.5, fixed 1.52.5; reproduction steps in the GHSA (published 2026-12-06).
+      L15 CVE-2026-160826 gate: WonderCMS has no login rate limit, so pre-auth password guessing against a weak password only; vendor Medium; before 3.7.2, fixed 3.7.2 (GHSA 2026-11-01).
+      L16 CVE-2026-149377 to 149380 gate: niche Perl CPAN module (CPU use, JS injection via schema keys, lax format checks), reachable only through an application that validates untrusted input; before 0.9.3, fixed 0.9.3 (changes dated 2026-12-17).
+      L17 CVE-2026-161538 gate: Star TSP100 network receipt printers answer Telnet and web management to default account root/public (pre-auth in default state, public write-up, no vendor response per the CVE record, no fixed version); not an edge, mail, identity or management product.
+      L18 CVE-2026-161531 gate: TRENDnet TEW-673GRU consumer router, pre-auth HNAP action with public PoC; end of life since 2012 and no fix planned (CVE record).
+      L19 CVE-2026-110722, 118033 gate: Artemis availability only, unauthenticated MQTT client (advisories do not state whether MQTT is on by default); 110722 affects Artemis 2.50.0 to 2.57.0 and ActiveMQ Artemis 2.24.0 to 2.44.0, 118033 ActiveMQ Artemis from 2.21.0 (its description says 1.1.0); fixed 2.58.0. The 2026-12-23 batch on users@artemis has 17 CVE mails, among them CVE-2026-111599 (authenticated privilege escalation over the cluster channel) and CVE-2026-115500 (XPath selector XXE, access needed not stated); none of these two is a lead of S9.
+      L20 CVE-2026-154290 and L21 CVE-2026-148953, 148989: returned in item 1 (with CVE-2026-149112 and 154292 from the same batch; the other ActiveMQ December flaws read need an authenticated client or are denial of service).
+      L22 CVE-2026-146890 gate: Airflow Kafka provider token leak needs a user allowed to edit a Kafka connection (vendor; CISA-ADP PR:N contradicts); 1.8.0 before 3.2.0, fixed 3.2.0.
+      L23 CVE-2026-137445 gate: Airflow Keycloak provider lets an authenticated Viewer read audit logs, Variables and Connections (single-team mode, CLI-provisioned permissions, AFFIRMATIVE strategy); 0.7.2 before 0.15.0, fixed 0.15.0 plus re-run of create-permissions.
+      L24 CVE-2026-149384 gate: Samba provider traversal needs object creation in the source GCS bucket; before 4.15.0, fixed 4.15.0.
+      L25 CVE-2026-149386 gate: Snowflake provider SQL injection needs control of file names passed to the operator; before 6.22.1, fixed 6.22.1.
+      L26 CVE-2026-149383 gate: Teradata provider command injection needs a user who can trigger a Dag; 3.4.0 before 3.7.3, fixed 3.7.3. The 2026-12-27 Airflow batch (11 CVE mails) has six more (137658, 149385, 146869, 146871, 146883, 146884), each needing an existing position; none is unauthenticated against Airflow itself.
+      L27 CVE-2026-128840, 156475 gate: Apache Answer SSRF needs an authenticated user, and private-mode access needs an existing session of a suspended account (CISA-ADP PR:N contradicts); through 2.0.3, fixed 2.0.4; 16 CVE mails in the 2026-12-28 batch.
+      L28 CVE-2026-146782 gate: Beam ElasticsearchIO bulk injection needs untrusted strings flowing into write() of a pipeline, not a network service; 0.5.0 before 2.79.0, fixed 2.79.0.
+      L29 CVE-2026-151086, 154397 gate: mod_perl Apache2::Status is off by default and noh_b_graph also needs StatusGraph and Graphviz (Red Hat); the read() overflow needs an application passing a negative LENGTH; through 2.0.14, fixed 2.0.15, which also fixes CVE-2026-154396 (Perl code execution, needs StatusTerse) and CVE-2026-154398 (file overwrite, needs StatusXref).
+      L30 CVE-2026-155693 gate: proxygen use-after-free in the HTTP/3 stream codec, a remote peer can terminate the process; before v2026.12.28.00, only software embedding its HTTP/3 stack; the advisory does not mention exploitation.
+retro:
+  friction: "lists.apache.org pages return nothing on extract and the jina pool is empty (HTTP 402); the api/thread.lua route works. extract also fails on the text/plain ActiveMQ announcement files, url reads them."
+  cost: "Most calls went to Apache advisories and batch enumeration for 13 Apache leads; it paid off only in the ActiveMQ delta."
+  suggestion: "Give fetch_source.py an Apache recipe that reads a thread.html URL through api/thread.lua and caches it under the thread URL, and have the stream group Apache leads by release batch."

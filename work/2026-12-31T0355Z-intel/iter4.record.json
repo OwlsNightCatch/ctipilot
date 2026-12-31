@@ -1,0 +1,116 @@
+{
+ "n": 4,
+ "role": "post-fix",
+ "model": "Sonnet 5.6",
+ "model_id": "claude-sonnet-5-6",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2026-12-31T06:18:58Z",
+ "ended_at": "2026-12-31T06:25:44Z",
+ "duration_seconds": 406,
+ "verdict": "NEEDS_FIXES",
+ "truth": 2,
+ "editorial": 4,
+ "advisory": 9,
+ "claims_in_scope": 147,
+ "claims_checked": 147,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "The version bound is missing, so the line also counts fixed 1.2.30 installs as reachable from the network. Pluto bounds this exposure to copies with the '::' default: 'On npm, that means mcp-http-server 1.2.0 through 1.2.4, and the command and filesystem servers from 1.2.0 through 1.2.29.' StepSecurity (https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape) says of 1.2.30: 'We started all three with --port and no host, and each listened only on 127.0.0.1.' Fix: 'hosts that started a server on mcp-http-server 1.2.4 or older (command and filesystem servers up to 1.2.29) with a port and no host argument on a reachable network'.",
+   "entry": "2026-12-31/cve-2026-81735-ui-tars-mcp-servers-open-to-the-network",
+   "remediation_applied": "exposure bounded to the affected package versions (Pluto re-read)"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary keeps only one of the two triggers its section gives ('Then, or if an exposed server's logs fall short, change every password and secret'). Alinto (GHSA-q32f-prv7-wr9v): 'If you do not have enough logs and your server was exposed, we recommend changing these passwords anyway.' Fix: 'after a successful exploit request, or where logs fall short, change ...'.",
+   "entry": "2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported",
+   "remediation_applied": "record summary adds the trigger where logs fall short"
+  },
+  {
+   "code": "F11",
+   "summary": "The summary names 13.1 FIPS as exposed and then gives only the non-FIPS builds (the record summary repeats them). The cited SOCRadar table gives 'NetScaler ADC 13.1 FIPS and NDcPP | 13.1-37.296', which the section and actions[0] carry. Fix: add '(13.1 FIPS/NDcPP 13.1-37.296)' after the two builds in the summary.",
+   "entry": "2026-08-20/cve-2026-19490-netscaler-gateway-aaa-auth-bypass",
+   "remediation_applied": "both summaries name the 13.1 FIPS/NDcPP build"
+  },
+  {
+   "code": "F11",
+   "summary": "The summary reads as the complete list of what could be viewed and leaves out the most sensitive part. cash.ch says 'in einigen Fällen auch Vertrags- und Schadensdokumente', and the body and the takeaway use it. Fix: 'Names, customer numbers and e-mail addresses were exposed, in some cases also contract and claims documents.'",
+   "entry": "2026-12-31/mobiliar-raises-data-exposure-to-nearly-700-000-customers",
+   "remediation_applied": "summary names contract and claims documents"
+  },
+  {
+   "code": "F8",
+   "summary": "The entry never says that a working reproducer for this unfixed flaw is published on the cited ticket. https://support.zabbix.com/browse/ZBX-28543: \"The attached Dockerfile builds Zabbix server and agent from commit `0f1bb6c73fee63c79e8af564c01d0d1e27155a33` and then runs a Python script that does the following\" ... \"The attacker requests the active checks of `db01` without encryption and without the PSK, and receives the MySQL password.\" The ticket's REST record lists the Dockerfile attachment to an anonymous reader. It decides how soon port 10051 must be restricted while no fix exists. Fix in the same sentence: \"This is a researcher's report on Zabbix's tracker, published with a reproducer, that Zabbix has not confirmed\" (and add the poc-public tag if the taxonomy allows it without a CVE).",
+   "entry": "2026-12-31/zabbix-server-and-proxy-psk-and-certificate-checks-skipped",
+   "remediation_applied": "says the ticket carries a reproducer, poc-public tag added (ticket re-read)"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The clause reports a state the page can only have carried after the 26 December 2.690 release, but it is labelled 16 November and names no read date. The page's metadata still prints 2026-11-16 as published and modified. Fix: \"As of 31 December, Webmin's security page also lists CVE-2026-158983 ...\".",
+   "entry": "2026-12-23/cve-2026-156569-webmin-pam-conversation-login-bypass-to-root",
+   "remediation_applied": "sentence dated as of 31 December"
+  },
+  {
+   "code": "F3",
+   "summary": "The one citation ending this sentence is BSI, whose page never mentions DSA, IKE, Diffie-Hellman groups or Ed25519 (no hit in the extract or raw page) and orders nothing 'immediately'; it carries only the Google Trust Services revocation and the 256-bit-curve advice. The first clause is from the NSA statement, which says 'DSA, the deprecated Diffie-Hellman groups, and pairing-based cryptography are the most vulnerable and should be mitigated immediately' (mitigate, compensating controls included, and pairing-based cryptography too). Introduced by the iteration 3 cut of the takeaway. Fix in the same place: '**Defender takeaway:** mitigate DSA, IKE groups 22 to 24 and pairing-based cryptography immediately and start moving off P-256 and Ed25519 now ([NSA, 2026-12-30](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4687735/usg-follow-up-joint-statement-on-post-quantum-cryptography/)). Google Trust Services plans to revoke its P-256 intermediates within 90 days of 3 December ([BSI, 2026-12-18](...)).'",
+   "entry": "2026-12-31/us-agencies-name-public-key-algorithms-to-migrate-first",
+   "remediation_applied": "first clause cited to NSA with mitigate and pairing-based cryptography; Google sentence cited to BSI (NSA page re-read)"
+  },
+  {
+   "code": "F11",
+   "summary": "The private-PKI limit comes from the post's later revision, not the 3 December text the label dates: 'Update (12/11/2026): This post has been updated to clarify ... Chrome will not block P-256 root or intermediate CAs in locally trusted private PKIs'. The prose names no revision. Fix: '...; an 11 December update says locally trusted private PKIs are not blocked', label unchanged.",
+   "entry": "2026-12-31/us-agencies-name-public-key-algorithms-to-migrate-first",
+   "remediation_applied": "names the later update of the Chrome post, undated because the page prints a US-format date"
+  },
+  {
+   "code": "F8",
+   "summary": "The entry never says what a compromised iPhone loses, or what to do for a phone that visited an infected site, so a log hit under its Detection line leads nowhere. ReconX: 'Once it is inside, it collects messages, saved passwords, location history and crypto wallets' and 'Did you open one of these sites with old software? Update first, then change your important passwords on another device.' Fix: state the theft and that step, e.g. 'the kits take messages, saved passwords, location history and crypto wallets; after a hit, update the phone, then change its passwords from another device'. It can replace 'ReconX does not know how the code got in or who runs it.'",
+   "entry": "2026-12-31/darksword-and-coruna-iphone-exploit-code-planted-on-more",
+   "remediation_applied": "states what the kits take and what to do after a hit (ReconX re-read)"
+  },
+  {
+   "code": "F8",
+   "summary": "A branch without a fix is missing. The cited Red Hat record (re-read fresh 31 December) lists 'Red Hat OpenShift Container Platform 4' and '5', packages openshift/ose-rhel-coreos-8, -9 and -10, with fix_state 'Affected' and no release for them. The entry's Exposure names container hosts and the summary says Red Hat has fixed kernels, so an OpenShift team reads that a patch exists for its nodes. Fix: add 'Red Hat lists OpenShift 4 and 5 node images (RHEL CoreOS) as affected, with no fix listed yet' to the analysis (it can replace 'and that Red Hat rates the flaw Important with a preliminary score of 7.8', which cves[] already carries) and 'for RHEL' in the summary.",
+   "entry": "2026-12-17/dirty-wrap-cve-2026-145930-linux-ktls-page-cache-write-gives",
+   "remediation_applied": "OpenShift 4 and 5 node images named as affected without a fix, summaries say RHEL (Red Hat record re-read)"
+  },
+  {
+   "code": "F8",
+   "summary": "The hunt's limit is dropped, so a team with no hit would clear its phones. The same page, under its hunting step: 'No match does not clear a phone. Two other stealers that use the same buckets send their lookups straight to public DNS resolvers, so they may never appear in your DNS logs.' Fix: append '; a search with no match does not clear a phone'.",
+   "entry": "2026-10-28/deadtag-expired-tag-domains-coruna-darksword-iphone-kits",
+   "remediation_applied": "adds that no match does not clear a phone (iVerify re-read)"
+  },
+  {
+   "code": "F17",
+   "summary": "(low confidence) This fire moved the entry to multi-source on CISA's listing ('based on evidence of active exploitation') and Lupovis' own sensor, but left credibility at 2 ('probably true'), while it raised Trellix to 1 on the same pattern. Fix: credibility 1 and name classification in the record's fields.",
+   "entry": "2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing",
+   "remediation_applied": "credibility set to 1, classification added to the record fields"
+  },
+  {
+   "code": "F11",
+   "summary": "The new Detection line describes a registerPrinter4 request 'carrying a JavaScript `convert` function, `java.lang` or `ProcessBuilder`', and Lupovis' ATT&CK table lists 'T1059.007 JavaScript | convert() in the PaperCut script engine'. No id covers it. Fix: add T1059.007.",
+   "entry": "2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing",
+   "remediation_applied": "added T1059.007 (Lupovis ATT&CK table)"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary states less than its section, which also asks to 'review every approved card-number script and any unrecognised printers registered since 24 December' after upgrading. Fix: add that clause to the record summary.",
+   "entry": "2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing",
+   "remediation_applied": "record summary adds the post-upgrade review"
+  },
+  {
+   "code": "F11",
+   "summary": "True of Trellix, but after this update CISA lists all three CVEs as exploited, and neither the title nor the summary says so; the card still reads as if the exploited flaw were unknown. Fix, if wanted: end the title with 'CISA lists all three as exploited' and name the field in the record.",
+   "entry": "2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical",
+   "remediation_applied": "title says CISA lists all three as exploited, shortened to the limit"
+  }
+ ],
+ "subagent_tokens": 960986,
+ "telemetry": {
+  "webfetch_calls": 1,
+  "websearch_calls": 1,
+  "bridge_fetches": 53
+ }
+}

@@ -1,0 +1,464 @@
+{
+ "n": 2,
+ "role": "post-fix",
+ "model": "Sonnet 5.6",
+ "model_id": "claude-sonnet-5-6",
+ "subagent_type": "cti-verification",
+ "shards": 8,
+ "started_at": "2026-12-31T05:42:57Z",
+ "ended_at": "2026-12-31T05:51:04Z",
+ "duration_seconds": 487,
+ "verdict": "NEEDS_FIXES",
+ "truth": 21,
+ "editorial": 26,
+ "advisory": 26,
+ "claims_in_scope": 489,
+ "claims_checked": 489,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "The change line is wider than its section. The section says only that an operator used CVE-2026-34197 with the default login and moved into an Alfresco database, that a mining crew ran its payload on 19 brokers, and that two authentication bypasses are fixed; it says nothing about blocking Jolokia, removing WS/WSS connectors or searching for vm:// connectors (those stand only in actions[], Detection and headline). Fix: add one sentence to the section, cited to the Lupovis AI-agent post (\"Change the console login and keep /admin and /api/jolokia/ off the internet. Remove the WS and WSS transport connectors ... if nothing uses them\"; hunt \"network connectors in activemq.log with vm:// and brokerConfig=xbean:\"), or narrow the line.",
+   "entry": "2026-12-29/cve-2026-149118-apache-activemq-classic-websocket",
+   "remediation_applied": "added a section sentence citing Lupovis for the console login, Jolokia, WS/WSS connectors and vm:// search"
+  },
+  {
+   "code": "F8",
+   "summary": "This line (added by the fix for finding 5) drops the bypass, so a team on 5.19.4 to 5.19.6 or 6.2.3 to 6.2.5 reads \"not exposed to the exploited Jolokia route\" (the very releases The Hacker News says ship an active ws connector). The cited Lupovis page says \"Fixed in 5.19.4 and 6.2.3 ..., and a later bypass of that fix is tracked as CVE-2026-45505\", and its patch advice says 5.19.13/6.4.1 covers \"CVE-2026-34197 and its bypass\". https://www.rapid7.com/db/vulnerabilities/cve-2026-45505/ (read this pass; CVE record agrees): \"allowing bypass of fix in CVE-2026-34197 ... before 5.19.7, from 6.0.0 before 6.2.6\". Fix: \"for the Jolokia route, any broker before 5.19.7 or 6.2.6 (CVE-2026-45505 bypasses the 5.19.4/6.2.3 fix of CVE-2026-34197)\", replacing the current bound.",
+   "entry": "2026-12-29/cve-2026-149118-apache-activemq-classic-websocket",
+   "remediation_applied": "Exposure bound 5.19.7/6.2.6 citing Lupovis and Rapid7; Rapid7 added to sources; CVE-2026-45505 recorded in cves_seen"
+  },
+  {
+   "code": "F5",
+   "summary": "Residual of finding 35: \"open-source\" was dropped but the virtual-desktop statement still has no source. The paragraph's citation, the Orange Cyberdefense advisory, names only \"UPC Ravada\" and its \"rvd_front web frontend\"; the issue's visible text says nothing about virtual desktops either. The headline's \"Ravada VDI broker\" rests on the same gap. Fix: add https://github.com/UPC/ravada to sources[] and cite it on this sentence (read this pass, titled \"Remote Virtual Desktops Manager\", \"want to deploy a VDI project\").",
+   "entry": "2026-12-31/cve-2026-162564-upc-ravada-unauthenticated-code-execution",
+   "remediation_applied": "cited github.com/UPC/ravada"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) blue News does not say \"unaffected\": the city \"indique avoir tout mis en oeuvre pour garantir le bon fonctionnement des prestations essentielles comme la police, les pompiers, les ambulances, les services industriels et de l'eau\" (subheading \"Prestations essentielles maintenues\"), then that the only concrete effect on the population so far is Velobox access. Fix: \"says it has kept police, fire, ambulance, utility and water services running\".",
+   "entry": "2026-12-29/city-of-lausanne-detected-a-cyberattack-website-and-velobox",
+   "remediation_applied": "says it has kept the services running"
+  },
+  {
+   "code": "F8",
+   "summary": "(low confidence) The cited Fluxpunkt page's \"Update 29.12.\" says STARFACE published \"je ein Modul zur Bereinigung von Anlagen und Backups\" (one module to clean systems and one for backups). The backup module touches the restore decision (the takeaway allows only backups of 19 December or earlier); STARFACE's own page does not mention it. Fix: if wanted, \"clean-up modules for systems and, per Fluxpunkt, backups\".",
+   "entry": "2026-12-24/starface-phone-systems-takeover-without-login-hotfixes-do",
+   "remediation_applied": "added Fluxpunkt: one module for systems, one for backups"
+  },
+  {
+   "code": "F11",
+   "summary": "\"The group\" has no antecedent in the change line, the line a reader sees first, and the threat is press reporting that the entry's own sourcing_note says the city has not confirmed. Fix: \"watson reports the Wasp extortion group threatens to publish the data\".",
+   "entry": "2026-12-29/city-of-lausanne-detected-a-cyberattack-website-and-velobox",
+   "remediation_applied": "change line names watson and the Wasp group"
+  },
+  {
+   "code": "F11",
+   "summary": "watson describes extortion (\"wird erpresst\"; \"Die Kriminellen drohen damit, die erbeuteten Daten ... zu veröffentlichen\") and no technique maps it. Fix: add T1657.",
+   "entry": "2026-12-29/city-of-lausanne-detected-a-cyberattack-website-and-velobox",
+   "remediation_applied": "added T1657"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary states less than its section: it omits the undisclosed but confirmed entry point and watson's report of the Wasp threat to publish the data. Fix: add one sentence.",
+   "entry": "2026-12-29/city-of-lausanne-detected-a-cyberattack-website-and-velobox",
+   "remediation_applied": "record summary amended"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary states less than its section, which (since the fix for finding 158) also says the update blocks logins at OpenID providers with self-signed or private-CA certificates and that SAML2/CAS logins need testing. Fix: add that clause.",
+   "entry": "2026-12-29/cve-2026-160954-sogo-unauthenticated-sql-injection-through",
+   "remediation_applied": "record summary amended"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary states less than its section, which (since the fix for finding 71) also says installation and checks are done only by the partner, so customers should contact theirs. Fix: add that sentence.",
+   "entry": "2026-12-24/starface-phone-systems-takeover-without-login-hotfixes-do",
+   "remediation_applied": "record summary amended"
+  },
+  {
+   "code": "F11",
+   "summary": "Can be read as \"before 6.4.0\". Apache lists \"6.4.0 before 6.4.1\" and \"before 5.19.13\". Fix: \"before 5.19.13, and 6.4.0; blocking TLS transports\".",
+   "entry": "2026-12-29/cve-2026-149118-apache-activemq-classic-websocket",
+   "remediation_applied": "before 5.19.13, and 6.4.0"
+  },
+  {
+   "code": "F11",
+   "summary": "The reopen trigger reads as if no actor were named, but the run's own pages report a named claimant: franceinfo says 0xRuby defaced the two sites and had also claimed the cadastre theft (IT-Connect likewise; unconfirmed). Fix: \"no vector published; the 0xRuby claim is unconfirmed; reopen on a named vector, a confirmed actor or a Swiss case\".",
+   "entry": "runs/2026-12-31/2026-12-31T0355Z-intel",
+   "remediation_applied": "run note names the unconfirmed 0xRuby claim"
+  },
+  {
+   "code": "F3",
+   "summary": "The record states \"public_date\" : \"2026-12-16T15:12:16Z\"; 2026-12-21 is the first fix release date (later ones run to 23 December), not the page's publication date. Fix: label the citation and sources[].date 2026-12-16; the prose already says \"since 2026-12-21\".",
+   "entry": "2026-12-17/dirty-wrap-cve-2026-145930-linux-ktls-page-cache-write-gives",
+   "remediation_applied": "Red Hat source and citation dated 2026-12-16"
+  },
+  {
+   "code": "F3",
+   "summary": "The page prints \"Publication date 16 December 2026\" and \"Last updated 27 December 2026\": the label carries the revision date. Fix: label and sources[].date 2026-12-16; the prose already says \"updated 27 December\".",
+   "entry": "2026-12-17/dirty-wrap-cve-2026-145930-linux-ktls-page-cache-write-gives",
+   "remediation_applied": "Ubuntu source and citation dated 2026-12-16"
+  },
+  {
+   "code": "F3",
+   "summary": "CloudLinux's page says in the passive \"the exploit file has been found on shared hosting servers since December 17, 2026\" and names no finder. Fix: \"CloudLinux reports the public exploit file found on shared hosting servers since 17 December\" (the section already words it so) and \"CloudLinux, which reports ...\" in the sourcing_note.",
+   "entry": "2026-12-17/dirty-wrap-cve-2026-145930-linux-ktls-page-cache-write-gives",
+   "remediation_applied": "CloudLinux reports the exploit file found"
+  },
+  {
+   "code": "F8",
+   "summary": "The summary names the distributions with a fix and leaves out Red Hat, although the body and cves[].fixed now list RHEL 8, 9 and 10 kernels released 21-22 December (Red Hat record): a RHEL operator reads that no fix exists and reaches for the module block. Remaining half of iter1 finding 48. Fix: \"Debian, Red Hat, AlmaLinux and CloudLinux have fixed kernels\".",
+   "entry": "2026-12-17/dirty-wrap-cve-2026-145930-linux-ktls-page-cache-write-gives",
+   "remediation_applied": "summary names Red Hat"
+  },
+  {
+   "code": "F5",
+   "summary": "The Watch sentence stands after the citation, which covers only what precedes it, and the narrative does not state the 9-character folders, the Downloads location or --include-after. The page carries them (\"from 9-character folders under %LOCALAPPDATA%\", \"azcopy.exe from user Downloads using --include-after ...\"). Fix: move the sentence before the citation or repeat the citation after it.",
+   "entry": "2026-08-24/synkloader-teams-helpdesk-impersonation-six-module-loader",
+   "remediation_applied": "citation repeated after the Watch sentence"
+  },
+  {
+   "code": "F8",
+   "summary": "The record summary now states much less than its section: the iter1 fix for finding 137 dropped the three confirmed intrusions and the 28-extension azcopy upload of about 43.8 GB, which is the substance of the delta (cited page: \"The campaign led to three confirmed intrusions at one organization\"). Fix: add \"three confirmed intrusions at one organisation, with bulk upload of files to attacker storage in two\".",
+   "entry": "2026-08-24/synkloader-teams-helpdesk-impersonation-six-module-loader",
+   "remediation_applied": "record summary states intrusions and upload"
+  },
+  {
+   "code": "F8",
+   "summary": "The compromise check for standalone SOGo names only Dovecot master-user logins, a mailcow sign. The cited Alinto advisory says, after a status 200: \"Check your database, LDAP and mail server logs for connections from unknown addresses.\" Neither the actions, the section nor Detection carries it. Fix: in actions[2] replace the \"from elsewhere than SOGo or localhost\" clause for standalone servers with database, LDAP and mail-server logs for connections from unknown addresses, keeping the Dovecot check for mailcow.",
+   "entry": "2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported",
+   "remediation_applied": "action and section name database, LDAP and mail log checks"
+  },
+  {
+   "code": "F11",
+   "summary": "The section also gives the interim workaround and the password change after a status 200 hit; the record summary states neither. Add one clause on the password change, since updating does not revoke stolen secrets.",
+   "entry": "2026-12-29/sogo-in-mailcow-unauthenticated-file-read-reported",
+   "remediation_applied": "record summary adds the password change"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary states the Red Hat fix, which the 2026-12-31 section does not mention (it stands in the main analysis only). Add one Red Hat clause to the section or drop it from the record summary.",
+   "entry": "2026-12-17/dirty-wrap-cve-2026-145930-linux-ktls-page-cache-write-gives",
+   "remediation_applied": "section names the Red Hat fix"
+  },
+  {
+   "code": "F11",
+   "summary": "The takeaway repeats the new actions[0] (patch, else block tls, with its exclusions). Cut the repeated mitigation from the takeaway, keeping the blacklist and bonding caveats only if nothing else carries them.",
+   "entry": "2026-12-17/dirty-wrap-cve-2026-145930-linux-ktls-page-cache-write-gives",
+   "remediation_applied": "Declined: the takeaway is where the mitigation is cited: actions[0] carries no citation and no other body line states the exclusions"
+  },
+  {
+   "code": "F3",
+   "summary": "The new Lupovis bullet was inserted between the first three Detection bullets and the PaperCut citation on 'Application logs' that covered them, so their first following citation is now Lupovis. That page carries none of them: no 'Development/Beta', device-limit, lib-ext, server.log, Site Server, scan action or outbound-connection wording. PaperCut's 29 December bulletin carries all of it ('Unexpected plug-ins in [install dir]/server/lib-ext/', 'shown as \"Development/Beta Generic Device\"'). Fix: move the Requests bullet below 'Application logs', or end each of the first three bullets (or the third) with the PaperCut 29 December citation.",
+   "entry": "2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing",
+   "remediation_applied": "moved the Requests bullet below Application logs"
+  },
+  {
+   "code": "F3",
+   "summary": "Dropped condition, the same defect fixed this iteration on the sibling entry only. The 10 December bulletin says 'Fixed in: PaperCut NG/MF 26.0.7 ...; 25.0.14 ... The Release Station configuration changes in Steps to resolve are also required.' A 26.0.7 server with default settings reads as fixed in this record. Fix: '26.0.7; 25.0.14, plus the 10 December Release Station settings; no 24.x fix planned'.",
+   "entry": "2026-12-27/cve-2026-94182-papercut-ng-mf-weak-authentication",
+   "remediation_applied": "fixed field adds the Release Station settings"
+  },
+  {
+   "code": "F3",
+   "summary": "Drops the condition that the section and the bulletin keep: 'Upgrade to 26.0.8. If something prevents you moving to version 26, 25.0.15 also contains the fixes in this bulletin.' The summary reads as an equal choice for version 24 sites. Fix: 'let version 24 sites that cannot move to 26 use 25.0.15'.",
+   "entry": "2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing",
+   "remediation_applied": "record summary keeps the cannot-move-to-26 condition"
+  },
+  {
+   "code": "F3",
+   "summary": "The trixie fix for CVE-2026-125632 ('this flaw') is cited to the CVE-2026-135113 tracker page, which never names CVE-2026-125632; the DLA page covers bookworm only, and no other cited page ties trixie deb13u3 to 125632. The fact is true: https://security-tracker.debian.org/tracker/CVE-2026-125632 (read this iteration) lists 'trixie (security) | 2:4.22.11+dfsg-0+deb13u3 | fixed' (DSA-6719-1). This fire removed that page from sources. Fix: restore it to sources[] and cite it beside the 135113 page in Exposure and in the 31 December section.",
+   "entry": "2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure",
+   "remediation_applied": "restored and cited the Debian CVE-2026-125632 tracker page"
+  },
+  {
+   "code": "F17",
+   "summary": "Contradicted by what this fire added to the entry. CISA lists four of the flaws 'based on evidence of active exploitation', and Lupovis looked for itself ('a PaperCut sensor of ours received an XML-RPC call on port 9191'; it also obtained the crew's server log). The sibling entry was moved to multi-source for the same reason. Fix: verification multi-source; rewrite the note to two sentences naming PaperCut, CISA's 30 December listing and Lupovis' own sensor observation; declare both fields in the record.",
+   "entry": "2026-12-25/papercut-ng-mf-targeted-zero-day-attacks-on-internet-facing",
+   "remediation_applied": "verification multi-source, sourcing_note rewritten"
+  },
+  {
+   "code": "F17",
+   "summary": "The primary source is PaperCut's own bulletin on its own product, which the classification rule rates A (vendor PSIRT on its own product); the sibling PaperCut entry carries A. Fix: reliability A and keep classification in the record's fields (B predates this fire, the credibility change did not revisit it).",
+   "entry": "2026-12-27/cve-2026-94182-papercut-ng-mf-weak-authentication",
+   "remediation_applied": "reliability A"
+  },
+  {
+   "code": "F8",
+   "summary": "The cited Previdian page says 'Public proof-of-concept code is available' and its timeline records 'Public PoC available' besides the 23 December Nuclei template, which the body already reports, yet the cves[] status and tags carry no poc-public. A triage view reading the status sees no public exploit for an internet-facing geo server. Fix: add poc-public to cves[].status and tags (Previdian calls the other PoCs unverified).",
+   "entry": "2026-12-31/cve-2026-120706-geoserver-wps-file-read-and-ssrf-sees",
+   "remediation_applied": "poc-public added to status and tags"
+  },
+  {
+   "code": "F11",
+   "summary": "Garbled: after 'reports that', the P7 stealer is the grammatical subject of 'saw' and 'names'. Fix: '... hides its server list in logo images. The firm saw thousands of infected iPhones in late December and names fixed iOS releases and bucket hostnames to search DNS and proxy logs for.'",
+   "entry": "2026-10-28/deadtag-expired-tag-domains-coruna-darksword-iphone-kits",
+   "remediation_applied": "section and record summary reworded"
+  },
+  {
+   "code": "F11",
+   "summary": "A GeoServer process reads files after any WPS Execute request, so 'or file reads' names no sign a reader can hunt, and no cited page gives a baseline. Cut 'or file reads' and keep the outbound-connection sign.",
+   "entry": "2026-12-31/cve-2026-120706-geoserver-wps-file-read-and-ssrf-sees",
+   "remediation_applied": "cut or file reads"
+  },
+  {
+   "code": "F14",
+   "summary": "NCSC-NL says the reverse of 'often' and gives the digit only as an example: 'Soms worden e-mailadressen met daarin namen van medewerkers met vakspecifieke kennis gebruikt (bijv. naam met een cijfer erachter)' (sometimes; e.g. a name with a digit after it). Introduced by the iteration 1 fix (item 90). Write 'and sometimes sign-up addresses built from specialist staff names (for example a name with a digit added)'.",
+   "entry": "2026-12-31/ncsc-nl-ai-tool-probing-of-account-onboarding-apis-at-dutch",
+   "remediation_applied": "sometimes, with the digit as an example"
+  },
+  {
+   "code": "F3",
+   "summary": "The only cited page (StepSecurity) conditions the rotation: 'If you find signs of access, rotate the SSH keys, cloud credentials and tokens that the user could read, from a different machine.' The entry drops the condition. Pluto carries the unconditional version ('If a server was ever reachable, investigate ... then rotate'), so either add the Pluto citation to this sentence or restore 'if you find signs of access'.",
+   "entry": "2026-12-31/cve-2026-81735-ui-tars-mcp-servers-open-to-the-network",
+   "remediation_applied": "takeaway now follows Pluto: investigate, then rotate"
+  },
+  {
+   "code": "F3",
+   "summary": "Netzwoche limits the restriction to digital services ('den Zugang zu seinen digitalen Kundendiensten vorsorglich eingeschränkt ... Die Einschränkung gelte, bis die Sicherheitslücke vollständig geschlossen sei') and says phone, e-mail and agencies stay available. 'its customer services' reads as all of them. Added by the iteration 1 fix (item 94). Write 'its digital customer services'.",
+   "entry": "2026-12-31/mobiliar-raises-data-exposure-to-nearly-700-000-customers",
+   "remediation_applied": "digital customer services"
+  },
+  {
+   "code": "F3",
+   "summary": "The summary drops the condition that decides exposure: Pluto says 'In HTTP mode, the MCP servers that ship with UI-TARS-desktop listen on every network interface', and over stdio nothing listens. Headline and body keep it. Write 'In HTTP mode, ByteDance's UI-TARS MCP servers listened on all interfaces ...'.",
+   "entry": "2026-12-31/cve-2026-81735-ui-tars-mcp-servers-open-to-the-network",
+   "remediation_applied": "summary opens In HTTP mode"
+  },
+  {
+   "code": "F8",
+   "summary": "The cited NCSC-NL page also reports 'password spraying en andere vormen van brute-force aanvallen waargenomen' (password spraying and other brute-force attacks observed), confirmed on a fresh raw read; the cached extract dropped the glossary-linked terms, so the composer saw a broken sentence. This changes detection: login logs need checking, not only onboarding. Add 'and login logs for password spraying and brute force' to the Detection line (it can replace 'and sees no sign that particular systems are targeted' in the body) and map T1110.003.",
+   "entry": "2026-12-31/ncsc-nl-ai-tool-probing-of-account-onboarding-apis-at-dutch",
+   "remediation_applied": "Detection adds password spraying and brute force; T1110.003 added (NCSC-NL names both)"
+  },
+  {
+   "code": "F11",
+   "summary": "Advice written on 28 December, before the 30 December restart and the Community's finding of no tampering, stands undated as current. Date it in the prose ('StepSecurity advised on 28 December, before the restart, not to re-download until ...').",
+   "entry": "2026-12-29/ansible-galaxy-compromised-through-a-zero-day",
+   "remediation_applied": "advice dated before the restart"
+  },
+  {
+   "code": "F11",
+   "summary": "cves[] now carries cisa-kev but the tags do not, the same gap iteration 1 item 58 closed on the W3C entry. Add cisa-kev to tags and 'tags' to the internal record's fields.",
+   "entry": "2026-12-22/cve-2026-149358-carel-boss-hvac-r-supervisors-predictable",
+   "remediation_applied": "cisa-kev tag added, record fields extended"
+  },
+  {
+   "code": "F8",
+   "summary": "Misses the most urgent case on the cited BSI page: \"Ein Fall mit dringlichem Handlungsbedarf ist Google Trust Services. Die Zertifizierungsstelle plant, ihre P-256-Zwischenzertifikate innerhalb von 90 Tagen nach der Ankündigung vom 3. Dezember 2026 zu widerrufen.\" That is a CA revocation, so it is not limited to Windows, Chrome or Edge, and it may come before 23 February. Google's notice (https://developers.google.com/public-key-infrastructure/updates/december2026-ecdsa-intermediate-revocation, read now): \"plans to revoke its ECDSA intermediate Certificate Authorities (CAs) that use NIST P-256 keys in the near future ... should replace them as soon as possible\". Fix: say in the takeaway or the action to replace certificates issued by GTS P-256 intermediates now (revocation within 90 days of 3 December), and others before 23 February. This can replace the takeaway's \"treat 23 February 2027 as the certificate deadline\".",
+   "entry": "2026-12-31/us-agencies-name-public-key-algorithms-to-migrate-first",
+   "remediation_applied": "takeaway and action name the Google Trust Services P-256 revocation, cited to BSI"
+  },
+  {
+   "code": "F3",
+   "summary": "Announced plans are stated as fixed. Chrome: \"As of March 15, 2027, Chrome intends to stop trusting\" (https://blog.google/security/keeping-https-connections-safe-in-chrome/). Microsoft: \"The planned removal implementation timeline is as follows\". Fix: \"Chrome intends to stop trusting ...\" in the Exposure line, and in the summary \"Windows plans to remove trust in P-256 roots on 23 February 2027, and Chrome and Edge plan to stop trusting P-256 CA chains in March.\"",
+   "entry": "2026-12-31/us-agencies-name-public-key-algorithms-to-migrate-first",
+   "remediation_applied": "plans and intends wording in summary, headline and Exposure"
+  },
+  {
+   "code": "F5",
+   "summary": "No cited page says this, and the sentence follows the paragraph's last citation. The pages say less or something else (BSI: \"Eine akute Gefährdung ergibt sich aus den Veröffentlichungen nach derzeitiger Einschätzung nicht\", already stated in the entry). Fix: delete the sentence.",
+   "entry": "2026-12-31/us-agencies-name-public-key-algorithms-to-migrate-first",
+   "remediation_applied": "deleted No attack is reported"
+  },
+  {
+   "code": "F3",
+   "summary": "The \"can\" is dropped. The page says \"DarkSword can attack an iPhone as soon as it opens an infected page\" and \"The version has to fit, and the attack can fail.\" Fix: \"DarkSword (iOS 18.4 to 18.7.2) and Coruna (iOS 13 to 17.2.1) can attack as soon as an infected page opens\".",
+   "entry": "2026-12-31/darksword-and-coruna-iphone-exploit-code-planted-on-more",
+   "remediation_applied": "can attack"
+  },
+  {
+   "code": "F3",
+   "summary": "Wider than the page: \"a site owner who checks the page on a computer sees nothing wrong\" is about looking at the page. The same page tells owners to search page source and every script file, and ReconX found the code that way. As written, a reader may think that inspecting from a workstation is useless, which undercuts the entry's own source and script check. Fix: \"viewing the site on a computer shows nothing wrong\".",
+   "entry": "2026-12-31/darksword-and-coruna-iphone-exploit-code-planted-on-more",
+   "remediation_applied": "viewing the site on a computer"
+  },
+  {
+   "code": "F8",
+   "summary": "The website compromise check leaves out two conditions the cited page gives for running it: \"Look at files changed on 13 August, 26 August and 3 September 2026\" (its largest waves), and \"check the page again the way an iPhone sees it\" (one listed site adds its frame only for iPhones and iPads). Without them a desktop fetch can pass an infected site. The page also gives \"Search for your domain in ReconX Radar\". Fix: replace the takeaway, which largely repeats actions[1], with \"fetch pages as an iPhone would, and start with script files changed on 13 August, 26 August and 3 September\".",
+   "entry": "2026-12-31/darksword-and-coruna-iphone-exploit-code-planted-on-more",
+   "remediation_applied": "Partial: takeaway replaced with the iPhone-style fetch and the three dates; the ReconX Radar search is left out"
+  },
+  {
+   "code": "F5",
+   "summary": "Both sentences follow the paragraph's last citation and carry only an internal link. ReconX has both facts (\"How the code got into the websites.\" / \"Who runs the attacks\" under What is still unknown; the \"A forgotten tag\" table row). Fix: end the paragraph with the ReconX citation.",
+   "entry": "2026-12-31/darksword-and-coruna-iphone-exploit-code-planted-on-more",
+   "remediation_applied": "paragraph ends with the ReconX citation"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The headline drops \"or scripts leading to it\", which the title, summary, body and ReconX all keep (\"the malware or a script that leads to it on more than 2,000 websites\"). Fix: \"DarkSword or Coruna iPhone exploit links found on over 2,000 sites; update iPhones, check scripts\".",
+   "entry": "2026-12-31/darksword-and-coruna-iphone-exploit-code-planted-on-more",
+   "remediation_applied": "headline says exploit links"
+  },
+  {
+   "code": "F11",
+   "summary": "The site shows each cves[] record on its own, including on the CVE's entity page, where \"as above\" points at nothing. Fix: repeat \"UniFi OS 6.1.12 and earlier; Express 7 5.2.17 and earlier; UniFi OS Server 6.0.24 and earlier\" in both records.",
+   "entry": "2026-12-31/cve-2026-162357-and-two-9-6-flaws-ubiquiti-unifi-os",
+   "remediation_applied": "affected repeated in both records"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary states less than its section: it omits that the platform is restored for the vast majority and that customers not on the new SAML configuration still have steps to take, which is why actions changed. Add that sentence.",
+   "entry": "2026-12-28/blackboard-lms-unauthorised-access-to-some-customer",
+   "remediation_applied": "record summary amended"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary omits the fixed releases the section states (16.10.18, 17.10.9, 18.4.0). Add them.",
+   "entry": "2026-12-29/cve-2026-160819-and-cve-2026-160938-xwiki-guest-code",
+   "remediation_applied": "record summary adds the fixed releases"
+  },
+  {
+   "code": "F4",
+   "summary": "All three cited records now read \"Exploitation\": \"active\" (timestamp 2026-12-30T16:42, KEV dateAdded 2026-12-30), so \"reads exploitation none\" is false and the cited pages say the opposite; the iter1 F9 fix only reached sourcing_note, which also now carries an internal record's content in reader-facing text. Fix through a reader-facing record (correction): \"CISA's ADP assessment read exploitation none on 2026-12-15; CISA listed all three CVEs as exploited on 30 December\", citing the KEV catalogue.",
+   "entry": "2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical",
+   "remediation_applied": "reader-facing update with KEV listing; the ADP exploitation-none sentence and its three sources removed"
+  },
+  {
+   "code": "F3",
+   "summary": "The page says \"4.5.37 has the security fixes, so a site already on it is not exposed\" and 4.5.38 only fixes a fatal error; the field contradicts the entry's own affected range (4.5.0 to 4.5.36) and Exposure line (\"4.5.37 already carries the fix\"), so a 4.5.37 site reads as unpatched. Fix: \"4.5.37 (install 4.5.39); 5.0.60; 5.1.0 Beta 4\".",
+   "entry": "2026-12-24/cve-2026-154967-yootheme-pro-unauthenticated-php-function",
+   "remediation_applied": "fixed 4.5.37 (install 4.5.39)"
+  },
+  {
+   "code": "F3",
+   "summary": "Introduced by this fire's edit (\"Fixed builds\" became \"first fixed both flaws\"). The cited Rapid7 page gives these builds for CVE-2026-19490 only; CVE-2026-19489 appears nowhere on it. CERT-EU lists \"before 14.1-73.32 ... 13.1-37.277\" for both flaws. Fix: cite CERT-EU for the sentence (beside Rapid7), or say \"first fixed CVE-2026-19490\".",
+   "entry": "2026-08-20/cve-2026-19490-netscaler-gateway-aaa-auth-bypass",
+   "remediation_applied": "builds sentence cites CERT-EU"
+  },
+  {
+   "code": "F3",
+   "summary": "SOCRadar: \"When the decoded text starts with ctx=\" and \"a RelayState value that starts with Y3R4P\". \"Decodes to ctx=\" reads as the whole value, so a hunter matching it exactly finds nothing. The page also says \"Treat the RelayState prefix ... as leads, not proof. Both may also appear in legitimate traffic, so check for a matching login at the identity provider.\" Fix: \"whose decoded RelayState starts with `ctx=` (a lead: confirm against a matching identity-provider login)\".",
+   "entry": "2026-08-20/cve-2026-19490-netscaler-gateway-aaa-auth-bypass",
+   "remediation_applied": "decoded RelayState starts with ctx=, a lead"
+  },
+  {
+   "code": "F5",
+   "summary": "Older text this fire re-edited: no source of this entry carries the 14 August chain and the line has no citation. The chain was also a pre-authentication RCE (watchTowr: \"Pre-Auth RCE CVE-2026-8452(?)\"), not a \"bypass\". Fix: cut the clause and keep \"NetScaler Gateway is a common internet-facing remote-access layer ...\", or cite https://labs.watchtowr.com/youre-back-in-the-room-citrix-netscaler-pre-auth-rce-cve-2026-8452/ and call it a pre-authentication root chain.",
+   "entry": "2026-08-20/cve-2026-19490-netscaler-gateway-aaa-auth-bypass",
+   "remediation_applied": "cut the 14 August clause"
+  },
+  {
+   "code": "F18",
+   "summary": "The bare 13.1-37.296 reads as an alternative floor for any 13.1 appliance (a standard 13.1-61.x build is numerically above it); SOCRadar's table gives it for \"NetScaler ADC 13.1 FIPS and NDcPP\" only, which the section says but the action does not. Fix: \"13.1-37.296 (13.1 FIPS/NDcPP only)\".",
+   "entry": "2026-08-20/cve-2026-19490-netscaler-gateway-aaa-auth-bypass",
+   "remediation_applied": "13.1-37.296 marked FIPS/NDcPP only"
+  },
+  {
+   "code": "F5",
+   "summary": "The section sentence follows the last citation, and no cited sentence anywhere in the entry says managed or Linux installs do not auto-update, so the takeaway has nothing to restate. The Anthropic article carries it (\"Claude Desktop will automatically update, unless you use Linux or your organization manages your updates\"). Fix: move the sentence before the section's Anthropic citation.",
+   "entry": "2026-12-29/claude-desktop-shipped-a-server-unlocked-device-check-module",
+   "remediation_applied": "sentence moved before the Anthropic citation"
+  },
+  {
+   "code": "F8",
+   "summary": "The cited cleanup has two persistence checks the action and body omit: \"7. Check cron jobs and running processes. Remove any cron job you did not add\" (one dropped script edits the crontab and connects back) and \"9. Check the administrators. Look for administrator accounts you do not recognise\" (one hides an admin). A site cleaned as written can stay accessible. Fix: add \"remove cron jobs, processes and administrator accounts you did not create\" (no file names).",
+   "entry": "2026-12-24/cve-2026-154967-yootheme-pro-unauthenticated-php-function",
+   "remediation_applied": "action adds cron jobs, processes and administrator accounts"
+  },
+  {
+   "code": "F8",
+   "summary": "Decision facts missing from the same article: the mobile apps did collect data (\"no longer collecting data. We're also deleting the associated data collected\"); \"This test never ran on third-party Claude nor Claude for Government\"; and what left work devices (hashed machine IDs, serials and TPM keys, disk-encryption, antivirus and VPN status, whether employer-managed; not chats or documents). Fix: say the mobile test collected data, add third-party installs to the exclusions, and name the collected classes in place of the data-deletion restatement.",
+   "entry": "2026-12-29/claude-desktop-shipped-a-server-unlocked-device-check-module",
+   "remediation_applied": "mobile collected data, exclusions and collected classes named"
+  },
+  {
+   "code": "F11",
+   "summary": "Repeats actions[0] and the summary; cut the line.",
+   "entry": "2026-12-31/cve-2026-52728-and-cve-2020-15175-glpi-two-flaws-cisa-lists",
+   "remediation_applied": "takeaway cut"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary states less than its section: add \"terminate active sessions and run at least 14.1-73.64 or 13.1-64.43\".",
+   "entry": "2026-08-20/cve-2026-19490-netscaler-gateway-aaa-auth-bypass",
+   "remediation_applied": "record summary adds the session and build step"
+  },
+  {
+   "code": "F3",
+   "summary": "The cited Ransom-ISAC page hedges this: MFG-1 is \"(Probable)\" (\"Confirmed for GOV-1. Probable for MFG-1.\") and, of the manual, \"It does not prove that Hyflock wrote it, and it does not by itself confirm a breach of MFG-1.\" The entry states a second intrusion as fact. Fix: \"A case manual in the operator's storage describes a probable second intrusion, at a manufacturer, ...; Ransom-ISAC says the manual alone does not confirm a breach.\"",
+   "entry": "2026-12-31/hyflock-ransomware-intrusion-from-a-fortigate-vpn-account",
+   "remediation_applied": "probable second intrusion with the Ransom-ISAC limit"
+  },
+  {
+   "code": "F18",
+   "summary": "TLSListen does not exist on the 7.0 branch, so half of the action cannot be run on 7.0.19 to 7.0.33, the first range in the entry's Exposure. Zabbix 7.4 \"What's new\" (https://www.zabbix.com/documentation/7.4/en/manual/introduction/whatsnew) calls TLSListen one of the \"new parameters in the server configuration\"; the 7.0 server and proxy parameter pages (https://www.zabbix.com/documentation/7.0/en/manual/appendix/config/zabbix_server , .../zabbix_proxy) and the release/7.0 server.c and proxy.c do not have it, while release/7.4 does. The ticket names no version for the setting. Fix: \"... or, on 7.4 and later, set TLSListen=required where all clients use TLS\" and add \"(7.4 and later)\" to the body's TLSListen sentence, citing the 7.4 page. In the same action, let proxies and the web frontend keep reaching the server on 10051, not only \"known agent networks\".",
+   "entry": "2026-12-31/zabbix-server-and-proxy-psk-and-certificate-checks-skipped",
+   "remediation_applied": "TLSListen limited to 7.4 and later, cited to the Zabbix 7.4 page; proxies and frontend named"
+  },
+  {
+   "code": "F10",
+   "summary": "This fire's rewrite of immediate_action (and of the summary: \"created an administrator and extracted the SAML signing and Kerberos master keys\") cut statements that are still true and that nothing newer replaces. A reader who acts on the banner alone now checks for planted accounts and leaves a possibly stolen signing key in place; actions[1] and the takeaway still say rotate. Fix: end the banner \"check SSO administrators for planted accounts, and rotate the STS signing certificate and key if vCenter was reachable before the update\" and keep the key theft in the summary's Hive Pro sentence.",
+   "entry": "2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce",
+   "remediation_applied": "banner restores STS rotation, summary the key theft"
+  },
+  {
+   "code": "F11",
+   "summary": "Garbled sentence introduced by the iteration 1 fix (missing comma and conjunction). The page also says of the print jobs \"The logs do not show whether paper came out.\" Fix: \"... to stop Microsoft Defender, ran the encryptor and had its scripts send the ransom note to a victim printer, although no log line shows an encrypted file\".",
+   "entry": "2026-12-31/hyflock-ransomware-intrusion-from-a-fortigate-vpn-account",
+   "remediation_applied": "sentence repaired"
+  },
+  {
+   "code": "F3",
+   "summary": "Iteration 1 finding 149 is not fixed: the sentence still names neither the revision date nor the read date, so it is the undated 'later updated' form. A reader cannot tell when OTRS began reporting exploitation, and NCSC-NL reported none on 25 November; the cached page shows date_modified 2026-12-30. Fix: 'OTRS's advisory, revised on 30 December, states that CVE-2026-93584 is currently exploited.'",
+   "entry": "2026-12-31/cve-2026-93584-otrs-external-survey-endpoint-unauthenticated",
+   "remediation_applied": "revised on 2026-12-30"
+  },
+  {
+   "code": "F8",
+   "summary": "This fire's rewrite removed 'secrets added to other applications' from the action and now asks for Entra audit logs only where the registration was over-privileged. The vendor's 30 December post asks everyone to 'Examine sign-in logs and audit logs associated with the ClickDimensions application registration ... for ... modifications to application permissions or owners, newly created credentials', and eSentire saw six new secrets added across three applications, which deleting the original secret does not remove. A team working the action misses that persistence. Fix: restore 'and the Entra audit logs for secrets, certificates, owners or permissions added to it or to any other application registration'.",
+   "entry": "2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline",
+   "remediation_applied": "action restores the Entra audit of secrets, certificates, owners and permissions"
+  },
+  {
+   "code": "F8",
+   "summary": "The iteration 1 fix dropped 'and many servers'. Wakefield: 'Desktop installs have them, and so do many servers', and it got root on Debian 12 from official images with default settings. Beside the Ubuntu server exception, a Debian or SUSE server owner now reads this as not exposed. Fix: 'which desktops and many servers have (default Debian 12 images included)'.",
+   "entry": "2026-12-31/cve-2026-136270-glibc-setuid-programs-keep-output-charset",
+   "remediation_applied": "desktops and many servers, default Debian 12"
+  },
+  {
+   "code": "F8",
+   "summary": "The glibc-version condition is missing, so RHEL 7 era hosts read as exposed with no fix. Wakefield says the attack relies on changes 'from glibc 2.32 and 2.33' (backported to RHEL 8 and Debian 11) and lists 'Amazon Linux 2 and CentOS 7, whose glibc versions are too old for our technique' under Not affected; the only range the entry gives is 'glibc 2.2 to 2.44'. Fix: add to Exposure 'Wakefield's technique does not work on CentOS 7 or Amazon Linux 2'.",
+   "entry": "2026-12-31/cve-2026-136270-glibc-setuid-programs-keep-output-charset",
+   "remediation_applied": "CentOS 7 and Amazon Linux 2 named"
+  },
+  {
+   "code": "F8",
+   "summary": "Debian 11 is a branch without a listed fix that the entry omits, although Wakefield rooted it ('Debian 11 | chfn | About 1 in 9'). The cited Debian tracker shows fixed rows for bookworm, trixie, forky and sid only and has no bullseye row, so a Debian 11 owner reads 'Patched packages exist for ... Debian' as update and done. Fix: 'no fix is listed for Debian 11, Ubuntu 20.04 and older or RHEL 7 and older', citing the Debian tracker for the first.",
+   "entry": "2026-12-31/cve-2026-136270-glibc-setuid-programs-keep-output-charset",
+   "remediation_applied": "no fix listed for Debian 11, cited to the Debian tracker"
+  },
+  {
+   "code": "F5",
+   "summary": "The sentence follows the section's only citation, so nothing cites it. Red Hat's page carries both facts (the 'Affected' package rows and 'expect a modest increase in host CPU usage and slightly lower VM network throughput'). Fix: move the Red Hat citation to the end of the paragraph, or repeat it.",
+   "entry": "2026-12-24/cve-2026-137688-qemu-vhost-net-use-after-free-lets-guest",
+   "remediation_applied": "citation repeated at paragraph end"
+  },
+  {
+   "code": "F8",
+   "summary": "(low confidence) The interim step was written for CVE-2026-156569 and does not close the CVE this fire added. Webmin's page gives CVE-2026-158983 as sudo login enabled with 'full PAM conversations or local authentication', so switching PAM conversations off leaves the local-authentication case. Fix: say in the action that the interim step does not cover CVE-2026-158983.",
+   "entry": "2026-12-23/cve-2026-156569-webmin-pam-conversation-login-bypass-to-root",
+   "remediation_applied": "interim step does not cover CVE-2026-158983"
+  },
+  {
+   "code": "F16",
+   "summary": "(low confidence) This fire set the flaw to exploited (pre-auth root on a management interface, fix released) and left the priority at notable. The calibration bar gives 'high' for such a flaw where a default setting already protects, and the two settings it needs are not defaults. Fix: raise to high, or keep notable if the two-setting precondition is judged too rare in the constituency.",
+   "entry": "2026-12-23/cve-2026-156569-webmin-pam-conversation-login-bypass-to-root",
+   "remediation_applied": "Declined: keep notable: both settings are non-default and doubt resolves to notable (priority bar)"
+  },
+  {
+   "code": "F11",
+   "summary": "The cited Red Hat table dates the RHEL 9 fix (RHSA-2026:110819) 2026-12-09. Fix: 'from 8 December'.",
+   "entry": "2026-12-31/cve-2026-136270-glibc-setuid-programs-keep-output-charset",
+   "remediation_applied": "from 8 December"
+  }
+ ],
+ "subagent_tokens": 1797127,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 5,
+  "bridge_fetches": 63
+ }
+}

@@ -1,0 +1,394 @@
+# run_id: 2026-12-31T0355Z-intel
+# claims: 518
+# by_kind: {"change-line": 15, "cited": 191, "covered": 38, "derived": 40, "frontmatter": 204, "record-summary": 19, "registry": 4, "uncited": 7}
+# base: 0a54ccab45c2fc1658d5dd68a29500d2a53afa97
+# iteration: 4
+# role: post-fix
+# in_scope: 147
+# why: {"changed": 33, "class-sweep": 45, "random-sample": 10, "remediated-entry": 59}
+# defect_classes: actions,attribution,date,fix,modality,revision,scope,uncited,version
+# cached_pages: 144/155
+# shard: 2/4
+# in_shard: 37
+# entries: 8
+claims:
+  - claim_id: "e1ed395600"
+    entry: 2026-12-31/zabbix-server-and-proxy-psk-and-certificate-checks-skipped
+    surface: "title"
+    kind: frontmatter
+    text: "Zabbix server and proxy: PSK and certificate checks skipped when a host's connection type changes"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: …host over an unencrypted connection 1. TLDR The vulnerability is that Zabbix server and Zabbix proxy skip the PSK and certificate checks for a host when its connection type is different from the last time it connected. An attacker who can reach the trapper port (10051) can therefore pretend to be a host that only allows PSK connections. The attacker only ne…"
+      - "https://www.zabbix.com/documentation/7.4/en/manual/introduction/whatsnew :: …tion A new `icmppingretry[<target>,<retries>,<backoff>,<size>,<timeout>,<options>]` [simple check](https://www.zabbix.com/documentation/7.4/en/manual/config/items/itemtypes/simple_checks#icmppingretry) has been added for host accessibility monitoring by ICMP ping with the ability to modify retries. ## Functions #### Timestamp tracking New [history functions]…"
+  - claim_id: "1d0ad1e76b"
+    surface: "headline"
+    kind: frontmatter
+    text: "Zabbix: an unencrypted client can read a PSK-only host's secret macros; unfixed as of 31 December"
+    tags: [date, scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: …r it to be true according to Zabbix’s threat model. 1. Anyone can read the active checks and secret macros of a PSK-only host over an unencrypted connection 1. TLDR The vulnerability is that Zabbix server and Zabbix proxy skip the PSK and certificate checks for a host when its connection type is different from the last time it connected. An attacker who can…"
+  - claim_id: "699cc979ac"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "A researcher's report on Zabbix's public tracker, which CERT-Bund relays. Zabbix has not answered or confirmed it."
+    why: random-sample
+    fetch: cache
+  - claim_id: "d47f471dff"
+    surface: "summary"
+    kind: frontmatter
+    text: "When a host's connection type changes, Zabbix server and proxy skip its PSK and certificate check. Where the real agent has connected before (a server also needs autoregistration), an unencrypted client knowing the host name can read its secrets. Unresolved on 31 December 2026."
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: same passage as claim e1ed395600"
+      - "https://www.zabbix.com/documentation/7.4/en/manual/introduction/whatsnew :: …olling position will now be bottom if new values are configured to be positioned at the bottom. This is useful for reading the latest values of logs. #### Real-time widget editing While [editing widgets](https://www.zabbix.com/documentation/7.4/en/manual/web_interface/frontend_sections/dashboards#editing-widgets), you can now preview widget configuration cha…"
+  - claim_id: "c41f1a0a28"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Restrict the Zabbix trapper port 10051 on every server and proxy to known agents, proxies and the web frontend, or, on 7.4 and later, set TLSListen=required where all clients use TLS, until a fixed release is out."
+    tags: [scope, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599 :: ….19-7.0.33 - Zabbix Zabbix 7.4.3-7.4.17 - Zabbix Zabbix 8.0.0-8.0.1 - Zabbix Zabbix master ## References - WID-SEC-W-2026-5599 - CSAF Version <https://wid.cert-bund.de/.well-known/csaf/white/2026/wid-sec-w-2026-5599.json> - WID-SEC-2026-5599 - Portal Version <https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599> - Zabbix Security Advis…"
+      - "https://support.zabbix.com/browse/ZBX-28543 :: …ility in Zabbix that was found by Anthropic using their models and agents. I have reviewed the vulnerability and consider it to be true according to Zabbix’s threat model. 1. Anyone can read the active checks and secret macros of a PSK-only host over an unencrypted connection 1. TLDR The vulnerability is that Zabbix server and Zabbix proxy skip the PSK and c…"
+  - claim_id: "43702a8304"
+    surface: "body"
+    kind: cited
+    text: "An attacker who can reach the trapper port 10051 and knows a host name connects unencrypted and receives that host's active checks with its secret macro values, such as database passwords, in clear text ("
+    urls: ["https://support.zabbix.com/browse/ZBX-28543"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: …reach the trapper port (10051) can therefore pretend to be a host that only allows PSK connections. The attacker only needs to know the name of the host and connect without encryption. The reply contains the active checks of the host, with the values of secret macros, such as database passwords, in clear text. The root cause is on line 9113 in \\`src/libs/zbx…"
+  - claim_id: "0e1666aaf9"
+    surface: "body"
+    kind: cited
+    text: "On a server the attack needs an enabled autoregistration action and a real agent that has connected before ("
+    urls: ["https://support.zabbix.com/browse/ZBX-28543"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: …s/zbxtrapper/active.c#L576))) and sends everything to the attacker. On Zabbix server, the attack requires that an autoregistration action is enabled and that the real agent has connected before. It works even if autoregistration is configured to only allow PSK. Hosts that were created manually with their own PSK and hosts that only allow certificates are als…"
+  - claim_id: "fd3d36a8b8"
+    surface: "body"
+    kind: cited
+    text: "`TLSListen=required`, a setting new in 7.4 ("
+    urls: ["https://www.zabbix.com/documentation/7.4/en/manual/introduction/whatsnew"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "3b599309f4"
+    surface: "body"
+    kind: cited
+    text: "), blocks unencrypted requests but is not the default ("
+    urls: ["https://support.zabbix.com/browse/ZBX-28543"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://support.zabbix.com/browse/ZBX-28543 :: …ed to only allow PSK. Hosts that were created manually with their own PSK and hosts that only allow certificates are also affected. Setting \\`TLSListen=required\\` blocks unencrypted requests, but it is not set by default. The \\[encryption documentation\\]([https://www.zabbix.com/documentation/current/en/manual/encryption](https://www.zabbix.com/documentation/…"
+  - claim_id: "57b2556db1"
+    entry: 2026-12-29/cve-2026-149118-apache-activemq-classic-websocket
+    surface: "headline"
+    kind: frontmatter
+    text: "ActiveMQ brokers under active intrusion: patch, change default logins and keep Jolokia closed"
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …ights](https://insights.lupovis.io/cve/CVE-2026-34197). ## What to do - **Patch** to ActiveMQ Classic 5.19.13 or 6.4.1. That covers CVE-2026-149118 as well as CVE-2026-34197 and its bypass. - **Change the console login** and keep `/admin` and `/api/jolokia/` off the internet. Remove the WS and WSS transport connectors from `activemq.xml` if nothing uses them…"
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …ould reach the application server over the internal network only. - **HaloPSA**: 2.250.115 (stable) or 2.264.9 (beta) or later for self-hosted servers. - **ActiveMQ Classic**: 5.19.13 or 6.4.1, change `admin:admin`, keep `/api/jolokia/` off the internet and remove unused WS/WSS connectors. ### Hunt on Linux \\# miner directories and files ls -la /tmp/.vsync-\\…"
+  - claim_id: "9c984a8db7"
+    surface: "summary"
+    kind: frontmatter
+    text: "An unauthenticated attacker who reaches an enabled WebSocket connector of ActiveMQ Classic may run code on the broker. One intrusion used the older Jolokia flaw with the default login; which flaw a mining crew used on 19 brokers is unknown. Upgrade to 5.19.13 or 6.4.1."
+    tags: [version, modality, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html :: …**Apache ActiveMQ Classic** message broker can allow an attacker to run code without logging in on any installation that keeps a WebSocket connector enabled and reachable. The fixed releases, 5.19.13 and 6.4.1, were already out when Apache disclosed the flaw over the weekend, alongside 11 advisories for Apache Airflow provider packages. The vulnerability, t…"
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …* (27 December 2026): the WebSocket transport passes an unrecognised subprotocol name on to the transport factory, so a `vm://` URI with a `brokerConfig` parameter reaches the same loader with no login at all. Only brokers with a WS or WSS connector enabled are exposed. Fixed in 5.19.13 and 6.4.1 ([Apache security page](https://activemq.apache.org/components…"
+  - claim_id: "54493312a3"
+    surface: "cves[CVE-2026-154292]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-154292\", \"cvss\": null, \"status\": [\"patch-available\"], \"affected\": \"before 5.19.13, and 6.4.0; blocking TLS transports\", \"fixed\": \"5.19.13; 6.4.1\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt :: …/activemq.apache.org/ https://lists.apache.org/thread/3vqfkrjwhfzcnvz6jwd27cjlqm0xk086 https://www.cve.org/CVERecord?id=CVE-2026-154292…"
+      - "https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt :: ….19.13; Apache ActiveMQ: from 6.4.0 before 6.4.1, before 5.19.13. Users are recommended to upgrade to version 6.4.1, or 5.19.13, which fixes this issue. References: https://activemq.apache.org/ https://lists.apache.org/thread/3vqfkrjwhfzcnvz6jwd27cjlqm0xk086 https://www.cve.org/CVERecord?id=CVE-2026-154292…"
+  - claim_id: "31e026cc6b"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** for CVE-2026-34197, any broker before 5.19.7 or 6.2.6 whose console or `/api/jolokia/` is reachable and accepts the default or a stolen login, since CVE-2026-45505 bypasses the fix shipped in 5.19.4 and 6.2.3 ("
+    urls: ["https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118", "https://www.rapid7.com/db/vulnerabilities/cve-2026-45505/"]
+    tags: [version, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: …//x?brokerConfig=xbean:http://...)` makes the broker download and instantiate a Spring XML file. It needs a login, but ActiveMQ ships with `admin:admin`. Fixed in 5.19.4 and 6.2.3 ([Apache advisory](https://activemq.apache.org/security-advisories.data/CVE-2026-34197-announcement.txt)), and a later bypass of that fix is tracked as [CVE-2026-45505](https://www…"
+      - "https://www.rapid7.com/db/vulnerabilities/cve-2026-45505/ :: …f fix in CVE-2026-34197. Original description from CVE-2026-34197. Apache ActiveMQ exposes the Jolokia JMX-HTTP bridge at /api/jolokia/ on the web console. The default Jolokia access policy permits exec operations on all ActiveMQ MBeans (org.apache.activemq:\\*), including BrokerService.addNetworkConnector(String) and BrokerService.addConnector(String). An au…"
+  - claim_id: "c4b76767b5"
+    surface: "section 2026-12-31T04:46:04Z"
+    kind: cited
+    text: "Lupovis advises changing the console login, keeping `/admin` and `/api/jolokia/` off the internet, removing WS and WSS connectors nothing uses, and searching `activemq.log` for `vm://` connectors with `brokerConfig=xbean:` ("
+    urls: ["https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118"]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118 :: same passage as claim 57b2556db1"
+  - claim_id: "d70f7156dc"
+    surface: "record 2026-12-31T04:46:04Z"
+    kind: change-line
+    text: "Intrusions hit ActiveMQ brokers: change default logins, block Jolokia and unused WS/WSS connectors, and search for vm:// connectors."
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …later for self-hosted servers. - **ActiveMQ Classic**: 5.19.13 or 6.4.1, change `admin:admin`, keep `/api/jolokia/` off the internet and remove unused WS/WSS connectors. ### Hunt on Linux \\# miner directories and files ls -la /tmp/.vsync-\\* /var/lib/.sysd-\\* 2>/dev/null find / -xdev \\( -name 'p2s\\_kdev\\*' -o -name 'kdevw.sh' \\ -o -name '.wsingle' \\) 2>/dev/…"
+      - "https://security-tracker.debian.org/tracker/CVE-2026-34197 :: …-HTTP bridge at /api/jolokia/ on the web console. The default Jolokia access policy permits exec operations on all ActiveMQ MBeans (org.apache.activemq:\\*), including BrokerService.addNetworkConnector(String) and BrokerService.addConnector(String). An authenticated attacker can invoke these operations with a crafted discovery URI that triggers the VM transpo…"
+  - claim_id: "35172fe7c9"
+    surface: "record 2026-12-31T04:46:04Z"
+    kind: record-summary
+    text: "Lupovis reports intrusions into ActiveMQ brokers: an operator it assesses to be an AI agent used CVE-2026-34197 with the default login and moved into an Alfresco database, and a mining crew ran its payload on 19 brokers, by a flaw Lupovis could not determine. Apache also fixed two authentication bypasses, CVE-2026-149112 and CVE-2026-154292, in the same releases. Lupovis advises changing the console login, keeping /admin and /api/jolokia/ off the internet, removing unused WS and WSS connectors and searching for vm:// connectors."
+    tags: [count, modality, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s :: …9118](https://insights.lupovis.io/cve/CVE-2026-149118). The same broker trick is now in this crew's kit. `amq.xml` is a Spring bean file that a broker loads when it is handed a `brokerConfig=xbean:` URI, either through the Jolokia API with the default `admin:admin` login (CVE-2026-34197) or through the WebSocket transport with no login (CVE-2026-149118). The…"
+      - "https://www.rapid7.com/db/vulnerabilities/cve-2026-45505/ :: same passage as claim 31e026cc6b"
+  - claim_id: "54ae065260"
+    entry: 2026-12-24/cve-2026-154967-yootheme-pro-unauthenticated-php-function
+    surface: "headline"
+    kind: frontmatter
+    text: "YOOtheme Pro flaw: Joomla sites are being compromised; update and hunt for web shells"
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/ :: …stom text file only on Joomla sites. WordPress sites with YOOtheme Pro still need 5.0.60 or later. [YOOtheme Pro Sites Are Being Hacked: Update to 5.0.60 and Check for Web ShellsRead the full post](https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/) ## Timeline 1. YOOtheme releases YOOtheme Pro 5.0.60, 4.5.37 and 5.1.0 Beta 4 They fix [CVE-2026-…"
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: …ity-release/#why-joomla-does-not-offer-4539-as-an-update). 2. There is no setting that protects a site instead. The update is the fix. 3. Sites are being compromised, so check each one afterwards for [the files described below](https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/#the-backdoors-we-are-finding-on-yootheme-pro-sites) and anything els…"
+  - claim_id: "bb8b9ccf5d"
+    surface: "summary"
+    kind: frontmatter
+    text: "CVE-2026-154967 in YOOtheme Pro lets a visitor with no account run PHP functions; mySites.guru has seen compromised Joomla sites since 24 December. Update, then clean up before changing passwords."
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: …e Pro Sites Since 24 December 2026 we have seen Joomla sites that ran an affected YOOtheme Pro version compromised. The first sites we examined ran 5.0.59, the flaw lets a guest run PHP functions, and two of the attackers’ own files name [CVE-2026-154967](https://mysites.guru/vulnerabilities/CVE-2026-154967/). We do not have an access log showing the exploit…"
+      - "https://yootheme.com/support/yootheme-pro/changelog :: …Fix undefined variable warning in Smart Search results when › 5.0.57 – December 7, 2026 › Fixed\" # YOOtheme Pro Changelog Changelog ## 5.0.60 – December 23, 2026 ### Security - CVE-2026-154967: Fix insufficient validation of directives in GraphQL queries - Fix insufficient session validation in the customizer preview (Joomla) - Fix insufficient file type va…"
+  - claim_id: "68debea6e9"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "On every Joomla site that ran an affected version: keep files and logs, remove the auto_prepend_file line naming a hidden file from both .user.ini files, wait 5 minutes, have the host stop attacker processes running from /tmp (they restore deleted files), delete all attacker files across the account together, remove cron jobs and administrator accounts you did not create, then change database, Joomla, SMTP, admin, FTP and hosting secrets."
+    tags: [scope]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/ :: …ion.php`. Change every one that is the same: it is exposed now. A different value is an old one. If step 2 found a web shell, change all three anyway, and the administrator, FTP and hosting passwords too. Change the database password at your host and in `configuration.php` together, or the site cannot connect to its database. 4. Check the access log. Request…"
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: …ess in `/tmp` before you delete anything. 6. Delete everything together. Remove all the kit files, under both hex IDs if there are two, every other shell and any `custom-*.txt` copy in one go. The restorer copies back whatever is missing. Renaming a shell to `.txt` stops it running, but still delete it. 7. Check cron jobs and running processes. Remove any cr…"
+  - claim_id: "776acd0cf9"
+    surface: "cves[CVE-2026-154967]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-154967\", \"cvss\": \"9.3\", \"status\": [\"exploited\", \"patch-available\"], \"affected\": \"4.5.0 to 4.5.36; 5.0.0 to 5.0.59; 5.1.0 Beta 1 to Beta 3\", \"fixed\": \"4.5.37 (install 4.5.39); 5.0.60; 5.1.0 Beta 4\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: …shells appear on a site that was already on 5.0.60, next to sites that were still vulnerable. - The Joomla CNA scores [CVE-2026-154967](https://mysites.guru/vulnerabilities/CVE-2026-154967/) 9.3 Critical, for 5.0.0 to 5.0.59 and for 4.5.0 to 4.5.36. - 5.0.60 also fixes three Medium flaws that need a login: [CVE-2026-155572](https://mysites.guru/vulnerabilit…"
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: …ity Update: install 4.5.37, 5.0.60 or 5.1.0 Beta 4. 4. YOOtheme releases YOOtheme Pro 4.5.38 Fixes a PHP fatal error in 4.5.37. 4.5.39 has since replaced it. 5. mySites.guru flags affected Joomla sites and emails customers YOOtheme Pro 5.0.0 to 5.0.59 and 5.1.0 Beta 1 to Beta 3 are flagged, and so are 4.5.0 to 4.5.36. 6. The Joomla CNA publishes four CVE rec…"
+  - claim_id: "0dbaa29bcf"
+    surface: "section 2026-12-31T04:47:15Z"
+    kind: covered
+    text: "and readable copies of `configuration.php` under `/templates/`."
+    urls: ["https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/", "https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/"]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/ :: …emplates/ have names that start with .g- and put the web shell back when it is deleted. 4. mySites.guru adds a check for readable copies of configuration.php Text files in /templates/ named custom-, then random letters and digits. Audits started after 11:05 UTC include the check. ## Further Reading - [YOOtheme Pro changelog](https://yootheme.com/support/yoot…"
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: revision note: Update, 29 December 2026: attackers leave a readable copy of configuration.php Look in `/templates/` for text files named `custom-`, then random letters and digits, then `.txt`. They are [copies of `configuration.php`](https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/#copies-of-configu…"
+  - claim_id: "2825eea238"
+    surface: "record 2026-12-31T04:47:15Z"
+    kind: change-line
+    text: "YOOtheme Pro Joomla sites are being compromised since 24 December: update, hunt for web shells, then rotate credentials."
+    tags: [date]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/ :: same passage as claim 54ae065260"
+      - "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/ :: same passage as claim 54ae065260"
+  - claim_id: "e127efabef"
+    entry: 2026-12-23/cve-2026-156569-webmin-pam-conversation-login-bypass-to-root
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-156569, Webmin full PAM conversation login: unauthenticated bypass to root (CVSS 9.3)"
+    tags: [cvss]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.vulncheck.com/advisories/webmin-through-2.680-authentication-bypass-via-pam-conversation-login-field-injection :: …- Affecting - webmin \\<= 2.680 - CWE - CWE-287 Improper Authentication - CVSS 9.3 - CVSS V4 Vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N - Credit Prismiq Security, Ilia Ross, Jamie Cameron - Description Webmin through 2.680 contains an authentication bypass vulnerability in miniserv's full PAM conversation login that allows unauthen…"
+      - "https://raw.githubusercontent.com/0x45dd/CVE-2026-156569/main/README.md :: # CVE-2026-156569: Webmin PAM Authentication Bypass Leading to Root Access **THE FULL PROOF OF CONCEPT WILL BE RELEASED IN THIS REPOSITORY AS SOON AS A PATCHED WEBMIN RELEASE IS PUBLISHED.** An unauthenticated attacker can forge a successful login in Webmin through 2.680 when full PAM conversation login is in use. According to the CVE record, this gives a ro…"
+  - claim_id: "471313efd8"
+    surface: "headline"
+    kind: frontmatter
+    text: "Webmin: root login bypass with full PAM conversations on now listed as exploited; upgrade to 2.690"
+    tags: [exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://webmin.com/security/ :: …ermin-2.570-released/). ### Webmin prior to 2.690 and Usermin prior to 2.590[#](https://webmin.com/security/#webmin-prior-to-2690-and-usermin-prior-to-2590) #### Sudo check bypassed when full PAM conversations are enabled \\[CVE-2026-158983\\][#](https://webmin.com/security/#sudo-check-bypassed-when-full-pam-conversations-are-enabled-cve-2026-158983) - If Webm…"
+      - "https://www.vulncheck.com/advisories/webmin-through-2.680-authentication-bypass-via-pam-conversation-login-field-injection :: …ugh 2.680 contains an authentication bypass vulnerability in miniserv's full PAM conversation login that allows unauthenticated attackers to forge successful logins via whitespace field injection. Attackers can insert spaces and extra fields into the Host header or username so a failed PAM login is parsed as success, gaining root sessions and executing OS co…"
+  - claim_id: "885116ea02"
+    surface: "summary"
+    kind: frontmatter
+    text: "Whitespace in the login name or Host header can turn a failed full-PAM-conversation login in Webmin into a root session. The option is off by default, VulnCheck lists the flaw as exploited, and Webmin 2.690 fixes it."
+    tags: [exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/webmin/webmin/releases/tag/2.690 :: (raw page) Release 2.690 · webmin/webmin · GitHub Skip to content You signed in with another tab or window. Reload to refresh your session. You signed out in another tab or window. Reload to refresh your session. You switched accounts on another tab or window. Reload to refresh your session. Dismiss alert {{ message }} 2.690 Latest Latest Compare Choose a tag to compa…"
+      - "https://www.vulncheck.com/advisories/webmin-through-2.680-authentication-bypass-via-pam-conversation-login-field-injection :: …ticated attackers to forge successful logins via whitespace field injection. Attackers can insert spaces and extra fields into the Host header or username so a failed PAM login is parsed as success, gaining root sessions and executing OS commands. - VulnCheck KEV [This advisory is in the VulnCheck KEV database](https://api.vulncheck.com/v3/index/vulncheck-ke…"
+  - claim_id: "a02e544553"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade every Webmin server to 2.690 or later (Usermin 2.590); until then turn off 'Support full PAM conversations?' after confirming another login path, and limit the Webmin port to trusted addresses; that step does not cover CVE-2026-158983."
+    tags: [scope, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://webmin.com/security/ :: same passage as claim 471313efd8"
+      - "https://raw.githubusercontent.com/0x45dd/CVE-2026-156569/main/README.md :: …the PAM module works. ## Mitigation 1. Turn off \"Support full PAM conversations?\" in Webmin Configuration, under Authentication. Alternatively, turn off PAM-only logins in Webmin Users, under Unix User Authentication. Check first that you can still log in another way. 2. Limit access to the Webmin port (10000 by default) to a VPN or trusted addresses. 3. Ins…"
+  - claim_id: "aece24bbc1"
+    surface: "record 2026-12-31T04:45:21Z"
+    kind: change-line
+    text: "VulnCheck lists the login bypass as exploited and Webmin 2.690 fixes it: upgrade now."
+    tags: [exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://webmin.com/security/ :: …icate, and Usermin credential fixes in [Webmin 2.670 and Usermin 2.570](https://webmin.com/changelog/webmin-2.670-and-usermin-2.570-released/). ### Webmin prior to 2.690 and Usermin prior to 2.590[#](https://webmin.com/security/#webmin-prior-to-2690-and-usermin-prior-to-2590) #### Sudo check bypassed when full PAM conversations are enabled \\[CVE-2026-158983\\…"
+      - "https://www.vulncheck.com/advisories/webmin-through-2.680-authentication-bypass-via-pam-conversation-login-field-injection :: date_printed: \"2026-12-21\" # time datetime, as the page writes it Advisories # Webmin through 2.680 Authentication Bypass via PAM Conversation Login Field Injection [Go back](https://www.vulncheck.com/advisories) - Severity critical - Date - Affecting - webmin \\<= 2.680 - CWE - CWE-287 Improper Authentication - CVSS 9.3 - CVSS V4 Vector CVSS:4.0/AV:N/AC:L/AT…"
+  - claim_id: "f827e731f0"
+    entry: 2026-12-29/claude-desktop-shipped-a-server-unlocked-device-check-module
+    surface: "body"
+    kind: derived
+    text: "**Exposure:** personal Free, Pro, Max or Ultra accounts, even on work devices, between December 15 and 27; Anthropic says Team and Enterprise accounts, third-party installs and Claude for Government were never included."
+    urls: ["https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude"]
+    tags: [date, scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude :: …rise accounts included?** No. The test didn't run on Team, Enterprise, or API accounts. If you used a personal account on a work device, that personal account may have been included. The data collected as part of this test is being deleted. ### **Does this affect third-party installs or Claude for Government?** No. This test never ran on [third-party Claude]…"
+  - claim_id: "d5ce14fc4d"
+    surface: "section 2026-12-31T04:47:53Z"
+    kind: covered
+    text: "Anthropic confirms the device check: a fraud-prevention test from December 15 to 27 on fewer than 10% of consumer accounts, never Team, Enterprise or API accounts, or Claude Code in the terminal."
+    urls: ["https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude"]
+    tags: [date, scope]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude :: …ng similar tests in the future. <b>What this means for you</b> The test ran in Claude Desktop from December 15 to 27 and reached fewer than 10% of Free, Pro, Max and Ultra accounts using the app. It never ran on Team or Enterprise plans, API accounts, or Claude Code in the terminal. You may have been included if you used a personal plan, even on a work devic…"
+  - claim_id: "9c295f73c5"
+    surface: "section 2026-12-31T04:47:53Z"
+    kind: covered
+    text: "It collected hashed machine identifiers, hardware serial numbers and TPM public keys, disk-encryption, antivirus and VPN status and whether an employer managed the device, but not chats or documents."
+    urls: ["https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude"]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude :: …e. <b>What we collected as part of this test</b> The details varied by device, but included: - <b>Device identifiers:</b> Machine IDs, hardware serial numbers, and public keys from the computer's security chip (TPM). These were hashed (converted to a scrambled code) on your computer before the report was sent. The one exception is a public key that our app c…"
+      - "https://github.com/LiteLoaderCC/claude-risk-control-report/blob/main/README.en.md :: …MachineGuid, SQM MachineId, Windows ProductId, hardware-profile GUID, CPU topology, GPU driver, disk/board/BIOS/firmware, monitor/audio devices, TPM endorsement/storage-root public keys, install date, boot ID | | Runtime state | Uptime, battery, idle bucket, screen lock, RDP session, admin token, install channel, launch timing, GPU acceleration state | Load…"
+  - claim_id: "e468a72f31"
+    surface: "record 2026-12-31T04:47:53Z"
+    kind: record-summary
+    text: "Anthropic confirms the device check, a fraud-prevention test on fewer than 10% of consumer accounts from December 15 to 27; it collected hashed device identifiers and security settings, not chats or documents."
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude :: …I accounts, or Claude Code in the terminal. You may have been included if you used a personal plan, even on a work device. <b>What we collected as part of this test</b> The details varied by device, but included: - <b>Device identifiers:</b> Machine IDs, hardware serial numbers, and public keys from the computer's security chip (TPM). These were hashed (conv…"
+      - "https://github.com/LiteLoaderCC/claude-risk-control-report/blob/main/README.en.md :: …replaces the others. > **Update (2026-12-28):** This chapter documents `19.39161.4` and `20.3155.1`. Stable `20.3155.2` no longer contains `umber-finch`; the chapter is kept as a historical record. On the evening of December 25, 2026, Windows Claude Desktop had just signed in to a 1p account. `network-inspector` recorded: ```text POST /api/organizations/{org…"
+  - claim_id: "31993803fc"
+    entry: 2026-12-31/cve-2026-162357-and-two-9-6-flaws-ubiquiti-unifi-os
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "NCSC-NL and Arctic Wolf relay Ubiquiti's bulletin 075; no independent analysis was found."
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://arcticwolf.com/resources/blog/multiple-critical-and-high-severity-vulnerabilities-in-ubiquiti-unifi-os/ :: …ted in CISA’s Known Exploited Vulnerabilities (KEV) catalog. Ubiquiti has not reported active exploitation of these vulnerabilities in the wild. However, given their severity and potential impact, Arctic Wolf strongly recommends that customers prioritize upgrading to the fixed versions. The vulnerabilities addressed in the advisory are listed below: | CVE ID…"
+  - claim_id: "12c0bf1abf"
+    surface: "cves[CVE-2026-162355]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-162355\", \"cvss\": \"9.6\", \"cvss_version\": \"3.1\", \"status\": [\"patch-available\"], \"affected\": \"UniFi OS 6.1.12 and earlier; Express 7 5.2.17 and earlier; UniFi OS Server 6.0.24 and earlier\", \"fixed\": \"6.1.13; 5.2.18; 6.0.27\", \"auth\": \"post-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0603 :: …CWE-708 Incorrect Ownership Assignment; CWE-862 Missing Authorization ## Products - vers:unknown/* ## Vulnerabilities - CVE-2026-162355 · CVSS 9.6 CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:N · A file path vulnerability in UniFi OS allows a low-privilege network attacker to access sensitive data and potentially alter external user accounts without authorizat…"
+      - "https://arcticwolf.com/resources/blog/multiple-critical-and-high-severity-vulnerabilities-in-ubiquiti-unifi-os/ :: …rprise Network Attached Storage) | 6.1.12 and earlier | 6.1.13 or later | | UniFi OS (Express 7) | 5.2.17 and earlier | 5.2.18 or later | | UniFi OS Server | 6.0.24 and earlier | 6.0.27 or later | Arctic Wolf® customers using Aurora® Attack Surface Management can view the dashboard below to see which assets these vulnerabilities may impact. Please follow you…"
+  - claim_id: "e496a52095"
+    surface: "cves[CVE-2026-162356]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-162356\", \"cvss\": \"9.6\", \"cvss_version\": \"3.1\", \"status\": [\"patch-available\"], \"affected\": \"UniFi OS 6.1.12 and earlier; Express 7 5.2.17 and earlier; UniFi OS Server 6.0.24 and earlier\", \"fixed\": \"6.1.13; 5.2.18; 6.0.27\", \"auth\": \"post-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0603 :: …ivilege network attacker to access sensitive data and potentially alter external user accounts without authorization. - CVE-2026-162356 · CVSS 9.6 CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:N · A Missing Authorization vulnerability in UniFi OS allows a low-privilege network attacker to access sensitive information and potentially alter user accounts in an ex…"
+      - "https://arcticwolf.com/resources/blog/multiple-critical-and-high-severity-vulnerabilities-in-ubiquiti-unifi-os/ :: same passage as claim 12c0bf1abf"
+  - claim_id: "abb1a03f91"
+    entry: 2026-12-31/ncsc-nl-ai-tool-probing-of-account-onboarding-apis-at-dutch
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"A\"}, \"event_date\": \"2026-12-30\", \"priority\": \"notable\", \"techniques\": [\"T1595\", \"T1190\", \"T1110.003\"], \"verification\": \"single-source-national-cert\"}"
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.ncsc.nl/nieuws/cyberdreiging-voor-nederlandse-financiele-sector :: dates_in_text: # printed in the page's visible text (tables and sidebars the extract may drop), page order: a source's date is the one its title or document table names - \"2026-12-30: Nieuws › 30 december 2026 › Dit is een nieuwsbericht in navolging van ons eerdere berich\" # Cyberdreiging voor Nederlandse financiële sector - Nieuws - 30 december 2026 Dit is…"
+      - "https://www.binnenlandsbestuur.nl/financien/liveblog-bng-bank-ook-woensdag-nog-geen-herstel-verwacht :: date_published: \"2026-12-30\" # JSON-LD datePublished date_modified: \"2026-12-30\" # JSON-LD dateModified [Warmtenetten bij nieuwbouw BNG](https://www.binnenlandsbestuur.nl/ruimte-en-milieu/bng/warmtenetten-bij-nieuwbouw-aanpak-financiering) # Liveblog problemen BNG Bank: Armoedefonds: paniek enigszins gezakt In dit liveblog kunt u de laatste ontwikkelingen vo…"
+  - claim_id: "673743d647"
+    surface: "body"
+    kind: cited
+    text: "**Detection:** registration and onboarding endpoint logs for bursts per IP address or device, accounts created without a valid identity check, temporary e-mail accounts and, sometimes, sign-up addresses built from specialist staff names (for example a name with a digit added); login logs for password spraying and brute force ("
+    urls: ["https://www.ncsc.nl/nieuws/cyberdreiging-voor-nederlandse-financiele-sector"]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://www.ncsc.nl/nieuws/cyberdreiging-voor-nederlandse-financiele-sector :: …taande maatregelen te overwegen: - Monitoring en logging - Controleer logs op ongebruikelijke registratiepogingen, vooral via API’s en onboardingflows. - Let op accounts die zijn aangemaakt zonder valide identiteitscontrole of tegenrekening. In het bijzonder als meerdere accounts worden aangemaakt vanaf hetzelfde IP-adres of met hetzelfde e-mailadres. - Herz…"
+  - claim_id: "ff22137d6b"
+    entry: 2026-12-31/cve-2026-120706-geoserver-wps-file-read-and-ssrf-sees
+    surface: "cves[CVE-2026-120706]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-120706\", \"cvss\": \"8.2\", \"cvss_version\": \"4.0\", \"status\": [\"patch-available\", \"poc-public\"], \"affected\": \"2.27.6 and earlier; 2.28.0 to 2.28.5; 3.0.0 to 3.0.1\", \"fixed\": \"2.27.7; 2.28.6; 3.0.2\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://github.com/geoserver/geoserver/security/advisories/GHSA-5v3x-f56f-2xm8 :: …T22:13:12Z - Severity: High - CVSS v4 vector: CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:L/SI:N/SA:N - CVE ID: CVE-2026-120706 - Package: maven org.geoserver.extension:gs-wps-core · affected >= 3.0.0, <= 3.0.1 · patched 3.0.2 - Package: maven org.geoserver.extension:gs-wps-core · affected >= 2.28.0, <= 2.28.5 · patched 2.28.6 - Package: maven org.ge…"
+      - "https://previdian.com/CVE-2026-120706 :: …ssue is fixed in versions 2.27.7, 2.28.6, and 3.0.2. Vendor Product Affected Status geoserver Affected geoserver Before 2.27.7 >= 2.28.0, \\< 2.28.6 >= 3.0.0, \\< 3.0.2 Affected - Published 08 Dec 2026 - Exploitation Attempts Reported 30 Dec 2026 - Attack vector Remote - Complexity Low - Privileges None - User interaction None - Severity CVSS 8.2 · High - EPSS…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://support.zabbix.com/browse/ZBX-28543": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/edd8cbf81e04723f.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/edd8cbf81e04723f.html.txt], dates: "printed 2026-12-29", claims: [43702a8304, 0e1666aaf9, 3b599309f4], also: [e1ed395600, 1d0ad1e76b, d47f471dff]}
+  "https://www.zabbix.com/documentation/7.4/en/manual/introduction/whatsnew": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/10350ecc18895883.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/10350ecc18895883.html.txt], claims: [fd3d36a8b8]}
+  "https://www.lupovis.io/blog/activemq-ai-agent-alfresco-before-cve-2026-149118": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/4461386bca8799e9.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/4461386bca8799e9.html.txt], dates: "published 2026-12-29, modified 2026-12-29", claims: [31e026cc6b, c4b76767b5], also: [57b2556db1]}
+  "https://www.rapid7.com/db/vulnerabilities/cve-2026-45505/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/642417b5a18358e9.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/642417b5a18358e9.html.txt], dates: "published 2026-06-01", claims: [31e026cc6b]}
+  "https://mysites.guru/blog/yootheme-pro-5-0-60-security-release/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/a24d46f3275b73cc.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/a24d46f3275b73cc.html.txt], dates: "published 2026-12-23, modified 2026-12-29", claims: [0dbaa29bcf], also: [bb8b9ccf5d, 776acd0cf9]}
+  "https://mysites.guru/blog/yootheme-hack-check-templates-folder-again/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/acfb0a9742b4dbe5.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/acfb0a9742b4dbe5.html.txt], dates: "published 2026-12-29, modified 2026-12-29", claims: [0dbaa29bcf], also: [54ae065260, 68debea6e9, 2825eea238]}
+  "https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/02098b1a61cb41f2.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/02098b1a61cb41f2.html.txt], dates: "printed 2026-12-29, modified 2026-12-29", claims: [f827e731f0, d5ce14fc4d, 9c295f73c5], also: [e468a72f31]}
+  "https://www.ncsc.nl/nieuws/cyberdreiging-voor-nederlandse-financiele-sector": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/caca484e13344bcf.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/caca484e13344bcf.html.txt, work/2026-12-31T0355Z-intel/quote-bodies/caca484e13344bcf.url.txt], claims: [673743d647], also: [abb1a03f91]}
+  "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5599": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/09798d94a2f904f8.extract.txt, also: [c41f1a0a28]}
+  "https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/28c1c0e3862a227a.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/28c1c0e3862a227a.html.txt], dates: "published 2026-12-28, modified 2026-12-28", also: [9c984a8db7]}
+  "https://activemq.apache.org/security-advisories.data/CVE-2026-154292-announcement.txt": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/07bcffbbb3f44ab1.html.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/07bcffbbb3f44ab1.url.txt], also: [54493312a3]}
+  "https://www.lupovis.io/blog/papercut-halo2shell-monero-crew-p2s": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/7ba0480d6389d371.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/7ba0480d6389d371.html.txt], dates: "published 2026-12-29, modified 2026-12-29", also: [d70f7156dc, 35172fe7c9]}
+  "https://www.vulncheck.com/advisories/webmin-through-2.680-authentication-bypass-via-pam-conversation-login-field-injection": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/9ea1d7a0239d7243.extract.txt, dates: "printed 2026-12-21", also: [e127efabef]}
+  "https://webmin.com/security/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/8be618d6b4a4a31e.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/8be618d6b4a4a31e.html.txt], dates: "published 2026-11-16, modified 2026-11-16", also: [471313efd8, a02e544553, aece24bbc1]}
+  "https://github.com/webmin/webmin/releases/tag/2.690": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/65526e0150bb8e8f.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/65526e0150bb8e8f.html.txt], also: [885116ea02]}
+  "https://arcticwolf.com/resources/blog/multiple-critical-and-high-severity-vulnerabilities-in-ubiquiti-unifi-os/": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/e374c538b60c46ab.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/e374c538b60c46ab.html.txt], dates: "published 2026-12-30, modified 2026-12-30", also: [31993803fc]}
+  "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0603": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/ea403fa942f0b162.extract.txt, also: [12c0bf1abf, e496a52095]}
+  "https://github.com/geoserver/geoserver/security/advisories/GHSA-5v3x-f56f-2xm8": {fetch: cache, body: work/2026-12-31T0355Z-intel/quote-bodies/6682a7b8dec9af38.extract.txt, other: [work/2026-12-31T0355Z-intel/quote-bodies/6682a7b8dec9af38.html.txt, work/2026-12-31T0355Z-intel/quote-bodies/6682a7b8dec9af38.url.txt], dates: "published 2026-11-23", also: [ff22137d6b]}
