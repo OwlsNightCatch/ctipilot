@@ -63,8 +63,7 @@ updates:
     run_id: 2026-12-27T1406Z-audit
     type: improvement
     summary: >
-      Abacus's incident page is behind a password login as of 27 December 2026, so its notices are cited
-      as Netzwoche reports them.
+      Abacus's incident page is behind a password login as of 27 December 2026.
     fields: [body, evidence, sources, sourcing_note]
 ---
 
@@ -76,4 +75,4 @@ Abacus Research AG said in its first notice on 2026-12-09 that an AI-supported c
 
 ## Improvement — 2026-12-31T07:44:21Z
 
-Abacus's incident page is behind a password login as of 27 December 2026 ([Abacus Research AG, 2026-12-14](https://www.abacus.ch/cyberangriff)), so its notices are cited as Netzwoche reports them. The closing notice of 14 December says that the attack went along with ransomware, that the encryption was prevented and that no ransom was paid ([Netzwoche, 2026-12-16](https://www.netzwoche.ch/news/2026-12-09/abacus-research-kaempft-gegen-ki-gestuetzten-cyberangriff)).
+Abacus's incident page is behind a password login as of 27 December 2026 ([Abacus Research AG, 2026-12-14](https://www.abacus.ch/cyberangriff)).

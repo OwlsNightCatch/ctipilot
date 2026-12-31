@@ -6,8 +6,8 @@ headline: "Adoptium CI compromise exposed Temurin release secrets: pause apt ins
 summary: >
   On 24 December 2026 two Adoptium bot accounts pushed workflows that exposed Eclipse Temurin release
   secrets in public CI logs, including the package repository upload login and the marketplace signing
-  key, which was used to point one Temurin 17 listing at an outside host for about four minutes. The
-  attacker uploaded probe files with it, and StepSecurity found no new package in the
+  key, which was used to point one Temurin 17 listing at an outside host for about four minutes. Probe
+  files were uploaded with the upload login, and StepSecurity found no new package in the
   indexes at 16:15 UTC. Adoptium has rotated the secrets and says its checks to date found no tampering
   with Temurin release files, but its statement does not cover the package repositories. Pause apt installs from
   packages.adoptium.net.

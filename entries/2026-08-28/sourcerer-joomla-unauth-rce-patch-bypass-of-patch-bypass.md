@@ -69,7 +69,7 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions:
-  - "Upgrade Sourcerer to 18.0.0 on every Joomla site, with ReReplacer 16.4.0, Snippets 11.2.0, Users Anywhere 3.1.0 and Articles Anywhere 20.1.1 or later where installed, and treat any site that updated to 14.0.0, 14.0.1 or 15.0.0 between 17 and 26 August as having been exploitable the entire window regardless of what the extension manager reported: check it for administrator accounts you did not create and for files that changed outside a deployment."
+  - "Upgrade Sourcerer to 18.0.0 on every Joomla site, with ReReplacer 16.4.0, Snippets 11.2.0, Users Anywhere 3.1.0 and Articles Anywhere 20.1.1 or later where installed. Check every site that ran a version below 16.0.0 for administrator accounts you did not create and for files that changed outside a deployment, even if a scanner reported 14.x or 15.0.0 as clean between 17 and 26 August."
   - "Do not rely on HTML-escaping as a compensating control while awaiting the upgrade — Sourcerer decodes HTML entities inside its own tags by design, so escaped input still executes."
 updates:
   - at: "2026-12-31T07:44:21Z"

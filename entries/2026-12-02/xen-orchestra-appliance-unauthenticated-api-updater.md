@@ -96,8 +96,8 @@ updates:
     type: improvement
     summary: >
       The flaws now have CVE ids: CVE-2026-91974 (updater), CVE-2026-91976 (LDAP sign-in) and
-      CVE-2026-91975 (SSH password). The SSH password stands in clear text in XenStore and its access log,
-      so change it.
+      CVE-2026-91975 (SSH password). An SSH password set through XenStore stands in clear text there and
+      in its access log, so change it.
     fields: [body, cves, sources, sourcing_note]
 migrated_from: null
 ---

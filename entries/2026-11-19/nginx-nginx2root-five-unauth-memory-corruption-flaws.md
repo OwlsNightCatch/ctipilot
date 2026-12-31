@@ -411,7 +411,7 @@ updates:
     type: correction
     summary: >
       NGINX Plus 37.2.0.1 and 37.0.7.1 do not fix the mail proxy flaw CVE-2026-113425, whose fix came with
-      37.3.0.1 and 37.0.8.1. R33 is affected by both HTTP/2 flaws, and R33 to R36 have no update.
+      37.3.0.1 and 37.0.8.1. R33 to R36 have no update.
     fields: [body, cves]
 migrated_from: null
 ---

@@ -7,7 +7,7 @@ summary: >
   The FBI, CISA, South Korea's National Police Agency and partners published joint advisory AA26-222A on 2026-08-10
   on Gunra, a Conti-derived double-extortion ransomware service with victims in government, healthcare and critical
   infrastructure worldwide. Initial access is primarily exploitation of known vulnerabilities in internet-facing
-  firewall and VPN appliances, and the FBI observed CVE-2024-55591 and CVE-2025-24472 in FortiOS and FortiProxy. In one case the actors edited a VDI portal's
+  devices, and the FBI observed CVE-2024-55591 and CVE-2025-24472 in FortiOS and FortiProxy. In one case the actors edited a VDI portal's
   authentication files so that one attacker-chosen one-time password always validated, an MFA bypass that survives
   password resets. The Linux encryptor seeds its keys from the clock, so they may be rebuilt
   from file timestamps.

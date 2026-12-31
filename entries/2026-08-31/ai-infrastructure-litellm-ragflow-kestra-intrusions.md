@@ -126,8 +126,8 @@ updates:
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
-      Microsoft does not confirm that the LiteLLM vulnerability chain was used, and it calls the first
-      RAGFlow activity possible SSRF-style reconnaissance.
+      Microsoft calls the first RAGFlow activity possible SSRF-style reconnaissance, which the first
+      version stated as fact.
     fields: [body]
 migrated_from: null
 ---
@@ -158,4 +158,4 @@ Microsoft assesses with high confidence that initial access to the LiteLLM gatew
 
 ## Correction — 2026-12-31T07:44:21Z
 
-Microsoft does not confirm that the LiteLLM vulnerability chain was used. It assesses that initial access likely came through the exposed LiteLLM gateway, "consistent with the vulnerability chain", and it calls the first RAGFlow activity possible SSRF-style reconnaissance ([Microsoft Threat Intelligence, 2026-08-26](https://www.microsoft.com/en-us/security/blog/2026/08/26/when-ai-infrastructure-becomes-target-securing-gateways-control-points/)). The first version stated both as fact.
+Microsoft calls the first RAGFlow activity possible SSRF-style reconnaissance, which the first version stated as fact ([Microsoft Threat Intelligence, 2026-08-26](https://www.microsoft.com/en-us/security/blog/2026/08/26/when-ai-infrastructure-becomes-target-securing-gateways-control-points/)).

@@ -61,4 +61,4 @@ The driver is a signed AMD tool driver, already listed as vulnerable in LOLDrive
 
 **Triage:** the same AMD driver is common in game-cheat tools, so its service alone does not show this intrusion. Python creating the service as SYSTEM, with the file in the root of the system drive, was the telling context ([Unit 42, 2026-12-21](https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-21-Custom-Domino-Implant.txt)).
 
-**Defender takeaway:** put the Authentihash of known vulnerable drivers into your block rules. A rule on SHA-256 fails after a four-byte change.
+**Defender takeaway:** put the Authentihash of known vulnerable drivers into your block rules.

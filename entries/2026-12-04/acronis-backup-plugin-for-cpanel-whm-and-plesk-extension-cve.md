@@ -147,7 +147,8 @@ updates:
     run_id: 2026-12-27T1406Z-audit
     type: improvement
     summary: >
-      The current build for the cPanel & WHM plugin is 1.9.3.1040.
+      The current build for the cPanel & WHM plugin is 1.9.3.1040. It fixes two local privilege
+      escalations rated 8.8 and one low flaw that build 1.9.3.1039 does not.
     fields: [actions, body, summary]
 migrated_from: null
 ---

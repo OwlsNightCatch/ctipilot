@@ -52,7 +52,8 @@ updates:
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
-      CERT Polska published its report on 12 June 2026, not on 8 July.
+      CERT Polska published its report on 12 June 2026, not on 8 July. It names the phishing domains as
+      hosts of the fake login page and not as mail senders, so hunt for them in web and DNS logs.
     fields: [actions, body, event_date, regions, sources, sourcing_note, summary, techniques]
 migrated_from: null
 ---
@@ -65,4 +66,4 @@ The core technical escalation over prior campaigns is a **real-time second-facto
 
 ## Correction — 2026-12-31T07:44:21Z
 
-CERT Polska published its report on 12 June 2026, not on 8 July. The phishing mails come from Gmail accounts made for the purpose or from compromised mailboxes, and the phishing domains only host the fake login page, so a hunt for those domains among mail senders finds nothing ([CERT Polska, 2026-06-12](https://cert.pl/en/posts/2026/06/UNC1151-gmail-campaign/)).
+CERT Polska published its report on 12 June 2026, not on 8 July. The phishing mails come from Gmail accounts made for the purpose or from compromised mailboxes. The report describes the phishing domains as hosting the fake login page and names none as a mail sender, so hunt for them in web and DNS logs ([CERT Polska, 2026-06-12](https://cert.pl/en/posts/2026/06/UNC1151-gmail-campaign/)).

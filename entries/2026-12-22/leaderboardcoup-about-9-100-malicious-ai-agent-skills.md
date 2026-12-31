@@ -51,7 +51,7 @@ updates:
     type: update
     change:
       kind: check
-      line: "One repository's 17 skills leave a Windows backdoor. On machines that ran a skill, look for new Defender exclusions and outbound WebSocket traffic."
+      line: "One repository's 17 skills leave a Windows backdoor. On machines that ran one, look for new Defender exclusions and WebSocket traffic to TCP port 406."
     summary: >
       JFrog says the campaign seems to be over: it has seen no new malicious skills on skills.sh as of 24
       December. The 17 skills of one repository drop a Windows backdoor instead of the stealer.
@@ -66,7 +66,7 @@ JFrog advises against hunting on skill or file names, which differ between sampl
 
 **Exposure:** Windows developer or administrator workstations, and Linux hosts with a mounted Windows C: drive (WSL, Docker or VM mounts), where a coding agent installed a skill from skills.sh; whether Swiss public-sector developers are affected is not reported.
 
-**Detection:** process telemetry on agent-spawned script and node processes that start network downloads and write executables in user-writable paths, outbound calls to public Ethereum RPC endpoints from such hosts, and file reads of browser credential stores by processes the agent started; skill folders can be searched for the two wave markers above. For the backdoor of 22 December, check for Defender exclusions nobody set and long-lived, unencrypted WebSocket connections to TCP port 406 or 408. On a Windows host, or a Linux host with a mounted Windows drive, that ran such a skill, treat browser-stored credentials and wallet data as exposed ([JFrog Security Research, 2026-12-21](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/)).
+**Detection:** process telemetry on agent-spawned script and node processes that start network downloads and write executables in user-writable paths, outbound calls to public Ethereum RPC endpoints from such hosts, and file reads of browser credential stores by processes the agent started; skill folders can be searched for the two wave markers above. For the backdoor of 22 December, check for Defender exclusions nobody set and unencrypted WebSocket connections to TCP port 406 or 408. On a Windows host, or a Linux host with a mounted Windows drive, that ran such a skill, treat browser-stored credentials and wallet data as exposed ([JFrog Security Research, 2026-12-21](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/)).
 
 **Defender takeaway:** allow-list skill sources for coding agents instead of installing from a directory's ranking, since a Hot or Trending position may itself have been gamed here.
 

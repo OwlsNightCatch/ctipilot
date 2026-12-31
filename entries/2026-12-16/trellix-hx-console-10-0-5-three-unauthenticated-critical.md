@@ -112,7 +112,7 @@ classification:
   credibility: 1
 watchlist_hit: false
 actions:
-  - "Confirm every HX appliance runs the Security Content version Trellix lists for its release (999.108/999.208 or higher on HX Primary 10.0.x and 5.3.3), disconnect HX-DMZ appliances and apply HX-DMZ Hotfix 1, and limit direct internet access to the controller and restrict management port 3000, as Trellix advises, because Trellix confirms reports of an exploited zero-day that could let an unauthenticated user take control of an internet-facing appliance."
+  - "Confirm every HX appliance runs the Security Content version Trellix lists for its release (999.108/999.208 or higher on HX Primary 10.0.x and 5.3.3), disconnect HX-DMZ appliances and apply HX-DMZ Hotfix 1, limit direct internet access to the controller, and restrict WebUI and SSH access to trusted IP ranges and management port 3000, as Trellix advises, because Trellix confirms reports of an exploited zero-day that could let an unauthenticated user take control of an internet-facing appliance."
   - "Ask Trellix for its indicators of compromise and check every appliance that faced the internet with Trellix's check or an offline disk image, accepting a clean result only after a reboot, and rotate PKI keys and redeploy agents on any hit, because Trellix says on-box checks may not be reliable on a compromised appliance."
 updates:
   - at: "2026-12-20T15:50:42Z"
@@ -135,8 +135,10 @@ updates:
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
-      Trellix does not ask customers to cut the console off from every untrusted network.
-    fields: [body]
+      Trellix does not ask customers to cut the console off from every untrusted network. It asks them to
+      limit direct internet access to the controller and to restrict WebUI and SSH access to trusted IP
+      ranges.
+    fields: [actions, body]
 migrated_from: null
 ---
 
@@ -146,7 +148,7 @@ NCSC-NL's advisory NCSC-2026-0568 of 2026-12-15 reports that Trellix fixed multi
 
 **Detection:** web access logs on the console for requests to the PDF generation endpoint with unusual query parameters and for Host header values that do not match the console's own names; file creation in the security content update directory outside the vendor's update process; child processes or outbound connections from the console's web service. Review that directory after patching: Trellix says its additional security measures are designed to detect and remove malicious code and artifacts, but also that on-box checks may not be reliable on a compromised appliance and that a clean result is only confirmed after a reboot ([Trellix, 2026-12-14](https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/)).
 
-**Defender takeaway:** confirm the Security Content version Trellix lists for each appliance, HX-DMZ Hotfix 1 on HX-DMZ appliances, and limit direct internet access to the controller ([Trellix, 2026-12-14](https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/)); treat an appliance that faced the internet before the update as a compromise suspect until Trellix's check says otherwise.
+**Defender takeaway:** confirm the Security Content version Trellix lists for each appliance, HX-DMZ Hotfix 1 on HX-DMZ appliances, limit direct internet access to the controller, and restrict WebUI and SSH access to trusted IP ranges ([Trellix, 2026-12-14](https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/)); treat an appliance that faced the internet before the update as a compromise suspect until Trellix's check says otherwise.
 
 ## Update — 2026-12-20T15:50:42Z
 
@@ -158,4 +160,4 @@ CISA added CVE-2026-107101, CVE-2026-107105 and CVE-2026-13403 to its Known Expl
 
 ## Correction — 2026-12-31T07:44:21Z
 
-Trellix does not ask customers to cut the console off from every untrusted network. It asks them to limit direct internet access to the controller, and to take DMZ appliances and agent addresses off the internet or put an inspecting proxy in front of them ([Trellix, 2026-12-14](https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/)).
+Trellix does not ask customers to cut the console off from every untrusted network. It asks them to limit direct internet access to the controller and to restrict WebUI and SSH access to trusted IP ranges. Where agents must connect from the internet, DMZ appliances and agent addresses come off the internet or go behind an inspecting proxy ([Trellix, 2026-12-14](https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/)).

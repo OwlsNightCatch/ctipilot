@@ -1,0 +1,103 @@
+## /home/user/ctipilot/work/2026-12-27T1406Z-audit/quote-bodies/7a69e0ed7a4c3962.extract.txt
+---
+host_known: yes  # informs, blocks nothing
+addresses_ai: no  # no pattern matched: informs, blocks nothing
+title: Critical Unauthenticated File Upload to RCE in Elementor Pro Plugin
+author: Patchstack
+url: https://patchstack.com/articles/critical-unauthenticated-file-upload-to-rce-in-elementor-pro-plugin/
+hostname: patchstack.com
+description: This blog post is about an unauthenticated arbitrary file upload vulnerability in the Elementor Pro plugin that leads to remote code execution. The flaw lives i
+sitename: Patchstack
+categories: ['Security Advisories', 'WordPress Security']
+fingerprint: "3c1d84958965d68c"
+language: en
+image: https://wp.patchstack.com/wp-content/uploads/2026/08/patchstack_attack4.png
+pagetype: article
+date_published: "2026-08-19"  # JSON-LD datePublished
+date_modified: "2026-08-28"  # JSON-LD dateModified
+fetched: "2026-12-27"
+---
+# grep /immediately before|before the move|directly|synchroni|4\.2\.2|newer|current|now also|prerequisite|File Upload field/: 8 matching line(s) of 168, 2 line(s) of context
+--
+34:     
+35: 
+36: This blog post is about an unauthenticated arbitrary file upload vulnerability in the Elementor Pro plugin that leads to remote code execution. The flaw lives in the Forms module’s File Upload field, where the extension check and the file-move step run in two separate loops with different handling of empty file entries. By submitting two file parts for the same field, an unauthenticated attacker skips the extension blocklist entirely and writes a PHP file into a public directory. Patchstack has issued mitigation rules to protect against exploitation of this vulnerability.
+37: 
+38: *This vulnerability was discovered and reported to Patchstack by [Tin Pham aka TF1T](https://patchstack.com/database/researchers/f6f9b128-b634-4c88-add1-fb15407ce255).*
+--
+50: ## **About the Elementor Pro plugin**
+51: 
+52: Elementor Pro is the premium extension of Elementor, one of the most widely used WordPress page builders. Among many other features, it adds a Forms widget that lets site owners build contact, job-application, and support-ticket forms directly in the editor, including a File Upload field so visitors can attach documents.
+53: 
+54: ## **The security vulnerability**
+--
+121: Note that the submitted filename is discarded entirely – only the extension survives into the name the file is stored under. That is why the extension is the whole game here. A classic double-extension attempt like `shell.php.jpg` is harmless, because it is saved as `<uniqid>.jpg`, and an uploaded `.htaccess` is equally inert, because it becomes `<uniqid>.htaccess` rather than a directory config file. The only thing that matters is getting the final extension past the check, and the loop mismatch does exactly that.
+122: 
+123: By submitting **two** file parts for the same field, an empty first entry (`[0]`, blank filename) followed by the `.php` payload (`[1]`), the extension blocklist check is skipped for the second entry while the move step still processes it. The `.php` file lands in `wp-content/uploads/elementor/forms/`, a public, web-accessible directory, letting a fully unauthenticated visitor place executable PHP on the server and, by requesting the file directly, achieve remote code execution.
+124: 
+125: ## **The attack surface**
+126: 
+127: The only prerequisite is that the target site has at least one published Elementor page containing a Form widget with a File Upload field. This is an extremely common, everyday configuration: job-application forms, “attach a photo/ID/receipt” forms, and support-ticket attachments all use it. The field’s “Required” toggle being off is its default state, so no hardened or unusual setting is needed.
+128: 
+129: Every value the request needs is visible in the public page HTML to any unauthenticated visitor: the `post_id`, the `form_id` (Elementor’s internal element id for the Form widget), and the upload field’s `form_fields[{FIELD_ID}]` input name. The upload is handled through the `elementor_pro_forms_send_form` AJAX action with no cookies and no nonce required.
+--
+135: The upload response does not return the file path, so on its own the attacker must recover the `uniqid()` filename. Because `uniqid()` is not random but time-based, this is very cheap:
+136: 
+137: - **Timing brute-force.** The 8 hex “seconds” digits are given directly by the server’s own `Date:` response header. Only the 5 hex “microsecond” digits need brute-forcing, and even that space can be narrowed to the request’s own round-trip window by recording the moment right before and after the exploit POST, then falling back to a full-second sweep if needed.
+138: - **Zero brute-force via email.** Elementor Pro’s default form notification template (`[all-fields]`) renders every submitted field, including a line with the exact uploaded file’s URL. Where a form also has a second “autoresponder” email action enabled (common on exactly the job-application and support-ticket forms that carry file-upload fields), that email is sent back to the attacker-controlled submitted address, disclosing the precise upload URL with no brute-forcing at all.
+139: 
+140: ## **What to do**
+141: 
+142: Update Elementor Pro to version **4.2.2** or later. The fix brings the two loops into agreement about what an empty file entry means, so an entry can no longer slip past the validator while still being picked up by the mover. Current versions additionally re-check the extension inside `process_field()` itself, immediately before the file is moved, so the blocklist now guards the sink directly rather than only the validation pass.
+143: 
+144: Because this vulnerability is unauthenticated and leaves a file behind on disk, updating closes the hole but does not undo an attempt that already succeeded. Sites that ran a vulnerable version with a public File Upload form should also review `wp-content/uploads/elementor/forms/` for anything that is not one of the document or image types their forms actually accept, in particular files ending in `.php`.
+--
+148: ## **Conclusion**
+149: 
+150: This is a textbook desynchronization flaw: the code that decides whether an upload is allowed and the code that acts on the upload walk the same data with different rules. Neither loop is wrong on its own, and reading either one in isolation shows nothing alarming – the … [1 window(s) of a 698-char line]
+151: 
+152: ## Timeline
+153: 
+154: **4.2.2**.
+155: 
+156: 🤝 You can help us make the Internet a safer place
+## /home/user/ctipilot/work/2026-12-27T1406Z-audit/quote-bodies/7a69e0ed7a4c3962.html.txt
+# grep /immediately before|before the move|directly|synchroni|4\.2\.2|newer|current|now also|prerequisite|File Upload field/: 8 matching line(s) of 210, 2 line(s) of context
+--
+30: CVE-2026-32475
+31: CVSS 9.0
+32: This blog post is about an unauthenticated arbitrary file upload vulnerability in the Elementor Pro plugin that leads to remote code execution. The flaw lives in the Forms module’s File Upload field, where the extension check and the file-move step run in two separate loops with different handling of empty file entries. By submitting two file parts for the same field, an unauthenticated attacker skips the extension blocklist entirely and writes a PHP file into a public directory. Patchstack has issued mitigation rules to protect against exploitation of this vulnerability.
+33: This vulnerability was discovered and reported to Patchstack by Tin Pham aka TF1T .
+34: ✌️ Our users are protected from this vulnerability. Are yours?
+--
+43: Patchstack for hosts
+44: About the Elementor Pro plugin
+45: Elementor Pro is the premium extension of Elementor, one of the most widely used WordPress page builders. Among many other features, it adds a Forms widget that lets site owners build contact, job-application, and support-ticket forms directly in the editor, including a File Upload field so visitors can attach documents.
+46: The security vulnerability
+47: In version 4.2.1 and below, the plugin’s Forms module handles an uploaded file in two independent steps: it validates the file’s extension in one loop, and it moves the uploaded file to a public directory in a second loop. These two loops treat empty file entries differently, and that mismatch is the whole bug.
+--
+94: $move_new_file = Plugin :: instance ()->php_api-> move_uploaded_file ( $file [ 'tmp_name' ], $new_file );
+95: Note that the submitted filename is discarded entirely – only the extension survives into the name the file is stored under. That is why the extension is the whole game here. A classic double-extension attempt like shell.php.jpg is harmless, because it is saved as <uniqid>.jpg , and an uploaded .htaccess is equally inert, because it becomes <uniqid>.htaccess rather than a directory config file. The only thing that matters is getting the final extension past the check, and the loop mismatch does exactly that.
+96: By submitting two file parts for the same field, an empty first entry ( [0] , blank filename) followed by the .php payload ( [1] ), the extension blocklist check is skipped for the second entry while the move step still processes it. The .php file lands in wp-content/uploads/elementor/forms/ , a public, web-accessible directory, letting a fully unauthenticated visitor place executable PHP on the server and, by requesting the file directly, achieve remote code execution.
+97: The attack surface
+98: The only prerequisite is that the target site has at least one published Elementor page containing a Form widget with a File Upload field. This is an extremely common, everyday configuration: job-application forms, “attach a photo/ID/receipt” forms, and support-ticket attachments all use it. The field’s “Required” toggle being off is its default state, so no hardened or unusual setting is needed.
+99: Every value the request needs is visible in the public page HTML to any unauthenticated visitor: the post_id , the form_id (Elementor’s internal element id for the Form widget), and the upload field’s form_fields[{FIELD_ID}] input name. The upload is handled through the elementor_pro_forms_send_form AJAX action with no cookies and no nonce required.
+100: The uploaded file is written as wp-content/uploads/elementor/forms/<uniqid>.php , where <uniqid> is the output of PHP’s uniqid() function (13 hex characters: 8 encode the Unix epoch second, 5 encode the microseconds).
+101: Recovering the uploaded filename
+102: The upload response does not return the file path, so on its own the attacker must recover the uniqid() filename. Because uniqid() is not random but time-based, this is very cheap:
+103: Timing brute-force. The 8 hex “seconds” digits are given directly by the server’s own Date: response header. Only the 5 hex “microsecond” digits need brute-forcing, and even that space can be narrowed to the request’s own round-trip window by recording the moment right before and after the exploit POST, then falling back to a full-second sweep if needed.
+104: Zero brute-force via email. Elementor Pro’s default form notification template ( [all-fields] ) renders every submitted field, including a line with the exact uploaded file’s URL. Where a form also has a second “autoresponder” email action enabled (common on exactly the job-application and support-ticket forms that carry file-upload fields), that email is sent back to the attacker-controlled submitted address, disclosing the precise upload URL with no brute-forcing at all.
+105: What to do
+106: Update Elementor Pro to version 4.2.2 or later. The fix brings the two loops into agreement about what an empty file entry means, so an entry can no longer slip past the validator while still being picked up by the mover. Current versions additionally re-check the extension inside process_field() itself, immediately before the file is moved, so the blocklist now guards the sink directly rather than only the validation pass.
+107: Because this vulnerability is unauthenticated and leaves a file behind on disk, updating closes the hole but does not undo an attempt that already succeeded. Sites that ran a vulnerable version with a public File Upload form should also review wp-content/uploads/elementor/forms/ for anything that is not one of the document or image types their forms actually accept, in particular files ending in .php .
+108: Patchstack customers are protected against this vulnerability.
+109: Conclusion
+110: This is a textbook desynchronization flaw: the code that decides whether an upload is allowed and the code that acts on the upload walk the same data with different rules. Neither loop is wrong on its own, and reading either one in isolation shows nothing alarming – the … [1 window(s) of a 698-char line]
+111: Timeline
+112: 16 July 2026 We received a report about the vulnerability from the researcher.
+--
+114: 17 July 2026 Vendor prepared the patch (release pending).
+115: 3 August 2026 We reviewed the vendor’s patch and confirmed that it resolves the vulnerability.
+116: 19 August 2026 Vendor released the patch in version 4.2.2 .
+117: 19 August 2026 Security advisory article publicly released.
+118: 🤝 You can help us make the Internet a safer place

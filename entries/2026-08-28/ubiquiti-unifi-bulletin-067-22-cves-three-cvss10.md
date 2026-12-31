@@ -7,7 +7,7 @@ summary: >
   Ubiquiti's Security Advisory Bulletin 067 (2026-08-27) fixes 22 CVEs across the UniFi
   OS/Protect/Talk/Access/Network/Connect ecosystem. Three score CVSS 10.0: an authentication
   bypass via CRLF injection in UniFi OS devices, and unauthenticated command injection each in
-  UniFi Protect and UniFi Talk. A further ten score 9.9–9.8. Vendor patches are available for the
+  UniFi Protect and UniFi Talk. In NCSC Switzerland's list a further ten score 9.9–9.8. Vendor patches are available for the
   full set. NCSC-CH records the exploitation status as unknown. Heise recalls that criminals attacked
   UniFi OS flaws in late June 2026 that Ubiquiti had fixed in late May.
 discovered_at: "2026-08-28T05:55:00Z"
@@ -81,7 +81,7 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions:
-  - "Patch every UniFi OS Server, Protect, Talk, Access, Network and Connect deployment to the fixed releases now: UniFi OS Server 5.1.37, UniFi OS consoles and gateways 5.1.31 (Network Attached Storage 5.1.32, Express 4.0.17), UniFi Protect 7.2.105, UniFi Talk 5.3.2, UniFi Access 4.3.5, UniFi Network 10.5.67, UniFi Connect 3.24.22 and Enterprise Audio/Video Bridge 1.0.11. Three of the 22 flaws are unauthenticated and score CVSS 10.0."
+  - "Patch every UniFi deployment to the fixed releases now: UniFi OS Server 5.1.37, UniFi OS consoles and gateways 5.1.31 (Network Attached Storage 5.1.32, Express 4.0.17), UniFi Protect 7.2.105, UniFi Talk 5.3.2, UniFi Access 4.3.5, UniFi Network 10.5.67, UniFi Connect 3.24.22, Connect Display Cast Pro 1.0.111, Enterprise Audio/Video Bridge 1.0.11, Protect AI Key 2.2.6 and UID Enterprise Agent 1.62.1. Three of the 22 flaws are unauthenticated and score CVSS 10.0."
 updates:
   - at: "2026-12-31T07:44:21Z"
     run_id: 2026-12-27T1406Z-audit
@@ -102,4 +102,4 @@ UniFi's product breadth — OS management plane, physical access control, video 
 
 ## Correction — 2026-12-31T07:44:21Z
 
-The hardware consoles and several other products have their own fixed versions, which the first version left out. For the CVSS 10.0 authentication bypass CVE-2026-77550 it is 5.1.31 for Cloud Keys, video recorders, Enterprise Network Attached Storage, Dream Machines, Dream Routers, Enterprise Firewall Core, gateways, Dream Wall and Express 7, 5.1.32 for Network Attached Storage and 4.0.17 for Express. The Enterprise Audio/Video Bridge, open to unauthenticated command injection, needs 1.0.11 ([Heise Security, 2026-08-27](https://www.heise.de/news/Ubiquiti-schliesst-mehrere-kritische-Sicherheitsluecken-11431726.html)). The remark that criminals attacked an earlier set of UniFi OS flaws is Heise's, not NCSC Switzerland's.
+The hardware consoles and several other products have their own fixed versions, which the first version left out. For the CVSS 10.0 authentication bypass CVE-2026-77550 it is 5.1.31 for Cloud Keys, video recorders, Enterprise Network Attached Storage, Dream Machines, Dream Routers, Enterprise Firewall Core, gateways, Dream Wall and Express 7, 5.1.32 for Network Attached Storage and 4.0.17 for Express. The Enterprise Audio/Video Bridge, open to command injection, needs 1.0.11 ([Heise Security, 2026-08-27](https://www.heise.de/news/Ubiquiti-schliesst-mehrere-kritische-Sicherheitsluecken-11431726.html)). The remark that criminals attacked an earlier set of UniFi OS flaws is Heise's, not NCSC Switzerland's.

@@ -77,7 +77,8 @@ updates:
     run_id: 2026-12-27T1406Z-audit
     type: correction
     summary: >
-      The hotel WiFi lures were not limited to travellers with a link to Ukraine, as first published.
+      The hotel WiFi lures reached every guest of an affected hotel. The first version tied them to
+      travellers with a link to Ukraine.
     fields: [body, sources]
 migrated_from: null
 ---
@@ -94,4 +95,4 @@ Hunt and detection concepts, telemetry class first: device-code authentication f
 
 ## Correction — 2026-12-31T07:44:21Z
 
-The hotel WiFi lures were not limited to travellers with a link to Ukraine, as first published. Every guest who joined the WiFi of a hotel that used one of the compromised vendors had traffic, device identifier and IP address sent to the actor, and lures for Windows, Android and iOS malware were staged from there ([Anthropic, 2026-09-10](https://www.anthropic.com/threat-intelligence-report-september-2026)). Staff who used the WiFi of such a hotel need a compromise check of the phone or computer they used, besides the device-code and device-registration checks above. No source states how the named implants persist on a host.
+The hotel WiFi lures reached every guest of an affected hotel, while the first version tied them to travellers with a link to Ukraine. Whoever joined the WiFi of a hotel that used one of the compromised vendors had traffic, device identifier and IP address sent to the actor, and lures for Windows, Android and iOS malware were staged from there ([Anthropic, 2026-09-10](https://www.anthropic.com/threat-intelligence-report-september-2026)). The report names no hotel. On a Windows computer that used hotel WiFi, look for how the CornFlake implant of that hotel campaign stays on a host: a Windows service, a Registry Run key and a scheduled task ([Microsoft Threat Intelligence, 2026-07-31](https://www.microsoft.com/en-us/security/blog/2026/07/31/captivecrunch-midnight-blizzard-targets-travelers-worldwide-for-malware-delivery-and-credential-theft/)).

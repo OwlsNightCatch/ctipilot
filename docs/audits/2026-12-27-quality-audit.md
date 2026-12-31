@@ -2,7 +2,7 @@
 
 **Run record:** [runs/2026-12-27/2026-12-27T1406Z-audit.md](../../runs/2026-12-27/2026-12-27T1406Z-audit.md) · **Prompt:** v4.165 executed, v4.170 shipped · **Window:** 2026-12-20T14:06Z to 2026-12-27T14:06Z (168 h, the week since the last audit)
 
-- Facts (generated): 3 new entries (vulnerability/notable, outage/notable, threat/notable) · 70 changelog records on 70 existing entries (correction 42, improvement 19, update 9; 12 internal) · 3 registry keys added · cves_seen +19 new, 2 bumped · KEV window 6 addition(s), 0 not covered, window ending 2026-12-27T14:06Z · 0 open backlog rows · probe of 350 sources: failed 7, new 52 (51 items), partial 1, quiet 285 (269 left out of the slices), stale-feed 5 · re-sweep items G1 9 (7 borderline), G2 4 (2 borderline), G3 4 (2 borderline) · truth passes 134 entries (clean 60, factual-error 30, imprecision 44) · fixes after a last verifier pass 123 (failed 3, held 118, new-defect 2).
+- Facts (generated): 3 new entries (vulnerability/notable, outage/notable, threat/notable) · 70 changelog records on 70 existing entries (correction 42, improvement 19, update 9; 12 internal) · 3 registry keys added · cves_seen +20 new, 2 bumped · KEV window 6 addition(s), 0 not covered, window ending 2026-12-27T14:06Z · 0 open backlog rows · probe of 350 sources: failed 7, new 52 (51 items), partial 1, quiet 285 (269 left out of the slices), stale-feed 5 · re-sweep items G1 9 (7 borderline), G2 4 (2 borderline), G3 4 (2 borderline) · truth passes 134 entries (clean 60, factual-error 30, imprecision 44) · fixes after a last verifier pass 123 (failed 3, held 118, new-defect 2).
 
 ## 1. Method
 
@@ -31,7 +31,7 @@ Scheduled weekly audit. It ran beside a platform review session that ships to `m
 | July to September entries, read for the first time | 29 | 0 | 6 | 23 |
 
 - **Current entries are sound.** 7 of 105 carried a factual error, and no fabricated quote was found.
-- **The July to September store is not.** None of the 29 entries was clean. Typical defects: a vendor's condition left out ("only where a non-default configuration is enabled"), one observed case told as the rule, an ability told as an observed use, and a fix that a later release replaced. 65 such entries wait. At 30 a week that is three more audits.
+- **The July to September store is not.** None of the 29 entries was clean. Typical defects: a vendor's condition left out ("only where a non-default configuration is enabled"), one observed case told as the rule, an ability told as an observed use, and a fix that a later release replaced. 65 high and critical entries of July to September wait. At 30 a week that is three more audits.
 - **Five findings that clear the gate had not been published** (section 4). One was lost by a defect in our own reader, two by drops that gave no reason of their own, one under a rule that has changed since, and one because the reason of the drop overlooked a default path that its own source stated. All 6 KEV additions of the week were covered.
 
 ## 3. Findings: false or erroneous published intelligence
@@ -141,7 +141,7 @@ Findings of the truth passes that the main agent read again and did not follow:
 
 XWiki shows a limit of the audit as well: G1 was told to test the drop against its reopen condition, and let it stand. The drop's reason was not in question until the main agent read it.
 
-**Next.js on Windows servers (CVE-2026-75604) showed the planner defect of section 5 and is no entry.** Acronis' feed did not list its post of 12-21 until after the 12-22 fire had read it. On 12-23 the post was older than the lookback, so the feed counted as quiet. This audit had written an entry. The 12-31 fire read the same post and dropped it: a rare way to host Next.js, and no confirmed success. That reason holds, so the entry was withdrawn.
+**Next.js on Windows servers (CVE-2026-75604) showed the planner defect of section 5 and is no entry.** Acronis' feed did not list its post of 12-21 until after the 12-22 fire had read it. On 12-23 the post was older than the lookback, so the feed counted as quiet. This audit had written an entry. The 12-31 fire met the attempt in Acronis' second post, of 12-29, and dropped it: a rare way to host Next.js, and no confirmed success. That reason holds, so the entry was withdrawn.
 
 **Xen Orchestra (CVE-2026-91974, -91975, -91976) was covered and dropped as unpublished.** The entry of 2026-12-02 had no CVE ids, because none existed. The 12-22 fire found the ids, saw no match and dropped the flaws. The entry now carries them, with the SSH password flaw it had left out.
 
@@ -164,12 +164,12 @@ One update candidate is left for the fires: STARFACE (persistence details of 25 
 2. **Drops.** Three of the five misses were drops that no check could judge: a group on one phrase, a reason borrowed from another line, flaws without ids. The gate and `check_run.py --drops` now ask about each. Replayed over November and December the two new questions name 6 lines, 3 of them justly.
 3. **Triage lines** (item 7). The rule of 2026-12-25 did not work: 36% of the new entries of November carried the line, 12% of those of 12-01 to 12-19, and none of the 12 of 12-26 and 12-27. The rule is now a question that the gate asks.
 4. **Verifier loops** (item 16): 8 fires, none with a confirmed CLEAN, 6 ended on a CLEAN fix-check, 2 on NEEDS_FIXES, 4.5 passes a fire. First-pass findings of the last four fires: 84, 61, 62, 28. The restating sheet's trial ended with the fire of 12-31, its fifth: 6.2% defects in the fields it shows against 11.0% in other claims. Before the sheet it was 13.5% against 8.5%. It stays.
-5. **Latency:** a median of 13.3 h from the first publication of the CVE record to the entry, over the 7 of 19 new critical and high entries that have such a time. By whole days it is 28.6 h over all 19. 5 of 19 important findings were dropped before they were published (Samba, ServiceNow, Mirth, MongoDB, PaperCut), all before the drop check of v4.163.
+5. **Latency:** a median of 13.3 h from the first publication of the CVE record to the entry, over the 7 of 19 new critical and high entries that have such a time. Measured from the event date in whole days it is 28.6 h over all 19. 5 of 19 important findings were dropped before they were published (Samba, ServiceNow, Mirth, MongoDB, PaperCut), all before the drop check of v4.163.
 6. **Revision watch** (item 15): 10 changed pages, 12 unreadable. Evidian and Ivanti showed as changed on every read because of page tokens: fixed. Grafana's advisory was never compared, because its server sometimes sends Brotli unasked and the watch read noise: fixed. The 12-24 fire was handed ENISA's changed date for CVE-2026-145717 and did not record it.
 7. **Webmin's fix release** of 25 December reached the store with the 12-31 fire. `webmin.com/security` is not a page the watch compares.
 8. **What fires changed themselves** (item 20): two commits, both kept: `1329d084a` (reads Microsoft's ADV pages, a test added) and `b896c4219` (a memory note). 2 of the 22 commits made outside a fire carry no session trailer (v4.164, v4.165).
 9. **Threat model** (item 17): the landscape already carried 45 of 66 critical and high entries and home incidents of the last four weeks, and 35 of 64 other entries. In the four weeks before it was 24 of 36 and 55 of 100. EVT-2027-wef-davos is confirmed until 2027-01-29 (the Forum's page gives 18 to 22 January 2027).
-10. **Vulnerability stream** (item 19): a replay of 30 days gives 28.7 leads a day against a limit of 30 a fire, and 13 days exceed it. 805 of about 860 leads come from one rule. The first three fires on it agree: 12, 31 and 30 leads, 68 of 73 from that rule. Eight of their entries carry a CVE of a lead (section 9).
+10. **Vulnerability stream** (item 19): a replay of 30 days gives 28.7 leads a day against a limit of 30 a fire, and 13 days exceed it. 805 of about 860 leads come from one rule. The first three fires on it agree: 12, 31 and 30 leads, 68 of 73 from that rule. Nine of their new entries carry a CVE of a lead, eight of them one from that rule (section 9).
 11. **Error rate:** 30 of 134 entries (22.4%) had a factual error, against 33 of 435 (7.6%) in the eight audits before. The rise comes from the 29 old entries. In the window it is 6.7%.
 12. **Settled claims:** a sample of 73 was read again, 3 had a defect (4.1%).
 13. **None found:** duplicate entries, ambiguous registry labels, entries that say "exploited" without the KEV tag, a KEV listing CISA took back, open reader issues, clock skew.
@@ -255,5 +255,5 @@ Settled since the last report: non-adversarial items (operator, v4.165) and the 
 
 - *Late feed items:* Resolution: two weeks in which the re-sweeps find no post that a read feed had listed.
 - *Triage lines:* 0 of 12 before v4.170. Resolution: over the next ten new entries with a Detection line, each has the line or a clear reason not to.
-- *The old store:* 65 entries without a claim-by-claim read. Resolution: `legacy_review.py --unaudited` is empty.
+- *The old store:* 65 high and critical entries of July to September without a claim-by-claim read. Resolution: `legacy_review.py --unaudited` is empty.
 - *Labelled lines on old entries* (one-time task): due after five fires from 12-26.

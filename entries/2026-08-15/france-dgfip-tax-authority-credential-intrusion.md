@@ -272,7 +272,8 @@ updates:
     type: correction
     summary: >
       The CNIL's formal notice names the missing multi-factor authentication on two remote portals as one
-      of the DGFiP's security failures.
+      of the DGFiP's security failures. So multi-factor authentication belongs beside the monitoring of
+      export volumes.
     fields: [body]
 migrated_from: null
 ---
@@ -359,4 +360,4 @@ The ministry's statement of 2026-08-14 says the access rested on the misuse of a
 
 ## Correction — 2026-12-31T07:44:21Z
 
-The CNIL's formal notice names the missing multi-factor authentication on two remote portals as one of the DGFiP's security failures ([CNIL, 2026-12-10](https://www.cnil.fr/fr/mise-en-demeure-dgfip)). So multi-factor authentication belongs beside the monitoring of export volumes, which the takeaway of 21 August had put in its place.
+The CNIL's formal notice names the missing multi-factor authentication on two remote portals as one of the DGFiP's security failures ([CNIL, 2026-12-10](https://www.cnil.fr/fr/mise-en-demeure-dgfip)). So multi-factor authentication belongs beside the monitoring of export volumes.
