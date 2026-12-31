@@ -4124,14 +4124,18 @@ assert_in("a paragraph keeps the label in front of it", "<p><strong>Detection:</
 print("== the patterns the self check stops on stand in one small module ==")
 import build_stops  # noqa: E402
 assert_eq("site/build_stops.py holds the patterns as the build had them, letter for letter",
-          [(x.pattern, x.flags & ~re.UNICODE) for x in (build_stops.CODE_SPAN_RE, build_stops.REFRESH_RE, build_stops.UTM_RE)],
-          [(r"<(pre|code)\b[^>]*>.*?</\1>", re.DOTALL | re.IGNORECASE), (r'http-equiv=["\']?refresh', re.IGNORECASE), (r"[?&]utm_[a-z_]+=", re.IGNORECASE)])
+          [(x.pattern, x.flags & ~re.UNICODE) for x in (build_stops.CODE_SPAN_RE, build_stops.REFRESH_RE, build_stops.UTM_RE,
+                                                        build_stops.CODE_PLACEHOLDER_RE, build_stops.LINK_PLACEHOLDER_RE,
+                                                        build_stops.CODE_PLACEHOLDER_STRICT_RE)],
+          [(r"<(pre|code)\b[^>]*>.*?</\1>", re.DOTALL | re.IGNORECASE), (r'http-equiv=["\']?refresh', re.IGNORECASE), (r"[?&]utm_[a-z_]+=", re.IGNORECASE),
+           (r"\bCODE\d+\b", 0), (r"\bLINK\d+\b(?!\.html)", 0), (r"(?<![A-Za-z])CODE\d+(?![A-Za-z])", 0)])
+assert_eq("the byte of a renderer placeholder stands there too", build_stops.PLACEHOLDER_BYTE, "\x00")
 assert_eq("the build reads its em dash from there", (build._EM_DASH, build_stops.EM_DASH, len(build_stops.EM_DASH)), ("\u2014", "\u2014", 1))
 _bs_src = (ROOT / "site" / "build_stops.py").read_text(encoding="utf-8")
 assert_eq("the module imports nothing of the site, so the gate can read it without the build",
           sorted(set(re.findall(r"(?m)^(?:import|from) (\w+)", _bs_src))), ["__future__", "re"])
 _bs_build = (ROOT / "site" / "build.py").read_text(encoding="utf-8")
-assert_eq("and the build keeps no copy of a pattern that stands there", [x for x in ("utm_[a-z_]+=", "http-equiv=[", "<(pre|code)") if x in _bs_build], [])
+assert_eq("and the build keeps no copy of a pattern that stands there", [x for x in ("utm_[a-z_]+=", "http-equiv=[", "<(pre|code)", r"CODE\d+", r"LINK\d+") if x in _bs_build], [])
 
 print("== the Detection list: no entry on file reads differently ==")
 
@@ -4919,6 +4923,16 @@ with tempfile.TemporaryDirectory() as _td:
                                                 _row("GHSA-aaaa-bbbb-cccc", src=["github"]), _row("CVE-2099-88003", pub="2026-06-20"), _row("CVE-2099-88002", vendor=f"V {_SECRET_SAMPLES[next(iter(_SECRET_SAMPLES))]}")])
     with (_r / "state" / "cves" / "2026" / "2026-12-01.jsonl").open("a", encoding="utf-8") as _fh:
         _fh.write("{broken\n")
+    # The facts of three of those rows, each in the file of its row: one with a score, a listing and a product, one whose
+    # vector has the shape of a key, one of an older CVE. The other rows have no line.
+    _FACT = {"id": "CVE-2099-88001", "cvss": [{"score": 9.4, "version": "4.0", "severity": "CRITICAL", "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N", "by": "cna"}],
+             "kev": {"added": "2026-12-02", "due": "2026-12-23", "ransomware": "Unknown"}, "links": {"kev": ["https://vendor.example/adv"]},
+             "affected": [{"vendor": "Example", "product": "Rowgate", "cpe": ["cpe:2.3:a:example:rowgate:*:*:*:*:*:*:*:*"], "default": "unaffected",
+                           "ranges": [{"scheme": "semver", "introduced": "2.0.0", "fixed": "2.4.1"}], "fixed_versions": ["2.4.1"], "ranges_complete": True}]}
+    cve_stream.vfa.write(_r / "state" / "cve_facts", {
+        "CVE-2099-88001": ("2026/2026-12-01.jsonl", _FACT),
+        "CVE-2099-88002": ("2026/2026-12-01.jsonl", {"id": "CVE-2099-88002", "cvss": [{"score": 5.0, "vector": _SECRET_SAMPLES[next(iter(_SECRET_SAMPLES))], "by": "cna"}], "unstated": ["affected"]}),
+        "CVE-2099-88003": ("older/2026-06.jsonl", {"id": "CVE-2099-88003", "unstated": ["cvss", "affected"]})})
     (_r / "state" / "cves_seen.json").write_text(json.dumps({"cves": [{"id": "CVE-2023-34362", "title": "An older flaw", "first_seen": "2026-06-30", "last_seen": "2026-06-30"}]}), encoding="utf-8")
     (_r / "state" / "vuln" / "advisories.json").write_text(json.dumps(_adv), encoding="utf-8")
     # A made-up profile: the live one holds whatever its organization filled in.
@@ -4975,6 +4989,12 @@ zebra_block_nobody_knows:
               for p in _site.rglob("*") if p.is_file()} if _site.is_dir() else {}
     assert_true("it wrote the page and its JSON",
                 {"threat-model/index.html", "data/threat-model.json"} <= set(_files))
+    # A second build of the same repository, on the same day: nothing changed, so nothing is written.
+    _res2 = subprocess.run([sys.executable, str(_r / "site" / "build.py")], capture_output=True, text=True, env=_env)
+    _again = {p.relative_to(_site).as_posix(): p.read_bytes() for p in _site.rglob("*") if p.is_file()} if _site.is_dir() else {}
+    assert_eq("a second build with no change writes no file, the index of the rows with its sha256 values included",
+              (_res2.returncode, re.findall(r"writes=\d+", _res2.stdout), sorted(n for n in set(_files) | set(_again) if _files.get(n, "").encode("utf-8", errors="replace") != _again.get(n) and n.endswith((".json", ".html", ".txt")))[:5]),
+              (0, ["writes=0"], []))
     assert_not_in("neither the layer nor an unknown block costs the build its attack surface",
                   "attack surface not read", _res.stderr)
     _shapes = {f"{n[5:-5]}:{p}": rows for n, t in _files.items() if re.fullmatch(r"data/(vulns/)?[\w-]+\.json", n)
@@ -5041,8 +5061,23 @@ zebra_block_nobody_knows:
     assert_eq("a tracked CVE has a row and no page", ("CVE-2099-88001" in _files["data/vulns/day/2026-12-01.json"], [n for n in _files if "CVE-2099-88001" in n]), (True, []))
     assert_eq("a damaged row file builds with a message, and the page says so", ("warning: state/cves: 1 files or lines" in _res.stderr, "Some rows on file could not be read" in _vp,
               [p["file"] for p in _vd["data/vulns/index.json"]["parts"] if p["damaged"]]), (True, True, ["day/2026-12-01.json"]))
-    assert_eq("every part is under 4 MiB and listed", ([n for n in _vd if len(_files[n].encode()) >= 4 << 20],
-              {f'data/vulns/{p["file"]}' for p in _vd["data/vulns/index.json"]["parts"]} ^ set(_vd)), ([], {"data/vulns/index.json"}))
+    _vi = _vd["data/vulns/index.json"]
+    assert_eq("every part is under 4 MiB and listed, the parts of the facts too", ([n for n in _vd if len(_files[n].encode()) >= 4 << 20],
+              {f'data/vulns/{p["file"]}' for p in [*_vi["parts"], *_vi["facts_parts"]]} ^ set(_vd)), ([], {"data/vulns/index.json"}))
+    # The facts of a CVE: parts of their own beside the rows, listed with a sha256, and the first day read from the store.
+    assert_eq("the facts of the rows stand in parts of their own, one for the day and one for the month of an older CVE",
+              [(p["file"], p["kind"], p["pub"], p["lines"]) for p in _vi["facts_parts"]], [("facts/day/2026-12-01.json", "day", "2026-12-01", 2), ("facts/older/2026-06.json", "older", "2026-06", 1)])
+    assert_eq("each part of rows and of facts has the size and the sha256 of the file on disk", [p["file"] for p in [*_vi["parts"], *_vi["facts_parts"]]
+              if (len(_files[f'data/vulns/{p["file"]}'].encode()), hashlib.sha256(_files[f'data/vulns/{p["file"]}'].encode()).hexdigest()) != (p["bytes"], p["sha256"])], [])
+    assert_eq("a line is published as the store holds it, and no row part carries a fact",
+              (_vd["data/vulns/facts/day/2026-12-01.json"]["lines"][0], [n for n in _vd if "/facts/" not in n and n != "data/vulns/index.json" and ("ranges_complete" in _files[n] or "CVSS:4.0" in _files[n])]), (_FACT, []))
+    assert_eq("the index names the first day of the facts and says what is covered, as data and in words", (
+        _vi["facts_since"], {k: _vi["coverage"][k] for k in ("computed", "reviewed", "row_absent", "facts_absent")}, len(_vi["coverage"]["sources"]),
+        [w for w in ("first written on or after 2026-12-01", "A row without a facts line says nothing", "Nobody reviewed them") if w not in " ".join(_vi["coverage"]["text"])]),
+        ("2026-12-01", {"computed": True, "reviewed": False, "row_absent": "no statement", "facts_absent": "no statement"}, 6, []))
+    assert_eq("the page has the place for the facts of one CVE, says since when there are any, and keeps its label", [w for w in (
+        '<div class="more-text" data-vn-facts hidden></div>', "Facts are on file for rows first written on or after", "The rows come from public records and are not reviewed.") if w not in _vp], [])
+    assert_eq("llms.txt names the parts of the facts and the fifth state of a CVE's history", [w for w in ("facts_parts[]", "facts_since", "sha256", "named|weaker") if w not in _files.get("llms.txt", "")], [])
     _r38 = next(x for x in _vd["data/vulns/decided.json"]["rows"] if x["id"] == "CVE-2026-34038")
     assert_eq("the row of a covered CVE has its entry, its page, whose score it is and who says exploited, with the KEV day",
               (_r38["status"], _r38["entry"][0], _r38["page"], _r38["score"], _r38["exploited"]), ("entry", "2026-06-30/full-gateway", True, [9.4, "4.0", "cna"], {"by": ["kev", "euvd"], "since": "2021-11-03"}))

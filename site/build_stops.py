@@ -5,10 +5,10 @@
 so that the gate (`tools/check_run.py`) can look for the same in the text of an
 entry before it is published, and never has to keep a copy.
 
-Two stops are not here. The key-shaped strings: `scan_for_secrets` in
-`site/build.py`. The placeholders of the Markdown renderer: three patterns in
-`self_check` of `site/build.py`, which a test of the gate reads there
-(`tools/test_check_run.py`), so they move together with that test.
+One stop is not here: the key-shaped strings, `scan_for_secrets` in
+`site/build.py`, which the gate calls as a function. A new text pattern of the
+self check goes into this module, never into the build: a test of the gate
+(`tools/test_check_run.py`) fails until the gate runs it too.
 
 Each pattern is applied by the build to a rendered file, not to the Markdown
 of an entry. What that means for a block of detection code is said per pattern.
@@ -32,3 +32,13 @@ REFRESH_RE = re.compile(r'http-equiv=["\']?refresh', re.I)
 
 # A tracking parameter in a URL. A warning, and the build goes on.
 UTM_RE = re.compile(r"[?&]utm_[a-z_]+=", re.IGNORECASE)
+
+# What the Markdown renderer puts in place of a code span or a link while it
+# works (the byte, then `CODE0` or `LINK1`, then the byte). Left on a page, it
+# shows that the substitution broke. The first two patterns only open the
+# check. The build stops on the byte, or on the strict form: the word `CODE`
+# with a number and no letter beside it, wherever the text comes from.
+PLACEHOLDER_BYTE = "\x00"
+CODE_PLACEHOLDER_RE = re.compile(r"\bCODE\d+\b")
+LINK_PLACEHOLDER_RE = re.compile(r"\bLINK\d+\b(?!\.html)")
+CODE_PLACEHOLDER_STRICT_RE = re.compile(r"(?<![A-Za-z])CODE\d+(?![A-Za-z])")

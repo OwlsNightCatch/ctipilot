@@ -142,11 +142,13 @@ site/
 │                          # citation numbers. Pure functions, no HTML page.
 ├── cve_stream.py          # The page vulnerabilities/ and data/vulns/: the rows of
 │                          # state/cves/ with their status, the rules, the product
-│                          # groups, an instance's computed advisories. Also the CPE and
+│                          # groups, an instance's computed advisories. The facts of those
+│                          # rows from state/cve_facts/ go out in parts of their own
+│                          # (data/vulns/facts/). Also the CPE and
 │                          # package URL line of a product page and the line on an entry
 │                          # that a rule admitted.
 ├── cve_history.py         # The triage history of a CVE: one state (entry, lead,
-│                          # dropped, named), its events from state/cve_history.jsonl
+│                          # dropped, named, weaker), its events from state/cve_history.jsonl
 │                          # and from the entries. Makes the timeline of a CVE page, the
 │                          # small page of a CVE without an entry, the status on
 │                          # vulnerabilities/ and the leads block of the landing page. tools/vuln.py
@@ -189,6 +191,9 @@ site/
 │                          # says "skip" where Playwright is not installed.
 ├── test_cve_pages.py      # Tests of the two CVE modules on the fixtures of
 │                          # tools/fixtures/vuln/. test_build.py runs it too.
+├── test_vulns.js          # Runs vulns.js without a browser on the files of a build and prints
+│                          # what a search shows: `node site/test_vulns.js <folder> '<searches>'`.
+│                          # test_cve_pages.py runs it for the facts of a CVE.
 ├── README.md              # this file
 └── assets/
     ├── css/site.css       # The one stylesheet: tokens in :root, one class per component, light and
@@ -202,8 +207,9 @@ site/
     │   ├── track.js       # Decides when the tracker sends, and sends the reader events
     │   │                  # (docs/analytics.md). Not on a page with analytics off
     │   ├── vulns.js       # vulnerabilities/: filters the rows and loads more parts of
-    │   │                  # data/vulns/ from this site. Stores nothing in the browser. The
-    │   │                  # page stays readable without it
+    │   │                  # data/vulns/ from this site. For one CVE id it loads the part
+    │   │                  # with the facts of that CVE and shows them under the row.
+    │   │                  # Stores nothing in the browser. The page stays readable without it
     │   ├── attack.js      # attack/: time span, counts, compare up to eight names
     │   ├── graph.js       # graph/: draws the picked names and their connections
     │   ├── pick.js        # The name search that attack/ and graph/ share
@@ -260,6 +266,8 @@ _site/
 ├── vulnerabilities/index.html            # every CVE of the stream with its status (site/cve_stream.py). Opens on what
 │                                         #   was decided in the last 7 days, as HTML. The rest loads from data/vulns/.
 │                                         #   Filters stand in the address: status, exploited, score, days, family, q.
+│                                         #   A CVE id in the search shows the facts of that CVE under its row, or
+│                                         #   says that none are on file and since which day there are any.
 │                                         #   The rules and the product groups in a closed block. Computed, not
 │                                         #   reviewed. An instance's computed advisories stand here too
 ├── graph/index.html                      # interactive threat graph (canvas, assets/js/graph.js): searches
@@ -310,8 +318,10 @@ _site/
     │                                     #   for a SIEM lookup table (Splunk lookup, Elastic enrich upload). A text
     │                                     #   that starts with =, +, - or @ has an apostrophe in front, so that a
     │                                     #   spreadsheet does not run it
-    ├── cve-history.json                  # every CVE: its triage state and events[] (raised, dropped and why,
-    │                                     #   returned, published, updated). status is incomplete when a part of
+    ├── cve-history.json                  # every CVE: its triage state (entry, lead, dropped, named, or weaker:
+    │                                     #   no entry and no decision, a source took back what it said) and
+    │                                     #   events[] (raised, dropped and why, returned, published, updated,
+    │                                     #   weaker). status is incomplete when a part of
     │                                     #   state/cve_history.jsonl could not be read
     ├── changes.json                      # every visible updates[] record of the last ~35 days, newest first:
     │                                     #   at, permalink, type, returns, kind, line, derived, summary, fields
@@ -337,6 +347,17 @@ _site/
     │                                     #   day/<date>.json: all rows of one day of publication, 90 days.
     │                                     #   older.json: rows of older CVEs that changed in 90 days
     │                                     #   on-file.json: CVEs decided earlier, or only named in an entry
+    │                                     #   index.json gives each part its bytes and sha256, and carries
+    │                                     #   `coverage`: what is read, from which day, and that a missing row
+    │                                     #   or a missing facts line says nothing. Computed, not reviewed.
+    │                                     #   facts/day/<date>.json, facts/older/<YYYY-MM>.json: the facts of
+    │                                     #   those rows (state/cve_facts/: every score with its vector, the KEV
+    │                                     #   listing, links behind a claim, products with CPE names and version
+    │                                     #   ranges), one line per CVE as the store holds it, by day of
+    │                                     #   publication, for a CVE from before the rows by month. Listed in
+    │                                     #   index.json `facts_parts[]` with bytes and sha256, first day in
+    │                                     #   `facts_since`. No row part holds a fact, and the page loads a
+    │                                     #   facts part only for one CVE id. No folder while no row has a line
     ├── threat-model.json                 # the /threat-model/ payload: organization, requirements (with the
     │                                     #   entries that answer them), events, scenarios, and landscape (rows
     │                                     #   per ranking with confidence and evidence entry ids, patterns,
@@ -487,8 +508,11 @@ row, and the reference part of a finding stands behind one closed line.
 ## Determinism
 
 Two consecutive runs with no input changes produce a byte-identical site
-(`writes=0` on the second run): the build's "now" is the newest content
+(`writes=0` on the second run, which `site/test_build.py` proves on its small
+repository): the build's "now" is the newest content
 moment (`discovered_at` / `updated_at` / run `completed`) and not the clock.
+The sha256 of a part in `data/vulns/index.json` follows from the bytes of that
+part alone, so the index changes only when a part does.
 `pubDate` comes from `discovered_at` (true discovery latency), and the
 cache-bust hash from asset bytes. Writes are atomic, and files that the build
 no longer makes are removed at the end. A failed build leaves the previous live site

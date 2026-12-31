@@ -52,8 +52,9 @@ Outputs (written under site/_site/):
     /data/cves.json                every analysed CVE: cvss / exploited / kev / fixed / entries
     /data/vulns/*.json             the rows of /vulnerabilities/ in parts: index, decided, on-file, older
                                    and one file for each day of publication
-    /data/cve-history.json         every CVE with its state (entry, lead, dropped, named) and its
-                                   triage events, stored and derived
+    /data/vulns/facts/             the facts of those rows (state/cve_facts/) in parts of their own
+    /data/cve-history.json         every CVE with its state (entry, lead, dropped, named, weaker) and
+                                   its triage events, stored and derived
     /data/cves.csv                 the same records as CSV rows for a SIEM lookup table
     /data/briefbook.json           last-35-days entries+runs with pre-rendered card HTML
                                    (+ each entry's markdown_url · the raw-source endpoint,
@@ -11458,8 +11459,8 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 
 - [actions.json]({site_url}data/actions.json): START HERE for "what do I do now". Every entry with a do-now task (actions[] or an immediate_action) changed in the last 14 days, any priority, critical first. Per item: id, permalink, markdown_url, priority, kind, headline, summary, last_changed_at, change (new|update|correction|improvement), immediate_action, actions[], exploited, kev, cves[{{id,cvss,cvss_note,cvss_version,status[],affected,fixed}}], affected_products[], product_keys[], techniques[], classification, verification. Act on a new id or a changed last_changed_at
 - [cves.json]({site_url}data/cves.json): every CVE the store analyses, keyed by id: cvss (the base score as a string such as "9.8", or null), cvss_note (the scorer, CVSS version or a vendor rating, when stated), cvss_version (such as "4.0", or null), status_union[], exploited, kev, affected, fixed, by_entry[] (each entry's products, affected and fixed when the entries differ. affected and fixed then name each product before its text), products[], max_priority, entry_ids[], last_changed_at, triage, kev_since (the day of the CISA KEV listing, computed from the catalogue. exploited and kev are what the entries say). `kev_catalogue` has that day for every CVE on file. Its `mentions` map gives each CVE an entry only names in its text (no cves[] record) the ids of those entries: context, look there second
-- [vulns/index.json]({site_url}data/vulns/index.json): NOT REVIEWED. Start here for the CVE rows: status and last read of each source, holes[], rules{{lead,entry}}, the list of well-known products, totals, counts[] by day of publication, words, and parts[]{{file,kind,day,rows,bytes}}, each beside this file. [decided.json]({site_url}data/vulns/decided.json) has every row of the last 90 days that is an entry, a due entry, a lead or a drop, and older exploited ones. [on-file.json]({site_url}data/vulns/on-file.json) has the CVEs decided earlier or only named in an entry, [older.json]({site_url}data/vulns/older.json) old CVEs whose record changed, and day/YYYY-MM-DD.json all CVEs published on that day. A row: id, status (entry|due|lead|dropped|tracked), score[number,version,who], exploited{{by[],since}}, poc[], rule, src[], known, no_action, ref, entry[id,headline], why, day. A key without a value is left out, and a CVE that is absent is not cleared
-- [cve-history.json]({site_url}data/cve-history.json): the triage history of every CVE, keyed by id: state (entry|lead|dropped|named), since, reason (why it was dropped), came_back (when a dropped one returned), events[{{at,what,why,note,facts,entry,url,run,name}}] (what covered: a report was left out while an entry held the CVE, which is no drop). entry is the only published state. A drop is a decision about publishing, not about risk, and a CVE that is missing here is not cleared
+- [vulns/index.json]({site_url}data/vulns/index.json): NOT REVIEWED. Start here for the CVE rows: status and last read of each source, holes[], rules{{lead,entry}}, the list of well-known products, totals, counts[] by day of publication, words, and parts[]{{file,kind,day,rows,bytes,sha256}}, each beside this file. facts_parts[]{{file,kind,pub,lines,bytes,sha256}} names the files with the facts of those rows for a tool that matches an inventory, also NOT REVIEWED (one line per CVE: cvss[] with vector and who gave it, kev{{added,due,ransomware}}, links{{kev[],ref[]}}, affected[] with cpe[], package, purl, ranges[], versions[], fixed_versions[], default and ranges_complete, unstated[]). facts_since is the first day a row was written with a line, and a row without a line says nothing about its scores or products. coverage{{computed,reviewed,sources[],rows_from,row_absent,facts_absent,text[]}} says what is read and what an absence means. [decided.json]({site_url}data/vulns/decided.json) has every row of the last 90 days that is an entry, a due entry, a lead or a drop, and older exploited ones. [on-file.json]({site_url}data/vulns/on-file.json) has the CVEs decided earlier or only named in an entry, [older.json]({site_url}data/vulns/older.json) old CVEs whose record changed, and day/YYYY-MM-DD.json all CVEs published on that day. A row: id, status (entry|due|lead|dropped|tracked), score[number,version,who], exploited{{by[],since}}, poc[], rule, src[], known, no_action, ref, entry[id,headline], why, day. A key without a value is left out, and a CVE that is absent is not cleared
+- [cve-history.json]({site_url}data/cve-history.json): the triage history of every CVE, keyed by id: state (entry|lead|dropped|named|weaker: no entry and no decision, a source took back what it said), since, reason (why it was dropped, or what was taken back), came_back (when a dropped one returned), events[{{at,what,why,note,facts,entry,url,run,name}}] (what covered: a report was left out while an entry held the CVE, which is no drop). entry is the only published state. A drop is a decision about publishing, not about risk, and a CVE that is missing here is not cleared
 - [cves.csv]({site_url}data/cves.csv): the same CVE records as one CSV row each (cve, cvss, exploited, kev, max_priority, status, products, affected, fixed, entry_count, last_changed_at, latest_entry_url, state, came_back, kev_since, cvss_version), lists joined with "|", for a SIEM lookup table
 - [hunts.json]({site_url}data/hunts.json): the hunt backlog as JSON, every entry with a Detection line changed in the last 30 days: priority, techniques[], product_keys[], layer_url, detection and triage as Markdown, and detection_items[] where the Detection part is a list of items (telemetry class, sign, and the code of an item that has a block)
 - [alerts.json]({site_url}data/alerts.json): critical/high entries changed in the last 7 days (alert on a new id or a changed last_changed_at), with actions, CVEs, affected products, exploitation flags and each entry's exposure, detection, triage and takeaway lines as separate fields
@@ -11655,9 +11656,8 @@ def self_check(
         if f"sha384-{got}" != UMAMI_INTEGRITY:
             errors.append(f"assets/vendor/{UMAMI_SCRIPT_FILE} does not match the integrity hash in the pages · "
                           "every browser would refuse the script")
-    code_ph_re = re.compile(r"\bCODE\d+\b")
-    link_ph_re = re.compile(r"\bLINK\d+\b(?!\.html)")
-    code_ph_strict_re = re.compile(r"(?<![A-Za-z])CODE\d+(?![A-Za-z])")
+    code_ph_re, link_ph_re = build_stops.CODE_PLACEHOLDER_RE, build_stops.LINK_PLACEHOLDER_RE
+    code_ph_strict_re = build_stops.CODE_PLACEHOLDER_STRICT_RE
     umami_warnings: list[str] = []
     for path, text in texts["html"].items():
         umami_count = len(umami_tag_re.findall(text))
@@ -11681,12 +11681,12 @@ def self_check(
         # is broken.
         # (Substring gates first: a regex that opens with `\b` scans the
         # whole page, and almost no page holds either word.)
-        if ("\x00" in text or ("CODE" in text and code_ph_re.search(text))
+        if (build_stops.PLACEHOLDER_BYTE in text or ("CODE" in text and code_ph_re.search(text))
                 or ("LINK" in text and link_ph_re.search(text))):
             # Filter false positives: the literal word "CODE" can appear
             # in legitimate prose. Only flag when adjacent to digits in the
             # exact placeholder shape and not part of a real word.
-            if "\x00" in text or ("CODE" in text and code_ph_strict_re.search(text)):
+            if build_stops.PLACEHOLDER_BYTE in text or ("CODE" in text and code_ph_strict_re.search(text)):
                 errors.append(
                     f"markdown placeholder leak in {path.relative_to(OUT)} · "
                     "inline-code or link substitution is broken (renderer fixed-point regressed)"
@@ -12080,6 +12080,7 @@ def main() -> int:
     cve_rows, rows_lost = cve_stream.load_rows(ROOT / "state" / "cves", rows_day, {*cves_payload["cves"], *cves_payload["mentions"], *stored})
     _ROWS.clear()
     _ROWS.update(cve_rows)
+    cve_facts_read = cve_stream.load_facts(ROOT / "state" / "cve_facts", ROOT / "state" / "cves", cve_rows)
     cve_history.PRODUCTS = prod_aliases
     stored = cve_stream.with_aliases(stored, cve_rows)
     history = cve_history.build(
@@ -12122,7 +12123,7 @@ def main() -> int:
     vulns = cve_stream.build_rows(
         cve_rows, rows_lost, stored=stored, history=triage, state=stream_state, cves=cves_payload["cves"], mentions=cves_payload["mentions"],
         entries=entries, names=cve_names, kev=_KEV, reason=cve_history.short_reason, pages=cve_pages, products=_PRODUCTS,
-        today=rows_day, built=ref.strftime("%Y-%m-%dT%H:%M:%SZ"), mask=mask_secrets)
+        today=rows_day, built=ref.strftime("%Y-%m-%dT%H:%M:%SZ"), mask=mask_secrets, fact_lines=cve_facts_read)
     product_names = load_product_names(ROOT / "config" / "product-names.yaml")
 
     # Store-wide ATT&CK usage: {technique id: [entry ids]} — drives the

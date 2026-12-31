@@ -267,3 +267,142 @@ sources entities/registry.yaml` in a mktemp folder, the store of this tree):
 - A two-part address prefix (`'185.220.'`) passes the gate.
 - `work/matchable-data-2026-12-28/decisions.md` is modified in the tree and not
   by me.
+
+## Gate and build in step
+
+Decision D32: the gate refuses in detection code everything the site build
+stops on. Round of 2026-12-31, on HEAD `5485d2112`. Nothing committed.
+
+### What was chosen for sharing
+
+- **Placeholder patterns: moved.** The three patterns of `self_check` and the
+  byte now stand in `site/build_stops.py` (`PLACEHOLDER_BYTE`,
+  `CODE_PLACEHOLDER_RE`, `LINK_PLACEHOLDER_RE`, `CODE_PLACEHOLDER_STRICT_RE`).
+  `site/build.py` reads them there, four lines changed, behaviour unchanged.
+  The gate's copy `_PLACEHOLDER_SHAPES` is gone. The pin moved to
+  `site/test_build.py`, letter for letter beside the other patterns, with the
+  assertion that the build keeps no copy.
+- **Key scan: the function.** The gate already imported `scan_for_secrets`
+  from `site/build.py` (`_key_shapes`). It stays, and the test asserts it is
+  the same object.
+- **The rest:** `_site_stops()` in `tools/check_run.py` imports
+  `site/build_stops.py`. No pattern of the build is written in the gate.
+
+### What the gate does now
+
+`_build_stops(text, dash=True)` in `tools/check_run.py` runs the build's
+patterns over a text in the three forms the build writes: as it stands,
+HTML-escaped, and as a JSON string. `check_detection_code` calls it:
+
+1. On each block, whole: the fence line and the code, before the tags and the
+   cited pages of a `sigma` rule are blanked for the host scan.
+2. On the body outside its code blocks and on every text of the frontmatter,
+   with `dash=False` (the build takes the em dash out of prose and spares it
+   in a span).
+3. An em dash in an inline span of a labelled line is refused by itself: the
+   ticket text of the page carries the labelled lines as they are.
+
+| Stop of the build | Refusal names | Fix it says |
+|---|---|---|
+| `scan_for_secrets` | a string in the shape of a key, with the build's label | describe the value in words (`<token>`), never a sample |
+| `EM_DASH` | an em dash (U+2014) | a hyphen, a comma or a colon |
+| `REFRESH_RE` | `http-equiv=refresh` without a quote | quote the value, or say it in the sign |
+| `UTM_RE` (a warning in the build) | a tracking parameter `utm_…=` | take the parameter out, or say it in the sign |
+| `PLACEHOLDER_BYTE` | a NUL byte | take the byte out |
+| `CODE_PLACEHOLDER_STRICT_RE` | the word `CODE` with a number and no letter beside it | match on another part, or say it in the sign |
+
+The site stream's cases, all refused now: the key in a `tags:` line (gap 1,
+the scan ran after the tags were blanked), the key followed by a letter
+outside ASCII (gap 2, found in the JSON form), the em dash in code, the
+unquoted `http-equiv=refresh`, the tracking parameter. A tracking parameter
+behind `&` is refused too, which is stricter than the build: the escaped page
+hides it there.
+
+One side change: `html` and `htm` joined the file endings of the host scan
+(neither is a top level domain). Without it `index.html` in a `commands`
+block read as a host name.
+
+### The test that holds both together
+
+`test_the_gate_refuses_in_code_what_the_site_build_stops_on` in
+`tools/test_check_run.py`:
+
+- One row per stop. It first asserts that the build's own pattern hits the
+  block, then that the gate refuses it with the words and the fix of its row.
+- Parity, three assertions. The upper-case names of `site/build_stops.py`
+  equal the gate's two tables (`_BUILD_STOPS`, run, and
+  `_BUILD_STOPS_NO_STOP`, with the reason). `_build_stops` reads each run
+  name from the module. `self_check` and `redirects` of the build hold four
+  patterns of their own, none of which reads the text of an entry (the
+  analytics tag, the inline script, the data island, `location.replace` in a
+  script file): a fifth fails the test with the instruction to put it into
+  the module.
+- Shown by mutation: a new name in the module fails it, a new `re.compile` in
+  `self_check` fails it.
+- **Limit:** a stop written into `self_check` as a plain `in text` test, with
+  no pattern, is not seen. New key shapes need nothing: the gate calls the
+  function.
+
+### Point 4: prose and inline spans
+
+Yes, a new entry could pass the gate and stop the build, and not only through
+a span. Rendered with the build's own `render_markdown` and read with its
+patterns:
+
+| Text in the body | Build |
+|---|---|
+| `` `<meta http-equiv=refresh>` `` in a span, and the same words in plain prose | stops (`redirects`) |
+| `ERR_CODE12` in a span or in prose | stops (placeholder check) |
+| a key-shaped string in a span | stops (key scan) |
+| `?utm_source=mail` in a span or in prose | warns |
+| an em dash in a span of a labelled line | stops (ticket text) |
+| an em dash in a span of the narrative | passes, `<code>` is spared |
+
+Fixed, because it is the same call on more text: items 2 and 3 above. The
+label stays `detection-code`, and the message names the text ("the body
+outside its code blocks holds …", "summary holds …"). Measured before it went
+in: 0 hits over every text of all 1,358 entries.
+
+### Texts
+
+- `prompts/check-run-fixes.md`: words replaced in the `detection-code` row,
+  no new row.
+- `prompts/CHANGELOG.md`: one sentence in the gate item of "What changed" of
+  4.171. Banner untouched (v4.172).
+- `docs/pipeline.md`: the `detection-code` sentence of the gate list.
+- Not touched: `prompts/cti-run.md`. Its Detection code paragraph does not
+  name these stops, the fix table does.
+
+### Files of this round
+
+`site/build_stops.py`, `site/build.py` (four lines in `self_check`),
+`site/test_build.py`, `tools/check_run.py`, `tools/test_check_run.py`,
+`prompts/check-run-fixes.md`, `prompts/CHANGELOG.md`, `docs/pipeline.md`,
+this file.
+
+### Checks
+
+```
+python3 tools/test_check_run.py        132/132 passed
+python3 site/test_build.py             All tests passed.
+python3 tools/test_filled_profile.py   54/54 passed
+python3 tools/test_prompt_commands.py  8/8 passed
+python3 tools/compose_prompts.py --check   in sync
+python3 tools/adr.py check             84 records, 0 problems
+python3 tools/check_run.py --all       39 pass · 1 warn · 0 fail · 16 acknowledged
+```
+
+The one warning is main's: the audit run `2026-12-27T1406Z`.
+
+**Proof that no entry on file reads differently.** The committed tree
+(`git archive HEAD` in a scratch folder, removed afterwards) and this tree,
+each with `python3 tools/check_run.py --all --verbose --no-build-tests`: 130
+lines each, `cmp` identical. `check_detection_code` alone over all 1,358
+entries, with both sets of tools: 0 fails, the same output.
+
+### Left
+
+- The limit of the parity test named above.
+- The gate was not run in run scope: it writes `work/<run-id>/gate.log`.
+- No full site build with a planted entry was run. The test asserts the
+  build's patterns on each block instead.

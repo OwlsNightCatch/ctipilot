@@ -1,20 +1,25 @@
 """Tests of site/cve_history.py and site/cve_stream.py: the triage history of a
-CVE, its page, and the rows, parts and page of /vulnerabilities/.
+CVE, its page, and the rows, parts and page of /vulnerabilities/, with the
+facts of a CVE in parts of their own and the script that shows them.
 
     python3 site/test_cve_pages.py
 
 Reads the fixtures the tools write their tests with (tools/fixtures/vuln/), so
 the site and tools/vuln.py cannot drift apart on a shape, and writes its rows
-with tools/vuln_rows.py. Builds nothing.
+with tools/vuln_rows.py and its facts lines with tools/vuln_facts.py. Builds
+nothing. With node it runs assets/js/vulns.js on those files (site/test_vulns.js).
 """
 
 from __future__ import annotations
 
 import contextlib
 import copy
+import hashlib
 import io
 import json
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -24,7 +29,8 @@ sys.path.insert(0, str(ROOT / "site"))
 import build  # noqa: E402  (for mask_secrets, which the callers pass in)
 import cve_history as ch  # noqa: E402
 import cve_stream as cs  # noqa: E402
-import vuln_known as vk  # noqa: E402  (tools/, on the path since cve_stream)
+import vuln_facts as vfa  # noqa: E402  (tools/, on the path since cve_stream)
+import vuln_known as vk  # noqa: E402
 import vuln_rows as vw  # noqa: E402
 
 FIX = ROOT / "tools" / "fixtures" / "vuln"
@@ -317,21 +323,28 @@ DUE = {"id": "due-1", "rule": "exploited-in-a-well-known-product", "family": "ma
 RSTATE = dict(STATE, due=[DUE], reads=[dict(STATE["reads"][0], rows=44, due=3), *STATE["reads"][1:]])
 
 
-def view(state: object = RSTATE, rows: list[dict] = ROWS, spoil=None, today: str = TODAY, entries: list[dict] = KW["entries"], products: dict | None = None, names: dict | None = None) -> tuple[dict, str]:
-    """(the view, the page) of rows that vuln_rows.write put on disk."""
+def view(state: object = RSTATE, rows: list[dict] = ROWS, spoil=None, today: str = TODAY, entries: list[dict] = KW["entries"], products: dict | None = None, names: dict | None = None,
+         facts: list[dict] | None = None, only=None) -> tuple[dict, str]:
+    """(the view, the page) of rows that vuln_rows.write put on disk, and of the facts lines that vuln_facts.write put
+    beside them, each in the file of its row. `spoil` gets the folder of the rows, the facts stand in `cve_facts` beside
+    it. `only` says which rows the page loads, for a store that holds more than the page."""
     with tempfile.TemporaryDirectory() as td:
         root = Path(td) / "cves"
         vw.write(root, rows)
+        pub = {r["id"]: r for r in rows}
+        vfa.write(vfa.root_of(root), {x["id"]: (vw.path_of(pub[x["id"]]), x) for x in facts or []})
         if spoil:
             spoil(root)
         got, lost = cs.load_rows(root, today, {*STORED, *(c["id"] for e in entries for c in e["cves"])})
+        got = {i: r for i, r in got.items() if not only or only(i)}
+        lines = cs.load_facts(vfa.root_of(root), root, got) if facts is not None else None
     kev = ch.kev_block(state)
     stored = cs.with_aliases(STORED, got)
     hist = history(stored, entries, carried=ch.carried_ids(state), named={"CVE-2099-0009"})["cves"]
     cves = {c["id"]: {"cvss": "9.1", "exploited": False, "entry_ids": [e["id"]]} for e in entries for c in e["cves"]}
     v = cs.build_rows(got, lost, stored=stored, history=hist, state=state, cves=cves, mentions={"CVE-2099-0009": [e["id"] for e in entries]}, entries=entries,
                       names={"CVE-2099-0009": ("A named flaw", "Example Mail"), **(names or {})}, kev=kev, reason=ch.short_reason, pages=set(STORED) | set(cves), products=products or PRODUCTS,
-                      today=today, built=f"{today}T12:00:00Z", mask=build.mask_secrets)
+                      today=today, built=f"{today}T12:00:00Z", mask=build.mask_secrets, fact_lines=lines)
     return v, cs.render_body(v, cs.build(state, None, **KW), prefix="../", site_url=SITE)
 
 
@@ -556,6 +569,186 @@ check("an entry of triage that the rule extended says that, with the day", _line
 check("only one whose own run carried the block was admitted by the rule", [_line(e, computed_at="2026-12-26T03:57Z") for e in (
     dict(_old_e, updates=[]), _old_e, dict(_old_e, updates=[upd("2026-12-27T13:00:00Z", "x", fields=["cves"])]))], ["Admitted by a rule, not by triage"] * 3)
 check("every other entry has no such line", [cs.rule_admission_html(x, prefix="") for x in ({}, {"rule_admission": None})], ["", ""])
+
+print("== the facts of a CVE: parts of their own ==")
+_VEC = "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
+_BAD = "<img src=x onerror=alert(1)> \u2014 <script>alert(2)</script> CODE7"
+# A line with every key the store writes.
+F_FULL = {"id": "CVE-2099-30001", "cvss": [{"score": 9.3, "version": "4.0", "severity": "CRITICAL", "vector": _VEC, "by": "cna"}, {"score": 8.8, "version": "3.1", "by": "cisa"},
+                                           {"score": 7.0, "version": "3.1", "by": "other"}],
+          "kev": {"added": "2026-12-22", "due": "2027-01-12", "ransomware": "Known"},
+          "links": {"kev": ["https://vendor.example/advisory/1"], "ref": ["https://research.example/write-up", "https://code.example/poc"]},
+          "affected": [{"vendor": "Example", "product": "Example Gateway", "vendor_id": "vendor:example", "product_id": "product:example-gateway",
+                        "cpe": ["cpe:2.3:a:example:gateway:*:*:*:*:*:*:*:*", "cpe:2.3:o:example:gateway_os:*:*:*:*:*:*:*:*"], "package": "example-gateway",
+                        "purl": "pkg:generic/example-gateway", "collection": "https://packages.example/", "default": "unaffected",
+                        "ranges": [{"scheme": "semver", "introduced": "9.0.0", "fixed": "9.0.7"}, {"introduced": "0", "last_affected": "8.4.2"}, {"scheme": "custom", "introduced": "10.0"}],
+                        "versions": ["7.1", "7.2"], "fixed_versions": ["9.0.7"], "ranges_complete": True}]}
+# One whose lists were cut, with more products than the page opens.
+_many = lambda n, word: [f"{word}{i}" for i in range(n)]  # noqa: E731
+F_CUT = {"id": "CVE-2099-20001", "cvss": [{"score": 9.8, "version": "3.1", "by": "cna"}],
+         "affected": [{"vendor": "Example", "product": "Controller", "cpe": _many(50, "cpe:2.3:h:example:controller_"), "cpe_cut": 8,
+                       "ranges": [{"introduced": f"{i}.0", "fixed": f"{i}.5"} for i in range(50)], "ranges_cut": 3, "versions": _many(50, "v"), "versions_cut": 2,
+                       "default": "affected", "ranges_complete": False},
+                      *({"vendor": "Example", "product": f"Module {i}", "ranges_complete": False} for i in range(10))], "cut": 4}
+# One of a record that states nothing, one of an older CVE, and one whose every value is somebody's markup.
+F_NONE = {"id": "CVE-2099-30002", "unstated": ["cvss", "affected"]}
+F_OLD = {"id": "CVE-2099-30003", "cvss": [{"score": 6.1, "version": "3.1", "by": "euvd"}], "unstated": ["affected"]}
+F_BAD = {"id": "CVE-2099-40001", "cvss": [{"score": _BAD, "version": _BAD, "severity": _BAD, "vector": _BAD, "by": _BAD}, {"score": {"a": 1}, "by": ["x"]}],
+         "kev": {"added": _BAD, "due": _BAD, "ransomware": _BAD}, "links": {"kev": ["javascript:alert(1)", _BAD], "ref": ["data:text/html,<b>x</b>", "https://ok.example/?q=<b>"]},
+         "affected": [{"vendor": _BAD, "product": _BAD, "vendor_id": _BAD, "product_id": _BAD, "cpe": [_BAD, 7, None], "cpe_cut": _BAD, "package": _BAD, "purl": _BAD,
+                       "collection": "javascript:alert(2)", "default": _BAD, "ranges": [{"scheme": _BAD, "introduced": _BAD, "fixed": _BAD}, "no range", {"introduced": 3}],
+                       "ranges_cut": -1, "versions": _BAD, "versions_cut": 2.5, "fixed_versions": [_BAD], "ranges_complete": _BAD}, {"vendor": ["x"], "product": {"y": 1}, "ranges_complete": False}],
+         "cut": _BAD, "unstated": [_BAD]}
+F_LONE = {"id": "CVE-2099-30004", "cvss": [{"score": 5.0, "version": "3.1", "by": "cna"}], "unstated": ["affected"]}  # its row stands in no part
+FACTS = [F_FULL, F_CUT, F_NONE, F_OLD, F_BAD, F_LONE]
+# The rows of the lines were first seen on other days than they were published. The earliest is the first day of the store.
+_SEEN = {"CVE-2099-30001": "2026-12-22", "CVE-2099-20001": "2026-12-21", "CVE-2099-30002": "2026-12-23", "CVE-2099-30003": "2026-12-19", "CVE-2099-40001": "2026-12-24", "CVE-2099-30004": "2026-12-18"}
+FROWS = [dict(r, seen=_SEEN.get(r["id"], r["seen"])) for r in ROWS]
+VF, VFH = view(rows=FROWS, facts=FACTS)
+FI, FOUT = VF["index"], cs.files(VF)
+_fp = {p["file"]: p for p in FI["facts_parts"]}
+check("the facts stand in files of their own: one for a day of publication, one for a month of older CVEs", [(p["file"], p["kind"], p["pub"], p["lines"]) for p in FI["facts_parts"]],
+      [("facts/day/2026-12-20.json", "day", "2026-12-20", 4), ("facts/older/2026-08.json", "older", "2026-08", 1)])
+_plain = cs.files(view(rows=FROWS)[0])
+check("no row part holds a fact: every row part has the bytes it has without the store", {n: t for n, t in FOUT.items() if n != "index.json" and not n.startswith("facts/")},
+      {n: t for n, t in _plain.items() if n != "index.json"})
+check("every part, of rows and of facts, is listed with the size and the sha256 of its file", [p["file"] for p in [*FI["parts"], *FI["facts_parts"]]
+      if (len(FOUT[p["file"]].encode()), hashlib.sha256(FOUT[p["file"]].encode()).hexdigest()) != (p["bytes"], p["sha256"])], [])
+check("and no file of facts is unlisted", sorted(n for n in FOUT if n.startswith("facts/")), sorted(_fp))
+_day = json.loads(FOUT["facts/day/2026-12-20.json"])
+check("a part says what it is and holds its lines in the order of the ids", (_day["schema"], _day["part"], [x["id"] for x in _day["lines"]]),
+      (1, "facts/day/2026-12-20", ["CVE-2099-20001", "CVE-2099-30001", "CVE-2099-30002", "CVE-2099-40001"]))
+check("a line is written as the store writes it, key for key", [vfa.facts_line(x).rstrip("\n") for x in (F_CUT, F_FULL, F_NONE, F_BAD)], FOUT["facts/day/2026-12-20.json"].split("[", 1)[1].rsplit("]}", 1)[0].split(",\n"))
+check("the line with every key keeps every key", (set(_day["lines"][1]), set(_day["lines"][1]["affected"][0])), ({"id", "cvss", "kev", "links", "affected"}, set(vfa.PRODUCT_KEYS) - {"cpe_cut", "ranges_cut", "versions_cut"}))
+check("what was cut is still marked, and what nobody stated is named", ([_day["lines"][0]["affected"][0][k] for k in ("cpe_cut", "ranges_cut", "versions_cut")], _day["lines"][0]["cut"], _day["lines"][2]),
+      ([8, 3, 2], 4, {"id": "CVE-2099-30002", "unstated": ["cvss", "affected"]}))
+check("a line whose row stands in no part is not published, and a row without a line gets none", ("CVE-2099-30004" in json.dumps(FOUT), "CVE-2099-10001" in "".join(t for n, t in FOUT.items() if n.startswith("facts/"))), (False, False))
+check("the first day of the facts is the earliest day a row with a line was first seen, read from the store", FI["facts_since"], "2026-12-18")
+with tempfile.TemporaryDirectory() as _td:
+    _root = Path(_td) / "cves"
+    vw.write(_root, FROWS)
+    vfa.write(vfa.root_of(_root), {x["id"]: (vw.path_of(next(r for r in FROWS if r["id"] == x["id"])), x) for x in FACTS})
+    _few = cs.load_facts(vfa.root_of(_root), _root, {"CVE-2099-30001": FROWS[3]})
+    _nofolder = cs.load_facts(Path(_td) / "nothing", _root, {"CVE-2099-30001": FROWS[3]})
+check("also when the page loads none of the rows that were first: only the lines of its rows are read", (_few["since"], list(_few["lines"]), _few["problems"]), ("2026-12-18", ["CVE-2099-30001"], []))
+check("without the folder there is no line, no day and no message", _nofolder, {"lines": {}, "since": "", "problems": []})
+_cov = FI["coverage"]
+check("the coverage stands in the index as data", ({k: v for k, v in _cov.items() if k != "text"}, FI["rows_since"]),
+      ({"computed": True, "reviewed": False, "sources": ["cve-list", "kev", "epss", "euvd", "msrc", "github"], "rows_from": vw.FIRST_DAY, "row_absent": "no statement", "facts_absent": "no statement"}, "2026-12-20"))
+check("and in words: the sources, the first days, what a missing row and a missing line say, and that nobody reviewed it", [w for w in (
+    "Six public sources feed one row per CVE: the CVE list, CISA KEV, EPSS (read, not stored), ENISA's EUVD, Microsoft and GitHub.", f"Rows start with the CVEs published on {vw.FIRST_DAY}.",
+    "A missing row is no all-clear.", "exist only for rows first written on or after 2026-12-18. A row from before that day has no facts line and gets none.",
+    "A row without a facts line says nothing", "Nobody reviewed them.") if w not in " ".join(_cov["text"])], [])
+check("the index keeps every key it had, and its comment names the new ones", (sorted(set(V["index"]) - set(FI)), [w for w in ("sha256", "facts_parts", "facts_since", "coverage", "ranges_complete", "unstated") if w not in FI["_comment"]]), ([], []))
+check("the page says since when there are facts, where to see them, and that the rows are not reviewed", [w for w in (
+    "The search shows every score, the KEV listing and the products with their ranges of a CVE whose id is entered. Facts are on file for rows first written on or after 18 Dec 2026 . A row without them says nothing about scores, products or versions.",
+    "The facts of these rows stand in 2 files of their own, which index.json lists.", "The rows come from public records and are not reviewed.") if w not in text(VFH)], [])
+check("and has one empty place for them, which a script fills", (VFH.count("data-vn-facts"), '<div class="more-text" data-vn-facts hidden></div>' in VFH), (1, True))
+
+print("== the facts: an empty store, a second build, a change ==")
+check("without a line the index has the new keys and no part of facts, and no file is written for them", (V["index"]["facts_since"], V["index"]["facts_parts"], [n for n in cs.files(V) if n.startswith("facts/")],
+      "No row has facts yet" in " ".join(V["index"]["coverage"]["text"])), (None, [], [], True))
+check("the page then says that no row has facts yet", "No row has facts on file yet. A row without them says nothing about scores, products or versions." in VT and "files of their own" not in VT, True)
+check("an empty folder of facts is the same as none", cs.files(view(rows=FROWS, facts=[])[0]), _plain)
+check("every part of rows carries its sha256 there too", [p["file"] for p in V["index"]["parts"] if hashlib.sha256(_out[p["file"]].encode()).hexdigest() != p.get("sha256")], [])
+check("a second build of the same store writes the same bytes, the index too", cs.files(view(rows=FROWS, facts=FACTS)[0]) == FOUT, True)
+_F2 = cs.files(view(rows=FROWS, facts=[F_FULL, F_CUT, F_NONE, dict(F_OLD, cvss=[{"score": 6.5, "version": "3.1", "by": "euvd"}]), F_BAD, F_LONE])[0])
+_i2 = json.loads(_F2["index.json"])
+check("a line that changed changes its part and that part's sha256, and nothing else in the index", (
+    sorted(n for n in FOUT if FOUT[n] != _F2[n]), [p["file"] for a, p in zip(FI["facts_parts"], _i2["facts_parts"]) if a != p], {k for k in FI if FI[k] != _i2[k]}),
+    (["facts/older/2026-08.json", "index.json"], ["facts/older/2026-08.json"], {"facts_parts"}))
+_bigf = [{"id": r["id"], "cvss": [{"score": 9.8, "version": "3.1", "vector": "V" * 900, "by": "cna"}], "unstated": ["affected"]} for r in ROWS if r["pub"] == "2026-12-20" and not r.get("same_as")] + [
+    {"id": f"CVE-2099-{50000 + i}", "cvss": [{"score": 5.0, "version": "3.1", "vector": "\u00e9" * 400, "by": "cna"}], "unstated": ["affected"]} for i in range(9000)]
+_bv = view(rows=ROWS + [row(f"CVE-2099-{50000 + i}") for i in range(9000)], facts=_bigf)[0]
+_bn = {p["file"]: p for p in _bv["index"]["facts_parts"]}
+check("a day of facts above 4 MiB is cut like a row part, and no line is lost", (list(_bn), max(p["bytes"] for p in _bn.values()) < 4 << 20, sum(p["lines"] for p in _bn.values())),
+      (["facts/day/2026-12-20.json", "facts/day/2026-12-20-2.json"], True, len(_bigf)))
+
+
+def _spoil_facts(root: Path) -> None:
+    p = vfa.root_of(root) / "2026" / "2026-12-20.jsonl"
+    p.write_text(p.read_text(encoding="utf-8") + "{broken\n" + json.dumps({"id": "CVE-2099-20003", "cvss": "none"}) + "\n", encoding="utf-8")
+
+
+(_sv, _sh), _said = quiet(view, rows=FROWS, facts=FACTS, spoil=_spoil_facts)
+check("a damaged line of facts builds with a message, costs only itself, and the page names it", (_said.count("warning: state/cve_facts: 2 files or lines"), [p["lines"] for p in _sv["index"]["facts_parts"]],
+      [h for h in _sv["index"]["holes"] if h.startswith("Facts on file: ")], "Facts on file: 2026/2026-12-20.jsonl line 5 could not be read" in text(_sh)),
+      (1, [4, 1], ["Facts on file: 2026/2026-12-20.jsonl line 5 could not be read (JSONDecodeError)", "Facts on file: 2026/2026-12-20.jsonl line 6 could not be read (ValueError)"], True))
+_key = "ghp_" + "a1B2" * 9
+_kf = cs.files(view(rows=FROWS, facts=[dict(F_NONE, cvss=[{"score": 1.0, "vector": _key, "by": "cna"}], unstated=["affected"]), F_FULL])[0])
+check("no string in the shape of a key leaves with a line, and the line beside it stays as it is", (_key in json.dumps(_kf), "[removed]" in _kf["facts/day/2026-12-20.json"], vfa.facts_line(F_FULL).rstrip("\n") in _kf["facts/day/2026-12-20.json"]),
+      (False, True, True))
+check("no word of the facts that the site adds holds a dash the build refuses", "\u2014" in json.dumps([cs.FACT_WORDS, _cov, FI["_comment"]], ensure_ascii=False), False)
+
+print("== the facts: what the script shows for a CVE id ==")
+_JS = (ROOT / "site" / "assets" / "js" / "vulns.js").read_text(encoding="utf-8")
+check("the script never writes markup: it has no innerHTML, no insertAdjacentHTML and no document.write", re.findall(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(", _JS), [])
+check("and it reads the list of the facts parts in one place, for one id", (_JS.count("listOf(index.facts_parts)"), _JS.count("showFacts(id, run)")), (1, 1))
+if shutil.which("node"):
+    with tempfile.TemporaryDirectory() as _td:
+        for _n, _t in FOUT.items():
+            (Path(_td) / _n).parent.mkdir(parents=True, exist_ok=True)
+            (Path(_td) / _n).write_text(_t, encoding="utf-8")
+        _ask = [{"q": "CVE-2099-30001"}, {"q": "CVE-2099-10001"}, {"q": "CVE-2099-20001"}, {"q": "CVE-2099-30002"}, {"q": "CVE-2099-30003"}, {"q": "CVE-2099-40001"},
+                {"q": "Gateway"}, {"q": "CVE-2099-99999"}, {"q": "GHSA-aaaa-bbbb-eeee"}, {"q": "cve-2099-30001", "lose": "facts/"}, {"q": "CVE-2099-20005"}]
+        _run = subprocess.run(["node", str(ROOT / "site" / "test_vulns.js"), _td, json.dumps(_ask)], capture_output=True, text=True)
+        _plain_dir = Path(_td) / "plain"
+        for _n, _t in cs.files(V).items():
+            (_plain_dir / _n).parent.mkdir(parents=True, exist_ok=True)
+            (_plain_dir / _n).write_text(_t, encoding="utf-8")
+        _run0 = subprocess.run(["node", str(ROOT / "site" / "test_vulns.js"), str(_plain_dir), json.dumps([{"q": "CVE-2099-30001"}])], capture_output=True, text=True)
+    check("the script runs on the files of the build", (_run.returncode, _run.stderr[-400:], _run0.returncode, _run0.stderr[-400:]), (0, "", 0, ""))
+    _js = {x["q"]: x for x in json.loads(_run.stdout or "[]")}
+    _full, _no, _cutf, _un, _oldf, _badf = (_js.get(q, {}) for q in ("CVE-2099-30001", "CVE-2099-10001", "CVE-2099-20001", "CVE-2099-30002", "CVE-2099-30003", "CVE-2099-40001"))
+    _ft = lambda x: re.sub(r"\s+", " ", (x.get("facts") or {}).get("text", ""))  # noqa: E731
+    _fk = lambda x, k: (x.get("facts") or {}).get(k) or ""  # noqa: E731
+    check("a CVE id shows its row as before, and its facts under it", (_full.get("rows"), _full.get("count", "")[:6], _ft(_full)[:96]),
+          (["CVE-2099-30001"], "1 CVE.", "What public records state about CVE-2099-30001 Computed from public records, not reviewed. Score"))
+    check("the part of its day is loaded for it, and no other part of facts", [n for n in _full.get("fetched", []) if n.startswith("facts/")], ["facts/day/2026-12-20.json"])
+    check("each score with its version, its severity, who gave it and its vector", [w for w in (
+        "Score9.3, CVSS 4.0, CRITICAL, by the record's author" + _VEC, "Score8.8, CVSS 3.1, by CISA", "Score7.0, CVSS 3.1, by another party in the record") if w not in _ft(_full)], [])
+    check("the KEV listing with its dates, each in a pair of its own", [w for w in ("CISA KEVListed on 22 Dec 2026", "Action due12 Jan 2027", "Ransomware useKnown, in the catalogue's word") if w not in _ft(_full)], [])
+    check("the links behind a claim, each a link that opens outside", _fk(_full, "links"), [
+        ["https://vendor.example/advisory/1", "https://vendor.example/advisory/1", "_blank", "noopener noreferrer"],
+        ["https://research.example/write-up", "https://research.example/write-up", "_blank", "noopener noreferrer"],
+        ["https://code.example/poc", "https://code.example/poc", "_blank", "noopener noreferrer"], ["https://packages.example/", "https://packages.example/", "_blank", "noopener noreferrer"]])
+    check("the product with its ranges in words, its versions, the fix and what the record says of the rest", [w for w in (
+        "Products, 1", "Example Gateway", "AffectedFrom 9.0.0 up to, not including, 9.0.7 (version scheme semver)From the first version up to and including 8.4.2From 10.0 with no end stated (version scheme custom)",
+        "Single versions7.1, 7.2", "Fixed in9.0.7", "Other versionsunaffected, in the record's word", "Version dataEvery statement of the record about affected versions is listed here.",
+        "Packageexample-gateway", "Package URLpkg:generic/example-gateway", "Collectionhttps://packages.example/",
+        "CPEcpe:2.3:a:example:gateway:*:*:*:*:*:*:*:*cpe:2.3:o:example:gateway_os:*:*:*:*:*:*:*:*", "Ids on this sitevendor:example, product:example-gateway") if w not in _ft(_full)], [])
+    check("what a reader copies stands in code: the vector, a version, a CPE name, a package", [w for w in (f"<code>{_VEC}</code>", "<code>9.0.7</code>", "<code>cpe:2.3:a:example:gateway:*:*:*:*:*:*:*:*</code>",
+          "<code>pkg:generic/example-gateway</code>") if w not in _fk(_full, "html")], [])
+    check("it is built from the parts of the design: a heading, pairs, lines, code, links and folds", set(_fk(_full, "tags")) | set(_fk(_cutf, "tags")),
+          {"h3", "p", "b", "dl", "dt", "dd", "div", "code", "a", "time", "details", "summary"})
+    check("a row without a line says so in plain words, with the first day of the store, and loads its day once", (_ft(_no), [n for n in _no.get("fetched", []) if n.startswith("facts/")], _no.get("rows")),
+          ("What public records state about CVE-2099-10001 Computed from public records, not reviewed. No facts on file for this CVE. Facts are on file for rows first written on or after 18 Dec 2026. "
+           "A row without them says nothing about scores, products or versions.", ["facts/day/2026-12-20.json"], ["CVE-2099-10001"]))
+    check("a CVE whose row comes from the history alone has no line, and no file is asked for", (_js.get("CVE-2099-20005", {}).get("rows"), "No facts on file for this CVE. Facts are on file for rows" in _ft(_js.get("CVE-2099-20005", {})),
+           [n for n in _js.get("CVE-2099-20005", {}).get("fetched", []) if n.startswith("facts/")]), (["CVE-2099-20005"], True, []))
+    check("a cut list says how much the record holds beyond it, and a long list folds", [w for w in (
+        "Products, 11 The record names 4 more than are kept here.", "From 7.0 up to, not including, 7.542 moreFrom 8.0 up to, not including, 8.5", "and 3 more in the record", "and 8 more in the record", "and 2 more in the record",
+        "Other versionsaffected, in the record's word", "The record says more about affected versions than is listed here, or less than a match needs. A version outside the list is not cleared.", "3 more products") if w not in _ft(_cutf)], [])
+    check("what nobody stated is said, never left blank", [w for w in ("ScoreNo source that was read gives a score.", "Products The author's part of the record names no product, or the record was not read.") if w not in _ft(_un)], [])
+    check("an older CVE finds its line in the part of its month", ([n for n in _oldf.get("fetched", []) if n.startswith("facts/")], "Score6.1, CVSS 3.1, by ENISA's EUVD" in _ft(_oldf)), (["facts/older/2026-08.json"], True))
+    check("a search for a word loads no facts and shows none", ([n for n in _js.get("Gateway", {}).get("fetched", []) if n.startswith("facts/")], _js.get("Gateway", {}).get("facts"), len(_js.get("Gateway", {}).get("rows", [])) > 1), ([], None, True))
+    check("an id without a row says so as before, and shows no facts", (_js.get("CVE-2099-99999", {}).get("empty"), _js.get("CVE-2099-99999", {}).get("facts")), ("CVE-2099-99999 has no row in what was searched. That is not an all-clear.", None))
+    check("an earlier id of GitHub shows the facts of its CVE", _ft(_js.get("GHSA-aaaa-bbbb-eeee", {}))[:48], "What public records state about CVE-2099-30001 C")
+    check("a part that cannot be loaded says so and offers another try, and never reads as no facts", (_ft(_js.get("cve-2099-30001", {})), _fk(_js.get("cve-2099-30001", {}), "buttons")),
+          ("What public records state about CVE-2099-30001 Computed from public records, not reviewed. The facts of this CVE could not be loaded. Try again", ["Try again"]))
+    _bh = {k: _fk(_badf, k) for k in ("tags", "html", "text", "links")}
+    check("words of a record are text in every field: no element comes from them", (sorted(set(_bh["tags"]) - {"h3", "p", "b", "dl", "dt", "dd", "div", "code", "a", "time", "details", "summary"}),
+          "<img" in _bh["html"] or "<script" in _bh["html"], _bh["html"].count("&lt;img src=x onerror=alert(1)&gt;") > 10), ([], False, True))
+    check("an address is a link only with http or https, anything else stays text", (_bh["links"], [w for w in ("javascript:alert(1)", "javascript:alert(2)", "data:text/html,<b>x</b>") if w not in _bh["text"]]),
+          ([["https://ok.example/?q=<b>", "https://ok.example/?q=<b>", "_blank", "noopener noreferrer"]], []))
+    check("a value of another type than the store writes breaks nothing and shows nothing of its own", ("[object Object]" in _bh["text"], "undefined" in _bh["text"], "NaN" in _bh["text"], "<code></code>" in _bh["html"], "2.5 more" in _bh["text"]), (False,) * 5)
+    check("the dash and the control bytes of a record are cleaned as in a row", "\u2014" in _bh["text"], False)
+    _r0 = json.loads(_run0.stdout or "[{}]")[0]
+    check("with an empty store the id shows its row, says that no row has facts yet, and asks for no file of facts", (_r0.get("rows"), _ft(_r0), [n for n in _r0.get("fetched", []) if n.startswith("facts/")]),
+          (["CVE-2099-30001"], "What public records state about CVE-2099-30001 Computed from public records, not reviewed. No facts on file for this CVE. No row has facts on file yet. "
+           "A row without them says nothing about scores, products or versions.", []))
+else:
+    print("  skip  vulns.js on the facts of a CVE (no node here)")
 
 print(f"\n{N - len(FAILED)} of {N} checks passed")
 sys.exit(1 if FAILED else 0)
