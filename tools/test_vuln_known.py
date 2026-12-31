@@ -189,9 +189,11 @@ def test_a_score_alone_is_a_lead_in_every_product():
 def test_the_other_leads():
     other = {"vendor": "Nobody", "product": "Thing"}
     assert verdict(row(poc=["ref"])) == ("lead", "public-exploit-for-a-well-known-product") and verdict(row(poc=["ref"], **other)) == (None, None)
-    for way in ("NNN", "NNR"):
-        assert verdict(row(score=9.0, way=way, **other)) == ("lead", "severe-over-the-network-without-a-login")
-    assert verdict(row(score=9.0, way="NLN", **other)) == verdict(row(score=9.0, **other)) == verdict(row(score=8.9, way="NNN", **other)) == (None, None)
+    for score in (9.3, 9.8, 10.0):  # 9.3 in CVSS 4.0 is the case that is 9.8 in 3.1
+        assert verdict(row(score=score, way="NNN", **other)) == ("lead", "most-severe-over-the-network-without-a-login-or-a-click")
+    for score, way in ((9.2, "NNN"), (9.8, "NNR"), (9.8, "NLN"), (9.8, None)):  # below the bar, a click, a login, no vector
+        assert verdict(row(score=score, **({"way": way} if way else {}), **other)) == (None, None), (score, way)
+    assert verdict(row(score=9.0, way="NNR")) == ("lead", SEVERE), "a listed product keeps the lower bar"
     assert verdict(row(), returned=True) == ("lead", "came-back") and verdict(row(hot=True, **other), returned=True) == ("lead", "exploited-anywhere"), "the fact of the row names the reason first"
 
 

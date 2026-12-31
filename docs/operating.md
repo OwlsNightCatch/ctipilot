@@ -197,7 +197,7 @@ python3 tools/vuln.py rules
 
 An entry by rule is the fast path: the page shows the flaw as "Finding due" from the read on that found it, the next run publishes a first entry, and later runs add details as updates.
 
-The replay prints how many entries and leads a day your rules would have asked for, and names each finding without an entry in the store. As shipped the rule for entries gave 25 findings in the 30 days to 2026-12-27. When you want more, widen it. When leads pile up, narrow the lead rules first: they bring about 29 a day, most from `severe-over-the-network-without-a-login`. To stop entries by rule, set `then: "lead"`.
+The replay prints how many entries and leads a day your rules would have asked for, and names each finding without an entry in the store. As shipped the rule for entries gave 25 findings in the 30 days to 2026-12-27. When you want more, widen it. When leads pile up, narrow the lead rules first: they bring about 22 a day, most from `most-severe-over-the-network-without-a-login-or-a-click`. To stop entries by rule, set `then: "lead"`.
 
 The audit reads the replay and recommends. It edits neither the rules nor the groups, except a spelling that made a product miss or a vendor-run service match. Above three findings a day over 30 days it brings the numbers to you.
 
