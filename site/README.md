@@ -130,6 +130,23 @@ the line that names its format, its origin and how far it was checked. The
 fold moves whole items and counts no code (`reader_view.open_items`). An
 older Detection text, a list too, goes the way it always went.
 
+The line stands wherever a block is shown. The Markdown renderer takes
+`code_lines=True` for the text of an entry (the card, a changelog block, the
+prose of a finding page): a fence whose first line says what the block is
+then renders through `components.code_block` too, and the rule of that line is
+read from the gate's parser (`reader_view.fence_line`). So the card, which is
+the item of the daily feed, the first half of an item of the item feeds and
+`html` of `data/briefbook.json`, shows each block once with its line, and the
+labelled lines after it in an item feed name the signs without the code. The
+docs and the run records render their example blocks plain.
+
+The site reads an entry as the gate does in three more cases. What stands
+inside a fence is code, so a line of it that looks like a label cuts nothing.
+Only a deep dive has a Depth part (`word_budget.split_depth`), and a labelled
+line below `## Depth` goes to its part. An entry in the list form with two
+Detection lines shows each with its own words and its own items
+(`reader_view.detection_runs`), and its text in every file is both lines.
+
 ```
 site/
 ├── build.py               # Stdlib-only Python SSG. Single entrypoint.
@@ -168,8 +185,11 @@ site/
 ├── threat_landscape.py    # The rankings of the threat model page
 ├── stix_model.py          # The STIX 2.1 export
 ├── misp_model.py          # The MISP feed
-├── build_stops.py         # Text patterns the build's self check stops on (em dash, refresh,
-│                          # tracking parameter), importable without the build
+├── build_stops.py         # What the build's self check looks for in a text: the patterns and one
+│                          # table of the checks (name, stops or warns, the text it reads). The self
+│                          # check runs each through its row. Importable without the build
+├── text_guard.py          # What a load strips from a text and the scan for key-shaped strings.
+│                          # The build imports both from here, and so does the gate
 ├── data_keys.json         # The keys every record of a data/*.json file promises. A key may be
 │                          # added to the files, none removed: the tests compare. A key named with
 │                          # `?` is optional: a record may have it and no record must, and a type

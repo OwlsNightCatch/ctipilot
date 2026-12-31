@@ -575,7 +575,8 @@ bytes.
 | `site/stix_model.py`, `site/misp_model.py` | The STIX 2.1 bundles and the MISP feed |
 | `site/branding_config.py` | Reads `config/branding.yaml` |
 | `site/taxonomy.yaml`, `site/product_classes.yaml` | The allowed values for tags, regions, sectors and CVE fields, and the classes of technology |
-| `site/build_stops.py` | Text patterns the build's self check stops on (em dash, refresh, tracking parameter), in a module the gate can import without the build |
+| `site/build_stops.py` | What the build's self check looks for in a text: the patterns and one table of the checks, each with its name, whether it stops or warns, and the text it reads. The self check runs each through its row, and the gate reads the same module without the build |
+| `site/text_guard.py` | What a load strips from a text and the scan for key-shaped strings. The build and the gate import both from here |
 | `site/data_keys.json` | The keys each JSON endpoint promises. A test compares |
 | `site/schemas/` | A JSON Schema for each file a tool reads to match an inventory (`data/entries.json`, `data/cves.json`, the index, a row part and a facts part of `data/vulns/`). The build publishes them under `data/schemas/`, and the tests hold every built file against its schema. The contract in words is [matching.md](matching.md) |
 | `site/assets/css/site.css` | The one stylesheet |

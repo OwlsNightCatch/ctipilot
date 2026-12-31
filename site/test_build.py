@@ -975,12 +975,15 @@ _LAB = ("The story ([Example PSIRT, 2026-07-03](https://example.com/advisory-lab
         "**Detection:** Watch the logs.\n\n- one\n- two\n\n"
         "**Defender takeaway:** Patch today.\n\n## Depth\n\nThe long part.\n\n"
         "## Update — 2026-07-03T08:00:00Z\n\nDelta.")
-E_LAB = mk_entry("lab", body=_LAB, updated_at=UPD_AT, updates=[_rec()])
+E_LAB = mk_entry("lab", body=_LAB, updated_at=UPD_AT, updates=[_rec()], deep_dive=True)
 _p = reader_view.split_analysis(E_LAB)
 assert_eq("two labels in one paragraph are two lines", (_p["exposure"], _p["triage"]),
           ("Hosts with X on.", "A login from Y is benign."))
 assert_eq("a list under a label belongs to it", _p["detection"], "Watch the logs.\n\n- one\n- two")
 assert_eq("depth is its own part, changelog sections stay out", _p["depth"], "The long part.")
+_p_plain = reader_view.split_analysis(dict(E_LAB, deep_dive=False))
+assert_eq("only a deep dive has a Depth part, as the gate counts it: elsewhere the heading is a heading of the story",
+          (_p_plain["depth"], _p_plain["narrative"].endswith("## Depth\n\nThe long part."), reader_view.wb.split_depth(dict(E_LAB, deep_dive=False), _LAB)[1]), ("", True, ""))
 assert_true("the narrative keeps the story only", _p["narrative"].startswith("The story") and "Patch" not in _p["narrative"])
 _p = reader_view.split_analysis(E_HIGH)
 assert_eq("an entry without labels is all narrative", [_p[k] for k in ("exposure", "detection", "triage", "takeaway", "depth")], [""] * 5)
@@ -4461,20 +4464,53 @@ _D_CASES = {
     "a list without code": f"Story.\n\n**Detection:**\n\n{_D_SECOND}\n- Mail flow: a new forwarding rule.\n\n**Triage:** builds do it too.",
     "a paragraph": "Story.\n\n**Detection:** proxy logs for the login path.\n\n**Triage:** builds do it too.",
 }
+# Texts on which the site once read differently from the gate. Each with what the entry is besides its body.
+_D_GLOB = "grep -rc '**Triage:**' /srv/wiki/pages\nls **exposure-reports/**\ngrep -c '**Detection**' notes.txt"
+_D_SIGMA_NOTE = _D_RULE.replace("status: experimental", "description: see **Detection** and **Defender takeaway:** in the notes of the vendor")
+_D_MORE = {
+    "label-shaped text inside a block, the list directly under the label": (
+        f"Story.\n\n**Detection:** look back to May:\n{_D_THIRD}\n{_d_hung(_D_GLOB, 'commands derived')}\n{_D_SECOND}\n\n**Triage:** builds do it too.", {}),
+    "label-shaped text inside a rule, the list directly under the label": (
+        f"Story.\n\n**Detection:**\n{_D_FIRST}\n{_d_hung(_D_SIGMA_NOTE)}\n{_D_SECOND}\n\n**Triage:** builds do it too.", {}),
+    "label-shaped text inside a block, behind an empty line": (
+        f"Story.\n\n**Detection:**\n\n{_D_THIRD}\n{_d_hung(_D_GLOB, 'commands derived')}\n\n**Triage:** builds do it too.", {}),
+    "a Detection line below the Depth part of a deep dive": (
+        f"Story.\n\n**Triage:** builds do it too.\n\n## Depth\n\nThe long part.\n\n**Detection:** Search the last 30 days.\n\n{_D_LIST}", {"deep_dive": True}),
+    "a Detection line below a heading Depth of an entry that is no deep dive": (
+        f"Story.\n\n**Triage:** builds do it too.\n\n## Depth\n\nThe long part.\n\n**Detection:**\n\n{_D_LIST}", {}),
+    "two Detection lines": (
+        f"Story.\n\n**Detection:** Search the proxy logs first.\n\n{_D_SECOND}\n\n**Triage:** builds do it too.\n\n"
+        f"**Detection:** Then the hosts.\n\n{_D_FIRST}\n{_d_hung(_D_RULE)}\n{_D_THIRD}", {}),
+    "two Detection lines, the first without a list": (
+        f"Story.\n\n**Detection:** Search the proxy logs first.\n\n**Triage:** builds do it too.\n\n**Detection:**\n\n{_D_FIRST}\n{_d_hung(_D_RULE)}", {}),
+}
 _rv_versions = dict(reader_view._RUN_VERSIONS)
 reader_view.set_run_versions([mk_run(run_id="listed", prompt_version="v%d.%d" % _wb.ITEMS_SINCE), mk_run(run_id="before", prompt_version="v4.170")])
-for _name, _body in _D_CASES.items():
-    _e = mk_entry("det", body=_body, run_id="listed")
-    _parts, _gate = reader_view.split_analysis(_e), dict(_wb.labelled(_body))
+for _name, (_body, _kw) in {**{k: (v, {}) for k, v in _D_CASES.items()}, **_D_MORE}.items():
+    _e = mk_entry("det", body=_body, run_id="listed", **_kw)
+    _parts = reader_view.split_analysis(_e)
+    _gate = [t.strip()[:1].upper() + t.strip()[1:] for label, t in _wb.labelled(_body) if label == "Detection"]
     assert_eq(f"{_name}: the site and the gate read the same Detection text, and Triage stays a line of its own",
-              (_parts["detection"], _parts["triage"][:6], _parts["narrative"].split(" ")[0] in ("A", "Story.")),
-              (_gate["Detection"].strip()[:1].upper() + _gate["Detection"].strip()[1:], "Builds", True))
+              (_parts["detection"], _parts["triage"], _parts["narrative"].split(" ")[0].split("\n")[0] in ("A", "Story.")),
+              ("\n\n".join(_gate), "Builds do it too." if "do it too" in _body else _parts["triage"], True))
     _want = [{"telemetry": i["class"], "text": i["sign"], **({"code": {k: v for k, v in i["code"].items() if v is not None}} if i["code"] else {})}
              for i in _wb.detection_items(_body)]
-    assert_eq(f"{_name}: the items of the body and of the text a page shows are the gate's own",
-              (reader_view.detection_items(_e), reader_view.detection_items(_e, _parts["detection"])), (_want, _want))
+    assert_eq(f"{_name}: the items are the gate's own, and the text every export carries is the text they were read from",
+              (reader_view.detection_items(_e), build.entry_insights(_e)["detection"] if _want else _parts["detection"]), (_want, _parts["detection"]))
     assert_eq(f"{_name}: no line of the code falls into the story or into another line",
-              [k for k in ("narrative", "triage", "takeaway", "exposure") if _F in _parts[k] or "condition:" in _parts[k]], [])
+              [k for k in ("narrative", "triage", "takeaway", "exposure", "depth") if _F in _parts[k] or "condition:" in _parts[k] or "grep -" in _parts[k]], [])
+    # One record of an entry says one thing: its text holds every item, and the page shows every block whole, once, with its line.
+    _blocks = [i["code"]["text"] for i in _want if "code" in i]
+    _hrec = (build.build_hunts([dict(_e, techniques=["T1059"])], ref_ts=REF_TS, site_url="https://x.example/")["items"] or [{}])[0]
+    assert_eq(f"{_name}: the hunt record's text holds what its items hold",
+              ([i for i in _hrec.get("detection_items", []) if i["text"] not in " ".join(_hrec["detection"].split())], _hrec.get("detection_items", []), _hrec.get("triage")),
+              ([], _want, _parts["triage"] or None))
+    _sec = build._line_section(_e, _parts, "detection", prefix="../../../", base_url=None)
+    assert_eq(f"{_name}: the page shows each block whole under its item, with its line",
+              [html_mod.unescape(c) for c in re.findall(r'<figure class="code"><pre><code>(.*?)</code></pre><figcaption class="small">[^<]+ tested[^<]*</figcaption></figure>', _sec, re.S)], _blocks)
+    _whole = _entry_html(_e)
+    assert_eq(f"{_name}: and the whole page shows no block a second time, and none without its line",
+              (_whole.split("<textarea")[0].count("<pre>"), _whole.split("<textarea")[0].count('<figure class="code">')), (len(_blocks), len(_blocks)))
 E_DET = mk_entry("full-detect", day="2026-06-30", ts="2026-06-30T06:00:00Z", priority="high", kind="threat", techniques=["T1059"],
                  run_id="listed", title="Fixture package with an install script", headline="Fixture package starts an interpreter", body=DET_BODY)
 DET_ITEMS = [
@@ -4553,19 +4589,48 @@ assert_eq("its cut keeps every block whole too, at the bound of that page",
 _d_guid = build._alert_guidance(E_DET)
 assert_eq("alerts.json and briefbook.json keep the Markdown with its code, and gain no key",
           (_d_guid["detection"], sorted(_d_guid)), (f"Search the last 30 days.\n\n{_D_LIST}", ["detection", "exposure", "latest_update_takeaway", "takeaway", "triage"]))
-_d_feed = build._feed_guidance_html(E_DET, "https://x.example/")
-assert_in("the feed: a text with a lead keeps it on the line of the label", "<p><strong>Detection:</strong> Search the last 30 days.</p>\n<ul><li>Process creation: ", _d_feed)
-assert_in("and carries the code", "<pre><code>title: Interpreter started by a package install\n", _d_feed)
+# The card (docs decision D42): the whole item of the daily feed, the first half of an item of the item feeds, `html` of briefbook.json.
 _d_lines = [components.code_line(format="sigma", origin="derived"), components.code_line(format="commands", origin="source", license="CC-BY-4.0")]
-assert_eq("the feed: under each block stands the line of the page, as plain text, in the item of its block",
-          re.findall(r"</code></pre><p>([^<]*)</p></li>", _d_feed), _d_lines)
-assert_eq("page and feed take the line from one function, so the words cannot drift",
+_d_card = build.render_entry_card(E_DET, prefix="https://x.example/", base_url="https://x.example/" + build.entry_url_path(E_DET))
+assert_eq("the card: each block stands once, with the line of the page from the one function",
+          (re.findall(r'<pre><code>[^<]*</code></pre><figcaption class="small">([^<]*)</figcaption></figure>', _d_card), _d_card.count("<pre>")), (_d_lines, 2))
+assert_eq("page and card take the line from one function, so the words cannot drift",
           (re.findall(r'<figcaption class="small">([^<]*)</figcaption>', _d_sec), _d_lines),
           (_d_lines, ["Sigma rule, written from the cited source: structure checked, not tested on live data.",
                       "Commands of a manual check, taken from the cited source under the license CC-BY-4.0: not checked, not tested."]))
-assert_eq("the feed: an item without code has no such line, and no markup of the page comes along",
-          (_d_feed.count("<li>"), _d_feed.count("<pre>"), "<figure" in _d_feed, " class=" in _d_feed.split("feed-guidance", 1)[1], "`" * 3 in _d_feed), (3, 2, False, False, False))
+assert_in("the card: the box of the label holds its lead and its list", '<span class="callout__label">Detection</span><div class="callout__body">Search the last 30 days.<ul><li>Process creation: ', _d_card)
+assert_eq("the card: no fence line reaches it, and the code is as it was written",
+          ("sigma derived" in _d_card, "license=" in _d_card, _F in _d_card, html_mod.unescape(re.findall(r"<pre><code>(.*?)</code></pre>", _d_card, re.S)[0])), (False, False, False, _D_RULE))
+_e = mk_entry("det-nolead", body=f"Story.\n\n**Detection:**\n\n{_D_LIST}\n\n**Triage:** builds do it too.", run_id="listed")
+_d_card2 = build.render_entry_card(_e, prefix="https://x.example/")
+assert_eq("the card: a label on a line of its own leaves no empty box, its list stands in it, and the next line follows",
+          ('<div class="callout__body"></div>' in _d_card2, '<span class="callout__label">Detection</span><div class="callout__body"><ul><li>Process creation: ' in _d_card2,
+           _d_card2.count("<ul>") == _d_card2.count("</ul>"), "</ul></div></aside>\n<p><strong>Triage:</strong> builds do it too.</p>" in _d_card2), (False, True, True, True))
+_d_nested = build._callout_takes_list('<p>a</p><aside class="callout callout--detection" role="note"><span class="callout__label">Detection</span><div class="callout__body">Lead.</div></aside>\n'
+                                      '<ul><li>one<ul><li>inner</li></ul></li><li>two</li></ul><p>after</p><aside class="callout callout--detection" role="note"><span>x</span><div class="callout__body">Alone.</div></aside><p>end</p>')
+assert_eq("the box takes its whole list, an inner list too, and a box without a list stays as it is", _d_nested,
+          '<p>a</p><aside class="callout callout--detection" role="note"><span class="callout__label">Detection</span><div class="callout__body">Lead.'
+          '<ul><li>one<ul><li>inner</li></ul></li><li>two</li></ul></div></aside><p>after</p><aside class="callout callout--detection" role="note"><span>x</span><div class="callout__body">Alone.</div></aside><p>end</p>')
+_d_oldcard = build.render_entry_card(_d_old, prefix="https://x.example/")
+assert_eq("the card of an older entry is the card it always was: the generic rendering, its box and its list where they stood",
+          ('<div class="callout__body"></div></aside>\n<ul><li>Network telemetry: ' in _d_oldcard, "<figure" in _d_oldcard), (True, False))
+# A changelog section and a block outside a Detection item (the gate refuses the second): the line stands there too.
+_d_upd = build.render_markdown(f"New signs.\n\n{_D_FIRST}\n{_d_hung(_D_RULE)}\n\n{_F}commands derived\nls -la\n{_F}\n\n{_F}yaml\nkey: value\n{_F}", code_lines=True)
+assert_eq("wherever the text of an entry is rendered, a block with a fence line of detection code has its line, and any other block is plain",
+          (re.findall(r'<figcaption class="small">([^<]*)</figcaption>', _d_upd), _d_upd.count("<pre>"), "<pre><code>key: value</code></pre>" in _d_upd),
+          ([_d_lines[0], "Commands of a manual check, written from the cited source: not checked, not tested."], 3, True))
+assert_eq("the rule of the fence line is the gate's, read through its parser",
+          [reader_view.fence_line(i) for i in ("sigma derived", "commands source license=CC-BY-4.0", "Sigma derived", "yaml", "", "sigma", "sigma source", "commands source license=unknown", "sigma derived more")],
+          [("sigma", "derived", ""), ("commands", "source", "CC-BY-4.0"), ("sigma", "derived", ""), None, None, None, None, None, None])
+assert_eq("a page of the documentation keeps its example blocks plain", "<figure" in build.render_markdown(f"{_D_FIRST}\n{_d_hung(_D_RULE)}"), False)
+# The item feeds: the card, then the labelled lines once more. The code stands in the card, so the lines name the signs and do not repeat it.
+_d_feed = build._feed_guidance_html(E_DET, "https://x.example/")
+assert_in("the feed: a text with a lead keeps it on the line of the label", "<p><strong>Detection:</strong> Search the last 30 days.</p>\n<ul><li>Process creation: ", _d_feed)
+assert_eq("the feed lines: every item, no block a second time, no mark of a fence",
+          (_d_feed.count("<li>"), _d_feed.count("<pre>"), "<figure" in _d_feed, _F in _d_feed, "sigma derived" in _d_feed), (3, 0, False, False, False))
 assert_in("the feed: an item names its class and keeps its citation as a link", '<li>File system: a new script in the folder of the package (<a href="https://example.com/advisory-full-detect"', _d_feed)
+_d_item = build._entry_feed_item(E_DET, site_url="https://x.example/")
+assert_eq("an item of the item feeds shows each block once, with its line", (_d_item.count("<pre>"), [_d_item.count(l) for l in _d_lines]), (2, [1, 1]))
 assert_in("the feed: an older list goes as the Markdown it is, as it always did, and the next line follows it",
           '<div class="feed-guidance">' + build.render_markdown("**Detection:**\n\n" + build.entry_insights(_d_old)["detection"], base_url="https://x.example/" + build.entry_url_path(_d_old),
                                                                 repo_links=build._entry_repo_links(_d_old, "https://x.example/")) + "<p><strong>Triage:</strong>",
@@ -4576,6 +4641,19 @@ assert_in("the feed: a text that starts as a list has its label on a line of its
 assert_eq("and that list holds every item", (_d_feed.count("<li>"), _d_feed.count("<ul>"), "<p>- " in _d_feed or ">- Process" in _d_feed), (3, 1, False))
 assert_in("a paragraph keeps the label in front of it", "<p><strong>Detection:</strong> Proxy logs for the login path.</p>",
           build._feed_guidance_html(mk_entry("det-para", body=_D_CASES["a paragraph"]), "https://x.example/"))
+# Two Detection lines (the gate warns): each keeps its words and its items, in order, and nothing is said twice.
+_e2 = mk_entry("det-two", body=_D_MORE["two Detection lines"][0], run_id="listed", priority="high", techniques=["T1059"])
+_d_two = build._line_section(_e2, reader_view.split_analysis(_e2), "detection", prefix="../../../", base_url=None)
+assert_eq("two Detection lines on the page: lead, list, lead, list",
+          re.findall(r"<p>(Search the proxy logs first\.|Then the hosts\.)</p>|<b>([A-Za-z ]+):</b>", _d_two),
+          [("Search the proxy logs first.", ""), ("", "Network telemetry"), ("Then the hosts.", ""), ("", "Process creation"), ("", "File system")])
+_d_two_rec = build.build_hunts([_e2], ref_ts=REF_TS, site_url="https://x.example/")["items"][0]
+assert_eq("and in the hunt record: the text of both, the items of both",
+          (_d_two_rec["detection"].startswith("Search the proxy logs first.\n\n- Network telemetry"), "Then the hosts.\n\n- Process creation" in _d_two_rec["detection"],
+           [i["telemetry"] for i in _d_two_rec["detection_items"]]), (True, True, ["network-telemetry", "process-creation", "file-system"]))
+_e2o = dict(_e2, run_id="before", body=_e2["body"].replace(_d_hung(_D_RULE) + "\n", ""))
+assert_eq("an older entry with two Detection lines keeps the text it had in every file: its first",
+          build.entry_insights(_e2o)["detection"], f"Search the proxy logs first.\n\n{_D_SECOND}")
 
 print("== the patterns the self check stops on stand in one small module ==")
 import build_stops  # noqa: E402
@@ -4588,10 +4666,102 @@ assert_eq("site/build_stops.py holds the patterns as the build had them, letter 
 assert_eq("the byte of a renderer placeholder stands there too", build_stops.PLACEHOLDER_BYTE, "\x00")
 assert_eq("the build reads its em dash from there", (build._EM_DASH, build_stops.EM_DASH, len(build_stops.EM_DASH)), ("\u2014", "\u2014", 1))
 _bs_src = (ROOT / "site" / "build_stops.py").read_text(encoding="utf-8")
-assert_eq("the module imports nothing of the site, so the gate can read it without the build",
-          sorted(set(re.findall(r"(?m)^(?:import|from) (\w+)", _bs_src))), ["__future__", "re"])
+assert_eq("the module imports nothing of the site when it is loaded, so the gate can read it without the build",
+          sorted(set(re.findall(r"(?m)^(?:import|from) (\w+)", _bs_src))), ["__future__", "functools", "re", "typing"])
 _bs_build = (ROOT / "site" / "build.py").read_text(encoding="utf-8")
-assert_eq("and the build keeps no copy of a pattern that stands there", [x for x in ("utm_[a-z_]+=", "http-equiv=[", "<(pre|code)", r"CODE\d+", r"LINK\d+") if x in _bs_build], [])
+assert_eq("and the build keeps no copy of a pattern that stands there",
+          [x for x in ("utm_[a-z_]+=", "http-equiv=[", "<(pre|code)", r"CODE\d+", r"LINK\d+", r"CDATA\[(.+?)", r"]\((https?://)\"") if x in _bs_build], [])
+# The table: one row per check of text, and the self check runs each through its row.
+_bs_rows = {s.name: s for s in build_stops.table()}
+assert_eq("the table names every check of text, whether it stops or warns, and the text it reads",
+          [(s.name, s.effect, s.reads) for s in build_stops.table()],
+          [("placeholder", "stop", "page"), ("refresh", "stop", "page"), ("em-dash", "stop", "page-or-feed"), ("tracking-parameter", "warn", "page-or-feed"),
+           ("key", "stop", "file"), ("feed-emphasis", "warn", "feed-content"), ("feed-link", "warn", "feed-content")])
+assert_eq("every pattern of the module is read by a row", {n for s in _bs_rows.values() for n in s.patterns}, {n for n in vars(build_stops) if n.isupper()})
+import inspect  # noqa: E402
+_bs_check = inspect.getsource(build.self_check) + inspect.getsource(build.redirects)
+assert_eq("the self check runs every row by its name, and reads no pattern of the module past the table",
+          ([n for n in _bs_rows if f'"{n}"' not in _bs_check], re.findall(r"build_stops\.[A-Z_]+", _bs_check)), ([], []))
+assert_eq("and tests no text with a pattern of its own: what is left in it reads tags of the page, not text of an entry",
+          sorted(re.findall(r"(\w+) = re\.compile\(", _bs_check)), ["data_island_re", "inline_script_re", "umami_tag_re"])
+# Each row says what the build's own lines said, on the texts that tell the cases apart.
+_B = build_stops
+
+
+def _then_placeholder(text):
+    if (_B.PLACEHOLDER_BYTE in text or ("CODE" in text and _B.CODE_PLACEHOLDER_RE.search(text)) or ("LINK" in text and _B.LINK_PLACEHOLDER_RE.search(text))):
+        if _B.PLACEHOLDER_BYTE in text or ("CODE" in text and _B.CODE_PLACEHOLDER_STRICT_RE.search(text)):
+            return True
+    return False
+
+
+def _then_feed(text, link):
+    out = []
+    for m in re.finditer(r"<content:encoded><!\[CDATA\[(.+?)\]\]></content:encoded>", text, re.DOTALL):
+        scrub = re.sub(r"<code\b[^>]*>.*?</code>", "", m.group(1), flags=re.DOTALL)
+        scrub = re.sub(r"<pre\b[^>]*>.*?</pre>", "", scrub, flags=re.DOTALL)
+        out.append(bool(re.search(r"\[[^\]\n]{1,80}\]\((https?://)", scrub)) if link else "**" in scrub)
+    return out
+
+
+_bs_texts = ["", "plain", "a\x00b", "CODE0", "x CODE12 y", "EXIT_CODE1", "LINK3", "LINK3 and _CODE4", "LINK3.html CODE", "aCODE1", "CODE1a", "ENCODED",
+             "a \u2014 b", "<code>a \u2014 b</code>", "<PRE>\u2014\n</PRE> \u2014", "<pre>\u2014</pre><code>\u2014</code>",
+             "?utm_source=x", "&amp;UTM_Medium=x", "utm_source", "m_=", "<meta http-equiv=refresh>", "http-equiv=&quot;refresh", "HTTP-EQUIV='Refresh'",
+             "ghp_" + "A" * 40, "a high-risk-" + "a" * 40]
+assert_eq("the rows of a page say what the lines of the build said", [(_bs_rows["placeholder"].hits(t), _bs_rows["em-dash"].hits(t), _bs_rows["tracking-parameter"].hits(t),
+                                                                    _bs_rows["refresh"].hits(t), _bs_rows["key"].hits(t)) for t in _bs_texts],
+          [(_then_placeholder(t), "\u2014" in t and "\u2014" in _B.CODE_SPAN_RE.sub("", t), ("m_" in t or "M_" in t) and bool(_B.UTM_RE.search(t)),
+            bool(_B.REFRESH_RE.search(t)), bool(scan_for_secrets(t))) for t in _bs_texts])
+assert_eq("the rows hit what they are for", [[n for n in ("placeholder", "em-dash", "tracking-parameter", "refresh", "key") if _bs_rows[n].hits(t)]
+                                             for t in ("x CODE12 y", "EXIT_CODE1", "a \u2014 b", "<code>a \u2014 b</code>", "?utm_source=x", "<meta http-equiv=refresh>", "ghp_" + "A" * 40)],
+          [["placeholder"], [], ["em-dash"], [], ["tracking-parameter"], ["refresh"], ["key"]])
+_bs_feed = "".join(f"<item><content:encoded><![CDATA[{c}]]></content:encoded></item>" for c in (
+    "<p>fine</p>", "<p>an orphan ** here</p>", "<p><code>**Model:**</code> and <pre>[a](https://x.example/)\n**</pre></p>", "<p>[a](https://x.example/)</p>",
+    "<p>[a](/relative) and [b]\n(https://x.example/)</p>", "<p>** and [a](http://x.example/)</p>"))
+assert_eq("the two feed rows read the content of each item without its code, as the build did",
+          ([_bs_rows["feed-emphasis"].hits(t) for t in build_stops.feed_prose(_bs_feed)], [_bs_rows["feed-link"].hits(t) for t in build_stops.feed_prose(_bs_feed)]),
+          (_then_feed(_bs_feed, False), _then_feed(_bs_feed, True)))
+assert_eq("and hit what they are for", ([_bs_rows["feed-emphasis"].hits(t) for t in build_stops.feed_prose(_bs_feed)], [_bs_rows["feed-link"].hits(t) for t in build_stops.feed_prose(_bs_feed)]),
+          ([False, True, False, False, False, True], [False, False, False, True, False, True]))
+# The two feed rows, asked of one entry before it is published (the gate's side of the two feed warnings).
+
+
+def _fw(**kw):
+    return build.entry_feed_warnings(mk_entry("fw", updated_at=UPD_AT, updates=[_rec()], **kw))
+
+
+_FW_BODY = "A story with a [page](https://example.com/p) and a **strong** word.\n\n**Detection:**\n\n- Process creation: %s\n\n## Update \u2014 " + UPD_AT + "\n\n%s"
+assert_eq("a clean entry warns in no feed, with bold, a link, a glob in a span and a glob in a block",
+          _fw(body=_FW_BODY % (f"files under `**/logs` are read.\n  {_F}commands derived\n  ls **/logs/*.gz\n  {_F}", "New facts with a [page](https://example.com/q).")), [])
+assert_eq("two asterisks the renderer cannot pair are left in the feed: alone, a glob, an opening without its end, in a changelog section",
+          [_fw(body=_FW_BODY % (sign, upd)) for sign, upd in (("files under ** are read.", "New."), ("files under **/logs/*.gz are read.", "New."),
+                                                              ("the **important part.", "New."), ("a shell.", "every path below /var/www/** is read."))],
+          [["feed-emphasis"]] * 4)
+assert_eq("a pair is bold, also with a space or a code span inside, and two pairs in one line are two bolds", _fw(body=_FW_BODY % ("the ** spaced ** and **`cmd` run** words, 2**10 and 2**20.", "New.")), [])
+assert_eq("in a list item a pair over two lines is a pair only where the second line is indented",
+          [_fw(body=_FW_BODY % (sign, "New.")) for sign in ("the **first\n  second** word.", "the **first\nsecond** word.")], [[], ["feed-emphasis"]])
+assert_eq("a link the renderer does not take stays as it was written: a space or a line break in the address, no closing parenthesis, a link in the text of a link",
+          [_fw(body=_FW_BODY % (sign, "New.")) for sign in ("see [the page](https://example.com/a b).", "see [the page](https://example.com/\n  p).",
+                                                             "see [the page](https://example.com/p now.", "see [a [b](https://example.com/b) c](https://example.com/p).")],
+          [["feed-link"]] * 4)
+assert_eq("the title is written as plain text, so any two asterisks and any link in it are left, a pair and a code span too",
+          [_fw(title=t) for t in ("The **paired** word", "The glob `**/logs`", "See [the page](https://example.com/p)")], [["feed-emphasis"], ["feed-emphasis"], ["feed-link"]])
+assert_eq("headline, summary and the summary of a changelog record lose a stray pair of asterisks, and keep a link as it was written",
+          ([_fw(headline="The **open word"), _fw(summary="The **open word."), build.entry_feed_warnings(mk_entry("fw", updated_at=UPD_AT, updates=[_rec(summary="The **open word.")]))],
+           [_fw(headline="See [the page](https://example.com/p)"), _fw(summary="See [the page](https://example.com/p)."),
+            build.entry_feed_warnings(mk_entry("fw", updated_at=UPD_AT, updates=[_rec(summary="See [the page](https://example.com/p).")]))]),
+          ([[], [], []], [["feed-link"]] * 3))
+# What a load strips and the key scan: one small module, the build's names for the same functions.
+import text_guard  # noqa: E402
+assert_eq("the build's own functions are those of site/text_guard.py, under the names they always had",
+          [getattr(build, n) is getattr(text_guard, n) for n in ("_strip_controls", "scan_for_secrets", "mask_secrets", "_SECRET_PATTERNS", "_SECRET_ANCHORS")], [True] * 5)
+assert_eq("that module imports nothing of the build", sorted(set(re.findall(r"(?m)^(?:import|from) (\w+)", (ROOT / "site" / "text_guard.py").read_text(encoding="utf-8")))),
+          ["__future__", "content_model", "re"])
+assert_eq("and the build keeps no second copy of either", [x for x in ("def _strip_controls", "def scan_for_secrets", "def mask_secrets", "_SECRET_PATTERNS: list", "AKIA[0-9A-Z]") if x in _bs_build], [])
+_tg = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import build_stops, text_guard; "
+                      "build_stops.stop('key').hits('x'); print(sorted(m for m in ('build', 'components', 'reader_view', 'yaml') if m in sys.modules))",
+                      str(ROOT / "site")], capture_output=True, text=True)
+assert_eq("the gate can load both without the build", (_tg.returncode, _tg.stdout.strip()), (0, "[]"))
 
 print("== the Detection list: no entry on file reads differently ==")
 
@@ -4628,9 +4798,39 @@ def _old_labelled_runs(md: str) -> tuple[str, list[dict[str, str]]]:
     return "\n\n".join(out), [r for r in runs if r["md"]]
 
 
+def _old_split(entry: dict) -> dict:
+    """`reader_view.split_analysis` as it was: the Depth part of every entry, a labelled line below it left in it."""
+    main = content_model.split_update_sections(entry.get("body") or "")[0]
+    m = re.search(r"(?m)^##\s+Depth\s*$", main)
+    narrative, runs = _old_labelled_runs(main[:m.start()] if m else main)
+    return {"narrative": narrative, "depth": main[m.end():].strip() if m else "",
+            **{k: "\n\n".join(r["md"] for r in runs if r["kind"] == k) for k in reader_view.LINES}}
+
+
+@contextlib.contextmanager
+def _old_rendering():
+    """The renderer as it was: every fenced block plain, the box of a label as the generic rendering leaves it."""
+    held = build._fenced_html, build._callout_takes_list
+    build._fenced_html = lambda info, code, code_lines: f"<pre><code>{build._escape(code)}</code></pre>"
+    build._callout_takes_list = lambda text: text
+    try:
+        yield
+    finally:
+        build._fenced_html, build._callout_takes_list = held
+
+
+def _cards(entry: dict) -> list[str]:
+    """What the feeds and briefbook.json show of an entry: its card, its item of the item feeds, each changelog block."""
+    secs = {s["at"]: s for s in content_model.split_update_sections(entry.get("body") or "")[1] if s.get("at")}
+    return [build.render_entry_card(entry, prefix="https://x.example/", base_url="https://x.example/" + build.entry_url_path(entry)),
+            build._feed_guidance_html(entry, "https://x.example/"),
+            *(build.render_update_block(entry, r, secs.get(str(r.get("at"))), prefix="https://x.example/")
+              for r in entry.get("updates") or [] if not r.get("internal"))]
+
+
 # The store test. Every entry on file that is not of the list form: its
-# Detection text, its hunt record and the guidance every export carries are
-# what the reading before the change gives. An entry of the list form is new,
+# parts, its Detection text, its hunt record, the guidance every export
+# carries and its card are what the reading before the change gives. An entry of the list form is new,
 # and its items are meant to be there. It expects no number of entries: the
 # store of an organization's own instance may be empty or hold other entries.
 reader_view.set_run_versions(content_model.collect_runs())
@@ -4645,6 +4845,12 @@ for _e in map(build.normalise_entry_text, content_model.collect_entries()):
     _then = [_old_labelled_runs(t) for t in (_main, *(s.get("body") or "" for s in _secs))]
     if [reader_view.labelled_runs(t) for t in (_main, *(s.get("body") or "" for s in _secs))] != _then:
         _s_moved.append((_e["id"], "the labelled lines"))
+    if reader_view.split_analysis(_e) != _old_split(_e):
+        _s_moved.append((_e["id"], "the parts of the page"))
+    _now = _cards(_e)
+    with _old_rendering():
+        if _cards(_e) != _now:
+            _s_moved.append((_e["id"], "the card, the feed lines or a changelog block"))
     _first = {k: next((r["md"] for r in _then[0][1] if r["kind"] == k), "") for k in reader_view.LINES}
     _guid = build._alert_guidance(_e)
     # (the takeaway of the exports may be that of the newest changelog section, so it is not compared here)
@@ -4655,7 +4861,10 @@ for _e in map(build.normalise_entry_text, content_model.collect_entries()):
             _s_moved.append((_e["id"], "the hunt record"))
     if _first["detection"] and f"**Detection:** {_first['detection']}\n" not in build.entry_ticket_md(_e, "https://x.example/"):
         _s_moved.append((_e["id"], "the ticket text"))
-assert_eq(f"{_s_same} entries on file read as before the list form, {_s_listed} are of it", _s_moved[:5], [])
+assert_eq(f"{_s_same} entries on file read as before the list form, card and feed lines byte for byte, {_s_listed} are of it", _s_moved[:5], [])
+with _old_rendering():
+    _d_then = _cards(E_DET)
+assert_eq("and the comparison can fail: the card of a finding in the list form is not the card of the old rendering", _d_then[0] != _cards(E_DET)[0], True)
 reader_view._RUN_VERSIONS.clear()
 reader_view._RUN_VERSIONS.update(_rv_versions)
 
@@ -5605,6 +5814,18 @@ zebra_block_nobody_knows:
     _dm = [a["value"] for n, t in _files.items() if n.startswith("misp/") and "Fixture package" in t for a in json.loads(t).get("Event", {}).get("Attribute", []) if a["comment"] == "Detection"]
     assert_eq("alerts.json, the STIX report and the MISP event carry the text as it is, with its code",
               (_dg, [f"\n\nDetection: Search the last 30 days.\n\n{_D_LIST}\n\nTriage: " in d for d in _ds], _dm), ([f"Search the last 30 days.\n\n{_D_LIST}"], [True], [f"Search the last 30 days.\n\n{_D_LIST}"]))
+    # D42: wherever a built file shows a block, the block stands once per item and has its line.
+    _dcount = {}
+    for _n in (n for n in _files if n.endswith(".xml") and "/" not in n):
+        for _it in re.findall(r"<item>.*?</item>", _files[_n], re.S):
+            if "Fixture package" in _it:
+                _t = html_mod.unescape(_it) if "&lt;pre&gt;" in _it else _it
+                _dcount[_n] = (_t.count("<pre>"), _t.count(_d_lines[0]), _t.count(_d_lines[1]), _t.count('<div class="callout__body"></div>'))
+    _dbb = [e for e in json.loads(_files.get("data/briefbook.json", '{"entries": []}'))["entries"] if e.get("id") == E_DET["id"]]
+    assert_eq("every feed that shows the finding shows each block once, with its line, and no empty box",
+              (sorted(set(_dcount.values())), "feed.xml" in _dcount and "feed-items.xml" in _dcount), ([(2, 1, 1, 0)], True))
+    assert_eq("briefbook.json: the card in `html` has each block once, with its line",
+              [(e["html"].count("<pre>"), e["html"].count(_d_lines[0]), e["html"].count(_d_lines[1])) for e in _dbb], [(2, 1, 1)])
     assert_in("the feed has it with the label on the line of its lead", "&lt;strong&gt;Detection:&lt;/strong&gt; Search the last 30 days.&lt;/p&gt;" if "&lt;strong&gt;Detection" in _files.get("feed-items.xml", "")
               else "<strong>Detection:</strong> Search the last 30 days.</p>", _files.get("feed-items.xml", ""))
     assert_in("the entry's Markdown twin is the file as it was written, fence line and all", f"  {_F}commands source license=CC-BY-4.0\n  {_D_CHECK}\n  {_F}", _files.get(f'entries/{E_DET["id"]}/index.md', ""))

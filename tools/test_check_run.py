@@ -3254,7 +3254,13 @@ def test_the_gate_refuses_in_code_what_the_site_build_stops_on():
     import inspect
     gate, site = inspect.getsource(cr._build_stops), (cr.SITE_DIR / "build.py").read_text(encoding="utf-8")
     assert all(f"bs.{n}" in gate for n in cr._BUILD_STOPS) and "_key_shapes(written)" in gate
-    assert all(f"build_stops.{n}" in site for n in names), "the build no longer reads a pattern of site/build_stops.py"
+    # the build reads each pattern through a row of the module's table, and its self check runs every row by name
+    rows, checks = {s.name: s for s in bs.table()}, inspect.getsource(build.self_check) + inspect.getsource(build.redirects)
+    assert {n for s in rows.values() for n in s.patterns} == names and all(f'"{n}"' in checks for n in rows) and "build_stops." in site, (
+        "the build no longer reads a pattern of site/build_stops.py")
+    assert set(rows) == {"placeholder", "refresh", "em-dash", "tracking-parameter", "key", "feed-emphasis", "feed-link"}, (
+        f"the table of site/build_stops.py has other rows than before: {sorted(rows)}. The gate runs the first four by their patterns "
+        "(`_BUILD_STOPS`) and `key` in `_key_shapes`. It does not run the two feed rows yet. Run a new row in the gate, then name it here")
     # a text pattern of the self check stands in the shared module: the three left in it read no text of an entry
     local = inspect.getsource(build.self_check).count("re.compile(") + inspect.getsource(build.redirects).count("re.compile(")
     assert local == 4, (f"`self_check` and `redirects` of site/build.py hold {local} patterns of their own, 4 before. A pattern "

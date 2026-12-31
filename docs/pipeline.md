@@ -1382,7 +1382,7 @@ A product of `affected`:
 | `fixed_versions` | Every exclusive upper bound of an affected range, and every version at which a range turns to unaffected |
 | `ranges_complete` | Always written. `true`: every statement of the record about affected versions of this product stands in `ranges` and `versions`. `false`: the record says more than they hold, or less than a matcher needs |
 
-`ranges_complete` is `false` when the product has no versions, when its `default` is `affected`, when an entry has the status `unknown`, gives a version in words, with a wildcard or not at all, or names a `versionType` that is no plain word, when a list was cut at 50, and when the guard masked a version. An entry with `changes[]` keeps the range of its own bounds. Where the one change only repeats the fix (`unaffected` at the version the range ends before), the range is clear. Every other change sets `ranges_complete` to `false`: the range on the line is then wider than what the record states, and `fixed_versions` holds the versions inside it at which the record turns to unaffected. An entry whose bounds are no plain versions gives no range. It never says that a version outside the ranges is safe: `default` says what the record holds about the rest. No version is compared with another, so a range is the record's word and not a checked one. A `scheme` names how the author orders versions, and a consumer that does not know a scheme cannot order them.
+`ranges_complete` is `false` when the product has no versions, when its `default` is `affected`, when an entry has the status `unknown`, gives a version in words, with a wildcard or not at all, or names a `versionType` that is no plain word, when a list was cut at 50, and when the guard masked a version. It is `false` as well when an item of `versions` may hold two versions in one text, as many authors write a range (`3.1.9-3.6.3`, `V2.0~V3.1.1`, `2.2+`): the item stays as the record writes it, nothing is split, and a revision or a build such as `2.0-1` is taken with them, because nothing can tell it from a range. An entry with `changes[]` keeps the range of its own bounds. Where the one change only repeats the fix (`unaffected` at the version the range ends before), the range is clear. Every other change sets `ranges_complete` to `false`: the range on the line is then wider than what the record states, and `fixed_versions` holds the versions inside it at which the record turns to unaffected. An entry whose bounds are no plain versions gives no range. It never says that a version outside the ranges is safe: `default` says what the record holds about the rest. No version is compared with another, so a range is the record's word and not a checked one. A `scheme` names how the author orders versions, and a consumer that does not know a scheme cannot order them.
 
 Every string comes from a record that anybody can write. Each fits a pattern and a length (a CPE name 200 characters, a version 80, an address 200), or it is left out. A string in the shape of a key is masked.
 
@@ -1911,20 +1911,31 @@ under `--all` WARNs every suggestion undecided after 21 days.
   Detection part is a list of items (§ Detection code) carries
   `detection_items[]` beside it, the same list as data: `{telemetry, text,
   code}` per item. `telemetry` is the value of `telemetry_classes` the item
-  opens with, `text` the sign as Markdown with its citation. `code` stands
+  opens with, or `null` where it opens with none (only an older entry that
+  gained code has such an item, the gate holds every new one to a class).
+  `text` is the sign as Markdown with its citation. `code` stands
   only on an item with a block: `{format, origin, license, text}`, `origin`
   `derived` or `source`, `license` only on a block taken from a source,
   `text` the code without its fence and its indent. The key is optional: a
   record of an entry from before the list form does not have it, and
   `site/data_keys.json` names it with `?`, as it names `code` and
   `license`. This is the one file that holds
-  the items as data. `data/alerts.json`, `data/briefbook.json`, the feeds,
+  the items as data. `data/alerts.json`, the guidance of `data/briefbook.json`,
   the STIX report and the MISP event carry the Detection text as it is, with
-  its code, so no id of an older entry moves and `TEXT_FORMAT_AT` stays. On
-  the pages a block stands under its item with one line that names its
-  format, its origin and how far it was checked: "structure checked, not
-  tested on live data" for `sigma`, "not checked, not tested" for any other
-  format.
+  its code, so no id of an older entry moves and `TEXT_FORMAT_AT` stays.
+  The text and the items of one record say the same: where an entry in the
+  list form has a second Detection line (the gate warns), the text is both
+  lines and the items are those of both, in order. An older entry keeps the
+  text it had, its first Detection line.
+  Wherever a block is shown as HTML, it stands once per item, under its sign,
+  with one line that names its format, its origin and how far it was checked:
+  "structure checked, not tested on live data" for `sigma`, "not checked, not
+  tested" for any other format. That holds for the finding page, `/hunt/`,
+  the page of a name, a changelog block, and the card of an entry, which is
+  the item of the daily feed, the first half of an item of the item feeds
+  and `html` of `data/briefbook.json`. The line comes from one function
+  (`components.code_line`). The labelled lines that follow the card in an
+  item feed name the signs and do not repeat the code.
 - **`/threat-model/` + `data/threat-model.json`**:
   the threat model (§ Threat model), one payload for the page and the JSON. It
   shows the whole organization part (attack surface, services, suppliers,
@@ -2175,7 +2186,7 @@ and in every other text of the entry: a key-shaped string, `http-equiv=refresh`
 without a quote, a tracking parameter, a renderer placeholder, and an em
 dash in a block or in an inline span of a labelled line. It runs the
 build's own patterns, `site/build_stops.py` and the key scan of
-`site/build.py`, never a copy, on the text as written and as the build
+`site/text_guard.py`, never a copy, on the text as written and as the build
 loads it, and a test fails when the build gets a stop the gate does not
 run. An entry that passed the gate does not stop the build. A control
 character or a direction override, which the site removes at load, is

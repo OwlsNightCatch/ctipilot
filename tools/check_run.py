@@ -2228,7 +2228,7 @@ def _key_shapes(text: str) -> list[str]:
         try:
             if str(SITE_DIR) not in sys.path:
                 sys.path.insert(0, str(SITE_DIR))
-            import build  # noqa: PLC0415
+            import text_guard as build  # noqa: PLC0415  (site/text_guard.py holds the build's two functions, without the build)
             _BUILD_KEY_SCAN.extend((build.scan_for_secrets, build._strip_controls))
         except Exception as exc:  # noqa: BLE001
             why = f"the key scan of site/build.py did not load ({type(exc).__name__}), so no block is cleared"

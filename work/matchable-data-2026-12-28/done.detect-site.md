@@ -249,3 +249,115 @@ The store test expected more than 1000 entries. In the tree of `tools/test_fille
 
 - The strict rule for every type of `data_keys.json` (above).
 - No browser ran. The feed line and the code block are checked as markup only.
+
+## Fix round
+
+After `review.detect-site.md`, decisions D42 and D43. Started on a clean tree at `2787ebeb0`. Nothing is committed.
+
+### Files changed in this round
+
+`site/reader_view.py`, `site/build.py`, `site/build_stops.py`, `site/text_guard.py` (new), `site/test_build.py`, `site/README.md`, `docs/pipeline.md`, `docs/architecture.md`, `.claude/memory/design-system.md`, and two edits under `tools/`, both named in part 4: one line in `tools/check_run.py`, one assertion in `tools/test_check_run.py`.
+
+Other streams changed files in the checkout while this round ran (`tools/vuln_engine.py`, `tools/test_vuln.py`, `docs/vulnerability-layer.md`, `docs/adr/0084-…`, one line about `ranges_complete` in `docs/pipeline.md`, `done.facts.md`). None of it is mine.
+
+### 1. M1 (D42): the card says the same about a block as the page
+
+- `render_markdown` takes `code_lines=True`. A fence whose first line says what the block is (`sigma derived`, `commands source license=…`) then renders through `components.code_block`, the function the page uses, so the line comes from `components.code_line` everywhere. Any other fence stays a plain `<pre>`. The rule of the fence line is not written a second time: `reader_view.fence_line` asks the gate's parser (`wb.detection_items`, `wb.detection_defects`) about one item with such a fence.
+- The flag is passed for the text of an entry: the card (`render_entry_card`), a changelog block (`render_update_block`), the prose of a finding page (`_entry_prose`), a line of the hunt page (`_hunt_text`) and the feed lines. The docs, the run records and the threat model render as before.
+- A block stands once per item. The labelled lines that follow the card in an item feed (`_feed_guidance_html`) show the Detection part of an entry in the list form without its code (`wb.strip_code`). The card above them holds each block with its line. `_feed_detect_html` is gone.
+- The empty box: for an entry in the list form the list that follows the Detection label moves into the box of the label (`_callout_takes_list`, a balanced scan of `<ul>`, an inner list included).
+- So the daily feed, the item feeds and `html` of `briefbook.json` show each block once, with its line. The test on the small repository counts per feed item `(2 blocks, line 1 once, line 2 once, 0 empty boxes)` and the same in `briefbook.json`.
+- Only entries in the list form change. The store test renders, for each of the 1358 entries on file, the card, the feed lines and every changelog block, once as now and once with the old renderer (every fence plain, the box untouched), and compares byte for byte: no entry moved. A second assertion shows that the comparison can fail (the fixture in the list form differs).
+
+### 2. S1: text inside a fence is code
+
+`reader_view.labelled_runs` searches for labels in a copy of the block whose fence lines are blanked (`_without_code`, positions kept) and cuts the original. The test that feeds both readers the same texts has three new cases: `**Triage:**` and a glob with two asterisks in a commands block, `**Detection**` and `**Defender takeaway:**` in the description of a rule, each with the list directly under the label and once behind an empty line. For each case the test now also checks that the hunt record's text holds every item, that the page shows each block whole under its item with its line, and that the whole finding page shows no block twice.
+
+### 3. S3 and S4: the site reads as the gate
+
+- **Depth (S3).** `split_analysis` takes the Depth part from `wb.split_depth`: only a deep dive has one. A labelled line below `## Depth` goes to its part with its code, as `wb.detection_items` reads it, and the Depth part keeps the rest. So the page, `entry_insights` and the items agree. No entry on file has a `## Depth` heading, so nothing moved.
+- **Two Detection lines (S4).** `reader_view.detection_runs(entry)` gives one record per Detection line, `{lead, items}`. `detection_items(entry)` is their items in order, equal to `wb.detection_items(body)` (the test compares). The page shows lead, list, lead, list. For an entry in the list form `entry_insights["detection"]` is both lines, so `detection` and `detection_items[]` of one hunt record say the same. An older entry keeps its first line (two entries on file have two Detection lines, and the store test holds them). `detection_items` no longer takes a text, so no caller can read a second text.
+
+**What the gate does with these cases, and what it should do** (nothing changed in `tools/`):
+
+| Case | The gate today | Wrong? |
+|---|---|---|
+| Detection below `## Depth` of a deep dive | `wb.detection_items` reads the items and the code check holds them. `wb.over` reports `label-after-depth`. No bound counts the words | No. The site now shows what the gate checks |
+| Detection below a heading `## Depth` of an entry that is no deep dive | The heading is no border. Detection is a labelled line like any other | No |
+| Two Detection lines | `check_labelled_lines` only WARNs (`labelled lines … repeated`). `wb.detection_items` reads the items of both | Yes, in strength. The contract says each label once, and a second Detection line gets a second word bound. The gate should FAIL a repeated label on a new entry. The site's reading is then only a fallback |
+
+### 4. Owed to the gate
+
+**The table.** `site/build_stops.py` has `table()`: one row per check of the self check that the text of an entry can reach, as `Stop(name, effect, reads, patterns, hits)`. `stop(name)` gives one row.
+
+| Row | Effect | Reads | Patterns it reads |
+|---|---|---|---|
+| `placeholder` | stop | `page` | `PLACEHOLDER_BYTE`, `CODE_PLACEHOLDER_RE`, `LINK_PLACEHOLDER_RE`, `CODE_PLACEHOLDER_STRICT_RE` |
+| `refresh` | stop | `page` | `REFRESH_RE` |
+| `em-dash` | stop | `page-or-feed` | `EM_DASH`, `CODE_SPAN_RE` |
+| `tracking-parameter` | warn | `page-or-feed` | `UTM_RE` |
+| `key` | stop | `file` | none (it calls `text_guard.scan_for_secrets`, loaded on first use) |
+| `feed-emphasis` | warn | `feed-content` | none |
+| `feed-link` | warn | `feed-content` | none |
+
+`self_check` and `redirects` of `site/build.py` take every one of these tests from its row (`build_stops.stop("…").hits`) and keep only the wording of the finding. They read no pattern of the module directly any more. `build_stops.feed_prose(xml)` gives the content of each feed item without `<code>` and `<pre>`, the text the two feed rows read. The row `placeholder` holds the build's whole condition (the loose patterns open, the byte or the strict form decides), so the gate can call the row and need not be stricter than the build on `EXIT_CODE1`. Behaviour is unchanged: a test compares each row with the old lines of the build on 25 texts, and the two feed rows on six.
+
+Constraint I met: the gate's test holds every upper-case name of `build_stops.py` to a row of `_BUILD_STOPS` or `_BUILD_STOPS_NO_STOP`. So the new things there are lower case (`table`, `stop`, `feed_prose`, `Stop`, four private patterns of the feed), and the key scan could not move into that module.
+
+**The two functions.** `_strip_controls` (with `_CONTROL_CHAR_RE`) and `scan_for_secrets` (with `_SECRET_PATTERNS`, `_SECRET_ANCHORS`, `mask_secrets` and their helpers) stand in the new `site/text_guard.py`, moved letter for letter (checked against `HEAD`). It imports `re` and `content_model`. `site/build.py` imports them under the names they had, so `build.scan_for_secrets is text_guard.scan_for_secrets`, and every user of `build.<name>` works unchanged (`tools/vuln_sources.py`, `tools/test_vuln.py`, `site/test_cve_pages.py`). The pins in `site/test_build.py` on both functions still run, and new ones hold the identity, the imports and that the build keeps no copy.
+
+**Edits under `tools/`, exactly:**
+
+1. `tools/check_run.py`, `_key_shapes`, one line: `import build` became `import text_guard as build`. Where the name comes from changes, nothing else. The gate no longer loads the build for the key scan (0.001 s, was about 0.8 s). The docstrings of `_key_shapes` and `_site_stops` are now a little stale ("the build is a large import", "It imports only `re`": the module also imports `functools` and `typing`). I left them.
+2. `tools/test_check_run.py`, `test_the_gate_refuses_in_code_what_the_site_build_stops_on`: the assertion `all(f"build_stops.{n}" in site for n in names)` could not hold once the build reads the table. It became two assertions: every upper-case name is read by a row and `self_check` or `redirects` names every row, and the set of row names is the seven above, with a message that says which rows the gate runs and that it does not run the two feed rows yet. A new row in the table fails this test. No number of the record sites in `test_the_scan_sees_what_the_build_sees` changed.
+
+**The two feed warnings: which text causes each.** Measured, not guessed: 32 texts at 19 places of an entry, through the feed items the build writes. `build.entry_feed_warnings(entry)` is new and does this for one entry (its item, one item per visible changelog record, the body of its days in the daily feed) and returns the rows hit. It needs the build (0.7 s to load). All 1358 entries on file return `[]` (5 s for all). `check_detection_code` passes every one of the texts below today. I asked no other check of the gate.
+
+`feed-emphasis` (two asterisks left outside `<code>` and `<pre>`):
+
+- In the body or a changelog section, outside a code span and a fence (story, Detection lead or sign, Triage, takeaway, list item, table cell, heading, quote): two asterisks the renderer cannot pair inside one block. Seen: a lone `**`, a glob `**/logs/*.gz` or `/var/www/**`, an opening without its end, an end without its opening, `****`. In a list item a pair over two lines is no pair when the second line is not indented.
+- In `title`: any two asterisks, also a well-formed pair and also inside a code span. The card writes the title as plain text.
+- Not in `headline`, `summary`, a record's `summary`, a change line, `actions[]` or a product name: there a stray pair is dropped.
+- A pair with a space or a code span inside is bold. `2**10 and 2**20` in one line becomes bold text without a warning: wrong on the page, and no check sees it.
+
+`feed-link` (`[text](http…` left, text of 1 to 80 characters without `]`):
+
+- In the body or a changelog section, outside code: a link the renderer does not take. Seen: a space or a line break in the address, no closing parenthesis, a link inside the text of a link.
+- In `title`: any link, also inside a code span.
+- In `headline`, `summary` and the `summary` of a changelog record: any link or image. These fields render no link.
+- In a change line: a link with a title (`[a](https://x "T")`), and the forms of the first point.
+- No warning: a link with `]` in its text, with more than 80 characters of text, in angle brackets, or with an upper-case scheme. They stay as written and the check does not see them.
+
+For the gate: call `build.entry_feed_warnings` on the entries of a fire, or refuse by text: two asterisks or `](http` in `title`, `](http` in `headline`, `summary`, a record's `summary` and a change line, and in each block of the body outside code an odd count of `**` or a `[..](http` that `build.LINK_RE` does not match.
+
+### 5. S7 and S6
+
+- **S7, taken.** `HUNTS_COMMENT` and `docs/pipeline.md` say that `telemetry` is `null` where an item opens with no class (only an older entry that gained code). The key is still always written.
+- **S6, not taken on the site.** The review asked the gate to refuse these characters in a block, and it does, on a fire and on `--all`. The site strips at load only what `content_model.UNSEEN_RE` names, on purpose (a finding may need a joiner or a mark of direction in prose). If the site also stripped inside a block, the page, `hunts.json` and the Markdown file of one entry would show three texts of one block, and a block that got past the gate would be repaired in silence.
+
+### Proof that old output is unchanged
+
+`git archive HEAD` into scratch, built there (`writes=15741`), manifest of all 15741 files. Then the changed files laid over that tree and built again: `writes=3 skips=15738`. The manifests differ in three files: `about/docs/architecture/index.html` and `about/docs/pipeline/index.html` (the docs changed) and `data/hunts.json`, where only `_comment` differs and all 175 items are equal. Every feed, `briefbook.json`, every entry page and every other data file is byte for byte the same.
+
+### Commands of this round
+
+| Command | Result |
+|---|---|
+| `python3 site/test_build.py` | exit 0, `All tests passed.` (1957 checks, two browser checks skipped as before) |
+| `python3 site/test_components.py` | exit 0, `All component tests passed.` |
+| `python3 site/test_exports_guidance.py` | exit 0, `53/53 passed` |
+| `python3 site/test_cve_pages.py` | exit 0, `288 of 288 checks passed` |
+| `python3 tools/test_check_run.py` | exit 0, `134/134 passed` |
+| `python3 tools/test_filled_profile.py` | exit 0, `54/54 passed in 54 s` |
+| `python3 tools/test_vuln.py` (it reads `build._SECRET_PATTERNS`) | exit 0, `136/136 passed` |
+| `python3 site/build.py`, first | exit 0, `writes=5 skips=15736`, `296.0 MiB in 15741 files`, no warning |
+| `python3 site/build.py`, second | exit 0, `writes=0 skips=15741`, no warning |
+| `python3 tools/check_run.py --all` | exit 0, `40 pass · 1 warn · 0 fail · 16 acknowledged`. The warning is the duration of audit run `2026-12-27T1406Z` |
+
+### Not done, and open
+
+- The gate does not run the two feed rows. An orphan `**` still passes the gate and makes the build warn. What it needs is above.
+- The gate only warns on a repeated label (part 3).
+- No browser ran. The card's box and the code line in it are checked as markup. The stylesheet has no rule for the card's `callout` classes: the card reaches a reader through the feeds and `briefbook.json` only.
+- The review's note on the fixture (a logging tool named as the anchor of a platform, copied from `prompts/entry-template.md`) is untouched: the template is not mine.
+- The experiment script for the feed warnings is in scratch only. Its result is the list above, and `site/test_build.py` pins one case of each kind through `build.entry_feed_warnings`.

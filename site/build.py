@@ -149,6 +149,8 @@ from content_model import (  # noqa: E402
 # identity literal may be reintroduced below this point. See
 # docs/customization.md.
 import build_stops  # noqa: E402  (sibling module: the text patterns the self check stops on, shared with the gate)
+from text_guard import (  # noqa: E402,F401  (sibling module: what a load strips and the key scan, shared with the gate)
+    _strip_controls, _SECRET_PATTERNS, _SECRET_ANCHORS, scan_for_secrets, mask_secrets)
 import components  # noqa: E402  (sibling module: every part a page is built from)
 import icons  # noqa: E402  (sibling module: the icon files)
 import branding_config  # noqa: E402  (sibling module; sys.path[0] is site/)
@@ -261,124 +263,10 @@ def _read_text_capped(path: Path, max_bytes: int, *, encoding: str = "utf-8") ->
 
 # === SECRET REDACTOR (write-time) =======================================
 #
-# Last-line guard against the agent accidentally pasting a credential
-# into a brief, the docs, or the search index. Runs at the emit boundary,
-# inspecting every emitted page / feed / JSON blob for known
-# secret-shaped tokens. Refuses the build (non-zero exit) if any pattern
-# hits — failing the build is preferable to silently propagating a
-# secret to the public site, RSS feeds, and gh-pages.
-#
-# This is *not* a substitute for keeping secrets out of the runner. It
-# is a defence-in-depth check for the autonomous-agent failure mode where
-# the agent paraphrases the runner's environment into prose.
-_SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("AWS access key id", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
-    ("AWS secret access key (heuristic)",
-     re.compile(r"(?i)\baws_secret_access_key\s*[:=]\s*[\"']?[A-Za-z0-9/+=]{40}[\"']?")),
-    # GitHub fine-grained PAT format: github_pat_<22 chars>_<59 chars>.
-    # `\b` is unreliable around the underscore, so we drop it and rely on
-    # the surrounding non-word context being absent of word characters.
-    ("GitHub fine-grained PAT",
-     re.compile(r"github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9_]{50,}")),
-    ("GitHub classic / OAuth token",
-     re.compile(r"\b(?:ghp|gho|ghs|ghr|ghu)_[A-Za-z0-9]{36,255}\b")),
-    ("Anthropic API key",
-     re.compile(r"\bsk-ant-(?:api|admin|sid)[A-Za-z0-9]*-[A-Za-z0-9_-]{20,}\b")),
-    ("OpenAI API key",
-     re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9_-]{30,255}\b")),
-    ("Slack token",
-     re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}\b")),
-    ("Stripe live key",
-     re.compile(r"\b(?:sk|pk|rk)_live_[A-Za-z0-9]{20,}\b")),
-    # Google API keys are exactly 39 chars including the AIza prefix
-    # (4 + 35 = 39). Match exactly that to avoid false-positives on
-    # arbitrary base64 substrings starting with AIza.
-    ("Google API key",
-     re.compile(r"(?<![A-Za-z0-9_-])AIza[0-9A-Za-z_-]{35}(?![A-Za-z0-9_-])")),
-    ("PEM private key block",
-     re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY-----")),
-    # Real JWTs have base64url segments. Each segment is at least 6
-    # chars in practice (a header alone is ~30); we accept ≥6 to keep
-    # the test sample short while still excluding obvious non-JWT
-    # 3-segment dotted strings.
-    ("JWT (eyJ. style)",
-     re.compile(r"\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\b")),
-]
-
-
-# Scan gate: the lowercase literal(s) every pattern above cannot match
-# without, and whether that literal must open a word (the pattern starts
-# with `\b`). A substring test runs at C speed while each regex costs a full
-# scan of the text, so a clean file (all of them, normally) costs one
-# `lower()` and a few substring tests instead of eleven regex passes. A
-# single combined alternation was measured first and is SLOWER in CPython
-# (the alternation is tried at every position), so the gate stays literal.
-# A NEW PATTERN MUST ADD ITS ANCHOR HERE: site/test_build.py feeds one
-# sample per pattern through scan_for_secrets and fails on a missed label.
-_SECRET_ANCHORS: dict[str, tuple[tuple[str, ...], bool]] = {
-    "AWS access key id": (("akia",), True),
-    "AWS secret access key (heuristic)": (("aws_secret_access_key",), True),
-    "GitHub fine-grained PAT": (("github_pat_",), False),
-    "GitHub classic / OAuth token": (("ghp_", "gho_", "ghs_", "ghr_", "ghu_"), True),
-    "Anthropic API key": (("sk-ant-",), True),
-    "OpenAI API key": (("sk-",), True),
-    "Slack token": (("xoxa-", "xoxb-", "xoxp-", "xoxr-", "xoxs-"), True),
-    "Stripe live key": (("_live_",), False),
-    "Google API key": (("aiza",), False),
-    "PEM private key block": (("-----begin ",), False),
-    "JWT (eyJ. style)": (("eyj",), True),
-}
-_ASCII_WORD = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")
-
-
-def _secret_anchor_present(lowered: str, literals: tuple[str, ...], word_start: bool) -> bool:
-    """True when `lowered` holds one of `literals` where the pattern could
-    match: anywhere, or (word_start) not glued to a preceding ASCII word
-    character, the one case where the pattern's leading `\b` must fail."""
-    for lit in literals:
-        i = lowered.find(lit)
-        while i >= 0:
-            if not word_start or i == 0 or lowered[i - 1] not in _ASCII_WORD:
-                return True
-            i = lowered.find(lit, i + 1)
-    return False
-
-
-def scan_for_secrets(text: str) -> list[tuple[str, str]]:
-    """Return [(pattern_label, matched_excerpt), …] for any hits in `text`.
-    Empty list means clean. Each pattern runs only when its anchor literal
-    (`_SECRET_ANCHORS`) is present; a pattern without an anchor always
-    runs."""
-    lowered = text.lower()
-    out: list[tuple[str, str]] = []
-    for label, pat in _SECRET_PATTERNS:
-        anchor = _SECRET_ANCHORS.get(label)
-        if anchor is not None and not _secret_anchor_present(lowered, *anchor):
-            continue
-        m = pat.search(text)
-        if m:
-            sample = m.group(0)
-            # Truncate so we don't echo the secret whole into stderr.
-            redacted = sample[:8] + "…" + sample[-4:] if len(sample) > 16 else "***"
-            out.append((label, redacted))
-    return out
-
-
-_SECRET_MASKS = [re.compile(pat.pattern, pat.flags & ~re.UNICODE | re.ASCII) for _label, pat in _SECRET_PATTERNS]
-
-
-def mask_secrets(text: str) -> str:
-    """`text` without any string `scan_for_secrets` would report. For words
-    of outside records only (cve_stream.build): there a key-shaped string is
-    somebody else's and must not stop a publish. Everywhere else the scan
-    refuses the build. ASCII matching, because JSON writes a letter such as
-    e-acute as an escape, which then ends a word. A closing quote stays, so
-    markup around a match stays whole."""
-    if not any(_secret_anchor_present(text.lower(), lits, False) for lits, _w in _SECRET_ANCHORS.values()):
-        return text
-    for pat in _SECRET_MASKS:
-        text = pat.sub(lambda m: "[removed]" + (m.group(0)[-1] if m.group(0)[-1] in "\"'" else ""), text)
-    return text
+# The scan for key-shaped strings (`scan_for_secrets`, `mask_secrets`, their
+# patterns and anchors) stands in site/text_guard.py and is imported above
+# under the names it always had. The self check runs it over every written
+# file and refuses the build on a hit.
 
 
 # === REGEXES ============================================================
@@ -646,14 +534,9 @@ def _safe_url(url: str) -> str:
 
 # === INPUT SANITISATION =================================================
 
-# ASCII control chars (excluding `\t`, `\n`, `\r`) and DEL. These never
-# appear in legitimate brief / docs Markdown; they can confuse the
-# renderer's `\x00`-prefixed placeholder substitution loop and should
-# not survive into the output (the end-of-build self-check already
-# refuses output that contains `\x00`, but stripping at the input
-# boundary makes the renderer pipeline impossible to confuse in the
-# first place).
-_CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]")
+# `_strip_controls` and its pattern stand in site/text_guard.py, imported above
+# under the names they always had: the gate reads a text as the build does,
+# without loading the build.
 
 
 def _strip_line_comment(line: str) -> str:
@@ -675,15 +558,6 @@ def _strip_line_comment(line: str) -> str:
             return line[:i]
         i += 1
     return line
-
-
-def _strip_controls(text: str) -> str:
-    """Strip ASCII control characters that have no place in Markdown
-    input, and what a reader cannot see. Tab / newline / carriage-return are
-    preserved."""
-    if not text:
-        return text
-    return content_model.UNSEEN_RE.sub("", _CONTROL_CHAR_RE.sub("", text))
 
 
 # === EM-DASH NORMALISATION =============================================
@@ -1284,10 +1158,23 @@ def render_inline_no_links(s: str) -> str:
     return s
 
 
+def _fenced_html(info: str, code: str, code_lines: bool) -> str:
+    """A fenced block as HTML. With `code_lines` (the text of an entry), a
+    block whose fence line says what it is (`<format> derived`, `<format>
+    source license=<id>`, docs/adr/0083) stands with the line that says so
+    (`components.code_block`): wherever detection code is shown, the reader
+    sees beside it that nobody has run it. Every other block is plain."""
+    said = reader_view.fence_line(info.strip()) if code_lines and info.strip() else None
+    if said is None:
+        return f"<pre><code>{_escape(code)}</code></pre>"
+    return components.code_block(code, format=said[0], origin=said[1], license=said[2])
+
+
 def render_markdown(md: str, *, base_url: str | None = None,
                     heading_offset: int = 0, heading_base: int | None = None,
                     anchor_prefix: str = "",
-                    repo_links: tuple[str, str] | None = None) -> str:
+                    repo_links: tuple[str, str] | None = None,
+                    code_lines: bool = False) -> str:
     """Render Markdown text to HTML. Block-level constructs:
         - headings (# .. ######)
         - paragraphs
@@ -1361,7 +1248,7 @@ def render_markdown(md: str, *, base_url: str | None = None,
                 buf.append(lines[i])
                 i += 1
             i += 1  # consume closing fence
-            out.append(f"<pre><code>{_escape(chr(10).join(buf))}</code></pre>")
+            out.append(_fenced_html(line.lstrip()[3:], chr(10).join(buf), code_lines))
             continue
         # ATX heading
         m = re.match(r"^(#{1,6})\s+(.*?)\s*#*\s*$", line)
@@ -1452,7 +1339,7 @@ def render_markdown(md: str, *, base_url: str | None = None,
                     i += 1
                 while buf2 and not buf2[-1].strip():
                     buf2.pop()
-            inner = render_markdown("\n".join(buf2), base_url=base_url, repo_links=repo_links)
+            inner = render_markdown("\n".join(buf2), base_url=base_url, repo_links=repo_links, code_lines=code_lines)
             out.append(f"<blockquote{extras_class}>{inner}</blockquote>")
             continue
         # Unordered list
@@ -1486,7 +1373,7 @@ def render_markdown(md: str, *, base_url: str | None = None,
                         ind0, txt = buf3[-1]
                         buf3[-1] = (ind0, txt + "\n" + ll.strip())
                     i += 1
-            out.append(_render_list(buf3, ordered=False, base_url=base_url, repo_links=repo_links))
+            out.append(_render_list(buf3, ordered=False, base_url=base_url, repo_links=repo_links, code_lines=code_lines))
             continue
         # Ordered list
         if re.match(r"^\d+\.\s+\S", line.lstrip()):
@@ -1518,7 +1405,7 @@ def render_markdown(md: str, *, base_url: str | None = None,
                         buf4[-1] = (ind0, txt + "\n" + ll.strip())
                     i += 1
             out.append(_render_list(buf4, ordered=True, base_url=base_url,
-                                    start=first_no, repo_links=repo_links))
+                                    start=first_no, repo_links=repo_links, code_lines=code_lines))
             continue
         # Blank line
         if is_blank(line):
@@ -1621,6 +1508,37 @@ def enhance_brief_item_html(html: str) -> str:
     return _CALLOUT_LABEL_RE.sub(_wrap, html)
 
 
+_DETECT_CALLOUT = '<aside class="callout callout--detection" role="note">'
+
+
+def _callout_takes_list(html: str) -> str:
+    """The card of an entry in the list form: the list that follows the
+    Detection label goes into the box of that label. The template writes the
+    label on a line of its own, so the box would stand empty above its list."""
+    out, at = "", 0
+    while True:
+        box = html.find(_DETECT_CALLOUT, at)
+        end = html.find("</div></aside>", box) if box >= 0 else -1
+        if end < 0:
+            return out + html[at:]
+        after = end + len("</div></aside>")
+        rest = html[after:].lstrip("\n")
+        if not rest.startswith("<ul>"):
+            out, at = out + html[at:after], after
+            continue
+        # the list closes where its own tags balance: an item may hold a list
+        depth, i = 0, 0
+        for m in re.finditer(r"<(/?)ul\b[^>]*>", rest):
+            depth += -1 if m.group(1) else 1
+            if depth == 0:
+                i = m.end()
+                break
+        if not i:
+            return out + html[at:]
+        out += html[at:end] + rest[:i] + "</div></aside>"
+        html, at = html[:after] + rest[i:], after
+
+
 _UL_ITEM_RE = re.compile(r"^[-*]\s+\S")
 _OL_ITEM_RE = re.compile(r"^\d+\.\s+\S")
 
@@ -1665,7 +1583,7 @@ def _take_fence(lines: list[str], i: int) -> tuple[str, int]:
 
 
 def _render_list_item(text: str, *, base_url: str | None,
-                      repo_links: tuple[str, str] | None = None) -> str:
+                      repo_links: tuple[str, str] | None = None, code_lines: bool = False) -> str:
     """Render one list item.
 
     A single-paragraph item is inline-rendered exactly as before. An item
@@ -1693,13 +1611,14 @@ def _render_list_item(text: str, *, base_url: str | None,
         if lines[k].lstrip().startswith("```"):
             flush("\n".join(buf))
             buf = []
+            info = lines[k].lstrip()[3:]
             k += 1
             code: list[str] = []
             while k < len(lines) and not lines[k].lstrip().startswith("```"):
                 code.append(lines[k])
                 k += 1
             k += 1  # closing fence
-            parts.append(f"<pre><code>{_escape(chr(10).join(code))}</code></pre>")
+            parts.append(_fenced_html(info, chr(10).join(code), code_lines))
             continue
         buf.append(lines[k])
         k += 1
@@ -1708,7 +1627,7 @@ def _render_list_item(text: str, *, base_url: str | None,
 
 
 def _render_list(items: list[tuple[int, str]], *, ordered: bool, base_url: str | None,
-                 start: int = 1, repo_links: tuple[str, str] | None = None) -> str:
+                 start: int = 1, repo_links: tuple[str, str] | None = None, code_lines: bool = False) -> str:
     """Render a (flat) Markdown list. Nested lists are emitted by treating
     a deeper-indented run as a nested list inside the prior <li>.
 
@@ -1735,7 +1654,7 @@ def _render_list(items: list[tuple[int, str]], *, ordered: bool, base_url: str |
             min_indent = min(i for i, _ in nested)
             nested_re = [(ind - min_indent, t) for ind, t in nested]
             inner = _render_list(nested_re, ordered=False, base_url=base_url,
-                                 repo_links=repo_links)
+                                 repo_links=repo_links, code_lines=code_lines)
             # Append inner to the previous li
             if out and out[-1].endswith("</li>"):
                 out[-1] = out[-1][: -len("</li>")] + inner + "</li>"
@@ -1743,7 +1662,7 @@ def _render_list(items: list[tuple[int, str]], *, ordered: bool, base_url: str |
                 out.append(f"<li>{inner}</li>")
             continue
         # Render the item; if its body has a paragraph break, expand
-        rendered = _render_list_item(text, base_url=base_url, repo_links=repo_links)
+        rendered = _render_list_item(text, base_url=base_url, repo_links=repo_links, code_lines=code_lines)
         out.append(f"<li>{rendered}</li>")
         j += 1
     out.append(f"</{tag}>")
@@ -3024,7 +2943,7 @@ def render_update_block(entry: dict[str, Any], record: dict[str, Any],
     rid = str(record.get("run_id") or "")
     body_md = (section or {}).get("body") or ""
     body_html = enhance_brief_item_html(render_markdown(
-        body_md, base_url=base_url, repo_links=_entry_repo_links(entry, prefix))) if body_md else ""
+        body_md, base_url=base_url, repo_links=_entry_repo_links(entry, prefix), code_lines=True)) if body_md else ""
     run_html = (
         (f'<a class="mono entry-update__run" href="{_escape(prefix)}runs/{_escape(rid)}/">run {_escape(rid)}</a>'
          if _has_run_page(rid) else f'<span class="mono entry-update__run">run {_escape(rid)}</span>')
@@ -3546,11 +3465,16 @@ def render_entry_card(
         # The card's own title is an <h3>, and the same body renders on
         # several cards per page: start the body's headings below the title
         # and namespace their anchors by entry id.
+        # `code_lines`: a block of detection code stands with the line that
+        # says what it is. The card is the whole item of the daily feed and
+        # the `html` of briefbook.json, where no page follows it.
         render_markdown(_entry_body_markdown(entry), base_url=base_url,
                         heading_base=4,
                         anchor_prefix=f'{str(entry["id"]).replace("/", "-")}-',
-                        repo_links=_entry_repo_links(entry, prefix))
+                        repo_links=_entry_repo_links(entry, prefix), code_lines=True)
     )
+    if reader_view.detection_runs(entry):
+        body_html = _callout_takes_list(body_html)
     updates_html = render_update_sections(entry, prefix=prefix, base_url=base_url)
     refs = [str(r) for r in (entry.get("references") or [])]
     refs_html = ""
@@ -4566,7 +4490,7 @@ def _cite(entry: dict[str, Any], html_text: str) -> str:
 
 def _entry_prose(entry: dict[str, Any], md: str, *, prefix: str, base_url: str | None) -> str:
     return components.prose(_cite(entry, render_markdown(
-        md, base_url=base_url, heading_base=3, repo_links=_entry_repo_links(entry, prefix))))
+        md, base_url=base_url, heading_base=3, repo_links=_entry_repo_links(entry, prefix), code_lines=True)))
 
 
 def _cut_prose(entry: dict[str, Any], md: str, bound: int, *, prefix: str, base_url: str | None) -> str:
@@ -4581,18 +4505,22 @@ def _fold_line(rest: str) -> str:
     return f"More: {reader_view.fold_label(rest)}"
 
 
-def _detect_list(entry: dict[str, Any], md: str, bound: int, *, prefix: str, base_url: str | None, line=_fold_line) -> str:
-    """The Detect text of an entry in the list form (docs/adr/0083): what it
+def _detect_list(entry: dict[str, Any], bound: int, *, prefix: str, base_url: str | None, line=_fold_line) -> str:
+    """The Detect part of an entry in the list form (docs/adr/0083): what it
     says above its list, then each item with its class and, under it, its code
     with the line that says what the code is (`components.code_block`). Items
     beyond `bound` words wait behind one line, named by `line`: whole items,
-    and the code is never counted or split. "" for an older Detection text,
-    which the caller shows as it always did."""
-    items = reader_view.detection_items(entry, md)
-    if not items:
+    and the code is never counted or split. An entry with a second Detection
+    line shows each with its own words and its own items, in order
+    (`reader_view.detection_runs`). "" for an older Detection text, which the
+    caller shows as it always did."""
+    runs = reader_view.detection_runs(entry)
+    if not runs:
         return ""
     links = _entry_repo_links(entry, prefix)
-    lead = reader_view.detection_lead(md)
+    # In order: ("lead", its Markdown) and ("item", its record). A lead goes with the items below it.
+    pieces = [p for r in runs for p in ([("lead", r["lead"])] if r["lead"] else []) + [("item", i) for i in r["items"]]]
+    items = [v for kind, v in pieces if kind == "item"]
     said = [(f"{_facet_name(i['telemetry'])}: " if i["telemetry"] else "") + i["text"] for i in items]
 
     def item(i: dict[str, Any]) -> str:
@@ -4602,11 +4530,21 @@ def _detect_list(entry: dict[str, Any], md: str, bound: int, *, prefix: str, bas
                 + (components.code_block(_strip_controls(code["text"]), format=code["format"], origin=code["origin"],
                                          license=code.get("license") or "") if code else "") + "</li>")
 
-    def show(some: list[dict[str, Any]], above: str = "") -> str:
-        return components.prose(above + "<ul>" + "".join(map(item, some)) + "</ul>")
-    n = reader_view.open_items(lead, said, bound)
-    out = show(items[:n], _cite(entry, render_markdown(lead, base_url=base_url, heading_base=3, repo_links=links)) if lead else "")
-    return out + (components.closed_block(line(said[n]), show(items[n:])) if items[n:] else "")
+    def show(some: list[tuple[str, Any]]) -> str:
+        out, held = "", ""
+        for kind, v in some:
+            if kind == "item":
+                held += item(v)
+                continue
+            out += (f"<ul>{held}</ul>" if held else "") + _cite(entry, render_markdown(v, base_url=base_url, heading_base=3, repo_links=links))
+            held = ""
+        return components.prose(out + (f"<ul>{held}</ul>" if held else ""))
+    n = reader_view.open_items(pieces[0][1] if pieces[0][0] == "lead" else "", said, bound)    # at least one item stays open
+    if n >= len(items):
+        return show(pieces)
+    cut = [k for k, (kind, _v) in enumerate(pieces) if kind == "item"][n]
+    cut -= 1 if cut and pieces[cut - 1][0] == "lead" else 0
+    return show(pieces[:cut]) + components.closed_block(line(said[n]), show(pieces[cut:]))
 
 
 _BODY = {"data-region": "body"}
@@ -4661,7 +4599,7 @@ def _line_section(entry: dict[str, Any], lines: dict[str, str], kind: str, *, pr
     """Affected, Detect, Triage or Decide as a part of the page, `more` below the text."""
     label, name = next((x, n) for k, x, n in _LINE_LABELS if k == kind)
     md = lines.get(kind) or ""
-    listed = _detect_list(entry, md, reader_view.wb.LABELS[name], prefix=prefix, base_url=base_url) if md and kind == "detection" else ""
+    listed = _detect_list(entry, reader_view.wb.LABELS[name], prefix=prefix, base_url=base_url) if md and kind == "detection" else ""
     if md and kind in ("exposure", "detection"):
         md = reader_view.as_bullets(md)
     body = (listed or (_cut_prose(entry, md, reader_view.wb.LABELS[name], prefix=prefix, base_url=base_url) if md else "")) + more
@@ -5559,7 +5497,8 @@ HUNTS_COMMENT = (
     "null when it maps no technique. A record whose Detection text is a "
     "list of items carries detection_items[] beside it, the same list as "
     "data: {telemetry, text, code}. telemetry is a value of "
-    "telemetry_classes in the taxonomy, text the sign as Markdown. code "
+    "telemetry_classes in the taxonomy, or null where the item opens with "
+    "none, text the sign as Markdown. code "
     "stands only on an item with detection code: {format, origin, license, "
     "text}, origin derived (written from the cited source) or source (taken "
     "from it, then with its license). The structure of a sigma block was "
@@ -6556,7 +6495,7 @@ def _hunt_text(entry: dict[str, Any], md: str, *, prefix: str) -> str:
 
     def show(t: str) -> str:
         return components.prose(_cite(entry, render_markdown(
-            t, base_url=prefix + entry_url_path(entry), heading_base=4, repo_links=_entry_repo_links(entry, prefix))))
+            t, base_url=prefix + entry_url_path(entry), heading_base=4, repo_links=_entry_repo_links(entry, prefix), code_lines=True)))
     return show(head) + (components.closed_block(_hunt_label(rest), show(rest)) if rest else "")
 
 
@@ -6574,7 +6513,7 @@ def _hunt_row(it: dict[str, Any], entry: dict[str, Any], *, prefix: str) -> str:
         facts=components.facts_line(
             cves=_lead_cve_ids(entry), kind=str(entry.get("kind") or ""), exploited=exploited_words(entry), fix=reader_view.fix_state(entry)[0],
             origin=_origin_word(entry), when=entry_news_at(entry), when_word="changed" if _was_changed(entry) else "", href=lambda c: f"{prefix}entities/{c}/"),
-        detect_html=_detect_list(entry, it["detection"], HUNT_LINE_WORDS, prefix=prefix, base_url=url, line=_hunt_label)
+        detect_html=_detect_list(entry, HUNT_LINE_WORDS, prefix=prefix, base_url=url, line=_hunt_label)
         or _hunt_text(entry, it["detection"], prefix=prefix),
         triage_html=_hunt_text(entry, it["triage"], prefix=prefix) if it.get("triage") else "",
         data={"data-entry-id": it["id"], "data-entities": " ".join(entry_match_keys(entry))})
@@ -9096,6 +9035,33 @@ def _entry_feed_item(entry: dict[str, Any], *, site_url: str,
     )
 
 
+def entry_feed_warnings(entry: dict[str, Any], *, site_url: str = "https://x.example/") -> list[str]:
+    """The feed rows of site/build_stops.py (`feed-emphasis`, `feed-link`)
+    that the feed items of one entry hit, as the build would write them if
+    the entry stood alone: its item of the item feed, the item of each
+    changelog record a reader sees, the body of the day it was found on and
+    of each day it changed on (the daily feed). [] is a clean entry.
+
+    The self check asks the same rows of the same content, feed file by feed
+    file, and warns. This function asks them of one entry before it is
+    published, so the gate can refuse what would make the build warn. `entry`
+    is an entry as `content_model` loads it."""
+    e = normalise_entry_text(entry)
+    by_id, url = {e["id"]: e}, site_url + entry_url_path(e)
+    records = reader_view.visible_updates(e)
+    found = str(e.get("discovered_at") or "")[:10]
+    days = [render_brief_sections([e], [], prefix=site_url, base_url=url, entries_by_id=by_id, updated_entries=[e],
+                                  updates_day=found, action_entries=[e])]
+    days += [render_brief_sections([], [], prefix=site_url, base_url=url, entries_by_id=by_id, updated_entries=[e],
+                                   updates_day=d, action_entries=day_task_entries([], [e], d))
+             for d in sorted({str(r.get("at") or "")[:10] for r in records} - {found})]
+    xml = (_entry_feed_item(e, site_url=site_url, entries_by_id=by_id)
+           + "".join(_update_feed_item(e, r, site_url=site_url) for r in records)
+           + "".join(f"<content:encoded><![CDATA[{_cdata_safe(b)}]]></content:encoded>" for b in days))
+    return [name for name in ("feed-emphasis", "feed-link")
+            if any(build_stops.stop(name).hits(text) for text in build_stops.feed_prose(xml))]
+
+
 def _unique(values: list[Any]) -> list[str]:
     """Values as strings, first occurrence kept, order preserved."""
     seen: set[str] = set()
@@ -9125,32 +9091,15 @@ def _feed_guidance_html(entry: dict[str, Any], site_url: str) -> str:
     ins = entry_insights(entry)
     rl = _entry_repo_links(entry, site_url)
     url = site_url + entry_url_path(entry)
-    parts = [kind == "detection" and _feed_detect_html(entry, ins[kind], base_url=url, repo_links=rl)
-             or render_markdown(_labelled_md(label, ins[kind]), base_url=url, repo_links=rl)
+    # The card stands above these lines in the item and holds each block of
+    # detection code once, with the line that says what it is. So the
+    # Detection part of an entry in the list form names its signs here and
+    # does not show the code a second time (`strip_code` of the gate's parser).
+    listed = bool(reader_view.detection_runs(entry))
+    parts = [render_markdown(_labelled_md(label, reader_view.wb.strip_code(ins[kind]) if listed and kind == "detection" else ins[kind]),
+                             base_url=url, repo_links=rl, code_lines=True)
              for kind, label in _FEED_GUIDANCE if ins.get(kind)]
     return f'<div class="feed-guidance">{"".join(parts)}</div>' if parts else ""
-
-
-def _feed_detect_html(entry: dict[str, Any], md: str, *, base_url: str, repo_links: Any) -> str:
-    """The Detection text of an entry in the list form (docs/adr/0083) for a
-    feed client: the label with what the text says above its list, each item
-    with its class, a block under its item, and under each block the line the
-    page shows there (`components.code_line`), as plain text. "" for an older
-    Detection text, which goes into the feed as it always did."""
-    items = reader_view.detection_items(entry, md)
-    if not items:
-        return ""
-    lead = reader_view.detection_lead(md)
-
-    def item(i: dict[str, Any]) -> str:
-        code = i.get("code")
-        return ("<li>" + (f"{_escape(_facet_name(i['telemetry']))}: " if i["telemetry"] else "")
-                + render_inline(i["text"], base_url=base_url, repo_links=repo_links)
-                + (f"<pre><code>{_escape(_strip_controls(code['text']))}</code></pre>"
-                   f"<p>{_escape(components.code_line(format=code['format'], origin=code['origin'], license=code.get('license') or ''))}</p>"
-                   if code else "") + "</li>")
-    return (render_markdown("**Detection:**" + (f" {lead}" if lead else ""), base_url=base_url, repo_links=repo_links)
-            + "\n<ul>" + "".join(map(item, items)) + "</ul>")
 
 
 def _update_feed_item(entry: dict[str, Any], record: dict[str, Any], *,
@@ -10192,6 +10141,9 @@ def entry_insights(entry: dict[str, Any]) -> dict[str, Any]:
     for ins in reader_view.labelled_runs(main)[1]:
         if not found[ins["kind"]]:
             found[ins["kind"]] = ins["md"]
+    # An entry in the list form: the whole Detection part, so the text and
+    # the items every file carries say the same (an older entry keeps its text).
+    found["detection"] = reader_view.detection_text(entry, found["detection"])
     for sec in reversed(sections):
         hit = next((i for i in reader_view.labelled_runs(sec.get("body") or "")[1]
                     if i["kind"] == "takeaway"), None)
@@ -10515,7 +10467,7 @@ def render_entity_guidance(entity: dict[str, Any], subject_entries: list[dict[st
             md = parts.get(kind) or ""
             if md:
                 # no fold on this page: a bound no text reaches
-                listed = _detect_list(e, md, len(md), prefix=prefix, base_url=None) if kind == "detection" else ""
+                listed = _detect_list(e, len(md), prefix=prefix, base_url=None) if kind == "detection" else ""
                 md = reader_view.as_bullets(md) if kind in ("exposure", "detection") else md
                 out += f"<h3>{label}</h3>{_without_marks(listed or _entry_prose(e, md, prefix=prefix, base_url=None))}"
         if out:
@@ -11866,9 +11818,9 @@ def redirects(root: Path) -> list[str]:
     """Every file of a built site that sends a reader on by itself. There is
     none by the operator's order: a page that is gone is gone, and the
     not-found page helps on (docs/pipeline.md, "The site")."""
-    refresh, jump = build_stops.REFRESH_RE, re.compile(r"\blocation\.replace\s*\(")
+    refresh, jump = build_stops.stop("refresh").hits, re.compile(r"\blocation\.replace\s*\(")
     return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file() and (
-        p.suffix == ".html" and refresh.search(p.read_text(encoding="utf-8", errors="replace"))
+        p.suffix == ".html" and refresh(p.read_text(encoding="utf-8", errors="replace"))
         or p.suffix == ".js" and jump.search(p.read_text(encoding="utf-8", errors="replace"))))
 
 
@@ -11918,9 +11870,17 @@ def self_check(
     do not abort the build, because the deploy-site workflow blocking
     on a cosmetic regression has historically caused outages · see
     the 2026-05-10 incident where the build failed on a sub-agent's
-    verbatim `**Model:**` self-id string inside a `<code>` block."""
+    verbatim `**Model:**` self-id string inside a `<code>` block.
+
+    Every check that the text of an entry can reach is a row of the table in
+    site/build_stops.py (`build_stops.stop(<name>)`): what it looks for, on
+    which text, and whether it stops or warns. This function gives each row
+    its text and words the finding. The gate (`tools/check_run.py`) reads the
+    same table, so a new check of text goes there as a row, never in here."""
     errors: list[str] = []
     warnings: list[str] = []
+    placeholder, tracking, em_dash, key_shaped = (build_stops.stop(n).hits for n in ("placeholder", "tracking-parameter", "em-dash", "key"))
+    feed_emphasis, feed_link = build_stops.stop("feed-emphasis").hits, build_stops.stop("feed-link").hits
     errors += [f"a page of this build is not on disk: {p}" for p in pages if not (OUT / p).exists()]
     # ONE walk of the output tree, each file read ONCE: every per-file check
     # below runs on the same text (the tree holds ~10k files and ~250 MB;
@@ -11970,8 +11930,6 @@ def self_check(
         if f"sha384-{got}" != UMAMI_INTEGRITY:
             errors.append(f"assets/vendor/{UMAMI_SCRIPT_FILE} does not match the integrity hash in the pages · "
                           "every browser would refuse the script")
-    code_ph_re, link_ph_re = build_stops.CODE_PLACEHOLDER_RE, build_stops.LINK_PLACEHOLDER_RE
-    code_ph_strict_re = build_stops.CODE_PLACEHOLDER_STRICT_RE
     umami_warnings: list[str] = []
     for path, text in texts["html"].items():
         umami_count = len(umami_tag_re.findall(text))
@@ -11993,18 +11951,13 @@ def self_check(
         # are stripped to literal "CODE0" text by browsers. If any survive
         # into the published HTML, the renderer's fixed-point substitution
         # is broken.
-        # (Substring gates first: a regex that opens with `\b` scans the
-        # whole page, and almost no page holds either word.)
-        if (build_stops.PLACEHOLDER_BYTE in text or ("CODE" in text and code_ph_re.search(text))
-                or ("LINK" in text and link_ph_re.search(text))):
-            # Filter false positives: the literal word "CODE" can appear
-            # in legitimate prose. Only flag when adjacent to digits in the
-            # exact placeholder shape and not part of a real word.
-            if build_stops.PLACEHOLDER_BYTE in text or ("CODE" in text and code_ph_strict_re.search(text)):
-                errors.append(
-                    f"markdown placeholder leak in {path.relative_to(OUT)} · "
-                    "inline-code or link substitution is broken (renderer fixed-point regressed)"
-                )
+        # (The row `placeholder` of site/build_stops.py: its two steps and
+        # its substring gates stand there.)
+        if placeholder(text):
+            errors.append(
+                f"markdown placeholder leak in {path.relative_to(OUT)} · "
+                "inline-code or link substitution is broken (renderer fixed-point regressed)"
+            )
     if umami_warnings:
         if len(umami_warnings) == 1:
             warnings.append(
@@ -12028,18 +11981,14 @@ def self_check(
         text = _feed_text(fp) if fp.exists() else ""
         if not text:
             continue
-        # Strip all CDATA payload comparisons: only inspect content:encoded
-        # bodies.
-        for m in re.finditer(r"<content:encoded><!\[CDATA\[(.+?)\]\]></content:encoded>", text, re.DOTALL):
-            payload = m.group(1)
-            # `**...**` and `[..](http..)` inside <code>/<pre> are literal text
-            # correctly rendered from backtick-quoted markdown — not unrendered
-            # emphasis/link tokens. Strip those spans before scanning so the
-            # check only flags genuinely-leaked markdown (e.g. an item body
-            # discussing a sub-agent's verbatim `**Model:**` self-id string is
-            # rendered as <code>**Model:**</code> and must not false-positive).
-            scrub = re.sub(r"<code\b[^>]*>.*?</code>", "", payload, flags=re.DOTALL)
-            scrub = re.sub(r"<pre\b[^>]*>.*?</pre>", "", scrub, flags=re.DOTALL)
+        # Only the content:encoded bodies are inspected, each without what
+        # stands in <code> or <pre> (`build_stops.feed_prose`):
+        # `**...**` and `[..](http..)` inside <code>/<pre> are literal text
+        # correctly rendered from backtick-quoted markdown — not unrendered
+        # emphasis/link tokens (e.g. an item body discussing a sub-agent's
+        # verbatim `**Model:**` self-id string is rendered as
+        # <code>**Model:**</code> and must not false-positive).
+        for scrub in build_stops.feed_prose(text):
             # Markdown emphasis tokens that should have rendered to HTML.
             # Any surviving `**` — paired OR orphaned — is a leak: a paired
             # token means unrendered emphasis; a lone one means a renderer
@@ -12047,10 +11996,10 @@ def self_check(
             # _strip_md_emphasis exists to prevent). Entry style keeps code
             # in backticks, so post-scrub prose never legitimately carries
             # a double asterisk.
-            if "**" in scrub:
+            if feed_emphasis(scrub):
                 warnings.append(f"feed {fp.name}: unrendered/orphaned Markdown `**` in content:encoded")
                 break
-            if re.search(r"\[[^\]\n]{1,80}\]\((https?://)", scrub):
+            if feed_link(scrub):
                 warnings.append(f"feed {fp.name}: unrendered Markdown `[..](http..)` in content:encoded")
                 break
     # All three feeds parse as valid XML — CRITICAL (broken feed = broken
@@ -12062,12 +12011,10 @@ def self_check(
                 errors.append(f"feed {fp.name}: XML parse error · {e}")
     # No UTM parameters in any URL on the site. Cosmetic / privacy-tracking
     # hygiene; not a delivery failure.
-    utm_re = build_stops.UTM_RE
     utm_pages: list[str] = []
     page_texts = list(texts["html"].items()) + list(texts["xml"].items())
     for path, text in page_texts:
-        # Every case variant of `utm_` holds "m_" or "M_": a cheap gate.
-        if ("m_" in text or "M_" in text) and utm_re.search(text):
+        if tracking(text):
             utm_pages.append(str(path.relative_to(OUT)))
     if utm_pages:
         if len(utm_pages) == 1:
@@ -12084,13 +12031,12 @@ def self_check(
     # raw `index.md` twins are excluded on purpose: they are the content
     # store's verbatim source, not rendered copy.
     emdash_pages: list[str] = []
-    code_span_re = build_stops.CODE_SPAN_RE
     for path, text in page_texts:
         # `<pre>` / `<code>` hold verbatim specimens: YAML templates, shell
         # snippets, ASCII diagrams and format specs quoted from the repo's
-        # own docs. Their punctuation is data, not copy. (The strip only
-        # runs on a file that holds a dash at all.)
-        if _EM_DASH in text and _EM_DASH in code_span_re.sub("", text):
+        # own docs. Their punctuation is data, not copy, and the row
+        # `em-dash` of site/build_stops.py spares them.
+        if em_dash(text):
             emdash_pages.append(str(path.relative_to(OUT)))
     for rel in ("assets/css/site.css", "assets/js/app.js", "assets/js/brief.js",
                 "assets/js/attack.js", "assets/js/graph.js", "assets/js/search.js",
@@ -12118,7 +12064,7 @@ def self_check(
     # lower() and a few substring tests.
     for ext in ("html", "xml", "md", "json", "txt"):
         for path, text in texts[ext].items():
-            for label, sample in scan_for_secrets(text):
+            for label, sample in scan_for_secrets(text) if key_shaped(text) else ():
                 errors.append(
                     f"secret-shaped token in {path.relative_to(OUT)}: {label} ({sample})"
                 )

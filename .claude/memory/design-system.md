@@ -37,7 +37,7 @@ Finished 2026-12-27 (D16). Every page of the site is built from it. Code: `site/
 | Name and value in two columns, numbered steps, plain lines | `pairs`, `steps`, `lines` |
 | A table | `table`, `cell`. On the phone each row is a block and `label` names the value. A ranking: `ranking(table)` |
 | Words of a source, one changelog record | `quotes`, `record` |
-| Detection code under its item | `code_block(code, format=, origin=, license=)`: the code as written, and one small line with its format, its origin and how far it was checked. The line is never left out, and the words of the test status are fixed (`CODE_CHECKED`, `CODE_UNCHECKED`) |
+| Detection code under its item | `code_block(code, format=, origin=, license=)`: the code as written, and one small line with its format, its origin and how far it was checked. The line is never left out, and the words of the test status are fixed (`CODE_CHECKED`, `CODE_UNCHECKED`). The card of an entry and a changelog block get it through `render_markdown(code_lines=True)`, so no place shows a block without it |
 | Anything a reader needs second | `closed_block` |
 | Older and newer | `pager`. More rows of a list: a `button` that a script fills |
 | Buttons | `button`, `link_button`, `hand_over` (copy for ticket, copy link, report) |
