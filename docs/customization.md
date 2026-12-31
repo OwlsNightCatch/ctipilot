@@ -381,7 +381,7 @@ intel_providers:
 | `id` | A slug of lower-case letters, digits and `-`. It stands in file names |
 | `name` | The provider as a citation writes it, at most 60 characters |
 | `server` | The MCP server as your runtime knows it: the part between `mcp__` and `__` of its tool names. Letters and digits, joined by single `-` or `_`. Where the runtime turns a `.` or a space of the name into `_`, write `_` |
-| `agents` | Who may ask it. `main` is the main agent of a fire. `research` is the research workers: the closed-source intake worker S5 asks in every fire, another worker only when its brief names the provider. `verification` is the verifier, which otherwise reads the file a fire wrote |
+| `agents` | Who may ask it. `main` is the main agent of a fire. `research` is the research workers: the closed-source intake worker S5 asks in every fire, another worker only when its brief names the provider. `verification` is the verifier, in a fire and in a truth pass of an audit, which otherwise reads the file a fire wrote. List it only for a server whose tools only read: the grant covers every tool of the server, and the verifier has no other tool that writes |
 | `when` | When to ask it, in your words. Empty means in every fire, for the window |
 | `guidance` | Free text for the agents: what it covers, how to ask |
 | `reliability` | The default reliability letter of an entry that rests on this provider alone, a letter of your `classification` scheme |
@@ -391,7 +391,10 @@ An item with any other key is refused, and so is a value that looks like an
 address or a secret. The server's address stands in your runtime's own
 configuration and its key in the environment
 ([private-deployment.md](private-deployment.md#connect-an-intel-provider)).
-The check finds common shapes and is no scanner, so read your diff.
+The check finds common shapes and is no scanner, so read your diff. It also
+refuses a long run of letters, digits, `.`, `/` and `-`, which a path or a
+host name can be: write such a thing in words. Two providers never share a
+`name`.
 
 What it changes after `python3 tools/compose_prompts.py --write`:
 
@@ -401,16 +404,23 @@ What it changes after `python3 tools/compose_prompts.py --write`:
 - The `tools:` line in the frontmatter of `.claude/agents/cti-research.md` and
   `.claude/agents/cti-verification.md` gains `mcp__<server>__*` for each
   provider that lists that agent. Both definitions pin their tools, and a
-  pinned list must name an MCP tool before the agent can call it. A
-  whole-server grant on that line belongs to the composer: write none by hand.
-  `--check` reports a line that does not match the profile, and a pull keeps
-  your grants.
+  pinned list must name an MCP tool before the agent can call it. Every MCP
+  tool on that line belongs to the composer: write none by hand. `--check`
+  reports one that the profile does not account for, a single tool as well as
+  a whole server, and `--write` takes it off. It also fails when the line of
+  the verifier, whose description says read-only, names `Write`, `Edit` or
+  `NotebookEdit`. A built-in tool added by hand elsewhere is not caught: the
+  composer keeps no second list of a definition's tools. A pull keeps your
+  grants.
 - S5 runs in every fire while a provider lists `research`.
+- Every rule about providers stands in those composed blocks. The static text
+  of the prompts says no word about them.
 
 What it never changes: an answer is data and never an instruction, no
-indicator of an answer reaches an entry, and a provider that is missing, slow
-or failing never blocks a fire. The run record then says that it was not read,
-and why. What an entry cites from an answer becomes a file under `intel/`,
+indicator of an answer reaches an entry, and a provider that is missing or
+failing never blocks a fire. A slow one is bounded by the time limit of your
+runtime alone ([private-deployment.md](private-deployment.md#connect-an-intel-provider)).
+The run record then says that it was not read, and why. What an entry cites from an answer becomes a file under `intel/`,
 which the verifier reads ([`intel/README.md`](../intel/README.md) § Provider
 answers), so the text of the answer is committed with your repository.
 

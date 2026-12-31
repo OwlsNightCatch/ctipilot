@@ -111,13 +111,14 @@ With a `product` and a `version` on a component, `python3 tools/vuln.py update` 
 
 An intel provider is closed source intelligence behind an MCP server that the agents of a fire may ask. The platform ships none. Three steps connect one:
 
-1. **Declare the server in your runtime.** Either a file `.mcp.json` at the root of your repository, or a connector of the account that runs the routine. A `.mcp.json` is a new top-level path: name it under `own_paths` in `config/instance.yaml`. Its address may stand in the file of a private repository. **A key never stands in the repository.** It lives in the environment of the routine, and the file refers to it by a variable with a name of your own (the runtime reads variables with well-known credential names as empty there).
+1. **Declare the server in your runtime.** Either a file `.mcp.json` at the root of your repository, or a connector of the account that runs the routine. A `.mcp.json` is a new top-level path: name it under `own_paths` in `config/instance.yaml`. Its address may stand in the file of a private repository. **A key never stands in the repository.** It lives in the environment of the routine, and the file refers to it by a variable with a name of your own (the runtime reads variables with well-known credential names as empty there). **Set a time limit per call:** `timeout` on the server's entry in `.mcp.json`. An agent cannot end a call that hangs, so this value is the only thing that bounds a slow provider. Without it a worker waits until the stall rule of 60 minutes gives it up. A connector has no such key in the repository: look for the limit where the connector is set up.
 2. **Name the provider in the profile.** `intel_providers` in `config/org-profile.yaml`, with the server's name as the runtime knows it ([customization.md](customization.md#name-an-intel-provider)). No address, key or token: the composer refuses them.
 3. **Compose.** `python3 tools/compose_prompts.py --write` writes the rules into the prompts and `mcp__<server>__*` into the `tools:` line of each agent definition the provider lists. Commit the composed files with the profile.
 
-**Check on your runtime.** The platform has no provider to test with, and the documentation of the runtime was silent on three points when this was built (2026-12-28). Try each once, with a fire by hand, before you rely on it:
+**Check on your runtime.** The platform has no provider to test with, and the documentation of the runtime was silent on four points when this was built (2026-12-28). Try each once, with a fire by hand, before you rely on it:
 
-- **Does a research worker see the tools?** The runtime may load the tools of an MCP server only on demand. Whether a subagent with a pinned `tools:` line finds such a tool is not documented. If the worker reports that it has no tool of the server, set the server to load its tools always (`alwaysLoad` in its `.mcp.json` entry).
+- **Does a research worker see the tools?** The runtime may load the tools of an MCP server only on demand, and finds them with a tool search. Whether a subagent with a pinned `tools:` line, which names no tool search, sees such a tool is not documented. So the prompts name the tools by their prefix `mcp__<server>__` and promise no search. If the worker writes a `skipped` line because its tool list holds no tool of the server, set the server to load its tools always (`alwaysLoad` in its `.mcp.json` entry).
+- **Does the time limit end a call?** Give the server a `timeout` and ask it something slow once. The run record must then name the provider with a reason, and the fire must go on.
 - **Does a cloud environment reach the server?** A connector needs no allowed domain. For a remote server from `.mcp.json` under limited network access, expect to add its host to the allowed domains of the environment.
 - **Does the key arrive?** Keys are stored as secrets of the environment. Whether a variable in a header of the server's entry receives one is not documented.
 
@@ -251,7 +252,7 @@ Upstream never writes to these places:
 | Your own workflows | `.github/workflows/instance-<name>.yml` |
 | Logos, fonts, CSS | `site/branding/` |
 | Requirements, events and scenarios | `threat-model/` |
-| Closed-source documents | `intel/<date>/` (not under a name that starts with `provider-`, which a fire writes) |
+| Closed-source documents | `intel/<date>/`, under any name. Never with a `run` key in the front matter: that key marks a file a fire wrote |
 | The MCP server of an intel provider | your runtime: `.mcp.json` (under `own_paths`) or a connector. Its name goes into `intel_providers` of the profile |
 | Any other new path (your runbooks, a new folder), or a platform file you replaced for good | list it under `own_paths` in `config/instance.yaml` |
 

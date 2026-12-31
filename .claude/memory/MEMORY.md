@@ -56,6 +56,7 @@ Operations:
 - [Permission rules](permission-rules-edit-covers-write.md): only Edit(path) matches file tools
 - [Build session traps](build-session-traps.md): sandboxed merges of agent files, gates on the merged tree, browser tests, shared scratch
 - [Customization framework](customization-framework.md): identity lives in branding.yaml and org-profile.yaml only
+- [Intel providers](intel-providers-composed-lines.md): before touching a `tools:` line, a rule about providers or a file under `intel/`
 
 Site:
 

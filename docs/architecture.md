@@ -225,7 +225,7 @@ means for safety: [security.md](security.md#who-can-publish).
 | `retros/dispositions/<by>.yaml` | The decision on each suggestion | Audit or an operator session, `retro.py dispose` | `retro.py digest`, gate |
 | `threat-model/{requirements,events,scenarios}/` | What the organization asks and expects, one file each | Operator (all three), agents (events and scenarios) through `tools/threat_model.py` | Sweep planner, both routines, `/threat-model/` |
 | `intel/<date>/` | Closed-source documents, dropped by the operator. Usually empty | The operator's script | Intake agent S5, verifier, gate |
-| `intel/<date>/provider-<id>-<ref>.md` | What an entry cites from the answer of an intel provider (`intel_providers` of the profile, asked over MCP). Absent while the profile names none | The main agent of a fire, from `work/<run-id>/providers/` | Verifier, gate |
+| `intel/<date>/provider-<id>-<ref>.md` | What an entry cites from the answer of an intel provider (`intel_providers` of the profile, asked over MCP), known by the `run` key of its front matter and not by its name. Absent while the profile names none | The main agent of a fire, from `work/<run-id>/providers/` | Verifier, gate |
 | `state/` | Shared state files, see [below](#state-one-writer-per-file) | See below | See below |
 | `sources/sources.json` | The source list, about 390 records. Each record is also its reading recipe | `tools/state_edit.py` | Sweep planner, `source_health.py`, `/sources/` |
 | `attack/enterprise-attack.json` | The pinned MITRE ATT&CK release | `tools/attack_data.py --update` only | Gate, site, `attack_data.py --lookup` |

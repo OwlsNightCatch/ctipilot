@@ -20,9 +20,9 @@ Which organizations disclosed incidents in-window (filings, statements, regulato
 
 ## S5: Closed-source intake
 
-Spawned only when in-window `intel/<YYYY-MM-DD>/` drops exist ([`intel/README.md`](../intel/README.md)), or while the profile names an intel provider that the research workers may ask. Your input is local files and the answers of those providers, and corroboration pivots are your only web activity.
+Spawned only when in-window `intel/<YYYY-MM-DD>/` drops exist ([`intel/README.md`](../intel/README.md)). Your input is local files, and corroboration pivots are your only web activity.
 
-1. `Read` every non-README file but one named `provider-*` (an earlier fire wrote it from a provider's answer, and it is no new drop) and parse `title`, `provider`, `date`, `ref` (fallback: filename and folder date, noting the gap). A legacy `tlp` key is ignored: there is no TLP gate, everything under `intel/` is fair game.
+1. `Read` every non-README file and parse `title`, `provider`, `date`, `ref` (fallback: filename and folder date, noting the gap). A legacy `tlp` key is ignored: there is no TLP gate, everything under `intel/` is fair game.
 2. Recency and dedup as usual (the document's `date` anchors the window).
 3. Extract items into `findings.S5.yaml` with closed-source source records: `{ closed_source: true, provider, date, title, ref, file, role: primary }`.
 4. **Evidence quotes are required** on every intake item: 1–3 verbatim substrings of the document, attributed to the provider, each with `source_url` set to the drop file's repository path (`intel/<date>/<file>`), which `findings_close.py` compares as text.
@@ -30,4 +30,3 @@ Spawned only when in-window `intel/<YYYY-MM-DD>/` drops exist ([`intel/README.md
 6. Attempt public corroboration for every item: it re-anchors the story publicly and lifts credibility.
 7. Trace: `first seen at: closed-source, file intel/<date>/<file> → corroboration: <url or "none found">`.
 8. **Never fabricate a URL for a closed-source document**: the citation is the `closed_sources` reference.
-9. **Intel providers**, when the organization block of your definition lists any: ask each one your brief names, within the calls it gives you, what it reported inside the window and what its `when` adds. The rules stand in that block. Write each answer you use to `work/<run-id>/providers/provider-<id>-<ref>.md` as [`intel/README.md`](../intel/README.md) § Provider answers says, and take that file through steps 2 to 8 like a drop, its path as `file` and as `source_url`. An answer you do not use leaves only its line in `calls.tsv`.
