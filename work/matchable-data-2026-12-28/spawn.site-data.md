@@ -11,10 +11,14 @@ delete nothing outside it. You run no command that writes pipeline state.
 1. `work/matchable-data-2026-12-28/task.context.md` (goal, operator decisions,
    repo rules) and `task.parts.md` § Part 6.
 2. `work/matchable-data-2026-12-28/decisions.md`: D10 to D12, D22 to D25, D26 to
-   D37, and `plan.md` § Coverage (the coverage statement).
+   D41 (D38 is withdrawn, D39 stands), and `plan.md` § Coverage (the coverage
+   statement).
 3. What the streams before you built, each with the key names and an example:
-   `done.facts.md` § Fix round (a facts line), `done.site-rows.md` (the facts
-   parts and the index of `data/vulns/`), `done.entry-facts.md` § What the site
+   `done.facts.md` § Fix round (a facts line), `done.site-rows.md` § Fix round 2
+   (the final keys of the index and of a facts part of `data/vulns/`, which its
+   author left for you to add to `site/data_keys.json`, and what the site holds:
+   the facts of the days whose rows it lists, the complete set in the repo's
+   store), `done.entry-facts.md` § What the site
    stream needs and § Fix round (the structured versions of a `cves[]` row, the
    `summary` and `summary_source` of a product record), `done.detect-site.md`
    (`detection_items[]` in `hunts.json`, optional keys in `site/data_keys.json`).
