@@ -31,7 +31,7 @@ Work the findings of `due[]` without a disposition, in the order of the file. Th
    ```
 
 3. **You set the priority**, by the same bars as for every entry. The rule says that an entry exists, never how urgent it is. `routine` is a valid answer, `critical` needs the critical bar. A score alone raises nothing.
-4. **Length.** Below `high` two or three sentences are enough: what an attacker gains, what the attack needs, the fixed version.
+4. **Length.** Below `high` two or three sentences are enough: what an attacker gains, what the attack needs, the fixed version. The rows of a new entry carry their structured versions all the same (`affected_ranges`, `fixed_versions`, `ranges_complete` from the cited advisory, or `[]`, `[]` and `false`), and each of its products without a summary gets one in Phase 5. A Detection part stays optional here, and when you write one it is the list of Phase 4 (`- <Class>: <sign>`), with code only where the cited pages support it.
 5. **The row is a pointer, no source.** The score, the affected and the fixed version and the word on exploitation each need a page you cite. Whose score it is stands in the row. When the vendor's page gives another one, write the vendor's and cite it. When the vendor's page prints no CVE id, the id stands in `cves[]` and the text names the advisory by the vendor's own id: the CVE record is cited for a fixed version or a workaround only, never for the id.
 6. **Only the vendor's page exists:** `verification: single-source`, `sourcing_note: "The vendor's advisory is the only source found."`
 7. **No entry in this fire** has three reasons and no fourth. No word for "not relevant" exists:

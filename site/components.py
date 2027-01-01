@@ -311,6 +311,37 @@ def prose(html_text: str) -> str:
     return f'<div class="prose">{keep_whole(html_text)}</div>' if html_text else ""
 
 
+# Detection code (docs/adr/0083). The formats the public setup reads, as a
+# reader names them. Any other format is one an organization named in its
+# profile and goes by its own name.
+CODE_FORMATS = {"sigma": "Sigma rule", "commands": "Commands of a manual check"}
+# How far a block was checked. The gate reads the structure of a `sigma` block
+# and refuses a broken one, so every published one has passed. It checks no
+# other format, and nobody runs any block on live data.
+CODE_CHECKED = "structure checked, not tested on live data"
+CODE_UNCHECKED = "not checked, not tested"
+
+
+def code_line(*, format: str, origin: str, license: str = "") -> str:
+    """The one line that stands with every block of detection code, as plain
+    text: its format, whether it was written from the cited source or taken
+    from it (then under which license), and how far it was checked. The page
+    and the feed take it from here, so they say the same."""
+    where = "written from the cited source"
+    if origin == "source":
+        where = "taken from the cited source" + (f" under the license {license}" if license else "")
+    tested = CODE_CHECKED if format == "sigma" else CODE_UNCHECKED
+    return f"{CODE_FORMATS.get(format, format)}, {where}: {tested}."
+
+
+def code_block(code: str, *, format: str, origin: str, license: str = "") -> str:
+    """Detection code under its item, as it was written, with the small line
+    that says what it is (`code_line`). The line always stands: a reader must
+    see beside the code that nobody has run it."""
+    return (f'<figure class="code"><pre><code>{esc(code)}</code></pre>'
+            f'<figcaption class="small">{esc(code_line(format=format, origin=origin, license=license))}</figcaption></figure>')
+
+
 def record(at: str, label: str, line: str, *, body_html: str = "", id: str = "", href: str = "", note_html: str = "") -> str:
     """One record of a changelog: day, kind, one line. It opens to its text
     and to `note_html` (the run). Without a text it is one line, a link when

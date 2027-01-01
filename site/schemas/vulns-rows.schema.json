@@ -1,0 +1,182 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "A row part of data/vulns/: decided.json, on-file.json, older.json, day/<day>.json",
+ "description": "Rows computed from public records, not reviewed. A key without a value is left out, and says nothing: absence is no all-clear. A row holds no vector, no CPE name and no version range: those stand in the facts parts.",
+ "type": "object",
+ "required": [
+  "schema",
+  "part",
+  "rows"
+ ],
+ "properties": {
+  "schema": {
+   "const": 1
+  },
+  "part": {
+   "type": "string"
+  },
+  "rows": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/row"
+   }
+  }
+ },
+ "$defs": {
+  "row": {
+   "type": "object",
+   "required": [
+    "id",
+    "status",
+    "day",
+    "what"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^(CVE-\\d{4}-\\d+|GHSA(-\\w+)+)$"
+    },
+    "pub": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "vendor": {
+     "type": "string"
+    },
+    "product": {
+     "type": "string"
+    },
+    "more": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "title": {
+     "type": "string"
+    },
+    "score": {
+     "type": "array",
+     "minItems": 3,
+     "maxItems": 3,
+     "items": {
+      "type": [
+       "number",
+       "string"
+      ]
+     },
+     "description": "[number, CVSS version, who gave it]."
+    },
+    "exploited": {
+     "type": "object",
+     "required": [
+      "by"
+     ],
+     "properties": {
+      "by": {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "string"
+       }
+      },
+      "since": {
+       "type": "string"
+      }
+     }
+    },
+    "poc": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "no_action": {
+     "type": "boolean"
+    },
+    "src": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "known": {
+     "type": "string"
+    },
+    "rule": {
+     "type": "string"
+    },
+    "ref": {
+     "type": "string"
+    },
+    "gone": {
+     "type": "string"
+    },
+    "listed": {
+     "type": "string"
+    },
+    "status": {
+     "enum": [
+      "entry",
+      "due",
+      "lead",
+      "dropped",
+      "tracked"
+     ]
+    },
+    "day": {
+     "type": "string"
+    },
+    "what": {
+     "enum": [
+      "entry",
+      "due",
+      "lead",
+      "dropped",
+      "tracked",
+      "changed"
+     ]
+    },
+    "page": {
+     "const": true
+    },
+    "also": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "entry": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 2,
+     "items": {
+      "type": "string"
+     },
+     "description": "[entry id, headline]."
+    },
+    "named_in": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 2,
+     "items": {
+      "type": "string"
+     }
+    },
+    "fix": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 2,
+     "items": {
+      "type": "string"
+     },
+     "description": "[ok | some | soft | none, fixed version or \"\"], as the published entry says."
+    },
+    "why": {
+     "type": "string"
+    },
+    "back": {
+     "type": "string"
+    }
+   }
+  }
+ }
+}

@@ -22,6 +22,7 @@
 #     - prompts/verification.md
 #     - .claude/agents/cti-research.md
 #     - .claude/agents/cti-verification.md
+#   and, for `intel_providers`, into the `tools:` line of the two agent files.
 #   The compose-profile GitHub Action (.github/workflows/compose-profile.yml)
 #   re-composes on push. NEVER hand-edit the generated blocks — edit this file.
 #   Editing only the VALUES here does not require a prompt-version bump; the
@@ -400,6 +401,88 @@ policy_watch:
   - "Swiss e-government / digital public services security developments (e-ID, citizen portals, cantonal digitalization programmes)"
   - "Council of Europe cybercrime convention items"
   - "sanctions and law-enforcement actions affecting publicly-known threat-actor infrastructure"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Detection: how your organization writes the Detection part of an entry.
+# Optional, and empty as shipped. Empty means the default: an item of the
+# Detection list carries a Sigma rule where the sources support one, else the
+# steps of a manual check, and stays prose where they support neither. What
+# you set here is composed into the prompts of the fires and the verifier
+# (docs/customization.md § Detection).
+#
+# methods:   how you detect, in the order to prefer. Free words, one per line:
+#            the agent takes the first one the sources support honestly.
+# formats:   formats and query languages your tools read, one word each. Each
+#            becomes valid on the fence line of a code block, beside `sigma`
+#            and `commands`. The gate checks the structure of `sigma` only.
+# telemetry: what you collect and what you call it. `class` is a value of
+#            `telemetry_classes` in site/taxonomy.yaml, `name` is your own name.
+# guidance:  free text for the agents, for example the period your logs keep.
+#
+# Whatever stands here, code holds no indicator and stands only under an item
+# of the Detection list (docs/adr/0083).
+#
+# detection:
+#   methods:
+#     - "a query in the language of the log platform"
+#     - "a Sigma rule"
+#     - "the steps of a manual check"
+#   formats:
+#     - "exampleql"
+#   telemetry:
+#     - class: "process-creation"
+#       name: "endpoint process events"
+#     - class: "authentication-logs"
+#       name: "directory sign-in log"
+#   guidance: "Logs are kept for 90 days. Prefer a sign that needs no tuning."
+
+detection:
+  methods: []
+  formats: []
+  telemetry: []
+  guidance: ""
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Intel providers: closed source intelligence behind an MCP server, which the
+# agents of a fire may ask. Optional, and empty as shipped. Empty means none:
+# no prompt and no agent definition changes by a byte
+# (docs/customization.md § Name an intel provider, docs/adr/0086).
+#
+# id:          a slug, used in file names (intel/<date>/provider-<id>-<ref>.md).
+# name:        the provider as a citation writes it.
+# server:      the name of the MCP server as your runtime knows it, the part
+#              between `mcp__` and `__` of its tool names. Letters and digits,
+#              joined by single `-` or `_`.
+# agents:      who may ask it: `main` (the main agent of a fire), `research`
+#              (the research workers, by default the closed-source intake
+#              worker), `verification` (the verifier, which otherwise reads
+#              the file a fire wrote from the answer. List it only for a
+#              server whose tools only read: the verifier gets all of them).
+# when:        when to ask it. Empty means in every fire, for the window.
+# guidance:    free text for the agents, for example what it covers.
+# reliability: the default reliability letter of a claim that rests on this
+#              provider alone.
+# max_calls:   how many calls one fire may make, over all its agents.
+#
+# No address, key or token stands here, and an item with another key or with a
+# value that looks like one is refused. Your runtime's own configuration names
+# the server's address, and its key lives in the environment
+# (docs/private-deployment.md § Connect an intel provider). A query tells the
+# provider what you look at: the prompts say what one may carry.
+#
+# intel_providers:
+#   - id: "example-intel"
+#     name: "Example Intel"
+#     server: "example-intel"
+#     agents:
+#       - "main"
+#       - "research"
+#     when: "In every fire, for the window. Again for a critical candidate."
+#     guidance: "Covers actors and campaigns. Ask by actor name or CVE id."
+#     reliability: "B"
+#     max_calls: "10"
+
+intel_providers: []
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Deployment — where the built site lives.

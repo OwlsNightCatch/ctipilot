@@ -6,7 +6,7 @@
     python3 tools/vuln.py explain <CVE> [product]           why this answer, with the evidence
     python3 tools/vuln.py check                             profile, naming table, rules, list of products and state are valid
     python3 tools/vuln.py rules                             the rules of config/vulnerability-rules.yaml as read, every word and every action
-    python3 tools/vuln.py readback                          every tested rule against every stored record, at every fix
+    python3 tools/vuln.py readback                          every tested rule against every stored record, at every fix, and every facts line against its own bytes
     python3 tools/vuln.py name "<free text>"                the one id of a product and its vendor, or ambiguous
 
     python3 tools/vuln.py stream <run-id> [--again]         six sources, a row for every CVE, the due findings and leads of a fire, also with an empty profile
@@ -15,7 +15,7 @@
     python3 tools/vuln.py stream-close <run-id>             entries against both, writes state, history and rows, 1 if one is open
     python3 tools/vuln.py stream --review --since DATE      due findings and leads against entries, for the audit, reads only
     python3 tools/vuln.py watch [--paths]                   between two fires: what is new waits for the next one. --paths: the files it may write
-    python3 tools/vuln.py status <CVE|GHSA>                 its row, its status, the rule that raised it, the rule it meets now and what was decided, reads only
+    python3 tools/vuln.py status <CVE|GHSA>                 its row, its facts line, its status, the rule that raised it, the rule it meets now and what was decided, reads only
     python3 tools/vuln.py seed --days N [--resume]          the rows of the last weeks, once, without leads and findings
     python3 tools/vuln.py titles                            the titles of the rows on file again, from the CVE list as the last read saw it, nothing else
     python3 tools/vuln.py replay --days N [--end DATE] [--rules FILE] [--list FILE]   what the rules would have raised, writes nothing into the store
@@ -32,7 +32,7 @@ Products, versions and exposure come from `attack_surface` in config/org-profile
 from a scan. Without a product there only the commands of the second block, `history`, `name`, `rules` and `check` have something to do.
 `show`, `explain`, `check`, `rules`, `readback`, `status`, `history <CVE>` and `name` read only and use no network. Guide:
 docs/vulnerability-layer.md. Answers: tools/vuln_engine.py. The rules stand in config/vulnerability-rules.yaml, their reader, the words and
-the actions in tools/vuln_rules.py. Stream and watch: tools/vuln_stream.py. Rows: tools/vuln_rows.py. The list of well-known products: tools/vuln_known.py. History: tools/vuln_history.py. Sources: tools/vuln_sources.py, the vendors' lists
+the actions in tools/vuln_rules.py. Stream and watch: tools/vuln_stream.py. Rows: tools/vuln_rows.py. Facts beside the rows (state/cve_facts/): tools/vuln_facts.py. The list of well-known products: tools/vuln_known.py. History: tools/vuln_history.py. Sources: tools/vuln_sources.py, the vendors' lists
 tools/vuln_vendor.py. Ids: tools/vuln_names.py with config/product-names.yaml.
 
 For a trial VULN_ROOT names another folder for all that is written (work/, state/, .cache/), and VULN_PROFILE another profile.
@@ -61,6 +61,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "site")]
 import compose_prompts as cp  # noqa: E402
 import vuln_engine as ve  # noqa: E402
+import vuln_facts as vfa  # noqa: E402
 import vuln_history as vh  # noqa: E402
 import vuln_known as vk  # noqa: E402
 import vuln_names as vn  # noqa: E402
@@ -1157,6 +1158,7 @@ def status_command(what: str) -> int:
                 f"  Published {row['pub']}, changed {row.get('mod') or 'never'}, first read {row['seen']}. Sources: {', '.join(row['src'])}. Group: {', '.join(vk.shipped().groups(row.get('vendor'), row.get('product'))) or 'none'}" + (f". Withdrawn {row['gone']}" if row.get("gone") else ""),
                 f"  {rule_now(row, any(e['what'] == 'dropped' for e in history.get(i, [])))}",
                 *([f"  Advisory: {row['ref']}"] if row.get("ref") else []), *([f"  The same flaw as {row['same_as']}"] if row.get("same_as") else [])]
+        out += [f"  {x}" for x in vfa.say(vfa.line_of(OUT / vfa.FOLDER, i, row), vw.path_of(row))]
     for alias in sorted(set(rows) - {i}):
         out.append(f"  Also under {alias}")
     for x in sorted({i, *rows}):
@@ -1278,7 +1280,8 @@ def stream_problems() -> list[str]:
         out += unknown_ids(vr.load_rules(groups=groups).all, load_names(table), table)
     except (ValueError, OSError) as exc:
         out.append(str(exc))
-    out += vw.check(OUT / vw.FOLDER)
+    out += vw.check(OUT / vw.FOLDER) + vfa.check(OUT / vfa.FOLDER, OUT / vw.FOLDER)
+    out += [f"{x}. Read back: python3 tools/vuln.py readback" for x in vfa.readback(OUT / vfa.FOLDER)[2][:20] if "could not be read" not in x]
     for read in (lambda: vt.unread(vt._state(OUT / "state" / "cve_stream.json")), lambda: vh.load(OUT / vh.PUBLIC) and []):
         try:
             out += read()
@@ -1287,11 +1290,29 @@ def stream_problems() -> list[str]:
     return out
 
 
+def facts_readback() -> int:
+    """The second half of `readback`, whatever the profile holds: every facts line read back and written again gives the bytes on file."""
+    lines, held, wrong = vfa.readback(OUT / vfa.FOLDER)
+    print("\n".join([*(f"NOT AS WRITTEN {w}" for w in wrong[:200]), f"The facts: {lines} lines in {held} file{'' if held == 1 else 's'} of {vfa.FOLDER} read back, {len(wrong)} not as the writer writes them"]))
+    return 1 if wrong else 0
+
+
 def stream_remarks() -> list[str]:
     """What `check` looked at, so that silence about the stream never reads as a check that did not run."""
     rows, paths = vw.load(OUT / vw.FOLDER)[0], vw.files(OUT / vw.FOLDER)
     days = [p.stem for p in paths if p.parent.name != "older"]
     out = [f"The rows: {len(rows)} rows in {len(paths)} file{'' if len(paths) == 1 else 's'}, from {min(days)} on" if days else "The rows: none yet. They start with: python3 tools/vuln.py seed"]
+    lines, held = vfa.counts(OUT / vfa.FOLDER)
+    day, without, stale = vfa.owed(OUT / vfa.FOLDER, rows)
+    out.append(f"The facts: {lines} lines in {held} file{'' if held == 1 else 's'} of {vfa.FOLDER}, for rows first seen from {day or 'an unknown day'} on. A row without a line says nothing" if lines
+               else f"The facts: no line yet in {vfa.FOLDER}. The next read writes one for each row that is new, and a row without a line says nothing")
+    some = lambda ids: f"{', '.join(ids[:10])}{f' and {len(ids) - 10} more' if len(ids) > 10 else ''}"  # noqa: E731
+    if without:
+        out.append(f"The facts: {len(without)} row{'' if len(without) == 1 else 's'} first seen from {day} on {'has' if len(without) == 1 else 'have'} no line, it could not be made or written: {some(without)}. "
+                   "Each gets its line in the read that reads its record again. Until then it says nothing about scores or products")
+    if stale:
+        out.append(f"The facts: {len(stale)} line{'' if len(stale) == 1 else 's'} {'does' if len(stale) == 1 else 'do'} not hold the score of {'its' if len(stale) == 1 else 'their'} row, a newer line could not be written: {some(stale)}. "
+                   "Each is written in the read that reads its record again")
     with contextlib.suppress(ValueError, OSError):  # `stream_problems` names a damaged file
         rules, known = vr.load_rules(), vk.load_list()
         count = Counter(r["then"] for r in rules.all)
@@ -1306,7 +1327,7 @@ def watch_command(paths: bool, now: datetime) -> int:
     """Between two fires. Also the products of the profile, when it names some and they were read once."""
     import content_model as cm
     if paths:
-        print("\n".join(p for p in ("state/cve_stream.json", vh.PUBLIC, vw.FOLDER, "state/vuln") if (OUT / p).exists()))
+        print("\n".join(p for p in ("state/cve_stream.json", vh.PUBLIC, vw.FOLDER, vfa.FOLDER, "state/vuln") if (OUT / p).exists()))
         return 0
     entries = cm.collect_entries()
     if not vt.watch(OUT, vt.Net(CACHE), load_names(load_table()), entries, vt.store_rows(entries), now, scope=exclusions()):
@@ -1462,6 +1483,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if not estate.components:
             print("\n".join(x for x in (NOTHING, left_over(estate)) if x))
+            if a.cmd == "readback":
+                return facts_readback()
             problems = name_problems(table) + [f"{c['name']}: product {c['product']!r} is not in config/product-names.yaml" for c in estate.unknown] + (stream_problems() if a.cmd == "check" else [])
             print("\n".join(problems or ([f"The naming table is valid: {len(table)} products.", *stream_remarks()] if a.cmd == "check" else [])), end="\n" if problems or a.cmd == "check" else "")
             return 1 if a.cmd == "check" and problems else 0
@@ -1481,11 +1504,11 @@ def main(argv: list[str] | None = None) -> int:
             return 1 if problems else 0
         if not state.cursor:
             print(f"{len(estate.components)} products are configured and nothing was read yet. Run: python3 tools/vuln.py update")
-            return 0
+            return facts_readback() if a.cmd == "readback" else 0
         if a.cmd == "readback":
             tried, cleared, wrong = readback(estate, state, now.date())
             print("\n".join([*(f"CONTRADICTION {w}" for w in wrong[:200]), f"{tried} versions tried, {cleared} read as fixed by a tested rule, {len(wrong)} contradicted by the record"]))
-            return 1 if wrong else 0
+            return 1 if facts_readback() or wrong else 0
         print(show(estate, state, now, store_entries(), a.all, a.json) if a.cmd == "show"
               else explain(estate, state, now, store_entries(), a.cve.upper(), a.product))
         return 0

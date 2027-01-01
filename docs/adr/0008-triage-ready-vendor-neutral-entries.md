@@ -1,6 +1,6 @@
 # 0008. Entries serve responders and triage agents, in vendor-neutral terms
 
-- **Status:** accepted
+- **Status:** accepted, amended by 0083
 - **Date:** 2026-07-09
 - **Deciders:** operator
 

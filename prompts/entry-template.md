@@ -22,16 +22,44 @@ that ran the script.
 >
 > **Exposure:** developer machines and CI runners that installed 4.2.7 to 4.3.1 without `--ignore-scripts`. `npm ls @org/x-cli` shows the version ([Vendor, YYYY-MM-DD](url)).
 >
-> **Detection:** process creation with parent lineage (Sysmon EID 1, auditd `execve`): `osascript` or `powershell.exe -enc` under `node` or `npm`. Egress: DNS-over-HTTPS to a resolver that is not the corporate one.
+> **Detection:**
+>
+> - Process creation: `osascript` or `powershell.exe -enc` started under `node` or `npm` (Sysmon EID 1, auditd `execve`) ([Vendor, YYYY-MM-DD](url)).
+>   ```sigma derived
+>   title: Interpreter started by a package install
+>   status: experimental
+>   logsource:
+>     category: process_creation
+>   detection:
+>     selection_parent:
+>       ParentImage|endswith:
+>         - '/node'
+>         - '\node.exe'
+>     selection_child:
+>       - Image|endswith: '/osascript'
+>       - Image|endswith: '\powershell.exe'
+>         CommandLine|contains: ' -enc'
+>     condition: all of selection_*
+>   ```
+> - Network telemetry: DNS-over-HTTPS to a resolver that is not the corporate one.
 >
 > **Triage:** builds start interpreters under `node` too. The signal is the interpreter and the foreign resolver in one process tree.
 >
 > **Defender takeaway:** the update is not enough, because stolen sessions stay valid. The machine counts as compromised until they are revoked.
 
-About 115 words. The condition (`--ignore-scripts`) and the insufficient fix
-stay. The fixed version stands in `cves[]` and the action. Detection and
-Triage follow from the cited mechanism, so they carry no citation of their
-own.
+About 120 words, and the rule costs none. The condition (`--ignore-scripts`)
+and the insufficient fix stay. The fixed version stands in `cves[]` and the
+action. Each Detection item opens with a class of `telemetry_classes` in
+`site/taxonomy.yaml`. The rule hangs on its item: directly below it, indented
+two spaces, with no empty line before or inside it. It is `derived`, so every
+value in it is in the cited sentence, and it names system binaries only. A
+rule copied from the cited page opens with `sigma source license=<id>`
+instead. Where the sources support no rule, a manual check is a `commands`
+block in the same place, and where they support neither, the item stays
+prose. An item with a block closes with its own citation. Only a fenced
+block is detection code: the `npm ls` span of the Exposure line names one
+command in prose, which is legal everywhere. Triage follows from the cited
+mechanism, so it carries no citation of its own.
 
 ---
 
@@ -79,6 +107,14 @@ cves:
     status: [exploited, cisa-kev, patch-available]
     affected: "≤ N.N.N"
     fixed: "N.N.N+1"
+    affected_ranges:                 # the same boundaries as data, from the cited page. [] when none states a clear range
+      - product: "{Vendor} {Product}"   # a name of affected_products[], as written there
+        introduced: "0"              # the start the page states. "0" only for "all versions before N" without a branch.
+                                     # No stated start ("11.x before 11.2.3"): no range, the fix goes into fixed_versions.
+                                     # Every version quoted, as the page prints it, never a pattern ("11.x")
+        fixed: "N.N.N+1"             # the first version without the flaw, or `last_affected: "N.N.N"`, never both
+    fixed_versions: ["N.N.N+1"]      # [] when none is stated
+    ranges_complete: true            # false when a range is missing, cut or bound to a condition
 sources:
   - url: "https://vendor.example/psirt/advisory-id"
     publisher: "Vendor PSIRT"
@@ -119,7 +155,8 @@ migrated_from: null
 ---
 
 {How the attack works and where it stands, one or two short paragraphs, cited.
-Then the labelled lines the sources support: **Exposure:**, **Detection:**,
+Then the labelled lines the sources support: **Exposure:**, **Detection:**
+(a list of `- <Class>: <sign>` items, as in the worked fragment above),
 **Triage:**, **Defender takeaway:**. No metadata footer line.}
 ````
 

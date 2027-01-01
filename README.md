@@ -18,7 +18,7 @@ CTIPilot reads hundreds of public security sources and writes down what defender
 6. **The page shows it.** The finding appears on the site, most urgent first.
 7. **The finding stays current.** News goes onto the same page with a date, and so does every correction. About once a week an audit reads published findings again, looks for what was missed, and repairs both.
 
-You will find no lists of addresses, domains or file hashes to block. Findings describe how attackers work, and what a defender can do about it.
+You will find no lists of addresses, domains or file hashes to block. Findings describe how attackers work, and what a defender can do about it. Where its sources support one, a finding carries a detection rule or the steps of a manual check. Nobody has run them on live data.
 
 ## Where to read
 

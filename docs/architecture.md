@@ -90,7 +90,7 @@ brief:
 | S2 | Home region and sector, regional press, the policy watch | Every run |
 | S3 | Research blogs and investigative reports | Every run |
 | S4 | Incidents, breach notices, outages, and the organization's suppliers | Every run |
-| S5 | Documents under `intel/` | When there are new ones |
+| S5 | Documents under `intel/`, and the intel providers of the profile | When there are new ones, and in every fire while the profile names a provider for `research` |
 | S6, S7 | Vendor pages for advisories about the organization's own products, up to five each | When a rule asks for one |
 | S8, S9 | Due findings and leads of the vulnerability stream | When there are rows. S9 above 20 |
 
@@ -179,7 +179,7 @@ It works beside the research. No agent takes part until a rule asks for one.
    Microsoft's update guide and GitHub's advisories. Each run reads at its start
    (`vuln.py stream`), and `cve-watch.yml` reads three times a day in between
    (`vuln.py watch`). Only the watch reaches GitHub's advisories.
-2. **Keep a row** for each new or changed CVE in `state/cves/`.
+2. **Keep a row** for each new or changed CVE in `state/cves/`, and beside it a line in `state/cve_facts/` with what a matcher needs: every score, the KEV listing, the products with their CPE names and version ranges.
 3. **Ask the rules** of `config/vulnerability-rules.yaml`. Each flaw is a **due
    finding** (gets an entry without triage), a **lead** (an agent judges it), or
    a row and nothing more.
@@ -225,6 +225,7 @@ means for safety: [security.md](security.md#who-can-publish).
 | `retros/dispositions/<by>.yaml` | The decision on each suggestion | Audit or an operator session, `retro.py dispose` | `retro.py digest`, gate |
 | `threat-model/{requirements,events,scenarios}/` | What the organization asks and expects, one file each | Operator (all three), agents (events and scenarios) through `tools/threat_model.py` | Sweep planner, both routines, `/threat-model/` |
 | `intel/<date>/` | Closed-source documents, dropped by the operator. Usually empty | The operator's script | Intake agent S5, verifier, gate |
+| `intel/<date>/provider-<id>-<ref>.md` | What an entry cites from the answer of an intel provider (`intel_providers` of the profile, asked over MCP), known by the `run` key of its front matter and not by its name. Absent while the profile names none | The main agent of a fire, from `work/<run-id>/providers/` | Verifier, gate |
 | `state/` | Shared state files, see [below](#state-one-writer-per-file) | See below | See below |
 | `sources/sources.json` | The source list, about 390 records. Each record is also its reading recipe | `tools/state_edit.py` | Sweep planner, `source_health.py`, `/sources/` |
 | `attack/enterprise-attack.json` | The pinned MITRE ATT&CK release | `tools/attack_data.py --update` only | Gate, site, `attack_data.py --lookup` |
@@ -252,6 +253,7 @@ fails.
 |---|---|---|---|
 | `state/cves_seen.json` | Every CVE id the platform met, with first and last date | `state_edit.py cve` in Phase 5 | `coverage_lookup.py`, gate, search |
 | `state/cves/` | One row of public facts for every CVE, in files by day of publication. Computed, not reviewed | `vuln.py stream-close` in Phase 5, `vuln.py watch` | The stream, `vuln.py status`, `/vulnerabilities/` |
+| `state/cve_facts/` | One line for each CVE whose row is new since the store began, in files with the names of the row files: every score, the KEV listing, the products with CPE names and version ranges. Computed, not reviewed. A row without a line says nothing | `vuln.py stream-close` in Phase 5, `vuln.py watch` | `vuln.py status`, a project that matches an inventory |
 | `state/cve_stream.json` | Leads and due findings of the last 14 days, their outcome, each read of 90 days, how far each source was read, the KEV date of every CVE on file | `vuln.py stream-close` in Phase 5, `vuln.py watch` | Next fire, audit, `/vulnerabilities/`, landing page |
 | `state/cve_history.jsonl` | What was decided about each CVE that a rule raised or a fire dropped, and what brought it back. Nothing is ever removed | `vuln.py stream-close` and `watch`, `vuln.py history` in `publish_run.py push` | The stream, `coverage_lookup.py`, `/vulnerabilities/`, CVE pages |
 | `state/source_health.json` | The last 12 probes of every source | `tools/source_health.py`, by a fire when the last sweep is 20 hours old | `/ops/`, source lifecycle |
@@ -331,7 +333,7 @@ An instance puts its own session rules into `.claude/rules/instance-<topic>.md`.
 
 | File | Holds | Reaches |
 |---|---|---|
-| [`org-profile.yaml`](../config/org-profile.yaml) | Who the platform serves, attack surface, scope exclusions, triage and rating schemes, trusted national CERTs, policy watch, local press, settings of the computed layer, publishing | The prompts and agents through `tools/compose_prompts.py`, the tools and the site directly |
+| [`org-profile.yaml`](../config/org-profile.yaml) | Who the platform serves, attack surface, scope exclusions, triage and rating schemes, trusted national CERTs, policy watch, local press, how detection is written, intel providers, settings of the computed layer, publishing | The prompts and agents through `tools/compose_prompts.py` (the blocks, and the `tools:` line of the agent definitions for an intel provider), the tools and the site directly |
 | [`branding.yaml`](../config/branding.yaml) | Name, colours, logos, feed slices, trend groups, analytics | The site, through `site/branding_config.py` |
 | [`product-names.yaml`](../config/product-names.yaml) | How CVE records spell a product, one id per product and vendor, and which version rules were tested | The computed layer |
 | [`well-known-products.yaml`](../config/well-known-products.yaml) | Named groups of products in wide use, for a rule to ask for. Not the attack surface of anyone, and no word on what happens with a flaw | The rules, `/vulnerabilities/` |
@@ -386,9 +388,10 @@ works. Most have a suite `tools/test_<name>.py`. The gate runs all suites and
 
 | Tool | What it does | Called by | Writes |
 |---|---|---|---|
-| `vuln.py` | The one command: rows, leads and due findings for a fire (`stream`, `due`, `stream-drop`, `stream-close`), the same between fires (`watch`), one CVE (`status`, `history`), the rules and what they would raise (`rules`, `replay`), CVEs that concern the configured products (`update`, `show`, `explain`), advisories to write (`advisories`), ids and standard names (`name`) | Intel, audit, operator, `publish_run.py` | `state/cves/`, `state/cve_stream.json`, `state/cve_history.jsonl`, `state/vuln/`, `work/` |
+| `vuln.py` | The one command: rows, leads and due findings for a fire (`stream`, `due`, `stream-drop`, `stream-close`), the same between fires (`watch`), one CVE (`status`, `history`), the rules and what they would raise (`rules`, `replay`), CVEs that concern the configured products (`update`, `show`, `explain`), advisories to write (`advisories`), ids and standard names (`name`) | Intel, audit, operator, `publish_run.py` | `state/cves/`, `state/cve_facts/`, `state/cve_stream.json`, `state/cve_history.jsonl`, `state/vuln/`, `work/` |
 | `vuln_stream.py` | Reads the six sources, asks the rules about each changed row, carries out their actions, and tracks what became of leads and due findings | `vuln.py` | Through `vuln.py` |
 | `vuln_rows.py` | The rows: their shape, their files, and the status of a CVE | `vuln.py`, `vuln_stream.py`, the site | `state/cves/` through `vuln.py` |
+| `vuln_facts.py` | The facts of a CVE beside its row: the line, its files, what a read owes, the check | `vuln.py`, `vuln_stream.py` | `state/cve_facts/` through `vuln.py` |
 | `vuln_known.py` | The list of well-known products: which groups a product is in | `vuln_stream.py`, the site | Library |
 | `vuln_feeds.py` | Reads ENISA EUVD, Microsoft's update guide and the GitHub Advisory Database | `vuln_stream.py` | Library |
 | `vuln_history.py` | Remembers what was decided about each CVE and says when a dropped one returns | `vuln.py`, `vuln_stream.py` | `state/cve_history.jsonl` through `vuln.py` |
@@ -572,7 +575,10 @@ bytes.
 | `site/stix_model.py`, `site/misp_model.py` | The STIX 2.1 bundles and the MISP feed |
 | `site/branding_config.py` | Reads `config/branding.yaml` |
 | `site/taxonomy.yaml`, `site/product_classes.yaml` | The allowed values for tags, regions, sectors and CVE fields, and the classes of technology |
+| `site/build_stops.py` | What the build's self check looks for in a text: the patterns and one table of the checks, each with its name, whether it stops or warns, and the text it reads. The self check runs each through its row, and the gate reads the same module without the build |
+| `site/text_guard.py` | What a load strips from a text and the scan for key-shaped strings. The build and the gate import both from here |
 | `site/data_keys.json` | The keys each JSON endpoint promises. A test compares |
+| `site/schemas/` | A JSON Schema for each file a tool reads to match an inventory (`data/entries.json`, `data/cves.json`, the index, a row part and a facts part of `data/vulns/`). The build publishes them under `data/schemas/`, and the tests hold every built file against its schema. The contract in words is [matching.md](matching.md) |
 | `site/assets/css/site.css` | The one stylesheet |
 | `site/assets/js/` | The page scripts: display settings, search, live page, vulnerabilities, matrix, graph, reader events |
 | `site/assets/vendor/` | The analytics script with its licence and hash |

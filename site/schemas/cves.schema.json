@@ -1,0 +1,244 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "data/cves.json",
+ "description": "Every CVE that an entry analyses, keyed by id: what the entries say. affected and fixed are free text. The versions as data of an entry stand in data/entries.json.",
+ "type": "object",
+ "required": [
+  "_comment",
+  "schema",
+  "generated_at",
+  "cves",
+  "mentions",
+  "kev_catalogue"
+ ],
+ "properties": {
+  "_comment": {
+   "type": "string"
+  },
+  "schema": {
+   "const": 1
+  },
+  "generated_at": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?Z$"
+  },
+  "cves": {
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^CVE-\\d{4}-\\d{4,}$"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/cve"
+   }
+  },
+  "mentions": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "description": "CVEs an entry only names in its text: the ids of those entries."
+  },
+  "kev_catalogue": {
+   "type": "object",
+   "required": [
+    "read_at",
+    "listed"
+   ],
+   "properties": {
+    "read_at": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "listed": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     }
+    }
+   }
+  }
+ },
+ "$defs": {
+  "cve": {
+   "type": "object",
+   "required": [
+    "cvss",
+    "cvss_note",
+    "cvss_version",
+    "status_union",
+    "exploited",
+    "kev",
+    "kev_since",
+    "affected",
+    "fixed",
+    "by_entry",
+    "products",
+    "max_priority",
+    "entry_ids",
+    "last_changed_at",
+    "triage"
+   ],
+   "properties": {
+    "cvss": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "The base score as text (\"9.8\"), from the newest entry that states one."
+    },
+    "cvss_note": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "cvss_version": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "status_union": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "exploited": {
+     "type": "boolean",
+     "description": "An entry says so."
+    },
+    "kev": {
+     "type": "boolean",
+     "description": "An entry says so."
+    },
+    "kev_since": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+     "description": "The day of the KEV listing, from the catalogue. null is no statement that nobody exploits it."
+    },
+    "affected": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "fixed": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "by_entry": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/statement"
+     }
+    },
+    "products": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^product:[a-z0-9][a-z0-9-]*$"
+     }
+    },
+    "max_priority": {
+     "enum": [
+      "critical",
+      "high",
+      "notable",
+      "routine"
+     ]
+    },
+    "entry_ids": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string"
+     }
+    },
+    "last_changed_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?Z$"
+    },
+    "triage": {
+     "type": "object",
+     "required": [
+      "state",
+      "since",
+      "came_back"
+     ],
+     "properties": {
+      "state": {
+       "type": "string"
+      },
+      "since": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "came_back": {
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     }
+    }
+   }
+  },
+  "statement": {
+   "type": "object",
+   "required": [
+    "entry_id",
+    "title",
+    "priority",
+    "products",
+    "affected",
+    "fixed"
+   ],
+   "properties": {
+    "entry_id": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "priority": {
+     "type": "string"
+    },
+    "products": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "affected": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "fixed": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  }
+ }
+}

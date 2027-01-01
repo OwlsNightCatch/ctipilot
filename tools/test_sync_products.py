@@ -28,6 +28,7 @@ REGISTRY = {
     "product:acme-widget": {
         "key": "product:acme-widget", "type": "product", "name": "Acme Widget",
         "aliases": ["Acme Widget Pro"], "summary": "Curated summary.", "first_seen": "2026-08-01",
+        "summary_source": "https://vendor.example/products/widget?tab=overview",
         "relations": [{"to": "actor:x", "type": "related-to", "source": "2026-08-01/a",
                        "note": "kept"}],
     },
@@ -47,10 +48,42 @@ def test_curated_fields_survive_and_aliases_only_grow():
     recs, resolved = _build()
     acme = {r["key"]: r for r in recs}["product:acme-widget"]
     assert acme["summary"] == "Curated summary." and acme["name"] == "Acme Widget"
+    assert acme["summary_source"] == REGISTRY["product:acme-widget"]["summary_source"]
     assert acme["relations"] == REGISTRY["product:acme-widget"]["relations"]
     assert acme["aliases"] == ["Acme Widget 3.2", "Acme Widget Pro"], acme["aliases"]
     assert acme["first_seen"] == "2026-07-15", "the earliest entry date wins"
     assert resolved["Acme Widget Pro"] == resolved["Acme Widget 3.2"] == "product:acme-widget"
+
+
+def test_the_page_a_summary_rests_on_survives_a_sync():
+    # The tool writes the keys it knows and no other: a key it did not know was gone after the next sync.
+    recs, _ = _build()
+    block = sp.render_block(recs)
+    doc = cm.parse_yaml_subset(sp.splice(REGISTRY_HEAD, block))
+    back = {e["key"]: e for e in doc["entities"]}
+    acme = back["product:acme-widget"]
+    assert acme["summary"] == "Curated summary."
+    assert acme["summary_source"] == "https://vendor.example/products/widget?tab=overview", acme
+    assert block.index("    summary: ") < block.index("    summary_source: ") < block.index("    first_seen: ")
+    again, _ = sp.build_records(ENTRIES, back)
+    assert sp.render_block(again) == block, "a second sync writes the same block"
+    plain = back["product:microsoft-exchange-server"]
+    assert "summary" not in plain and "summary_source" not in plain, "a record without a summary gets neither key"
+
+
+def test_the_list_of_products_without_a_summary_writes_nothing():
+    import contextlib
+    import io
+    before = sp.REGISTRY_PATH.read_bytes()
+    argv, buf = sys.argv, io.StringIO()
+    sys.argv = ["sync_products.py", "--no-summary", "2026-01-01T0000Z-none"]
+    try:
+        with contextlib.redirect_stdout(buf):
+            assert sp.main() == 0
+    finally:
+        sys.argv = argv
+    assert "0 product(s) of the new entries of 2026-01-01T0000Z-none without a summary" in buf.getvalue(), buf.getvalue()
+    assert sp.REGISTRY_PATH.read_bytes() == before
 
 
 def test_seed_spelling_resolves_to_its_canonical_record():

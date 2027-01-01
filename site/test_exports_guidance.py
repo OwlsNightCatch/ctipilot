@@ -207,6 +207,42 @@ check("MISP: a later change still moves the event",
       event(dict(full, updates=[{"at": LATER, "type": "correction"}]))["timestamp"],
       str(misp_model.epoch(LATER)))
 
+# --- detection code (docs/adr/0083) -------------------------------------
+# A Detection text in the list form goes out as the text it is, with its code.
+# The structure of the items stands in data/hunts.json alone. So no export
+# gains a key, the form of the text does not change, and no id moves.
+FENCE = "`" * 3
+LISTED = ("Search the last 30 days.\n\n- Process creation: a shell under the web server ([the vendor](https://v.example/a)).\n"
+          f"  {FENCE}sigma derived\n  title: Shell under a web server\n  logsource:\n    category: process_creation\n"
+          f"  detection:\n    sel:\n      ParentImage|endswith: '/httpd'\n    condition: sel\n  {FENCE}\n"
+          "- Web server logs: a POST to the upload path.")
+CODE = dict(GUIDANCE, detection=LISTED)
+r_old, r_code = report(full, GUIDANCE), report(full, CODE)
+check("STIX: a Detection text with code stands whole in the description, its fence line and its indent kept",
+      r_code["description"],
+      "Headline full\n\nSummary full.\n\nTasks:\n1. Install 1.2.\n2. Rotate the keys.\n\n"
+      f"Exposure: Version 1.x on the internet.\n\nDetection: {LISTED}\n\nDefender takeaway: Patch first.")
+ext_code = next(iter(r_code["extensions"].values()))
+check("STIX: the extension carries the same text under the key it always had, and no key beside it",
+      (ext_code["detection"], sorted(ext_code)), (LISTED, sorted(ext)))
+check("STIX: the published schema of the extension gained no key", sorted(stix_model.extension_schema("x")["properties"]),
+      ["credibility", "detection", "entity_key", "entry_id", "exposure", "extension_type", "kind", "legacy_unverified",
+       "original_type", "priority", "reliability", "takeaway", "triage", "verification"])
+check("the text has the form it had, so the date of the form did not move", FORMAT_AT, "2026-12-26T16:30:00Z")
+ev_code = event(full, CODE)
+uuids = {a["comment"]: a["uuid"] for a in ev["Attribute"] if a["type"] == "text"}
+uuids_code = {a["comment"]: a["uuid"] for a in ev_code["Attribute"] if a["type"] == "text"}
+check("MISP: the Detection attribute carries the same text, as text and never for an IDS",
+      [(a["type"], a["value"], a["to_ids"]) for a in ev_code["Attribute"] if a["comment"] == "Detection"], [("text", LISTED, False)])
+check("the ids of an entry whose text did not change are the ones they were before code was allowed",
+      (r_old["id"], uuids),
+      ("report--7715e725-1999-519a-8f74-b9fc8fc3bc10",
+       {"Summary": "79034054-9d62-59e2-87fb-ee5c18907545", "Tasks": "f2abbbcb-fad1-58ac-b62a-b934092afce4",
+        "Exposure": "14b86430-4998-519a-bf88-ff928e5a9940", "Detection": "9b268f47-f107-57ac-93f4-22b2af9b9e3e",
+        "Defender takeaway": "99f032f0-568c-5e6d-94ed-df29bf697b0d"}))
+check("a new Detection text moves the one attribute that carries it and nothing else: not the report, not the other lines",
+      (r_code["id"], sorted(k for k in uuids if uuids[k] != uuids_code[k])), (r_old["id"], ["Detection"]))
+
 # --- an outage (kind `outage`): no attack and no vulnerability -------------
 outage = entry("hospital", OLD, kind="outage", priority="notable", techniques=[], tags=["outage"], body="An old note names T1190.")
 r = report(outage)

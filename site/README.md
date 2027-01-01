@@ -120,6 +120,33 @@ labelled line shows up to its word budget (`tools/word_budget.py`), the rest
 folds. Nothing in an entry file changes, and an entry without tasks, labelled
 lines or updates gets the same page with fewer parts.
 
+A Detection part in the list form (an entry of a fire from v4.171 on, or an
+older one that gained code) is read by the parser the gate uses:
+`reader_view.detection_items` calls `detection_items` of
+`tools/word_budget.py`, and `labelled_runs` knows a fence by the same rule.
+The finding page, `/hunt/` and the page of a name show each item with its
+class, and a code block under its item through `components.code_block`, with
+the line that names its format, its origin and how far it was checked. The
+fold moves whole items and counts no code (`reader_view.open_items`). An
+older Detection text, a list too, goes the way it always went.
+
+The line stands wherever a block is shown. The Markdown renderer takes
+`code_lines=True` for the text of an entry (the card, a changelog block, the
+prose of a finding page): a fence whose first line says what the block is
+then renders through `components.code_block` too, and the rule of that line is
+read from the gate's parser (`reader_view.fence_line`). So the card, which is
+the item of the daily feed, the first half of an item of the item feeds and
+`html` of `data/briefbook.json`, shows each block once with its line, and the
+labelled lines after it in an item feed name the signs without the code. The
+docs and the run records render their example blocks plain.
+
+The site reads an entry as the gate does in three more cases. What stands
+inside a fence is code, so a line of it that looks like a label cuts nothing.
+Only a deep dive has a Depth part (`word_budget.split_depth`), and a labelled
+line below `## Depth` goes to its part. An entry in the list form with two
+Detection lines shows each with its own words and its own items
+(`reader_view.detection_runs`), and its text in every file is both lines.
+
 ```
 site/
 ├── build.py               # Stdlib-only Python SSG. Single entrypoint.
@@ -132,11 +159,14 @@ site/
 │                          # citation numbers. Pure functions, no HTML page.
 ├── cve_stream.py          # The page vulnerabilities/ and data/vulns/: the rows of
 │                          # state/cves/ with their status, the rules, the product
-│                          # groups, an instance's computed advisories. Also the CPE and
+│                          # groups, an instance's computed advisories. The facts of the
+│                          # listed rows from state/cve_facts/ go out in parts of their own
+│                          # (data/vulns/facts/). One setting, FACTS_ON_SITE beside KEEP_DAYS,
+│                          # switches to every line of the store. Also the CPE and
 │                          # package URL line of a product page and the line on an entry
 │                          # that a rule admitted.
 ├── cve_history.py         # The triage history of a CVE: one state (entry, lead,
-│                          # dropped, named), its events from state/cve_history.jsonl
+│                          # dropped, named, weaker), its events from state/cve_history.jsonl
 │                          # and from the entries. Makes the timeline of a CVE page, the
 │                          # small page of a CVE without an entry, the status on
 │                          # vulnerabilities/ and the leads block of the landing page. tools/vuln.py
@@ -155,8 +185,21 @@ site/
 ├── threat_landscape.py    # The rankings of the threat model page
 ├── stix_model.py          # The STIX 2.1 export
 ├── misp_model.py          # The MISP feed
+├── build_stops.py         # What the build's self check looks for in a text: the patterns and one
+│                          # table of the checks (name, stops or warns, the text it reads). The self
+│                          # check runs each through its row. Importable without the build
+├── text_guard.py          # What a load strips from a text and the scan for key-shaped strings.
+│                          # The build imports both from here, and so does the gate
 ├── data_keys.json         # The keys every record of a data/*.json file promises. A key may be
-│                          # added to the files, none removed: the tests compare
+│                          # added to the files, none removed: the tests compare. A key named with
+│                          # `?` is optional: a record may have it and no record must, and a type
+│                          # that names one names all its keys, so an unnamed key fails there
+├── schemas/               # One JSON Schema (draft 2020-12) for each file a tool reads to match an
+│                          # inventory: entries, cves, vulns-index, vulns-rows, vulns-facts. The build
+│                          # publishes them under data/schemas/ with their address as $id. A small
+│                          # checker in test_build.py (standard library only) holds every built file
+│                          # against its schema and breaks one record for each rule. A schema allows a
+│                          # key it does not name. The contract in words: docs/matching.md
 ├── test_build.py          # Stdlib-only smoke tests (Markdown render, content-
 │                          # model round-trip, section assembly, briefbook/
 │                          # alerts shape, feeds, branding contract).
@@ -175,6 +218,10 @@ site/
 │                          # says "skip" where Playwright is not installed.
 ├── test_cve_pages.py      # Tests of the two CVE modules on the fixtures of
 │                          # tools/fixtures/vuln/. test_build.py runs it too.
+├── test_vulns.js          # Runs vulns.js without a browser on the files of a build and prints
+│                          # what a search shows: `node site/test_vulns.js <folder> '<searches>'`
+│                          # (without arguments: how to call it, exit code 2).
+│                          # test_cve_pages.py runs it for the facts of a CVE.
 ├── README.md              # this file
 └── assets/
     ├── css/site.css       # The one stylesheet: tokens in :root, one class per component, light and
@@ -188,8 +235,9 @@ site/
     │   ├── track.js       # Decides when the tracker sends, and sends the reader events
     │   │                  # (docs/analytics.md). Not on a page with analytics off
     │   ├── vulns.js       # vulnerabilities/: filters the rows and loads more parts of
-    │   │                  # data/vulns/ from this site. Stores nothing in the browser. The
-    │   │                  # page stays readable without it
+    │   │                  # data/vulns/ from this site. For one CVE id it loads the part
+    │   │                  # with the facts of that CVE and shows them under the row.
+    │   │                  # Stores nothing in the browser. The page stays readable without it
     │   ├── attack.js      # attack/: time span, counts, compare up to eight names
     │   ├── graph.js       # graph/: draws the picked names and their connections
     │   ├── pick.js        # The name search that attack/ and graph/ share
@@ -246,6 +294,8 @@ _site/
 ├── vulnerabilities/index.html            # every CVE of the stream with its status (site/cve_stream.py). Opens on what
 │                                         #   was decided in the last 7 days, as HTML. The rest loads from data/vulns/.
 │                                         #   Filters stand in the address: status, exploited, score, days, family, q.
+│                                         #   A CVE id in the search shows the facts of that CVE under its row, or
+│                                         #   says that none are on file and since which day there are any.
 │                                         #   The rules and the product groups in a closed block. Computed, not
 │                                         #   reviewed. An instance's computed advisories stand here too
 ├── graph/index.html                      # interactive threat graph (canvas, assets/js/graph.js): searches
@@ -292,12 +342,25 @@ _site/
     │                                     #   fixed then read "<product>: <text> | <product>: <text>"
     │                                     #   + mentions: CVEs entries only name in their text → entry ids
     │                                     #   + triage: state, since, came_back
+    ├── entries.json                      # every entry for a tool that matches an inventory, in the order of the
+    │                                     #   ids: id, headline, kind, priority, legacy_unverified (true: no audit
+    │                                     #   re-verified it), the dates, permalink, affected_products[] with
+    │                                     #   the product and vendor ids they resolve to, cves[] with affected and
+    │                                     #   fixed as text and, where the entry has them, affected_ranges[],
+    │                                     #   fixed_versions[], ranges_complete. A row without the three keys has none
+    │                                     #   of them, never an empty list. products{}: every product record by id,
+    │                                     #   with summary and summary_source where it has them. schema: 1.
+    │                                     #   How to read it: docs/matching.md
+    ├── schemas/<name>.schema.json        # the JSON Schemas of the files a matcher reads (site/schemas/): entries,
+    │                                     #   cves, vulns-index, vulns-rows, vulns-facts, each with its address as $id
     ├── cves.csv                          # the same records as one CSV row per CVE (lists joined with "|"),
-    │                                     #   for a SIEM lookup table (Splunk lookup, Elastic enrich upload). A text
+    │                                     #   for a lookup table of a log platform (loaded as a file). A text
     │                                     #   that starts with =, +, - or @ has an apostrophe in front, so that a
     │                                     #   spreadsheet does not run it
-    ├── cve-history.json                  # every CVE: its triage state and events[] (raised, dropped and why,
-    │                                     #   returned, published, updated). status is incomplete when a part of
+    ├── cve-history.json                  # every CVE: its triage state (entry, lead, dropped, named, or weaker:
+    │                                     #   no entry and no decision, a source took back what it said) and
+    │                                     #   events[] (raised, dropped and why, returned, published, updated,
+    │                                     #   weaker). status is incomplete when a part of
     │                                     #   state/cve_history.jsonl could not be read
     ├── changes.json                      # every visible updates[] record of the last ~35 days, newest first:
     │                                     #   at, permalink, type, returns, kind, line, derived, summary, fields
@@ -323,13 +386,46 @@ _site/
     │                                     #   day/<date>.json: all rows of one day of publication, 90 days.
     │                                     #   older.json: rows of older CVEs that changed in 90 days
     │                                     #   on-file.json: CVEs decided earlier, or only named in an entry
+    │                                     #   index.json gives each part its bytes and sha256, and carries
+    │                                     #   `coverage`: what is read, from which day, and that a missing row
+    │                                     #   or a missing facts line says nothing. Computed, not reviewed.
+    │                                     #   facts/day/<date>.json, facts/older/<YYYY-MM>.json: the facts line
+    │                                     #   of every row listed here (state/cve_facts/: every score with its
+    │                                     #   vector, the KEV listing, links behind a claim, products with CPE
+    │                                     #   names and version ranges), one line per CVE, by day of publication,
+    │                                     #   for a CVE from before the rows by month. So the facts follow the
+    │                                     #   window of the rows: every CVE published on or after
+    │                                     #   `coverage.facts_complete_from` has its line here, an earlier one
+    │                                     #   while its row is listed. `coverage.facts_store` names the folder of
+    │                                     #   the repository that holds every line (state/cve_facts/, the same
+    │                                     #   files by day): a consumer who needs an older line reads it there.
+    │                                     #   With FACTS_ON_SITE = "all" in site/cve_stream.py every line of the
+    │                                     #   store goes out (`coverage.facts_on_site`: listed or all,
+    │                                     #   `rows_listed` of a part: the lines whose row is listed). That is
+    │                                     #   about 261 MiB after 12 months, against about 70 MiB with listed.
+    │                                     #   Listed in index.json `facts_parts[]` with bytes and sha256. The
+    │                                     #   first day of the store stands in `facts_since`.
+    │                                     #   A line is the store's, without the characters nobody can see: marks
+    │                                     #   of direction, characters without a width and separators of lines
+    │                                     #   are removed, so the site's copy of a text may differ from the
+    │                                     #   store's by these. A line that cannot be read, or that holds a number
+    │                                     #   which is no JSON number, is left out: its id stands in `unread[]`
+    │                                     #   of the part, the part counts it in `unread` or is `damaged` when no
+    │                                     #   id can be read, and `facts_unread` counts all. The page then says
+    │                                     #   that the facts could not be read, never that there are none.
+    │                                     #   No row part holds a fact, and the page loads facts only for one
+    │                                     #   CVE id. A day that was cut at 4 MiB loads all its parts.
+    │                                     #   No folder while no row has a line
     ├── threat-model.json                 # the /threat-model/ payload: organization, requirements (with the
     │                                     #   entries that answer them), events, scenarios, and landscape (rows
     │                                     #   per ranking with confidence and evidence entry ids, patterns,
     │                                     #   off_map shares, hit_rate, new names, the audit's pins)
     ├── hunts.json                        # the /hunt/ backlog: every entry with a Detection line changed in the
     │                                     #   last 30 days, by priority (detection, triage, techniques, layer_url)
-    │                                     #   without outages, which have no attacker
+    │                                     #   without outages, which have no attacker. A record whose Detection
+    │                                     #   part is a list of items has `detection_items[]` beside the text:
+    │                                     #   {telemetry, text, code: {format, origin, license, text}}, `code` only
+    │                                     #   on an item with a block. The one file with the items as data
     ├── graph.json                        # the threat graph: entity/CVE/technique nodes +
     │                                     #   curated typed edges (with source entries) +
     │                                     #   derived co-occurrence/CVE/technique edges
@@ -352,7 +448,7 @@ trend → `grouping`, policy + registry report → `report`; CVE → one shared
 `vulnerability`; `techniques[]` → MITRE's canonical `attack-pattern`
 objects (upstream `stix_id` from the ATT&CK pin, deterministic fallback
 before the pin is regenerated); curated `relations[]` → SROs (types
-OpenCTI rejects between a pair collapse to `related-to` with the original
+common platforms reject between a pair collapse to `related-to` with the original
 type preserved). Admiralty credibility drives `confidence` (STIX 2.1
 Appendix A); reliability/verification/kind/priority/permanent ids and the
 entry's exposure, detection, triage and takeaway lines travel in one
@@ -394,8 +490,8 @@ timestamp moves with every changelog record, so a pull refreshes a
 corrected entry. Events carry distribution 3 (all communities), because
 the content is public and an event without one imports as
 organisation-only on a feed that inherits distribution. The fields follow
-PyMISP's reference feed generator. Optional dev-only check: load an event with PyMISP's
-`MISPEvent().load_file(path)`.
+the reference feed generator of the MISP project. Optional dev-only check: load an event with that
+project's Python library (`MISPEvent().load_file(path)`).
 
 ## Discoverability (SEO + machine-readability)
 
@@ -455,6 +551,33 @@ names another file:
 | Changelog | `updates[]` records paired with `## <Type> — <at>` body sections (`content_model.split_update_sections`), as blocks on cards, as the History of an entry page, as rows on `/changes/`, on day pages and (when it returns the finding) on the live brief, as extra feed items |
 | Run → entries | `run_id` frontmatter (published) + `updates[].run_id` (updated). The page of a run lists both |
 
+## Data for a tool that matches an inventory
+
+`data/entries.json` holds every entry with the ids of its products and its CVE
+rows, and every product record by id. Each record says in `legacy_unverified`,
+the key of `briefbook.json`, `alerts.json` and `actions.json`, whether it is a
+migrated entry that no audit re-verified. A `cves[]` row of an entry that carries
+`affected_ranges`, `fixed_versions` and `ranges_complete` has them there as
+data, each range with the id of its product. A row without them gets none of
+the three keys. Every data file with an object at the top says `schema` (`1`):
+`search.json` is a list and `cves.csv` a table, so they cannot.
+`docs/matching.md` is the contract: which file to read for what, what a field
+promises, how to match and what an absent value means. One test in
+`test_build.py` matches an invented inventory against a built site by that
+page alone. The site ships no matcher.
+
+A finding page shows the same data to a reader. Under its facts: the ranges and
+fixed versions of each CVE row that has them, with "Incomplete" in plain words
+where `ranges_complete` is false, and what the facts line of each of its CVEs
+states (every score with its version and who gave it, the KEV listing with its
+days, the addresses behind a claim), under the label of `/vulnerabilities/`:
+computed, not reviewed. Where the page says what is affected, each product
+whose record has a `summary` is described, with `summary_source` as a link. An
+entry without the keys, a CVE without a line on the site and a product without
+a summary add nothing, and the page is then what it was. Text of a public
+record or of the registry is escaped, and an address is a link only when it is
+an http or https address in one piece.
+
 ## Size
 
 The build ends with `site size: <MiB> MiB in <n> files`. GitHub Pages takes a
@@ -470,8 +593,11 @@ row, and the reference part of a finding stands behind one closed line.
 ## Determinism
 
 Two consecutive runs with no input changes produce a byte-identical site
-(`writes=0` on the second run): the build's "now" is the newest content
+(`writes=0` on the second run, which `site/test_build.py` proves on its small
+repository): the build's "now" is the newest content
 moment (`discovered_at` / `updated_at` / run `completed`) and not the clock.
+The sha256 of a part in `data/vulns/index.json` follows from the bytes of that
+part alone, so the index changes only when a part does.
 `pubDate` comes from `discovered_at` (true discovery latency), and the
 cache-bust hash from asset bytes. Writes are atomic, and files that the build
 no longer makes are removed at the end. A failed build leaves the previous live site

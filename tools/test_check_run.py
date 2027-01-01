@@ -3036,5 +3036,757 @@ def test_an_old_record_may_name_a_field_that_left_the_schema():
     assert "update_of" not in cr.cm.ENTRY_DEFAULTS, "the field itself stays out of the schema"
 
 
+# --- detection code (docs/adr/0083) ---------------------------------------------------
+_CODE_CITE = "([Vendor, 2026-12-28](https://vendor.example/advisory))"
+_CODE_RULE = """  ```sigma derived
+  title: Web server account starts a shell
+  status: experimental
+  logsource:
+    category: process_creation
+  detection:
+    selection_parent:
+      ParentImage|endswith: '\\\\w3wp.exe'
+    selection_child:
+      Image|endswith:
+        - '\\\\cmd.exe'
+        - '\\\\powershell.exe'
+    condition: all of selection_*
+  ```"""
+
+
+def _code_entry(rule: str = _CODE_RULE, **kw) -> dict:
+    body = ("How the flaw works " + _CODE_CITE + ".\n\n**Detection:** look back to 20 October 2026:\n\n"
+            "- Web server logs: requests to the template endpoint that carry script tags " + _CODE_CITE + ".\n"
+            "- Process creation: shells started by the web server account " + _CODE_CITE + ".\n" + rule + "\n\n"
+            "**Defender takeaway:** Patch first.")
+    return {"id": "2026-12-31/x", "run_id": "R", "kind": "vulnerability", "priority": "high", "title": "T", "headline": "H",
+            "summary": "A flaw.", "updates": [], "actions": [], "body": body,
+            "sources": [{"url": "https://vendor.example/advisory", "role": "primary"}], **kw}
+
+
+def _code_fails(e: dict, profile: dict | None = None) -> list[str]:
+    fails, warns = _judge(cr.check_detection_code, [e], profile if profile is not None else {})
+    assert not warns, warns
+    return fails
+
+
+def test_detection_code_passes_under_its_item_and_nowhere_else():
+    assert _code_fails(_code_entry()) == []
+    assert _code_fails({"id": "2026-12-01/old", "body": "No code. `inline` only.\n\n**Detection:** a paragraph."}) == []
+    # no check of prose reads a line of the rule as a sentence or a claim
+    e = _code_entry()
+    bare = dict(e, body=e["body"].replace(_CODE_RULE + "\n", ""))
+    assert cr._prose_blocks(e["body"]) == cr._prose_blocks(bare["body"])
+    assert cr._uncited_sentences(e["body"]) == cr._uncited_sentences(bare["body"])
+    assert cr._citation_clauses(e["body"]) == cr._citation_clauses(bare["body"])
+    # the fields, a changelog section and every other part of the body stay prose
+    for key, value in (("summary", "A flaw.\n```\nwhoami\n```"), ("actions", ["Run:\n```commands derived\nwhoami\n```"]),
+                       ("cves", [{"id": "CVE-2026-0001", "affected": "```\nall\n```"}]),
+                       ("evidence", [{"quote": "said:\n~~~\nwhoami\n~~~", "source_url": "https://vendor.example/advisory"}]),
+                       ("immediate_action", {"title": "t", "action": "```whoami```"}),
+                       ("updates", [{"at": "2026-12-31T05:00:00Z", "summary": "```x```"}])):
+        fails = _code_fails(_code_entry(**{key: value}))
+        assert len(fails) == 1 and "holds a code fence" in fails[0], (key, fails)
+    sect = _code_entry()
+    sect["body"] += "\n\n## Update — 2026-12-31T05:00:00Z\n\nA rule was added.\n\n```sigma derived\ntitle: x\n```"
+    assert any("a changelog section says what was added" in f for f in _code_fails(sect)), _code_fails(sect)
+    loose = _code_entry()
+    loose["body"] = loose["body"].replace("**Defender takeaway:**", "```commands derived\nwhoami\n```\n\n**Defender takeaway:**")
+    assert any("outside a Detection item" in f for f in _code_fails(loose))
+    tilde = _code_entry(rule="  ~~~\n  whoami\n  ~~~")
+    assert any("`~~~` fence" in f for f in _code_fails(tilde))
+
+
+def test_detection_code_must_hang_on_its_item_and_say_what_it_is():
+    cases = (
+        (_CODE_RULE.replace("  logsource:", "\n  logsource:"), "holds an empty line"),
+        ("\n" + _CODE_RULE, "an empty line stands before"),
+        (_CODE_RULE + "\n" + _CODE_RULE, "second of its item"),
+        (_CODE_RULE.replace("sigma derived", "sigma"), "the fence line reads"),
+        (_CODE_RULE.replace("sigma derived", "sigma source"), "the fence line reads"),
+        (_CODE_RULE.replace("sigma derived", "yara derived"), "`yara` is no format this deployment reads"),
+        (_CODE_RULE.replace("sigma derived", "sigma source license=unknown"), "link the page, do not copy"),
+        (_CODE_RULE.replace("sigma derived", "sigma source license=None"), "link the page, do not copy"),
+        (_CODE_RULE.replace("sigma derived", "sigma source license=<id>"), "the fence line reads"),
+        (_CODE_RULE.replace("  ```", "  ````"), "the fence line reads three backticks"),
+        ("  ```vendorql derived\n  process where parent is a web server\n  ```", "`vendorql` is no format"),
+    )
+    for rule, word in cases:
+        fails = _code_fails(_code_entry(rule=rule))
+        assert any(word in f for f in fails), (word, fails)
+        assert all(f.startswith("detection-code: 2026-12-31/x: ") for f in fails), fails
+    # an instance names its own format, and then the block is scanned and not checked for structure
+    own = {"detection": {"formats": ["VendorQL"]}}
+    assert _code_fails(_code_entry(rule=cases[-1][0]), own) == []
+    # code taken over names its license, and its item cites the page
+    taken = _CODE_RULE.replace("sigma derived", "sigma source license=DRL-1.1")
+    assert _code_fails(_code_entry(rule=taken)) == []
+    # every item with a block cites its own page, derived or taken over: the citation of the item above does not count
+    for rule in (taken, _CODE_RULE):
+        uncited = _code_entry(rule=rule)
+        uncited["body"] = uncited["body"].replace("web server account " + _CODE_CITE, "web server account")
+        fails = _code_fails(uncited)
+        assert len(fails) == 1 and "hangs on an item without a citation" in fails[0], fails
+
+
+def test_a_sigma_block_has_the_structure_of_a_rule():
+    rule = "\n".join(ln[2:] for ln in _CODE_RULE.splitlines()[1:-1])
+    assert cr.sigma_defects(rule) == []
+    for old, new, word in (
+            ("title: Web server account starts a shell\n", "", "`title` is missing"),
+            ("  category: process_creation", "  definition: none", "`logsource` names no"),
+            ("condition: all of selection_*", "condition: selection_parent and filter", "names `filter`"),
+            ("condition: all of selection_*", "condition: selection_parent | count() > 5", "aggregation"),
+            ("  condition: all of selection_*", "", "`detection` needs at least one selection"),
+            ("'\\\\w3wp.exe'", "\"\\w3wp.exe\"", "no YAML a parser reads")):
+        assert old in rule, old
+        got = cr.sigma_defects(rule.replace(old, new))
+        assert len(got) == 1 and word in got[0], (word, got)
+    assert "not one mapping" in cr.sigma_defects("- a\n- b")[0]
+    for old, new, word in (("condition: all of selection_*", "condition: not", "names no selection"),
+                           ("    Image|endswith:\n      - '\\\\cmd.exe'\n      - '\\\\powershell.exe'\n", "", "the selection `selection_child` is empty")):
+        assert old in rule, old
+        got = cr.sigma_defects(rule.replace(old, new))
+        assert len(got) == 1 and word in got[0], (word, got)
+    only_time = "title: T\nlogsource:\n  product: linux\ndetection:\n  timeframe: 5m\n  condition: timeframe"
+    assert any("at least one selection" in d for d in cr.sigma_defects(only_time))
+    assert cr.sigma_defects(rule.replace("all of selection_*", "1 of them")) == []
+    assert cr.sigma_defects(rule.replace("all of selection_*", "1 of selection_* and not (selection_child or selection_parent)")) == []
+    assert cr.sigma_defects(rule.replace("  condition: all of selection_*", "  condition:\n    - selection_parent\n    - selection_child")) == []
+    broken = _code_entry(rule=_CODE_RULE.replace("all of selection_*", "selection"))
+    assert any("names `selection`, which `detection` does not define" in f for f in _code_fails(broken))
+    # a `commands` block has no structure to check
+    assert _code_fails(_code_entry(rule="  ```commands derived\n  findstr /s /i \"<?php\" C:\\inetpub\\wwwroot\\*.aspx\n  ```")) == []
+
+
+def test_detection_code_carries_no_indicator():
+    def held(line: str, fmt: str = "commands") -> list[str]:
+        return _code_fails(_code_entry(rule=f"  ```{fmt} derived\n  {line}\n  ```"))
+
+    for line, word in (("grep 44d88612fea8a8f36de82e1278abb02f /var/log/app.log", "MD5"),
+                       ("grep 185.220.101.7 access.log   # fixed in build 7", "routable IPv4"),
+                       ("grep 9.23.1.47 access.log and 9.24.1.26", "routable IPv4"),
+                       ("curl -s https://updates.example.net/check", "link(s)"),
+                       ("grep -r 'cdn-telemetry.top' /var/log/dns/", "host-shaped"),
+                       ("grep -ri '*.cdn-telemetry.online' /var/log/dns/", "host-shaped"),
+                       ("grep -i 'Cdn-Telemetry.Live' dns.log", "host-shaped"),
+                       ("grep -E 'cdn-telemetry\\.dev' dns.log", "host-shaped"),
+                       ("grep -- -telemetry.cloud dns.log", "host-shaped"),
+                       ("grep x@cdn-telemetry.store mail.log", "host-shaped"),
+                       ("dir \\\\files.corp-share.tech\\drop", "host-shaped"),
+                       # a pattern cannot tell a provider's service from an attacker's domain: the sign names it
+                       ("grep 'sts.cloud-provider.example' audit.json", "host-shaped"),
+                       ("jq 'select(.process.parent.name == \"sh\")' events.json", "dotted type or field name"),
+                       ("grep 2a03:2880:f12f:83:face:b00c:0:25de access.log", "routable IPv6"),
+                       ("grep '2001:4860:4860::8888' access.log", "routable IPv6"),
+                       ("grep -c '^185.220.101.' access.log", "start of a routable IPv4"),
+                       ("grep -E '185\\.220\\.101\\.7' access.log", "routable IPv4"),
+                       ("grep 'evil[.]example' dns.log", "defanged"),
+                       ):
+        fails = held(line)
+        assert len(fails) == 1 and word in fails[0] and "carries no indicator" in fails[0], (line, fails)
+    for line in ("grep -c 'POST /cgi-bin/site_active.pl' /var/log/httpd/access_log",
+                 "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4688} | Where-Object { $_.Message -match 'w3wp.exe' }",
+                 "dir C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\Temporary*",
+                 "powershell -c \"[System.Net.Dns]::GetHostName()\"",
+                 "ss -tnp | grep 10.0.0.5",
+                 "ss -tnp | grep -c '192.168.1.'",
+                 "ip -6 addr | grep -c 'fe80::1'; ping6 -c1 ::1; grep 2001:db8::25 /var/log/app.log",
+                 "date +%H:%M:%S; ip link | grep aa:bb:cc:dd:ee:ff",
+                 "ls -la /etc/ld.so.preload /tmp/a.sh /usr/lib/systemd/system/sshd.service",
+                 "if ($proc.Name -eq 'cmd.exe') { $proc.Path }",
+                 "find /var/www -name '*.php' -newer /etc/passwd",
+                 "jq 'select(.Image == \"w3wp.exe\" and .User != \"S-1-5-18\")' events.json"):
+        assert held(line) == [], (line, held(line))
+    # prose keeps its exemptions, and only the strict scan drops them
+    text = "Fixed in version 9.23.1.47 and 9.24.1.26."
+    assert cr._scan_iocs(text) == [] and len(cr._scan_iocs(text, strict=True)) == 1
+    assert cr._scan_iocs("OID 1.3.6.1.4.1.9.9.96", strict=True) == [] and cr._scan_iocs("bind 192.168.1.20", strict=True) == []
+    # a Sigma rule may name the entry's own pages under `references`, and no other
+    refs = _CODE_RULE.replace("  status: experimental", "  references:\n    - https://vendor.example/advisory")
+    assert _code_fails(_code_entry(rule=refs)) == []
+    other = _code_fails(_code_entry(rule=refs.replace("vendor.example/advisory", "blog.example/post")))
+    assert any("none of the entry's `sources[].url`" in f for f in other) and any("link(s)" in f for f in other), other
+    assert cr._key_shapes("AKIA" + "A" * 16) and cr._key_shapes("nothing here") == []
+    # the one list of file endings holds no ending that is also a top level domain
+    assert not cr._CODE_FILE_ENDINGS & set("com net org sh py pl so zip app dev io me ps rs md mov".split())
+    # the tags of the rule format are no host names, and a tag that is none stays one
+    tagged = _CODE_RULE.replace("  status: experimental", "  tags:\n    - attack.execution\n    - attack.t1059.001")
+    assert _code_fails(_code_entry(rule=tagged)) == []
+    assert any("host-shaped" in f for f in _code_fails(_code_entry(rule=tagged.replace("attack.execution", "cdn.telemetry"))))
+
+
+def test_the_gate_refuses_in_code_what_the_site_build_stops_on():
+    """A fire that passes the gate may not stop `python3 site/build.py`, nor make
+    it warn. The gate asks every row of `table()` in site/build_stops.py, the
+    list the build's self check runs: a row that reads a written file of each
+    block and each other text, in the forms the build writes (as it stands,
+    escaped, as a JSON string), a row that reads the content of a feed of the
+    rendered entry. A row without a case here fails this test."""
+    import html
+    import json
+    import build_stops as bs
+    import build
+    key, dash = "ghp_" + "Z9" * 18, bs.EM_DASH
+
+    def held(line: str, fmt: str = "commands") -> list[str]:
+        return _code_fails(_code_entry(rule=f"  ```{fmt} derived\n  {line}\n  ```"))
+
+    def in_run(e: dict) -> list[str]:
+        fails, warns = _judge(cr.check_detection_code, [e], {}, True)
+        assert not warns, warns
+        return fails
+
+    def whole(**kw) -> dict:
+        return dict(_code_entry(), date="2026-12-31", slug="x", discovered_at="2026-12-31T08:00:00Z", **kw)
+
+    # One case per row of the build's table. The row's own test hits it, and the gate refuses it with its fix. A row that
+    # reads a written file gets a line of a block. A row that reads the content of a feed gets a change of the entry.
+    cases = {
+        "placeholder": "echo $CODE1",
+        "refresh": "grep -c 'http-equiv=refresh' index.html",
+        "em-dash": f"# every shell {dash} also the short ones",
+        "tracking-parameter": "grep -c '?utm_source=' access.log",
+        "key": f"grep {key} config",
+        "feed-emphasis": lambda e: e.update(body=e["body"].replace("shells started", "shells ** started")),
+        "feed-link": lambda e: e.update(body=e["body"].replace("How the flaw works", "How [the flaw](https://vendor.example/a b) works")),
+    }
+    rows = {row.name: row for row in bs.table()}
+    for name, row in rows.items():
+        assert name in cases and name in cr._BUILD_STOPS, (
+            f"the table of site/build_stops.py has the row `{name}`, and the gate does not refuse what it looks for. Give it "
+            "words and a fix in `_BUILD_STOPS` of tools/check_run.py (`_build_stops` runs every row that reads a written "
+            "file, `_feed_warnings` the rows of the feed), and a case in this test that the gate refuses")
+        words, fix = cr._BUILD_STOPS[name]
+        if row.reads == "feed-content":
+            e = whole()
+            cases[name](e)
+            assert name in build.entry_feed_warnings(e), (name, "the case of this test makes the build warn no more")
+            fails = in_run(e)
+            assert len(fails) == 1 and words in fails[0] and fix in fails[0] and "The site build warns on it" in fails[0], (name, fails)
+            assert _code_fails(e) == [], "the feed rows are asked of the entries of a run, the whole store is not rendered"
+            continue
+        assert row.reads in ("page", "page-or-feed", "file"), (
+            f"the row `{name}` reads `{row.reads}`, a form `_build_stops` of tools/check_run.py does not know: say there "
+            "how the build writes the text of an entry into it")
+        line = cases[name]
+        assert any(row.hits(w) for w in (html.escape(line), line, json.dumps(line))), (name, "the case of this test hits the row no more")
+        fails = held(line)
+        assert len(fails) == 1 and words in fails[0] and fix in fails[0] and "The site build stops or warns on it" in fails[0], (name, fails)
+    assert set(cases) == set(rows) == set(cr._BUILD_STOPS), "a case or words for a row the table no longer has"
+    assert in_run(whole()) == [] and cr._build_stops("echo a" + bs.PLACEHOLDER_BYTE + "b") == [": ".join(cr._BUILD_STOPS["placeholder"])]
+    # the feed rows see every text the build writes into a feed: a title, a summary
+    for kw, name in (({"title": "A **bold** title"}, "feed-emphasis"), ({"summary": "See [the page](https://vendor.example/advisory)."}, "feed-link")):
+        assert any(cr._BUILD_STOPS[name][0] in f for f in in_run(whole(**kw))), (kw, in_run(whole(**kw)))
+    glob = whole()
+    glob["body"] = glob["body"].replace("How the flaw works", "How the flaw reads `/var/www/**` works")
+    assert in_run(glob) == [], "two asterisks in an inline code span are code"
+    # the gate holds no pattern of its own: it asks each row, and the build runs every row by name
+    import inspect
+    gate, site = inspect.getsource(cr._build_stops), (cr.SITE_DIR / "build.py").read_text(encoding="utf-8")
+    assert ".table()" in gate and "row.hits(" in gate and "re." not in gate and "_key_shapes(w)" in gate
+    names, checks = {n for n in vars(bs) if n.isupper()}, inspect.getsource(build.self_check) + inspect.getsource(build.redirects)
+    assert {n for s in rows.values() for n in s.patterns} == names and all(f'"{n}"' in checks for n in rows) and "build_stops." in site, (
+        "the build no longer reads a pattern of site/build_stops.py through a row, or its self check runs a row no more")
+    # a text pattern of the self check stands in the shared module: the three left in it read no text of an entry
+    local = inspect.getsource(build.self_check).count("re.compile(") + inspect.getsource(build.redirects).count("re.compile(")
+    assert local == 4, (f"`self_check` and `redirects` of site/build.py hold {local} patterns of their own, 4 before. A pattern "
+                        "that text of an entry can reach goes into site/build_stops.py, so that the gate runs it too. "
+                        "Otherwise set this number")
+    # the key scan is the build's function, on the whole block and in each form the build writes
+    assert cr._BUILD_KEY_SCAN[0] is build.scan_for_secrets
+    for line, why in ((f"grep {key} config", "as it stands"),
+                      (f"grep {key}\u00e9 config", "a letter outside ASCII is an escape in the data files")):
+        assert build.scan_for_secrets(json.dumps(line)), why
+        fails = held(line)
+        assert len(fails) == 1 and "shape of a key" in fails[0] and "describe the value in words" in fails[0], (why, fails)
+    assert build.scan_for_secrets(f"{key}\u00e9") == [], "the second case is one the raw text hides"
+    tagged = _CODE_RULE.replace("  status: experimental", "  tags:\n    - attack.ghp_" + "z9" * 18)
+    assert any("shape of a key" in f for f in _code_fails(_code_entry(rule=tagged))), "a tag of a rule is scanned too"
+    cited = "https://vendor.example/advisory?" + key
+    ref = _code_entry(rule=_CODE_RULE.replace("  status: experimental", f"  references:\n    - {cited}"))
+    ref["sources"] = [{"url": cited, "role": "primary"}]
+    assert any("shape of a key" in f for f in _code_fails(ref)), "and so is a cited page under `references`"
+    # what the build lets pass, the gate lets pass
+    for line in ("grep -c 'http-equiv=\"refresh\"' index.html", "ip link show LINK1", "echo DECODE12 ENCODE3", "grep -c 'utm' access.log",
+                 "test $EXIT_CODE1 -eq 0"):
+        assert not any(row.hits(w) for row in rows.values() for w in (html.escape(line), json.dumps(line))), line
+        assert held(line) == [], (line, held(line))
+    # prose and an inline code span reach the same files, so the same call reads every other text of the entry
+    def prose(text: str, where: str = "**Defender takeaway:** Patch first.") -> list[str]:
+        e = _code_entry()
+        e["body"] = e["body"].replace(where, where + " " + text) if where != "narrative" else text + "\n\n" + e["body"]
+        return _code_fails(e)
+
+    for text, word in (("The page holds `<meta http-equiv=refresh>`.", "`http-equiv=refresh`"), ("The page sets http-equiv=refresh.", "`http-equiv=refresh`"),
+                       ("Links carry `?utm_source=mail`.", "a tracking parameter"), (f"The file holds `{key}`.", "a string in the shape of a key"),
+                       ("It prints `CODE12`.", "the word `CODE`"), ("It prints CODE12.", "the word `CODE`")):
+        fails = prose(text)
+        assert len(fails) == 1 and f"the body outside its code blocks holds {word}" in fails[0], (text, fails)
+    field = _code_entry()
+    field["summary"] = "The page sets http-equiv=refresh."
+    assert any("summary holds `http-equiv=refresh`" in f for f in _code_fails(field))
+    # the build takes an em dash out of prose and spares it in a span, but the ticket text carries a labelled line as it is
+    assert any("inline code span of a labelled line holds an em dash" in f for f in prose(f"Check `a {dash} b`."))
+    assert prose(f"The actor signs as `a {dash} b` {dash} always.", "narrative") == []
+    assert prose("The page holds `<meta http-equiv=\"refresh\">` and `CODE` and `utm`.") == []
+    old = {"id": "2026-06-06/old", "body": f"Text `[SINGLE-SOURCE {dash} one]`.\n\n**Detection:** a paragraph with `w3wp.exe`."}
+    assert _code_fails(old) == []
+
+
+def test_the_scan_sees_what_the_build_sees():
+    """The build removes control characters and direction overrides when it
+    loads an entry, and scans after that. The gate reads each text as written
+    and as loaded (the build's own `_strip_controls`), and refuses a character
+    a reader cannot see: in any text what the load removes, in code every one."""
+    import ast
+    import collections
+    import html
+    import json
+    import build_stops as bs
+    import build
+    key, dash, rlo = "ghp_" + "Z9" * 18, bs.EM_DASH, "\u202e"
+    assert cr._key_shapes("") == [] and cr._BUILD_KEY_SCAN[1] is build._strip_controls, "the gate strips with the build's own function"
+    assert cr._as_loaded(f"a{rlo}b\x01c\x7fd\te\nf") == "abcd\te\nf"
+
+    def held(line: str) -> list[str]:
+        return _code_fails(_code_entry(rule=f"  ```commands derived\n  {line}\n  ```"))
+
+    def prose(text: str, where: str = "**Defender takeaway:** Patch first.") -> list[str]:
+        e = _code_entry()
+        e["body"] = e["body"].replace(where, where + " " + text) if where != "narrative" else text + "\n\n" + e["body"]
+        return _code_fails(e)
+
+    # a stop with a removed character inside it: the build finds it after the load, the text as written hides it
+    def keyed(t: str) -> bool:
+        return bool(build.scan_for_secrets(t) or build.scan_for_secrets(json.dumps(t)))
+
+    cut = {
+        "a direction override in a key": (f"grep -c ghp_{rlo}{'Z9' * 18} config", keyed, "shape of a key"),
+        "a control character in a key": (f"grep -c ghp_\x01{'Z9' * 18} config", keyed, "shape of a key"),
+        "a delete character in a key": (f"grep -c ghp_\x7f{'Z9' * 18} config", keyed, "shape of a key"),
+        "in the refresh attribute": (f"grep -c http-equiv={rlo}refresh index.html", lambda t: bs.REFRESH_RE.search(html.escape(t)), "http-equiv=refresh"),
+        "in a tracking parameter": (f"grep -c '?utm{rlo}_source=' access.log", lambda t: bs.UTM_RE.search(html.escape(t)), "tracking parameter"),
+        "in a placeholder": (f"echo $CODE{rlo}1", lambda t: bs.CODE_PLACEHOLDER_STRICT_RE.search(t), "renderer placeholder"),
+    }
+    for name, (line, build_hits, word) in cut.items():
+        assert not build_hits(line) and build_hits(build._strip_controls(line)), (name, "the case of this test is none any more")
+        fails = held(line)
+        assert len(fails) == 2 and word in fails[0] and "The site build stops or warns on it" in fails[0], (name, fails)
+        assert "the site removes when it loads the entry (U+" in fails[1] and "take them out" in fails[1], (name, fails)
+    # the same in prose, in an inline span and in a field: the stop and the character, each by its name
+    for text, word in ((f"The file holds `ghp_{rlo}{'Z9' * 18}`.", "a string in the shape of a key"), (f"It prints `CODE{rlo}1`.", "the word `CODE`"),
+                       (f"The page sets http-equiv={rlo}refresh.", "`http-equiv=refresh`")):
+        fails = prose(text, "narrative")
+        assert len(fails) == 2 and f"the body outside its code blocks holds {word}" in fails[0], (text, fails)
+        assert "U+202E right-to-left override" in fails[1], fails
+    # a character the load removes is refused wherever it stands, also where it hides no stop
+    assert any("the body outside its code blocks holds character(s) the site removes" in f for f in prose(f"A name{rlo} reads backwards.", "narrative"))
+    field = _code_entry()
+    field["summary"] = "A flaw\x07."
+    assert any("summary holds character(s) the site removes" in f and "U+0007 control character" in f for f in _code_fails(field))
+    # in code no character a reader cannot see: zero width, a mark of direction, a soft hyphen, a line separator
+    for ch, name in (("\u200b", "zero width space"), ("\u200f", "right-to-left mark"), ("\u00ad", "soft hyphen"),
+                     ("\u2028", "line separator"), ("\ufeff", "zero width no-break space"), ("\u2060", "word joiner")):
+        assert build._strip_controls(ch) == ch, "the load keeps this one, so only the gate stands before the page"
+        fails = held(f"grep -c pass{ch}word config")
+        assert len(fails) == 1 and f"character(s) a reader cannot see (U+{ord(ch):04X} {name})" in fails[0], (name, fails)
+        assert prose(f"A word{ch} with it.", "narrative") == [], "prose may need one (a joiner, a mark in a name)"
+    assert held("grep -c\tpassword config") == [] and held("grep -c p\u00e4ssword config") == []
+    # an em dash in an inline span of a line that only the site reads as a labelled line: the ticket text carries it
+    span = f"`setup {dash} done`"
+    assert prose(f"The log says {span}.", "narrative") == [], "the control: a span of the story is spared by the build"
+    for name, e in (("a variant of a label", dict(_code_entry(), body=_code_entry()["body"] + f"\n\n**Triage note:** the log says {span}.")),
+                    ("another variant", dict(_code_entry(), body=_code_entry()["body"].replace("**Defender takeaway:** Patch first.",
+                                                                                              f"**Defender note:** the log says {span}."))),
+                    ("a label inside a paragraph", dict(_code_entry(), body=_code_entry()["body"].replace(
+                        "How the flaw works", f"How the flaw works. **Triage:** the log says {span}. More"))),
+                    ("the takeaway of a changelog section", dict(_code_entry(), body=_code_entry()["body"].replace(
+                        "\n\n**Defender takeaway:** Patch first.", "") + f"\n\n## Update \u2014 2026-12-31T10:00:00Z\n\nNew facts.\n\n"
+                        f"**Defender takeaway:** the log says {span}."))):
+        fails = _code_fails(e)
+        assert len(fails) == 1 and "inline code span of a labelled line holds an em dash" in fails[0], (name, fails)
+    # the self check records an error or a warning at these places and no other. A new one is a new stop
+    fn = next(n for n in ast.parse((cr.SITE_DIR / "build.py").read_text(encoding="utf-8")).body
+              if isinstance(n, ast.FunctionDef) and n.name == "self_check")
+    sites = collections.Counter(f"{n.func.value.id}.{n.func.attr}" for n in ast.walk(fn)
+                                if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                                and n.func.attr in ("append", "extend") and isinstance(n.func.value, ast.Name))
+    assert dict(sites) == {"errors.append": 7, "errors.extend": 1, "warnings.append": 6, "emdash_pages.append": 2,
+                           "utm_pages.append": 1, "umami_warnings.append": 1}, (
+        f"`self_check` of site/build.py records at other places than before: {dict(sorted(sites.items()))}. A check that "
+        "text of an entry can reach, a plain `in text` test included, gets its pattern in site/build_stops.py and a row in "
+        "`_BUILD_STOPS` of tools/check_run.py, so that the gate refuses what the build stops on. Then set these numbers")
+
+
+def test_only_entries_of_new_fires_are_held_to_the_detection_form():
+    runs = {"OLD": {"prompt_version": "4.170"}, "NEW": {"prompt_version": "v4.171"}, "LATER": {"prompt_version": "4.172"}}
+    takeaway = "\n\n**Defender takeaway:** Patch."
+    para = {"id": "2026-12-31/para", "run_id": "NEW", "actions": [], "cves": [],
+            "body": "Text.\n\n**Detection:** web server logs show requests to the endpoint." + takeaway}
+    old = dict(para, id="2026-12-20/old", run_id="OLD")
+    orphan = dict(para, id="2026-12-21/orphan", run_id="GONE")
+    listed = dict(para, id="2026-12-31/listed", body="Text.\n\n**Detection:** look back to 20 October 2026:\n\n"
+                  "- Web server logs: requests to the endpoint.\n- **Process creation:** a shell under the web server."
+                  + takeaway)
+    classless = dict(listed, id="2026-12-31/classless", body=listed["body"].replace("Web server logs:", "IIS logs:"))
+    wordy = dict(listed, id="2026-12-31/wordy", body=listed["body"].replace("look back to 20 October 2026:",
+                                                                         "Look back to 20 October 2026. The logs rotate weekly:"))
+    none = dict(para, id="2026-12-31/none", body="Text." + takeaway)
+    # a label the gate does not know is no way around the form
+    near = dict(para, id="2026-12-31/near", body=para["body"].replace("**Detection:**", "**Detection and hunting:**"))
+    colon = dict(para, id="2026-12-31/colon", body=para["body"].replace("**Detection:**", "**Detection**:"))
+    es = [para, old, orphan, listed, classless, wordy, none, near, colon]
+    for run in ({"run_id": "NEW", "prompt_version": "4.171"}, {"run_id": "LATER", "prompt_version": "4.172"}):
+        ids = cr._short_entry_ids(es, runs, run, cr.DETECTION_ITEMS_FROM)
+        assert ids == {e["id"] for e in es} - {old["id"], orphan["id"]}, ids
+        new_ids = {e["id"] for e in es if e["run_id"] == run["run_id"]}
+        fails, warns = _judge(cr.check_labelled_lines, es, new_ids, run, ids)
+        assert not warns and len(fails) == 5, (fails, warns)
+        assert all(f.startswith("detection-items: ") for f in fails)
+        joined = " | ".join(fails)
+        assert "/para: the `**Detection:**` part is a paragraph" in joined and "Web server logs" in joined, joined
+        assert "/classless: 1 Detection item(s) open with no telemetry class (\"IIS logs: requests" in joined, joined
+        assert "/wordy: the `**Detection:**` list has a lead-in of 2 sentences" in joined, joined
+        assert "/near: a paragraph opens with `**Detection and hunting:**`: the label is the fixed string" in joined, joined
+        assert "/colon: a paragraph opens with `**Detection**:`" in joined, joined
+    # Each label once. A second Detection part on an entry of the list form is refused, whichever reader of labels
+    # sees it: the gate's (a label that opens a paragraph) or the site's (bold words that open with Hunting, too).
+    # An older entry keeps its warning and nothing more.
+    more = "\n\n**Detection:** in the same period:\n\n- Process creation: a script host under the web server."
+    twice = dict(listed, id="2026-12-31/twice", body=listed["body"].replace(takeaway, more + takeaway))
+    bold = dict(listed, id="2026-12-31/bold", body=listed["body"].replace("Text.", "Text. **Hunting leads** stand in the report."))
+    aged = dict(twice, id="2026-12-20/aged", run_id="OLD")
+    run, both = {"run_id": "NEW", "prompt_version": "4.171"}, [listed, twice, bold, aged]
+    ids = cr._short_entry_ids(both, runs, run, cr.DETECTION_ITEMS_FROM)
+    fails, warns = _judge(cr.check_labelled_lines, both, {e["id"] for e in both if e["run_id"] == "NEW"}, run, ids)
+    assert len(fails) == 2 and all("the main analysis has 2 Detection parts" in f and "merge them into one" in f for f in fails), fails
+    assert "/twice: " in fails[0] and "/bold: " in fails[1] and all(f.startswith("detection-items: ") for f in fails), fails
+    assert len(warns) == 2 and all("repeated" in w for w in warns) and "/aged: " in warns[1], warns
+    # a fire on the prompt before the form judges nothing by it, and neither does a caller without the ids
+    assert cr._short_entry_ids(es, runs, {"run_id": "NEW", "prompt_version": "4.170"}, cr.DETECTION_ITEMS_FROM) == set()
+    assert _judge(cr.check_labelled_lines, es, {e["id"] for e in es}, {"run_id": "NEW", "prompt_version": "4.171"}) == ([], [])
+    assert cr._short_entry_ids(es, runs, None) == {e["id"] for e in es} - {orphan["id"]}, "the word budget keeps its own version"
+
+
+def _row(**kw):
+    return {"id": "CVE-2026-1111", "vector": "network", "auth": "pre-auth", "status": ["patch-available"],
+            "affected": "All before 41.3, plus 42.0 and 42.1", "fixed": "42.2 and 41.3", **kw}
+
+
+RANGES = [{"product": "Example Server", "introduced": "0", "fixed": "41.3"},
+          {"product": "Example Server", "introduced": "42.0", "last_affected": "42.1"}]
+
+
+def test_structured_versions_have_one_shape_wherever_they_stand():
+    names = ["Example Server"]
+    d = lambda **kw: cr.cm.range_defects(_row(**kw), names)  # noqa: E731
+    assert d() == [], "a row without the keys has no defect: the keys stand on new entries only"
+    assert d(affected_ranges=RANGES, fixed_versions=["41.3", "42.2"], ranges_complete=True) == []
+    assert d(affected_ranges=[], fixed_versions=[], ranges_complete=False) == [], "nothing stated is a legal statement"
+    assert d(affected_ranges=[{"product": "Example Server", "introduced": "42.0"}], fixed_versions=[],
+             ranges_complete=True) == [], "a range without an end is open: no fixed version yet"
+    assert d(affected_ranges=[dict(RANGES[0], scheme="semver")], fixed_versions=["41.3"], ranges_complete=True) == []
+    assert d(affected_ranges=[{"product": "Example Server", "introduced": "42.0", "last_affected": "42.0"}],
+             fixed_versions=[], ranges_complete=True) == [], "one affected version starts and ends at itself"
+    assert d(affected_ranges=[dict(RANGES[0], fixed="123.xxx.006.29800")], fixed_versions=["123.xxx.006.29800"],
+             ranges_complete=False) == [], "a build with a model code in the middle is a version as the page prints it"
+    # A bound for a branch whose start the page does not state ("11.x before 11.2.3") gives no range:
+    # the fix stands in `fixed_versions`, and the row says that its ranges are not complete
+    assert d(affected_ranges=[], fixed_versions=["11.2.3", "10.0.25"], ranges_complete=False) == []
+    cases = [
+        (dict(affected_ranges=[{"product": "Example Server", "introduced": "11.x", "fixed": "11.2.3"}], fixed_versions=[],
+              ranges_complete=False), "affected_ranges[0].introduced is '11.x', a pattern for a branch and no version"),
+        (dict(affected_ranges=[{"product": "Example Server", "introduced": "11.0", "last_affected": "11.0.*"}],
+              fixed_versions=[], ranges_complete=False), "affected_ranges[0].last_affected is '11.0.*', a pattern"),
+        (dict(affected_ranges=[{"product": "Example Server", "introduced": "42 X", "fixed": "42.2"}], fixed_versions=[],
+              ranges_complete=False), "a start is never computed"),
+        (dict(affected_ranges=RANGES, fixed_versions=["41.3", "42.2", "41.3"], ranges_complete=True),
+         "fixed_versions[2] repeats '41.3': every first fixed version stands once"),
+        (dict(affected_ranges=RANGES), "the three keys come together, `fixed_versions`, `ranges_complete` missing"),
+        (dict(ranges_complete=False), "the three keys come together, `affected_ranges`, `fixed_versions` missing"),
+        # the parser reads an unquoted 42.10 as the number 42.1: silent data loss
+        (dict(affected_ranges=[dict(RANGES[0], fixed=42.10)], fixed_versions=[], ranges_complete=True),
+         "affected_ranges[0].fixed is 42.1, a YAML float: quote every version"),
+        (dict(affected_ranges=RANGES, fixed_versions=[41], ranges_complete=True), "fixed_versions[0] is 41, a YAML int"),
+        (dict(affected_ranges=RANGES, fixed_versions=["42.2 and 41.3"], ranges_complete=True),
+         "fixed_versions[0] is '42.2 and 41.3': one version as the cited page prints it"),
+        (dict(affected_ranges=[dict(RANGES[0], fixed="no fix planned")], fixed_versions=[], ranges_complete=False),
+         "affected_ranges[0].fixed is 'no fix planned': one version"),
+        (dict(affected_ranges=[dict(RANGES[0], last_affected="41.2")], fixed_versions=[], ranges_complete=True),
+         "has `fixed` and `last_affected`: one end only"),
+        (dict(affected_ranges=[dict(RANGES[0], product="Example Server 41")], fixed_versions=[], ranges_complete=True),
+         "product 'Example Server 41' is none of the entry's `affected_products[]`"),
+        (dict(affected_ranges=[{"product": "Example Server", "fixed": "41.3"}], fixed_versions=[], ranges_complete=True),
+         "affected_ranges[0] has no `introduced`: the start the cited page states"),
+        (dict(affected_ranges=[dict(RANGES[0], status="affected")], fixed_versions=[], ranges_complete=True),
+         "has the key `status`, which is none of"),
+        (dict(affected_ranges=["before 41.3"], fixed_versions=[], ranges_complete=False), "affected_ranges[0] is 'before 41.3': a mapping"),
+        (dict(affected_ranges=None, fixed_versions=[], ranges_complete=False), "`affected_ranges` is None: a list of ranges"),
+        (dict(affected_ranges=RANGES, fixed_versions="41.3", ranges_complete=True), "`fixed_versions` is '41.3': a list"),
+        (dict(affected_ranges=RANGES, fixed_versions=[], ranges_complete="true"), "`ranges_complete` is 'true': `true` or `false`"),
+        (dict(affected_ranges=[], fixed_versions=["41.3"], ranges_complete=True), "`ranges_complete: true` without a range"),
+        # a key that looks like one of the three and is not would pass in silence
+        (dict(affected_range=RANGES), "key `affected_range` is none of affected_ranges, fixed_versions, ranges_complete"),
+        (dict(fixed_version=["41.3"]), "key `fixed_version` is none of"),
+        (dict(range_complete=True), "key `range_complete` is none of"),
+        (dict(affected_versions=["41.0"]), "key `affected_versions` is none of"),
+    ]
+    for kw, want in cases:
+        got = d(**kw)
+        assert any(want in g for g in got), (kw, got)
+    # the keys other rows of the store carry stay legal
+    assert d(note="x", cvss_note="y", status_note="z", epss=0.4, cvss_version="3.1") == []
+    # the build and the gate see the same check: it stands in the content model
+    taxonomy = {"cve_vectors": {"network"}, "cve_auth": {"pre-auth"}, "cve_status": {"patch-available"}}
+    e = {"id": "2026-12-31/x", "affected_products": names, "cves": [_row(affected_ranges=RANGES)]}
+    assert any("CVE-2026-1111: the three keys come together" in m for m in cr.cm.validate_entry(e, taxonomy))
+    # the subset parser keeps a quoted version and turns a bare one into a number
+    doc = cr.cm.parse_yaml_subset('fixed_versions: ["42.10", 42.10]\nranges_complete: true\n')
+    assert doc == {"fixed_versions": ["42.10", 42.1], "ranges_complete": True}, doc
+    # no row of the store has a defect (a copy without entries has no row)
+    rows = [(e["id"], c, e.get("affected_products")) for e in cr.cm.collect_entries(cr.ROOT / "entries", cr.ROOT)
+            for c in e.get("cves") or [] if isinstance(c, dict)]
+    assert not [i for i, c, names in rows if cr.cm.range_defects(c, names)]
+
+
+def test_a_new_entry_says_ranges_complete_on_every_row_and_an_older_one_is_never_asked():
+    runs = {"OLD": {"prompt_version": "4.171"}}
+    new = {"id": "2026-12-31/new", "run_id": "NEW", "cves": [_row(), _row(id="CVE-2026-2222", affected_ranges=[],
+                                                                       fixed_versions=[], ranges_complete=False)]}
+    full = dict(new, id="2026-12-31/full", cves=[_row(affected_ranges=RANGES, fixed_versions=["41.3"], ranges_complete=True)])
+    bare = dict(new, id="2026-12-31/no-cve", cves=[])
+    old = dict(new, id="2026-12-20/old", run_id="OLD")
+    orphan = dict(new, id="2026-12-21/orphan", run_id="GONE")
+    es = [new, full, bare, old, orphan]
+    for run in ({"run_id": "NEW", "prompt_version": "4.172"}, {"run_id": "NEW", "prompt_version": "v4.180"}):
+        owed = cr._short_entry_ids(es, runs, run, cr.STRUCTURED_VERSIONS_FROM)
+        assert owed == {new["id"], full["id"], bare["id"]}, owed
+        fails, warns = _judge(cr.check_structured_versions, es, [], owed)
+        assert not warns and len(fails) == 1, (fails, warns)
+        assert fails[0].startswith("structured-versions: 2026-12-31/new: CVE-2026-1111 without `ranges_complete`"), fails
+    # a fire that started on the prompt before the keys owes nothing, whenever it publishes
+    assert cr._short_entry_ids(es, runs, {"run_id": "NEW", "prompt_version": "4.171"}, cr.STRUCTURED_VERSIONS_FROM) == set()
+    assert _judge(cr.check_structured_versions, es, [], set()) == ([], [])
+    # A row that a later update adds to an entry that is new enough owes the keys like the rows it was published
+    # with, and an update of an older entry is never asked
+    runs = {"OLD": {"prompt_version": "4.171"}, "FIRST": {"prompt_version": "4.172"}}
+    grown = dict(new, id="2026-12-31/grown", run_id="FIRST")
+    aged = dict(new, id="2026-12-20/aged", run_id="OLD")
+    owed = cr._short_entry_ids([grown, aged], runs, {"run_id": "LATER", "prompt_version": "4.175"}, cr.STRUCTURED_VERSIONS_FROM)
+    assert owed == {grown["id"]}, owed
+    saved, cr_er = None, __import__("entry_record")
+    saved, cr_er.ranges_backfill = cr_er.ranges_backfill, lambda *a, **k: ""
+    try:
+        fails, warns = _judge(cr.check_structured_versions, [], [grown, aged], owed)
+    finally:
+        cr_er.ranges_backfill = saved
+    assert not warns and len(fails) == 1 and "2026-12-31/grown: CVE-2026-1111 without `ranges_complete`" in fails[0] \
+        and "a row that an update adds too" in fails[0], fails
+
+
+def test_a_version_without_quotes_that_another_reader_types_fails():
+    # This repo's parser keeps these as text, so the shape check passes them. PyYAML reads a date, 62, 16 and 1000.0,
+    # and the store is read by other parsers: a version is the same string in each of them.
+    front = ('cves:\n  - id: CVE-2026-1111\n    affected: "before 41.3"\n    affected_ranges:\n'
+             '      - { product: "Example Server", introduced: %s, fixed: %s }\n'
+             '    fixed_versions: [%s]\n    ranges_complete: false\n')
+    assert cr.unquoted_versions(front % ('"0"', '"41.3"', '"41.3", "2024-06-01", "1:2", "0x10", "1e3"')) == []
+    got = cr.unquoted_versions(front % ('"0"', "2024-06-01", "1:2, 0x10, 1.2.3, v1.2"))
+    assert len(got) == 3 and "CVE-2026-1111: affected_ranges[0].fixed stands without quotes" in got[0] \
+        and "takes '2024-06-01' as a date" in got[0], got
+    assert "fixed_versions[0]" in got[1] and "'1:2' as a int (62)" in got[1] and "fixed_versions[1]" in got[2], got
+    # a bare number is the shape check's finding (the repo's parser reads it as one too), said once
+    assert cr.unquoted_versions(front % ("0", "42.10", "41")) == []
+    assert cr.unquoted_versions('cves:\n  - id: CVE-2026-1111\n    fixed: 2024-06-01\n') == [], "only the structured keys"
+    # in the gate: on the file of an entry of the fire, old or new, and over the whole store
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        (tmp / "entries" / "2026-12-31").mkdir(parents=True)
+        (tmp / "entries" / "2026-12-31" / "x.md").write_text(
+            "---\n" + front % ('"0"', "2024-06-01", '"41.3"') + "---\n\nBody.\n", encoding="utf-8")
+        e = {"id": "2026-12-31/x", "run_id": "NEW", "cves": [_row(affected_ranges=[], fixed_versions=[], ranges_complete=False)]}
+        fails, warns = _judge(cr.check_structured_versions, [e], [], {e["id"]}, tmp)
+        assert not warns and len(fails) == 1 and "structured-versions: 2026-12-31/x: CVE-2026-1111: " \
+            "affected_ranges[0].fixed stands without quotes" in fails[0], fails
+        fails, _ = _judge(cr.check_version_quotes, [e], tmp)
+        assert len(fails) == 1 and "stands without quotes" in fails[0], fails
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    # no entry on file has the keys yet, so none fails
+    assert _judge(cr.check_version_quotes, cr.cm.collect_entries(cr.ROOT / "entries", cr.ROOT)) == ([], [])
+
+
+def test_structured_versions_start_with_the_prompt_that_states_them():
+    head = cr.CHANGELOG_HEAD_RE.search((cr.ROOT / "prompts" / "CHANGELOG.md").read_text(encoding="utf-8"))
+    assert cr._prompt_version_tuple(head.group(1)) >= cr.STRUCTURED_VERSIONS_FROM, "the gate asks for keys no prompt states yet"
+    import entry_record as er
+    assert er.RANGES_SINCE == cr.STRUCTURED_VERSIONS_FROM, "the record tool and the gate start the keys with the same version"
+    import findings_close as fc
+    assert fc.PRODUCT_SUMMARY_WORDS == cr.PRODUCT_SUMMARY_WORDS, "the worker and the gate hold a summary to the same bound"
+    prompt = (cr.ROOT / "prompts" / "cti-run.md").read_text(encoding="utf-8")
+    assert all(f"`{k}`" in prompt for k in cr.cm.RANGE_ROW_KEYS) and "`summary_source`" in prompt
+    template = (cr.ROOT / "prompts" / "entry-template.md").read_text(encoding="utf-8")
+    assert all(f"{k}:" in template for k in cr.cm.RANGE_ROW_KEYS)
+    worker = (cr.ROOT / ".claude" / "agents" / "cti-research.md").read_text(encoding="utf-8")
+    assert all(k in worker for k in (*cr.cm.RANGE_ROW_KEYS, "product_summaries"))
+
+
+def test_every_structured_version_is_looked_up_on_the_cited_pages():
+    tmp = Path(tempfile.mkdtemp())
+    saved = (cr.WORK_DIR, cr.warn, cr.ok, cr._CACHE_ONLY)
+    warns = []
+    try:
+        import hashlib
+        cr.WORK_DIR = tmp
+        cr._CACHE_ONLY = True
+        cr.warn = lambda label, detail="": warns.append((label, detail))
+        cr.ok = lambda *a, **k: None
+        (tmp / "r1" / "quote-bodies").mkdir(parents=True)
+        url = "https://vendor.example/sa-1"
+        key = hashlib.sha1(url.encode()).hexdigest()[:16]
+        (tmp / "r1" / "quote-bodies" / f"{key}.extract.txt").write_text(
+            f"<!-- {url} -->\n" + "All versions before 41.3 are affected, and 42.0 through 42.1-RC2. Fixed in 141.5. " * 30)
+        row = _row(affected="before 41.3", fixed="41.3", affected_ranges=[
+            {"product": "Example Server", "introduced": "0", "fixed": "41.3"},
+            {"product": "Example Server", "introduced": "42.0", "last_affected": "42.1-rc2"}],
+            fixed_versions=["41.3"], ranges_complete=True)
+        e = {"id": "2026-12-31/x", "run_id": "r1", "body": "", "updates": [], "sources": [{"url": url}], "cves": [row]}
+        cr.check_field_tokens([e], "r1", skip=False, updated_ids=set())
+        assert not warns, f"a version of two parts is found, the start \"0\" is no version of a page: {warns}"
+        # a version no cited page carries is a claim without a source, in a range and in the list alike
+        row["affected_ranges"][1]["last_affected"] = "42.3"
+        row["fixed_versions"] = ["41.3", "41.5"]
+        cr.check_field_tokens([e], "r1", skip=False, updated_ids=set())
+        got = " | ".join(d for _, d in warns)
+        assert len(warns) == 2 and "cves[0].affected_ranges[1].last_affected states version '42.3'" in got, warns
+        assert "cves[0].fixed_versions[1] states version '41.5'" in got, "41.5 inside 141.5 is another number"
+        # A structured version is one whole version: 42.1 is not on a page that prints 42.1.5 (a bare `42.10` that
+        # lost its zero would pass otherwise), and a sentence's full stop after it ends no version
+        warns.clear()
+        (tmp / "r1" / "quote-bodies" / f"{key}.extract.txt").write_text(
+            f"<!-- {url} -->\n" + "Fixed in 42.1.5 and in 41.3. Builds before 7.2.2-h1 are open. " * 30)
+        row["affected_ranges"] = [{"product": "Example Server", "introduced": "0", "fixed": "41.3"}]
+        row["fixed_versions"] = ["41.3", "42.1", "7.2.2-H1"]
+        cr.check_field_tokens([e], "r1", skip=False, updated_ids=set())
+        assert len(warns) == 1 and "cves[0].fixed_versions[1] states version '42.1'" in warns[0][1], warns
+        assert cr._token_on_pages("version", "42.1", ["fixed in 42.1.5"]), "a version in a sentence is found as before"
+        assert not cr._token_on_pages("whole-version", "42.1", ["fixed in 42.1.5"])
+        assert cr._token_on_pages("whole-version", "42.1", ["fixed in v42.1."])
+    finally:
+        cr.WORK_DIR, cr.warn, cr.ok, cr._CACHE_ONLY = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+    # a release of four parts that only a structured key names is no address
+    body = "Appliances that answer as 12.5.40.7 are open to the flaw."
+    plain = {"id": "2026-12-31/y", "body": body, "cves": [_row()]}
+    keyed = dict(plain, cves=[_row(affected_ranges=[], fixed_versions=["12.5.40.7"], ranges_complete=False)])
+    assert _judge(cr.check_no_iocs, [plain])[0] and not _judge(cr.check_no_iocs, [keyed])[0]
+
+
+def test_what_a_product_is_names_its_page_and_keeps_its_bound():
+    cite = " (Example Corp, 2026-12-31)."
+    rec = lambda **kw: {"key": "product:example-server", "type": "product", "name": "Example Server", **kw}  # noqa: E731
+    d = cr.product_summary_defects
+    page = "https://vendor.example/products/example-server"
+    assert d(rec()) == [] and d(rec(summary="A summary from before the key, of any length. " * 12)) == [], \
+        "a record without `summary_source` is not judged: the summaries on file stay as they are"
+    assert d(rec(summary="Application server that runs business applications" + cite, summary_source=page)) == []
+    assert d(rec(summary=" ".join(["word"] * 35) + cite, summary_source=page)) == [], "the citation is not counted"
+    assert any("36 words without its citation, at most 35" in m
+               for m in d(rec(summary=" ".join(["word"] * 36) + cite, summary_source=page)))
+    assert any("does not close with `(Publisher, YYYY-MM-DD)`" in m for m in d(rec(summary="A server.", summary_source=page)))
+    assert any("`summary_source` without a `summary`" in m for m in d(rec(summary_source=page)))
+    for bad in ("vendor.example/products", "ftp://vendor.example/x", "", None, "https://vendor.example/a b"):
+        assert any("the http or https address" in m for m in d(rec(summary="A server" + cite, summary_source=bad))), bad
+    if shutil.which("git") is None:
+        print("  skip the run scope of test_what_a_product_is_names_its_page_and_keeps_its_bound: no git")
+        return
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        reg = tmp / "entities" / "registry.yaml"
+        reg.parent.mkdir()
+
+        def write(**summaries):
+            text = "schema: 1\nentities:\n"
+            for slug, name in (("new-server", "New Server"), ("old-gateway", "Old Gateway"), ("old-tool", "Old Tool"),
+                               ("bare-tool", "Bare Tool")):
+                text += f'  - key: "product:{slug}"\n    type: product\n    name: {name}\n    aliases: []\n'
+                for k, v in (summaries.get(slug.replace("-", "_")) or {}).items():
+                    text += f'    {k}: "{v}"\n'
+            reg.write_text(text, encoding="utf-8")
+            return cr.cm.load_registry(reg)
+        on_file = {"summary": "Gateway of Example Corp, with fifty words that nobody counts" + cite}
+        write(old_gateway=on_file)
+        g = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *a],  # noqa: E731
+                                      cwd=tmp, capture_output=True, text=True, check=True)
+        g("init", "-q"); g("add", "-A"); g("commit", "-qm", "base")
+        # The fire's new entry names New Server and Bare Tool (and a name without a record). Old Gateway has a
+        # summary on file, Old Tool has none, and only older entries name those two.
+        new = [{"id": "2026-12-31/x", "run_id": "r1", "affected_products": ["New Server", "Bare Tool", "Example Corp Suite"]}]
+        judge = lambda registry, **kw: _judge(cr.check_product_summaries, registry, run_id="r1", new_entries=new,  # noqa: E731
+                                              content_root=tmp, **kw)
+        gateway_page = "https://vendor.example/products/old-gateway"
+        wrote = {"summary": "Application server that runs business applications" + cite}
+        notes, keep = [], cr.note
+        cr.note = lambda label, detail="": notes.append(detail)
+        try:
+            # nothing written: the record on file passes, and the products without a summary are a note, never a warning
+            assert judge(write(old_gateway=on_file)) == ([], [])
+            assert len(notes) == 1 and "2 product(s) of this fire's new entries have no summary (Bare Tool, New Server)" in notes[0], notes
+            # the note is for fires that owe the summary: an entry of a fire on an older prompt is not listed
+            del notes[:]
+            assert judge(write(old_gateway=on_file), owed=set()) == ([], []) and not notes, notes
+            assert judge(write(old_gateway=on_file), owed={"2026-12-31/x"}) == ([], []) and len(notes) == 1, notes
+            # a summary this fire wrote for a product of its new entry needs the page it rests on
+            fails, warns = judge(write(old_gateway=on_file, new_server=wrote))
+            assert not warns and len(fails) == 1 and "product:new-server: this fire wrote the summary and names no `summary_source`" in fails[0], fails
+            assert judge(write(old_gateway=on_file, new_server={**wrote, "summary_source": page})) == ([], [])
+            # a summary on file is never rewritten, with a page or without, and never loses its text or gains a page
+            for changed in ({"summary": "The leading gateway of Example Corp" + cite, "summary_source": gateway_page},
+                            {"summary": "Gateway of Example Corp" + cite}, {**on_file, "summary_source": gateway_page}, {}):
+                fails, _ = judge(write(old_gateway=changed))
+                assert len(fails) == 1 and "product:old-gateway: this fire changed a summary that stood on the record" in fails[0], (changed, fails)
+            # and no product of an older entry gets one: nothing is backfilled
+            fails, _ = judge(write(old_gateway=on_file, old_tool={"summary": "Tool of Example Corp" + cite,
+                                                                   "summary_source": "https://vendor.example/products/old-tool"}))
+            assert len(fails) == 1 and "product:old-tool: this fire gave the record a summary, and no new entry of the fire " \
+                "names the product" in fails[0], fails
+            # the reviewer's case: one fire does all three, and only the summary of its own product stands
+            fails, _ = judge(write(new_server={**wrote, "summary_source": page},
+                                   old_gateway={"summary": "The leading gateway" + cite, "summary_source": gateway_page},
+                                   old_tool={"summary": "Tool of Example Corp" + cite, "summary_source": gateway_page}))
+            assert sorted(f.split(":")[2] for f in fails) == ["old-gateway", "old-tool"], fails
+        finally:
+            cr.note = keep
+        # Outside a fire there is no run id and the whole store is read: only the form of a record that names its
+        # page. That is how the operator corrects a summary.
+        assert _judge(cr.check_product_summaries, write(old_gateway={"summary": "Gateway of Example Corp" + cite,
+                                                                      "summary_source": gateway_page},
+                                                        new_server=wrote), content_root=tmp) == ([], [])
+        fails, _ = _judge(cr.check_product_summaries, write(new_server={"summary": "A server.", "summary_source": page}),
+                          content_root=tmp)
+        assert len(fails) == 1 and "does not close with" in fails[0], fails
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    # every product without a summary is named, however many there are
+    registry = {f"product:tool-{n:02d}": {"key": f"product:tool-{n:02d}", "type": "product", "name": f"Tool {n:02d}", "aliases": []}
+                for n in range(1, 13)}
+    registry["product:tool-03"]["summary"] = "Said."
+    got = cr.cm.products_without_summary([{"affected_products": [f"Tool {n:02d}" for n in range(1, 13)] + ["Tool 99"]}], registry)
+    assert [name for _, name in got] == [f"Tool {n:02d}" for n in range(1, 13) if n != 3], got
+    # no record on file fails
+    assert _judge(cr.check_product_summaries, cr.cm.load_registry(cr.ROOT / "entities" / "registry.yaml")) == ([], [])
+
+
+def test_the_detection_form_starts_with_the_prompt_that_states_it():
+    head = cr.CHANGELOG_HEAD_RE.search((cr.ROOT / "prompts" / "CHANGELOG.md").read_text(encoding="utf-8"))
+    assert cr._prompt_version_tuple(head.group(1)) >= cr.DETECTION_ITEMS_FROM, "the gate asks for a form no prompt states yet"
+    import word_budget as wb
+    assert wb.ITEMS_SINCE == cr.DETECTION_ITEMS_FROM, "the outline and the gate start the list form with the same version"
+    prompt = (cr.ROOT / "prompts" / "cti-run.md").read_text(encoding="utf-8")
+    assert "`- <Class>: <sign>`" in prompt and "telemetry_classes" in prompt
+    assert set(cr.SHIPPED_CODE_FORMATS) == {"sigma", "commands"} and all(f"`{f}`" in prompt for f in cr.SHIPPED_CODE_FORMATS)
+
+
 if __name__ == "__main__":
     sys.exit(main())

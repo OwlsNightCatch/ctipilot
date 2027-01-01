@@ -114,6 +114,24 @@ def test_items_prints_the_whole_record_with_its_cve_rows():
         shutil.rmtree(root, ignore_errors=True)
 
 
+def test_a_version_is_handed_on_as_the_worker_wrote_it():
+    root = _store()
+    try:
+        # no quotes in the worker's file: YAML reads 5.10 as 5.1, 0 as a number and 2026-12-05 as a date
+        (root / "work" / RUN / "findings.S3.yaml").write_text(
+            'items:\n  - title: "Widget Server exploited"\n    cves: ["CVE-2026-1"]\n    kev: true\n'
+            'cve_table:\n  - cve: CVE-2026-1\n    cvss: 9.8\n    fixed: 5.10\n'
+            '    affected_ranges: [{ product: "Widget Server", introduced: 0, fixed: 5.10 }]\n'
+            '    fixed_versions: [5.10, 2026-12-05]\n    ranges_complete: false\n', encoding="utf-8")
+        text = fd.full_items(RUN, ["S3#1"])
+        assert "fixed: '5.10'" in text and "introduced: '0'" in text and "- '5.10'" in text, text
+        assert "- '2026-12-05'" in text and "5.1\n" not in text, text
+        assert "cvss: 9.8" in text and "ranges_complete: false" in text and "kev: true" in text, \
+            f"only versions are handed on as text: {text}"
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def test_a_claim_no_decision_names_is_surfaced():
     root = _store()
     try:

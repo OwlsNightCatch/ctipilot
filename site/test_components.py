@@ -71,6 +71,7 @@ for name, markup in {
     "numbers": c.numbers([(BAD, BAD)]),
     "card": c.card(BAD, ""),
     "visit_divider": c.visit_divider(BAD),
+    "code_block": c.code_block(BAD, format=BAD, origin="source", license=BAD),
     "bar": c.bar(shell, pfx=""), "notice": c.notice(shell, pfx=""), "footer": c.footer(shell, pfx=""),
 }.items():
     check(name, ("<img" in markup, 'onerror="' in markup), (False, False))
@@ -144,6 +145,28 @@ check("a small row is a link and one line", (lambda x: (x.count("<a "), "<img" i
 g = c.task_group(href="e/", title=BAD, priority="high", tasks_html=["one", "two"])
 check("a group of tasks names its finding and priority", ("<img" in g, g.count("<li"), "High" in text(g)), (False, 2, True))
 check("a cell takes several small lines", c.cell("v", sub_html=["a", "", "b"]).count('class="sub"'), 2)
+
+print("== detection code ==")
+rule = "title: A rule\ndetection:\n  sel:\n    - Image|endswith: '\\cmd.exe'\n  condition: sel"
+block = c.code_block(rule, format="sigma", origin="derived")
+check("code stands as it was written, line for line, in a block that scrolls", (html.unescape(re.search(r"<pre><code>(.*?)</code></pre>", block, re.S).group(1)), block.count("<pre>")), (rule, 1))
+check("one small line stands with every block: the format, the origin and how far the code was checked",
+      [text(c.code_block("x", format=f, origin=o, license=li))[2:] for f, o, li in (("sigma", "derived", ""), ("sigma", "source", "CC-BY-4.0"), ("commands", "derived", ""), ("commands", "source", "MIT"))],
+      ["Sigma rule, written from the cited source: structure checked, not tested on live data.",
+       "Sigma rule, taken from the cited source under the license CC-BY-4.0: structure checked, not tested on live data.",
+       "Commands of a manual check, written from the cited source: not checked, not tested.",
+       "Commands of a manual check, taken from the cited source under the license MIT: not checked, not tested."])
+check("the line alone is plain text from one function, and the block shows exactly that line, escaped",
+      [(c.code_line(format=f, origin=o, license=li), f"<figcaption class=\"small\">{c.esc(c.code_line(format=f, origin=o, license=li))}</figcaption>" in c.code_block("x", format=f, origin=o, license=li))
+       for f, o, li in (("sigma", "derived", ""), ("own<query>", "source", "A&B"))],
+      [("Sigma rule, written from the cited source: structure checked, not tested on live data.", True),
+       ("own<query>, taken from the cited source under the license A&B: not checked, not tested.", True)])
+check("the words of the test status are fixed", (c.CODE_CHECKED, c.CODE_UNCHECKED), ("structure checked, not tested on live data", "not checked, not tested"))
+check("only a format whose structure the gate reads is called checked: a format of an organization's own goes by its name and is not",
+      text(c.code_block("x", format="own-query", origin="derived"))[2:], "own-query, written from the cited source: not checked, not tested.")
+check("the line is a caption of the block, and running text puts no tag into the code",
+      (block.startswith('<figure class="code"><pre><code>'), block.endswith("</figcaption></figure>"), c.prose(f"<ul><li>x{block}</li></ul>").count(block)), (True, True, 1))
+check("it carries no style and no script of its own", (" style=" in block, "<script" in block), (False, False))
 
 print("== table, controls, blocks ==")
 t = c.table(["A", "B"], [[c.cell("1"), c.cell("2", label="B", cls="ok")]], caption="Cap", row_data=[{"data-k": "v"}])

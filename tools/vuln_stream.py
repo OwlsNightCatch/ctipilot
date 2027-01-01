@@ -17,6 +17,11 @@ CVE that a fire dropped comes back when a new fact stands in the public records 
 rules and the bounds of a fire stand in config/vulnerability-rules.yaml, tools/vuln_rules.py asks them. RAISES has the
 function of each action. The rows: tools/vuln_rows.py. A source that cannot be read makes the stream shorter and says so. It
 never stops the fire. Commands: tools/vuln.py. Guide: docs/vulnerability-layer.md.
+
+Beside each row that a read puts on file stands its facts line in state/cve_facts/ (tools/vuln_facts.py): what a matcher of another
+project needs. read() returns the lines to write in `lines`, close(), watch() and seed() write them before the rows, and nothing
+about them can stop a row. A row that says less than the row on file did (a KEV listing taken back, CISA's assessment no longer
+`active`, no public exploit named any more) gives the history one event `weaker`, from `weaker` of what read() returns.
 """
 from __future__ import annotations
 
@@ -37,6 +42,7 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "site")]
 import cadence  # noqa: E402
 import vuln_engine as ve  # noqa: E402
 import vuln_feeds as vf  # noqa: E402
+import vuln_facts as vfa  # noqa: E402
 import vuln_history as vh  # noqa: E402
 import vuln_known as vk  # noqa: E402
 import vuln_names as vn  # noqa: E402
@@ -163,23 +169,42 @@ def record_of(row: dict) -> dict:
                      "at": hit.get("since", "")}}
 
 
-def rows_of(lists, base: str, blobs: dict, marks: dict, old: dict, judge: vr.Judge, today: str, kev_from: str, late: str, listed: dict | None = None, missed: dict | None = None) -> dict:
-    """The rows of the records in `blobs` and of the marks: {now, was, recs, unread}. `was` is each row at the last read: the
+def rows_of(lists, base: str, blobs: dict, marks: dict, old: dict, judge: vr.Judge, today: str, kev_from: str, late: str, listed: dict | None = None, missed: dict | None = None,
+            lines: dict | None = None, catalogue: dict | None = None) -> dict:
+    """The rows of the records in `blobs` and of the marks: {now, was, recs, unread, lines, no_line, heard}. `was` is each row at the last read: the
     one on file, else its record at the commit `base`, None for a new flaw. A record that an earlier read missed is compared with
     the commit it changed after, `missed` maps it to (that commit, the day of that read). `recs` has the records of the rows that meet a rule. `listed` is the KEV
-    catalogue when it was read: then it decides, and not the copy of a listing that a record holds."""
+    catalogue when it was read: then it decides, and not the copy of a listing that a record holds. `lines` has the facts line of each
+    of these rows (tools/vuln_facts.py), made from the same record and marks, the line on file out of the argument `lines`, and the
+    rows of the KEV catalogue in `catalogue` when it was read. `no_line` names the rows whose line could not be made: a row never waits for it.
+    `heard` names the rows whose own source spoke in this read, the record of a CVE or the advisory: only such a row can get a line that it is owed."""
     now, was, recs, unread, products = {}, {}, {}, [], judge.products
+    stated, no_line, on_file, heard = {}, [], lines or {}, set()
     ours = lambda rec: {**rec, "kev": ""} if rec and listed is not None and rec["cve"] not in listed else rec  # noqa: E731
+
+    def state(i: str, rec: dict, said: list) -> None:
+        try:
+            line = vfa.build(rec, said, getattr(judge, "names", None), on_file.get(i), **({} if catalogue is None else {"listing": catalogue.get(i)}))
+        except Exception:  # noqa: BLE001, text from outside in a shape nobody foresaw costs the line and never the row
+            line = None
+        if line:
+            stated[i] = line
+        else:
+            no_line.append(i)
     for cve, rec in ((c, ours(x)) for c, x in lists.records(blobs)):
         if rec is None:
             unread.append(cve)
         elif row := vw.build(rec, marks.get(cve, []), today, products, old.get(cve)):
             now[cve] = row
+            heard.add(cve)
+            state(cve, rec, marks.get(cve, []))
             if judge.raises(row):
                 recs[cve] = rec
     for i, said in marks.items():
         if (i not in blobs or i in unread and i in old) and (row := vw.build({"cve": i}, said, today, products, old.get(i))):
             now[i] = row
+            heard.update([i] if i.startswith("GHSA-") and said else [])  # an advisory has no record: its marks are its source
+            state(i, {"cve": i}, said)
     ask = []
     for i, row in now.items():
         had = old.get(i) or next((old[g] for m in marks.get(i, ()) for g in m.get("ghsa") or () if g in old), None)
@@ -203,7 +228,7 @@ def rows_of(lists, base: str, blobs: dict, marks: dict, old: dict, judge: vr.Jud
             was[i] = {**{k: v for k, v in row.items() if k != "exploited"}, **({"exploited": hot} if hot else {})} or None  # a new listing is news, whoever knew before
         elif i not in old:
             was[i] = now[i] if now[i]["pub"] < late and not vr.exploited(now[i]) else None
-    return {"now": now, "was": was, "recs": recs, "unread": unread}
+    return {"now": now, "was": was, "recs": recs, "unread": unread, "lines": stated, "no_line": no_line, "heard": heard}
 
 
 def to_write(got: dict, marks: dict, old: dict) -> dict[str, dict]:
@@ -242,7 +267,7 @@ def read(net, names: vn.Names, products, rules: vr.Rules, entries: list[dict], s
     was_dropped = vh.dropped(history, held)
     back = {c: e["why"] for c, events in history.items() if c in carried and (e := vh.last(events)) and e["what"] == "returned"}
     told = {*raised, *waits, *carried, *held}
-    out = {"hits": {}, "due": [], "rows": {}, "sources": {}, "holes": [], "said": [], "facts": {}, "carried": carried, "ended": [], "unjudged": [], "withdrawn": set(), "unmet": {}, "holds": {}, "was_due": {}, "cursor": {**cur, "from": since},
+    out = {"hits": {}, "due": [], "rows": {}, "lines": {}, "weaker": [], "sources": {}, "holes": [], "said": [], "facts": {}, "carried": carried, "ended": [], "unjudged": [], "withdrawn": set(), "unmet": {}, "holds": {}, "was_due": {}, "cursor": {**cur, "from": since},
            "window": {"from": cur.get("commit_date") or since, "to": _stamp(now)}, "epss": {}, "kev": None}
 
     def failed(name: str, exc: Exception, means: str) -> None:
@@ -300,7 +325,7 @@ def read(net, names: vn.Names, products, rules: vr.Rules, entries: list[dict], s
         again = i in waits and any(e["what"] == "dropped" for e in history.get(i, ()))  # it came back as a finding, and `returned` still holds for it
         rec, now_rule = rec or record_of(row), judge.raises(row, again)
         hit, had, new = row.get("exploited") or {"by": []}, raised.get(i, set()), vw.starts(row, was, judge)
-        broke_off = not new and str(row.get("rule_at") or "") >= last_read and i not in told and not history.get(i)
+        broke_off = not new and str(row.get("rule_at") or "") >= last_read and i not in told and not vh.decided(history.get(i))
         if broke_off:
             new = now_rule  # an earlier read wrote the row and ended before it could tell anybody
         active = (listed.get(i) or rec.get("kev") or hit["since"]) if hit["by"] else ""
@@ -343,7 +368,7 @@ def read(net, names: vn.Names, products, rules: vr.Rules, entries: list[dict], s
         RAISES[kind](out, i, {"rec": rec, "row": row, "rule": name, "why": why or judge.reason(name, row), "day": active or lead_day(row, rec), "listed": listed.get(i) or "",
                               "returned": why or None, "today": today, "met": None if broke_off else met})
 
-    lists = net.cve_list
+    lists, first = net.cve_list, vfa.Since()  # the first day of the facts, found while the rows and the lines are picked
     try:
         with at_most(LIST_MAX, end):
             lists.refresh()
@@ -361,9 +386,11 @@ def read(net, names: vn.Names, products, rules: vr.Rules, entries: list[dict], s
             extra = [c for c in fresh | set(carried) | look | set(tried) if c not in blobs and c.startswith("CVE-")]
             blobs.update(lists.blobs(extra) if extra else {})
             wanted = {*blobs, *marks, *carried, *waits, *(g for said in marks.values() for m in said for g in m.get("ghsa") or ())}
-            kept, lost = vw.pick(store, lambda i, text: i in wanted or catalogue and ('"kev"' in text) != (i in listed))
+            kept, lost = vw.pick(store, lambda i, text: first.row(i, text) or i in wanted or catalogue and ('"kev"' in text) != (i in listed))
             out["holes"] += [f"Rows on file: {x}" for x in lost[:5]]
             old = {i: row if not catalogue or i in listed else without_kev(row) for i, row in kept.items()}
+            have, torn = vfa.pick(vfa.root_of(store), lambda i, text: first.line(i) or i in wanted or catalogue and (i in listed or '"kev":{' in text))
+            out["holes"] += [f"Facts on file: {x}" for x in torn[:5]]
             marks = usable(marks, blobs, old, lists)
             for i in {*blobs, *marks, *old}:
                 if i in listed:
@@ -372,7 +399,8 @@ def read(net, names: vn.Names, products, rules: vr.Rules, entries: list[dict], s
                     marks.setdefault(i, [])
             for i in {*carried, *waits} & set(old):
                 marks.setdefault(i, [])  # judged again, whether something changed or not
-            got = rows_of(lists, base, blobs, marks, old, judge, today, kev_from, late, listed if catalogue else None, missed)
+            got = rows_of(lists, base, blobs, marks, old, judge, today, kev_from, late, listed if catalogue else None, missed,
+                          {i: line for i, (_, line) in have.items()}, kev if catalogue else None)
             bad = [c for c in got["unread"] if c not in tried]
             if len(bad) > max(20, len(blobs) // 2):
                 raise vs.SourceError(f"{len(bad)} of {len(blobs)} changed records could not be read")
@@ -383,6 +411,10 @@ def read(net, names: vn.Names, products, rules: vr.Rules, entries: list[dict], s
             for i, rec in lists.records(lists.blobs(bare)) if bare else ():
                 out["hits"][i]["rec"] = rec or out["hits"][i]["rec"]
         out["rows"] = to_write(got, marks, kept)
+        out["lines"] = vfa.changed(got["lines"], got["now"], out["rows"], kept, have, kev if catalogue else None, first.day, got["heard"])
+        out["weaker"] = [w for i, row in sorted(out["rows"].items(), key=lambda x: vh.id_order(x[0])) if i in kept and (w := lesser(kept[i], row, listed.get(i, ""), judge))]
+        if lost := [i for i in got["no_line"] if i in out["rows"] and i not in kept]:
+            out["holes"].append(f"{len(lost)} new rows have no facts line, their record has a shape that the facts reader does not take: {', '.join(lost[:5])}{' and more' if len(lost) > 5 else ''}")
         out["sources"]["cve-list"] = {"read_at": _stamp(now), "ok": True}
         out["cursor"].update({**done, "cve-list": _stamp(now), "commit": lists.commit, "commit_date": _utc(lists.date)})
         out["cursor"].pop("unread", None)
@@ -402,7 +434,7 @@ def read(net, names: vn.Names, products, rules: vr.Rules, entries: list[dict], s
             out["holes"].append(f"Carried over earlier and no longer under a rule: {', '.join(x['cve'] for x in out['ended'])}")
     except Exception as exc:  # noqa: BLE001
         failed("cve-list", exc, "new flaws are missing, only KEV listings are here. The next read goes back to the last good one")
-        out.update(hits={}, due=[], rows={}, facts={}, withdrawn=set(), unmet={}, holds={}, ended=[], unjudged=[])
+        out.update(hits={}, due=[], rows={}, lines={}, weaker=[], facts={}, withdrawn=set(), unmet={}, holds={}, ended=[], unjudged=[])
         for cve in sorted(fresh):  # the catalogue alone still names the exploited
             if not any(hot for hot, _ in raised.get(cve, ())) and not (cve in was_dropped and not vh.news(was_dropped[cve], listed[cve], listed[cve], False, False)):
                 row = vw.build({"cve": cve}, [{**kev_mark(kev[cve]), "pub": listed[cve]}], today, products)
@@ -492,6 +524,18 @@ def unread(state: dict) -> list[str]:
     late = _stamp(datetime.fromisoformat(newest) - timedelta(days=UNREAD_DAYS))
     return [f"{k} was read nowhere since {at}, neither by a fire nor by the watch: {v.get('error') or 'no reason noted'}" for k, v in sources.items()
             if (at := v.get("read_at") or v.get("unread_since")) and at < late]
+
+
+def lesser(was: dict, row: dict, listed: str, judge: vr.Judge) -> dict | None:
+    """What the history gets when a row says less than the row on file did: {cve, why, note, name, facts}, None when it does not.
+    One event names one reason, the strongest, and its note the others (`vuln_history.weaker`)."""
+    why = vh.weaker(was, row)
+    if not why:
+        return None
+    hit = row.get("exploited") or {"by": []}
+    since = (was.get("exploited") or {}).get("since")
+    note = ". ".join(vh.WEAKER_WORDS[w] for w in why) + (f". The row said exploited since {since}" if since and why[0] != "no-public-exploit" else "")
+    return {"cve": row["id"], "why": why[0], "note": note, "name": vw.called(row), "facts": vh.facts(record_of(row), listed, judge.by_score(row), hit["by"])}
 
 
 def without_kev(row: dict) -> dict:
@@ -935,14 +979,15 @@ def stream(run_id: str, out: Path, net, names: vn.Names, entry_rows: list[dict],
     doc = {"computed_at": _stamp(now), "window": got["window"], "status": "ok" if ok else "source-unread", "sources": got["sources"], "rules": [x["name"] for x in rules.all] if rules else [], "cap": lead_cap, "due_cap": due_cap,
            "due": given, "due_carried": [{k: v for k, v in d.items() if k != "run_id"} for d in wait_on], "coverage_gaps": gaps([*given, *wait_on], now), "rows": len(got["rows"]),
            "leads": shown, "carried_over": {"count": count, "ids": list(first), "since": first}, "holes": [*said, *holes], "said_in_fields": said, "cursor": got["cursor"],
-           "facts": {**{x["cve"]: f for x in ended if (f := (old.get("facts") or {}).get(x["cve"]))}, **{c: got["facts"][c] for c in sorted(met & set(got["facts"]), key=vh.id_order)}}, "ended": ended, **({"rules_error": trouble} if trouble else {}), **counted(got, run_id, sum(x["origin"] == "stream" for x in leads), due, now)}
+           "facts": {**{x["cve"]: f for x in ended if (f := (old.get("facts") or {}).get(x["cve"]))}, **{c: got["facts"][c] for c in sorted(met & set(got["facts"]), key=vh.id_order)}}, "ended": ended, **({"rules_error": trouble} if trouble else {}), **counted(got, run_id, sum(x["origin"] == "stream" for x in leads), due, now),
+           **({"weaker": got["weaker"]} if got.get("weaker") else {})}  # a status that a source took back, for the history
     if estate:
         doc["estate_holes"] = own
         doc["carried_estate"] = {c["id"]: x["carried_from"] or run_id for x in rest if x["origin"] == "estate" for c in x["cves"]} if compared else dict(mem.get("carried") or {})
     if got.get("kev"):  # the whole catalogue, not committed: `stream-close` takes the CVEs on file from it
         _write(target.with_name(CATALOGUE), got["kev"])
     doc = _write(target, doc)
-    target.with_name(ROWS).write_text("".join(vw.line(r) for r in got["rows"].values()), encoding="utf-8")
+    target.with_name(ROWS).write_text("".join(vw.line(r) for r in got["rows"].values()) + vfa.carried(got.get("lines") or {}), encoding="utf-8")
     write_slice(target.parent, doc, root)
     return listing(doc, say)
 
@@ -1099,10 +1144,12 @@ def close(run_id: str, out: Path, entry_rows: list[dict], say=print) -> int:
             d.update(disposition="covered", note=f"Every CVE stands in {', '.join(sorted({e for c in d['cves'] for e in held[c]}))}")
     _write(path_of(out, run_id), doc)
     try:
-        state, rows = _state(out / "state" / "cve_stream.json"), _rows_of_fire(path_of(out, run_id).with_name(ROWS))
+        state, (rows, lines) = _state(out / "state" / "cve_stream.json"), _rows_of_fire(path_of(out, run_id).with_name(ROWS))
         if rows is None and doc.get("rows") and (state.get("cursor") or {}).get("commit") != doc["cursor"].get("commit"):
             raise vh.Damaged(f"work/{run_id}/{ROWS} is missing or damaged, and {doc['rows']} rows would be lost. Read again: python3 tools/vuln.py stream {run_id} --again")
         vh.load(out / vh.PUBLIC)  # a damaged history stops this before anything is written
+        vw.readable(out / vw.FOLDER, rows or [])  # and so does a damaged row file
+        write_facts(out, lines, say)
         files = vw.write(out / vw.FOLDER, rows or [])  # first: after a crash the next read starts at the old place and finds them on file
         _remember(run_id, out, doc)
         vh.of_run(run_id, out, held, vh.minute(_stamp(clock())), only="stream")
@@ -1132,17 +1179,29 @@ def close(run_id: str, out: Path, entry_rows: list[dict], say=print) -> int:
     return 1 if left or open_due else 0
 
 
-def _rows_of_fire(path: Path) -> list[dict] | None:
-    """work/<run-id>/cve-rows.jsonl, None when it is missing or a line of it cannot be read. Git ignores it."""
+def _rows_of_fire(path: Path) -> tuple[list[dict] | None, dict]:
+    """(rows, facts lines) of work/<run-id>/cve-rows.jsonl, the rows None when it is missing or a line of it cannot be read. Git ignores it."""
     try:
-        return [json.loads(text) for text in path.read_text(encoding="utf-8").split("\n") if text.strip()]
-    except (OSError, ValueError):
-        return None
+        return vfa.uncarried([json.loads(text) for text in path.read_text(encoding="utf-8").split("\n") if text.strip()])
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None, {}
+
+
+def write_facts(out: Path, lines: dict, say=print) -> list[str]:
+    """The facts lines of a read into state/cve_facts/, before its rows: a line whose row is missing after a crash is made again
+    with the row, and a row whose line is missing would never get one. Returns the files. Nothing here can stop the rows."""
+    try:
+        files, notes = vfa.write(out / vfa.FOLDER, lines or {})
+    except Exception as exc:  # noqa: BLE001
+        files, notes = [], [f"{vfa.FOLDER} was not written ({type(exc).__name__}: {str(exc)[:120]})"]
+    for x in notes:
+        say(f"FACTS NOT WRITTEN: {x}")
+    return files
 
 
 def on_file(entry_rows: list[dict], history: dict) -> set[str]:
     """Every CVE the store names: in an entry, its text included, or in the history."""
-    return set(history) | set(vs.CVE_ID.findall(json.dumps(entry_rows, ensure_ascii=False, default=str)))
+    return {c for c, events in history.items() if vh.decided(events)} | set(vs.CVE_ID.findall(json.dumps(entry_rows, ensure_ascii=False, default=str)))
 
 
 def remember_kev(out: Path, catalogue: dict | None, entry_rows: list[dict]) -> int | None:
@@ -1231,8 +1290,10 @@ def watch(out: Path, net, names: vn.Names, entry_rows: list[dict], entry_cves: d
         lead["id"] = f"W{i:02d}"
     new = {c["id"]: by for x in leads if not x["disposition"] for c in x["cves"]}
     carry, oldest = state["carried_over"], _stamp(now - timedelta(days=KEEP_DAYS))[:10]
-    doc = {"computed_at": _stamp(now), "leads": leads, "due": due, "facts": got["facts"], **counted(got, by, len(leads), due, now)}
+    doc = {"computed_at": _stamp(now), "leads": leads, "due": due, "facts": got["facts"], "weaker": got["weaker"], **counted(got, by, len(leads), due, now)}
     seen = {k: v if v["ok"] or v.get("state") in ("unreachable", "limited") else (state.get("sources") or {}).get(k, v) for k, v in got["sources"].items()}
+    vw.readable(out / vw.FOLDER, list(got["rows"].values()))
+    write_facts(out, got["lines"], say)
     files = vw.write(out / vw.FOLDER, list(got["rows"].values()))  # first, as in `close`, and the history last: its events say that somebody was told
     vh_new = vh.stream_events(by, doc, "stream", {c: True for c in entry_cves}, history, doc["computed_at"][:16] + "Z")
     settled = [d for d in state["due"] if not is_open(d) and str(d.get("run_id") or d["first_day"])[:10] >= oldest]
@@ -1342,10 +1403,12 @@ def seed(out: Path, net, judge: vr.Judge, now: datetime, days: int, resume: bool
         marks = usable(marks, blobs, {}, lists)
         for i in {*blobs, *marks} & set(listed):
             marks.setdefault(i, []).append(kev_mark(listed[i]))
-        got = rows_of(lists, base, blobs, marks, {}, judge, today, base_day, base_day, listed)
+        got = rows_of(lists, base, blobs, marks, {}, judge, today, base_day, base_day, listed, catalogue=listed)
     finally:
         lists.branch = head
     rows = to_write(got, marks, {})
+    vw.readable(store, list(rows.values()))
+    write_facts(out, vfa.changed(got["lines"], got["now"], rows, have, {}, None), say)  # the rows that this seed puts on file, never one that was there
     files = vw.write(store, list(rows.values()))
     if resume:  # the rows on file did not get what these sources said, so their place stays
         read_at = {k: t for k, t in read_at.items() if not cur.get(k)}

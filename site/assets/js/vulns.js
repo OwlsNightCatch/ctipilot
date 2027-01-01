@@ -8,6 +8,14 @@
  * row of `components.table`:
  * change both, site/browser_check.js compares them.
  *
+ * When the search holds one CVE id that has a row, the facts of that CVE are
+ * shown under the rows: every score with its vector, the KEV listing, the
+ * addresses behind a claim, the products with their ranges. They stand in
+ * parts of their own (index.facts_parts, data/vulns/facts/), and the part of
+ * the CVE's day is loaded only then (every part of a day that was cut). A
+ * row without a line says so, and a line that could not be read is never
+ * shown as no line.
+ *
  * The filters stand in the address (status, exploited, score, days, family,
  * q). Nothing is stored in the browser, no request leaves this site, and a
  * record's words only ever become text, never markup.
@@ -32,13 +40,16 @@
     var note = document.querySelector('[data-vn-note]');
     var more = document.querySelector('[data-vn-more]');
     var badge = document.querySelector('[data-filter-on]');
+    var factsBox = document.querySelector('[data-vn-facts]');
     var chips = [].slice.call(form.querySelectorAll('[data-vn-status]'));
     var opened = { html: [].slice.call(list.childNodes), count: count.textContent, empty: empty.textContent };
     var SELECTS = ['days', 'exploited', 'score', 'family'];
     var DAYS = '7';
     var MANY = 60 * 1024 * 1024;  // of parts kept in memory at most, far above 90 days of today
+    var SHOWN = 8;                // products, ranges or CPE names of one CVE before the rest folds
 
     var index = null, parts = {}, run = 0, shown = 0, found = [], status = '';
+    var held = { key: '', lines: {}, unread: {} };  // the facts of one day, the last one asked for
 
     // ── the address ──────────────────────────────────────────────────
     function setSelect(name, value) {
@@ -142,7 +153,9 @@
     }
 
     // ── one row (cve_stream.row_cells) ───────────────────────────────
-    function clean(s) { return String(s).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').replace(/\u2014/g, '-'); }
+    // Marks of direction, characters without a width and separators of lines: no word of a public record needs one.
+    var MARKS = /[\u061c\u200b-\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/g;
+    function clean(s) { return String(s).replace(MARKS, '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').replace(/\u2014/g, '-'); }
     function put(n, kids) {
       [].concat(kids === undefined ? [] : kids).forEach(function (k) {
         if (k !== null && k !== '') n.appendChild(typeof k === 'string' ? document.createTextNode(clean(k)) : k);
@@ -231,6 +244,134 @@
       ]);
     }
 
+    // ── the facts of one CVE (index.facts_parts) ─────────────────────
+    // Every value is text from a public record. It becomes a text node, and an
+    // address a link only when it starts with http or https.
+    function listOf(v) { return Array.isArray(v) ? v : []; }
+    function mapOf(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+    function said(v) { return typeof v === 'string' || typeof v === 'number' ? String(v).replace(MARKS, '') : ''; }
+    function code(v) { return el('code', '', said(v)); }
+    /** `text` with `kid` where {} stands. */
+    function fill(text, kid) {
+      var at = String(text).indexOf('{}');
+      return at < 0 ? [String(text)] : [String(text).slice(0, at)].concat(kid, String(text).slice(at + 2));
+    }
+    function address(v) {
+      var url = said(v);
+      return /^https?:\/\//i.test(url) ? link(url, url, true) : url;
+    }
+    /** Each of `items` on a line of its own, the ones after SHOWN behind one line (components.closed_block). */
+    function rowsOf(items, W) {
+      var rows = items.map(function (k) { return el('div', '', k); });
+      if (rows.length <= SHOWN + 1) return rows;
+      return rows.slice(0, SHOWN).concat(el('details', '', [el('summary', '', fill(W.fold, number(rows.length - SHOWN)))].concat(rows.slice(SHOWN))));
+    }
+    function inline(items) {
+      var out = [];
+      items.forEach(function (k, i) { if (i) out.push(', '); out.push(k); });
+      return out;
+    }
+    /** components.pairs: name and value, a pair without a value is left out. */
+    function pairs(items) {
+      var dl = el('dl', 'pairs');
+      items.forEach(function (it) {
+        var kids = [].concat(it[1]).filter(function (k) { return k !== null && k !== '' && k !== undefined; });
+        if (kids.length) put(dl, [el('dt', '', it[0]), el('dd', '', kids)]);
+      });
+      return dl.childNodes.length ? dl : null;
+    }
+    function howMany(n) { return typeof n === 'number' && n > 0 && n === Math.floor(n) ? number(n) : ''; }
+    function leftOut(n, W) { return howMany(n) ? [el('div', 'muted', fill(W.more, howMany(n)))] : []; }
+    function rangeOf(r, W) {
+      var from = r.introduced === '0' ? [W.first] : fill(W.from, code(r.introduced));
+      var to = said(r.fixed) ? fill(W.fixed, code(r.fixed)) : said(r.last_affected) ? fill(W.last, code(r.last_affected)) : [W.open];
+      return from.concat(' ', to, said(r.scheme) ? [' ('].concat(fill(W.scheme, said(r.scheme)), ')') : []);
+    }
+    function productOf(p, W) {
+      var ranges = listOf(p.ranges).map(mapOf).filter(function (r) { return said(r.introduced); }).map(function (r) { return rangeOf(r, W); });
+      var ids = [p.vendor_id, p.product_id].filter(said).map(code);
+      var where = said(p.collection);
+      return [el('p', '', el('b', '', nameOf({ vendor: said(p.vendor), product: said(p.product) }) || W.unnamed)), pairs([
+        [W.ranges, rowsOf(ranges, W).concat(leftOut(p.ranges_cut, W))],
+        [W.versions, inline(listOf(p.versions).filter(said).map(code)).concat(leftOut(p.versions_cut, W))],
+        [W.fixed_in, inline(listOf(p.fixed_versions).filter(said).map(code))],
+        [W.rest, said(p['default']) ? fill(W.record_word, said(p['default'])) : []],
+        [W.stated, p.ranges_complete === true ? W.complete : W.incomplete],
+        [W.package, said(p['package']) ? code(p['package']) : []],
+        [W.purl, said(p.purl) ? code(p.purl) : []],
+        [W.collection, where ? address(where) : []],
+        [W.cpe, rowsOf(listOf(p.cpe).filter(said).map(code), W).concat(leftOut(p.cpe_cut, W))],
+        [W.ids, inline(ids)]
+      ])];
+    }
+    /** What a facts line says, as the nodes of the block. */
+    function factsOf(x, line, W) {
+      var top = [], kev = mapOf(line.kev), links = mapOf(line.links), unstated = listOf(line.unstated);
+      listOf(line.cvss).forEach(function (s) {
+        s = mapOf(s);
+        var by = said(s.by), whose = by === 'cna' && x.id.indexOf('GHSA-') === 0 ? 'GitHub' : Object.prototype.hasOwnProperty.call(W.who, by) ? W.who[by] : by;
+        var words = [typeof s.score === 'number' ? s.score.toFixed(1) : said(s.score), said(s.version) && 'CVSS ' + said(s.version), said(s.severity), whose && W.by + ' ' + whose];
+        top.push([W.score, [words.filter(Boolean).join(', ')].concat(said(s.vector) ? el('div', '', code(s.vector)) : [])]);
+      });
+      if (unstated.indexOf('cvss') >= 0) top.push([W.score, W.no_score]);
+      if (line.kev) {
+        top.push([W.kev, said(kev.added) ? fill(W.added, dayTag(said(kev.added))) : W.listed]);
+        top.push([W.due, said(kev.due) ? dayTag(said(kev.due)) : []]);
+        top.push([W.ransomware, said(kev.ransomware) ? fill(W.own_word, said(kev.ransomware)) : []]);
+      }
+      top.push([W.kev_link, rowsOf(listOf(links.kev).filter(said).map(address), W)]);
+      top.push([W.ref, rowsOf(listOf(links.ref).filter(said).map(address), W)]);
+      var out = [pairs(top)], products = listOf(line.affected).map(mapOf);
+      var head = [el('b', '', W.products + (products.length ? ', ' + number(products.length) : ''))];
+      if (!products.length || unstated.indexOf('affected') >= 0) head.push(' ', W.no_products);
+      if (howMany(line.cut)) head = head.concat(' ', fill(W.cut, howMany(line.cut)));
+      out.push(el('p', '', head));
+      var blocks = products.map(function (p) { return productOf(p, W); });
+      blocks.slice(0, SHOWN).forEach(function (b) { out = out.concat(b); });
+      if (blocks.length > SHOWN) {
+        var rest = el('details', 'more-text', el('summary', '', fill(W.more_products, number(blocks.length - SHOWN))));
+        blocks.slice(SHOWN).forEach(function (b) { put(rest, b); });
+        out.push(rest);
+      }
+      return out;
+    }
+    /** The facts of the CVE whose id was entered, under its row. Their part is loaded here and nowhere else. */
+    function showFacts(id, mine) {
+      if (!factsBox) return;
+      var W = index && index.words.facts;
+      var x = id && W ? found.filter(function (r) { return r.id === id || (r.also || []).indexOf(id) >= 0; })[0] : null;
+      factsBox.textContent = '';
+      factsBox.hidden = !x;
+      if (!x) return;
+      var head = [el('h3', '', fill(W.title, x.id)), el('p', 'muted', W.label)];
+      var show = function (line, lost) {
+        if (mine !== run) return;
+        var none = [W.none + ' '].concat(index.facts_since ? fill(W.since, dayTag(index.facts_since)) : W.never, ' ' + W.nothing);
+        // A line that is on file and could not be read is not "no facts".
+        var broken = held.unread[x.id] === true && W.unread || spoiled && W.damaged;
+        factsBox.textContent = '';
+        put(factsBox, head.concat(lost ? [el('p', 'warn', W.lost), el('p', 'btns', button(W.again, function () { showFacts(id, mine); }))]
+          : line ? factsOf(x, mapOf(line), W) : broken ? el('p', 'warn', broken + ' ' + W.nothing) : el('p', '', none)));
+      };
+      // The file of a CVE follows from its day of publication: the day, or the month of a CVE from before the rows.
+      var pub = said(x.pub), old = pub < said(mapOf(index.coverage).rows_from), key = old ? pub.slice(0, 7) : pub;
+      var files = pub ? listOf(index.facts_parts).filter(function (p) { return p.kind === (old ? 'older' : 'day') && p.pub === key; }) : [];
+      var name = files.map(function (p) { return p.file; }).join(' ');
+      var spoiled = files.some(function (p) { return p.damaged === true; });
+      if (!files.length) { held = { key: '', lines: {}, unread: {} }; show(null); return; }
+      if (held.key === name) { show(held.lines[x.id]); return; }
+      put(factsBox, head.concat(el('p', 'muted', W.loading)));
+      Promise.all(files.map(function (p) { return get(p.file); })).then(function (docs) {
+        var lines = Object.create(null), unread = Object.create(null);
+        docs.forEach(function (doc) {
+          listOf(mapOf(doc).lines).forEach(function (l) { if (mapOf(l).id) lines[said(l.id)] = l; });
+          listOf(mapOf(doc).unread).forEach(function (i) { if (said(i)) unread[said(i)] = true; });
+        });
+        held = { key: name, lines: lines, unread: unread };
+        show(lines[x.id]);
+      }, function () { show(null, true); });
+    }
+
     // ── the list ─────────────────────────────────────────────────────
     function number(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ','); }
     function plural(n, one) { return number(n) + ' ' + one + (n === 1 ? '' : 's'); }
@@ -300,6 +441,7 @@
         kids.unshift(el('p', 'warn', 'A file of these days is damaged, so rows are missing here.'));
       }
       say(kids);
+      showFacts(id, run);
     }
     function reset() {
       list.textContent = '';
@@ -309,6 +451,7 @@
       empty.hidden = opened.html.length > 0;
       box.hidden = !opened.html.length;
       say([]);
+      if (factsBox) { factsBox.hidden = true; factsBox.textContent = ''; }
       // Rows beyond the ones in the HTML come from the data.
       more.hidden = +box.getAttribute('data-vn-all') <= opened.html.length;
       more.textContent = 'Show more';

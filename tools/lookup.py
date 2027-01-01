@@ -211,7 +211,9 @@ def record(store: Store, e: dict, matched: str) -> dict:
     """The triage fields of one entry, all of them the entry's own."""
     ins = build.entry_insights(e)
     cves = [{"id": c.get("id"), "cvss": c.get("cvss"), "cvss_version": cm.cvss_version(c),
-             **{k: c.get(k) for k in ("status", "affected", "fixed")}}
+             **{k: c.get(k) for k in ("status", "affected", "fixed")},
+             # the versions as data, only where the row has them: a row without the keys says nothing
+             **{k: c[k] for k in cm.RANGE_ROW_KEYS if k in c}}
             for c in e.get("cves") or [] if isinstance(c, dict)]
     out = {
         "id": e["id"], "url_path": build.entry_url_path(e), "title": plain(e.get("title")),
