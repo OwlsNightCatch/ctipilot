@@ -586,6 +586,25 @@ def test_the_printed_way_out_of_a_pull_leaves_nothing_behind():
         assert run(p.down, "pull", "--no-gate")[0] == 1, "the same pull can start again"
 
 
+def test_a_composed_tools_line_never_conflicts_with_upstream():
+    """docs/adr/0086: the composer writes the grant of an intel provider into the `tools:` line of an agent
+    definition. Upstream changes the lines around it and the tools on it, and the pull takes both."""
+    path = ".claude/agents/cti-research.md"
+    base = "---\nname: cti-research\ndescription: one\ntools: Read, Bash\nmodel: sonnet\n---\n\nbody\n"
+    ours = base.replace("tools: Read, Bash", "tools: Read, Bash, mcp__example-intel__*")
+    theirs = base.replace("description: one", "description: two").replace("Read, Bash", "Read, Bash, Grep").replace("sonnet", "other")
+    res = fs.Result()
+    got = fs.merge_one({}, path, base.encode(), ours.encode(), theirs.encode(), res)
+    assert not res.conflicts and got.decode() == theirs.replace("Read, Bash, Grep", "Read, Bash, Grep, mcp__example-intel__*"), (res.conflicts, got)
+    assert fs.merge_one({}, path, base.encode(), ours.encode(), base.replace("body", "new body").encode(), res).decode() \
+        == ours.replace("body", "new body") and not res.conflicts
+    # the same three sides conflict where the line is nobody's to compose: this is what the rule saves an instance from
+    fs.merge_one({}, "tools/instance/agent.md", base.encode(), ours.encode(), theirs.encode(), res)
+    assert len(res.conflicts) == 1 and "tools/instance/agent.md" in res.conflicts[0], res.conflicts
+    # a definition without a grant merges as it always did
+    assert fs.merge_one({}, path, base.encode(), base.encode(), theirs.encode(), fs.Result()).decode() == theirs
+
+
 def test_the_memory_index_merges_by_the_file_a_line_links():
     base = "# M\n\n- [A](a.md): a\n- [Order](operator-directive-1.md): o\n- [B](b.md): b\n- [C](c.md): c\n"
     ours = "# M\n\n- [A](a.md): a\n- [B](b.md): b\n- [C](c.md): c, ours\n- [Own](own.md): x\n"

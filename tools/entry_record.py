@@ -313,7 +313,7 @@ def _refusals(entry_id: str, problems: list[str]) -> list[str]:
 
 
 def _refuse_bad_change(root: Path, path: Path, original: str, entry_id: str, run_id: str) -> None:
-    problems = _refusals(entry_id, record_problems(root, entry_id, run_id))
+    problems = _refusals(entry_id, record_problems(root, entry_id, run_id)) + _backfill(root, entry_id)
     if problems:
         path.write_text(original, encoding="utf-8")
         raise RecordError(f"{entry_id}: " + "; ".join(problems))
@@ -659,7 +659,8 @@ def change_moves(before: dict, after: dict, home: str = "") -> tuple[list[str], 
     def label(e: dict, name: str) -> set[str]:
         main, _ = cm.split_update_sections(e.get("body") or "")
         text = " ".join(t for n, t in wb.labelled(main) if n == name)
-        return set(re.findall(r"[a-z0-9.\-]{2,}", plain_prose(text).lower()))
+        code = " ".join(ln for f in wb.fences(text) for ln in f.lines)  # no bound counts it, a reader still gets it
+        return set(re.findall(r"[a-z0-9.\-]{2,}", f"{plain_prose(text)} {code}".lower()))
 
     sb, sa = status(before), status(after)
     gained = set(after.get("tags") or []) - set(before.get("tags") or [])
@@ -1034,6 +1035,61 @@ def bound_line(text: str, before: str | None = None) -> str:
     return "words " + ", ".join(out)
 
 
+def _first_fire_version(root: Path, fm: dict) -> tuple[int, int]:
+    """The prompt version of the fire that first published the entry, (0, 0) when its run record is gone or says none."""
+    rid = str(fm.get("run_id") or "")
+    record = root / "runs" / rid[:10] / f"{rid}.md"
+    try:
+        said = cm.parse_yaml_subset(cm.split_frontmatter(record.read_text(encoding="utf-8"))[0]).get("prompt_version")
+    except (OSError, ValueError):
+        return (0, 0)
+    m = re.match(r"v?(\d+)\.(\d+)", str(said or "").strip())
+    return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+
+
+# The prompt version that gave a cves[] row its versions as data (`affected_ranges`, `fixed_versions`,
+# `ranges_complete`). The gate's `STRUCTURED_VERSIONS_FROM` is the same number, held in step by a test.
+RANGES_SINCE = (4, 172)
+
+
+def ranges_backfill(root: Path, entry_id: str, text: str | None = None) -> str:
+    """Why the entry may not carry structured versions, or "". A fire adds or
+    changes them on an entry that has them (at HEAD) or that was first
+    published from RANGES_SINCE on. An older entry never gets them: nothing is
+    backfilled, and its `affected` and `fixed` texts carry the versions."""
+    path = entry_path(root, entry_id)
+    now = _entry_of(path.read_text(encoding="utf-8") if text is None else text)
+    if not any(cm.has_range_keys(c) for c in now.get("cves") or []) or _first_fire_version(root, now) >= RANGES_SINCE:
+        return ""
+    show = subprocess.run(["git", "show", f"HEAD:{path.relative_to(root).as_posix()}"], capture_output=True,
+                          text=True, cwd=root, timeout=15)
+    if show.returncode == 0 and any(cm.has_range_keys(c) for c in _entry_of(show.stdout).get("cves") or []):
+        return ""
+    return ("`affected_ranges`, `fixed_versions` and `ranges_complete` stand on entries first published with them. "
+            "This entry is older: take the keys out, `affected` and `fixed` carry its versions")
+
+
+def _backfill(root: Path, entry_id: str, text: str | None = None) -> list[str]:
+    why = ranges_backfill(root, entry_id, text)
+    return [why] if why else []
+
+
+def _ranges_line(root: Path, fm: dict) -> str:
+    """One line of the outline on the structured versions of the rows, for an
+    entry that has them or owes them. An older entry gets none."""
+    rows = [c for c in fm.get("cves") or [] if isinstance(c, dict)]
+    if not rows or not (any(cm.has_range_keys(c) for c in rows) or _first_fire_version(root, fm) >= RANGES_SINCE):
+        return ""
+
+    def said(c: dict) -> str:
+        if "ranges_complete" not in c:
+            return "NO ranges_complete"
+        n, f = len(c.get("affected_ranges") or []), len(c.get("fixed_versions") or [])
+        return f"{n} range(s), {f} fixed, {'complete' if c.get('ranges_complete') is True else 'not complete'}"
+    return "Structured versions (keep them in step with `affected` and `fixed`): " + " · ".join(
+        f"{c.get('id')} {said(c)}" for c in rows)
+
+
 def outline(root: Path, entry_id: str) -> str:
     """A map of the entry for an update: read only the paragraph you change
     (`Read` with offset and limit). Every part stands against its bound, in
@@ -1050,6 +1106,18 @@ def outline(root: Path, entry_id: str) -> str:
     marks = [m for c, m, _ in wb.over(entry, lambda n: not n.startswith("section")) 
              if c in ("sentence", "detection-list", "label-after-depth", "citation-label")]
     title, head = str(fm.get("title") or ""), str(fm.get("headline") or "")
+    whole = cm.split_update_sections(body)[0]
+    items = wb.detection_items(whole)
+    # Only an entry of a fire on the list form owes a class. An older list is left as it is.
+    listed = _first_fire_version(root, fm) >= wb.ITEMS_SINCE
+    if items and (listed or any(i["code"] for i in items)):
+        marks.append("Detection items: " + " · ".join(
+            (i["class"] or ("NO CLASS" if listed else "older item"))
+            + (f" [{i['code']['format']} {i['code']['origin']}, {len(i['code']['text'].splitlines())} lines, no word counted]"
+               if i["code"] else "") for i in items))
+    marks += wb.detection_defects(whole)
+    if line := _ranges_line(root, fm):
+        marks.append(line)
     ups = [u for u in fm.get("updates") or [] if isinstance(u, dict)]
     out = [f"{path.relative_to(root).as_posix()}  {fm.get('kind')}/{fm.get('priority')}"
            + ("  deep dive" if fm.get("deep_dive") else ""),
@@ -1065,10 +1133,16 @@ def outline(root: Path, entry_id: str) -> str:
     def flush():
         if buf:
             joined = " ".join(buf)
-            out.append(f"  L{para_start:<4} {wb.reader_words(joined):>4}w  {joined[:90]}")
+            out.append(f"  L{para_start:<4} {wb.reader_words(chr(10).join(buf)):>4}w  {joined[:90]}")
 
+    fenced = False
     for i in range(body_start, len(lines)):
         ln = lines[i].strip()
+        if ln.startswith("```") or fenced:  # detection code: part of its item, no word, no heading, no end of paragraph
+            fenced = not fenced if ln.startswith("```") else fenced
+            buf.append(ln)
+            para_start = i + 1 if para_start is None else para_start
+            continue
         if not ln:
             flush()
             buf, para_start = [], None
@@ -1520,6 +1594,7 @@ def _plan_block(root: Path, b: dict, run_id: str, check_published: bool) -> dict
         if change.get("kind") == "none":
             change = {}
         problems = _refusals(eid, record_problems(root, eid, run_id, text, {**rec, "change": change or None}))
+        problems += _backfill(root, eid, text)
         if problems:
             raise RecordError(f"{eid}: " + "; ".join(problems))
     return {"id": eid, "path": path, "original": original, "text": text, "mode": mode,

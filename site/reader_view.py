@@ -5,6 +5,8 @@ Pure functions over one entry, no HTML page and no import from build.py:
   change_of / feed_state   does an update return the entry to the feed
   split_analysis           main analysis -> narrative, labelled lines, depth
   as_bullets, cut          a labelled line as a list, cut at its word budget
+  detection_runs / _items  the Detection part as data, read by the gate's parser
+  fence_line               what the first line of a fence says of its block
   cite_numbers             "(Publisher, date)" links as small source numbers
   first_sentence, fix_state, attacker_needs
 
@@ -14,6 +16,7 @@ Nothing here changes an entry file. Entries from before the word budget
 from __future__ import annotations
 
 import html
+import functools
 import re
 import sys
 from datetime import datetime
@@ -385,18 +388,32 @@ def _kind(label: str) -> str:
                  if low.startswith(p)), "detection")
 
 
+def _without_code(block: str) -> str:
+    """`block` with every line of a fence blanked, each character in its place,
+    so that a search for labels sees no code and its positions hold."""
+    held = wb.fences(block) if "```" in block else ()
+    if not held:
+        return block
+    inside = {i for f in held for i in range(f.start, f.end + 1)}
+    return "\n".join(" " * len(ln) if i in inside else ln for i, ln in enumerate(block.split("\n")))
+
+
 def labelled_runs(md: str) -> tuple[str, list[dict[str, str]]]:
     """(the text without its labelled lines, `[{kind, md}]` in order). A run
     goes to the end of its paragraph and takes the list below it. No word is
-    lost: a label that says more than its name stays in front of its text."""
+    lost: a label that says more than its name stays in front of its text.
+    Code is read as the gate reads it (`word_budget.labelled`, docs/adr/0083):
+    an empty line inside a fence ends no paragraph, a fence that hangs on
+    a list item belongs to the run, also where an empty line cut it off, and
+    what stands inside a fence is code: no line of it is a label."""
     keep: list[str] = []
     runs: list[dict[str, str]] = []
     in_list = False
-    for block in re.split(r"\n\s*\n", (md or "").strip()):
-        if in_list and _LIST_RE.match(block):
+    for block in wb.paragraphs((md or "").strip()):
+        if in_list and (_LIST_RE.match(block) or wb._HANGING_FENCE_RE.match(block)):
             runs[-1]["md"] = (runs[-1]["md"] + "\n\n" + block.strip("\n")).strip()
             continue
-        hits = list(LABEL_RE.finditer(block))
+        hits = list(LABEL_RE.finditer(_without_code(block)))
         in_list = bool(hits)
         head = block[:hits[0].start()] if hits else block
         if head.strip():
@@ -420,20 +437,24 @@ def labelled_runs(md: str) -> tuple[str, list[dict[str, str]]]:
     return "\n\n".join(out), [r for r in runs if r["md"]]
 
 
-_DEPTH_RE = re.compile(r"^##[ \t]+Depth[ \t]*$", re.M)
 LINES = ("exposure", "detection", "triage", "takeaway")
 
 
 def split_analysis(entry: dict[str, Any]) -> dict[str, Any]:
     """`{narrative, depth, exposure, detection, triage, takeaway}`, all
-    Markdown, "" where the entry has none."""
+    Markdown, "" where the entry has none. The Depth part is the gate's
+    (`word_budget.split_depth`): only a deep dive has one. A labelled line
+    below `## Depth` is a labelled line all the same, as the gate reads it
+    (`word_budget.detection_items`) and as every export does
+    (`labelled_runs` of the whole main analysis): it goes to its part, with
+    its code, and the Depth part keeps the rest."""
     main, _sections = content_model.split_update_sections(entry.get("body") or "")
-    m = _DEPTH_RE.search(main)
-    depth = main[m.end():].strip() if m else ""
-    narrative, runs = labelled_runs(main[:m.start()] if m else main)
+    above, below = wb.split_depth(entry, main)
+    narrative, runs = labelled_runs(above)
+    depth, late = labelled_runs(below) if below else ("", [])
     out: dict[str, Any] = {"narrative": narrative, "depth": depth}
     for k in LINES:
-        out[k] = "\n\n".join(r["md"] for r in runs if r["kind"] == k)
+        out[k] = "\n\n".join(r["md"] for r in runs + late if r["kind"] == k)
     return out
 
 
@@ -516,6 +537,104 @@ def _cut(md: str, bound: int) -> tuple[str, str]:
             n += words(p)
         head.append(block)
     return md, ""
+
+
+# === DETECTION ITEMS ===================================================
+
+def detection_runs(entry: dict[str, Any]) -> list[dict[str, Any]]:
+    """The Detection part of an entry in the list form, one record per
+    Detection line of its main analysis: `{lead, items}`. An entry has one
+    such line. Where it has two (the gate warns), each keeps its own lead and
+    its own items, in order, so no page and no file shows the text of one and
+    the items of both. `lead` is what the line says above its list, or the
+    whole line where it has no list. `items` is `[{telemetry, text, code}]`,
+    read by the parser the gate uses (`word_budget.detection_items`), so the
+    site and the gate cannot read one entry in two ways. `telemetry` is the
+    slug of `telemetry_classes` in site/taxonomy.yaml the item opens with, or
+    None where it opens with none (only an older entry that gained code has
+    such an item: the gate holds every new one to a class). `text` is the
+    sign as Markdown on one line with its citation. `code` stands only on an
+    item with a fenced block: `{format, origin, license, text}`, `license`
+    only where the block was taken from a source.
+
+    [] for an entry whose first fire ran before the list form
+    (`wb.ITEMS_SINCE`) and that holds no code, so an older Detection text, a
+    list too, stays the text it is on every page and in every file."""
+    listed = _RUN_VERSIONS.get(str(entry.get("run_id") or ""), (0,)) >= wb.ITEMS_SINCE
+    return _detection_runs(entry.get("body") or "", listed)
+
+
+@functools.lru_cache(maxsize=8192)
+def _detection_runs(body: str, listed: bool) -> list[dict[str, Any]]:
+    """`detection_runs` of a body. Every page, card and file of an entry asks, so it is read once. Nobody changes the result."""
+    main = content_model.split_update_sections(body)[0]
+    runs: list[dict[str, Any]] = []
+    for md in (r["md"] for r in labelled_runs(main)[1] if r["kind"] == "detection"):
+        items: list[dict[str, Any]] = []
+        for i in wb.detection_items("**Detection:** " + md):
+            rec: dict[str, Any] = {"telemetry": i["class"], "text": i["sign"]}
+            code = i["code"]
+            if code:
+                taken = code["origin"] == "source" and code["license"]
+                rec["code"] = {"format": code["format"], "origin": code["origin"],
+                               **({"license": code["license"]} if taken else {}), "text": code["text"]}
+            items.append(rec)
+        runs.append({"lead": detection_lead(md) if items else md, "items": items})
+    found = [i for r in runs for i in r["items"]]
+    return runs if found and (listed or any("code" in i for i in found)) else []
+
+
+def detection_items(entry: dict[str, Any]) -> list[dict[str, Any]]:
+    """The Detection list of an entry in the list form as data, in order:
+    the items of `detection_runs`. [] for an older entry without code."""
+    return [i for r in detection_runs(entry) for i in r["items"]]
+
+
+def detection_text(entry: dict[str, Any], first: str) -> str:
+    """The Detection text every export carries. For an entry in the list form
+    it is the whole Detection part, as its page shows it and as its items say
+    it. An older entry keeps the text it always had (`first`, its first
+    Detection line), so nothing on file moves."""
+    if not detection_runs(entry):
+        return first
+    return split_analysis(entry)["detection"]
+
+
+@functools.lru_cache(maxsize=512)
+def fence_line(info: str) -> tuple[str, str, str] | None:
+    """(format, origin, license) that the opening line of a fence states for
+    its block, or None where it states none the gate accepts. Read by the
+    gate's own parser from one item with such a fence under it, so the rule
+    of the fence line stands in one place (`tools/word_budget.py`)."""
+    if "\n" in info or "```" in info:
+        return None
+    probe = f"**Detection:**\n\n- x\n  ```{info}\n  x\n  ```"
+    found = wb.detection_items(probe)
+    if wb.detection_defects(probe) or len(found) != 1 or not found[0]["code"]:
+        return None
+    code = found[0]["code"]
+    return code["format"], code["origin"], (code["license"] or "") if code["origin"] == "source" else ""
+
+
+def detection_lead(md: str) -> str:
+    """What a Detection text says above its list: the period to search, or ""."""
+    m = wb.LIST_ITEM_RE.search(md or "")
+    return (md[:m.start()] if m else md or "").strip()
+
+
+def open_items(lead: str, items: list[str], bound: int) -> int:
+    """How many items of a Detection list stay open, by the rules of `cut`:
+    whole items up to `bound` words with the lead, at least one, on to the
+    last one that names a clean-up or evidence step, and all of them when
+    less than FOLD_MIN words would fold. `items` is the prose of each item.
+    Code is no part of it, so no cut counts or splits code."""
+    n, keep = words(lead), 0
+    for text in items:
+        if keep and n + words(text) > bound:
+            break
+        n, keep = n + words(text), keep + 1
+    keep = max([keep] + [i + 1 for i, text in enumerate(items) if _KEEP_RE.search(text)])
+    return keep if sum(map(words, items[keep:])) >= FOLD_MIN else len(items)
 
 
 # === FACTS =============================================================

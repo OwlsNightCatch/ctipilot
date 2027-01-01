@@ -1,0 +1,243 @@
+# run_id: 2027-01-01T0355Z-intel
+# claims: 158
+# by_kind: {"change-line": 1, "cited": 49, "covered": 22, "derived": 16, "frontmatter": 55, "record-summary": 2, "registry": 13}
+# base: e4cd3bd4a124d889596de03000515144923f436e
+# iteration: 4
+# role: post-fix
+# in_scope: 43
+# why: {"changed": 12, "class-sweep": 4, "random-sample": 4, "remediated-entry": 23}
+# defect_classes: actions,attribution,scope
+# cached_pages: 34/35
+# shard: 1/2
+# in_shard: 22
+# entries: 4
+claims:
+  - claim_id: "235458d77b"
+    entry: 2027-01-01/cve-2026-160458-cinc-server-and-chef-infra-server-account
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-160458, Cinc Server and Progress Chef Infra Server: password-reset links signed with a public default key (CVSS 9.8)"
+    tags: [cvss]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …cve/CVE-2026-160458?utm_source=blog&utm_medium=appcards&utm_campaign=cinc-server-oc-id-account-takeover-cve-2026-160458) is rated CVSS v3.1 9.8 Critical. - Cinc Server 14.14.1 through 15.10.127, later 15.x builds without the fix, the unstable channel 14.0.58 through 14.13.42, and Progress Chef Infra Server 12.1.0 through 15.10.137 are affected. The fix is Ci…"
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …ages. `pivotal` can manage every organization and user, so taking it over would mean control of the whole server. We found this by reading the source and have not tested it on a server. - **CVE:** CVE-2026-160458 - **CVSS 3.1:** 9.8, `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`. Availability is rated High because the superuser can delete organizations and…"
+  - claim_id: "4afeae5259"
+    surface: "headline"
+    kind: frontmatter
+    text: "Cinc and Chef Infra Server: forgeable password-reset links; upgrade Cinc or block the reset pages"
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …the workaround, follow the steps under [After upgrading](https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/#after-upgrading). Reset and email-change links sent before the upgrade stop working, and anyone who still needs one has to request a new one. ## Workaround Until you can upgrade to a fixed version, block the two pages in nginx. This turns off se…"
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …run Chef Infra Server where no Progress fix exists at publication, create the nginx block on every front end. This turns off self-service password reset and email change for everyone. ``` cat > /var/opt/cinc-project/nginx/etc/addon.d/30-hold-oc-id-links_external.conf <<'EOF' # Remove after upgrading to a release that fixes CVE-2026-160458. location ~ \"^/id/p…"
+  - claim_id: "8d82671430"
+    surface: "summary"
+    kind: frontmatter
+    text: "A default signing key in oc-id lets an unauthenticated attacker who reaches /id/ and knows a username and email set that user's password on Cinc and Chef Infra Server. Cinc 15.10.136 fixes it; Progress had no known fix on 29 December."
+    tags: [date, version, scope, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …#after-upgrading) even if you have only applied the workaround. The code comes from Chef Infra Server, so Progress Chef Infra Server is affected too. ## Impact oc-id signs the password-reset links it emails with a fixed default key that ships in its public source code, instead of the secret generated for each server. A remote, unauthenticated attacker who kn…"
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …fixed in 15.10.136. ## TL;DR - Cinc Server's oc-id signs password-reset and email-change links with a fixed \"CHANGE ME\" key, so an unauthenticated attacker can reset any user's password. [CVE-2026-160458](https://appcards.ostorlab.co/cards/cve/CVE-2026-160458?utm_source=blog&utm_medium=appcards&utm_campaign=cinc-server-oc-id-account-takeover-cve-2026-160458)…"
+  - claim_id: "c2bd209423"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade Cinc Server to 15.10.136; on Progress Chef Infra Server, which had no known fix on 29 December, block /id/password-reset and /id/profile/email in nginx on every front end."
+    tags: [date, version, scope, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …and review the accounts. 1. Install the 15.10.136 package for your platform from downloads.cinc.sh, then run the upgrade and reconfigure commands. ``` cinc-server-ctl upgrade cinc-server-ctl reconfigure ``` 1. If you cannot upgrade, or you run Chef Infra Server where no Progress fix exists at publication, create the nginx block on every front end. This turns…"
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …did not assess other Progress products that bundle oc-id, such as Chef Automate. ## Fixed versions - **Cinc Server 15.x:** fixed in 15.10.136, released 2026-12-29. Packages are at [downloads.cinc.sh](http://downloads.cinc.sh/files/stable/cinc-server/). If you can’t upgrade right away, apply the [workaround](https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-…"
+  - claim_id: "2aee454b60"
+    surface: "body"
+    kind: cited
+    text: "Cinc says the built-in superuser `pivotal` appears exposed as well (read in source, not tested), fixed the flaw in Cinc Server 15.10.136, and tested the nginx workaround, which blocks the two `/id/` pages, only on Cinc Server 15.10.127 on Enterprise Linux 9 ("
+    urls: ["https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/"]
+    tags: [version, count, scope, modality, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …or can still set a password with `cinc-server-ctl password USERNAME`. We tested this only on Cinc Server 15.10.127 on Enterprise Linux 9. As root, on every front end: ```bash cat > /var/opt/cinc-project/nginx/etc/addon.d/30-hold-oc-id-links_external.conf <<'EOF' # Remove after upgrading to a release that fixes CVE-2026-160458. location ~ \"^/id/password-reset…"
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: revision note: Updated 2026-12-29:** Cinc Server 15.10.136, which contains the fix, is now available. Get the packages from [downloads.cinc.sh](http://downloads.cinc.sh/files/stable/cinc-server/) or use the [install script](https://cinc.sh/docs/server/#install). If you applied the workaround, keep it in place unti…"
+  - claim_id: "698d3db458"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** Cinc Server 14.14.1 through 15.10.127, unfixed later 15.x builds and unstable-channel 14.0.58 through 14.13.42; Progress Chef Infra Server 12.1.0 through 15.10.137, the newest 15.x Cinc checked; Cinc could not confirm how Progress packages from 15.10.96 are configured and did not assess Chef Automate ("
+    urls: ["https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/"]
+    tags: [version, modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …ons | |---|---| | Cinc Server, stable releases | 14.14.1 through 15.10.127, and any later 15.x build without the fix | | Cinc Server, unstable channel only | 14.0.58 through 14.13.42 | | Progress Chef Infra Server | 12.1.0 through 15.10.137, the newest 15.x version we checked | - The password-reset link is affected in all of these versions. The email-change…"
+  - claim_id: "292cf44cba"
+    surface: "body"
+    kind: cited
+    text: "An oc-id `config/settings.yml` that prints `secret_key_base: CHANGE ME` uses the public default ("
+    urls: ["https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …:' /opt/cinc-project/embedded/service/oc_id/config/settings.yml ``` If the file prints `secret_key_base: CHANGE ME`, the server used the public default. A fixed release no longer ships that line, so the grep prints nothing. ## How do I fix it? Upgrade to Cinc Server 15.10.136, or block the two oc-id pages in nginx until you can, then rotate the oc-id secret…"
+  - claim_id: "9894e8cfe1"
+    surface: "body"
+    kind: cited
+    text: "Do not delete or replace `pivotal`'s key, which `cinc-server-ctl` signs in with; if its email address, password or key looks changed, write to Cinc before changing anything ("
+    urls: ["https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …on `pivotal`.** `cinc-server-ctl` signs in with that key, so deleting or replacing it could lock you out of administering the server. If its email address, password or key looks changed, or you aren’t sure, write to [security@cinc.sh](mailto:security@cinc.sh) before changing anything. For any other account that looks suspect: 1. Check the email address with…"
+  - claim_id: "54a962e2f7"
+    surface: "body"
+    kind: covered
+    text: "Anyone who reaches `/id/` and knows a username and email address can set that user's password, on LDAP and SAML servers too."
+    urls: ["https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/"]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …ps in its public source code, instead of the secret generated for each server. A remote, unauthenticated attacker who knows a user’s username and email address and can reach the server’s `/id/` pages can produce a valid reset link without access to the user’s mailbox, and use it to set that user’s password. The email-change links are signed with the same key…"
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …orm with a new password. The update action checks the same signature and the user's email, then writes the password. 5. Sign in to oc-id as the victim. The advisory says oc-id signs the browser in itself after a reset, so LDAP and SAML servers are exposed too. The attacker does not need the victim's mailbox, a session token or a second factor. The advisory d…"
+  - claim_id: "84303cb535"
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** neither the upgrade nor the block ends open sessions."
+    urls: ["https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/"]
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …so apply if you have only applied the workaround; don’t wait for the upgrade to do them. Neither the upgrade nor the workaround ends oc-id sessions that are already open or undoes changes an attacker already made. Do these steps in this order. On Chef Infra Server, use `chef-server-ctl` in place of `cinc-server-ctl`. If you are not on a fixed version yet, pu…"
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …`40-oc_id_external.conf`. 1. Rotate the oc-id secret after the upgrade or, if you cannot upgrade, as soon as the nginx block is in place. The rotation signs everyone out of oc-id, which ends any session an attacker opened. The fixed code reads `Rails.application.secret_key_base` from the server's secret store, so there the rotation also replaces the key that…"
+  - claim_id: "bab5fc93b9"
+    entry: 2026-12-23/cve-2026-156569-webmin-pam-conversation-login-bypass-to-root
+    surface: "headline"
+    kind: frontmatter
+    text: "Webmin: root login bypass with full PAM conversations on now listed as exploited; upgrade to 2.691"
+    tags: [exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.vulncheck.com/advisories/webmin-through-2.680-authentication-bypass-via-pam-conversation-login-field-injection :: …ugh 2.680 contains an authentication bypass vulnerability in miniserv's full PAM conversation login that allows unauthenticated attackers to forge successful logins via whitespace field injection. Attackers can insert spaces and extra fields into the Host header or username so a failed PAM login is parsed as success, gaining root sessions and executing OS co…"
+      - "https://webmin.com/security/ :: …ermin-2.570-released/). ### Webmin prior to 2.691 and Usermin prior to 2.591[#](https://webmin.com/security/#webmin-prior-to-2691-and-usermin-prior-to-2591) #### Unread POST input can be used in XSS attack[#](https://webmin.com/security/#unread-post-input-can-be-used-in-xss-attack) - If an admin is logged into Webmin and submits a form on a malicious website…"
+  - claim_id: "4de5cf0b52"
+    surface: "summary"
+    kind: frontmatter
+    text: "With full PAM conversations (off by default) plus PAM-only users or sudo logins, whitespace in the login name or Host header can turn a failed Webmin login into root. VulnCheck lists it as exploited; upgrade to 2.691, which fixes newer root flaws too."
+    tags: [scope, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.vulncheck.com/advisories/webmin-through-2.680-authentication-bypass-via-pam-conversation-login-field-injection :: same passage as claim bab5fc93b9"
+      - "https://raw.githubusercontent.com/0x45dd/CVE-2026-156569/main/README.md :: …the PAM module works. ## Mitigation 1. Turn off \"Support full PAM conversations?\" in Webmin Configuration, under Authentication. Alternatively, turn off PAM-only logins in Webmin Users, under Unix User Authentication. Check first that you can still log in another way. 2. Limit access to the Webmin port (10000 by default) to a VPN or trusted addresses. 3. Ins…"
+  - claim_id: "c01308b6f0"
+    surface: "cves[CVE-2026-156569]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-156569\", \"cvss\": \"9.3\", \"status\": [\"exploited\", \"patch-available\"], \"affected\": \"Webmin through 2.680 with full PAM conversations and PAM-only users or sudo logins enabled\", \"fixed\": \"2.690\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [cvss, scope, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://raw.githubusercontent.com/0x45dd/CVE-2026-156569/main/README.md :: # CVE-2026-156569: Webmin PAM Authentication Bypass Leading to Root Access **THE FULL PROOF OF CONCEPT WILL BE RELEASED IN THIS REPOSITORY AS SOON AS A PATCHED WEBMIN RELEASE IS PUBLISHED.** An unauthenticated attacker can forge a successful login in Webmin through 2.680 when full PAM conversation login is in use. According to the CVE record, this gives a ro…"
+      - "https://webmin.com/security/ :: …s as the logged-in Usermin user. Thanks to Özgün Kültekin, Wakefield for finding and reporting this ### Webmin prior to 2.690 and Usermin prior to 2.590[#](https://webmin.com/security/#webmin-prior-to-2690-and-usermin-prior-to-2590) #### Sudo check bypassed when full PAM conversations are enabled \\[CVE-2026-158983\\][#](https://webmin.com/security/#sudo-check…"
+  - claim_id: "8bde100466"
+    surface: "body"
+    kind: cited
+    text: "The project's fix commit names only PAM conversation logins with PAM-only users ("
+    urls: ["https://github.com/webmin/webmin/commit/c65f8296"]
+    tags: [scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/webmin/webmin/commit/c65f8296 :: …s PAM conversation logins accepting a login name that contains whitespace. This could happen only when PAM conversation logins and PAM-only users were both enabled. MiniServ's main process answers a login with a line of space-separated words, and whitespace in the name shifted those words, so a failed login could be read as a successful one for another user.…"
+  - claim_id: "889085463e"
+    surface: "body"
+    kind: cited
+    text: "Webmin's security page adds sudo logins and says full PAM conversations are not on by default ("
+    urls: ["https://webmin.com/security/"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://webmin.com/security/ :: …ass-via-crafted-pam-login-requests) - The fix in Webmin 2.680 could be bypassed. If the option to use full PAM conversations is active (which it is not by default), and Webmin also allows sudo logins or logins by Unix users without a Webmin account, an attacker can get a root session without a valid login. Upgrading is recommended even if you already run 2.6…"
+  - claim_id: "5424371d69"
+    surface: "body"
+    kind: cited
+    text: "Sudo logins expose it too ("
+    urls: ["https://webmin.com/security/"]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "c8973199c8"
+    surface: "section 2027-01-01T04:36:21Z"
+    kind: cited
+    text: "Besides PAM-only users, sudo logins also open the login bypass fixed in 2.690 ("
+    urls: ["https://webmin.com/security/", "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5623"]
+    tags: [scope, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://webmin.com/security/ :: …ermin) - Opening an untrusted email with a malicious calendar invite can be used to run commands as the logged-in Usermin user. Thanks to Özgün Kültekin, Wakefield for finding and reporting this ### Webmin prior to 2.690 and Usermin prior to 2.590[#](https://webmin.com/security/#webmin-prior-to-2690-and-usermin-prior-to-2590) #### Sudo check bypassed when fu…"
+  - claim_id: "04d64a50d7"
+    surface: "record 2027-01-01T04:36:21Z"
+    kind: change-line
+    text: "Newer Webmin flaws reach root, some through an opened email or a clicked link: upgrade to 2.691 (Usermin 2.591), not 2.690."
+    tags: [fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://webmin.com/security/ :: same passage as claim bab5fc93b9"
+      - "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5623 :: …seine Privilegien zu erhöhen, um einen Cross-Site Scripting Angriff durchzuführen und um Sicherheitsvorkehrungen zu umgehen. ## Betroffene Betriebssysteme - Linux ## Products - Open Source Webmin <2.691 - Open Source Webmin 2.691 ## References - WID-SEC-W-2026-5623 - CSAF Version <https://wid.cert-bund.de/.well-known/csaf/white/2026/wid-sec-w-2026-5623.json…"
+  - claim_id: "72937ae93c"
+    surface: "record 2027-01-01T04:36:21Z"
+    kind: record-summary
+    text: "Webmin 2.691 and Usermin 2.591 fix further flaws, so 2.690 is no longer enough. Sudo logins, not only PAM-only users, also open the login bypass fixed in 2.690."
+    tags: [scope, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://webmin.com/security/ :: same passage as claim bab5fc93b9"
+      - "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5623 :: same passage as claim 04d64a50d7"
+  - claim_id: "687b0abdce"
+    entry: 2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo
+    surface: "body"
+    kind: derived
+    text: "**Exposure:** a listed Siemens WinCC, UMC, TIA Administrator, PCS neo, SINEC INS, SITOP Manager, Teamcenter, Opcenter, Desigo CC, SENTRON Powermanager, SICAM or Gridscale X system, an Industrial Edge Management instance with Management Applications installed or a Common Configurator, a listed Mitel version, a Cisco product below its listed fix, such as Duo Network Gateway, Secure Workload, a RoomOS device or a Nexus 3000 or 9000 switch running Guest Shell, an SAP Commerce Cloud COM_CLOUD 2211-JDK21 JavaScript Storefront without SAP note 3854530, a Schneider Electric or Oracle product listed in December, HCL BigFix Server Automation up to 9.5.77, or an Apple device below its November release."
+    tags: [version, fix]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://cert-portal.siemens.com/productcert/html/ssa-242944.html :: …or TIA Administrator, WinCC OA V3.21 and User Management Component (UMC); Added INTRALOG WMS Kronos, SIMATIC PCS neo, SINEC INS, SITOP Manager, SCALANCE LPE9403, LPE9423, LPE9413, LPE9433, SINEMA Remote Connect Client and SINEMA Remote Connect Edge Client as \"Affected Product\". | | V1.2 (2026-11-24): | Updated remediation for INTRALOG WMS Kronos. Corrected e…"
+      - "https://support.hcl-software.com/csm?id=kb_article&sysparm_article=KB0136181 :: …H/I:H/A:H Affected products and versions HCL BigFix Server Automation version 9.5.77 and below Remediation/fixes In HCL BigFix Server Automation, site version 104 SA Plan engine version: 9.5.78 SA Plan Distribution Service: 9.5.78 SA Rest API version: 9.5.78 Workarounds and Mitigations None References Complete CVSS v3 Guide On-line Calculator v3 Complete CVS…"
+  - claim_id: "b267bf70c1"
+    surface: "section 2027-01-01T04:36:21Z"
+    kind: cited
+    text: "HCL BigFix Server Automation 9.5.77 and below is affected; site version 104 fixes it, with no workaround ("
+    urls: ["https://support.hcl-software.com/csm?id=kb_article&sysparm_article=KB0136181"]
+    tags: [version, fix]
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://support.hcl-software.com/csm?id=kb_article&sysparm_article=KB0136181 :: same passage as claim 687b0abdce"
+  - claim_id: "aaebb85c0b"
+    entry: 2027-01-01/vis-workone-unpatched-flaw-exploited-as-zero-day-exposes
+    surface: "body"
+    kind: derived
+    text: "**Triage:** WorkOne's Entra sign-ins should come from the server's outbound (egress) IP, so one from elsewhere is the signal."
+    why: random-sample
+    fetch: cache
+    passages:
+      - "https://security-hub.ncsc.admin.ch/#/posts/13450 :: …ent-Secret **after** you disconnected VIS WorkOne from the internet. 3. Check your Entra logs for ```principal sign-ins``` (\"Dienstprinzipalanmeldungen\") from unknown IP addresses. 4. Ensure that VIS WorkOne only has access to data / areas of your Microsoft O365 tenant that are essentially needed by VIS WorkOne. In case you find any suspicious behaviour, we…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/": {fetch: cache, body: work/2027-01-01T0355Z-intel/quote-bodies/6eb994bf70c38943.extract.txt, other: [work/2027-01-01T0355Z-intel/quote-bodies/6eb994bf70c38943.html.txt], dates: "published 2026-12-29, modified 2026-12-29, prints \"Updated 2026-12-29\"", claims: [2aee454b60, 698d3db458, 9894e8cfe1, 54a962e2f7, 84303cb535], also: [4afeae5259, 8d82671430]}
+  "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html": {fetch: cache, body: work/2027-01-01T0355Z-intel/quote-bodies/4d0e9426b74978c0.extract.txt, other: [work/2027-01-01T0355Z-intel/quote-bodies/4d0e9426b74978c0.html.txt], dates: "published 2026-12-30, modified 2026-12-30", claims: [292cf44cba], also: [235458d77b, c2bd209423]}
+  "https://github.com/webmin/webmin/commit/c65f8296": {fetch: cache, body: work/2027-01-01T0355Z-intel/quote-bodies/c2667335b0684c40.extract.txt, claims: [8bde100466]}
+  "https://webmin.com/security/": {fetch: cache, body: work/2027-01-01T0355Z-intel/quote-bodies/8be618d6b4a4a31e.extract.txt, dates: "published 2026-11-16, modified 2026-11-16", claims: [889085463e, 5424371d69, c8973199c8], also: [04d64a50d7, 72937ae93c]}
+  "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5623": {fetch: cache, body: work/2027-01-01T0355Z-intel/quote-bodies/0cfcaf7de6773e53.extract.txt, claims: [c8973199c8]}
+  "https://support.hcl-software.com/csm?id=kb_article&sysparm_article=KB0136181": {fetch: cache, body: work/2027-01-01T0355Z-intel/quote-bodies/f5ee94658acec01d.extract.txt, other: [work/2027-01-01T0355Z-intel/quote-bodies/f5ee94658acec01d.html.txt], claims: [b267bf70c1]}
+  "https://www.vulncheck.com/advisories/webmin-through-2.680-authentication-bypass-via-pam-conversation-login-field-injection": {fetch: cache, body: work/2027-01-01T0355Z-intel/quote-bodies/9ea1d7a0239d7243.extract.txt, dates: "printed 2026-12-21", also: [bab5fc93b9, 4de5cf0b52]}
+  "https://raw.githubusercontent.com/0x45dd/CVE-2026-156569/main/README.md": {fetch: cache, body: work/2027-01-01T0355Z-intel/quote-bodies/15781b7b5ac86d48.extract.txt, also: [c01308b6f0]}
+  "https://cert-portal.siemens.com/productcert/html/ssa-242944.html": {fetch: cache, body: work/2027-01-01T0355Z-intel/quote-bodies/9e89959c9b4915f6.extract.txt, other: [work/2027-01-01T0355Z-intel/quote-bodies/9e89959c9b4915f6.html.txt, work/2027-01-01T0355Z-intel/quote-bodies/9e89959c9b4915f6.url.txt], also: [687b0abdce]}
+  "https://security-hub.ncsc.admin.ch/#/posts/13450": {fetch: cache, body: work/2027-01-01T0355Z-intel/quote-bodies/878a31a113de4db5.extract.txt, also: [aaebb85c0b]}

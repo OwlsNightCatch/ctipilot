@@ -259,6 +259,39 @@ def test_an_unknown_tool_stops_the_generation():
         assert (root / h.AGENT_DIR / "cti-research.md").read_bytes() == before, "a failed generation wrote a file"
 
 
+def test_a_providers_grant_gives_no_rule_and_stops_nothing():
+    """An intel provider of the profile puts `mcp__<server>__*` on a `tools:` line. OpenCode has no such server."""
+    plain = h.render_agent(DEFINITION.format(tools="Read, Bash"), "toy.md")
+    granted = h.render_agent(DEFINITION.format(tools="Read, Bash, mcp__example-intel__*, mcp__second_intel__*"), "toy.md")
+    assert granted == plain and "intel" not in granted, "a grant changed what the role gets under OpenCode"
+    front, _ = h.split_definition(DEFINITION.format(tools="Read, Bash, mcp__example-intel__*"), "toy.md")
+    assert h.role_tools(front, "toy.md") == ["Read", "Bash"]
+    # one named tool of a server, or a name that is no grant, is nothing the composer writes: it still stops
+    for tools in ("Read, mcp__example-intel__search", "Read, mcp__*", "Read, mcp____*"):
+        try:
+            h.render_agent(DEFINITION.format(tools=tools), "toy.md")
+        except h.HarnessError as exc:
+            assert "mcp__" in str(exc), exc
+        else:
+            raise AssertionError(f"`tools: {tools}` was rendered")
+    # and the instruction file needs no line for it: a grant names a server of one organization
+    with tempfile.TemporaryDirectory(prefix="harness-") as td:
+        root = copy_layer(Path(td))
+        src = root / h.SOURCE_DIR / "cti-research.md"
+        text = src.read_text(encoding="utf-8")
+        line = next(ln for ln in text.splitlines() if ln.startswith("tools:"))
+        src.write_text(text.replace(line, line + ", mcp__example-intel__*", 1), encoding="utf-8")
+        assert "mcp__example-intel__*" not in h.used_tools(root) and h.problems(root) == [], h.problems(root)
+        assert run_tool(root, "--check").returncode == 0, "the grant alone is no drift of the OpenCode copy"
+    only = DEFINITION.format(tools="mcp__example-intel__*")
+    try:
+        h.render_agent(only, "toy.md")
+    except h.HarnessError as exc:
+        assert "no `tools:`" in str(exc), exc
+    else:
+        raise AssertionError("a line of grants alone was rendered")
+
+
 # --------------------------------------------------------------------------- drift
 
 def test_drift_is_found_named_and_repaired():

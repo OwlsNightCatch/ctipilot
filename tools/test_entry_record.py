@@ -520,6 +520,108 @@ def test_outline_maps_paragraphs_and_bounds():
         s.close()
 
 
+def test_outline_names_the_detection_items_and_counts_no_code():
+    code = ("**Detection:** look back a month:\n\n- Process creation: shells under the web server.\n"
+            "  ```commands derived\n  # every shell the web server started\n\n  ps -eo ppid,comm | grep -c sh\n  ```\n"
+            "- IIS logs: requests with script tags.\n")
+    s = Store(UPDATED.replace("The analysis.\n", "The analysis.\n\n" + code))
+    try:
+        out = er.outline(s.dir, s.id)
+        assert "main analysis 20/220" in out and "Detection 17/110" in out, out
+        # an older entry is never asked for a class: its list is named only for the code on it, without a mark
+        assert "  Detection items: process-creation [commands derived, 3 lines, no word counted] · older item" in out, out
+        assert "NO CLASS" not in out
+        bare = Store(UPDATED.replace("The analysis.\n", "The analysis.\n\n**Detection:**\n\n- IIS logs: script tags.\n- More: x.\n"))
+        try:
+            assert "Detection items" not in er.outline(bare.dir, bare.id), "an older list without code gets no line"
+        finally:
+            bare.close()
+        # the entry of a fire on the list form is told which item lacks its class
+        rid = er.cm.parse_yaml_subset(er.cm.split_frontmatter(s.text())[0])["run_id"]
+        record = s.dir / "runs" / rid[:10] / f"{rid}.md"
+        record.parent.mkdir(parents=True)
+        for version, mark in (("v4.170", "older item"), ("v4.171", "NO CLASS"), ('"4.180"', "NO CLASS")):
+            record.write_text(f"---\nrun_id: {rid}\nprompt_version: {version}\n---\n", encoding="utf-8")
+            out = er.outline(s.dir, s.id)
+            assert f"no word counted] · {mark}" in out, (version, out)
+        assert er.wb.ITEMS_SINCE == (4, 171)
+        assert "holds an empty line" in out, "a fence in the wrong shape is named with its fix"
+        item = next(ln for ln in out.splitlines() if "- Process creation" in ln)
+        assert "  13w  " in item and "# every shell" in item, "the code is part of its item, and no heading"
+        assert not [ln for ln in out.splitlines() if ln.strip().startswith("L") and "# every shell" in ln[:16]], out
+    finally:
+        s.close()
+    # a record that only adds code to a Detection item still supports the change kind `check`
+    before = {"priority": "high", "body": "Text.\n\n**Detection:**\n\n- Process creation: shells under the web server."}
+    after = dict(before, body=before["body"] + "\n  ```commands derived\n  ps -eo ppid,comm,args --sort=ppid\n  pgrep -P 1 -l\n  ```")
+    assert "check" in er.change_moves(before, after)[1] and "check" not in er.change_moves(before, before)[1]
+
+
+RANGES = ("""    fixed: null
+    affected_ranges:
+      - product: "Vendor One"
+        introduced: "0"
+        last_affected: "1.9"
+    fixed_versions: []
+    ranges_complete: false
+""")
+
+
+def test_structured_versions_go_on_an_entry_that_has_them_or_is_new_enough():
+    if shutil.which("git") is None:
+        print("  skip test_structured_versions_go_on_an_entry_that_has_them_or_is_new_enough: no git")
+        return
+    assert er.RANGES_SINCE == (4, 172)
+    with_keys = VULN.replace("    fixed: null\n", RANGES)
+    s = _git_store(VULN)
+    try:
+        rid = cm.parse_yaml_subset(cm.split_frontmatter(VULN)[0])["run_id"]
+        record = s.dir / "runs" / rid[:10] / f"{rid}.md"
+        record.parent.mkdir(parents=True)
+        assert er.ranges_backfill(s.dir, s.id) == "" and "Structured versions" not in er.outline(s.dir, s.id), \
+            "an older entry without the keys is asked for nothing"
+        # nothing is backfilled: an entry from before the keys never gets them, with or without a run record
+        s.path.write_text(with_keys, encoding="utf-8")
+        for version in (None, "v4.171"):
+            if version:
+                record.write_text(f"---\nrun_id: {rid}\nprompt_version: {version}\n---\n", encoding="utf-8")
+            assert "This entry is older" in er.ranges_backfill(s.dir, s.id), version
+            _raises(lambda: er.add(s.dir, s.id, "improvement", RUN, ["cves"], "Ranges added.", None, True), "This entry is older")
+            assert s.text() == with_keys, "a refused record leaves the file as it was"
+        # an entry first published with the keys takes them in a later fire, as an internal record on `cves`
+        record.write_text(f"---\nrun_id: {rid}\nprompt_version: v4.172\n---\n", encoding="utf-8")
+        assert er.ranges_backfill(s.dir, s.id) == ""
+        er.add(s.dir, s.id, "improvement", RUN, ["cves"], "Ranges added from the vendor's table.", None, True)
+        rec = s.entry()["updates"][-1]
+        assert rec["fields"] == ["cves"] and rec.get("internal") is True and rec.get("change") is None, rec
+        out = er.outline(s.dir, s.id)
+        assert "Structured versions (keep them in step with `affected` and `fixed`): CVE-2026-1111 1 range(s), 0 fixed, not complete" in out, out
+        s.path.write_text(VULN, encoding="utf-8")
+        assert "CVE-2026-1111 NO ranges_complete" in er.outline(s.dir, s.id), "a new enough row that says nothing is named"
+    finally:
+        s.close()
+    # an entry that has the keys keeps the right to change them, whatever its run record says
+    s = _git_store(with_keys)
+    try:
+        s.path.write_text(with_keys.replace('last_affected: "1.9"', 'last_affected: "1.10"'), encoding="utf-8")
+        assert er.ranges_backfill(s.dir, s.id) == ""
+        assert "1 range(s), 0 fixed, not complete" in er.outline(s.dir, s.id)
+        plan = ("=== entry " + s.id + "\ntype: improvement\ninternal: true\nfields: cves\n--- summary\nRange corrected.\n")
+        s.path.write_text(with_keys, encoding="utf-8")
+        blocks = er.parse_batch(plan + '--- replace\n        last_affected: "1.9"\n--- with\n        last_affected: "1.10"\n')
+        assert er._plan_block(s.dir, blocks[0], RUN, False)["text"].count('"1.10"') == 1
+    finally:
+        s.close()
+    # the batch path refuses a backfill like `add` does
+    s = _git_store(VULN)
+    try:
+        plan = ("=== entry " + s.id + "\ntype: improvement\ninternal: true\nfields: cves\n--- summary\nRanges added.\n"
+                "--- replace\n    fixed: null\n--- with\n" + RANGES)
+        _raises(lambda: er._plan_block(s.dir, er.parse_batch(plan)[0], RUN, False), "This entry is older")
+    finally:
+        s.close()
+
+
 def test_review_folds_untouched_history():
     if shutil.which("git") is None:
         print("  skip test_review_folds_untouched_history: no git")

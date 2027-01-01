@@ -571,6 +571,10 @@ def merge_one(rule: dict, path: str, b: bytes | None, o: bytes | None, t: bytes 
     if path.endswith(".md") and b"ORG-PROFILE:BEGIN" in (o or b""):
         mine = block_bodies(o.decode("utf-8"))
         b, t = (x and swap_blocks(x.decode("utf-8"), mine).encode() for x in (b, t))
+    if path in compose_prompts.AGENT_ROLES and o and (grants := compose_prompts.tool_grants(o.decode("utf-8"))):
+        # The `tools:` line holds this instance's intel providers (docs/adr/0086), composed like a block: the other
+        # two sides get the same grants, so only upstream's change of the tools themselves is merged.
+        b, t = (x and compose_prompts.compose_tools_line(x.decode("utf-8"), grants, path).encode() for x in (b, t))
     if o == t or t == b:
         return o
     if t is None:

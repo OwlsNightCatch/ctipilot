@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import merge_state as ms  # noqa: E402
 import vuln  # noqa: E402
+import vuln_facts as vfa  # noqa: E402
 import vuln_feeds as vf  # noqa: E402
 import vuln_history as vh  # noqa: E402
 import vuln_known as vk  # noqa: E402
@@ -23,7 +24,7 @@ import vuln_rows as vw  # noqa: E402
 import vuln_rules as vr  # noqa: E402
 import vuln_sources as vs  # noqa: E402
 import vuln_stream as vt  # noqa: E402
-from test_vuln import CRITICAL, NAMES, NEXT, NOW, RUN, commit, flaw, run_stream, stream_world  # noqa: E402
+from test_vuln import CRITICAL, LISTING, NAMES, NEXT, NOW, RUN, STATED, commit, flaw, run_stream, stream_world  # noqa: E402
 
 LIST, TODAY, THIRD = vk.shipped(), "2026-12-28", "2026-12-26T0355Z-intel"
 V4 = "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
@@ -1271,6 +1272,434 @@ def heard(*argv) -> tuple[int, str]:
     return code, out.getvalue()
 
 
+# --- the facts of a CVE, beside the rows (state/cve_facts/) ---------------------
+
+KEV = {c: vs.kev_row(v) for c, v in LISTING.items()}
+
+
+def fact(cve: str, marks=(), old=None, **k) -> dict:
+    return vfa.build(vs.trim(STATED[cve]), list(marks), NAMES, old, **k)
+
+
+def lines_of(root) -> dict[str, dict]:
+    return {i: line for i, (_, line) in vfa.pick(root / vfa.FOLDER)[0].items()}
+
+
+def snapshot(root, folder) -> dict:
+    return {str(f.relative_to(root)): (f.read_bytes(), f.stat().st_mtime_ns) for f in (root / folder).rglob("*") if f.is_file()}
+
+
+def test_a_facts_line_holds_what_the_sources_state_and_names_what_none_does():
+    line = fact("CVE-2099-60001", listing=KEV["CVE-2099-60001"])
+    assert list(line) == ["id", "cvss", "kev", "links", "affected"], "the keys in their order, and none without a value"
+    assert [(s["score"], s["version"], s["by"]) for s in line["cvss"]] == [(9.8, "3.1", "cna"), (9.3, "4.0", "cna"), (9.1, "3.1", "cisa")], "every score, in the order of the record"
+    assert list(line["cvss"][0]) == ["score", "version", "severity", "vector", "by"] and line["cvss"][0]["severity"] == "CRITICAL" and not any("at" in s or "date" in s for s in line["cvss"]), "no date on a score"
+    assert line["kev"] == {"added": "2026-12-27", "due": "2027-01-17", "ransomware": "Known"}
+    assert line["links"] == {"kev": ["https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2099-60001"], "ref": [f"https://research.example.org/poc/{n}" for n in (1, 2, 3)]}
+    first, second = line["affected"]
+    assert list(first) == ["vendor", "product", "vendor_id", "product_id", "cpe", "default", "ranges", "versions", "fixed_versions", "ranges_complete"]
+    assert (first["vendor_id"], first["product_id"]) == ("vendor:fortinet", "product:fortinet-fortios") and "vendor_id" not in second and "product_id" not in second, "an id only where the table knows exactly one"
+    assert second["package"] == "@example/thing-lib" and second["purl"] == "pkg:npm/%40example/thing-lib" and second["ranges"] == [{"scheme": "npm", "introduced": "0", "fixed": "1.2.3"}]
+    assert "unstated" not in line and vfa._shape(line) == []
+    # the row of the same record holds one score and one name, as before
+    r = vw.build(vs.trim(STATED["CVE-2099-60001"]), [vt.kev_mark(KEV["CVE-2099-60001"])], TODAY, LIST)
+    assert r["score"] == [9.3, "4.0", "cna"] and set(r) <= set(ms.ROW_KEYS) and "cvss" not in ms.ROW_KEYS and "affected" not in ms.ROW_KEYS
+    # nothing stated is said, never left open
+    bare = fact("CVE-2099-60002", listing=None)
+    assert bare == {"id": "CVE-2099-60002", "affected": [{"vendor": "Example", "product": "Open Door", "default": "affected", "ranges_complete": False}], "unstated": ["cvss"]}, bare
+    nothing = vfa.build({"cve": "CVE-2099-60009"}, [], NAMES, None, listing=None)
+    assert nothing == {"id": "CVE-2099-60009", "unstated": ["cvss", "affected"]} and vfa._shape(nothing) == [], "a row whose record nobody read"
+    words = fact("CVE-2099-60006", listing=KEV["CVE-2099-60006"])
+    assert words["kev"] == {"added": "2026-12-25"} and "links" not in words
+    got = {p["product"]: p for p in words["affected"]}
+    assert list(got) == ["With Changes", "In Words", "Nobody Knows", "No Versions", "Clean", "A Branch", "Empty Version"], "the order of the record, without the product that names nothing"
+    assert [p["ranges_complete"] for p in got.values()] == [False, False, False, False, True, False, False]
+    assert got["With Changes"]["ranges"] == [{"scheme": "semver", "introduced": "1.0", "fixed": "3.0"}] and got["With Changes"]["fixed_versions"] == ["3.0", "2.5"], "a fix inside a range: the range of the record stays, and the product is not complete"
+    assert got["In Words"]["versions"] == ["1.5"] and got["A Branch"]["default"] == "unaffected"
+    assert all(isinstance(p["ranges_complete"], bool) for line in (line, bare, words) for p in line["affected"]), "always written"
+
+
+def test_the_cut_bounds_a_line_and_is_marked():
+    many, long = fact("CVE-2099-60003"), fact("CVE-2099-60004")
+    assert len(many["affected"]) == 50 and many["cut"] == 250 and [p["product"] for p in many["affected"]][:2] == ["Model 000", "Model 001"] and all(p["ranges_complete"] for p in many["affected"])
+    kernel = long["affected"][0]
+    assert len(kernel["ranges"]) == 50 and len(kernel["cpe"]) == 50 and kernel["ranges_complete"] is False and "cut" not in long
+    assert (kernel["cpe_cut"], kernel["ranges_cut"]) == (250, 250) and "versions_cut" not in kernel, "each cut list says how much it left out, so that a name that is not there is never read as not listed"
+    assert list(kernel)[list(kernel).index("cpe") + 1] == "cpe_cut" and list(kernel)[list(kernel).index("ranges") + 1] == "ranges_cut" and vfa._shape(long) == []
+    assert not any(k in p for p in fact("CVE-2099-60001")["affected"] for k in vfa.CUT_KEYS), "no cut, no count"
+    assert any("the record has 250 more CPE names than the line keeps" in x and "250 more ranges" in x for x in vfa.say(long))
+    # a count that the writer never writes: beside a short list, zero, or with `ranges_complete`
+    bad = lambda **k: vfa._shape({"id": "CVE-2099-60004", "unstated": ["cvss"], "affected": [{**kernel, **k}]})  # noqa: E731
+    assert bad(cpe_cut=0) and bad(cpe=kernel["cpe"][:3]) and bad(ranges_cut="250") and bad(ranges_complete=True) and bad(versions_cut=2) and not bad()
+    sizes = {i: len(ms.facts_line(fact(i, listing=KEV.get(i))).encode("utf-8")) for i in STATED}
+    assert max(sizes.values()) < 16000 and sizes["CVE-2099-60002"] < 250, sizes
+    worst = {"cveMetadata": STATED["CVE-2099-60004"]["cveMetadata"], "containers": {"cna": {"affected": [
+        {"vendor": "V" * 300, "product": f"P{n:03d} " + "x" * 300, "cpes": [f"cpe:2.3:a:example:{'p' * 150}:{m}:*:*:*:*:*:*:*" for m in range(300)], "packageName": "n" * 200, "packageURL": "pkg:npm/" + "n" * 290,
+         "collectionURL": "https://example.org/" + "c" * 170, "versions": [{"status": "affected", "version": f"{m}." + "1" * 70, "lessThan": f"{m}." + "2" * 70, "versionType": "s" * 40} for m in range(300)]} for n in range(300)]}}}
+    line = vfa.build(vs.trim(worst), [], NAMES)
+    assert len(line["affected"]) == 50 and line["cut"] == 250 and len(ms.facts_line(line).encode("utf-8")) < vfa.FILE_MAX // 8, "the largest line a record can make is far below one file"
+
+
+def test_a_version_in_the_shape_of_a_key_is_masked_and_its_product_is_not_complete():
+    key = "AKIA" + "IOSFODNN7EXAMPLE"
+    raw = {"cveMetadata": STATED["CVE-2099-60001"]["cveMetadata"], "containers": {"cna": {"affected": [
+        {"vendor": "Example", "product": "Keyed", "versions": [{"status": "affected", "version": key}, {"status": "affected", "version": "1.0", "lessThan": "1.4"}]},
+        {"vendor": "Example", "product": "Plain", "versions": [{"status": "affected", "version": "1.0", "lessThan": "1.4"}]}]}}}
+    assert vs.trim(raw)["stated"]["affected"][0]["versions"] == [key], "the record's word until the line is made"
+    line = vfa.build(vs.trim(raw), [], NAMES)
+    keyed, plain_one = line["affected"]
+    assert key not in ms.facts_line(line) and keyed["versions"] == ["[masked]"] and keyed["ranges_complete"] is False and plain_one["ranges_complete"] is True, line
+    assert vfa.with_listing(line, None) == line and vfa._shape(line) == []
+
+
+def test_the_marks_add_their_scores_and_what_was_said_earlier_stays():
+    euvd = {"src": "euvd", "score": [8.1, "3.1", "euvd"], "way": "NNN", "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    copy = {"src": "msrc", "score": [9.9, "3.1", "cna"], "way": "NNN", "vector": CRITICAL}
+    line = fact("CVE-2099-60001", [euvd, copy])
+    assert [s["by"] for s in line["cvss"]] == ["cna", "cna", "cisa", "euvd"] and line["cvss"][-1] == {"score": 8.1, "version": "3.1", "vector": euvd["vector"], "by": "euvd"}, "the record first, then the marks, and no copy of the record's own score"
+    assert fact("CVE-2099-60002", [copy])["cvss"] == [{"score": 9.9, "version": "3.1", "vector": CRITICAL, "by": "cna"}], "without a score in the record the vendor's feed gives it"
+    again = fact("CVE-2099-60001", [], line)
+    assert again == line, "EUVD said it in another read"
+    assert fact("CVE-2099-60001", [{**euvd, "score": [7.0, "3.1", "euvd"]}], line)["cvss"][-1]["score"] == 7.0 and len(fact("CVE-2099-60001", [{**euvd, "score": [7.0, "3.1", "euvd"]}], line)["cvss"]) == 4, "until EUVD says something else"
+    later = vfa.build({"cve": "CVE-2099-60001"}, [{**euvd, "score": [6.0, "3.1", "euvd"]}], NAMES, line)
+    assert [s["score"] for s in later["cvss"] if s["by"] == "euvd"] == [6.0], "also in a read without the record"
+    # a read without the record: what the record said stays, the mark and the catalogue are heard
+    listed = vfa.build({"cve": "CVE-2099-60001"}, [euvd], NAMES, fact("CVE-2099-60001"), listing=KEV["CVE-2099-60001"])
+    assert listed["affected"] == line["affected"] and listed["links"]["ref"] == line["links"]["ref"] and listed["kev"]["due"] == "2027-01-17" and [s["by"] for s in listed["cvss"]] == ["cna", "cna", "cisa", "euvd"]
+    unlisted = vfa.build({"cve": "CVE-2099-60001"}, [], NAMES, fact("CVE-2099-60001", listing=KEV["CVE-2099-60001"]), listing=None)
+    assert "kev" not in unlisted and unlisted["links"] == {"ref": line["links"]["ref"]}, "CISA took the listing back: the address behind it goes with it"
+    kept = vfa.build({"cve": "CVE-2099-60001"}, [], NAMES, fact("CVE-2099-60001", listing=KEV["CVE-2099-60001"]))
+    assert kept["kev"] == KEV_OF_60001 and kept["links"]["kev"], "nobody read the catalogue, so the listing stays"
+    assert fact("CVE-2099-60001")["kev"] == {"added": "2026-12-27"}, "without the catalogue the record's own copy of the day is all there is"
+    # the days of a listing are text from outside: what is no day is left out, and the rest of the listing stays
+    for odd in ("<script>x", "not a date", "2026-13-45", "", None, 20261227):
+        assert fact("CVE-2099-60001", listing={**KEV["CVE-2099-60001"], "added": odd})["kev"] == {"due": "2027-01-17", "ransomware": "Known"}, odd
+        assert vfa.with_listing(line, {**KEV["CVE-2099-60001"], "due": odd})["kev"] == {"added": "2026-12-27", "ransomware": "Known"}, odd
+    assert fact("CVE-2099-60001", listing={**KEV["CVE-2099-60001"], "added": "2026-12-27T10:00:00Z"})["kev"]["added"] == "2026-12-27"
+    # a withdrawn record changes nothing but the listing, and a record that could not be taken apart gets no line
+    gone = {**vs.trim(STATED["CVE-2099-60001"]), "state": "REJECTED"}
+    assert vfa.build(gone, [], NAMES, line) == line and "kev" not in vfa.build(gone, [], NAMES, fact("CVE-2099-60001", listing=KEV["CVE-2099-60001"]), listing=None)
+    assert vfa.build({**vs.trim(STATED["CVE-2099-60001"]), "stated": None}, [], NAMES) is None
+    assert vfa.build(vs.trim(STATED["CVE-2099-60001"]), [], None)["affected"][0].get("vendor_id") is None, "without the naming table there is no id"
+
+
+KEV_OF_60001 = {"added": "2026-12-27", "due": "2027-01-17", "ransomware": "Known"}
+
+
+def test_the_facts_files_are_written_read_and_checked():
+    with tempfile.TemporaryDirectory() as d:
+        root, rows = Path(d) / vfa.FOLDER, Path(d) / vw.FOLDER
+        mine = {i: vw.build(vs.trim(raw), [], TODAY, LIST) for i, raw in STATED.items()}
+        old = row("CVE-2099-1001", pub="2026-06-01")
+        vw.write(rows, [*mine.values(), old])
+        lines = {i: (vw.path_of(mine[i]), fact(i, listing=KEV.get(i))) for i in STATED}
+        lines["CVE-2099-1001"] = (vw.path_of(old), vfa.build({"cve": "CVE-2099-1001"}, [], NAMES, None, listing=None))
+        files, notes = vfa.write(root, lines)
+        assert files == ["2026/2026-12-27.jsonl", "older/2026-06.jsonl"] and notes == [] and vfa.root_of(rows) == root, (files, notes)
+        text = (root / "2026/2026-12-27.jsonl").read_text(encoding="utf-8")
+        assert [json.loads(x)["id"] for x in text.splitlines()] == sorted(STATED) and text == "".join(ms.facts_line(lines[i][1]) for i in sorted(STATED)), "one object a line, in the order of the ids"
+        assert vfa.write(root, lines) == ([], []), "the same lines again write nothing"
+        assert ms.merge_path(f"{vfa.FOLDER}/2026/2026-12-27.jsonl", text, text, text, []) == text, "a merge and a write give the same bytes"
+        assert vfa.check(root, rows) == [] and vfa.readback(root) == (7, 2, []) and vfa.counts(root) == (7, 2)
+        # the reader
+        assert vfa.line_of(root, "CVE-2099-60001", mine["CVE-2099-60001"]) == lines["CVE-2099-60001"][1] == vfa.line_of(root, "CVE-2099-60001")
+        assert vfa.line_of(root, "CVE-2099-99999") is None and vfa.line_of(root, "CVE-2099-99999", row("CVE-2099-99999")) is None and vfa.line_of(Path(d) / "none", "CVE-2099-60001") is None
+        picked, say = vfa.pick(root, lambda i, text: '"kev":{' in text)
+        assert set(picked) == {"CVE-2099-60001", "CVE-2099-60002", "CVE-2099-60006"} and picked["CVE-2099-60001"][0] == "2026/2026-12-27.jsonl" and say == []
+        # a damaged line costs that line, here and in every reader
+        day = root / "2026/2026-12-27.jsonl"
+        day.write_text(text.replace('{"id":"CVE-2099-60002"', '{"id":"CVE-2099-60002" oops', 1), encoding="utf-8")
+        got, say = vfa.pick(root)
+        assert "CVE-2099-60002" not in got and len(got) == 6 and len(say) == 1 and "line 2 could not be read" in say[0], say
+        assert any("line 2 could not be read" in x for x in vfa.check(root, rows)) and vfa.line_of(root, "CVE-2099-60003") is not None
+        files, notes = vfa.write(root, {"CVE-2099-60002": lines["CVE-2099-60002"]})
+        assert files == ["2026/2026-12-27.jsonl"] and day.read_text(encoding="utf-8") == text and len(notes) == 1, "the next write of that file heals it"
+        day.write_bytes(text.encode("utf-8").replace(b"Fortinet", b"Fort\xff\xfeinet", 1))
+        assert "CVE-2099-60001" not in vfa.pick(root)[0] and len(vfa.pick(root)[0]) == 6, "a byte that is no UTF-8"
+        day.write_text(text, encoding="utf-8")
+        # a line without a row, a line that the writer would not write so, a file out of order
+        vfa.write(root, {"CVE-2099-60010": ("2026/2026-12-27.jsonl", {"id": "CVE-2099-60010", "unstated": ["cvss", "affected"]})})
+        assert vfa.check(root, rows) == [f"{vfa.FOLDER}/2026/2026-12-27.jsonl: 1 lines without a row in {vw.FOLDER}/2026/2026-12-27.jsonl: CVE-2099-60010"], vfa.check(root, rows)
+        day.write_text(text, encoding="utf-8")
+        hand = text.replace('{"id":"CVE-2099-60002",', '{"note":"by hand","id":"CVE-2099-60002",', 1).replace(',"unstated":["cvss"]', "", 1)
+        day.write_text(hand, encoding="utf-8")
+        said = vfa.check(root, rows)
+        assert any("CVE-2099-60002 has unknown keys: note" in x for x in said) and any("neither `cvss` nor `cvss` in `unstated`" in x for x in said), said
+        assert vfa.readback(root)[2] == [f"{vfa.FOLDER}/2026/2026-12-27.jsonl: CVE-2099-60002 is not written as the writer writes it"]
+        day.write_text("".join(reversed(text.splitlines(keepends=True))), encoding="utf-8")
+        assert any("not in the order of the ids" in x for x in vfa.check(root, rows))
+        (root / "2026" / "notes.jsonl").write_text("{}\n", encoding="utf-8")
+        assert any("no file of the store has this name" in x for x in vfa.check(root, rows))
+        (root / "2026" / "notes.jsonl").unlink()
+        day.write_text(text, encoding="utf-8")
+        assert vfa.check(root, rows) == []
+        for stray in ("2026/2026-12-27.tmp", "notes.txt", "2026/deep/2026-12-27.jsonl"):  # what a write that broke off leaves, and what a hand put there: the folder is staged whole
+            (root / stray).parent.mkdir(parents=True, exist_ok=True)
+            (root / stray).write_text("x", encoding="utf-8")
+            assert vfa.check(root, rows) == [f"{vfa.FOLDER}/{stray}: no file of the store has this name"], vfa.check(root, rows)
+            (root / stray).unlink()
+        # what is no line of the store is never written
+        assert vfa.write(root, {"CVE-2099-60001": ("../../x.jsonl", lines["CVE-2099-60001"][1]), "CVE-2099-60002": ("2026/2026-12-27.jsonl", {"id": "CVE-2099-60003"}), "x": ("2026/2026-12-27.jsonl", {"id": "x"})}) == ([], [])
+
+
+def test_a_facts_file_above_the_mark_costs_its_lines_and_never_a_row():
+    keep = vfa.FILE_MAX
+    with stream_world() as (repo, net, root, entries):
+        vfa.FILE_MAX = 400
+        try:
+            heard = []
+            doc, _ = run_stream(net, root, entries)
+            for x in doc["leads"]:
+                if not x["disposition"]:
+                    vt.drop(RUN, root, x["id"], "gate", "x", **QUIET)
+            assert vt.close(RUN, root, entries, say=heard.append) == 0, heard
+            rows = vw.load(root / vw.FOLDER)[0]
+            said = [x for x in heard if x.startswith("FACTS NOT WRITTEN")]
+            assert len(rows) >= 11 and said and all("no row is" in x for x in said) and "more than the 0 MiB" in said[0], heard
+            small = lines_of(root)
+            assert small and set(small) < set(rows), "the files of the days with few lines were written"
+            assert not any(len(f.read_bytes()) > 400 for f in (root / vfa.FOLDER).rglob("*.jsonl"))
+            assert vw.check(root / vw.FOLDER) == [] and vfa.check(root / vfa.FOLDER, root / vw.FOLDER) == [] and state_of(root)["cursor"]["commit"], "the rows and the place are as on any day"
+            # a file that is above the mark on disk is left alone and read by nobody
+            big = root / vfa.FOLDER / "2026" / "2026-12-23.jsonl"
+            big.parent.mkdir(parents=True, exist_ok=True)
+            big.write_bytes(b'{"id":"CVE-2099-10001","unstated":["cvss","affected"]}\n' * 20)
+            before = big.read_bytes()
+            commit(repo, "2026-12-25", flaw("CVE-2099-10012", product="Example Gateway 12", published="2026-12-23"))
+            heard = []
+            assert vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW, say=heard.append) is True
+            assert "CVE-2099-10012" in vw.load(root / vw.FOLDER)[0] and big.read_bytes() == before and any(x.startswith("FACTS NOT WRITTEN") for x in heard), heard
+        finally:
+            vfa.FILE_MAX = keep
+        assert vfa.FILE_MAX == 16 << 20 and vw.FILE_MAX == 4 << 20, "the mark of a row file did not move"
+
+
+def test_every_new_row_gets_a_line_and_a_second_read_writes_nothing():
+    with stream_world() as (repo, net, root, entries):
+        doc, _ = run_stream(net, root, entries)
+        assert not (root / "state").exists(), "a fire writes the store when it closes"
+        carried = [json.loads(x) for x in (root / "work" / RUN / vt.ROWS).read_text(encoding="utf-8").splitlines()]
+        assert sum("facts" in x for x in carried) == sum("facts" not in x for x in carried) == doc["rows"], "the lines wait beside the rows of the fire"
+        quiet(doc, root, RUN, entries)
+        rows, lines = vw.load(root / vw.FOLDER)[0], lines_of(root)
+        assert set(lines) == set(rows) and len(rows) >= 11, "every row that the new code wrote has a line"
+        assert {vw.path_of(r) for r in rows.values()} == {name for name, _ in vfa.pick(root / vfa.FOLDER)[0].values()}, "in the file with the name of the row's file"
+        assert all(not vfa._shape(x) for x in lines.values()) and vfa.check(root / vfa.FOLDER, root / vw.FOLDER) == [] and vfa.readback(root / vfa.FOLDER)[2] == []
+        one = lines["CVE-2099-10001"]
+        assert one["cvss"] == [{"score": 9.8, "version": "3.1", "vector": CRITICAL, "by": "cna"}] and "unstated" not in one, one
+        assert one["affected"] == [{"vendor": "Cisco", "product": "Example Gateway 7", "vendor_id": "vendor:cisco", "default": "unaffected", "ranges": [{"introduced": "7.4.0", "fixed": "7.4.9"}], "fixed_versions": ["7.4.9"], "ranges_complete": True}]
+        assert lines["CVE-2099-10007"]["kev"] == {"added": "2026-12-23"} and "kev" not in one
+        old = lines["CVE-2099-0001"]
+        assert old["kev"] == {"added": "2026-12-23"} and old["unstated"] == ["cvss"] and vfa.pick(root / vfa.FOLDER)[0]["CVE-2099-0001"][0] == "older/2026-10.jsonl", "an older flaw that the catalogue lists now: a new row, so a line"
+        # a second read with no change writes nothing, and neither does a second close
+        before = snapshot(root, "state/cves"), snapshot(root, vfa.FOLDER)
+        assert vt.close(RUN, root, entries, **QUIET) in (0, 1) and (snapshot(root, "state/cves"), snapshot(root, vfa.FOLDER)) == before
+        assert vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW, **QUIET) is True
+        assert (snapshot(root, "state/cves"), snapshot(root, vfa.FOLDER)) == before, "no byte and no file was touched"
+        # a fire whose read was made by the code before the facts still closes: its rows have no line
+        commit(repo, "2026-12-25", forti("CVE-2099-50001"), forti("CVE-2099-50002"))
+        doc, _ = run_stream(net, root, entries, NEXT, NOW)
+        work = root / "work" / NEXT / vt.ROWS
+        work.write_text("".join(x + "\n" for x in work.read_text(encoding="utf-8").splitlines() if '"facts"' not in x or "50002" in x), encoding="utf-8")
+        quiet(doc, root, NEXT, entries)
+        assert {"CVE-2099-50001", "CVE-2099-50002"} <= set(vw.load(root / vw.FOLDER)[0]) and "CVE-2099-50001" not in lines_of(root) and "CVE-2099-50002" in lines_of(root)
+
+
+def test_a_row_from_before_the_facts_never_gets_a_line_and_a_row_with_a_line_keeps_it_current():
+    """No day in the code decides it. The row on file decides: one that was there without a line stays without."""
+    with stream_world() as (repo, net, root, entries):
+        quiet(run_stream(net, root, entries)[0], root, RUN, entries)
+        shutil.rmtree(root / vfa.FOLDER)  # the store as the change finds it: rows, and no facts
+        day = root / vw.FOLDER / vw.path_of(vw.load(root / vw.FOLDER)[0]["CVE-2099-10001"])
+        was = day.read_bytes()
+        commit(repo, "2026-12-25", flaw("CVE-2099-10001", product="Example Gateway 7", published="2026-12-23", score=9.1), forti("CVE-2099-50001", published="2026-12-25"))
+        assert vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW, **QUIET) is True
+        rows = vw.load(root / vw.FOLDER)[0]
+        assert rows["CVE-2099-10001"]["score"][0] == 9.1 and day.read_bytes() != was, "the old row changed for its own reasons, as on any day"
+        assert set(lines_of(root)) == {"CVE-2099-50001"} and vfa.line_of(root / vfa.FOLDER, "CVE-2099-10001", rows["CVE-2099-10001"]) is None, "and the facts store did not hear of it"
+        assert [f.name for f in (root / vfa.FOLDER).rglob("*.jsonl")] == ["2026-12-25.jsonl"]
+        # the record of the new row changes: its line follows. The old row changes again: still no line
+        new = forti("CVE-2099-50001", published="2026-12-25", score=7.5, vector="CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H")
+        new["containers"]["cna"]["affected"][0]["versions"] = [{"status": "affected", "version": "7.4.0", "lessThanOrEqual": "7.4.9", "versionType": "semver"}]
+        commit(repo, "2026-12-26", new, flaw("CVE-2099-10001", product="Example Gateway 7", published="2026-12-23", score=8.1))
+        assert vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW + timedelta(days=1), **QUIET) is True
+        lines = lines_of(root)
+        assert set(lines) == {"CVE-2099-50001"} and lines["CVE-2099-50001"]["cvss"][0]["score"] == 7.5 and lines["CVE-2099-50001"]["affected"][0]["ranges"] == [{"scheme": "semver", "introduced": "7.4.0", "last_affected": "7.4.9"}], lines
+        assert vw.load(root / vw.FOLDER)[0]["CVE-2099-10001"]["score"][0] == 8.1
+        # a change of the record that changes no fact rewrites the row and not the line
+        new["containers"]["cna"]["title"] = "Another title"
+        before = snapshot(root, vfa.FOLDER)
+        commit(repo, "2026-12-27", new)
+        assert vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW + timedelta(days=2), **QUIET) is True
+        assert vw.load(root / vw.FOLDER)[0]["CVE-2099-50001"]["title"] == "Another title" and snapshot(root, vfa.FOLDER) == before
+        assert vfa.check(root / vfa.FOLDER, root / vw.FOLDER) == [] and not hasattr(vfa, "FIRST_DAY") and not hasattr(vfa, "FACTS_DAY")
+
+
+def test_a_line_that_was_not_written_is_owed_named_and_written_when_its_row_is_made_again():
+    """The store says from when on a row has a line: the earliest `seen` of a row with one. A later row without a line is owed one."""
+    with stream_world() as (repo, net, root, entries):
+        quiet(run_stream(net, root, entries)[0], root, RUN, entries)
+        shutil.rmtree(root / vfa.FOLDER)  # rows from before the store
+        store, facts = root / vw.FOLDER, root / vfa.FOLDER
+        assert vfa.owed(facts, vw.load(store)[0]) == ("", [], []), "without a line there is no first day, and nothing is owed"
+        commit(repo, "2026-12-25", forti("CVE-2099-50001", published="2026-12-25"), forti("CVE-2099-50002", published="2026-12-25"), forti("CVE-2099-50003", published="2026-12-25"))
+        assert vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW, **QUIET) is True
+        day = facts / "2026" / "2026-12-25.jsonl"
+        whole = day.read_text(encoding="utf-8").splitlines(keepends=True)
+        assert [json.loads(x)["id"] for x in whole] == ["CVE-2099-50001", "CVE-2099-50002", "CVE-2099-50003"] and vfa.owed(facts, vw.load(store)[0]) == ("2026-12-25", [], [])
+        # the write of two lines failed: one is not there, one says what an earlier read saw
+        day.write_text(whole[0] + whole[2].replace('"score":9.8', '"score":5.5'), encoding="utf-8")
+        rows = vw.load(store)[0]
+        assert rows["CVE-2099-10001"]["seen"] < "2026-12-25" == rows["CVE-2099-50002"]["seen"]
+        assert vfa.owed(facts, rows) == ("2026-12-25", ["CVE-2099-50002"], ["CVE-2099-50003"]), vfa.owed(facts, rows)
+        assert vfa.check(facts, store) == [], "no file is wrong: what is owed is said beside the faults"
+        # a read that reads neither record leaves both (the rows are judged again, their records are not read), and a row from before the store stays without a line
+        commit(repo, "2026-12-26", flaw("CVE-2099-10001", product="Example Gateway 7", published="2026-12-23", score=9.1))
+        assert vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW + timedelta(days=1), **QUIET) is True
+        assert vfa.owed(facts, vw.load(store)[0]) == ("2026-12-25", ["CVE-2099-50002"], ["CVE-2099-50003"]) and "CVE-2099-10001" not in lines_of(root)
+        # the rows are made again, one with the row unchanged in every key but the title: both lines are there
+        again = forti("CVE-2099-50002", published="2026-12-25")
+        again["containers"]["cna"]["title"] = "Another title"
+        commit(repo, "2026-12-27", again, forti("CVE-2099-50003", published="2026-12-25", score=9.1))
+        assert vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW + timedelta(days=2), **QUIET) is True
+        lines, rows = lines_of(root), vw.load(store)[0]
+        assert set(lines) == {"CVE-2099-50001", "CVE-2099-50002", "CVE-2099-50003"} and lines["CVE-2099-50003"]["cvss"][0]["score"] == 9.1 and rows["CVE-2099-50002"]["seen"] == "2026-12-25"
+        assert vfa.owed(facts, rows) == ("2026-12-25", [], []) and vfa.check(facts, store) == [] and vfa.readback(facts)[2] == []
+        before = snapshot(root, vfa.FOLDER)
+        assert vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW + timedelta(days=2), **QUIET) is True and snapshot(root, vfa.FOLDER) == before, "and a read after that writes nothing"
+    # the rule itself: a row that is made again and has no line gets one from the first day on, never before it, never a withdrawn one
+    r = lambda i, seen, **k: {"id": i, "pub": "2026-12-20", "seen": seen, **k}  # noqa: E731
+    now = {"CVE-2099-1": r("CVE-2099-1", "2026-12-24"), "CVE-2099-2": r("CVE-2099-2", "2026-12-25"), "CVE-2099-3": r("CVE-2099-3", "2026-12-26"), "CVE-2099-4": r("CVE-2099-4", "2026-12-26", gone="2026-12-27")}
+    built = {i: {"id": i, "unstated": ["cvss", "affected"]} for i in now}
+    assert set(vfa.changed(built, now, {}, now, {}, None, "2026-12-25", set(now))) == {"CVE-2099-2", "CVE-2099-3"} and vfa.changed(built, now, {}, now, {}, None) == {} == vfa.changed(built, now, {}, now, {}, None, "", set(now))
+    assert set(vfa.changed(built, now, {}, now, {}, None, "2026-12-25", {"CVE-2099-3"})) == {"CVE-2099-3"}, "a row that was made again without its record waits: such a line would say that nothing is stated"
+    first = vfa.Since()
+    for text in (vw.line(r("CVE-2099-10001", "2026-12-24")), vw.line(r("CVE-2099-10002", "2026-12-26")), vw.line(r("CVE-2099-10003", "2026-12-25", title='x","seen":"2020-01-01"')), "{half"):
+        first.row(json.loads(text)["id"] if text.startswith('{"id"') else "x", text)
+    assert first.day == "", "no line, no day"
+    for i in ("CVE-2099-10003", "CVE-2099-10002", "CVE-2099-99999"):
+        first.line(i)
+    assert first.day == "2026-12-25", "the earliest day a row with a line was first seen, read from the row and not from a title"
+
+
+def test_a_listing_reaches_the_line_with_its_details_and_its_removal_is_an_event():
+    with stream_world() as (repo, net, root, entries):
+        catalogue = dict(net.kev())
+        catalogue["CVE-2099-60001"] = KEV["CVE-2099-60001"]
+        net.kev = lambda: catalogue
+        commit(repo, "2026-12-24", STATED["CVE-2099-60001"], STATED["CVE-2099-60002"])
+        quiet(run_stream(net, root, entries)[0], root, RUN, entries)
+        rows, lines = vw.load(root / vw.FOLDER)[0], lines_of(root)
+        assert rows["CVE-2099-60001"]["exploited"]["by"] == ["kev", "cisa"] and lines["CVE-2099-60001"]["kev"] == KEV_OF_60001 and lines["CVE-2099-60001"]["links"]["kev"]
+        assert lines["CVE-2099-60002"]["unstated"] == ["cvss"] and "kev" not in lines["CVE-2099-60002"]
+        assert not any(e["what"] == "weaker" for events in vh.load(root / vh.PUBLIC).values() for e in events)
+        # CISA changes the due date and the word about ransomware, and lists nothing anew
+        catalogue["CVE-2099-60001"] = {**KEV["CVE-2099-60001"], "due": "2027-01-06", "ransomware": "Unknown"}
+        catalogue["CVE-2099-10007"] = {**catalogue["CVE-2099-10007"], "due": "2027-01-13", "ransomware": "Known"}  # its lead is closed, so no read makes its row again
+        state = state_of(root)
+        assert "CVE-2099-10007" not in {*state["carried_over"]["ids"], *(c for d in state["due"] for c in d["cves"])} and lines["CVE-2099-10007"]["kev"] == {"added": "2026-12-23"}
+        before = snapshot(root, "state/cves")
+        assert vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW, **QUIET) is True
+        assert lines_of(root)["CVE-2099-60001"]["kev"] == {"added": "2026-12-27", "due": "2027-01-06", "ransomware": "Unknown"} and snapshot(root, "state/cves") == before, "the line hears it, the row has nothing to say"
+        assert lines_of(root)["CVE-2099-10007"] == {**lines["CVE-2099-10007"], "kev": {"added": "2026-12-23", "due": "2027-01-13", "ransomware": "Known"}}, "also the line of a flaw that nothing else brings back"
+        assert {i: x for i, x in lines_of(root).items() if i not in ("CVE-2099-60001", "CVE-2099-10007")} == {i: x for i, x in lines.items() if i not in ("CVE-2099-60001", "CVE-2099-10007")}
+        # a listing that the catalogue did not have: the line of a row on file hears that too
+        catalogue["CVE-2099-60002"] = KEV["CVE-2099-60002"]
+        assert vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW + timedelta(hours=1), **QUIET) is True
+        assert lines_of(root)["CVE-2099-60002"]["kev"] == {"added": "2026-12-26", "due": "2027-01-16", "ransomware": "Unknown"} and vw.load(root / vw.FOLDER)[0]["CVE-2099-60002"]["exploited"]["by"] == ["kev"]
+        # CISA takes a listing back
+        del catalogue["CVE-2099-60001"]
+        said = []
+        assert vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW + timedelta(hours=2), say=said.append) is True
+        row, line = vw.load(root / vw.FOLDER)[0]["CVE-2099-60001"], lines_of(root)["CVE-2099-60001"]
+        assert row["exploited"]["by"] == ["cisa"] and "kev" not in line and line["links"] == {"ref": lines["CVE-2099-60001"]["links"]["ref"]} and line["affected"] == lines["CVE-2099-60001"]["affected"], line
+        events = vh.load(root / vh.PUBLIC)["CVE-2099-60001"]
+        weak = [e for e in events if e["what"] == "weaker"]
+        assert len(weak) == 1 and weak[0]["why"] == "kev-removed" and weak[0]["run"].endswith("-watch") and "CISA KEV no longer lists it" in weak[0]["note"] and weak[0]["name"] == "Fortinet FortiOS" and weak[0]["facts"]["kev"] is None, weak
+        assert vh.last(events)["what"] != "weaker", "what a fire decided about the flaw stands as it stood"
+        # and the next read sees nothing new in it
+        assert vt.watch(root, net, NAMES, entries, vt.store_rows(entries), NOW + timedelta(hours=3), **QUIET) is True
+        assert [e for e in vh.load(root / vh.PUBLIC)["CVE-2099-60001"] if e["what"] == "weaker"] == weak
+        # in a fire: CISA's assessment no longer says active, and the public exploit of another record is gone
+        calm = json.loads(json.dumps(STATED["CVE-2099-60001"]))
+        calm["containers"]["adp"][0]["metrics"][0]["other"]["content"]["options"][0] = {"Exploitation": "none"}
+        calm["containers"]["cna"]["references"] = [r for r in calm["containers"]["cna"]["references"] if "exploit" not in r["tags"]]
+        calm["cveMetadata"]["dateUpdated"] = "2026-12-28T09:00:00.000Z"
+        commit(repo, "2026-12-25", calm)
+        doc, _ = run_stream(net, root, entries, NEXT, NOW + timedelta(hours=4))
+        assert [(x["cve"], x["why"]) for x in doc["weaker"]] == [("CVE-2099-60001", "cisa-not-active")] and "no source names a public exploit any more" in doc["weaker"][0]["note"], doc.get("weaker")
+        quiet(doc, root, NEXT, entries)
+        events = vh.load(root / vh.PUBLIC)["CVE-2099-60001"]
+        assert [(e["run"][-5:], e["why"]) for e in events if e["what"] == "weaker"] == [("watch", "kev-removed"), ("intel", "cisa-not-active")], events
+        assert "exploited" not in vw.load(root / vw.FOLDER)[0]["CVE-2099-60001"] and "ref" not in (lines_of(root)["CVE-2099-60001"].get("links") or {})
+        assert vt.close(NEXT, root, entries, **QUIET) in (0, 1) and len([e for e in vh.load(root / vh.PUBLIC)["CVE-2099-60001"] if e["what"] == "weaker"]) == 2, "a second close adds none"
+
+
+def test_a_record_that_the_facts_cannot_take_apart_still_gets_its_row():
+    keep = vs._stated_of
+    with stream_world() as (repo, net, root, entries):
+        vs._stated_of = lambda raw, *a: 1 / 0 if raw["cveMetadata"]["cveId"] == "CVE-2099-10002" else keep(raw, *a)
+        try:
+            commit(repo, "2026-12-24", STATED["CVE-2099-60005"])
+            doc, _ = run_stream(net, root, entries)
+            quiet(doc, root, RUN, entries)
+        finally:
+            vs._stated_of = keep
+        rows, lines = vw.load(root / vw.FOLDER)[0], lines_of(root)
+        assert "CVE-2099-10002" in rows and "CVE-2099-10002" not in lines and any("1 new rows have no facts line" in h and "CVE-2099-10002" in h for h in doc["holes"]), doc["holes"]
+        assert rows["CVE-2099-60005"]["product"] == "Odd Box" and [p["product"] for p in lines["CVE-2099-60005"]["affected"]] == ["Odd Box", "Plain Box"], "a record with fields in no shape of the schema"
+        assert set(rows) - set(lines) == {"CVE-2099-10002"}
+
+
+def test_the_seed_writes_the_line_of_each_row_it_puts_on_file():
+    with stream_world() as (repo, net, root, entries):
+        quiet(run_stream(net, root, entries)[0], root, RUN, entries)
+        shutil.rmtree(root / vw.FOLDER)
+        shutil.rmtree(root / vfa.FOLDER)
+        assert vt.seed(root, net, JUDGE, NOW - timedelta(hours=2), 2, False, **QUIET) == 0
+        rows = vw.load(root / vw.FOLDER)[0]
+        assert rows and set(lines_of(root)) == set(rows) and vfa.check(root / vfa.FOLDER, root / vw.FOLDER) == []
+        assert lines_of(root)["CVE-2099-10007"]["kev"] == {"added": "2026-12-23"}
+        # --resume fills a gap in the rows, and gives no line to a row that was there without one
+        shutil.rmtree(root / vfa.FOLDER)
+        gone = root / vw.FOLDER / vw.path_of(rows["CVE-2099-10001"])
+        gone.write_text("".join(x + "\n" for x in gone.read_text(encoding="utf-8").splitlines() if "CVE-2099-10001" not in x), encoding="utf-8")
+        assert vt.seed(root, net, JUDGE, NOW, 2, True, **QUIET) == 0 and set(lines_of(root)) == {"CVE-2099-10001"} and "CVE-2099-10001" in vw.load(root / vw.FOLDER)[0]
+
+
+def test_the_facts_from_the_command_line():
+    with command_root() as root:
+        mine = vw.build(vs.trim(STATED["CVE-2099-60001"]), [vt.kev_mark(KEV["CVE-2099-60001"])], TODAY, LIST)
+        vw.write(root / vw.FOLDER, [mine, row()])
+        assert "state/cve_facts" not in heard("watch", "--paths")[1].splitlines()
+        code, text = heard("check")
+        assert code == 0 and "The facts: no line yet in state/cve_facts" in text and "a row without a line says nothing" in text, text
+        code, text = heard("status", "CVE-2099-1001")
+        assert code == 0 and "Facts: no line" in text and "says nothing" in text, text
+        vfa.write(root / vfa.FOLDER, {"CVE-2099-60001": (vw.path_of(mine), fact("CVE-2099-60001", listing=KEV["CVE-2099-60001"]))})
+        code, text = heard("status", "CVE-2099-60001")
+        assert code == 0 and "Facts in state/cve_facts/2026/2026-12-27.jsonl:" in text and f"Score 9.8, CVSS 3.1, CRITICAL, by cna, {CRITICAL}" in text and "CISA KEV: added 2026-12-27, due 2027-01-17, ransomware Known" in text, text
+        assert "Fortinet FortiOS (vendor:fortinet, product:fortinet-fortios): ranges from 7.4.0 to before 7.4.5 (semver); from 7.2.0 through 7.2.9 (semver); from 7.6.0 and later (semver). versions 7.0.3. fixed in 7.4.5" in text, text
+        assert "every stated range is here" in text and "Tagged as an exploit: https://research.example.org/poc/1" in text and all(len(x) <= 500 for x in text.splitlines())
+        assert "state/cve_facts" in heard("watch", "--paths")[1].splitlines()
+        code, text = heard("check")
+        assert code == 0 and "The facts: 1 lines in 1 file of state/cve_facts" in text, text
+        code, text = heard("readback")
+        assert code == 0 and "The facts: 1 lines in 1 file of state/cve_facts read back, 0 not as the writer writes them" in text, text
+        # a line without a row, and a line that somebody wrote by hand
+        day = root / vfa.FOLDER / "2026/2026-12-27.jsonl"
+        day.write_text(day.read_text(encoding="utf-8") + '{"unstated":["cvss","affected"],"id":"CVE-2099-60009"}\n', encoding="utf-8")
+        code, text = heard("check")
+        assert code == 1 and "1 lines without a row in state/cves/2026/2026-12-27.jsonl: CVE-2099-60009" in text and "CVE-2099-60009 is not written as the writer writes it" in text, text
+        code, text = heard("readback")
+        assert code == 1 and "NOT AS WRITTEN state/cve_facts/2026/2026-12-27.jsonl: CVE-2099-60009" in text, text
+        day.write_text(day.read_text(encoding="utf-8").replace('{"id":"CVE-2099-60001"', "{", 1), encoding="utf-8")
+        code, text = heard("check")
+        assert code == 1 and "state/cve_facts/2026/2026-12-27.jsonl line 1 could not be read" in text, text
+        code, text = heard("status", "CVE-2099-60001")
+        assert code == 0 and "Facts: no line" in text, "a damaged line costs that line"
+
+
 def test_status_check_and_the_watched_paths_from_the_command_line():
     with command_root() as root:
         code, text = heard("status", "cve-2099-1001")
@@ -1281,6 +1710,17 @@ def test_status_check_and_the_watched_paths_from_the_command_line():
         assert "state/cves" in heard("watch", "--paths")[1].splitlines()
         code, text = heard("check")
         assert code == 0 and "2 rows in 1 file, from 2026-12-27 on" in text and "13 groups" in text and "14 in config/vulnerability-rules.yaml" in text and "vendor run" in text, text
+        assert "The facts: no line yet in state/cve_facts" in text and "has no line" not in text
+        # the facts: from which day on, the rows that are owed a line and the lines that a read could not replace. Words, no failure: no file is wrong
+        late = [row("CVE-2099-1002"), row("CVE-2099-1003", score=[7.5, "3.1", "cna"]), row("CVE-2099-1004", gone=TODAY), row("CVE-2099-1005", seen="2026-12-20")]
+        vw.write(root / vw.FOLDER, late)
+        of = lambda i, n: (vw.path_of(row(i)), {"id": i, "cvss": [{"score": n, "version": "3.1", "by": "cna"}], "unstated": ["affected"]})  # noqa: E731
+        assert vfa.write(root / vfa.FOLDER, {"CVE-2099-1001": of("CVE-2099-1001", 9.8), "CVE-2099-1003": of("CVE-2099-1003", 9.8)})[1] == []
+        code, text = heard("check")
+        assert code == 0 and f"The facts: 2 lines in 1 file of state/cve_facts, for rows first seen from {TODAY} on" in text, text
+        assert f"The facts: 2 rows first seen from {TODAY} on have no line, it could not be made or written: CVE-2099-1002, GHSA-aaaa-bbbb-cccc." in text and "CVE-2099-1004" not in text and "CVE-2099-1005" not in text, text
+        assert "The facts: 1 line does not hold the score of its row, a newer line could not be written: CVE-2099-1003." in text, text
+        assert "python3 tools/vuln.py check names those" in heard("status", "CVE-2099-1002")[1]
         (root / vw.FOLDER / "2026/2026-12-27.jsonl").write_text("{\n", encoding="utf-8")
         code, text = heard("check")
         assert code == 1 and "state/cves/2026/2026-12-27.jsonl" in text, text

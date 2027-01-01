@@ -13,7 +13,7 @@ Design contract:
     project namespace derived from the canonical branding site URL —
     NEVER the SITE_URL env override, so a preview build emits the same
     ids as production. One entity/CVE = one STIX object forever; that
-    shared-object graph is how consumers (e.g. OpenCTI) connect briefs
+    shared-object graph is how consumers of STIX bundles connect briefs
     and deduplicate findings. The spec's SHOULD-use-UUIDv4 for SDOs is
     deliberately traded for byte-identical rebuilds.
   - Pure STIX 2.1. Pipeline metadata with no core property (Admiralty
@@ -29,8 +29,8 @@ Design contract:
   - Timestamps: STIX requires millisecond precision; the store is
     second-precision, so conversions append a literal `.000`.
 
-Mapping summary (registry type → SDO): actor → intrusion-set (ATT&CK /
-OpenCTI convention for named groups), campaign → campaign, malware →
+Mapping summary (registry type → SDO): actor → intrusion-set (the ATT&CK
+convention for named groups), campaign → campaign, malware →
 malware, tool → tool, incident → incident (2.1 stub), report → report,
 trend → grouping (no natural SDO for a named wave), policy → report.
 Tombstoned registry records are never emitted; references to them are
@@ -42,7 +42,7 @@ mapped SDO pair ships under its own name (`uses`, `attributed-to`,
 `authored-by`, `variant-of`); every other curated type collapses to
 `related-to` with the exact original type preserved in the description
 and the extension (`original_type`). Custom relationship strings are
-STIX-legal but OpenCTI rejects unknown types between typed pairs and the
+STIX-legal but consumers refuse unknown types between typed pairs and the
 full-fidelity vocabulary already ships in data/graph.json.
 """
 
@@ -97,7 +97,7 @@ _ALIAS_SDO_TYPES = {"intrusion-set", "campaign", "malware", "tool"}
 # absent here collapse to related-to. `attributed-to` and `uses` from an
 # incident are not in the spec's Appendix B (the incident SDO is a stub
 # with no relationship rows at all) but are the standard consumer reading
-# (OpenCTI supports both), so they keep their names.
+# (consumers of STIX bundles accept both), so they keep their names.
 SPEC_REL_MAP = {
     ("attributed-to", "campaign", "intrusion-set"): "attributed-to",
     ("attributed-to", "incident", "intrusion-set"): "attributed-to",

@@ -46,7 +46,15 @@ pipeline populating the field, which the prompts already require.
   survive; `SEED_ALIASES` in the tool is only a first-run seed.
 - `summary` is OPTIONAL on `product` records (`validate_registry` exempts the
   type): a derived index node is not an analytical claim. 481 fabricated
-  summaries would have been the alternative.
+  summaries would have been the alternative. Since 2026-12-31 a fire writes
+  one for the products of its new entries, from the vendor's page, with
+  `summary_source`, only where the record had none (the gate FAILs every
+  other change of a product's `summary` or `summary_source` by a run, an
+  audit's too, and the verifier reads that page). A wrong summary on file is
+  the operator's to correct, in a commit outside a fire. Never from the name,
+  never a backfill. `sync_products.py --no-summary <run-id>` lists them.
+  `sync_products.py` writes only the keys it knows: teach it any new key of
+  a product record first, or the next sync drops it.
 - `product` is absent from `stix_model.ENTITY_SDO_TYPES` on purpose — the
   faithful shape is the `software` SCO, which carries none of the SDO
   properties the export writes. The relation writer now `.get()`s both

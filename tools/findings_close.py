@@ -156,6 +156,62 @@ def _quotes(items: list[dict]) -> list[tuple[str, str, str]]:
             if isinstance(ev, dict) and (ev.get("original") or ev.get("quote")):
                 out.append((f"item {i} ({title}) evidence {k}", str(ev.get("source_url") or ev.get("url") or ""),
                             str(ev.get("original") or ev.get("quote"))))
+        for k, ps in enumerate(it.get("product_summaries") or [], 1):
+            if isinstance(ps, dict) and ps.get("passage"):
+                out.append((f"item {i} ({title}) product summary {k}", str(ps.get("source_url") or ""), str(ps["passage"])))
+    return out
+
+
+PRODUCT_SUMMARY_WORDS = 35   # the gate's bound (`check_run.PRODUCT_SUMMARY_WORDS`)
+
+
+def product_summary_problems(items: list[dict]) -> list[str]:
+    """What a product is, as the worker returns it: `{product, text,
+    source_url, passage}`, the text within the bound, and a passage of the
+    vendor's page it rests on (checked on the cached page like a claim's)."""
+    out = []
+    for i, it in enumerate(items, 1):
+        rows = it.get("product_summaries") or []
+        for k, ps in enumerate(rows if isinstance(rows, list) else [rows], 1):
+            where = f"item {i} ({str(it.get('title') or '')[:60]}) product summary {k}"
+            if not isinstance(ps, dict):
+                out.append(f"{where}: a mapping of product, text, source_url and passage")
+                continue
+            gone = [f for f in ("product", "text", "source_url", "passage") if not str(ps.get(f) or "").strip()]
+            if gone:
+                out.append(f"{where}: no {', '.join(gone)}. Leave the row out when no page of the vendor says what the "
+                           "product is")
+            n = len(str(ps.get("text") or "").split())
+            if n > PRODUCT_SUMMARY_WORDS:
+                out.append(f"{where}: {n} words, at most {PRODUCT_SUMMARY_WORDS}")
+    return out
+
+
+def version_problems(doc: dict, items: list[dict]) -> list[str]:
+    """The structured versions of every `cve_table` row, by the entry's own
+    shape check (`content_model.range_defects`, so the worker reads the words
+    the gate would say later). A version without quotes fails here: this file
+    is read as YAML, a bare `5.10` arrives as the number 5.1, and what the main
+    agent then writes into the entry is a quoted "5.1" that no check can tell
+    from a real one."""
+    if str(TOOLS.parent / "site") not in sys.path:
+        sys.path.insert(0, str(TOOLS.parent / "site"))
+    import content_model as cm  # noqa: PLC0415
+    rows = [(r, None, f"cve_table row {n}") for n, r in enumerate(doc.get("cve_table") or [], 1)]
+    for i, it in enumerate(items, 1):
+        rows += [(r, it, f"item {i} ({str(it.get('title') or '')[:60]}) cve_table row {n}")
+                 for n, r in enumerate(it.get("cve_table") or [], 1)]
+    out = []
+    for row, item, where in rows:
+        if not isinstance(row, dict) or not cm.has_range_keys(row):
+            continue
+        cve = str(row.get("cve") or row.get("id") or "")
+        # the names a range may carry: those of the item the row belongs to, of the items that name its CVE,
+        # of every item where none does, and the row's own `product`
+        mine = [item] if item else [it for it in items if cve and cve in [str(c) for c in it.get("cves") or []]] or items
+        names = [p for it in mine for p in it.get("affected_products") or [] if isinstance(p, str)]
+        names += [row["product"]] if isinstance(row.get("product"), str) else []
+        out += [f"{where} ({cve}): {why}" for why in cm.range_defects(row, names)]
     return out
 
 
@@ -292,6 +348,8 @@ def check(work: Path, name: str) -> tuple[list[str], dict]:
     except ValueError:
         pass  # a broken plan is the planner's finding
     problems += unknown_requirements(items)
+    problems += product_summary_problems(items)
+    problems += version_problems(doc, items)
     found, by_hand = 0, []
     for where, url, text in _quotes(items):
         skel = _skeleton(text)

@@ -89,8 +89,12 @@ FIXED_PATHS = ["entities/registry.yaml", "state/cves_seen.json", "state/source_h
                "state/coverage_backlog.md", "state/threat_model.json", "threat-model", "sources/sources.json",
                "state/watch_snapshots.json", "state/threat_memory.json", "state/audit_results.json", "state/claim_readings.json",
                "state/legacy_review.json",
-               "state/cve_stream.json", "state/cve_history.jsonl", "state/cves", "state/vuln",  # the last only where the profile names products
+               "state/cve_stream.json", "state/cve_history.jsonl", "state/cves", "state/cve_facts", "state/vuln",  # the last only where the profile names products
                ".claude/memory"]  # a path that does not exist yet is left out
+# What this fire wrote from the answer of an intel provider, for an entry to cite (intel/README.md, docs/adr/0086):
+# a file of this form whose front matter names this run. The name alone decides nothing, since a drop of the
+# operator may carry it. Never another file under intel/: a drop is the operator's, and the operator's script commits it.
+PROVIDER_FILES = "provider-*.md"
 
 
 def sh(cmd: list[str], root: Path, capture: bool = True, timeout: int | None = None):
@@ -266,10 +270,24 @@ def _branch(root: Path) -> str:
     return sh(["git", "rev-parse", "--abbrev-ref", "HEAD"], root).stdout.strip()
 
 
+def wrote_provider_file(path: Path, run_id: str) -> bool:
+    """Whether the front matter of `path` names `run_id` under the key `run`, which only a fire writes."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+    if not text.startswith("---\n"):
+        return False
+    front = text[4:text.find("\n---", 3) + 1]
+    return re.search(rf"^run:[ \t]*[\"']?{re.escape(run_id)}[\"']?[ \t]*$", front, re.M) is not None
+
+
 def _stage(root: Path, run_id: str) -> list[str]:
     date = run_date(run_id)
     paths = [f"entries/{date}", f"runs/{date}", f"retros/{date}", f"work/{run_id}", *FIXED_PATHS]
     present = [p for p in paths if (root / p).exists()]
+    present += sorted(f.relative_to(root).as_posix() for f in (root / "intel").glob(f"*/{PROVIDER_FILES}")
+                      if wrote_provider_file(f, run_id))
     # A new entry in another day's folder (a fire past midnight files it
     # under its discovered_at date) is staged when its frontmatter names this run.
     for rel in sh(["git", "ls-files", "--others", "--exclude-standard", "entries/"], root).stdout.split():

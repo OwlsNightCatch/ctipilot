@@ -21,6 +21,7 @@ What this project is, in two minutes: the [README](../README.md). This page list
 | [The data model](pipeline.md) | Which fields and rules hold for a finding, a name and the record of a run? What does the gate check? This one is normative: when another text disagrees, it wins |
 | [Routines](routines.md) | Which agents and prompts are there, and what starts them? |
 | [New vulnerabilities](vulnerability-layer.md) | How does a public flaw record become a row, a lead or a finding, and what is missed? |
+| [How to match](matching.md) | Which file does a tool read to match an inventory against the site, what does each field promise, and what does a missing value mean? |
 | [Reader analytics](analytics.md) | What does the site count about its readers, and what not? |
 | [The site](../site/README.md) | How are the pages, feeds and data files built? |
 

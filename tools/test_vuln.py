@@ -2580,6 +2580,220 @@ def test_explain_gives_the_true_reason_for_a_flaw_without_a_row():
     assert "computed from 2026-09-26" in late and "not computed yet" in vuln.explain(both, SimpleNamespace(facts={}, answers={}, names={}, cursor={}), NOW, {}, "CVE-2099-4444")
 
 
+# --- what a record states, for a matcher of another project (state/cve_facts/) ---
+
+STATED = {r["cveMetadata"]["cveId"]: r for r in json.loads((DATA / "facts-records.json").read_text(encoding="utf-8"))}
+LISTING = {v["cveID"]: v for v in json.loads((DATA / "facts-kev.json").read_text(encoding="utf-8"))["vulnerabilities"]}
+
+
+def test_one_entry_of_versions_in_plain_words_and_nothing_is_compared():
+    say = ve.stated_entry
+    assert say({"status": "affected", "version": "7.4.0", "lessThan": "7.4.5", "versionType": "semver"}) == {"range": {"scheme": "semver", "introduced": "7.4.0", "fixed": "7.4.5"}, "fixed": ["7.4.5"]}
+    assert say({"status": "affected", "version": "7.2.0", "lessThanOrEqual": "7.2.9"}) == {"range": {"introduced": "7.2.0", "last_affected": "7.2.9"}, "fixed": []}, "no scheme is invented"
+    assert say({"status": "affected", "version": "7.6.0", "lessThan": "*"}) == {"range": {"introduced": "7.6.0"}, "fixed": []}, "an open end"
+    for start in ("0", "", "*", "unspecified", "n/a", None):
+        assert say({"status": "affected", "version": start, "lessThan": "1.2.3"})["range"] == {"introduced": "0", "fixed": "1.2.3"}, start
+    assert say({"status": "affected", "version": "7.0.3"}) == {"version": "7.0.3"} and say({"status": "unaffected", "version": "7.4.5"}) is None
+    assert say({"status": "affected", "version": "9.0", "lessThan": "2.0"})["range"] == {"introduced": "9.0", "fixed": "2.0"}, "a range that runs backwards is the record's word. Nothing here compares two versions"
+    unclear = [{"status": "unknown", "version": "1.0", "lessThan": "2.0"}, {"status": "affected", "version": "before 2.0"}, {"status": "affected", "version": ""}, {"status": "affected", "version": "0"},
+               {"status": "affected", "version": "1.0", "lessThanOrEqual": "9.0.x"}, {"status": "affected", "version": "1.0", "lessThan": "all later versions"}, {"status": "affected", "version": "1.0", "lessThan": 2},
+               {"status": "affected", "version": 1.10, "lessThan": "2.0"}, {"status": "affected", "version": "1.0", "lessThan": "2.0", "lessThanOrEqual": "2.0"}, {"version": "1.0"}, "1.0", None, 7,
+               {"status": "affected", "version": "1.0 || curl x", "lessThan": "2.0"}, {"status": "affected", "version": "1" * 81, "lessThan": "2.0"}, {"status": "affected", "version": "<1.0"}]
+    for e in unclear:
+        assert say(e) == {"unclear": True} or say(e) == {"unclear": True, "fixed": []}, (e, say(e))
+    # `changes[]`: the range of the entry's own bounds is never dropped. It is clear only when the one change repeats the fix
+    step = lambda *c, **k: say({"status": "affected", "version": "1.0", "lessThan": "3.0", **k, "changes": list(c)})  # noqa: E731
+    assert step({"at": "3.0", "status": "unaffected"}) == {"range": {"introduced": "1.0", "fixed": "3.0"}, "fixed": ["3.0"]} == step({"at": " 3.0 ", "status": "unaffected"}), "the change says what `lessThan` says"
+    assert step({"at": "2.5", "status": "unaffected"}, {"at": "2.7", "status": "affected"}, {"at": "soon", "status": "unaffected"}, "x") == {"range": {"introduced": "1.0", "fixed": "3.0"}, "fixed": ["3.0", "2.5"], "unclear": True}
+    for other in ([{"at": "2.5", "status": "unaffected"}], [{"at": "3.0", "status": "affected"}], [{"at": "3.0", "status": "unaffected"}] * 2, [{"at": 3.0, "status": "unaffected"}], ["3.0"], "3.0", {"at": "3.0"}):
+        got = say({"status": "affected", "version": "1.0", "lessThan": "3.0", "changes": other})
+        assert got["range"] == {"introduced": "1.0", "fixed": "3.0"} and got["unclear"] is True, (other, got)
+    assert step({"at": "1.5", "status": "unaffected"}, lessThan="*") == {"range": {"introduced": "1.0"}, "fixed": ["1.5"], "unclear": True}, "an open end with a fix inside: the bounds stay the record's, and the line says that there is more"
+    assert step({"at": "3.0", "status": "unaffected"}, lessThan=None, lessThanOrEqual="3.0")["unclear"] is True, "a change at an inclusive end takes that end back"
+    assert say({"status": "affected", "version": "1.0", "changes": [{"at": "1.2", "status": "unaffected"}]}) == {"version": "1.0", "unclear": True, "fixed": ["1.2"]}
+    assert step({"at": "3.0", "status": "unaffected"}, lessThan="2.x") == {"unclear": True, "fixed": ["3.0"]} and step({"at": "3.0", "status": "unaffected"}, status="unknown") == {"unclear": True, "fixed": ["3.0"]}, "bounds that are not clear give no range"
+    assert say({"status": "affected", "version": "1.0", "lessThan": "2.0", "changes": []}) == {"range": {"introduced": "1.0", "fixed": "2.0"}, "fixed": ["2.0"]}
+    # a scheme that is no word is left out, and the entry is unclear: nobody knows how its versions are read
+    for odd in ("semver; rm", "Enterprise Support Only", "x" * 41, 7, ["semver"]):
+        assert say({"status": "affected", "version": "1.0", "lessThan": "2.0", "versionType": odd}) == {"range": {"introduced": "1.0", "fixed": "2.0"}, "fixed": ["2.0"], "unclear": True}, odd
+        assert say({"status": "affected", "version": "1.0", "versionType": odd}) == {"version": "1.0", "unclear": True}, odd
+    for none in (None, ""):
+        assert "unclear" not in say({"status": "affected", "version": "1.0", "lessThan": "2.0", "versionType": none}), "a record without a scheme is the usual case"
+
+
+# Items of `versions[]` as real records of the CVE list write them (read from the local copy on 2026-12-31), by what a reader takes them for.
+TWO_IN_ONE = ["3.1.9-3.6.3", "2.0.0-3.6.3", "3.0.6-6.1.8", "1.0-6.4.4", "4.5.0-4.5.36", "5.0.0-5.0.59", "1.0-4.2", "1.0.0-1.18.23", "3.0.0-3.5.1.41", "6.1.0.0-6.1.1.0", "4.0.0-5.4.8", "1.6.0-5.4.10",
+              "V2.0~V3.1.1", "V2.6.0~V3.1.1", "1.0.0~2.0.0", "2.2+", "2.3+"]                                      # a range in one text
+MAYBE_TWO = ["26.2.7-7", "3.5.0-5", "10.0.0-10", "7.0.0-0", "15.5.1-055", "13.0.5-007", "14.0.0-698", "1.6.0-641",  # a revision or a build, or a range to a major version
+             "5.0.109-260603", "3.3.0-250113", "1.04-20250721", "0-v0.0.3", "0-pre-0.0.1", "V3.4.0-B20201026.2033", "1.4.9-lp160.5.14", "10.11.00.", "X15.2.4."]
+ONE = ["1.0", "2.6.12", "26.0.0.0", "12.2.1.4.0", "17", "v1.44.0", "X8.11.2", "r5.1", "MT6993", "WSA8845H", "V100R023C10SPC103", "X1E80100",            # plain, with a name
+       "4.36.0F", "16.12.4a", "1.0.3b7", "16.12.1z2", "2.18B03", "1.20.P006", "7.22EXT", "25.2.a", "1.04B04Beta", "2v29",                                # a letter behind
+       "0.3.0-beta.1", "1.13.0-canary.1", "8.11.0-alpha1", "7.0.2-rc1", "0.0.2-r1", "4.0.0-beta", "3.5.1-SNAPSHOT", "10.0.2-ce", "7.0.2-rc2-oss", "2.0.5-ice-edt", "0.4.0-beta-last-jdk8",
+       "1.83.14-stable.patch.3", "71.8.0.6-r5", "17-qpr2", "3.11.2.dev0", "2.0.4.RC.1",                                                                  # a pre-release and the like
+       "6.20.0+2024.02.00.225-alpha", "4000.10.0-rel.25+186e89d",                                                                                        # a build behind a plus
+       "20250509", "2026.09.10", "R.260610", "2026.10.01_01", "7.7.5_20210919", "9.1.2u.6322_20220609", "4.1.2cu.5268_B20221104", "RELEASE.2025-10-15T17-29-55Z",  # a date
+       "Fuji-16.9.5", "Denali-16.3.7", "NetBSD-10.0", "ZTELIFE-SCP-V4.25.11.01", "May-26-V1.2.06.0061", "Q-8750", "thread-reference-20221027", "IQ_V1.1.4", "SHS_066_250604.hex",
+       "1.0_1.0.3_Build_20240624_Rel.41062", "16.03.13.11_multi", "e86f42664ccfff9bcc515503ae68de28d811b74f", "commit_2f065267a5526b551d05d8feb485f05edbc56fe5"]
+
+
+def test_a_single_version_that_may_be_two_stays_as_written_and_its_product_is_not_complete():
+    """A matcher compares an item of `versions` as text. "3.1.9-3.6.3" matches no installed version, so a product with such an item
+    must never be called complete. The rule may take one version for two, never two for one."""
+    assert len(TWO_IN_ONE) + len(MAYBE_TWO) + len(ONE) >= 90 and not {*TWO_IN_ONE, *MAYBE_TWO} & set(ONE)
+    for v in [*TWO_IN_ONE, *MAYBE_TWO, *ONE]:
+        assert ve.stated_version(v) == v, f"{v}: the text guard takes it, so it reaches the list"
+    for v in [*TWO_IN_ONE, *MAYBE_TWO, "2.0-1", "2024-01-15", "5-7", "v1.0-v2.0", "R1.0-R2.5", "1.0-beta-2", "2.4.52-1ubuntu4.3", "1.2-"]:
+        assert ve.spans(v), v
+        assert ve.stated_entry({"status": "affected", "version": v}) == {"version": v, "unclear": True}, f"{v}: as the record writes it, nothing is split or converted"
+        got = ve.stated({"versions": [{"status": "affected", "version": v}, {"status": "affected", "version": "9.9.9"}]})
+        assert got == {"ranges": [], "versions": [v, "9.9.9"], "fixed_versions": [], "ranges_complete": False}, (v, got)
+    for v in [*ONE, "1.0-beta", "1.2.3+4", "1.2.3a", "2024.01.15", "20240115"]:
+        assert not ve.spans(v), v
+        assert ve.stated_entry({"status": "affected", "version": v}) == {"version": v}, v
+    assert ve.stated({"versions": [{"status": "affected", "version": v} for v in ONE[:50]]})["ranges_complete"] is True
+    # what is no single token never reached the list, and still does not: the product is not complete without it
+    for v in ["3.1.9 - 3.6.3", "3.1.9 to 3.6.3", "3.1.9 through 3.6.3", "1.0, 1.1", "<2.0", ">=1.0", "=1.0", "1.*", "3.1.9\u20133.6.3", "3.1.9\u20143.6.3"]:
+        assert ve.stated_version(v) == "" and ve.stated({"versions": [{"status": "affected", "version": v}]}) == {"ranges": [], "versions": [], "fixed_versions": [], "ranges_complete": False}, v
+    # the bounds of a range are no items of `versions`: a revision there is the usual case, and the range stays clear
+    assert ve.stated({"versions": [{"status": "affected", "version": "2.4.50-1", "lessThan": "2.4.52-1ubuntu4.3", "versionType": "deb"}]})["ranges_complete"] is True
+    # the pattern stands in one place
+    assert ve.SPAN.pattern.count("|") == 2 and sum("SPAN" in line and "re.compile" in line for line in Path(ve.__file__).read_text(encoding="utf-8").splitlines()) == 1
+    # on the line of the store: the item as written, and the product not complete
+    raw = {"cveMetadata": STATED["CVE-2099-60001"]["cveMetadata"], "containers": {"cna": {"affected": [
+        {"vendor": "Example", "product": "Joined", "defaultStatus": "unaffected", "versions": [{"status": "affected", "version": "3.1.9-3.6.3"}]},
+        {"vendor": "Example", "product": "Single", "defaultStatus": "unaffected", "versions": [{"status": "affected", "version": "3.1.9"}, {"status": "affected", "version": "4.0.0-beta"}]}]}}}
+    joined, single = vs.trim(raw)["stated"]["affected"]
+    assert joined == {"vendor": "Example", "product": "Joined", "default": "unaffected", "versions": ["3.1.9-3.6.3"], "ranges_complete": False}, joined
+    assert single["versions"] == ["3.1.9", "4.0.0-beta"] and single["ranges_complete"] is True
+
+
+def test_ranges_complete_says_that_every_statement_was_taken_and_never_that_the_rest_is_safe():
+    one = {"status": "affected", "version": "1.0", "lessThan": "1.4"}
+    whole = lambda **k: ve.stated(k)["ranges_complete"]  # noqa: E731
+    assert whole(versions=[one]) and whole(versions=[one], defaultStatus="unknown") and whole(versions=[one], defaultStatus="unaffected"), "a missing or unknown default with clear ranges"
+    assert not whole() and not whole(versions=[]) and not whole(versions="1.0") and not whole(versions=[one], defaultStatus="affected")
+    assert not whole(versions=[one, {"status": "unknown", "version": "2.0"}]) and not whole(versions=[one, {"status": "affected", "version": "all"}])
+    inside, again = {**one, "changes": [{"at": "1.2", "status": "unaffected"}]}, {**one, "changes": [{"at": "1.4", "status": "unaffected"}]}
+    assert ve.stated({"versions": [inside]}) == {"ranges": [{"introduced": "1.0", "fixed": "1.4"}], "versions": [], "fixed_versions": ["1.4", "1.2"], "ranges_complete": False}, "a fix inside the range: the range stays, and the line says that the record says more"
+    assert ve.stated({"versions": [again]}) == {"ranges": [{"introduced": "1.0", "fixed": "1.4"}], "versions": [], "fixed_versions": ["1.4"], "ranges_complete": True}, "a change that repeats the fix"
+    assert not whole(versions=[{**one, "versionType": "Enterprise Support Only"}]) and whole(versions=[{**one, "versionType": "semver"}])
+    got = ve.stated({"versions": [{"status": "affected", "version": f"{n}.0", "lessThan": f"{n}.9"} for n in range(300)] + [{"status": "affected", "version": f"{n}.5.1"} for n in range(57)]})
+    assert len(got["ranges"]) == ve.STATED_MAX == 50 and len(got["fixed_versions"]) == 50 and len(got["versions"]) == 50 and got["ranges_complete"] is False, "a cut list is not complete"
+    assert (got["ranges_cut"], got["versions_cut"]) == (250, 7), "and it says how many it left out"
+    full = ve.stated({"versions": [{"status": "affected", "version": f"{n}.0", "lessThan": f"{n}.9"} for n in range(50)]})
+    assert full["ranges_complete"] is True and "ranges_cut" not in full and "versions_cut" not in full, "no cut, no count"
+    got = ve.stated({"versions": [one, one, {"status": "affected", "version": "2.0"}, {"status": "affected", "version": "2.0"}, {"status": "unaffected", "version": "1.4"}]})
+    assert got == {"ranges": [{"introduced": "1.0", "fixed": "1.4"}], "versions": ["2.0"], "fixed_versions": ["1.4"], "ranges_complete": True}, got
+
+
+def test_trim_keeps_what_a_record_states_and_the_shape_of_the_rest():
+    raw = STATED["CVE-2099-60001"]
+    got = vs.trim(raw)
+    assert got["cvss"] == [[9.8, CRITICAL, "cna"], [9.3, got["cvss"][1][1], "cna"], [9.1, got["cvss"][2][1], "cisa"]] and set(got["affected"][0]) == {"vendor", "product", "defaultStatus", "versions"}, "what the rows and the rules read stays as it was"
+    said = got["stated"]
+    assert said["cvss"][0] == {"score": 9.8, "version": "3.1", "severity": "CRITICAL", "vector": CRITICAL, "by": "cna"} and [(s["version"], s["by"]) for s in said["cvss"]] == [("3.1", "cna"), ("4.0", "cna"), ("3.1", "cisa")]
+    assert said["kev_ref"] == "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2099-60001"
+    assert said["exploit"] == [f"https://research.example.org/poc/{n}" for n in (1, 2, 3)], "three at most, and an address that is none is left out"
+    first, second = said["affected"]
+    assert first["cpe"] == ["cpe:2.3:o:fortinet:fortios:7.4.0:*:*:*:*:*:*:*", "cpe:/o:fortinet:fortios:7.2"], "both forms as written, once, and what is no CPE name is left out"
+    assert first["default"] == "unaffected" and first["versions"] == ["7.0.3"] and first["fixed_versions"] == ["7.4.5"] and first["ranges_complete"] is True
+    assert first["ranges"] == [{"scheme": "semver", "introduced": "7.4.0", "fixed": "7.4.5"}, {"scheme": "semver", "introduced": "7.2.0", "last_affected": "7.2.9"}, {"scheme": "semver", "introduced": "7.6.0"}]
+    assert (second["package"], second["purl"], second["collection"], second["default"]) == ("@example/thing-lib", "pkg:npm/%40example/thing-lib", "https://registry.example.org/npm", "unknown")
+    assert said["cut"] == 0 and "cpe" not in second
+    # no score, and a default that says affected
+    bare = vs.trim(STATED["CVE-2099-60002"])["stated"]
+    assert bare["cvss"] == [] and bare["affected"] == [{"vendor": "Example", "product": "Open Door", "default": "affected", "ranges_complete": False}] and bare["kev_ref"] == "" and bare["exploit"] == []
+    # the cut: 50 products of a record, 50 ranges and 50 CPE names of a product
+    many, long = vs.trim(STATED["CVE-2099-60003"])["stated"], vs.trim(STATED["CVE-2099-60004"])["stated"]
+    assert len(many["affected"]) == vs.PRODUCTS_MAX == 50 and many["cut"] == 250 and all(p["ranges_complete"] for p in many["affected"]), "a cut list of products is marked on the line, not on a product"
+    kernel = long["affected"][0]
+    assert len(kernel["ranges"]) == 50 and len(kernel["cpe"]) == vs.CPES_MAX == 50 and kernel["ranges_complete"] is False and long["cut"] == 0
+    assert (kernel["cpe_cut"], kernel["ranges_cut"]) == (250, 250), "the count of what each cut left out"
+    assert not any(k in p for p in said["affected"] for k in ("cpe_cut", "ranges_cut", "versions_cut")), "and no count where nothing was cut"
+    names = [f"cpe:2.3:a:example:thing:{n}:*:*:*:*:*:*:*" for n in range(51)]
+    assert vs._product({"vendor": "Example", "product": "Thing", "cpes": names})["cpe_cut"] == 1 and "cpe_cut" not in vs._product({"vendor": "Example", "product": "Thing", "cpes": names[:1] * 50 + names[:2] + ["no name"] * 60})
+
+
+def test_text_from_outside_fits_a_pattern_and_a_bound_or_is_left_out():
+    odd = vs.trim(STATED["CVE-2099-60005"])["stated"]
+    assert odd["cvss"] == [{"score": 7.5, "version": "3.1", "by": "cna"}, {"score": 5.0, "version": "2.0", "vector": "AV:N/AC:L/Au:N/C:P/I:N/A:N", "by": "cna"}], odd["cvss"]
+    box, plain = odd["affected"]
+    assert box == {"vendor": "Example", "product": "Odd Box", "ranges": [{"introduced": "3.0", "fixed": "3.5"}], "fixed_versions": ["3.5"], "ranges_complete": False}, box
+    assert plain == {"vendor": "Example", "product": "Plain Box", "ranges": [{"scheme": "semver", "introduced": "1.0", "fixed": "1.4"}], "fixed_versions": ["1.4"], "ranges_complete": True}, plain
+    assert odd["exploit"] == [], "a tag that is no list tags nothing"
+    for good in ("cpe:2.3:a:example:thing:1.0:*:*:*:*:*:*:*", "cpe:2.3:o:example:thing_os:-:*:*:*:*:*:x64:*", "cpe:2.3:a:example:c\\+\\+_lib:*:*:*:*:*:*:*:*", "cpe:/a:example:thing:1.0", "cpe:/o:example:thing%20os"):
+        assert vs.fits(good, vs.CPE_NAME) == good, good
+    for bad in ("not a cpe", "cpe:2.3:a:example:thing", "cpe:2.3:x:example:thing:1.0:*:*:*:*:*:*:*", "cpe:2.3:a:example:thing:$(id):*:*:*:*:*:*:*", "cpe:2.3:a:example:th ing:1:*:*:*:*:*:*:*",
+                "cpe:2.3:a:example:thing:1.0:*:*:*:*:*:*:*\n", "cpe:2.3:a:example:`x`:1.0:*:*:*:*:*:*:*", "cpe:2.3:a:example:" + "t" * 300 + ":1.0:*:*:*:*:*:*:*", None, 5, ["cpe:/a:b:c"], "cpe:/a:example:<b>"):
+        assert vs.fits(bad, vs.CPE_NAME) == "", bad
+    assert vs.fits("pkg:npm/%40example/thing-lib@1.2.3", vs.PURL, 300) and not vs.fits("pkg:npm/thing lib", vs.PURL, 300) and not vs.fits("pkg:npm/$(id)", vs.PURL, 300) and not vs.fits("npm/thing", vs.PURL, 300)
+    assert vs.fits("Example Package Manager", vs.PACKAGE) and not vs.fits("thing  lib", vs.PACKAGE) and not vs.fits("thing ", vs.PACKAGE) and not vs.fits("a, b", vs.PACKAGE) and not vs.fits("thing\tlib", vs.PACKAGE)
+    assert vs.fits("@example/thing-lib", vs.PACKAGE) and vs.fits("org.example:thing", vs.PACKAGE) and not vs.fits("thing; rm -rf /", vs.PACKAGE) and not vs.fits("a" * 201, vs.PACKAGE) and not vs.fits("`id`", vs.PACKAGE)
+    assert vs.address("https://research.example.org/poc/1") and not vs.address("javascript:alert(1)") and not vs.address("https://research.example.org/`id`") and not vs.address("https://x.example.org/" + "a" * 200)
+    assert ve.stated_version("1.2.3-rc1+build.5") == "1.2.3-rc1+build.5" and ve.stated_version("2:1.0~beta") == "2:1.0~beta" and not ve.stated_version("version one") and not ve.stated_version("7.4.*")
+    # a record in a shape nobody foresaw costs the line and never the row
+    keep = vs._stated_of
+    vs._stated_of = lambda *a: 1 / 0
+    try:
+        got = vs.trim(STATED["CVE-2099-60001"])
+    finally:
+        vs._stated_of = keep
+    assert got["stated"] is None and got["cvss"] and got["affected"] and row_of(STATED["CVE-2099-60001"])["score"] == [9.3, "4.0", "cna"]
+
+
+def test_a_listing_of_the_catalogue_keeps_its_due_date_and_its_word_about_ransomware():
+    row = vs.kev_row(LISTING["CVE-2099-60001"])
+    assert row == {"added": "2026-12-27", "vendor": "Fortinet", "product": "FortiOS", "title": "Fortinet FortiOS Example Vulnerability", "due": "2027-01-17", "ransomware": "Known"}, row
+    assert vs.kev_row(LISTING["CVE-2099-60002"])["ransomware"] == "Unknown", "the catalogue's own word, not a yes or a no"
+    odd = vs.kev_row(LISTING["CVE-2099-60006"])
+    assert set(odd) == {"added", "vendor", "product", "title"}, "a due date that is no day and a word that is none are left out"
+    assert set(vs.kev_row({"cveID": "CVE-2099-1", "dateAdded": "2026-12-01"})) == {"added", "vendor", "product", "title"}, "an old listing without the two fields"
+    assert vt.kev_mark(row) == {"src": "kev", "exploited": ["kev"], "since": "2026-12-27", "vendor": "Fortinet", "product": "FortiOS", "title": "Fortinet FortiOS Example Vulnerability"}, "the mark of the row is as it was"
+
+
+def test_a_status_that_a_source_takes_back_is_an_event_of_its_own_kind():
+    hot = {"id": "CVE-2099-10001", "exploited": {"by": ["kev", "cisa", "euvd"], "since": "2026-12-20"}, "poc": ["cisa", "ref"]}
+    less = lambda **k: vh.weaker(hot, {**hot, **k})  # noqa: E731
+    assert less() == [] and vh.weaker(None, hot) == [] and vh.weaker(hot, None) == []
+    assert less(exploited={"by": ["cisa", "euvd"], "since": "2026-12-20"}) == ["kev-removed"]
+    assert less(exploited={"by": ["kev", "euvd"], "since": "2026-12-20"}) == ["cisa-not-active"]
+    assert less(exploited={"by": ["euvd"], "since": "2026-12-20"}) == ["kev-removed", "cisa-not-active"], "the strongest first"
+    assert less(poc=[]) == ["no-public-exploit"] and less(poc=["ref"]) == [], "one word less is not none"
+    assert vh.weaker({"id": "x", "poc": ["cisa"]}, {"id": "x", "exploited": {"by": ["cisa"], "since": "2026-12-21"}}) == [], "from a public exploit to exploited is no loss"
+    assert set(vh.WEAKER) == set(vh.WEAKER_WORDS) and vh.ORDER["weaker"] == vh.ORDER["exploited"] and "weaker" not in vh.DECIDES
+    doc = {"computed_at": "2026-12-28T04:00:00Z", "leads": [], "weaker": [{"cve": "CVE-2099-10001", "why": "kev-removed", "note": "CISA KEV no longer lists it", "name": "Example Thing", "facts": {"score": 9.8, "by": "cna"}},
+                                                                            {"cve": "CVE-2099-10002", "why": "something-else", "note": "", "name": "", "facts": None}]}
+    events = vh.stream_events("2026-12-28T0355Z-intel", doc, "stream", {}, {}, "2026-12-28T05:00Z")
+    assert events == {"CVE-2099-10001": [{"at": "2026-12-28T04:00Z", "run": "2026-12-28T0355Z-intel", "what": "weaker", "why": "kev-removed", "note": "CISA KEV no longer lists it", "facts": {"score": 9.8, "by": "cna"}, "name": "Example Thing"}]}, events
+    assert vh.stream_events("r", doc, "estate", {}, {}, "2026-12-28T05:00Z") == {}
+    history = {}
+    assert vh.settle(history, "2026-12-28T0355Z-intel", events, False) == 1 and vh.settle(history, "2026-12-28T0355Z-intel", events, False) == 0, "a second close writes nothing new"
+    only = history["CVE-2099-10001"]
+    assert vh.last(only) is None and vh.decided(only) == [] and vh.dropped(history, set()) == {} and vw.status({"id": "CVE-2099-10001"}, only, {}, set())[0] == "tracked", "it decides nothing"
+    assert vt.on_file([], history) == set(), "and the flaw is not one that the store names"
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "cve_history.jsonl"
+        assert vh.write(path, history) and vh.load(path) == history, "the file takes the new kind"
+        path.write_text(path.read_text(encoding="utf-8").replace('"weaker"', '"stronger"'), encoding="utf-8")
+        try:
+            vh.load(path)
+            raise AssertionError("a kind of event that nobody knows was read")
+        except vh.Damaged as exc:
+            assert "cannot be read" in str(exc)
+        # the command and the site say the same of such a CVE: what happened, and never a finding or a decision
+        import cve_history as page
+        assert {k: page.WHY_WORDS[k] for k in vh.WEAKER} == vh.WEAKER_WORDS and "weaker" in page.WHAT_WORDS and page._ORDER["weaker"] == vh.ORDER["weaker"]
+        root = Path(d) / "repo"
+        (root / "state").mkdir(parents=True)
+        assert vh.write(root / vh.PUBLIC, history)
+        said = vh.timeline("CVE-2099-10001", root, []).splitlines()
+        assert said[0] == "CVE-2099-10001  Example Thing: Public status weaker since 2026-12-28, CISA KEV no longer lists it", said
+        assert said[1].startswith("  2026-12-28T04:00  Public status weaker: CISA KEV no longer lists it") and said[1].endswith("[CVSS 9.8 by cna, not assessed by CISA]  (2026-12-28T0355Z-intel)"), said
+        assert said[-1] == "No rule raised it and nothing was decided about it. A weaker public status is no all-clear." and not any(w in " ".join(said) for w in ("Named in a finding", "Dropped", "decision about publishing")), said
+        named = vh.timeline("CVE-2099-10001", root, [{"id": "2026-12-24/other", "title": "A finding that names CVE-2099-10001 in passing", "cves": []}]).splitlines()
+        assert named[0].startswith("CVE-2099-10001  Example Thing: Named in a finding") and "Public status weaker: CISA KEV no longer lists it" in named[1], named
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

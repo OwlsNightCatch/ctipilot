@@ -1,0 +1,3 @@
+- The DGFiP page states no date of its own: 2026-12-31 comes from its address, and "30/12/2026" on it is a template stamp.
+- verify_in_this_iteration: Webmin precondition wording (analysis, Exposure, record summary) against webmin.com/security, "prior to 2.690" list.
+- verify_in_this_iteration: Foxit actions[1] and first Detection bullet against eSentire.

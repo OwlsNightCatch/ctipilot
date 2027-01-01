@@ -1325,6 +1325,98 @@ def test_a_new_registry_record_and_relation_note_are_claims_of_the_entry_naming_
         st.close()
 
 
+def test_structured_versions_join_the_claim_of_their_row_only_where_the_row_has_them():
+    def row(**kw):
+        e = {"id": "2026-12-31/x", "cves": [{"id": "CVE-2026-1111", "cvss": "9.3", "status": ["no-patch"],
+                                             "affected": "All before 41.3", "fixed": "41.3", **kw}]}
+        got = cl._field_claims(e, {"cves"})
+        assert len(got) == 1, "one claim per row, never one per range"
+        return got[0]
+    old = row()
+    assert not any(k in old["text"] for k in cl.cm.RANGE_ROW_KEYS), old["text"]
+    assert old["claim_id"] == cl._cid("2026-12-31/x", "cves[CVE-2026-1111]", json.dumps(
+        {"id": "CVE-2026-1111", "cvss": "9.3", "status": ["no-patch"], "affected": "All before 41.3", "fixed": "41.3",
+         "auth": None, "vector": None}, ensure_ascii=False)), "a row on file keeps its claim id"
+    ranges = [{"product": "Example Server", "introduced": "0", "fixed": "41.3"},
+              {"product": "Example Server", "introduced": "42.0", "last_affected": "42.1"}]
+    new = row(affected_ranges=ranges, fixed_versions=["41.3"], ranges_complete=True)
+    said = json.loads(new["text"])
+    assert said["affected_ranges"] == ranges and said["fixed_versions"] == ["41.3"] and said["ranges_complete"] is True
+    # an empty statement is a statement: "no range stated" and "not complete" are read too
+    empty = json.loads(row(affected_ranges=[], fixed_versions=[], ranges_complete=False)["text"])
+    assert empty["affected_ranges"] == [] and empty["ranges_complete"] is False, empty
+    assert new["claim_id"] != old["claim_id"] != row(affected_ranges=ranges[:1], fixed_versions=["41.3"],
+                                                     ranges_complete=False)["claim_id"]
+    # the keys are no words to look for: the window with the boundary wins
+    page = ("CVE-2026-1111 in the product: introduced, fixed and last affected are explained here. " + "Filler text. " * 80
+            + "CVE-2026-1111: Example Server before 41.3, and 42.0 through 42.1. " + "Filler text. " * 80)
+    got = cl.cve_passages("CVE-2026-1111", new["text"], {"https://psirt.example/a": page}, k=1)
+    assert "42.0 through 42.1" in got[0], got
+
+
+def test_every_product_summary_a_fire_wrote_is_a_claim_with_its_page():
+    if not _git_or_skip("test_every_product_summary_a_fire_wrote_is_a_claim_with_its_page"):
+        return
+    st = Store()
+    try:
+        reg = st.dir / "entities" / "registry.yaml"
+        reg.parent.mkdir()
+        head = 'schema: 1\nentities:\n'
+        bare = ('  - key: "product:example-server"\n    type: product\n    name: Example Server\n    aliases: ["Example Server 4"]\n'
+                '  - key: "product:old-gateway"\n    type: product\n    name: Old Gateway\n    aliases: []\n'
+                '  - key: "product:old-tool"\n    type: product\n    name: Old Tool\n    aliases: []\n'
+                '  - key: "product:kept-suite"\n    type: product\n    name: Kept Suite\n    aliases: []\n'
+                '    summary: "Suite of Example Corp (Example Corp, 2026-09-01)."\n')
+        reg.write_text(head + bare, encoding="utf-8")
+        new = st.dir / "entries" / "2026-10-21" / "new-flaw.md"
+        new.parent.mkdir(parents=True)
+        new.write_text('---\nschema: 1\nkind: vulnerability\ntitle: "New flaw"\nheadline: "New flaw"\nsummary: >\n  New.\n'
+                       f'discovered_at: "2026-10-21T09:00:00Z"\nrun_id: {RUN}\npriority: notable\n'
+                       'affected_products: ["Example Server 4"]\ntags: [vulnerability]\n---\n\n'
+                       "The vendor fixed the flaw ([Vendor, 2026-10-21](https://example.org/advisory)).\n", encoding="utf-8")
+        st.path.write_text(st.path.read_text(encoding="utf-8").replace(
+            "priority: notable\n", 'priority: notable\naffected_products: ["Old Gateway"]\n', 1), encoding="utf-8")
+        env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.org",
+               "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.org"}
+        for cmd in (["git", "add", "."], ["git", "commit", "-qm", "registry"]):
+            subprocess.run(cmd, cwd=st.dir, check=True, env=env, capture_output=True)
+        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=st.dir, check=True,
+                              capture_output=True, text=True).stdout.strip()
+        page = "https://vendor.example/products/example-server"
+        reg.write_text(head + bare.replace(
+            '    name: Example Server\n    aliases: ["Example Server 4"]\n',
+            '    name: Example Server\n    aliases: ["Example Server 4"]\n    summary: "Application server of Example Corp that runs '
+            f'business applications (Example Corp, 2026-10-21)."\n    summary_source: "{page}"\n').replace(
+            "    name: Old Gateway\n    aliases: []\n",
+            '    name: Old Gateway\n    aliases: []\n    summary: "Gateway of Example Corp (Example Corp, 2026-10-21)."\n'
+            '    summary_source: "https://vendor.example/products/old-gateway"\n').replace(
+            "    name: Old Tool\n    aliases: []\n",
+            '    name: Old Tool\n    aliases: []\n    summary: "The leading tool (Example Corp, 2026-10-21)."\n'
+            '    summary_source: "https://vendor.example/products/old-tool"\n'), encoding="utf-8")
+        st.fire(earlier_edit=False)
+        got = {c["surface"]: c for c in cl.build(RUN, base, root=st.dir) if c["kind"] == "registry"}
+        # The gate refuses the two summaries no new entry of the fire asked for. The one for a product of an entry
+        # the fire updated is read by a pass all the same. The one for a product no entry of the fire names has no
+        # entry to belong to, and the summary the fire left alone is no claim of it.
+        assert sorted(got) == ["registry product:example-server", "registry product:old-gateway"], list(got)
+        claim = got["registry product:example-server"]
+        assert claim["entry"] == "2026-10-21/new-flaw" and claim["urls"] == [page], claim
+        assert "Application server of Example Corp" in claim["text"]
+        updated = "2026-05-10/example-flaw"
+        assert got["registry product:old-gateway"]["entry"] == updated, "the updated entry that names the product"
+        assert got["registry product:old-gateway"]["urls"] == ["https://vendor.example/products/old-gateway"]
+        # the product page is the claim's page and no page of the entry
+        work = st.dir / "work" / RUN
+        work.mkdir(parents=True)
+        scope, _ = cl.build_scope(cl.build(RUN, base, root=st.dir), run_id=RUN, iteration=1, role="first",
+                                  work=work, root=st.dir)
+        mine = next(c for c in scope if c["surface"] == "registry product:example-server")
+        assert mine["urls"] == [page], mine
+        assert all(page not in str(c.get("passages") or "") for c in scope if c["kind"] != "registry")
+    finally:
+        st.close()
+
+
 def test_a_citation_covers_the_uncited_sentences_before_it():
     # One citation after three sentences names the page for all three,
     # and each sentence stays a claim row of its own
@@ -1384,6 +1476,50 @@ def test_every_sentence_the_budget_counts_stands_in_a_row():
         rows = [tok(c["text"]) for c in cl._prose_claims("e", "body", text)]
         for s in wb.sentences(text):
             assert any(tok(s) in r for r in rows) or len(s.split()) < 2, (s, rows)
+
+
+def test_a_block_of_detection_code_is_one_row_and_moves_no_other():
+    """docs/adr/0083: the verifier answers for a block as one claim, on the page
+    its item cites. No line of the code is a sentence, so every other row keeps
+    its id, and an entry without code has the rows it had."""
+    a, b = "https://a.example/1", "https://b.example/2"
+    rule = ("  ```sigma derived\n  title: Shell under the web server\n  logsource:\n    category: process_creation\n"
+            "  detection:\n    selection:\n      ParentImage|endswith: '\\w3wp.exe'\n    condition: selection\n  ```\n")
+    plain = (f"The flaw runs code ([A, 2026-12-01]({a})).\n\n**Detection:** look back a month:\n\n"
+             f"- Process creation: shells under the web server account ([A, 2026-12-01]({a})).\n"
+             f"- Web server logs: requests with script tags.\n- File system: new files in the web root ([B, 2026-12-02]({b})).\n\n"
+             "**Triage:** Deployments write there too.")
+    first = plain.replace(f"([A, 2026-12-01]({a})).\n- Web", f"([A, 2026-12-01]({a})).\n{rule}- Web")
+    covered = plain.replace("script tags.\n", "script tags.\n" + rule.replace("sigma derived", "commands source license=MIT"))
+    before = cl._prose_claims("e", "body", plain)
+    assert not [c for c in before if c["kind"] == "detection-code"]
+    # the block's page is the one its own item cites, never a neighbour's (the gate FAILs an item with code and none)
+    for text, urls, said in ((first, [a], "sigma derived"), (covered, [], "commands source license=MIT")):
+        rows = cl._prose_claims("e", "body", text)
+        code = [c for c in rows if c["kind"] == "detection-code"]
+        assert [c for c in rows if c["kind"] != "detection-code"] == before, "the prose rows are those of the entry without code"
+        assert len(code) == 1 and code[0]["urls"] == urls and code[0]["surface"] == "body", code
+        assert code[0]["text"].startswith(f"detection code ({said}) under ") and "condition: selection" in code[0]["text"], code
+        assert "ParentImage" not in " ".join(c["text"] for c in rows if c is not code[0])
+    assert cl._prose_claims("e", "section 2026-12-02T00:00:00Z", first)[-1]["kind"] != "detection-code", "only the main analysis"
+    changed = cl._prose_claims("e", "body", first.replace("w3wp.exe", "httpd.exe"))
+    assert {c["claim_id"] for c in changed} ^ {c["claim_id"] for c in cl._prose_claims("e", "body", first)} == {
+        changed[-1]["claim_id"], cl._prose_claims("e", "body", first)[-1]["claim_id"]}, "a changed value is a new claim"
+    # white space is meaning in code: a `condition` moved out of `detection` is another rule
+    moved = cl._prose_claims("e", "body", first.replace("    condition: selection", "  condition: selection"))
+    assert moved[-1]["claim_id"] != cl._prose_claims("e", "body", first)[-1]["claim_id"]
+    assert [c["claim_id"] for c in moved[:-1]] == [c["claim_id"] for c in before]
+    # a later truth ledger never leaves out a block, nor an item of a Detection list
+    entry = {"id": "e", "body": first, "priority": "high"}
+    entry["_labelled"] = cl._labelled_texts(entry)
+    rows = cl._prose_claims("e", "body", first)
+    items = [c for c in rows[:-1] if "shells under" in c["text"] or "script tags" in c["text"] or "web root" in c["text"]]
+    assert len(items) == 3 and all(c["text"] in entry["_labelled"] for c in items), entry["_labelled"]
+    assert "ParentImage" not in entry["_labelled"]
+    for c in items + [rows[-1]]:
+        assert cl.settled_reason(c, entry, [], lambda run: {}, {}) == (False, "labelled line"), c
+    narrative = next(c for c in rows if c["text"].startswith("The flaw runs code"))
+    assert cl.settled_reason(narrative, entry, [], lambda run: {}, {})[1] != "labelled line"
 
 
 def test_the_words_after_a_citation_name_both_neighbouring_pages():

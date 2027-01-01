@@ -79,6 +79,9 @@ Record semantics (keys are permanent, lists are append-mostly):
                             that only the earlier side changed stays. What the
                             sources marked (`src`, `exploited`, `poc`) adds up, the
                             first rule stays, `gone` and `same_as` stay once set
+- state/cve_facts/**/*.jsonl  union by id, and a line is one unit. A line that only
+                            one side changed is that side's. Of two changed lines the
+                            longer one stays, so that both orders give the same bytes
 - state/threat_model.json   snapshots by run, pins by kind and key.
 
 Stdlib only: this runs inside the routine container and on a bare GitHub
@@ -100,6 +103,7 @@ sys.path.insert(0, str(ROOT / "site"))
 
 THREAT_RECORD_RE = re.compile(r"threat-model/(?:requirements|events|scenarios)/[^/]+\.md")
 CVE_ROWS_RE = re.compile(r"state/cves/(?:\d{4}/\d{4}-\d\d-\d\d|older/\d{4}-\d\d)\.jsonl")
+CVE_FACTS_RE = re.compile(r"state/cve_facts/(?:\d{4}/\d{4}-\d\d-\d\d|older/\d{4}-\d\d)\.jsonl")
 
 _MISSING = object()
 
@@ -1068,7 +1072,7 @@ def merge_cve_stream(base_text, ours_text, theirs_text) -> str:
     return _json_dump(out, _json_style(ours_text))
 
 
-HISTORY_ORDER = {"lead": 0, "returned": 0, "admitted": 0, "exploited": 1, "dropped": 2}
+HISTORY_ORDER = {"lead": 0, "returned": 0, "admitted": 0, "exploited": 1, "weaker": 1, "dropped": 2}
 CVE_RE = re.compile(r"CVE-(\d{4})-(\d+)")
 
 
@@ -1081,7 +1085,8 @@ def id_order(name: str) -> tuple:
 def merge_cve_history(base_text, ours_text, theirs_text) -> str:
     """state/cve_history.jsonl: one CVE a line. Events only ever get added, so the union of both sides is the
     whole truth. Two sides with the same run and kind hold the same event, the copy with facts stays. A watch and a
-    fire that raised the same flaw with no drop between them leave the fire's event."""
+    fire that raised the same flaw with no drop between them leave the fire's event. Two `weaker` events in a row are
+    two facts (a listing taken back, then an exploit tag): they are one only with the same reason on the same day."""
     out: dict = {}
     for side, text in (("ours", ours_text), ("theirs", theirs_text)):
         for n, line in enumerate((text or "").split("\n"), 1):
@@ -1102,7 +1107,8 @@ def merge_cve_history(base_text, ours_text, theirs_text) -> str:
         row = sorted(events.items(), key=lambda x: order(x[1]))
         for (k1, a), (k2, b) in zip(row, row[1:]):
             watch = [k for k in (k1, k2) if k[0].endswith("-watch")]
-            if a["what"] == b["what"] != "dropped" and len(watch) == 1:
+            same = a["what"] != "weaker" or (a.get("why"), str(a["at"])[:10]) == (b.get("why"), str(b["at"])[:10])
+            if a["what"] == b["what"] != "dropped" and len(watch) == 1 and same:
                 events.pop(watch[0], None)
     rows = ({"id": c, "events": sorted(out[c].values(), key=order)} for c in sorted(out, key=id_order))
     return "".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n" for r in rows)
@@ -1191,6 +1197,62 @@ def merge_cve_rows(base_text, ours_text, theirs_text) -> str:
     return "".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n" for r in rows)
 
 
+# --- state/cve_facts/: the facts of a CVE, one line each ------------------------
+
+FACT_KEYS = ("id", "cvss", "kev", "links", "affected", "cut", "unstated")  # the order they are written in
+
+
+def facts_shape(line: dict) -> dict:
+    """The keys of a facts line in their order, without those that have no value. What stands inside a key stays as it is."""
+    return {k: line[k] for k in dict.fromkeys((*FACT_KEYS, *sorted(line))) if line.get(k) not in (None, "", [], {})}
+
+
+def facts_line(line: dict) -> str:
+    """One line of a file under state/cve_facts/, as the writer and a merge both write it."""
+    return json.dumps(facts_shape(line), ensure_ascii=False, separators=(",", ":")) + "\n"
+
+
+def _fact_lines(text: str | None, side: str, report: list | None = None) -> dict:
+    """The lines of one side by id. A line that cannot be read is left out and reported, as the writer of the store leaves
+    it out: the facts never hold up a merge, and so never a row or a publish. Its row is then owed a line, which
+    `python3 tools/vuln.py check` names until a read writes it again."""
+    out, bad = {}, []
+    for n, raw in enumerate((text or "").split("\n"), 1):
+        if not raw.strip():
+            continue
+        try:
+            line = json.loads(raw)
+            if not re.fullmatch(r"CVE-\d{4}-\d+|GHSA(?:-\w+)+", line["id"]):
+                raise ValueError("another shape")
+        except (ValueError, KeyError, TypeError, RecursionError):
+            bad.append(n)
+            continue
+        out[line["id"]] = facts_line(line)
+    if bad and report is not None:
+        report.append(f"cve facts {side}: {len(bad)} line{'' if len(bad) == 1 else 's'} that cannot be read left out (line {bad[0]}{' and others' if len(bad) > 1 else ''}). "
+                      "The rows stay, and `python3 tools/vuln.py check` names a row that is owed a line")
+    return out
+
+
+def merge_cve_facts(base_text, ours_text, theirs_text, report: list | None = None) -> str:
+    """One file under state/cve_facts/. A line is one unit: the facts of one record belong together, and no key of it is
+    joined with the other side's. No side ever removes a line, so the union of the ids is the whole truth. A line that one
+    side left as the base has it is the other side's. Of two lines that both changed, the longer one stays and then the
+    later one by the alphabet: a record mostly gains statements, and both orders must give the same bytes. So a line can
+    keep a statement that its author took back, when one side read the record before that and the other after: a line has
+    no date to decide by. The next read that makes the row again makes the line again from the record."""
+    base, ours, theirs = _fact_lines(base_text, "base"), _fact_lines(ours_text, "ours", report), _fact_lines(theirs_text, "theirs", report)
+
+    def pick(i: str) -> str:
+        a, b = ours.get(i), theirs.get(i)
+        if a is None or b is None or a == b:
+            return a or b
+        if base.get(i) in (a, b):
+            return b if base[i] == a else a
+        return max(a, b, key=lambda x: (len(x.encode("utf-8")), x))
+    return "".join(pick(i) for i in sorted({*ours, *theirs}, key=id_order))
+
+
 MERGERS = {
     "state/cve_stream.json": merge_cve_stream,
     "state/cve_history.jsonl": merge_cve_history,
@@ -1209,7 +1271,7 @@ MERGERS = {
 
 
 def mergeable(path: str) -> bool:
-    return path in MERGERS or bool(THREAT_RECORD_RE.fullmatch(path) or CVE_ROWS_RE.fullmatch(path))
+    return path in MERGERS or bool(THREAT_RECORD_RE.fullmatch(path) or CVE_ROWS_RE.fullmatch(path) or CVE_FACTS_RE.fullmatch(path))
 
 
 def merge_path(path: str, base: str | None, ours: str, theirs: str, report: list) -> str:
@@ -1217,6 +1279,8 @@ def merge_path(path: str, base: str | None, ours: str, theirs: str, report: list
         return merge_threat_record(base, ours, theirs, report)
     if CVE_ROWS_RE.fullmatch(path):
         return merge_cve_rows(base, ours, theirs)
+    if CVE_FACTS_RE.fullmatch(path):
+        return merge_cve_facts(base, ours, theirs, report)
     fn = MERGERS.get(path)
     if fn is None:
         raise MergeError(f"{path}: no structured merger for this path")
@@ -1304,6 +1368,52 @@ def cmd_merge(path: str, base: str, ours: str, theirs: str, out: str | None) -> 
 # self-test
 # ---------------------------------------------------------------------------
 
+def _selftest_resolve(path: str, base: str | None, ours: str, theirs: str) -> str:
+    """A real conflict on `path` in a repository of its own, resolved by `cmd_resolve`. Returns the file as it is staged, or what went
+    wrong. Without a `base` both sides make the file, as two reads of one day do."""
+    global ROOT
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        env.pop(name, None)
+    before, here = ROOT, os.getcwd()
+    with tempfile.TemporaryDirectory() as d:
+        def git(*args):
+            return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false", *args], cwd=d, env=env, capture_output=True, text=True)
+
+        def put(text: str, message: str):
+            (Path(d) / path).parent.mkdir(parents=True, exist_ok=True)
+            (Path(d) / path).write_text(text, encoding="utf-8")
+            git("add", "-A")
+            return git("commit", "-qm", message)
+        if git("init", "-q", "-b", "main").returncode or git("commit", "-q", "--allow-empty", "-m", "first").returncode or base is not None and put(base, "base").returncode:
+            return "git could not make the repository"
+        git("checkout", "-q", "-b", "side")
+        put(theirs, "theirs")
+        git("checkout", "-q", "main")
+        put(ours, "ours")
+        if git("merge", "--no-edit", "side").returncode == 0:
+            return "git merged the file without a conflict"
+        saved = dict(os.environ)
+        try:
+            ROOT = Path(d)
+            os.chdir(d)
+            os.environ.clear()
+            os.environ.update(env)
+            with open(os.devnull, "w") as quiet:
+                out, sys.stdout = sys.stdout, quiet
+                try:
+                    code = cmd_resolve()
+                finally:
+                    sys.stdout = out
+        finally:
+            ROOT = before
+            os.chdir(here)
+            os.environ.clear()
+            os.environ.update(saved)
+        staged = git("show", f":0:{path}")
+        return staged.stdout if code == 0 and staged.returncode == 0 else f"resolve ended with {code}: {staged.stderr}"
+
+
 def _selftest() -> int:
     failures = []
 
@@ -1374,6 +1484,48 @@ def _selftest() -> int:
         check(False, "cve_history: a broken side must not merge")
     except MergeError:
         check(True, "cve_history: a broken side is refused")
+
+    # cve_history: a status that became weaker is an event like the others, and a watch and a fire that both saw it leave one
+    wk = lambda run: {**ev("2026-12-26T04:00Z", run, "weaker"), "why": "kev-removed"}  # noqa: E731
+    both = [merge_cve_history(None, text({"CVE-2099-1": x}), text({"CVE-2099-1": y})) for x, y in (([wk("2026-12-26T0400Z-watch")], [wk("b")]), ([wk("b")], [wk("2026-12-26T0400Z-watch")]))]
+    check(both[0] == both[1] and [(e["run"], e["what"], e["why"]) for e in json.loads(both[0])["events"]] == [("b", "weaker", "kev-removed")], f"cve_history: weaker: {both[0]}")
+    two = [{**ev("2026-12-25T12:00Z", "2026-12-25T1200Z-watch", "weaker"), "why": "kev-removed"}, {**ev("2026-12-28T03:55Z", "2026-12-28T0355Z-intel", "weaker"), "why": "no-public-exploit"}]
+    for name, pair in (("another reason on another day", two), ("another reason on the same day", [two[0], {**two[1], "at": "2026-12-25T13:00Z"}]),
+                       ("the same reason on another day", [two[0], {**two[1], "why": "kev-removed"}])):
+        whole, sides = text({"CVE-2099-1": pair}), [text({"CVE-2099-1": [x]}) for x in pair]
+        got = [merge_cve_history(*x) for x in ((whole, whole, whole), (None, *sides), (None, *sides[::-1]), (sides[0], whole, sides[0]), (sides[1], sides[1], whole))]
+        check(len(set(got)) == 1 and [(e["run"], e["why"]) for e in json.loads(got[0])["events"]] == [(e["run"], e["why"]) for e in pair], f"cve_history: two weaker events, {name}, are two facts: {got[0]}")
+    try:
+        merge_cve_history(None, h1, text({"CVE-2099-1": [ev("2026-12-26T04:00Z", "b", "no-such-kind")]}))
+        check(False, "cve_history: an unknown kind of event must not merge")
+    except MergeError:
+        pass
+
+    # cve_facts: the union by id, a line is one unit, and the same bytes whichever side is ours
+    fl = lambda i, **k: facts_line({"id": i, **k})  # noqa: E731
+    sc = lambda n: [{"score": n, "version": "3.1", "by": "cna"}]  # noqa: E731
+    fpath = "state/cve_facts/2026/2026-12-30.jsonl"
+    f0 = fl("CVE-2099-9", unstated=["cvss", "affected"]) + fl("CVE-2099-10", cvss=sc(5.0), unstated=["affected"])
+    fa = fl("CVE-2099-9", cvss=sc(7.5), unstated=["affected"]) + fl("CVE-2099-10", cvss=sc(5.0), unstated=["affected"]) + fl("CVE-2099-11", unstated=["cvss", "affected"])
+    fb = fl("CVE-2098-1", unstated=["cvss", "affected"]) + fl("CVE-2099-9", cvss=sc(7.5), kev={"added": "2026-12-20", "due": "2027-01-10"}, unstated=["affected"]) + fl("CVE-2099-10", cvss=sc(9.8), unstated=["affected"])
+    fm = merge_path(fpath, f0, fa, fb, [])
+    got = {json.loads(x)["id"]: json.loads(x) for x in fm.splitlines()}
+    check(fm == merge_path(fpath, f0, fb, fa, []) and merge_path(fpath, None, fa, fb, []) == merge_path(fpath, None, fb, fa, []), f"cve_facts: both directions, with a base and without: {fm}")
+    check(list(got) == ["CVE-2098-1", "CVE-2099-9", "CVE-2099-10", "CVE-2099-11"], f"cve_facts: the union in the order of the ids: {list(got)}")
+    check(got["CVE-2099-10"]["cvss"][0]["score"] == 9.8, "cve_facts: a line that one side left alone is the other side's")
+    check(got["CVE-2099-9"] == json.loads(fb.splitlines()[1]), "cve_facts: of two changed lines one stays whole, the longer one")
+    check(merge_path(fpath, fa, fa, fa, []) == fa and list(json.loads(fa.splitlines()[0])) == ["id", "cvss", "unstated"], "cve_facts: the same bytes, the keys in their order")
+    check(mergeable(fpath) and mergeable("state/cve_facts/older/2024-03.jsonl") and not mergeable("state/cve_facts/2026/notes.jsonl"), "cve_facts: the paths")
+    for torn in ("{half\n", '{"id":"no id"}\n', "<<<<<<< ours\n", '{"id":"CVE-2099-9","cvss":\n'):  # a line nobody can read costs that line and never the merge
+        said, back = [], []
+        one, other = merge_path(fpath, f0, fa, fb + torn, said), merge_path(fpath, f0, fb + torn, fa, back)
+        check(one == other == fm and len(said) == len(back) == 1 and "1 line that cannot be read left out" in said[0], f"cve_facts: a damaged line is left out and reported, both directions: {said}")
+    said = []
+    check(merge_path(fpath, f0, fa, fb.replace('{"id":"CVE-2099-10",', '{"id":"CVE-2099-10" oops', 1), said) == fm.replace('"score":9.8', '"score":5.0') and said, "cve_facts: the line of the other side stands where one side's is damaged")
+    check(merge_path(fpath, "{half", "{half", fa, []) == fa and merge_path(fpath, None, "\x00\x01", "{", []) == "", "cve_facts: a side with nothing to read gives the other side's lines")
+    check(_selftest_resolve(fpath, f0, fa, fb) == fm, "cve_facts: `resolve` merges a conflicted file of the store and stages it")
+    check(_selftest_resolve(fpath, f0, fb, fa) == fm, "cve_facts: `resolve` gives the same bytes with the sides exchanged")
+    check(_selftest_resolve(fpath, None, fa, fb) == merge_path(fpath, None, fa, fb, []), "cve_facts: `resolve` merges a file that both sides made")
 
     # cves_seen: both sides add different CVEs, one bumps last_seen.
     base = {"cves": [{"id": "CVE-1", "first_seen": "2026-01-01", "last_seen": "2026-01-01", "title": "a", "primary_source_url": "u"}],
@@ -1530,7 +1682,7 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("resolve", help="merge every conflicted known path in the git index")
     m = sub.add_parser("merge", help="merge three versions of one known path")
-    m.add_argument("path", help="one of " + ", ".join(sorted(MERGERS)) + ", a record under threat-model/ or a file under state/cves/")
+    m.add_argument("path", help="one of " + ", ".join(sorted(MERGERS)) + ", a record under threat-model/ or a file under state/cves/ or state/cve_facts/")
     m.add_argument("base")
     m.add_argument("ours")
     m.add_argument("theirs")

@@ -34,6 +34,7 @@ A tool result holds about 50 KB. `shell` cuts the middle out of a longer output 
 - A sub-agent starts without `CLAUDE.md`, as under Claude Code. What it needs is in its definition and its brief.
 - Nobody answers a question, and a refused tool call stays refused. Do the work another way inside the rules, or record what was lost.
 - `opencode_worktree_remove` may stand in your tool list. Never call it: a fire removes no worktree.
+- No intel provider is connected: your tool list holds no `mcp__<server>__` tool. Where a prompt names a provider, its rule for that case applies.
 
 ## Model identity
 

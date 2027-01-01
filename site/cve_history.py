@@ -45,9 +45,11 @@ NOTE_CHARS = 420       # of a note on the page. data/cve-history.json keeps all 
 KEV_URL = "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
 
 # The first that holds, the order `vuln.py history <CVE>` uses too.
-STATE_WORDS = {"entry": cve_stream.STATUS_WORDS["entry"], "lead": cve_stream.STATUS_WORDS["lead"], "dropped": cve_stream.STATUS_WORDS["dropped"], "named": "Named in a finding"}
+STATE_WORDS = {"entry": cve_stream.STATUS_WORDS["entry"], "lead": cve_stream.STATUS_WORDS["lead"], "dropped": cve_stream.STATUS_WORDS["dropped"], "named": "Named in a finding",
+               "weaker": "Public status weaker"}  # the last: no finding and no decision, a source took back what it said
 WHAT_WORDS = {
     "lead": "New lead", "admitted": "Admitted by a rule", "dropped": "Dropped", "returned": "Back as a lead", "exploited": "Exploited",
+    "weaker": "Public status weaker",
     "published": "Published", "added": "Added to a finding",
     "updated": "Updated", "corrected": "Corrected", "covered": "New report not added",
 }
@@ -55,10 +57,12 @@ WHY_WORDS = {
     "exploited": "exploited", "public-exploit": "a public exploit is known",
     "critical": "a score that a rule asks for", "score": "a score that a rule asks for", "rule": "what a rule asks for",
     "kev": "listed in CISA KEV", "cisa": "CISA says active", "euvd": "ENISA's EUVD says exploited", "msrc": "Microsoft says exploited",
+    # of a `weaker` event, the words of tools/vuln_history.py
+    "kev-removed": "CISA KEV no longer lists it", "cisa-not-active": "CISA's assessment no longer says that it is exploited", "no-public-exploit": "no source names a public exploit any more",
     **{k: v for k, v in DROP_WORDS.items() if k != "carried"},
 }
 _IN_ENTRY = re.compile(r"The entry (\S+) came from this lead")  # the note of a "not-in-entry" drop
-_ORDER = {"lead": 0, "returned": 0, "admitted": 0, "exploited": 1, "dropped": 2, "published": 3, "added": 3, "covered": 4}  # of events of one minute
+_ORDER = {"lead": 0, "returned": 0, "admitted": 0, "exploited": 1, "weaker": 1, "dropped": 2, "published": 3, "added": 3, "covered": 4}  # of events of one minute
 _CVE = re.compile(r"CVE-\d{4}-\d{4,}")
 _ID = re.compile(r"CVE-\d{4}-\d{4,}|GHSA(?:-[0-9a-z]{4}){3}")  # GitHub's id stands for an advisory without a CVE
 
@@ -68,16 +72,23 @@ COMMENT = (
     "state is the first that holds: entry (a published entry carries it in its "
     "cves[]) | lead (raised from public records, open, not reviewed) | dropped "
     "(a fire decided not to publish it, reason says why) | named (an entry only "
-    "names it). since is the time of the event that set the state. came_back is "
+    "names it) | weaker (no entry holds or names it, no rule raised it and nothing "
+    "was decided about it: a public source took back what it said, reason says "
+    "what and since says when). since is the time of the event that set the state. came_back is "
     "the time a dropped CVE became a lead or an entry, null when it never did. "
     "events[] are oldest first. what: lead | admitted (a rule with the action entry took it, "
-    "an entry follows without triage) | dropped | returned | exploited "
+    "an entry follows without triage) | dropped | returned | exploited | weaker "
+    "(a public source took back what it said: the catalogue of exploited flaws no "
+    "longer lists the CVE, an assessment no longer says exploited, or no source "
+    "names a public exploit any more. It is written for any CVE on file, decides "
+    "nothing and changes the state of no CVE that has another one) "
     "(stored by the pipeline) | published | added | updated | corrected "
     "(derived from the entries, entry and url say which) | covered (a fire left "
     "a report out while the published entry in entry and url held the CVE: no drop "
     "of the CVE, it changes neither state nor came_back). why of dropped: gate | "
     "scope | no-detail | duplicate | borderline | not-in-entry (the entry of its "
     "lead does not name this CVE, entry and url say which) | rule-no-longer-met. "
+    "why of weaker: kev-removed | cisa-not-active | no-public-exploit. "
     "rule is the name of the rule behind an event, null when none is on record. name is the product "
     "or subject, null when it was not kept. facts is what the public record "
     "said at that moment, null when it was not kept. status is incomplete when a "
@@ -177,16 +188,22 @@ def _entry_events(cid: str, e: dict[str, Any], first_seen: str, site_url: str) -
     return out
 
 
-def state_of(events: list[dict[str, Any]], *, carried: bool = False) -> tuple[str, dict[str, Any] | None]:
+def state_of(events: list[dict[str, Any]], *, carried: bool = False, named: bool = False) -> tuple[str, dict[str, Any] | None]:
     """The state and the event that set it. `exploited` changes no state: it is
-    written only where an entry says so already."""
+    written only where an entry says so already. `weaker` changes none either,
+    and it is written for any CVE on file: a CVE with nothing else, which no
+    entry names (`named`), is in a state of its own that claims no finding and
+    no decision."""
     entry = next((ev for ev in events if ev["what"] in ("published", "added")), None)
     if entry:
         return "entry", entry
     last = next((ev for ev in reversed(events) if ev["what"] in ("lead", "returned", "admitted", "dropped")), None)
     if carried or last and last["what"] != "dropped":
         return "lead", last if last and last["what"] != "dropped" else None
-    return ("dropped", last) if last else ("named", None)
+    if last:
+        return "dropped", last
+    less = None if named else next((ev for ev in reversed(events) if ev["what"] == "weaker"), None)
+    return ("weaker", less) if less else ("named", None)
 
 
 def _came_back(events: list[dict[str, Any]], state: str) -> str | None:
@@ -244,9 +261,9 @@ def build(stored: dict[str, list[dict[str, Any]]], *, entries: list[dict[str, An
         if held:  # the subject of a line about a left out report is not the name of the flaw
             mine = [dict(ev, name=None) if ev["what"] in ("dropped", "covered") else ev for ev in mine]
         events = _sorted(events + mine)
-        state, by = state_of(events, carried=cid in carried)
+        state, by = state_of(events, carried=cid in carried, named=cid in named)
         out[cid] = {"state": state, "since": by["at"] if by else None,
-                    "reason": WHY_WORDS.get(by["why"], by["why"]) if by and state == "dropped" else None,
+                    "reason": WHY_WORDS.get(by["why"], by["why"]) if by and state in ("dropped", "weaker") else None,
                     "came_back": _came_back(events, state), "events": events}
     return cve_stream._masked({"_comment": COMMENT, "status": "ok" if ok else "incomplete", "cves": out}, mask)
 
@@ -372,6 +389,9 @@ def decision_html(rec: dict[str, Any]) -> str:
         return word + (f" since {day}" if day else "") + ". An agent researches it next."
     if state == "named":
         return word + ". Nothing was decided about the CVE itself."
+    if state == "weaker":
+        why = str(rec.get("reason") or "")
+        return word + (f" since {day}" if day else "") + (f": {_e(why)}" if why else "") + ". No rule raised the CVE and nothing was decided about it. This is no all-clear."
     if state == "entry":
         back = f" It was dropped before and came back on {components.time_tag(str(rec['came_back'])[:10])}." if rec.get("came_back") else ""
         return f"{word} on {day}.{back}"

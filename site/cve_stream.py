@@ -2,7 +2,8 @@
 for every CVE the pipeline reads, what public records say about it and what
 became of it.
 
-Reads state/cves/ (the rows, through tools/vuln_rows.py), state/cve_stream.json
+Reads state/cves/ (the rows, through tools/vuln_rows.py), state/cve_facts/ (the
+facts of a CVE beside its row, through tools/vuln_facts.py), state/cve_stream.json
 (leads, due findings, reads and sources, written by `tools/vuln.py
 stream-close` and `watch`), config/vulnerability-rules.yaml,
 config/well-known-products.yaml and,
@@ -16,6 +17,8 @@ unaffected or that a flaw is unused, because the data cannot show either.
   load, load_rows      a state file, None when absent. The rows, and what of them could not be read
   build                the state file plus resolved links -> the leads, reads and advisories the pages show
   build_rows, files    rows, decisions and entries -> the rows of the page, cut into data/vulns/*.json
+  load_facts           the facts lines of the listed rows (FACTS_ON_SITE, or of the whole store) -> data/vulns/facts/,
+                       parts of their own that the page loads for one CVE id. Shown by vulns.js alone
   render_body          both -> the page's HTML. assets/js/vulns.js filters and loads the parts
   row_cells            one row. vulns.js writes the same markup, site/browser_check.js compares them
   short_row            one lead for the landing page
@@ -28,6 +31,7 @@ Pure functions but for the two loaders, no import from build.py (like reader_vie
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import re
@@ -44,10 +48,16 @@ _TOOLS = str(Path(__file__).resolve().parents[1] / "tools")
 if _TOOLS not in sys.path:
     sys.path.append(_TOOLS)
 import vuln_known as vk  # noqa: E402  (the list of well-known products, and through it the rules)
+import vuln_facts as vfa  # noqa: E402  (the facts of a CVE beside its row)
 import vuln_rows as vw  # noqa: E402  (the rows, their files and the status)
 
 PAGE_DAYS = 7          # the page opens on what was decided in these days
 KEEP_DAYS = 90         # days of rows on the site
+# Which facts lines of state/cve_facts/ the site publishes. "listed": the line of every row that stands in a row part,
+# so the facts follow the window of the rows (about 70 MiB once the window is full, and flat from then on). "all": every
+# line of the store, which grows without an end (about 261 MiB after 12 months). The one place to switch it.
+FACTS_ON_SITE = "listed"
+FACTS_STORE = "state/cve_facts/"  # the folder of the repository that holds every line, whatever the site holds
 UNREAD_DAYS = 3        # after so many days a source that only the watch reads counts as unread
 ROWS_SHOWN = 100       # rows in the HTML, the most a reader without JavaScript gets
 PORTION = 50           # rows that "Show more" adds
@@ -93,6 +103,28 @@ SENTENCES = {"none": "No rule chose it", "will": "The next run writes it", "cite
 RULE_WORDS = {
     "network": "over the network", "no-privileges": "no login", "no-user": "no user action",
     "total": "total impact", "known-vendor": "known vendor",
+}
+# Words of the facts of one CVE (state/cve_facts/), which vulns.js shows when a reader enters its id. `{}` is where a
+# value of the record stands. index.json carries them, like every word of a row.
+FACT_WORDS = {
+    "title": "What public records state about {}", "label": "Computed from public records, not reviewed.",
+    "none": "No facts on file for this CVE.", "since": "Facts are on file for rows first written on or after {}.", "never": "No row has facts on file yet.",
+    "nothing": "A row without them says nothing about scores, products or versions.",
+    "unread": "The facts of this CVE are on file, and they could not be read.",
+    "damaged": "A file of facts that may hold this CVE could not be read in full, so its facts may be missing here.",
+    "loading": "Loading the facts", "lost": "The facts of this CVE could not be loaded.", "again": "Try again",
+    "score": "Score", "by": "by", "no_score": "No source that was read gives a score.",
+    "who": {**SCORER_WORDS, "other": "another party in the record"},
+    "kev": "CISA KEV", "added": "Listed on {}", "listed": "Listed", "due": "Action due", "ransomware": "Ransomware use", "own_word": "{}, in the catalogue's word",
+    "kev_link": "Behind the listing", "ref": "Tagged as an exploit",
+    "products": "Products", "no_products": "The author's part of the record names no product, or the record was not read.",
+    "cut": "The record names {} more than are kept here.", "unnamed": "A product without a name", "more_products": "{} more products",
+    "ranges": "Affected", "from": "From {}", "first": "From the first version", "fixed": "up to, not including, {}", "last": "up to and including {}", "open": "with no end stated",
+    "scheme": "version scheme {}", "versions": "Single versions", "fixed_in": "Fixed in", "rest": "Other versions", "record_word": "{}, in the record's word",
+    "stated": "Version data", "complete": "Every statement of the record about affected versions is listed here.",
+    "incomplete": "The record says more about affected versions than is listed here, or less than a match needs. A version outside the list is not cleared.",
+    "package": "Package", "purl": "Package URL", "collection": "Collection", "cpe": "CPE", "ids": "Ids on this site",
+    "more": "and {} more in the record", "fold": "{} more",
 }
 RETURN_WORDS = {"exploited": "now exploited", "public-exploit": "a public exploit is now known", "critical": "its new score meets a rule"}
 # Two holes the page says from their own field, which is newer than the sentence.
@@ -300,6 +332,108 @@ def load_rows(root: Path, today: str, on_file: set[str]) -> tuple[dict[str, dict
     return rows, say
 
 
+_FACT_FILE = re.compile(r"(?:(\d{4})/(\1-\d\d-\d\d)|older/(\d{4}-\d\d))\.jsonl")  # a file of state/cve_facts/, as tools/vuln_facts.py names it
+_FACT_ID = re.compile(r'\s*\{\s*"id"\s*:\s*"([^"]+)"')  # the id of a line, also of one that cannot be read to its end
+NO_FACTS: dict[str, Any] = {"texts": {}, "parts": [], "since": "", "unread": 0, "problems": []}
+
+
+def load_facts(root: Path, rows_root: Path, mask: Callable[[str], str] = lambda text: text, listed: dict[str, set[str]] | None = None) -> dict[str, Any]:
+    """The facts lines of state/cve_facts/ (`root`) as the parts of data/vulns/facts/, the first day of that store and
+    what could not be read: {"texts" by file name, "parts" (the list for index.json, each with the `ids` of its lines),
+    "since", "unread", "problems"}. `listed` says which lines: {file of the store: the ids of the rows that the site
+    lists}, and no other line goes out. None: every line of the store, whether the site lists its row or not. The parts
+    are the files of the store: one for the CVEs published on a day, one for a month of CVEs published before the first
+    day of the rows. So the day of publication alone says where the line of a CVE stands. One file is read and written
+    at a time, and a file without a listed row is only asked for its ids.
+
+    A line or a file that cannot be read is left out and never read as "no facts": its id stands in `unread` of the
+    part, and where no id can be read the part is `damaged`. Its id still counts for the first day, which is the
+    earliest `seen` of a row that has a line, read from both stores and from no constant, "" while no row has one
+    (tools/vuln_facts.py `Since`). `python3 tools/vuln.py check` names such a line or file, so the build prints no
+    warning for it. It prints one for a line that holds a number which is no JSON number, which that check lets pass."""
+    texts: dict[str, str] = {}
+    parts: list[dict[str, Any]] = []
+    have: set[str] = set()
+    problems: list[str] = []
+    loud: list[str] = []
+    count = 0
+    for path in vfa.files(root):
+        store = f"{path.parent.name}/{path.name}"
+        wanted = None if listed is None else listed.get(store)
+        try:
+            raw = [t for t in path.read_text(encoding="utf-8", errors="replace").split("\n") if t.strip()]
+        except OSError:
+            raw = []
+        named = [hit[1] for t in raw if (hit := _FACT_ID.match(t)) and vw.ID.fullmatch(hit[1])]
+        have.update(named)
+        if listed is not None and not wanted:
+            continue  # no row of this file is listed: its ids count for the first day, and nothing of it goes out
+        if not (m := _FACT_FILE.fullmatch(store)):
+            problems.append(f"{store}: no file of the store has this name")
+            count += 1
+            continue
+        kind, pub = ("day", m[2]) if m[2] else ("older", m[3])
+        say: list[str] = []
+        lines = vfa._read(path, say)
+        have.update(lines)
+        # A line whose id nobody can read, or a file that cannot be opened: no CVE can be named for it.
+        lost = (len(raw) - len(named) - len(set(lines) - set(named))) if raw else int(bool(say))
+        kept: list[tuple[str, str]] = []
+        unread = {i for i in set(named) - set(lines) if wanted is None or i in wanted}
+        for cid in sorted((i for i in lines if wanted is None or i in wanted), key=vfa.id_order):
+            if (text := _fact_text(lines[cid], mask)) is None:
+                unread.add(cid)
+                loud.append(f"{store}: the line of {cid} holds a number that is no JSON number")
+            else:
+                kept.append((cid, text))
+        problems += say
+        count += len(unread) + max(lost, 0)
+        if not kept and not unread and lost <= 0:
+            continue
+        cut, size = [[]], 0
+        for cid, text in kept:
+            n = len(text.encode()) + 2
+            if size + n > PART_MAX - 512 and cut[-1]:
+                cut.append([])
+                size = 0
+            cut[-1].append((cid, text))
+            size += n
+        for i, some in enumerate(cut):
+            name = f"facts/{kind}/{pub}" + (f"-{i + 1}" if i else "") + ".json"
+            mine = sorted(unread, key=vfa.id_order) if not i else []
+            texts[name] = (f'{{"schema":1,"part":{json.dumps(name.removesuffix(".json"))},"lines":[' + ",\n".join(t for _, t in some)
+                           + f'],"unread":{json.dumps(mine, separators=(",", ":"))}}}\n')
+            parts.append({"file": name, "kind": kind, "pub": pub, "lines": len(some), **_sized(texts[name]), "unread": len(mine), "damaged": lost > 0 and not i,
+                          "ids": [c for c, _ in some]})
+    first = vfa.Since()
+    if have:  # the row of a line can be older than the rows of the page: every row file is asked for its `seen`
+        vw.pick(rows_root, lambda i, text: bool(i in have and first.row(i, text)))
+        for i in have:
+            first.line(i)
+    if loud:
+        print(f"warning: state/cve_facts: {len(loud)} lines are left out, first {loud[0]}; /vulnerabilities/ says so", file=sys.stderr)
+    parts.sort(key=lambda p: (p["kind"] != "day", [-ord(c) for c in p["pub"]]))  # the newest day first, the pieces of a day in their order
+    return {"texts": texts, "parts": parts, "since": first.day, "unread": count, "problems": problems + loud}
+
+
+def _fact_text(line: dict[str, Any], mask: Callable[[str], str]) -> str | None:
+    """One facts line as the store writes it, None when it cannot be written as JSON (a number that is none). It loses
+    what no reader can see and every mark of direction or width (content_model.MARKS_RE): a public record anybody can
+    write needs none of them. A string in the shape of a key is removed, as from a row."""
+    text = vfa.facts_line(line)
+    if not text.isascii() and content_model.MARKS_RE.search(text):
+        line = content_model.without_unseen(line, marks=True)
+        text = vfa.facts_line(line)
+    if "NaN" in text or "Infinity" in text:
+        try:
+            json.dumps(line, allow_nan=False)
+        except ValueError:
+            return None
+    if mask(text) != text:
+        text = vfa.facts_line(_masked(line, mask))
+    return text.rstrip("\n")
+
+
 def with_aliases(stored: dict[str, list[dict[str, Any]]], rows: dict[str, dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     """The stored events, where a CVE that stood under an id of GitHub first also has the events of that id."""
     out = dict(stored)
@@ -366,12 +500,15 @@ _KEPT = ("id", "pub", "vendor", "product", "more", "title", "score", "exploited"
 def build_rows(rows: dict[str, dict[str, Any]], problems: list[str], *, stored: dict[str, list[dict[str, Any]]], history: dict[str, dict[str, Any]],
                state: Any, cves: dict[str, dict[str, Any]], mentions: dict[str, list[str]], entries: list[dict[str, Any]],
                names: dict[str, tuple[str, str]], kev: dict[str, Any], reason: Callable[[dict[str, Any]], str], pages: set[str],
-               products: dict[str, Any], today: str, built: str, mask: Callable[[str], str]) -> dict[str, Any]:
-    """Everything data/vulns/ holds: {"index", "rows" by id, "parts" by file name}.
+               products: dict[str, Any], today: str, built: str, mask: Callable[[str], str], facts_at: tuple[Path, Path] | None = None,
+               facts_on_site: str | None = None) -> dict[str, Any]:
+    """Everything data/vulns/ holds: {"index", "rows" by id, "parts" by file name,
+    "facts": the text of each facts part by file name}.
     `stored` and `history` are the events and states of site/cve_history.py,
     `cves` and `mentions` those of data/cves.json, `names` gives title and
     product of a CVE without a row, `reason` the words of a drop, `pages` the
-    ids with a page here."""
+    ids with a page here, `facts_at` the folders of the facts and of the rows (None: no
+    store), `facts_on_site` which lines go out ("listed" or "all", None: FACTS_ON_SITE)."""
     read = state if isinstance(state, dict) else {}
     by_id = {e["id"]: e for e in entries}
     due = {str(c): d for d in open_due(read) for c in d["cves"]}
@@ -442,6 +579,18 @@ def build_rows(rows: dict[str, dict[str, Any]], problems: list[str], *, stored: 
     if mask(dumped) != dumped:  # only then is it worth a walk through every string
         out = {i: _masked(x, mask) for i, x in out.items()}
     parts, listed = _parts(out, rows, problems, first)
+    # The facts of the rows that stand in a part, or with "all" every line of the store. `rows_listed` says how many
+    # lines of a facts part belong to a row that stands in a part here.
+    in_parts = {x["id"] for xs in parts.values() for x in xs}
+    scope = "all" if (facts_on_site or FACTS_ON_SITE) == "all" else "listed"
+    by_file: dict[str, set[str]] = {}
+    for i in in_parts:
+        if (r := rows.get(i)) and r.get("pub"):
+            by_file.setdefault(vw.path_of(r), set()).add(i)
+    held = load_facts(facts_at[0], facts_at[1], mask, None if scope == "all" else by_file) if facts_at else NO_FACTS
+    complete = first if scope == "listed" and held["since"] else ""
+    fact_list = [{**{k: v for k, v in p.items() if k != "ids"}, "rows_listed": sum(i in in_parts for i in p["ids"])} for p in held["parts"]]
+    lost = [str(p) for p in held["problems"]]
     sources = read.get("sources") if isinstance(read.get("sources"), dict) else {}
     names_missing = _unread(read)
     counts: dict[str, dict[str, int]] = {}
@@ -451,19 +600,49 @@ def build_rows(rows: dict[str, dict[str, Any]], problems: list[str], *, stored: 
     index = _masked({
         "_comment": ROWS_COMMENT, "schema": 1, "built": built, "today": today, "days": KEEP_DAYS,
         "rows_since": min((p["day"] for p in listed if p["kind"] == "day"), default=None),
+        "facts_since": held["since"] or None, "facts_parts": fact_list, "facts_unread": held["unread"], "coverage": coverage(held["since"], scope, complete),
         "status": str(read.get("status") or ("ok" if read else "not-read")), "last_read": read.get("last_read"), "unread_sources": names_missing,
         "sources": [{"key": k, "name": w, "gives": SOURCE_HELP[k], "read_at": (sources.get(k) or {}).get("read_at") if isinstance(sources.get(k), dict) else None,
                      "ok": bool(isinstance(sources.get(k), dict) and sources[k].get("ok")), "missed": w in names_missing} for k, w in SOURCE_WORDS.items()],
         "holes": [str(h) for h in read.get("holes") or [] if not _OWN_FIELD_RE.match(str(h))]
                  + [f"Rows on file: {p}" for p in problems[:20]] + ([f"{len(problems) - 20} more lines of rows could not be read"] if len(problems) > 20 else [])
+                 + [f"Facts on file: {p}" for p in lost[:20]] + ([f"{len(lost) - 20} more lines of facts could not be read"] if len(lost) > 20 else [])
                  + ([products["problem"]] if products["problem"] else []),
         "rules": {"lead": products.get("lead", NO_RULES), "entry": products.get("entry", NO_RULES), "list": products.get("rules", [])}, "families": products["families"], "vendor_run": products["vendor_run"],
         "totals": {s: sum(x["status"] == s for x in out.values()) for s in STATUS_WORDS},
         "counts": [{"day": d, **counts[d]} for d in sorted(counts, reverse=True)],
         "parts": listed, "words": {"status": STATUS_WORDS, "day": DAY_WORDS, "says": SAYS_WORDS, "poc": POC_WORDS, "src": SRC_WORDS, "score": SCORER_WORDS,
-                                   "rule": dict(RULE_TEXT), "sentence": SENTENCES, "fix": {k: list(v) for k, v in FIX_WORDS.items()}},
+                                   "rule": dict(RULE_TEXT), "sentence": SENTENCES, "fix": {k: list(v) for k, v in FIX_WORDS.items()}, "facts": FACT_WORDS},
     }, mask)
-    return {"index": index, "rows": out, "parts": parts}
+    return {"index": index, "rows": out, "parts": parts, "facts": held["texts"]}
+
+
+def coverage(since: str, scope: str = "listed", complete: str = "") -> dict[str, Any]:
+    """The coverage statement of data/vulns/ as data and in words: what is read, from which day there are rows and
+    facts, what a missing row or a missing line says (nothing), which facts lines the site holds and where all of them
+    stand. `since` is the first day of the facts, "" for none. `scope` is "listed" or "all" (FACTS_ON_SITE), `complete`
+    the day of publication from which the site holds the line of every CVE that has one, "" where no day bounds it."""
+    read = and_list([w + (" (read, not stored)" if k == "epss" else "") for k, w in SOURCE_WORDS.items()])
+    facts = "every score, the KEV listing, the products with their version ranges"
+    store = (f"The repository keeps every line in {FACTS_STORE}, one file for each day of publication and one for each month of older CVEs. "
+             "A consumer who needs a line that is not here reads it there.")
+    held = ("This site holds every facts line of the pipeline's store, in the files of facts_parts, also for a row it lists no more. "
+            f"The same lines stand in the repository in {FACTS_STORE}." if scope == "all" else
+            "This site holds the facts line of every row it lists, in the files of facts_parts"
+            + (f": of every CVE published on or after {complete}, and of an earlier one while its row is listed. " if complete else ". ") + store)
+    return {
+        "computed": True, "reviewed": False, "sources": list(SOURCE_WORDS), "rows_from": vw.FIRST_DAY, "row_absent": "no statement", "facts_absent": "no statement",
+        "facts_on_site": scope, "facts_complete_from": complete or None, "facts_store": FACTS_STORE,
+        "text": [
+            f"Six public sources feed one row per CVE: {read}.",
+            f"Rows start with the CVEs published on {vw.FIRST_DAY}. An older CVE gets a row only when its record changes after that day.",
+            f"This site lists the rows of {KEEP_DAYS} days, every decided row and the older rows that changed in that time. A missing row is no all-clear.",
+            *([f"The facts of a CVE ({facts}) exist only for rows first written on or after {since}. A row from before that day has no facts line and gets none."] if since else
+              [f"No row has facts yet ({facts}). They exist only for rows first written after the store of the facts started, and an earlier row gets none."]),
+            held + " A line that could not be read is left out and counted in facts_unread.",
+            "A row without a facts line says nothing: not that it has no score, and not that it names no product.",
+            "Rows and facts are computed from public records, without a model. Nobody reviewed them.",
+        ]}
 
 
 ROWS_COMMENT = (
@@ -477,7 +656,24 @@ ROWS_COMMENT = (
     "rule (the name of the rule it met first, rules.list[] says what each rule asks for and does today), src[] (which sources name it), known (group of the list of well-known products), no_action (Microsoft says customers have "
     "nothing to do), ref (advisory), fix [ok | some | soft | none, fixed version] (what the published entry says), listed (the first product of a record that lists many, "
     "where product is the one of the entry), entry and named_in [entry id, headline], also[] (GitHub's earlier ids), page (true: /entities/<id>/ exists). "
-    "A key without a value is left out, and says nothing: absence is no all-clear. A drop is a decision about publishing, not about risk."
+    "A key without a value is left out, and says nothing: absence is no all-clear. A drop is a decision about publishing, not about risk. "
+    "Each part has bytes and sha256 of the file as it is written. facts_parts[] names the files with the facts lines, NOT REVIEWED either, "
+    "and no row part holds them. coverage.facts_on_site says which lines: listed (the line of every row that parts[] lists, so of every CVE published on or "
+    "after coverage.facts_complete_from, and of an earlier one while its row is listed) or all (every line of the pipeline's store, facts_complete_from is "
+    "null). coverage.facts_store is the folder of the repository that holds every line, one file for each day of publication (<YYYY>/<YYYY-MM-DD>.jsonl) "
+    "and one for each month of older CVEs (older/<YYYY-MM>.jsonl): a consumer who needs a line that is not here reads it there. A part: {schema, part, lines[], unread[]}, kind day (the CVEs published on the day pub) or older (the CVEs published in the month pub, before "
+    "coverage.rows_from), cut like a row part. rows_listed says how many lines of a part belong to a row "
+    "that parts[] lists (all of them with listed). unread counts the lines of a part that could not be read and were left out, their ids "
+    "stand in unread[] of the part, and damaged is true where a line or a file was left out whose ids nobody could read. facts_unread is the count of all "
+    "of them. A CVE named there has facts that this site cannot show, which is not the same as no facts. A line, as the pipeline's store holds it but "
+    "without characters that nobody can see: id, cvss[{score, version, severity, vector, by: cna | cisa | other | euvd}], "
+    "kev {added, due, ransomware}, links {kev[], ref[]} (addresses a source states behind a claim), affected[{vendor, product, vendor_id, product_id, cpe[], package, "
+    "purl, collection, default (what the record says of every version that no range names), ranges[{scheme, introduced, fixed | last_affected}], versions[], "
+    "fixed_versions[], ranges_complete (false: the record says more about versions than the ranges hold, or less than a match needs), and cpe_cut, ranges_cut, "
+    "versions_cut (how many a list of 50 left out)}], cut (products left out beyond 50), unstated[] (cvss | affected: nobody stated it where the pipeline reads). "
+    "facts_since is the first day on which a row with a line was written, null while there is none: the first day of the store, not of this site. "
+    "A row without a line says nothing about its scores or "
+    "products. coverage says what is read and what an absence means, as data and in words."
 )
 
 
@@ -510,8 +706,15 @@ def _parts(out: dict[str, dict[str, Any]], rows: dict[str, dict[str, Any]], prob
         for i, some in enumerate(cut):
             name = (f"day/{day}" if day else kind) + (f"-{i + 1}" if i else "") + ".json"
             parts[name] = some
-            listed.append({"file": name, "kind": kind, "day": day or None, "rows": len(some), "bytes": len(part_text(name, some).encode()), "damaged": day in broken})
+            listed.append({"file": name, "kind": kind, "day": day or None, "rows": len(some), **_sized(part_text(name, some)), "damaged": day in broken})
     return parts, listed
+
+
+def _sized(text: str) -> dict[str, Any]:
+    """Size and sha256 of a file as it is written. Both follow from its bytes alone, so a part that did not change
+    leaves the index as it was."""
+    data = text.encode()
+    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
 
 
 def _line(x: Any) -> str:
@@ -524,7 +727,8 @@ def part_text(name: str, rows: list[dict[str, Any]]) -> str:
 
 def files(v: dict[str, Any]) -> dict[str, str]:
     """{path below data/vulns/: text}."""
-    return {"index.json": json.dumps(v["index"], ensure_ascii=False, sort_keys=True, separators=(",", ":")), **{n: part_text(n, xs) for n, xs in v["parts"].items()}}
+    return {"index.json": json.dumps(v["index"], ensure_ascii=False, sort_keys=True, separators=(",", ":")), **{n: part_text(n, xs) for n, xs in v["parts"].items()},
+            **v.get("facts", {})}
 
 
 def order(x: dict[str, Any]) -> tuple:
@@ -888,6 +1092,7 @@ def render_body(v: dict[str, Any], stream: dict[str, Any], *, prefix: str, site_
             '<a href="#data">the data files</a> hold every row.</p></noscript>'
             f'<div class="cve-rows" data-vn-rows data-vn-base="{data}" data-vn-size="{PORTION}" data-vn-all="{len(rows)}"{"" if rows else " hidden"}>{listing}</div>'
             f'<p class="muted" data-vn-empty{" hidden" if rows else ""}>Nothing was decided in the last {PAGE_DAYS} days.</p>'
+            '<div class="more-text" data-vn-facts hidden></div>'
             '<div class="btns" data-vn-note role="status" hidden></div>'
             f'<p class="btns">{components.button("Show more", data={"data-vn-more": True}, js=True, hidden=True)}</p>')
     parts = [components.page_head("Vulnerabilities", "Every CVE we looked at, and what we decided.", body="".join(head)),
@@ -902,6 +1107,12 @@ def render_body(v: dict[str, Any], stream: dict[str, Any], *, prefix: str, site_
     dropped = sorted((x for x in v["rows"].values() if x["status"] == "dropped" and x.get("page")), key=lambda x: (x["day"], x["id"]), reverse=True)
     dropped_list = components.names([(f'<a class="id" href="{prefix}entities/{_e(x["id"])}/">{_e(x["id"])}</a>', _e(lead_name(x)) if x.get("product") or x.get("vendor") else "", _day_tag(x["day"])) for x in dropped])
     since = f"<li>Rows start with the CVEs published on {_day_tag(ix['rows_since'])}.</li>" if ix["rows_since"] else ""
+    fw = FACT_WORDS
+    since += (f'<li>The search shows every score, the KEV listing and the products with their ranges of a CVE whose id is entered. '
+              f'{fw["since"].format(_day_tag(ix["facts_since"])) if ix["facts_since"] else fw["never"]} {fw["nothing"]}</li>')
+    fact_files = ((f' The facts of every CVE on file stand in {plural(len(ix["facts_parts"]), "file")} of their own, which index.json lists, also for a CVE that this page lists no more.'
+                   if ix["coverage"]["facts_on_site"] == "all" else f' The facts of these rows stand in {plural(len(ix["facts_parts"]), "file")} of their own, which index.json lists.')
+                  if ix["facts_parts"] else "")
     parts.append(components.section("How a CVE gets here", (
         (components.closed_block(f"Every dropped CVE, {len(dropped):,}", dropped_list, id="dropped", cls="more-text") if dropped else "")
         + fold("rules", "The rules in full", f'{_rules_html(ix["rules"]["list"])}'
@@ -913,7 +1124,7 @@ def render_body(v: dict[str, Any], stream: dict[str, Any], *, prefix: str, site_
                f'<li>Rows of CVEs that no rule chose stay {KEEP_DAYS} days.</li>' + "".join(f"<li>{_e(h)}</li>" for h in ix["holes"]) + "</ul>")
         + fold("data", "The rows as data", f'<p><a href="{data}index.json">index.json</a> explains every field and names all parts. '
                f'<a href="{data}decided.json">decided.json</a> holds the decisions of {KEEP_DAYS} days, '
-               f'<a href="{data}on-file.json">on-file.json</a> the earlier ones. {total:,} rows in all.</p><p>By day of publication: '
+               f'<a href="{data}on-file.json">on-file.json</a> the earlier ones. {total:,} rows in all.{fact_files}</p><p>By day of publication: '
                + ", ".join(f'<a href="{data}{_e(p["file"])}">{_day_tag(p["day"])}</a>' for p in ix["parts"] if p["kind"] == "day") + ".</p>"))))
     return "\n".join(parts)
 

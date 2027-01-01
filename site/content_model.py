@@ -50,16 +50,20 @@ ATTACK_DATASET_PATH = ROOT / "attack" / "enterprise-attack.json"
 # is broken, and a lone surrogate cannot be written at all: one such character
 # in a headline would stop every build.
 UNSEEN_RE = re.compile("[\u202a-\u202e\u2066-\u2069\U000e0000-\U000e007f\ufffe\uffff\ud800-\udfff]")
+# What a text from a stranger loses besides: the marks of direction, the characters without a width and the two
+# separators of lines. A finding may need one of them (a joiner inside a sign, a mark in a name written from right to
+# left), so they stay in what the pipeline wrote. A public record anybody can write needs none of them.
+MARKS_RE = re.compile(UNSEEN_RE.pattern[:-1] + "\u061c\u200b-\u200f\u2028\u2029\ufeff]")
 
 
-def without_unseen(value: Any) -> Any:
-    """A parsed structure, every text of it without such a character."""
+def without_unseen(value: Any, marks: bool = False) -> Any:
+    """A parsed structure, every text of it without such a character. `marks`: without the marks of MARKS_RE too."""
     if isinstance(value, str):
-        return value if value.isascii() else UNSEEN_RE.sub("", value)
+        return value if value.isascii() else (MARKS_RE if marks else UNSEEN_RE).sub("", value)
     if isinstance(value, list):
-        return [without_unseen(v) for v in value]
+        return [without_unseen(v, marks) for v in value]
     if isinstance(value, dict):
-        return {without_unseen(k): without_unseen(v) for k, v in value.items()}
+        return {without_unseen(k, marks): without_unseen(v, marks) for k, v in value.items()}
     return value
 
 
@@ -1319,6 +1323,117 @@ def _is_str_list(v) -> bool:
     return isinstance(v, list) and all(isinstance(i, str) for i in v)
 
 
+# The versions of a cves[] row as data, beside the reader's `affected` and
+# `fixed` texts (docs/pipeline.md § Field semantics). The item keys are those
+# of a CVE's facts line (docs/adr/0084), so a consumer reads one shape.
+RANGE_ROW_KEYS = ("affected_ranges", "fixed_versions", "ranges_complete")
+RANGE_ITEM_KEYS = ("product", "scheme", "introduced", "fixed", "last_affected")
+_RANGE_KEY_LIKE_RE = re.compile(r"range|complete|(?:affected|fixed)[_-]?version|(?:affected|fixed)[_-]", re.I)
+_NOT_ONE_VERSION_RE = re.compile(r"[<>=≤≥,;]|\b(?:before|prior|through|until|later|earlier|and|or|all|any)\b", re.I)
+
+
+def _version_defect(where: str, v) -> str | None:
+    if not isinstance(v, str):
+        return (f"{where} is {v!r}, a YAML {type(v).__name__}: quote every version (\"42.10\"), "
+                "a bare 42.10 is read as the number 42.1")
+    if not v.strip() or v != v.strip() or not re.search(r"\d", v) or _NOT_ONE_VERSION_RE.search(v):
+        return (f"{where} is {v!r}: one version as the cited page prints it. Words, a condition and a range in "
+                "words stay in `affected` and `fixed`")
+    return None
+
+
+# A branch written as a pattern ("11.x", "11.0.*") is no version a range can start or end at.
+_BRANCH_PATTERN_RE = re.compile(r"(?:^|[.\-_ ])(?:x+|\*+)$", re.I)
+
+
+def _bound_defect(where: str, v) -> str | None:
+    """A bound of a range: one version, and never a pattern for a branch."""
+    if why := _version_defect(where, v):
+        return why
+    if _BRANCH_PATTERN_RE.search(v):
+        return (f"{where} is {v!r}, a pattern for a branch and no version. A range needs a start that the cited page "
+                "states, and a start is never computed. A bound for a branch whose start the page does not state "
+                "gives no range: its fix goes into `fixed_versions`, and `ranges_complete` is `false`")
+    return None
+
+
+def has_range_keys(cve) -> bool:
+    """A cves[] row carries one of the structured version keys."""
+    return isinstance(cve, dict) and any(k in cve for k in RANGE_ROW_KEYS)
+
+
+def range_defects(cve: dict, products) -> list:
+    """Shape defects of the structured versions of one cves[] row, as fix
+    messages. A row without the keys has none: they stand on new entries only,
+    and the gate says which entries owe them."""
+    out = []
+    for k in cve:
+        if k not in RANGE_ROW_KEYS and k not in ("affected", "fixed") and _RANGE_KEY_LIKE_RE.search(str(k)):
+            out.append(f"key `{k}` is none of {', '.join(RANGE_ROW_KEYS)}: write the key as it is named")
+    if not has_range_keys(cve):
+        return out
+    gone = [k for k in RANGE_ROW_KEYS if k not in cve]
+    if gone:
+        out.append(f"the three keys come together, {', '.join(f'`{k}`' for k in gone)} missing: `affected_ranges: []` "
+                   "and `fixed_versions: []` when no cited page states them, `ranges_complete: false` then")
+    ranges = cve.get("affected_ranges")
+    if "affected_ranges" in cve and not isinstance(ranges, list):
+        out.append(f"`affected_ranges` is {ranges!r}: a list of ranges, `[]` when no cited page states a clear one")
+    names = [p for p in products or [] if isinstance(p, str)]
+    for i, r in enumerate(ranges if isinstance(ranges, list) else []):
+        where = f"affected_ranges[{i}]"
+        if not isinstance(r, dict):
+            out.append(f"{where} is {r!r}: a mapping of `product`, `introduced` and `fixed` or `last_affected`")
+            continue
+        for k in r:
+            if k not in RANGE_ITEM_KEYS:
+                out.append(f"{where} has the key `{k}`, which is none of {', '.join(RANGE_ITEM_KEYS)}")
+        if r.get("product") not in names:
+            out.append(f"{where}.product {r.get('product')!r} is none of the entry's `affected_products[]`: "
+                       "write the name as it stands there")
+        if "introduced" not in r:
+            out.append(f"{where} has no `introduced`: the start the cited page states, \"0\" only where the page "
+                       "gives the bound for the product without naming a branch (\"all versions before 41.3\"). "
+                       "Where the page states no start there is no range: the fix goes into `fixed_versions`, and "
+                       "`ranges_complete` is `false`")
+        if "fixed" in r and "last_affected" in r:
+            out.append(f"{where} has `fixed` and `last_affected`: one end only, the first version without the flaw "
+                       "or the last version with it")
+        for k in ("introduced", "fixed", "last_affected"):
+            if k in r and (why := _bound_defect(f"{where}.{k}", r[k])):
+                out.append(why)
+        if "scheme" in r and not _is_str(r["scheme"]):
+            out.append(f"{where}.scheme is {r['scheme']!r}: the name of the version scheme as text, or no key")
+    fixed = cve.get("fixed_versions")
+    if "fixed_versions" in cve and not isinstance(fixed, list):
+        out.append(f"`fixed_versions` is {fixed!r}: a list of versions, `[]` when no cited page states one")
+    for i, v in enumerate(fixed if isinstance(fixed, list) else []):
+        if why := _version_defect(f"fixed_versions[{i}]", v):
+            out.append(why)
+        elif v in fixed[:i]:
+            out.append(f"fixed_versions[{i}] repeats {v!r}: every first fixed version stands once")
+    done = cve.get("ranges_complete")
+    if "ranges_complete" in cve and not isinstance(done, bool):
+        out.append(f"`ranges_complete` is {done!r}: `true` or `false`, unquoted")
+    if done is True and not (isinstance(ranges, list) and ranges):
+        out.append("`ranges_complete: true` without a range: `true` says that `affected_ranges` holds every range "
+                   "the cited page states, so it needs at least one")
+    return out
+
+
+def products_without_summary(entries, registry: dict) -> list:
+    """[(key, name)] of the `product:` records that the `affected_products[]`
+    of these entries resolve to and that say nothing about what the product
+    is, by name. The gate's note and `tools/sync_products.py --no-summary`."""
+    aliases = product_alias_index(registry)
+    named = {}
+    for e in entries or []:
+        for raw in e.get("affected_products") or []:
+            key = product_key(str(raw), aliases)
+            if key and key in registry and not str((registry[key] or {}).get("summary") or "").strip():
+                named.setdefault(key, str(raw))
+    return sorted(named.items(), key=lambda kv: kv[1].lower())
+
 
 def merged_ids(rec: object) -> list[str]:
     """Entry ids a changelog record folded into its entry (`merged_from`).
@@ -1513,6 +1628,8 @@ def validate_entry(entry: dict, taxonomy: dict, registry_keys=None) -> list:
             for st in status:
                 if st not in taxonomy.get("cve_status", set()):
                     err(f"{cid}: status {st!r} not in taxonomy cve_status")
+        for why in range_defects(cve, entry.get("affected_products")):
+            err(f"{cid}: {why}")
 
     # sources
     sources = entry.get("sources") or []
@@ -1705,10 +1822,11 @@ def validate_registry(registry: dict, entry_ids=None) -> list:
         if not _is_str(ent.get("name")):
             errs.append(f"{key}: name missing")
         # A product record is an index node derived from the entry store's
-        # `affected_products[]`, not an analytical claim, so it carries a
-        # summary only when an operator has written one. Every curated type
-        # still must: the summary is what makes an actor or a campaign
-        # record worth having.
+        # `affected_products[]`, so it may stand without a summary: a fire
+        # writes one, with `summary_source`, only where the vendor's page
+        # says what the product is (docs/pipeline.md § Products). Every
+        # curated type still must: the summary is what makes an actor or a
+        # campaign record worth having.
         if etype != "product" and not _is_str(ent.get("summary")):
             errs.append(f"{key}: summary missing")
         aliases = ent.get("aliases")

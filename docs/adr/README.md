@@ -61,14 +61,14 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 <!-- adr-index:start -->
 | No. | Decision | Status | Date |
 |---|---|---|---|
-| [0001](0001-no-iocs.md) | Entries carry no indicators of compromise | accepted | 2026-05-05 |
+| [0001](0001-no-iocs.md) | Entries carry no indicators of compromise | accepted, amended by 0083 | 2026-05-05 |
 | [0002](0002-two-source-verification.md) | A finding needs two independent sources, with two carve-outs | accepted | 2026-05-05 |
 | [0003](0003-feature-branch-and-auto-merge.md) | Everything reaches main through a feature branch and the auto-merge workflow | accepted, amended by 0088 | 2026-05-09 |
 | [0004](0004-memory-in-the-repository.md) | Project memory is committed to the repository | accepted | 2026-05-09 |
 | [0005](0005-organization-profile-composed-into-prompts.md) | The organization is configuration, composed into the prompts | accepted | 2026-07-02 |
 | [0006](0006-the-brief-is-rendered.md) | The brief is rendered from entries and is never a file | accepted | 2026-07-03 |
 | [0007](0007-no-tlp-gate.md) | No TLP gate and no public or private switch | accepted | 2026-07-05 |
-| [0008](0008-triage-ready-vendor-neutral-entries.md) | Entries serve responders and triage agents, in vendor-neutral terms | accepted | 2026-07-09 |
+| [0008](0008-triage-ready-vendor-neutral-entries.md) | Entries serve responders and triage agents, in vendor-neutral terms | accepted, amended by 0083 | 2026-07-09 |
 | [0009](0009-attack-in-metadata-from-a-pinned-dataset.md) | ATT&CK lives in metadata, from a pinned dataset | accepted | 2026-07-09 |
 | [0010](0010-exactly-one-rating-per-entry.md) | Every entry carries exactly one rating | accepted | 2026-07-10 |
 | [0011](0011-one-entity-registry-with-typed-relations.md) | One entity registry with permanent keys and typed, sourced relations | accepted | 2026-07-11 |
@@ -110,7 +110,7 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0047](0047-rules-decide-what-happens-with-a-flaw-of-the-estate.md) | Rules decide what happens with a flaw of the estate | superseded by 0049 | 2026-12-26 |
 | [0048](0048-one-id-for-a-product-and-one-for-a-vendor.md) | One id for a product and one for a vendor | accepted | 2026-12-26 |
 | [0049](0049-a-rule-of-the-organization-admits-an-advisory-as-a-verified.md) | A rule of the organization admits an advisory as a verified entry | superseded by 0072 | 2026-12-26 |
-| [0050](0050-a-dropped-cve-keeps-its-history-and-returns-on-a-new-fact.md) | A dropped CVE keeps its history and returns on a new fact | accepted | 2026-12-26 |
+| [0050](0050-a-dropped-cve-keeps-its-history-and-returns-on-a-new-fact.md) | A dropped CVE keeps its history and returns on a new fact | accepted, amended by 0084 | 2026-12-26 |
 | [0051](0051-the-vendor-s-own-list-is-read-where-the-cve-record-is-silent.md) | The vendor's own list is read where the CVE record is silent | accepted | 2026-12-26 |
 | [0052](0052-a-computed-run-between-two-fires-commits-its-state-to-main.md) | A computed run between two fires commits its state to main | accepted | 2026-12-26 |
 | [0053](0053-the-store-cleanup-program-is-retired.md) | The store cleanup program is retired | accepted | 2026-12-26 |
@@ -143,6 +143,10 @@ Records 0001 to 0033 were written on 2026-12-25 from the changelog, the memory n
 | [0080](0080-an-address-that-left-the-site-answers-not-found-and-no-page.md) | An address that left the site answers not found, and no page redirects | accepted | 2026-12-27 |
 | [0081](0081-the-site-keeps-no-list-of-the-reader-s-own-and-the-page-only.md) | The site keeps no list of the reader's own, and the page only reads | accepted | 2026-12-27 |
 | [0082](0082-a-lead-by-score-starts-at-full-control-without-a-login-or-a.md) | A lead by score starts at full control without a login or a click | accepted | 2026-12-31 |
+| [0083](0083-detection-code-is-allowed-in-the-detection-part-of-an-entry.md) | Detection code is allowed in the detection part of an entry | accepted | 2026-12-28 |
+| [0084](0084-the-facts-of-a-cve-stand-in-a-store-beside-the-rows.md) | The facts of a CVE stand in a store beside the rows | accepted | 2026-12-31 |
+| [0085](0085-new-entries-carry-their-versions-as-data-and-a-fire-says.md) | New entries carry their versions as data, and a fire says what a product is | accepted | 2026-12-31 |
+| [0086](0086-an-intel-provider-is-named-in-the-profile-and-asked-over-mcp.md) | An intel provider is named in the profile and asked over MCP | accepted | 2026-12-31 |
 | [0087](0087-a-fire-runs-on-the-operator-s-own-hardware-through-one.md) | A fire runs on the operator's own hardware through one launcher, under Claude Code or OpenCode | accepted | 2026-12-31 |
 | [0088](0088-remotes-branches-and-the-publish-mode-are-deployment.md) | Remotes, branches and the publish mode are deployment settings, and the launcher may merge after the session | accepted | 2026-12-31 |
 <!-- adr-index:end -->

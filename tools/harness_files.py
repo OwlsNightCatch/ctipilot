@@ -65,6 +65,10 @@ TOOL_MAP = {
     "Edit": "edit",
     "Agent": "subagent",
 }
+# What the composer writes into a `tools:` line while the profile names an intel provider (`intel_providers`,
+# tools/compose_prompts.py): every tool of one MCP server. Under OpenCode no MCP server is configured and the
+# generated configuration refuses one, so such a name gives no rule and the tool stays denied with everything else.
+PROVIDER_GRANT_RE = re.compile(r"^mcp__[A-Za-z0-9]+(?:[_-][A-Za-z0-9]+)*__\*$")
 # Named by the role, not offered: a local run has no search provider, and a call without one ends the run with
 # exit 1 (probe 7). `python3 tools/fetch_source.py search` is the search path. A launcher that configured a
 # provider adds the rules of `websearch_config()`.
@@ -166,9 +170,10 @@ def _scalar(raw: str, source: str, key: str) -> str:
 
 
 def role_tools(front: dict[str, str], source: str) -> list[str]:
-    """The names of the `tools:` line, each one known to TOOL_MAP."""
+    """The names of the `tools:` line, each one known to TOOL_MAP. A provider's grant (`mcp__<server>__*`) is
+    read and left out: it names no tool that exists under OpenCode."""
     raw = _scalar(front.get("tools", ""), source, "tools")
-    names = [t.strip() for t in raw.split(",") if t.strip()]
+    names = [t.strip() for t in raw.split(",") if t.strip() and not PROVIDER_GRANT_RE.match(t.strip())]
     if not names:
         raise HarnessError(f"{source}: no `tools:` line. A definition without one gets every tool under Claude "
                            "Code, and this tool derives no ceiling from that")
@@ -388,7 +393,8 @@ def used_tools(root: Path = ROOT) -> dict[str, list[str]]:
             if text.startswith("---\n"):
                 try:
                     front = split_definition(text, rel)[0]
-                    names |= {t.strip() for t in _scalar(front.get("tools", ""), rel, "tools").split(",") if t.strip()}
+                    names |= {t.strip() for t in _scalar(front.get("tools", ""), rel, "tools").split(",")
+                              if t.strip() and not PROVIDER_GRANT_RE.match(t.strip())}  # a grant names a server, no tool
                 except HarnessError:
                     pass  # `expected` reports a definition it cannot read
             for n in names:

@@ -95,9 +95,11 @@ _SENT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z(*`\"'\[])")
 _LABEL_RE = check_run._LABELLED_RE  # noqa: SLF001
 
 
-def _cid(entry_id: str, surface: str, text: str) -> str:
+def _cid(entry_id: str, surface: str, text: str, exact: str = "") -> str:
+    """`exact` is hashed as it stands: in code an indent or a capital changes
+    the meaning, so a rule that was re-indented is a new claim."""
     norm = re.sub(r"\s+", " ", text).strip().lower()
-    return hashlib.sha1(f"{entry_id}|{surface}|{norm}".encode("utf-8")).hexdigest()[:10]
+    return hashlib.sha1(f"{entry_id}|{surface}|{norm}{'|' + exact if exact else ''}".encode("utf-8")).hexdigest()[:10]
 
 
 def _plain(text: str) -> str:
@@ -135,7 +137,24 @@ def _prose_claims(entry_id: str, surface: str, text: str) -> list[dict]:
         claims.append({"claim_id": _cid(entry_id, surface, t), "entry": entry_id, "surface": surface,
                        "kind": "derived" if labelled else "covered" if urls else "uncited",
                        "text": t, "urls": urls, **({"covered": True} if urls else {})})
-    return claims
+    return claims + (_code_claims(entry_id, text) if surface == "body" else [])
+
+
+def _code_claims(entry_id: str, main: str) -> list[dict]:
+    """One row per block of detection code (docs/adr/0083), with the citation
+    of its own item and never a neighbour's: the gate FAILs an item with code
+    and no citation. The sentences above read the body without its code, so no
+    line of a rule is a row of its own and no row of an entry without code moves."""
+    out = []
+    for item in entry_record.wb.detection_items(main):
+        code = item["code"]
+        if code is None:
+            continue
+        said = f"{code['format']} {code['origin']}" + (f" license={code['license']}" if code["license"] else "")
+        head = f"detection code ({said}) under \"{_plain(item['sign'])}\":"
+        out.append({"claim_id": _cid(entry_id, "body", head, exact=code["text"]), "entry": entry_id, "surface": "body",
+                    "kind": "detection-code", "text": f"{head} {code['text']}", "urls": _LINK_RE.findall(item["sign"])})
+    return out
 
 
 def _field_claims(e: dict, fields: set[str] | None) -> list[dict]:
@@ -172,9 +191,12 @@ def _field_claims(e: dict, fields: set[str] | None) -> list[dict]:
             if isinstance(c, dict):
                 add(f"cves[{c.get('id')}]", json.dumps(
                     # `cvss_version` only where the row has one: a null key would give every
-                    # older row a new claim id, and a settled claim is known by its id
-                    {k: c.get(k) for k in ("id", "cvss", "cvss_version", "status", "affected", "fixed", "auth", "vector")
-                     if k != "cvss_version" or c.get(k)},
+                    # older row a new claim id, and a settled claim is known by its id. The
+                    # structured versions the same way, only where the row carries the key:
+                    # one claim per row, never one per range (docs/adr/0043)
+                    {k: c.get(k) for k in ("id", "cvss", "cvss_version", "status", "affected", "fixed", "auth", "vector",
+                                           *cm.RANGE_ROW_KEYS)
+                     if (k != "cvss_version" or c.get(k)) and (k not in cm.RANGE_ROW_KEYS or c.get(k) is not None)},
                     ensure_ascii=False))
     # The entry's ratings as one claim, so a fix to any of them changes a
     # claim id and a post-fix or fix-check pass re-reads it (a priority or
@@ -409,7 +431,7 @@ def _read_claims(files: list[Path], root: Path) -> dict[str, dict]:
         e = cm.load_entry(path, root)
         labelled = _labelled_texts(e)
         for c in entry_claims(e):
-            if not (c["surface"].startswith(ALWAYS_READ) or c["kind"] in ("change-line", "derived")
+            if not (c["surface"].startswith(ALWAYS_READ) or c["kind"] in ("change-line", "derived", "detection-code")
                     or c["text"] in labelled or any(LIVING_RE.search(u) for u in c["urls"])):
                 out[c["claim_id"]] = c
     return out
@@ -484,8 +506,13 @@ def same_page(then: dict[str, dict] | None, now: dict[str, dict] | None) -> bool
 def _labelled_texts(e: dict) -> str:
     """The prose of an entry's labelled paragraphs (Exposure, Detection, Triage,
     Defender takeaway), cited clauses included: `kind` marks only their uncited ones."""
-    return "\n".join(_plain(p) for p in re.split(r"\n\s*\n", e.get("body") or "")
-                     if _LABEL_RE.match(p.strip()))
+    paras = [p for p in re.split(r"\n\s*\n", e.get("body") or "") if _LABEL_RE.match(p.strip())]
+    # A labelled line written as a list (the Detection part of every newer entry):
+    # its items are the line, so they are read like it.
+    wb = entry_record.wb
+    lists = [wb.strip_code(text) for _, text in wb.labelled(cm.split_update_sections(e.get("body") or "")[0])
+             if wb.LIST_ITEM_RE.search(text)]
+    return "\n".join(_plain(p) for p in paras + lists)
 
 
 def _same_citation(c: dict, reading: dict) -> bool:
@@ -506,7 +533,7 @@ def settled_reason(c: dict, entry: dict, seen: list[tuple[str, list[dict]]], pag
         return False, "critical entry"
     if c["surface"].startswith(ALWAYS_READ) or c["kind"] == "change-line":
         return False, "always read"
-    if c["kind"] == "derived" or c["text"] in entry["_labelled"]:
+    if c["kind"] in ("derived", "detection-code") or c["text"] in entry["_labelled"]:
         return False, "labelled line"
     ok_runs: list[tuple[str, dict]] = []   # newest first, up to the last reading that was not ok
     for run, rows in seen:
@@ -823,14 +850,24 @@ def _flat(text) -> str:
     return re.sub(r"\s+", " ", str(text or "")).strip()
 
 
-def registry_claims(fire: dict[str, list], base: str | None, root: Path = ROOT) -> list[dict]:
+def registry_claims(fire: dict[str, list], base: str | None, root: Path = ROOT,
+                    products: dict[str, list] | None = None) -> list[dict]:
     """The summary and every relation note of a registry record the fire added
     or changed since `base` (2026-12-16 retro R1: they are reader-facing text
     on the entity pages and sat in no ledger, so an unsupported clause in a new
     actor's summary surfaced only at iteration 5). Each claim is bound to the
     fire's entry the relation names as its source, else to the fire's entry
     that lists the record in `entities`. A record no entry of the fire names
-    stays out."""
+    stays out. What a `product:` record says its product is belongs to the
+    new entry that names the product in `affected_products[]` (its keys are in
+    `fire`), else to an updated entry of the fire that names it (`products`:
+    {entry: its `affected_products[]`}), so a summary the fire wrote for a
+    product of an entry it only updated is read by a pass although the gate
+    refuses it (`check_run.check_product_summaries`). A summary for a product
+    that no entry of the fire names has no entry to belong to: the gate FAILs
+    it before a verifier is spawned. It is not bound to an entry at random,
+    because the registry is held against `base` as it stands today, and for an
+    earlier run that would claim what later fires wrote."""
     path = root / "entities" / "registry.yaml"
     if not base or not fire or not path.is_file():
         return []
@@ -842,17 +879,25 @@ def registry_claims(fire: dict[str, list], base: str | None, root: Path = ROOT) 
     except (subprocess.CalledProcessError, cm.YamlSubsetError, OSError):
         return []
     out: list[dict] = []
+    aliases = None
 
-    def add(eid: str, surface: str, text: str):
+    def add(eid: str, surface: str, text: str, urls: list | None = None):
         out.append({"claim_id": _cid(eid, surface, text), "entry": eid, "surface": surface,
-                    "kind": "registry", "text": text, "urls": []})
+                    "kind": "registry", "text": text, "urls": urls or []})
 
     for key, rec in now.items():
         was = old.get(key) or {}
         owner = next((eid for eid, keys in fire.items() if key in keys), None)
         summary = _flat(rec.get("summary"))
+        if not owner and str(key).startswith("product:") and summary and summary != _flat(was.get("summary")):
+            if aliases is None:
+                aliases = _product_aliases(root)
+            owner = next((eid for eid, raw in sorted((products or {}).items())
+                          if key in cm.entry_product_keys({"affected_products": raw}, aliases)), None)
         if owner and summary and summary != _flat(was.get("summary")):
-            add(owner, f"registry {key}", summary)
+            # what a product is rests on the page its record names, which no entry cites
+            page = _flat(rec.get("summary_source"))
+            add(owner, f"registry {key}", summary, [page] if page.startswith(("http://", "https://")) else None)
         before = {(r.get("to"), r.get("type"), _flat(r.get("note")))
                   for r in was.get("relations") or [] if isinstance(r, dict)}
         for r in rec.get("relations") or []:
@@ -966,9 +1011,18 @@ def _local(url: str, root: Path = ROOT) -> Path | None:
     return root / url if url.startswith("entries/") and (root / url).is_file() else None
 
 
+def _product_aliases(root: Path) -> dict:
+    try:
+        return cm.product_alias_index(cm.load_registry(root / "entities" / "registry.yaml"))
+    except (OSError, cm.YamlSubsetError):
+        return {}
+
+
 def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]:
     claims: list[dict] = []
     fire: dict[str, list] = {}
+    named: dict[str, list] = {}   # what an updated entry names in `affected_products[]`, read only when needed
+    aliases = None
     for e in cm.collect_entries(root / "entries", root):
         is_new = str(e.get("run_id") or "") == run_id
         recs = [r for r in (e.get("updates") or [])
@@ -976,6 +1030,13 @@ def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]
         if not is_new and not recs:
             continue
         fire[e["id"]] = [str(k) for k in e.get("entities") or []]
+        if is_new and e.get("affected_products"):
+            # A product is no key of `entities`: it resolves from `affected_products[]`. The
+            # summary a fire writes for a product of its new entry is a claim of that entry.
+            aliases = _product_aliases(root) if aliases is None else aliases
+            fire[e["id"]] += [k for k in cm.entry_product_keys(e, aliases) if k not in fire[e["id"]]]
+        elif e.get("affected_products"):
+            named[e["id"]] = list(e["affected_products"])
         main, sections = cm.split_update_sections(e.get("body") or "")
         if is_new:
             claims += _field_claims(e, None)
@@ -1022,7 +1083,7 @@ def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]
                 claims += [c for c in sec_claims if (c["claim_id"], tuple(c["urls"])) not in old]
         for r in recs:
             claims += _record_claim(e["id"], r, sections)
-    claims += registry_claims(fire, base, root)
+    claims += registry_claims(fire, base, root, named)
     claims += threat_claims(run_id, base, root)
     seen = set()
     unique = []
@@ -1459,6 +1520,8 @@ def _mention_hits(line: str) -> int:
 _CVE_SURFACE_RE = re.compile(r"^cves\[(CVE-\d{4}-\d{4,7})\]$", re.IGNORECASE)
 # the keys of a cves[] claim's JSON text: every advisory table header carries them
 _CVE_KEYS = {"cvss", "status", "affected", "fixed", "auth", "vector", "null", "none", "true", "false"}
+# the keys of the structured versions in that text: words of every page, so they find no window
+_RANGE_KEYS_RE = re.compile(r'"(?:%s)":' % "|".join((*cm.RANGE_ROW_KEYS, *cm.RANGE_ITEM_KEYS)))
 
 
 def cve_passages(cve_id: str, claim_text: str, pages: dict[str, str | None],
@@ -1473,7 +1536,7 @@ def cve_passages(cve_id: str, claim_text: str, pages: dict[str, str | None],
     four verifier passes of the 2026-12-06 audit looked every row up by hand."""
     cid = cve_id.lower()
     # the tokenizer splits `cvss_version`, and "version" stands in every advisory
-    toks = {t.lower() for t in _TOKEN_RE.findall(claim_text.replace('"cvss_version"', ""))
+    toks = {t.lower() for t in _TOKEN_RE.findall(_RANGE_KEYS_RE.sub("", claim_text.replace('"cvss_version"', "")))
             if t.lower() not in _STOP and t.lower() not in _CVE_KEYS and t.lower() != cid}
     ranked = []
     for u, page in pages.items():
@@ -2054,6 +2117,8 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
     # on the pages the entry already cited)
     entry_urls: dict[str, list[str]] = {}
     for c in claims:
+        if c.get("kind") == "registry":
+            continue  # the page a product summary rests on is no page of the entry
         for u in c["urls"]:
             if u not in entry_urls.setdefault(c["entry"], []):
                 entry_urls[c["entry"]].append(u)

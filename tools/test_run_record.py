@@ -772,6 +772,44 @@ def test_kev_window_keeps_the_header_total_and_names_the_split():
     assert "KEV window 12 addition(s), 2 not covered (1 unmentioned, 1 mention-only)" in line, line
 
 
+def test_intel_providers_read_and_not_read_stand_on_the_facts_line():
+    """docs/adr/0086. A fire without a provider in the profile keeps its line."""
+    base = {"new_entries": [], "updated_entry_ids": [], "entities_added": [],
+            "records": {"total": 0, "by_type": {}, "internal": 0}, "cves_seen": {"added": [], "last_seen_bumped": 0}}
+    item = ('  - id: "{0}"\n    name: "Example {0}"\n    server: "{0}"\n    agents:\n      - "research"\n'
+            '    reliability: "B"\n    max_calls: "{1}"\n')
+    with Sandbox() as sb:
+        assert rr.provider_reads(RUN) is None, "no profile in this root"
+        (sb.root / "config").mkdir()
+        profile = sb.root / "config" / "org-profile.yaml"
+        profile.write_text("intel_providers: []\n", encoding="utf-8")
+        assert rr.provider_reads(RUN) is None and "intel providers" not in rr.facts_line(base)
+        profile.write_text("intel_providers:\n" + item.format("example-intel", 2) + item.format("second-intel", 5)
+                           + item.format("third-intel", 5) + item.format("fourth-intel", 5), encoding="utf-8")
+        got = rr.provider_reads(RUN)
+        assert [p["id"] for p in got] == ["example-intel", "second-intel", "third-intel", "fourth-intel"], got
+        assert all(not p["read"] and p["reason"] == "no agent asked it" for p in got), "no calls file: nobody asked"
+        (sb.work / "providers").mkdir()
+        (sb.work / "providers" / "calls.tsv").write_text(
+            "example-intel\tS5\tanswered\tCVE-2099-0001\twork/x/providers/provider-example-intel-a1.md\n"
+            "example-intel\tS5\tempty\tExample Actor\t\n"
+            "example-intel\tmain\tfailed\tExample Actor\ttimeout\n"
+            "second-intel\tS5\tfailed\tthe window\tno tool of its\t server\n"
+            "second-intel\tS5\tfailed\tthe window\tthe server returned an error,   twice\n"
+            "third-intel\tS5\tskipped\t\t\n"
+            "unknown-intel\tS5\tanswered\tx\ty\n"
+            "a line that is no row\n", encoding="utf-8")
+        got = {p["id"]: p for p in rr.provider_reads(RUN)}
+        assert got["example-intel"] == {"id": "example-intel", "read": True, "calls": 3, "max_calls": 2}, got
+        assert got["second-intel"]["reason"] == "the server returned an error, twice" and got["second-intel"]["calls"] == 2, got
+        assert got["third-intel"] == {"id": "third-intel", "read": False, "calls": 0, "max_calls": 5, "reason": "no reason on file"}, got
+        line = rr.facts_line({**base, "intel_providers": list(got.values())})
+        assert ("intel providers: example-intel read (3 of 2 calls, over its limit), second-intel not read (the server returned "
+                "an error, twice), third-intel not read (no reason on file), fourth-intel not read (no agent asked it)") in line, line
+        profile.write_text("intel_providers:\n  - id: \"x\"\n    url: \"y\"\n", encoding="utf-8")
+        assert rr.provider_reads(RUN) is None, "a profile that does not load is the composer's finding"
+
+
 def test_model_and_timestamp_parsers():
     assert rr.parse_model_line("**Model:** Sonnet 5.5 (`claude-sonnet-5-5`)") == ("Sonnet 5.5", "claude-sonnet-5-5")
     m = rr.parse_model_line("**Model:** Opus 5.5 (`claude-opus-5-5` — container default, env fallback)")

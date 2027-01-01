@@ -116,6 +116,8 @@ Before the start the launcher checks that the generated files match their source
 
 OpenCode's own web search stays off unless `CTIPILOT_OPENCODE_SEARCH_PROVIDER` names a provider whose key is in the environment. The agents otherwise search with [the search command](#web-search-without-the-harness). `CTIPILOT_REASONING_EFFORT` sends `reasoning_effort` with every request.
 
+An intel provider of the profile is not connected under OpenCode. The grant `mcp__<server>__*` that the composer writes on a `tools:` line gives no rule in the OpenCode copy, the generated configuration refuses an MCP server, and each agent writes the provider's `skipped` line as its prompt says for a tool list without it.
+
 What differs for the agents, and `harness.md` tells them: a sub-agent always runs in the background, there is no stop hook and no hook at all, a `read` returns about 50 KB a call, and there is no `TodoWrite` and no question tool. After an update of OpenCode, run one fire with `CTIPILOT_PLUGIN_TRACE=<file>`: the plugin then writes one line per call, and a sub-agent line with an empty `cut` means that sub-agents read `CLAUDE.md` again.
 
 ## What a sub-agent can do in each harness

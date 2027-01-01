@@ -1,0 +1,34 @@
+# Brief verify.iter2.s3: cold-reader verification, iteration 2, role post-fix
+
+Written by `tools/claim_ledger.py`. The main agent adds the deltas of a post-fix pass and any note the gate cannot give, below.
+
+- Run id: 2027-01-01T0355Z-intel
+- Iteration: 2, role: post-fix (the changed claims, the remediated entries, the defect classes the previous pass found and a seeded sample (the scope file's `why` says which)). Scope file: work/2027-01-01T0355Z-intel/scope.iter2.s3.yaml. Write verification.iter2.s3.claims.yaml, verification.iter2.s3.findings.yaml and verification.iter2.s3.notes.yaml under work/2027-01-01T0355Z-intel/ and close with `python3 tools/verify_close.py 2027-01-01T0355Z-intel iter2.s3` in the same call: it renders the report and prints the lines you return.
+- New entries:
+  - entries/2027-01-01/cve-2026-160458-cinc-server-and-chef-infra-server-account.md
+  - entries/2027-01-01/france-suspends-tax-applications-as-a-wave-of-attacks-hits.md
+- Run record: runs/2027-01-01/2027-01-01T0355Z-intel.md belongs to shard s1 (its notes and the whole-run checks 19 and 20). Open it only for a fact one of your claims rests on.
+- Gate result (check_run.py, last run in gate.log):
+  - summary: 83 pass · 0 warn · 4 fail
+- Dedup context: `python3 tools/coverage_lookup.py check 2027-01-01T0355Z-intel <CVE|name|URL>`.
+- Previous findings and the remediation applied: work/2027-01-01T0355Z-intel/verification.iter1*.findings.yaml and work/2027-01-01T0355Z-intel/remediation.iter1.txt (check each fix first).
+
+## Deltas
+
+Iteration 1 findings on this brief's entries, numbered as in remediation.iter1.txt, each with the decision recorded there. `now:` is the text that stands. CHECK marks a fix that may not have been made. Check every applied fix against its cited passage before you walk the scope.
+
+- 26. F8 2027-01-01/cve-2026-160458-cinc-server-and-chef-infra-server-account: The Exposure line drops two conditions of the cited Cinc table: 'Cinc Server, unstable channel only | 14.0.58 through 14.13.42' (kept in cves[]), and the bound on Progress, '12.1.0 through 15.10.137, the newest 15.x version we checked', wh… | applied: unstable channel and "newest 15.x Cinc checked" restored | now: "**Exposure:** Cinc Server 14.14.1 through 15.10.127 and unfixed 15.x builds (unstable channel 14.0.58 through 14.13.42), and Progress Chef Infra Server 12.1.0 through 15.10.137, the newest 15.x Cinc checked ("
+- 27. F18 2027-01-01/cve-2026-160458-cinc-server-and-chef-infra-server-account: The log and pivotal check restates the two Detection bullets, and no exploitation is reported, so the compromise-check exception does not apply; 'follow Cinc's after-upgrade steps' cannot be run without reopening the advisory. Fix: keep on… | applied: actions[1] cut to the two secret rotations | now: "On every Cinc or Chef server whose /id/ pages were reachable, once the block or upgrade is in place, rotate the oc-id secret_key_base, and Chef Supermarket's secret_key_base if a Supermarket signs users in through it."
+- 28. F9 2027-01-01/france-suspends-tax-applications-as-a-wave-of-attacks-hits: The same cited Ouest-France page reports the opposite claim, which the entry drops silently: 'un pirate informatique a revendiqué le vol de 120,4 millions de lignes de données issues du système de gestion des permis de conduire. Le hacker… | applied: attributed unverified claim of 120.4 million rows and 70,000 scans added | now: "Interior Minister Laurent Nuñez confirmed an intrusion into the France Titres system that handles driving-licence applications, which was suspended at once, and said no data were taken." | CHECK: this claim is unchanged since the finding
+- 29. F17 2027-01-01/cve-2026-160458-cinc-server-and-chef-infra-server-account: (low confidence) The primary is the Cinc Project's own security advisory on its own product (Cinc Server), which the rating rule treats as a vendor advisory on its own product, reliability A; B would hold only if the community project is n… | applied: reliability B to A | now: "{"classification": {"credibility": 2, "reliability": "A"}, "event_date": "2026-12-29", "priority": "notable", "techniques": ["T1190", "T1098"], "verification": "single-source"}"
+- 30. F11 2027-01-01/cve-2026-160458-cinc-server-and-chef-infra-server-account: 'its nginx block' has no antecedent: the body never introduces the workaround (or names the 15.10.136 fix). Fix by rewording in place, e.g. 'tested the nginx workaround, which returns 404 for /id/password-reset and /id/profile/email, only… | applied: body names the 15.10.136 fix and what the workaround blocks | now: "…appears exposed as well (read in source, not tested), fixed it in Cinc Server 15.10.136, and tested the nginx workaround, which blocks the two `/id/` pages, only on Cinc Server 15.10.127 on Enterprise Linux 9 ("
+- 31. F11 2027-01-01/france-suspends-tax-applications-as-a-wave-of-attacks-hits: Both evidence[] quotes sit untranslated in `quote`, which renders to readers under 'Quoted from the reporting'. Put the French in `original:` and an English translation ending '(translated from French)' in `quote`. | applied: English translations in quote, French in original | now: (no claim row held the quoted text: check the file)
+- 32. F3 2027-01-01/france-suspends-tax-applications-as-a-wave-of-attacks-hits: (low confidence) The suspension started 31 December: the cited DGFiP URL reads 'du-31-decembre-2026-au-4' and Le Monde of 2027-01-01 (cached) says DGFiP suspended 'jeudi, et jusqu’au 4 janvier' (Thursday is 31 December). The page's '30/12/… | applied: event_date and the DGFiP date moved to 2026-12-31, the page stating no date of its own | now: "{"classification": {"credibility": 1, "reliability": "B"}, "event_date": "2026-12-31", "priority": "notable", "techniques": ["T1213.006"], "verification": "multi-source"}"
+- 33. F11 2027-01-01/france-suspends-tax-applications-as-a-wave-of-attacks-hits: Not cited, already in the fire's cache: Le Monde (1 January) reports 'Jeudi soir, le ministère de l’intérieur a annoncé la suspension pour trois jours de l’ensemble de ses sites ouverts au public' and a crisis cell on 4 January. It is also… | declined: optional addition, no claim depends on it
+
+## Notes from the main agent
+
+- The DGFiP page states no date of its own: 2026-12-31 comes from its address ("du-31-decembre-2026-au-4"), and "30/12/2026" on it is a template stamp.
+- verify_in_this_iteration: d0wnp0ur Detection item on the published hashes and detection rule, against the iVerify page (no hash or rule text may appear in the entry).
+- verify_in_this_iteration: Foxit Triage and takeaway against eSentire and the Foxit release.
+- verify_in_this_iteration: Brotli Exposure wording was compressed ("an Apple device below its November release"): check nothing it enumerated is lost, the takeaway lists the Apple device classes.

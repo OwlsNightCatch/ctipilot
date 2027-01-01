@@ -1,0 +1,28 @@
+# State digest 2027-01-01T03:55:53Z
+
+- last intel run: 2026-12-31T0355Z-intel started 2026-12-31T03:55:52Z (publish_status ok)
+- window (PD-7): gap_hours 24 from 2026-12-31T0355Z-intel, window_hours 26, developing_window_hours 72
+- store: 2045 CVEs in cves_seen (187 seen in the last 14 days); sources 260 active, 120 candidate, 15 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): ag-ch-medienmitteilungen ×6 (473)
+- last 24 h: 18 new entries {'vulnerability': 11, 'threat': 4, 'incident': 1, 'policy': 1, 'outage': 1}, 93 updated, critical 0, high 4, deep dives today 0
+- borderline drops of the last intel fire: 18 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - CVE-2026-160777 HaloPSA Halo2Shell Monero crew
+  - CVE-2026-126502, CVE-2026-126501, CVE-2026-126503, CVE-2026-126504, CVE-2026-126505, CVE-2026-126506 TP-Link Omada Controller
+  - CVE-2026-156984 Velociraptor stored XSS
+  - CVE-2026-160917 Net::SAML2 authentication bypass
+  - France government incidents (PM warning on a cyberattack wave, site defacements, DGFiP cadastre data theft)
+  - BACS week 52 fake-invoice links
+  - CVE-2026-88773 NetScaler smuggling used for version fingerprinting [CVE-2026-88771]
+  - HaloPSA anonymous AI-agent tickets before disclosure
+  - CVE-2026-157642 BunkerBuster Linux IPv6 fragment firewall bypass
+  - Zoho customer records copied by social engineering
+  - CVE-2026-56020, CVE-2026-54088, CVE-2026-64824, CVE-2025-58751, CVE-2026-75604 Cinnabar Starling AI-validated proofs of concept
+  - Phoenix Contact cyberattack
+  - Wyoming state web application attacks
+  - Google Gemini model code copied with an employee credential
+  - SYNLAB France data theft from a supplier-run Ivanti ITSM
+  - CleverReach recipient-linkage clarification
+  - Sachsen-Anhalt survey office server intrusion
+  - CVE-2026-160694 ITfoxtec.Identity.Saml2 forged SAMLResponse
+- open backlog rows: 0

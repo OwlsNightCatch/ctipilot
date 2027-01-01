@@ -265,12 +265,24 @@ def test_platform_files_are_named_and_threat_model_records_are_staged():
         for p in ("threat-model/events/EVT-2027-x.md", "state/threat_model.json", "state/cve_stream.json", "state/vuln/advisories.json", "tools/new_tool.py", "docs/x.md"):
             (r.root / p).parent.mkdir(parents=True, exist_ok=True)
             (r.root / p).write_text("x\n", encoding="utf-8")
+        # Under intel/, only what this fire wrote from a provider's answer: its front matter names the run. A drop
+        # of the operator stays the operator's, whatever its name, and so does the file of another fire.
+        front = "---\ntitle: \"A report\"\nprovider: \"Example Intel\"\ndate: 2026-11-30\nref: \"%s\"\n%s---\n\nrun: " + RUN + " in the text\n"
+        for p, ref, mark in (("intel/2026-12-01/provider-example-intel-a1.md", "a1", f"run: {RUN}\n"),
+                             ("intel/2026-11-30/provider-example-intel-b2.md", "b2", f'run: "{RUN}"\n'),
+                             ("intel/2026-12-01/provider-x-flash-c3.md", "c3", ""),
+                             ("intel/2026-12-01/provider-example-intel-d4.md", "d4", "run: 2026-11-30T0600Z\n"),
+                             ("intel/2026-12-01/a-drop.md", "e5", "")):
+            (r.root / p).parent.mkdir(parents=True, exist_ok=True)
+            (r.root / p).write_text(front % (ref, mark), encoding="utf-8")
         git(r.root, "add", "tools/new_tool.py", "docs/x.md")
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             assert r.push() == 0
         files = git(r.root, "ls-tree", "-r", "--name-only", "HEAD")
         assert "threat-model/events/EVT-2027-x.md" in files and all(p in files for p in ("state/threat_model.json", "state/cve_stream.json", "state/vuln/advisories.json")), files
+        assert "intel/2026-12-01/provider-example-intel-a1.md" in files and "intel/2026-11-30/provider-example-intel-b2.md" in files, files
+        assert not any(n in files for n in ("a-drop.md", "provider-x-flash-c3.md", "provider-example-intel-d4.md")), files
         # the stub tools of Repo() are untracked, so only the staged one is in the commit
         assert "platform files in this commit: tools/new_tool.py\n" in buf.getvalue(), buf.getvalue()
         assert "\n- platform files: tools/x.py, site/y.py\n" in pr.commit_message(RUN, {}, {}, ["tools/x.py", "site/y.py"])
@@ -472,9 +484,12 @@ def test_a_new_row_file_of_the_stream_is_committed():
         day = r.root / "state" / "cves" / "2026" / "2026-12-28.jsonl"
         day.parent.mkdir(parents=True)
         day.write_text('{"id":"CVE-2026-1"}\n', encoding="utf-8")
+        facts = r.root / "state" / "cve_facts" / "2026" / "2026-12-28.jsonl"  # the facts of that row, beside it
+        facts.parent.mkdir(parents=True)
+        facts.write_text('{"id":"CVE-2026-1","unstated":["cvss","affected"]}\n', encoding="utf-8")
         assert r.push() == 0
         files = git(r.root, "show", "--name-only", "--format=", "HEAD").split()
-        assert "state/cves/2026/2026-12-28.jsonl" in files, files
+        assert "state/cves/2026/2026-12-28.jsonl" in files and "state/cve_facts/2026/2026-12-28.jsonl" in files, files
     finally:
         r.close()
 
