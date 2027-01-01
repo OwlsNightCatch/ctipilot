@@ -259,6 +259,14 @@ def test_webfetch_record_with_refused_browser_ua_is_not_flagged_for_a_bridge():
     assert not sh._webfetch_reach_wall("rss", "client-error", "needs-bridge")
 
 
+def test_webfetch_record_with_http_400_is_a_wall_not_a_gone_resource():
+    """bfv-verfassungsschutz-de: 400 to the container, the feed reads through WebFetch."""
+    action, _ = sh._action("candidate", "webfetch", "client-error", 400)
+    assert action == "needs-bridge"
+    action, _ = sh._action("candidate", "rss", "client-error", 400)
+    assert action == "needs-demote"
+
+
 def test_javascript_reload_interstitial_counts_as_a_challenge_page():
     """developer.joomla.org serves a 'One moment, please...' reload page to in-container transports."""
     assert "one moment, please" in sh._CHALLENGE_MARKERS

@@ -1,0 +1,4 @@
+- The DGFiP page states no date of its own: 2026-12-31 comes from its address ("du-31-decembre-2026-au-4"), and "30/12/2026" on it is a template stamp.
+- verify_in_this_iteration: d0wnp0ur Detection item on the published hashes and detection rule, against the iVerify page (no hash or rule text may appear in the entry).
+- verify_in_this_iteration: Foxit Triage and takeaway against eSentire and the Foxit release.
+- verify_in_this_iteration: Brotli Exposure wording was compressed ("an Apple device below its November release"): check nothing it enumerated is lost, the takeaway lists the Apple device classes.

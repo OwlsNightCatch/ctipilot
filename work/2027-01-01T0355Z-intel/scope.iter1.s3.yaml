@@ -1,0 +1,317 @@
+# run_id: 2027-01-01T0355Z-intel
+# claims: 144
+# by_kind: {"change-line": 1, "cited": 38, "covered": 21, "derived": 16, "frontmatter": 54, "record-summary": 1, "registry": 13}
+# base: e4cd3bd4a124d889596de03000515144923f436e
+# iteration: 1
+# role: first
+# in_scope: 144
+# why: {"all": 144}
+# defect_classes: none
+# cached_pages: 48/51
+# shard: 3/4
+# in_shard: 35
+# entries: 2
+claims:
+  - claim_id: "235458d77b"
+    entry: 2027-01-01/cve-2026-160458-cinc-server-and-chef-infra-server-account
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-160458, Cinc Server and Progress Chef Infra Server: password-reset links signed with a public default key (CVSS 9.8)"
+    tags: [cvss]
+    fetch: cache
+    passages:
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …cve/CVE-2026-160458?utm_source=blog&utm_medium=appcards&utm_campaign=cinc-server-oc-id-account-takeover-cve-2026-160458) is rated CVSS v3.1 9.8 Critical. - Cinc Server 14.14.1 through 15.10.127, later 15.x builds without the fix, the unstable channel 14.0.58 through 14.13.42, and Progress Chef Infra Server 12.1.0 through 15.10.137 are affected. The fix is Ci…"
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …ages. `pivotal` can manage every organization and user, so taking it over would mean control of the whole server. We found this by reading the source and have not tested it on a server. - **CVE:** CVE-2026-160458 - **CVSS 3.1:** 9.8, `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`. Availability is rated High because the superuser can delete organizations and…"
+  - claim_id: "4afeae5259"
+    surface: "headline"
+    kind: frontmatter
+    text: "Cinc and Chef Infra Server: forgeable password-reset links; upgrade Cinc or block the reset pages"
+    tags: [fix]
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …the workaround, follow the steps under [After upgrading](https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/#after-upgrading). Reset and email-change links sent before the upgrade stop working, and anyone who still needs one has to request a new one. ## Workaround Until you can upgrade to a fixed version, block the two pages in nginx. This turns off se…"
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …run Chef Infra Server where no Progress fix exists at publication, create the nginx block on every front end. This turns off self-service password reset and email change for everyone. ``` cat > /var/opt/cinc-project/nginx/etc/addon.d/30-hold-oc-id-links_external.conf <<'EOF' # Remove after upgrading to a release that fixes CVE-2026-160458. location ~ \"^/id/p…"
+  - claim_id: "9ae95742b4"
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "The Cinc Project's advisory is the only first-hand account; Ostorlab restates it and reports no exploitation as of 30 December 2026."
+    tags: [date, scope, exploitation]
+    fetch: cache
+  - claim_id: "f0a2cff4c7"
+    surface: "summary"
+    kind: frontmatter
+    text: "A default signing key in oc-id lets an unauthenticated attacker who reaches /id/ and knows a username and email set that user's password on Cinc and Chef Infra Server. Cinc 15.10.136 fixes it; Progress has no known fix."
+    tags: [version, scope, fix]
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …#after-upgrading) even if you have only applied the workaround. The code comes from Chef Infra Server, so Progress Chef Infra Server is affected too. ## Impact oc-id signs the password-reset links it emails with a fixed default key that ships in its public source code, instead of the secret generated for each server. A remote, unauthenticated attacker who kn…"
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …fixed in 15.10.136. ## TL;DR - Cinc Server's oc-id signs password-reset and email-change links with a fixed \"CHANGE ME\" key, so an unauthenticated attacker can reset any user's password. [CVE-2026-160458](https://appcards.ostorlab.co/cards/cve/CVE-2026-160458?utm_source=blog&utm_medium=appcards&utm_campaign=cinc-server-oc-id-account-takeover-cve-2026-160458)…"
+  - claim_id: "d60ffbc1c6"
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade Cinc Server to 15.10.136; on Progress Chef Infra Server, which has no known fix, block /id/password-reset and /id/profile/email in nginx on every front end."
+    tags: [version, scope, fix]
+    fetch: cache
+    passages:
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …and review the accounts. 1. Install the 15.10.136 package for your platform from downloads.cinc.sh, then run the upgrade and reconfigure commands. ``` cinc-server-ctl upgrade cinc-server-ctl reconfigure ``` 1. If you cannot upgrade, or you run Chef Infra Server where no Progress fix exists at publication, create the nginx block on every front end. This turns…"
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …did not assess other Progress products that bundle oc-id, such as Chef Automate. ## Fixed versions - **Cinc Server 15.x:** fixed in 15.10.136, released 2026-12-29. Packages are at [downloads.cinc.sh](http://downloads.cinc.sh/files/stable/cinc-server/). If you can’t upgrade right away, apply the [workaround](https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-…"
+  - claim_id: "b5dc331c23"
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "On every Cinc or Chef server whose /id/ pages were reachable, rotate the oc-id secret, check the oc-id log and the pivotal superuser's email and keys, and follow Cinc's after-upgrade steps, Chef Supermarket's secret included."
+    tags: [scope, fix]
+    fetch: cache
+    passages:
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: ….136, or block the two oc-id pages in nginx. Then rotate the oc-id secret and check pivotal. See \"How do I fix it?\" for the steps. ## Am I affected? You are exposed if you run an affected server release and an attacker can reach its `/id/` pages. Cinc Server is the community distribution of Chef Infra Server, and the advisory says the same code is in Progres…"
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …id/profile/regen_key` The logs rotate by size, so old entries may be gone. A clean log does not prove that nothing happened. ### 3. Check `pivotal`, then secure any suspect account Everyone should check the built-in `pivotal` superuser, even if nothing in the logs stands out: ```bash cinc-server-ctl user-show pivotal cinc-server-ctl list-user-keys pivotal ``…"
+  - claim_id: "268a155253"
+    surface: "cves[CVE-2026-160458]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-160458\", \"cvss\": \"9.8\", \"cvss_version\": \"3.1\", \"status\": [\"patch-available\", \"mitigation-only\"], \"affected\": \"Cinc Server 14.14.1 through 15.10.127 and later 15.x without the fix; unstable channel 14.0.58 through 14.13.42; Progress Chef Infra Server 12.1.0 through 15.10.137\", \"fixed\": \"Cinc Server 15.10.136; no Progress fix known\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, scope, fix]
+    fetch: cache
+    passages:
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …torlab.co/cards/cve/CVE-2026-160458?utm_source=blog&utm_medium=appcards&utm_campaign=cinc-server-oc-id-account-takeover-cve-2026-160458) is rated CVSS v3.1 9.8 Critical. - Cinc Server 14.14.1 through 15.10.127, later 15.x builds without the fix, the unstable channel 14.0.58 through 14.13.42, and Progress Chef Infra Server 12.1.0 through 15.10.137 are affecte…"
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …Fixed version | |---|---|---| | Cinc Server stable | 14.14.1 through 15.10.127, and later 15.x builds without the fix | 15.10.136 (2026-12-29) | | Cinc Server 16.x | 16.0.0 not released; the fix is in the source | 16.0.0 when released | | Cinc Server unstable | 14.0.58 through 14.13.42 | 15.10.136 | | Progress Chef Infra Server | 12.1.0 through 15.10.137 | n…"
+  - claim_id: "95219b5365"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"B\"}, \"event_date\": \"2026-12-29\", \"priority\": \"notable\", \"techniques\": [\"T1190\", \"T1098\"], \"verification\": \"single-source\"}"
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …ke over a user’s account without a password. That appears to include `pivotal`, the built-in superuser on every server, which would give the attacker control of the whole server. **Updated 2026-12-29:** Cinc Server 15.10.136, which contains the fix, is now available. Get the packages from [downloads.cinc.sh](http://downloads.cinc.sh/files/stable/cinc-server/…"
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …36 is released. - 2026-12-30 06:18 UTC: the CVE record is published. ## FAQ ### Is there a fix for Progress Chef Infra Server? No Progress fix was known when the Cinc advisory was published on 2026-12-29. The advisory lists Chef Infra Server 12.1.0 through 15.10.137 as affected and gives the nginx workaround. Cinc Server 15.10.136 is the fixed Cinc release.…"
+  - claim_id: "4db60835fb"
+    surface: "body"
+    kind: cited
+    text: "Cinc says the built-in superuser `pivotal` appears exposed as well (read in source, not tested), and tested its nginx block only on Cinc Server 15.10.127 on Enterprise Linux 9 ("
+    urls: ["https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/"]
+    tags: [version, scope, modality]
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …or can still set a password with `cinc-server-ctl password USERNAME`. We tested this only on Cinc Server 15.10.127 on Enterprise Linux 9. As root, on every front end: ```bash cat > /var/opt/cinc-project/nginx/etc/addon.d/30-hold-oc-id-links_external.conf <<'EOF' # Remove after upgrading to a release that fixes CVE-2026-160458. location ~ \"^/id/password-reset…"
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: revision note: Updated 2026-12-29:** Cinc Server 15.10.136, which contains the fix, is now available. Get the packages from [downloads.cinc.sh](http://downloads.cinc.sh/files/stable/cinc-server/) or use the [install script](https://cinc.sh/docs/server/#install). If you applied the workaround, keep it in place unti…"
+  - claim_id: "a0dd40a8a4"
+    surface: "body"
+    kind: cited
+    text: "Ostorlab reports no exploitation as of 30 December ("
+    urls: ["https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html"]
+    tags: [date, exploitation]
+    fetch: cache
+  - claim_id: "ca1a25ee9c"
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** Cinc Server 14.14.1 through 15.10.127 and unfixed 15.x builds, and Progress Chef Infra Server 12.1.0 through 15.10.137 ("
+    urls: ["https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/"]
+    tags: [version]
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …ons | |---|---| | Cinc Server, stable releases | 14.14.1 through 15.10.127, and any later 15.x build without the fix | | Cinc Server, unstable channel only | 14.0.58 through 14.13.42 | | Progress Chef Infra Server | 12.1.0 through 15.10.137, the newest 15.x version we checked | - The password-reset link is affected in all of these versions. The email-change…"
+  - claim_id: "615ec01684"
+    surface: "body"
+    kind: cited
+    text: "Chef Infra Server 15.x is end of life since 30 November 2026 ("
+    urls: ["https://docs.chef.io/versions/"]
+    tags: [date]
+    fetch: cache
+  - claim_id: "4737a1f213"
+    surface: "body"
+    kind: cited
+    text: "`pivotal`: an unexplained email address or API key; a new install has one key, named `default` ("
+    urls: ["https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/"]
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …placed. - Look for an email address or a key you can’t account for. A new install has one key, named `default`. - The install sets no password for `pivotal`, and these commands don’t show whether one has been set since. Treat any password reset for it that you can’t account for as a sign that its password changed. **Don’t run the key commands in item 3 below…"
+  - claim_id: "c6fbc20e7a"
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** upgrading ends no session, and Cinc warns against deleting or replacing `pivotal`'s key without asking it first ("
+    urls: ["https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/"]
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …eset for it that you can’t account for as a sign that its password changed. **Don’t run the key commands in item 3 below on `pivotal`.** `cinc-server-ctl` signs in with that key, so deleting or replacing it could lock you out of administering the server. If its email address, password or key looks changed, or you aren’t sure, write to [security@cinc.sh](mail…"
+  - claim_id: "82594a0522"
+    surface: "body"
+    kind: covered
+    text: "oc-id, the account service behind the `/id/` pages of Cinc Server and Progress Chef Infra Server, signs its password-reset and email-change links with a default key from its public source."
+    urls: ["https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/"]
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: same passage as claim f0a2cff4c7"
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …e channel 14.0.58 through 14.13.42. - Or you run Progress Chef Infra Server 12.1.0 through 15.10.137. - The oc-id service behind `/id/` is reachable by the attacker. A server reachable only from a trusted network still exposes every account to anyone on that network. The email-change link is affected from Chef Infra Server 12.9.0 onward. The password-reset l…"
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: same passage as claim 4db60835fb"
+  - claim_id: "e0d7eb0918"
+    surface: "body"
+    kind: covered
+    text: "Anyone who reaches `/id/` and knows a username and email address can set that password, on LDAP and SAML servers too."
+    urls: ["https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/"]
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …ps in its public source code, instead of the secret generated for each server. A remote, unauthenticated attacker who knows a user’s username and email address and can reach the server’s `/id/` pages can produce a valid reset link without access to the user’s mailbox, and use it to set that user’s password. The email-change links are signed with the same key…"
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …orm with a new password. The update action checks the same signature and the user's email, then writes the password. 5. Sign in to oc-id as the victim. The advisory says oc-id signs the browser in itself after a reset, so LDAP and SAML servers are exposed too. The attacker does not need the victim's mailbox, a session token or a second factor. The advisory d…"
+  - claim_id: "3b77fce6c4"
+    surface: "body"
+    kind: derived
+    text: "**Detection:**"
+    urls: ["https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/"]
+    fetch: cache
+  - claim_id: "c7eb862610"
+    surface: "body"
+    kind: derived
+    text: "oc-id log on every front end, rotated files included: unexplained requests to `/id/password-reset`, `/id/profile/email` or `/id/profile/regen_key`."
+    urls: ["https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/"]
+    tags: [scope]
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …e oc-id log Look in `/var/log/cinc-project/oc_id/current` (Chef: `/var/log/opscode/oc_id/current`) and the rotated files beside it, on every front end, for requests you can’t account for to: - `/id/password-reset` - `/id/profile/email` - `/id/profile/regen_key` The logs rotate by size, so old entries may be gone. A clean log does not prove that nothing happe…"
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …nc-project/oc_id/current`; on Chef Infra Server it is `/var/log/opscode/oc_id/current`. Search the current file and the rotated files beside it, whose names start with `@`. ``` grep -E '/id/(password-reset|profile/email)' /var/log/cinc-project/oc_id/current /var/log/cinc-project/oc_id/@* ``` The logs rotate by size, so old entries may be gone. A clean log do…"
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: same passage as claim 4db60835fb"
+  - claim_id: "eef59c8780"
+    surface: "body"
+    kind: derived
+    text: "Logs rotate by size, so a clean log proves nothing."
+    urls: ["https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/"]
+    fetch: cache
+    passages:
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …beside it, on every front end, for requests you can’t account for to: - `/id/password-reset` - `/id/profile/email` - `/id/profile/regen_key` The logs rotate by size, so old entries may be gone. A clean log does not prove that nothing happened. ### 3. Check `pivotal`, then secure any suspect account Everyone should check the built-in `pivotal` superuser, eve…"
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …ect/oc_id/current /var/log/cinc-project/oc_id/@* ``` The logs rotate by size, so old entries may be gone. A clean log does not prove that nothing happened. Check `pivotal` even if the log looks clean. These commands sign in with pivotal's own key, so an authentication error can mean the key was replaced. ``` cinc-server-ctl user-show pivotal cinc-server-ctl…"
+  - claim_id: "d707e007b9"
+    surface: "body"
+    kind: derived
+    text: "**Triage:** users request resets too; the signal is a reset or email change nobody can account for."
+    fetch: cache
+    passages:
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …ators of compromise are published, so check the oc-id log for reset and email-change requests you cannot account for, and inspect `pivotal` and any suspect account. Look in the oc-id log on every front end. On Cinc Server it is `/var/log/cinc-project/oc_id/current`; on Chef Infra Server it is `/var/log/opscode/oc_id/current`. Search the current file and the…"
+  - claim_id: "340c489c41"
+    surface: "registry product:cinc-server"
+    kind: registry
+    text: "Community build of Chef Infra Server from the Cinc project; its oc-id service provides the account pages under /id/ (Cinc Project, 2026-12-29)."
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html :: …pages. Cinc Server is the community distribution of Chef Infra Server, and the advisory says the same code is in Progress Chef Infra Server. - You run Cinc Server 14.14.1 through 15.10.127, a later 15.x build without the fix, or the unstable channel 14.0.58 through 14.13.42. - Or you run Progress Chef Infra Server 12.1.0 through 15.10.137. - The oc-id servic…"
+      - "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ :: …ade right away.** A flaw in oc-id, the account-management service behind Cinc Server’s `/id/` pages, lets an attacker take over a user’s account without a password. That appears to include `pivotal`, the built-in superuser on every server, which would give the attacker control of the whole server. **Updated 2026-12-29:** Cinc Server 15.10.136, which contains…"
+  - claim_id: "d9d463bd43"
+    surface: "registry product:progress-chef-infra-server"
+    kind: registry
+    text: "Progress configuration-management server; version 15.x is end of life since 30 November 2026 (Progress Chef documentation, 2026-12-01)."
+    tags: [date, version]
+    fetch: cache
+    passages:
+      - "https://docs.chef.io/versions/ :: …\" - \"2018-12-31: EOL › December 31, 2018 › Chef Automate latest\" - \"2026-12-01: Page Last Modified: December 1, 2026\" # Supported versions This section lists the free and commercial Chef products and versions we currently support. The lifecycle stage defines the involvement by Chef Software in updating and maintaining each product. ## Lifecycle definitions #…"
+  - claim_id: "a2c57a4301"
+    entry: 2027-01-01/france-suspends-tax-applications-as-a-wave-of-attacks-hits
+    surface: "title"
+    kind: frontmatter
+    text: "France: tax administration takes all internet-facing applications offline as a wave of attacks hits state sites"
+    tags: [scope]
+    fetch: cache
+    passages:
+      - "https://www.impots.gouv.fr/actualite/indisponibilite-des-portails-de-la-dgfip-et-du-site-impotsgouvfr-du-31-decembre-2026-au-4 :: …e site impots.gouv est temporairement fermé. Dans un contexte de recrudescence des cyberattaques visant les sites publics comme privés ces derniers jours, la DGFiP a décidé, par précaution, de suspendre temporairement l’accès à ses applications exposées sur Internet, y compris celles mises à la disposition de ses partenaires, jusqu’au matin du 4 janvier. Dur…"
+  - claim_id: "ddae35b07f"
+    surface: "headline"
+    kind: frontmatter
+    text: "French tax office takes internet-facing applications offline until 4 January amid attacks on state sites"
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://www.impots.gouv.fr/actualite/indisponibilite-des-portails-de-la-dgfip-et-du-site-impotsgouvfr-du-31-decembre-2026-au-4 :: same passage as claim a2c57a4301"
+  - claim_id: "51ced116ec"
+    surface: "summary"
+    kind: frontmatter
+    text: "France's tax administration has suspended all its internet-exposed applications until 4 January amid attacks on state sites. The Paris prosecutor suspects one actor behind four of them, and no entry route is confirmed."
+    tags: [date, count, scope]
+    fetch: cache
+    passages:
+      - "https://www.impots.gouv.fr/actualite/indisponibilite-des-portails-de-la-dgfip-et-du-site-impotsgouvfr-du-31-decembre-2026-au-4 :: same passage as claim a2c57a4301"
+      - "https://www.cnews.fr/vie-numerique/2026-12-31/un-meme-acteur-malveillant-serait-derriere-les-cyberattaques-de-parcoursup :: …nt) qui frappent le pays ? C'est l'hypothèse avancée par le parquet de Paris jeudi 31 décembre. Ce dernier soupçonne un «même acteur malveillant» derrière le piratage des sites de [l'Assemblée nationale](https://www.cnews.fr/france/2026-12-30/vague-de-cyberattaques-le-site-de-lassemblee-nationale-rendu-indisponible-par-un), du cadastre (DGFIP), des [permis d…"
+  - claim_id: "acb7aab88c"
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 1, \"reliability\": \"B\"}, \"event_date\": \"2026-12-30\", \"priority\": \"notable\", \"techniques\": [\"T1213.006\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://www.impots.gouv.fr/actualite/indisponibilite-des-portails-de-la-dgfip-et-du-site-impotsgouvfr-du-31-decembre-2026-au-4 :: dates_in_text: # printed in the page's visible text (tables and sidebars the extract may drop), page order: a source's date is the one its title or document table names - \"2026-12-30: delestage du portail pour le PSN › 30/12/2026 › CDN\" # Le site impots.gouv est temporairement fermé. Dans un contexte de recrudescence des cyberattaques visant les sites public…"
+      - "https://www.cnews.fr/vie-numerique/2026-12-31/un-meme-acteur-malveillant-serait-derriere-les-cyberattaques-de-parcoursup :: same passage as claim 51ced116ec"
+  - claim_id: "06f9a1adec"
+    surface: "body"
+    kind: cited
+    text: "France's tax administration (DGFiP) says that, as a precaution amid a surge of attacks on public and private sites, it has suspended access to all its internet-exposed applications, including those offered to partners, until the morning of 4 January ("
+    urls: ["https://www.impots.gouv.fr/actualite/indisponibilite-des-portails-de-la-dgfip-et-du-site-impotsgouvfr-du-31-decembre-2026-au-4"]
+    tags: [date, scope]
+    fetch: cache
+    passages:
+      - "https://www.impots.gouv.fr/actualite/indisponibilite-des-portails-de-la-dgfip-et-du-site-impotsgouvfr-du-31-decembre-2026-au-4 :: same passage as claim a2c57a4301"
+  - claim_id: "366d7c7cd1"
+    surface: "body"
+    kind: cited
+    text: "Interior Minister Laurent Nuñez confirmed an intrusion into the France Titres system that handles driving-licence applications, which was suspended at once, and said no data were taken ("
+    urls: ["https://www.ouest-france.fr/societe/cyberattaque/le-site-de-traitement-des-permis-de-conduire-suspendu-par-prevention-apres-une-suspicion-de-cyberattaque-5c1893c0-04f3-11f2-9efb-48a3d252f214"]
+    fetch: cache
+    passages:
+      - "https://www.ouest-france.fr/societe/cyberattaque/le-site-de-traitement-des-permis-de-conduire-suspendu-par-prevention-apres-une-suspicion-de-cyberattaque-5c1893c0-04f3-11f2-9efb-48a3d252f214 :: …re de notre portail est temporairement coupé.** > Cyberattaque contre France Titres: \"Immédiatement, nous avons suspendu ce service, le temps de procéder aux vérifications nécessaires\", annonce Laurent Nuñez, ministre de l’Intérieur https://t.co/1GyQwwxpi3 > > — BFM (@BFMTV)[December 31, 2026](https://x.com/BFMTV/status/2138545978277806106?ref_src=twsrc%5Etf…"
+  - claim_id: "a76c121c16"
+    surface: "body"
+    kind: cited
+    text: "Prime Minister Lecornu warned of a wave of unprecedented scale and said AI tools let attacks be industrialised ("
+    urls: ["https://www.cnews.fr/vie-numerique/2026-12-31/un-meme-acteur-malveillant-serait-derriere-les-cyberattaques-de-parcoursup"]
+    fetch: cache
+  - claim_id: "18e4f133d9"
+    surface: "body"
+    kind: cited
+    text: "The file published from the Parcoursup information site is a copy of its Drupal database with 66 site administrator accounts, including accounts of regional health agencies, and a Cloudflare API token ("
+    urls: ["https://www.it-connect.fr/parcoursup-piratage-site-information-decembre-2026/"]
+    fetch: cache
+    passages:
+      - "https://www.it-connect.fr/parcoursup-piratage-site-information-decembre-2026/ :: …ionales de santé (ARS) et à des DREETS. - **Un jeton d'API Cloudflare** - **Le contenu du site** : les pages, leur historique de modifications, la configuration de Drupal, ainsi que les coordonnées de contact des formations, dont la plupart étaient déjà publiques. Pourquoi un tel volume ? Parce que chaque réponse à un questionnaire occupe sa propre ligne. À…"
+  - claim_id: "e080007861"
+    surface: "body"
+    kind: covered
+    text: "The Paris prosecutor has put the attacks on the National Assembly, the cadastre, ANTS (France Titres) and Parcoursup into one investigation and suspects a single actor; the suspect \"0xRuby\" had claimed the Assembly and cadastre attacks."
+    urls: ["https://www.cnews.fr/vie-numerique/2026-12-31/un-meme-acteur-malveillant-serait-derriere-les-cyberattaques-de-parcoursup"]
+    tags: [modality]
+    fetch: cache
+    passages:
+      - "https://www.cnews.fr/vie-numerique/2026-12-31/un-meme-acteur-malveillant-serait-derriere-les-cyberattaques-de-parcoursup :: …30/vague-de-cyberattaques-le-site-de-lassemblee-nationale-rendu-indisponible-par-un), du cadastre (DGFIP), des [permis de conduire (ANTS)](https://www.cnews.fr/france/2026-12-31/cyberattaque-le-site-de-traitement-des-permis-de-conduire-suspendu-preventivement) ou encore de Parcoursup. Le ministère public a réuni dans une même enquête les quatre attaques, con…"
+      - "https://www.ouest-france.fr/societe/cyberattaque/le-site-de-traitement-des-permis-de-conduire-suspendu-par-prevention-apres-une-suspicion-de-cyberattaque-5c1893c0-04f3-11f2-9efb-48a3d252f214 :: …r/societe/cyberattaque/cyberattaque-apres-le-site-de-lassemblee-nationale-le-hackeur-oxruby-revendique-le-piratage-de-parcoursup-5e13c7ac-0517-11f2-9efb-48a3d252f214). Le mis en cause « 0xRuby » avait notamment revendiqué les attaques des sites de l’Assemblée nationale et du cadastre sur le forum PwnForums et sur TikTok, précise le parquet. Le site France ti…"
+  - claim_id: "ba39dc552c"
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** for Swiss administrations running similar public sites: after a CMS compromise, treat the CDN API tokens and partner administrator accounts stored in its database as exposed and rotate them."
+    fetch: cache
+    passages:
+      - "https://www.impots.gouv.fr/actualite/indisponibilite-des-portails-de-la-dgfip-et-du-site-impotsgouvfr-du-31-decembre-2026-au-4 :: …ate is the one its title or document table names - \"2026-12-30: delestage du portail pour le PSN › 30/12/2026 › CDN\" # Le site impots.gouv est temporairement fermé. Dans un contexte de recrudescence des cyberattaques visant les sites publics comme privés ces derniers jours, la DGFiP a décidé, par précaution, de suspendre temporairement l’accès à ses applicat…"
+  - claim_id: "4f11b3e0e5"
+    surface: "registry incident:france-government-cyberattack-wave-2026-12"
+    kind: registry
+    text: "Attacks on French public-sector sites in late December 2026 (National Assembly, cadastre, France Titres, Parcoursup information site), with the tax administration suspending its internet-exposed applications as a precaution; the Paris prosecutor groups four of the attacks in one investigation (DGFiP, 2026-12-30; CNEWS with AFP, 2026-12-31)."
+    tags: [date, count]
+    fetch: cache
+    passages:
+      - "https://www.cnews.fr/vie-numerique/2026-12-31/un-meme-acteur-malveillant-serait-derriere-les-cyberattaques-de-parcoursup :: …«même acteur malveillant» derrière le piratage des sites de [l'Assemblée nationale](https://www.cnews.fr/france/2026-12-30/vague-de-cyberattaques-le-site-de-lassemblee-nationale-rendu-indisponible-par-un), du cadastre (DGFIP), des [permis de conduire (ANTS)](https://www.cnews.fr/france/2026-12-31/cyberattaque-le-site-de-traitement-des-permis-de-conduire-susp…"
+      - "https://www.impots.gouv.fr/actualite/indisponibilite-des-portails-de-la-dgfip-et-du-site-impotsgouvfr-du-31-decembre-2026-au-4 :: same passage as claim ba39dc552c"
+  - claim_id: "5646d70225"
+    surface: "registry incident:france-government-cyberattack-wave-2026-12 attributed-to actor:0xruby"
+    kind: registry
+    text: "0xRuby claimed the Assembly and cadastre attacks; the prosecutor suspects a single actor (CNEWS with AFP)"
+    tags: [modality]
+    fetch: cache
+  - claim_id: "35b325d5d0"
+    surface: "registry actor:0xruby"
+    kind: registry
+    text: "Online handle that claimed the French National Assembly and cadastre attacks of December 2026; the Paris prosecutor suspects a single actor behind four attacks on public sites (CNEWS with AFP, 2026-12-31)."
+    tags: [date, count, modality]
+    fetch: cache
+    passages:
+      - "https://www.cnews.fr/vie-numerique/2026-12-31/un-meme-acteur-malveillant-serait-derriere-les-cyberattaques-de-parcoursup :: same passage as claim e080007861"
+      - "https://www.ouest-france.fr/societe/cyberattaque/le-site-de-traitement-des-permis-de-conduire-suspendu-par-prevention-apres-une-suspicion-de-cyberattaque-5c1893c0-04f3-11f2-9efb-48a3d252f214 :: date_published: \"2026-12-31\" # JSON-LD datePublished date_modified: \"2026-12-31\" # JSON-LD dateModified # Le site de traitement des permis de conduire et des papiers d’identité suspendu par prévention après une suspicion de cyberattaque Les demandes de permis de conduire, de cartes d’identité et de passeports ne sont plus possibles sur le site France titres…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/": {fetch: cache, body: work/2027-01-01T0355Z-intel/quote-bodies/6eb994bf70c38943.extract.txt, other: [work/2027-01-01T0355Z-intel/quote-bodies/6eb994bf70c38943.html.txt], dates: "published 2026-12-29, modified 2026-12-29, prints \"Updated 2026-12-29\"", claims: [4db60835fb, ca1a25ee9c, 4737a1f213, c6fbc20e7a, 82594a0522, e0d7eb0918, 3b77fce6c4, c7eb862610, eef59c8780], also: [4afeae5259, f0a2cff4c7, 95219b5365]}
+  "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html": {fetch: cache, body: work/2027-01-01T0355Z-intel/quote-bodies/4d0e9426b74978c0.extract.txt, other: [work/2027-01-01T0355Z-intel/quote-bodies/4d0e9426b74978c0.html.txt], dates: "published 2026-12-30, modified 2026-12-30", claims: [a0dd40a8a4], also: [235458d77b, d60ffbc1c6, b5dc331c23, 268a155253, d707e007b9, 340c489c41]}
+  "https://docs.chef.io/versions/": {fetch: cache, body: work/2027-01-01T0355Z-intel/quote-bodies/35c1f7e790d5b853.extract.txt, other: [work/2027-01-01T0355Z-intel/quote-bodies/35c1f7e790d5b853.html.txt], dates: "prints \"Last Modified: December 1, 2026\"", claims: [615ec01684], also: [d9d463bd43]}
+  "https://www.impots.gouv.fr/actualite/indisponibilite-des-portails-de-la-dgfip-et-du-site-impotsgouvfr-du-31-decembre-2026-au-4": {fetch: cache, body: work/2027-01-01T0355Z-intel/quote-bodies/277752747492d1cb.extract.txt, other: [work/2027-01-01T0355Z-intel/quote-bodies/277752747492d1cb.html.txt], claims: [06f9a1adec], also: [a2c57a4301, ddae35b07f, 51ced116ec, acb7aab88c, ba39dc552c]}
+  "https://www.ouest-france.fr/societe/cyberattaque/le-site-de-traitement-des-permis-de-conduire-suspendu-par-prevention-apres-une-suspicion-de-cyberattaque-5c1893c0-04f3-11f2-9efb-48a3d252f214": {fetch: cache, body: work/2027-01-01T0355Z-intel/quote-bodies/d95a2ef64182436f.extract.txt, other: [work/2027-01-01T0355Z-intel/quote-bodies/d95a2ef64182436f.html.txt], dates: "published 2026-12-31, modified 2026-12-31", claims: [366d7c7cd1]}
+  "https://www.cnews.fr/vie-numerique/2026-12-31/un-meme-acteur-malveillant-serait-derriere-les-cyberattaques-de-parcoursup": {fetch: cache, body: work/2027-01-01T0355Z-intel/quote-bodies/5741809b7b9c9b73.extract.txt, other: [work/2027-01-01T0355Z-intel/quote-bodies/5741809b7b9c9b73.html.txt], dates: "published 2026-12-31, modified 2026-12-31", claims: [a76c121c16, e080007861], also: [4f11b3e0e5, 35b325d5d0]}
+  "https://www.it-connect.fr/parcoursup-piratage-site-information-decembre-2026/": {fetch: cache, body: work/2027-01-01T0355Z-intel/quote-bodies/0a6b5988fc2cb478.extract.txt, other: [work/2027-01-01T0355Z-intel/quote-bodies/0a6b5988fc2cb478.html.txt], dates: "published 2026-12-31, modified 2026-12-31", claims: [18e4f133d9]}

@@ -1,0 +1,4 @@
+- The DGFiP page states no date of its own: 2026-12-31 comes from its address, and "30/12/2026" on it is a template stamp.
+- verify_in_this_iteration: Webmin sudo-login precondition against webmin.com/security, the "prior to 2.690" list ("Authentication bypass via crafted PAM login requests").
+- verify_in_this_iteration: Foxit application-registration wording in action, summary, headline and Exposure against eSentire.
+- verify_in_this_iteration: Cinc Exposure sentences on Progress limits and the Ostorlab settings check.

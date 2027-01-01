@@ -1,0 +1,185 @@
+domain: S8
+run_id: 2027-01-01T0355Z-intel
+model: Sonnet 5.6
+model_id: claude-sonnet-5-6
+started_at: 2027-01-01T03:59:02Z
+ended_at: 2027-01-01T04:06:47Z
+duration_seconds: 465
+self_telemetry: { webfetch_calls: 0, websearch_calls: 4, bridge_fetches: 65 }
+
+items:
+  - title: "DrayTek VigorAP 805, 905 and 962C: one unauthenticated request runs commands as root; firmware 5.1.2 fixes it (CVE-2026-89014, CVE-2026-89015, CVE-2026-89016)"
+    sources:
+      - { url: "https://www.vulncheck.com/advisories/draytek-vigorap-drayos5-before-5.1.2-unauthenticated-os-command-injection-via-pid-parameter", publisher: "VulnCheck", date: "2026-12-29", role: "primary" }
+      - { url: "https://www.vulncheck.com/advisories/draytek-vigorap-drayos5-before-5.1.2-authentication-bypass-via-empty-op-552-request", publisher: "VulnCheck", date: "2026-12-29", role: "primary" }
+      - { url: "https://www.vulncheck.com/advisories/draytek-vigorap-drayos5-before-5.1.2-os-command-injection-via-tr-069-acs-server-url", publisher: "VulnCheck", date: "2026-12-29", role: "primary" }
+      - { url: "https://www.draytek.nl/storage/DrayTek_VigorAP-905_V5.1.2_release-note.pdf", publisher: "DrayTek (release note, VigorAP 905)", date: null, role: "corroborating" }
+      - { url: "https://www.draytek.nl/storage/DrayTek_VigorAP-805_V5.1.2_release-note.pdf", publisher: "DrayTek (release note, VigorAP 805)", date: null, role: "corroborating" }
+    discovery_trace: "first seen at: cve-stream lead L07 (CVE-2026-89015), CVE record read with cve-record → primary: VulnCheck advisory, URL https://www.vulncheck.com/advisories/draytek-vigorap-drayos5-before-5.1.2-authentication-bypass-via-empty-op-552-request → pivot: DrayTek 5.1.2 release notes (record references), which name CVE-2026-89014 and -89016 too → VulnCheck advisories for both"
+    summary: |
+      VulnCheck published three flaws on 2026-12-29 in DrayTek VigorAP 805, 905 and 962C access points running DrayOS5 firmware from 5.1.0 up to but excluding 5.1.2. CVE-2026-89014 (CVSS 4.0 9.3, CNA): the json_proc handler of the libseeds.so web-management library puts the unquoted pid request field into a cp shell command run through popen() before the requested operation is dispatched, and operation 552 of /cgi-bin/webproc.cgi is exempt from the session check, so a single unauthenticated request runs commands as root (T1059.004). CVE-2026-89015 (9.3): an empty-body request to operation 552 is treated as a successful login and issues an admin session cookie and CSRF token. CVE-2026-89016 (8.6): command injection as root through the TR-069 ACS server URL setting, with the needed session obtainable through CVE-2026-89015. DrayTek's 5.1.2 release notes say the firmware mitigates all three, yet label it "Regular - Upgrade recommended when convenient". The precondition is network reach to the AP's web management interface; the sources do not say which interfaces expose it by default. No source read reports exploitation, one search surfaced no public exploit, none of the three is in CISA KEV (catalogue 2026.12.31), and CISA's SSVC field reads "none" for CVE-2026-89014 and -89015.
+    claims:
+      - { text: "CVE-2026-89014 builds a shell command from the pid field and runs it via popen() before dispatch; operation 552 skips the session check", kind: fact, owner: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/draytek-vigorap-drayos5-before-5.1.2-unauthenticated-os-command-injection-via-pid-parameter",
+          passage: "The handler builds a cp shell command from the pid request field without quoting or validation and runs it through popen() before the requested operation is dispatched, and operation 552 of /cgi-bin/webproc.cgi is exempt from the session check." }
+      - { text: "An unauthenticated single request executes commands as root", kind: fact, owner: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/draytek-vigorap-drayos5-before-5.1.2-unauthenticated-os-command-injection-via-pid-parameter",
+          passage: "Remote unauthenticated attackers can send a single crafted request to execute arbitrary commands as root." }
+      - { text: "Affected: VigorAP 805, 905 and 962C on DrayOS5 before 5.1.2", kind: fact, owner: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/draytek-vigorap-drayos5-before-5.1.2-unauthenticated-os-command-injection-via-pid-parameter",
+          passage: "DrayTek VigorAP 805, 905, and 962C running DrayOS5 firmware before 5.1.2 contain an unauthenticated OS command injection vulnerability" }
+      - { text: "CVE-2026-89015: an empty-body operation 552 request issues an admin session without a password", kind: fact, owner: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/draytek-vigorap-drayos5-before-5.1.2-authentication-bypass-via-empty-op-552-request",
+          passage: "Operation 552 is on the pre-authentication exception list, and a request to it with an empty body returns a success code that the web wrapper treats as a successful login, issuing a valid session cookie and CSRF token without checking any password." }
+      - { text: "With that session an attacker reads configuration and secrets and changes settings", kind: post-compromise-check, owner: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/draytek-vigorap-drayos5-before-5.1.2-authentication-bypass-via-empty-op-552-request",
+          passage: "Remote unauthenticated attackers can obtain an administrative session to read the device configuration and secrets and change settings." }
+      - { text: "CVE-2026-89016 writes the ACS_Server_URL value into /etc/cwmp.conf through a shell command; the session comes from CVE-2026-89015", kind: fact, owner: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/draytek-vigorap-drayos5-before-5.1.2-os-command-injection-via-tr-069-acs-server-url",
+          passage: "the required session can be obtained without credentials through CVE-2026-89015." }
+      - { text: "CVE-2026-89016 writes the ACS URL into /etc/cwmp.conf through an unquoted sed shell command, as root", kind: fact, owner: "VulnCheck",
+          source_url: "https://www.vulncheck.com/advisories/draytek-vigorap-drayos5-before-5.1.2-os-command-injection-via-tr-069-acs-server-url",
+          passage: "The handler writes the ACS_Server_URL value into /etc/cwmp.conf through a sed shell command without quoting, and the input validator accepts shell metacharacters in values that begin with http://." }
+      - { text: "Firmware 5.1.2 mitigates all three CVEs", kind: fact, owner: "DrayTek",
+          source_url: "https://www.draytek.nl/storage/DrayTek_VigorAP-905_V5.1.2_release-note.pdf",
+          passage: "Enhanced the device management/application security to mitigate CVE-2026-89014, CVE-2026-89015, and CVE-2026-89016." }
+      - { text: "DrayTek labels 5.1.2 a regular release, upgrade when convenient", kind: fact, owner: "DrayTek",
+          source_url: "https://www.draytek.nl/storage/DrayTek_VigorAP-805_V5.1.2_release-note.pdf",
+          passage: "Regular – Upgrade recommended when convenient, as it includes general improvements and optimizations" }
+    evidence:
+      - { quote: "Remote unauthenticated attackers can send a single crafted request to execute arbitrary commands as root.", attribution: "VulnCheck", source_url: "https://www.vulncheck.com/advisories/draytek-vigorap-drayos5-before-5.1.2-unauthenticated-os-command-injection-via-pid-parameter" }
+      - { quote: "Regular – Upgrade recommended when convenient", attribution: "DrayTek release note", source_url: "https://www.draytek.nl/storage/DrayTek_VigorAP-905_V5.1.2_release-note.pdf" }
+    region_nexus: "no Swiss nexus stated; small-office and branch wireless access points, Swiss use not known from any source"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-89014, CVE-2026-89015, CVE-2026-89016]
+    techniques: [T1210, T1059.004]
+    affected_products: ["DrayTek VigorAP 805", "DrayTek VigorAP 905", "DrayTek VigorAP 962C"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "unauthenticated root on a network device, but the management interface of an access point is normally not internet-facing, and no source reports exploitation or a public PoC. Reopen on a PoC, exploitation or evidence that the constituency runs VigorAP"
+    extended_notes: |
+      Detection concept (mine, from the mechanism): where HTTP to the AP's management address is visible, flag requests to the webproc.cgi endpoint for operation 552 from hosts outside the administration network (legitimate use of that operation is not described, so treat as a lead, not a verdict); review the configured TR-069 ACS server URL for unexpected values. Hardening: firmware 5.1.2, management interface on a management VLAN only; if an unpatched AP was reachable by untrusted clients, change the secrets it stores. The release notes carry no date (the file server's Last-Modified header for the 905 note reads 2026-11-10, so the firmware may have been out for weeks before disclosure - an inference, not a published date). CVE-2026-89014 was also in the stream's carried-over list, so record it as decided here. An unrelated VigorAP batch (CVE-2026-71904 to -71914, August 2026) exists and is not part of this item.
+    cve_table:
+      - { cve: CVE-2026-89014, product: "DrayTek VigorAP 805/905/962C", cvss: 9.3, cvss_version: "4.0", kev: false, exploited: "no report found", affected: "DrayOS5 5.1.0 < 5.1.2", fixed: "5.1.2", type: "OS command injection (pre-auth, root)", vector: network, auth: none, source: "https://www.vulncheck.com/advisories/draytek-vigorap-drayos5-before-5.1.2-unauthenticated-os-command-injection-via-pid-parameter" }
+      - { cve: CVE-2026-89015, product: "DrayTek VigorAP 805/905/962C", cvss: 9.3, cvss_version: "4.0", kev: false, exploited: "no report found", affected: "DrayOS5 5.1.0 < 5.1.2", fixed: "5.1.2", type: "authentication bypass", vector: network, auth: none, source: "https://www.vulncheck.com/advisories/draytek-vigorap-drayos5-before-5.1.2-authentication-bypass-via-empty-op-552-request" }
+      - { cve: CVE-2026-89016, product: "DrayTek VigorAP 805/905/962C", cvss: 8.6, cvss_version: "4.0", kev: false, exploited: "no report found", affected: "DrayOS5 5.1.0 < 5.1.2", fixed: "5.1.2", type: "OS command injection (TR-069 setting, root)", vector: network, auth: "web session (obtainable via CVE-2026-89015)", source: "https://www.vulncheck.com/advisories/draytek-vigorap-drayos5-before-5.1.2-os-command-injection-via-tr-069-acs-server-url" }
+
+  - title: "Fabrik for Joomla: two SQL injections in list filters need no login, one an incomplete August fix; update to 4.7.11 or 5.6.1 (CVE-2026-155580, CVE-2026-155583, CVE-2026-156698)"
+    sources:
+      - { url: "https://fabrikar.com/kunena/important-announcements/62-security-annoucement-fabrik-v4-7-11-v5-6-1", publisher: "Fabrikar (vendor)", date: "2026-12-29", role: "primary" }
+      - { url: "https://mysites.guru/blog/fabrik-4-7-11-5-6-1-security-release/", publisher: "mySites.guru", date: "2026-12-29", role: "corroborating" }
+    discovery_trace: "first seen at: cve-stream lead L08 (CVE-2026-155580), CVE record read with cve-record → primary: Fabrikar security announcement, URL https://fabrikar.com/kunena/important-announcements/62-security-annoucement-fabrik-v4-7-11-v5-6-1 → pivot: mySites.guru CVE page, URL https://mysites.guru/vulnerabilities/CVE-2026-155580/ → mySites.guru release write-up, URL https://mysites.guru/blog/fabrik-4-7-11-5-6-1-security-release/"
+    summary: |
+      Fabrikar released Fabrik 4.7.11 and Fabrik Core 5.6.1 for Joomla on 2026-12-29, fixing 12 flaws. Two are SQL injections in list filters that need no login (T1190): CVE-2026-155580 (CVSS 4.0 9.3), which its CVE record calls an incomplete fix of the August flaw CVE-2026-76571, and CVE-2026-155583, in filters using the "in" and "not in" conditions (CNA 9.3; the vendor rates it 8.2). CVE-2026-156698 lets a visitor delete files through a fileupload element set to delete images, on Fabrik 4 only (CNA 8.8, vendor 9.1). Affected are Fabrik 4 up to 4.7.10 and Fabrik 5 up to 5.6; the vendor says Fabrik 3 and older may also be affected and are no longer supported, and mySites.guru says Fabrik 3 has no fixed version. Vendor mitigations until updated: limit affected lists to trusted groups, optionally a web application firewall, and set "Delete Images?" to No. Vendor check: unusual or malformed filter values in web server and database logs, and unexpectedly missing files. Neither announcement nor write-up reports exploitation, CISA's SSVC field reads "none", and none is in CISA KEV (2026.12.31). The other nine flaws are permission-check, pre-filter, XSS and disclosure issues.
+    claims:
+      - { text: "Update to Fabrik 4.7.11 or 5.6.1", kind: fact, owner: "Fabrikar",
+          source_url: "https://fabrikar.com/kunena/important-announcements/62-security-annoucement-fabrik-v4-7-11-v5-6-1",
+          passage: "Security updates for Fabrik are available. Please update to Fabrik 4.7.11 and Fabrik 5.6.1" }
+      - { text: "Exposed sites: lists whose filters any visitor can reach", kind: exposure, owner: "Fabrikar",
+          source_url: "https://fabrikar.com/kunena/important-announcements/62-security-annoucement-fabrik-v4-7-11-v5-6-1",
+          passage: "Exposed: sites with Fabrik lists whose filters can be reached by the affected users — for the unauthenticated issue, any visitor." }
+      - { text: "Workaround: trusted groups only; WAF may reduce risk", kind: interim-mitigation, owner: "Fabrikar",
+          source_url: "https://fabrikar.com/kunena/important-announcements/62-security-annoucement-fabrik-v4-7-11-v5-6-1",
+          passage: "Workaround: limit access to the affected lists to trusted groups; a web application firewall may reduce the risk." }
+      - { text: "Check web server and database logs for malformed filter values", kind: detection, owner: "Fabrikar",
+          source_url: "https://fabrikar.com/kunena/important-announcements/62-security-annoucement-fabrik-v4-7-11-v5-6-1",
+          passage: "Check: unusual or malformed filter values in the web server and database logs." }
+      - { text: "File deletion needs a fileupload element with Delete Images?=yes in a form other users can submit", kind: exposure, owner: "Fabrikar",
+          source_url: "https://fabrikar.com/kunena/important-announcements/62-security-annoucement-fabrik-v4-7-11-v5-6-1",
+          passage: "that can be opened and submitted by other users, including public visitors." }
+      - { text: "Fabrik 3 and lower may be affected and are unsupported", kind: fact, owner: "Fabrikar",
+          source_url: "https://fabrikar.com/kunena/important-announcements/62-security-annoucement-fabrik-v4-7-11-v5-6-1",
+          passage: "All issues may also affect Fabrik 3 or lower versions, which are no longer supported or tested." }
+      - { text: "Fabrik 3 has no fixed version", kind: claim, owner: "mySites.guru",
+          source_url: "https://mysites.guru/blog/fabrik-4-7-11-5-6-1-security-release/",
+          passage: "Fabrik 3 has no fixed version." }
+      - { text: "The August fix for CVE-2026-76571 was incomplete", kind: claim, owner: "Joomla CNA record, as relayed by mySites.guru",
+          source_url: "https://mysites.guru/blog/fabrik-4-7-11-5-6-1-security-release/",
+          passage: "Its CVE record says the fix for CVE-2026-76571, released in Fabrik 4.7.2 in August, was incomplete." }
+      - { text: "Vendor rates CVE-2026-155583 High 8.2, affected Fabrik 4 <= 4.7.10 and Fabrik 5 <= 5.6", kind: fact, owner: "Fabrikar",
+          source_url: "https://fabrikar.com/kunena/important-announcements/62-security-annoucement-fabrik-v4-7-11-v5-6-1",
+          passage: "CVE-2026-155583 – SQL injection in list filters in some condition (High(8.2), Fabrik 4 \\<= 4.7.10, Fabrik 5 \\<= 5.6)" }
+      - { text: "CVE-2026-156698: arbitrary file deletion through the fileupload element, vendor score 9.1, Fabrik 4 <= 4.7.10", kind: fact, owner: "Fabrikar",
+          source_url: "https://fabrikar.com/kunena/important-announcements/62-security-annoucement-fabrik-v4-7-11-v5-6-1",
+          passage: "CVE-2026-156698 – Arbitrary file deletion in the fileupload element (Critical,(9.1) Fabrik 4 \\<= 4.7.10)" }
+      - { text: "CNA scores differ: CVE-2026-155583 is Critical 9.3 in the CVE record", kind: fact, owner: "Joomla CNA, as relayed by mySites.guru",
+          source_url: "https://mysites.guru/blog/fabrik-4-7-11-5-6-1-security-release/",
+          passage: "Unauthenticated SQL injection in list filters with the conditions \"in\" and \"not in\" | Fabrik 4 and 5 | Critical (9.3)" }
+      - { text: "CNA score for CVE-2026-156698 is High 8.8", kind: fact, owner: "Joomla CNA, as relayed by mySites.guru",
+          source_url: "https://mysites.guru/blog/fabrik-4-7-11-5-6-1-security-release/",
+          passage: "Unauthenticated deletion of any file through the fileupload element | Fabrik 4, possibly Fabrik Pro | High (8.8)" }
+      - { text: "Fabrik 4.7.11 and 5.6.1 fix 12 flaws", kind: fact, owner: "mySites.guru",
+          source_url: "https://mysites.guru/blog/fabrik-4-7-11-5-6-1-security-release/",
+          passage: "lists the 12 security flaws they fix." }
+      - { text: "Sites updated to 4.7.10 or 5.6 in December still need this release", kind: fact, owner: "mySites.guru",
+          source_url: "https://mysites.guru/blog/fabrik-4-7-11-5-6-1-security-release/",
+          passage: "A site you updated to 4.7.10 or 5.6 in December needs this update too." }
+      - { text: "Two of the flaws are Critical and need no login", kind: fact, owner: "mySites.guru",
+          source_url: "https://mysites.guru/blog/fabrik-4-7-11-5-6-1-security-release/",
+          passage: "An attacker can use both Critical flaws without logging in." }
+    evidence:
+      - { quote: "An attacker can use both Critical flaws without logging in.", attribution: "mySites.guru", source_url: "https://mysites.guru/blog/fabrik-4-7-11-5-6-1-security-release/" }
+    region_nexus: "global Joomla sites; no Swiss nexus stated"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-155580, CVE-2026-155583, CVE-2026-156698]
+    techniques: [T1190]
+    affected_products: ["Fabrik for Joomla", "Joomla"]
+    entity_keys: ["product:joomla"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "pre-auth SQL injection on public web forms, but a third-party extension with no exploitation report and no known constituency use. Reopen on exploitation or a public PoC"
+    extended_notes: |
+      Single source: the vendor's announcement; mySites.guru restates it and the CVE records (it says it did not report or analyse these flaws itself, but received the draft and packages before release). The Joomla CNA records and the vendor differ on two scores (CVE-2026-155583 9.3 vs 8.2, CVE-2026-156698 8.8 vs 9.1). Sites updated to 4.7.10 or 5.6 in December still need this release, and Fabrikar says its 2026-12-10 fix for CVE-2026-145511 was incomplete.
+    cve_table:
+      - { cve: CVE-2026-155580, product: "Fabrik for Joomla", cvss: 9.3, cvss_version: "4.0", kev: false, exploited: "no report found", affected: "1.0.0-4.7.10, 5.0.0-5.6.0", fixed: "4.7.11, 5.6.1 (Fabrik 3: no fix)", type: "SQL injection (list filters)", vector: network, auth: none, source: "https://fabrikar.com/kunena/important-announcements/62-security-annoucement-fabrik-v4-7-11-v5-6-1" }
+      - { cve: CVE-2026-155583, product: "Fabrik for Joomla", cvss: 9.3, cvss_version: "4.0", kev: false, exploited: "no report found", affected: "1.0.0-4.7.10, 5.0.0-5.6.0", fixed: "4.7.11, 5.6.1 (Fabrik 3: no fix)", type: "SQL injection (in / not in filter conditions)", vector: network, auth: none, source: "https://fabrikar.com/kunena/important-announcements/62-security-annoucement-fabrik-v4-7-11-v5-6-1" }
+      - { cve: CVE-2026-156698, product: "Fabrik for Joomla", cvss: 8.8, cvss_version: "4.0", kev: false, exploited: "no report found", affected: "1.0.0-4.7.10", fixed: "4.7.11", type: "arbitrary file deletion (fileupload element)", vector: network, auth: none, source: "https://fabrikar.com/kunena/important-announcements/62-security-annoucement-fabrik-v4-7-11-v5-6-1" }
+
+candidate_sources: []
+coverage_gaps:
+  - { source_id: github-advisory, reason: "not reachable from this place per the slice read state; the watch reads it" }
+  - { source_id: unregistered, reason: "metacpan.org release changelog pages answer with an anti-bot challenge and the reader has no credit (HTTP 402/401), so Perl (CPAN) fixes rest on the CVE record's solution text; recipe missing" }
+  - { source_id: unregistered, reason: "git.kernel.org stable commit pages serve an Anubis bot check (not bypassed); kernel flaw facts taken from the CVE record, Red Hat and Debian tracker pages" }
+  - { source_id: unregistered, reason: "vuldb.com answers 403 to the direct read and the reader pool is empty; the researcher's GitHub repository carried the Mercury B360G facts" }
+
+fetch_failures: []
+
+source_ledger:
+  - { id: enisa-euvd, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "read by the stream (euvd read 2027-01-01T03:56:08Z); leads L01-L15 worked from its records" }
+  - { id: github-advisory, tier: essential, attempted: false, note: "not reachable from this place, the watch reads it (last good read 2027-01-01T02:45:13Z)" }
+  - id: cve-stream
+    attempted: true
+    transport: cve-record
+    returned: 2
+    note: >-
+      L07 (CVE-2026-89015, with -89014 and -89016 of the same release) and L08 (CVE-2026-155580, -155583) returned as borderline items. No lead below has a reported exploitation, and none is in KEV among those checked.
+      L01 CVE-2026-157741 gate: needs AF_XDP zero-copy on ice/idpf/gve, kernel 6.14+, Debian bookworm and trixie not affected; no fact changed since the 2026-12-30 watch sighting.
+      L01 CVE-2026-157840 gate: forged ICMPv4 errors on IPv6 sockets crash the kernel (Red Hat Important 7.5, availability only; TCP routes need 2^29 or 2^32 guesses, third route an L2TP UDP/IPv6 tunnel socket); fixed upstream and in Debian (DLA-5019-1, DSA-6739-1), RHEL 6-10 listed affected; no change since 2026-12-30.
+      L02 CVE-2026-61395 gate: Nokia CMM mobile-core function below CMM25.7.0.15/26.7.0.4, admin session content exposed or modified; telecom operator product, Nokia advisory last updated 2026-12-28, CISA exploitation none, unchanged since the 2026-12-30 sighting.
+      L03 CVE-2026-136273 gate: Mojolicious below 9.54 accepts truncated responses, attacker must interrupt the connection; same product as S9's L23.
+      L04 CVE-2026-160349, CVE-2026-160350 gate: MooX-Cmd (fixed 1.002 / 0.009) argument injection needs a wrapping app that passes attacker values to the CLI library.
+      L05 CVE-2026-159183 gate: SQL::Abstract 1.69 before 2.000004 SQL injection only where an app passes decoded structured values into insert/update; developer library, CISA exploitation none, no change since the earlier sightings.
+      L06 CVE-2026-155543, -155547, -155550, -155551, -155553, -155555, -155556, -155561, -155567, -155603, -155605, -155606, -155610, -155611, -155617, -155619 gate: Template-Toolkit up to 3.106, fixed 3.107 (delete compiled templates after upgrade); project advisories of 2026-12-17 rate them Medium/High/Low, most need control of template content or specific template constructs (request-data code execution only with the non-default Template::Stash::Context); CISA 9.8 with exploitation poc on 14 of 16 (reproducers in the advisories), none exploited.
+      L09 CVE-2026-161469 gate: HAMASTAR MeetingHub 2.1 (Taiwan meeting product), fixed 2.2 with CVE-2026-161467 and -161468 per TWCERT; no constituency nexus.
+      L10 CVE-2026-160368 gate: JoomVideos commercial video extension 1.0.0-6.1.7, unauthenticated SQL injection; 15 CVEs in all since 2026-12-29, all fixed only in 6.2.1 per mySites.guru, which reports no exploitation.
+      L11 CVE-2026-162164 gate: only Meteor apps with accounts-passwordless, fixed 3.4.4 / 3.5.5; Rocket.Chat's release-branch server package list has accounts-base and accounts-password, not accounts-passwordless; CISA exploitation none, unchanged since the 2026-12-30 sighting.
+      L12 CVE-2026-65691 gate: Microweber CMS below 2.0.21, unauthenticated class method calls can create an admin account; fixed by the 2026-11-19 security release; small CMS.
+      L13 CVE-2026-162065 gate: jiuwenswarm up to 0.2.11 AI-agent sandbox API open without token by default (public issue of 2026-10-06); no nexus.
+      L14 CVE-2026-161567 gate: polterguy Magic below 24.5.10, needs a public sandbox endpoint granting un-pinned io.file.execute; advisory with PoC of 2026-12-14; niche platform.
+      L15 CVE-2026-161581 gate: Mercury B360G SOHO router, per the researcher only devices on the factory-default password; vendor did not respond.
+
+retro:
+  friction: "metacpan.org and git.kernel.org block reads with bot checks, and the reader keys are exhausted, so Perl and kernel leads rest on records and distro trackers"
+  cost: "Template-Toolkit (16 CVEs, ten advisory reads) was the largest share and ended in a drop; the cve-record batch calls paid off on every lead"
+  suggestion: "let the stream group CPAN library leads into one pre-marked 'developer library' lead with the project's own severity beside CISA's score, since CISA's 9.8 for these overstates what the advisories say"

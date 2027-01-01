@@ -1,0 +1,134 @@
+{
+ "n": 2,
+ "role": "post-fix",
+ "model": "Sonnet 5.6 (`claude-sonnet-5-6`)",
+ "model_id": "unknown",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2027-01-01T05:03:56Z",
+ "ended_at": "2027-01-01T05:09:41Z",
+ "duration_seconds": 345,
+ "verdict": "NEEDS_FIXES",
+ "truth": 1,
+ "editorial": 5,
+ "advisory": 12,
+ "claims_in_scope": 144,
+ "claims_checked": 144,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "The revision is undated, although the page prints '29-DEC-2026 - Removed MQE Indexer steps ... Removed Additional Mitigation steps', and the [2026-12-28] label predates it. The decline reason does not hold: 'revised on 29 December 2026' passes the gate's token match on this page (tested; only the year-less form fails). Fix, in both places: 'its advisory, revised on 29 December 2026, no longer lists ...'.",
+   "entry": "2026-12-29/cve-2026-160357-hitachi-content-platform",
+   "remediation_applied": "\"its advisory, revised on 29 December 2026,\" in section and record summary"
+  },
+  {
+   "code": "F8",
+   "summary": "A device that was exposed from 28 December and has since updated falls outside both actions, so it gets no scan and no session reset. Report URI: 'an update prevents exploitation of this patched vulnerability but cannot establish whether a device was compromised before it was updated.' Fix: scope the action to devices that ran 27.0 to 27.2.1 when they may have opened a page, updated since or not, cited to that sentence.",
+   "entry": "2027-01-01/d0wnp0ur-exploit-kit-attacks-ios-27-safari-visitors",
+   "remediation_applied": "forensic-scan action covers devices that ran 27.0 to 27.2.1 when exposed, updated since or not; Exposure cites Report URI on that"
+  },
+  {
+   "code": "F8",
+   "summary": "The advisory's preservation step also says to keep the logs: 'record full file paths, hashes, ownership and timestamps, and keep copies of the relevant logs.' A responder following the action alone cleans up without securing the gateway logs. Fix: add 'and keep copies of the gateway logs'.",
+   "entry": "2026-12-29/cve-2026-160357-hitachi-content-platform",
+   "remediation_applied": "\"keep copies of the gateway logs\""
+  },
+  {
+   "code": "F11",
+   "summary": "Edit narration about steps the current entry no longer describes; it changes nothing a responder does. Fix: cut the clause.",
+   "entry": "2026-12-29/cve-2026-160357-hitachi-content-platform",
+   "remediation_applied": "indexer-steps clause cut"
+  },
+  {
+   "code": "F11",
+   "summary": "iVerify says 'the kit read one harmless system file and sent it to the attackers' server in 3 of 21 attempts'. 'Test file' reads as a planted file and hides that a system file left the sandbox. Fix: 'a harmless system file was uploaded'.",
+   "entry": "2027-01-01/d0wnp0ur-exploit-kit-attacks-ios-27-safari-visitors",
+   "remediation_applied": "\"a harmless system file\""
+  },
+  {
+   "code": "F9",
+   "summary": "The cited security page (https://webmin.com/security/, 2.690 list, credited to Prismiq Security) gives a wider precondition for this bypass: 'If the option to use full PAM conversations is active (which it is not by default), and Webmin also allows sudo logins or logins by Unix users without a Webmin account, an attacker can get a root session without a valid login.' The entry carries only the fix commit's 'PAM conversation logins and PAM-only users', so a server with sudo login and full PAM conversations reads as unexposed and skips the log check ('if the vulnerable settings were on'). Fix: state both in the summary, analysis, Exposure line and affected field ('PAM-only users, or, per Webmin's security page, sudo logins'), naming that the commit mentions only PAM-only users. Not raised by iteration 1.",
+   "entry": "2026-12-23/cve-2026-156569-webmin-pam-conversation-login-bypass-to-root",
+   "remediation_applied": "sudo logins added to summary, affected field and Exposure, cited to the security page's 2.690 list; section states it; confirmed on the page"
+  },
+  {
+   "code": "F8",
+   "summary": "The cited eSentire advisory asks for more than the directory-sync secret: 'Delete the client secret for any Foxit application registration in Microsoft Entra ID', having seen secrets used for applications named 'such as \"Foxit PDF Editor\", \"Foxit SSO\" or \"Foxit Admin Console\"', and says deleting 'may also stop Foxit user and license synchronization'. Foxit's release names only directory synchronisation. A customer whose Foxit application registration serves something else keeps a live secret. Fix: in actions[0], 'delete every client secret of any Foxit application registration (eSentire; Foxit names the directory synchronisation ones)', and align the summary's 'every Foxit sync secret'.",
+   "entry": "2027-01-01/foxit-admin-console-flaw-exposed-entra-id-client-secrets",
+   "remediation_applied": "every Foxit application registration, with the synchronisation caveat, cited to eSentire; summary and headline aligned"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Foxit writes 'to access certain customer integration settings and credentials'. The registry summary drops 'certain', the same bound the entry body restored after iteration 1. Fix: 'to access certain customer integration credentials'.",
+   "entry": "2027-01-01/foxit-admin-console-flaw-exposed-entra-id-client-secrets",
+   "remediation_applied": "\"certain\" restored in the registry summary"
+  },
+  {
+   "code": "F11",
+   "summary": "KB0136181 scopes the fix to the Server Automation component: 'In HCL BigFix Server Automation, site version 104'. The takeaway names the whole BigFix family. Fix: 'Update HCL BigFix Server Automation to site version 104'.",
+   "entry": "2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo",
+   "remediation_applied": "\"HCL BigFix Server Automation\""
+  },
+  {
+   "code": "F11",
+   "summary": "The sentence lost its antecedent: it follows 'review every customer you manage', while eSentire ties it to deletion ('Deleting a secret stops new tokens from being issued with it; tokens already issued keep working until they expire'). Fix: 'Tokens issued before you delete a secret keep working for about an hour'.",
+   "entry": "2027-01-01/foxit-admin-console-flaw-exposed-entra-id-client-secrets",
+   "remediation_applied": "\"Tokens issued before deletion keep working about an hour\""
+  },
+  {
+   "code": "F8",
+   "summary": "The Cinc page limits the Progress finding in two ways the entry drops: 'For Chef Infra Server 15.10.96 and later, the installer configuration is no longer public, so we could not confirm what Progress's own packages configure' and 'We did not assess other Progress products that bundle oc-id, such as Chef Automate'. A Chef shop cannot tell from the version whether a current build signs with the public default, and does not learn that Automate is unassessed. The cited Ostorlab page has the check: grep '^secret_key_base:' in /opt/opscode/embedded/service/oc_id/config/settings.yml, 'If the file prints secret_key_base: CHANGE ME, the server used the public default'. Fix: after 'the newest 15.x Cinc checked' add e.g. 'Cinc could not confirm how Progress packages from 15.10.96 are configured and did not assess Chef Automate', and 'secret_key_base: CHANGE ME in oc-id's config/settings.yml marks an exposed server', citing Ostorlab.",
+   "entry": "2027-01-01/cve-2026-160458-cinc-server-and-chef-infra-server-account",
+   "remediation_applied": "Progress limits and the Ostorlab settings check added to Exposure"
+  },
+  {
+   "code": "F11",
+   "summary": "The rewrite leaves 'fixed it' with no antecedent but pivotal (no sentence before names a flaw), and the sentence before says 'set that password' with no password named. Write 'fixed the flaw in Cinc Server 15.10.136' and 'set that user's password'.",
+   "entry": "2027-01-01/cve-2026-160458-cinc-server-and-chef-infra-server-account",
+   "remediation_applied": "antecedents named"
+  },
+  {
+   "code": "F11",
+   "summary": "The restored condition sits in parentheses after '15.x builds', so 14.x unstable versions read as a gloss on the 15.x builds. Cinc's table has it as its own row. Write '..., unfixed later 15.x builds, and unstable-channel 14.0.58 through 14.13.42'.",
+   "entry": "2027-01-01/cve-2026-160458-cinc-server-and-chef-infra-server-account",
+   "remediation_applied": "unstable channel listed as its own range"
+  },
+  {
+   "code": "F11",
+   "summary": "The page says 'Neither the upgrade nor the workaround ends oc-id sessions that are already open' (Progress users only have the block), and 'asking it' reads as asking the key. Write 'neither the upgrade nor the block ends open sessions, and Cinc says to write to it before changing pivotal's key'.",
+   "entry": "2027-01-01/cve-2026-160458-cinc-server-and-chef-infra-server-account",
+   "remediation_applied": "takeaway restated from the advisory's open-session and pivotal-key wording"
+  },
+  {
+   "code": "F11",
+   "summary": "The evidence quote shown to readers stops mid-sentence. A whole sentence of the same page can replace it: 'oc-id signs the password-reset links it emails with a fixed default key that ships in its public source code, instead of the secret generated for each server.'",
+   "entry": "2027-01-01/cve-2026-160458-cinc-server-and-chef-infra-server-account",
+   "remediation_applied": "evidence quote replaced by a whole sentence of the same page"
+  },
+  {
+   "code": "F11",
+   "summary": "A status that can change is written undated in the summary. The cited statement is 'at publication, there is no Progress fix that we know of' (29 December); Progress's release notes, read today, end at 21 December. Write 'Progress had no known fix on 29 December'.",
+   "entry": "2027-01-01/cve-2026-160458-cinc-server-and-chef-infra-server-account",
+   "remediation_applied": "\"Progress had no known fix on 29 December\" in summary and action"
+  },
+  {
+   "code": "F11",
+   "summary": "The translated evidence quote ends mid-sentence at 'the recent'. The cached CNEWS page carries the whole sentence without a link break: 'Le parquet de Paris soupçonne un «même acteur malveillant» à l'origine des récentes cyberattaques ayant visé les sites de l'Assemblée nationale, des permis de conduire (ANTS) ou encore de Parcoursup.' Use it in original and translate it whole.",
+   "entry": "2027-01-01/france-suspends-tax-applications-as-a-wave-of-attacks-hits",
+   "remediation_applied": "whole CNEWS sentence in original and translation"
+  },
+  {
+   "code": "F11",
+   "summary": "The prosecutor's 'notamment' (among others) is dropped, and the cited IT-Connect page says '0xRuby a revendiqué le vol de la base de données de parcoursup.gouv.fr', which the entry never says beside the Parcoursup file. Write 'The file 0xRuby published from the Parcoursup information site ...'.",
+   "entry": "2027-01-01/france-suspends-tax-applications-as-a-wave-of-attacks-hits",
+   "remediation_applied": "\"0xRuby published\" and \"among others\""
+  }
+ ],
+ "subagent_tokens": 591796,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 2,
+  "bridge_fetches": 20
+ }
+}

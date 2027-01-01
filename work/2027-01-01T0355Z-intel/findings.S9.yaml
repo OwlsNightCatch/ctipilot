@@ -1,0 +1,98 @@
+domain: S9
+run_id: 2027-01-01T0355Z-intel
+started_at: 2027-01-01T03:59:02Z
+ended_at: 2027-01-01T04:05:57Z
+duration_seconds: 415
+model: Sonnet 5.6
+model_id: claude-sonnet-5-6
+self_telemetry: { webfetch_calls: 1, websearch_calls: 6, bridge_fetches: 48 }
+items:
+  - title: "Cinc Server and Progress Chef Infra Server: oc-id signs password-reset links with a public default key, letting unauthenticated attackers take over accounts (CVE-2026-160458)"
+    sources:
+      - { url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", publisher: "Cinc Project", date: "2026-12-29", role: "primary" }
+      - { url: "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html", publisher: "Ostorlab", date: "2026-12-30", role: "corroborating" }
+      - { url: "https://docs.chef.io/versions/", publisher: "Progress Chef", date: "2026-12-01", role: "corroborating" }
+    discovery_trace: "first seen at: CVE stream lead L25 (slice.S8.md) -> cve-record CVE-2026-160458 (CNA MITRE, vendor-advisory reference) -> primary: Cinc Project, URL https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/ -> corroboration and status: WebSearch (\"\\\"Cinc Server\\\" OR \\\"Chef Infra Server\\\" account takeover password reset vulnerability December 2026 pivotal superuser\") -> Ostorlab; lifecycle: https://docs.chef.io/versions/ (reference in the CVE record)"
+    summary: |
+      oc-id, the account-management web service behind the /id/ pages of Cinc Server and Progress Chef Infra Server, signs the password-reset and email-change links it mails with a fixed default key that ships in its public source instead of the per-server secret (CVE-2026-160458, CVSS 3.1 9.8 in the CVE record, published 2026-12-30). An unauthenticated attacker who can reach /id/ and knows a user's username and email address can forge a reset link and set the password (T1190, T1098). Cinc assesses that the built-in pivotal superuser, whose user record is identical on every install, appears exposed too, which would mean control of the whole server; Cinc read this in source and did not test it. LDAP and SAML servers are also affected (checked in source, not tested). Affected: Cinc Server stable 14.14.1 through 15.10.127 and later 15.x builds without the fix, the unstable channel 14.0.58 through 14.13.42, and Progress Chef Infra Server 12.1.0 through 15.10.137. Cinc Server 15.10.136 (2026-12-29) fixes it; 16.0.0 is not yet released; Cinc knows of no Progress fix, and Progress lists Chef Infra Server 15.x as end of life since 2026-11-30. Workaround: return 404 in nginx for /id/password-reset and /id/profile/email (tested only on Cinc 15.10.127 on Enterprise Linux 9). Neither upgrade nor workaround ends open sessions or undoes changes: rotate the oc-id secret, check the oc-id log, pivotal's email and keys, revoke OAuth applications and rotate Chef Supermarket's secret where it signs in through the server. Cinc's advisory does not mention exploitation; Ostorlab reports none and no public proof of concept as of 2026-12-30; not in CISA KEV (catalogue of 2026-12-31, checked this run). The key is in public source, so the technique needs no leaked secret (assessment).
+    claims:
+      - { text: "oc-id signs password-reset links with a fixed default key that ships in public source instead of the per-server secret", kind: fact, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "oc-id signs the password-reset links it emails with a fixed default key that ships in its public source code, instead of the secret generated for each server." }
+      - { text: "an unauthenticated attacker who knows username and email and can reach /id/ can set that user's password", kind: fact, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "A remote, unauthenticated attacker who knows a user’s username and email address and can reach the server’s `/id/` pages can produce a valid reset link without access to the user’s mailbox, and use it to set that user’s password." }
+      - { text: "email-change links use the same key", kind: fact, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "The email-change links are signed with the same key and have the same weakness." }
+      - { text: "the built-in pivotal superuser appears exposed too, needing only reachability of /id/", kind: assessment, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "Its user record is the same on every install, so an attacker would need to know nothing specific to your server, only be able to reach its `/id/` pages." }
+      - { text: "the pivotal path was read in source and not tested on a server", kind: fact, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "We found this by reading the source and have not tested it on a server." }
+      - { text: "LDAP and SAML servers are affected too", kind: claim, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "**Servers that use LDAP or SAML are affected too.**" }
+      - { text: "CVSS 3.1 score 9.8", kind: fact, owner: "Cinc Project / CVE record", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "**CVSS 3.1:** 9.8, `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`." }
+      - { text: "Cinc Server stable 14.14.1 through 15.10.127 and later 15.x builds without the fix are affected", kind: fact, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "14.14.1 through 15.10.127, and any later 15.x build without the fix" }
+      - { text: "Progress Chef Infra Server 12.1.0 through 15.10.137 is affected", kind: claim, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "12.1.0 through 15.10.137, the newest 15.x version we checked" }
+      - { text: "Cinc could not confirm what Progress's own packages configure from 15.10.96 on", kind: fact, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "For Chef Infra Server 15.10.96 and later, the installer configuration is no longer public, so we could not confirm what Progress’s own packages configure." }
+      - { text: "fixed in Cinc Server 15.10.136, released 2026-12-29", kind: fact, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "fixed in 15.10.136, released 2026-12-29" }
+      - { text: "Cinc Server 16.0.0 is not released yet and will carry the fix", kind: fact, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "16.0.0 has not been released yet." }
+      - { text: "Cinc knows of no Progress fix at publication", kind: claim, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "at publication, there is no Progress fix that we know of." }
+      - { text: "Progress lists Chef Infra Server 15.x as end of life since 2026-11-30, replacement Chef 360 Platform", kind: fact, owner: "Progress Chef", source_url: "https://docs.chef.io/versions/", passage: "Chef Infra Server | 15.x | EOL | November 30, 2026 | Chef 360 Platform" }
+      - { text: "interim mitigation: block the password-reset and email-change pages in nginx; this turns off self-service reset and email change", kind: interim-mitigation, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "Until you can upgrade to a fixed version, block the two pages in nginx. This turns off self-service password reset and email change for everyone." }
+      - { text: "workaround tested only on Cinc Server 15.10.127 on Enterprise Linux 9", kind: interim-mitigation, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "We tested this only on Cinc Server 15.10.127 on Enterprise Linux 9." }
+      - { text: "the Chef Infra Server paths for the workaround are untested", kind: interim-mitigation, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "On Chef Infra Server, use the same file contents with these paths, which we have not tested:" }
+      - { text: "neither upgrade nor workaround ends open sessions or undoes attacker changes", kind: post-compromise-check, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "Neither the upgrade nor the workaround ends oc-id sessions that are already open or undoes changes an attacker already made." }
+      - { text: "check the oc-id log on every front end for unaccounted requests to /id/password-reset, /id/profile/email and /id/profile/regen_key", kind: detection, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "Look in `/var/log/cinc-project/oc_id/current` (Chef: `/var/log/opscode/oc_id/current`) and the rotated files beside it, on every front end, for requests you can’t account for to:" }
+      - { text: "oc-id logs rotate by size and a clean log does not prove nothing happened", kind: detection, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "A clean log does not prove that nothing happened." }
+      - { text: "check pivotal for an unexplained email address or key; a new install has one key named default", kind: post-compromise-check, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "Look for an email address or a key you can’t account for. A new install has one key, named `default`." }
+      - { text: "Chef Supermarket keeps its own sign-in cookie without expiry", kind: post-compromise-check, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "it keeps its own sign-in cookie, which has no expiry." }
+      - { text: "rotating the oc-id secret alone does not fix the flaw", kind: interim-mitigation, owner: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/", passage: "step 1 does not fix the flaw by itself." }
+      - { text: "no exploitation reported and no public proof of concept as of 2026-12-30", kind: claim, owner: "Ostorlab", source_url: "https://blog.ostorlab.co/cinc-server-oc-id-account-takeover-cve-2026-160458.html", passage: "It is not in CISA KEV as of 2026-12-30, and no public proof of concept exists." }
+    evidence:
+      - { quote: "A remote, unauthenticated attacker who knows a user’s username and email address and can reach the server’s `/id/` pages can produce a valid reset link without access to the user’s mailbox, and use it to set that user’s password.", attribution: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/" }
+      - { quote: "at publication, there is no Progress fix that we know of.", attribution: "Cinc Project", source_url: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/" }
+    region_nexus: "global; no named Swiss or EU deployment or victim"
+    primary_sector_nexus: "indirect: configuration-management server software that controls the nodes it manages"
+    sector: "public-sector"
+    cves: [CVE-2026-160458]
+    techniques: [T1190, T1098]
+    affected_products: ["Cinc Server", "Progress Chef Infra Server"]
+    cve_table:
+      - { cve: CVE-2026-160458, product: "Cinc Server", cvss: 9.8, cvss_version: "3.1", kev: false, exploited: "none reported (Ostorlab 2026-12-30); Cinc advisory silent", affected: "stable 14.14.1 through 15.10.127 and later 15.x builds without the fix; unstable channel 14.0.58 through 14.13.42", fixed: "15.10.136 (2026-12-29); 16.0.0 not yet released", type: "account takeover via forgeable reset link (hard-coded default signing key)", vector: "network", auth: "none; needs username and email address and reach of /id/", source: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/" }
+      - { cve: CVE-2026-160458, product: "Progress Chef Infra Server", cvss: 9.8, cvss_version: "3.1", kev: false, exploited: "none reported (Ostorlab 2026-12-30); Cinc advisory silent", affected: "12.1.0 through 15.10.137 (newest 15.x Cinc checked); email-change link from 12.9.0", fixed: "no Progress fix known to Cinc at publication; 15.x end of life since 2026-11-30", type: "account takeover via forgeable reset link (hard-coded default signing key)", vector: "network", auth: "none; needs username and email address and reach of /id/", source: "https://cinc.sh/blog/2026/12/cve-2026-160458-oc-id-links/" }
+    entity_keys: []
+    new_entities:
+      - { key: "product:progress-chef-infra-server", type: product, name: "Progress Chef Infra Server", aliases: ["Chef Infra Server", "Chef Server"], summary: "Progress Chef's configuration-management server; 15.x listed as end of life since 2026-11-30 (Progress Chef supported-versions page, last modified 2026-12-01)." }
+      - { key: "product:cinc-server", type: product, name: "Cinc Server", aliases: [], summary: "Community distribution of Chef Infra Server (Cinc Project advisory, 2026-12-29)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    late: true
+    extended_notes: |
+      Disclosed 2026-12-29 (Cinc) with the CVE record on 2026-12-30, before the 26 h window; no entry or cves_seen match. Reported to Progress 2026-11-15 per the Cinc timeline; Progress's release-notes page (docs.chef.io/release_notes/server/) lists 15.10.136 dated 2026-12-21, after the 15.x end-of-life date, and no oc-id fix. Ostorlab is derivative of the Cinc advisory: independent only for the status statement, not for the flaw. Credit: Lance Albertson (Cinc Project), found with an AI assistant per the advisory.
+surface_sweep: { duty: none }
+candidate_sources: []
+coverage_gaps:
+  - { source_id: orange-cyberdefense, reason: "advisories.orangecyberdefense.com/advisories/<id> is a script-rendered shell (extract, jina fail; WebFetch returns only the heading); working recipe: url --direct https://advisories.orangecyberdefense.com/api/advisories/<id>/ (JSON with affected and fixed versions, is_exploit_available, is_exploited_in_the_wild)" }
+fetch_failures: []
+source_ledger:
+  - { id: enisa-euvd, tier: essential, attempted: true, transport: probe, horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "read by the CVE stream at 2027-01-01T03:56:08Z; S9 worked leads L16-L30 only" }
+  - { id: github-advisory, tier: standard, attempted: false, note: "slice: not reachable from this place, the watch reads it (last good read 2027-01-01T02:45:13Z)" }
+  - id: cve-stream
+    attempted: true
+    transport: cve-record
+    returned: 1
+    note: |
+      Leads L16-L30, KEV checked (2026-12-31 catalogue) for the ids named as not in KEV.
+      L16 CVE-2026-162121: gate - Mercury MAC1200R SOHO router, no constituency estate; /bin/ated on TCP 443 runs input as root, author says LAN-side by default (AV:N only with remote management or port forwarding); public exploit, vendor silent, no fix; not in KEV.
+      L17 CVE-2026-162122, CVE-2026-162124: gate - university CubeSat flight software (3.0.0-rc.1/rc.2), no estate; exploit public, vendor silent, no fix.
+      L18 CVE-2026-162129: gate - consumer cable modem Vantiva (ARRIS) SBG10; vendor says no longer supported; author: pre-auth from the LAN web UI (AV:A, 9.8 only if WAN-reachable); PoC public per CVE record; no fix; not in KEV.
+      L19 CVE-2026-160019: gate - Invoices for WooCommerce <= 3.2.1 unauthenticated PHP object injection (gadget chain not stated); Patchstack: no official patch, and wordpress.org shows the plugin closed since 2026-12-23 (remove it); no exploitation reported.
+      L20 CVE-2026-159755: gate - Salon booking system, fixed 10.33.3; Patchstack says a low-privilege user becomes admin (vector says PR:N); the 10.33.3 changelog of 2026-12-26 names admin login links mailed for CSV-imported bookings; no exploitation; not in KEV.
+      L21 CVE-2026-162631, CVE-2026-162644: gate - Fast DDS, not an edge/identity/management product; stack overflow only with Static Endpoint Discovery enabled (non-default flag), PoC in the project's GHSA; heap write via DATA_FRAG; fixed 2.6.13, 2.14.8, 3.2.6, 3.6.3; no exploitation reported.
+      L22 CVE-2026-157155: gate - Update URLs plugin < 1.5.6, unauthenticated PHP object injection, fixed 1.5.6, no exploitation reported.
+      L23 CVE-2026-110272, CVE-2026-160258, CVE-2026-160261, CVE-2026-160305, CVE-2026-160322, CVE-2026-160434, CVE-2026-160443: gate - Mojolicious library, fixed in 9.56 (2026-12-26 release notes list further security fixes incl. request smuggling); no exploitation or public exploit reported.
+      L24 CVE-2026-158502: gate - PeproDev Ultimate Invoice <= 3.2.56, unauthenticated PHP object injection, fixed 3.2.57, no exploitation reported.
+      L25 CVE-2026-160458: returned as item.
+      L26 CVE-2026-162399: gate - resource-agents redis/valkey Pacemaker agent only; needs client access to the managed server (any client if no auth) for root on the node; RHEL 9 and 10 affected, no fix listed, Red Hat severity Important; mitigation requirepass/ACL or restrict the port; no exploitation or public PoC seen. Reopen on a PoC, exploitation or an erratum.
+      L27 CVE-2026-159730: gate - AutomatorWP <= 6.1.7 PHP object injection, fixed 6.1.8, no exploitation reported.
+      L28 CVE-2026-159722: gate - Hungarian pickup-points WooCommerce plugin <= 4.3.5, fixed 4.3.7, no exploitation reported.
+      L29 CVE-2026-158972: gate - WordLift <= 3.54.20, fixed 3.54.21; Patchstack says a low-privilege user becomes admin (vector says PR:N); no exploitation reported.
+      L30 CVE-2026-147485: gate - Phraseanet <= 4.1.20 path traversal to code execution, fixed 4.1.21; publisher text says authenticated while its vectors say PR:N, and the 4.1.20 source puts the callback route behind an OAuth token and registers it only with api-subdef_service on (default off); Orange Cyberdefense: exploit available, not exploited; no Swiss public-sector deployment found.
+retro:
+  friction: "The Orange Cyberdefense advisory pages are script-rendered and fail extract/jina; the JSON API took several calls to find. Both jina credentials are exhausted (HTTP 402/401). The S9 brief points at slice.S8.md, whose text says S8 researches these leads, so coverage_lookup prints 'S8 researches it' for S9's ids."
+  cost: "Most calls went to the one relevant lead (Cinc/Chef) and to settling contradictions in Phraseanet and the WordPress privilege vectors; the latter did not turn into items."
+  suggestion: "Have the stream pre-read the wordpress.org closed/installs state and the Patchstack required-privilege line for plugin leads, so a WordPress lead is decided without two extra fetches."

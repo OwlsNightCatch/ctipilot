@@ -1036,7 +1036,9 @@ def _action(status: str, fetch_method: str, cls: str, code: int | None,
             return "none", "UA-blocked host, already served via the bridge"
         return "needs-bridge", f"host blocks the browser UA (HTTP {code}) — add a bridge recipe or demote"
     if cls == "client-error":
-        if code in (403, 429):
+        # A record read through WebFetch can meet a 400 from the same wall
+        # (bfv-verfassungsschutz-de: reset or 400 here, the feed reads there).
+        if code in (403, 429) or (code == 400 and fetch_method == "webfetch"):
             # Anti-bot / UA / geo refusal of a browser UA.
             return ("needs-demote", "bridge/api recipe is failing (403/429) — fix or demote") if on_bridge \
                 else ("needs-bridge", f"browser UA refused (HTTP {code}) — needs a dedicated bridge recipe or demote")
